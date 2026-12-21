@@ -1,4 +1,4 @@
-namespace ChampionsOfKrynn.Presentation.Exploration;
+namespace ModernGoldBox.Formats;
 
 /// <summary>
 /// One view3d.pas:DrawWallSlice call: the slice form (0-9) of a wall type,

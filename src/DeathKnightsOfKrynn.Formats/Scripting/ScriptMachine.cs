@@ -1,0 +1,558 @@
+using ModernGoldBox.Engine;
+using ModernGoldBox.Formats;
+
+namespace DeathKnightsOfKrynn.Formats.Scripting;
+
+/// <summary>
+/// Runs Death Knights of Krynn's scripts (eclvm.pas). Its command numbers are
+/// its own; a command not handled here stops with an error.
+/// </summary>
+public sealed class ScriptMachine
+{
+    public const byte NewGameScript = 16;
+
+    // Zone 0 and 1 addresses the engine itself uses (types.pas:TZone0, TZone1).
+    public const ushort GeoMapAddress = 0x4BC5;
+    public const ushort InDungeonAddress = 0x4BE6;
+    public const ushort TargetGateAAddress = 0x4BE7;
+    public const ushort TargetGateBAddress = 0x4BE8;
+    public const ushort ScriptIdAddress = 0x4BF2;
+    public const ushort DifficultyAddress = 0x4CF4;
+    private const ushort MoveLockedAddress = 0x7EC9;
+    private const ushort RestPeriodAddress = 0x7ED2;
+    private const ushort InterruptChanceAddress = 0x7ED3;
+    private const ushort LeaveMapAddress = 0x7ED5;
+    private const ushort DivisionRemainderAddress = 0x7F3F;
+
+    private readonly Func<byte, byte[]> loadScript;
+    private readonly Func<byte, GeoMap> loadMap;
+    private readonly IRandom random;
+    private readonly EclScriptCodec codec = new(DeathKnightsEclOpcodes.Layout);
+    private readonly EclScriptCodec skipCodec = new(DeathKnightsEclOpcodes.SkipLayout);
+    private readonly bool[] comparison = new bool[6];
+    private readonly Stack<ushort> calls = new();
+    // gdvars.pas:680 declares 10; a longer menu would write past them.
+    private readonly string[] strings = Enumerable.Repeat(string.Empty, 256).ToArray();
+    private EclScript script = null!;
+    private ushort next;
+    private bool stopped;
+    private bool changedScript;
+
+    /// <param name="loadScript">A script block of the disk's ECL archive, its two-byte prefix included.</param>
+    /// <param name="loadMap">A map block of the disk's GEO archive.</param>
+    public ScriptMachine(Func<byte, byte[]> loadScript, Func<byte, GeoMap> loadMap, IRandom random)
+    {
+        this.loadScript = loadScript ?? throw new ArgumentNullException(nameof(loadScript));
+        this.loadMap = loadMap ?? throw new ArgumentNullException(nameof(loadMap));
+        this.random = random ?? throw new ArgumentNullException(nameof(random));
+    }
+
+    public ScriptMemory Memory { get; } = new();
+
+    public byte ScriptId { get; private set; }
+
+    public GeoMap? Map { get; private set; }
+
+    /// <summary>
+    /// A new game (gameinit.pas:ResetGameState, lines 236-262, and
+    /// eclvm.pas:GameLoop, lines 1748-1791), up to where the map menu opens.
+    /// </summary>
+    // Unimplemented: the demo, loading a save, and the search and camp
+    // handling of the rest of GameLoop.
+    public IEnumerable<ScriptEvent> StartNewGame()
+    {
+        Memory[DifficultyAddress] = 3;
+        Memory[InDungeonAddress] = 1;
+        Memory[ScriptIdAddress] = 0;
+        Memory.X = 7;
+        Memory.Y = 13;
+        Memory.Facing = MapFacing.East;
+
+        Load(NewGameScript);
+        foreach (var item in Run(Entry.Main))
+        {
+            yield return item;
+        }
+        if (!changedScript)
+        {
+            Memory[ScriptIdAddress] = ScriptId;
+            yield break;
+        }
+
+        // eclvm.pas:NewEclDone, lines 1698-1727.
+        do
+        {
+            changedScript = false;
+            Memory.Event = EventHere();
+            Memory[LeaveMapAddress] = 0;
+            foreach (var entry in new[] { Entry.Main, Entry.BeforeMove, Entry.AfterMove })
+            {
+                foreach (var item in Run(entry))
+                {
+                    yield return item;
+                }
+                if (changedScript)
+                {
+                    break;
+                }
+                if (entry == Entry.Main)
+                {
+                    Memory[ScriptIdAddress] = ScriptId;
+                    RefreshView();
+                }
+            }
+        }
+        while (changedScript);
+    }
+
+    // The order of a script's header (types.pas:TEclEntryPoints).
+    private enum Entry
+    {
+        BeforeMove,
+        AfterMove,
+        BeforeCamp,
+        AfterCamp,
+        Main,
+    }
+
+    // eclmenu.pas:LoadEclScript and EclInit, lines 221-281.
+    private void Load(byte id)
+    {
+        var block = loadScript(id);
+        var parsed = codec.Read(block);
+        ScriptId = id;
+        Memory.LoadScript(block.AsSpan(2));
+        script = new(parsed.EntryPoints, Memory.Script, parsed.HeaderLength);
+        Array.Clear(comparison);
+        calls.Clear();
+        Memory[RestPeriodAddress] = 0;
+        Memory[InterruptChanceAddress] = 0;
+        for (var address = 0x4C00; address < 0x4C20; address++)
+        {
+            Memory[(ushort)address] = 0;
+        }
+        for (var address = 0x7F79; address <= 0x7F82; address++)
+        {
+            Memory[(ushort)address] = 0;
+        }
+    }
+
+    // eclvm.pas:CallEclScript, lines 1682-1696.
+    private IEnumerable<ScriptEvent> Run(Entry entry)
+    {
+        next = script.EntryPoints[(int)entry];
+        stopped = false;
+        // Scripts loop on their menus, so only a run with no event is bounded.
+        var silent = 0;
+        while (!stopped)
+        {
+            var instruction = codec.Decode(script, next, Value);
+            next = (ushort)(next + instruction.Length);
+            var raised = Execute(instruction);
+            if (raised is null)
+            {
+                if (++silent > 100_000)
+                {
+                    throw new InvalidOperationException(
+                        $"Script {ScriptId} runs without end at 0x{instruction.Address:X4}.");
+                }
+                continue;
+            }
+
+            silent = 0;
+            yield return raised;
+            Answer(instruction, raised);
+        }
+    }
+
+    private ScriptEvent? Execute(EclInstruction instruction)
+    {
+        var operands = instruction.Operands;
+        var layout = DeathKnightsEclOpcodes.Layout[instruction.Opcode];
+        // LoadEclVars fills the string slots from 1 on each of its two calls
+        // (eclmenu.pas:166-199).
+        LoadStrings(operands.Take(layout.Fixed));
+        var prompt = strings[0];
+        if (layout.HasList)
+        {
+            LoadStrings(operands.Skip(layout.Fixed));
+        }
+
+        switch (instruction.Opcode)
+        {
+            case 0x00:
+                Exit();
+                return null;
+            case 0x01:
+                next = operands[0].Value;
+                return null;
+            case 0x02:
+                Gosub(operands[0].Value);
+                return null;
+            case 0x03:
+                if (IsString(operands[0]) || IsString(operands[1]))
+                {
+                    CompareStrings(strings[0], strings[1]);
+                }
+                else
+                {
+                    Compare(Value(operands[0]), Value(operands[1]));
+                }
+                return null;
+            case >= 0x04 and <= 0x07:
+                Arithmetic(instruction.Opcode, operands);
+                return null;
+            case 0x08:
+                var range = (byte)Value(operands[0]);
+                var limit = range < byte.MaxValue ? range + 1 : range;
+                Store(operands[1], (ushort)random.Next(0, limit - 1));
+                return null;
+            case 0x09:
+                if (IsString(operands[0]))
+                {
+                    Memory.WriteString(operands[1].Value, strings[0]);
+                }
+                else
+                {
+                    Store(operands[1], Value(operands[0]));
+                }
+                return null;
+            case 0x0E:
+                return new PictureEvent((byte)Value(operands[0]));
+            case 0x11 or 0x12:
+                var text = IsString(operands[0]) ? strings[0] : Value(operands[0]).ToString();
+                return new TextEvent(text, instruction.Opcode == 0x12);
+            case 0x13:
+                if (calls.TryPop(out var address))
+                {
+                    next = address;
+                }
+                else
+                {
+                    Exit();
+                }
+                return null;
+            case 0x14:
+                CompareAnd(operands);
+                return null;
+            case 0x15:
+                return new MenuEvent(Vertical: true, prompt, OptionStrings(operands.Count - layout.Fixed));
+            case >= 0x16 and <= 0x1B:
+                if (!comparison[instruction.Opcode - 0x16])
+                {
+                    Skip();
+                }
+                return null;
+            case 0x1D:
+                return new ContinueEvent();
+            case 0x20:
+                Memory[ScriptIdAddress] = ScriptId;
+                Load((byte)Value(operands[0]));
+                changedScript = true;
+                stopped = true;
+                return null;
+            case 0x21 or 0x37:
+                return LoadFiles(instruction.Opcode, operands);
+            case 0x22:
+                return new YesNoEvent();
+            case 0x23:
+                RefreshView();
+                Exit();
+                return null;
+            case 0x24:
+                return new CombatEvent();
+            case 0x25 or 0x26:
+                var choice = (byte)Value(operands[0]);
+                if (choice < operands.Count - layout.Fixed)
+                {
+                    var target = operands[layout.Fixed + choice].Value;
+                    if (instruction.Opcode == 0x25)
+                    {
+                        next = target;
+                    }
+                    else
+                    {
+                        Gosub(target);
+                    }
+                }
+                return null;
+            case 0x29:
+                return null;
+            case 0x2A:
+                var entryAddress = (ushort)(operands[0].Value + (byte)Value(operands[1]));
+                Store(operands[2], Memory.Read(entryAddress, operands[2].Kind));
+                return null;
+            case 0x2B or 0x31:
+                return new MenuEvent(
+                    Vertical: false,
+                    instruction.Opcode == 0x31 ? "What do you do?" : string.Empty,
+                    OptionStrings(operands.Count - layout.Fixed));
+            case 0x2C:
+                return new SoundEvent((byte)Value(operands[0]));
+            case 0x2D:
+                return Call(operands[0].Value);
+            case 0x2F or 0x30:
+                var first = Value(operands[0]);
+                var second = Value(operands[1]);
+                var result = (byte)(instruction.Opcode == 0x2F ? first & second : first | second);
+                Compare(0, result);
+                Store(operands[2], result);
+                return null;
+            case 0x33:
+                return new NewLineEvent();
+            case 0x35:
+                Memory.Write(
+                    (ushort)(operands[1].Value + Value(operands[2])),
+                    Value(operands[0]),
+                    operands[0].Kind);
+                return null;
+            // Unimplemented: what these do to the game. The host is told.
+            case 0x0B or 0x0C or 0x0D or 0x1C or 0x34 or 0x38 or 0x3A or 0x3D:
+                return Command(instruction.Opcode, operands.Select(Value));
+            default:
+                throw new NotSupportedException(
+                    $"Script {ScriptId}: command 0x{instruction.Opcode:X2} at 0x{instruction.Address:X4} is not implemented.");
+        }
+    }
+
+    private void Answer(EclInstruction instruction, ScriptEvent raised)
+    {
+        switch (raised)
+        {
+            case YesNoEvent answer:
+                Array.Clear(comparison);
+                comparison[answer.Yes ? 0 : 1] = true;
+                break;
+            case MenuEvent menu:
+                Store(instruction.Operands[0], (ushort)menu.Choice);
+                break;
+        }
+    }
+
+    // eclvm.pas:EclCall, lines 1358-1387: the selector is the address less $7FFF.
+    private ScriptEvent? Call(ushort address)
+    {
+        switch ((ushort)(address - 0x7FFF))
+        {
+            case 0xADCC:
+                RefreshView();
+                return null;
+            case 0x401F:
+                MoveForward();
+                return null;
+            case 0x4019:
+                if (Memory[InDungeonAddress] == 0)
+                {
+                    Memory.WallAhead = WallHere();
+                }
+                return null;
+            default:
+                return Command(0x2D, [address]);
+        }
+    }
+
+    // eclvm.pas:EclLoadFiles, lines 642-693.
+    /// <summary>
+    /// eclvm.pas:EclLoadFiles, lines 658-682: which WALLDEF blocks go into which
+    /// slots. A slot a script leaves out is marked unloaded.
+    /// </summary>
+    // SOURCE DEFECT: eclvm.pas:659-660 loads block 0 into slot 1 when the first
+    // id is 127; block 0 has no archive suffix (view3d.pas:LoadWallSet, lines
+    // 468-474 leave it unset), so the host ignores that load.
+    private IReadOnlyList<WallSetLoad> ResolveWallSets(byte[] ids)
+    {
+        if (ids[0] == 127)
+        {
+            return [new(1, 0)];
+        }
+        var loads = new List<WallSetLoad>();
+        if (Memory[TargetGateAAddress] != 0 && Memory[TargetGateBAddress] != 0)
+        {
+            loads.Add(new(0, ids[0] != 255 ? ids[0] : null));
+            loads.Add(new(3, ids[2] is not (255 or 127) ? ids[2] : null));
+            return loads;
+        }
+        for (var index = 1; index <= 3; index++)
+        {
+            loads.Add(new(index, ids[index - 1] != 255 ? ids[index - 1] : null));
+        }
+        return loads;
+    }
+
+    private ScriptEvent? LoadFiles(byte opcode, IReadOnlyList<EclOperand> operands)
+    {
+        var ids = operands.Select(operand => (byte)Value(operand)).ToArray();
+        if (opcode == 0x37)
+        {
+            return new WallSetsEvent(ResolveWallSets(ids));
+        }
+        if (ids[0] is 255 or 127 || Memory[InDungeonAddress] == 0)
+        {
+            return null;
+        }
+        Map = loadMap(ids[0]);
+        Memory[GeoMapAddress] = ids[0];
+        Memory[MoveLockedAddress] = 0;
+        return new MapLoadedEvent(ids[0]);
+    }
+
+    // eclmenu.pas:UpdateEclDisplay, lines 927-944, without the drawing.
+    private void RefreshView()
+    {
+        Memory.Event = EventHere();
+        Memory.WallAhead = WallHere();
+    }
+
+    // eclmenu.pas:EclMoveForward, lines 839-850.
+    private void MoveForward()
+    {
+        switch (Memory.Facing)
+        {
+            case MapFacing.North:
+                Memory.Y = Memory.Y > 0 ? Memory.Y - 1 : 15;
+                break;
+            case MapFacing.East:
+                Memory.X = Memory.X < 15 ? Memory.X + 1 : 0;
+                break;
+            case MapFacing.South:
+                Memory.Y = Memory.Y < 15 ? Memory.Y + 1 : 0;
+                break;
+            case MapFacing.West:
+                Memory.X = Memory.X > 0 ? Memory.X - 1 : 15;
+                break;
+        }
+        RefreshView();
+    }
+
+    private byte EventHere() =>
+        Map is null || Outside() ? (byte)0 : Map.EventAt(OntoMap(Memory.X), OntoMap(Memory.Y));
+
+    private byte WallHere() =>
+        Map is null || Outside()
+            ? (byte)0
+            : Map.WallType(OntoMap(Memory.X), OntoMap(Memory.Y), Memory.Facing);
+
+    // view3d.pas:GetMapEvent, lines 226-237: scripts 0 and 80 have nothing
+    // off the map; the others wrap.
+    private bool Outside() =>
+        ScriptId is 0 or 80 && (Memory.X is < 0 or > 15 || Memory.Y is < 0 or > 15);
+
+    private static int OntoMap(int coordinate) =>
+        coordinate > 15 ? 0 : coordinate < 0 ? 15 : coordinate;
+
+    private void Exit()
+    {
+        stopped = true;
+        calls.Clear();
+    }
+
+    private void Gosub(ushort target)
+    {
+        calls.Push(next);
+        next = target;
+    }
+
+    // eclvm.pas:EclIf and eclmenu.pas:SkipEclCmd, lines 884-898.
+    private void Skip()
+    {
+        var skipped = skipCodec.Decode(script, next, Value);
+        LoadStrings(skipped.Operands);
+        next = (ushort)(next + skipped.Length);
+    }
+
+    private static bool IsString(EclOperand operand) =>
+        operand.Kind is EclOperandKind.InlineString or EclOperandKind.StringAddress;
+
+    private void LoadStrings(IEnumerable<EclOperand> operands)
+    {
+        var slot = 0;
+        foreach (var operand in operands.Where(IsString))
+        {
+            strings[slot++] = operand.Kind == EclOperandKind.InlineString
+                ? operand.Text!
+                : Memory.ReadString(operand.Value);
+        }
+    }
+
+    private string[] OptionStrings(int count) => strings[..count];
+
+    // eclmenu.pas:GetEclVar, lines 201-219.
+    private ushort Value(EclOperand operand) => operand.Kind switch
+    {
+        EclOperandKind.WordAddress or EclOperandKind.ByteAddress => Memory.Read(operand.Value, operand.Kind),
+        // PORT DEFECT: eclmenu.pas:217 reads an inline string used as a
+        // number from an address made with an earlier command's high byte;
+        // the port gives 0.
+        EclOperandKind.InlineString => 0,
+        _ => operand.Value,
+    };
+
+    private void Store(EclOperand destination, ushort value) =>
+        Memory.Write(destination.Value, value, destination.Kind);
+
+    private CommandEvent Command(byte opcode, IEnumerable<ushort> values) => new(opcode, values.ToArray());
+
+    // eclvm.pas:EclArithmetic, lines 280-300.
+    private void Arithmetic(byte opcode, IReadOnlyList<EclOperand> operands)
+    {
+        var first = Value(operands[0]);
+        var second = Value(operands[1]);
+        int answer;
+        switch (opcode)
+        {
+            case 0x04:
+                answer = first + second;
+                break;
+            case 0x05:
+                answer = second - first;
+                break;
+            case 0x06:
+                // Dividing by zero ends the original with a run-time error.
+                answer = first / second;
+                Memory[DivisionRemainderAddress] = (byte)(first % second);
+                break;
+            default:
+                answer = first * second;
+                break;
+        }
+        Store(operands[2], (ushort)answer);
+    }
+
+    // eclvm.pas:EclCompareAnd, lines 589-613.
+    private void CompareAnd(IReadOnlyList<EclOperand> operands)
+    {
+        bool first;
+        bool second;
+        if (IsString(operands[0]))
+        {
+            first = strings[0] == strings[1];
+            second = IsString(operands[2])
+                ? strings[2] == strings[3]
+                : Value(operands[2]) == Value(operands[3]);
+        }
+        else
+        {
+            first = Value(operands[0]) == Value(operands[1]);
+            second = IsString(operands[2])
+                ? strings[0] == strings[1]
+                : Value(operands[2]) == Value(operands[3]);
+        }
+        Array.Clear(comparison);
+        comparison[first && second ? 0 : 1] = true;
+    }
+
+    private void Compare(int left, int right) => SetFlags(left.CompareTo(right));
+
+    private void CompareStrings(string left, string right) => SetFlags(string.CompareOrdinal(left, right));
+
+    // eclmenu.pas:EclCompareStr and EclCompareInt, lines 803-823.
+    private void SetFlags(int order)
+    {
+        comparison[0] = order == 0;
+        comparison[1] = order != 0;
+        comparison[2] = order < 0;
+        comparison[3] = order > 0;
+        comparison[4] = order <= 0;
+        comparison[5] = order >= 0;
+    }
+}

@@ -2,7 +2,7 @@ namespace ChampionsOfKrynn.Formats.Scripting;
 
 public sealed class EclSession
 {
-    private readonly EclScriptCodec codec = new();
+    private readonly EclScriptCodec codec = new(KrynnEclOpcodes.Layout);
 
     public EclSession(
         EclScript script,

@@ -24,7 +24,7 @@ if (args.Length != 1 || !Directory.Exists(args[0]))
 var directory = args[0];
 byte[] Read(string name) => File.ReadAllBytes(Path.Combine(directory, name));
 var dax = new DaxArchiveCodec();
-var codec = new EclScriptCodec();
+var codec = new EclScriptCodec(KrynnEclOpcodes.Layout);
 // Starting mid-script skips the setup before it, so a finding reached from a
 // script's own entry point is far more likely to happen in play.
 var findings = new SortedDictionary<string, (int Count, string Example, bool FromEntry)>();
@@ -75,7 +75,7 @@ for (var disk = 1; disk <= 3; disk++)
         throw new KeyNotFoundException($"{prefix} has no such entry: {missing?.Message}");
     }
     var maps = new DaxGeoMapCodec();
-    var scripts = new DaxEclScriptCodec();
+    var scripts = new DaxEclScriptCodec(KrynnEclOpcodes.Layout);
     var animations = new DaxPictureAnimationCodec();
     var stills = new DaxPictureCodec();
 

@@ -1,0 +1,235 @@
+using DeathKnightsOfKrynn.Formats.Scripting;
+using ModernGoldBox.Engine;
+using ModernGoldBox.Formats;
+
+namespace DeathKnightsOfKrynn.Formats.Tests;
+
+public sealed class ScriptMachineTests
+{
+    private const ushort Scratch = 0x4C40;
+
+    // gameinit.pas:252-259 and eclvm.pas:1748-1756, 1791.
+    [Fact]
+    public void ANewGameRunsScript16FromItsStartingPlace()
+    {
+        var machine = Machine((16, Main(0x1D, 0x00)));
+
+        var events = machine.StartNewGame().ToArray();
+
+        Assert.IsType<ContinueEvent>(Assert.Single(events));
+        Assert.Equal((7, 13, MapFacing.East), (machine.Memory.X, machine.Memory.Y, machine.Memory.Facing));
+        Assert.Equal(3, machine.Memory[ScriptMachine.DifficultyAddress]);
+        Assert.Equal(16, machine.Memory[ScriptMachine.ScriptIdAddress]);
+    }
+
+    // eclvm.pas:1102-1113, 615-626.
+    [Theory]
+    [InlineData(true, "YES")]
+    [InlineData(false, "NO")]
+    public void TheAnswerDecidesWhichIfRuns(bool yes, string expected)
+    {
+        var machine = Machine((16, Main([
+            0x22,
+            0x16, .. Print("YES"),
+            0x17, .. Print("NO"),
+            0x00])));
+        var seen = new List<string>();
+
+        foreach (var item in machine.StartNewGame())
+        {
+            if (item is YesNoEvent question)
+            {
+                question.Yes = yes;
+            }
+            else
+            {
+                seen.Add(((TextEvent)item).Text);
+            }
+        }
+
+        Assert.Equal([expected], seen);
+    }
+
+    // eclvm.pas:280-300: subtraction takes the first operand from the second.
+    [Fact]
+    public void ArithmeticSubtractsTheFirstAndKeepsTheRemainder()
+    {
+        var machine = Machine((16, Main([
+            0x05, .. Byte(3), .. Byte(10), .. At(Scratch),
+            0x06, .. Byte(17), .. Byte(5), .. At(Scratch + 1),
+            0x00])));
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(7, machine.Memory[Scratch]);
+        Assert.Equal(3, machine.Memory[Scratch + 1]);
+        Assert.Equal(2, machine.Memory[0x7F3F]);
+    }
+
+    // eclvm.pas:628-640 and 1698-1727: the next script sees the last one's id
+    // and runs its main, before-move and after-move entries.
+    [Fact]
+    public void ANewScriptRunsItsThreeEntriesAndLoadsItsMap()
+    {
+        byte[] main =
+        [
+            0x21, .. Byte(36), .. Byte(127), .. Byte(255),
+            0x09, .. Byte(1), .. At(0xC04C),
+            0x1D, 0x00,
+        ];
+        byte[] beforeMove = [.. Print("BEFORE"), 0x00];
+        byte[] afterMove = [.. Print("AFTER"), 0x00];
+        var machine = Machine(
+            (16, Main([0x20, .. Byte(36), 0x1D])),
+            (36, Script(beforeMove, afterMove, main)));
+
+        var events = machine.StartNewGame().ToArray();
+
+        Assert.Equal(
+            [new MapLoadedEvent(36), new ContinueEvent(), new TextEvent("BEFORE", true), new TextEvent("AFTER", true)],
+            events);
+        Assert.Equal(36, machine.Memory[ScriptMachine.ScriptIdAddress]);
+        Assert.Equal(36, machine.Memory[ScriptMachine.GeoMapAddress]);
+        Assert.Equal(1, machine.Memory.Y);
+    }
+
+    // eclvm.pas:1002-1027, 255-259 and 577-587.
+    [Fact]
+    public void OnGosubPicksByIndexAndReturns()
+    {
+        // ON GOSUB $8014's choice 1: the offsets count from the code start.
+        byte[] code =
+        [
+            0x26, .. Byte(1), .. Byte(2), .. Word(0x8028), .. Word(0x802C),
+            .. Print("BACK"), 0x00,
+        ];
+        var padded = new byte[0x2C - 0x14];
+        code.CopyTo(padded, 0);
+        var machine = Machine((16, Main([.. padded, .. Print("SECOND"), 0x13])));
+
+        var texts = machine.StartNewGame().Cast<TextEvent>().Select(item => item.Text);
+
+        Assert.Equal(["SECOND", "BACK"], texts);
+    }
+
+    // eclvm.pas:801-844: the chosen option's index goes to the first operand.
+    [Fact]
+    public void AMenuStoresTheChoice()
+    {
+        var machine = Machine((16, Main([
+            0x2B, .. At(Scratch), .. Byte(2), .. Text("A"), .. Text("B"),
+            0x00])));
+
+        foreach (var menu in machine.StartNewGame().Cast<MenuEvent>())
+        {
+            Assert.Equal(["A", "B"], menu.Options);
+            menu.Choice = 1;
+        }
+
+        Assert.Equal(1, machine.Memory[Scratch]);
+    }
+
+    // eclvm.pas:1370-1372 and eclmenu.pas:839-850: CALL $C01E steps forward,
+    // wrapping at the edge.
+    [Fact]
+    public void TheMoveCallStepsForwardAndWraps()
+    {
+        var machine = Machine((16, Main([
+            0x09, .. Byte(15), .. At(0xC04B),
+            0x2D, .. Word(0xC01E),
+            0x00])));
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(0, machine.Memory.X);
+    }
+
+    [Fact]
+    public void ACommandThatIsNotImplementedStopsTheScript() =>
+        Assert.Throws<NotSupportedException>(
+            () => Machine((16, Main(0x3C, 0, 1))).StartNewGame().ToArray());
+
+    // eclvm.pas:EclLoadFiles, lines 658-682: with both gate bytes set, ids 1 and 3
+    // fill slots 0 and 3; 127 and 255 leave a slot unloaded.
+    [Fact]
+    public void LoadPiecesWithAGateFillsSlotsZeroAndThree()
+    {
+        var machine = Machine((16, Main([
+            0x09, .. Byte(1), .. At(ScriptMachine.TargetGateAAddress),
+            0x09, .. Byte(1), .. At(ScriptMachine.TargetGateBAddress),
+            0x37, .. Byte(1), .. Byte(127), .. Byte(127),
+            0x00])));
+
+        var loaded = Assert.IsType<WallSetsEvent>(Assert.Single(machine.StartNewGame()));
+
+        Assert.Equal([new WallSetLoad(0, 1), new WallSetLoad(3, null)], loaded.Loads);
+    }
+
+    // eclvm.pas:673-681: without a gate each id loads into its own slot.
+    [Fact]
+    public void LoadPiecesWithoutAGateFillsSlotsOneToThree()
+    {
+        var machine = Machine((16, Main([
+            0x37, .. Byte(2), .. Byte(255), .. Byte(5),
+            0x00])));
+
+        var loaded = Assert.IsType<WallSetsEvent>(Assert.Single(machine.StartNewGame()));
+
+        Assert.Equal([new WallSetLoad(1, 2), new WallSetLoad(2, null), new WallSetLoad(3, 5)], loaded.Loads);
+    }
+
+    private static ScriptMachine Machine(params (byte Id, byte[] Block)[] scripts) =>
+        new(
+            id => scripts.Single(script => script.Id == id).Block,
+            _ => new GeoMapCodec().Read(new byte[GeoMapCodec.SerializedLength]),
+            new Fixed());
+
+    private static byte[] Main(params byte[] code) => Script([0x00], [0x00], code);
+
+    // A block: a two-byte prefix, then five header entries and the code.
+    private static byte[] Script(byte[] beforeMove, byte[] afterMove, byte[] main)
+    {
+        const int header = 20;
+        var mainAt = (ushort)(0x8000 + header);
+        var beforeAt = (ushort)(mainAt + main.Length);
+        var afterAt = (ushort)(beforeAt + beforeMove.Length);
+        byte[] Entry(ushort address) => [0, .. Word(address)];
+        return
+        [
+            0, 0,
+            .. Entry(beforeAt), .. Entry(afterAt), .. Entry(mainAt), .. Entry(mainAt), .. Entry(mainAt),
+            .. main, .. beforeMove, .. afterMove,
+        ];
+    }
+
+    private static byte[] Byte(byte value) => [0, value];
+
+    private static byte[] At(int address) => [1, (byte)address, (byte)(address >> 8)];
+
+    private static byte[] Word(int value) => [2, (byte)value, (byte)(value >> 8)];
+
+    // Packed six-bit characters, four to three bytes (eclmenu.pas:658-704).
+    private static byte[] Text(string text)
+    {
+        var bytes = new List<byte>();
+        for (var start = 0; start < text.Length; start += 4)
+        {
+            var bits = 0;
+            var count = Math.Min(4, text.Length - start);
+            for (var index = 0; index < 4; index++)
+            {
+                bits = bits << 6 | (index < count ? text[start + index] & 0x3F : 0);
+            }
+            var packed = new[] { (byte)(bits >> 16), (byte)(bits >> 8), (byte)bits };
+            bytes.AddRange(packed.Take(Math.Min(3, count)));
+        }
+        return [0x80, (byte)bytes.Count, .. bytes];
+    }
+
+    private static byte[] Print(string text) => [0x12, .. Text(text)];
+
+    private sealed class Fixed : IRandom
+    {
+        public int Next(int minimumInclusive, int maximumInclusive) => minimumInclusive;
+    }
+}

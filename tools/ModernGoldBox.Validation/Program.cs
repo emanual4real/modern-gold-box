@@ -22,7 +22,7 @@ if (!Directory.Exists(directory))
 }
 
 var daxCodec = new DaxArchiveCodec();
-var eclCodec = new EclScriptCodec();
+var eclCodec = new EclScriptCodec(KrynnEclOpcodes.Layout);
 var geoCodec = new GeoMapCodec();
 var characterCodec = new CharacterRecordCodec();
 var characterMapper = new CharacterRecordMapper();

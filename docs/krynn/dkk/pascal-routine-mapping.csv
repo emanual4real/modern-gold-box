@@ -3,8 +3,8 @@ blit,ComputeMask,Not started,,,origin source/death-knights-of-krynn/src/blit.pas
 blit,SrcNibble,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:24,
 blit,SetVideoMode,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:29,
 blit,RestoreVideoMode,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:33,
-blit,LoadPic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:43,
-blit,ExpandPicFrames,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:56,
+blit,LoadPic,Partial,DaxPictureCodec,DaxPictureCodecTests,origin source/death-knights-of-krynn/src/blit.pas:43,Reads the picture; the mask is the transparent colour at draw time.
+blit,ExpandPicFrames,Partial,DaxPictureCodec,DaxPictureCodecTests,origin source/death-knights-of-krynn/src/blit.pas:56,256 frames for a count of 255 (blit.md B-D1).
 blit,BlitTileCell,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:70,
 blit,BlitTileClipped,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:82,
 blit,MirrorBits,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:87,
@@ -17,7 +17,7 @@ blit,FlushView,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:1
 blit,RemapPic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:136,
 blit,AllocPic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:146,
 blit,FreePic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:151,
-blit,FillPicRect,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:163,
+blit,FillPicRect,Partial,IndexedCanvas.Fill,IndexedCanvasTests,origin source/death-knights-of-krynn/src/blit.pas:163,EGA only; CGA and Tandy not ported.
 blit,BlitCellCga,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:367,
 blit,BlitCellCgaMasked,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:377,
 blit,BlitClippedCga,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:390,
@@ -27,8 +27,8 @@ blit,BlitClippedEga,Not started,,,origin source/death-knights-of-krynn/src/blit.
 blit,BlitCellTandy,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:433,
 blit,BlitCellTandyMasked,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:443,
 blit,BlitClippedTandy,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:456,
-border,DrawWindowFrame,Not started,,,origin source/death-knights-of-krynn/src/border.pas:13,
-border,DrawViewFrame,Not started,,,origin source/death-knights-of-krynn/src/border.pas:17,
+border,DrawWindowFrame,Partial,DkkViewRenderer.DrawViewFrame,DkkViewRendererTests,origin source/death-knights-of-krynn/src/border.pas:13,Layout 0 only.
+border,DrawViewFrame,Partial,DkkViewRenderer.DrawViewFrame,DkkViewRendererTests,origin source/death-knights-of-krynn/src/border.pas:17,Mouse hiding not needed; CGA and Tandy clearing not ported.
 border,DrawRowDivider,Not started,,,origin source/death-knights-of-krynn/src/border.pas:20,
 border,DrawMemorizeFrame,Not started,,,origin source/death-knights-of-krynn/src/border.pas:24,
 border,DrawCombatFrame,Not started,,,origin source/death-knights-of-krynn/src/border.pas:28,
@@ -294,90 +294,90 @@ daxio,PushState,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas
 daxio,PopState,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:126,
 daxio,PushSoundState,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:128,
 daxio,PopSoundState,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:130,
-eclmenu,GetEclVar,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:14,
-eclmenu,LoadEclVars,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:20,
-eclmenu,EclInit,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:25,
-eclmenu,LoadEclScript,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:30,
+eclmenu,GetEclVar,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:14,Ported in ScriptMachine for the opening; not every path is tested yet.
+eclmenu,LoadEclVars,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:20,Ported in ScriptMachine for the opening; not every path is tested yet.
+eclmenu,EclInit,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:25,Only the entry points and the script memory it clears.
+eclmenu,LoadEclScript,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:30,No loading message or disk prompt.
 eclmenu,InitCreature,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:38,
 eclmenu,MaxMonsterDist,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:46,
 eclmenu,DisplayMonster,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:54,
-eclmenu,CombineBytesToWord,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:60,
-eclmenu,WriteGbvm,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:68,
-eclmenu,ReadGbvm,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:75,
-eclmenu,WriteGbvmString,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:81,
+eclmenu,CombineBytesToWord,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:60,Ported in ScriptMachine for the opening; not every path is tested yet.
+eclmenu,WriteGbvm,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:68,"No current character, wall colours or screen state."
+eclmenu,ReadGbvm,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:75,The current character is not behind zone 1.
+eclmenu,WriteGbvmString,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:81,No current character name.
 eclmenu,MenuHorizontalCharacterSelect,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:93,
 eclmenu,EclVerticalMenu,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:111,
-eclmenu,EclCompareStr,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:118,
-eclmenu,EclCompareInt,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:123,
-eclmenu,EclGosub,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:127,
-eclmenu,EclMoveForward,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:131,
+eclmenu,EclCompareStr,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:118,Ported in ScriptMachine for the opening; not every path is tested yet.
+eclmenu,EclCompareInt,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:123,Ported in ScriptMachine for the opening; not every path is tested yet.
+eclmenu,EclGosub,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:127,Ported in ScriptMachine for the opening; not every path is tested yet.
+eclmenu,EclMoveForward,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:131,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclmenu,RobMoney,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:136,
 eclmenu,RobItems,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:143,
-eclmenu,SkipEclCmd,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:146,
+eclmenu,SkipEclCmd,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:146,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclmenu,EclInflictDamage,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:153,
-eclmenu,UpdateEclDisplay,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:157,
-eclmenu,ConvGbString,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:159,
-eclmenu,DerefGbString,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:161,
+eclmenu,UpdateEclDisplay,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:157,Refreshes the map registers only.
+eclmenu,ConvGbString,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:159,Ported in ScriptMachine for the opening; not every path is tested yet.
+eclmenu,DerefGbString,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:161,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclmenu,SpecialReadZ1,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:163,
-eclmenu,DecodeGameCharacter,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:371,
-eclmenu,GbvmZone,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:381,
+eclmenu,DecodeGameCharacter,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:371,Ported in ScriptMachine for the opening; not every path is tested yet.
+eclmenu,GbvmZone,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:381,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclmenu,PartyIndexOf,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:393,
 eclmenu,SpecialWriteZ1,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:480,
 eclmenu,MenuToOptions,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:744,
-eclvm,EclExit,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:10,
-eclvm,EclGoto,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:13,
-eclvm,EclGosubCmd,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:16,
-eclvm,EclCompare,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:20,
-eclvm,EclArithmetic,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:25,
-eclvm,EclRandom,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:29,
-eclvm,EclSave,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:32,
+eclvm,EclExit,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:10,Ported in ScriptMachine for the opening; not every path is tested yet.
+eclvm,EclGoto,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:13,Ported in ScriptMachine for the opening; not every path is tested yet.
+eclvm,EclGosubCmd,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:16,Ported in ScriptMachine for the opening; not every path is tested yet.
+eclvm,EclCompare,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:20,Ported in ScriptMachine for the opening; not every path is tested yet.
+eclvm,EclArithmetic,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:25,Ported in ScriptMachine for the opening; not every path is tested yet.
+eclvm,EclRandom,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:29,Ported in ScriptMachine for the opening; not every path is tested yet.
+eclvm,EclSave,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:32,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclvm,EclLoadCharacter,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:37,
 eclvm,EclSetupMonster,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:41,
 eclvm,EclLoadMonster,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:47,
 eclvm,EclApproach,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:50,
 eclvm,EclInputNumber,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:53,
 eclvm,EclInputString,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:57,
-eclvm,EclPrint,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:61,
-eclvm,EclReturn,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:65,
-eclvm,EclCompareAnd,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:70,
-eclvm,EclIf,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:73,
-eclvm,EclNewEcl,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:77,
-eclvm,EclLoadFiles,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:83,
-eclvm,EclAndOr,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:87,
-eclvm,EclGetTable,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:91,
-eclvm,EclSaveTable,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:94,
+eclvm,EclPrint,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:61,Raises a text event; no screen yet.
+eclvm,EclReturn,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:65,Ported in ScriptMachine for the opening; not every path is tested yet.
+eclvm,EclCompareAnd,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:70,Ported in ScriptMachine for the opening; not every path is tested yet.
+eclvm,EclIf,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:73,Ported in ScriptMachine for the opening; not every path is tested yet.
+eclvm,EclNewEcl,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:77,Monster flags are not kept.
+eclvm,EclLoadFiles,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:83,Loads the GEO map; wall sets are passed to the host and the screen redraw is missing.
+eclvm,EclAndOr,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:87,Ported in ScriptMachine for the opening; not every path is tested yet.
+eclvm,EclGetTable,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:91,Ported in ScriptMachine for the opening; not every path is tested yet.
+eclvm,EclSaveTable,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:94,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclvm,EclClearMonsters,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:98,
 eclvm,EclCheckParty,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:104,
-eclvm,EclCombat,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:110,
-eclvm,EclOnGoto,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:114,
+eclvm,EclCombat,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:110,Stub: raises an event and goes on.
+eclvm,EclOnGoto,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:114,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclvm,EclTreasure,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:118,
 eclvm,EclRob,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:122,
-eclvm,EclYesNo,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:125,
+eclvm,EclYesNo,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:125,Raises an event; no screen yet.
 eclvm,EclFindItem,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:129,
 eclvm,EclDelay,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:132,
 eclvm,EclClock,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:135,
-eclvm,EclPrintReturn,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:138,
+eclvm,EclPrintReturn,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:138,Raises an event; no screen yet.
 eclvm,EclClearBox,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:141,
 eclvm,EclWho,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:145,
 eclvm,EclAddNpc,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:149,
 eclvm,EclSpell,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:153,
-eclvm,EclCall,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:157,
+eclvm,EclCall,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:157,Redraw and move-forward calls; the others are passed to the host.
 eclvm,EclDump,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:161,
 eclvm,EclFindSpecial,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:165,
 eclvm,EclDestroyItems,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:169,
-eclvm,EclRedrawExit,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:172,
-eclvm,EclPlaySound,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:176,
-eclvm,EclNoOperation,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:179,
+eclvm,EclRedrawExit,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:172,Refreshes the map registers; no drawing.
+eclvm,EclPlaySound,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:176,Raises an event; nothing plays.
+eclvm,EclNoOperation,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:179,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclvm,EclShop,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:183,
-eclvm,DispatchEclCommand,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:186,
-eclvm,CallEclScript,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:190,
-eclvm,NewEclDone,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:198,
-eclvm,GameLoop,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:204,
-eclvm,EclPicture,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:502,
-eclvm,EclVMenu,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:745,
-eclvm,EclHMenu,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:801,
+eclvm,DispatchEclCommand,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:186,See docs/krynn/dkk/scripts.md for the commands handled.
+eclvm,CallEclScript,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:190,Stops when nothing is raised for 100000 commands.
+eclvm,NewEclDone,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:198,Display work is missing.
+eclvm,GameLoop,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:204,"New game only, up to the map menu."
+eclvm,EclPicture,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:502,Raises an event; no screen yet.
+eclvm,EclVMenu,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:745,Raises a menu event; no screen yet.
+eclvm,EclHMenu,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:801,Raises a menu event; no screen yet.
 eclvm,Write4Gbvm,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:882,
-eclvm,EclContinuePrompt,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1091,
+eclvm,EclContinuePrompt,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:1091,Raises an event; no screen yet.
 eclvm,EclDamage,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1155,
 eclvm,EnterCamp,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1392,
 eclvm,EclProgram,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1411,
@@ -822,8 +822,8 @@ sounddrv,VoiceWriteA,Not started,,,origin source/death-knights-of-krynn/src/soun
 sounddrv,VoiceWriteB,Not started,,,origin source/death-knights-of-krynn/src/sounddrv.pas:37,
 sounddrv,SetVoiceByte,Not started,,,origin source/death-knights-of-krynn/src/sounddrv.pas:41,
 sounddrv,DriverData,Not started,,,origin source/death-knights-of-krynn/src/sounddrv.pas:44,
-sym8x8,Load8x8Set,Not started,,,origin source/death-knights-of-krynn/src/sym8x8.pas:14,
-sym8x8,Put8x8Sym,Not started,,,origin source/death-knights-of-krynn/src/sym8x8.pas:24,
+sym8x8,Load8x8Set,Partial,DkkGraphics,DkkViewRendererTests,origin source/death-knights-of-krynn/src/sym8x8.pas:14,Sets 0 and 4; sets 1-3 are never drawn from.
+sym8x8,Put8x8Sym,Partial,DkkViewRenderer,DkkViewRendererTests,origin source/death-knights-of-krynn/src/sym8x8.pas:24,"Frame symbols and wall slices; no mask for frame symbols, as in the source."
 temple,TempleMainMenu,Not started,,,origin source/death-knights-of-krynn/src/temple.pas:10,
 temple,ConfirmCureAnyway,Not started,,,origin source/death-knights-of-krynn/src/temple.pas:18,
 temple,CureBlindness,Not started,,,origin source/death-knights-of-krynn/src/temple.pas:26,
@@ -860,17 +860,17 @@ textrend,PrintCharInWindow,Not started,,,origin source/death-knights-of-krynn/sr
 textrend,FindNewIndex,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:330,
 vault,PoolVault,Not started,,,origin source/death-knights-of-krynn/src/vault.pas:11,
 view3d,SetViewColors,Not started,,,origin source/death-knights-of-krynn/src/view3d.pas:12,
-view3d,GetWallType,Not started,,,origin source/death-knights-of-krynn/src/view3d.pas:20,
+view3d,GetWallType,Partial,"GeoMap.WallType, ExplorationViewportBuilder",ExplorationSessionTests,origin source/death-knights-of-krynn/src/view3d.pas:20,Wall types only; the script 0/80 edge rule is applied by the renderer.
 view3d,GetBarrierType,Not started,,,origin source/death-knights-of-krynn/src/view3d.pas:28,
 view3d,GetMapEvent,Not started,,,origin source/death-knights-of-krynn/src/view3d.pas:35,
-view3d,Display3DMapView,Not started,,,origin source/death-knights-of-krynn/src/view3d.pas:43,
-view3d,LoadWallSet,Not started,,,origin source/death-knights-of-krynn/src/view3d.pas:50,
+view3d,Display3DMapView,Partial,"ExplorationViewportBuilder, DkkViewRenderer",ExplorationSessionTests,origin source/death-knights-of-krynn/src/view3d.pas:43,Shared slice builder; the party box and automap are not drawn.
+view3d,LoadWallSet,Partial,DkkGraphics.LoadWallSet,,origin source/death-knights-of-krynn/src/view3d.pas:50,Checked against real data by hand only.
 view3d,Load3DMap,Not started,,,origin source/death-knights-of-krynn/src/view3d.pas:55,
 view3d,DrawAutoMap,Not started,,,origin source/death-knights-of-krynn/src/view3d.pas:71,
-view3d,DrawBackdrop,Not started,,,origin source/death-knights-of-krynn/src/view3d.pas:120,
-view3d,DrawWallSlice,Not started,,,origin source/death-knights-of-krynn/src/view3d.pas:154,
+view3d,DrawBackdrop,Partial,DkkViewRenderer,DkkViewRendererTests,origin source/death-knights-of-krynn/src/view3d.pas:120,EGA colours.
+view3d,DrawWallSlice,Partial,DkkViewRenderer,,origin source/death-knights-of-krynn/src/view3d.pas:154,Checked against real data by hand only.
 view3d,Valid3DCoords,Not started,,,origin source/death-knights-of-krynn/src/view3d.pas:179,
-view3d,LoadBackdrop,Not started,,,origin source/death-knights-of-krynn/src/view3d.pas:436,
+view3d,LoadBackdrop,Partial,DkkGraphics.LoadWallSet,,origin source/death-knights-of-krynn/src/view3d.pas:436,"The BACK picture is read opaque, so the sky colour used for its mask in the source is not needed."
 viewchar,DisplayChar,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:12,
 viewchar,PrintCombatStats,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:16,
 viewchar,PrintStat,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:23,

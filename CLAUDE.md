@@ -73,6 +73,12 @@ Keep the projects independent:
   flow. No sound code: screens send sound command ids only.
 - `src/ChampionsOfKrynn.MonoGame/`: CoK's DesktopGL 2D presentation, a library
   run by `ModernGoldBox.Desktop`.
+- `src/DeathKnightsOfKrynn.Core/`, `.Formats/`: DKK's state, records, scripts
+  and graphics formats.
+- `src/DeathKnightsOfKrynn.Presentation/`: DKK's screens (the exploration
+  view), drawn into a `ModernGoldBox.Presentation.IndexedCanvas`.
+- `src/DeathKnightsOfKrynn.MonoGame/`: DKK's DesktopGL library, run by
+  `ModernGoldBox.Desktop`.
 - `tests/`: focused tests for the corresponding projects.
 - `fixtures/`: synthetic, non-proprietary test vectors. Create it when first
   needed; it does not exist yet.

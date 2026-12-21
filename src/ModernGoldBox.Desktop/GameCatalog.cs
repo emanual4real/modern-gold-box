@@ -19,7 +19,7 @@ public static class GameCatalog
         KrynnSaveFileCodec.GameId, "cok", "Champions of Krynn", Playable: true);
 
     public static readonly GameEntry DeathKnightsOfKrynn = new(
-        DeathKnightsCharacterFileCodec.GameId, "dkk", "Death Knights of Krynn", Playable: false);
+        DeathKnightsCharacterFileCodec.GameId, "dkk", "Death Knights of Krynn", Playable: true);
 
     public static readonly IReadOnlyList<GameEntry> All = [ChampionsOfKrynn, DeathKnightsOfKrynn];
 

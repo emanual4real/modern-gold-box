@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ChampionsOfKrynn.MonoGame\ChampionsOfKrynn.MonoGame.csproj" />
     <ProjectReference Include="..\DeathKnightsOfKrynn.Formats\DeathKnightsOfKrynn.Formats.csproj" />
+    <ProjectReference Include="..\DeathKnightsOfKrynn.MonoGame\DeathKnightsOfKrynn.MonoGame.csproj" />
     <ProjectReference Include="..\ModernGoldBox.MonoGame\ModernGoldBox.MonoGame.csproj" />
   </ItemGroup>
 

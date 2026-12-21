@@ -120,9 +120,12 @@ map and wall sets, so the script comes before the view.
 - [x] Share the map format (`ModernGoldBox.Formats.GeoMap` and its codecs).
       Both games read and query maps the same way, and every block of DKK's
       `GEO1`-`GEO3` reads.
-- [ ] Decode DKK scripts and run the commands script 16 uses at the start.
-- [ ] Show the first map with DKK's view, which differs substantially from
-      CoK's (`view3d.pas`).
+- [x] Decode DKK scripts and run the new game's opening: script 16, then
+      script 36, which loads map 36. Combat and other effects are stubs; see
+      [krynn/dkk/scripts.md](./krynn/dkk/scripts.md).
+- [x] Show the first map with DKK's view, which differs substantially from
+      CoK's (`view3d.pas`). `--game dkk` plays the opening and draws map 36;
+      see [krynn/dkk/view.md](./krynn/dkk/view.md). No input, text or party yet.
 - [ ] Turn and move, after comparing DKK's `explore.pas`.
 - [ ] Load an imported party, then save and load a DKK game.
 

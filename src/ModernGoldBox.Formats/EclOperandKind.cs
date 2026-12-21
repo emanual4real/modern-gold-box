@@ -1,4 +1,4 @@
-namespace ChampionsOfKrynn.Formats.Scripting;
+namespace ModernGoldBox.Formats;
 
 public enum EclOperandKind : byte
 {

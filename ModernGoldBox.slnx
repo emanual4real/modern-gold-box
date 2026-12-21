@@ -14,6 +14,8 @@
     <Project Path="src/ModernGoldBox.Presentation/ModernGoldBox.Presentation.csproj" />
     <Project Path="src/DeathKnightsOfKrynn.Core/DeathKnightsOfKrynn.Core.csproj" />
     <Project Path="src/DeathKnightsOfKrynn.Formats/DeathKnightsOfKrynn.Formats.csproj" />
+    <Project Path="src/DeathKnightsOfKrynn.MonoGame/DeathKnightsOfKrynn.MonoGame.csproj" />
+    <Project Path="src/DeathKnightsOfKrynn.Presentation/DeathKnightsOfKrynn.Presentation.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ChampionsOfKrynn.Audio.Tests/ChampionsOfKrynn.Audio.Tests.csproj" />
@@ -27,5 +29,6 @@
     <Project Path="tests/ModernGoldBox.Presentation.Tests/ModernGoldBox.Presentation.Tests.csproj" />
     <Project Path="tests/DeathKnightsOfKrynn.Core.Tests/DeathKnightsOfKrynn.Core.Tests.csproj" />
     <Project Path="tests/DeathKnightsOfKrynn.Formats.Tests/DeathKnightsOfKrynn.Formats.Tests.csproj" />
+    <Project Path="tests/DeathKnightsOfKrynn.Presentation.Tests/DeathKnightsOfKrynn.Presentation.Tests.csproj" />
   </Folder>
 </Solution>

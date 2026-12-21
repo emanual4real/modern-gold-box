@@ -1,38 +1,16 @@
 using System.Text;
 
-using ModernGoldBox.Formats;
-
-namespace ChampionsOfKrynn.Formats.Scripting;
+namespace ModernGoldBox.Formats;
 
 public sealed class EclScriptCodec
 {
     public const ushort ZoneBase = 0x8000;
     public const int MaximumCodeLength = 7_680;
 
-    private static readonly IReadOnlyDictionary<byte, int> OperandCounts =
-        new Dictionary<byte, int>
-        {
-            [0x01] = 1, [0x02] = 1, [0x0A] = 1, [0x0E] = 1,
-            [0x11] = 1, [0x12] = 1, [0x1D] = 1, [0x20] = 1,
-            [0x2D] = 1, [0x32] = 1,
-            // PROTECTION ($3C) is absent: eclvm.pas:EclProtection (lines
-            // 1828-1831) reads no operands.
-            [0x38] = 1, [0x39] = 1, [0x3F] = 1,
-            [0x40] = 1,
-            [0x03] = 2, [0x08] = 2, [0x09] = 2, [0x0F] = 2,
-            [0x10] = 2, [0x1F] = 2, [0x22] = 2, [0x34] = 2,
-            [0x36] = 2,
-            [0x41] = 2,
-            [0x04] = 3, [0x05] = 3, [0x06] = 3, [0x07] = 3,
-            [0x0B] = 3, [0x0C] = 3, [0x21] = 3, [0x28] = 3,
-            [0x2A] = 3, [0x2F] = 3, [0x30] = 3, [0x35] = 3,
-            [0x37] = 3, [0x3B] = 3,
-            [0x14] = 4, [0x23] = 4,
-            [0x2E] = 5,
-            [0x1E] = 6, [0x2C] = 6,
-            [0x27] = 8,
-            [0x29] = 14,
-        };
+    private readonly EclOpcodeLayout opcodes;
+
+    public EclScriptCodec(EclOpcodeLayout opcodes) =>
+        this.opcodes = opcodes ?? throw new ArgumentNullException(nameof(opcodes));
 
     public EclScript Read(ReadOnlySpan<byte> daxPayload)
     {
@@ -83,59 +61,33 @@ public sealed class EclScriptCodec
         var code = script.Code.Span;
         var position = address - ZoneBase;
         var opcode = code[position++];
-        if (opcode is 0x25 or 0x26)
-        {
-            return DecodeComputedJump(
-                code,
-                address,
-                opcode,
-                ref position,
-                resolveOperand);
-        }
-
-        if (opcode is 0x15 or 0x2B)
-        {
-            return DecodeVariableMenu(
-                code,
-                address,
-                opcode,
-                ref position,
-                resolveOperand);
-        }
-
-        if (!OperandCounts.TryGetValue(opcode, out var operandCount))
-        {
-            return new(opcode, address, [], 1);
-        }
-
+        var layout = opcodes[opcode];
         var start = address - ZoneBase;
-        var operands = new List<EclOperand>(operandCount);
-        for (var index = 0; index < operandCount; index++)
+        var operands = new List<EclOperand>(layout.Fixed);
+        for (var index = 0; index < layout.Fixed; index++)
         {
             operands.Add(ReadOperand(code, ref position));
+        }
+
+        if (layout.HasList)
+        {
+            var count = ListCount(opcode, operands[^1], layout.ListRequired, resolveOperand);
+            for (var index = 0; index < count; index++)
+            {
+                operands.Add(ReadOperand(code, ref position));
+            }
         }
 
         return new(opcode, address, operands, position - start);
     }
 
-    private static EclInstruction DecodeVariableMenu(
-        ReadOnlySpan<byte> code,
-        ushort address,
+    private static int ListCount(
         byte opcode,
-        ref int position,
+        EclOperand countOperand,
+        bool required,
         Func<EclOperand, ushort>? resolveOperand)
     {
-        var start = address - ZoneBase;
-        var prefixCount = opcode == 0x15 ? 3 : 2;
-        var countIndex = prefixCount - 1;
-        var operands = new List<EclOperand>(prefixCount);
-        for (var index = 0; index < prefixCount; index++)
-        {
-            operands.Add(ReadOperand(code, ref position));
-        }
-
-        var countOperand = operands[countIndex];
-        var countValue = countOperand.Kind switch
+        var count = countOperand.Kind switch
         {
             EclOperandKind.ByteLiteral or EclOperandKind.WordLiteral =>
                 countOperand.Value,
@@ -145,24 +97,19 @@ public sealed class EclScriptCodec
             _ => throw new InvalidDataException(
                 $"ECL opcode 0x{opcode:X2} requires a numeric literal or resolvable count operand."),
         };
-        if (countValue > byte.MaxValue)
+        if (count > byte.MaxValue)
         {
             throw new InvalidDataException(
-                $"ECL opcode 0x{opcode:X2} option count {countValue} exceeds 255.");
+                $"ECL opcode 0x{opcode:X2} list count {count} exceeds 255.");
         }
 
-        if (countValue == 0)
+        if (count == 0 && required)
         {
             throw new InvalidDataException(
                 $"ECL opcode 0x{opcode:X2} requires at least one menu option.");
         }
 
-        for (var index = 0; index < countValue; index++)
-        {
-            operands.Add(ReadOperand(code, ref position));
-        }
-
-        return new(opcode, address, operands, position - start);
+        return count;
     }
 
     // eclmenu.pas:ConvGbString, lines 863-873, drops zero characters and
@@ -243,7 +190,7 @@ public sealed class EclScriptCodec
     /// The text of an inline string's encoded bytes (ConvGbString,
     /// eclmenu.pas:827-875).
     /// </summary>
-    internal static string DecodeInlineString(ReadOnlySpan<byte> encoded)
+    public static string DecodeInlineString(ReadOnlySpan<byte> encoded)
     {
         var position = 0;
         return ReadInlineString(encoded, ref position, encoded.Length).Text ??

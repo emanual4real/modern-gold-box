@@ -1,0 +1,44 @@
+namespace DeathKnightsOfKrynn.Formats.Scripting;
+
+/// <summary>
+/// Something a script asks its host to show or do. The host answers a question
+/// by setting the event's property before asking for the next event.
+/// </summary>
+public abstract record ScriptEvent;
+
+public sealed record TextEvent(string Text, bool NewPage) : ScriptEvent;
+
+public sealed record NewLineEvent : ScriptEvent;
+
+public sealed record ContinueEvent : ScriptEvent;
+
+public sealed record YesNoEvent : ScriptEvent
+{
+    public bool Yes { get; set; }
+}
+
+public sealed record MenuEvent(bool Vertical, string Prompt, IReadOnlyList<string> Options) : ScriptEvent
+{
+    /// <summary>The chosen option, counted from 0.</summary>
+    public int Choice { get; set; }
+}
+
+/// <summary>Picture 255 redraws the area view.</summary>
+public sealed record PictureEvent(byte Id) : ScriptEvent;
+
+public sealed record SoundEvent(byte Cue) : ScriptEvent;
+
+public sealed record MapLoadedEvent(byte Id) : ScriptEvent;
+
+/// <summary>
+/// LOAD PIECES: a WALLDEF block for a slot, or none (a null block empties the
+/// slot). Block 0 stands for the load the source makes with no usable block.
+/// </summary>
+public sealed record WallSetLoad(int Slot, byte? Block);
+
+public sealed record WallSetsEvent(IReadOnlyList<WallSetLoad> Loads) : ScriptEvent;
+
+public sealed record CombatEvent : ScriptEvent;
+
+/// <summary>A command the machine passes on without acting on it.</summary>
+public sealed record CommandEvent(byte Opcode, IReadOnlyList<ushort> Values) : ScriptEvent;

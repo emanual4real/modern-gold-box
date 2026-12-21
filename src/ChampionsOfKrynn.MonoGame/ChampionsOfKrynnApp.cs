@@ -396,7 +396,7 @@ public static class ChampionsOfKrynnApp
                         $"ECL archive exceeds the {maximumArchiveBytes}-byte limit.");
                 }
                 var archive = File.ReadAllBytes(path);
-                var codec = new DaxEclScriptCodec();
+                var codec = new DaxEclScriptCodec(KrynnEclOpcodes.Layout);
                 var ecl = diskArchives.Follow(path);
                 Func<byte, EclScript> scriptLoader =
                     id => codec.Read(ecl().Span, id);
@@ -1109,7 +1109,7 @@ public static class ChampionsOfKrynnApp
                     : ReadBoundedArchive(demoBigPicturePath);
                 var spriteCodec = new DaxSpriteAnimationCodec();
                 var geoCodec = new DaxGeoMapCodec();
-                var eclCodec = new DaxEclScriptCodec();
+                var eclCodec = new DaxEclScriptCodec(KrynnEclOpcodes.Layout);
                 var pictureAnimationCodec =
                     new DaxPictureAnimationCodec();
                 var pictureCodec = new DaxPictureCodec();

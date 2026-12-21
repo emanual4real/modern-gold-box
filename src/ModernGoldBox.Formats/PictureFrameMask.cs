@@ -1,4 +1,4 @@
-namespace ChampionsOfKrynn.Formats.Presentation;
+namespace ModernGoldBox.Formats;
 
 public sealed record PictureFrameMask(
     byte[] Pixels,

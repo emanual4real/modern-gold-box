@@ -9,7 +9,7 @@ Generated with `git diff --no-index --histogram`; comments and whitespace are in
 Release, source revision, rebuild and routine tracker: [baseline](baseline.md).
 
 Importing CoK characters: [import](import.md). One list of spell and effect ids:
-[unified-ids](unified-ids.md).
+[unified-ids](unified-ids.md). Script status: [scripts](scripts.md).
 
 ## Routine comparisons
 

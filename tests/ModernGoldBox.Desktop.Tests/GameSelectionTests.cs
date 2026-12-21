@@ -4,6 +4,9 @@ namespace ModernGoldBox.Desktop.Tests;
 
 public sealed class GameSelectionTests : IDisposable
 {
+    // A game that is listed but cannot be played yet.
+    private static readonly GameEntry Unfinished = new("unfinished", "unf", "Unfinished", Playable: false);
+
     private readonly string root = Directory.CreateTempSubdirectory().FullName;
 
     public void Dispose() => Directory.Delete(root, recursive: true);
@@ -40,7 +43,7 @@ public sealed class GameSelectionTests : IDisposable
     [Fact]
     public void SelectionSkipsGamesThatCannotBePlayed()
     {
-        var menu = new GameMenu([GameCatalog.DeathKnightsOfKrynn, GameCatalog.ChampionsOfKrynn]);
+        var menu = new GameMenu([Unfinished, GameCatalog.ChampionsOfKrynn]);
 
         Assert.Equal(1, menu.SelectedIndex);
         menu.Move(1);
@@ -51,7 +54,7 @@ public sealed class GameSelectionTests : IDisposable
     [Fact]
     public void NothingIsSelectedWhenNoGameIsPlayable()
     {
-        var menu = new GameMenu([GameCatalog.DeathKnightsOfKrynn]);
+        var menu = new GameMenu([Unfinished]);
 
         menu.Move(1);
 

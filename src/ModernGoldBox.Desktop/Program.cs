@@ -2,6 +2,7 @@ using System.Diagnostics;
 using ModernGoldBox.Desktop;
 using ModernGoldBox.Formats;
 using ChampionsOfKrynn.MonoGame;
+using DeathKnightsOfKrynn.MonoGame;
 
 // MonoGame crashes opening a second window in one process, so the startup
 // screen runs in a child process and the game gets this process's only window.
@@ -51,6 +52,19 @@ else
 if (game?.Id == GameCatalog.ChampionsOfKrynn.Id)
 {
     ChampionsOfKrynnApp.Run(args);
+}
+else if (game?.Id == GameCatalog.DeathKnightsOfKrynn.Id)
+{
+    var directory = Option("--content") ??
+        GameCatalog.Configured(settingsPath)
+            .FirstOrDefault(entry => entry.Id == game.Id)?.ContentDirectory;
+    if (directory is null)
+    {
+        Console.Error.WriteLine(
+            "Death Knights of Krynn content is not configured: set gameContent in appsettings.json or pass --content.");
+        return 1;
+    }
+    DeathKnightsOfKrynnApp.Run(directory);
 }
 return 0;
 

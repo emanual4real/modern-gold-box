@@ -773,7 +773,7 @@ public sealed class EclVirtualMachineTests
 
         Assert.Contains("PROTECTION", error.Message);
         Assert.Equal(address, session.State.InstructionPointer);
-        Assert.Empty(new EclScriptCodec().Decode(
+        Assert.Empty(new EclScriptCodec(KrynnEclOpcodes.Layout).Decode(
             session.Script,
             address).Operands);
     }

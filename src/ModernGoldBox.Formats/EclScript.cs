@@ -1,4 +1,4 @@
-namespace ChampionsOfKrynn.Formats.Scripting;
+namespace ModernGoldBox.Formats;
 
 public sealed record EclScript(
     IReadOnlyList<ushort> EntryPoints,

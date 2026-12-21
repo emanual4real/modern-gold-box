@@ -1,6 +1,4 @@
-using ModernGoldBox.Formats;
-
-namespace ChampionsOfKrynn.Formats.Scripting;
+namespace ModernGoldBox.Formats;
 
 public sealed class DaxEclScriptCodec
 {
@@ -8,7 +6,9 @@ public sealed class DaxEclScriptCodec
         EclScriptCodec.MaximumCodeLength + 2;
 
     private readonly DaxArchiveCodec archiveCodec = new();
-    private readonly EclScriptCodec scriptCodec = new();
+    private readonly EclScriptCodec scriptCodec;
+
+    public DaxEclScriptCodec(EclOpcodeLayout opcodes) => scriptCodec = new(opcodes);
 
     public EclScript Read(ReadOnlySpan<byte> archiveData, byte scriptId)
     {

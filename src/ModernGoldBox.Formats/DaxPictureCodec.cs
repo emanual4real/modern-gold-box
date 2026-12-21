@@ -1,6 +1,5 @@
-using ModernGoldBox.Formats;
 
-namespace ChampionsOfKrynn.Formats.Presentation;
+namespace ModernGoldBox.Formats;
 
 public sealed class DaxPictureCodec
 {
@@ -8,6 +7,12 @@ public sealed class DaxPictureCodec
     public const int MaximumEntryLength = 65535;
 
     private readonly DaxArchiveCodec dax = new();
+    private readonly bool countOf255IsFull;
+
+    public DaxPictureCodec(bool countOf255IsFull = false)
+    {
+        this.countOf255IsFull = countOf255IsFull;
+    }
 
     public DaxPicture Read(
         ReadOnlySpan<byte> archive,
@@ -30,7 +35,14 @@ public sealed class DaxPictureCodec
         var width = header.ReadUInt16();
         var originX = header.ReadUInt16();
         var originY = header.ReadUInt16();
-        var count = header.ReadByte();
+        int count = header.ReadByte();
+        // Death Knights of Krynn blit.pas:AllocPic and ExpandPicFrames hold 256
+        // frames when the byte is 255 (docs/krynn/dkk/blit.md); Champions of
+        // Krynn holds 255.
+        if (countOf255IsFull && count == 255)
+        {
+            count = 256;
+        }
         var pixelWidth = checked(width * 8);
         var frameBytes = checked(height * width * 4);
         var expected = checked(HeaderLength + frameBytes * count);
