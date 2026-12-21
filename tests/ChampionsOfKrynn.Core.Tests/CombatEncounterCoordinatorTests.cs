@@ -487,6 +487,43 @@ public sealed class CombatEncounterCoordinatorTests
     }
 
     [Fact]
+    public void AiItemSpellTakesARandomTargetInRange()
+    {
+        // viewchar.pas:795-806, cbtacts.pas:1087: an item cast picks with
+        // AcquireTarget, a random enemy in range, not the nearest. The
+        // fixed roll of 7 takes the last of the list.
+        var actor = CreateCombatant(1, new(1, 1), CombatSide.Player, 100);
+        var near = CreateCombatant(2, new(3, 1), CombatSide.Enemy, 100);
+        var far = CreateCombatant(3, new(6, 1), CombatSide.Enemy, 100);
+        // Acts before the enemies can move.
+        actor.InitiativeModifier = 10;
+        var item = new Item(
+            new(10),
+            "Magic Device",
+            new(1),
+            new StandardItemData(2, new(15), 0))
+        {
+            Equipped = true,
+        };
+        actor.Character.AddItem(item);
+        var session = new CombatSession(
+            [actor, near, far],
+            new FixedRandom(1),
+            arenaMap: new OpenArena());
+
+        var result = CreateUnprofiledSpellCoordinator(
+                SourceCombatSpellCatalog.Create())
+            .Run(session, new(MaximumRounds: 1));
+
+        var used = Assert.Single(
+            result.Actions,
+            action =>
+                action.Actor == actor.Character.Identity.Id &&
+                action.Spell is not null);
+        Assert.Equal(far.Character.Identity.Id, used.Spell!.Cast.Target);
+    }
+
+    [Fact]
     public void AiDoesNotUseItemWhoseSpellHasNoCombatProfile()
     {
         // Control: with a synthetic Slow profile the device is used
@@ -569,7 +606,8 @@ public sealed class CombatEncounterCoordinatorTests
             new FixedRandom(1),
             arenaMap: new OpenArena());
         var coordinator = new CombatEncounterCoordinator(
-            new CombatAttackCommand(new FixedRandom(7)),
+            // Alternating rolls, so successive picks differ.
+            new CombatAttackCommand(new AlternatingRandom()),
             // Synthetic profile, cast at once: the production profile for
             // 23 has cast time 5, which would delay the cast (HoldSpellTests).
             new CombatSpellCatalog([
@@ -1059,6 +1097,17 @@ public sealed class CombatEncounterCoordinatorTests
             // 56 (combatai.pas:236-240), so the device test needs an
             // unprofiled offensive spell of 56 or below: Slow (55).
         ]);
+
+    private sealed class AlternatingRandom : IRandom
+    {
+        private bool low;
+
+        public int Next(int minimumInclusive, int maximumInclusive)
+        {
+            low = !low;
+            return low ? minimumInclusive : maximumInclusive;
+        }
+    }
 
     private sealed class FixedRandom(int value) : IRandom
     {

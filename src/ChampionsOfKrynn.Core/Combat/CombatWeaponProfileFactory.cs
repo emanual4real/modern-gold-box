@@ -28,7 +28,10 @@ public static class CombatWeaponProfileFactory
             RequirePositive(definition.SmallDamageRolls),
             RequirePositive(definition.SmallDamageDice),
             definition.SmallDamageModifier,
-            BackstabCapable: type.Value is 2 or 3 or 4 or >= 17 and <= 19,
+            // cbtacts.pas:1335-1336 IsBackstab: the hoopak and item types
+            // 3, 4 and 17..19.
+            BackstabCapable: type.Value is 3 or 4 or >= 17 and <= 19 ||
+                type == KnownItemTypes.Hoopak,
             Range: definition.Range,
             Ranged: ranged,
             ConsumesAmmunition: usesAmmunition,

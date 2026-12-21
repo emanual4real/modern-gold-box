@@ -94,39 +94,6 @@ public sealed class CombatAiSpellDecisionService
         return true;
     }
 
-    public CombatantState? SelectTarget(
-        CombatSession session,
-        CombatantState caster,
-        SpellId spell)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(caster);
-        var definition = KnownSpellDefinitions.Find(spell) ??
-            throw new ArgumentOutOfRangeException(
-                nameof(spell),
-                "The spell has no source definition.");
-        if (definition.Id.Value == 3)
-        {
-            return FindCureTarget(session, caster);
-        }
-        if (definition.Offensive == 0)
-        {
-            return caster;
-        }
-
-        return session.CollectSpellTargets(
-                caster.Position,
-                1,
-                MagicSpellRules.CalculateSpellRange(
-                    caster.Character,
-                    definition,
-                    castByItem: true))
-            .Select(entry => entry.Target)
-            .FirstOrDefault(target =>
-                target.IsInPlay &&
-                target.Side != caster.Side);
-    }
-
     /// <summary>
     /// cbtacts.pas:1001-1047 FindCureTarget: scans the eight cells around
     /// the caster's upper-left cell, then that cell (gdconsts.pas
@@ -137,7 +104,7 @@ public sealed class CombatAiSpellDecisionService
     /// stoned or gone is remembered. The body is preferred unless the
     /// best creature is below 8 hit points.
     /// </summary>
-    private static CombatantState? FindCureTarget(
+    public static CombatantState? FindCureTarget(
         CombatSession session,
         CombatantState caster)
     {

@@ -424,14 +424,7 @@ public sealed class CombatAttackCommand
         session.RecordAttackDirection(
             attacker.Character.Identity.Id,
             defender.Character.Identity.Id);
-        if (!fromBehind)
-        {
-            defender.Facing = defender.FlankCount < 2
-                ? CombatGeometry.Opposite(CombatGeometry.DirectionToward(
-                    defender.Position,
-                    attacker.Position))
-                : CombatGeometry.Opposite(defender.Facing);
-        }
+        TurnForAttack(attacker, defender, fromBehind);
 
         attacker.Target = defender.Character.Identity.Id;
         attacker.MadeAttack = true;
@@ -859,6 +852,16 @@ public sealed class CombatAttackCommand
         // cbtacts.pas:816-817: a guard or opportunity attack is a
         // MakeAttack too (lines 386, 520).
         CombatEffectLifecycleService.PrepareDefenderArmorClass(defender);
+        // cbtacts.pas:385-386: a guard attack counts, hit or miss, before
+        // MakeAttack. An opportunity attack does not count (line 520).
+        if (!fromBehind)
+        {
+            session.RecordAttackDirection(
+                attacker.Character.Identity.Id,
+                defender.Character.Identity.Id);
+        }
+
+        TurnForAttack(attacker, defender, fromBehind);
         var backstab = IsBackstab(attacker, defender);
         // cbtacts.pas:818-828: `defense` is read once, after condition 11.
         var defense = EffectiveArmorClass(
@@ -982,12 +985,6 @@ public sealed class CombatAttackCommand
         if (!anyHit)
         {
             AddMiss(attacker, defender, manner, events);
-        }
-        if (hits > 0)
-        {
-            session.RecordAttackDirection(
-                attacker.Character.Identity.Id,
-                defender.Character.Identity.Id);
         }
 
         // PORT DEFECT: only AttacksOfOpportunity saves and restores the
@@ -1139,6 +1136,31 @@ public sealed class CombatAttackCommand
         while (character.RemoveEffect(
                    KnownEffectIds.Invisibility))
         {
+        }
+    }
+
+    /// <summary>
+    /// cbtacts.pas:900-913 MakeAttack. SetCreatureFacing also stores the
+    /// facing (cbtmap.pas:426): the attacker faces the defender, and the
+    /// defender faces the first creature to attack it and then stays so.
+    /// PORT DEFECT: for a defender outside the view the source skips that
+    /// call, so the defender keeps the opposite facing on the first attack
+    /// and turns about on each later one; the port has no view here and
+    /// treats every defender as visible.
+    /// </summary>
+    private static void TurnForAttack(
+        CombatantState attacker,
+        CombatantState defender,
+        bool fromBehind)
+    {
+        attacker.Facing = CombatGeometry.DirectionToward(
+            attacker.Position,
+            defender.Position);
+        if (!fromBehind && defender.FlankCount < 2)
+        {
+            defender.Facing = CombatGeometry.DirectionToward(
+                defender.Position,
+                attacker.Position);
         }
     }
 

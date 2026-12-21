@@ -60,6 +60,7 @@ These hold open work, finished work and notes in one document.
 |---|---|
 | [running-and-building.md](./reference/running-and-building.md) | Running the console and MonoGame apps, the dev container, the historical Pascal build, and the original DOS game |
 | [user/developer.md](./user/developer.md) | Developer commands: the in-game console, the save editor, every command, item types and spells |
+| [user/skills.md](./user/skills.md) | How skills work in play: backstab |
 | [user/game.md](./user/game.md) | How the moons and the kender Yell work in play |
 | [user/spells.md](./user/spells.md) | How spells work in play: Silence and Charm Person |
 | [turbo-pascal-random-harness.md](./reference/turbo-pascal-random-harness.md) | Comparing `TurboPascalRandom` with the Turbo Pascal 6.0 sequence |

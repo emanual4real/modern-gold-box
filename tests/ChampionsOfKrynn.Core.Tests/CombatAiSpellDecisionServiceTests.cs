@@ -77,9 +77,7 @@ public sealed class CombatAiSpellDecisionServiceTests
         var session = Session(caster, ally, fallen);
         session.RecordStartingBodies();
 
-        var target = new CombatAiSpellDecisionService(
-            new FixedRandom(20))
-            .SelectTarget(session, caster, new(3));
+        var target = CombatAiSpellDecisionService.FindCureTarget(session, caster);
 
         Assert.Same(picksBody ? fallen : ally, target);
     }
@@ -98,8 +96,7 @@ public sealed class CombatAiSpellDecisionServiceTests
 
         Assert.Same(
             caster,
-            new CombatAiSpellDecisionService(new FixedRandom(20))
-                .SelectTarget(session, caster, new(3)));
+            CombatAiSpellDecisionService.FindCureTarget(session, caster));
     }
 
     [Fact]

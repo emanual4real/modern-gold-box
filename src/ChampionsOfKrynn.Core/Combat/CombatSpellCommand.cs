@@ -318,8 +318,8 @@ public sealed class CombatSpellCommand
     /// magic.pas:983-988: a queued spell whose target pick failed. A
     /// computer caster (b nonzero), or a player who answers Yes to 'Abort
     /// Spell? ', prints 'Spell Aborted' on the bottom line and loses the
-    /// spell (RemoveSpell unless an item casts it); the caller's
-    /// EndActions ends the turn.
+    /// memorized spell or the item's charge; the caller's EndActions ends
+    /// the turn.
     /// </summary>
     public CombatSpellCastOutcome AbortQueued(
         CombatSession session,
@@ -332,8 +332,8 @@ public sealed class CombatSpellCommand
     }
 
     /// <summary>
-    /// magic.pas:907-990 CastSpell for a computer caster's spell with no
-    /// cast delay whose target pick failed: 'casts' (not for an item), the
+    /// magic.pas:907-990 CastSpell for a computer caster's spell or item
+    /// with no cast delay whose target pick failed: 'casts' (not for an item), the
     /// effect-74 miscast roll (lines 935-941), then 'Spell Aborted'
     /// (lines 983-988).
     /// </summary>
@@ -376,7 +376,11 @@ public sealed class CombatSpellCommand
         SpellCastSource source)
     {
         session.RecordEvent(new CombatBottomLineEvent("Spell Aborted"));
-        if (source.Kind == SpellCastSourceKind.Memorized)
+        // An aborted item cast leaves CastSpell's done flag False, but
+        // UseItem then takes EndActions' True for a combat spell
+        // (viewchar.pas:807-815) and uses up the charge or scroll spell.
+        if (source.Kind == SpellCastSourceKind.Memorized ||
+            catalog.Get(spell).CombatAllowed)
         {
             ConsumeSpell(caster.Character, spell, source);
         }
@@ -551,6 +555,11 @@ public sealed class CombatSpellCommand
     /// PrintCastSpellMsg(p, 'miscasts', spell) and CastSpell ends without
     /// a target pick or the handler.
     /// </summary>
+    /// <remarks>
+    /// PORT DEFECT: an item or scroll cast that miscasts keeps its charge or
+    /// scroll spell. In combat UseItem uses it up for a combat spell
+    /// (viewchar.pas:807-825).
+    /// </remarks>
     private CombatSpellCastOutcome? RollMiscast(
         CombatantState caster,
         SpellId spell,

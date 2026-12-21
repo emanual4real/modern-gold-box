@@ -50,9 +50,14 @@ public sealed class CombatWeaponProfileFactoryTests
     {
         var definition = WeaponDefinition();
 
-        Assert.True(
+        // cbtacts.pas:1335-1336.
+        Assert.False(
             CombatWeaponProfileFactory.Create(
                 new(2),
+                definition).BackstabCapable);
+        Assert.True(
+            CombatWeaponProfileFactory.Create(
+                new(67),
                 definition).BackstabCapable);
         Assert.True(
             CombatWeaponProfileFactory.Create(

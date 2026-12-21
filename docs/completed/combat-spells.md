@@ -1483,3 +1483,9 @@ AI's locked target, which can be out of reach and crashed the game. With no
 pick it prints 'Spell Aborted', loses the spell and ends the turn
 (magic.pas:983-988). Test:
 `CombatEncounterCoordinatorTests.AiImmediateSpellIgnoresALockedTargetOutOfRange`.
+
+Items used by the computer pick the same way (viewchar.pas:795-806), taking a
+random enemy in range instead of the first one. An aborted item cast still
+uses up the charge (viewchar.pas:807-815). Test:
+`CombatEncounterCoordinatorTests.AiItemSpellTakesARandomTargetInRange`; the
+abort path has no test.

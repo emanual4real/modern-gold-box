@@ -1499,7 +1499,7 @@ public sealed class CombatAttackCommandTests
         };
         defender.RearArmorClass = 15;
         defender.FlankCount = 2;
-        defender.Facing = CombatFacing.West;
+        defender.Facing = CombatFacing.East;
         attacker.SetPrimaryWeapon(new(2, 1, 4, 0, true));
 
         var result = new CombatAttackCommand(new SequenceRandom(9, 3))
@@ -1537,7 +1537,7 @@ public sealed class CombatAttackCommandTests
         };
         defender.RearArmorClass = 15;
         defender.FlankCount = 2;
-        defender.Facing = CombatFacing.West;
+        defender.Facing = CombatFacing.East;
         attacker.SetPrimaryWeapon(new(2, 1, 4, 0, true));
 
         var result = new CombatAttackCommand(new SequenceRandom(9, 3))
@@ -1601,6 +1601,55 @@ public sealed class CombatAttackCommandTests
         Assert.Equal(4, defender.Character.CurrentHitPoints);
     }
 
+    [Theory]
+    [InlineData(0, CombatFacing.West)]
+    [InlineData(1, CombatFacing.North)]
+    public void GuardAttackCountsOnAMissAndOnlyTheFirstTurnsTheDefender(
+        byte earlierAttacks,
+        CombatFacing expected)
+    {
+        // cbtacts.pas:385-386, 900-913; cbtmap.pas:426.
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.SetPrimaryWeapon(new(2, 1, 4));
+        defender.FlankCount = earlierAttacks;
+        defender.Facing = CombatFacing.North;
+
+        _ = new CombatAttackCommand(new SequenceRandom(1))
+            .ExecuteGuard(session, attacker, defender);
+
+        Assert.Equal(earlierAttacks + 1, defender.FlankCount);
+        Assert.Equal(expected, defender.Facing);
+        Assert.Equal(CombatFacing.East, attacker.Facing);
+    }
+
+    [Fact]
+    public void OpportunityAttackNeitherCountsNorTurnsTheDefender()
+    {
+        // cbtacts.pas:520: fromBehind 1 and no NoteAttackDirection.
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.SetPrimaryWeapon(new(2, 1, 4));
+        defender.Facing = CombatFacing.North;
+
+        _ = new CombatAttackCommand(new SequenceRandom(20, 1))
+            .ExecuteOpportunity(session, attacker, defender);
+
+        Assert.Equal(0, defender.FlankCount);
+        Assert.Equal(CombatFacing.North, defender.Facing);
+        Assert.Equal(CombatFacing.East, attacker.Facing);
+    }
+
+    [Fact]
+    public void UnarmedProfileIsBackstabCapable()
+    {
+        // cbtacts.pas:1335: weapon = nil.
+        var (_, attacker, _) = CreateEncounter();
+        var catalog = new CombatWeaponCatalog(
+            new Dictionary<ItemTypeId, CombatWeaponProfile>(),
+            new(2, 1, 2));
+
+        Assert.True(catalog.Resolve(attacker.Character).BackstabCapable);
+    }
+
     private static (CombatSession Session, CombatantState Attacker, CombatantState Defender)
         CreateBackstabEncounter()
     {
@@ -1623,7 +1672,7 @@ public sealed class CombatAttackCommandTests
         };
         defender.RearArmorClass = 15;
         defender.FlankCount = 2;
-        defender.Facing = CombatFacing.West;
+        defender.Facing = CombatFacing.East;
         attacker.SetPrimaryWeapon(new(2, 1, 4, 0, true));
         return (session, attacker, defender);
     }

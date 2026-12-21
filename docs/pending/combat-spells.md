@@ -37,6 +37,10 @@ Delayed spells are aimed when they resolve since 2026-12-16; see the
 - [ ] PORT DEFECT: item and scroll casts take the cast delay too
       (`CombatSpellCommand.Queue`); UseItem casts at once
       (viewchar.pas:795-806, combatai.pas:240).
+- [ ] PORT DEFECT: an item or scroll cast that miscasts (effect 74) keeps the
+      charge or scroll spell, for the player and the computer. In combat the
+      source uses it up: UseItem takes EndActions' True for a combat spell
+      (viewchar.pas:807-825; `CombatSpellCommand.RollMiscast`).
 - [ ] Give the player the ground-or-creature choice for an area of 8-14. A
       spell that `UsesGroundTarget` still gets the ground cursor only.
 - [ ] Check in play: a delayed cast interrupted by a hit

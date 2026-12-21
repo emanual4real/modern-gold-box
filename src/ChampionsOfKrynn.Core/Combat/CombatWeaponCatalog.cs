@@ -44,6 +44,8 @@ public sealed class CombatWeaponCatalog
         // curRolls/curDice/curMod[1] (runtime index 0), which RecalcStats
         // copies from the unarmed fields and adds strength damage to
         // (charhlp.pas:714-731). A monster's natural attack keeps its dice.
+        // cbtacts.pas:1335 IsBackstab: nothing readied allows a backstab.
+        var backstabCapable = equipped is null;
         var rolls = character.Runtime.CurrentRolls[0];
         var dice = character.Runtime.CurrentDice[0];
         if (rolls > 0 && dice >= 2)
@@ -52,14 +54,15 @@ public sealed class CombatWeaponCatalog
                 unarmed.HalfAttackRate,
                 rolls,
                 dice,
-                character.Runtime.CurrentModifiers[0]);
+                character.Runtime.CurrentModifiers[0],
+                BackstabCapable: backstabCapable);
         }
 
         // PORT DEFECT: a current profile with no dice, or one-sided dice,
         // is not a valid CombatWeaponProfile; the source still rolls it
         // (cbtacts.pas:274-276: 0 dice give only curMod[1], a 1-sided die
         // gives 1 a roll). This catalog-wide profile is used instead.
-        return unarmed;
+        return unarmed with { BackstabCapable = backstabCapable };
     }
 
     public static CombatWeaponCatalog FromBaseItems(

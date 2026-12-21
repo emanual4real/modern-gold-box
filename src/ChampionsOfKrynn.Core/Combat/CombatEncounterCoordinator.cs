@@ -1137,7 +1137,7 @@ public sealed class CombatEncounterCoordinator
         {
             // cbtacts.pas:1077-1078: Cure Light Wounds takes
             // FindCureTarget's pick.
-            return itemSpellDecision.SelectTarget(session, actor, spellId);
+            return CombatAiSpellDecisionService.FindCureTarget(session, actor);
         }
         return ComputerSpellPick(
             session,
@@ -1195,12 +1195,6 @@ public sealed class CombatEncounterCoordinator
         CombatantState actor,
         CombatAiItemSelection selection)
     {
-        var target = itemSpellDecision.SelectTarget(
-                session,
-                actor,
-                selection.Spell) ??
-            throw new InvalidOperationException(
-                "The selected item spell has no available target.");
         var itemSource = SpellCastSource.FromItem(selection.Item);
         if (spell!.IsDelayed(selection.Spell))
         {
@@ -1214,19 +1208,38 @@ public sealed class CombatEncounterCoordinator
             return new(
                 session.Round,
                 actor.Character.Identity.Id,
-                new(
-                    CombatAiIntent.UseItem,
-                    target.Character.Identity.Id,
-                    selection.Spell,
-                    selection.Item),
+                ItemDecision(actor, selection),
                 CastDelayed: delayed.Delayed);
         }
-        var picks = SelectComputerPicks(
+        // viewchar.pas:795-806: UseItem's CastSpell picks as a computer
+        // cast does (cbtacts.pas:1074-1101).
+        var target = FirstComputerPick(
             session,
             actor,
-            target,
             selection.Spell,
             itemSource);
+        var picks = target is null
+            ? null
+            : SelectComputerPicks(
+                session,
+                actor,
+                target,
+                selection.Spell,
+                itemSource);
+        if (target is null || picks is { Cast: false })
+        {
+            var aborted = spell.AbortImmediate(
+                session,
+                actor,
+                selection.Spell,
+                itemSource);
+            return WithItemUse(WithMiscast(
+                new(
+                    session.Round,
+                    actor.Character.Identity.Id,
+                    ItemDecision(actor, selection)),
+                aborted));
+        }
         var spellResult = spell!.Begin(
             session,
             actor,
@@ -1247,14 +1260,20 @@ public sealed class CombatEncounterCoordinator
         return WithItemUse(WithMiscast(new(
             session.Round,
             actor.Character.Identity.Id,
-            new(
-                CombatAiIntent.UseItem,
-                target.Character.Identity.Id,
-                selection.Spell,
-                selection.Item),
+            ItemDecision(actor, selection, target),
             Spell: effect,
             CastDelayed: spellResult.Delayed), spellResult));
     }
+
+    private static CombatAiDecision ItemDecision(
+        CombatantState actor,
+        CombatAiItemSelection selection,
+        CombatantState? target = null) =>
+        new(
+            CombatAiIntent.UseItem,
+            (target ?? actor).Character.Identity.Id,
+            selection.Spell,
+            selection.Item);
 
     private CombatEncounterAction ExecuteMove(
         CombatSession session,
