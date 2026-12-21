@@ -126,7 +126,9 @@ map and wall sets, so the script comes before the view.
 - [x] Show the first map with DKK's view, which differs substantially from
       CoK's (`view3d.pas`). `--game dkk` plays the opening and draws map 36;
       see [krynn/dkk/view.md](./krynn/dkk/view.md). No input, text or party yet.
-- [ ] Turn and move, after comparing DKK's `explore.pas`.
+- [x] Turn and move, after comparing DKK's `explore.pas`: arrow keys turn and
+      step in the 3D view; see [krynn/dkk/view.md](./krynn/dkk/view.md).
+      The before-move and after-move script entries do not run yet.
 - [ ] Load an imported party, then save and load a DKK game.
 
 ### Before phase 4: one list of spell and effect ids

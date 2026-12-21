@@ -22,6 +22,26 @@ public sealed record GeoMap(
         };
     }
 
+    /// <summary>
+    /// What stands in the way on one side of a cell: 1 where there is no wall,
+    /// else the two barrier bits of that side (0 blocks the party).
+    /// </summary>
+    public byte BarrierType(int x, int y, MapFacing facing)
+    {
+        if (WallType(x, y, facing) == 0)
+        {
+            return 1;
+        }
+        var barriers = Barriers.Span[Offset(x, y)];
+        return facing switch
+        {
+            MapFacing.West => (byte)((barriers & 0xC0) >> 6),
+            MapFacing.South => (byte)((barriers & 0x30) >> 4),
+            MapFacing.East => (byte)((barriers & 0x0C) >> 2),
+            _ => (byte)(barriers & 0x03),
+        };
+    }
+
     /// <summary>The event of a cell on the map.</summary>
     public byte EventAt(int x, int y) => Events.Span[Offset(x, y)];
 

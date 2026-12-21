@@ -14,6 +14,8 @@ public sealed class DkkSession(DkkGraphics graphics, ScriptMachine machine)
 
     public DkkGraphics Graphics { get; } = graphics;
 
+    public PartyMovement Movement { get; } = new(machine);
+
     /// <summary>The exploration view of where the party stands, or null when no map is loaded.</summary>
     public DkkViewScene? Scene
     {

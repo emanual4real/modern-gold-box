@@ -1,0 +1,205 @@
+using DeathKnightsOfKrynn.Formats.Scripting;
+using ModernGoldBox.Engine;
+using ModernGoldBox.Formats;
+
+namespace DeathKnightsOfKrynn.Formats.Tests;
+
+public sealed class PartyMovementTests
+{
+    private const ushort Hours = 0x4BC9;
+    private const ushort Minutes = 0x4BC7;
+    private const ushort TenMinutes = 0x4BC8;
+
+    // explore.pas:MapMainMenu lines 98-113: Left and Right turn a quarter,
+    // Down turns about, and each looks up the wall ahead.
+    [Theory]
+    [InlineData(MapFacing.North, MapFacing.West, MapFacing.East, MapFacing.South)]
+    [InlineData(MapFacing.West, MapFacing.South, MapFacing.North, MapFacing.East)]
+    public void TurnsAreQuartersAndAboutFace(MapFacing from, MapFacing left, MapFacing right, MapFacing around)
+    {
+        var (machine, party) = Start(new MapBuilder().Wall(5, 5, MapFacing.West, 3));
+        machine.Memory.X = 5;
+        machine.Memory.Y = 5;
+
+        machine.Memory.Facing = from;
+        party.TurnLeft();
+        Assert.Equal(left, machine.Memory.Facing);
+        Assert.Equal(left == MapFacing.West ? 3 : 0, machine.Memory.WallAhead);
+
+        machine.Memory.Facing = from;
+        party.TurnRight();
+        Assert.Equal(right, machine.Memory.Facing);
+
+        machine.Memory.Facing = from;
+        party.TurnAround();
+        Assert.Equal(around, machine.Memory.Facing);
+    }
+
+    // explore.pas:ResolveMovement lines 217-239, MovePartyForward3D 47-62.
+    [Fact]
+    public void AStepMovesAndLooksAtTheNewCell()
+    {
+        var (machine, party) = Start(new MapBuilder().Event(6, 5, 0x83).Wall(6, 5, MapFacing.East, 2));
+        machine.Memory.X = 5;
+        machine.Memory.Y = 5;
+        machine.Memory.Facing = MapFacing.East;
+
+        Assert.True(party.StepForward());
+
+        Assert.Equal((6, 5), (machine.Memory.X, machine.Memory.Y));
+        Assert.Equal(0x83, machine.Memory.Event);
+        Assert.Equal(2, machine.Memory.WallAhead);
+        Assert.Equal(1, machine.Memory[Minutes]);
+    }
+
+    // view3d.pas:GetBarrierType lines 187-207: a wall with barrier bits 0 or 2 stops
+    // the party (ResolveMovement steps only for 1).
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void ABarrierStopsTheParty(int bits)
+    {
+        var (machine, party) = Start(new MapBuilder().Wall(5, 5, MapFacing.North, 1).Barrier(5, 5, MapFacing.North, bits));
+        machine.Memory.X = 5;
+        machine.Memory.Y = 5;
+        machine.Memory.Facing = MapFacing.North;
+
+        Assert.False(party.StepForward());
+
+        Assert.Equal((5, 5), (machine.Memory.X, machine.Memory.Y));
+        Assert.Equal(0, machine.Memory[Minutes]);
+    }
+
+    // explore.pas:MoveForward lines 33-39 and MovePartyForward3D 51-54: leaving
+    // the 16x16 map sets the leave-map flag and the step wraps.
+    [Fact]
+    public void StepsOffTheEdgeSetTheFlagAndWrap()
+    {
+        var (machine, party) = Start(new MapBuilder());
+        machine.Memory.X = 15;
+        machine.Memory.Y = 3;
+        machine.Memory.Facing = MapFacing.East;
+
+        Assert.True(party.StepForward());
+
+        Assert.Equal((0, 3), (machine.Memory.X, machine.Memory.Y));
+        Assert.Equal(1, machine.Memory[PartyMovement.LeaveMapAddress]);
+    }
+
+    // explore.pas:ResolveMovement lines 222-232: movement 255 is suppressed once.
+    [Fact]
+    public void SuppressedMovementIsClearedInstead()
+    {
+        var (machine, party) = Start(new MapBuilder());
+        machine.Memory[PartyMovement.MoveLockedAddress] = 255;
+
+        Assert.False(party.StepForward());
+
+        Assert.Equal(0, machine.Memory[PartyMovement.MoveLockedAddress]);
+    }
+
+    // explore.pas:57-58: ten minutes while searching.
+    [Fact]
+    public void SearchingTakesTenMinutes()
+    {
+        var (machine, party) = Start(new MapBuilder());
+        machine.Memory[PartyMovement.SearchFlagsAddress] = 1;
+
+        party.StepForward();
+
+        Assert.Equal(1, machine.Memory[TenMinutes]);
+        Assert.Equal(0, machine.Memory[Minutes]);
+    }
+
+    // gametime.pas:ValidateClock lines 148-153 and ClockDisplay 28-57: a new day
+    // steps each moon's counter.
+    [Fact]
+    public void ANewDayStepsTheMoons()
+    {
+        var (machine, party) = Start(new MapBuilder());
+        machine.Memory[Hours] = 23;
+        machine.Memory[TenMinutes] = 5;
+        machine.Memory[Minutes] = 9;
+        machine.Memory[0x4BC6] = 9;
+
+        party.StepForward();
+
+        Assert.Equal(0, machine.Memory[Hours]);
+        Assert.Equal(1, machine.Memory[0x4BCA]);
+        Assert.Equal([1, 1, 1], [machine.Memory[0x4CFC], machine.Memory[0x4CFD], machine.Memory[0x4CFE]]);
+    }
+
+    private static (ScriptMachine Machine, PartyMovement Party) Start(MapBuilder builder)
+    {
+        // A script that is in a dungeon and loads a map: LOAD FILES (eclvm.pas:652-656).
+        byte[] code =
+        [
+            0x09, 0, 1, 1, 0xE6, 0x4B,
+            0x21, 0, 5, 0, 255, 0, 255,
+            0x00,
+        ];
+        var machine = new ScriptMachine(
+            _ => Script(code),
+            _ => builder.Build(),
+            new Fixed());
+        _ = machine.StartNewGame().ToArray();
+        return (machine, new PartyMovement(machine));
+    }
+
+    // A block: a two-byte prefix, five header entries, the code, then two empty entries.
+    private static byte[] Script(byte[] main)
+    {
+        const int header = 20;
+        var mainAt = (ushort)(0x8000 + header);
+        var beforeAt = (ushort)(mainAt + main.Length);
+        var afterAt = (ushort)(beforeAt + 1);
+        byte[] Entry(ushort address) => [0, 2, (byte)address, (byte)(address >> 8)];
+        return
+        [
+            0, 0,
+            .. Entry(beforeAt), .. Entry(afterAt), .. Entry(mainAt), .. Entry(mainAt), .. Entry(mainAt),
+            .. main, 0x00, 0x00,
+        ];
+    }
+
+    private sealed class MapBuilder
+    {
+        private readonly byte[] northEast = new byte[256];
+        private readonly byte[] southWest = new byte[256];
+        private readonly byte[] events = new byte[256];
+        private readonly byte[] barriers = new byte[256];
+
+        public MapBuilder Wall(int x, int y, MapFacing side, int type)
+        {
+            var offset = y * 16 + x;
+            switch (side)
+            {
+                case MapFacing.North: northEast[offset] = (byte)(northEast[offset] & 0x0F | type << 4); break;
+                case MapFacing.East: northEast[offset] = (byte)(northEast[offset] & 0xF0 | type); break;
+                case MapFacing.South: southWest[offset] = (byte)(southWest[offset] & 0x0F | type << 4); break;
+                default: southWest[offset] = (byte)(southWest[offset] & 0xF0 | type); break;
+            }
+            return this;
+        }
+
+        public MapBuilder Event(int x, int y, byte value)
+        {
+            events[y * 16 + x] = value;
+            return this;
+        }
+
+        public MapBuilder Barrier(int x, int y, MapFacing side, int bits)
+        {
+            var shift = side switch { MapFacing.North => 0, MapFacing.East => 2, MapFacing.South => 4, _ => 6 };
+            barriers[y * 16 + x] = (byte)(barriers[y * 16 + x] | bits << shift);
+            return this;
+        }
+
+        public GeoMap Build() => new(northEast, southWest, events, barriers);
+    }
+
+    private sealed class Fixed : IRandom
+    {
+        public int Next(int minimumInclusive, int maximumInclusive) => minimumInclusive;
+    }
+}

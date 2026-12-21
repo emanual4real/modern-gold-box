@@ -488,10 +488,10 @@ effhndlr,FindDamagingWeapon,Not started,,,origin source/death-knights-of-krynn/s
 effhndlr,PoisonTarget,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:1209,
 effhndlr,DrainLevels,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:1253,
 effhndlr,ForgetExcessSpells,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:1256,
-explore,ResolveMovement,Not started,,,origin source/death-knights-of-krynn/src/explore.pas:11,
-explore,MapMainMenu,Not started,,,origin source/death-knights-of-krynn/src/explore.pas:21,
-explore,MoveForward,Not started,,,origin source/death-knights-of-krynn/src/explore.pas:28,
-explore,MovePartyForward3D,Not started,,,origin source/death-knights-of-krynn/src/explore.pas:47,
+explore,ResolveMovement,Partial,PartyMovement.StepForward,PartyMovementTests,origin source/death-knights-of-krynn/src/explore.pas:11,3D view only; the overland step and portrait animation are not ported.
+explore,MapMainMenu,Partial,PartyMovement,PartyMovementTests,origin source/death-knights-of-krynn/src/explore.pas:21,"Only the arrow row (turns and Up); the menu, camp, view, search toggle and overland menu are not ported."
+explore,MoveForward,Partial,PartyMovement,PartyMovementTests,origin source/death-knights-of-krynn/src/explore.pas:28,See explore.pas comparison in view.md.
+explore,MovePartyForward3D,Partial,PartyMovement,PartyMovementTests,origin source/death-knights-of-krynn/src/explore.pas:47,No step sound or pause; no time-out of effects.
 explore,MovePartyWilderness,Not started,,,origin source/death-knights-of-krynn/src/explore.pas:66,
 fxengine,KillCreature,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:17,
 fxengine,CallEffectHandler,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:24,
@@ -538,12 +538,12 @@ gameio,FreeSlot,Not started,,,origin source/death-knights-of-krynn/src/gameio.pa
 gameio,WalkChildren,Not started,,,origin source/death-knights-of-krynn/src/gameio.pas:65,
 gameio,TranslateJoystick,Not started,,,origin source/death-knights-of-krynn/src/gameio.pas:82,
 gameio,TranslateMouse,Not started,,,origin source/death-knights-of-krynn/src/gameio.pas:102,
-gametime,AdvanceTime,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:14,
+gametime,AdvanceTime,Partial,PartyMovement,PartyMovementTests,origin source/death-knights-of-krynn/src/gametime.pas:14,Clock only; TimeOutEffects is not ported.
 gametime,CampRest,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:22,
-gametime,ClockDisplay,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:28,
-gametime,AdvanceTopJunction,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:36,
+gametime,ClockDisplay,Partial,PartyMovement,PartyMovementTests,origin source/death-knights-of-krynn/src/gametime.pas:28,Moon phases step; the border redraw is the renderer's.
+gametime,AdvanceTopJunction,Partial,PartyMovement,PartyMovementTests,origin source/death-knights-of-krynn/src/gametime.pas:36,See ClockDisplay.
 gametime,TimeOutEffects,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:64,
-gametime,ValidateClock,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:144,
+gametime,ValidateClock,Partial,PartyMovement,PartyMovementTests,origin source/death-knights-of-krynn/src/gametime.pas:144,The party does not age at year 256.
 gametime,ValidateRestTime,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:166,
 gametime,DecrementRestTime,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:197,
 gametime,TwoDigitStr,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:225,
@@ -861,8 +861,8 @@ textrend,FindNewIndex,Not started,,,origin source/death-knights-of-krynn/src/tex
 vault,PoolVault,Not started,,,origin source/death-knights-of-krynn/src/vault.pas:11,
 view3d,SetViewColors,Not started,,,origin source/death-knights-of-krynn/src/view3d.pas:12,
 view3d,GetWallType,Partial,"GeoMap.WallType, ExplorationViewportBuilder",ExplorationSessionTests,origin source/death-knights-of-krynn/src/view3d.pas:20,Wall types only; the script 0/80 edge rule is applied by the renderer.
-view3d,GetBarrierType,Not started,,,origin source/death-knights-of-krynn/src/view3d.pas:28,
-view3d,GetMapEvent,Not started,,,origin source/death-knights-of-krynn/src/view3d.pas:35,
+view3d,GetBarrierType,Partial,GeoMap.BarrierType,PartyMovementTests,origin source/death-knights-of-krynn/src/view3d.pas:28,Cells on the map only; the script 0 and 80 edge rule is not applied.
+view3d,GetMapEvent,Partial,GeoMap.EventAt,PartyMovementTests,origin source/death-knights-of-krynn/src/view3d.pas:35,Cells on the map only.
 view3d,Display3DMapView,Partial,"ExplorationViewportBuilder, DkkViewRenderer",ExplorationSessionTests,origin source/death-knights-of-krynn/src/view3d.pas:43,Shared slice builder; the party box and automap are not drawn.
 view3d,LoadWallSet,Partial,DkkGraphics.LoadWallSet,,origin source/death-knights-of-krynn/src/view3d.pas:50,Checked against real data by hand only.
 view3d,Load3DMap,Not started,,,origin source/death-knights-of-krynn/src/view3d.pas:55,

@@ -31,6 +31,22 @@ public sealed class DkkGame : GoldBoxHost
         {
             Exit();
         }
+        else if (KeyPresses.IsPressed(Keys.Up))
+        {
+            session.Movement.StepForward();
+        }
+        else if (KeyPresses.IsPressed(Keys.Left))
+        {
+            session.Movement.TurnLeft();
+        }
+        else if (KeyPresses.IsPressed(Keys.Right))
+        {
+            session.Movement.TurnRight();
+        }
+        else if (KeyPresses.IsPressed(Keys.Down))
+        {
+            session.Movement.TurnAround();
+        }
         base.Update(gameTime);
     }
 

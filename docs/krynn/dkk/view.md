@@ -35,10 +35,28 @@ window itself (the shell has no display).
 - The view is drawn once from where the script ended (`ScriptMachine`: map 36
   at (6, 9) facing south). The story's text, pictures and the fight are
   skipped (`DeathKnightsOfKrynnApp.Start`); the rest question is answered no.
-- No turning or moving, no party box, no automap (`DrawAutoMap`), no text
+- No party box, no automap (`DrawAutoMap`), no text
   window. The panel at the right and the bottom text area are empty.
 - The disk is fixed at 1.
 - Symbol sets 1-3 are not loaded: nothing can draw from them.
 - CGA and Tandy colours are not ported.
 - `blit.md` B-1 (frame count 255) is applied for DKK files only; CoK still
   counts 255.
+
+## Turning and moving (`explore.pas`)
+
+Compared 2026-12-21 with `pascal_routine_compare.py explore`: `MoveForward`,
+`MovePartyForward3D` and `MovePartyWilderness` match CoK's apart from names; the
+rest (`MapMainMenu`, `ResolveMovement`) is laid out differently, and CoK's
+lock, bash and spell routines (`BashDoor`, `PickLock`, `PartyCastsKnock`, ...)
+are not in DKK's `explore.pas`.
+
+`PartyMovement` ports the arrow row and the step: Left and Right turn a quarter,
+Down about, Up steps when the barrier ahead is 1 (a wall with barrier bits 0 or
+2 stops the party), wrapping at the edge and setting the leave-map flag. A step
+takes a minute, ten while searching, and a new day steps the moons.
+
+Not ported: the horizontal menu around the arrow row (automap, cast, view,
+search, wait), the overland step, the step sound, the before-move and
+after-move script entries (so doors and events in the walls do not fire),
+effect time-outs, and ageing. In the window: arrow keys, Escape quits.
