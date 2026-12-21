@@ -49,6 +49,8 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     private EclInteractionRequiredException? pendingInteraction;
     private EclInteractionRequiredException? horizontalMenuSource;
     private EclHorizontalMenu? horizontalMenu;
+    private readonly GameDisk disk;
+    private byte monsterSpriteDisk;
     private string? horizontalMenuText;
     private string sceneText = string.Empty;
     // The encounter menu's message window: what it showed before this
@@ -420,8 +422,12 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         IGameTime? gameTime = null,
         Func<byte, DaxSpriteAnimation>? spriteLoader = null,
         Func<byte, DaxPicture>? headLoader = null,
-        Func<byte, DaxPicture>? bodyLoader = null)
+        Func<byte, DaxPicture>? bodyLoader = null,
+        GameDisk? gameDisk = null)
     {
+        disk = gameDisk ?? new();
+        // Before anything is loaded (saveload.pas:700).
+        disk.Restore(worldState?.CurrentDisk ?? 1);
         this.spriteLoader = spriteLoader;
         this.headLoader = headLoader;
         this.bodyLoader = bodyLoader;
@@ -446,6 +452,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
                 worldState.Zone0Storage,
                 worldState.Zone1Storage,
                 worldState.Zone2Storage);
+        worldMemory.Disk = disk;
         // The overland cursor is zone0^.partyX/partyY, which the scripts
         // write too (mapcurs.pas:29-41; explore.pas:294-302).
         if (worldState is { IsRestored: true, View3D: false })
@@ -1266,6 +1273,11 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
 
     public EclEventKind? InteractionKind =>
         pendingInteraction?.EclEvent.Kind;
+
+    /// <summary>The pending DAMAGE left no one in play.</summary>
+    public bool DamageKilledParty =>
+        InteractionKind == EclEventKind.Damage &&
+        pendingInteraction!.Session.State.PartyDefeated;
 
     public string InteractionTitle =>
         InteractionKind == EclEventKind.Damage
@@ -3016,9 +3028,10 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             {
                 return null;
             }
-            if (monsterSpriteId != id)
+            if (monsterSpriteId != id || monsterSpriteDisk != disk.Number)
             {
                 monsterSpriteId = id;
+                monsterSpriteDisk = disk.Number;
                 try
                 {
                     monsterSprite = spriteLoader(id);
@@ -3259,7 +3272,24 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
                         checked((byte)definition.SymbolSetId))
                     : null;
         }
+        RecordWallSlots();
         SynchronizeWorldState();
+    }
+
+    // The save keeps these, and RestoreWallSets reloads from them.
+    private void RecordWallSlots()
+    {
+        if (worldState is null || Ecl.WallSlotRecords.Count == 0)
+        {
+            return;
+        }
+        var ids = worldState.WallIds.ToArray();
+        var slots = worldState.WallSlots.ToArray();
+        foreach (var (slot, record) in Ecl.WallSlotRecords)
+        {
+            (ids[slot - 1], slots[slot - 1]) = record;
+        }
+        worldState.ReplaceWallSlots(ids, slots);
     }
 
     public void SynchronizeWorldState()
@@ -3276,6 +3306,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         worldState.WallAhead = Map.WallAhead;
         worldState.MapEvent = Map.Event;
         worldState.SetMoveLocked(movementLock);
+        worldState.CurrentDisk = disk.Number;
     }
 
     private void SynchronizeSearchFlag()
@@ -3315,14 +3346,18 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
                 throw new InvalidDataException(
                     $"Saved wall set ID {id} exceeds the DAX byte range.");
             }
-            var definition =
-                loader(checked((byte)id));
-            wallSets[slot - 1] = definition;
-            wallSymbols[slot - 1] =
-                symbolLoader is null
-                    ? null
-                    : symbolLoader(
-                        checked((byte)definition.SymbolSetId));
+            foreach (var (filled, definition) in
+                     ExplorationEclEventHandler.ExpandWallSet(
+                         loader(checked((byte)id)),
+                         slot))
+            {
+                wallSets[filled - 1] = definition;
+                wallSymbols[filled - 1] =
+                    symbolLoader is null
+                        ? null
+                        : symbolLoader(
+                            checked((byte)definition.SymbolSetId));
+            }
         }
     }
 }

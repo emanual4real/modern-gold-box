@@ -7,6 +7,17 @@ Each `- [ ]` box is one open item. Plain bullets need no work: status that is
 tracked elsewhere, kept source defects and context. The tables describe what
 exists; their open parts are the boxes under them.
 
+## Found by the script sweep (2026-12-21)
+
+`dotnet run --project tools/ModernGoldBox.EclSweep -- <game-data-directory>`
+starts the exploration session at every reachable script instruction. It reads
+local game data, so it is an optional check. It does not check drawing.
+
+- [ ] Play across a disk change in the running game; disk switching is so far
+      tested with synthetic data and a scan of the script writes.
+- [ ] Missing PIC 9 and SPRIT 9 (ECL1 16), WALLDEF 18 (ECL1 18) and 22
+      (ECL2 66), reached from script entry points; not yet examined.
+
 ## Partially implemented
 
 | Format | C# owner | Status | Boundaries |

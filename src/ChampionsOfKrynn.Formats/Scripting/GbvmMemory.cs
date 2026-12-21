@@ -60,6 +60,9 @@ public sealed class GbvmMemory
     /// </summary>
     public IGbvmCharacterWindow? CharacterWindow { get; set; }
 
+    /// <summary>The disk behind $7F12; null leaves it an ordinary word.</summary>
+    public GameDisk? Disk { get; set; }
+
     /// <summary>
     /// zone0^.vars[VIEW_3D] (c_gbvm.pas): nonzero in the 3D view, 0 on the
     /// overland map.
@@ -124,6 +127,12 @@ public sealed class GbvmMemory
             return MapWindow.Facing;
         }
 
+        // eclmenu.pas:SpecialReadZ1, line 565.
+        if (Disk is not null && address == GameDisk.Address)
+        {
+            return Disk.Number;
+        }
+
         if (CharacterWindow is not null &&
             bank == GbvmBank.Zone1 &&
             CharacterWindow.TryRead(
@@ -164,6 +173,11 @@ public sealed class GbvmMemory
                 break;
             case GbvmBank.Zone1:
                 WriteZone(zone1, address - Zone1Base, value);
+                // eclmenu.pas:SpecialWriteZ1, line 625.
+                if (address == GameDisk.Address)
+                {
+                    Disk?.Select(value);
+                }
                 CharacterWindow?.Write(
                     (ushort)(address - Zone1Base),
                     value);

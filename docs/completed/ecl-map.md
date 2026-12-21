@@ -20,6 +20,17 @@ Related: [pending](../pending/ecl-map.md), [notes and evidence](../reference/ecl
 
 ## Exploration behavior
 
+- A script write to `$7F12` selects the disk (`daxio.pas:367-371`), and
+  scripts, maps, pictures, wall sets, symbols, monsters, sprites and treasure
+  then come from that disk's archives. Saves keep the disk. Script arithmetic
+  wraps at a word (`eclvm.pas:127-135`).
+- A script waiting for input keeps the game screen: the 3D view or picture,
+  party, position line and message window. Menus and typed input are on row
+  24; a vertical menu is listed in the message window (`eclvm.pas:603-640`).
+- The 3D view draws every wall slice of `view3d.pas:Display3DMapView`
+  (275-494) from far to near, so farther walls show through archways.
+- Saves record the loaded map and wall sets (`eclvm.pas:507`,
+  `view3d.pas:532-546`), and a load repeats `LoadWallSet` for each.
 - Script `DELAY` and `CALL $E804` wait `gameDelay` x 100 ms in normal play,
   with no key read (`eclvm.pas:1470-1475`, `1753-1761`).
 - User override (CoK, 2026-12-21): a monster that appears adjacent in the 3D

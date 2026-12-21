@@ -29,6 +29,9 @@ public static class KrynnZone0Registers
     public static readonly ushort BankFlag = Address(KrynnWorldLayout.Zone0.BankFlag);
     public static readonly ushort FacingOffset = Address(KrynnWorldLayout.Zone0.FacingOffset);
 
+    /// <summary>c_gbvm.pas:GEO_MAP_ID, the loaded 3D map.</summary>
+    public static readonly ushort MapId = Address(KrynnWorldLayout.Zone0.MapId);
+
     private static ushort Address(int byteOffset) =>
         KrynnWorldLayout.Zone0Address(byteOffset);
 }

@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Audio;
+using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
@@ -19,6 +20,8 @@ var commandLine = args;
 args = [..commandLine, ..MonoGameAppSettingsLoader.LoadArguments(commandLine)];
 
 CampSession? loadedCamp = null;
+var gameDisk = new GameDisk();
+var diskArchives = new DiskArchives(gameDisk, path => ReadBoundedArchive(path));
 // Replaces the original's developer password (ParamStr(2) = cmpStr).
 var developerUnlocked = Array.Exists(
     args,
@@ -97,7 +100,11 @@ if (fontArchiveIndex >= 0)
         var archive = File.ReadAllBytes(path);
         gameFont = new GameFontCodec().Read(archive);
         var pictureCodec = new DaxPictureCodec();
-        symbolLoader = id => pictureCodec.Read(archive, id);
+        var symbols = diskArchives.Follow(path);
+        // gameinit.pas:211-212 loads sets 202 and 203 once, on disk 1.
+        symbolLoader = id => pictureCodec.Read(
+            id is 202 or 203 ? archive : symbols().Span,
+            id);
         borderSymbols = pictureCodec.Read(archive, 202);
         Console.WriteLine($"Loaded original game font from {path}.");
     }
@@ -287,7 +294,8 @@ if (geoArchiveIndex >= 0)
         }
         var archive = File.ReadAllBytes(path);
         var codec = new DaxGeoMapCodec();
-        geoMapLoader = id => codec.Read(archive, id);
+        var geo = diskArchives.Follow(path);
+        geoMapLoader = id => codec.Read(geo().Span, id);
         var map = geoMapLoader(mapId);
         explorationStart = new(
             map,
@@ -323,6 +331,9 @@ if (explorationStart is null && loadedCamp?.WorldState is not null)
         (MapFacing)world.Facing,
         "RESTORED WORLD");
 }
+
+// The loaded save's script is on its disk.
+gameDisk.Restore((loadedCamp?.WorldState as KrynnWorldState)?.CurrentDisk ?? 1);
 
 var eclArchiveIndex = Array.FindIndex(
     args,
@@ -372,8 +383,9 @@ if (eclArchiveIndex >= 0)
         }
         var archive = File.ReadAllBytes(path);
         var codec = new DaxEclScriptCodec();
+        var ecl = diskArchives.Follow(path);
         Func<byte, EclScript> scriptLoader =
-            id => codec.Read(archive, id);
+            id => codec.Read(ecl().Span, id);
         var script = scriptLoader(scriptId);
         explorationStart = explorationStart with
         {
@@ -422,7 +434,8 @@ if (pictureArchiveIndex >= 0)
         }
         var archive = File.ReadAllBytes(path);
         var codec = new DaxPictureAnimationCodec();
-        campPictureLoader = id => codec.Read(archive, id);
+        var pictures = diskArchives.Follow(path);
+        campPictureLoader = id => codec.Read(pictures().Span, id);
         if (explorationStart is not null)
         {
             explorationStart = explorationStart with
@@ -482,11 +495,12 @@ if (bigPictureArchiveIndex >= 0)
             : null;
         var regularPictureLoader =
             explorationStart.PictureLoader;
+        var bigPictures = diskArchives.Follow(path);
         explorationStart = explorationStart with
         {
             PictureLoader = id =>
                 id >= 112
-                    ? codec.Read(archive, id)
+                    ? codec.Read(bigPictures().Span, id)
                     : regularPictureLoader?.Invoke(id) ??
                       throw new KeyNotFoundException(
                           $"PIC entry {id} has no configured archive."),
@@ -540,9 +554,10 @@ if (wallSetArchiveIndex >= 0)
         }
         var archive = File.ReadAllBytes(path);
         var codec = new DaxWallSetCodec();
+        var walls = diskArchives.Follow(path);
         explorationStart = explorationStart with
         {
-            WallSetLoader = id => codec.Read(archive, id),
+            WallSetLoader = id => codec.Read(walls().Span, id),
             SymbolLoader = symbolLoader,
         };
         Console.WriteLine(
@@ -584,13 +599,15 @@ foreach (var (option, fileName, isHead) in new[]
     }
     try
     {
-        var archive = ReadBoundedArchive(path);
+        var portraits = diskArchives.Follow(path);
         var codec = new DaxPictureCodec();
-        Func<byte, DaxPicture> loader = id => codec.Read(archive, id);
+        Func<byte, DaxPicture> loader =
+            id => codec.Read(portraits().Span, id);
         explorationStart = isHead
             ? explorationStart with { HeadLoader = loader }
             : explorationStart with { BodyLoader = loader };
-        Console.WriteLine($"Loaded original portrait pictures from {path}.");
+        Console.WriteLine(
+            $"Portrait pictures follow the current disk beside {path}.");
     }
     catch (Exception exception) when (
         exception is IOException or UnauthorizedAccessException or
@@ -667,11 +684,12 @@ if (Array.FindIndex(
     }
     try
     {
-        var archive = ReadBoundedArchive(path);
+        _ = ReadBoundedArchive(path);
+        var sprites = diskArchives.Follow(path);
         var codec = new DaxSpriteAnimationCodec();
         explorationStart = explorationStart with
         {
-            SpriteLoader = id => codec.Read(archive, id),
+            SpriteLoader = id => codec.Read(sprites().Span, id),
         };
         Console.WriteLine(
             $"Loaded original encounter sprites from {path}.");
@@ -766,7 +784,7 @@ if (treasureArchiveIndex >= 0)
             throw new InvalidDataException(
                 $"Treasure archive exceeds the {maximumArchiveBytes}-byte limit.");
         }
-        var archive = File.ReadAllBytes(treasurePath);
+        var treasure = diskArchives.Follow(treasurePath);
         var codec = new DaxItemBlockCodec();
         var nextItemId = 1_000_000;
         explorationStart = explorationStart with
@@ -774,7 +792,7 @@ if (treasureArchiveIndex >= 0)
             FixedTreasureLoader = id =>
             {
                 var loaded = codec.Read(
-                    archive,
+                    treasure().Span,
                     id,
                     nextItemId);
                 nextItemId = checked(
@@ -825,20 +843,20 @@ if (monsterCharacterArchiveIndex >= 0)
         "--monster-item-archive");
     try
     {
-        var characterArchive =
-            ReadBoundedArchive(characterPath);
-        var specialArchive = specialPath is null
-            ? ReadOnlyMemory<byte>.Empty
-            : ReadBoundedArchive(specialPath);
-        var itemArchive = itemPath is null
-            ? ReadOnlyMemory<byte>.Empty
-            : ReadBoundedArchive(itemPath);
+        Func<ReadOnlyMemory<byte>> Optional(string? path) => path is null
+            ? () => ReadOnlyMemory<byte>.Empty
+            : diskArchives.Follow(path);
+        var characters = diskArchives.Follow(characterPath);
+        var specials = Optional(specialPath);
+        var monsterItems = Optional(itemPath);
         explorationStart = explorationStart with
         {
-            CreatureCatalog = new DaxEclCreatureCatalog(
-                characterArchive,
-                specialArchive,
-                itemArchive),
+            CreatureCatalog = new DiskCreatureCatalog(
+                gameDisk,
+                () => new DaxEclCreatureCatalog(
+                    characters(),
+                    specials(),
+                    monsterItems())),
         };
         Console.WriteLine(
             $"Loaded original ECL monster catalog from {characterPath}.");
@@ -967,7 +985,7 @@ if (headSpriteIndex >= 0 ||
                 "--combat-body-archive")!)
             : null;
         var enemy = enemySpriteIndex >= 0
-            ? ReadBoundedArchive(OptionalOptionPath(
+            ? diskArchives.Follow(OptionalOptionPath(
                 "--combat-enemy-archive")!)
             : null;
         var generic = genericSpriteIndex >= 0
@@ -985,7 +1003,7 @@ if (headSpriteIndex >= 0 ||
                     : id => codec.Read(body, id),
                 enemy is null
                     ? null
-                    : id => codec.Read(enemy, id),
+                    : id => codec.Read(enemy().Span, id),
                 generic is null
                     ? null
                     : id => codec.Read(generic, id)),
@@ -1165,6 +1183,11 @@ if (demoGeoIndex >= 0)
             $"Could not load demo resources: {exception.Message}. " +
             "The Demo option will be unavailable.");
     }
+}
+
+if (explorationStart is not null)
+{
+    explorationStart = explorationStart with { Disk = gameDisk };
 }
 
 using var game = new KrynnGame(

@@ -634,14 +634,79 @@ public sealed class ExplorationSessionTests
 
         Assert.Equal(2, viewport.FrontWall);
         Assert.Equal(1, viewport.FrontDistance);
-        Assert.Equal(3, viewport.LeftWalls[0]);
-        Assert.Equal(0, viewport.RightWalls[0]);
-        Assert.Equal(2, viewport.LeftWalls[1]);
-        Assert.Equal(3, viewport.FarLeftFrontWall);
-        Assert.Equal(4, viewport.FarRightFrontWall);
-        Assert.Equal(5, viewport.NearFrontWalls[0]);
-        Assert.Equal(6, viewport.NearFrontWalls[2]);
-        Assert.Equal(7, viewport.MidFrontWalls[0]);
+        Assert.Equal(3, viewport.LeftWall);
+        Assert.Equal(0, viewport.RightWall);
+        // view3d.pas: the party's row is drawn last (lines 455-485).
+        Assert.Contains(new ExplorationWallSlice(3, 7, 0, 0), viewport.Slices);
+        Assert.Contains(new ExplorationWallSlice(5, 6, -5, 1), viewport.Slices);
+        Assert.Contains(new ExplorationWallSlice(6, 6, 9, 1), viewport.Slices);
+    }
+
+    [Fact]
+    public void LoadedMapAndWallSetsAreRecordedForSaving()
+    {
+        // eclvm.pas:EclLoadFiles, line 507, and view3d.pas:LoadWallSet,
+        // lines 532-546: only the first slot of a block is recorded.
+        var code = new byte[0x40];
+        byte[] instructions =
+        [
+            0x21, 0, 32, 0, 2, 0, 255,
+            0x37, 0, 1, 0, 255, 0, 255,
+            0x00,
+        ];
+        Array.Copy(instructions, 0, code, 0x20, instructions.Length);
+        var script = new EclScript(
+            [0x8000, 0x8000, 0x8000, 0x8000, 0x8020],
+            code,
+            0);
+        var world = CreateOverlandWorld();
+        var block = new byte[DaxWallSetCodec.BlockLength];
+        var session = CreateSession(
+            CreateOpenMap(),
+            7,
+            13,
+            script,
+            mapLoader: _ => new(
+                new byte[256],
+                new byte[256],
+                new byte[256],
+                new byte[256]),
+            wallSetLoader: id => new(id, id, [block, block]),
+            worldState: world);
+
+        Assert.True(session.InitializeScene(), session.Status);
+
+        Assert.Equal(32, world.GeoMapId);
+        Assert.Equal([1, -1, -1], world.WallIds.ToArray());
+        Assert.Equal([1, -1, -1], world.WallSlots.ToArray());
+    }
+
+    [Fact]
+    public void ViewDrawsBeyondAWallDirectlyAhead()
+    {
+        // view3d.pas:Display3DMapView draws every row, far to near, so the
+        // hall shows through an archway in the party's own cell.
+        var northEast = new byte[256];
+        northEast[5 * 16 + 5] = 0x10;
+        northEast[3 * 16 + 5] = 0x20;
+        var map = new ExplorationMapState(
+            new(northEast, new byte[256], new byte[256], new byte[256]),
+            5,
+            5,
+            MapFacing.North);
+
+        var viewport = new ExplorationViewportService().Build(map);
+
+        // Both sweeps of a row start at the middle cell, so it is drawn
+        // twice.
+        Assert.Equal(
+            [
+                new ExplorationWallSlice(2, 0, 5, 4),
+                new ExplorationWallSlice(2, 0, 5, 4),
+                new ExplorationWallSlice(1, 6, 2, 1),
+                new ExplorationWallSlice(1, 6, 2, 1),
+            ],
+            viewport.Slices);
     }
 
     [Fact]
@@ -1394,6 +1459,28 @@ public sealed class ExplorationSessionTests
     }
 
     [Fact]
+    public void Picture255In3DViewKeepsThePositionLine()
+    {
+        // eclvm.pas:366-374 with mapview.pas:75-92: with view3dFlag
+        // ($4BE6) set only the view inset is drawn again, so the line
+        // printed at explore.pas:535 stays.
+        var code = new byte[0x40];
+        byte[] instructions =
+            [0x09, 0, 1, 2, 0xE6, 0x4B, 0x0E, 0, 255, 0x00];
+        Array.Copy(instructions, 0, code, 0x20, instructions.Length);
+        var script = new EclScript(
+            [0x8020, 0x8020, 0x8020, 0x8020, 0x8020],
+            code,
+            0);
+        var session = CreateSession(CreateOpenMap(), 5, 5, script);
+        session.ReturnToMapMenu(null, redraw: true);
+
+        session.Execute(ExplorationAction.MoveForward);
+
+        Assert.Equal("5,4 N 00:01", session.PositionAndTime);
+    }
+
+    [Fact]
     public void Picture255PreservesInitialWallAssets()
     {
         var code = new byte[0x40];
@@ -1481,7 +1568,12 @@ public sealed class ExplorationSessionTests
             },
             worldState: world);
 
-        Assert.Same(definition, session.WallSets[1]);
+        // saveload.pas:706 reloads with view3d.pas:LoadWallSet: in slot 2
+        // the symbols move up one set (line 520), and a single block loads
+        // the symbol set of its own number (line 543).
+        var restored = session.WallSets[1]!;
+        Assert.Equal(70, restored.SymbolShift);
+        Assert.Equal(11, restored.SymbolSetId);
         Assert.Null(session.WallSets[0]);
     }
 
@@ -2541,7 +2633,8 @@ public sealed class ExplorationSessionTests
         Func<byte, WallSetDefinition>? wallSetLoader = null,
         Action<ushort>? soundCommand = null,
         KrynnWorldState? worldState = null,
-        Func<byte, DaxSpriteAnimation>? spriteLoader = null) =>
+        Func<byte, DaxSpriteAnimation>? spriteLoader = null,
+        Func<byte, GeoMap>? mapLoader = null) =>
         new(
             new Party([new Character(
                 new(
@@ -2565,7 +2658,8 @@ public sealed class ExplorationSessionTests
             wallSetLoader: wallSetLoader,
             soundCommand: soundCommand,
             worldState: worldState,
-            spriteLoader: spriteLoader);
+            spriteLoader: spriteLoader,
+            mapLoader: mapLoader);
 
     private static GeoMap CreateOpenMap() =>
         new(

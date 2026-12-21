@@ -27,6 +27,10 @@ def parse_args() -> argparse.Namespace:
         "--audio-capture",
         type=Path,
         help="Capture SDL raw PCM outside the repository; implies disk audio.")
+    parser.add_argument(
+        "--developer",
+        action="store_true",
+        help="Unlock the game's developer options, such as Alt-X in combat.")
     return parser.parse_args()
 
 
@@ -121,6 +125,9 @@ def main() -> int:
             environment,
             args.audio_driver,
             args.audio_capture)
+        # The second game parameter must be "Helm" (modeinit.pas, line 10);
+        # the first is a placeholder that keeps the introduction.
+        start = "START.EXE x Helm" if args.developer else "START.EXE"
         os.execvpe(
             "dosbox-x",
             [
@@ -133,7 +140,7 @@ def main() -> int:
                 # disabled, so the game is silent unless it is forced on.
                 "-set", "speaker tandy=on",
                 "-c", f'mount c "{WORKING_COPY}"',
-                "-c", "c:", "-c", r"cd \COK", "-c", "START.EXE",
+                "-c", "c:", "-c", r"cd \COK", "-c", start,
             ],
             environment,
         )

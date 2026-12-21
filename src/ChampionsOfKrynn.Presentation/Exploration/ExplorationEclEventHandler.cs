@@ -84,6 +84,16 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
     public IReadOnlyDictionary<int, WallSetDefinition?> WallSetChanges =>
         wallSetChanges;
 
+    /// <summary>
+    /// The GDVars.wallSlots entries (by slot) this run changed: the block
+    /// and first slot that a load of a save repeats, or -1 for none
+    /// (view3d.pas:LoadWallSet, lines 532-533 and 545-546).
+    /// </summary>
+    public IReadOnlyDictionary<int, (short Id, short Slot)> WallSlotRecords =>
+        wallSlotRecords;
+
+    private readonly Dictionary<int, (short Id, short Slot)> wallSlotRecords = [];
+
     public bool ClearPicture { get; private set; }
 
     /// <summary>
@@ -141,6 +151,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         PendingPictureFrameAdvances = 0;
         PendingScript = null;
         wallSetChanges.Clear();
+        wallSlotRecords.Clear();
         ClearPicture = false;
         PendingViewFrame = null;
         PendingClearBox = null;
@@ -246,12 +257,20 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                     // eclvm.pas:EclPicture, lines 366-374, and
                     // mapview.pas:DisplayMapView, lines 93-95: on the
                     // overland the redraw is the big picture, which
-                    // replaces the view frame with the row divider.
+                    // replaces the view frame with the row divider. In the
+                    // 3D view only the inset is drawn again (lines 75-92),
+                    // so the frame and position line stay.
                     PendingPicture = null;
                     PendingPictureId = null;
                     PendingPortrait = null;
                     ClearPicture = true;
-                    PendingViewFrame = false;
+                    if (session.Memory.ReadWord(
+                            KrynnZone0Registers.View3D) == 0 &&
+                        session.Memory.ReadWord(
+                            KrynnZone0Registers.AreaView) == 0)
+                    {
+                        PendingViewFrame = false;
+                    }
                     return null;
                 }
                 // eclvm.pas:EclPicture, lines 350-351 and 363-364: with a
@@ -312,6 +331,10 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                     break;
                 }
                 PendingMap = mapLoader((byte)values[0]);
+                // eclvm.pas:EclLoadFiles, line 507: a save reloads this map.
+                session.Memory.WriteWord(
+                    KrynnZone0Registers.MapId,
+                    values[0]);
                 FilesLoaded?.Invoke(true);
                 return null;
             case EclEventKind.LoadPieces:
@@ -411,7 +434,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
             }
             else
             {
-                wallSetChanges[3] = null;
+                ClearWallSlot(3);
             }
             return null;
         }
@@ -426,30 +449,51 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
     {
         if (id == 255)
         {
-            wallSetChanges[slot] = null;
+            ClearWallSlot(slot);
             return;
         }
         LoadWallSet(id, slot);
     }
 
+    private void ClearWallSlot(int slot)
+    {
+        wallSetChanges[slot] = null;
+        wallSlotRecords[slot] = (-1, -1);
+    }
+
     private void LoadWallSet(byte id, int startSlot)
     {
-        var definition = wallSetLoader!(
-            id);
+        foreach (var (slot, definition) in ExpandWallSet(
+                     wallSetLoader!(id),
+                     startSlot))
+        {
+            wallSetChanges[slot] = definition;
+            wallSlotRecords[slot] = (-1, -1);
+        }
+        wallSlotRecords[startSlot] = (id, (short)startSlot);
+    }
+
+    /// <summary>
+    /// view3d.pas:LoadWallSet: a block's entries fill consecutive slots
+    /// from <paramref name="startSlot"/>.
+    /// </summary>
+    internal static IEnumerable<(int Slot, WallSetDefinition Definition)>
+        ExpandWallSet(WallSetDefinition definition, int startSlot)
+    {
         var symbolShift = (startSlot - 1) * 70;
         for (var index = 0;
              index < definition.Blocks.Count &&
              startSlot + index <= 3;
              index++)
         {
-            wallSetChanges[startSlot + index] = new(
+            yield return (startSlot + index, new(
                 definition.SourceId,
                 definition.Blocks.Count == 1
                     ? definition.SourceId
                     : checked((ushort)(
                         definition.SourceId * 10 + index + 1)),
                 [definition.Blocks[index]],
-                symbolShift);
+                symbolShift));
         }
     }
 

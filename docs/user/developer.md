@@ -1,5 +1,7 @@
 # Developer Commands
 
+To start dos with alt-x cheat, run `start.exe x helm`
+
 Developer commands put a party into a known state for testing: give items,
 teach spells, change abilities, hit points, levels, money and status. They are
 a testing aid added by this port; the original game has no such feature.

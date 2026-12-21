@@ -14,9 +14,8 @@ namespace ChampionsOfKrynn.Formats.Scripting;
 /// Every character field of both routines is ported, as is the name read
 /// as a string at offset 0 (lines 897-898). Signed source fields are
 /// sign-extended into the script word.
-/// Unimplemented: the current disk ($312, lines 562 and 619) has no
-/// counterpart without disk swapping, and reads and writes stay ordinary
-/// zone-1 words. The wall-set writes ($322..$326, lines 620-634) are not
+/// The current disk ($312) is <see cref="GameDisk"/>, which GbvmMemory
+/// handles. The wall-set writes ($322..$326, lines 620-634) are not
 /// character fields and are not handled here.
 /// </remarks>
 public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow

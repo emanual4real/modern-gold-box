@@ -329,11 +329,13 @@ public sealed class EclVirtualMachine
         }
         else
         {
+            // eclvm.pas:EclArithmetic, lines 127-135: a Word result, which
+            // wraps (range and overflow checks are off).
             result = opcode switch
             {
-                0x04 => checked((ushort)(left + right)),
-                0x05 => checked((ushort)(right - left)),
-                0x07 => checked((ushort)(left * right)),
+                0x04 => unchecked((ushort)(left + right)),
+                0x05 => unchecked((ushort)(right - left)),
+                0x07 => unchecked((ushort)(left * right)),
                 _ => throw new InvalidOperationException(),
             };
         }

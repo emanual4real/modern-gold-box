@@ -40,7 +40,8 @@
       "type": "shell",
       "command": "python3",
       "args": [
-        "${workspaceFolder}/tools/run_original_game.py"
+        "${workspaceFolder}/tools/run_original_game.py",
+        "--developer"
       ],
       "isBackground": true,
       "problemMatcher": []

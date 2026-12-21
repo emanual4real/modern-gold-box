@@ -227,6 +227,8 @@ public sealed class MonoGameExploration
         ArgumentNullException.ThrowIfNull(camp);
         var world =
             camp.GetOrCreateKrynnWorld();
+        // The map and script below come from the saved disk.
+        start?.Disk?.Restore(world.CurrentDisk);
         var restoredMap =
             world.IsRestored &&
             world.View3D &&
@@ -289,7 +291,8 @@ public sealed class MonoGameExploration
             gameTime: camp,
             spriteLoader: start?.SpriteLoader,
             headLoader: start?.HeadLoader,
-            bodyLoader: start?.BodyLoader)
+            bodyLoader: start?.BodyLoader,
+            gameDisk: start?.Disk)
         {
             // explore.pas:340: ParamStr(2) = cmpStr lets Area work where
             // zone0^.areaLock is set.
@@ -1014,22 +1017,14 @@ public sealed class MonoGameExploration
                 (EclEventKind.Delay or
                  EclEventKind.AdvancePictureFrame))
         {
-            if (session.ScenePicture is not null ||
-                session.PortraitShown)
-            {
-                DrawPictureInteraction(
-                    spriteBatch,
-                    screen,
-                    session);
-                return;
-            }
-            if (session.InteractionKind == EclEventKind.EncounterMenu)
+            if (session.InteractionKind == EclEventKind.EncounterMenu &&
+                session.ScenePicture is null &&
+                !session.PortraitShown)
             {
                 DrawEncounterInteraction(spriteBatch, screen, session);
                 return;
             }
-            DrawViewFrame(spriteBatch, screen);
-            DrawInteraction(screen, session);
+            DrawEclInteraction(spriteBatch, screen, session);
             return;
         }
         if (session.IsOverland)
@@ -1430,80 +1425,6 @@ public sealed class MonoGameExploration
                     ? [string.Empty]
                     : textLayout.Wrap(paragraph, 38));
 
-    private void DrawInteraction(
-        MonoGameTextScreen screen,
-        ExplorationSession session)
-    {
-        screen.Write(2, 1, 14, 0, "ECL SCENE INPUT");
-        screen.Write(
-            2,
-            3,
-            13,
-            0,
-            Truncate(
-                session.InteractionTitle.ToUpperInvariant(),
-                36));
-        if (DrawCharacterPick(screen, session))
-        {
-            return;
-        }
-        if (session.InteractionKind == EclEventKind.Damage)
-        {
-            var row = 7;
-            foreach (var line in MessageLines(session.SceneText)
-                         .Take(10))
-            {
-                screen.Write(
-                    2,
-                    row++,
-                    10,
-                    0,
-                    line);
-            }
-            screen.Write(2, 24, 8, 0, "ENTER CONTINUE");
-            return;
-        }
-        if (session.InteractionOptions.Count > 0)
-        {
-            for (var index = 0;
-                 index < session.InteractionOptions.Count;
-                 index++)
-            {
-                var active =
-                    index == session.InteractionSelection;
-                screen.Write(
-                    3,
-                    6 + index,
-                    active ? (byte)0 : (byte)10,
-                    active ? (byte)15 : (byte)0,
-                    $"{index + 1,2} " +
-                    Truncate(
-                        session.InteractionOptions[index],
-                        32));
-            }
-            screen.Write(
-                2,
-                24,
-                8,
-                0,
-                "UP/DOWN SELECT  ENTER CONFIRM");
-            return;
-        }
-
-        screen.Write(
-            2,
-            7,
-            10,
-            0,
-            Truncate(session.InteractionInput + "_", 36));
-        screen.Write(
-            2,
-            24,
-            8,
-            0,
-            "TYPE RESPONSE  ENTER CONFIRM");
-    }
-
     /// <summary>
     /// ENCOUNTER MENU in the 3D view (eclvm.pas:EclEncounter, lines
     /// 1273-1314): the view, the message window at rows 17-22 in light
@@ -1583,14 +1504,27 @@ public sealed class MonoGameExploration
             Color.White);
     }
 
-    private void DrawPictureInteraction(
+    /// <summary>
+    /// A script waiting for input: the game screen stays up, with the 3D
+    /// view or the script's picture, the party and the message window.
+    /// </summary>
+    private void DrawEclInteraction(
         SpriteBatch spriteBatch,
         MonoGameTextScreen screen,
         ExplorationSession session)
     {
+        if (session.NoncombatLayout.Backdrop == NoncombatBackdrop.MapView)
+        {
+            DrawMapView(spriteBatch, screen, session);
+        }
         DrawFrameForPicture(spriteBatch, screen, session);
         DrawScenePicture(spriteBatch, session);
         DrawNoncombatPanel(screen, session);
+        if (session.InteractionKind == EclEventKind.VerticalMenu)
+        {
+            DrawEclVerticalMenu(screen, session);
+            return;
+        }
         var row = 17;
         foreach (var line in MessageLines(textReveal.VisibleText)
                      .Take(6))
@@ -1603,6 +1537,19 @@ public sealed class MonoGameExploration
                 line);
         }
 
+        if (session.InteractionKind == EclEventKind.Damage)
+        {
+            // PORT DEFECT: eclvm.pas:EclDamage, lines 1578-1583, shows 'The
+            // entire party is killed!' in a full-screen window for three
+            // seconds; the port keeps the game screen.
+            if (session.DamageKilledParty)
+            {
+                screen.Write(1, 22, 10, 0, "The entire party is killed!");
+            }
+            // eclvm.pas:EclDamage, line 1586.
+            screen.Write(0, 24, 15, 0, "press <enter>/<return> to continue");
+            return;
+        }
         if (DrawCharacterPick(screen, session))
         {
             return;
@@ -1615,32 +1562,48 @@ public sealed class MonoGameExploration
                 session.InteractionSelection);
             return;
         }
-        if (session.InteractionOptions.Count > 0)
-        {
-            // A vertical menu over the picture: unchanged list on row 24.
-            var column = 0;
-            for (var index = 0;
-                 index < session.InteractionOptions.Count && column < 40;
-                 index++)
-            {
-                var option = session.InteractionOptions[index];
-                var active = index == session.InteractionSelection;
-                screen.Write(
-                    column,
-                    24,
-                    active ? (byte)0 : (byte)15,
-                    active ? (byte)15 : (byte)0,
-                    Truncate(option, 40 - column));
-                column += option.Length + 1;
-            }
-            return;
-        }
         screen.Write(
             0,
             24,
             10,
             0,
             Truncate(session.InteractionInput + "_", 40));
+    }
+
+    /// <summary>
+    /// eclvm.pas:EclVMenu (lines 603-640): the message at the top of the
+    /// message window, the choices below it and 'Select' on row 24.
+    /// </summary>
+    private void DrawEclVerticalMenu(
+        MonoGameTextScreen screen,
+        ExplorationSession session)
+    {
+        var row = 17;
+        foreach (var line in MessageLines(session.InteractionTitle)
+                     .Take(5))
+        {
+            screen.Write(1, row++, 10, 0, line);
+        }
+        var options = session.InteractionOptions;
+        var visible = 23 - row;
+        var first = Math.Max(0, session.InteractionSelection - visible + 1);
+        for (var index = first;
+             index < options.Count && index < first + visible;
+             index++)
+        {
+            var active = index == session.InteractionSelection;
+            screen.Write(
+                1,
+                row++,
+                active ? (byte)0 : (byte)10,
+                active ? (byte)15 : (byte)0,
+                Truncate(options[index], 38));
+        }
+        MonoGamePresentationHelpers.DrawHorizontalOptions(
+            screen,
+            ["Select"],
+            0,
+            0);
     }
 
     /// <summary>
@@ -1719,7 +1682,9 @@ public sealed class MonoGameExploration
         MonoGameTextScreen screen,
         ExplorationSession session)
     {
-        var view = viewport.Build(session.Map);
+        var view = viewport.Build(
+            session.Map,
+            session.Ecl.CurrentEclId is 0 or 80);
         if (DrawWallArtwork(
                 spriteBatch,
                 session,
@@ -1774,131 +1739,10 @@ public sealed class MonoGameExploration
         ExplorationSession session,
         ExplorationViewport view)
     {
-        var drewFront = false;
-        if (view.FrontDistance == 2)
-        {
-            drewFront |= DrawWallSlice(
-                spriteBatch,
-                session,
-                view.FrontWall,
-                0);
-            if (view.FarLeftFrontWall != 0)
-            {
-                drewFront |= DrawWallSlice(
-                    spriteBatch,
-                    session,
-                    view.FarLeftFrontWall,
-                    0,
-                    -2);
-                if (view.FrontWall != 0)
-                {
-                    drewFront |= DrawWallSlice(
-                        spriteBatch,
-                        session,
-                        view.FrontWall,
-                        9,
-                        -1);
-                }
-            }
-            if (view.FarRightFrontWall != 0)
-            {
-                drewFront |= DrawWallSlice(
-                    spriteBatch,
-                    session,
-                    view.FarRightFrontWall,
-                    0,
-                    2);
-                if (view.FrontWall != 0)
-                {
-                    drewFront |= DrawWallSlice(
-                        spriteBatch,
-                        session,
-                        view.FrontWall,
-                        9,
-                        1);
-                }
-            }
-        }
-        drewFront |= DrawSideWalls(
-            spriteBatch,
-            session,
-            view.LeftWalls[2],
-            view.RightWalls[2],
-            leftForm: 1,
-            rightForm: 2);
-
-        var midOffsets = new[] { -6, -3, 0, 3, 6 };
-        for (var index = 0;
-             index < view.MidFrontWalls.Count;
-             index++)
-        {
-            if (view.MidFrontWalls[index] != 0)
-            {
-                drewFront |= DrawWallSlice(
-                    spriteBatch,
-                    session,
-                    view.MidFrontWalls[index],
-                    3,
-                    midOffsets[index]);
-            }
-        }
-        drewFront |= DrawSideWalls(
-            spriteBatch,
-            session,
-            view.LeftWalls[1],
-            view.RightWalls[1],
-            leftForm: 4,
-            rightForm: 5);
-
-        var nearOffsets = new[] { -7, 0, 7 };
-        for (var index = 0;
-             index < view.NearFrontWalls.Count;
-             index++)
-        {
-            if (view.NearFrontWalls[index] != 0)
-            {
-                drewFront |= DrawWallSlice(
-                    spriteBatch,
-                    session,
-                    view.NearFrontWalls[index],
-                    6,
-                    nearOffsets[index]);
-            }
-        }
-        drewFront |= DrawSideWalls(
-            spriteBatch,
-            session,
-            view.LeftWalls[0],
-            view.RightWalls[0],
-            leftForm: 7,
-            rightForm: 8);
-        return drewFront;
-    }
-
-    private bool DrawSideWalls(
-        SpriteBatch spriteBatch,
-        ExplorationSession session,
-        byte leftWall,
-        byte rightWall,
-        int leftForm,
-        int rightForm)
-    {
         var drew = false;
-        if (leftWall != 0)
+        foreach (var slice in view.Slices)
         {
-            drew |= DrawWallSlice(
-                spriteBatch,
-                session,
-                leftWall,
-                leftForm);
-        }
-        if (rightWall != 0)
-        {
-            drew |= DrawWallSlice(
-                spriteBatch,
-                session,
-                rightWall,
-                rightForm);
+            drew |= DrawWallSlice(spriteBatch, session, slice);
         }
         return drew;
     }
@@ -1906,10 +1750,9 @@ public sealed class MonoGameExploration
     private bool DrawWallSlice(
         SpriteBatch spriteBatch,
         ExplorationSession session,
-        byte wallType,
-        int form,
-        int horizontalOffset = 0)
+        ExplorationWallSlice slice)
     {
+        var (wallType, form, _, _) = slice;
         if (wallType is < 1 or > 15)
         {
             return false;
@@ -1927,10 +1770,6 @@ public sealed class MonoGameExploration
             stackalloc int[] { 1, 1, 1, 3, 2, 2, 7, 2, 2, 1 };
         ReadOnlySpan<int> rows =
             stackalloc int[] { 2, 4, 4, 4, 8, 8, 8, 11, 11, 2 };
-        ReadOnlySpan<int> xColumns =
-            stackalloc int[] { 5, 4, 6, 4, 2, 7, 2, 0, 9, 5 };
-        ReadOnlySpan<int> yRows =
-            stackalloc int[] { 4, 3, 3, 3, 1, 1, 1, 0, 0, 4 };
         var source = definition.Blocks[0];
         var sourceRow = ((wallType - 1) % 5) * 156;
         var drew = false;
@@ -1944,11 +1783,8 @@ public sealed class MonoGameExploration
                     starts[form] +
                     row * columns[form] +
                     column;
-                var viewX =
-                    xColumns[form] +
-                    horizontalOffset +
-                    column;
-                var viewY = yRows[form] + row;
+                var viewX = slice.Column + column;
+                var viewY = slice.Row + row;
                 if (viewX is < 0 or > 10 ||
                     viewY is < 0 or > 10)
                 {

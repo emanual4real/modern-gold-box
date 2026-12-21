@@ -29,4 +29,5 @@ public sealed record MonoGameExplorationStart(
     Func<byte, DaxSpriteAnimation>? SpriteLoader = null,
     Func<byte, DaxPicture>? HeadLoader = null,
     Func<byte, DaxPicture>? BodyLoader = null,
-    Func<byte, DaxPicture>? SkyLoader = null);
+    Func<byte, DaxPicture>? SkyLoader = null,
+    GameDisk? Disk = null);

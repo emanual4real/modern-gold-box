@@ -261,6 +261,12 @@ public sealed class MonoGameCombat
         input.Reset(keyboard.GetPressedKeys());
         spriteLoadError = null;
         missingSprites.Clear();
+        // The same picture id is another picture on another disk.
+        foreach (var sprite in spriteCache.Values)
+        {
+            sprite.Dispose();
+        }
+        spriteCache.Clear();
     }
 
     public void SetTiles(

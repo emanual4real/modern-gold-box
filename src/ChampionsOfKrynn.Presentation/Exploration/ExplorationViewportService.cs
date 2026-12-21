@@ -4,122 +4,184 @@ namespace ChampionsOfKrynn.Presentation.Exploration;
 
 public sealed class ExplorationViewportService
 {
+    // gdconsts.pas:viewSliceTable, lines 322-324: xCol and yRow.
+    private static readonly int[] SliceColumn = [5, 4, 6, 4, 2, 7, 2, 0, 9, 5];
+    private static readonly int[] SliceRow = [4, 3, 3, 3, 1, 1, 1, 0, 0, 4];
+
+    /// <summary>view3d.pas:Display3DMapView, lines 275-494.</summary>
+    /// <param name="map">The map, position and facing.</param>
+    /// <param name="outsideIsEmpty">
+    /// view3d.pas:GetWallType, line 248: with script 0 or 80 loaded there
+    /// are no walls off the map; otherwise the edges wrap.
+    /// </param>
     public ExplorationViewport Build(
-        ExplorationMapState map)
+        ExplorationMapState map,
+        bool outsideIsEmpty = false)
     {
         ArgumentNullException.ThrowIfNull(map);
-        var left = Turn(map.Facing, -2);
-        var right = Turn(map.Facing, 2);
-        var leftWalls = new byte[3];
-        var rightWalls = new byte[3];
-        var nearFrontWalls = new byte[3];
-        var midFrontWalls = new byte[5];
-        var x = map.X;
-        var y = map.Y;
-        byte frontWall = 0;
-        var frontDistance = 3;
-        for (var distance = 0; distance <= 2; distance++)
+        var slices = new List<ExplorationWallSlice>();
+        var facing = map.Facing;
+        var left = Turn(facing, 6);
+        var right = Turn(facing, 2);
+        var (dx, dy) = Delta(facing);
+        var (lx, ly) = Delta(left);
+        var (rx, ry) = Delta(right);
+
+        byte Wall(int x, int y, MapFacing side)
         {
-            leftWalls[distance] = map.GetWallType(
-                x,
-                y,
-                left);
-            rightWalls[distance] = map.GetWallType(
-                x,
-                y,
-                right);
-            frontWall = map.GetWallType(
-                x,
-                y,
-                map.Facing);
-            if (frontWall != 0)
+            var outside = x is < 0 or > 15 || y is < 0 or > 15;
+            if (outside && outsideIsEmpty)
             {
-                frontDistance = distance;
-                break;
+                return 0;
             }
-            (x, y) = Step(x, y, map.Facing);
+            // Lines 251-252: anything past an edge is the far edge.
+            x = x > 15 ? 0 : x < 0 ? 15 : x;
+            y = y > 15 ? 0 : y < 0 ? 15 : y;
+            return map.GetWallType(x, y, side);
         }
 
-        var (middleX, middleY) =
-            Step(map.X, map.Y, map.Facing);
-        var (farX, farY) =
-            Step(middleX, middleY, map.Facing);
-        SampleLateralWalls(
-            map,
-            map.X,
-            map.Y,
-            left,
-            right,
-            nearFrontWalls);
-        SampleLateralWalls(
-            map,
-            middleX,
-            middleY,
-            left,
-            right,
-            midFrontWalls);
-        var (farLeftX, farLeftY) =
-            Step(farX, farY, left);
-        var (farRightX, farRightY) =
-            Step(farX, farY, right);
+        void Draw(byte wall, int form, int offset)
+        {
+            if (wall != 0)
+            {
+                slices.Add(new(
+                    wall,
+                    form,
+                    SliceColumn[form] + offset,
+                    SliceRow[form]));
+            }
+        }
+
+        // Lines 311-374: the far fronts, sweeping out to one side, with the
+        // corner piece (form 9) between neighbouring fronts.
+        void FarFronts(
+            int x,
+            int y,
+            (int X, int Y) step,
+            MapFacing outward,
+            MapFacing inward,
+            int direction)
+        {
+            var (ix, iy) = Delta(inward);
+            var offset = 0;
+            byte previous = 0;
+            for (var side = 0; side < 4; side++)
+            {
+                var front = Wall(x, y, facing);
+                var outside = x is < 0 or > 15 || y is < 0 or > 15;
+                if (outside && Wall(x, y, inward) == 0)
+                {
+                    previous = 0;
+                }
+                if (front != 0)
+                {
+                    Draw(previous, 9, offset + direction);
+                    previous = front;
+                    Draw(front, 0, offset);
+                }
+                else
+                {
+                    // The wall between this cell and the one before it.
+                    if (previous != 0 && Wall(x + ix, y + iy, outward) != 0)
+                    {
+                        Draw(previous, 9, offset + direction);
+                    }
+                    previous = 0;
+                }
+                offset += 2 * direction;
+                x += step.X;
+                y += step.Y;
+            }
+        }
+
+        // Lines 375-412: the far side walls.
+        void FarSides(int x, int y, MapFacing outward, int form, int direction)
+        {
+            var (sx, sy) = Delta(outward);
+            for (var side = 0; side < 3; side++)
+            {
+                Draw(
+                    Wall(x, y, outward),
+                    form,
+                    direction * (2 * side + (side == 0 ? 0 : 1)));
+                x += sx;
+                y += sy;
+            }
+        }
+
+        var farX = map.X + 2 * dx;
+        var farY = map.Y + 2 * dy;
+        FarFronts(farX, farY, (lx, ly), left, right, -1);
+        FarFronts(farX, farY, (rx, ry), right, left, 1);
+        FarSides(farX, farY, left, 1, -1);
+        FarSides(farX, farY, right, 2, 1);
+
+        // Lines 414-453: one cell ahead, from two cells out to the middle.
+        var middleX = map.X + dx;
+        var middleY = map.Y + dy;
+        for (var side = 0; side < 3; side++)
+        {
+            var x = middleX + (2 - side) * lx;
+            var y = middleY + (2 - side) * ly;
+            Draw(Wall(x, y, facing), 3, -6 + 3 * side);
+            Draw(Wall(x, y, left), 4, -6 + 3 * side);
+        }
+        for (var side = 0; side < 3; side++)
+        {
+            var x = middleX + (2 - side) * rx;
+            var y = middleY + (2 - side) * ry;
+            Draw(Wall(x, y, facing), 3, 6 - 3 * side);
+            Draw(Wall(x, y, right), 5, 6 - 3 * side);
+        }
+
+        // Lines 455-485: the party's row.
+        for (var side = 0; side < 2; side++)
+        {
+            var x = map.X + (1 - side) * lx;
+            var y = map.Y + (1 - side) * ly;
+            Draw(Wall(x, y, facing), 6, -7 + 7 * side);
+            Draw(Wall(x, y, left), 7, -7 + 7 * side);
+        }
+        for (var side = 0; side < 2; side++)
+        {
+            var x = map.X + (1 - side) * rx;
+            var y = map.Y + (1 - side) * ry;
+            Draw(Wall(x, y, facing), 6, 7 - 7 * side);
+            Draw(Wall(x, y, right), 8, 7 - 7 * side);
+        }
+
+        var frontDistance = 0;
+        byte frontWall = 0;
+        for (; frontDistance <= 2; frontDistance++)
+        {
+            frontWall = Wall(
+                map.X + frontDistance * dx,
+                map.Y + frontDistance * dy,
+                facing);
+            if (frontWall != 0)
+            {
+                break;
+            }
+        }
+
         return new(
             frontWall,
             frontDistance,
-            leftWalls,
-            rightWalls,
-            nearFrontWalls,
-            midFrontWalls,
-            map.GetWallType(
-                farLeftX,
-                farLeftY,
-                map.Facing),
-            map.GetWallType(
-                farRightX,
-                farRightY,
-                map.Facing));
+            Wall(map.X, map.Y, left),
+            Wall(map.X, map.Y, right),
+            slices);
     }
 
-    private static MapFacing Turn(
-        MapFacing facing,
-        int steps) =>
-        (MapFacing)((((int)facing + steps) & 7));
+    private static MapFacing Turn(MapFacing facing, int steps) =>
+        (MapFacing)(((int)facing + steps) & 7);
 
-    private static (int X, int Y) Step(
-        int x,
-        int y,
-        MapFacing facing) =>
+    private static (int X, int Y) Delta(MapFacing facing) =>
         facing switch
         {
-            MapFacing.North => (x, (y - 1) & 15),
-            MapFacing.East => ((x + 1) & 15, y),
-            MapFacing.South => (x, (y + 1) & 15),
-            MapFacing.West => ((x - 1) & 15, y),
+            MapFacing.North => (0, -1),
+            MapFacing.East => (1, 0),
+            MapFacing.South => (0, 1),
+            MapFacing.West => (-1, 0),
             _ => throw new InvalidOperationException(),
         };
-
-    private static void SampleLateralWalls(
-        ExplorationMapState map,
-        int centerX,
-        int centerY,
-        MapFacing left,
-        MapFacing right,
-        byte[] walls)
-    {
-        var radius = (walls.Length - 1) / 2;
-        for (var offset = -radius;
-             offset <= radius;
-             offset++)
-        {
-            var (x, y) = (centerX, centerY);
-            var direction = offset < 0 ? left : right;
-            for (var step = 0;
-                 step < Math.Abs(offset);
-                 step++)
-            {
-                (x, y) = Step(x, y, direction);
-            }
-            walls[offset + radius] =
-                map.GetWallType(x, y, map.Facing);
-        }
-    }
 }
