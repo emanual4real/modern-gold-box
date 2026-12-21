@@ -810,7 +810,10 @@ public sealed class MonoGameCombat
             }
             if (SpriteTexture(combatant) is { } sprite)
             {
-                spriteBatch.Draw(
+                // maptiles.pas:DrawIconAnimSprite, line 145: a large icon
+                // is clipped to the view (BlitTileClipped).
+                DrawClippedToView(
+                    spriteBatch,
                     sprite,
                     new Rectangle(
                         (1 + x * 3) *
@@ -819,14 +822,7 @@ public sealed class MonoGameCombat
                             MonoGameTextScreen.CharacterHeight,
                         sprite.Width,
                         sprite.Height),
-                        null,
-                        Color.White,
-                        0,
-                        Vector2.Zero,
-                        (int)combatant.Facing > 3
-                            ? SpriteEffects.FlipHorizontally
-                            : SpriteEffects.None,
-                        0);
+                    (int)combatant.Facing > 3);
                 if (baseCell is { } drawnCell)
                 {
                     cells[drawnCell.X, drawnCell.Y] = ' ';
@@ -1502,6 +1498,53 @@ public sealed class MonoGameCombat
         }
     }
 
+    private static Rectangle CombatViewArea =>
+        new(
+            MonoGameTextScreen.CharacterWidth,
+            MonoGameTextScreen.CharacterHeight,
+            CombatViewportState.ViewSize * 3 *
+                MonoGameTextScreen.CharacterWidth,
+            CombatViewportState.ViewSize * 3 *
+                MonoGameTextScreen.CharacterHeight);
+
+    /// <summary>
+    /// blit.pas:BlitTileClipped: draws only the part of the picture inside
+    /// the combat view, so nothing covers the frame around it.
+    /// </summary>
+    private static void DrawClippedToView(
+        SpriteBatch spriteBatch,
+        Texture2D texture,
+        Rectangle destination,
+        bool mirror)
+    {
+        var visible = Rectangle.Intersect(destination, CombatViewArea);
+        if (visible.IsEmpty)
+        {
+            return;
+        }
+        var scaleX = texture.Width / (float)destination.Width;
+        var scaleY = texture.Height / (float)destination.Height;
+        var sourceLeft = mirror
+            ? destination.Right - visible.Right
+            : visible.Left - destination.Left;
+        var source = new Rectangle(
+            (int)(sourceLeft * scaleX),
+            (int)((visible.Top - destination.Top) * scaleY),
+            (int)(visible.Width * scaleX),
+            (int)(visible.Height * scaleY));
+        spriteBatch.Draw(
+            texture,
+            visible,
+            source,
+            Color.White,
+            0,
+            Vector2.Zero,
+            mirror
+                ? SpriteEffects.FlipHorizontally
+                : SpriteEffects.None,
+            0);
+    }
+
     /// <summary>
     /// The current CombatAnimateMovingIcon blit (charhlp.pas:1146-1149):
     /// the icon at its third-of-a-cell view position, clipped to the view
@@ -1523,46 +1566,18 @@ public sealed class MonoGameCombat
             frame.Frame,
             flight.MirrorHorizontally,
             flight.Half);
-        var unitWidth = MonoGameTextScreen.CharacterWidth;
-        var unitHeight = MonoGameTextScreen.CharacterHeight;
-        var viewArea = new Rectangle(
-            unitWidth,
-            unitHeight,
-            CombatViewportState.ViewSize * 3 * unitWidth,
-            CombatViewportState.ViewSize * 3 * unitHeight);
         var destination = new Rectangle(
-            (1 + frame.PixelX) * unitWidth,
-            (1 + frame.PixelY) * unitHeight,
-            3 * unitWidth,
-            3 * unitHeight);
-        var visible = Rectangle.Intersect(destination, viewArea);
-        if (visible.IsEmpty)
+            (1 + frame.PixelX) * MonoGameTextScreen.CharacterWidth,
+            (1 + frame.PixelY) * MonoGameTextScreen.CharacterHeight,
+            3 * MonoGameTextScreen.CharacterWidth,
+            3 * MonoGameTextScreen.CharacterHeight);
+        if (!destination.Intersects(CombatViewArea))
         {
             return;
         }
         if (ProjectileTexture(flight.PictureId, half) is { } texture)
         {
-            var scaleX = texture.Width / (float)destination.Width;
-            var scaleY = texture.Height / (float)destination.Height;
-            var sourceLeft = mirror
-                ? destination.Right - visible.Right
-                : visible.Left - destination.Left;
-            var source = new Rectangle(
-                (int)(sourceLeft * scaleX),
-                (int)((visible.Top - destination.Top) * scaleY),
-                (int)(visible.Width * scaleX),
-                (int)(visible.Height * scaleY));
-            spriteBatch.Draw(
-                texture,
-                visible,
-                source,
-                Color.White,
-                0,
-                Vector2.Zero,
-                mirror
-                    ? SpriteEffects.FlipHorizontally
-                    : SpriteEffects.None,
-                0);
+            DrawClippedToView(spriteBatch, texture, destination, mirror);
             return;
         }
         if (pixel is not null)

@@ -1360,6 +1360,12 @@ public sealed class CombatScreenSession
                 continue;
             }
 
+            if (current.Initiative == 0)
+            {
+                SkipFinishedTurn(current);
+                continue;
+            }
+
             if (current.IsPartyMember &&
                 current.Character.Runtime.QuickFight != 0 &&
                 !automatic)
@@ -1460,6 +1466,28 @@ public sealed class CombatScreenSession
                 return;
             }
         }
+    }
+
+    /// <summary>
+    /// combat.pas:199-202 CreatureAction for a creature with no initiative
+    /// left: its condition-7 effects fire, and it gets no view, cursor or
+    /// panel.
+    /// </summary>
+    private void SkipFinishedTurn(CombatantState current)
+    {
+        combat!.PrepareTurn(current);
+        var events = combat.TakeEvents();
+        if (events.Count > 0)
+        {
+            AddAction(new(
+                combat.Round,
+                current.Character.Identity.Id,
+                new(CombatAiIntent.Done))
+            {
+                LeadingEvents = events,
+            });
+        }
+        combat.AdvanceTurn();
     }
 
     /// <summary>

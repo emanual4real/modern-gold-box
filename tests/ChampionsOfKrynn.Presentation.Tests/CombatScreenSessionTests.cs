@@ -3823,6 +3823,23 @@ public sealed class CombatScreenSessionTests
             screen.Result!.Outcome.Outcome);
     }
 
+    // combat.pas:202: VictoryCheat ended every creature's actions, so no
+    // later turn in the round centers on one.
+    [Fact]
+    public void VictoryCheatGivesNoTurnToTheDead()
+    {
+        var screen = CheatScreen(developerUnlocked: true);
+        var before = screen.Actions.Count;
+
+        screen.TryVictoryCheat();
+
+        var added = Assert.Single(screen.Actions.Skip(before));
+        Assert.True(
+            screen.Combatants.Single(combatant =>
+                combatant.Character.Identity.Id == added.Actor)
+                .IsPartyMember);
+    }
+
     // combat.pas:396-397: Y clears done and the next round begins.
     [Fact]
     public void ContinuingTheBattleBeginsAnotherRound()
