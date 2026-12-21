@@ -709,6 +709,31 @@ public sealed class ExplorationSessionTests
             viewport.Slices);
     }
 
+    [Theory]
+    [InlineData(4, 4)]
+    [InlineData(6, 6)]
+    public void FarWallHasNoGapBetweenNeighbouringFronts(
+        int neighbourX,
+        int fillerColumn)
+    {
+        // view3d.pas:Display3DMapView, lines 311-374: form 9 fills the view
+        // column between two fronts two cells ahead.
+        var northEast = new byte[256];
+        northEast[3 * 16 + 5] = 0x10;
+        northEast[3 * 16 + neighbourX] = 0x10;
+        var map = new ExplorationMapState(
+            new(northEast, new byte[256], new byte[256], new byte[256]),
+            5,
+            5,
+            MapFacing.North);
+
+        var viewport = new ExplorationViewportService().Build(map);
+
+        Assert.Contains(
+            new ExplorationWallSlice(1, 9, fillerColumn, 4),
+            viewport.Slices);
+    }
+
     [Fact]
     public void EgaBackdropBandsFillElevenByElevenView()
     {

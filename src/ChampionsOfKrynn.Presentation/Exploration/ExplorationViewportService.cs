@@ -75,7 +75,7 @@ public sealed class ExplorationViewportService
                 }
                 if (front != 0)
                 {
-                    Draw(previous, 9, offset + direction);
+                    Draw(previous, 9, offset - direction);
                     previous = front;
                     Draw(front, 0, offset);
                 }
@@ -84,7 +84,7 @@ public sealed class ExplorationViewportService
                     // The wall between this cell and the one before it.
                     if (previous != 0 && Wall(x + ix, y + iy, outward) != 0)
                     {
-                        Draw(previous, 9, offset + direction);
+                        Draw(previous, 9, offset - direction);
                     }
                     previous = 0;
                 }
