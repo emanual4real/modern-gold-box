@@ -17,8 +17,8 @@ Original game content formats are still supported. Compatibility with old saves
 format may change.
 
 This file takes precedence where another document disagrees with it. Otherwise,
-use `docs/PORTING_README.md` as the authoritative source for current project
-direction.
+use `docs/PLAN.md` as the authoritative source for current project direction.
+`docs/krynn/cok/PORTING_README.md` is the *Champions of Krynn* porting guide.
 
 ## Multiple games and overrides
 
@@ -75,7 +75,7 @@ Keep the projects independent:
 
 ## Modernization workflow
 
-1. Check `docs/PORTING_README.md` and the system's checklists before
+1. Check `docs/PLAN.md` and the system's checklists before
    implementing a system: its files in `docs/krynn/cok/pending/`
    and `docs/krynn/cok/completed/`, or its single document in `docs/krynn/cok/` (`shop.md`,
    `temple.md`, `developer-tools.md`).
@@ -105,13 +105,14 @@ Keep the projects independent:
      `docs/krynn/cok/pascal-function-implementation-tracker.md`.
    - Do not edit the generated tracker by hand; the next run overwrites it.
    - Update evidence-backed status in `docs/krynn/cok/pascal-routine-mapping.csv`, as
-     described under "Routine tracker" in Step 13 of `docs/PORTING_README.md`.
+     described under "Routine tracker" in Step 13 of
+     `docs/krynn/cok/PORTING_README.md`.
      Do not infer status from a C# name.
    - Update the completed and pending docs, or the single subsystem document,
      appropriately.
-5. Use the status values and their requirements defined in Step 13 of
-   `docs/PORTING_README.md`.
-6. Follow the dependency order in Step 9 of `docs/PORTING_README.md`. When a
+5. Use the status values and their requirements defined under "Status values"
+   in `docs/PLAN.md`.
+6. Follow the phase order in `docs/PLAN.md`. When a
    slice depends on an unported prerequisite, record the stub and the
    behaviors it leaves unverified in the affected status document.
 

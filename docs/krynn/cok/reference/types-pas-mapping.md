@@ -4,7 +4,7 @@
 
 Declaration map for `origin source/champions-of-krynn/src/types.pas` at
 source revision `bc5b8679b5ba2b5effa686de2ae07143c7019812` (Step 4 of
-[PORTING_README.md](../../../PORTING_README.md)). It maps Pascal records to C#
+[PORTING_README.md](../PORTING_README.md)). It maps Pascal records to C#
 ownership and intended representation; all 86 declarations are mapped.
 
 Byte widths and per-field classifications for the character and item records

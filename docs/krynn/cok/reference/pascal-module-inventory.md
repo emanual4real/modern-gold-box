@@ -2,7 +2,7 @@
 
 ## Scope and method
 
-This is the Step 2 inventory from [PORTING_README.md](../../../PORTING_README.md).
+This is the Step 2 inventory from [PORTING_README.md](../PORTING_README.md).
 It covers the 51 Pascal program/unit files under
 `origin source/champions-of-krynn/src/` and the 20 constant units under
 `src/includes/`. It is based on each unit's source comment, interface,

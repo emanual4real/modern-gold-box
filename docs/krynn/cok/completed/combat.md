@@ -22,11 +22,11 @@ Related: [pending](../pending/combat.md), [notes](../reference/combat-notes.md),
 | Acceptance scenario | `CombatAcceptanceScenarioTests` | Implemented | Move, attack, victory, and cleanup in one deterministic encounter |
 
 Status values are defined in Step 13 of
-[PORTING_README.md](../../../PORTING_README.md). No row is **Verified**.
+[PORTING_README.md](../PORTING_README.md). No row is **Verified**.
 
 ## Milestone assessment
 
-The minimum **M4: Combat** statement in [PORTING_README.md](../../../PORTING_README.md)
+The minimum **M4: Combat** statement in [PORTING_README.md](../PORTING_README.md)
 is met: `UnifiedGameLoopAcceptanceTests` constructs a synthetic ECL encounter,
 runs a combat encounter, resolves post-combat state, and returns to exploration
 through a repeatable automated scenario. The broader combat port remains

@@ -6,7 +6,7 @@ Since time and money (AI costs) are large factors, I'm changing my goals.
 
 ## Milestones
 
-### Milestone 1 - Port Original Champions of Krynn (in progress)
+### Milestone 1 - Port Original Champions of Krynn (paused)
 - To learn the process, learn how the games work, I will be porting **Champions of Krynn** from pascal decompiled code into C# using Monogame.
 - This is not to be a byte for byte rebuild, just a modernized version which should closely adhere to the original.
 - Source defects (original code defects) will mostly remain and will be documented.
@@ -14,7 +14,7 @@ Since time and money (AI costs) are large factors, I'm changing my goals.
 - A build and a branch will be saved in the repo
 - You will still need the original game files to run the game
 
-### Milestone 2 - Port Death Knights of Krynn
+### Milestone 2 - Port Death Knights of Krynn (in progress)
 - This is where the project will diverge from a re-creation of the original
 - Due to the time and money required (to use AI), I will import **Death Knights of Krynn** into the current game system.
 - When there are differences, I will decide whether to keep **Champions of Krynn** or **Death Knights of Krynn** rules and behaviors or both.

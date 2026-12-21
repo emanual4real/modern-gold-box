@@ -2,7 +2,7 @@
 
 Related: [pending](../pending/effects.md), [notes and catalog](../reference/effects-notes.md).
 
-Status values are defined in [Step 13 of PORTING_README.md](../../../PORTING_README.md#status-values).
+Status values are defined in [PLAN.md](../../../PLAN.md#status-values).
 
 ## Done: removal handlers
 

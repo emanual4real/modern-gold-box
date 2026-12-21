@@ -1,7 +1,7 @@
 # Documentation
 
-Project direction, milestones, and the recommended next slice are in
-[PORTING_README.md](./PORTING_README.md). Reproducible evidence and analyses
+Project direction, milestones, and the order of work are in
+[PLAN.md](./PLAN.md). Reproducible evidence and analyses
 live in [evidence/](../evidence/); the root
 [User Acceptance.md](../User%20Acceptance.md) holds acceptance criteria.
 
@@ -24,9 +24,10 @@ Nothing in `completed/` is **Verified** unless it says so.
 
 ## Direction and tracker
 
-- [PORTING_README.md](./PORTING_README.md): the step-by-step porting workflow,
-  architecture and language choice (Step 3), status values (Step 13), the
-  recorded baseline (Step 1), milestones, and the recommended next slice.
+- [PLAN.md](./PLAN.md): milestones, decisions, phases and status values.
+- [PORTING_README.md](./krynn/cok/PORTING_README.md): the *Champions of Krynn*
+  porting workflow, architecture and language choice (Step 3), recorded
+  baseline (Step 1) and Milestone 1.
 - [pascal-routine-mapping.csv](./krynn/cok/pascal-routine-mapping.csv): hand-maintained
   source of truth for routine status, C# owner, test, and Pascal lines.
 - [pascal-function-implementation-tracker.md](./krynn/cok/pascal-function-implementation-tracker.md):
@@ -71,5 +72,5 @@ These hold open work, finished work and notes in one document.
 | [pascal-module-inventory.md](./krynn/cok/reference/pascal-module-inventory.md) | Every Pascal unit's responsibility, side effects, planned C# owner, and the original game files it reads |
 | [types-pas-mapping.md](./krynn/cok/reference/types-pas-mapping.md) | `types.pas` declarations mapped to C# types and projects |
 | [character-item-records.md](./krynn/cok/reference/character-item-records.md) | `TCharRecord` and `TItemRec` byte layouts and field classifications |
-| [cok-dkk-comparison.md](./krynn/dkk/cok-dkk-comparison.md) | *Champions of Krynn* versus *Death Knights of Krynn* source, and a plan for adding DKK |
+| [cok-dkk-comparison.md](./krynn/dkk/cok-dkk-comparison.md) | *Champions of Krynn* versus *Death Knights of Krynn* source |
 | [music-and-sound-research.md](./krynn/cok/reference/music-and-sound-research.md) | How the DOS game makes sound effects and title music, what the port has, and a plan for extracting the rest |

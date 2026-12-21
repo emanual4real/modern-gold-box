@@ -1,6 +1,6 @@
 # Champions of Krynn: completion checklist for Milestone 1
 
-Related: [PORTING_README.md, Milestone 1](../../../PORTING_README.md#completion-milestones),
+Related: [PORTING_README.md, Milestone 1](../PORTING_README.md#completion-milestones),
 [User Acceptance.md](../../../../User%20Acceptance.md),
 [port status](./port-status.md), [routine tracker](../pascal-function-implementation-tracker.md).
 

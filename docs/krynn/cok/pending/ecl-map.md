@@ -138,5 +138,5 @@ only; any ECL path that reaches a stubbed callback remains **Partial** even if
 the pure VM instruction sequence executes.
 
 Status values are defined in Step 13 of
-[PORTING_README.md](../../../PORTING_README.md). No row in this document is
+[PORTING_README.md](../PORTING_README.md). No row in this document is
 **Verified**.

@@ -106,79 +106,27 @@ every listed file has a distinct user-visible change. Some source-only
 features can be moved into another unit in the other game, so a missing path
 is not by itself proof that a feature is missing.
 
-## Plan for adding Death Knights
+## Decisions
 
-The present codebase is a CoK port, not a completed common engine. Existing
-[combat status](../cok/pending/combat.md) and [M7 world/save status](../cok/pending/save-world.md)
-record substantial partial work and no reference-runtime verification. Build
-on the stable pieces without treating those statuses as DKK support.
+- 2026-12-21, DKK: Champions of Krynn characters are imported only from the
+  port's JSON files. This replaces DKK's import of original CoK character and
+  party-save files (`saveload.pas`, linked in the table above). DKK's own saves
+  also need no DOS format. The conversion rules DKK applies during import (moved
+  fields, spell block, age adjustment, skipped item types) are not changed by
+  this decision.
 
-1. **Establish the DKK baseline.** Pin the source revision above, inventory
-   its routines and dependencies separately, and identify release-specific
-   assumptions. Compare the Pascal records, save order, ECL dispatch tables,
-   class/spell/effect/item tables, and startup paths. Record observations,
-   unknowns, and focused source citations; do not copy source or game assets
-   into the implementation.
-2. **Prove infrastructure before sharing it.** Exercise
-   `ModernGoldBox.Formats` DAX and little-endian primitives,
-   `ModernGoldBox.Engine` deterministic random/grid services, and
-   `ModernGoldBox.Presentation` input/display abstractions against DKK
-   source-derived synthetic cases. Keep game-specific implementations in
-   place until both variants are covered. Avoid a DOS compatibility layer;
-   native rules and injectable platform services are the target.
-3. **Implement DKK records and character transfer first.** Add separate
-   `DeathKnightsOfKrynn.Core` and `DeathKnightsOfKrynn.Formats` projects and
-   corresponding tests when the first slice is ready. Derive DKK character,
-   spell, item, effect, and progression boundaries from source. Implement a
-   read-only CoK import into DKK state, including age, items, spells, effects,
-   and NPC rules after auditing the entire path. Provide a conversion report
-   and require an explicit safe destination for any resulting save.
-4. **Implement DKK party and vault persistence.** Add DKK world and
-   `SAVGAMx.PTY`/companion codecs, vault state and slot lifecycle; preserve
-   unknown bytes and reject malformed or truncated files. Add synthetic
-   round-trip, missing-companion, import, overwrite refusal, and rollback
-   tests. Keep CoK and DKK saves explicitly identified and independent.
-5. **Port headless game rules in dependency order.** Add creation, training,
-   item/economy, spells/effects, camp, and vault before exploration and
-   combat. Extract an algorithm to `ModernGoldBox.*` only after side-by-side
-   source-derived tests establish the same ordering, limits, randomness and
-   side effects; inject game-specific tables and policies where appropriate.
-   Preserve and label known source defects.
-6. **Add the DKK world and script dialect.** Audit every DKK opcode and its
-   operands, memory address mapping, save restoration and resource selection.
-   Introduce explicitly selected dialects, independent game state, and
-   source-driven tests, including the three conflicting opcodes above.
-   Connect maps, scripted interactions and combat only after their inputs and
-   outcomes are represented correctly.
-7. **Add presentation and composition.** Add DKK-specific screens and
-   `DeathKnightsOfKrynn.Presentation` as needed, and select the game explicitly
-   in application composition. Reuse generic rendering and input primitives,
-   not CoK-specific menus, assets or sound mappings without proof. Develop
-   native music support separately. Use user-supplied assets at runtime.
-8. **Validate and track each slice.** Use synthetic fixtures for normal tests,
-   malformed-input tests for codecs, and deterministic source-cited scenarios
-   for rules. Compare normalized results against the exact DKK reference or
-   request user acceptance where execution is unavailable. Test CoK
-   regressions whenever shared code changes. Add a separate DKK routine
-   mapping and tracker rather than representing DKK progress with the CoK
-   tracker; mark only demonstrated behavior implemented or verified.
+## Plan
 
-### First practical slice
-
-Compare the two character records, the complete `LoadChar` conversion, and
-party-import code line by line; document their field mappings and loss
-conditions. Then implement a bounded, synthetic-fixture-tested DKK character
-reader and explicit CoK-to-DKK conversion, without yet claiming complete
-world-save, combat, or gameplay support. This establishes the seam most
-directly supported by both games' source and avoids changing CoK's behavior.
+The plan for adding DKK is in [docs/PLAN.md](../../PLAN.md).
 
 ## Remaining unknowns
 
 - The full semantic diff of all changed units, including class restrictions,
   spells, enemies, combat, presentation, and bug compatibility, has not been
   audited. The inventory above is the worklist, not proof of equivalence.
-- DAX, graphics, music, ECL, and save compatibility with actual DKK data have
-  not been tested; no original files or runtime traces were used here.
+- DAX, graphics, music, and ECL compatibility with actual DKK data have not
+  been tested; no original files or runtime traces were used here. The DKK game
+  files are now in `original content/Death Knights of Krynn/`.
 - Original-release variations beyond the two pinned revisions, modern
   distribution patches, and exact toolchain behavior remain unverified.
 - This plan does not establish legal permission to distribute derived code or

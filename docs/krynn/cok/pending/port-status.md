@@ -6,7 +6,7 @@ item into decisions, work, playthrough checks and dropped items.
 
 Unit-level status of the port, with links to the detailed status document for
 each subsystem. Status values and their requirements are defined in
-[Step 13 of PORTING_README.md](../../../PORTING_README.md#status-values). No row below
+[PLAN.md](../../../PLAN.md#status-values). No row below
 is **Verified**: nothing has been compared with a reproducible reference run or
 accepted by the user.
 
@@ -14,7 +14,7 @@ Routine-level status and current counts are in the generated
 [routine tracker](../pascal-function-implementation-tracker.md), built from the
 hand-maintained [routine mapping](../pascal-routine-mapping.csv) by
 `tools/pascal_source_inventory.py`. Milestones and the recommended next slice
-are in [PORTING_README.md](../../../PORTING_README.md#completion-milestones).
+are in [PORTING_README.md](../PORTING_README.md#completion-milestones).
 
 The table below gives unit status only; its rows are not tasks. The open tasks
 are the `- [ ]` boxes in the linked documents. In every pending document a

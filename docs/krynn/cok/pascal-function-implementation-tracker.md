@@ -34,8 +34,8 @@ Regenerate:
 python3 tools/pascal_source_inventory.py
 ```
 
-Status requirements are defined in Step 13 of
-[PORTING_README.md](../../PORTING_README.md). A generated status is only as
+Status requirements are defined in
+[PLAN.md](../../PLAN.md#status-values). A generated status is only as
 good as the evidence recorded in the mapping CSV. `Unmapped` means a
 Pascal routine has no source-of-truth mapping row yet. Routine counts
 measure declarations, not observable game completion: a Partial mapping

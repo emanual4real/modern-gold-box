@@ -115,5 +115,5 @@ Phase 2:
    `CreatedCharacterSaveServiceTests`, `CharacterSaveReaderTests`, `KrynnCharacterSaveTests`,
    `KrynnWorldSaveTests`, `M7WorldSaveAcceptanceTests`, `DeveloperCliRunnerTests`).
 4. ~~Delete the writers named in decision 8;~~ **Done 2026-12-20.** Also removed
-   `tools/InspectLegacySave` (decision 10). Docs updated:  update M5 and M7 in `docs/PORTING_README.md`, the
+   `tools/InspectLegacySave` (decision 10). Docs updated:  update M5 and M7 in `docs/krynn/cok/PORTING_README.md`, the
    save/world documents and `User Acceptance.md`.

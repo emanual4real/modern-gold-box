@@ -3,7 +3,7 @@
 Related: [completed](../completed/effects.md), [notes and catalog](../reference/effects-notes.md).
 
 Status of `effhndlr.pas` and of the effect removal (`OnRemove`) handlers.
-Status values are defined in [Step 13 of PORTING_README.md](../../../PORTING_README.md#status-values).
+Status values are defined in [PLAN.md](../../../PLAN.md#status-values).
 Routine-level status, tests and source lines are in the
 [routine mapping](../pascal-routine-mapping.csv), including the handlers already
 **Implemented**. No row is **Verified**.

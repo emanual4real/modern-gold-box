@@ -91,7 +91,7 @@ codec) is done but not yet wired in.
   file, the original 409-byte record, or both. Choose it with the Phase 2 format design and
   record it in the Death Knights import document. Until then keep the original-record reader.
   The import is an explicit, lossy conversion (see `docs/krynn/dkk/cok-dkk-comparison.md`).
-- Update the checkpoints M5 and M7 in `docs/PORTING_README.md` and the save/world documents
+- Update the checkpoints M5 and M7 in `docs/krynn/cok/PORTING_README.md` and the save/world documents
   (`docs/krynn/cok/pending/save-world.md`, `docs/krynn/cok/completed/save-world.md`,
   `docs/krynn/cok/reference/save-world-evidence.md`), which still describe original-save round trips.
   Also re-check the save items in `User Acceptance.md`.

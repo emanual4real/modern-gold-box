@@ -166,7 +166,7 @@ assumption was incorrect and was fixed in `TurboPascalRandom`.
 
 This closes the reference-tool and paired-harness blockers for M0. The
 broader M0 source-revision record and acceptance process remain documented
-in `PORTING_README.md`.
+in `docs/krynn/cok/PORTING_README.md`.
 
 ## M0 conclusion
 

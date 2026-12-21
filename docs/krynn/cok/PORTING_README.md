@@ -1,15 +1,15 @@
-# Pascal-to-C# Porting Guide
+# Champions of Krynn: Pascal-to-C# porting guide
 
-This guide is the step-by-step workflow for porting the Pascal implementations
-of SSI Gold Box games to C#, and the current record of project direction,
-milestones, and the recommended next slice. *Champions of Krynn* (CoK) comes
-first, then *Death Knights of Krynn* (DKK), then other games of the family
-(about ten in total). See [Completion milestones](#completion-milestones).
+Project direction and the order of work are now in
+[docs/PLAN.md](../../PLAN.md). This guide is specific to *Champions of Krynn*.
+
+It is the step-by-step workflow used to port the game, with its baseline and
+[Milestone 1](#completion-milestones), which is paused.
 
 The goal is modernization, not recreation: one idiomatic, testable .NET 10
 application that preserves the features and behaviors the player has in each
 game, unless the user overrides them. The goals and override rules are in
-[CLAUDE.md](../CLAUDE.md#project-goal). Do not mechanically translate every
+[CLAUDE.md](../../../CLAUDE.md#project-goal). Do not mechanically translate every
 Pascal global, procedure, union, pointer operation, or screen write into C#.
 
 ## Rules that apply to every step
@@ -24,7 +24,7 @@ Pascal global, procedure, union, pointer operation, or screen write into C#.
   concerns.
 - Preserve known Pascal defects. Mark source defects and differences from the
   Pascal source as described in steps 2 and 3 of the modernization workflow in
-  [CLAUDE.md](../CLAUDE.md#modernization-workflow), which also says when a
+  [CLAUDE.md](../../../CLAUDE.md#modernization-workflow), which also says when a
   source defect may be fixed.
 - Port one coherent slice at a time. A slice is complete only when it has
   focused tests and reproducible compatibility evidence.
@@ -147,7 +147,7 @@ ModernGoldBox.Formats, .Emulation, .Presentation -> ModernGoldBox.Engine
 ```
 
 The projects and what each one owns are listed under "New Implementation" in
-[CLAUDE.md](../CLAUDE.md#new-implementation). Tests live in matching projects
+[CLAUDE.md](../../../CLAUDE.md#new-implementation). Tests live in matching projects
 under `tests/`.
 
 1. Keep reusable engine rules free of UI, file-system, DOS, and rendering
@@ -335,7 +335,7 @@ The port has not followed the dependency order. Character rules, formats,
 camp, exploration, ECL, combat, and save/load all have owners and focused
 tests, but their cross-system integration and presentation adapters are not
 complete. Current routine counts, overall and per unit, are in the generated
-[routine tracker](./krynn/cok/pascal-function-implementation-tracker.md); do not copy
+[routine tracker](./pascal-function-implementation-tracker.md); do not copy
 them into other documents, where they go stale.
 
 The largest incomplete unit-level groups are presentation and dispatch paths
@@ -347,15 +347,15 @@ user impact.
 
 Combat, camp, and exploration therefore still run against named partial
 handlers or injected stand-ins. The gaps are listed under "Deferred" in
-[pending/combat.md](./krynn/cok/pending/combat.md) and
-[pending/ecl-map.md](./krynn/cok/pending/ecl-map.md), and under
-"Remaining camp work" in [pending/camp.md](./krynn/cok/pending/camp.md).
+[pending/combat.md](./pending/combat.md) and
+[pending/ecl-map.md](./pending/ecl-map.md), and under
+"Remaining camp work" in [pending/camp.md](./pending/camp.md).
 
 ### Recommended next slice
 
 The combat spell profiles, the last slice recommended here, have been in
 place since 2026-12-15; their open leftovers are in
-[pending/combat-spells.md](./krynn/cok/pending/combat-spells.md). The next slice has not
+[pending/combat-spells.md](./pending/combat-spells.md). The next slice has not
 been chosen.
 
 Before extending exploration, ECL, or combat further, either:
@@ -366,7 +366,7 @@ Before extending exploration, ECL, or combat further, either:
 
 Option 2 is recorded in the "Stubbed prerequisites and unverified behavior"
 sections of the camp, combat, and ECL/map documents in
-[pending/](./krynn/cok/pending/). A synthetic end-to-end slice may proceed only within
+[pending/](./pending/). A synthetic end-to-end slice may proceed only within
 their stated boundaries.
 
 **Done when:** each system has a headless end-to-end scenario, not merely
@@ -428,7 +428,7 @@ Before completing a slice:
    itself was verified against the exact Turbo Pascal 6.0 toolchain on
    2026-12-06. Before marking a randomized behavior **Verified**, run the
    comparison in
-   [turbo-pascal-random-harness.md](./krynn/cok/reference/turbo-pascal-random-harness.md).
+   [turbo-pascal-random-harness.md](./reference/turbo-pascal-random-harness.md).
 4. Compare state dumps or events rather than screen captures where possible.
 5. Test with user-owned game files only read-only or on disposable copies.
 6. Record source locations, commands, expected results, tool versions,
@@ -453,18 +453,8 @@ For every behavior or format slice, update active documentation with:
 
 ### Status values
 
-Use the same values in every status document and in the routine tracker:
-
-| Status | Requirement |
-|---|---|
-| Not started | No C# owner. |
-| Partial | Some of the behavior is ported. The missing or stubbed part is named. |
-| Implemented | The full behavior is ported and covered by tests whose expectations are derived from the cited Pascal lines. |
-| Verified | Implemented, and compared with a reproducible reference observation or accepted by the user. |
-| Intentionally deferred / Not applicable | The reason is recorded. |
-
-Scaffolding, a matching name, and tests that only restate the C# do not
-justify **Implemented**.
+The values and their requirements are in
+[PLAN.md](../../PLAN.md#status-values).
 
 Rows marked **Implemented** before 2026-12-02 predate the requirement that test
 expectations cite Pascal source lines and have not been re-audited against it.
@@ -524,41 +514,22 @@ Pascal carries forward. The implementation and test were corrected together.
 
 ## Completion milestones
 
+Milestone 1 was paused on 2026-12-21. Champions of Krynn is not complete, though
+user acceptance is very far along; its open items stay listed where Milestone 1
+says.
+
 ### Milestone 1: Champions of Krynn accepted by playthrough
 
 - [ ] The user plays CoK through with their own original game files and accepts
       it.
 
 Done when the playthrough is complete, and every item in
-[User Acceptance.md](../User%20Acceptance.md) is checked or explicitly deferred
+[User Acceptance.md](../../../User%20Acceptance.md) is checked or explicitly deferred
 or accepted as is by the user. Open work is listed in that file and in
-[pending/](./krynn/cok/pending/).
+[pending/](./pending/).
 
-### Milestone 2: Death Knights of Krynn, and a path for further games
-
-- [ ] DKK is playable in the same application and accepted by the user's
-      playthrough.
-- [ ] DKK can import Champions of Krynn characters (user decision, 2026-12-20). The
-      import source format, original record or the port's own format, is open.
-- [ ] Adding another game is easy: its rules, formats, data, and screens go in
-      its own projects, and shared code changes only for features that no
-      earlier game has.
-
-Where DKK differs from CoK, the newer behavior is the default, but the user
-decides; see [Multiple games and
-overrides](../CLAUDE.md#multiple-games-and-overrides). Starting points are the
-[CoK/DKK comparison and port plan](./krynn/dkk/cok-dkk-comparison.md) and the
-[per-unit comparisons](./krynn/dkk/README.md).
-
-Open questions:
-
-- The application shell is `ChampionsOfKrynn.MonoGame`. How one shell selects
-  and hosts several games is not designed.
-- `origin source/` holds Champions of Krynn, Death Knights of Krynn, Dark Queen
-  of Krynn, and `poolrad-decomp`. No source is available here for the other
-  games, so how to port them is not decided.
-- The order of games after DKK is not settled. The root
-  [README.md](../README.md#milestones) lists candidates from an earlier plan.
+Milestone 2 (*Death Knights of Krynn*) is in [PLAN.md](../../PLAN.md). On
+2026-12-21 the user paused Milestone 1 and started it.
 
 ### Earlier technical checkpoints
 
@@ -572,7 +543,7 @@ port's own format.
       evidence process established. The exact TP 6.0/TASM/EXEPACK toolchain
       rebuilt `START.EXE` and `GAME.OVR` byte-identically to SSI's hashes on
       2026-12-06, and the paired random harness matches line-for-line after
-      CRLF normalization. See [evidence/m0-toolchain-probe.md](../evidence/m0-toolchain-probe.md).
+      CRLF normalization. See [evidence/m0-toolchain-probe.md](../../../evidence/m0-toolchain-probe.md).
 - [x] **M1: Types and formats** — character/item records and bounded parsers
       round-trip synthetic fixtures. Character, item, effect, DAX, GEO, and
       ECL format slices have focused synthetic round-trip or malformed-input
@@ -583,7 +554,7 @@ port's own format.
       spell has a handler or preserves an exact source no-op. Combat/map-only
       removal callbacks, production item-catalog composition, original runtime
       acceptance, and graphics/audio remain outer adapters. See
-      [pending/camp.md](./krynn/cok/pending/camp.md).
+      [pending/camp.md](./pending/camp.md).
 - [x] **M3: Exploration, minimum synthetic scenario** — one map and supported
       ECL scenario run end to end. `UnifiedGameLoopAcceptanceTests` moves onto
       a GEO event cell, resolves its mapped ECL script, runs combat and
@@ -607,7 +578,7 @@ port's own format.
       character (`NAME.character.json`), and no longer reads or writes original
       or earlier port saves. The original character record reader is kept only
       to import original characters. See
-      [save-format-inventory](krynn/cok/pending/save-format-inventory.md).
+      [save-format-inventory](./pending/save-format-inventory.md).
 - [ ] **M6: Presentation** — partial input, rendering, native audio, animation,
       and accessible modern UI options without changing engine behavior.
       MonoGame now covers keyboard/mouse, source frame rendering, original
@@ -627,7 +598,7 @@ port's own format.
 - [ ] **M7: World/save compatibility** — original world zones, map/ECL
       variables, party state, and saved-game files round-trip through one
       session owner, then pass normalized original-runtime acceptance. See
-      [pending/save-world.md](./krynn/cok/pending/save-world.md).
+      [pending/save-world.md](./pending/save-world.md).
 
 ## Open process items
 
