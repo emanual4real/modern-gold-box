@@ -211,7 +211,7 @@ public sealed class M7WorldSaveAcceptanceTests
         var script = new EclScript([0x8000, 0x8000, 0x8000, 0x8000, 0x8020], code, 0);
         var exploration = new ExplorationSession(
             startup.Party, startup.Camp.Clock, OpenMap(), 5, 5,
-            MapFacing.North, new FixedRandom(), script, automatic: true);
+            MapFacing.North, new FixedRandom(), script);
 
         Assert.True(exploration.InitializeScene());
         Assert.Equal(EclEventKind.Damage, exploration.InteractionKind);

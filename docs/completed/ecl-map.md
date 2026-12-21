@@ -20,6 +20,12 @@ Related: [pending](../pending/ecl-map.md), [notes and evidence](../reference/ecl
 
 ## Exploration behavior
 
+- Script `DELAY` and `CALL $E804` wait `gameDelay` x 100 ms in normal play,
+  with no key read (`eclvm.pas:1470-1475`, `1753-1761`).
+- User override (CoK, 2026-12-21): a monster that appears adjacent in the 3D
+  view is held there for 0.5 s before its close-up. The source draws the
+  close-up with no wait, leaving the sprite visible only while the picture
+  loads (`eclmenu.pas:DisplayMonster`); the port previously never showed it.
 - Thief-skill recalculation is now Core-owned from `classcal.pas` and
   `gdconsts.pas`, including level, race, Dexterity, earlier-class activation,
   equipped special 11/2 behavior, and bounded 0..255 output.

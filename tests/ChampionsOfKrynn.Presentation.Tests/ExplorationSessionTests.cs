@@ -1377,8 +1377,7 @@ public sealed class ExplorationSessionTests
             5,
             5,
             script,
-            pictureLoader: _ => picture,
-            automatic: true);
+            pictureLoader: _ => picture);
 
         Assert.True(session.InitializeScene(), session.Status);
         Assert.Equal(EclEventKind.AdvancePictureFrame,
@@ -2182,6 +2181,79 @@ public sealed class ExplorationSessionTests
     }
 
     [Fact]
+    public void ScriptDelayShowsTheMonsterBeforeItApproaches()
+    {
+        // eclvm.pas:EclDelay, lines 1470-1475: the sprite drawn by SETUP
+        // MONSTER is on screen for the message delay before APPROACH.
+        var code = new byte[0x40];
+        byte[] instructions =
+        [
+            0x0C, 0, 9, 0, 1, 0, 9,
+            0x3A,
+            0x0D,
+            0x3A,
+            0x00,
+        ];
+        Array.Copy(instructions, 0, code, 0x20, instructions.Length);
+        var script = new EclScript(
+            [0x8000, 0x8000, 0x8000, 0x8000, 0x8020],
+            code,
+            0);
+        var session = CreateSession(
+            CreateOpenMap(),
+            7,
+            13,
+            script,
+            pictureLoader: CreatePicture);
+
+        session.InitializeScene();
+
+        Assert.Equal(EclEventKind.Delay, session.InteractionKind);
+        Assert.Equal(1, session.Encounter.Distance);
+
+        session.SubmitAutomaticInteraction();
+
+        Assert.Equal(EclEventKind.Delay, session.InteractionKind);
+        Assert.Equal(0, session.Encounter.Distance);
+    }
+
+    [Fact]
+    public void AdjacentMonsterHoldsItsSpriteBeforeTheCloseUp()
+    {
+        // eclmenu.pas:DisplayMonster: at distance 0 the sprite frame is
+        // drawn and then the close-up over it.
+        var code = new byte[0x40];
+        byte[] instructions =
+        [
+            0x0C, 0, 9, 0, 0, 0, 9,
+            0x3A,
+            0x00,
+        ];
+        Array.Copy(instructions, 0, code, 0x20, instructions.Length);
+        var script = new EclScript(
+            [0x8000, 0x8000, 0x8000, 0x8000, 0x8020],
+            code,
+            0);
+        var frame = new DaxSpriteFrame(8, 1, 0, 0, null!);
+        var session = CreateSession(
+            CreateOpenMap(),
+            7,
+            13,
+            script,
+            pictureLoader: CreatePicture,
+            spriteLoader: _ => new([frame, frame, frame]));
+
+        session.InitializeScene();
+
+        Assert.True(session.CloseUpHeld);
+        Assert.NotNull(session.MonsterSpriteFrame);
+
+        session.RevealCloseUp();
+
+        Assert.False(session.CloseUpHeld);
+    }
+
+    [Fact]
     public void OverlandFightRestoresTheMapPictureAndCursor()
     {
         // eclvm.pas:EclCombat, lines 982-987 and 1000-1005: after a fight
@@ -2467,9 +2539,9 @@ public sealed class ExplorationSessionTests
         Func<byte, EclScript>? scriptLoader = null,
         Func<byte, DaxPicture>? pictureLoader = null,
         Func<byte, WallSetDefinition>? wallSetLoader = null,
-        bool automatic = false,
         Action<ushort>? soundCommand = null,
-        KrynnWorldState? worldState = null) =>
+        KrynnWorldState? worldState = null,
+        Func<byte, DaxSpriteAnimation>? spriteLoader = null) =>
         new(
             new Party([new Character(
                 new(
@@ -2491,9 +2563,9 @@ public sealed class ExplorationSessionTests
             scriptLoader: scriptLoader,
             pictureLoader: pictureLoader,
             wallSetLoader: wallSetLoader,
-            automatic: automatic,
             soundCommand: soundCommand,
-            worldState: worldState);
+            worldState: worldState,
+            spriteLoader: spriteLoader);
 
     private static GeoMap CreateOpenMap() =>
         new(

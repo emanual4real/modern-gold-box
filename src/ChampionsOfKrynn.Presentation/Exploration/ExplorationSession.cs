@@ -412,7 +412,6 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         Func<byte, WallSetDefinition>? wallSetLoader = null,
         Func<byte, DaxPicture>? symbolLoader = null,
         IEclCreatureCatalog? creatureCatalog = null,
-        bool automatic = false,
         Action<ushort>? soundCommand = null,
         KrynnWorldState? worldState = null,
         BaseItemCatalog? itemCatalog = null,
@@ -520,7 +519,9 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             pictureLoader,
             scriptLoader,
             wallSetLoader,
-            pauseOnDelay: automatic,
+            // eclvm.pas:EclDelay (lines 1470-1475) and CALL $E804 (line
+            // 1761) hold the screen in normal play too.
+            pauseOnDelay: true,
             soundCommand: soundCommand);
         // eclvm.pas:GameLoop, lines 2066-2076: a new game starts in ECL
         // 36, a loaded one in the script it was saved in.
@@ -798,6 +799,15 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// either one missing drawn as nothing.
     /// </summary>
     public bool PortraitShown { get; private set; }
+
+    /// <summary>
+    /// A monster close-up is waiting behind the adjacent 3D sprite: the
+    /// host shows the view without the picture and text, then calls
+    /// <see cref="RevealCloseUp"/>.
+    /// </summary>
+    public bool CloseUpHeld { get; private set; }
+
+    public void RevealCloseUp() => CloseUpHeld = false;
 
     /// <summary>The head the shown portrait was drawn with, or null.</summary>
     public DaxPicture? PortraitHead { get; private set; }
@@ -3092,6 +3102,15 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     private void ShowMonsterCloseUp(
         (byte? Picture, (byte Head, byte Body)? Portrait) closeUp)
     {
+        // PORT DEFECT: user override. eclmenu.pas:DisplayMonster draws the
+        // sprite (line 405) and then the close-up (lines 415-423) with no
+        // wait; the sprite is seen only while the picture loads from disk.
+        // The port holds it for a moment.
+        if ((closeUp.Picture is not null || closeUp.Portrait is not null) &&
+            MonsterSpriteFrame is not null)
+        {
+            CloseUpHeld = true;
+        }
         if (closeUp.Portrait is { } portrait)
         {
             // eclmenu.pas:DisplayMonster, lines 419-423.

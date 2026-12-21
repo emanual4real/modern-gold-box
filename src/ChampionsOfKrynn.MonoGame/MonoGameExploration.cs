@@ -61,6 +61,8 @@ public sealed class MonoGameExploration
     private DaxSpriteFrame? monsterSpriteSource;
     private Action<ushort>? soundCommand;
     private readonly PresentationPause automaticPause = new();
+    private readonly PresentationPause closeUpPause = new();
+    private const double CloseUpHoldSeconds = 0.5;
     private readonly PresentationPause timeMessagePause = new();
 
     public bool Started => session is not null;
@@ -280,7 +282,6 @@ public sealed class MonoGameExploration
             start?.WallSetLoader,
             start?.SymbolLoader,
             start?.CreatureCatalog,
-            automatic,
             soundCommand,
             world,
             start?.ItemCatalog,
@@ -298,6 +299,7 @@ public sealed class MonoGameExploration
         };
         this.automatic = automatic;
         automaticPause.Cancel();
+        closeUpPause.Cancel();
         timeMessagePause.Cancel();
         creatureCatalog = start?.CreatureCatalog;
         itemCatalog = start?.ItemCatalog;
@@ -343,6 +345,22 @@ public sealed class MonoGameExploration
     {
         if (session is null)
         {
+            return;
+        }
+        if (session.CloseUpHeld)
+        {
+            // Before the text starts typing; keys are not read.
+            input.Update(keyboard.GetPressedKeys());
+            if (!closeUpPause.IsWaiting)
+            {
+                closeUpPause.Start(CloseUpHoldSeconds);
+            }
+            if (closeUpPause.Advance(
+                    gameTime.ElapsedGameTime.TotalSeconds))
+            {
+                closeUpPause.Cancel();
+                session.RevealCloseUp();
+            }
             return;
         }
         textReveal.SetText(session.SceneText);
@@ -418,6 +436,25 @@ public sealed class MonoGameExploration
                 {
                     automaticPause.Cancel();
                     session.SubmitAutomaticInteraction();
+                }
+                return;
+            }
+            if (session.InteractionKind is
+                    EclEventKind.Delay or
+                    EclEventKind.AdvancePictureFrame)
+            {
+                // textrend.pas:514-517 PauseOnly: a timed wait of
+                // gameDelay x 100 ms, no key read.
+                if (!automaticPause.IsWaiting)
+                {
+                    automaticPause.Start(session.TimeMessagePauseSeconds);
+                }
+                if (automaticPause.Advance(
+                        gameTime.ElapsedGameTime.TotalSeconds))
+                {
+                    automaticPause.Cancel();
+                    session.SubmitAutomaticInteraction();
+                    ConsumeServiceEntries();
                 }
                 return;
             }
@@ -969,13 +1006,13 @@ public sealed class MonoGameExploration
     {
         screen.Clear();
         if (session.AwaitingEclInput &&
+            !session.CloseUpHeld &&
             !session.IsOverland &&
             session.InteractionKind !=
                 EclEventKind.Print &&
-            !(automatic &&
-              session.InteractionKind is
-                  EclEventKind.Delay or
-                  EclEventKind.AdvancePictureFrame))
+            session.InteractionKind is not
+                (EclEventKind.Delay or
+                 EclEventKind.AdvancePictureFrame))
         {
             if (session.ScenePicture is not null ||
                 session.PortraitShown)
@@ -1009,17 +1046,14 @@ public sealed class MonoGameExploration
         {
             DrawMapView(spriteBatch, screen, session);
         }
-        DrawScenePicture(spriteBatch, session);
-        if (textReveal.VisibleText.Length > 0)
+        if (!session.CloseUpHeld)
+        {
+            DrawScenePicture(spriteBatch, session);
+        }
+        if (!session.CloseUpHeld && textReveal.VisibleText.Length > 0)
         {
             var row = 17;
-            foreach (var line in textReveal.VisibleText
-                         .Split('\n')
-                         .SelectMany(
-                             paragraph =>
-                                 textLayout.Wrap(
-                                     paragraph,
-                                     38))
+            foreach (var line in MessageLines(textReveal.VisibleText)
                          .Take(6))
             {
                 // eclvm.pas:EclPrint, lines 420 and 424: the message
@@ -1033,30 +1067,7 @@ public sealed class MonoGameExploration
                     line);
             }
         }
-        if (layout.Party &&
-            session.PartyPanelColumn is { } partyColumn)
-        {
-            // charhlp.pas:DisplayParty (lines 519-571), with curChar
-            // highlighted.
-            MonoGamePresentationHelpers.DrawPartyRoster(
-                screen,
-                session.Party,
-                session.Party.Current,
-                itemCatalog,
-                partyColumn);
-        }
-        if (layout.PositionAndTime &&
-            session.PositionAndTime is { } positionAndTime)
-        {
-            // charhlp.pas:PrintPositionAndTime, lines 1596-1597: the line
-            // as last printed.
-            screen.Write(
-                PositionAndTimeLine.Column,
-                PositionAndTimeLine.Row,
-                10,
-                0,
-                positionAndTime);
-        }
+        DrawNoncombatPanel(screen, session);
         if (session.LockedDoorMenu.CurrentMenu is { } doorMenu)
         {
             // explore.pas:ResolveMovement, lines 493-494 and 514-515:
@@ -1091,6 +1102,41 @@ public sealed class MonoGameExploration
             }
         }
         DrawFrameForPicture(spriteBatch, screen, session);
+    }
+
+    /// <summary>
+    /// The party roster and position line, which stay on screen while a
+    /// script's picture or encounter is up.
+    /// </summary>
+    private void DrawNoncombatPanel(
+        MonoGameTextScreen screen,
+        ExplorationSession session)
+    {
+        var layout = session.NoncombatLayout;
+        if (layout.Party &&
+            session.PartyPanelColumn is { } partyColumn)
+        {
+            // charhlp.pas:DisplayParty (lines 519-571), with curChar
+            // highlighted.
+            MonoGamePresentationHelpers.DrawPartyRoster(
+                screen,
+                session.Party,
+                session.Party.Current,
+                itemCatalog,
+                partyColumn);
+        }
+        if (layout.PositionAndTime &&
+            session.PositionAndTime is { } positionAndTime)
+        {
+            // charhlp.pas:PrintPositionAndTime, lines 1596-1597: the line
+            // as last printed.
+            screen.Write(
+                PositionAndTimeLine.Column,
+                PositionAndTimeLine.Row,
+                10,
+                0,
+                positionAndTime);
+        }
     }
 
     /// <summary>
@@ -1192,13 +1238,7 @@ public sealed class MonoGameExploration
         ExplorationSession session)
     {
         var row = 17;
-        foreach (var line in textReveal.VisibleText
-                     .Split('\n')
-                     .SelectMany(
-                         paragraph =>
-                             textLayout.Wrap(
-                                 paragraph,
-                                 38))
+        foreach (var line in MessageLines(textReveal.VisibleText)
                      .Take(6))
         {
             screen.Write(1, row++, 10, 0, line);
@@ -1381,6 +1421,15 @@ public sealed class MonoGameExploration
             EgaPalette.Color(color));
     }
 
+    // A PRINT RETURN leaves an empty row (eclvm.pas:EclPrintReturn, lines
+    // 1602-1613), which wrapping alone would drop.
+    private IEnumerable<string> MessageLines(string text) =>
+        text.Split('\n')
+            .SelectMany(paragraph =>
+                string.IsNullOrWhiteSpace(paragraph)
+                    ? [string.Empty]
+                    : textLayout.Wrap(paragraph, 38));
+
     private void DrawInteraction(
         MonoGameTextScreen screen,
         ExplorationSession session)
@@ -1401,13 +1450,7 @@ public sealed class MonoGameExploration
         if (session.InteractionKind == EclEventKind.Damage)
         {
             var row = 7;
-            foreach (var line in session.SceneText
-                         .Split('\n')
-                         .SelectMany(
-                             paragraph =>
-                                 textLayout.Wrap(
-                                     paragraph,
-                                     38))
+            foreach (var line in MessageLines(session.SceneText)
                          .Take(10))
             {
                 screen.Write(
@@ -1475,13 +1518,10 @@ public sealed class MonoGameExploration
         {
             DrawMapView(spriteBatch, screen, session);
         }
+        DrawNoncombatPanel(screen, session);
         DrawViewFrame(spriteBatch, screen);
         var row = 17;
-        foreach (var line in textReveal.VisibleText
-                     .Split('\n')
-                     .SelectMany(
-                         paragraph =>
-                             textLayout.Wrap(paragraph, 38))
+        foreach (var line in MessageLines(textReveal.VisibleText)
                      .Take(6))
         {
             screen.Write(1, row++, 10, 0, line);
@@ -1550,12 +1590,9 @@ public sealed class MonoGameExploration
     {
         DrawFrameForPicture(spriteBatch, screen, session);
         DrawScenePicture(spriteBatch, session);
+        DrawNoncombatPanel(screen, session);
         var row = 17;
-        foreach (var line in textReveal.VisibleText
-                     .Split('\n')
-                     .SelectMany(
-                         paragraph =>
-                             textLayout.Wrap(paragraph, 38))
+        foreach (var line in MessageLines(textReveal.VisibleText)
                      .Take(6))
         {
             screen.Write(
