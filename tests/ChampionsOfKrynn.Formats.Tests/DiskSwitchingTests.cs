@@ -51,6 +51,28 @@ public sealed class DiskSwitchingTests
         Assert.Equal((byte)'2', demo().Span[0]);
     }
 
+    // saveload.pas:527-557: MON<disk>CHA, MON<disk>SPC and MON<disk>ITM.
+    [Theory]
+    [InlineData("MON1CHA.DAX", "MON2CHA.DAX")]
+    [InlineData("MON1SPC.DAX", "MON2SPC.DAX")]
+    [InlineData("MON1ITM.DAX", "MON2ITM.DAX")]
+    public void MonsterArchivesFollowTheDisk(string diskOne, string diskTwo)
+    {
+        var disk = new GameDisk();
+        string? read = null;
+        var archives = new DiskArchives(disk, path =>
+        {
+            read = path;
+            return ReadOnlyMemory<byte>.Empty;
+        });
+        var follow = archives.Follow(diskOne);
+
+        disk.Restore(2);
+        follow();
+
+        Assert.Equal(diskTwo, read);
+    }
+
     [Fact]
     public void AMissingDiskArchiveIsAMissingEntry()
     {
