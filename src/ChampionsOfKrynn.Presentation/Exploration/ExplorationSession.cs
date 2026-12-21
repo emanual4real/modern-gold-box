@@ -483,9 +483,15 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             movementLock = worldState.MoveLocked;
             Searching =
                 (worldState.SearchFlags & 1) != 0;
-            RestoreWallSets(
-                worldState,
-                wallSetLoader);
+            // saveload.pas:702-706 reloads the wall sets only in the 3D
+            // view. On the overland they can be another disk's than the
+            // current one, whose archive does not have them.
+            if (worldState.View3D)
+            {
+                RestoreWallSets(
+                    worldState,
+                    wallSetLoader);
+            }
         }
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(random);
@@ -3342,6 +3348,11 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// <summary>Whether a side of a current map cell leaves the area.</summary>
     public bool IsAreaExit(int x, int y, MapFacing facing) =>
         AreaExits.Contains(MapId, x, y, facing);
+
+    /// <summary>Whether a cell side of the current map has stairs.</summary>
+    public bool IsStairs(int x, int y, MapFacing facing) =>
+        AreaExits.IsStairs(
+            MapId, x, y, facing, Map.GetWallType(x, y, facing));
 
     private bool CheckPassed(SecretDoor door) =>
         (worldMemory.ReadWord(door.Flag) & door.Mask) != 0;

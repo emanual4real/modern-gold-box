@@ -89,7 +89,8 @@ public sealed record AutomapWindow(
         ExplorationMapState map,
         Func<int, int, bool>? isExplored = null,
         Func<int, int, MapFacing, bool?>? secretDoor = null,
-        Func<int, int, MapFacing, bool>? isExit = null)
+        Func<int, int, MapFacing, bool>? isExit = null,
+        Func<int, int, MapFacing, bool>? isStairs = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         // Lines 101-108: the window starts five cells left of and above
@@ -145,7 +146,14 @@ public sealed record AutomapWindow(
                 var bit = 1;
                 foreach (var side in Sides)
                 {
-                    if (IsDoor(map, mapX, mapY, side))
+                    // The user asked for stairs in the exits' color,
+                    // whether or not the side is a door.
+                    if (isStairs?.Invoke(mapX, mapY, side) == true)
+                    {
+                        doors[wallY * Size + wallX] |= bit;
+                        exits[wallY * Size + wallX] |= bit;
+                    }
+                    else if (IsDoor(map, mapX, mapY, side))
                     {
                         if (isExit?.Invoke(mapX, mapY, side) == true)
                         {

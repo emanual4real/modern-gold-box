@@ -151,5 +151,11 @@ is magenta instead of yellow (dotted too if it is a secret door).
 - `AreaExits` lists them from the scripts: the outer-edge doors of maps whose
   script loads another script on leaving, and three doors inside maps 64
   and 97.
-- Exits with no door, and teleports within a map, are not marked.
+- Exits with no door, and teleports within a map, are not marked, except
+  stairs (below).
+- User request 2026-12-21, CoK: stairs are magenta too, door or not.
+  `AreaExits.IsStairs` takes them from the wall type that draws the stairs
+  picture on each map (the user's suggestion), plus two stairs down drawn as a
+  dark passage: (9,0) north on map 32 and (12,0) north on map 82. Found by
+  rendering every map's wall sets.
 - DKK has no list yet.

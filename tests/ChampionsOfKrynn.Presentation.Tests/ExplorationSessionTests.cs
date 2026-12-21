@@ -1561,14 +1561,46 @@ public sealed class ExplorationSessionTests
     }
 
     [Fact]
+    public void RestoredOverlandWorldLeavesWallSetsUnloaded()
+    {
+        // saveload.pas:702-706: no reload on the overland, where the saved
+        // wall set can be another disk's than the current one.
+        var world = new KrynnWorldState(
+            new byte[KrynnWorldState.Zone0Length],
+            new byte[KrynnWorldState.Zone1Length],
+            new byte[KrynnWorldState.Zone2Length],
+            3,
+            5,
+            5,
+            0,
+            0,
+            0,
+            1,
+            4,
+            [5, -1, -1],
+            [1, 0, 0]);
+
+        var session = CreateSession(
+            CreateOpenMap(),
+            5,
+            5,
+            wallSetLoader: id => throw new KeyNotFoundException(),
+            worldState: world);
+
+        Assert.All(session.WallSets, Assert.Null);
+    }
+
+    [Fact]
     public void RestoredWorldReloadsSavedWallSets()
     {
         var definition = new WallSetDefinition(
             11,
             3,
             [new byte[DaxWallSetCodec.BlockLength]]);
+        var zone0 = new byte[KrynnWorldState.Zone0Length];
+        zone0[(GbvmMemory.View3DAddress - 0x4B00) * 2] = 1;
         var world = new KrynnWorldState(
-            new byte[KrynnWorldState.Zone0Length],
+            zone0,
             new byte[KrynnWorldState.Zone1Length],
             new byte[KrynnWorldState.Zone2Length],
             1,
@@ -1582,6 +1614,7 @@ public sealed class ExplorationSessionTests
             [11, -1, -1],
             [2, 0, 0]);
 
+        Assert.True(world.View3D);
         var session = CreateSession(
             CreateOpenMap(),
             5,

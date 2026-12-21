@@ -1700,7 +1700,8 @@ public sealed class MonoGameExploration
             session.Map,
             session.IsExplored,
             session.SecretDoorAt,
-            session.IsAreaExit);
+            session.IsAreaExit,
+            session.IsStairs);
         var atlas = AutomapAtlas();
         for (var row = 0; row < AutomapWindow.Size; row++)
         {
@@ -1746,7 +1747,8 @@ public sealed class MonoGameExploration
     }
 
     // A yellow bar over the middle half of each door's wall line; for a
-    // secret door, dots over the whole line. Magenta leaves the area.
+    // secret door, dots over the whole line. Magenta leaves the area or is
+    // stairs.
     private void DrawAutomapDoors(
         SpriteBatch spriteBatch,
         int column,

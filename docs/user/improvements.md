@@ -27,6 +27,8 @@ How this version differs, for the better, from the original games.
   dotted line.
 - **See the way out.** A door that leads to another area or out to the overland
   map is marked in magenta. Ways out that have no door are not marked.
+- **Find the stairs.** Stairs are marked in magenta too, on the side of the
+  square where they are.
 - **Monsters are visible as they approach.** A monster that appears next to you
   in the 3D view is shown for a moment before its close-up.
 - **No accidental door actions.** At a locked door, arrow and function keys no

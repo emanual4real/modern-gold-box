@@ -159,6 +159,26 @@ public sealed class AutomapWindowTests
         Assert.Equal(exit, AreaExits.Contains((byte)mapId, x, y, facing));
     }
 
+    [Theory]
+    [InlineData(49, 0, 4, MapFacing.West, 1, true)]
+    [InlineData(49, 0, 4, MapFacing.South, 5, false)]
+    [InlineData(64, 8, 14, MapFacing.South, 8, true)]
+    [InlineData(82, 12, 0, MapFacing.North, 6, true)]
+    [InlineData(32, 9, 0, MapFacing.North, 2, true)]
+    [InlineData(34, 1, 1, MapFacing.North, 1, false)]
+    public void StairsAreTheWallsDrawnAsStairs(
+        int mapId,
+        int x,
+        int y,
+        MapFacing facing,
+        int wallType,
+        bool stairs)
+    {
+        Assert.Equal(
+            stairs,
+            AreaExits.IsStairs((byte)mapId, x, y, facing, wallType));
+    }
+
     [Fact]
     public void TheWindowSitsInTheViewInset()
     {
