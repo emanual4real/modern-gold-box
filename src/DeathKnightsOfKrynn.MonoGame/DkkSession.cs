@@ -48,6 +48,39 @@ public sealed class DkkSession(
             VaultFunds);
     }
 
+    /// <summary>The up arrow: the before-move script, a step, the after-move script.</summary>
+    public void Step() => Play(Movement.StepWithScripts());
+
+    /// <summary>
+    /// Plays what a script asks for until it ends. A script that reaches a
+    /// command that is not ported stops there and the game goes on.
+    /// </summary>
+    // Unimplemented: the story's text, pictures and the fight (eclvm.pas
+    // EclPrint, EclPicture, EclMenu, EclCombat); a question is answered no and
+    // a menu takes its first choice.
+    public void Play(IEnumerable<ScriptEvent> events)
+    {
+        try
+        {
+            foreach (var item in events)
+            {
+                switch (item)
+                {
+                    case YesNoEvent question:
+                        question.Yes = false;
+                        break;
+                    case WallSetsEvent wallSets:
+                        Graphics.Apply(wallSets);
+                        break;
+                }
+            }
+        }
+        catch (NotSupportedException exception)
+        {
+            Console.Error.WriteLine($"A script stopped: {exception.Message}");
+        }
+    }
+
     public PartyMovement Movement { get; } = new(machine);
 
     /// <summary>The exploration view of where the party stands, or null when no map is loaded.</summary>

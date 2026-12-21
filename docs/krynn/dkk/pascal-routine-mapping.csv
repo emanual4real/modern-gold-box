@@ -372,7 +372,7 @@ eclvm,EclShop,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1
 eclvm,DispatchEclCommand,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:186,See docs/krynn/dkk/scripts.md for the commands handled.
 eclvm,CallEclScript,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:190,Stops when nothing is raised for 100000 commands.
 eclvm,NewEclDone,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:198,Display work is missing.
-eclvm,GameLoop,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:204,"New game only, up to the map menu."
+eclvm,GameLoop,Partial,"ScriptMachine.StartNewGame, MoveParty","ScriptMachineTests, PartyMovementTests",origin source/death-knights-of-krynn/src/eclvm.pas:204,"New game and the before-move, step, after-move cycle. The search and camp loop, demo and party defeat are unported."
 eclvm,EclPicture,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:502,Raises an event; no screen yet.
 eclvm,EclVMenu,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:745,Raises a menu event; no screen yet.
 eclvm,EclHMenu,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:801,Raises a menu event; no screen yet.

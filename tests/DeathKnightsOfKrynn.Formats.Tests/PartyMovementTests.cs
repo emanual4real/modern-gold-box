@@ -129,7 +129,32 @@ public sealed class PartyMovementTests
         Assert.Equal([1, 1, 1], [machine.Memory[0x4CFC], machine.Memory[0x4CFD], machine.Memory[0x4CFE]]);
     }
 
-    private static (ScriptMachine Machine, PartyMovement Party) Start(MapBuilder builder)
+    // eclvm.pas:GameLoop, lines 1809-1830: the before-move script sees the party
+    // where it stood, the after-move script where it arrived, and the previous
+    // place is kept for it.
+    [Fact]
+    public void TheBeforeMoveScriptRunsBeforeTheStepAndTheAfterMoveScriptAfter()
+    {
+        byte[] before = [0x09, .. Operand(0xC04B), .. Operand(0x4C40), 0x00];
+        byte[] after = [0x09, .. Operand(0xC04B), .. Operand(0x4C41), 0x00];
+        var (machine, party) = Start(new MapBuilder(), before, after);
+        machine.Memory.X = 5;
+        machine.Memory.Y = 5;
+        machine.Memory.Facing = MapFacing.East;
+
+        _ = party.StepWithScripts().ToArray();
+
+        Assert.Equal([5, 6], [machine.Memory[0x4C40], machine.Memory[0x4C41]]);
+        Assert.Equal(5, machine.Memory[0x4BF0]);
+        Assert.Equal(6, machine.Memory.X);
+    }
+
+    private static byte[] Operand(int address) => [1, (byte)address, (byte)(address >> 8)];
+
+    private static (ScriptMachine Machine, PartyMovement Party) Start(
+        MapBuilder builder,
+        byte[]? beforeMove = null,
+        byte[]? afterMove = null)
     {
         // A script that is in a dungeon and loads a map: LOAD FILES (eclvm.pas:652-656).
         byte[] code =
@@ -139,7 +164,7 @@ public sealed class PartyMovementTests
             0x00,
         ];
         var machine = new ScriptMachine(
-            _ => Script(code),
+            _ => Script(code, beforeMove ?? [0x00], afterMove ?? [0x00]),
             _ => builder.Build(),
             new Fixed());
         _ = machine.StartNewGame().ToArray();
@@ -147,18 +172,18 @@ public sealed class PartyMovementTests
     }
 
     // A block: a two-byte prefix, five header entries, the code, then two empty entries.
-    private static byte[] Script(byte[] main)
+    private static byte[] Script(byte[] main, byte[] beforeMove, byte[] afterMove)
     {
         const int header = 20;
         var mainAt = (ushort)(0x8000 + header);
-        var beforeAt = (ushort)(mainAt + main.Length);
-        var afterAt = (ushort)(beforeAt + 1);
+        var beforeAt = (ushort)(mainAt + main.Length + 1);
+        var afterAt = (ushort)(beforeAt + beforeMove.Length);
         byte[] Entry(ushort address) => [0, 2, (byte)address, (byte)(address >> 8)];
         return
         [
             0, 0,
             .. Entry(beforeAt), .. Entry(afterAt), .. Entry(mainAt), .. Entry(mainAt), .. Entry(mainAt),
-            .. main, 0x00, 0x00,
+            .. main, 0x00, .. beforeMove, .. afterMove,
         ];
     }
 

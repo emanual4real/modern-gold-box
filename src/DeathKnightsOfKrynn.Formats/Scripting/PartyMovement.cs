@@ -52,6 +52,26 @@ public sealed class PartyMovement(ScriptMachine machine)
         return ResolveMovement(map);
     }
 
+    /// <summary>
+    /// The arrow row's Up as the game plays it: the before-move script, the
+    /// step, then the after-move script (eclvm.pas:GameLoop). Nothing happens
+    /// until the events are enumerated.
+    /// </summary>
+    public IEnumerable<ScriptEvent> StepWithScripts()
+    {
+        if (machine.Map is { } map)
+        {
+            MoveForward(map);
+        }
+        return machine.MoveParty(() =>
+        {
+            if (machine.Map is { } current)
+            {
+                ResolveMovement(current);
+            }
+        });
+    }
+
     private void Turn(int quarterTurns)
     {
         Memory.Facing = (MapFacing)(((int)Memory.Facing + quarterTurns) % 8);

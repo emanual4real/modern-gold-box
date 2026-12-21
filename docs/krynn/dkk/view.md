@@ -57,8 +57,7 @@ Down about, Up steps when the barrier ahead is 1 (a wall with barrier bits 0 or
 takes a minute, ten while searching, and a new day steps the moons.
 
 Not ported: the horizontal menu around the arrow row (automap, cast, view,
-search, wait), the overland step, the step sound, the before-move and
-after-move script entries (so doors and events in the walls do not fire),
+search, wait), the overland step, the step sound,
 effect time-outs, and ageing. In the window: arrow keys, Escape quits.
 
 ## Party and saves
@@ -76,3 +75,13 @@ effect time-outs, and ageing. In the window: arrow keys, Escape quits.
 - Not saved because nothing exists yet: monsters, options and the other
   `GDVars`. The party limits of `chargen.pas` and `RecalcStats` are still
   unported (import.md).
+
+## Scripts around a step
+
+The up arrow runs the area's before-move script, the step, then its after-move
+script, and a script that jumps to another runs the new one first
+(`ScriptMachine.MoveParty`, `eclvm.pas:GameLoop` lines 1809-1830). A random
+walk of 400 moves and turns on map 36 with the real scripts ran without
+reaching a command the machine lacks. A script that does reach one stops with a
+message on the console and play goes on. Not ported: the search and camp loop
+before the before-move script, and the other map menu choices.

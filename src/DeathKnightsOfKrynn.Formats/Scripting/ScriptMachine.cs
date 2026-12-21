@@ -18,6 +18,8 @@ public sealed class ScriptMachine
     public const ushort TargetGateBAddress = 0x4BE8;
     public const ushort ScriptIdAddress = 0x4BF2;
     public const ushort DifficultyAddress = 0x4CF4;
+    private const ushort PreviousXAddress = 0x4BF0;
+    private const ushort PreviousYAddress = 0x4BF1;
     private const ushort MoveLockedAddress = 0x7EC9;
     private const ushort RestPeriodAddress = 0x7ED2;
     private const ushort InterruptChanceAddress = 0x7ED3;
@@ -79,7 +81,55 @@ public sealed class ScriptMachine
             yield break;
         }
 
-        // eclvm.pas:NewEclDone, lines 1698-1727.
+        foreach (var item in NewScriptDone())
+        {
+            yield return item;
+        }
+    }
+
+    /// <summary>
+    /// One move of the party (eclvm.pas:GameLoop, lines 1809-1830): the
+    /// before-move entry, the move itself, then the after-move entry. A script
+    /// that jumps to another runs the new one first (NewEclDone).
+    /// </summary>
+    /// <param name="resolveMovement">Takes the step (explore.pas:ResolveMovement).</param>
+    // Unimplemented: the search and camp loop before the before-move entry
+    // (eclvm.pas:1796-1815), and the menu choices that do not move.
+    public IEnumerable<ScriptEvent> MoveParty(Action resolveMovement)
+    {
+        ArgumentNullException.ThrowIfNull(resolveMovement);
+        changedScript = false;
+        foreach (var item in Run(Entry.BeforeMove))
+        {
+            yield return item;
+        }
+        if (changedScript)
+        {
+            foreach (var item in NewScriptDone())
+            {
+                yield return item;
+            }
+            yield break;
+        }
+        Memory[PreviousXAddress] = (byte)Memory.X;
+        Memory[PreviousYAddress] = (byte)Memory.Y;
+        resolveMovement();
+        foreach (var item in Run(Entry.AfterMove))
+        {
+            yield return item;
+        }
+        if (changedScript)
+        {
+            foreach (var item in NewScriptDone())
+            {
+                yield return item;
+            }
+        }
+    }
+
+    // eclvm.pas:NewEclDone, lines 1698-1727.
+    private IEnumerable<ScriptEvent> NewScriptDone()
+    {
         do
         {
             changedScript = false;

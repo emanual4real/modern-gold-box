@@ -1,4 +1,3 @@
-using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Formats.Import;
 using DeathKnightsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Formats.Scripting;
@@ -74,30 +73,17 @@ public static class DeathKnightsOfKrynnApp
             return new DkkSession(graphics, machine, disk, saved.Party, saved.VaultFunds);
         }
 
-        // Unimplemented: the story's text, pictures and the fight (eclvm.pas
-        // EclPrint, EclPicture, EclMenu, EclCombat); the new game's rest
-        // question is answered no, the first choice is taken.
-        foreach (var item in machine.StartNewGame())
-        {
-            switch (item)
-            {
-                case YesNoEvent question:
-                    question.Yes = false;
-                    break;
-                case WallSetsEvent wallSets:
-                    graphics.Apply(wallSets);
-                    break;
-            }
-        }
         var party = options.PartyPath is { } partyPath
             ? new PartyFileLoader().Load(partyPath)
             : null;
-        return new DkkSession(
+        var session = new DkkSession(
             graphics,
             machine,
             disk,
             party?.Members.Select(member => member.Character).ToArray() ?? [],
             party?.VaultFunds ?? 0);
+        session.Play(machine.StartNewGame());
+        return session;
     }
 
     private static GeoMap LoadMap(Func<string, byte[]> read, byte id)

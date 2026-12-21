@@ -47,7 +47,7 @@ public sealed class DkkGame : GoldBoxHost
         }
         else if (KeyPresses.IsPressed(Keys.Up))
         {
-            session.Movement.StepForward();
+            session.Step();
         }
         else if (KeyPresses.IsPressed(Keys.Left))
         {
