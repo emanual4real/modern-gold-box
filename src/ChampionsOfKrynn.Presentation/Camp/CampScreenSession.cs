@@ -3198,47 +3198,6 @@ public sealed class CampScreenSession
         Selection = SpellListIndex(spellMenu, spellMenu.Selection);
     }
 
-    /// <summary>
-    /// Puts the highlight on spell <see cref="Selection"/>, turning to its
-    /// page when it is off the current one.
-    /// </summary>
-    private void ShowSpellSelection()
-    {
-        var list = spellMenu;
-        if (list is null)
-        {
-            return;
-        }
-        var member = 0;
-        for (var spell = -1; member < list.Members.Count; member++)
-        {
-            if (!list.Members[member].IsLabel && ++spell == Selection)
-            {
-                break;
-            }
-        }
-        member = Math.Min(member, list.Members.Count - 1);
-        var first = list.FirstVisible;
-        if (member < first)
-        {
-            first = member;
-        }
-        else if (member > first + list.Rows - 1)
-        {
-            first = member - list.Rows + 1;
-        }
-        var choice = spellCommands?.Selection ?? 0;
-        spellMenu = new LabeledVerticalMenu(
-            list.Members,
-            list.Rows,
-            commands: Mode == CampScreenMode.Scribe ? "Scribe" : "Memorize",
-            selection: member,
-            firstVisible: first);
-        spellCommands = new HorizontalMenuSession(spellMenu.CommandText);
-        spellCommands.Select(
-            choice < spellCommands.Options.Count ? choice : 0);
-    }
-
     private static int SpellListIndex(
         LabeledVerticalMenu list,
         int member) =>
@@ -3599,26 +3558,11 @@ public sealed class CampScreenSession
         {
             return;
         }
-        Selection = Math.Min(
-            Selection + 1,
-            spellEntries.Count - 1);
-        // PORT DEFECT: the port moves the highlight to the next spell
-        // after each scribe; the source keeps it on the spell scribed
-        // (camp.pas:547-583, menuIndex is not changed).
-        ShowSpellSelection();
-        if (PendingScribeEntries(
-                Session.Party.Current!).Count > 0 &&
-            Selection == spellEntries.Count - 1)
-        {
-            spellEntries = PendingScribeEntries(
-                Session.Party.Current!);
-            spellRows = BuildSpellRows(
-                Session.Party.Current!,
-                spellEntries);
-            Mode = CampScreenMode.ScribeConfirm;
-            Selection = 0;
-            Status = "Scribe these spells?";
-        }
+        // camp.pas:546-583: the next SpellMenu(3, 3) pass rebuilds the
+        // list, so the spell just chosen shows its " *". menuIndex keeps
+        // the highlight where it was, and only Exit ends the choosing.
+        LoadScrollSpells(Session.Party.Current!);
+        OpenSpellMenu(ScribeMenuRows, "Scribe", keepPosition: true);
     }
 
     private void BeginScribe()
@@ -3657,13 +3601,7 @@ public sealed class CampScreenSession
     private void BeginScribeSelection()
     {
         var character = Session.Party.Current!;
-        var menu = new SpellMenuListBuilder()
-            .Build(
-                character,
-                SpellMenuMode.AllScrolls,
-                false);
-        spellEntries = menu.Entries ?? [];
-        spellRows = menu.Rows ?? [];
+        LoadScrollSpells(character);
         if (spellEntries.Count == 0)
         {
             Status =
@@ -3675,6 +3613,16 @@ public sealed class CampScreenSession
         OpenSpellMenu(ScribeMenuRows, "Scribe", keepPosition: false);
         Mode = CampScreenMode.Scribe;
         Status = "Choose a scroll spell to scribe.";
+    }
+
+    private void LoadScrollSpells(Character character)
+    {
+        var menu = new SpellMenuListBuilder().Build(
+            character,
+            SpellMenuMode.AllScrolls,
+            false);
+        spellEntries = menu.Entries ?? [];
+        spellRows = menu.Rows ?? [];
     }
 
     private void ActivateScribeConfirmation()

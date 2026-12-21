@@ -1087,6 +1087,7 @@ public sealed class CampScreenSessionTests
         scribe.Activate();
         Assert.Equal(CampScreenMode.Scribe, scribe.Mode);
         scribe.Activate();
+        scribe.Type('E');
         Assert.Equal(
             CampScreenMode.ScribeConfirm,
             scribe.Mode);
@@ -1365,6 +1366,7 @@ public sealed class CampScreenSessionTests
         Assert.Equal("Spells on Scrolls", scribe.SpellMenuTitle);
         Assert.True(scribe.SpellMenuUsesTitleInset);
         scribe.Activate();
+        scribe.Type('E');
         Assert.Equal(CampScreenMode.ScribeConfirm, scribe.Mode);
         Assert.Equal("Spells to Scribe", scribe.SpellMenuTitle);
         Assert.True(scribe.SpellMenuUsesTitleInset);
@@ -1717,6 +1719,61 @@ public sealed class CampScreenSessionTests
         screen.Type('N');
         Assert.Equal("Scribe Prev Exit", screen.SpellCommands.Text);
         screen.Type('E');
+    }
+
+    [Fact]
+    public void ScribingSeveralSpellsMarksEachAndStaysUntilExit()
+    {
+        // camp.pas:546-583: the list is rebuilt after each choice with
+        // " *" on marked spells (magic.pas:AddScrollSpellLine), the
+        // highlight does not move, and only Exit ends the choosing.
+        var mage = CreateCharacter(2, "Mage", CharacterClass.Mage);
+        mage.Progression.SetClassLevel(5, 1);
+        CharacterCreationInitializationService.ApplyAlignment(mage, 0);
+        mage.Abilities[Ability.Intelligence] = new(10, 10);
+        mage.SpellSlots.Set(3, 1, 3);
+        var spells = KnownSpellDefinitions.All
+            .Where(definition => definition.Level == 1 &&
+                MagicSpellRules.ClassCanCastSpell(mage, definition.Id, false))
+            .Select(definition => definition.Id)
+            .Take(3)
+            .ToArray();
+        mage.AddItem(new(
+            new(1),
+            "Scroll",
+            new(40),
+            new ScrollData(
+                new(spells[0], false),
+                new(spells[1], false),
+                new(spells[2], false)))
+            {
+                UnidentifiedMask = 0x20,
+            });
+        var screen = new CampScreenSession(
+            new CampSession(new Party([mage])),
+            new FixedRandom());
+        screen.MoveSelection(2);
+        screen.Activate();
+        screen.MoveSelection(2);
+        screen.Activate();
+
+        // The list opens on its last spell (menucore.pas:668-669).
+        screen.Activate();
+        Assert.Equal(CampScreenMode.Scribe, screen.Mode);
+        Assert.Equal(2, screen.Selection);
+        screen.MoveSelection(1);
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.Scribe, screen.Mode);
+        Assert.Equal(0, screen.Selection);
+        Assert.Equal(
+            [true, false, true],
+            screen.SpellMenu!.Members
+                .Where(member => !member.IsLabel)
+                .Select(member => member.Text.StartsWith(" *", StringComparison.Ordinal)));
+        screen.Type('E');
+        Assert.Equal(CampScreenMode.ScribeConfirm, screen.Mode);
+        Assert.Equal(2, screen.SpellEntries.Count);
     }
 
     [Fact]

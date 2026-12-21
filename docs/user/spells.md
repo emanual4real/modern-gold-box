@@ -74,3 +74,25 @@ can still be charmed. A wounded caster charms fewer snakes.
 Charmed snakes show "**is charmed**" and can no longer act. They do not join
 your side. The spell needs no line of sight, magic resistance does not stop it,
 and it also affects snakes fighting for you.
+
+## Read Magic
+
+Mage, level 1. Camp only: a memorized Read Magic can't be cast in combat.
+
+- target: the caster
+- duration: 2 minutes per caster level
+- saving throw: none
+
+Every mage starts with Read Magic in their spell book.
+
+While it lasts, the caster can read unidentified magic scrolls. A scroll is
+identified when the game lists its spells for that character, such as when you
+choose to cast or scribe from it, and it stays identified after Read Magic ends.
+It lasts only a few minutes, so look at your scrolls right after casting it.
+
+Read Magic does not itself cast or scribe anything. Scribing still needs a
+scroll that suits your mage's robe color.
+
+Clerics don't need it to read cleric scrolls.
+
+A Read Magic used from a scroll or item also works in combat.
