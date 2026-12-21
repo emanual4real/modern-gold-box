@@ -1130,7 +1130,7 @@ public sealed class CombatScreenSession
         var partyCombatants = party.Members
             .Select((member, index) => new CombatantState(
                 member,
-                CombatSide.Player,
+                CombatTeamRules.SideOf(member),
                 new(1, 1 + index),
                 isPartyMember: true))
             .ToArray();

@@ -452,3 +452,25 @@ command and after a fought combat. MonoGame takes `--head-archive` /
 - [x] SPRITE OFF.
 - [x] Portrait close-up (`DisplayPortrait`, HEAD/BODY loading).
 - [x] LOAD CHARACTER bit-7 removal (`removeCharPending`, `charNameCleared`).
+
+## Open question: ADD NPC with a full party (`$36`, lines 1649-1665)
+
+Raised 2026-12-21 from play; the user will come back to it. No behavior has
+changed.
+
+- Case: CoK `ECL1.DAX` script 32, Sir Strangbourn (`$36` at `0x90A0`,
+  creature 34). The party already holds eight (six characters, two NPCs).
+- Source behavior, kept by the port: answering YES adds no one and shows no
+  message (`saveload.pas` lines 577-591). Lines 1660-1663 of `eclvm.pas` still
+  give the current member the NPC's morale, so a player character becomes an
+  NPC (source defect). Both confirmed by running the scene with 6 and 8
+  members. The script marks the encounter done before it plays.
+- Proposed, awaiting the user's decision (CoK; DKK not compared): show "Your
+  party is full", let the player dismiss an NPC to make room, and never change
+  another member's NPC byte.
+- Update, same day: the eight members in that play-through came from a port
+  bug, now fixed. Combat setup put every party member on the player side, so
+  the soldier who betrays the party just before this scene fought for it.
+  `CombatTeamRules.SideOf` now reads the side byte (`combatst.pas` lines
+  532-540). Replayed with eight members: the soldier leaves after the fight and
+  Strangbourn joins. The full-party question above still applies to other cases.

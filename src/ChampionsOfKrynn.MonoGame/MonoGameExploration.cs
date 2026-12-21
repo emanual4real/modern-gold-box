@@ -1091,7 +1091,12 @@ public sealed class MonoGameExploration
         {
             DrawScenePicture(spriteBatch, session);
         }
-        if (!session.CloseUpHeld && textReveal.VisibleText.Length > 0)
+        // A close-up hold hides only the picture: eclmenu.pas:DisplayMonster,
+        // lines 379-423, leaves the message window alone. Text the script has
+        // cleared since it was typed stays hidden.
+        if (textReveal.VisibleText.Length > 0 &&
+            (!session.CloseUpHeld ||
+             session.SceneText.StartsWith(textReveal.VisibleText, StringComparison.Ordinal)))
         {
             var row = 17;
             foreach (var line in MessageLines(textReveal.VisibleText)

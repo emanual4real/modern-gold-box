@@ -115,7 +115,7 @@ public sealed class EclCombatEventHandler : IEclEventHandler
         var partyCombatants = party.Members.Select((member, index) =>
             new CombatantState(
                 member,
-                CombatSide.Player,
+                CombatTeamRules.SideOf(member),
                 partyPosition(member, index),
                 isPartyMember: true)).ToArray();
 

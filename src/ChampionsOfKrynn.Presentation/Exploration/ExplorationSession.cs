@@ -809,8 +809,8 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
 
     /// <summary>
     /// A monster close-up is waiting behind the adjacent 3D sprite: the
-    /// host shows the view without the picture and text, then calls
-    /// <see cref="RevealCloseUp"/>.
+    /// host shows the view without the picture, keeping the text already in
+    /// the window, then calls <see cref="RevealCloseUp"/>.
     /// </summary>
     public bool CloseUpHeld { get; private set; }
 
@@ -2041,7 +2041,9 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         }
         catch (EclInteractionRequiredException next)
         {
-            ApplyEclResults(messages);
+            ApplyEclResults(
+                messages,
+                next.EclEvent.Kind == EclEventKind.Damage);
             pendingInteraction = next;
             ResetInteractionInput();
             SceneCompleted = false;
@@ -2554,7 +2556,9 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         List<string> messages,
         bool includeEclMessages = false)
     {
-        ApplyEclResults(messages);
+        ApplyEclResults(
+            messages,
+            interaction.EclEvent.Kind == EclEventKind.Damage);
         pendingInteraction = interaction;
         ResetInteractionInput();
         SceneText = string.Join(
@@ -2812,9 +2816,9 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// <summary>
     /// The damage lines typed into the message window since it was last
     /// cleared (eclmenu.pas:EclInflictDamage, line 1144, which leaves
-    /// bottomClear as it is), so a later run's text follows them. PRINT
-    /// text is not carried: the pager holds it, and PRINT sets bottomClear
-    /// 0, so the next main-menu command clears it.
+    /// bottomClear as it is), with the text printed above them, so a later
+    /// run's text follows them. Text of a run without damage is not
+    /// carried: the pager holds it.
     /// </summary>
     private readonly List<string> windowCarry = [];
 
@@ -3163,7 +3167,8 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     }
 
     private void ApplyEclResults(
-        List<string> messages)
+        List<string> messages,
+        bool damagePause = false)
     {
         var closeUp = ApplyMonsterViewRequests();
         movementLock = unchecked((byte)worldMemory.ReadWord(
@@ -3187,12 +3192,19 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             .Select(application => application.Message)
             .OfType<string>()
             .ToList();
+        // A run stops at DAMAGE, so its printed text was typed before the
+        // damage lines.
+        messages.AddRange(Ecl.Messages);
         messages.AddRange(damageLines);
         // eclmenu.pas:EclInflictDamage, line 1144 types into the window
-        // without touching bottomClear, so the line stays there until the
-        // main menu next clears it (EndMainMenu).
-        windowCarry.AddRange(damageLines);
-        messages.AddRange(Ecl.Messages);
+        // without touching bottomClear, so the lines, and the text above
+        // them, stay there until the window is next cleared.
+        // The text stays even when the damage hit nobody.
+        if (damagePause || damageLines.Count > 0)
+        {
+            windowCarry.AddRange(Ecl.Messages);
+            windowCarry.AddRange(damageLines);
+        }
         if (Ecl.PendingMap is { } map)
         {
             Map.LoadMap(map);

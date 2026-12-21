@@ -205,6 +205,29 @@ public sealed class ExplorationEncounterMenuTests
     }
 
     [Fact]
+    public void TrapTextAndDamageLineStayThroughTheNextPause()
+    {
+        // PRINTCLEAR, DAMAGE, DELAY: the damage line is typed under the
+        // trap's text (eclmenu.pas:EclInflictDamage, line 1144) and neither
+        // is cleared or typed again by the pause after it.
+        var print = Print("TRAP");
+        print[0] = 0x12;
+        var session = CreateStepScene(
+            [.. print, .. Damage, 0x3A, 0x00],
+            overland: true);
+        session.ExecuteOverland(ExplorationInput.Up);
+        Assert.Equal(EclEventKind.Damage, session.InteractionKind);
+        var window = session.SceneText;
+        Assert.StartsWith("TRAP", window);
+        Assert.Contains("Member 1 is hit", window);
+
+        session.SubmitInteraction();
+
+        Assert.Equal(EclEventKind.Delay, session.InteractionKind);
+        Assert.Equal(window, session.SceneText);
+    }
+
+    [Fact]
     public void FleeingMonstersLeaveTheirMessage()
     {
         // Reaction 2, lines 1364-1370.

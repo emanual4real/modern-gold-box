@@ -3503,6 +3503,31 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void HostilePartyMemberFightsForTheEnemyAndLeavesTheParty()
+    {
+        // ECL1 script 32 writes $81 to the soldier's side
+        // (eclmenu.pas:SpecialWriteZ1, line 609); combatst.pas:532-540
+        // picks the team from that byte.
+        var hero = CreateCharacter(1, "Hero", Race.Human, 20);
+        var traitor = CreateCharacter(2, "Soldier", Race.Human, 20);
+        traitor.Runtime.Hostile = 1;
+        traitor.Runtime.QuickFight = 1;
+        var party = new Party([hero, traitor]);
+        var screen = new CombatScreenSession(
+            party,
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+
+        var combatant = Assert.Single(
+            screen.Combatants,
+            candidate => candidate.Character == traitor);
+        Assert.Equal(CombatSide.Enemy, combatant.Side);
+    }
+
+    [Fact]
     public void LiveMapUsesSourceDungeonPlacement()
     {
         var barriers = new byte[256];
