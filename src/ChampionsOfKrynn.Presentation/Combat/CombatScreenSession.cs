@@ -1207,12 +1207,13 @@ public sealed class CombatScreenSession
         // arena is built (combatst.pas:519-542); here it runs inside
         // PlaceAll, so the arena-less fallback (no map state, not overland)
         // skips it.
+        IReadOnlyList<CombatantState> unplaced = [];
         if (overland)
         {
             generated = new WildernessArenaGenerator(random)
                 .Generate(15);
             activeArena = generated;
-            var unplaced = new CombatPlacementService(
+            unplaced = new CombatPlacementService(
                     activeArena,
                     overland: true)
                 .PlaceAll(
@@ -1221,12 +1222,6 @@ public sealed class CombatScreenSession
                         overlandFacing ?? OverlandFacing.North),
                     encounter.Distance,
                     hostileMoraleBase);
-            if (unplaced.Count > 0)
-            {
-                throw new InvalidOperationException(
-                    $"{unplaced.Count} combatants could not be " +
-                    "placed in the wilderness arena.");
-            }
         }
         else if (mapState is not null)
         {
@@ -1238,7 +1233,7 @@ public sealed class CombatScreenSession
                     mapState.X,
                     mapState.Y);
             activeArena = generated;
-            var unplaced = new CombatPlacementService(
+            unplaced = new CombatPlacementService(
                     activeArena,
                     dungeon,
                     mapState.X,
@@ -1249,13 +1244,8 @@ public sealed class CombatScreenSession
                     (GridDirection)mapState.Facing,
                     encounter.Distance,
                     hostileMoraleBase);
-            if (unplaced.Count > 0)
-            {
-                throw new InvalidOperationException(
-                    $"{unplaced.Count} combatants could not be " +
-                    "placed in the generated dungeon arena.");
-            }
         }
+        RemoveUnplaced(unplaced);
         arena = generated;
         combat = new(
             combatants,
@@ -1280,6 +1270,28 @@ public sealed class CombatScreenSession
         }
         BeginRound();
         ContinueUntilPlayer();
+    }
+
+    /// <summary>
+    /// combatst.pas:796-803 PlaceAllCreatures: a non-party creature with no
+    /// free square is removed from the fight.
+    /// </summary>
+    private void RemoveUnplaced(IReadOnlyList<CombatantState> unplaced)
+    {
+        if (unplaced.Count == 0)
+        {
+            return;
+        }
+        // Unimplemented: combatst.pas:805-807 keeps an unplaced party
+        // member in combat without an arena icon. The port has no off-arena
+        // combatant state; the party is placed first, so this needs an
+        // arena with fewer free squares than party members.
+        if (unplaced.Any(combatant => combatant.IsPartyMember))
+        {
+            throw new InvalidOperationException(
+                "A party member could not be placed in the combat arena.");
+        }
+        combatants = combatants.Except(unplaced).ToArray();
     }
 
     public bool AdvanceAutomatic()

@@ -41,6 +41,29 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void MonstersWithoutAFreeSquareAreLeftOutOfTheFight()
+    {
+        // combatst.pas:796-803 PlaceAllCreatures.
+        var encounter = new EclEncounterState();
+        encounter.LoadMonster(7, 250, 3);
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Hero",
+                Race.Human,
+                20)]),
+            encounter,
+            new CreatureCatalog(),
+            new FixedRandom(20),
+            overland: true);
+
+        screen.Activate();
+
+        Assert.Contains(screen.Combatants, combatant => combatant.IsPartyMember);
+        Assert.InRange(screen.Combatants.Count, 2, 250);
+    }
+
+    [Fact]
     public void UsesSourceCommandAndDoneMenuOrdering()
     {
         var screen = new CombatScreenSession(
