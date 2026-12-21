@@ -31,6 +31,7 @@ How this version differs, for the better, from the original games.
 
 - **Clearer Baaz deaths.** The game tells you when a Baaz turns to stone, and
   that your weapon is stuck in the stone.
+- **Quicker spell effects.** The spell and damage flashes play 25% faster.
 
 ### Camp and menus
 

@@ -57,7 +57,7 @@ public sealed class CombatActionMessageBuilderTests
                 Assert.Equal(
                     ["Tanis", "is Healed"],
                     step.Lines!.Select(line => line.Text));
-                Assert.Equal(4 * 4 * 0.07, step.Seconds, 6);
+                Assert.Equal(4 * 4 * 0.056, step.Seconds, 6);
                 Assert.Equal(itemLine, step.ItemLine);
                 Assert.True(step.EffectAnimation);
             });
@@ -83,7 +83,7 @@ public sealed class CombatActionMessageBuilderTests
             CombatActionMessageBuilder.PauseSeconds(gameDelay),
             6);
         Assert.Equal(
-            (gameDelay + 1) * 0.28,
+            (gameDelay + 1) * 0.224,
             CombatActionMessageBuilder.EffectSeconds(gameDelay),
             6);
     }
@@ -245,7 +245,7 @@ public sealed class CombatActionMessageBuilderTests
             {
                 Assert.Equal(draconian, step.Creature);
                 Assert.True(step.EffectAnimation);
-                Assert.Equal(3 * 4 * 0.07, step.Seconds, 6);
+                Assert.Equal(3 * 4 * 0.056, step.Seconds, 6);
                 // The 17-character message wraps in the 16-column window
                 // (columns 23-38).
                 Assert.Equal(

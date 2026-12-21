@@ -16,6 +16,13 @@ public sealed class DeveloperSettings
     public bool Unlocked { get; init; }
 
     /// <summary>
+    /// A testing aid, not source behavior: camp saves never ask the
+    /// every-tenth-save rule book question (camp.pas:1161-1166). Takes
+    /// effect only when <see cref="Unlocked"/> is true.
+    /// </summary>
+    public bool SkipSaveRuleBookCheck { get; init; }
+
+    /// <summary>
     /// A testing aid, not source behavior: combat's presentation timers
     /// (message steps, pauses, flashes, flights and bottom-line holds) run
     /// this many times slower than the source's Delay and PauseOnly

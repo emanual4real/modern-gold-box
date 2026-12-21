@@ -60,7 +60,8 @@ public sealed class KrynnGame : Game
         bool developerUnlocked = false,
         double combatPresentationSlowdown = 1,
         TitleMusicData? titleMusicData = null,
-        SoundCard soundCard = SoundCard.AdLib)
+        SoundCard soundCard = SoundCard.AdLib,
+        bool skipSaveRuleBookCheck = false)
     {
         this.developerUnlocked = developerUnlocked;
         this.titleMusicData = titleMusicData;
@@ -89,7 +90,8 @@ public sealed class KrynnGame : Game
             explorationStart?.ItemCatalog ??
             demoExplorationStart?.ItemCatalog,
             explorationStart?.CombatSprites ??
-            demoExplorationStart?.CombatSprites);
+            demoExplorationStart?.CombatSprites,
+            skipSaveRuleBookCheck: skipSaveRuleBookCheck);
         combat = new(borderSymbols)
         {
             PresentationSlowdown = combatPresentationSlowdown,

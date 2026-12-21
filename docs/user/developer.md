@@ -20,6 +20,13 @@ these ways:
 - Set `"unlocked": true` in the `developer` section of
   `src/ChampionsOfKrynn.MonoGame/appsettings.json`.
 
+## Skipping the save question
+
+The game asks a rule book question on every tenth camp save. To turn that off,
+set `"skipSaveRuleBookCheck": true` in the `developer` section of
+`appsettings.json`, next to `"unlocked": true`. It has no effect unless
+developer mode is on. On the command line, use `--developer --skip-save-check`.
+
 ## The in-game console
 
 Press the backtick key (`` ` ``) to open or close the console. The game pauses

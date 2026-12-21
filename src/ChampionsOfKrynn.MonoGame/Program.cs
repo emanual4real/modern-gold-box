@@ -29,6 +29,13 @@ var developerUnlocked = Array.Exists(
         argument,
         "--developer",
         StringComparison.OrdinalIgnoreCase));
+// A testing aid, developer mode only: no rule book question on camp saves.
+var skipSaveRuleBookCheck = developerUnlocked && Array.Exists(
+    args,
+    argument => string.Equals(
+        argument,
+        "--skip-save-check",
+        StringComparison.OrdinalIgnoreCase));
 // A testing aid: combat presentation runs this many times slower.
 var combatPresentationSlowdown = double.Parse(
     OptionValue("--combat-presentation-slowdown", "1"),
@@ -1202,7 +1209,8 @@ using var game = new KrynnGame(
     developerUnlocked,
     combatPresentationSlowdown,
     titleMusicData,
-    soundCard);
+    soundCard,
+    skipSaveRuleBookCheck);
 game.Run();
 
 static string? FindGameFile(string directory, string name) =>

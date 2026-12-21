@@ -2575,6 +2575,28 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
+    public void DeveloperSkipOpensSaveSlotsOnTheTenthSave()
+    {
+        // User override of camp.pas:1161-1166 for developer mode.
+        var camp = new CampSession(
+            new Party([CreateCharacter(1, "Saver")]));
+        for (var save = 0; save < 9; save++)
+        {
+            Assert.False(camp.RegisterSave());
+        }
+
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom(),
+            services: new((session, slot, overwrite) =>
+                $"SAVGAM{slot}.COK"),
+            skipSaveRuleBookCheck: true);
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.SaveSlot, screen.Mode);
+    }
+
+    [Fact]
     public void RuleBookCheckKeepsItsQuestionAndAcceptsLowercase()
     {
         var camp = new CampSession(

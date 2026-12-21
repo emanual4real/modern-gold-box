@@ -31,6 +31,7 @@ public sealed class MonoGameCamp
     private DaxPicture? pictureSource;
     private Texture2D? pictureTexture;
     private CampScreenSession? session;
+    private readonly bool skipSaveRuleBookCheck;
     private readonly InputEdgeTracker<Keys> input = new();
     private readonly MonoGameStatusToast viewToast = new();
     private CampScreenMode? lastUpdateMode;
@@ -135,8 +136,10 @@ public sealed class MonoGameCamp
         DaxPicture? borderSymbols = null,
         Func<byte, DaxPicture>? pictureLoader = null,
         BaseItemCatalog? baseItems = null,
-        MonoGameCombatSpriteResources? spriteResources = null)
+        MonoGameCombatSpriteResources? spriteResources = null,
+        bool skipSaveRuleBookCheck = false)
     {
+        this.skipSaveRuleBookCheck = skipSaveRuleBookCheck;
         frameRenderer = new(borderSymbols);
         this.pictureLoader = pictureLoader;
         this.baseItems = baseItems;
@@ -158,7 +161,8 @@ public sealed class MonoGameCamp
             camp,
             new SystemRandom(),
             services: new(saves.Save),
-            baseItems: baseItems);
+            baseItems: baseItems,
+            skipSaveRuleBookCheck: skipSaveRuleBookCheck);
         try
         {
             pictureSource = pictureLoader?.Invoke(59);

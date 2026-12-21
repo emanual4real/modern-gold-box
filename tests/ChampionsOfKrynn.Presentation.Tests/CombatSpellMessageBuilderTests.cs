@@ -41,7 +41,7 @@ public sealed class CombatSpellMessageBuilderTests
         Assert.True(damage.DamageAnimation);
         Assert.False(damage.EffectAnimation);
         Assert.Equal(KrynnSoundCommands.Damage, damage.SoundCommand);
-        Assert.Equal(4 * 0.07 + 0.3, damage.Seconds, 6);
+        Assert.Equal(4 * 0.056 + 0.3, damage.Seconds, 6);
         CombatPanelLine[] damageLines =
         [
             new(23, 10, CombatMessagePanel.Yellow, "Draconian"),
@@ -145,7 +145,7 @@ public sealed class CombatSpellMessageBuilderTests
 
         Assert.Equal(Draconian, steps[1].Creature);
         Assert.True(steps[1].EffectAnimation);
-        Assert.Equal(4 * 4 * 0.07, steps[1].Seconds, 6);
+        Assert.Equal(4 * 4 * 0.056, steps[1].Seconds, 6);
         Assert.Equal(
             [
                 new CombatPanelLine(23, 10, CombatMessagePanel.Yellow, "Draconian"),

@@ -64,6 +64,7 @@ public sealed class CampScreenSession
     private int displayActionSelection;
     private bool placingPartyMember;
     private readonly BaseItemCatalog? baseItems;
+    private readonly bool skipSaveRuleBookCheck;
 
     public CampScreenSession(
         CampSession session,
@@ -71,8 +72,10 @@ public sealed class CampScreenSession
         ICampCopyProtectionChallenge? challenge = null,
         CampScreenServices? services = null,
         BaseItemCatalog? baseItems = null,
-        CampMapCommand? mapCommand = null)
+        CampMapCommand? mapCommand = null,
+        bool skipSaveRuleBookCheck = false)
     {
+        this.skipSaveRuleBookCheck = skipSaveRuleBookCheck;
         MapCommand = mapCommand;
         Session = session ??
             throw new ArgumentNullException(nameof(session));
@@ -2339,7 +2342,9 @@ public sealed class CampScreenSession
             return;
         }
 
-        if (Session.RegisterSave())
+        // PORT DEFECT: developer override (developer.skipSaveRuleBookCheck)
+        // skips the every-tenth-save RuleBookCheck (camp.pas:1161-1166).
+        if (Session.RegisterSave() && !skipSaveRuleBookCheck)
         {
             copyProtection.Start();
             TextInput = string.Empty;

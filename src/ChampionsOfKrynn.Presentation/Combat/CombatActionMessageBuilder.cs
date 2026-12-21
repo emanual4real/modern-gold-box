@@ -11,9 +11,13 @@ namespace ChampionsOfKrynn.Presentation.Combat;
 public static class CombatActionMessageBuilder
 {
     /// <summary>
-    /// charhlp.pas:1279-1281: one flash frame is shown for 70 ms.
+    /// How long one spell or damage flash frame is shown.
     /// </summary>
-    public const double EffectFrameSeconds = 0.07;
+    /// <remarks>
+    /// PORT DEFECT: user override (2026-12-21): the source shows a frame for
+    /// 70 ms (charhlp.pas:1279-1281); the port plays the flashes 25% faster.
+    /// </remarks>
+    public const double EffectFrameSeconds = 0.056;
 
     /// <summary>
     /// Every line of the action comes from its ordered events
