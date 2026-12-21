@@ -366,9 +366,7 @@ public sealed class MonoGameExploration
             }
             return;
         }
-        textReveal.SetText(session.SceneText);
-        textReveal.SetCharactersPerSecond(
-            1000.0 / (Math.Max(1, (int)session.CombatGameDelay) * 3));
+        SyncText(session);
         textReveal.Advance(
             gameTime.ElapsedGameTime.TotalSeconds);
         if (textReveal.Complete &&
@@ -837,6 +835,44 @@ public sealed class MonoGameExploration
         session?.EndCamp();
     }
 
+    /// <summary>
+    /// Types what the script printed before its COMBAT: eclvm.pas:EclPrint
+    /// (lines 408-428) has finished typing before EclCombat (lines 903-1007)
+    /// runs. True while there is text left or it waits for a key, and the
+    /// battle, shop, temple or treasure screen must wait.
+    /// </summary>
+    public bool TypeTextBeforeCombat(GameTime gameTime, KeyboardState keyboard)
+    {
+        if (session?.InteractionKind != EclEventKind.Combat)
+        {
+            return false;
+        }
+        SyncText(session);
+        input.Update(keyboard.GetPressedKeys());
+        if (!textReveal.Complete)
+        {
+            textReveal.Advance(gameTime.ElapsedGameTime.TotalSeconds);
+            return true;
+        }
+        // The demo reads no keys.
+        if (automatic || !session.TextAwaitsKey)
+        {
+            return false;
+        }
+        if (keyboard.GetPressedKeys().Any(key => input.IsPressed(key)))
+        {
+            session.AcknowledgeText();
+        }
+        return true;
+    }
+
+    private void SyncText(ExplorationSession current)
+    {
+        textReveal.SetText(current.SceneText);
+        textReveal.SetCharactersPerSecond(
+            1000.0 / (Math.Max(1, (int)current.CombatGameDelay) * 3));
+    }
+
     public bool ResolveCombat(
         CombatOutcome outcome,
         ushort sourceCombatResult,
@@ -846,6 +882,12 @@ public sealed class MonoGameExploration
     {
         var resumed = session?.SubmitCombat(
             outcome, sourceCombatResult, monstersDefeated, bankFlagRaised, demo) == true;
+        // The screen is drawn before the next Update, so the text from
+        // before the battle would show for that frame.
+        if (session is not null)
+        {
+            SyncText(session);
+        }
         if (resumed && session!.ConsumeCampEntry())
         {
             CampRequested = true;
@@ -879,6 +921,10 @@ public sealed class MonoGameExploration
 
     private bool CompleteService(bool resumed)
     {
+        if (session is not null)
+        {
+            SyncText(session);
+        }
         if (resumed && session!.ConsumeCampEntry())
         {
             CampRequested = true;
@@ -1011,10 +1057,10 @@ public sealed class MonoGameExploration
         if (session.AwaitingEclInput &&
             !session.CloseUpHeld &&
             !session.IsOverland &&
-            session.InteractionKind !=
-                EclEventKind.Print &&
             session.InteractionKind is not
-                (EclEventKind.Delay or
+                (EclEventKind.Print or
+                 EclEventKind.Combat or
+                 EclEventKind.Delay or
                  EclEventKind.AdvancePictureFrame))
         {
             if (session.InteractionKind == EclEventKind.EncounterMenu &&
@@ -1063,7 +1109,23 @@ public sealed class MonoGameExploration
             }
         }
         DrawNoncombatPanel(screen, session);
-        if (session.LockedDoorMenu.CurrentMenu is { } doorMenu)
+        if (session.InteractionKind is
+            EclEventKind.Print or EclEventKind.Combat or
+            EclEventKind.Delay or EclEventKind.AdvancePictureFrame)
+        {
+            // No map menu while the script runs or before the battle:
+            // eclvm.pas:EclHorizontalMenu, line 690, and combatst.pas:829
+            // leave row 24 clear.
+            BottomLine.Clear(screen);
+            if (textReveal.Complete &&
+                !automatic &&
+                (session.TextAwaitsKey ||
+                 session.InteractionKind == EclEventKind.Print))
+            {
+                DrawContinuePrompt(screen);
+            }
+        }
+        else if (session.LockedDoorMenu.CurrentMenu is { } doorMenu)
         {
             // explore.pas:ResolveMovement, lines 493-494 and 514-515:
             // 'Locked. ' in LightMagenta, then the options in LightGreen
@@ -1098,6 +1160,12 @@ public sealed class MonoGameExploration
         }
         DrawFrameForPicture(spriteBatch, screen, session);
     }
+
+    // PORT DEFECT: user override. textrend.pas:DisplayMessageWindow, line
+    // 400, shows 'Press any key to continue' in LightMagenta; the port shows
+    // the highlighted Enter prompt, black on White. Any key still continues.
+    private static void DrawContinuePrompt(MonoGameTextScreen screen) =>
+        screen.Write(0, 24, 0, 15, "press <enter>/<return> to continue");
 
     /// <summary>
     /// The party roster and position line, which stay on screen while a
@@ -1246,6 +1314,11 @@ public sealed class MonoGameExploration
 
         if (DrawCharacterPick(screen, session))
         {
+            return;
+        }
+        if (session.TextAwaitsKey && !automatic)
+        {
+            DrawContinuePrompt(screen);
             return;
         }
         if (session.InteractionKind == EclEventKind.Print)

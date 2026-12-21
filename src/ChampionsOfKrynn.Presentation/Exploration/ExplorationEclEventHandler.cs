@@ -51,6 +51,17 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
     public string? UnsupportedEvent { get; private set; }
 
     /// <summary>
+    /// True while this run has typed text the player has had no chance to
+    /// dismiss.
+    /// </summary>
+    public bool HasUnreadText { get; private set; }
+
+    // The PRINTCLEAR waiting for a key before it replaces unread text.
+    private string? heldPrint;
+
+    public void AcknowledgeText() => HasUnreadText = false;
+
+    /// <summary>
     /// GDVars.bottomClear: false once PRINT, VERTICAL MENU or ENCOUNTER
     /// has written the message window (eclvm.pas, lines 415, 616 and
     /// 1256), until the main menu clears it (explore.pas:MapMainMenu,
@@ -148,6 +159,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         PendingPicture = null;
         PendingPictureId = null;
         PendingPortrait = null;
+        HasUnreadText = false;
         PendingPictureFrameAdvances = 0;
         PendingScript = null;
         wallSetChanges.Clear();
@@ -157,6 +169,13 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         PendingClearBox = null;
         CampProgramRequested = false;
         MainMenuProgramRequested = false;
+        if (heldPrint is { } held)
+        {
+            heldPrint = null;
+            messages.Write(held, clearFirst: true);
+            WindowCleared = true;
+            HasUnreadText = true;
+        }
     }
 
     public EclEventResponse? Handle(
@@ -169,6 +188,19 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
             case EclEventKind.Print:
                 // eclvm.pas:EclPrint, line 415.
                 BottomClear = false;
+                // PORT DEFECT: user override. eclvm.pas:EclPrint, lines
+                // 417-426, clears the window for PRINTCLEAR at once; the
+                // port first waits for a key when this run's text has not
+                // been dismissed. The next run types the held message.
+                if (eclEvent.Clear && HasUnreadText)
+                {
+                    heldPrint = eclEvent.Text ?? string.Empty;
+                    throw new EclInteractionRequiredException(
+                        eclEvent,
+                        session);
+                }
+                HasUnreadText |=
+                    !string.IsNullOrWhiteSpace(eclEvent.Text);
                 WindowCleared |= eclEvent.Clear;
                 if (messages.Write(
                         eclEvent.Text ?? string.Empty,

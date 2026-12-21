@@ -2067,6 +2067,16 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         return true;
     }
 
+    /// <summary>
+    /// PORT DEFECT: user override. The script printed text and went straight
+    /// to COMBAT, so the player is asked for a key before the screen changes;
+    /// eclvm.pas:EclCombat, lines 903-1007, waits for none.
+    /// </summary>
+    public bool TextAwaitsKey =>
+        InteractionKind == EclEventKind.Combat && Ecl.HasUnreadText;
+
+    public void AcknowledgeText() => Ecl.AcknowledgeText();
+
     public bool SubmitCombat(
         CombatOutcome outcome,
         ushort sourceCombatResult,

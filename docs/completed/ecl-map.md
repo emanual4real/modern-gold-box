@@ -90,6 +90,16 @@ Related: [pending](../pending/ecl-map.md), [notes and evidence](../reference/ecl
   slot 255 and the last member's position. Pending spells do not match.
   Tests: `EclPartyEventHandlerTests`.
 
+- User override (Champions of Krynn): a script's text waits for a key before
+  PRINTCLEAR replaces it, or before a following COMBAT changes the screen,
+  when nothing has let the player dismiss it. The original replaces it at
+  once (`eclvm.pas:EclPrint`, lines 417-426; `EclCombat`, lines 903-1007).
+  The wait shows "press <enter>/<return> to continue" black on White, and so
+  do full message windows, where the source shows "Press any key to
+  continue" in LightMagenta (`textrend.pas`, line 400). Any key continues.
+  "A battle begins..." shows during the pause before combat
+  (`combatst.pas`, lines 829-831).
+  Tests: `ExplorationUnreadTextTests`.
 
 
 ## Milestone assessment

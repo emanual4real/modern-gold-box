@@ -49,6 +49,20 @@ public sealed class TextWindowPagerTests
     }
 
     [Fact]
+    public void NewLineAfterAFullRowLeavesAnEmptyRow()
+    {
+        // eclvm.pas:EclPrintReturn, lines 1602-1613, after
+        // textrend.pas:DisplayMessageWindow has wrapped the full row.
+        var pager = new TextWindowPager(9, 4);
+
+        pager.Write("full row.", true);
+        pager.NewLine();
+        pager.Write("next");
+
+        Assert.Equal("full row.\n\nnext", pager.CurrentPage);
+    }
+
+    [Fact]
     public void AMessageWhoseFirstWordDoesNotFitStartsANewRow()
     {
         // textrend.pas:DisplayMessageWindow, lines 372-394: ECL2 57 prints

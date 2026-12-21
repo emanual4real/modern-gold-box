@@ -405,6 +405,10 @@ public sealed class KrynnGame : Game
                 menu.ReturnFromActiveAdventure(trainingMask);
                 return;
             }
+            if (exploration.TypeTextBeforeCombat(gameTime, keyboard))
+            {
+                return;
+            }
             if (exploration.ShopRequested)
             {
                 var catalog = exploration.ItemCatalog ??
@@ -734,8 +738,17 @@ public sealed class KrynnGame : Game
                 if (combatStartPause.Active &&
                     exploration.CombatRequested)
                 {
-                    // combatst.pas:829: ClearBottomLine before pauseOnly.
+                    // PORT DEFECT: user override. combatst.pas, lines
+                    // 829-831, pauses on a clear row 24 and then prints the
+                    // line, which DOS shows while it loads the battle; the
+                    // port shows it for the pause.
                     BottomLine.Clear(screen);
+                    screen.Write(
+                        0,
+                        BottomLine.Row,
+                        CombatOpeningLine.Color,
+                        0,
+                        CombatOpeningLine.Text);
                 }
             }
             else if (titleSequence.Complete)

@@ -80,9 +80,18 @@ public sealed class TextWindowPager
             : string.Empty;
     }
 
+    /// <summary>
+    /// eclvm.pas:EclPrintReturn, lines 1602-1613, moves the cursor down one
+    /// row. textrend.pas:DisplayMessageWindow has already moved it down
+    /// after a message that filled its last row, so that leaves an empty
+    /// row.
+    /// </summary>
     public bool NewLine()
     {
-        text += "\n";
+        var rowFull = text.Length > 0 &&
+            text[^1] != '\n' &&
+            lines[^1].Length == width;
+        text += rowFull ? "\n\n" : "\n";
         Rebuild();
         return HasMorePages;
     }
