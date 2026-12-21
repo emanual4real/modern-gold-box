@@ -1341,7 +1341,11 @@ public sealed class CharacterViewSession
     {
         try
         {
-            Sheet = sheetBuilder.Build(Character, baseItems);
+            Sheet = sheetBuilder.Build(
+                Character,
+                baseItems,
+                party.Members.Any(
+                    member => member.HasEffect(KnownEffectIds.DetectMagic)));
         }
         catch (Exception exception) when (
             exception is InvalidOperationException or
@@ -1409,11 +1413,18 @@ public sealed class CharacterViewSession
         return ItemText(item, inventoryView: false);
     }
 
-    private string ItemText(Item item, bool inventoryView)
+    private string ItemText(Item item, bool inventoryView) =>
+        ItemText(
+            item,
+            inventoryView,
+            party.Members.Any(
+                member => member.HasEffect(KnownEffectIds.DetectMagic)));
+
+    internal static string ItemText(
+        Item item,
+        bool inventoryView,
+        bool detectMagic)
     {
-        var detectMagic = party.Members.Any(
-            member => member.HasEffect(
-                KnownEffectIds.DetectMagic));
         if (HasNameComponents(item))
         {
             return inventoryView

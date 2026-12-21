@@ -40,7 +40,8 @@ public sealed class CharacterSheetBuilder
 
     public CharacterSheetView Build(
         Character character,
-        BaseItemCatalog? baseItems = null)
+        BaseItemCatalog? baseItems = null,
+        bool detectMagic = false)
     {
         ArgumentNullException.ThrowIfNull(character);
         if (baseItems is not null)
@@ -113,8 +114,11 @@ public sealed class CharacterSheetBuilder
                 character.Progression.BaseThac0),
             movement,
             FormatDamage(character),
-            character.Runtime.Equipped[0]?.Name,
-            character.Runtime.Equipped[2]?.Name)
+            // viewchar.pas:208-211: both lines go through
+            // charhlp.pas:PrintItemString, which builds the name from
+            // the item's name parts.
+            FormatEquipped(character.Runtime.Equipped[0], detectMagic),
+            FormatEquipped(character.Runtime.Equipped[2], detectMagic))
         {
             NameColor = CreatureNameColor.For(character),
         };
@@ -128,6 +132,14 @@ public sealed class CharacterSheetBuilder
         ArgumentOutOfRangeException.ThrowIfNegative(width);
         return value.PadLeft(width);
     }
+
+    private static string? FormatEquipped(Item? item, bool detectMagic) =>
+        item is null
+            ? null
+            : CharacterViewSession.ItemText(
+                item,
+                inventoryView: false,
+                detectMagic);
 
     private static string FormatClass(Character character)
     {

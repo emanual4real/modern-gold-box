@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Formats.Items;
 using ModernGoldBox.Presentation;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
@@ -994,6 +995,34 @@ public sealed class CharacterViewSessionTests
             .position;
         session.MoveItemActionSelection(
             index - session.ItemActionSelection);
+    }
+
+    [Fact]
+    public void SheetNamesAReadiedItemFromItsNameParts()
+    {
+        // viewchar.pas:208-209 prints equipped[0] through
+        // charhlp.pas:PrintItemString, which rebuilds the stored name.
+        var first = CreateCharacter(1, "Sturm");
+        var weapon = new Item(
+            new(1),
+            string.Empty,
+            new(4),
+            new StandardItemData(0, new(0), 0),
+            firstNameId: 1)
+        {
+            Equipped = true,
+        };
+        first.AddItem(weapon);
+
+        var session = new CharacterViewSession(
+            new Party([first]),
+            first,
+            CreateCatalog((4, Definition(slot: 0, hands: 1))));
+
+        Assert.Equal(
+            ItemDisplayNameService.Format(weapon),
+            session.Sheet.WeaponName);
+        Assert.NotEmpty(session.Sheet.WeaponName!);
     }
 
     private static Character CreateCharacter(
