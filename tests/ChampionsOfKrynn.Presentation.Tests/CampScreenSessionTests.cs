@@ -1782,7 +1782,7 @@ public sealed class CampScreenSessionTests
         // Restoration (spell 56) is cleric class 0 but level 7, and
         // slots is array[0..3, 1..5] (types.pas:336), so camp.pas:248-250
         // SpellSlotsRemaining would read past its row. SOURCE DEFECT: the
-        // port rejects it (docs/reference/camp-notes.md) instead of
+        // port rejects it (docs/krynn/cok/reference/camp-notes.md) instead of
         // reading out of bounds. It stays listed after another spell is
         // memorized (magic.pas:742-745 keeps every castable known spell).
         var cleric = CreateCharacter(

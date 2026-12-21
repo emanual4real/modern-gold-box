@@ -335,7 +335,7 @@ The port has not followed the dependency order. Character rules, formats,
 camp, exploration, ECL, combat, and save/load all have owners and focused
 tests, but their cross-system integration and presentation adapters are not
 complete. Current routine counts, overall and per unit, are in the generated
-[routine tracker](./pascal-function-implementation-tracker.md); do not copy
+[routine tracker](./krynn/cok/pascal-function-implementation-tracker.md); do not copy
 them into other documents, where they go stale.
 
 The largest incomplete unit-level groups are presentation and dispatch paths
@@ -347,15 +347,15 @@ user impact.
 
 Combat, camp, and exploration therefore still run against named partial
 handlers or injected stand-ins. The gaps are listed under "Deferred" in
-[pending/combat.md](./pending/combat.md) and
-[pending/ecl-map.md](./pending/ecl-map.md), and under
-"Remaining camp work" in [pending/camp.md](./pending/camp.md).
+[pending/combat.md](./krynn/cok/pending/combat.md) and
+[pending/ecl-map.md](./krynn/cok/pending/ecl-map.md), and under
+"Remaining camp work" in [pending/camp.md](./krynn/cok/pending/camp.md).
 
 ### Recommended next slice
 
 The combat spell profiles, the last slice recommended here, have been in
 place since 2026-12-15; their open leftovers are in
-[pending/combat-spells.md](./pending/combat-spells.md). The next slice has not
+[pending/combat-spells.md](./krynn/cok/pending/combat-spells.md). The next slice has not
 been chosen.
 
 Before extending exploration, ECL, or combat further, either:
@@ -366,7 +366,7 @@ Before extending exploration, ECL, or combat further, either:
 
 Option 2 is recorded in the "Stubbed prerequisites and unverified behavior"
 sections of the camp, combat, and ECL/map documents in
-[pending/](./pending/). A synthetic end-to-end slice may proceed only within
+[pending/](./krynn/cok/pending/). A synthetic end-to-end slice may proceed only within
 their stated boundaries.
 
 **Done when:** each system has a headless end-to-end scenario, not merely
@@ -428,7 +428,7 @@ Before completing a slice:
    itself was verified against the exact Turbo Pascal 6.0 toolchain on
    2026-12-06. Before marking a randomized behavior **Verified**, run the
    comparison in
-   [turbo-pascal-random-harness.md](./reference/turbo-pascal-random-harness.md).
+   [turbo-pascal-random-harness.md](./krynn/cok/reference/turbo-pascal-random-harness.md).
 4. Compare state dumps or events rather than screen captures where possible.
 5. Test with user-owned game files only read-only or on disposable copies.
 6. Record source locations, commands, expected results, tool versions,
@@ -471,12 +471,12 @@ expectations cite Pascal source lines and have not been re-audited against it.
 
 ### Routine tracker
 
-`docs/pascal-routine-mapping.csv` is the source of truth for routine-level
+`docs/krynn/cok/pascal-routine-mapping.csv` is the source of truth for routine-level
 status. It has one row per Pascal routine with the unit, routine, status,
 C# owner, test, Pascal source lines, and notes.
 
 `tools/pascal_source_inventory.py` merges that mapping with the Pascal
-declarations and writes `docs/pascal-function-implementation-tracker.md`.
+declarations and writes `docs/krynn/cok/pascal-function-implementation-tracker.md`.
 
 Identifier-name matching is not used. The generator never overwrites the
 hand-maintained mapping. A Pascal declaration with no mapping row appears as
@@ -532,7 +532,7 @@ Pascal carries forward. The implementation and test were corrected together.
 Done when the playthrough is complete, and every item in
 [User Acceptance.md](../User%20Acceptance.md) is checked or explicitly deferred
 or accepted as is by the user. Open work is listed in that file and in
-[pending/](./pending/).
+[pending/](./krynn/cok/pending/).
 
 ### Milestone 2: Death Knights of Krynn, and a path for further games
 
@@ -547,8 +547,8 @@ or accepted as is by the user. Open work is listed in that file and in
 Where DKK differs from CoK, the newer behavior is the default, but the user
 decides; see [Multiple games and
 overrides](../CLAUDE.md#multiple-games-and-overrides). Starting points are the
-[CoK/DKK comparison and port plan](./reference/cok-dkk-comparison.md) and the
-[per-unit comparisons](./dkk/README.md).
+[CoK/DKK comparison and port plan](./krynn/dkk/cok-dkk-comparison.md) and the
+[per-unit comparisons](./krynn/dkk/README.md).
 
 Open questions:
 
@@ -583,7 +583,7 @@ port's own format.
       spell has a handler or preserves an exact source no-op. Combat/map-only
       removal callbacks, production item-catalog composition, original runtime
       acceptance, and graphics/audio remain outer adapters. See
-      [pending/camp.md](./pending/camp.md).
+      [pending/camp.md](./krynn/cok/pending/camp.md).
 - [x] **M3: Exploration, minimum synthetic scenario** — one map and supported
       ECL scenario run end to end. `UnifiedGameLoopAcceptanceTests` moves onto
       a GEO event cell, resolves its mapped ECL script, runs combat and
@@ -607,7 +607,7 @@ port's own format.
       character (`NAME.character.json`), and no longer reads or writes original
       or earlier port saves. The original character record reader is kept only
       to import original characters. See
-      [save-format-inventory](pending/save-format-inventory.md).
+      [save-format-inventory](krynn/cok/pending/save-format-inventory.md).
 - [ ] **M6: Presentation** — partial input, rendering, native audio, animation,
       and accessible modern UI options without changing engine behavior.
       MonoGame now covers keyboard/mouse, source frame rendering, original
@@ -627,7 +627,7 @@ port's own format.
 - [ ] **M7: World/save compatibility** — original world zones, map/ECL
       variables, party state, and saved-game files round-trip through one
       session owner, then pass normalized original-runtime acceptance. See
-      [pending/save-world.md](./pending/save-world.md).
+      [pending/save-world.md](./krynn/cok/pending/save-world.md).
 
 ## Open process items
 

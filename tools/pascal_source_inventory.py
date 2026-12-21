@@ -10,8 +10,8 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 PASCAL_DIR = ROOT / "origin source" / "champions-of-krynn" / "src"
-MAPPING_CSV = ROOT / "docs" / "pascal-routine-mapping.csv"
-OUTPUT_MD = ROOT / "docs" / "pascal-function-implementation-tracker.md"
+MAPPING_CSV = ROOT / "docs" / "krynn" / "cok" / "pascal-routine-mapping.csv"
+OUTPUT_MD = ROOT / "docs" / "krynn" / "cok" / "pascal-function-implementation-tracker.md"
 
 ROUTINE_RE = re.compile(
     r"^\s*(?:function|procedure)\s+([A-Za-z_][A-Za-z0-9_]*)",
@@ -311,7 +311,7 @@ def write_markdown(rows: list[list[str]], unmapped: int) -> None:
             "```",
             "",
             "Status requirements are defined in Step 13 of",
-            "[PORTING_README.md](./PORTING_README.md). A generated status is only as",
+            "[PORTING_README.md](../../PORTING_README.md). A generated status is only as",
             "good as the evidence recorded in the mapping CSV. `Unmapped` means a",
             "Pascal routine has no source-of-truth mapping row yet. Routine counts",
             "measure declarations, not observable game completion: a Partial mapping",

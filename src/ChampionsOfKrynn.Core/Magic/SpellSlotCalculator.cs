@@ -30,7 +30,7 @@ public sealed class SpellSlotCalculator
         // so the Pascal read runs into the next class's row, and class 4
         // spells never reach it (magic.pas:485). C# cannot read past the
         // array; the port rejects such a definition
-        // (docs/reference/camp-notes.md, 'range guard'). TryCalculate is
+        // (docs/krynn/cok/reference/camp-notes.md, 'range guard'). TryCalculate is
         // the non-throwing form for lists that filter by remaining slots.
         if (spellLevel is < 1 or > 5 || spellClass >= 4)
         {

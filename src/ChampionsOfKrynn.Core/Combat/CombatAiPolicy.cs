@@ -164,7 +164,7 @@ public sealed class CombatAiPolicy
                 // combatai.pas:245-301 SelectSpellToCast would cast one; the port turns it
                 // down here, as a failed pick, so the selection's random draws stay in
                 // source order. Remove this with the profile guard
-                // (docs/pending/combat-spells.md).
+                // (docs/krynn/cok/pending/combat-spells.md).
                 (spell, priority) =>
                     (hasCombatProfile?.Invoke(spell) ?? true) &&
                     spellDecision.Decide(

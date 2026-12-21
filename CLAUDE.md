@@ -29,7 +29,7 @@ direction.
 - Similar names, constants, or file formats do not show that two games behave
   the same; compare both Pascal sources before sharing a rule or a format.
 - Record each decision in the affected status document, or in the Decisions
-  list of the matching `docs/dkk/` comparison: which games it applies to, and
+  list of the matching `docs/krynn/dkk/` comparison: which games it applies to, and
   what behavior it replaces.
 - Put shared code in `ModernGoldBox.*` and code for one game in that game's own
   projects (`ChampionsOfKrynn.*`, `DeathKnightsOfKrynn.*`). Shared projects
@@ -76,9 +76,9 @@ Keep the projects independent:
 ## Modernization workflow
 
 1. Check `docs/PORTING_README.md` and the system's checklists before
-   implementing a system: its files in `docs/pending/` and `docs/completed/`,
-   or its single document in `docs/` (`shop.md`, `temple.md`,
-   `developer-tools.md`).
+   implementing a system: its files in `docs/krynn/cok/pending/`
+   and `docs/krynn/cok/completed/`, or its single document in `docs/krynn/cok/` (`shop.md`,
+   `temple.md`, `developer-tools.md`).
 2. Fix or implement what is requested by the user. Comment every difference
    in features or behavior from the Pascal source of the game concerned, and
    include the file name and line numbers of the original Pascal code (and the
@@ -102,9 +102,9 @@ Keep the projects independent:
    - Do not run the tracker after every micro-edit; once per coherent slice or
      immediately before commit is sufficient.
    - Review changes to
-     `docs/pascal-function-implementation-tracker.md`.
+     `docs/krynn/cok/pascal-function-implementation-tracker.md`.
    - Do not edit the generated tracker by hand; the next run overwrites it.
-   - Update evidence-backed status in `docs/pascal-routine-mapping.csv`, as
+   - Update evidence-backed status in `docs/krynn/cok/pascal-routine-mapping.csv`, as
      described under "Routine tracker" in Step 13 of `docs/PORTING_README.md`.
      Do not infer status from a C# name.
    - Update the completed and pending docs, or the single subsystem document,
@@ -118,7 +118,7 @@ Keep the projects independent:
 ## Player spell guide
 
 Whenever the user asks about a spell, or you change a spell's behavior, add or
-update that spell's entry in `docs/user/spells.md`. Write for players, follow
+update that spell's entry in `docs/krynn/user/spells.md`. Write for players, follow
 the layout of the existing entries, and describe what the port does now.
 
 ## Testing and validation

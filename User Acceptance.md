@@ -396,7 +396,7 @@
     - [ ] `--dev ... --dry-run -- "give 1 item 18"` reports the change but leaves the save alone
     - [ ] The same command without `--dry-run` writes the slot and makes a `.dev-backup` copy
 ## Pending DOS acceptance
-Moved from `docs/pending/`. The DOS game cannot be driven from the development
+Moved from `docs/krynn/cok/pending/`. The DOS game cannot be driven from the development
 container, so these need the original run through `python3 tools/run_original_game.py`
 (DOSBox-X on a writable copy). Work only on copies.
 
@@ -421,7 +421,7 @@ container, so these need the original run through `python3 tools/run_original_ga
 - [ ] Message delay calibration of PauseOnly/`Delay` against the running original, and reference-audio comparison of the PC-speaker/Tandy output (`--audio-capture`).
 
 ### Post-combat
-Save a game in a free slot just before a winnable fight that drops coins (ideally with an NPC, `npc > $7F`, with a nonzero share weight). Copy the slot's save files to a separate directory, play each scenario in the original, then load the copy in the port (`--load-slot`, see `docs/reference/running-and-building.md`) and repeat. Take an F12 screenshot in the port and a DOSBox-X screenshot in the original of each screen. Record the slot, keys, and every difference in text, row/column, color, prompt or flow.
+Save a game in a free slot just before a winnable fight that drops coins (ideally with an NPC, `npc > $7F`, with a nonzero share weight). Copy the slot's save files to a separate directory, play each scenario in the original, then load the copy in the port (`--load-slot`, see `docs/running-and-building.md`) and repeat. Take an F12 screenshot in the port and a DOSBox-X screenshot in the original of each screen. Record the slot, keys, and every difference in text, row/column, color, prompt or flow.
 - [ ] Win with an NPC and coins: window frame; from column 5, row 5, one "<name> takes and hides his/her share." per okay NPC, 2 rows apart, wrapped at column 34; white "press <enter>/<return> to continue" (`postcbt.pas:596-612`)
 - [ ] Summary after a win: row 3 "The party has won."; row 5 "Each character receives N"; row 7 "experience points." Record N and each XP gain: +10% single-class with high prime abilities, half for two classes, a third for three (lines 115-139, 309-325)
 - [ ] Party flees (a member Running, nobody okay): "The party has fled.", experience 0, treasure discarded (lines 291-300)

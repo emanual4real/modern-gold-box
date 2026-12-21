@@ -68,7 +68,7 @@ public sealed class CombatAiItemSelectionService
                 // use such an item (combatai.pas:167-240); the port passes it over as if
                 // DecideCastSpell had declined, so the item loop goes on in source order.
                 // Remove this with the profile guard
-                // (docs/pending/combat-spells.md).
+                // (docs/krynn/cok/pending/combat-spells.md).
                 if (canUse(prioritySpell, minimumPriority) &&
                     (hasCombatProfile?.Invoke(castSpell) ?? true))
                 {

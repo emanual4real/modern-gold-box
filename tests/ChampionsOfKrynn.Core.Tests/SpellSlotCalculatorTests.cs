@@ -84,7 +84,7 @@ public sealed class SpellSlotCalculatorTests
         // types.pas:336 slots is array[0..3, 1..5]: Restoration (level 7,
         // class 0) and the class 4 spells have no row. SOURCE DEFECT:
         // camp.pas:243-250 reads past it; the port rejects them
-        // (docs/reference/camp-notes.md).
+        // (docs/krynn/cok/reference/camp-notes.md).
         var character = CreateCharacter();
 
         Assert.Throws<ArgumentOutOfRangeException>(
