@@ -64,7 +64,12 @@ else if (game?.Id == GameCatalog.DeathKnightsOfKrynn.Id)
             "Death Knights of Krynn content is not configured: set gameContent in appsettings.json or pass --content.");
         return 1;
     }
-    DeathKnightsOfKrynnApp.Run(directory);
+    DeathKnightsOfKrynnApp.Run(
+        directory,
+        new DkkOptions(
+            Option("--party"),
+            Option("--load"),
+            Option("--save-directory") ?? Path.Combine(Environment.CurrentDirectory, "saves")));
 }
 return 0;
 

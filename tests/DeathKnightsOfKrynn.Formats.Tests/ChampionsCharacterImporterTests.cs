@@ -110,7 +110,7 @@ public sealed class ChampionsCharacterImporterTests
     private static KrynnItemSave Item(byte type) =>
         new($"Item {type}", type, 1, 0, false, 0, false, 10, 1, 100, 1, 2, 3, new(new(4, 5, 6), null));
 
-    private static KrynnCharacterSave Source(
+    internal static KrynnCharacterSave Source(
         string characterClass = "Cleric",
         ushort age = 30,
         byte npc = 0,

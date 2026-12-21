@@ -801,8 +801,8 @@ saveload,SaveChar,Not started,,,origin source/death-knights-of-krynn/src/saveloa
 saveload,LoadChar,Partial,ChampionsCharacterImporter,ChampionsCharacterImporterTests,origin source/death-knights-of-krynn/src/saveload.pas:46,"Only the CoK conversion, from JSON. DKK character, spell, item and effect file loading and the recalculations are unported."
 saveload,LoadCreatureData,Not started,,,origin source/death-knights-of-krynn/src/saveload.pas:53,
 saveload,AddCreatureToParty,Not started,,,origin source/death-knights-of-krynn/src/saveload.pas:57,
-saveload,LoadGame,Partial,ChampionsCharacterImporter.ImportParty,ChampionsCharacterImporterTests,origin source/death-knights-of-krynn/src/saveload.pas:61,"Only the CoK members and vault funds. DKK saves, options, party reset and icons are unported."
-saveload,SaveGame,Not started,,,origin source/death-knights-of-krynn/src/saveload.pas:66,
+saveload,LoadGame,Partial,"ChampionsCharacterImporter.ImportParty, DkkGameSaveCodec","ChampionsCharacterImporterTests, DkkGameSaveTests",origin source/death-knights-of-krynn/src/saveload.pas:61,"The port's own JSON save, with the party and script zones, and the CoK members and vault funds. Options, party reset and icons are unported."
+saveload,SaveGame,Partial,"DkkGameSaveCodec, DkkSession.ToSave",DkkGameSaveTests,origin source/death-knights-of-krynn/src/saveload.pas:66,"Position, script zones, wall sets, party and vault funds. No monsters, options or other GDVars; F5 quick save only."
 saveload,AddCharToParty,Not started,,,origin source/death-knights-of-krynn/src/saveload.pas:72,
 saveload,LoadVault,Not started,,,origin source/death-knights-of-krynn/src/saveload.pas:78,
 saveload,WriteVaultFile,Not started,,,origin source/death-knights-of-krynn/src/saveload.pas:83,

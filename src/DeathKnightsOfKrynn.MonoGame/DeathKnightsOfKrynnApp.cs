@@ -1,3 +1,6 @@
+using DeathKnightsOfKrynn.Core.Characters;
+using DeathKnightsOfKrynn.Formats.Import;
+using DeathKnightsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Formats.Scripting;
 using DeathKnightsOfKrynn.Presentation;
 using ModernGoldBox.Engine;
@@ -5,24 +8,35 @@ using ModernGoldBox.Formats;
 
 namespace DeathKnightsOfKrynn.MonoGame;
 
+/// <summary>What the player asked for on the command line.</summary>
+/// <param name="PartyPath">A party, character file or folder to import (Champions of Krynn's JSON works).</param>
+/// <param name="LoadPath">A saved game to continue.</param>
+/// <param name="SaveDirectory">Where F5 writes saves.</param>
+public sealed record DkkOptions(string? PartyPath, string? LoadPath, string SaveDirectory);
+
 /// <summary>Starts Death Knights of Krynn from its content directory.</summary>
 public static class DeathKnightsOfKrynnApp
 {
+    public const string QuickSaveName = "dkk-quicksave.json";
+
     private const long MaximumArchiveBytes = 4 * 1024 * 1024;
     private const int MaximumScriptLength = 0x1E00;
 
     // Unimplemented: the disk the party is on. The new game starts on disk 1
     // (eclvm.pas new game script 16), and nothing moves it yet.
-    private const int Disk = 1;
+    private const int NewGameDisk = 1;
 
-    public static void Run(string contentDirectory)
+    public static void Run(string contentDirectory, DkkOptions options)
     {
-        var host = new DkkGame(contentDirectory, Start(contentDirectory));
+        var host = new DkkGame(contentDirectory, options, Start(contentDirectory, options));
         host.Run();
     }
 
-    /// <summary>Plays the new game script and builds the view it ends in.</summary>
-    public static DkkSession Start(string contentDirectory)
+    /// <summary>
+    /// Continues a saved game when asked to, or plays the new game script and
+    /// builds the view it ends in.
+    /// </summary>
+    public static DkkSession Start(string contentDirectory, DkkOptions options)
     {
         var archives = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         byte[] Read(string name)
@@ -42,30 +56,27 @@ public static class DeathKnightsOfKrynnApp
 
         var graphics = new DkkGraphics(Read);
         graphics.LoadStartupPictures();
+        var saved = options.LoadPath is { } loadPath
+            ? new DkkGameSaveCodec().Read(File.ReadAllBytes(loadPath))
+            : null;
+        var disk = saved?.Disk ?? NewGameDisk;
         var dax = new DaxArchiveCodec();
         var machine = new ScriptMachine(
-            id => dax.ReadEntry(Read($"ECL{Disk}.DAX"), id, MaximumScriptLength).Data,
-            LoadMap,
+            id => dax.ReadEntry(Read($"ECL{disk}.DAX"), id, MaximumScriptLength).Data,
+            id => LoadMap(Read, id),
             new SystemRandom());
 
-        GeoMap LoadMap(byte id)
+        if (saved is not null)
         {
-            for (var disk = 1; disk <= 3; disk++)
-            {
-                try
-                {
-                    return new DaxGeoMapCodec().Read(Read($"GEO{disk}.DAX"), id);
-                }
-                catch (KeyNotFoundException)
-                {
-                }
-            }
-            throw new InvalidDataException($"No GEO archive has map {id}.");
+            machine.Memory.LoadZones(saved.Zone0, saved.Zone1, saved.Zone2);
+            machine.Resume(saved.ScriptId, saved.X, saved.Y, saved.Facing, saved.Event, saved.WallAhead);
+            graphics.Apply(new WallSetsEvent(saved.WallSets));
+            return new DkkSession(graphics, machine, disk, saved.Party, saved.VaultFunds);
         }
 
-        // Unimplemented: the story's text, pictures, questions and the fight
-        // (eclvm.pas EclPrint, EclPicture, EclMenu, EclCombat); the new game's
-        // rest question is answered no, the first choice is taken.
+        // Unimplemented: the story's text, pictures and the fight (eclvm.pas
+        // EclPrint, EclPicture, EclMenu, EclCombat); the new game's rest
+        // question is answered no, the first choice is taken.
         foreach (var item in machine.StartNewGame())
         {
             switch (item)
@@ -78,6 +89,29 @@ public static class DeathKnightsOfKrynnApp
                     break;
             }
         }
-        return new DkkSession(graphics, machine);
+        var party = options.PartyPath is { } partyPath
+            ? new PartyFileLoader().Load(partyPath)
+            : null;
+        return new DkkSession(
+            graphics,
+            machine,
+            disk,
+            party?.Members.Select(member => member.Character).ToArray() ?? [],
+            party?.VaultFunds ?? 0);
+    }
+
+    private static GeoMap LoadMap(Func<string, byte[]> read, byte id)
+    {
+        for (var disk = 1; disk <= 3; disk++)
+        {
+            try
+            {
+                return new DaxGeoMapCodec().Read(read($"GEO{disk}.DAX"), id);
+            }
+            catch (KeyNotFoundException)
+            {
+            }
+        }
+        throw new InvalidDataException($"No GEO archive has map {id}.");
     }
 }

@@ -1,10 +1,17 @@
+using DeathKnightsOfKrynn.Core.Characters;
+using DeathKnightsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Formats.Scripting;
 using DeathKnightsOfKrynn.Presentation;
 
 namespace DeathKnightsOfKrynn.MonoGame;
 
 /// <summary>The game being played: the pictures and the script machine's state.</summary>
-public sealed class DkkSession(DkkGraphics graphics, ScriptMachine machine)
+public sealed class DkkSession(
+    DkkGraphics graphics,
+    ScriptMachine machine,
+    int disk,
+    IReadOnlyList<DeathKnightsCharacter> party,
+    ushort vaultFunds)
 {
     // gdvars.pas / types.pas:TZone0 addresses.
     private const ushort HourAddress = 0x4BC9;
@@ -13,6 +20,33 @@ public sealed class DkkSession(DkkGraphics graphics, ScriptMachine machine)
     private const ushort MoonPhaseAddress = 0x4CF9;
 
     public DkkGraphics Graphics { get; } = graphics;
+
+    public IReadOnlyList<DeathKnightsCharacter> Party { get; } = party;
+
+    public ushort VaultFunds { get; } = vaultFunds;
+
+    public int Disk { get; } = disk;
+
+    /// <summary>The game as it stands, for saving.</summary>
+    public DkkGameSave ToSave()
+    {
+        var memory = machine.Memory;
+        var (zone0, zone1, zone2) = memory.SaveZones();
+        return new(
+            Disk,
+            machine.ScriptId,
+            memory.X,
+            memory.Y,
+            memory.Facing,
+            memory.Event,
+            memory.WallAhead,
+            Graphics.LoadedWallSets.ToArray(),
+            zone0,
+            zone1,
+            zone2,
+            Party,
+            VaultFunds);
+    }
 
     public PartyMovement Movement { get; } = new(machine);
 

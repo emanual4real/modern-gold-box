@@ -32,6 +32,29 @@ public sealed class ScriptMemory
         set => bytes[address] = value;
     }
 
+    /// <summary>
+    /// The three zones that make up a game's script variables (eclmenu.pas:GbvmZone,
+    /// lines 381-388): zone 0 $4B00-$4EFF, zone 2 $7A00-$7BFF and zone 1 $7C00-$7FFF.
+    /// </summary>
+    public (byte[] Zone0, byte[] Zone1, byte[] Zone2) SaveZones() =>
+        (bytes.AsSpan(0x4B00, 0x400).ToArray(),
+         bytes.AsSpan(0x7C00, 0x400).ToArray(),
+         bytes.AsSpan(0x7A00, 0x200).ToArray());
+
+    public void LoadZones(byte[] zone0, byte[] zone1, byte[] zone2)
+    {
+        ArgumentNullException.ThrowIfNull(zone0);
+        ArgumentNullException.ThrowIfNull(zone1);
+        ArgumentNullException.ThrowIfNull(zone2);
+        if (zone0.Length != 0x400 || zone1.Length != 0x400 || zone2.Length != 0x200)
+        {
+            throw new InvalidDataException("A zone has the wrong size.");
+        }
+        zone0.CopyTo(bytes, 0x4B00);
+        zone1.CopyTo(bytes, 0x7C00);
+        zone2.CopyTo(bytes, 0x7A00);
+    }
+
     public void LoadScript(ReadOnlySpan<byte> code)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThan(code.Length, ScriptLength, nameof(code));

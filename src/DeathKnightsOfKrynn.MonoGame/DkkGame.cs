@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Presentation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -11,15 +12,20 @@ namespace DeathKnightsOfKrynn.MonoGame;
 /// <summary>The Death Knights of Krynn window.</summary>
 public sealed class DkkGame : GoldBoxHost
 {
-    private readonly DkkSession session;
+    private readonly DkkOptions options;
+    private DkkSession session;
     private readonly IndexedCanvas canvas = new(DkkViewRenderer.ScreenWidth, DkkViewRenderer.ScreenHeight);
     private readonly DkkViewRenderer renderer = new();
     private readonly Color[] colors = new Color[DkkViewRenderer.ScreenWidth * DkkViewRenderer.ScreenHeight];
     private Texture2D? texture;
 
-    public DkkGame(string contentDirectory, DkkSession session)
+    private readonly string contentDirectory;
+
+    public DkkGame(string contentDirectory, DkkOptions options, DkkSession session)
         : base("Death Knights of Krynn", "death-knights-of-krynn", LoadFont(contentDirectory))
     {
+        this.contentDirectory = contentDirectory;
+        this.options = options;
         this.session = session;
     }
 
@@ -30,6 +36,14 @@ public sealed class DkkGame : GoldBoxHost
         if (KeyPresses.IsPressed(Keys.Escape))
         {
             Exit();
+        }
+        else if (KeyPresses.IsPressed(Keys.F5))
+        {
+            Save();
+        }
+        else if (KeyPresses.IsPressed(Keys.F7))
+        {
+            Load();
         }
         else if (KeyPresses.IsPressed(Keys.Up))
         {
@@ -48,6 +62,37 @@ public sealed class DkkGame : GoldBoxHost
             session.Movement.TurnAround();
         }
         base.Update(gameTime);
+    }
+
+    /// <summary>F5: writes the game to the save directory.</summary>
+    private void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(options.SaveDirectory);
+            var path = Path.Combine(options.SaveDirectory, DeathKnightsOfKrynnApp.QuickSaveName);
+            File.WriteAllBytes(path, new DkkGameSaveCodec().Write(session.ToSave()));
+            Console.WriteLine($"Saved the game to {path}.");
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"Could not save the game: {exception.Message}");
+        }
+    }
+
+    /// <summary>F7: continues from the last F5 save.</summary>
+    private void Load()
+    {
+        var path = Path.Combine(options.SaveDirectory, DeathKnightsOfKrynnApp.QuickSaveName);
+        try
+        {
+            session = DeathKnightsOfKrynnApp.Start(contentDirectory, options with { LoadPath = path });
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            Console.Error.WriteLine($"Could not load the game: {exception.Message}");
+        }
     }
 
     protected override void DrawFrame(SpriteBatch spriteBatch)

@@ -1,0 +1,89 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using DeathKnightsOfKrynn.Core.Characters;
+using DeathKnightsOfKrynn.Formats.Scripting;
+using ModernGoldBox.Formats;
+
+namespace DeathKnightsOfKrynn.Formats.Saves;
+
+/// <summary>
+/// A saved Death Knights of Krynn game: where the party is, the script
+/// variables and the party. The port's own format; the original's save files
+/// are not read (CLAUDE.md).
+/// </summary>
+// Unimplemented: the rest of saveload.pas:SaveGame (the monsters of a fight in
+// progress, the clock-driven spell preparation and the other GDVars the game
+// keeps outside the script zones). Nothing of those exists yet.
+public sealed record DkkGameSave(
+    int Disk,
+    byte ScriptId,
+    int X,
+    int Y,
+    MapFacing Facing,
+    byte Event,
+    byte WallAhead,
+    IReadOnlyList<WallSetLoad> WallSets,
+    byte[] Zone0,
+    byte[] Zone1,
+    byte[] Zone2,
+    IReadOnlyList<DeathKnightsCharacter> Party,
+    ushort VaultFunds);
+
+public sealed class DkkGameSaveCodec
+{
+    public const string GameId = "death-knights-of-krynn";
+    public const int CurrentVersion = 1;
+    public const int MaximumLength = 4 * 1024 * 1024;
+
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true,
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
+        Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
+    };
+
+    public byte[] Write(DkkGameSave save)
+    {
+        ArgumentNullException.ThrowIfNull(save);
+        Validate(save);
+        return SaveEnvelope.Write(
+            new SaveHeader(SaveEnvelope.SaveFormat, CurrentVersion, GameId),
+            save,
+            Options,
+            MaximumLength);
+    }
+
+    /// <exception cref="InvalidDataException">The file is not a valid DKK save.</exception>
+    public DkkGameSave Read(ReadOnlySpan<byte> data)
+    {
+        var (_, save) = SaveEnvelope.Read<DkkGameSave>(
+            data,
+            SaveEnvelope.SaveFormat,
+            GameId,
+            CurrentVersion,
+            Options,
+            MaximumLength);
+        Validate(save);
+        return save;
+    }
+
+    private static void Validate(DkkGameSave save)
+    {
+        if (save.Disk is < 1 or > 3 ||
+            !Enum.IsDefined(save.Facing) ||
+            save.Zone0?.Length != 0x400 ||
+            save.Zone1?.Length != 0x400 ||
+            save.Zone2?.Length != 0x200 ||
+            save.WallSets is null ||
+            save.Party is null)
+        {
+            throw new InvalidDataException("The save is not a valid Death Knights of Krynn game.");
+        }
+        if (save.WallSets.Any(load => load.Slot is < 0 or > 3))
+        {
+            throw new InvalidDataException("The save names a wall set slot that does not exist.");
+        }
+    }
+}

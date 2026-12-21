@@ -35,8 +35,11 @@ dotnet run --project src/ModernGoldBox.Desktop
 
 It opens a startup screen listing the games whose content directory is
 configured: arrows and Enter, or a mouse click, to play; Esc to quit. Add
-`-- --game cok` to skip the screen. Death Knights of Krynn is listed but not
-yet playable.
+`-- --game cok` to skip the screen. `-- --game dkk` starts Death Knights of
+Krynn's first slice: the opening's map, arrow keys to turn and step, F5 to
+save, F7 to load. Options: `--party <path>` (a Champions of Krynn save,
+character file or folder), `--load <path>`, `--save-directory <folder>`. See
+[krynn/dkk/view.md](./krynn/dkk/view.md).
 
 ### Configuration
 

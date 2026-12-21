@@ -60,3 +60,19 @@ Not ported: the horizontal menu around the arrow row (automap, cast, view,
 search, wait), the overland step, the step sound, the before-move and
 after-move script entries (so doors and events in the walls do not fire),
 effect time-outs, and ageing. In the window: arrow keys, Escape quits.
+
+## Party and saves
+
+- `--party <path>` imports a party when a new game starts: a Champions of
+  Krynn slot save (its six members and vault funds), a character file of
+  either game, or a folder of character files (`PartyFileLoader`). Checked
+  2026-12-21 with `saves/slotA.save.json`: six members came in. The party is
+  held, not shown (no roster or party box yet).
+- F5 writes `saves/dkk-quicksave.json` (`--save-directory` changes the folder);
+  F7 loads it, and `--load <path>` starts from a save. The file is the port's
+  own JSON (`DkkGameSave`): disk, script, place, the three script zones, the
+  wall sets in memory and the party. A save of the opening and its reload draw
+  the same frame (checked with the real data, by a scratch harness).
+- Not saved because nothing exists yet: monsters, options and the other
+  `GDVars`. The party limits of `chargen.pas` and `RecalcStats` are still
+  unported (import.md).

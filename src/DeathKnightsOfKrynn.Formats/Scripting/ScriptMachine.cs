@@ -105,6 +105,24 @@ public sealed class ScriptMachine
         while (changedScript);
     }
 
+    /// <summary>
+    /// Continues a saved game: the script the area runs and, in a dungeon, its
+    /// map. The memory is already restored (<see cref="ScriptMemory.LoadZones"/>).
+    /// </summary>
+    // Unimplemented: gameinit.pas:LoadGame's other state (the saved text delay
+    // and options bytes act on settings the port keeps elsewhere).
+    public void Resume(byte scriptId, int x, int y, MapFacing facing, byte mapEvent, byte wallAhead)
+    {
+        Load(scriptId);
+        Memory[ScriptIdAddress] = scriptId;
+        Memory.X = x;
+        Memory.Y = y;
+        Memory.Facing = facing;
+        Memory.Event = mapEvent;
+        Memory.WallAhead = wallAhead;
+        Map = Memory[InDungeonAddress] != 0 ? loadMap(Memory[GeoMapAddress]) : null;
+    }
+
     // The order of a script's header (types.pas:TEclEntryPoints).
     private enum Entry
     {

@@ -22,6 +22,7 @@ public sealed class DkkGraphics
     private readonly SymbolSetCodec symbolSets = new();
     private readonly DaxPictureCodec pictures = new(countOf255IsFull: true);
     private readonly byte[]?[] wallRows = new byte[WallRowCount][];
+    private readonly List<WallSetLoad> loaded = [];
     private IReadOnlyList<byte[]>? wallSymbols;
     private IReadOnlyList<byte[]>? borderSymbols;
 
@@ -30,6 +31,12 @@ public sealed class DkkGraphics
     {
         this.readArchive = readArchive ?? throw new ArgumentNullException(nameof(readArchive));
     }
+
+    /// <summary>
+    /// The wall sets in memory, oldest load first, for saving: loading them again in
+    /// this order gives the same rows, symbols and backdrop.
+    /// </summary>
+    public IReadOnlyList<WallSetLoad> LoadedWallSets => loaded;
 
     public DaxPicture? Backdrop { get; private set; }
     public DaxPicture? SkyGround { get; private set; }
@@ -115,5 +122,7 @@ public sealed class DkkGraphics
             wallSymbols = symbolSets.Read(readArchive($"8X8D{suffix}.DAX"), block);
         }
         Backdrop = pictures.Read(readArchive($"BACK{suffix}.DAX"), block);
+        loaded.RemoveAll(load => load.Slot == slot);
+        loaded.Add(new WallSetLoad(slot, block));
     }
 }

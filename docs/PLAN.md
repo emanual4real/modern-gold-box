@@ -129,7 +129,9 @@ map and wall sets, so the script comes before the view.
 - [x] Turn and move, after comparing DKK's `explore.pas`: arrow keys turn and
       step in the 3D view; see [krynn/dkk/view.md](./krynn/dkk/view.md).
       The before-move and after-move script entries do not run yet.
-- [ ] Load an imported party, then save and load a DKK game.
+- [x] Load an imported party, then save and load a DKK game: `--party`,
+      `--load`, F5 and F7; see [krynn/dkk/view.md](./krynn/dkk/view.md). The
+      party has no screen yet, and `RecalcStats` is not ported.
 
 ### Before phase 4: one list of spell and effect ids
 
