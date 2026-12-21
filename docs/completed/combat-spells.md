@@ -223,14 +223,21 @@ cursor itself cannot confirm a bare cell, because with `ground` 0 it offers
 only Exit, and MenuHorizontal returns only a listed hotkey
 (menucore.pas:399-410).
 
+**Decision (user, 2026-12-21), CoK and DKK:** Silence follows DKK.
+
+- The fallback radius is 1 (DKK cbtacts.pas:1137, `targeting shr 4`),
+  replacing CoK's radius 0 (cbtacts.pas:1190).
+- A silenced creature with a pending spell loses it at turn start ("lost a
+  spell", spell expended, turn over; DKK effhndlr.pas:846-863), replacing
+  CoK, where the spell was still cast (effhndlr.pas:916-922).
+
 Port:
 
 - `CombatSpellCommand.BeginAtPosition` accepts area type 15 and builds the
   radius `(area and $F) shr 4` list at the cell (`CollectSpellTargets`).
-- SOURCE DEFECT, kept: the mask comes before the shift
-  (cbtacts.pas:1190), so the radius is always 0, though area 31's high nibble
-  holds radius 1 ("15' Radius"). Only a creature on the cell itself is
-  listed; an empty cell spends the spell on nothing.
+- CoK SOURCE DEFECT, replaced by the decision above: the mask comes before
+  the shift (cbtacts.pas:1190), so CoK's radius is always 0. The port reads
+  `area shr 4`, so an empty cell lists the creatures within 1 cell.
 - The dispatcher passes multiTarget 1 for that cast (cbtacts.pas:1196). For
   Silence this is not observable: Mirror Image checks it only at condition 6,
   which a no-damage spell skips in the source, and area 31 above 14 always
@@ -243,8 +250,8 @@ Port:
   shows the starting target again for weapon aims and for other spells. In
   the source, Target would then confirm nil.
 
-Tests: `SilenceNoCreatureFallbackTests` (radius 0 for 25 and 102, only the
-creature on the cell is silenced, an empty cell spends the spell, a spell
+Tests: `SilenceNoCreatureFallbackTests` (an empty cell silences only the
+creatures within 1 cell, a silenced creature loses its pending spell, a spell
 with neither path is refused) and
 `CombatScreenSessionTests.SilenceAimLeftEmptyByTheManualCursorCastsAtTheCell`,
 `NextAfterAnEmptySilenceAimShowsATargetAgain`.

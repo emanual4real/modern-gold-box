@@ -61,6 +61,7 @@ These hold open work, finished work and notes in one document.
 | [running-and-building.md](./reference/running-and-building.md) | Running the console and MonoGame apps, the dev container, the historical Pascal build, and the original DOS game |
 | [user/developer.md](./user/developer.md) | Developer commands: the in-game console, the save editor, every command, item types and spells |
 | [user/game.md](./user/game.md) | How the moons and the kender Yell work in play |
+| [user/spells.md](./user/spells.md) | How spells work in play: Silence and Charm Person |
 | [turbo-pascal-random-harness.md](./reference/turbo-pascal-random-harness.md) | Comparing `TurboPascalRandom` with the Turbo Pascal 6.0 sequence |
 | [pascal-module-inventory.md](./reference/pascal-module-inventory.md) | Every Pascal unit's responsibility, side effects, planned C# owner, and the original game files it reads |
 | [types-pas-mapping.md](./reference/types-pas-mapping.md) | `types.pas` declarations mapped to C# types and projects |

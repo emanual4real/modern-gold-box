@@ -1373,18 +1373,38 @@ public sealed class CombatScreenSession
 
             if (current.IsPartyMember && !automatic)
             {
+                // combat.pas:200-211 CreatureAction: conditions 7 and 15
+                // run before ManualControl, also for a pending spell.
+                var preparation = combat.PrepareTurn(current);
+                if (!preparation.CanAct)
+                {
+                    current.EndActions();
+                    AddAction(new(
+                        combat!.Round,
+                        current.Character.Identity.Id,
+                        new(CombatAiIntent.Done)));
+                    combat.AdvanceTurn();
+                    continue;
+                }
+                // Their messages show now, not with the next action.
+                var turnStart = combat.TakeEvents();
+                if (turnStart.Count > 0)
+                {
+                    AddAction(new(
+                        combat.Round,
+                        current.Character.Identity.Id,
+                        new(CombatAiIntent.Done))
+                    {
+                        LeadingEvents = turnStart,
+                    });
+                }
+
                 if (current.QueuedSpell is { } queued)
                 {
                     // combat.pas:238-242 ManualControl: spellCast resolves
                     // at once through CastSpell(spellId, 0, 1), then
                     // EndActions. CastSpell's miscast comes first
                     // (magic.pas:935-941), then the aim menu.
-                    // PORT DEFECT: CreatureAction fires condition 7 and 15
-                    // (combat.pas:200 and 211) before ManualControl casts
-                    // the queued spell; this path skips PrepareTurn, so
-                    // they do not run. Effect 3 cannot reach here (its
-                    // EndActions clears spellCast), but effects 51, 52,
-                    // 53, 31, 27 and the condition-15 effects can.
                     if (coordinator!.ResumeQueuedPlayerSpell(
                             combat,
                             current) is { } miscast)
@@ -1428,18 +1448,6 @@ public sealed class CombatScreenSession
                     OpenQueuedSpellAim();
                     return;
                 }
-                var preparation = combat.PrepareTurn(current);
-                if (!preparation.CanAct)
-                {
-                    current.EndActions();
-                    AddAction(new(
-                        combat!.Round,
-                        current.Character.Identity.Id,
-                        new(CombatAiIntent.Done)));
-                    combat.AdvanceTurn();
-                    continue;
-                }
-
                 Mode = CombatScreenMode.Commands;
                 Selection = 0;
                 Status = "Choose a combat action.";

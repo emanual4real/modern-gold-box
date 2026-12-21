@@ -27,6 +27,15 @@ public sealed record CombatCreatureInfoSnapshot(
     /// <summary>A level can be trained; colours the name.</summary>
     public bool ReadyToTrain { get; init; }
 
+    /// <summary>Silence is blocking casting and item use.</summary>
+    /// <remarks>
+    /// PORT DEFECT: user override (2026-12-21): the panel shows "(Silenced)"
+    /// (charhlp.pas:629-637 shows no silence), only while the creature is
+    /// blocked, which Death Knights of Krynn applies at its turn start
+    /// (effhndlr.pas:846-863) until the round ends.
+    /// </remarks>
+    public bool Silenced { get; init; }
+
     public static CombatCreatureInfoSnapshot Capture(CombatantState creature)
     {
         ArgumentNullException.ThrowIfNull(creature);
@@ -47,6 +56,7 @@ public sealed record CombatCreatureInfoSnapshot(
             creature.QueuedSpell is not null)
         {
             ReadyToTrain = CharacterTrainingService.IsReadyToTrain(character),
+            Silenced = creature.IsInPlay && creature.SilenceBlocked,
         };
     }
 }

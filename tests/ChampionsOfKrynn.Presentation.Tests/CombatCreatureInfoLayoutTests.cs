@@ -74,6 +74,19 @@ public sealed class CombatCreatureInfoLayoutTests
             CombatCreatureInfoLayout.Build(info, "Goldmoon", null)[0].Color);
     }
 
+    [Fact]
+    public void SilencedShowsOnItsOwnLineBelowTheStatus()
+    {
+        // User override (2026-12-21).
+        var info = Snapshot(CombatSide.Player, casting: true) with { Silenced = true };
+
+        var lines = CombatCreatureInfoLayout.Build(info, "Goldmoon", null);
+
+        var casting = Assert.Single(lines, line => line.Text == "(Casting)");
+        var silenced = Assert.Single(lines, line => line.Text == "(Silenced)");
+        Assert.Equal(casting.Row + 1, silenced.Row);
+    }
+
     // gdconsts.pas:400-401 for 0-8; SOURCE DEFECT for 9 and 10 (read past
     // the table, inferred from the declaration order).
     [Theory]

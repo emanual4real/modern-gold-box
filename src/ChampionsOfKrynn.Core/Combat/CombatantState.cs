@@ -182,8 +182,15 @@ public sealed class CombatantState
         }
     }
 
+    /// <summary>
+    /// Silence has blocked casting and item use this round; the panel shows
+    /// "(Silenced)".
+    /// </summary>
+    public bool SilenceBlocked { get; set; }
+
     public void ClearTransientState()
     {
+        SilenceBlocked = false;
         QueuedSpell = null;
         QueuedSpellSource = null;
         CanCast = false;

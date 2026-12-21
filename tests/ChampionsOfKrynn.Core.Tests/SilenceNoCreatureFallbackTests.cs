@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
@@ -9,8 +10,9 @@ namespace ChampionsOfKrynn.Core.Tests;
 /// cbtacts.pas:1183-1200 SelectCombatTargets, area type 15 (Silence 25 and
 /// 102, area 31). With combatAddr^.target nil after the aim, lines
 /// 1189-1197 build BuildTargetList(targetX, targetY, (area and $F) shr 4,
-/// 255, 1, arena) at the aimed cell and set multiTarget 1. The radius is
-/// always 0 (SOURCE DEFECT), so only a creature on that cell is listed.
+/// 255, 1, arena) at the aimed cell and set multiTarget 1. CoK's radius is
+/// always 0 (SOURCE DEFECT); by user override (2026-12-21) the port uses
+/// DKK's radius of 1 (cbtacts.pas:1137).
 /// SpellSilence (magic.pas:1369-1372) then resolves the list with
 /// 'is silenced'.
 /// </summary>
@@ -18,57 +20,58 @@ public sealed class SilenceNoCreatureFallbackTests
 {
     private const int SaveTarget = 10;
 
-    [Theory]
-    [InlineData(25)]
-    [InlineData(102)]
-    public void TheFallbackRadiusIsZero(byte spell)
-    {
-        var definition = KnownSpellDefinitions.All.Single(
-            candidate => candidate.Id == new SpellId(spell));
-
-        Assert.Equal(31, definition.Area);
-        // cbtacts.pas:1190: (31 and $F) shr 4.
-        Assert.Equal(0, (definition.Area & 0x0F) >> 4);
-    }
-
     [Fact]
-    public void ACastAtACellSilencesOnlyTheCreatureOnIt()
+    public void ACastAtAnEmptyCellSilencesCreaturesWithinOneCell()
     {
-        var onCell = Enemy(2, "OnCell", new(5, 5));
-        var beside = Enemy(3, "Beside", new(6, 5));
-        var (session, caster) = Encounter(onCell, beside);
-        // One save, for the creature on the cell: 2 fails against 10.
+        // User override (2026-12-21), DKK cbtacts.pas:1137: radius 31 shr 4.
+        var beside = Enemy(2, "Beside", new(6, 5));
+        var away = Enemy(3, "Away", new(7, 5));
+        var (session, caster) = Encounter(beside, away);
         var random = new SequenceRandom(2);
 
         var (cast, result) = CastAt(session, caster, new(5, 5), random);
 
-        Assert.Equal([onCell.Character.Identity.Id], cast.AreaTargets);
-        Assert.Equal(
-            KnownEffectIds.Silence,
-            Assert.Single(onCell.Character.Effects).Id);
-        Assert.Empty(beside.Character.Effects);
-        Assert.Equal(["OnCell is silenced"], TargetMessages(result));
+        Assert.Equal([beside.Character.Identity.Id], cast.AreaTargets);
+        Assert.Empty(away.Character.Effects);
+        Assert.Equal(["Beside is silenced"], TargetMessages(result));
         random.AssertExhausted();
     }
 
     [Fact]
-    public void ACastAtAnEmptyCellIsSpentOnNothing()
+    public void SilenceAtTurnStartLosesAPendingSpell()
     {
-        // ResolveSpell exits with no targets (magic.pas:850); the spell is
-        // still removed (magic.pas:971).
-        var beside = Enemy(3, "Beside", new(6, 5));
-        var (session, caster) = Encounter(beside);
-        var random = new SequenceRandom();
+        // User override (2026-12-21), DKK effhndlr.pas:846-863.
+        var (session, caster) = Encounter(Enemy(3, "Away", new(9, 5)));
+        caster.Character.AddEffect(new(KnownEffectIds.Silence, 0, 0, 0));
+        caster.QueuedSpell = new(25);
 
-        var (cast, result) = CastAt(session, caster, new(5, 5), random);
+        var preparation = session.PrepareTurn(caster);
 
-        Assert.Empty(cast.AreaTargets!);
-        Assert.Empty(beside.Character.Effects);
-        Assert.Empty(TargetMessages(result));
+        Assert.False(preparation.CanAct);
+        Assert.Null(caster.QueuedSpell);
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
             slot => slot is { Pending: false } && slot.Spell == new SpellId(25));
-        random.AssertExhausted();
+        Assert.Contains(
+            session.TakeEvents(),
+            combatEvent => combatEvent is CombatSpellLostEvent);
+    }
+
+    // User override (2026-12-21): "(Silenced)" only while blocked.
+    [Fact]
+    public void TheSilencedLabelFollowsTheBlockNotThePosition()
+    {
+        var beside = Enemy(3, "Beside", new(3, 5));
+        var (session, caster) = Encounter(beside);
+        beside.Character.AddEffect(new(KnownEffectIds.Silence, 0, 0, 0));
+        Assert.False(CombatCreatureInfoSnapshot.Capture(caster).Silenced);
+
+        session.PrepareTurn(caster);
+
+        Assert.False(caster.CanCast);
+        Assert.Contains(
+            session.TakeEvents().OfType<CombatCreatureInfoEvent>(),
+            print => print.Info.Silenced);
     }
 
     [Fact]

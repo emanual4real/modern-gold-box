@@ -657,13 +657,16 @@ public sealed class CombatSpellCommand
     /// 7) list at the aimed cell. Area type 15 reaches a cell only through
     /// its no-creature fallback (lines 1189-1197): the aim confirmed with
     /// no creature (combatAddr^.target nil), so BuildTargetList runs at
-    /// targetX/Y with radius (area and $F) shr 4.
+    /// targetX/Y with radius (area and $F) shr 4, which the port reads as
+    /// area shr 4 (see the remarks).
     /// </summary>
     /// <remarks>
     /// SOURCE DEFECT: cbtacts.pas:1190 masks the low nibble before the
-    /// shift, so the radius is always 0; Silence's area 31 holds radius 1
-    /// in its high nibble ("15' Radius") and never uses it. Kept: only a
-    /// creature on the aimed cell itself is listed.
+    /// shift, so the CoK radius is always 0; Silence's area 31 holds radius
+    /// 1 in its high nibble ("15' Radius") and never uses it.
+    /// PORT DEFECT: user override (2026-12-21), Death Knights of Krynn
+    /// cbtacts.pas:1137 (targeting shr 4): the radius is 1, for CoK and DKK,
+    /// so a cast at a cell with no creature reaches the cells around it.
     /// </remarks>
     private static CharacterId[] GroundTargets(
         CombatSession session,
@@ -671,7 +674,7 @@ public sealed class CombatSpellCommand
         SpellDefinition definition)
     {
         var radius = definition.Area % 16 == 15
-            ? (definition.Area & 0x0F) >> 4
+            ? definition.Area >> 4
             : definition.Area & 7;
         return session.CollectSpellTargets(
                 targetPosition,

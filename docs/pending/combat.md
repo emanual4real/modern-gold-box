@@ -141,6 +141,13 @@ only for context.
       no combatant step there.
 - [ ] PORT DEFECT: the noncombat end-actions removals above still report
       `HandlerIncomplete`, because `RemovalNeedsOuterLayer` flags the ids.
+- [x] User override (2026-12-21), CoK and DKK: Silence also loses a pending
+      spell ('lost a spell'; DKK effhndlr.pas:846-863). Turn-start messages of
+      a player's creature show as the turn starts, and a pending player spell
+      now runs conditions 7 and 15 first (combat.pas:200-211).
+- [x] User override (2026-12-21), CoK and DKK: the combat panel shows
+      "(Silenced)" only while Silence is blocking the creature (from its turn
+      start to the round's end, DKK's timing).
 - [x] Silence (effect 21; effhndlr.pas:916-922) clears item-use and casting
       flags and prints 'is silenced' (pause) only while item use is still
       allowed, on every combat path that runs the combat adapter (condition
@@ -425,6 +432,14 @@ test evidence rather than hidden in the status table.
 
 ## Future upgrades
 
+- **Clearer "unaffected" messages** (noted by the user, 2026-12-21; wording not
+  decided). "is unaffected" and "is Unaffected" differ only in a capital letter
+  and give no reason. The first is a target Charm Person can't work on by type
+  or size (`magic.pas:1244-1245`) or a save against Charm Monsters
+  (`magic.pas:2167`); the second is a successful save that negates the spell, or
+  an effect that cancels it (`fxengine.pas:1044-1045`). A replacement should say
+  which happened. Other sources of the same messages need checking before the
+  change.
 - **Outline party icons** (CoK). Built and switched off (user, 2026-12-21),
   because some character colors blend into the ground. Set
   `MonoGameCombat.OutlinePartyIcons` to `true` to turn it on, then record it as

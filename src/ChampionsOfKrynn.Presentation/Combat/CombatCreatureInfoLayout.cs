@@ -84,6 +84,13 @@ public static class CombatCreatureInfoLayout
         if (StatusText(info) is { } status)
         {
             lines.Add(new(Left, cursorRow + 2, White, status));
+            cursorRow++;
+        }
+        // PORT DEFECT: user override (2026-12-21): an extra line, not in
+        // charhlp.pas:629-637, below any status.
+        if (info.Silenced && info.InPlay)
+        {
+            lines.Add(new(Left, cursorRow + 2, White, "(Silenced)"));
         }
         return lines;
     }

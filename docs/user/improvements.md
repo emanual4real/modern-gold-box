@@ -29,6 +29,12 @@ How this version differs, for the better, from the original games.
 
 ### Combat
 
+- **See who's silenced.** The combat panel shows "(Silenced)" for a creature
+  that can't cast or use items because of Silence. It appears when the
+  creature's turn starts and lasts until the round ends.
+- **Stronger Silence.** As in *Death Knights of Krynn*, a silenced spellcaster
+  loses the spell being cast, and Silence cast on an empty square affects
+  creatures within 1 square.
 - **Clearer Baaz deaths.** The game tells you when a Baaz turns to stone, and
   that your weapon is stuck in the stone.
 - **Quicker spell effects.** The spell and damage flashes play 25% faster.

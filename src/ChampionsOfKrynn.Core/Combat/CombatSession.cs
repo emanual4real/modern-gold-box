@@ -709,6 +709,13 @@ public sealed class CombatSession
             this,
             combatant,
             15));
+        // PORT DEFECT: user override (2026-12-21): the turn's panel was
+        // printed before condition 15, so print it again with "(Silenced)".
+        if (combatant.SilenceBlocked)
+        {
+            RecordEvent(new CombatCreatureInfoEvent(
+                CombatCreatureInfoSnapshot.Capture(combatant)));
+        }
         if (combatant.QueuedSpell is null)
         {
             conditions.Add(conditionService.Dispatch(
@@ -1863,6 +1870,7 @@ public sealed class CombatSession
         combatant.QueuedSpellSource = null;
         combatant.CanCast = !IsInStinkingCloud(combatant);
         combatant.ItemUseAllowed = true;
+        combatant.SilenceBlocked = false;
         combatant.MadeAttack = false;
         combatant.AttackPhase = 2;
         combatant.SweepBudget = combatant.Character.Runtime.AttackLevel;

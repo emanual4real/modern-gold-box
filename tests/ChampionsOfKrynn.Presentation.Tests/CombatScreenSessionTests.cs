@@ -1902,7 +1902,8 @@ public sealed class CombatScreenSessionTests
         // 'valid' (line 1830's 'ground') is True, as on the second enemy
         // the cursor was left on. Target confirms the cell with no creature
         // (lines 1858-1871). Silence (25, area 31) then takes the type-15
-        // fallback (lines 1189-1197): the list at that cell, radius 0.
+        // fallback (lines 1189-1197): the list at that cell. User override
+        // (2026-12-21): DKK's radius 1 (cbtacts.pas:1137), not CoK's 0.
         var cleric = CreateCharacter(
             1,
             "Cleric",
@@ -1952,8 +1953,43 @@ public sealed class CombatScreenSessionTests
             screen.Actions,
             action => action.Spell is not null).Spell!.Cast;
         Assert.Equal(cell, cast.TargetPosition);
-        Assert.Equal([enemy.Character.Identity.Id], cast.AreaTargets);
+        var nearby = screen.Combatants
+            .Where(combatant =>
+                Math.Abs(combatant.Position.X - cell.X) <= 1 &&
+                Math.Abs(combatant.Position.Y - cell.Y) <= 1)
+            .Select(combatant => combatant.Character.Identity.Id);
+        Assert.Equal(nearby.Order(Comparer<CharacterId>.Create(
+                (a, b) => a.Value.CompareTo(b.Value))),
+            cast.AreaTargets!.OrderBy(id => id.Value));
         Assert.Null(caster.QueuedSpell);
+    }
+
+    [Fact]
+    public void ASilencedPlayersMessageShowsAsTheTurnStarts()
+    {
+        // combat.pas:211: condition 15 prints before ManualControl's menu.
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            Race.Human,
+            20,
+            CharacterClass.Cleric);
+        cleric.AddEffect(new(KnownEffectIds.Silence, 0, 0, 0));
+        var screen = new CombatScreenSession(
+            new Party([cleric]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.Contains(
+            screen.Actions.SelectMany(action => action.Events),
+            combatEvent => combatEvent is CombatCreatureMessageEvent
+            {
+                Text: "is silenced",
+            });
     }
 
     [Fact]

@@ -115,6 +115,12 @@ Keep the projects independent:
    slice depends on an unported prerequisite, record the stub and the
    behaviors it leaves unverified in the affected status document.
 
+## Player spell guide
+
+Whenever the user asks about a spell, or you change a spell's behavior, add or
+update that spell's entry in `docs/user/spells.md`. Write for players, follow
+the layout of the existing entries, and describe what the port does now.
+
 ## Testing and validation
 
 - Base tests of ported behavior on the `origin source/` Pascal code (or its
