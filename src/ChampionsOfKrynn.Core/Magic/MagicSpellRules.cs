@@ -15,8 +15,11 @@ public static class MagicSpellRules
             return false;
         }
 
+        // SOURCE DEFECT: magic.pas:449-453 (SpellKnown) scans memorized[1..57]
+        // of array[0..57] (types.pas:283), so slot 0 is never checked. The
+        // last slot is checked, and sorting puts the highest spell IDs there.
         return character.Spells.Memorized
-            .Take(57)
+            .Skip(1)
             .Any(slot => slot is not null &&
                          (slot.Spell.Value & 0x7F) == spell.Value);
     }

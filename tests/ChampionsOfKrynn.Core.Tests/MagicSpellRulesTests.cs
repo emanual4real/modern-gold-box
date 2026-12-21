@@ -45,7 +45,7 @@ public sealed class MagicSpellRulesTests
                 var definition = KnownSpellDefinitions.All[
                     spellId - 1];
                 Assert.Equal(
-                    slot <= 56 && definition.CastClass == 2,
+                    slot >= 1 && definition.CastClass == 2,
                     MagicSpellRules.SpellKnown(
                         character,
                         new((byte)spellId)));
@@ -57,13 +57,13 @@ public sealed class MagicSpellRulesTests
     [InlineData(101, true)]
     [InlineData(102, true)]
     [InlineData(1, false)]
-    public void SpellKnownOnlyMatchesCastClassTwoInFirst57Slots(
+    public void SpellKnownOnlyMatchesCastClassTwoIncludingTheLastSlot(
         byte spellId,
         bool expected)
     {
         var character = CreateCharacter();
         character.Spells.SetMemorized(
-            56,
+            57,
             new(spellId),
             pending: false);
 
@@ -79,7 +79,7 @@ public sealed class MagicSpellRulesTests
     {
         var character = CreateCharacter();
         character.Spells.SetMemorized(
-            56,
+            57,
             new(102),
             pending: true);
 
