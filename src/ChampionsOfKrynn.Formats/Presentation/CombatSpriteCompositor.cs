@@ -74,6 +74,26 @@ public static class CombatSpriteCompositor
             compositedOpacity);
     }
 
+    /// <summary>
+    /// A CPIC creature icon as maptiles.pas:LoadIconAnim loads it (lines
+    /// 118-125): color 0 is transparent, then gdconsts.pas:cmapPink8
+    /// (lines 450-451) turns color 8 into an opaque black. CHEAD, CBODY and
+    /// COMSPR pictures are not recolored (lines 107-117).
+    /// </summary>
+    public static (byte[] Pixels, bool[] Opacity) ComposeCreatureIcon(
+        DaxPicture picture)
+    {
+        var (pixels, opacity) = ComposeWithOpacity(picture, null);
+        for (var index = 0; index < pixels.Length; index++)
+        {
+            if (pixels[index] == 8)
+            {
+                pixels[index] = 0;
+            }
+        }
+        return (pixels, opacity);
+    }
+
     private static byte[] Remap(
         byte[] pixels,
         IReadOnlyList<byte>? iconColors)

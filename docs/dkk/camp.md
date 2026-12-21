@@ -126,7 +126,7 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | CA-2 | Druid and level 6 slots in Fix | Not used | Used | |
 | CA-3 | Wisdom needed to use slots in Fix | None | Above 3 | |
 | CA-4 | Fix in an anti-magic area | Works | Does nothing | |
-| CA-5 | Pending spells on entering and leaving camp | Cleared | Kept | |
+| CA-5 | Pending spells on entering and leaving camp | Cleared | Kept | Both for memorized spells (2026-12-21); scribing still cleared |
 | CA-6 | Preparation for members who are not enabled | Counted | Not counted | |
 | CA-7 | Confirming memorized spells | Yes or No prompt | Spell list menu | |
 | CA-8 | Pics and animation toggle | Yes | No | |

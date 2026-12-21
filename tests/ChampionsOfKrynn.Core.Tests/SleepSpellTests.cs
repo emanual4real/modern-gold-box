@@ -215,7 +215,7 @@ public sealed class SleepSpellTests
         Assert.DoesNotContain(distant.Character.Identity.Id, cast.AreaTargets!);
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
-            slot => slot?.Spell == Sleep);
+            slot => slot is { Pending: false } && slot.Spell == Sleep);
     }
 
     /// <summary>

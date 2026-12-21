@@ -58,9 +58,9 @@ public sealed class CampAcceptanceScenarioTests
             Assert.Equal(10, Assert.Single(loadedA.Party.Members[0].Effects).Duration);
             Assert.Equal(9, loadedA.Party.Members[1].CurrentHitPoints);
             Assert.Equal(6, loadedB.Party.Members[1].CurrentHitPoints);
-            Assert.All(
-                loadedA.Party.Members[0].Spells.Memorized,
-                slot => Assert.Null(slot));
+            Assert.Equal(
+                new MemorizedSpell(new(3), true),
+                loadedA.Party.Members[0].Spells.Memorized[0]);
             Assert.Equal(5, loadedA.Clock[GameClockUnit.Minute]);
             Assert.Equal(1, loadedA.Clock[GameClockUnit.TenMinutes]);
             Assert.Equal(4, loadedA.Clock[GameClockUnit.Hour]);

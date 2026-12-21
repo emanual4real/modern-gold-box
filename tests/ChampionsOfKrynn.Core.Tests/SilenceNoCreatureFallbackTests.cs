@@ -67,7 +67,7 @@ public sealed class SilenceNoCreatureFallbackTests
         Assert.Empty(TargetMessages(result));
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
-            slot => slot?.Spell == new SpellId(25));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(25));
         random.AssertExhausted();
     }
 

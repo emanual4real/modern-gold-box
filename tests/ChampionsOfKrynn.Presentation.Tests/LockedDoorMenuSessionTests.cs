@@ -100,24 +100,21 @@ public sealed class LockedDoorMenuSessionTests
     }
 
     [Theory]
-    // SOURCE DEFECT (explore.pas, lines 495-499): an extended key's scan
-    // code is the choice, so Down (80, 'P') runs Pick and F8 (66, 'B')
-    // runs Bash even when they are not on the menu. Up (72) and Home (71)
-    // end the menu with nothing to do.
-    [InlineData(MenuScanCode.Down, DoorAction.Pick)]
-    [InlineData((byte)66, DoorAction.Bash)]
-    [InlineData(MenuScanCode.Up, null)]
-    [InlineData(MenuScanCode.Home, null)]
-    public void ExtendedKeysEndTheMenuWithTheirScanCodeAsTheChoice(
-        byte scanCode,
-        DoorAction? action)
+    // User override of the source defect at explore.pas, lines 495-499:
+    // no extended key runs a door action, including Down (scan 80, 'P')
+    // and F8 (66, 'B').
+    [InlineData(MenuScanCode.Down)]
+    [InlineData((byte)66)]
+    [InlineData(MenuScanCode.Up)]
+    [InlineData(MenuScanCode.Home)]
+    public void ExtendedKeysEndTheMenuWithNoAction(byte scanCode)
     {
         var session = new LockedDoorMenuSession(new SharedHorizontalChoice());
-        session.Begin(new(false, false, true), 2);
+        session.Begin(new(true, true, true), 2);
 
         var result = session.HandleKey(MenuKey.Scan(scanCode));
 
         Assert.True(result.Ended);
-        Assert.Equal(action, result.Action);
+        Assert.Null(result.Action);
     }
 }

@@ -164,7 +164,7 @@ public sealed class CombatFireShieldTests
         Assert.Null(caster.QueuedSpell);
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
-            slot => slot?.Spell == FireShield);
+            slot => slot is { Pending: false } && slot.Spell == FireShield);
     }
 
     private static IReadOnlyList<(int Id, int Duration, int Strength, int OnRemove)> Effects(

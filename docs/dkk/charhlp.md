@@ -159,7 +159,7 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | CH-7 | Ranger casting mage spells | Level − 8 | Level | |
 | CH-8 | Dual classes in caster level | Counted | No dual classes | |
 | CH-9 | Stored fireball | None | Caster level 15 | |
-| CH-10 | A cast spell's slot | Cleared | Queued to memorize again | |
+| CH-10 | A cast spell's slot | Cleared | Queued to memorize again | Both (2026-12-21): CoK replaces clearing the slot |
 | CH-11 | Effect 51 | Makes helpless | Does not | |
 | CH-12 | Listing allies as targets | No | Yes | |
 | CH-13 | Level-up flag and magenta name | No | Yes | |

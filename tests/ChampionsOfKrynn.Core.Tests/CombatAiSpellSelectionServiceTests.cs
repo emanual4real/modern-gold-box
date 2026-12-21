@@ -56,6 +56,22 @@ public sealed class CombatAiSpellSelectionServiceTests
         Assert.Equal([7, 7, 7, 6], minimumPriorities);
     }
 
+    // A spent spell keeps its slot as pending (user override), and the AI
+    // must not pick it (DKK combatai.pas:166).
+    [Fact]
+    public void SkipsSpellsWaitingToBeMemorized()
+    {
+        var character = CreateCaster();
+        character.Spells.SetMemorized(1, new(10), pending: true);
+        var service = new CombatAiSpellSelectionService(new FixedRandom(1));
+
+        Assert.Null(service.Select(
+            character,
+            magicEnabled: true,
+            hasEnemies: true,
+            (_, _) => true));
+    }
+
     [Fact]
     public void PartyCasterRequiresMagicEnabled()
     {

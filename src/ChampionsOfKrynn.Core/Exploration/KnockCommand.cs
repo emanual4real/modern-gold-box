@@ -17,7 +17,9 @@ public sealed class KnockCommand
         }
 
         var member = party.Members[found.PartyIndex];
-        member.Spells.SetMemorized(found.Slot, null);
+        // PORT DEFECT: user override (CoK). Knock is queued to be memorized
+        // again like any cast spell; explore.pas:221 empties the slot.
+        member.Spells.SetMemorized(found.Slot, Spell, pending: true);
         return new(true, member.Identity.Id, found.Slot);
     }
 }

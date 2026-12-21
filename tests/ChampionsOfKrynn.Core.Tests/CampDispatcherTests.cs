@@ -25,18 +25,18 @@ public sealed class CampDispatcherTests
     }
 
     [Fact]
-    public void EnterAndExitClearPendingSpellActivities()
+    public void EnterAndExitKeepPendingSpellsToMemorize()
     {
         var character = CreateCharacter();
         character.Spells.SetMemorized(0, new(1), true);
         var session = new CampSession(new Party([character]));
 
         session.Enter();
-        Assert.Null(character.Spells.Memorized[0]);
+        Assert.True(character.Spells.Memorized[0]!.Pending);
         character.Spells.SetMemorized(0, new(2), true);
         session.Exit();
 
-        Assert.Null(character.Spells.Memorized[0]);
+        Assert.True(character.Spells.Memorized[0]!.Pending);
         Assert.False(session.IsActive);
     }
 

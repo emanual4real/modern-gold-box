@@ -542,6 +542,30 @@ public sealed class CampRestProcessTests
         Assert.Equal((4, 15), (session.RestTime.Hours, session.RestTime.Minutes));
     }
 
+    // User override: Fix's rest leaves queued spells for a real rest
+    // (DKK camp.pas:1265-1280).
+    [Fact]
+    public void RestWithoutMemorizingLeavesSpellsPending()
+    {
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, LevelOne, true);
+        var session = CreateSession(caster);
+        session.RestTime.SetHoursAndMinutes(60);
+        var rest = new CampRestProcess(
+            session,
+            preparation,
+            new NeverRandom(),
+            interactive: false,
+            memorizeSpells: false);
+
+        while (rest.Active)
+        {
+            rest.Step();
+        }
+
+        Assert.True(caster.Spells.Memorized[0]!.Pending);
+    }
+
     private static CampSession CreateSession(params Character[] members) =>
         new(new Party(members));
 

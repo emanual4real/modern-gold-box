@@ -26,6 +26,21 @@ public sealed class CampFixCommandTests
         Assert.Equal(85, result.RestMinutes);
     }
 
+    // camp.pas:995-999: only a memorized cure heals. A spent one stays in
+    // its slot as pending (user override) and must not count.
+    [Fact]
+    public void PendingCureSpellDoesNotHeal()
+    {
+        var member = CreateCharacter(1, 10, 5);
+        member.Spells.SetMemorized(0, new(3), pending: true);
+
+        var result = new CampFixCommand(new FixedRandom(8), new RecordingRestService())
+            .Execute(new Party([member]));
+
+        Assert.Equal(0, result.HealingRolled);
+        Assert.Equal(5, member.CurrentHitPoints);
+    }
+
     [Fact]
     public void InterruptedRestDoesNotApplyHealing()
     {

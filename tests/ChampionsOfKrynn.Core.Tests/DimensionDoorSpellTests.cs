@@ -133,7 +133,7 @@ public sealed class DimensionDoorSpellTests
         Assert.False(cast.Delayed);
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
-            slot => slot?.Spell == DimensionDoor);
+            slot => slot is { Pending: false } && slot.Spell == DimensionDoor);
         Assert.Equal(destination, caster.Position);
         Assert.Equal(
             SpellPresentationEventKind.CastMessage,

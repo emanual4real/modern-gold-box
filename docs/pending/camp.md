@@ -191,17 +191,26 @@ recording a new stand-in here.
       exploration and the Rest loop; `NoncombatAcidPoolList` keeps the
       pools until combat start (`CampSession.BeginCombat`).
 
+## Spell re-memorizing (CoK)
+
+User override, 2026-12-21: CoK takes DKK's behavior. It applies to CoK and
+matches DKK.
+
+- A cast, aborted, interrupted or lost spell stays in its slot, queued to be
+  memorized at the next rest. Before, the slot was emptied
+  (`charhlp.pas:908-920`). The locked-door Knock does the same
+  (`explore.pas:221`).
+- Entering and leaving camp keeps the queue, including spells picked in
+  Memorize but not rested for. Before, they were cleared (`camp.pas:201-211`).
+  Choosing to clear or reject the list in Memorize still drops them.
+- Fix's rest does not memorize queued spells, as in DKK
+  (`camp.pas:1265-1280` of DKK), and a queued cure spell does not heal.
+- Scroll scribing marks are still cleared, in both games.
+- Not carried over: DKK skips memorizing for a disabled member (GT-4).
+
 ## Future upgrades
 
-Not approved for implementation yet; the port matches the source today.
-
-- **Keep pending spell selections (CoK).** Spells picked in Memorize are lost
-  if the party saves and leaves without resting. Camp clears every pending
-  selection when it is entered and again when it is left (`camp.pas:201-211`,
-  `1148`, `1193`; `CampSession.Enter` / `Exit`). The upgrade would keep the
-  selection across a save, load and camp exit until the party rests or the
-  player discards it. Scribe selections are cleared the same way, so decide
-  then whether to keep those too. Compare DKK's source before sharing it.
+None pending.
 
 ## State of the slice
 

@@ -970,6 +970,7 @@ public sealed class MonoGameCombat
                 : (byte)0;
         DaxPicture? body = null;
         DaxPicture? head = null;
+        var creatureIcon = false;
         string key;
         // saveload.pas:AddCreatureToParty, line 590: a party member added
         // from a creature (the demo's party) is drawn from its CPIC
@@ -1014,6 +1015,7 @@ public sealed class MonoGameCombat
                 sprites.EnemyLoader,
                 ActionFrameId(pictureId, frameOffset),
                 "E");
+            creatureIcon = body is not null;
             key = $"E:{pictureId}:{frameOffset}";
         }
 
@@ -1048,7 +1050,8 @@ public sealed class MonoGameCombat
                 combatant.IsPartyMember && !creaturePartyMember
                     ? CombatPartySpriteAppearanceResolver.ResolveColors(
                         combatant.Character.Appearance.IconColors)
-                    : null);
+                    : null,
+                creatureIcon);
         }
         catch (Exception exception) when (
             exception is InvalidDataException or
@@ -1109,15 +1112,17 @@ public sealed class MonoGameCombat
     private Texture2D RenderSprite(
         DaxPicture body,
         DaxPicture? head,
-        IReadOnlyList<byte>? iconColors)
+        IReadOnlyList<byte>? iconColors,
+        bool creatureIcon)
     {
         var width = body.PixelWidth;
         var height = body.Height;
-        var (source, opacity) =
-            CombatSpriteCompositor.ComposeWithOpacity(
-            body,
-            head,
-            iconColors);
+        var (source, opacity) = creatureIcon
+            ? CombatSpriteCompositor.ComposeCreatureIcon(body)
+            : CombatSpriteCompositor.ComposeWithOpacity(
+                body,
+                head,
+                iconColors);
         var pixels = new Color[width * height];
         for (var index = 0; index < pixels.Length; index++)
         {
@@ -1792,7 +1797,8 @@ public sealed class MonoGameCombat
             texture = RenderSprite(
                 picture,
                 null,
-                null);
+                null,
+                creatureIcon: false);
         }
         catch (Exception exception) when (
             exception is InvalidDataException or

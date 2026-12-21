@@ -115,7 +115,7 @@ public sealed class CampSessionTests
     }
 
     [Fact]
-    public void RestoreAfterEnterKeepsPendingSpellsCleared()
+    public void PendingSpellsSurviveCampEntry()
     {
         var character = CreateCharacter();
         character.Spells.SetMemorized(0, new(3), pending: true);
@@ -127,7 +127,7 @@ public sealed class CampSessionTests
             0,
             0);
 
-        Assert.Null(character.Spells.Memorized[0]);
+        Assert.True(character.Spells.Memorized[0]!.Pending);
     }
 
     [Fact]

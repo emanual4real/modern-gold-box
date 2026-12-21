@@ -380,7 +380,7 @@ public sealed class CombatResolveSpellProfileTests
         Assert.Empty(TargetMessages(result));
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
-            slot => slot?.Spell == new SpellId(100));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(100));
     }
 
     /// <summary>

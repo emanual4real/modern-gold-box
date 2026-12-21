@@ -20,7 +20,9 @@ public sealed class CombatSpellCommandTests
 
         Assert.True(result.Completed);
         Assert.False(result.Delayed);
-        Assert.All(caster.Character.Spells.Memorized, slot => Assert.Null(slot));
+        Assert.Equal(
+            new MemorizedSpell(new(3), true),
+            caster.Character.Spells.Memorized[0]);
         Assert.Equal(0, caster.Initiative);
         Assert.Collection(
             Assert.IsAssignableFrom<IReadOnlyList<SpellPresentationEvent>>(
@@ -95,9 +97,9 @@ public sealed class CombatSpellCommandTests
         Assert.Equal(
             target.Position,
             result.PresentationEvents![2].Destination);
-        Assert.All(
-            caster.Character.Spells.Memorized,
-            slot => Assert.Null(slot));
+        Assert.Equal(
+            new MemorizedSpell(new(47), true),
+            caster.Character.Spells.Memorized[0]);
     }
 
     // cbtacts.pas:1286-1291 CastSpellCombat: castTime div 3 = 0 casts at
@@ -303,7 +305,9 @@ public sealed class CombatSpellCommandTests
         // cbtacts.pas:1072: the aim leaves the pick in the combat target.
         Assert.Equal(target.Character.Identity.Id, caster.Target);
         Assert.Null(caster.QueuedSpell);
-        Assert.All(caster.Character.Spells.Memorized, slot => Assert.Null(slot));
+        Assert.Equal(
+            new MemorizedSpell(new(15), true),
+            caster.Character.Spells.Memorized[0]);
     }
 
     // magic.pas:935-941: the effect-74 miscast is rolled in CastSpell,
@@ -364,7 +368,9 @@ public sealed class CombatSpellCommandTests
             session.TakeEvents());
         Assert.Null(caster.QueuedSpell);
         Assert.Equal(0, caster.Initiative);
-        Assert.All(caster.Character.Spells.Memorized, slot => Assert.Null(slot));
+        Assert.Equal(
+            new MemorizedSpell(new(15), true),
+            caster.Character.Spells.Memorized[0]);
     }
 
     // cbtacts.pas:1201-1210 runs when the spell resolves (magic.pas:946):
@@ -468,7 +474,7 @@ public sealed class CombatSpellCommandTests
             abortConfirmed: true);
 
         Assert.True(aborted.Aborted);
-        Assert.Null(caster.Character.Spells.Memorized[0]);
+        Assert.True(caster.Character.Spells.Memorized[0]!.Pending);
     }
 
     [Fact]
@@ -643,7 +649,9 @@ public sealed class CombatSpellCommandTests
         Assert.Equal(new SpellId(15), result.SpellInterrupted);
         Assert.Null(caster.QueuedSpell);
         Assert.False(caster.CanCast);
-        Assert.All(caster.Character.Spells.Memorized, slot => Assert.Null(slot));
+        Assert.Equal(
+            new MemorizedSpell(new(15), true),
+            caster.Character.Spells.Memorized[0]);
     }
 
     // cbtacts.pas:1216-1247: the separate picks are the spell's targets in

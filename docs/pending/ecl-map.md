@@ -18,6 +18,15 @@ local game data, so it is an optional check. It does not check drawing.
 - [ ] Missing PIC 9 and SPRIT 9 (ECL1 16), WALLDEF 18 (ECL1 18) and 22
       (ECL2 66), reached from script entry points; not yet examined.
 
+## Planned changes
+
+- [ ] Area map shows only explored cells (user decision 2026-12-21; CoK and
+      DKK). It replaces drawing every cell of the 11x11 window whether or not
+      the party has been there (`view3d.pas:DrawAutoMap`, CoK lines 87-123,
+      DKK lines 71-111). Not yet defined: what counts as explored (entered
+      cells only, or also cells seen in the 3D view). When implemented, mark
+      it `// PORT DEFECT:`; explored cells must be saved with the game.
+
 ## Partially implemented
 
 | Format | C# owner | Status | Boundaries |

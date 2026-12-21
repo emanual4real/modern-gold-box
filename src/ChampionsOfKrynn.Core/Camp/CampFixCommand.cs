@@ -131,7 +131,10 @@ public sealed class CampFixCommand
         var healing = 0;
         foreach (var member in party.Members.Where(CanCast))
         {
-            foreach (var memorized in member.Spells.Memorized)
+            // camp.pas:995-999 matches the plain spell ID, so a spell
+            // still waiting to be memorized does not heal.
+            foreach (var memorized in member.Spells.Memorized
+                         .Where(slot => slot is { Pending: false }))
             {
                 healing += memorized?.Spell.Value switch
                 {

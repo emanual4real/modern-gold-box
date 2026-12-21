@@ -101,7 +101,7 @@ public sealed class PostCombatLootSessionTests
         Assert.True(session.CanDetectMagic);
         Assert.True(session.DetectMagic());
 
-        Assert.Null(hero.Spells.Memorized[0]);
+        Assert.True(hero.Spells.Memorized[0]!.Pending);
         Assert.True(hero.HasEffect(KnownEffectIds.DetectMagic));
         Assert.Equal("* ", session.ItemPrefix(item));
         Assert.False(session.CanDetectMagic);
@@ -124,7 +124,7 @@ public sealed class PostCombatLootSessionTests
 
         Assert.True(session.DetectMagic());
 
-        Assert.Null(hero.Spells.Memorized[0]);
+        Assert.True(hero.Spells.Memorized[0]!.Pending);
         Assert.True(hero.HasEffect(KnownEffectIds.DetectMagic));
         Assert.False(hero.HasEffect(KnownEffectIds.Invisibility));
         Assert.DoesNotContain(

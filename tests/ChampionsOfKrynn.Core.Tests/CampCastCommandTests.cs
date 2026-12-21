@@ -554,7 +554,7 @@ public sealed class CampCastCommandTests
 
         Assert.True(result.Succeeded);
         Assert.Equal(0, result.EffectsRemoved);
-        Assert.Null(caster.Spells.Memorized[0]);
+        Assert.True(caster.Spells.Memorized[0]!.Pending);
     }
 
     [Fact]
@@ -795,7 +795,7 @@ public sealed class CampCastCommandTests
             decision: new(LoseCombatOnlySpell: true));
 
         Assert.False(result.Succeeded);
-        Assert.Null(caster.Spells.Memorized[0]);
+        Assert.True(caster.Spells.Memorized[0]!.Pending);
     }
 
     [Fact]
@@ -928,7 +928,7 @@ public sealed class CampCastCommandTests
         Assert.Equal(8, result.HealingRolled);
         Assert.Equal(5, result.HealingApplied);
         Assert.Equal(10, target.CurrentHitPoints);
-        Assert.Single(caster.Spells.Memorized, spell => spell is not null);
+        Assert.Single(caster.Spells.Memorized, spell => spell is { Pending: false });
         Assert.Collection(
             result.PresentationEvents!,
             message =>
@@ -989,7 +989,7 @@ public sealed class CampCastCommandTests
         Assert.True(result.Succeeded);
         Assert.Equal(0, result.HealingRolled);
         Assert.Equal(5, target.CurrentHitPoints);
-        Assert.All(caster.Spells.Memorized, slot => Assert.Null(slot));
+        Assert.All(caster.Spells.Memorized, slot => Assert.True(slot is null or { Pending: true }));
     }
 
     [Fact]
@@ -1059,7 +1059,7 @@ public sealed class CampCastCommandTests
 
         Assert.True(result.Succeeded);
         Assert.Equal(7, target.CurrentHitPoints);
-        Assert.All(caster.Spells.Memorized, slot => Assert.Null(slot));
+        Assert.All(caster.Spells.Memorized, slot => Assert.True(slot is null or { Pending: true }));
     }
 
     [Fact]
@@ -1079,7 +1079,7 @@ public sealed class CampCastCommandTests
 
         Assert.True(result.Succeeded);
         Assert.False(caster.HasEffect(KnownEffectIds.Invisibility));
-        Assert.All(caster.Spells.Memorized, slot => Assert.Null(slot));
+        Assert.All(caster.Spells.Memorized, slot => Assert.True(slot is null or { Pending: true }));
         Assert.Equal(7, target.CurrentHitPoints);
     }
 
@@ -1130,7 +1130,7 @@ public sealed class CampCastCommandTests
         Assert.True(result.Succeeded);
         Assert.Equal(1, result.EffectsRemoved);
         Assert.Single(target.Effects);
-        Assert.All(caster.Spells.Memorized, slot => Assert.Null(slot));
+        Assert.All(caster.Spells.Memorized, slot => Assert.True(slot is null or { Pending: true }));
         // magic.pas:1562-1563 and fxengine.pas:712: after the cast line,
         // 'is Cured', then 'can see'.
         Assert.Equal(
@@ -1199,7 +1199,7 @@ public sealed class CampCastCommandTests
                 .Execute(caster, target, new(39)));
 
         Assert.Empty(target.Effects);
-        Assert.Null(caster.Spells.Memorized[0]);
+        Assert.True(caster.Spells.Memorized[0]!.Pending);
     }
 
     [Fact]
@@ -1264,7 +1264,7 @@ public sealed class CampCastCommandTests
 
         Assert.True(result.Succeeded);
         Assert.Equal(0, result.EffectsRemoved);
-        Assert.All(caster.Spells.Memorized, slot => Assert.Null(slot));
+        Assert.All(caster.Spells.Memorized, slot => Assert.True(slot is null or { Pending: true }));
     }
 
     [Fact]

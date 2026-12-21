@@ -150,7 +150,7 @@ public sealed class EmptySourceHandlerSpellTests
         Assert.True(completed.Completed);
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
-            slot => slot?.Spell == new SpellId(72));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(72));
         Assert.Equal(0, result.AmountApplied);
         Assert.Equal(20, target.Character.CurrentHitPoints);
         Assert.Contains(

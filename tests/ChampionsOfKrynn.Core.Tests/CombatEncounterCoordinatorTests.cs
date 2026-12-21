@@ -452,7 +452,7 @@ public sealed class CombatEncounterCoordinatorTests
         Assert.Empty(enemy.Character.Effects);
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
-            slot => slot?.Spell == new SpellId(85));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(85));
     }
 
     [Fact]

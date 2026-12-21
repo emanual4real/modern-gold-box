@@ -12,6 +12,7 @@ public sealed class CampRestProcess
     private readonly IRandom random;
     private readonly byte[] preparationTimers =
         new byte[Party.MaximumMembers];
+    private readonly bool memorizeSpells;
     private byte baseTick;
     private byte displayCounter;
     private bool stopped;
@@ -20,8 +21,10 @@ public sealed class CampRestProcess
         CampSession session,
         CampSpellPreparation preparation,
         IRandom random,
-        bool interactive)
+        bool interactive,
+        bool memorizeSpells = true)
     {
+        this.memorizeSpells = memorizeSpells;
         this.session = session ??
             throw new ArgumentNullException(nameof(session));
         this.preparation = preparation ??
@@ -187,6 +190,15 @@ public sealed class CampRestProcess
         ref bool done,
         List<CampRestEvent>? events)
     {
+        // PORT DEFECT: user override (CoK). Fix's rest does not memorize, as
+        // in DKK (camp.pas:1265-1280, campRestActive); otherwise queued
+        // spells would return without the preparation wait. CoK has no
+        // such check (gametime.pas:364-384).
+        if (!memorizeSpells)
+        {
+            return 0;
+        }
+
         byte level = 0;
         var memorized = character.Spells.Memorized;
         for (var slot = 0;

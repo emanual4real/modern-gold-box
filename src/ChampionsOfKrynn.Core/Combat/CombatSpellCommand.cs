@@ -776,7 +776,7 @@ public sealed class CombatSpellCommand
         SpellCastSource source)
     {
         var consumed = source.Kind == SpellCastSourceKind.Memorized
-            ? caster.Spells.RemoveMemorized(spell)
+            ? caster.Spells.ExpendMemorized(spell)
             : CompleteItemUse(caster, source.Item!, spell);
         if (!consumed)
         {

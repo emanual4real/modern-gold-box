@@ -40,7 +40,7 @@ public sealed class CampSpellActivitiesTests
     }
 
     [Fact]
-    public void ResetPartyHandlesEveryCharacter()
+    public void ResetPartyKeepsEveryCharactersPendingSpells()
     {
         var first = CreateCharacter();
         var second = CreateCharacter();
@@ -49,8 +49,8 @@ public sealed class CampSpellActivitiesTests
 
         CampSpellActivities.ResetParty([first, second]);
 
-        Assert.Null(first.Spells.Memorized[0]);
-        Assert.Null(second.Spells.Memorized[0]);
+        Assert.True(first.Spells.Memorized[0]!.Pending);
+        Assert.True(second.Spells.Memorized[0]!.Pending);
     }
 
     [Fact]

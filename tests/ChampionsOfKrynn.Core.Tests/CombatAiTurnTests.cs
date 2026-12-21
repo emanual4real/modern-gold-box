@@ -327,7 +327,7 @@ public sealed class CombatAiTurnTests
         Assert.Null(caster.QueuedSpell);
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
-            slot => slot?.Spell == new SpellId(47));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(47));
     }
 
     // magic.pas:983-988: with no pick a computer caster (b nonzero)
@@ -357,7 +357,7 @@ public sealed class CombatAiTurnTests
         Assert.Equal(0, caster.Initiative);
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
-            slot => slot?.Spell == new SpellId(47));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(47));
     }
 
     /// <summary>
@@ -452,7 +452,7 @@ public sealed class CombatAiTurnTests
         Assert.Equal(10, enemy.Character.CurrentHitPoints);
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
-            slot => slot?.Spell == new SpellId(66));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(66));
     }
 
     /// <summary>
@@ -549,7 +549,7 @@ public sealed class CombatAiTurnTests
         Assert.False(enemy.Character.HasEffect(KnownEffectIds.SticksToSnakes));
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
-            slot => slot?.Spell == new SpellId(70));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(70));
     }
 
     /// <summary>

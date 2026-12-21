@@ -87,8 +87,8 @@ public sealed class LockedDoorMenuSession
     /// Applies one key with <c>reinterpret = False</c>: Left/Right and
     /// '4'/'6' move the highlight, a hotkey on the menu or Enter chooses,
     /// Space and Escape end with no action, other letters and digits are
-    /// ignored, and every other extended key ends the menu with its scan
-    /// code as the choice (menucore.pas, lines 247-421).
+    /// ignored, and every other extended key ends the menu with no action
+    /// (menucore.pas, lines 247-421).
     /// </summary>
     public LockedDoorMenuResult HandleKey(MenuKey key)
     {
@@ -109,11 +109,12 @@ public sealed class LockedDoorMenuSession
         menu = null;
         // SOURCE DEFECT: explore.pas, lines 495-499 and 516-520 test the
         // choice without extendedKey, and MenuHorizontal returns an
-        // extended key's scan code as the choice (menucore.pas, line 265).
-        // Down (80) is 'P' and F8 (66) is 'B', so they run Pick and Bash
-        // even when those are not on the menu. Left (75, 'K') only moves
-        // the highlight, since the menu always has two or more options.
-        var action = chosen.Choice switch
+        // extended key's scan code as the choice (menucore.pas, line 265),
+        // so Down (80, 'P') and F8 (66, 'B') run Pick and Bash.
+        // PORT DEFECT: (user override, explore.pas, lines 495-499 and
+        // 516-520) an extended key runs no door action; it ends the menu
+        // as Exit does.
+        var action = key.Extended ? null : chosen.Choice switch
         {
             'B' => DoorAction.Bash,
             'P' => DoorAction.Pick,

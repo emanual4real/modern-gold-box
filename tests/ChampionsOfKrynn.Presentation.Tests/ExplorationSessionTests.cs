@@ -368,7 +368,7 @@ public sealed class ExplorationSessionTests
         session.HandleLockedDoorKey(MenuKey.Character('K'));
 
         Assert.Equal((5, 4), (session.Map.X, session.Map.Y));
-        Assert.Null(mage.Spells.Memorized[0]);
+        Assert.True(mage.Spells.Memorized[0]!.Pending);
     }
 
     private static Character DoorThief(byte openLocks)

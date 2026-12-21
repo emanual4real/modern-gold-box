@@ -1744,7 +1744,7 @@ public sealed class CombatScreenSessionTests
             screen.Status);
         Assert.DoesNotContain(
             mage.Spells.Memorized,
-            slot => slot?.Spell == new SpellId(15));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(15));
     }
 
     [Fact]
@@ -1812,7 +1812,7 @@ public sealed class CombatScreenSessionTests
         Assert.Equal(mage.Identity.Id, action.Decision.Target);
         Assert.DoesNotContain(
             mage.Spells.Memorized,
-            slot => slot?.Spell == new SpellId(11));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(11));
     }
 
     [Fact]
@@ -2248,7 +2248,7 @@ public sealed class CombatScreenSessionTests
         Assert.Null(caster.QueuedSpell);
         Assert.DoesNotContain(
             cleric.Spells.Memorized,
-            slot => slot?.Spell == new SpellId(23));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(23));
         Assert.Contains(
             screen.Actions.SelectMany(action => action.Events),
             combatEvent => combatEvent is CombatBottomLineEvent
@@ -2295,7 +2295,7 @@ public sealed class CombatScreenSessionTests
         // (magic.pas:2090) has an empty body, so nothing else happens.
         Assert.DoesNotContain(
             ranger.Spells.Memorized,
-            slot => slot?.Spell == new SpellId(79));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(79));
         Assert.Null(caster.QueuedSpell);
         Assert.Empty(caster.Character.Effects);
     }
@@ -2930,7 +2930,7 @@ public sealed class CombatScreenSessionTests
         Assert.Null(caster.QueuedSpell);
         Assert.DoesNotContain(
             mage.Spells.Memorized,
-            slot => slot?.Spell == new SpellId(85));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(85));
         Assert.Contains(
             screen.Actions,
             action => action.Spell?.Cast.FireShieldChoice ==
@@ -2967,7 +2967,7 @@ public sealed class CombatScreenSessionTests
         Assert.Empty(mage.Effects);
         Assert.DoesNotContain(
             mage.Spells.Memorized,
-            slot => slot?.Spell == new SpellId(85));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(85));
         Assert.NotEqual(CombatScreenMode.FireShieldFlame, screen.Mode);
     }
 

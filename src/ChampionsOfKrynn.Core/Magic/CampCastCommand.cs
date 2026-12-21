@@ -254,7 +254,7 @@ public sealed class CampCastCommand
     {
         if (source.Kind == SpellCastSourceKind.Memorized)
         {
-            return caster.Spells.RemoveMemorized(spell);
+            return caster.Spells.ExpendMemorized(spell);
         }
 
         var item = source.Item ??

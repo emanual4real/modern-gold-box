@@ -1,0 +1,42 @@
+# Game Improvements
+
+How this version differs, for the better, from the original games.
+
+## Champions of Krynn
+
+### Spells
+
+- **Spells stay chosen after you cast them.** Your next rest memorizes them
+  again, so you don't have to pick them again. This works like
+  *Death Knights of Krynn*. A cast Knock comes back the same way, and so does a
+  spell lost to an interruption.
+- **Your spell choices are kept when you leave camp.** You can save or leave
+  before resting without losing them. You can still clear them from the
+  Memorize menu.
+- **Fix doesn't re-memorize spells.** Rest to get spent spells back.
+
+### Exploration
+
+- **Monsters are visible as they approach.** A monster that appears next to you
+  in the 3D view is shown for a moment before its close-up.
+- **No accidental door actions.** At a locked door, arrow and function keys no
+  longer pick or bash the door by mistake.
+
+### Combat
+
+- **Clearer Baaz deaths.** The game tells you when a Baaz turns to stone, and
+  that your weapon is stuck in the stone.
+
+### Camp and menus
+
+- **Escape is safe at the rule book question.** It cancels the save instead of
+  counting what you typed as an answer.
+- **Cleaner effects list.** The Display screen no longer highlights a blank
+  line at the top of the list.
+- **Clearer bonus spell label.** It now reads "Bonus Spells:".
+
+### Other fixes
+
+- **Very long games keep time correctly.** After year 255, the original game
+  aged the party a year every time it checked the clock. That no longer
+  happens.

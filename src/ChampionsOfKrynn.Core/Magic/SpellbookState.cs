@@ -43,7 +43,11 @@ public sealed class SpellbookState
         known[spell.Value - 1] = value;
     }
 
-    public bool RemoveMemorized(SpellId spell)
+    /// <summary>
+    /// Spends the first memorized copy of a spell (cast, interrupted or
+    /// lost): the slot is queued to be memorized again at the next rest.
+    /// </summary>
+    public bool ExpendMemorized(SpellId spell)
     {
         for (var index = 0; index < memorized.Length; index++)
         {
@@ -53,8 +57,10 @@ public sealed class SpellbookState
                 continue;
             }
 
-            memorized[index] = null;
-            SortMemorized();
+            // PORT DEFECT: user override (CoK). The slot is queued again as
+            // in DKK (charhlp.pas:942-954); CoK empties it
+            // (charhlp.pas:908-920).
+            memorized[index] = current with { Pending = true };
             return true;
         }
 

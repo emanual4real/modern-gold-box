@@ -107,7 +107,7 @@ public static class CombatDamageService
         SpellId? spellInterrupted = null;
         if (damage > 0 && defender.QueuedSpell is { } queuedSpell)
         {
-            defender.Character.Spells.RemoveFirstMemorized(queuedSpell);
+            defender.Character.Spells.ExpendMemorized(queuedSpell);
             defender.QueuedSpell = null;
             defender.QueuedSpellSource = null;
             defender.CanCast = false;

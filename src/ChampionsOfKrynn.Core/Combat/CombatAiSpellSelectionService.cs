@@ -25,7 +25,9 @@ public sealed class CombatAiSpellSelectionService
         var candidates = caster.Spells.Memorized
             .Skip(1)
             .Take(57)
-            .Where(candidate => candidate is not null)
+            // A spent spell stays in its slot until rested for (DKK
+            // combatai.pas:166 skips it the same way).
+            .Where(candidate => candidate is { Pending: false })
             .Select(candidate => candidate!.Spell)
             .ToArray();
         var priorityBands = random.Next(1, 7);

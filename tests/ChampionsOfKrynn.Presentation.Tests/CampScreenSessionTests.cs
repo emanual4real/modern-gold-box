@@ -1443,7 +1443,7 @@ public sealed class CampScreenSessionTests
         Assert.All(
             caster.Spells.Memorized,
             slot => Assert.True(
-                slot is null || slot.Spell != new SpellId(3)));
+                slot is null || slot.Pending || slot.Spell != new SpellId(3)));
         Assert.Collection(
             screen.CastMessages,
             message =>
@@ -2028,7 +2028,7 @@ public sealed class CampScreenSessionTests
         Assert.All(
             caster.Spells.Memorized,
             slot => Assert.True(
-                slot is null || slot.Spell != new SpellId(3)));
+                slot is null || slot.Pending || slot.Spell != new SpellId(3)));
     }
 
     [Fact]
@@ -2299,7 +2299,7 @@ public sealed class CampScreenSessionTests
         Assert.All(
             caster.Spells.Memorized,
             slot => Assert.True(
-                slot is null || slot.Spell != new SpellId(9)));
+                slot is null || slot.Pending || slot.Spell != new SpellId(9)));
     }
 
     [Fact]
@@ -3202,7 +3202,7 @@ public sealed class CampScreenSessionTests
 
         Assert.True(screen.RestInterrupted);
         Assert.True(screen.ExitRequested);
-        Assert.Null(cleric.Spells.Memorized[0]);
+        Assert.True(cleric.Spells.Memorized[0]!.Pending);
     }
 
     [Fact]

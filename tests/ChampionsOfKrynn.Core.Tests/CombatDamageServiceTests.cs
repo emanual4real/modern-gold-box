@@ -361,7 +361,7 @@ public sealed class CombatDamageServiceTests
 
         Assert.Null(defender.QueuedSpell);
         Assert.False(defender.CanCast);
-        Assert.Null(defender.Character.Spells.Memorized[0]);
+        Assert.True(defender.Character.Spells.Memorized[0]!.Pending);
         Assert.NotNull(defender.Character.Spells.Memorized[1]);
     }
 

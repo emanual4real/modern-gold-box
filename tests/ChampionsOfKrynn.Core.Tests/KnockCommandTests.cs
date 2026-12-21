@@ -22,7 +22,7 @@ public sealed class KnockCommandTests
         Assert.True(result.Opened);
         Assert.Equal(first.Identity.Id, result.Caster);
         Assert.Equal((byte)4, result.Slot);
-        Assert.Null(first.Spells.Memorized[4]);
+        Assert.Equal(new MemorizedSpell(new(31), true), first.Spells.Memorized[4]);
         Assert.Equal(new MemorizedSpell(new(2), false), first.Spells.Memorized[5]);
         Assert.NotNull(second.Spells.Memorized[0]);
     }

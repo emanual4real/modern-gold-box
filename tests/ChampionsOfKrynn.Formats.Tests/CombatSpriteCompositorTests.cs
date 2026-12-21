@@ -5,6 +5,25 @@ namespace ChampionsOfKrynn.Formats.Tests;
 public sealed class CombatSpriteCompositorTests
 {
     [Fact]
+    public void CreatureIconTurnsDarkGrayIntoOpaqueBlack()
+    {
+        var picture = new DaxPicture(
+            1,
+            1,
+            0,
+            0,
+            [[0, 8, 7, 9, 0, 8, 15, 1]]);
+
+        var (pixels, opacity) =
+            CombatSpriteCompositor.ComposeCreatureIcon(picture);
+
+        Assert.Equal(new byte[] { 0, 0, 7, 9, 0, 0, 15, 1 }, pixels);
+        Assert.Equal(
+            new[] { false, true, true, true, false, true, true, true },
+            opacity);
+    }
+
+    [Fact]
     public void CompositesShortHeadOntoFullHeightBody()
     {
         var body = new DaxPicture(
