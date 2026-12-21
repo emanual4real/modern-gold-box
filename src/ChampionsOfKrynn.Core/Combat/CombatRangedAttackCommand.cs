@@ -80,6 +80,12 @@ public sealed class CombatRangedAttackCommand
             missile: ammunition is not null ||
                 weapon.ConsumesAmmunition ||
                 weapon.Throwable,
+            // cbtacts.pas:916 passes that item to AnimateMissile: an
+            // arrow or quarrel, or the thrown weapon itself.
+            missileType: ammunition?.Type ??
+                (weapon.ConsumesAmmunition || weapon.Throwable
+                    ? weapon.ItemType
+                    : null),
             // effhndlr.pas:1223-1232 FindDamagingWeapon: the fired or
             // thrown item, else the readied weapon, whose plus
             // EffProtNormalMissiles tests (lines 1234-1238).

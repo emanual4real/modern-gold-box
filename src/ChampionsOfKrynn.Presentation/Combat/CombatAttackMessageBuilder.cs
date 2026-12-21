@@ -18,7 +18,7 @@ namespace ChampionsOfKrynn.Presentation.Combat;
 /// </summary>
 public static class CombatAttackMessageBuilder
 {
-    private static readonly CombatMissilePresentationResolver PrimaryMissiles =
+    private static readonly CombatMissilePresentationResolver Missiles =
         new();
 
     /// <param name="events">The action's events in source order.</param>
@@ -28,15 +28,12 @@ public static class CombatAttackMessageBuilder
     /// <param name="gameDelay">The combat speed, 0-9, for PauseOnly.</param>
     /// <param name="positionOf">A creature's arena cell, for missile
     /// flights.</param>
-    /// <param name="missile">The ranged weapon's moving icon
-    /// (AnimateMissile), for an attack frame event that flies one.</param>
     public static IReadOnlyList<CombatMessageStep> Build(
         IReadOnlyList<CombatEvent> events,
         Func<CharacterId, string?> nameOf,
         Func<CharacterId, bool> isEnemy,
         byte gameDelay,
-        Func<CharacterId, CombatPosition?>? positionOf = null,
-        CombatMissilePresentation? missile = null)
+        Func<CharacterId, CombatPosition?>? positionOf = null)
     {
         ArgumentNullException.ThrowIfNull(events);
         ArgumentNullException.ThrowIfNull(nameOf);
@@ -289,10 +286,15 @@ public static class CombatAttackMessageBuilder
                     // cbtacts.pas:910-914: the attack frame, Delay(100).
                     attackFrame = frame.Attacker;
                     Step(frame.Attacker, CombatTiming.AttackFrameSeconds);
-                    if (frame.Missile && missile is { } weaponFlight)
+                    if (frame.Missile)
                     {
-                        // Lines 915-916: AnimateMissile for the weapon.
-                        Fly(frame, weaponFlight);
+                        // Lines 915-916: AnimateMissile for the fired or
+                        // thrown item.
+                        Fly(
+                            frame,
+                            Missiles.Resolve(
+                                frame.MissileType,
+                                FlightDirection(frame)));
                     }
                     if (frame.PrimaryMissileType is { } primaryType)
                     {
@@ -300,7 +302,7 @@ public static class CombatAttackMessageBuilder
                         // primary weapon of item type 28 or 29.
                         Fly(
                             frame,
-                            PrimaryMissiles.Resolve(
+                            Missiles.Resolve(
                                 primaryType,
                                 FlightDirection(frame)));
                     }

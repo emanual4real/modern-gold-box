@@ -270,6 +270,7 @@ public sealed class CombatAttackCommand
         int armorClassPenalty,
         bool allowSameSide = false,
         bool missile = true,
+        ItemTypeId? missileType = null,
         sbyte? damagingItemPlus = null) =>
         ExecuteInternal(
             session,
@@ -280,6 +281,7 @@ public sealed class CombatAttackCommand
             armorClassPenalty,
             allowSameSide: allowSameSide,
             missile: missile,
+            missileType: missileType,
             damagingItemPlus: damagingItemPlus);
 
     /// <summary>
@@ -296,7 +298,8 @@ public sealed class CombatAttackCommand
         bool endActionsWhenSpent = true,
         bool allowSameSide = false,
         bool missile = false,
-        sbyte? damagingItemPlus = null) =>
+        sbyte? damagingItemPlus = null,
+        ItemTypeId? missileType = null) =>
         WithAttackFrame(
             session,
             () => RollInternal(
@@ -311,7 +314,8 @@ public sealed class CombatAttackCommand
                 damagingItemPlus),
             attacker,
             defender,
-            missile);
+            missile,
+            missileType);
 
     /// <summary>
     /// cbtacts.pas:898 and 911: panelDirty := 1 and CombatPrintCreatureInfo
@@ -326,7 +330,8 @@ public sealed class CombatAttackCommand
         Func<CombatAttackResult> roll,
         CombatantState attacker,
         CombatantState defender,
-        bool missile)
+        bool missile,
+        ItemTypeId? missileType)
     {
         var info = new CombatCreatureInfoEvent(
             CombatCreatureInfoSnapshot.Capture(attacker));
@@ -334,7 +339,8 @@ public sealed class CombatAttackCommand
             attacker.Character.Identity.Id,
             defender.Character.Identity.Id,
             missile,
-            PrimaryMissileType(attacker));
+            PrimaryMissileType(attacker),
+            missileType);
         var result = roll();
         session.ExtendRoundLimit();
         return result with
@@ -811,7 +817,8 @@ public sealed class CombatAttackCommand
             () => RollFreeAttack(session, attacker, defender, fromBehind),
             attacker,
             defender,
-            missile: false);
+            missile: false,
+            missileType: null);
 
     private CombatAttackResult RollFreeAttack(
         CombatSession session,

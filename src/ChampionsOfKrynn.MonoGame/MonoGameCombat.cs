@@ -68,8 +68,6 @@ public sealed class MonoGameCombat
     private Texture2D? pixel;
     private readonly CombatPresentationCueService presentationCues =
         new();
-    private readonly CombatMissilePresentationResolver missiles =
-        new();
     private readonly CombatViewportState viewport = new();
     private readonly TextRevealState statusText =
         new(33);
@@ -2300,12 +2298,7 @@ public sealed class MonoGameCombat
                      id => Find(id)?.Character.Identity.Name,
                      session.GameDelay,
                      id => Find(id)?.Side == CombatSide.Enemy,
-                     id => Find(id)?.Position,
-                     // Used only by an attack frame that flies a weapon
-                     // missile; the player's shots record no Ranged result.
-                     missiles.Resolve(
-                         actorCombatant.PrimaryWeapon,
-                         direction)))
+                     id => Find(id)?.Position))
         {
             deferredStep |= step.MoveStep is not null;
             pendingMessages.Enqueue(step);

@@ -35,7 +35,8 @@ public sealed class CombatRangedAttackCommandTests
             new CombatAttackFrameEvent(
                 attacker.Character.Identity.Id,
                 defender.Character.Identity.Id,
-                Missile: true),
+                Missile: true,
+                MissileType: ammunition.Type),
             result.Attack.Events[1]);
         Assert.Equal(
             new CombatAttackFrameEndedEvent(attacker.Character.Identity.Id),

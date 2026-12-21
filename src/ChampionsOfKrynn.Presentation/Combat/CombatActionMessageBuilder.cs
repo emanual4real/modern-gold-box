@@ -27,8 +27,7 @@ public static class CombatActionMessageBuilder
         Func<CharacterId, string?> nameOf,
         byte gameDelay,
         Func<CharacterId, bool>? isEnemy = null,
-        Func<CharacterId, CombatPosition?>? positionOf = null,
-        CombatMissilePresentation? weaponMissile = null)
+        Func<CharacterId, CombatPosition?>? positionOf = null)
     {
         ArgumentNullException.ThrowIfNull(action);
         ArgumentNullException.ThrowIfNull(nameOf);
@@ -37,8 +36,7 @@ public static class CombatActionMessageBuilder
             nameOf,
             isEnemy ?? (_ => false),
             gameDelay,
-            positionOf,
-            weaponMissile);
+            positionOf);
     }
 
     /// <summary>

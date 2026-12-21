@@ -29,7 +29,6 @@ public sealed class CombatAttackTimingTests
     {
         var steps = Build(
             gameDelay,
-            missile: null,
             new CombatAttackFrameEvent(Archer, Goblin, Missile: false),
             new CombatSoundEvent(CombatSoundCue.Hit),
             new CombatAttackEvent(Archer, Goblin, CombatAttackManner.Normal, true, 4),
@@ -52,7 +51,6 @@ public sealed class CombatAttackTimingTests
     {
         var steps = Build(
             gameDelay,
-            missile: null,
             new CombatAttackFrameEvent(Archer, Goblin, Missile: false),
             new CombatSoundEvent(CombatSoundCue.Hit),
             new CombatAttackEvent(Archer, Goblin, CombatAttackManner.Normal, true, 9),
@@ -73,11 +71,8 @@ public sealed class CombatAttackTimingTests
     [MemberData(nameof(GameDelays))]
     public void RangedAttackFliesItsMissileAfterTheAttackFrame(byte gameDelay)
     {
-        var bow = new CombatMissilePresentation(20, KrynnSoundCommands.Miss, 2, 20);
-
         var steps = Build(
             gameDelay,
-            bow,
             new CombatAttackFrameEvent(Archer, Goblin, Missile: true),
             new CombatSoundEvent(CombatSoundCue.Miss),
             new CombatAttackEvent(Archer, Goblin, CombatAttackManner.Normal, false, 0),
@@ -100,17 +95,29 @@ public sealed class CombatAttackTimingTests
         Assert.Equal(0.24, plan.Seconds, 9);
     }
 
+    // cbtacts.pas:916 and 1367-1374: the flight is drawn for the fired
+    // item (type 5, 7, 12 or 30: the directional icon), not the launcher.
+    [Fact]
+    public void MissileFlightIsDrawnForTheFiredItem()
+    {
+        var steps = Build(
+            3,
+            new CombatAttackFrameEvent(
+                Archer, Goblin, Missile: true, MissileType: new ItemTypeId(5)),
+            new CombatAttackFrameEndedEvent(Archer));
+
+        // Due east: direction 2, icon slot 13 + 2.
+        Assert.Equal(new CombatMissileFlight(ArcherCell, GoblinCell, 15, 1, 10), steps[1].Missile);
+    }
+
     // cbtacts.pas:915-919: a ranged attack flies its weapon's missile, then
     // a second one for a primary weapon of item type 28 or 29 (lines
     // 1393-1400: picture 21, 2 frames, pace 10, soundIds[2]).
     [Fact]
     public void PrimaryTypeTwentyEightFliesASecondMissileAfterTheWeapons()
     {
-        var bow = new CombatMissilePresentation(20, KrynnSoundCommands.Miss, 2, 20);
-
         var steps = Build(
             3,
-            bow,
             new CombatAttackFrameEvent(Archer, Goblin, Missile: true, new ItemTypeId(28)),
             new CombatSoundEvent(CombatSoundCue.Miss),
             new CombatAttackEvent(Archer, Goblin, CombatAttackManner.Normal, false, 0),
@@ -130,7 +137,6 @@ public sealed class CombatAttackTimingTests
     {
         var steps = Build(
             3,
-            missile: null,
             new CombatAttackFrameEvent(Archer, Goblin, Missile: false, new ItemTypeId(29)),
             new CombatSoundEvent(CombatSoundCue.Hit),
             new CombatAttackEvent(Archer, Goblin, CombatAttackManner.Normal, true, 2),
@@ -154,7 +160,6 @@ public sealed class CombatAttackTimingTests
 
         var steps = Build(
             3,
-            missile: null,
             attacker,
             new CombatAttackFrameEvent(Archer, Goblin, Missile: false),
             new CombatSoundEvent(CombatSoundCue.Miss),
@@ -174,13 +179,11 @@ public sealed class CombatAttackTimingTests
 
     private static IReadOnlyList<CombatMessageStep> Build(
         byte gameDelay,
-        CombatMissilePresentation? missile,
         params CombatEvent[] events) =>
         CombatAttackMessageBuilder.Build(
             events,
             id => id == Archer ? "Archer" : "Goblin",
             id => id == Goblin,
             gameDelay,
-            id => id == Archer ? ArcherCell : GoblinCell,
-            missile);
+            id => id == Archer ? ArcherCell : GoblinCell);
 }
