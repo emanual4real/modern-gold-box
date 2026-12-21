@@ -184,10 +184,10 @@ public sealed class ItemInventoryServiceTests
         var nonMatching = CreateItem(
             5,
             name: "Stack",
-            weight: 11,
+            weight: 10,
             quantity: 2,
             plus: 1,
-            saveBonus: 2,
+            saveBonus: 3,
             charges: 1);
         var charged = CreateItem(
             6,
@@ -207,6 +207,52 @@ public sealed class ItemInventoryServiceTests
         Assert.Equal(1, removed);
         Assert.Equal(7, destination.Quantity);
         Assert.Equal([3, 5, 6], owner.Inventory.Select(item => item.Id.Value));
+    }
+
+    [Fact]
+    public void JoinComparesNamePartsNotTheCachedNameText()
+    {
+        // viewchar.pas:744-745.
+        var owner = CreateCharacter(1);
+        var destination = Arrows(3, "10 Arrows", 111, 10);
+        var sameParts = Arrows(4, "10 Arrows +1", 111, 20);
+        var otherParts = Arrows(5, "10 Arrows", 112, 5);
+        owner.AddItem(destination);
+        owner.AddItem(sameParts);
+        owner.AddItem(otherParts);
+
+        Assert.Equal(1, service.JoinStacks(owner, destination));
+        Assert.Equal(30, destination.Quantity);
+        Assert.Equal([3, 5], owner.Inventory.Select(item => item.Id.Value));
+
+        static Item Arrows(int id, string name, byte second, byte quantity) =>
+            new(
+                new(id),
+                name,
+                new(30),
+                new StandardItemData(0, new(0), 0),
+                secondNameId: second,
+                thirdNameId: 30)
+            {
+                Plus = 1,
+                Weight = 4,
+                Quantity = quantity,
+            };
+    }
+
+    [Fact]
+    public void JoinIgnoresWeightAndKeepsTheDestinationsWeight()
+    {
+        // User decision 2026-12-21, replacing viewchar.pas:746.
+        var owner = CreateCharacter(1);
+        var destination = CreateItem(3, name: "Stack", weight: 3, quantity: 50);
+        var heavier = CreateItem(4, name: "Stack", weight: 4, quantity: 10);
+        owner.AddItem(destination);
+        owner.AddItem(heavier);
+
+        Assert.Equal(1, service.JoinStacks(owner, destination));
+        Assert.Equal(60, destination.Quantity);
+        Assert.Equal(3, destination.Weight);
     }
 
     [Fact]

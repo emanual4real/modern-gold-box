@@ -199,12 +199,19 @@ public sealed class ItemInventoryService
     {
         if (ReferenceEquals(candidate, destination) ||
             candidate.Quantity == 0 ||
-            candidate.Name != destination.Name ||
+            // The name parts, not the cached name text, which identification
+            // leaves unchanged (viewchar.pas:744-745).
+            candidate.FirstNameId != destination.FirstNameId ||
+            candidate.SecondNameId != destination.SecondNameId ||
+            candidate.ThirdNameId != destination.ThirdNameId ||
             candidate.Type != destination.Type ||
             candidate.Plus != destination.Plus ||
             candidate.SaveBonus != destination.SaveBonus ||
-            candidate.Cursed != destination.Cursed ||
-            candidate.Weight != destination.Weight)
+            // PORT DEFECT: user override (2026-12-21). The source also
+            // requires equal weight (viewchar.pas:746), which keeps apart
+            // otherwise identical stacks from different places. The merged
+            // stack keeps the destination's weight and value.
+            candidate.Cursed != destination.Cursed)
         {
             return false;
         }

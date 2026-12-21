@@ -64,7 +64,7 @@ the mapping. No row is **Verified**.
 | Routine | What it does | C# owner |
 |---|---|---|
 | `viewchar.HalveItem` | Halve a stack | `ItemInventoryService` |
-| `viewchar.JoinItem` | Join stacks | `ItemInventoryService` |
+| `viewchar.JoinItem` | Join stacks | `ItemInventoryService`. CoK override (2026-12-21): weight is not compared (the source requires equal weight); the merged stack keeps the chosen item's weight and value. PORT DEFECT |
 | `viewchar.CannotCarryItem` | Carry check | `ItemInventoryService` |
 | `charhlp.RemoveItem` | Remove an item | `ItemInventoryService` |
 | `charhlp.AddItemCopy` | Add an item copy | `ItemInventoryService.AddCopy` |
