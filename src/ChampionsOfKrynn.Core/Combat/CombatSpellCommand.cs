@@ -328,6 +328,53 @@ public sealed class CombatSpellCommand
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(caster);
         var (spell, source) = RequireQueued(session, caster);
+        return Abort(session, caster, spell, source);
+    }
+
+    /// <summary>
+    /// magic.pas:907-990 CastSpell for a computer caster's spell with no
+    /// cast delay whose target pick failed: 'casts' (not for an item), the
+    /// effect-74 miscast roll (lines 935-941), then 'Spell Aborted'
+    /// (lines 983-988).
+    /// </summary>
+    public CombatSpellCastOutcome AbortImmediate(
+        CombatSession session,
+        CombatantState caster,
+        SpellId spell,
+        SpellCastSource? source = null)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(caster);
+        source ??= SpellCastSource.Memorized;
+        ValidateCast(
+            session,
+            caster,
+            spell,
+            source,
+            checkClass: false);
+        if (RollMiscast(caster, spell, source, caster.Character.Identity.Id) is
+            { } miscast)
+        {
+            return miscast;
+        }
+
+        foreach (var step in ForSource(
+                     CreatePresentationEvents(caster, caster, spell),
+                     source)
+                     .Where(step =>
+                         step.Kind == SpellPresentationEventKind.CastMessage))
+        {
+            session.RecordEvent(new CombatSpellPresentationEvent(step));
+        }
+        return Abort(session, caster, spell, source);
+    }
+
+    private CombatSpellCastOutcome Abort(
+        CombatSession session,
+        CombatantState caster,
+        SpellId spell,
+        SpellCastSource source)
+    {
         session.RecordEvent(new CombatBottomLineEvent("Spell Aborted"));
         if (source.Kind == SpellCastSourceKind.Memorized)
         {

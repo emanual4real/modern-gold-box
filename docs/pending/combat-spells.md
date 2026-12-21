@@ -28,10 +28,6 @@ source defects, presentation the port does not model, and context.
 Delayed spells are aimed when they resolve since 2026-12-16; see the
 [completed doc](../completed/combat-spells.md#cast-delay-aim-timing-every-delayed-spell).
 
-- [ ] PORT DEFECT: for a computer cast with no delay, the first pick is the
-      AI's chosen target, not SelectSpellTarget's own AcquireTarget
-      (cbtacts.pas:1087) inside CastSpell
-      (`CombatEncounterCoordinator.SelectComputerPicks`).
 - [ ] PORT DEFECT: for a player cast with no delay, leaving the aim returns
       to the command menu and keeps the spell. The source is already in
       CastSpell there and asks 'Abort Spell? ' (magic.pas:982-988).

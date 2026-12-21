@@ -1474,3 +1474,12 @@ cast now pass the aim to `Complete`.
 
 Open points are in
 [pending work](../pending/combat-spells.md#cast-delay-aim-leftovers).
+
+## Computer target pick for an immediate cast (2026-12-21)
+
+A computer cast with no delay now picks its own first target as CastSpell
+does (magic.pas:946, cbtacts.pas:1074-1101): within the spell's range, not the
+AI's locked target, which can be out of reach and crashed the game. With no
+pick it prints 'Spell Aborted', loses the spell and ends the turn
+(magic.pas:983-988). Test:
+`CombatEncounterCoordinatorTests.AiImmediateSpellIgnoresALockedTargetOutOfRange`.

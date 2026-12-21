@@ -912,7 +912,6 @@ public sealed class CombatEncounterCoordinator
             throw new InvalidOperationException("Spell actions require a spell catalog.");
         }
 
-        var target = session.GetCombatant(RequireTarget(decision));
         var spellId = decision.Spell ??
             throw new InvalidOperationException(
                 "The spell decision requires an ID.");
@@ -936,16 +935,38 @@ public sealed class CombatEncounterCoordinator
         {
             pickedTargets = null;
         }
-        else if (pickedTargets is null &&
-                 SelectComputerPicks(
-                     session,
-                     actor,
-                     target,
-                     spellId,
-                     source) is { } computerPicks)
+        CombatantState target;
+        if (computerCaster)
         {
-            pickedTargets = computerPicks.Targets;
-            target = computerPicks.AimTarget;
+            // magic.pas:946: CastSpell picks its own targets; the target
+            // the AI locked (any range, terrain ignored) is not used.
+            var firstPick = FirstComputerPick(session, actor, spellId, source);
+            var picks = firstPick is null
+                ? null
+                : SelectComputerPicks(
+                    session,
+                    actor,
+                    firstPick,
+                    spellId,
+                    source);
+            if (firstPick is null || picks is { Cast: false })
+            {
+                var aborted = spell.AbortImmediate(
+                    session,
+                    actor,
+                    spellId,
+                    source);
+                return WithMiscast(
+                    new(session.Round, actor.Character.Identity.Id, decision),
+                    aborted);
+            }
+            target = picks?.AimTarget ?? firstPick;
+            pickedTargets = picks?.Targets;
+            decision = decision with { Target = target.Character.Identity.Id };
+        }
+        else
+        {
+            target = session.GetCombatant(RequireTarget(decision));
         }
         var spellResult = spell.Begin(
             session,
@@ -969,7 +990,7 @@ public sealed class CombatEncounterCoordinator
     /// <summary>
     /// cbtacts.pas:1114-1248 SelectCombatTargets for a computer caster of
     /// a spell that takes several picks (area type 5, or (area and 3) + 1
-    /// above 1). The AI's chosen target stands for the first
+    /// above 1). <paramref name="firstPick"/> is the first
     /// SelectSpellTarget; each later pick is SelectSpellTarget's computer
     /// branch (lines 1074-1098): the caster for a non-offensive spell,
     /// else AcquireTarget(range, relaxed 0, forceNew 1), refused when the
@@ -977,13 +998,6 @@ public sealed class CombatEncounterCoordinator
     /// (gdconsts.pas:561-562: 51, 52, 53, 31). Returns null for a spell
     /// that takes one pick.
     /// </summary>
-    /// <remarks>
-    /// PORT DEFECT: for a spell with no cast delay the source's first
-    /// pick is SelectSpellTarget's own AcquireTarget (cbtacts.pas:1087)
-    /// inside CastSpell; the port keeps the AI's chosen target as the
-    /// first pick. A delayed spell makes every pick when it resolves
-    /// (<see cref="ResumeComputerSpell"/>), as the source does.
-    /// </remarks>
     private CombatSpellTargetSelection? SelectComputerPicks(
         CombatSession session,
         CombatantState actor,
@@ -1067,34 +1081,11 @@ public sealed class CombatEncounterCoordinator
                 miscast);
         }
 
-        var definition = KnownSpellDefinitions.Find(queuedSpell);
-        CombatantState? firstPick;
-        if (definition is null || (definition.Area & 0x0F) == 0)
-        {
-            firstPick = actor;
-        }
-        else if (definition.Id.Value == 3)
-        {
-            // cbtacts.pas:1077-1078: Cure Light Wounds takes FindCureTarget's
-            // pick.
-            firstPick = itemSpellDecision.SelectTarget(
-                session,
-                actor,
-                queuedSpell);
-        }
-        else
-        {
-            firstPick = ComputerSpellPick(
-                session,
-                actor,
-                definition,
-                MagicSpellRules.CalculateSpellRange(
-                    actor.Character,
-                    definition,
-                    castByItem:
-                        source.Kind == SpellCastSourceKind.Item),
-                new CombatTargetAcquisitionService(attack.Random));
-        }
+        var firstPick = FirstComputerPick(
+            session,
+            actor,
+            queuedSpell,
+            source);
 
         var picks = firstPick is null
             ? null
@@ -1124,6 +1115,39 @@ public sealed class CombatEncounterCoordinator
             actorId,
             new(CombatAiIntent.CastSpell, completed.Target, queuedSpell),
             Spell: effect);
+    }
+
+    /// <summary>
+    /// SelectCombatTargets' first pick for a computer caster: the caster
+    /// for an area of 0 (cbtacts.pas:1131-1135), else SelectSpellTarget's
+    /// computer branch (lines 1074-1101). Null when it finds no target.
+    /// </summary>
+    private CombatantState? FirstComputerPick(
+        CombatSession session,
+        CombatantState actor,
+        SpellId spellId,
+        SpellCastSource? source)
+    {
+        var definition = KnownSpellDefinitions.Find(spellId);
+        if (definition is null || (definition.Area & 0x0F) == 0)
+        {
+            return actor;
+        }
+        if (definition.Id.Value == 3)
+        {
+            // cbtacts.pas:1077-1078: Cure Light Wounds takes
+            // FindCureTarget's pick.
+            return itemSpellDecision.SelectTarget(session, actor, spellId);
+        }
+        return ComputerSpellPick(
+            session,
+            actor,
+            definition,
+            MagicSpellRules.CalculateSpellRange(
+                actor.Character,
+                definition,
+                castByItem: source?.Kind == SpellCastSourceKind.Item),
+            new CombatTargetAcquisitionService(attack.Random));
     }
 
     /// <summary>cbtacts.pas:1074-1098, SelectSpellTarget's computer branch

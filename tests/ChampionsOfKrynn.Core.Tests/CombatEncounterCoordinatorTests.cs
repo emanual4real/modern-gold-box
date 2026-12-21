@@ -456,6 +456,37 @@ public sealed class CombatEncounterCoordinatorTests
     }
 
     [Fact]
+    public void AiImmediateSpellIgnoresALockedTargetOutOfRange()
+    {
+        // magic.pas:946, cbtacts.pas:1087: CastSpell takes its own pick
+        // within the spell's range. The locked target (combatai.pas:434,
+        // range 255) may be far outside it.
+        var caster = CreateCombatant(1, new(1, 1), CombatSide.Enemy, 100, level: 1);
+        caster.Character.Identity.SetNpc(0xb3);
+        caster.Character.Abilities[Ability.Intelligence] = new(12, 12);
+        caster.Character.Spells.SetMemorized(1, new(15));
+        caster.CanCast = true;
+        var near = CreateCombatant(2, new(4, 1), CombatSide.Player, 100);
+        var far = CreateCombatant(3, new(45, 1), CombatSide.Player, 100);
+        caster.Target = far.Character.Identity.Id;
+        var session = new CombatSession(
+            [caster, near, far],
+            new FixedRandom(7),
+            arenaMap: new OpenArena());
+
+        var result = CreateUnprofiledSpellCoordinator(
+                SourceCombatSpellCatalog.Create())
+            .Run(session, new(MaximumRounds: 1));
+
+        var cast = Assert.Single(
+            result.Actions,
+            action =>
+                action.Actor == caster.Character.Identity.Id &&
+                action.Spell is not null);
+        Assert.Equal(near.Character.Identity.Id, cast.Spell!.Cast.Target);
+    }
+
+    [Fact]
     public void AiDoesNotUseItemWhoseSpellHasNoCombatProfile()
     {
         // Control: with a synthetic Slow profile the device is used
