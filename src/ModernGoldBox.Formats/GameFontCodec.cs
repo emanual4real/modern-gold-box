@@ -1,6 +1,4 @@
-using ModernGoldBox.Formats;
-
-namespace ChampionsOfKrynn.Formats.Presentation;
+namespace ModernGoldBox.Formats;
 
 public sealed class GameFontCodec
 {

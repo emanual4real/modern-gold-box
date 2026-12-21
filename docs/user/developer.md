@@ -18,7 +18,7 @@ these ways:
 
 - Start the game with `--developer`.
 - Set `"unlocked": true` in the `developer` section of
-  `src/ChampionsOfKrynn.MonoGame/appsettings.json`.
+  `src/ModernGoldBox.Desktop/appsettings.json`.
 
 ## Skipping the save question
 

@@ -6,6 +6,7 @@
     <ProjectReference Include="..\ChampionsOfKrynn.Formats\ChampionsOfKrynn.Formats.csproj" />
     <ProjectReference Include="..\ChampionsOfKrynn.Presentation\ChampionsOfKrynn.Presentation.csproj" />
     <ProjectReference Include="..\ModernGoldBox.Emulation\ModernGoldBox.Emulation.csproj" />
+    <ProjectReference Include="..\ModernGoldBox.MonoGame\ModernGoldBox.MonoGame.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -13,20 +14,9 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-
-  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'linux-x64'">
-    <PublishDir>$(MSBuildProjectDirectory)/../../builds/publish/linux-x64/</PublishDir>
-  </PropertyGroup>
-
-  <ItemGroup>
-    <None Update="appsettings.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-  </ItemGroup>
 
 </Project>

@@ -9,9 +9,36 @@ import re
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PASCAL_DIR = ROOT / "origin source" / "champions-of-krynn" / "src"
-MAPPING_CSV = ROOT / "docs" / "krynn" / "cok" / "pascal-routine-mapping.csv"
-OUTPUT_MD = ROOT / "docs" / "krynn" / "cok" / "pascal-function-implementation-tracker.md"
+
+
+@dataclass(frozen=True)
+class Game:
+    key: str
+    source_folder: str
+
+    @property
+    def pascal_dir(self) -> Path:
+        return ROOT / "origin source" / self.source_folder / "src"
+
+    @property
+    def mapping_csv(self) -> Path:
+        return ROOT / "docs" / "krynn" / self.key / "pascal-routine-mapping.csv"
+
+    @property
+    def output_md(self) -> Path:
+        return (
+            ROOT / "docs" / "krynn" / self.key
+            / "pascal-function-implementation-tracker.md"
+        )
+
+
+GAMES = {
+    game.key: game
+    for game in (
+        Game("cok", "champions-of-krynn"),
+        Game("dkk", "death-knights-of-krynn"),
+    )
+}
 
 ROUTINE_RE = re.compile(
     r"^\s*(?:function|procedure)\s+([A-Za-z_][A-Za-z0-9_]*)",
@@ -75,9 +102,9 @@ def key(unit: str, routine: str) -> tuple[str, str]:
     return normalize(unit), normalize(routine)
 
 
-def inventory_pascal() -> list[Routine]:
+def inventory_pascal(game: Game) -> list[Routine]:
     routines: list[Routine] = []
-    for path in sorted(PASCAL_DIR.glob("*.pas")):
+    for path in sorted(game.pascal_dir.glob("*.pas")):
         text = path.read_text(encoding="latin-1")
         seen: set[str] = set()
         for match in ROUTINE_RE.finditer(text):
@@ -91,7 +118,7 @@ def inventory_pascal() -> list[Routine]:
                 Routine(
                     path.stem,
                     name,
-                    f"origin source/champions-of-krynn/src/"
+                    f"origin source/{game.source_folder}/src/"
                     f"{path.name}:{line}",
                 )
             )
@@ -110,13 +137,14 @@ def blank_mapping(routine: Routine) -> dict[str, str]:
     }
 
 
-def initialize_mapping(routines: list[Routine]) -> None:
-    if MAPPING_CSV.exists():
+def initialize_mapping(game: Game, routines: list[Routine]) -> None:
+    mapping_csv = game.mapping_csv
+    if mapping_csv.exists():
         raise SystemExit(
-            f"Refusing to overwrite existing {MAPPING_CSV.relative_to(ROOT)}."
+            f"Refusing to overwrite existing {mapping_csv.relative_to(ROOT)}."
         )
-    MAPPING_CSV.parent.mkdir(parents=True, exist_ok=True)
-    with MAPPING_CSV.open("w", newline="", encoding="utf-8") as handle:
+    mapping_csv.parent.mkdir(parents=True, exist_ok=True)
+    with mapping_csv.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(
             handle,
             fieldnames=MAPPING_FIELDS,
@@ -125,19 +153,20 @@ def initialize_mapping(routines: list[Routine]) -> None:
         writer.writeheader()
         writer.writerows(blank_mapping(routine) for routine in routines)
     print(
-        f"Initialized {MAPPING_CSV.relative_to(ROOT)} "
+        f"Initialized {mapping_csv.relative_to(ROOT)} "
         f"with {len(routines)} Pascal routines."
     )
 
 
-def load_mapping() -> dict[tuple[str, str], Mapping]:
-    if not MAPPING_CSV.exists():
+def load_mapping(game: Game) -> dict[tuple[str, str], Mapping]:
+    mapping_csv = game.mapping_csv
+    if not mapping_csv.exists():
         raise SystemExit(
-            f"Missing {MAPPING_CSV.relative_to(ROOT)}. "
-            "Run with --initialize-mapping once."
+            f"Missing {mapping_csv.relative_to(ROOT)}. "
+            f"Run with --initialize-mapping {game.key} once."
         )
 
-    with MAPPING_CSV.open(newline="", encoding="utf-8") as handle:
+    with mapping_csv.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
         if reader.fieldnames != MAPPING_FIELDS:
             raise SystemExit(
@@ -266,19 +295,19 @@ def create_rows(
     return rows, unmapped
 
 
-def write_markdown(rows: list[list[str]], unmapped: int) -> None:
+def write_markdown(game: Game, rows: list[list[str]], unmapped: int) -> None:
     status_counts = {
         status: sum(row[2] == status for row in rows)
         for status in TRACKED_STATUSES
     }
     units = sorted({row[0] for row in rows})
-    source_units = sum(1 for _ in PASCAL_DIR.glob("*.pas"))
+    source_units = sum(1 for _ in game.pascal_dir.glob("*.pas"))
     implemented = status_counts["Implemented"] + status_counts["Verified"]
     incomplete = status_counts["Partial"] + status_counts["Not started"]
     implemented_percent = implemented / len(rows) * 100 if rows else 0
 
     lines = [
-        "# Pascal Source Routine Implementation Tracker",
+        f"# Pascal Source Routine Implementation Tracker ({game.key.upper()})",
         "",
         "This file is generated from the Pascal inventory and the hand-maintained",
         "[routine mapping](./pascal-routine-mapping.csv). Identifier-name matching",
@@ -356,34 +385,44 @@ def write_markdown(rows: list[list[str]], unmapped: int) -> None:
             + " |"
         )
 
-    OUTPUT_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    game.output_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--initialize-mapping",
-        action="store_true",
-        help="Create the hand-maintained mapping when it does not yet exist.",
+        choices=GAMES,
+        help="Create a game's hand-maintained mapping when it does not yet exist.",
     )
     arguments = parser.parse_args()
 
-    routines = inventory_pascal()
     if arguments.initialize_mapping:
-        initialize_mapping(routines)
+        game = GAMES[arguments.initialize_mapping]
+        initialize_mapping(game, inventory_pascal(game))
         return
 
-    mappings = load_mapping()
-    problems = validate_evidence(routines, mappings)
+    # Check every game before writing any tracker.
+    results = []
+    problems = []
+    for game in GAMES.values():
+        routines = inventory_pascal(game)
+        mappings = load_mapping(game)
+        problems += [
+            f"{game.key}: {problem}"
+            for problem in validate_evidence(routines, mappings)
+        ]
+        results.append((game, routines, mappings))
     if problems:
         raise SystemExit("\n".join(problems))
 
-    rows, unmapped = create_rows(routines, mappings)
-    write_markdown(rows, unmapped)
-    print(
-        f"Wrote {OUTPUT_MD.relative_to(ROOT)} "
-        f"from {len(mappings)} mapping rows; {unmapped} unmapped."
-    )
+    for game, routines, mappings in results:
+        rows, unmapped = create_rows(routines, mappings)
+        write_markdown(game, rows, unmapped)
+        print(
+            f"Wrote {game.output_md.relative_to(ROOT)} "
+            f"from {len(mappings)} mapping rows; {unmapped} unmapped."
+        )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,113 @@
+using System.Diagnostics;
+using ModernGoldBox.Desktop;
+using ModernGoldBox.Formats;
+using ChampionsOfKrynn.MonoGame;
+
+// MonoGame crashes opening a second window in one process, so the startup
+// screen runs in a child process and the game gets this process's only window.
+const string PickerFlag = "--show-game-picker";
+const int FirstChoiceExitCode = 10;
+
+// The same settings file the game reads: --config, else appsettings.json in the
+// working directory, else beside the executable.
+var settingsPath = Option("--config") ??
+    new[] { Environment.CurrentDirectory, AppContext.BaseDirectory }
+        .Select(directory => Path.Combine(directory, "appsettings.json"))
+        .FirstOrDefault(File.Exists);
+
+GameEntry? game;
+var requested = Option("--game");
+if (requested is not null)
+{
+    game = GameCatalog.Find(requested);
+    if (!game.Playable)
+    {
+        Console.Error.WriteLine($"{game.Title} is not playable yet.");
+        return 1;
+    }
+}
+else if (args.Contains(PickerFlag))
+{
+    // The child process: show the startup screen and report the choice.
+    var games = GameCatalog.Configured(settingsPath);
+    using var picker = new GamePickerScreen(games, LoadFont(games));
+    picker.Run();
+    return picker.Chosen is { } chosen
+        ? FirstChoiceExitCode + GameCatalog.All.ToList().FindIndex(entry => entry.Id == chosen.Id)
+        : 0;
+}
+else
+{
+    var exitCode = PickInChildProcess();
+    var index = exitCode - FirstChoiceExitCode;
+    if (index < 0 || index >= GameCatalog.All.Count)
+    {
+        // 0 is the player quitting; anything else is the screen failing.
+        return exitCode;
+    }
+    game = GameCatalog.All[index];
+}
+
+if (game?.Id == GameCatalog.ChampionsOfKrynn.Id)
+{
+    ChampionsOfKrynnApp.Run(args);
+}
+return 0;
+
+string? Option(string name)
+{
+    var index = Array.FindIndex(
+        args,
+        argument => argument.Equals(name, StringComparison.OrdinalIgnoreCase));
+    if (index < 0)
+    {
+        return null;
+    }
+    return index + 1 < args.Length && !args[index + 1].StartsWith("--", StringComparison.Ordinal)
+        ? args[index + 1]
+        : throw new ArgumentException($"{name} requires a value.");
+}
+
+int PickInChildProcess()
+{
+    var program = Environment.ProcessPath ??
+        throw new InvalidOperationException("The application path is unknown.");
+    var start = new ProcessStartInfo(program);
+    // Started as "dotnet ModernGoldBox.Desktop.dll" rather than by its own executable.
+    if (Path.GetFileNameWithoutExtension(program).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+    {
+        start.ArgumentList.Add(Environment.GetCommandLineArgs()[0]);
+    }
+    foreach (var argument in args)
+    {
+        start.ArgumentList.Add(argument);
+    }
+    start.ArgumentList.Add(PickerFlag);
+    using var child = Process.Start(start) ??
+        throw new InvalidOperationException("Could not start the game selection screen.");
+    child.WaitForExit();
+    return child.ExitCode;
+}
+
+// The startup screen borrows the first configured game's font, if it can be read.
+static byte[]? LoadFont(IReadOnlyList<GameEntry> games)
+{
+    foreach (var directory in games.Select(entry => entry.ContentDirectory).OfType<string>())
+    {
+        var path = Path.Combine(directory, "8X8D1.DAX");
+        try
+        {
+            if (File.Exists(path) && new FileInfo(path).Length <= 1024 * 1024)
+            {
+                return new GameFontCodec().Read(File.ReadAllBytes(path));
+            }
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or
+                InvalidDataException or KeyNotFoundException or ArgumentException)
+        {
+            Console.Error.WriteLine($"Could not load the font from {path}: {exception.Message}");
+        }
+    }
+    return null;
+}

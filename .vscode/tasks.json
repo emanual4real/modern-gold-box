@@ -19,11 +19,11 @@
       "args": [
         "run",
         "--project",
-        "${workspaceFolder}/src/ChampionsOfKrynn.MonoGame/ChampionsOfKrynn.MonoGame.csproj",
+        "${workspaceFolder}/src/ModernGoldBox.Desktop/ModernGoldBox.Desktop.csproj",
         "--no-build",
         "--",
         "--config",
-        "${workspaceFolder}/src/ChampionsOfKrynn.MonoGame/appsettings.json"
+        "${workspaceFolder}/src/ModernGoldBox.Desktop/appsettings.json"
       ],
       "dependsOn": "Build Solution",
       "dependsOrder": "sequence",

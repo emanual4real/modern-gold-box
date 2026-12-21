@@ -27,17 +27,23 @@ and exits with code 2.
 dotnet run --project src/ModernGoldBox.App -- --dev --save-directory saves --slot A --content "/path/to/original content"
 ```
 
-## MonoGame app
+## Game application
 
 ```sh
-dotnet run --project src/ChampionsOfKrynn.MonoGame
+dotnet run --project src/ModernGoldBox.Desktop
 ```
+
+It opens a startup screen listing the games whose content directory is
+configured: arrows and Enter, or a mouse click, to play; Esc to quit. Add
+`-- --game cok` to skip the screen. Death Knights of Krynn is listed but not
+yet playable.
 
 ### Configuration
 
-Persistent paths belong in `src/ChampionsOfKrynn.MonoGame/appsettings.json`,
-which has two required settings: the save directory and the directory holding
-the original game content. The application discovers the expected archive
+Persistent paths belong in `src/ModernGoldBox.Desktop/appsettings.json`. It
+needs the save directory (`saves.directory`) and each game's original content
+directory (`gameContent`, keyed by `champions-of-krynn` and
+`death-knights-of-krynn`). The application discovers the expected archive
 names (`8X8D1.DAX`, `TITLE.DAX`, `GEO1.DAX`, `ECL1.DAX`, picture, wall, item,
 monster, sprite, combat, and optional disk-2 demo files) inside that directory.
 
@@ -66,7 +72,8 @@ monster, sprite, combat, and optional disk-2 demo files) inside that directory.
 ### Command-line options
 
 ```sh
-dotnet run --project src/ChampionsOfKrynn.MonoGame -- \
+dotnet run --project src/ModernGoldBox.Desktop -- \
+  --game cok \
   --font-archive "/path/to/8X8D1.DAX" \
   --title-archive "/path/to/TITLE.DAX" \
   --geo-archive "/path/to/GEO1.DAX" \
@@ -97,7 +104,8 @@ To start directly from an original DOS save slot (the title prompt is skipped
 only in this case):
 
 ```sh
-dotnet run --project src/ChampionsOfKrynn.MonoGame -- \
+dotnet run --project src/ModernGoldBox.Desktop -- \
+  --game cok \
   --load-slot A \
   --save-directory "/path/to/COK/SAVE" \
   --geo-archive "/path/to/GEO1.DAX" \

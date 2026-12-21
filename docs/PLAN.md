@@ -20,11 +20,12 @@ questions below are not decided.
 | Milestone | State |
 |---|---|
 | 1. CoK accepted by playthrough | Paused on 2026-12-21. Not complete; user acceptance is very far along. Open items are in [krynn/cok/pending/](./krynn/cok/pending/) |
-| 2. DKK, and a path for further games | In progress; no DKK code yet |
+| 2. DKK, and a path for further games | In progress; character import only |
 
 The code is mostly CoK's. The `ChampionsOfKrynn.*` projects hold about 97,000
 lines of C#; the shared `ModernGoldBox.*` libraries hold about 6,000, much of it
-sound emulation. The application shell is `ChampionsOfKrynn.MonoGame`. Adding
+sound emulation. The application is `ModernGoldBox.Desktop`, which runs CoK's
+screens from `ChampionsOfKrynn.MonoGame`. Adding
 DKK is therefore as much about separating what is shared as about porting what
 is new.
 
@@ -45,6 +46,8 @@ is new.
 | 2026-12-20 | DKK can import CoK characters |
 | 2026-12-21 | The import reads the port's JSON files only, not original DOS files |
 | 2026-12-21 | Milestone 1 is paused and Milestone 2 started |
+| 2026-12-21 | Importing a CoK party leaves its NPCs behind |
+| 2026-12-21 | Ideally one list of spell and effect ids for both games; [researched](./krynn/dkk/unified-ids.md), to be done before phase 4 |
 | 2026-12-21 | The approach and phase order below are approved, including an early playable slice |
 
 Where DKK differs from CoK, DKK's behavior is the proposed default and the user
@@ -70,32 +73,58 @@ decides. Record each answer in the Decisions list of the matching
 
 ### 0. Baseline
 
-- [ ] Record the DKK release, source revision and build (the
-      [comparison](./krynn/dkk/cok-dkk-comparison.md) pins DOS v1.1).
-- [ ] Try to rebuild the original with the reference toolchain.
-- [ ] Add a DKK routine mapping and tracker.
-      `tools/pascal_source_inventory.py` handles only CoK.
-- [ ] Check that the shared DAX reader reads DKK's archives.
+Done 2026-12-21; see [krynn/dkk/baseline.md](./krynn/dkk/baseline.md).
+
+- [x] Record the DKK release, source revision and build (DOS v1.1).
+- [x] Try to rebuild the original with the reference toolchain: byte-identical.
+- [x] Add a DKK routine mapping and tracker.
+- [x] Check that the shared DAX reader reads DKK's archives.
 
 ### 1. Characters and import
 
-- [ ] Compare the character records and DKK's `LoadChar` conversion line by
+See [krynn/dkk/import.md](./krynn/dkk/import.md), which has one open decision.
+
+- [x] Compare the character records and DKK's `LoadChar` conversion line by
       line.
-- [ ] Create `DeathKnightsOfKrynn.Core`, `.Formats` and their tests.
-- [ ] Define DKK's character and its JSON form.
-- [ ] Import CoK characters from character files and party save slots, showing
-      what the conversion changes or drops.
+- [x] Create `DeathKnightsOfKrynn.Core`, `.Formats` and their tests.
+- [x] Define DKK's character and its JSON form.
+- [x] Import CoK characters from character files and party save slots, listing
+      what the conversion changes or drops (library only; no screen yet).
+- [ ] Recalculate the imported character's derived values with DKK's rules
+      (phase 5).
+
+`Race`, `CharacterClass` and `CreatureStatus` have the same values in both
+games but are defined twice. Where Krynn-only shared code goes is an open
+question below.
 
 ### 2. One application, two games
 
-- [ ] Decide how the player picks a game and what the shell is called.
-- [ ] Separate the game-independent parts of `ChampionsOfKrynn.MonoGame` and
-      `.Presentation` that the next phase needs.
+- [x] A startup screen lists the configured games, and `--game` skips it
+      (decided 2026-12-21). The application is `ModernGoldBox.Desktop`. The
+      screen runs in a child process, because MonoGame crashes when one process
+      opens a second window.
+- [x] Separate the window, display keys, screenshots, text grid, EGA palette
+      and font reader from CoK (`ModernGoldBox.MonoGame` and
+      `ModernGoldBox.Formats`). Tests pass; the window itself has not been
+      checked by eye since.
+- [ ] Move further parts of `ChampionsOfKrynn.MonoGame` and `.Presentation` to
+      shared projects as phase 3 shows DKK needs them.
 
 ### 3. First playable slice
 
 - [ ] Start DKK, load a party, show the first map, move, run one script, save
       and load.
+
+### Before phase 4: one list of spell and effect ids
+
+Decided 2026-12-21; see [krynn/dkk/unified-ids.md](./krynn/dkk/unified-ids.md).
+It comes before the first DKK code that uses a spell or effect.
+
+- [ ] Compare the open effect ids and sweep for ids without a handler.
+- [ ] Named `SpellId` and `EffectId` lists shared by both games.
+- [ ] CoK code uses the list, with no change in behavior.
+- [ ] Original-format readers translate each game's numbers; saves store names.
+- [ ] Convert the existing CoK saves on load.
 
 ### 4. Scripts and exploration
 
@@ -122,7 +151,6 @@ decides. Record each answer in the Decisions list of the matching
 
 ## Open questions
 
-- How does one shell host both games (phase 2)?
 - Do the CoK decisions of 2026-12-20 (mouse support, attract demo, message
   pacing, window icon, fixed year wrap) and the CoK user overrides apply to DKK
   and to shared code?

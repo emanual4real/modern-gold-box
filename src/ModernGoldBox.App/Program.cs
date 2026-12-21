@@ -9,6 +9,6 @@ if (args.Length > 0 &&
 
 // The interactive console game, camp, combat, and exploration shells were
 // removed with ChampionsOfKrynn.Console; the game runs in
-// ChampionsOfKrynn.MonoGame. This host now only runs the developer CLI.
+// ModernGoldBox.Desktop. This host now only runs the developer CLI.
 Console.Error.WriteLine(DeveloperCliRunner.Usage);
 Environment.ExitCode = 2;

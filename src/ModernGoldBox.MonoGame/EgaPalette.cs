@@ -1,8 +1,8 @@
 using Microsoft.Xna.Framework;
 
-namespace ChampionsOfKrynn.MonoGame;
+namespace ModernGoldBox.MonoGame;
 
-internal static class EgaPalette
+public static class EgaPalette
 {
     public static Color Color(byte index) =>
         index switch

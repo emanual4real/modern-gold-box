@@ -1,9 +1,9 @@
-using ChampionsOfKrynn.Formats.Presentation;
+using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace ChampionsOfKrynn.MonoGame;
+namespace ModernGoldBox.MonoGame;
 
 public sealed class MonoGameTextScreen : ITextScreen
 {

@@ -6,6 +6,11 @@ Each diff is at the same relative path under `diff/`, with `.diff` appended. Git
 so the links below work only where the diffs have been generated.
 Generated with `git diff --no-index --histogram`; comments and whitespace are included.
 
+Release, source revision, rebuild and routine tracker: [baseline](baseline.md).
+
+Importing CoK characters: [import](import.md). One list of spell and effect ids:
+[unified-ids](unified-ids.md).
+
 ## Routine comparisons
 
 - [classcal.pas](classcal.md)

@@ -34,6 +34,8 @@ use `docs/PLAN.md` as the authoritative source for current project direction.
 - Put shared code in `ModernGoldBox.*` and code for one game in that game's own
   projects (`ChampionsOfKrynn.*`, `DeathKnightsOfKrynn.*`). Shared projects
   must not depend on a game project or assume CoK's rules, limits, or formats.
+  The one exception is `ModernGoldBox.Desktop`, the application that starts the
+  games, which may depend on game projects.
   Move code into a shared project when both games are shown to need it.
 
 ## Repository boundaries
@@ -58,6 +60,10 @@ Keep the projects independent:
   sound-chip devices, and the sound-effect script player.
 - `src/ModernGoldBox.Presentation/`: reusable rendering and input
   abstractions.
+- `src/ModernGoldBox.MonoGame/`: reusable DesktopGL host: window, scaling,
+  display keys, screenshots and the text grid.
+- `src/ModernGoldBox.Desktop/`: the application: startup screen, `--game`, and
+  `appsettings.json`.
 - `src/ModernGoldBox.App/`: developer CLI host (`--dev` party-save editor).
 - `src/ChampionsOfKrynn.Core/`: game-specific deterministic state and rules.
 - `src/ChampionsOfKrynn.Formats/`: game-specific records and formats.
@@ -65,7 +71,8 @@ Keep the projects independent:
   and the embedded `sounddrv` effect data.
 - `src/ChampionsOfKrynn.Presentation/`: game-specific screens and interaction
   flow. No sound code: screens send sound command ids only.
-- `src/ChampionsOfKrynn.MonoGame/`: DesktopGL 2D presentation shell.
+- `src/ChampionsOfKrynn.MonoGame/`: CoK's DesktopGL 2D presentation, a library
+  run by `ModernGoldBox.Desktop`.
 - `tests/`: focused tests for the corresponding projects.
 - `fixtures/`: synthetic, non-proprietary test vectors. Create it when first
   needed; it does not exist yet.
@@ -102,7 +109,8 @@ Keep the projects independent:
    - Do not run the tracker after every micro-edit; once per coherent slice or
      immediately before commit is sufficient.
    - Review changes to
-     `docs/krynn/cok/pascal-function-implementation-tracker.md`.
+     `docs/krynn/cok/pascal-function-implementation-tracker.md`. The same run
+     regenerates the DKK tracker and mapping pair in `docs/krynn/dkk/`.
    - Do not edit the generated tracker by hand; the next run overwrites it.
    - Update evidence-backed status in `docs/krynn/cok/pascal-routine-mapping.csv`, as
      described under "Routine tracker" in Step 13 of
