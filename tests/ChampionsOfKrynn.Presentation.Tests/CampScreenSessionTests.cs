@@ -1185,12 +1185,12 @@ public sealed class CampScreenSessionTests
         screen.Activate();
 
         Assert.Equal(CampScreenMode.Memorize, screen.Mode);
-        Assert.Contains("     Bonus Spells 2", screen.MemorizeSlotLines);
+        Assert.Contains("     Bonus Spells: 2", screen.MemorizeSlotLines);
 
         screen.Activate();
         screen.Activate();
         Assert.Equal(CampScreenMode.Memorize, screen.Mode);
-        Assert.Contains("     Bonus Spells 1", screen.MemorizeSlotLines);
+        Assert.Contains("     Bonus Spells: 1", screen.MemorizeSlotLines);
         Assert.Equal(
             2,
             mage.Spells.Memorized.Count(
@@ -1202,7 +1202,7 @@ public sealed class CampScreenSessionTests
         screen.Activate();
         Assert.DoesNotContain(
             screen.MemorizeSlotLines,
-            line => line.StartsWith("     Bonus Spells"));
+            line => line.StartsWith("     Bonus Spells:"));
         screen.Activate();
         Assert.Equal(CampScreenMode.Memorize, screen.Mode);
         Assert.Equal(
@@ -1870,6 +1870,31 @@ public sealed class CampScreenSessionTests
 
         Assert.Null(screen.PendingMenu);
         Assert.Equal(CampScreenMode.MemorizePendingConfirm, screen.Mode);
+    }
+
+    [Fact]
+    public void PendingMemorizeListCountsRepeatedSpells()
+    {
+        // magic.pas:662-668: a spell listed more than once shows " (n)".
+        var screen = OpenPendingMemorizeList(2);
+        var cleric = screen.Session.Party.Current!;
+        var repeated = cleric.Spells.Memorized
+            .First(slot => slot is not null)!.Spell;
+        var reopened = new CampScreenSession(
+            new CampSession(new Party([cleric])),
+            new FixedRandom());
+        for (var slot = 0; slot < 3; slot++)
+        {
+            cleric.Spells.SetMemorized(slot, repeated, pending: true);
+        }
+        reopened.MoveSelection(2);
+        reopened.Activate();
+        reopened.MoveSelection(1);
+        reopened.Activate();
+
+        Assert.Single(
+            reopened.PendingMenu!.Members,
+            member => member.Text.EndsWith(" (3)"));
     }
 
     private static CampScreenSession OpenMemorizeWithManySpells()

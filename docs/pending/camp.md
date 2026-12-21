@@ -28,7 +28,7 @@ parts are the boxes under them.
 | Item sale | `ItemSaleService` | Partial | Pascal half-value stack quote, 16-bit overflow, item removal, and overflow-aware steel payout are implemented; shop UI remains deferred |
 | Item identification | `ItemIdentificationService` | Partial | 100-steel character/pool payment, coin consolidation, and low-three-bit reveal are implemented; shop UI remains deferred |
 | Character navigation | `Party.SelectPrevious` / `Party.SelectNext` | Partial | Pascal previous/next wrap selection is implemented without presentation input handling |
-| `CampMemorizeMenu` rule portion | `CampMemorizeCommand` / `CampScreenSession` / `KrynnWorldState` | Partial | Slots, bonus path from the persistent zone-0 phase word, unknown spell, empty slot and sorting are implemented |
+| `CampMemorizeMenu` rule portion | `CampMemorizeCommand` / `CampScreenSession` / `KrynnWorldState` | Partial | Slots, bonus path from the persistent zone-0 phase word, unknown spell, empty slot and sorting are implemented. User override (CoK, 2026-12-21): the robe line reads `Bonus Spells:`; the source has no colon (`camp.pas:400`) |
 | `RuleBookCheck` | `RuleBookCheck` / `RuleBookPromptSession` / `RuleBookTable` / `CampScreenSession` / `MonoGameCamp` | Partial | Source heading/word tables decoded at run time, one `Random(25) + 1` question for all three tries, `ReadString` upper-casing and key range, window frame with the question on rows 2-8 and the `Enter ` prompt on row 24. **PORT DEFECT:** Escape cancels instead of submitting (`textrend.pas:438`), deliberately. A failed check ends the game without saving (`camp.pas:1163-1164`, `CampScreenSession.QuitRequested`). |
 | `CampMainMenu` rule portion | `CampSession` / `CampCommandService` / `CampScreenSession` / `CampPictureAnimation` / `MonoGameCamp` | Partial | Lifecycle, request dispatch and exit cleanup; the camp picture's frame timing in animating menus; the Quit TO DOS question after every SaveGame. The loaded-picture frame carry-over remains |
 | First-level ability spells | `AbilityEffectSpellService` / `CampSpellHandlerDispatcher` | Partial | Enlarge, Reduce and Friends work in camp; `SpellEnlarge` and `SpellReduce` stay Partial for a combat PORT DEFECT (Minor Globe pre-check), see [combat-spells.md](./combat-spells.md) |
@@ -190,6 +190,18 @@ recording a new stand-in here.
       `CreatureMessage` kinds `Sound` and `BottomLine`, shown by
       exploration and the Rest loop; `NoncombatAcidPoolList` keeps the
       pools until combat start (`CampSession.BeginCombat`).
+
+## Future upgrades
+
+Not approved for implementation yet; the port matches the source today.
+
+- **Keep pending spell selections (CoK).** Spells picked in Memorize are lost
+  if the party saves and leaves without resting. Camp clears every pending
+  selection when it is entered and again when it is left (`camp.pas:201-211`,
+  `1148`, `1193`; `CampSession.Enter` / `Exit`). The upgrade would keep the
+  selection across a save, load and camp exit until the party rests or the
+  player discards it. Scribe selections are cleared the same way, so decide
+  then whether to keep those too. Compare DKK's source before sharing it.
 
 ## State of the slice
 

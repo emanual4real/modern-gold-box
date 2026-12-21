@@ -63,11 +63,11 @@ Open parts of the table:
 - [ ] Post-combat cleanup: noncombat callers and team-list synchronization.
 - [ ] Post-combat party resolution: complete effect cleanup.
 - [ ] Basic attacks: zone THAC0 (Unimplemented).
-- [ ] PORT DEFECT: the pause for each drawn computer step is a fixed 100 ms
-      (`CombatTiming.ComputerStepSeconds`). Customize it based on the game
-      speed selection (0 fastest to 9 slowest). The source has no delay here
-      (`combatai.pas:443-455`, `cbtacts.pas:391-435`), so the value for each
-      speed is a port choice.
+- [x] PORT DEFECT: the pause for each drawn computer step scales with the
+      game speed (`CombatTiming.ComputerStepSeconds(gameDelay)`, 25 ms per
+      step, 0 at speed 0 to 225 ms at 9; user decision A5, 2026-12-20). The
+      source has no delay here (`combatai.pas:443-455`,
+      `cbtacts.pas:391-435`), so the value for each speed is a port choice.
 - Arena terrain, tile and resource loading, and map persistence are one box
   under "Deferred".
 - The creature grid's raw overlay terrain IDs and IsValidCreatureLoc moving

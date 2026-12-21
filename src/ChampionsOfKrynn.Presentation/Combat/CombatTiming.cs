@@ -23,10 +23,20 @@ public static class CombatTiming
     public const double AutoControlSeconds = 0.2;
 
     /// <summary>
-    /// How long each drawn computer step stays up, at every game speed.
+    /// The pause for each drawn computer step at one game-speed step.
     /// PORT DEFECT: the source has no Delay here (combatai.pas:443-455,
     /// cbtacts.pas:391-435); this stands in for the time the original
-    /// machines took to redraw the view.
+    /// machines took to redraw the view. The pause scales with the game
+    /// speed setting on the user's instruction (2026-12-20), at a quarter
+    /// of PauseOnly's gameDelay x 100 ms, so the default speed 4 keeps the
+    /// earlier 100 ms.
     /// </summary>
-    public const double ComputerStepSeconds = 0.1;
+    public const double ComputerStepSecondsPerSpeed = 0.025;
+
+    /// <summary>
+    /// How long a drawn computer step stays up: 0 at game speed 0 (the
+    /// fastest), up to 225 ms at 9 (the slowest).
+    /// </summary>
+    public static double ComputerStepSeconds(byte gameDelay) =>
+        Math.Min(gameDelay, (byte)9) * ComputerStepSecondsPerSpeed;
 }

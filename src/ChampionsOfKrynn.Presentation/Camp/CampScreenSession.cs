@@ -688,7 +688,10 @@ public sealed class CampScreenSession
             }
             if (bonus > 0)
             {
-                result.Add($"     Bonus Spells {bonus}");
+                // PORT DEFECT: user override. The label has a colon, which
+                // the source does not (camp.pas:400). The count stays in the
+                // class lines' first column (camp.pas:387-401).
+                result.Add($"     Bonus Spells: {bonus}");
             }
             return result;
         }
@@ -1569,16 +1572,12 @@ public sealed class CampScreenSession
         }
         if (Mode == CampScreenMode.Memorize)
         {
-            spellEntries = PendingMemorizeEntries(
-                Session.Party.Current!);
+            LoadPendingMemorization(Session.Party.Current!);
             if (spellEntries.Count > 0)
             {
                 Mode = CampScreenMode.MemorizeConfirm;
                 Selection = 0;
                 Status = "Memorize these spells?";
-                spellRows = BuildSpellRows(
-                    Session.Party.Current!,
-                    spellEntries);
             }
             else
             {
@@ -3372,8 +3371,7 @@ public sealed class CampScreenSession
             Status = $"Cannot memorize: {policy.FailureReason}";
             return;
         }
-        spellEntries = PendingMemorizeEntries(character);
-        spellRows = BuildSpellRows(character, spellEntries);
+        LoadPendingMemorization(character);
         if (spellEntries.Count > 0)
         {
             Mode = CampScreenMode.MemorizePendingConfirm;
@@ -3384,16 +3382,17 @@ public sealed class CampScreenSession
         BeginMemorizeSelection();
     }
 
-    private IReadOnlyList<SpellMenuEntry> PendingMemorizeEntries(
-        Character character) =>
-        new SpellMenuListBuilder()
-            .Build(
-                character,
-                SpellMenuMode.PendingMemorization,
-                false)
-            .Entries!
-            .Where(entry => entry.Spell.Value > 0)
-            .ToArray();
+    // The builder's rows carry each spell's count, shown as " (n)"
+    // (magic.pas:662-668); its entries list a repeated spell once.
+    private void LoadPendingMemorization(Character character)
+    {
+        var menu = new SpellMenuListBuilder().Build(
+            character,
+            SpellMenuMode.PendingMemorization,
+            false);
+        spellEntries = menu.Entries!;
+        spellRows = menu.Rows!;
+    }
 
     private void BeginMemorizeSelection()
     {
@@ -3500,16 +3499,12 @@ public sealed class CampScreenSession
         }
         if (spellCommands?.SelectedHotkey == 'E')
         {
-            spellEntries = PendingMemorizeEntries(
-                Session.Party.Current!);
+            LoadPendingMemorization(Session.Party.Current!);
             if (spellEntries.Count > 0)
             {
                 Mode = CampScreenMode.MemorizeConfirm;
                 Selection = 0;
                 Status = "Memorize these spells?";
-                spellRows = BuildSpellRows(
-                    Session.Party.Current!,
-                    spellEntries);
             }
             else
             {
@@ -3551,14 +3546,10 @@ public sealed class CampScreenSession
         // (viewchar.pas:1137-1149; camp.pas:484-485).
         if (spellEntries.Count == 0)
         {
-            spellEntries = PendingMemorizeEntries(
-                Session.Party.Current!);
+            LoadPendingMemorization(Session.Party.Current!);
             Mode = CampScreenMode.MemorizeConfirm;
             Selection = 0;
             Status = "Memorize these spells?";
-            spellRows = BuildSpellRows(
-                Session.Party.Current!,
-                spellEntries);
             return;
         }
         spellRows = BuildSpellRows(

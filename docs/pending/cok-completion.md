@@ -138,8 +138,9 @@ the systems every playthrough touches first.
 
 ### B3. Combat
 
-- [ ] Scale the computer-step pause with the game-speed setting 0-9 (A5,
-      decided; `CombatTiming.ComputerStepSeconds`, `combat.md:66`).
+- [x] Scale the computer-step pause with the game-speed setting 0-9 (A5;
+      `CombatTiming.ComputerStepSeconds(gameDelay)`, 25 ms per speed step:
+      0 at speed 0, 100 ms at the default 4, 225 ms at 9).
 - [ ] Arena generation for dungeon and wilderness, tile sets, placement
       (`encounter-setup.md:96-146`; `combat.md:47-50`).
 - [ ] Not started combat-map routines: `RedrawArenaCell`,

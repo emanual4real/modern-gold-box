@@ -2415,7 +2415,10 @@ public sealed class MonoGameCombat
             action.Decision.Intent != CombatAiIntent.Move
                 ? 0
                 : action.ComputerControlled
-                    ? CombatTiming.ComputerStepSeconds
+                    ? Math.Max(
+                        1e-6,
+                        CombatTiming.ComputerStepSeconds(
+                            GameDelay))
                     : 1e-6;
         if (cue.SoundCommand is { } sound)
         {
