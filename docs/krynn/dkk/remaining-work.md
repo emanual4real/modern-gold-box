@@ -112,7 +112,7 @@ The combat core is ported in `DeathKnightsOfKrynn.Core.Combat` but the game uses
 5. **E5. Messages for every effect and spell** (about 40 `Unimplemented` comments in `Core/Combat`): the strings, pauses and redraws that the effect
    handlers and spell code print. Mechanical but wide. M.
 6. **E6. Remaining logic gaps**: the effect-91 yell target in `TargetFinder`, the `FxEngine.TriggerEffectsWithCondition` vetoes, `RemoveInvisibility`
-   and `hitsMade`, Dancing (57) handler, `ProbeDirection` and `RoundStart` stand-ins, `CountTargets`, `CreatureEquipment` services, the saving-throw
+   and `hitsMade`, `ProbeDirection` and `RoundStart` stand-ins, `CountTargets`, `CreatureEquipment` services, the saving-throw
    handlers in `CombatRolls`, `zone1^.attackedAllies`. S to M.
 
 ### F. Start-up, sound and music (needs A and decisions D3, D7, D8)

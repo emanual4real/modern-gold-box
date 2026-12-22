@@ -7,8 +7,8 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// (condition 12) (effhndlr.pas, DKK). They read and write the roll in <see cref="CombatState.CurrentAttackRoll"/> and the save
 /// in <see cref="EffectState.CurrentSaveRoll"/>.
 /// </summary>
-// Unimplemented: Dancing (57), whose only handler effect is 4 worse armor class on every condition it answers (7, 9, 11, 12) and
-// which depends on RecalcStats putting the armor class back each turn; and the armor class conditions (11), so Shield, Barkskin,
+// Dancing (57) is registered in StatusEffectHandlers.
+// Unimplemented: the armor class conditions (11), so Shield, Barkskin,
 // Protection from Evil and the others change armor class here only through the saving throw, as the source's handlers do, until
 // the next RecalcStats. Also the damage side (conditions 4, 5, 6, 20) of the handlers that have one.
 internal static class RollEffectHandlers
