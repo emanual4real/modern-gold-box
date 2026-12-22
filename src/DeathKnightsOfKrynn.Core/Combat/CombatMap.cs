@@ -96,6 +96,135 @@ public sealed class CombatMap(
         GridY = [.. creatures.Select(creature => creature.Y - ViewOriginY)];
     }
 
+    /// <summary>
+    /// CbtMap.GetArenaContents (288) with BuildArenaArrays' grid (269): the slot of the creature whose icon covers a cell (0 for none; the
+    /// last such creature wins, as the grid is filled in slot order) and the cell's terrain; both 0 off the 50 by 25 arena.
+    /// </summary>
+    public (byte CreatureSlot, byte Terrain) GetArenaContents(int x, int y)
+    {
+        if (x is < 0 or > CombatArena.Width - 1 || y is < 0 or > CombatArena.Height - 1)
+        {
+            return (0, 0);
+        }
+
+        byte slot = 0;
+        for (var index = 0; index < creatures.Count; index++)
+        {
+            var creature = creatures[index];
+            if (creature.IconSize == 0)
+            {
+                continue;
+            }
+
+            for (var tile = 0; tile < 4; tile++)
+            {
+                var (has, dx, dy) = GetIconTileDelta(creature.IconSize, tile);
+                if (has && creature.X + dx == x && creature.Y + dy == y)
+                {
+                    slot = (byte)(index + 1);
+                }
+            }
+        }
+
+        return (slot, state.Arena.TerrainId(x, y));
+    }
+
+    /// <summary>
+    /// CbtMap.CombatIconVisible (336): whether the creature's icon shows in the 7 by 7 view, by the view cells of CalcGridDeltas. With
+    /// <paramref name="whole"/> every tile must show; otherwise one is enough. False when the icon has no size.
+    /// </summary>
+    // SOURCE DEFECT (C# requirement): cbtmap.pas:346 takes the slot of a creature not in the fight as 0 and reads arenaLoc[0]; such a
+    // creature is not visible here.
+    public bool CombatIconVisible(RoundCreature creature, bool whole)
+    {
+        var slot = CombatSlot(creature);
+        if (slot == 0 || creature.IconSize == 0 || slot > GridX.Length)
+        {
+            return false;
+        }
+
+        var visible = true;
+        for (var tile = 0; tile < 4; tile++)
+        {
+            var (has, dx, dy) = GetIconTileDelta(creature.IconSize, tile);
+            if (!has)
+            {
+                continue;
+            }
+
+            if (!ViewCoordsValid(GridX[slot - 1] + dx, GridY[slot - 1] + dy))
+            {
+                visible = false;
+                if (whole)
+                {
+                    return false;
+                }
+            }
+            else
+            {
+                visible = true;
+                if (!whole)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return visible;
+    }
+
+    /// <summary>
+    /// CbtMap.BuildViewBuffer (368) without the drawing: when the target cell lies farther than <paramref name="delta"/> from the view's
+    /// centre (255 always), recentres the view on it, kept inside the arena (centre columns 3..46, rows 3..21), and recomputes the grid
+    /// cells. True when the view moved.
+    /// </summary>
+    public bool ScrollViewTo(int x, int y, byte delta)
+    {
+        var cx = ViewOriginX + 3;
+        var cy = ViewOriginY + 3;
+        var d = delta == 255 ? 0 : delta;
+        int minX = cx - d, maxX = cx + d, minY = cy - d, maxY = cy + d;
+        if (delta != 255 && x >= minX && x <= maxX && y >= minY && y <= maxY)
+        {
+            return false;
+        }
+
+        if (x < minX)
+        {
+            while (x < cx && cx > 3)
+            {
+                cx--;
+            }
+        }
+        else if (x > maxX)
+        {
+            while (x > cx && cx < 46)
+            {
+                cx++;
+            }
+        }
+
+        if (y < minY)
+        {
+            while (y < cy && cy > 3)
+            {
+                cy--;
+            }
+        }
+        else if (y > maxY)
+        {
+            while (y > cy && cy < 21)
+            {
+                cy++;
+            }
+        }
+
+        ViewOriginX = cx - 3;
+        ViewOriginY = cy - 3;
+        CalcGridDeltas();
+        return true;
+    }
+
     /// <summary>charhlp.pas:ClampIconPosition (1111-): an arena position kept inside the arena.</summary>
     public static (int X, int Y) ClampIconPosition(int x, int y) =>
         (Math.Clamp(x, 0, CombatArena.Width - 1), Math.Clamp(y, 0, CombatArena.Height - 1));

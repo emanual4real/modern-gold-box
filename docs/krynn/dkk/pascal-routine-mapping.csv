@@ -116,11 +116,11 @@ cbtmap,GetIconTileDelta,Implemented,CombatMap.GetIconTileDelta,CombatMapTests,or
 cbtmap,SetCombatPalette,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:30,
 cbtmap,SetNoncombatPalette,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:33,
 cbtmap,RedrawArenaCell,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:39,
-cbtmap,BuildArenaArrays,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:43,
-cbtmap,GetArenaContents,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:50,
+cbtmap,BuildArenaArrays,Partial,CombatMap.GetArenaContents / CalcGridDeltas,CombatViewTests,origin source/death-knights-of-krynn/src/cbtmap.pas:43,"Tests derived from the Pascal. no stored arenaIndex; the grid is derived on demand"
+cbtmap,GetArenaContents,Implemented,CombatMap.GetArenaContents,CombatViewTests,origin source/death-knights-of-krynn/src/cbtmap.pas:50,"Tests derived from the Pascal. computed from the creatures rather than a stored grid"
 cbtmap,UpdateCombatMapTile,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:57,
 cbtmap,ViewCoordsValid,Implemented,CombatMap.ViewCoordsValid,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:63,"Tests derived from the Pascal."
-cbtmap,CombatIconVisible,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:69,
+cbtmap,CombatIconVisible,Implemented,CombatMap.CombatIconVisible,CombatViewTests,origin source/death-knights-of-krynn/src/cbtmap.pas:69,"Tests derived from the Pascal. rule only"
 cbtmap,ScrollView,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:78,
 cbtmap,SetCreatureFacing,Partial,FightAiServices.BeginStep (RoundCreature.Facing),CombatMovementTests,origin source/death-knights-of-krynn/src/cbtmap.pas:88,"Writes combat.direction as the source always does; the view (scroll, redraw) is not ported."
 cbtmap,CombatCellX,Implemented,CombatMap.CombatCellX,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:93,"Tests derived from the Pascal. The creature holds its cell."
@@ -134,7 +134,7 @@ cbtmap,DisplayMapViewCentered,Not started,,,origin source/death-knights-of-krynn
 cbtmap,CalcGridDeltas,Implemented,CombatMap.CalcGridDeltas,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:157,"Tests derived from the Pascal."
 cbtmap,DrawTerrainCell,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:180,
 cbtmap,DrawCursorCell,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:226,
-cbtmap,BuildViewBuffer,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:368,
+cbtmap,BuildViewBuffer,Partial,CombatMap.ScrollViewTo,CombatViewTests,origin source/death-knights-of-krynn/src/cbtmap.pas:368,"Tests derived from the Pascal. view origin only; terrain drawing unimplemented"
 cbtmap,DirectionBetween,Implemented,CombatGeometry.DirTowardTarget,CombatRollsTests,origin source/death-knights-of-krynn/src/cbtmap.pas:676,"Same cones as charhlp.pas DirTowardTarget."
 chargen,MainMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:10,
 chargen,RemoveCreature,Partial,CharGenRules.RemoveCreature,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:16,"Tests derived from the Pascal. icon and record freeing are memory"
@@ -165,9 +165,9 @@ charhlp,PrintArmorClass,Not started,,,origin source/death-knights-of-krynn/src/c
 charhlp,CombatPrintCreatureInfo,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:58,
 charhlp,IsHelpless,Implemented,FightAiServices.IsHelpless,FightAiServicesTests,origin source/death-knights-of-krynn/src/charhlp.pas:63,Tests derived from charhlp.pas:683-691 and gdconsts.pas:1550 (effects 31; 52; 53).
 charhlp,RecalcStats,Partial,CharacterStats.Recalculate,CharacterStatsTests,origin source/death-knights-of-krynn/src/charhlp.pas:67,"Tests derived from charhlp.pas:693-784. Equipped slots are derived from the items (PORT DEFECT: the source caches them); the party movement modifier is passed in. Not wired into combat yet."
-charhlp,LongIntToString,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:72,
-charhlp,WordToString,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:77,
-charhlp,ByteToString,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:82,
+charhlp,LongIntToString,Not applicable,string.ToString,,origin source/death-knights-of-krynn/src/charhlp.pas:72,"Tests derived from the Pascal. Str() to decimal text; no routine needed"
+charhlp,WordToString,Not applicable,string.ToString,,origin source/death-knights-of-krynn/src/charhlp.pas:77,"Tests derived from the Pascal. Str() to decimal text; no routine needed"
+charhlp,ByteToString,Not applicable,string.ToString,,origin source/death-knights-of-krynn/src/charhlp.pas:82,"Tests derived from the Pascal. Str() to decimal text; no routine needed"
 charhlp,DexMissileAdjust,Implemented,RoundStart.DexMissileAdjust,RoundStartTests,origin source/death-knights-of-krynn/src/charhlp.pas:88,Tests derived from charhlp.pas:852-866.
 charhlp,StrToHitAdjust,Implemented,CharacterStats.StrToHitAdjust,CharacterStatsTests,origin source/death-knights-of-krynn/src/charhlp.pas:94,"Tests derived from charhlp.pas:888-904. SOURCE DEFECT: an undefined TranslatedStrength reads as 0."
 charhlp,StrDamageAdjust,Implemented,CharacterStats.StrDamageAdjust,CharacterStatsTests,origin source/death-knights-of-krynn/src/charhlp.pas:100,"Tests derived from charhlp.pas:906-924. SOURCE DEFECT: an undefined TranslatedStrength reads as 0."
@@ -899,4 +899,4 @@ viewchar,HalveItem,Implemented,ItemRules.HalveItem,ItemRulesTests,origin source/
 viewchar,SellItem,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:122,
 viewchar,IdentifyItem,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:124,
 viewchar,ToggleItemEffect,Implemented,EffectEngine.ToggleItemEffect,ItemRulesTests,origin source/death-knights-of-krynn/src/viewchar.pas:126,"Tests derived from the Pascal. Acts on the creature given, where the source uses the current character."
-viewchar,RightAlignField,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:241,
+viewchar,RightAlignField,Not applicable,string.PadLeft,,origin source/death-knights-of-krynn/src/viewchar.pas:241,"Tests derived from the Pascal. left-pads with spaces; no routine needed"
