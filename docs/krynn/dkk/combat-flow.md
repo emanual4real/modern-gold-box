@@ -218,3 +218,7 @@ Confused berserk (107) and Fear (111). Hasted and Slowed (condition 18, `MOVE_AT
 `IEffectServices.BuildTargetList` (the creature first, then the rest nearest first; `GDVars.targetList`) and `RemoveSpell` (a no-op until the spell lists are ported). SOURCE DEFECT (C# requirement): the berserk handlers
 take `targetList[2]`; with no other creature in the arena the source reads a stale entry, and C# keeps the creature's target and side. Not ported: Dancing (57), which lowers the armor class by 4 on every condition it answers and
 depends on `RecalcStats` putting it back; the messages; `CharHlp.RemoveSpell`.
+
+Done 2026-12-22 (the spell effect handlers, effhndlr batch 5): `SpellEffectHandlers` ports Sticks to snakes (3), Dispelling evil (4), Dispel evil touch (34), Mind blank (58), Iron skin (60), Fire heals shock slows (87, the iron golem)
+and Disruption (117). SOURCE DEFECT kept: no condition fires effect 58 (`fxengine.pas:331-514`), so Mind blank's handler (registered at `effhndlr.pas:1898`) never runs in play. Not ported: Spiritual hammer (63; it adds the hammer
+item and readies it), Immolate (needs `InflictNonWeaponDamage`), Mirror image, Minor and Major globe and Reflect spell (they read the spell table and the spell being cast), Dancing; the messages.

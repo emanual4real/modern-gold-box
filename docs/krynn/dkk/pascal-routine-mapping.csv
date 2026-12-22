@@ -388,8 +388,8 @@ effhndlr,EffHelpless,Implemented,BasicEffectHandlers.EndActions,EffectEngineTest
 effhndlr,EffEndActions,Implemented,BasicEffectHandlers.EndActions,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:21,"Tests derived from effhndlr.pas:677-683."
 effhndlr,EffBless,Implemented,BasicEffectHandlers.BlessHandler,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:27,"Tests derived from effhndlr.pas:695-699."
 effhndlr,EffStunOnHit,Implemented,DamageEffectHandlers.StunOnHitHandler,DamageEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:33,"Tests derived from effhndlr.pas. The paralyzed and stunned texts are not printed; a missing target does nothing (the source dereferences nil)."
-effhndlr,EffSticksToSnakes,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:40,
-effhndlr,EffDispelEvil,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:47,
+effhndlr,EffSticksToSnakes,Implemented,SpellEffectHandlers.SticksToSnakes,SpellEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:40,"Tests derived from effhndlr.pas. The messages are not printed."
+effhndlr,EffDispelEvil,Implemented,SpellEffectHandlers.DispelEvilHandler,SpellEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:47,"Tests derived from effhndlr.pas. The messages are not printed."
 effhndlr,EffSetAttackDamage,Partial,RollEffectHandlers.SetAttackDamage,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:54,"Tests derived from effhndlr.pas EffSetAttackDamage. Sets the damage and the adjusted THAC0 in combat; the resolver's damage is synced for conditions 4 and 5. SOURCE DEFECT: weaponPlus is unset with no weapon (port: 0)."
 effhndlr,EffProtEvil,Implemented,RollEffectHandlers.ProtEvil,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:61,"Tests derived from effhndlr.pas EffProtEvil. Evil alignments 2, 5, 8 of the current character."
 effhndlr,EffMagicalBoots,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:67,
@@ -410,7 +410,7 @@ effhndlr,EffWeakened,Implemented,StatusEffectHandlers.WeakenedHandler,StatusEffe
 effhndlr,EffCoughing,Partial,BasicEffectHandlers.Cough,CombatMovementTests,origin source/death-knights-of-krynn/src/effhndlr.pas:169,"Tests derived from effhndlr.pas:952-964 in combat. Without the ITEMS table no RecalcStats; no message or info redraw."
 effhndlr,EffInvisibleByFlag,Implemented,BasicEffectHandlers.InvisibleByFlagHandler,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:176,"Tests derived from effhndlr.pas:966-974. SOURCE DEFECT kept: it asks the target, not the attacker, whether it sees invisible (the header comment says the attacker)."
 effhndlr,EffBlind,Implemented,RollEffectHandlers.BlindHandler,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:182,"Tests derived from effhndlr.pas EffBlind. -4 on the roll, the save and (shown) +4 armor class front and rear. The armor class condition (11) is not wired."
-effhndlr,EffDispelEvilTouch,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:189,
+effhndlr,EffDispelEvilTouch,Implemented,SpellEffectHandlers.DispelEvilTouch,SpellEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:189,"Tests derived from effhndlr.pas. The messages are not printed. A missing target does nothing (the source dereferences nil)."
 effhndlr,EffConfusion,Implemented,StatusEffectHandlers.ConfusionHandler,StatusEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:196,"Tests derived from effhndlr.pas. The messages are not printed. With no other creature in the arena the source reads a stale targetList[2]; C# keeps the target and side."
 effhndlr,EffCursed,Implemented,RollEffectHandlers.CursedHandler,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:202,"Tests derived from effhndlr.pas EffCursed. -4 on the attack roll and the save."
 effhndlr,EffBlinking,Implemented,BasicEffectHandlers.BlinkingHandler,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:208,"Tests derived from effhndlr.pas:1042-1048."
@@ -426,9 +426,9 @@ effhndlr,EffFireShieldCold,Partial,RollEffectHandlers.FireShieldColdHandler,Effe
 effhndlr,EffPoisoned,Implemented,none (empty procedure),PoisonEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:272,"Empty procedure at effhndlr.pas:1159-1160; no handler is registered."
 effhndlr,EffNoneC,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:278,
 effhndlr,EffDancing,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:284,
-effhndlr,EffMindBlank,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:290,
+effhndlr,EffMindBlank,Implemented,SpellEffectHandlers.MindBlankHandler,SpellEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:290,"Tests derived from effhndlr.pas. The messages are not printed. SOURCE DEFECT: no condition fires effect 58, so the handler never runs in play."
 effhndlr,EffMajorGlobe,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:296,
-effhndlr,EffIronSkin,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:302,
+effhndlr,EffIronSkin,Implemented,SpellEffectHandlers.IronSkinHandler,SpellEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:302,"Tests derived from effhndlr.pas. The messages are not printed."
 effhndlr,EffConRegeneration,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:309,
 effhndlr,EffMinorGlobe,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:315,
 effhndlr,EffPoisonAttack,Implemented,PoisonEffectHandlers.Register (PoisonTarget 0),PoisonEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:321,"Tests derived from effhndlr.pas."
@@ -450,7 +450,7 @@ effhndlr,EffImmuneConfusion,Implemented,ResistanceEffectHandlers.Register (Nulli
 effhndlr,EffResistColdAndElectricity,Implemented,ResistanceEffectHandlers.ResistColdAndElectricityHandler,ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:422,"Tests derived from effhndlr.pas. Spell damage (condition 6) has no caller until magic is ported."
 effhndlr,EffRegenerateThree,Implemented,PoisonEffectHandlers.RegenerateThreeHandler,PoisonEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:428,"Tests derived from effhndlr.pas."
 effhndlr,EffStrongPoisonAttack,Implemented,PoisonEffectHandlers.Register (PoisonTarget -2),PoisonEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:434,"Tests derived from effhndlr.pas."
-effhndlr,EffIronGolem,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:441,
+effhndlr,EffIronGolem,Implemented,SpellEffectHandlers.IronGolem,SpellEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:441,"Tests derived from effhndlr.pas. The messages are not printed."
 effhndlr,EffGhoulPara,Implemented,StatusEffectHandlers.GhoulParalysis,StatusEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:448,"Tests derived from effhndlr.pas. The messages are not printed."
 effhndlr,EffDisplaced,Implemented,RollEffectHandlers.Displaced,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:455,"Tests derived from effhndlr.pas EffDisplaced. Magic Cloak; the node's strength is replaced in the creature's list."
 effhndlr,EffWantsToKill,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:461,
@@ -475,7 +475,7 @@ effhndlr,EffZapAttacker,Not started,,,origin source/death-knights-of-krynn/src/e
 effhndlr,EffFrostGiantStrength,Implemented,none (empty procedure),DamageEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:579,"Empty procedure at effhndlr.pas:1784-1786; no handler is registered."
 effhndlr,EffDamageEqualsHitPoints,Implemented,DamageEffectHandlers.DamageEqualsHitPointsHandler,DamageEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:585,"Tests derived from effhndlr.pas."
 effhndlr,EffTypeDamageBonus,Implemented,DamageEffectHandlers.TypeDamageBonus,DamageEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:591,"Tests derived from effhndlr.pas."
-effhndlr,EffDisruption,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:597,
+effhndlr,EffDisruption,Implemented,SpellEffectHandlers.DisruptionHandler,SpellEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:597,"Tests derived from effhndlr.pas. The messages are not printed. A missing target does nothing (the source dereferences nil)."
 effhndlr,EffEvilStenchPenalty,Implemented,RollEffectHandlers.EvilStenchPenaltyHandler,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:603,"Tests derived from effhndlr.pas EffEvilStenchPenalty. -2 on the attack roll."
 effhndlr,EffNone,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:609,
 effhndlr,EffGrantItemEffect,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:616,

@@ -1,0 +1,139 @@
+using DeathKnightsOfKrynn.Core.Characters;
+
+namespace DeathKnightsOfKrynn.Core.Combat;
+
+/// <summary>The handlers of spell and item effects that protect, dispel or disrupt (effhndlr.pas, DKK).</summary>
+// Unimplemented: Spiritual hammer (effhndlr.pas:874-913: it adds the hammer item and readies it), Immolate (1387-1402), which needs
+// FxEngine.InflictNonWeaponDamage; Mirror image (935-945), Minor and Major globe (1199-1203,
+// 1180-1184) and Reflect spell (1404-1422), which read the spell table (level, targeting) and the spell being cast, not ported;
+// Dancing; the messages and pauses.
+internal static class SpellEffectHandlers
+{
+    private const byte Snakes = 3;
+    private const byte DispellingEvil = 4;
+    private const byte Charm = 11;
+    private const byte DispelEvil = 34;
+    private const byte Confused = 35;
+    private const byte Slowed = 42;
+    private const byte Held = 52;
+    private const byte MindBlank = 58;
+    private const byte IronSkin = 60;
+    private const byte Feebleminded = 61;
+    private const byte FireHealsShockSlows = 87;
+    private const byte Fear = 111;
+    private const byte Disruption = 117;
+
+    public static void Register(EffectEngine engine)
+    {
+        engine.Register(Snakes, SticksToSnakes);
+        engine.Register(DispellingEvil, DispelEvilHandler);
+        engine.Register(DispelEvil, DispelEvilTouch);
+        engine.Register(MindBlank, MindBlankHandler);
+        engine.Register(IronSkin, IronSkinHandler);
+        engine.Register(FireHealsShockSlows, IronGolem);
+        engine.Register(Disruption, DisruptionHandler);
+    }
+
+    // EffSticksToSnakes (711-724): the snakes fight in place of the creature's attacks: each round they use up its attacks left
+    // from their strength (the number of snakes), and when none are left the effect ends. Its actions end.
+    private static void SticksToSnakes(EffectEngine engine, EffectCall call)
+    {
+        var creature = call.Creature;
+        var amount = unchecked((byte)(creature.AttacksLeft1 + creature.AttacksLeft2));
+        if (call.Node is { } node && node.Strength > amount)
+        {
+            EffectEngine.ReplaceNode(creature, node, node with { Strength = (byte)(node.Strength - amount) });
+        }
+        else
+        {
+            engine.RemoveEffect(creature, Snakes);
+        }
+
+        CombatAi.EndActions(creature);
+    }
+
+    // EffDispelEvil (726-730), for the effect Dispelling evil: 7 off the attack roll against an attacker of the evil kind ($01).
+    // The current character is the attacker, not the creature with the effect.
+    private static void DispelEvilHandler(EffectEngine engine, EffectCall call)
+    {
+        if (!call.Removed && engine.State.CurrentCreature is { } attacker && (attacker.Character.Identity.TypeFlags & 0x01) != 0)
+        {
+            engine.Combat.CurrentAttackRoll -= 7;
+        }
+    }
+
+    // EffDispelEvilTouch (984-998): in combat, a touch on a target of the evil kind that fails a type 4 save sends it away (status
+    // Gone) and spends both dispel effects.
+    // SOURCE DEFECT (C# requirement): the source dereferences a nil target (987-989); C# does nothing for a creature with none.
+    private static void DispelEvilTouch(EffectEngine engine, EffectCall call)
+    {
+        if (call.Removed || !engine.Combat.InCombat || call.Creature.Target is not { } target)
+        {
+            return;
+        }
+
+        if ((target.Character.Identity.TypeFlags & 0x01) != 0 && !engine.Services.RollSavingThrow(target, 4, 0))
+        {
+            engine.KillCreature(target, CreatureStatus.Gone);
+            engine.RemoveEffect(call.Creature, DispellingEvil);
+            engine.RemoveEffect(call.Creature, DispelEvil);
+        }
+    }
+
+    // EffMindBlank (1171-1178): charm, confusion, hold, feeblemind and fear are refused.
+    // SOURCE DEFECT: no condition lists effect 58 (fxengine.pas:331-514), so the handler registered for it (effhndlr.pas:1898) is
+    // never called in play; the port keeps that and the condition table does not list it either.
+    private static void MindBlankHandler(EffectEngine engine, EffectCall call)
+    {
+        foreach (var effect in new[] { Charm, Confused, Held, Feebleminded, Fear })
+        {
+            engine.NullifyAttack(effect);
+        }
+    }
+
+    // EffIronSkin (1186-1190): armor class 4 better, front and rear.
+    private static void IronSkinHandler(EffectEngine engine, EffectCall call) =>
+        RollEffectHandlers.ChangeArmorClass(call.Creature, -4, -4);
+
+    // EffIronGolem (1557-1570): magical fire heals the creature by the damage; electricity slows it for 3 minutes; every attack,
+    // whatever its element, then does no damage. The hit point sum is a Byte in the source and wraps before the cap.
+    private static void IronGolem(EffectEngine engine, EffectCall call)
+    {
+        var mask = engine.State.ElementMask;
+        if ((mask & 0x01) != 0 && (mask & 0x08) != 0)
+        {
+            var hitPoints = call.Creature.Character.HitPoints;
+            var healed = unchecked((byte)(hitPoints.Current + engine.State.CurrentDamage));
+            call.Creature.Character = call.Creature.Character with
+            {
+                HitPoints = hitPoints with { Current = healed > hitPoints.Maximum ? hitPoints.Maximum : healed },
+            };
+        }
+        else if ((mask & 0x04) != 0)
+        {
+            EffectEngine.AddEffect(call.Creature, Slowed, 3, 255, false);
+        }
+
+        engine.NullifyAttack(0);
+    }
+
+    // EffDisruption (1807-1817): in combat, double damage against a target of kind $02, else a target that is undead (any undead
+    // level) is sent away.
+    // SOURCE DEFECT (C# requirement): the source dereferences a nil target (1811-1812); C# does nothing for a creature with none.
+    private static void DisruptionHandler(EffectEngine engine, EffectCall call)
+    {
+        if (!engine.Combat.InCombat || call.Removed || call.Creature.Target is not { } target)
+        {
+            return;
+        }
+
+        if ((target.Character.Identity.TypeFlags & 0x02) != 0)
+        {
+            engine.State.CurrentDamage = unchecked((byte)(engine.State.CurrentDamage * 2));
+        }
+        else if (target.Character.Combat.LevelUndead != 0)
+        {
+            engine.KillCreature(target, CreatureStatus.Gone);
+        }
+    }
+}

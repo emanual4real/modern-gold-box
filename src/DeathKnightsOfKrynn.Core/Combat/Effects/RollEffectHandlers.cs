@@ -71,7 +71,7 @@ internal static class RollEffectHandlers
     private static void SaveRoll(EffectEngine engine, int change) =>
         engine.State.CurrentSaveRoll = unchecked((byte)(engine.State.CurrentSaveRoll + change));
 
-    private static void ChangeArmorClass(RoundCreature creature, int shownChange, int rearShownChange)
+    internal static void ChangeArmorClass(RoundCreature creature, int shownChange, int rearShownChange)
     {
         var combat = creature.Character.Combat;
         creature.Character = creature.Character with

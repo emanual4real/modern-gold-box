@@ -173,6 +173,7 @@ public sealed class EffectEngine
         DamageEffectHandlers.Register(this);
         PoisonEffectHandlers.Register(this);
         StatusEffectHandlers.Register(this);
+        SpellEffectHandlers.Register(this);
     }
 
     public EffectState State { get; }
