@@ -4,12 +4,13 @@ using DeathKnightsOfKrynn.Core.Magic;
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 /// <summary>The handlers of spell and item effects that protect, dispel or disrupt (effhndlr.pas, DKK).</summary>
-// Unimplemented: Spiritual hammer (effhndlr.pas:874-913: it adds the hammer item and readies it); the fireball icon and sound of
-// Immolate (CharHlp.ScatterCombatIcon); Dancing; the messages and pauses; the reflected spell's moving icon (CharHlp.
+// Unimplemented: the fireball icon and sound of
+// Immolate (CharHlp.ScatterCombatIcon); the "gains an item" message; the messages and pauses; the reflected spell's moving icon (CharHlp.
 // BuildIconFacings and CombatAnimateMovingIcon).
 internal static class SpellEffectHandlers
 {
     private const byte Snakes = 3;
+    private const byte SpiritualHammer = 23;
     private const byte MirrorImage = 28;
     private const byte MajorGlobe = 59;
     private const byte MinorGlobe = 63;
@@ -38,6 +39,7 @@ internal static class SpellEffectHandlers
         engine.Register(FireHealsShockSlows, IronGolem);
         engine.Register(Disruption, DisruptionHandler);
         engine.Register(BurstAroundSelf, Immolate);
+        engine.Register(SpiritualHammer, SpiritualHammerHandler);
         engine.Register(MirrorImage, MirrorImageHandler);
         engine.Register(MajorGlobe, (e, _) => GlobeCancels(e, 5));
         engine.Register(MinorGlobe, (e, _) => GlobeCancels(e, 4));
@@ -229,5 +231,30 @@ internal static class SpellEffectHandlers
 
             engine.State.Redirect = caster;
         }
+    }
+
+    // EffSpiritualHammer (874-913): removing the effect takes away the creature's first hammer (type 6, third name id 121). Adding
+    // it gives a +1 hammer (effect 23, special $80) unless the creature has one or already carries 16 items. The statistics are
+    // worked out again either way.
+    // SOURCE DEFECT: effhndlr.pas:896-905 look for the new hammer in the item list, but the loop steps on to the next item after
+    // the match before it ends; the new hammer is appended last, so the search ends on nothing and the hammer is never readied,
+    // although the source means to ready it when the weapon hand is empty (and would ready the item after it otherwise).
+    // Kept as written. Unimplemented: the "gains an item" message (CharHlp.PrintCreatureMessage).
+    private static void SpiritualHammerHandler(EffectEngine engine, EffectCall call)
+    {
+        var creature = call.Creature;
+        var items = creature.Character.Items;
+        var hammer = items.FirstOrDefault(item => item.Type == 6 && item.NameIds[2] == 121);
+        if (call.Removed && hammer is not null)
+        {
+            creature.Character = creature.Character with { Items = [.. items.Where(item => !ReferenceEquals(item, hammer))] };
+        }
+        else if (!call.Removed && hammer is null && items.Count < 16)
+        {
+            var added = new Item("", 6, [0, 6, 121], 1, 0, false, 0, false, 0, 0, 0, 0, SpiritualHammer, 0x80, null);
+            creature.Character = creature.Character with { Items = [.. items, added] };
+        }
+
+        engine.Services.RecalcStats(creature);
     }
 }

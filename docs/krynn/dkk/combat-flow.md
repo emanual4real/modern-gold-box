@@ -248,3 +248,7 @@ and Reflect spell (71) now have handlers. `EffectState` gained `AreaSpellActive`
 effects after it. Source defect recorded: Mirror image takes 1 off the strength per image struck while the images are strength div 16, so below 16 no image is struck again. A spell outside the table (0 or past 114) cancels and
 reflects nothing here, where the Pascal reads past the table (a C# requirement). Not ported: the lost-image and reflect messages, and the reflected spell's moving icon. Still without a handler: Drain one and two, Spiritual hammer,
 Dancing and Grant item effect.
+
+Done 2026-12-22 (Spiritual hammer and Dancing): Dancing (57) makes both armor classes 4 worse on each call (`RecalcStats` puts them right). Spiritual hammer (23) adds a +1 hammer (type 6, name ids 0/6/121, effect 23, special `$80`) unless the creature has one or
+carries 16 items, takes it away on removal, and recalculates the statistics. Source defect recorded: the source's search for the new hammer steps past it, so the hammer is never readied (`effhndlr.pas:896-905`). Not ported: the "gains an item" message.
+Still without a handler: Drain one and two and Grant item effect.

@@ -6,8 +6,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// The status condition handlers (effhndlr.pas, DKK): Silence, Weakened, Hasted, Slowed, Confusion, Berserk, Confused berserk,
 /// Fear, Dragon fear, Smoke blinds and Ghoul paralysis.
 /// </summary>
-// Unimplemented: Dancing (57), whose handler lowers the armor class by 4 on every condition it answers and relies on RecalcStats
-// putting it back (see RollEffectHandlers); the messages (silenced, confused, runs away, berserk, enraged, terrified, blinded by
+// Unimplemented: the messages (silenced, confused, runs away, berserk, enraged, terrified, blinded by
 // smoke, ages); CharHlp.RemoveSpell (the spell lists are not ported). Slowed and Hasted change GDVars.adjustedAttackRate and
 // movementRate, which nothing reads until the MOVE_ATTACK_RATE condition (18) is called from the round start (RoundStart).
 // SOURCE DEFECT (C# requirement): the berserk, confused berserk and Confusion handlers take the creature GDVars.targetList[2], the
@@ -32,9 +31,14 @@ internal static class StatusEffectHandlers
     private const byte AnimatedNpc = 0xB2;
     private const int PlayerSide = 0;
 
+    // EffDancing (1165-1168): the armor class and rear armor class 4 worse (the shown values rise by 4), on every call, which
+    // CharHlp.RecalcStats puts right again.
+    private const byte Dancing = 57;
+
     public static void Register(EffectEngine engine)
     {
         engine.Register(Silence, SilenceHandler);
+        engine.Register(Dancing, (_, call) => RollEffectHandlers.ChangeArmorClass(call.Creature, 4, 4));
         engine.Register(Weakened, WeakenedHandler);
         engine.Register(Confused, ConfusionHandler);
         engine.Register(Hasted, HastedHandler);
