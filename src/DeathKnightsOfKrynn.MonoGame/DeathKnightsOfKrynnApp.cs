@@ -62,6 +62,7 @@ public static class DeathKnightsOfKrynnApp
             ? new DkkGameSaveCodec().Read(File.ReadAllBytes(loadPath))
             : null;
         var disk = saved?.Disk ?? NewGameDisk;
+        graphics.Disk = disk;
         var dax = new DaxArchiveCodec();
         var machine = new ScriptMachine(
             id => dax.ReadEntry(Read($"ECL{disk}.DAX"), id, MaximumScriptLength).Data,

@@ -778,7 +778,7 @@ pathing,WalkLine,Implemented,GridLineWalker (via GridTargetListBuilder; CombatMo
 pathing,BuildTargetList,Implemented,TargetFinder.BuildTargetList (GridTargetListBuilder),TargetFinderTests,origin source/death-knights-of-krynn/src/pathing.pas:61,"Tests derived from pathing.pas:241-311. PORT DEFECT: one start clearance for the whole icon."
 pathing,SortTargets,Implemented,GridTargetListBuilder,TargetFinderTests,origin source/death-knights-of-krynn/src/pathing.pas:76,"Shared with CoK."
 portrait,DisplayImageBuf,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:15,
-portrait,LoadAnimation,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:27,
+portrait,LoadAnimation,Partial,,,origin source/death-knights-of-krynn/src/portrait.pas:27,
 portrait,FreeAnimation,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:31,
 portrait,Show3DSprite,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:37,
 portrait,LoadBigPic,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:42,

@@ -38,9 +38,25 @@ public sealed class DkkGraphics
     /// </summary>
     public IReadOnlyList<WallSetLoad> LoadedWallSets => loaded;
 
+    /// <summary>GDVars.diskNumber: the PIC archive for a picture the source does not pin to a disk.</summary>
+    public int Disk { get; set; } = 1;
+
     public DaxPicture? Backdrop { get; private set; }
     public DaxPicture? SkyGround { get; private set; }
     public DaxPicture? EveningSky { get; private set; }
+
+    /// <summary>
+    /// portrait.pas:LoadAnimation('PIC', id): the picture, or null when the archive has no such entry. Only the first frame is drawn
+    /// (<see cref="Disk"/> picks the archive; see <see cref="PicAnimationCodec.ArchiveNumber"/>).
+    /// </summary>
+    // PORT DEFECT: portrait.pas:LoadAnimation (91-97) reports 'PIC not found' for a missing entry; this returns null and the screen
+    // is drawn without the picture. Animation frames after the first are not played (the shop, temple and vault show frame 1).
+    public DaxPicture? LoadPicture(byte id)
+    {
+        var archive = readArchive($"PIC{PicAnimationCodec.ArchiveNumber(id, Disk)}.DAX");
+        var entry = new DaxArchiveCodec().TryGetEntry(new DaxArchiveCodec().Read(archive), id);
+        return entry is null ? null : PicAnimationCodec.Read(new DaxArchiveCodec().ReadEntry(archive, id, 65535).Data);
+    }
 
     /// <summary>gameinit.pas, lines 224-229: the border symbols and the sky pictures.</summary>
     public void LoadStartupPictures()

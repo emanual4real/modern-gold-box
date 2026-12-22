@@ -203,6 +203,9 @@ public sealed class PartyPanel(CanvasText text)
         text.DisplayString(canvas, 17, 15, LightGreen, Black, info);
     }
 
+    /// <summary>charhlp.pas:DisplayNoncombatInterface (1511-1545), IN_VAULT: the bank's name at (1, 15) in light green.</summary>
+    public void PrintVaultMessage(IndexedCanvas canvas) => text.DisplayString(canvas, 1, 15, LightGreen, Black, "bank of gargath");
+
     /// <summary>charhlp.pas:ClearMessageWindow (1031-1037): the message window of the screen.</summary>
     public static void ClearMessageWindow(IndexedCanvas canvas, InterfaceState state)
     {

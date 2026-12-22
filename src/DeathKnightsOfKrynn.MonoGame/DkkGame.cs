@@ -25,6 +25,8 @@ public sealed class DkkGame : GoldBoxHost
     private readonly CanvasText? text;
     private readonly ExplorationMenus? menus;
     private readonly NoncombatInterface? interfaces;
+    private DaxPicture? lastPicture;
+    private DaxPicture? lootPicture;
     private readonly DkkInput input;
 
     private readonly string contentDirectory;
@@ -89,6 +91,12 @@ public sealed class DkkGame : GoldBoxHost
             case PictureEvent { Id: 255 }:
                 RedrawView();
                 break;
+            case PictureEvent picture:
+                // eclvm.pas:EclPicture (502-533): a PIC (below 112) stays loaded in portraitAnimation for the shop, temple and vault screens.
+                // A big picture (112 and up) frees it (portrait.pas:LoadBigPic).
+                // Unimplemented: showing the picture itself while the script runs (A5 covers the town screens).
+                lastPicture = picture.Id < 112 ? session.Graphics.LoadPicture(picture.Id) : null;
+                break;
             case CommandEvent { Opcode: 0x3D }:
                 DrawInterface();
                 break;
@@ -112,7 +120,7 @@ public sealed class DkkGame : GoldBoxHost
     // Unimplemented: the picture behind the screens (A5); the exploration view stands in for it.
     private void StartTown(TownKind kind, IEnumerable<Item>? stock = null)
     {
-        DrawInterface();
+        DrawInterface(kind == TownKind.Vault ? InterfaceState.InVault : InterfaceState.ShopTemple);
         camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
         camp.TownClosed = TownClosed;
         townActive = true;
@@ -122,7 +130,7 @@ public sealed class DkkGame : GoldBoxHost
 
     private void StartLoot(PostCombatEvent settled)
     {
-        DrawInterface();
+        DrawInterface(InterfaceState.Loot);
         camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
         camp.TownClosed = TownClosed;
         townActive = true;
@@ -162,10 +170,17 @@ public sealed class DkkGame : GoldBoxHost
     }
 
     // CharHlp.DisplayNoncombatInterface, VIEW_3D: the frame, the view, the party and the position line.
-    private void DrawInterface()
+    private void DrawInterface(InterfaceState? screen = null)
     {
         interfaceDrawn = true;
-        if (session.Scene is { } scene && interfaces is not null)
+        var state = screen ?? (townActive && camp is { IsOpen: true } open ? open.Interface : InterfaceState.View3D);
+        if (state is InterfaceState.ShopTemple or InterfaceState.InVault or InterfaceState.Loot && session.Scene is { } town && interfaces is not null)
+        {
+            // charhlp.pas:DisplayNoncombatInterface, SHOP_TEMPLE, IN_VAULT and LOOT (1511-1545): the picture of the last PICTURE command, or PIC 60.
+            var picture = state == InterfaceState.Loot ? lootPicture ??= session.Graphics.LoadPicture(60) : lastPicture;
+            interfaces.DrawTown(canvas, session.Graphics, town, session.Party, session.CurrentCharacter, state, picture, input.State.TraceActive);
+        }
+        else if (session.Scene is { } scene && interfaces is not null)
         {
             interfaces.DrawView3D(canvas, session.Graphics, scene, session.Party, session.CurrentCharacter, input.State.TraceActive);
         }
@@ -187,6 +202,8 @@ public sealed class DkkGame : GoldBoxHost
     // The script has ended: the interface is there, and the map menu comes back under the last text.
     private void ScriptEnded()
     {
+        // explore.pas:238: the map's main menu frees portraitAnimation.
+        lastPicture = null;
         if (interfaceDrawn)
         {
             RedrawView();
