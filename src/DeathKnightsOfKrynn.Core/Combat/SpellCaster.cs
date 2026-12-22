@@ -280,6 +280,11 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
                 }
 
                 State.CurrentSpellIndex = spellId;
+                if (inCombat)
+                {
+                    CombatMessageRules.PrintCastSpellMessage(engine.Messages, Caster, Magic.SpellNames.Get(spellId));
+                }
+
                 if (handlers.TryGetValue(spellId, out var handler))
                 {
                     handler();

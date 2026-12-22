@@ -244,6 +244,9 @@ public sealed class EffectEngine
 
     public IEffectServices Services => services;
 
+    /// <summary>Where the rules print their messages; nothing until a screen is attached.</summary>
+    public ICombatMessages Messages { get; set; } = NullCombatMessages.Instance;
+
     /// <summary>fxengine.pas:RollDice, for the handlers that roll.</summary>
     public byte Roll(byte count, byte sides) => dice.Roll(count, sides);
 
@@ -562,7 +565,7 @@ public sealed class EffectEngine
     /// fxengine.pas:AddEffectWithMessage: asks the creature's effects (condition 9) whether it takes the effect, then puts it
     /// on, replacing a copy that lasts. False when it is unaffected.
     /// </summary>
-    // Unimplemented: the "is unaffected" and the message of the effect.
+    // Unimplemented: the pause and ClearMessageWindow after the message; the messages of the callers that pass none are not yet wired.
     public bool AddEffectWithMessage(
         RoundCreature creature,
         byte effectId,
@@ -570,12 +573,14 @@ public sealed class EffectEngine
         byte strength,
         bool onRemove,
         bool saveNegates,
-        bool saved)
+        bool saved,
+        string message = "")
     {
         State.CurrentEffectId = effectId;
         Trigger(EffectAdded, creature);
         if (State.CurrentEffectId == 0 || (saved && saveNegates))
         {
+            Messages.CreatureMessage(creature, CombatMessageText.Unaffected, true);
             return false;
         }
 
@@ -585,6 +590,11 @@ public sealed class EffectEngine
         }
 
         AddEffect(creature, effectId, minutes, strength, onRemove);
+        if (message.Length > 0)
+        {
+            Messages.NameAnimation(creature, true, message);
+        }
+
         return true;
     }
 

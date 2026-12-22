@@ -176,16 +176,16 @@ charhlp,RemoveSpell,Implemented,CharacterRules.RemoveSpell,CharacterRulesTests,o
 charhlp,RemoveItem,Partial,AttackResolver (spent weapon removed from the items),AttackResolverTests,origin source/death-knights-of-krynn/src/charhlp.pas:116,Tests derived from charhlp.pas:957-975 for the thrown weapon only.
 charhlp,AddItemCopy,Implemented,CharacterRules.AddItemCopy,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:122,"Tests derived from the Pascal. The slot pool and the heap are not modelled."
 charhlp,PrintBottomLine,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:126,
-charhlp,PrintCreatureMessage,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:134,
+charhlp,PrintCreatureMessage,Partial,CombatMessages.ICombatMessages.CreatureMessage,CombatMessagesTests,origin source/death-knights-of-krynn/src/charhlp.pas:134,"Tests derived from the Pascal. message service; screens draw it"
 charhlp,ClearMessageWindow,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:137,
 charhlp,DisplayCreatureName,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:145,
 charhlp,CopyIconFacing,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:152,
 charhlp,BuildIconFacings,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:157,
 charhlp,CombatAnimateMovingIcon,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:166,
-charhlp,PrintNameStringAnim,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:172,
+charhlp,PrintNameStringAnim,Partial,CombatMessages.ICombatMessages.NameAnimation,CombatMessagesTests,origin source/death-knights-of-krynn/src/charhlp.pas:172,"Tests derived from the Pascal. message service; animation by screens"
 charhlp,HasEffect,Implemented,CharacterRules.HasEffect,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:179,"Tests derived from the Pascal."
 charhlp,InflictDamage,Implemented,CombatRolls.InflictDamage; AttackResolver.InflictDamage,CombatRollsTests; AttackResolverTests,origin source/death-knights-of-krynn/src/charhlp.pas:187,"Tests derived from charhlp.pas:1323-1351. In combat the resolver adds the dying turns and the initiative; the team count is IAttackServices."
-charhlp,AnnounceHealStatus,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:192,
+charhlp,AnnounceHealStatus,Partial,CombatMessageRules.AnnounceHealStatus,CombatMessagesTests,origin source/death-knights-of-krynn/src/charhlp.pas:192,"Tests derived from the Pascal. roster redraw and the three cure spells not wired"
 charhlp,EnemyTeam,Implemented,CharacterRules.EnemyTeam,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:197,"Tests derived from the Pascal."
 charhlp,CountTeams,Implemented,CombatLoop.CountTeams,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:200,"Tests derived from the Pascal. Ported earlier with the combat loop."
 charhlp,CountTargets,Partial,TargetFinder.CountTargets,TargetFinderTests,origin source/death-knights-of-krynn/src/charhlp.pas:209,"Tests derived from charhlp.pas:1386-1412. Unimplemented: effect 91 swaps the yell target to the front."
@@ -572,7 +572,7 @@ magic,NoncombatCastTargetMenu,Not started,,,origin source/death-knights-of-krynn
 magic,CastSpell,Partial,SpellCaster.CastSpell,SpellCasterTests,origin source/death-knights-of-krynn/src/magic.pas:47,"Tests derived from the Pascal. The rules with the questions as callbacks; the announcement, facing, sound and animation are not ported."
 magic,ItemReadable,Implemented,ItemRules.ItemReadable,ItemRulesTests,origin source/death-knights-of-krynn/src/magic.pas:52,"Tests derived from the Pascal."
 magic,RemoveSpellFromScroll,Implemented,ScrollRules.RemoveSpellFromScroll,SpellListTests,origin source/death-knights-of-krynn/src/magic.pas:60,"Tests derived from the Pascal. The scroll is dropped from the items without the slot pool."
-magic,PrintCastSpellMsg,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:67,
+magic,PrintCastSpellMsg,Partial,CombatMessageRules.PrintCastSpellMessage,CombatMessagesTests,origin source/death-knights-of-krynn/src/magic.pas:67,"Tests derived from the Pascal. in-combat form only"
 magic,SpellRemoveCurse,Implemented,SpellCaster.SpellRemoveCurse,SpellListTests,origin source/death-knights-of-krynn/src/magic.pas:72,"Tests derived from the Pascal. Messages not ported."
 magic,InitSpellFns,Partial,SpellCaster.Register,SpellCasterTests,origin source/death-knights-of-krynn/src/magic.pas:75,"Tests derived from the Pascal. Only the registry and the unused slot; each spell registers as it is ported."
 magic,SpellBless,Implemented,SpellCaster.SpellBless,SpellProtectionTests,origin source/death-knights-of-krynn/src/magic.pas:78,"Tests derived from the Pascal. Messages not ported."

@@ -37,7 +37,7 @@ Order: rules without a screen first (they are testable), then the spells that si
 - [x] C3 turn undead and leadership: FindTurnUndeadTarget, CombatTurnUndead, LeadershipRoll, UseLeadership, SweepAttack
 - [x] C4 combat rules: AgingDeaths, MeleeAttack, ClearTarget, UndoMove, VictoryCheat
 - [x] C5 after combat: DetermineLootExp, AwardExperience, DetermineCombatResults, LootTakeItemSelection
-- [ ] C6 messages: PrintCreatureMessage, AnnounceHealStatus, PrintCastSpellMsg, and the effect messages left as `// Unimplemented` (as a message service the screens fill in)
+- [x] C6 messages: PrintCreatureMessage, AnnounceHealStatus, PrintCastSpellMsg, and the effect messages left as `// Unimplemented` (as a message service the screens fill in)
 
 ## D. Camp, money, time, save
 

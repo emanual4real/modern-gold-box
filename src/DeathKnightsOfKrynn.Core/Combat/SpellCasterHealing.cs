@@ -3,8 +3,9 @@ using DeathKnightsOfKrynn.Core.Characters;
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 // magic.pas (DKK): the cures and healing spells.
-// Unimplemented: the messages they print (CharHlp.AnnounceHealStatus, PrintNameStringAnim and PrintCreatureMessage: "can see", "is healed",
-// "is un-poisoned", "is raised", "is resurrected", "is unaffected", "regains intellect") and the redraw of the party panel.
+// Unimplemented: the messages they print through PrintNameStringAnim and PrintCreatureMessage ("can see", "is healed", "is un-poisoned",
+// "is raised", "is resurrected", "regains intellect") and the redraw of the party panel. AnnounceHealStatus (magic.pas:1321, 2105, 2235)
+// is ported in CombatMessageRules; the three cure spells that call it are not yet wired to it.
 public sealed partial class SpellCaster
 {
     private const byte Blind = 33;
