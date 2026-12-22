@@ -73,6 +73,29 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
         }
     }
 
+    /// <summary>
+    /// cbtmap.pas:DrawCursorCell (226-250) at an arena cell: the view recentres on it when it is more than 3 cells from the middle, and the
+    /// cell is marked.
+    /// </summary>
+    // PORT DEFECT: the source draws the cursor icon (iconAnimations[28], cbtmap.pas:240); the port outlines the cell in white.
+    public void DrawCursor(IndexedCanvas canvas, FightSession fight, int x, int y)
+    {
+        fight.Map.ScrollViewTo(x, y, 3);
+        Draw(canvas, fight);
+        var column = x - fight.Map.ViewOriginX;
+        var row = y - fight.Map.ViewOriginY;
+        if (column is < 0 or >= Cells || row is < 0 or >= Cells)
+        {
+            return;
+        }
+        var left = Left + column * TilePixels;
+        var top = Top + row * TilePixels;
+        canvas.Fill(left, top, TilePixels, 1, 15);
+        canvas.Fill(left, top + TilePixels - 1, TilePixels, 1, 15);
+        canvas.Fill(left, top, 1, TilePixels, 15);
+        canvas.Fill(left + TilePixels - 1, top, 1, TilePixels, 15);
+    }
+
     // cbtmap.pas:DrawTerrainCell: a cloud or a fallen body is drawn as the terrain beneath it.
     private void DrawTerrainCell(IndexedCanvas canvas, FightSession fight, int viewColumn, int viewRow, int arenaColumn, int arenaRow)
     {

@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Formats.Import;
@@ -802,6 +803,54 @@ public sealed class ScriptMachineTests
         Assert.Equal(1, stepsBefore);
         Assert.True(settledBefore);
         Assert.Equal(fight!.State.RoundLimit, fight.State.RoundNumber);
+    }
+
+    private sealed class Scripted(Func<RoundCreature, ManualActions, int, IEnumerable<bool>> turn) : IManualControl
+    {
+        public List<RoundCreature> Turns { get; } = [];
+
+        public IEnumerable<bool> Turn(RoundCreature creature, ManualActions actions)
+        {
+            Turns.Add(creature);
+            return turn(creature, actions, Turns.Count);
+        }
+    }
+
+    // combat.pas:CreatureAction (239-266): a party member who is not quick-fighting is played by the player, a monster by the computer; Delay
+    // (combat.pas:375-385) puts the member at the end of the round's order, so it acts a second time in the round.
+    [Fact]
+    public void APartyMemberPlaysItsOwnTurnAndDelayComesBackLater()
+    {
+        var machine = Machine((16, Main([
+            0x09, .. Byte(0), .. At(ScriptMachine.InDungeonAddress),
+            0x0B, .. Byte(5), .. Byte(1), .. Byte(20),
+            0x24,
+            0x00])));
+        machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10);
+        machine.Party = [Member(true)];
+        var control = new Scripted((creature, actions, number) =>
+        {
+            if (number == 1)
+            {
+                actions.Delay(creature);
+            }
+            else
+            {
+                actions.End(creature);
+            }
+            return [];
+        });
+
+        foreach (var item in machine.StartNewGame())
+        {
+            if (item is CombatEvent { Fight: { } fight })
+            {
+                fight.Manual = control;
+            }
+        }
+
+        Assert.True(control.Turns.Count >= 2);
+        Assert.Same(control.Turns[0], control.Turns[1]);
     }
 
     // combat.pas:111 and cbtacts.pas:288-290: a surprised party loses its first round, and the surprise is then spent.

@@ -501,7 +501,7 @@ public sealed class EffectEngineTests
         var creature = Creature(1, 10);
         var fight = Services(true, creature);
         var loop = new FightServices([creature], fight, fight.Effects.Combat, new CombatAi(fight, new CombatRollsTests.Scripted([1])),
-            new ZoneClock(new ScriptMemory()));
+            new ZoneClock(new ScriptMemory()), new ManualHook());
 
         loop.BeginTurn(creature);
 
@@ -512,7 +512,7 @@ public sealed class EffectEngineTests
     {
         var fight = Services(true, creatures);
         return new FightServices(creatures, fight, fight.Effects.Combat, new CombatAi(fight, new CombatRollsTests.Scripted([1])),
-            new ZoneClock(new ScriptMemory()));
+            new ZoneClock(new ScriptMemory()), new ManualHook());
     }
 
     // cbtacts.pas:1342-1361: the hostiles' hit points as a percentage in steps of five; the party does not count.
@@ -524,7 +524,7 @@ public sealed class EffectEngineTests
         enemy.Character = enemy.Character with { HitPoints = enemy.Character.HitPoints with { Current = 3, Maximum = 10 } };
         var fight = Services(true, party, enemy);
         var loop = new FightServices([party, enemy], fight, fight.Effects.Combat, new CombatAi(fight, new CombatRollsTests.Scripted([1])),
-            new ZoneClock(new ScriptMemory()));
+            new ZoneClock(new ScriptMemory()), new ManualHook());
 
         loop.UpdateHostileHpPercent();
 

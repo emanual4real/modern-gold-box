@@ -11,15 +11,15 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 // Unimplemented: the displays the loop's services stand for (CbtMap.ScrollView, DisplayMapViewCentered, the creature's statistics, the "continue
 // the battle" menu, the messages), E2; combat.pas:AgingDeaths (123-): the age warnings and deaths after a fight in which someone aged; the free of
 // the clouds and the arena (the machine keeps neither once the fight ends).
-// PORT DEFECT: combat.pas:239-266 (CreatureAction) calls ManualControl for a party member unless it is quick-fighting
-// (GDVars.quickFight), and ManualControl is the combat menu (E2, not built). A party member's turn is CombatAi.CombatAiControl, as if the
-// player had quick-fighting on for everyone, so a fight is played out by the computer for both sides.
+// PORT DEFECT: with no manual control supplied by the host (a test, or no screen) a party member's turn is CombatAi.CombatAiControl, as if the
+// player had quick-fighting on for everyone (combat.pas:239-266 would call ManualControl).
 internal sealed class FightServices(
     IReadOnlyList<RoundCreature> creatures,
     FightAiServices fight,
     CombatState state,
     CombatAi ai,
-    ZoneClock clock) : ICombatLoopServices
+    ZoneClock clock,
+    ManualHook manual) : ICombatLoopServices
 {
     // charhlp.pas:ProbeDirection(creature, CENTER): the cloud at the creature's own cell.
     public bool InStinkingCloud(RoundCreature creature) => fight.ProbeOwnCells(creature).StinkingCloud;
@@ -46,6 +46,24 @@ internal sealed class FightServices(
     }
 
     public void Act(RoundCreature creature) => ai.Control(creature);
+
+    // combat.pas:239-266: a creature that is quick-fighting is played by the computer, and so is every creature of the monsters' side;
+    // a party member who is not quick-fighting is the player's (ManualControl), when the host supplies one.
+    public IEnumerable<bool> ActSteps(RoundCreature creature)
+    {
+        var combat = creature.Character.Combat;
+        // Unimplemented: CbtActs.UseLeadership (combat.pas:99, cbtacts.pas:UseLeadership): an NPC of the party goes on quick-fight at the start of
+        // the fight, and a knight may lead it back to the player's control; here an NPC (Npc of 128 and up) is always the computer's.
+        if (combat.Side != 0 || combat.QuickFight != 0 || creature.Character.Identity.Npc >= 128 || manual.Control is null || manual.Actions is null)
+        {
+            Act(creature);
+            yield break;
+        }
+        foreach (var wait in manual.Control.Turn(creature, manual.Actions))
+        {
+            yield return wait;
+        }
+    }
 
     // combat.pas:420: GameTime.AdvanceTime(1, 1) on the zone's clock, which times the creatures' effects out.
     public void AdvanceRound() =>

@@ -1,0 +1,21 @@
+using DeathKnightsOfKrynn.Core.Combat;
+
+namespace DeathKnightsOfKrynn.Formats.Scripting;
+
+/// <summary>
+/// The player at a party member's turn (combat.pas:ManualControl, 285-415): the screen shows the combat menu and carries out the commands
+/// through <see cref="ManualActions"/>. The turn is a sequence of steps; it yields while it waits for the player's keys.
+/// </summary>
+public interface IManualControl
+{
+    /// <summary>One turn of <paramref name="creature"/>, over when the sequence ends.</summary>
+    IEnumerable<bool> Turn(RoundCreature creature, ManualActions actions);
+}
+
+/// <summary>Where a fight finds the player's control and the actions that control uses; the host sets <see cref="Control"/>.</summary>
+public sealed class ManualHook
+{
+    public IManualControl? Control { get; set; }
+
+    public ManualActions? Actions { get; set; }
+}

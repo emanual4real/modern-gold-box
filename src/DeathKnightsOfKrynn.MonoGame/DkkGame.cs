@@ -28,6 +28,7 @@ public sealed class DkkGame : GoldBoxHost
     private DaxPicture? lastPicture;
     private FightSession? fight;
     private CombatView? combatView;
+    private CombatControl? control;
     private double fightTimer;
     private bool fightEnding;
     private DaxPicture? lootPicture;
@@ -187,13 +188,17 @@ public sealed class DkkGame : GoldBoxHost
     }
 
     // eclvm.pas:EclCombat (955-1001) with monsters: charhlp.pas:DisplayCombatInterface, then combat.pas:CombatMain a turn at a time.
-    // Unimplemented: the combat menu and the panel (E2); the computer plays every turn (FightServices), and any key plays out the rest.
+    // Unimplemented: the clicks on the combat menu, and the commands Use, Cast, Turn, Yell, View and Speed (CombatControl).
     private void StartFight(FightSession played)
     {
         fight = played;
         fightTimer = 0;
         combatView = new CombatView(session.Graphics, new DkkFrames(session.Graphics));
         combatView.Open(canvas, played, !session.Movement.Overland, session.Scene?.MoonPhases ?? [0, 0, 0]);
+        // combat.pas:CreatureAction (239-266): a party member who is not quick-fighting is played by the player.
+        control = new CombatControl(text!, campPanel!, new HorizontalMenuView(text!, new HorizontalMenu()), combatView, played, session.Camp.TextDelay);
+        control.Attach(canvas);
+        played.Manual = control;
         player!.Hold();
     }
 
@@ -202,6 +207,7 @@ public sealed class DkkGame : GoldBoxHost
 
     private void AdvanceFight(double elapsed)
     {
+        control?.Advance(canvas, elapsed);
         fightTimer += elapsed;
         if (fightEnding)
         {
@@ -216,14 +222,14 @@ public sealed class DkkGame : GoldBoxHost
             return;
         }
         fightTimer = 0;
-        if (fight!.Step())
+        var more = fight!.Step();
+        if (control is not { InTurn: true })
         {
             combatView!.Draw(canvas, fight);
         }
-        else
+        if (!more)
         {
             fightEnding = true;
-            combatView!.Draw(canvas, fight);
         }
     }
 
@@ -232,6 +238,7 @@ public sealed class DkkGame : GoldBoxHost
         fight = null;
         fightEnding = false;
         combatView = null;
+        control = null;
         DrawInterface();
         player!.Release(canvas);
     }
@@ -442,13 +449,11 @@ public sealed class DkkGame : GoldBoxHost
             {
                 if (fight is not null)
                 {
-                    // Any key or click plays the rest of the fight at once and shows how it ended.
-                    if (!fightEnding)
+                    // The player's keys go to the combat menu; the next frame plays on from the answer. A click does nothing yet.
+                    if (!fightEnding && control is { Waiting: true } && !press.IsClick)
                     {
-                        fight.RunToEnd();
-                        combatView!.Draw(canvas, fight);
-                        fightEnding = true;
-                        fightTimer = 0;
+                        control.PressKey(canvas, press.Key, press.Extended);
+                        fightTimer = FightStepMilliseconds;
                     }
                     continue;
                 }

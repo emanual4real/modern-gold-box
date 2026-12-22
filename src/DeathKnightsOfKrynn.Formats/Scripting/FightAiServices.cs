@@ -150,6 +150,10 @@ internal sealed class FightAiServices(
     // charhlp.pas:IsHelpless over the effect ids of gdconsts.pas:1550-1551.
     public bool IsHelpless(RoundCreature creature) => AttackResolver.IsHelpless(creature.Character);
 
+    /// <summary>equipped[0]: the readied weapon, when the item table is loaded.</summary>
+    public Item? ReadiedWeapon(RoundCreature creature) =>
+        table is null ? null : EquippedSlots.Of(creature.Character, table)[0];
+
     public bool HasRangedWeapon(RoundCreature creature) =>
         table is not null && RangedWeapons.HasRangedWeapon(creature.Character, table);
 

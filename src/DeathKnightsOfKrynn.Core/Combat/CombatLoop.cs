@@ -126,6 +126,19 @@ public sealed class CombatLoop(
         TurnIndex--;
     }
 
+    /// <summary>
+    /// combat.pas:ManualControl, Delay (#7, 375-385): the creature's initiative becomes 1 and it goes to the end of this round's order; the
+    /// turn index steps back so the creature that takes its place acts next.
+    /// </summary>
+    public void DelayToEnd(RoundCreature current)
+    {
+        ArgumentNullException.ThrowIfNull(current);
+        current.Initiative = 1;
+        order.RemoveAt(TurnIndex - 1);
+        order.Add(current);
+        TurnIndex--;
+    }
+
     /// <summary>GDVars.teamCount of the party and the monsters.</summary>
     public (int Party, int Enemy) TeamCount => (teamCount[PlayerSide], teamCount[EnemySide]);
 

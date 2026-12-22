@@ -10,9 +10,11 @@ public sealed class FightSession
 {
     private readonly IEnumerator<bool> steps;
     private readonly Action finish;
+    private readonly ManualHook manual;
 
-    internal FightSession(CombatLoop loop, IReadOnlyList<RoundCreature> creatures, CombatState state, CombatMap map, Action finish)
+    internal FightSession(CombatLoop loop, IReadOnlyList<RoundCreature> creatures, CombatState state, CombatMap map, ManualHook manual, Action finish)
     {
+        this.manual = manual;
         Map = map;
         Loop = loop;
         Creatures = creatures;
@@ -28,6 +30,16 @@ public sealed class FightSession
     public IReadOnlyList<RoundCreature> Creatures { get; }
 
     public CombatState State { get; }
+
+    /// <summary>
+    /// The player's control of the party's turns (combat.pas:ManualControl); with none the computer plays every turn. Set before the first
+    /// <see cref="Step"/>.
+    /// </summary>
+    public IManualControl? Manual
+    {
+        get => manual.Control;
+        set => manual.Control = value;
+    }
 
     /// <summary>The arena's view of the fight: which cell the 7 by 7 view starts at, and where each creature stands in it.</summary>
     public CombatMap Map { get; }
