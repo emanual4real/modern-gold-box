@@ -105,6 +105,21 @@ public sealed class DkkSession(
     /// <summary>The member the menus act on (GDVars.currentCharacter), or -1.</summary>
     public int CurrentCharacter => machine.CurrentIndex;
 
+    /// <summary>zone0^.quitCounter (types.pas:365): at 0x4CF6, three bytes before wildOn.</summary>
+    private const ushort QuitCounterAddress = 0x4CF6;
+
+    /// <summary>eclvm.pas:EnterCamp (1389-1405): the script's before-camp entry; the camp menu follows once it has played.</summary>
+    public void EnterCamp() => Play(machine.CampScript(false));
+
+    /// <summary>camp.pas:1331-1332: counts a save; true when the rule-book check would come (every tenth).</summary>
+    public bool CountSave()
+    {
+        var counter = machine.Memory[QuitCounterAddress];
+        var due = DeathKnightsOfKrynn.Core.Camp.CampRules.CountSave(ref counter);
+        machine.Memory[QuitCounterAddress] = counter;
+        return due;
+    }
+
     /// <summary>The Search word.</summary>
     public void ToggleSearch() => Movement.ToggleSearch();
 

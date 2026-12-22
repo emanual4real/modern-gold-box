@@ -35,7 +35,7 @@ border,DrawCombatFrame,Implemented,DkkFrames.DrawCombatFrame,DkkFramesTests,orig
 border,DrawCharSheetFrame,Implemented,DkkFrames.DrawCharSheetFrame,DkkFramesTests,origin source/death-knights-of-krynn/src/border.pas:33,"SOURCE DEFECT: combatLeftColumn[22] is past the table; the port uses 7"
 border,DrawTitleInset,Implemented,DkkFrames.DrawTitleInset,DkkFramesTests,origin source/death-knights-of-krynn/src/border.pas:36,"Tests derived from border.pas"
 border,ClearBox,Implemented,DkkFrames.ClearBox,DkkFramesTests,origin source/death-knights-of-krynn/src/border.pas:45,"EGA-style canvas; CGA and Tandy memory is the host's"
-camp,CampMainMenu,Partial,CampRules.CountSave,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:12,"Tests derived from the Pascal. save counter only; the menu loop is a screen; the rule-book check is not ported"
+camp,CampMainMenu,Partial,"CampMenu, CampRules.CountSave, DkkGame.ApplyCamp",CampMenuTests,origin source/death-knights-of-krynn/src/camp.pas:12,"Menu, Save with the quit question and Exit work. View, Magic, Rest, Alter, Fix and member selection are Unimplemented; rule-book check skipped (D1 decision)."
 camp,NoncombatCastMenu,Not started,,,origin source/death-knights-of-krynn/src/camp.pas:17,
 camp,Smaller,Implemented,CampRules.Smaller,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:42,"Tests derived from the Pascal. ok"
 camp,CampSpellPrepTime,Implemented,CampRules.SpellPrepTime,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:54,"Tests derived from the Pascal. ok"

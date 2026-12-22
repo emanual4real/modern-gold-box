@@ -766,6 +766,26 @@ public sealed class ScriptMachine
         }
     }
 
+    /// <summary>
+    /// eclvm.pas:EnterCamp (1389-1405) calls the script's before-camp entry (entry point 3) or, after an interrupted rest, its
+    /// camp-interrupted entry (4), and runs a script it jumps to.
+    /// </summary>
+    public IEnumerable<ScriptEvent> CampScript(bool afterCamp)
+    {
+        changedScript = false;
+        foreach (var item in Run(afterCamp ? Entry.AfterCamp : Entry.BeforeCamp))
+        {
+            yield return item;
+        }
+        if (changedScript)
+        {
+            foreach (var item in NewScriptDone())
+            {
+                yield return item;
+            }
+        }
+    }
+
     // eclvm.pas:NewEclDone, lines 1698-1727.
     private IEnumerable<ScriptEvent> NewScriptDone()
     {

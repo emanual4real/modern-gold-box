@@ -30,6 +30,8 @@ public sealed class DkkGame : GoldBoxHost
     private IEnumerable<ScriptEvent>? pendingOpening;
     private bool interfaceDrawn;
     private bool wasActive;
+    private CampMenu? camp;
+    private bool campPending;
 
     public DkkGame(string contentDirectory, DkkOptions options, DkkSession session)
         : base("Death Knights of Krynn", "death-knights-of-krynn", LoadFont(contentDirectory))
@@ -42,6 +44,7 @@ public sealed class DkkGame : GoldBoxHost
             text = new CanvasText(font);
             menus = new ExplorationMenus(new HorizontalMenuView(text, new HorizontalMenu()));
             interfaces = new NoncombatInterface(renderer, new PartyPanel(text));
+            camp = new CampMenu(text, new HorizontalMenuView(text, new HorizontalMenu()));
             player = new ScriptPlayer(text)
             {
                 Other = OnScriptEvent,
@@ -118,6 +121,13 @@ public sealed class DkkGame : GoldBoxHost
         {
             DrawInterface();
         }
+        if (campPending && camp is not null)
+        {
+            // eclvm.pas:EnterCamp: the before-camp script has played; the camp menu comes next.
+            campPending = false;
+            camp.Begin(canvas);
+            return;
+        }
         if (menus is not null)
         {
             menus.Overland = session.Movement.Overland && session.Movement.WildernessOn;
@@ -179,6 +189,17 @@ public sealed class DkkGame : GoldBoxHost
                     Settle();
                     continue;
                 }
+                if (camp is { IsOpen: true })
+                {
+                    var answer = press.IsClick
+                        ? camp.PressClick(canvas, press.ClickColumn!.Value, press.ClickRow!.Value, new MenuClickContext { Interface = InterfaceState.Camping })
+                        : camp.PressKey(canvas, press.Key, press.Extended);
+                    if (answer is { } chosen)
+                    {
+                        ApplyCamp(camp, chosen);
+                    }
+                    continue;
+                }
                 if (press.Key == '\u001b' && !press.Extended && !press.IsClick && !menus.ExtendedMode)
                 {
                     // Escape in the main menu leaves the game; the original's Escape there does nothing.
@@ -231,7 +252,38 @@ public sealed class DkkGame : GoldBoxHost
                 session.StepOverland(menus!.OverlandDirection);
                 break;
             case ExplorationCommand.Encamp:
-                // Unimplemented: the camp (eclvm.pas:EnterCamp), which waits for the camp screens (D1).
+                // eclvm.pas:EnterCamp (1389-1405): the before-camp script, then the camp menu.
+                campPending = true;
+                session.EnterCamp();
+                break;
+        }
+    }
+
+    // camp.pas:CampMainMenu, 1327-1347.
+    // Unimplemented: View, Magic, Rest, Alter and Fix (camp.pas, viewchar.pas), selecting another member with an arrow key, the
+    // camp-interrupted script (nothing can interrupt a rest yet), and the rule-book question every tenth save.
+    // PORT DEFECT: camp.pas:1332-1336 ask the rule-book question (RuleBookCheck, camp.pas:98) every tenth save; copy protection is
+    // undecided (D1), so the port counts the save and goes on.
+    private void ApplyCamp(CampMenu menu, CampAnswer answer)
+    {
+        switch (answer.Choice)
+        {
+            case CampChoice.Save:
+                session.CountSave();
+                Save();
+                menu.AskQuit(canvas);
+                break;
+            case CampChoice.QuitYes:
+                Exit();
+                break;
+            case CampChoice.Exit:
+                menu.End(canvas);
+                interfaceDrawn = false;
+                wasActive = true;
+                ScriptEnded();
+                break;
+            default:
+                menu.Reopen(canvas);
                 break;
         }
     }
