@@ -578,13 +578,13 @@ magic,InitSpellFns,Partial,SpellCaster.Register,SpellCasterTests,origin source/d
 magic,SpellBless,Implemented,SpellCaster.SpellBless,SpellProtectionTests,origin source/death-knights-of-krynn/src/magic.pas:78,"Tests derived from the Pascal. Messages not ported."
 magic,SpellBarkskin,Implemented,SpellCaster.SpellBarkskin,SpellProtectionTests,origin source/death-knights-of-krynn/src/magic.pas:81,"Tests derived from the Pascal."
 magic,SpellCureLightWounds,Implemented,SpellCaster.SpellCureLightWounds,SpellHealingTests,origin source/death-knights-of-krynn/src/magic.pas:84,"Tests derived from the Pascal. Messages not ported."
-magic,SpellCharmPersonOrMammal,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:87,
+magic,SpellCharmPersonOrMammal,Implemented,SpellCaster.SpellCharmPersonOrMammal,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:87,"Tests derived from the Pascal. Messages not ported."
 magic,SpellDetection,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:90,
 magic,SpellProtection,Implemented,SpellCaster.SpellProtection,SpellProtectionTests,origin source/death-knights-of-krynn/src/magic.pas:93,"Tests derived from the Pascal."
 magic,SpellResurrection,Implemented,SpellCaster.SpellResurrection,SpellHealingTests,origin source/death-knights-of-krynn/src/magic.pas:97,"Tests derived from the Pascal."
 magic,SpellResistCold,Implemented,SpellCaster.SpellResistCold,SpellProtectionTests,origin source/death-knights-of-krynn/src/magic.pas:100,"Tests derived from the Pascal."
 magic,SpellBurningHands,Implemented,SpellCaster.SpellBurningHands,SpellDamageTests,origin source/death-knights-of-krynn/src/magic.pas:103,"Tests derived from the Pascal."
-magic,SpellCharmPerson,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:107,
+magic,SpellCharmPerson,Implemented,SpellCaster.SpellCharmPerson,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:107,"Tests derived from the Pascal. Messages not ported."
 magic,SpellEnlarge,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:110,
 magic,SpellReduce,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:113,
 magic,SpellFriends,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:116,
@@ -592,10 +592,10 @@ magic,SpellMagicMissile,Implemented,SpellCaster.SpellMagicMissile,SpellDamageTes
 magic,SpellRestoration,Implemented,SpellCaster.SpellRestoration,SpellHealingTests,origin source/death-knights-of-krynn/src/magic.pas:123,"Tests derived from the Pascal. Experience table read past the end for a class at level 17 or 18 is taken as -1."
 magic,SpellShield,Implemented,SpellCaster.SpellShield,SpellProtectionTests,origin source/death-knights-of-krynn/src/magic.pas:126,"Tests derived from the Pascal."
 magic,SpellShockingGrasp,Implemented,SpellCaster.SpellShockingGrasp,SpellDamageTests,origin source/death-knights-of-krynn/src/magic.pas:129,"Tests derived from the Pascal."
-magic,SpellSleep,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:135,
-magic,SpellHold,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:140,
+magic,SpellSleep,Implemented,SpellCaster.SpellSleep,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:135,"Tests derived from the Pascal. Messages not ported."
+magic,SpellHold,Implemented,SpellCaster.SpellHold,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:140,"Tests derived from the Pascal. SOURCE DEFECT: the save modifier is unset for no targets or more than four. Messages not ported."
 magic,SpellResistFire,Implemented,SpellCaster.SpellResistFire,SpellProtectionTests,origin source/death-knights-of-krynn/src/magic.pas:143,"Tests derived from the Pascal."
-magic,SpellSilence,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:146,
+magic,SpellSilence,Implemented,SpellCaster.SpellSilence,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:146,"Tests derived from the Pascal. Messages not ported."
 magic,SpellSlowPoison,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:150,
 magic,SpellSnakeCharm,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:153,
 magic,SpellSpiritualHammer,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:157,
@@ -607,7 +607,7 @@ magic,SpellStinkingCloud,Not started,,,origin source/death-knights-of-krynn/src/
 magic,SpellStrength,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:178,
 magic,SpellNoEffect,Implemented,SpellCaster.SpellNoEffect,SpellCasterTests,origin source/death-knights-of-krynn/src/magic.pas:181,"Tests derived from the Pascal."
 magic,SpellCureBlindness,Implemented,SpellCaster.SpellCureBlindness,SpellHealingTests,origin source/death-knights-of-krynn/src/magic.pas:184,"Tests derived from the Pascal."
-magic,SpellCauseBlindness,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:187,
+magic,SpellCauseBlindness,Implemented,SpellCaster.SpellCauseBlindness,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:187,"Tests derived from the Pascal. Messages not ported."
 magic,SpellCureDisease,Implemented,SpellCaster.SpellCureDisease,SpellHealingTests,origin source/death-knights-of-krynn/src/magic.pas:190,"Tests derived from the Pascal. Does nothing in the source."
 magic,SpellHarm,Implemented,SpellCaster.SpellHarm,SpellDamageTests,origin source/death-knights-of-krynn/src/magic.pas:193,"Tests derived from the Pascal. SOURCE DEFECT: a target at or below the die wraps and dies."
 magic,SpellDispelMagic,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:198,
@@ -615,16 +615,16 @@ magic,SpellPrayer,Implemented,SpellCaster.SpellPrayer,SpellProtectionTests,origi
 magic,SpellBestowCurse,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:204,
 magic,SpellBlink,Implemented,SpellCaster.SpellBlink,SpellProtectionTests,origin source/death-knights-of-krynn/src/magic.pas:207,"Tests derived from the Pascal."
 magic,SpellFireball,Implemented,SpellCaster.SpellFireball,SpellDamageTests,origin source/death-knights-of-krynn/src/magic.pas:212,"Tests derived from the Pascal. The view scroll is not ported."
-magic,SpellHaste,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:215,
+magic,SpellHaste,Implemented,SpellCaster.SpellHaste,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:215,"Tests derived from the Pascal. Messages not ported."
 magic,SpellLightningBolt,Implemented,SpellCaster.SpellLightningBolt,SpellDamageTests,origin source/death-knights-of-krynn/src/magic.pas:219,"Tests derived from the Pascal. The animation is not ported."
 magic,SpellHeal,Implemented,SpellCaster.SpellHeal,SpellHealingTests,origin source/death-knights-of-krynn/src/magic.pas:223,"Tests derived from the Pascal. Messages not ported."
-magic,SpellSlow,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:226,
+magic,SpellSlow,Implemented,SpellCaster.SpellSlow,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:226,"Tests derived from the Pascal. Messages not ported."
 magic,SpellDeathSpell,Implemented,SpellCaster.SpellDeathSpell,SpellDamageTests,origin source/death-knights-of-krynn/src/magic.pas:231,"Tests derived from the Pascal. Messages not ported."
-magic,SpellPotionOfSpeed,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:234,
+magic,SpellPotionOfSpeed,Implemented,SpellCaster.SpellPotionOfSpeed,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:234,"Tests derived from the Pascal. Messages not ported."
 magic,SpellCureSeriousWounds,Implemented,SpellCaster.SpellCureSeriousWounds,SpellHealingTests,origin source/death-knights-of-krynn/src/magic.pas:237,"Tests derived from the Pascal. Messages not ported."
 magic,SpellGiantStrength,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:241,
 magic,SpellDisintegrate,Implemented,SpellCaster.SpellDisintegrate,SpellDamageTests,origin source/death-knights-of-krynn/src/magic.pas:244,"Tests derived from the Pascal. Messages not ported."
-magic,SpellWandOfParalyzation,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:247,
+magic,SpellWandOfParalyzation,Implemented,SpellCaster.SpellWandOfParalyzation,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:247,"Tests derived from the Pascal. Messages not ported."
 magic,SpellPotionOfHealing,Implemented,SpellCaster.SpellPotionOfHealing,SpellHealingTests,origin source/death-knights-of-krynn/src/magic.pas:250,"Tests derived from the Pascal."
 magic,SpellGlobeOfInvulnerability,Implemented,SpellCaster.SpellGlobeOfInvulnerability,SpellProtectionTests,origin source/death-knights-of-krynn/src/magic.pas:253,"Tests derived from the Pascal."
 magic,SpellWandOfMagicMissiles,Implemented,SpellCaster.SpellWandOfMagicMissiles,SpellDamageTests,origin source/death-knights-of-krynn/src/magic.pas:256,"Tests derived from the Pascal."
@@ -638,29 +638,29 @@ magic,SpellDispelEvil,Not started,,,origin source/death-knights-of-krynn/src/mag
 magic,SpellFlameStrike,Implemented,SpellCaster.SpellFlameStrike,SpellDamageTests,origin source/death-knights-of-krynn/src/magic.pas:284,"Tests derived from the Pascal."
 magic,SpellRaiseDead,Implemented,SpellCaster.SpellRaiseDead,SpellHealingTests,origin source/death-knights-of-krynn/src/magic.pas:288,"Tests derived from the Pascal."
 magic,SpellSlayLiving,Implemented,SpellCaster.SpellSlayLiving,SpellDamageTests,origin source/death-knights-of-krynn/src/magic.pas:292,"Tests derived from the Pascal. Messages not ported."
-magic,SpellEntangle,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:295,
-magic,SpellFaerieFire,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:298,
+magic,SpellEntangle,Implemented,SpellCaster.SpellEntangle,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:295,"Tests derived from the Pascal. Messages not ported."
+magic,SpellFaerieFire,Implemented,SpellCaster.SpellFaerieFire,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:298,"Tests derived from the Pascal. Messages not ported."
 magic,SpellInvisibilityToAnimals,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:301,
-magic,SpellCharmMonsters,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:304,
-magic,SpellConfusion,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:307,
+magic,SpellCharmMonsters,Implemented,SpellCaster.SpellCharmMonsters,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:304,"Tests derived from the Pascal. SOURCE DEFECT (C# requirement): targets dropped to nil are skipped. Messages not ported."
+magic,SpellConfusion,Implemented,SpellCaster.SpellConfusion,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:307,"Tests derived from the Pascal. Messages not ported."
 magic,SpellDimensionDoor,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:311,
-magic,SpellFear,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:314,
+magic,SpellFear,Implemented,SpellCaster.SpellFear,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:314,"Tests derived from the Pascal. Messages not ported."
 magic,SpellFireShield,Implemented,SpellCaster.SpellFireShield,SpellProtectionTests,origin source/death-knights-of-krynn/src/magic.pas:318,"Tests derived from the Pascal. The menu is the FlameChoice and ConfirmFlameAbort callbacks; with none the spell is abandoned."
 magic,SpellFumble,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:323,
 magic,SpellIceStorm,Implemented,SpellCaster.SpellIceStorm,SpellDamageTests,origin source/death-knights-of-krynn/src/magic.pas:326,"Tests derived from the Pascal."
 magic,SpellMinorGlobeOfInvulnerability,Implemented,SpellCaster.SpellMinorGlobeOfInvulnerability,SpellProtectionTests,origin source/death-knights-of-krynn/src/magic.pas:329,"Tests derived from the Pascal."
 magic,SpellIronSkin,Implemented,SpellCaster.SpellIronSkin,SpellProtectionTests,origin source/death-knights-of-krynn/src/magic.pas:332,"Tests derived from the Pascal."
 magic,SpellConeOfCold,Implemented,SpellCaster.SpellConeOfCold,SpellDamageTests,origin source/death-knights-of-krynn/src/magic.pas:336,"Tests derived from the Pascal."
-magic,SpellFeeblemind,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:340,
+magic,SpellFeeblemind,Implemented,SpellCaster.SpellFeeblemind,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:340,"Tests derived from the Pascal. SOURCE DEFECT: the saving throw is a Byte and wraps. Messages not ported."
 magic,SpellImmuneBreath,Implemented,SpellCaster.SpellImmuneBreath,SpellProtectionTests,origin source/death-knights-of-krynn/src/magic.pas:343,"Tests derived from the Pascal."
 magic,SpellYouth,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:346,
 magic,SpellTurnInvisible,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:349,
 magic,SpellFireTouch,Implemented,SpellCaster.SpellFireTouch,SpellDamageTests,origin source/death-knights-of-krynn/src/magic.pas:352,"Tests derived from the Pascal."
 magic,SpellHealSelf,Implemented,SpellCaster.SpellHealSelf,SpellHealingTests,origin source/death-knights-of-krynn/src/magic.pas:355,"Tests derived from the Pascal."
-magic,SpellPowerWordStun,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:359,
-magic,SpellMassCharm,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:363,
-magic,SpellIrresistibleDance,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:366,
-magic,SpellPowerWordBlind,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:369,
+magic,SpellPowerWordStun,Implemented,SpellCaster.SpellPowerWordStun,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:359,"Tests derived from the Pascal. Messages not ported."
+magic,SpellMassCharm,Implemented,SpellCaster.SpellMassCharm,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:363,"Tests derived from the Pascal. Messages not ported."
+magic,SpellIrresistibleDance,Implemented,SpellCaster.SpellIrresistibleDance,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:366,"Tests derived from the Pascal. Messages not ported."
+magic,SpellPowerWordBlind,Implemented,SpellCaster.SpellPowerWordBlind,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:369,"Tests derived from the Pascal. SOURCE DEFECT: the threshold it rolls is never used. Messages not ported."
 magic,EffStoredFireball,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:375,
 magic,EffGazeCharm,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:381,
 magic,EffBreatheLightning,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:390,
