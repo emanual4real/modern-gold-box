@@ -39,6 +39,9 @@ public sealed class HorizontalMenu
 
     public int FirstCharacter(int span) => first[span];
 
+    /// <summary>spans[span].last: the last character of a word, from 1.</summary>
+    public int LastCharacter(int span) => last[span];
+
     /// <summary>menucore.pas:EnableChoices: offers ordinals 0..maximum.</summary>
     public void EnableChoices(byte maximum)
     {

@@ -27,14 +27,14 @@ blit,BlitClippedEga,Not started,,,origin source/death-knights-of-krynn/src/blit.
 blit,BlitCellTandy,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:433,
 blit,BlitCellTandyMasked,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:443,
 blit,BlitClippedTandy,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:456,
-border,DrawWindowFrame,Partial,DkkViewRenderer.DrawViewFrame,DkkViewRendererTests,origin source/death-knights-of-krynn/src/border.pas:13,Layout 0 only.
-border,DrawViewFrame,Partial,DkkViewRenderer.DrawViewFrame,DkkViewRendererTests,origin source/death-knights-of-krynn/src/border.pas:17,Mouse hiding not needed; CGA and Tandy clearing not ported.
-border,DrawRowDivider,Not started,,,origin source/death-knights-of-krynn/src/border.pas:20,
-border,DrawMemorizeFrame,Not started,,,origin source/death-knights-of-krynn/src/border.pas:24,
-border,DrawCombatFrame,Not started,,,origin source/death-knights-of-krynn/src/border.pas:28,
-border,DrawCharSheetFrame,Not started,,,origin source/death-knights-of-krynn/src/border.pas:33,
-border,DrawTitleInset,Not started,,,origin source/death-knights-of-krynn/src/border.pas:36,
-border,ClearBox,Not started,,,origin source/death-knights-of-krynn/src/border.pas:45,
+border,DrawWindowFrame,Implemented,DkkFrames.DrawWindowFrame,DkkFramesTests,origin source/death-knights-of-krynn/src/border.pas:13,"All three layouts; mouse hiding is the host's"
+border,DrawViewFrame,Implemented,DkkFrames.DrawViewFrame,DkkViewRendererTests,origin source/death-knights-of-krynn/src/border.pas:17,"Mouse hiding is the host's"
+border,DrawRowDivider,Implemented,DkkFrames.DrawRowDivider,DkkFramesTests,origin source/death-knights-of-krynn/src/border.pas:20,"Tests derived from border.pas"
+border,DrawMemorizeFrame,Implemented,DkkFrames.DrawMemorizeFrame,DkkFramesTests,origin source/death-knights-of-krynn/src/border.pas:24,"Tests derived from border.pas"
+border,DrawCombatFrame,Implemented,DkkFrames.DrawCombatFrame,DkkFramesTests,origin source/death-knights-of-krynn/src/border.pas:28,"Tests derived from border.pas"
+border,DrawCharSheetFrame,Implemented,DkkFrames.DrawCharSheetFrame,DkkFramesTests,origin source/death-knights-of-krynn/src/border.pas:33,"SOURCE DEFECT: combatLeftColumn[22] is past the table; the port uses 7"
+border,DrawTitleInset,Implemented,DkkFrames.DrawTitleInset,DkkFramesTests,origin source/death-knights-of-krynn/src/border.pas:36,"Tests derived from border.pas"
+border,ClearBox,Implemented,DkkFrames.ClearBox,DkkFramesTests,origin source/death-knights-of-krynn/src/border.pas:45,"EGA-style canvas; CGA and Tandy memory is the host's"
 camp,CampMainMenu,Partial,CampRules.CountSave,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:12,"Tests derived from the Pascal. save counter only; the menu loop is a screen; the rule-book check is not ported"
 camp,NoncombatCastMenu,Not started,,,origin source/death-knights-of-krynn/src/camp.pas:17,
 camp,Smaller,Implemented,CampRules.Smaller,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:42,"Tests derived from the Pascal. ok"
@@ -698,14 +698,14 @@ menucore,MenuRowAt,Not started,,,origin source/death-knights-of-krynn/src/menuco
 menucore,AppendChoice,Implemented,HorizontalMenu.AppendChoice,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:24,"Tests derived from the Pascal. rule only"
 menucore,EnableChoices,Implemented,HorizontalMenu.EnableChoices,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:28,"Tests derived from the Pascal. rule only"
 menucore,MenuHorizontal,Partial,HorizontalMenu,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:40,"Tests derived from the Pascal. keyboard rules only; mouse, timeout, animation and drawing unimplemented"
-menucore,ClearBottomLine,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:43,
+menucore,ClearBottomLine,Implemented,ExplorationMenus,HorizontalMenuViewTests,origin source/death-knights-of-krynn/src/menucore.pas:43,"Row 24, 40 cells"
 menucore,MenuVertical,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:61,
-menucore,YesNoMenu,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:69,
+menucore,YesNoMenu,Implemented,HorizontalMenuView.OpenYesNo,HorizontalMenuViewTests,origin source/death-knights-of-krynn/src/menucore.pas:69,"Tests derived from menucore.pas"
 menucore,AllocStringList,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:75,
 menucore,FreeMenuRows,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:79,
 menucore,MenuRowCount,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:105,
 menucore,BuildSpans,Implemented,HorizontalMenu (private BuildSpans),HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:161,"Tests derived from the Pascal. spans only"
-menucore,DisplayOption,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:186,
+menucore,DisplayOption,Implemented,HorizontalMenuView.DisplayOption,HorizontalMenuViewTests,origin source/death-knights-of-krynn/src/menucore.pas:186,"Tests derived from menucore.pas"
 menucore,AcceptCurrent,Implemented,HorizontalMenu.PressKey,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:221,"Tests derived from the Pascal. Enter branch"
 menucore,PartyClick,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:231,
 menucore,HandlePartyClick,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:242,
@@ -840,10 +840,10 @@ textrend,SetupEgaCurrentPage,Not started,,,origin source/death-knights-of-krynn/
 textrend,SetupEgaOtherPage,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:19,
 textrend,FillRectEga,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:29,
 textrend,LoadGameFont,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:32,
-textrend,RenderChar,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:43,
-textrend,PrintSpaces,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:51,
-textrend,DisplayString,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:60,
-textrend,DisplayMessageWindow,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:76,
+textrend,RenderChar,Implemented,CanvasText.RenderChar,CanvasTextTests,origin source/death-knights-of-krynn/src/textrend.pas:43,"EGA-style canvas; CGA and Tandy cell drawing is the host's"
+textrend,PrintSpaces,Implemented,CanvasText.PrintSpaces,CanvasTextTests,origin source/death-knights-of-krynn/src/textrend.pas:51,"Tests derived from textrend.pas"
+textrend,DisplayString,Implemented,CanvasText.DisplayString,CanvasTextTests,origin source/death-knights-of-krynn/src/textrend.pas:60,"Tests derived from textrend.pas"
+textrend,DisplayMessageWindow,Partial,MessageWindow.Print,MessageWindowTests,origin source/death-knights-of-krynn/src/textrend.pas:76,"Slow text delay not applied; the key wait is Continue"
 textrend,ReadString,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:86,
 textrend,ReadNumber,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:94,
 textrend,DisplayAndPause,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:100,
@@ -851,13 +851,13 @@ textrend,GetTicks,Not started,,,origin source/death-knights-of-krynn/src/textren
 textrend,ClearScreen,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:107,
 textrend,PrintAndPause,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:113,
 textrend,PauseOnly,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:116,
-textrend,ClearRect,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:123,
-textrend,RightAlignString,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:128,
+textrend,ClearRect,Implemented,CanvasText.ClearRect,CanvasTextTests,origin source/death-knights-of-krynn/src/textrend.pas:123,"Tests derived from textrend.pas"
+textrend,RightAlignString,Implemented,CanvasText.RightAlign,CanvasTextTests,origin source/death-knights-of-krynn/src/textrend.pas:128,"Tests derived from textrend.pas"
 textrend,RenderCharCga,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:146,
 textrend,RenderCharEga,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:154,
 textrend,RenderCharTandy,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:162,
-textrend,PrintCharInWindow,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:319,
-textrend,FindNewIndex,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:330,
+textrend,PrintCharInWindow,Implemented,MessageWindow.Flow,MessageWindowTests,origin source/death-knights-of-krynn/src/textrend.pas:319,"Local of DisplayMessageWindow"
+textrend,FindNewIndex,Implemented,MessageWindow.Flow,MessageWindowTests,origin source/death-knights-of-krynn/src/textrend.pas:330,"Local of DisplayMessageWindow"
 vault,PoolVault,Partial,VaultRules.MenuChoices,TownRulesTests,origin source/death-knights-of-krynn/src/vault.pas:11,"Tests derived from the Pascal. menu loop, vault file and redraws are not ported"
 view3d,SetViewColors,Partial,,,origin source/death-knights-of-krynn/src/view3d.pas:12,"Tests derived from the Pascal. palette assignment; belongs to the renderer (F)"
 view3d,GetWallType,Partial,"GeoMap.WallType, ExplorationViewportBuilder",ExplorationSessionTests,origin source/death-knights-of-krynn/src/view3d.pas:20,Wall types only; the script 0/80 edge rule is applied by the renderer.

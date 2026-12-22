@@ -13,7 +13,7 @@ public sealed class DkkViewRendererTests
     {
         var canvas = new IndexedCanvas(320, 200);
 
-        DkkViewRenderer.DrawViewFrame(canvas, Graphics(), [0, 0, 0]);
+        new DkkFrames(Graphics()).DrawViewFrame(canvas, [0, 0, 0]);
 
         Assert.Equal(8, canvas[0, 8]);
         Assert.Equal(8, canvas[319, 8]);
@@ -25,7 +25,7 @@ public sealed class DkkViewRendererTests
     {
         var canvas = new IndexedCanvas(320, 200);
 
-        DkkViewRenderer.DrawViewFrame(canvas, Graphics(), [0, 0, 0]);
+        new DkkFrames(Graphics()).DrawViewFrame(canvas, [0, 0, 0]);
 
         Assert.Equal(1, canvas[16, 16]);
         Assert.Equal(2, canvas[112, 16]);
@@ -52,7 +52,7 @@ public sealed class DkkViewRendererTests
         Assert.Equal(bottom, canvas[24, 24 + 87]);
     }
 
-    private static DkkGraphics Graphics()
+    internal static DkkGraphics Graphics()
     {
         var files = new Dictionary<string, byte[]>
         {

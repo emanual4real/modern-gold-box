@@ -192,9 +192,8 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
 
 ## Open questions
 
-- Do the CoK decisions of 2026-12-20 (mouse support, attract demo, message
-  pacing, window icon, fixed year wrap) and the CoK user overrides apply to DKK
-  and to shared code?
+- Decided 2026-12-22: the CoK decisions of 2026-12-20 (mouse support, attract demo, message pacing, window icon, fixed year wrap) and
+  the CoK user overrides apply to DKK and to shared code, and the UI (text, frames, menus, party panel, message window) is shared code.
 - Where does code go that both Krynn games share but other Gold Box games would
   not?
 - No source is available here for most later games, so how to port them, and in

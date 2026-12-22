@@ -27,31 +27,6 @@ public sealed class DkkViewRenderer
     private static readonly int[] SliceColumns = [1, 1, 1, 3, 2, 2, 7, 2, 2, 1];
     private static readonly int[] SliceRows = [2, 4, 4, 4, 8, 8, 8, 11, 11, 2];
 
-    // gdconsts.pas:borderTopRow, borderBottomRow, dividerRow, insetColumn, lines 307-326.
-    private static readonly byte[] BorderTopRow =
-    [
-        0, 4, 4, 4, 4, 4, 4, 5, 4, 6, 4, 4, 4, 4, 4, 4, 4, 4, 5, 4, 6, 4, 4, 4,
-        4, 4, 4, 4, 4, 5, 4, 6, 4, 4, 4, 4, 4, 4, 4, 1,
-    ];
-
-    private static readonly byte[] BorderBottomRow =
-    [
-        2, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
-        4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3,
-    ];
-
-    private static readonly byte[] DividerRow =
-    [
-        10, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
-        4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 11,
-    ];
-
-    private static readonly byte[] InsetColumn =
-    [
-        8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 9, 0, 7, 7, 7, 7, 7, 7,
-        7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 2,
-    ];
-
     private readonly ExplorationViewportBuilder viewports = new();
 
     public void Draw(IndexedCanvas canvas, DkkGraphics graphics, DkkViewScene scene)
@@ -59,58 +34,8 @@ public sealed class DkkViewRenderer
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(graphics);
         ArgumentNullException.ThrowIfNull(scene);
-        DrawViewFrame(canvas, graphics, scene.MoonPhases);
+        new DkkFrames(graphics).DrawViewFrame(canvas, scene.MoonPhases);
         DrawView(canvas, graphics, scene);
-    }
-
-    /// <summary>border.pas:DrawViewFrame and DrawWindowFrame(0), lines 41-80.</summary>
-    public static void DrawViewFrame(
-        IndexedCanvas canvas,
-        DkkGraphics graphics,
-        IReadOnlyList<int> moonPhases)
-    {
-        // ClearBox(1, 1, 38, 22), line 49.
-        canvas.Fill(8, 8, 38 * 8, 22 * 8, 0);
-        const int bottomRow = 23;
-        for (var column = 0; column < 40; column++)
-        {
-            var top = column switch
-            {
-                8 => moonPhases[0] + 21,
-                19 => moonPhases[1] + 13,
-                30 => moonPhases[2] + 17,
-                _ => BorderTopRow[column],
-            };
-            PutSymbol(canvas, graphics, column, 0, DkkGraphics.BorderSetFirst + top);
-            PutSymbol(canvas, graphics, column, bottomRow, DkkGraphics.BorderSetFirst + BorderBottomRow[column]);
-        }
-        for (var row = 1; row < bottomRow; row++)
-        {
-            PutSymbol(canvas, graphics, 0, row, 263);
-            PutSymbol(canvas, graphics, 39, row, 263);
-        }
-        for (var column = 0; column < 40; column++)
-        {
-            PutSymbol(canvas, graphics, column, 16, DkkGraphics.BorderSetFirst + DividerRow[column]);
-        }
-        for (var row = 0; row <= 16; row++)
-        {
-            PutSymbol(canvas, graphics, 16, row, DkkGraphics.BorderSetFirst + InsetColumn[row]);
-        }
-        PutSymbol(canvas, graphics, 2, 2, 256);
-        PutSymbol(canvas, graphics, 14, 2, 257);
-        PutSymbol(canvas, graphics, 2, 14, 258);
-        PutSymbol(canvas, graphics, 14, 14, 259);
-        for (var column = 3; column <= 13; column++)
-        {
-            PutSymbol(canvas, graphics, column, 2, 260);
-            PutSymbol(canvas, graphics, column, 14, 260);
-        }
-        for (var row = 3; row <= 13; row++)
-        {
-            PutSymbol(canvas, graphics, 2, row, 263);
-            PutSymbol(canvas, graphics, 14, row, 263);
-        }
     }
 
     /// <summary>view3d.pas:Display3DMapView, lines 275-494, with DrawBackdrop.</summary>
@@ -193,20 +118,6 @@ public sealed class DkkViewRenderer
                 }
                 symbolIndex++;
             }
-        }
-    }
-
-    /// <summary>sym8x8.pas:Put8x8Sym with combat False: the symbol is copied opaque.</summary>
-    private static void PutSymbol(IndexedCanvas canvas, DkkGraphics graphics, int column, int row, int symbol)
-    {
-        if (graphics.Symbol(symbol) is { } pixels)
-        {
-            canvas.Draw(
-                pixels,
-                DkkGraphics.SymbolSize,
-                DkkGraphics.SymbolSize,
-                column * DkkGraphics.SymbolSize,
-                row * DkkGraphics.SymbolSize);
         }
     }
 }

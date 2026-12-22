@@ -11,8 +11,8 @@ Companion documents: [../../PLAN.md](../../PLAN.md) (phases, milestone), [port-q
 mean a screen calls it.
 
 **What a player can do today** (`--game dkk`): start the game, watch the opening scripts (16, then 36) run, see map 36 in the 3D view,
-turn and step with the arrow keys, load an imported party (`--party`), save with F5 and continue with F7. There are no messages, text,
-menus, portraits, party panel, camp, shop, temple, combat screens, sound or music. The fight in a script is a stand-in
+use the bottom menu (`Move Area Cast View Encamp Search Look`; Move switches to the arrow keys, Escape goes back; the other words do nothing yet), load an imported party (`--party`), save with F5 and continue with F7. There are no messages,
+portraits, party panel, camp, shop, temple, combat screens, sound or music. The fight in a script is a stand-in
 (`StandInCombatServices`).
 
 **What exists but is not connected.** About 420 rules are ported and tested, in `DeathKnightsOfKrynn.Core` and `.Formats`: character
@@ -28,9 +28,9 @@ Almost none of it is called by the running game.
 | --- | --- | --- |
 | D1 | Copy protection (`copyprot`, camp RuleBookCheck, DecodeAnswer) | TBD (2026-12-22). The port skips it. CA-9 in `camp.md`. |
 | D2 | Slot-save scheme for DKK | Characters are `NAME.dkk-character.json`; the game save is one `dkk-quicksave.json` (F5/F7). Original had letters A to J. See `save-format.md`. |
-| D3 | Does CoK's 2026-12-20 list (mouse support, attract demo, message pacing, window icon, year wrap) and the CoK user overrides apply to DKK and shared code? | PLAN.md open question. Blocks input, intro and message screens. |
+| D3 | **Decided 2026-12-22: yes.** CoK's 2026-12-20 list (mouse support, attract demo, message pacing, window icon, year wrap) and the CoK user overrides apply to DKK and to shared code. | Replaces DKK's source behavior wherever they differ; each difference gets a `PORT DEFECT` comment. Mouse clicks, pacing and the demo are not built yet. |
 | D4 | Where Krynn-only shared code goes (rules both Krynn games share but other Gold Box games would not) | PLAN.md open question. Blocks any further CoK-to-shared move. |
-| D5 | How far to move `ChampionsOfKrynn.MonoGame` and `.Presentation` into shared projects | PLAN.md bullet; DKK should reuse text, menus, the party panel and the message window rather than copy CoK's. |
+| D5 | **Decided 2026-12-22: shared UI.** Text, frames, menus, the party panel and the message window are shared projects' code that both games use. | Started: `ModernGoldBox.Presentation` has `CanvasText` and `MessageWindow`. CoK's own text grid and menus still live in `ChampionsOfKrynn.*` and move over when they are touched. |
 | D6 | Main-menu flow and the party screens for DKK: how a player picks, adds, drops and trains characters | `chargen.pas` MainMenu and its menus. Needs D3. |
 | D7 | Joystick: wanted or not (calibration, the first-start questions) | Original asked at first start; a modern host may not. |
 | D8 | First-start questions (graphics, sound, input, paths) | Port has a config reader; the questions themselves are DOS-era. Replace with `appsettings.json` or keep a first-run screen? |
@@ -44,18 +44,18 @@ is Keep. The Decisions tables in `docs/krynn/dkk/*.md` list which are open.
 
 Each item names what it needs first. Sizes: S under a day, M a few days, L about a week or more.
 
-### A. The text and menu foundation (needs D3, D5)
+### A. The text and menu foundation (D3 and D5 decided)
 
-Nothing visible can be built before this. It is shared by every screen.
+Nothing visible can be built before this. It is shared by every screen. A1 to A4 are done for the exploration screen (2026-12-22); what each leaves is named below.
 
-1. **A1. Text rendering** (`textrend`, 23 routines): the 8x8 font on the indexed canvas, colors, `DisplayString`, `PrintSpaces`, `ClearRect`,
+1. **A1. Text rendering — done except `ReadString`, `ReadNumber`, `DisplayAndPause`, `PrintAndPause`, `PauseOnly` (the host's key and timer waits) and the slow-text pacing.** (`textrend`, 23 routines): the 8x8 font on the indexed canvas, colors, `DisplayString`, `PrintSpaces`, `ClearRect`,
    `RightAlignString`, `ReadString`, `ReadNumber`, the message window and `DisplayAndPause`/`PrintAndPause`/`PauseOnly`. M. Much already
    exists in CoK and `ModernGoldBox.MonoGame` (text grid, font reader); decide D5 first.
-2. **A2. Borders and frames** (`border`, 8): window, view, memorize, combat, character-sheet frames, title inset, `ClearBox`. S.
-3. **A3. Menus** (`menucore`, 32 not started): drawing and key loop of `MenuHorizontal` over the ported `HorizontalMenu`; `MenuVertical`
+2. **A2. Borders and frames — done** (`DkkFrames`: all eight routines).
+3. **A3. Menus — `HorizontalMenuView` (MenuHorizontal drawing and keys, `YesNoMenu`) done; `MenuVertical`, its paging and the click handlers are not.** Original text: (`menucore`, 32 not started): drawing and key loop of `MenuHorizontal` over the ported `HorizontalMenu`; `MenuVertical`
    with paging, line moves, `SelectLine`, labels; the mouse click handlers (party, arena, area map, wilderness, menu row, modify screen);
    `YesNoMenu`. M to L.
-4. **A4. Input host**: keyboard, mouse and joystick feeding `GameKeyRules`, `HorizontalMenu` and `PointerRules`; the mouse cursor (`mapcurs`,
+4. **A4. Input host — keyboard done (`DkkGame` feeds typed characters and arrows to the menu; the mouse cursor shows); mouse clicks, joystick and `GameKeyRules` are not wired.** Original text:: keyboard, mouse and joystick feeding `GameKeyRules`, `HorizontalMenu` and `PointerRules`; the mouse cursor (`mapcurs`,
    2) and `ShowMouse`/`HideMouse` as pointer visibility. S to M.
 5. **A5. Graphics primitives** (`blit`, 18 not started; `portrait`, 6; `sym8x8`): tile blits per adapter become canvas operations; `MirrorPic`,
    `RemapPic`, `GrabPic`, `ShowPic`, `FlushView`, `AllocPic`/`FreePic`; pictures, big pictures, animations and the portrait animation
@@ -134,7 +134,7 @@ The combat core is ported in `DeathKnightsOfKrynn.Core.Combat` but the game uses
 
 ## 4. A sensible order
 
-1. Decide D3, D5 (shared UI) and D2 (slot saves), then do **A1 to A4** as one slice: text, frames, menus, input, shown on a simple screen.
+1. Decide D2 (slot saves), then finish A1 to A4 (see section A for what is left): text, frames, menus, input, shown on a simple screen.
 2. **B4** and **B3** next, so the exploring game shows its party and the status line.
 3. **C1** (script text and prompts), which makes the opening readable and plays further.
 4. **E1 and E2** with **A5** for combat and portraits; then **E4**.

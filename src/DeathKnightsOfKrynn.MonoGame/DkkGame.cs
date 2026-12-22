@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Presentation;
 using Microsoft.Xna.Framework;
@@ -18,6 +19,9 @@ public sealed class DkkGame : GoldBoxHost
     private readonly DkkViewRenderer renderer = new();
     private readonly Color[] colors = new Color[DkkViewRenderer.ScreenWidth * DkkViewRenderer.ScreenHeight];
     private Texture2D? texture;
+    private readonly CanvasText? text;
+    private readonly ExplorationMenus? menus;
+    private readonly Queue<char> typed = new();
 
     private readonly string contentDirectory;
 
@@ -27,17 +31,30 @@ public sealed class DkkGame : GoldBoxHost
         this.contentDirectory = contentDirectory;
         this.options = options;
         this.session = session;
+        if (LoadFont(contentDirectory) is { } font)
+        {
+            text = new CanvasText(font);
+            menus = new ExplorationMenus(new HorizontalMenuView(text, new HorizontalMenu()));
+        }
+        Window.TextInput += (_, e) =>
+        {
+            // Typed characters only; Enter, Backspace and Escape come from the key presses.
+            if (e.Character >= ' ' && e.Character < 127)
+            {
+                typed.Enqueue(e.Character);
+            }
+        };
     }
+
+    // The screen keeps what is drawn, as the original's does: the scene is drawn again when the party moves or the game loads, and
+    // menus and messages are drawn over it.
+    private bool redraw = true;
 
     protected override void Update(GameTime gameTime)
     {
         var keyboard = Keyboard.GetState();
         UpdateKeys(keyboard);
-        if (KeyPresses.IsPressed(Keys.Escape))
-        {
-            Exit();
-        }
-        else if (KeyPresses.IsPressed(Keys.F5))
+        if (KeyPresses.IsPressed(Keys.F5))
         {
             Save();
         }
@@ -45,23 +62,96 @@ public sealed class DkkGame : GoldBoxHost
         {
             Load();
         }
-        else if (KeyPresses.IsPressed(Keys.Up))
+        if (redraw)
         {
-            session.Step();
+            DrawScene();
         }
-        else if (KeyPresses.IsPressed(Keys.Left))
+        if (menus is not null && text is not null)
         {
-            session.Movement.TurnLeft();
-        }
-        else if (KeyPresses.IsPressed(Keys.Right))
-        {
-            session.Movement.TurnRight();
-        }
-        else if (KeyPresses.IsPressed(Keys.Down))
-        {
-            session.Movement.TurnAround();
+            foreach (var (key, extended) in ReadMenuKeys())
+            {
+                if (key == '\u001b' && !extended && !menus.ExtendedMode)
+                {
+                    // Escape in the main menu leaves the game; the original's Escape there does nothing.
+                    Exit();
+                    break;
+                }
+                var command = menus.PressKey(canvas, key, extended, text);
+                if (command is { } move)
+                {
+                    Apply(move);
+                    DrawScene();
+                }
+            }
         }
         base.Update(gameTime);
+    }
+
+    // The keys of this update as ReadGameKey gives them: a typed character, or an extended code after #0 for the arrows.
+    private IEnumerable<(char Key, bool Extended)> ReadMenuKeys()
+    {
+        if (KeyPresses.IsPressed(Keys.Up))
+        {
+            yield return ((char)72, true);
+        }
+        if (KeyPresses.IsPressed(Keys.Down))
+        {
+            yield return ((char)80, true);
+        }
+        if (KeyPresses.IsPressed(Keys.Left))
+        {
+            yield return ((char)75, true);
+        }
+        if (KeyPresses.IsPressed(Keys.Right))
+        {
+            yield return ((char)77, true);
+        }
+        if (KeyPresses.IsPressed(Keys.Enter))
+        {
+            yield return ('\r', false);
+        }
+        if (KeyPresses.IsPressed(Keys.Escape))
+        {
+            yield return ('\u001b', false);
+        }
+        while (typed.Count > 0)
+        {
+            yield return (typed.Dequeue(), false);
+        }
+    }
+
+    private void Apply(ExplorationCommand command)
+    {
+        switch (command)
+        {
+            case ExplorationCommand.MoveForward:
+                session.Step();
+                break;
+            case ExplorationCommand.TurnLeft:
+                session.Movement.TurnLeft();
+                break;
+            case ExplorationCommand.TurnRight:
+                session.Movement.TurnRight();
+                break;
+            case ExplorationCommand.TurnAround:
+                session.Movement.TurnAround();
+                break;
+        }
+    }
+
+    // Draws the exploration view over the whole frame and opens the menu again under it.
+    private void DrawScene()
+    {
+        redraw = false;
+        canvas.Clear();
+        if (session.Scene is { } scene)
+        {
+            renderer.Draw(canvas, session.Graphics, scene);
+        }
+        if (menus is not null)
+        {
+            menus.Open(canvas);
+        }
     }
 
     /// <summary>F5: writes the game to the save directory.</summary>
@@ -87,6 +177,7 @@ public sealed class DkkGame : GoldBoxHost
         try
         {
             session = DeathKnightsOfKrynnApp.Start(contentDirectory, options with { LoadPath = path });
+            redraw = true;
         }
         catch (Exception exception) when (
             exception is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -98,11 +189,6 @@ public sealed class DkkGame : GoldBoxHost
     protected override void DrawFrame(SpriteBatch spriteBatch)
     {
         texture ??= new Texture2D(GraphicsDevice, canvas.Width, canvas.Height);
-        canvas.Clear();
-        if (session.Scene is { } scene)
-        {
-            renderer.Draw(canvas, session.Graphics, scene);
-        }
         for (var index = 0; index < colors.Length; index++)
         {
             colors[index] = EgaPalette.Color(canvas.Pixels[index]);
