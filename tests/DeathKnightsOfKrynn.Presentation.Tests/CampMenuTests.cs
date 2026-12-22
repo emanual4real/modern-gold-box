@@ -399,6 +399,52 @@ public sealed class CampMenuTests
         Assert.Equal(10, state.Machine.Party[1].Money.Steel);
     }
 
+    private static State CampingPaladin()
+    {
+        var state = Camping();
+        var levels = new sbyte[8];
+        levels[3] = 3;
+        var paladin = state.Current!;
+        state.Machine!.Party =
+        [
+            paladin with
+            {
+                Identity = paladin.Identity with { CharacterClass = CharacterClass.Paladin, CureAbility = 1 },
+                Progression = paladin.Progression with { ClassLevels = levels },
+                HitPoints = paladin.HitPoints with { Current = 5, Maximum = 20 },
+            },
+        ];
+        return state;
+    }
+
+    // viewchar.pas:1200-1220: Lay on hands heals twice the paladin's level (3 x 2 = 6) and the paladin cannot do it again (effect 109).
+    [Fact]
+    public void LayingOnHandsHealsTwiceTheLevelAndSpendsTheDay()
+    {
+        var state = CampingPaladin();
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'V', false);
+        menu.PressKey(canvas, 'H', false); // Heal
+        menu.InterfaceRedrawn(canvas);
+        menu.PressKey(canvas, '\r', false); // Select the paladin
+        Assert.Equal(11, state.Machine!.Party[0].HitPoints.Current);
+        Assert.Contains(state.Machine.Party[0].Effects, effect => effect.Id == 109);
+    }
+
+    // viewchar.pas:1222-1234: Cure asks whom and does nothing with the answer.
+    [Fact]
+    public void CuringAsksWhomAndChangesNothing()
+    {
+        var state = CampingPaladin();
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'V', false);
+        menu.PressKey(canvas, 'C', false); // Cure
+        menu.InterfaceRedrawn(canvas);
+        menu.PressKey(canvas, '\r', false);
+        Assert.Equal(5, state.Machine!.Party[0].HitPoints.Current);
+        Assert.Equal(1, state.Machine.Party[0].Identity.CureAbility);
+    }
+
     private static State Camping()
     {
         var machine = new DeathKnightsOfKrynn.Formats.Scripting.ScriptMachine(

@@ -137,9 +137,51 @@ public sealed partial class CampMenu
             StartFlow(canvas, DropMoneyFlow(canvas));
             return;
         }
-        // Unimplemented: the paladin's
-        // Heal and Cure (viewchar.pas:380-390); the menu opens again.
-        OpenView(canvas);
+        flowEnd = OpenView;
+        StartFlow(canvas, answer == 5 ? LayOnHandsFlow(canvas) : CureDiseaseFlow(canvas));
+    }
+
+    // viewchar.pas:1200-1220 PaladinLayOnHands: the interface is drawn, a member chosen, healed twice the paladin's level, and the sheet
+    // comes back.
+    private IEnumerable<bool> LayOnHandsFlow(IndexedCanvas canvas)
+    {
+        RedrawRequested = true;
+        afterRedraw = c => Resume(c);
+        mode = Mode.Pause;
+        yield return true;
+        targetQuery = "Heal whom?";
+        foreach (var step in ChooseMemberFlow(canvas, 0))
+        {
+            yield return step;
+        }
+        if (chosenMember < 0)
+        {
+            yield break;
+        }
+        BeginWork(canvas);
+        var caster = work!;
+        var paladin = caster.Creatures[Math.Max(state.CurrentIndex, 0)];
+        var target = caster.Creatures[chosenMember];
+        var name = target.Character.Identity.Name;
+        var healed = PaladinAbilities.LayOnHands(caster.Engine, paladin, target);
+        caster.Commit();
+        BeginBottomLine(canvas, name + (healed ? " feels better" : " is unaffected"));
+        yield return true;
+    }
+
+    // viewchar.pas:1222-1234 PaladinCureDisease: asks whom, then does nothing.
+    // SOURCE DEFECT: viewchar.pas:1229-1233 the answer is not used (the else branch is empty), so no one is cured and no use is spent; kept.
+    private IEnumerable<bool> CureDiseaseFlow(IndexedCanvas canvas)
+    {
+        RedrawRequested = true;
+        afterRedraw = c => Resume(c);
+        mode = Mode.Pause;
+        yield return true;
+        targetQuery = "Cure whom?";
+        foreach (var step in ChooseMemberFlow(canvas, 0))
+        {
+            yield return step;
+        }
     }
 
     private IEnumerable<bool> ViewSpellsFlow(IndexedCanvas canvas)
