@@ -138,14 +138,16 @@ public sealed partial class CampMenu
             return;
         }
         flow = null;
+        var next = flowEnd ?? OpenMagic;
+        flowEnd = null;
         if (RedrawRequested)
         {
             // CharHlp.DisplayNoncombatInterface: the host draws the interface; the menu follows it.
-            afterRedraw = OpenMagic;
+            afterRedraw = next;
             mode = Mode.Pause;
             return;
         }
-        OpenMagic(canvas);
+        next(canvas);
     }
 
     /// <summary>The host has redrawn the interface after <see cref="RedrawRequested"/>: the magic menu comes back.</summary>
@@ -158,6 +160,9 @@ public sealed partial class CampMenu
     }
 
     private Action<IndexedCanvas>? afterRedraw;
+
+    // Where a finished flow goes on; the magic menu unless a flow of another menu says otherwise.
+    private Action<IndexedCanvas>? flowEnd;
 
     /// <summary>Time passes: a message's pause runs out.</summary>
     public void Advance(IndexedCanvas canvas, double elapsedMilliseconds)

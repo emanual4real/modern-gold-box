@@ -224,6 +224,71 @@ public sealed class CampMenuTests
         Assert.True(menu.RedrawRequested);
     }
 
+    private static DeathKnightsOfKrynn.Core.Characters.Item Mace(byte quantity = 0) =>
+        new("Mace", 1, [0, 0, 8], 0, 0, false, 0, false, 10, quantity, 0, 0, 0, 0, null);
+
+    private static (CampMenu Menu, IndexedCanvas Canvas, State State) OpenItems(params DeathKnightsOfKrynn.Core.Characters.Item[] items)
+    {
+        var state = new State { Current = Cleric() with { Items = items } };
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'V', false);
+        menu.PressKey(canvas, 'I', false); // Items
+        return (menu, canvas, state);
+    }
+
+    // viewchar.pas:~535-550: Drop asks "Lose it?" and a yes takes the item away; the character is left with none, so the sheet returns.
+    [Fact]
+    public void DroppingAnItemRemovesItAfterTheQuestion()
+    {
+        var (menu, canvas, state) = OpenItems(Mace());
+        menu.PressKey(canvas, 'D', false); // Drop
+        menu.PressKey(canvas, 'Y', false);
+        Assert.Empty(state.Current!.Items);
+    }
+
+    // The question defaults to No (GDConsts.noKey): Enter keeps the item.
+    [Fact]
+    public void DroppingAndAnsweringNoKeepsTheItem()
+    {
+        var (menu, canvas, state) = OpenItems(Mace());
+        menu.PressKey(canvas, 'D', false);
+        menu.PressKey(canvas, '\r', false);
+        Assert.Single(state.Current!.Items);
+    }
+
+    // viewchar.pas:705-727: Halve splits a stack of 4 into 2 and 2.
+    [Fact]
+    public void HalvingSplitsAStack()
+    {
+        var (menu, canvas, state) = OpenItems(Mace(4));
+        menu.PressKey(canvas, 'H', false);
+        Assert.Equal([2, 2], state.Current!.Items.Select(item => (int)item.Quantity).ToArray());
+    }
+
+    // viewchar.pas:729-760: Join puts the stacks of the same kind together.
+    [Fact]
+    public void JoiningMergesStacks()
+    {
+        var (menu, canvas, state) = OpenItems(Mace(2), Mace(3));
+        menu.PressKey(canvas, 'J', false);
+        var item = Assert.Single(state.Current!.Items);
+        Assert.Equal(5, item.Quantity);
+    }
+
+    // viewchar.pas:632-661: an item of a class the character is not gets "Wrong Class" and stays unreadied.
+    [Fact]
+    public void ReadyingForTheWrongClassIsRefused()
+    {
+        var state = Camping();
+        state.Current = state.Current! with { Items = [Mace()] };
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'V', false);
+        menu.PressKey(canvas, 'I', false);
+        menu.PressKey(canvas, 'R', false);
+        menu.Advance(canvas, 5000);
+        Assert.False(state.Current!.Items[0].Equipped);
+    }
+
     private static State Camping()
     {
         var machine = new DeathKnightsOfKrynn.Formats.Scripting.ScriptMachine(

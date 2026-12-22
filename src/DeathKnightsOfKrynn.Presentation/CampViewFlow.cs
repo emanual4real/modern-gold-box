@@ -112,7 +112,12 @@ public sealed partial class CampMenu
             mode = Mode.Pause;
             return;
         }
-        // Unimplemented: Items (UseItemMenu), Spells (SpellMenu), Trade (TradeTreasureMenu), Drop (DropMoneyMenu) and the paladin's
+        if (answer == 0)
+        {
+            StartItems(canvas);
+            return;
+        }
+        // Unimplemented: Spells (SpellMenu), Trade (TradeTreasureMenu), Drop (DropMoneyMenu) and the paladin's
         // Heal and Cure (viewchar.pas:380-390); the menu opens again.
         OpenView(canvas);
     }

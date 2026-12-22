@@ -119,6 +119,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         Target,
         Icon,
         View,
+        Items,
     }
 
     private Mode mode;
@@ -223,6 +224,14 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             }
             return null;
         }
+        if (mode == Mode.Items)
+        {
+            if (vertical.PressKey(canvas, key, extended) is { } chosen)
+            {
+                ItemsPicked(canvas, chosen);
+            }
+            return null;
+        }
         if (menu.PressKey(canvas, key, extended) is not { } answer)
         {
             return null;
@@ -262,6 +271,14 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             if (vertical.PressClick(canvas, column, row, context) is { } picked)
             {
                 SpellPicked(canvas, picked);
+            }
+            return null;
+        }
+        if (mode == Mode.Items)
+        {
+            if (vertical.PressClick(canvas, column, row, context) is { } chosen)
+            {
+                ItemsPicked(canvas, chosen);
             }
             return null;
         }

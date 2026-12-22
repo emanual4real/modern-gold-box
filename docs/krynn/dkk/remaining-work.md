@@ -81,7 +81,7 @@ Nothing visible can be built before this. It is shared by every screen. A1 to A4
 
 ### D. Camp, town and characters (needs A, B4)
 
-1. **D1. Camp** (`camp`, 19; started 2026-12-22: Encamp runs the before-camp script and opens the camp menu with Save, the quit question, Exit, View (the sheet and its menu; its sub-menus are not done) and the Alter menu's Order, Speed, Icon (editor not unit-tested) and Level, the Magic menu's Cast, Memorize, Scribe and Display, Rest (the Magic menu's and the main menu's) and Fix; the sub-menus below remain, and they need an effect engine for Rest and Fix): the camp menu, magic and alter menus, `NoncombatCastMenu`, spell memorizing and scribing screens, the rest screen,
+1. **D1. Camp** (`camp`, 19; started 2026-12-22: Encamp runs the before-camp script and opens the camp menu with Save, the quit question, Exit, View (the sheet, and its Items menu with Ready, Trade, Drop, Halve and Join; Use, Spells, Trade money, Drop money, Heal and Cure are not done) and the Alter menu's Order, Speed, Icon (editor not unit-tested) and Level, the Magic menu's Cast, Memorize, Scribe and Display, Rest (the Magic menu's and the main menu's) and Fix; the sub-menus below remain, and they need an effect engine for Rest and Fix): the camp menu, magic and alter menus, `NoncombatCastMenu`, spell memorizing and scribing screens, the rest screen,
    Fix, order, speed and difficulty menus, and the drop-character flow (`CharGen.RemoveCreature`). M to L.
 2. **D2. Character sheet and items** (`viewchar`, 17): `DisplayChar`, `PrintCombatStats`, `PrintStat`, `PrintMoney`, `ViewCharMenu`, `UseItemMenu`,
    `UseItem`, `SpellMenu`, `PickCharacter`, `DropMoneyMenu`, `TradeTreasureMenu`, `ItemTradeMenu`, `SellItem`, `IdentifyItem`,

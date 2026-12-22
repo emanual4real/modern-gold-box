@@ -1,0 +1,322 @@
+using DeathKnightsOfKrynn.Core.Characters;
+using DeathKnightsOfKrynn.Core.Combat;
+using DeathKnightsOfKrynn.Core.Input;
+using DeathKnightsOfKrynn.Core.Items;
+using ModernGoldBox.Presentation;
+
+namespace DeathKnightsOfKrynn.Presentation;
+
+/// <summary>
+/// viewchar.pas:UseItemMenu (417-567) in the camp, with ToggleReadyItem (610-678), CheckItemAvail (398-415), ItemTradeMenu (682-703),
+/// HalveItem (705-727), JoinItem (729-760) and the Drop choice. The item list is the vertical menu; each choice is a flow that waits on
+/// messages and questions, then the list comes back.
+/// </summary>
+// Unimplemented: Use (viewchar.pas:UseItem, 762-830: a scroll's spell or an item's effect cast from the item); Deposit (the vault),
+// Sell and Id (the shop and the temple) are not offered in the camp, as in the source (interfaceState).
+public sealed partial class CampMenu
+{
+    public const string ItemsWords = "Ready Use Trade Deposit Drop Halve Join Sell Id Exit";
+    public const string ItemsLabel = "Items";
+    public const string ReadyItemLabel = "Ready Item";
+    public const string MustBeReadied = "Must be readied";
+    public const string MustBeUnreadied = "Must be unreadied";
+    public const string ScribeMessage = " was going to scribe from that scroll";
+    public const string TradeQuery = "Trade with Whom?";
+    public const string DropYour = "Your ";
+    public const string GoneForever = "will be gone forever";
+    public const string Overloaded = "Overloaded";
+    public const string CannotHalve = "Can't halve that";
+    private const byte Yellow = 14;
+    private const int NonPlayerNpc = 2;
+
+    private int itemsIndex;
+    private int itemsTop;
+    private int itemsChoice = 1;
+    private bool itemsRedraw;
+    private bool itemAvailable;
+    private int chosenMember;
+    private string targetQuery = TargetPrompt;
+
+    /// <summary>viewchar.pas:417-440: the list starts at the first item with the frame to draw.</summary>
+    private void StartItems(IndexedCanvas canvas)
+    {
+        itemsIndex = 0;
+        itemsTop = 0;
+        itemsChoice = 1;
+        itemsRedraw = true;
+        OpenItems(canvas);
+    }
+
+    // The loop of UseItemMenu from the top: it ends when the character has no items.
+    private void OpenItems(IndexedCanvas canvas)
+    {
+        var character = state.Current!;
+        if (character.Items.Count == 0)
+        {
+            OpenView(canvas);
+            return;
+        }
+        mode = Mode.Items;
+        var table = menu.Menu;
+        Array.Fill(table.Ordinals, (byte)255);
+        byte count = 0;
+        table.AppendChoice(0, ref count);
+        if (character.Enabled && !state.AntiMagic)
+        {
+            table.AppendChoice(1, ref count);
+        }
+        if (character.Identity.Npc < NonPlayerNpc || !character.Enabled || character.Status == CreatureStatus.Animated)
+        {
+            table.AppendChoice(2, ref count);
+        }
+        table.AppendChoice(4, ref count);
+        if (character.Items.Count < 16)
+        {
+            table.AppendChoice(5, ref count);
+        }
+        table.AppendChoice(6, ref count);
+        // Sell (7) and Id (8) are the shop's and the temple's choices; Deposit (3) is the vault's.
+        if (itemsRedraw)
+        {
+            frames.DrawTitleInset(canvas, state.MoonPhases);
+            panel.DisplayCreatureName(canvas, character, 1, 1, true, InterfaceState.Camping);
+            text.DisplayString(canvas, character.Identity.Name.Length + 4, 1, LightGreen, 0, ItemsLabel);
+            text.DisplayString(canvas, 1, 3, White, 0, ReadyItemLabel);
+        }
+        var detect = DetectMagic();
+        var rows = character.Items.Select(item => new VerticalMenuRow(ItemNames.Build(item, true, detect), false)).ToArray();
+        itemsIndex = Math.Min(itemsIndex, rows.Length - 1);
+        table.SelectedChoice = itemsChoice;
+        vertical.Open(canvas, "", ItemsWords, rows, 1, 5, 38, 22, true, 8, itemsTop, itemsIndex, itemsRedraw);
+        itemsRedraw = false;
+    }
+
+    private void ItemsPicked(IndexedCanvas canvas, VerticalMenuResult result)
+    {
+        itemsChoice = menu.Menu.SelectedChoice;
+        itemsIndex = vertical.Index;
+        itemsTop = vertical.Top;
+        var character = state.Current!;
+        if (result.Key == Escape || result.Key == 9 || result.Row is not { } row || row >= character.Items.Count)
+        {
+            // viewchar.pas:~500: Escape is Exit; the sheet is drawn again.
+            OpenView(canvas);
+            return;
+        }
+        flowEnd = c =>
+        {
+            RecalcCurrent();
+            OpenItems(c);
+        };
+        StartFlow(canvas, ItemFlow(canvas, result.Key, character.Items[row]));
+    }
+
+    // CharHlp.RecalcStats(character), which ends each turn of the loop (viewchar.pas:562).
+    private void RecalcCurrent()
+    {
+        if (state.Current is { } character && state.BaseItems is { } table)
+        {
+            state.Current = CharacterStats.Recalculate(character, table, state.PartyMoveModifier).Character;
+        }
+    }
+
+    private IEnumerable<bool> ItemFlow(IndexedCanvas canvas, byte key, Item item)
+    {
+        itemsRedraw = false;
+        switch (key)
+        {
+            case 0:
+                foreach (var step in ReadyFlow(canvas, item))
+                {
+                    yield return step;
+                }
+                break;
+            case 1:
+                if (!item.Equipped)
+                {
+                    BeginBottomLine(canvas, MustBeReadied);
+                    yield return true;
+                }
+                // Unimplemented: viewchar.pas:UseItem (762-830), casting a scroll's spell or an item's effect.
+                break;
+            case 2:
+                foreach (var step in AvailFlow(canvas, item))
+                {
+                    yield return step;
+                }
+                if (itemAvailable)
+                {
+                    foreach (var step in TradeFlow(canvas, item))
+                    {
+                        yield return step;
+                    }
+                }
+                itemsRedraw = true;
+                break;
+            case 4:
+                foreach (var step in AvailFlow(canvas, item))
+                {
+                    yield return step;
+                }
+                if (itemAvailable)
+                {
+                    foreach (var step in DropFlow(canvas, item))
+                    {
+                        yield return step;
+                    }
+                }
+                break;
+            case 5:
+                {
+                    var (halved, done) = ItemRules.HalveItem(state.Current!, item);
+                    if (done)
+                    {
+                        state.Current = halved;
+                    }
+                    else
+                    {
+                        BeginBottomLine(canvas, CannotHalve);
+                        yield return true;
+                    }
+                    break;
+                }
+            case 6:
+                state.Current = ItemRules.JoinItem(state.Current!, item);
+                break;
+        }
+    }
+
+    // viewchar.pas:610-678 ToggleReadyItem on the camp's creature, with the effect engine behind ToggleItemEffect.
+    private IEnumerable<bool> ReadyFlow(IndexedCanvas canvas, Item item)
+    {
+        BeginWork(canvas);
+        var caster = work!;
+        var creature = caster.Creatures[Math.Max(state.CurrentIndex, 0)];
+        var messages = new List<string>();
+        var host = new ReadyHost(caster.Engine, messages);
+        var equipment = new CreatureEquipment(creature, state.BaseItems!, state.PartyMoveModifier, host);
+        equipment.ToggleReadyItem(creature.Character.Items.First(other => ReferenceEquals(other, item)));
+        caster.Commit();
+        foreach (var message in messages)
+        {
+            BeginBottomLine(canvas, message);
+            yield return true;
+        }
+    }
+
+    private sealed class ReadyHost(EffectEngine engine, List<string> messages) : ICreatureEquipmentHost
+    {
+        public int CountAdjacentTargets(RoundCreature creature) => 0;
+
+        public void ToggleItemEffect(RoundCreature creature, Item item, bool equipping) => engine.ToggleItemEffect(creature, item, equipping);
+
+        public void PrintBottomLine(string message) => messages.Add(message);
+
+        public bool InCombat => false;
+
+        public void RecalcAttacksLeft(RoundCreature creature)
+        {
+        }
+
+        public void PrintCreatureInfo(RoundCreature creature)
+        {
+        }
+    }
+
+    // viewchar.pas:398-415 CheckItemAvail; the answer is left in itemAvailable.
+    private IEnumerable<bool> AvailFlow(IndexedCanvas canvas, Item item)
+    {
+        itemAvailable = false;
+        if (item.Equipped)
+        {
+            BeginBottomLine(canvas, MustBeUnreadied);
+            yield return true;
+        }
+        else if (!ItemRules.ItemReadable(item) || !(item.Charges > 0x7F || item.Effect > 0x7F || item.Special > 0x7F))
+        {
+            itemAvailable = true;
+        }
+        else
+        {
+            var character = state.Current!;
+            panel.DisplayCreatureName(canvas, character, 1, 21, false, InterfaceState.Camping);
+            var window = new MessageWindow(text) { Column = character.Identity.Name.Length + 2, Row = 21 };
+            window.Print(canvas, 1, 21, 38, 22, Yellow, 0, false, ScribeMessage);
+            menu.OpenYesNo(canvas, LoseQuery, 1);
+            mode = Mode.Question;
+            yield return true;
+            itemAvailable = questionYes;
+        }
+        DkkFrames.ClearBox(canvas, 1, 21, 38, 22);
+    }
+
+    // viewchar.pas:682-703 ItemTradeMenu: the interface is drawn, a member is chosen, and the item goes to them if they can carry it.
+    private IEnumerable<bool> TradeFlow(IndexedCanvas canvas, Item item)
+    {
+        RedrawRequested = true;
+        afterRedraw = c => Resume(c);
+        mode = Mode.Pause;
+        yield return true;
+        targetQuery = TradeQuery;
+        foreach (var step in ChooseMemberFlow(canvas, Math.Max(state.CurrentIndex, 0)))
+        {
+            yield return step;
+        }
+        if (chosenMember < 0)
+        {
+            yield break;
+        }
+        var target = state.Party[chosenMember];
+        if (ItemRules.CannotCarryItem(target, false, item, state.BaseItems!, state.PartyMoveModifier))
+        {
+            BeginBottomLine(canvas, Overloaded);
+            yield return true;
+            yield break;
+        }
+        var giver = state.Current!;
+        var index = state.CurrentIndex;
+        var received = CharacterRules.AddItemCopy(target, item);
+        if (chosenMember == index)
+        {
+            // Trading to oneself copies the item and then removes the original.
+            received = received with { Items = [.. received.Items.Where(other => !ReferenceEquals(other, item))] };
+            state.Current = CharacterStats.Recalculate(received, state.BaseItems!, state.PartyMoveModifier).Character;
+            yield break;
+        }
+        state.Current = giver with { Items = [.. giver.Items.Where(other => !ReferenceEquals(other, item))] };
+        state.ReplaceMember(chosenMember, CharacterStats.Recalculate(received, state.BaseItems!, state.PartyMoveModifier).Character);
+    }
+
+    // charhlp.pas:1657-1720 SelectChar for a prompt: Select chooses the member at the cursor, Escape none.
+    private IEnumerable<bool> ChooseMemberFlow(IndexedCanvas canvas, int start)
+    {
+        targetCursor = start;
+        do
+        {
+            panel.DisplayParty(canvas, state.Party, targetCursor, InterfaceState.Camping, false);
+            menu.Menu.EnableChoices(1);
+            menu.Menu.SelectedChoice = 1;
+            menu.Open(canvas, targetQuery + " ", SelectWord, true);
+            mode = Mode.Target;
+            yield return true;
+        }
+        while (targetOutcome == TargetOutcome.Moved);
+        chosenMember = targetOutcome == TargetOutcome.Selected ? targetCursor : -1;
+    }
+
+    // viewchar.pas:~535-550 the Drop choice: the item, its warning, and the question; Yes removes it.
+    private IEnumerable<bool> DropFlow(IndexedCanvas canvas, Item item)
+    {
+        var window = new MessageWindow(text);
+        window.Print(canvas, 1, 21, 38, 22, Yellow, 0, true, DropYour + ItemNames.Build(item, false, false) + GoneForever);
+        menu.OpenYesNo(canvas, LoseQuery, 1);
+        mode = Mode.Question;
+        yield return true;
+        if (questionYes)
+        {
+            var character = state.Current!;
+            state.Current = character with { Items = [.. character.Items.Where(other => !ReferenceEquals(other, item))] };
+        }
+        DkkFrames.ClearBox(canvas, 1, 21, 38, 22);
+    }
+}
