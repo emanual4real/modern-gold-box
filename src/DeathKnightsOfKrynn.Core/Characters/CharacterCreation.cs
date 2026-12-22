@@ -565,41 +565,6 @@ public static class CharacterCreation
             return (character, true);
         }
 
-        byte classCount = 0;
-        for (var index = 0; index < 8; index++)
-        {
-            if (levels[index] > 0)
-            {
-                classCount++;
-                if ((ClassTables.TrainingClassBits[index] & ready) > 0)
-                {
-                    levels[index]++;
-                }
-            }
-        }
-        var result = character with { Progression = character.Progression with { ClassLevels = levels } };
-        result = ClassCalculator.RecalcClassStats(result, table);
-        if (result.Spells is { } block)
-        {
-            var known = block.Known.ToArray();
-            var white = result.Identity.RobeOrder == 1;
-            int[] spells = (white, levels[Mage]) switch
-            {
-                (true, 3) => [29, 33, 34],
-                (true, 5) => [46, 47, 51],
-                (true, 7) => [81, 82, 85, 87],
-                (false, 3) => [30, 31, 32, 34],
-                (false, 5) => [45, 47, 48, 50],
-                (false, 7) => [83, 85, 84, 87],
-                _ => [],
-            };
-            foreach (var spell in spells)
-            {
-                known[spell - 1] = 1;
-            }
-            result = result with { Spells = block with { Known = known } };
-        }
-        result = ClassCalculator.AdjustLevelHitPoints(result, ready, classCount, true, rolls.Roll);
-        return (result with { Progression = result.Progression with { LevelUpReady = CharacterRules.CanLevelUp(result) ? (byte)1 : (byte)0 } }, false);
+        return (CharacterTraining.LevelUp(character, ready, rolls, table, true), false);
     }
 }

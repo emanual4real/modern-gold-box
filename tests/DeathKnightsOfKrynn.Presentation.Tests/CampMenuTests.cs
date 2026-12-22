@@ -45,6 +45,8 @@ public sealed class CampMenuTests
 
         public DeathKnightsOfKrynn.Core.Characters.Item? ItemTemplate(int kind) => null;
 
+        public byte TrainMask { get; set; }
+
         public void SelectMember(int index) => Machine?.SelectCharacter(index);
 
         public IPartyRoster? Roster { get; set; }
@@ -1373,5 +1375,37 @@ public sealed class CampMenuTests
         menu.PressKey(canvas, 'S', false); // Subtract from strength
         menu.PressKey(canvas, 'E', false); // Exit
         Assert.Equal(10, state.Current!.Abilities[0].Current);
+    }
+
+    // chargen.pas:139-140: Train is offered only while the train mask is set; Begin Adventuring clears it (chargen.pas:225).
+    [Fact]
+    public void PartyMenuTrainsACharacterForTheClassesTheTrainerTeaches()
+    {
+        var state = ModifiableParty(c => c with
+        {
+            Progression = c.Progression with { Experience = 5000, ClassLevels = [1, 0, 0, 0, 0, 0, 0, 0] },
+            Abilities = [.. Enumerable.Repeat(new AbilityScore(10, 10), 6)],
+            Identity = c.Identity with { Race = Race.Human, CharacterClass = CharacterClass.Cleric },
+            Status = CreatureStatus.Okay,
+        });
+        state.TrainMask = 0x02;
+        var (menu, canvas, _, calls) = OpenParty(state);
+        Down(menu, canvas, 3); // Train
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, '\r', false); // Pick
+        menu.PressKey(canvas, 'Y', false); // do you wish to train?
+        menu.Advance(canvas, 5000); // congratulations
+        Assert.Equal(2, state.Current!.Progression.ClassLevels[0]);
+    }
+
+    [Fact]
+    public void PartyMenuBeginAdventuringClearsTheTrainMask()
+    {
+        var state = Camping();
+        state.TrainMask = 0x08;
+        var (menu, canvas, _, _) = OpenParty(state);
+        Down(menu, canvas, 8); // Begin: the train mask puts Train in the list
+        menu.PressKey(canvas, '\r', false);
+        Assert.Equal(0, state.TrainMask);
     }
 }

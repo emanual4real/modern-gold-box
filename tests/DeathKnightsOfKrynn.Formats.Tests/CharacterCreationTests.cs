@@ -323,4 +323,49 @@ public sealed class CharacterCreationTests
         Assert.Equal(("TA", 2), (end.Name, end.Cursor));
         Assert.Equal("TAS", new NameEdit("TAS", 1).Backspace().Name);
     }
+
+    private static DeathKnightsCharacter Recruit(int experience) =>
+        Made(Race.Human, 2) with { Progression = Made(Race.Human, 2).Progression with { Experience = experience } };
+
+    // chargen.pas:1646-1739 TrainingMenu: a level at a time, so the experience goes down to just under the level after next.
+    [Fact]
+    public void TrainingLowersTheExperienceSoOnlyOneLevelIsGained()
+    {
+        var plan = CharacterTraining.Plan(Recruit(10000), 0x08);
+        Assert.Equal(TrainingOutcome.Ready, plan.Outcome);
+        Assert.Equal(0x08, plan.Allowed);
+        Assert.Equal(4000, plan.Character.Progression.Experience);
+        Assert.Equal([(2, 2)], CharacterTraining.Becoming(plan.Character, plan.Allowed));
+    }
+
+    [Fact]
+    public void TrainingNeedsTheExperienceTheTrainerAndAConsciousCharacter()
+    {
+        Assert.Equal(TrainingOutcome.NotEnoughExperience, CharacterTraining.Plan(Recruit(1000), 0x08).Outcome);
+        Assert.Equal(1000, CharacterTraining.Plan(Recruit(1000), 0x08).Character.Progression.Experience);
+        Assert.Equal(TrainingOutcome.ClassNotTrained, CharacterTraining.Plan(Recruit(10000), 0x01).Outcome);
+        var down = Recruit(10000);
+        Assert.Equal(TrainingOutcome.Unconscious, CharacterTraining.Plan(down with { Status = CreatureStatus.Unconscious }, 0x08).Outcome);
+        // SOURCE DEFECT: the experience is lowered before the trainer is asked, so a trainer who does not train the class still costs it.
+        Assert.Equal(4000, CharacterTraining.Plan(Recruit(10000), 0x01).Character.Progression.Experience);
+    }
+
+    [Fact]
+    public void ALevelGainedAddsHitPointsAndLevelsTheClass()
+    {
+        var plan = CharacterTraining.Plan(Recruit(10000), 0x08);
+        var raised = CharacterTraining.LevelUp(plan.Character, plan.Allowed, new DeathKnightsOfKrynn.Core.Combat.CombatRolls(Low), null, false);
+        Assert.Equal(2, raised.Progression.ClassLevels[2]);
+        Assert.True(raised.HitPoints.Maximum > plan.Character.HitPoints.Maximum);
+        Assert.False(CharacterTraining.ChoosesASpell(plan.Character, raised));
+    }
+
+    [Fact]
+    public void AMagesNewLevelChoosesASpell()
+    {
+        var mage = Made(Race.Human, 5);
+        var next = mage with { Progression = mage.Progression with { ClassLevels = [.. mage.Progression.ClassLevels.Select((l, i) => i == 5 ? (sbyte)2 : l)] } };
+        Assert.True(CharacterTraining.ChoosesASpell(mage, next));
+        Assert.False(CharacterTraining.ChoosesASpell(next, next));
+    }
 }

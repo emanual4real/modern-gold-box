@@ -31,7 +31,7 @@ public interface IPartyRoster
 /// chargen.pas:MainMenu (99-251), the party menu: View, Drop, Add, Remove, Load, Save, Begin Adventuring and Exit over the party list.
 /// The original builds its list from the enabled choices only (chargen.pas:133-165), and so does this.
 /// </summary>
-// Unimplemented: Train Character and Knight Change Order (chargen.pas:TrainingMenu, KnightPromotionMenu); they wait for the rest of the character-generation screens (D4), so the list leaves them out.
+// Unimplemented: Knight Change Order (chargen.pas:KnightPromotionMenu); they wait for the rest of the character-generation screens (D4), so the list leaves them out.
 // PORT DEFECT: chargen.pas:133-165 and 237-240 list Initialize Mouse/Joystick when no one is current; the port has no joystick (D7), so
 // the choice is not offered.
 // PORT DEFECT: saveload.pas:LoadGame and SaveGame ask for a save slot; the port has the one quicksave (D2), so Load Saved Game and Save
@@ -104,9 +104,14 @@ public sealed partial class CampMenu
     // The enabled choices (chargen.pas:133-165), as indexes into the original's list of thirteen.
     private List<int> PartyChoices()
     {
-        // Train (3) and Knight (4) are Unimplemented, and the joystick (11) is not offered; Create (0), View (5), Add (6) and Exit (12)
+        // Knight (4) is Unimplemented, and the joystick (11) is not offered; Create (0), View (5), Add (6) and Exit (12)
         // are always on (chargen.pas:134-165).
-        return state.Current is null ? [0, 5, 6, 8, 12] : [0, 1, 2, 5, 6, 7, 9, 10, 12];
+        if (state.Current is null)
+        {
+            return [0, 5, 6, 8, 12];
+        }
+        // chargen.pas:139-140: Train (3) and Knight (4) are on while the zone's train mask is set (or testTrainMode, which is always 0 here).
+        return state.TrainMask > 0 ? [0, 1, 2, 3, 5, 6, 7, 9, 10, 12] : [0, 1, 2, 5, 6, 7, 9, 10, 12];
     }
 
     private IEnumerable<bool> PartyFlow(IndexedCanvas canvas)
@@ -159,6 +164,12 @@ public sealed partial class CampMenu
                         yield return step;
                     }
                     break;
+                case 3:
+                    foreach (var step in TrainCharacterFlow(canvas))
+                    {
+                        yield return step;
+                    }
+                    break;
                 case 5:
                     foreach (var step in PickCharacterFlow(canvas))
                     {
@@ -193,6 +204,8 @@ public sealed partial class CampMenu
                 case 10:
                     if (state.Party.Count > 0)
                     {
+                        // chargen.pas:225: the train mask is cleared on leaving the menu.
+                        state.TrainMask = 0;
                         BeginRequested?.Invoke();
                         yield break;
                     }

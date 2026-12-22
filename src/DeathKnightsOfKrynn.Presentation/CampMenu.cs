@@ -67,6 +67,9 @@ public interface ICampState
     /// <summary>GDVars.currentCharacter := the member at this index.</summary>
     void SelectMember(int index);
 
+    /// <summary>zone1^.ecl[trainMaskIndex + $7C00]: the classes the trainer here teaches, as bits (0 where none does).</summary>
+    byte TrainMask { get; set; }
+
     /// <summary>GDVars.itemTemplates[kind]: the item a starting kit or a shop is made from, or null for none.</summary>
     DeathKnightsOfKrynn.Core.Characters.Item? ItemTemplate(int kind);
 

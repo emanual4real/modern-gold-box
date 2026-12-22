@@ -222,6 +222,12 @@ public sealed class DkkSession(
 
         public DeathKnightsOfKrynn.Core.Characters.Item? ItemTemplate(int kind) => machine.ItemTemplate(kind);
 
+        public byte TrainMask
+        {
+            get => machine.Memory[0x7EA8];
+            set => machine.Memory[0x7EA8] = value;
+        }
+
         public void SelectMember(int index) => machine.SelectCharacter(index);
 
         public IPartyRoster? Roster => session.Roster;
