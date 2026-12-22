@@ -51,9 +51,9 @@ and gets no experience yet. Script 36 jumps to script 35 for the fight.
 the sprite, picture, direction flags, the distance at `$7EC1` (the nearer of the
 script's greatest distance and the open cells ahead, two at most) and the monster
 count, icon slot and treasure pool. `$0B` LOAD MONSTER is not ported: it needs the
-raw monster record (`MON1CHA`, with `MON1ITM`, `MON1WIZ` and `MON1SPC` for items,
-spells and effects; `saveload.pas:556`, `LoadCreatureData`), and DKK has no reader
-for that record yet. It is passed on as a stub, so a fight starts with no monsters.
+raw monster record, which is now read (see [monsters.md](./monsters.md)), but
+the machine has no encounter list yet. It is passed on as a stub, so a fight starts
+with no monsters.
 
 ## Source defects kept
 
