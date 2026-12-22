@@ -878,7 +878,7 @@ viewchar,PrintMoney,Partial,CampMenu.PrintMoney,CampMenuTests,origin source/deat
 viewchar,ViewCharMenu,Partial,CampMenu.OpenView,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:31,
 viewchar,UseItemMenu,Partial,CampMenu.OpenItems,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:36,
 viewchar,ToggleReadyItem,Partial,CreatureEquipment.ToggleReadyItem,CreatureEquipmentTests,origin source/death-knights-of-krynn/src/viewchar.pas:41,"Tests derived from viewchar.pas:610-678. ToggleItemEffect and the bottom-line messages are host services. SOURCE DEFECT: a nil item is ignored. PORT DEFECT: the creature given stands in for GDVars.currentCharacter."
-viewchar,UseItem,Partial,CampMenu.UseFlow,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:47,
+viewchar,UseItem,Partial,ItemUseRules;CampMenu.UseFlow,ItemUseRulesTests;CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:47,
 viewchar,CannotCarryItem,Implemented,ItemRules.CannotCarryItem,ItemRulesTests,origin source/death-knights-of-krynn/src/viewchar.pas:55,"Tests derived from the Pascal."
 viewchar,SelectAdjacentCharacter,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:59,
 viewchar,SpellMenu,Partial,CampMenu.BeginSpellMenu,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:68,

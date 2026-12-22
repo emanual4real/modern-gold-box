@@ -103,6 +103,8 @@ The combat core is ported in `DeathKnightsOfKrynn.Core.Combat` but the game uses
    `ManualControl`, aim menus (`CombatAimMenu`, `AimTargetMenu`, `ManualAimCursor`, `ConfirmAttackTarget`), `DisplayCombatInterface`,
    `CombatPrintCreatureInfo`, `RedrawArenaCell`, `DrawTerrainCell`, `DrawCursorCell`, `ScrollView`, `UpdateCombatMapTile`, `DisplayMapViewCentered`,
    `SetCombatPalette` and `SetNoncombatPalette` (empty in the source). L.
+   The combat half of `UseItem` (the combat interface, the "Item:" line, `EndActions` after a combat spell) belongs here; its rules are in `ItemUseRules`
+   (2026-12-22) and the camp half is done.
 3. **E3. Animation** (`BuildIconFacings`, `CopyIconFacing`, `CombatAnimateMovingIcon`, `ScatterCombatIcon`, `AnimateMissile`, `PrintNameStringAnim`)
    and the combat sounds. M.
 4. **E4. Post-combat screens** (`postcbt`, 9): `PostCombatSummary`, `LootMenu`, `LootTakeMenu`, `LootTakeItemMenu`, the treasure menus

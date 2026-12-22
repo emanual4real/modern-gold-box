@@ -217,7 +217,7 @@ public sealed partial class CampMenu
         }
         else
         {
-            spell = (byte)(item.Effect & 0x7F);
+            spell = ItemUseRules.EffectSpell(item);
             if (spell != 0)
             {
                 // charhlp.pas:PrintCreatureMessage(current, 'uses an item', 10, False), then the item at (1,22) and a pause.
@@ -238,12 +238,11 @@ public sealed partial class CampMenu
             yield break;
         }
         castingFromItem = true;
-        var levels = character.Progression.ClassLevels;
         var mayCast = true;
         if (readable)
         {
             BeginWork(canvas);
-            mayCast = levels[5] > 0 || levels[0] > 0 || (levels[6] > 9 && work!.Engine.Roll(1, 100) <= 75);
+            mayCast = ItemUseRules.MayCast(character, item, () => work!.Engine.Roll(1, 100));
         }
         castDone = false;
         if (mayCast)
@@ -259,30 +258,9 @@ public sealed partial class CampMenu
             yield return true;
         }
         castingFromItem = false;
-        if (castDone && state.Current is { } after && itemIndex < after.Items.Count)
+        if (castDone && state.Current is { } after)
         {
-            var used = after.Items[itemIndex];
-            if (readable)
-            {
-                state.Current = ScrollRules.RemoveSpellFromScroll(after, used, spell);
-            }
-            else if (used.Charges > 0)
-            {
-                var items = after.Items.ToList();
-                if (used.Quantity > 1)
-                {
-                    items[itemIndex] = used with { Quantity = (byte)(used.Quantity - 1) };
-                }
-                else if (used.Charges - 1 == 0)
-                {
-                    items.RemoveAt(itemIndex);
-                }
-                else
-                {
-                    items[itemIndex] = used with { Charges = (byte)(used.Charges - 1) };
-                }
-                state.Current = after with { Items = items };
-            }
+            state.Current = ItemUseRules.Spend(after, itemIndex, spell);
         }
     }
 
