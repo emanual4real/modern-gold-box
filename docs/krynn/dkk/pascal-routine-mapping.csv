@@ -896,7 +896,7 @@ viewchar,PaladinCureDisease,Implemented,PaladinAbilities.CureDisease;CampMenu.Cu
 viewchar,CheckItemAvail,Partial,ItemRules.CheckItemAvail,ItemRulesTests,origin source/death-knights-of-krynn/src/viewchar.pas:116,"Tests derived from the Pascal. The must-be-unreadied message and the question screen are not shown; the answer is a callback."
 viewchar,ItemTradeMenu,Partial,CampMenu.TradeFlow,,origin source/death-knights-of-krynn/src/viewchar.pas:118,
 viewchar,HalveItem,Implemented,ItemRules.HalveItem,ItemRulesTests,origin source/death-knights-of-krynn/src/viewchar.pas:120,"Tests derived from the Pascal. The cannot-halve message is not shown."
-viewchar,SellItem,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:122,
-viewchar,IdentifyItem,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:124,
+viewchar,SellItem,Partial,,,origin source/death-knights-of-krynn/src/viewchar.pas:122,
+viewchar,IdentifyItem,Partial,,,origin source/death-knights-of-krynn/src/viewchar.pas:124,
 viewchar,ToggleItemEffect,Implemented,EffectEngine.ToggleItemEffect,ItemRulesTests,origin source/death-knights-of-krynn/src/viewchar.pas:126,"Tests derived from the Pascal. Acts on the creature given, where the source uses the current character."
 viewchar,RightAlignField,Not applicable,string.PadLeft,,origin source/death-knights-of-krynn/src/viewchar.pas:241,"Tests derived from the Pascal. left-pads with spaces; no routine needed"

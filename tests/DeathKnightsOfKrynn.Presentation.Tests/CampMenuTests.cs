@@ -64,6 +64,12 @@ public sealed class CampMenuTests
         public byte PartyMoveModifier => 0;
 
         public DkkViewScene? Scene { get; set; }
+
+        public InterfaceState Interface { get; set; } = InterfaceState.Camping;
+
+        public (int Steel, int Gems, int Jewelry) PooledMoney { get; set; }
+
+        public IList<DeathKnightsOfKrynn.Core.Characters.Item> VaultItems { get; } = [];
     }
 
     private static (CampMenu Menu, IndexedCanvas Canvas) Open() => Open(new State());
@@ -258,6 +264,89 @@ public sealed class CampMenuTests
         menu.PressKey(canvas, 'D', false);
         menu.PressKey(canvas, '\r', false);
         Assert.Single(state.Current!.Items);
+    }
+
+    private static DeathKnightsOfKrynn.Core.Characters.Item Gem(ushort value, byte mask = 0) =>
+        new("Ring", 1, [0, 0, 8], 0, 0, false, mask, false, 1, 0, value, 0, 0, 0, null);
+
+    private static (CampMenu Menu, IndexedCanvas Canvas, State State) OpenTown(InterfaceState where, ushort steel, DeathKnightsOfKrynn.Core.Characters.Item item)
+    {
+        var state = new State { Interface = where, Current = Cleric() with { Items = [item] } };
+        state.Current = DeathKnightsOfKrynn.Core.Characters.MoneyRules.WithCoins(state.Current, DeathKnightsOfKrynn.Core.Characters.MoneyRules.Steel, steel);
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'V', false);
+        menu.PressKey(canvas, 'I', false);
+        return (menu, canvas, state);
+    }
+
+    // viewchar.pas:832-867: Sell pays half the value on a yes to "is it a deal?".
+    [Fact]
+    public void SellingPaysHalfTheValueAndRemovesTheItem()
+    {
+        var (menu, canvas, state) = OpenTown(InterfaceState.ShopTemple, 10, Gem(100));
+        menu.PressKey(canvas, 'S', false);
+        menu.PressKey(canvas, 'Y', false);
+        menu.Advance(canvas, 5000);
+        Assert.Empty(state.Current!.Items);
+        Assert.Equal(60, state.Current.Money.Steel);
+    }
+
+    [Fact]
+    public void SellingAndAnsweringNoKeepsTheItem()
+    {
+        var (menu, canvas, state) = OpenTown(InterfaceState.ShopTemple, 10, Gem(100));
+        menu.PressKey(canvas, 'S', false);
+        menu.PressKey(canvas, 'N', false);
+        Assert.Single(state.Current!.Items);
+        Assert.Equal(10, state.Current.Money.Steel);
+    }
+
+    // viewchar.pas:869-905: Id costs 100 steel from the character and clears the unidentified bits.
+    [Fact]
+    public void IdentifyingChargesTheCharacterAndRevealsTheItem()
+    {
+        var (menu, canvas, state) = OpenTown(InterfaceState.ShopTemple, 150, Gem(0, 1));
+        menu.PressKey(canvas, 'I', false);
+        menu.PressKey(canvas, 'Y', false);
+        menu.Advance(canvas, 5000);
+        Assert.Equal(50, state.Current!.Money.Steel);
+        Assert.Equal(0, state.Current.Items[0].UnidentifiedMask & 7);
+    }
+
+    // The pool pays what the character cannot.
+    [Fact]
+    public void IdentifyingDrawsOnThePoolWhenShort()
+    {
+        var (menu, canvas, state) = OpenTown(InterfaceState.ShopTemple, 40, Gem(0, 1));
+        state.PooledMoney = (100, 0, 0);
+        menu.PressKey(canvas, 'I', false);
+        menu.PressKey(canvas, 'Y', false);
+        menu.Advance(canvas, 5000);
+        Assert.Equal(0, state.Current!.Money.Steel);
+        Assert.Equal(40, state.PooledMoney.Steel);
+        Assert.Equal(0, state.Current.Items[0].UnidentifiedMask & 7);
+    }
+
+    [Fact]
+    public void IdentifyingWithoutTheMoneyLeavesTheItemUnknown()
+    {
+        var (menu, canvas, state) = OpenTown(InterfaceState.ShopTemple, 40, Gem(0, 1));
+        menu.PressKey(canvas, 'I', false);
+        menu.PressKey(canvas, 'Y', false);
+        menu.Advance(canvas, 5000);
+        Assert.Equal(40, state.Current!.Money.Steel);
+        Assert.Equal(1, state.Current.Items[0].UnidentifiedMask & 7);
+    }
+
+    // viewchar.pas:480-505: in the vault the item moves to the vault.
+    [Fact]
+    public void DepositingMovesTheItemToTheVault()
+    {
+        var (menu, canvas, state) = OpenTown(InterfaceState.InVault, 0, Gem(0));
+        menu.PressKey(canvas, 'D', false);
+        menu.Advance(canvas, 5000);
+        Assert.Empty(state.Current!.Items);
+        Assert.Single(state.VaultItems);
     }
 
     // viewchar.pas:705-727: Halve splits a stack of 4 into 2 and 2.

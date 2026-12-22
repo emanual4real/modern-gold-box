@@ -18,6 +18,7 @@ public sealed partial class CampMenu
     public const string HowMuch = "How much ";
     public const string TradeAmountText = "will you trade? ";
     public const string DropAmountText = "will you drop? ";
+    public const string DepositAmountText = "will you deposit? ";
     private const int MessageRow = 24;
 
     private NumberInput? amountInput;
@@ -119,13 +120,23 @@ public sealed partial class CampMenu
             }
             var type = coinTypes[coinResult];
             var character = state.Current!;
-            foreach (var step in AmountFlow(canvas, MoneyRules.CoinsOf(character, type), HowMuch + MoneyNames[4 + type] + " " + DropAmountText))
+            var vault = state.Interface == InterfaceState.InVault;
+            foreach (var step in AmountFlow(canvas, MoneyRules.CoinsOf(character, type), HowMuch + MoneyNames[4 + type] + " " + (vault ? DepositAmountText : DropAmountText)))
             {
                 yield return step;
             }
-            // money.pas:DropMoney: outside the loot screen, the shops and the vault the coins are lost.
-            MoneyRules.DropMoney(ref character, new MoneyPool(), amountResult, type, false);
+            // money.pas:DropMoney: in the vault the coins go into the pool; elsewhere they are lost.
+            var pooled = state.PooledMoney;
+            var pool = new MoneyPool();
+            pool.Coins[MoneyRules.Steel] = pooled.Steel;
+            pool.Coins[MoneyRules.Gems] = pooled.Gems;
+            pool.Coins[MoneyRules.Jewelry] = pooled.Jewelry;
+            MoneyRules.DropMoney(ref character, pool, amountResult, type, vault);
             state.Current = character;
+            if (vault)
+            {
+                state.PooledMoney = ((int)pool.Coins[MoneyRules.Steel], (int)pool.Coins[MoneyRules.Gems], (int)pool.Coins[MoneyRules.Jewelry]);
+            }
             if (!HasCoins(character))
             {
                 yield break;

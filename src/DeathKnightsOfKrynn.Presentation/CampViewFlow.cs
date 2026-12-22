@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
@@ -69,14 +70,15 @@ public sealed partial class CampMenu
             table.AppendChoice(1, ref count);
         }
         // viewchar.pas:344-348: Trade needs a player character (or one not enabled, or animated) with money, and not in combat.
-        if ((character.Identity.Npc < NonPlayer || !character.Enabled || character.Status == CreatureStatus.Animated) && hasMoney)
+        if ((character.Identity.Npc < NonPlayer || !character.Enabled || character.Status == CreatureStatus.Animated) && hasMoney
+            && state.Interface != InterfaceState.InCombat)
         {
             table.AppendChoice(2, ref count);
         }
         if (hasMoney)
         {
-            // Deposit is the vault's word; the camp is never in the vault.
-            table.AppendChoice(4, ref count);
+            // Deposit is the vault's word, Drop everyone else's (viewchar.pas:354-359).
+            table.AppendChoice(state.Interface == InterfaceState.InVault ? (byte)3 : (byte)4, ref count);
         }
         if (PaladinAbilities.CanHeal(character, false))
         {

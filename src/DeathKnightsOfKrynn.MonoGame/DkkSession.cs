@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Items;
@@ -125,6 +126,10 @@ public sealed class DkkSession(
         return due;
     }
 
+    // GDVars.treasureItems: the items the vault holds (vault.pas).
+    // Unimplemented: the vault file (SaveLoad.WriteVaultFile), so the items last only while the game runs.
+    private readonly List<Item> vaultItems = [];
+
     /// <summary>zone0^.difficulty (types.pas:362): 1..5, at 0x4CF4.</summary>
     private const ushort AntiMagicAddress = 0x4BE5;
     private const ushort DifficultyAddress = 0x4CF4;
@@ -199,6 +204,16 @@ public sealed class DkkSession(
         public IReadOnlyList<int> MoonPhases => [machine.Memory[MoonPhaseAddress], machine.Memory[MoonPhaseAddress + 1], machine.Memory[MoonPhaseAddress + 2]];
 
         public DkkViewScene? Scene => session.Scene;
+
+        public InterfaceState Interface => InterfaceState.Camping;
+
+        public (int Steel, int Gems, int Jewelry) PooledMoney
+        {
+            get => machine.PooledMoney;
+            set => machine.PooledMoney = value;
+        }
+
+        public IList<Item> VaultItems => session.vaultItems;
 
         public byte PartyMoveModifier => machine.Memory[0x7F72];
 

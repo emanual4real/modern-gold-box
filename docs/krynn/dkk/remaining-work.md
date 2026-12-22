@@ -86,6 +86,7 @@ Nothing visible can be built before this. It is shared by every screen. A1 to A4
 2. **D2. Character sheet and items** (`viewchar`, 17): `DisplayChar`, `PrintCombatStats`, `PrintStat`, `PrintMoney`, `ViewCharMenu`, `UseItemMenu`,
    `UseItem`, `SpellMenu`, `PickCharacter`, `DropMoneyMenu`, `TradeTreasureMenu`, `ItemTradeMenu`, `SellItem`, `IdentifyItem`,
    `SelectAdjacentCharacter`; `ToggleItemEffect` host; the "must be unreadied" and similar messages. L.
+   Done 2026-12-22: the camp half and the town half of the Items menu (Sell, Id, Deposit, and the vault's money Deposit) in `CampTownItems.cs`; no shop, temple or vault screen hosts them yet (D3), and the vault file is not written (`VaultItems` is session memory). Left: `PickCharacter` (chargen only, D4), `SelectAdjacentCharacter`.
 3. **D3. Shop, temple, vault screens** (`shop`, `temple`, `vault`): menus and prompts around the ported rules; the vault file. M.
 4. **D4. Character generation and training** (`chargen`, 14): `MainMenu`, `CreateCharacterMenu`, `DropCharacterMenu`, `ModifyCharacterMenu`,
    `DisplayModifyField`, `TrainingMenu`, `AddCharacterMenu` (limits are ported), `CustomizeIcon`, `SetIconMenu`, `ShowIconFrames`, `CopyIconPics`,

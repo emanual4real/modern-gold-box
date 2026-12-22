@@ -12,8 +12,7 @@ namespace DeathKnightsOfKrynn.Presentation;
 /// HalveItem (705-727), JoinItem (729-760) and the Drop choice. The item list is the vertical menu; each choice is a flow that waits on
 /// messages and questions, then the list comes back.
 /// </summary>
-// Unimplemented: Deposit (the vault),
-// Sell and Id (the shop and the temple) are not offered in the camp, as in the source (interfaceState).
+// The Deposit, Sell and Id words belong to the vault, the shop and the temple (state.Interface, CampTownItems.cs); no town screen hosts this menu yet.
 public sealed partial class CampMenu
 {
     public const string ItemsWords = "Ready Use Trade Deposit Drop Halve Join Sell Id Exit";
@@ -62,21 +61,33 @@ public sealed partial class CampMenu
         Array.Fill(table.Ordinals, (byte)255);
         byte count = 0;
         table.AppendChoice(0, ref count);
-        if (character.Enabled && !state.AntiMagic)
+        var interfaceState = state.Interface;
+        var mayUse = interfaceState is InterfaceState.Camping or InterfaceState.Overland or InterfaceState.View3D;
+        if (character.Enabled && !state.AntiMagic && mayUse)
         {
             table.AppendChoice(1, ref count);
         }
-        if (character.Identity.Npc < NonPlayerNpc || !character.Enabled || character.Status == CreatureStatus.Animated)
+        var tradable = character.Identity.Npc < NonPlayerNpc || !character.Enabled || character.Status == CreatureStatus.Animated;
+        if (tradable && interfaceState != InterfaceState.InCombat)
         {
             table.AppendChoice(2, ref count);
         }
-        table.AppendChoice(4, ref count);
+        // viewchar.pas:459-462: Deposit in the vault, Drop elsewhere.
+        table.AppendChoice(interfaceState == InterfaceState.InVault ? (byte)3 : (byte)4, ref count);
         if (character.Items.Count < 16)
         {
             table.AppendChoice(5, ref count);
         }
         table.AppendChoice(6, ref count);
-        // Sell (7) and Id (8) are the shop's and the temple's choices; Deposit (3) is the vault's.
+        // viewchar.pas:464-469: Sell and Id are the shop's and the temple's.
+        if (tradable && interfaceState == InterfaceState.ShopTemple)
+        {
+            table.AppendChoice(7, ref count);
+        }
+        if (interfaceState == InterfaceState.ShopTemple)
+        {
+            table.AppendChoice(8, ref count);
+        }
         if (itemsRedraw)
         {
             frames.DrawTitleInset(canvas, state.MoonPhases);
@@ -160,6 +171,38 @@ public sealed partial class CampMenu
                     }
                 }
                 itemsRedraw = true;
+                break;
+            case 3:
+                foreach (var step in AvailFlow(canvas, item))
+                {
+                    yield return step;
+                }
+                if (itemAvailable)
+                {
+                    foreach (var step in DepositFlow(canvas, item))
+                    {
+                        yield return step;
+                    }
+                }
+                break;
+            case 7:
+                foreach (var step in AvailFlow(canvas, item))
+                {
+                    yield return step;
+                }
+                if (itemAvailable)
+                {
+                    foreach (var step in SellFlow(canvas, item))
+                    {
+                        yield return step;
+                    }
+                }
+                break;
+            case 8:
+                foreach (var step in IdentifyFlow(canvas, item))
+                {
+                    yield return step;
+                }
                 break;
             case 4:
                 foreach (var step in AvailFlow(canvas, item))

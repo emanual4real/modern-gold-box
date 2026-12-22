@@ -73,6 +73,15 @@ public interface ICampState
     /// <summary>GDVars.textDelay, 0 fastest to 9 slowest.</summary>
     byte TextDelay { get; set; }
 
+    /// <summary>GDVars.interfaceState: the camp, the shop and temple, or the vault; it decides which words the sheet and the Items menu offer.</summary>
+    InterfaceState Interface { get; }
+
+    /// <summary>GDVars.pooledMoney[4..6]: the party's pooled steel, gems and jewelry, which a sale, an identification or a deposit may draw on or add to.</summary>
+    (int Steel, int Gems, int Jewelry) PooledMoney { get; set; }
+
+    /// <summary>GDVars.treasureItems: what the vault holds, in the order left.</summary>
+    IList<DeathKnightsOfKrynn.Core.Characters.Item> VaultItems { get; }
+
     /// <summary>The exploration scene (position, facing, time) that PrintMiscInfo reports, or null with no map.</summary>
     DkkViewScene? Scene { get; }
 

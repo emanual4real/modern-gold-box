@@ -102,7 +102,7 @@ public sealed class ScriptMachine
     public bool CharacterNotFound { get; private set; }
 
     /// <summary>GDVars.pooledMoney[4..6]: steel, gems and jewelry the party has found.</summary>
-    public (int Steel, int Gems, int Jewelry) PooledMoney { get; private set; }
+    public (int Steel, int Gems, int Jewelry) PooledMoney { get; set; }
 
     /// <summary>The item template ids of GDVars.treasureItems, the newest first.</summary>
     // Unimplemented: the item templates (itemTemplates), so a template of type
