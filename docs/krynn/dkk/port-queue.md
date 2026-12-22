@@ -22,7 +22,7 @@ Order: rules without a screen first (they are testable), then the spells that si
 - [x] B2 target shapes: ClampCell, SetLine, CollectAlong, CollectConeTargets, LightningPath, LightningAttackAt
 - [x] B3 casting core: CastSpell, ResolveSpell, ApplyEffectToTargets, CastOneSide, HasteSlowLogic, InitSpellFns, SpellNoEffect
 - [x] B4 scrolls: RemoveSpellFromScroll, AddScrollSpellLine, InsertSpellEntry, AddScrollSpells, AddAllScrollSpells, SpellRemoveCurse
-- [ ] B5 cures and healing spells: Cure Light/Serious/Critical Wounds, Heal, HealSelf, Restoration, Resurrection, Raise Dead, Cure Blindness, Cure Disease, Neutralize Poison, Potion of Healing, CuredDisease
+- [x] B5 cures and healing spells: Cure Light/Serious/Critical Wounds, Heal, HealSelf, Restoration, Resurrection, Raise Dead, Cure Blindness, Cure Disease, Neutralize Poison, Potion of Healing, CuredDisease
 - [ ] B6 protection spells: Bless, Barkskin, Protection, Shield, Iron Skin, Fire Shield, Resist Cold, Resist Fire, Globe and Minor Globe, Mirror Image, Blink, Immune Breath, Prayer
 - [ ] B7 damage spells: Magic Missile, Burning Hands, Shocking Grasp, Fireball, Lightning Bolt, Flame Strike, Ice Storm, Cone of Cold, Harm, Slay Living, Death Spell, Disintegrate, Wand of Magic Missiles, Fire Touch
 - [ ] B8 disabling spells: Sleep, Hold, Charm Person/Mammal, Charm Monsters, Mass Charm, Confusion, Fear, Silence, Slow, Haste, Potion of Speed, Entangle, Faerie Fire, Feeblemind, Power Word Stun, Power Word Blind, Cause Blindness, Irresistible Dance, Wand of Paralyzation

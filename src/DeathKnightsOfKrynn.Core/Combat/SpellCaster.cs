@@ -14,7 +14,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 // Unimplemented: the messages every effect prints (the message arguments are not used), the missile animation and sound of
 // ApplyEffectToTargets, and the screens of CastSpell (PrintCastSpellMsg, the "cannot cast here" and abort questions, the facing,
 // sound, icon animation and scatter of the combat cast, ClearMessageWindow, ClearBox) and NoncombatCastTargetMenu.
-public sealed class SpellCaster(EffectEngine engine, Func<RoundCreature, RoundCreature, bool> attackRoll, Func<RoundCreature, bool> isNextToEnemy)
+public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature, RoundCreature, bool> attackRoll, Func<RoundCreature, bool> isNextToEnemy)
 {
     private const byte Hasted = 39;
     private const byte Slowed = 42;
@@ -45,7 +45,11 @@ public sealed class SpellCaster(EffectEngine engine, Func<RoundCreature, RoundCr
     public void Register(byte spell, Action handler) => handlers[spell] = handler;
 
     /// <summary>magic.pas:InitSpellFns: the handlers this port has so far (the unused slot's, which does nothing).</summary>
-    public void InitSpellFns() => Register(0, SpellNoEffect);
+    public void InitSpellFns()
+    {
+        Register(0, SpellNoEffect);
+        RegisterHealing();
+    }
 
     /// <summary>magic.pas:SpellNoEffect (181, 1721): does nothing.</summary>
     public static void SpellNoEffect()
