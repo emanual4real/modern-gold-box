@@ -573,7 +573,7 @@ magic,CastSpell,Partial,"SpellCaster.CastSpell, CampMenu.CastOne",CampMenuTests;
 magic,ItemReadable,Implemented,ItemRules.ItemReadable,ItemRulesTests,origin source/death-knights-of-krynn/src/magic.pas:52,"Tests derived from the Pascal."
 magic,RemoveSpellFromScroll,Implemented,ScrollRules.RemoveSpellFromScroll,SpellListTests,origin source/death-knights-of-krynn/src/magic.pas:60,"Tests derived from the Pascal. The scroll is dropped from the items without the slot pool."
 magic,PrintCastSpellMsg,Partial,CombatMessageRules.PrintCastSpellMessage,CombatMessagesTests,origin source/death-knights-of-krynn/src/magic.pas:67,"Tests derived from the Pascal. in-combat form only"
-magic,SpellRemoveCurse,Implemented,SpellCaster.SpellRemoveCurse,SpellListTests,origin source/death-knights-of-krynn/src/magic.pas:72,"Tests derived from the Pascal. Messages not ported."
+magic,SpellRemoveCurse,Implemented,SpellCaster.SpellRemoveCurse,SpellListTests,origin source/death-knights-of-krynn/src/magic.pas:72,"Tests derived from the Pascal. Messages go to the engine message service."
 magic,InitSpellFns,Partial,SpellCaster.Register,SpellCasterTests,origin source/death-knights-of-krynn/src/magic.pas:75,"Tests derived from the Pascal. Only the registry and the unused slot; each spell registers as it is ported."
 magic,SpellBless,Implemented,SpellCaster.SpellBless,SpellProtectionTests,origin source/death-knights-of-krynn/src/magic.pas:78,"Tests derived from the Pascal. Messages not ported."
 magic,SpellBarkskin,Implemented,SpellCaster.SpellBarkskin,SpellProtectionTests,origin source/death-knights-of-krynn/src/magic.pas:81,"Tests derived from the Pascal."

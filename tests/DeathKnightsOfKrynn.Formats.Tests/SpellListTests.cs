@@ -295,6 +295,35 @@ public sealed class SpellListTests
         return (new SpellCaster(engine, (_, _) => true, _ => false), target);
     }
 
+    private sealed class Recorded : ICombatMessages
+    {
+        public List<string> Texts { get; } = [];
+
+        public void CreatureMessage(RoundCreature creature, string text, bool pause) => Texts.Add(text);
+
+        public void NameAnimation(RoundCreature creature, bool effect, string text) => Texts.Add(text);
+
+        public void SpellLine(string text)
+        {
+        }
+    }
+
+    // magic.pas:1845-1846 and 1863-1864: the curse effect gives "is uncursed" (after the engine's own removal message), an item "has an
+    // item un-cursed".
+    [Fact]
+    public void RemoveCurseReportsWhatItLifted()
+    {
+        var self = ResistanceEffectTests.Creature(0, 5);
+        var cursedItem = ResistanceEffectTests.Creature(0, 6);
+        cursedItem.Character = cursedItem.Character with { Items = [ResistanceEffectTests.Held(1) with { Cursed = true }] };
+        var engine = ResistanceEffectTests.Engine(false, 1, self, cursedItem);
+        var recorded = new Recorded();
+        engine.Messages = recorded;
+        engine.State.SpellTargets.Add(cursedItem);
+        Assert.True(new SpellCaster(engine, (_, _) => true, _ => false).SpellRemoveCurse());
+        Assert.Equal(["has an item un-cursed"], recorded.Texts);
+    }
+
     [Fact]
     public void RemoveCurseLiftsBestowCurseFirst()
     {

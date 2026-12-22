@@ -317,7 +317,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
     /// again.
     /// </summary>
     /// <returns>Whether something was un-cursed: the curse effect, or an item.</returns>
-    // Unimplemented: the "is un-cursed" and "has an item un-cursed" messages.
+    // The messages (magic.pas:1846 and 1864) go to the engine's message service.
     // SOURCE DEFECT (C# requirement): magic.pas:1841-1848 read the first target without checking it exists; with none, nothing happens.
     public bool SpellRemoveCurse()
     {
@@ -328,6 +328,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
 
         if (engine.RemoveEffectWithMessage(target, 43))
         {
+            engine.Messages.NameAnimation(target, true, UncursedText);
             return true;
         }
 
@@ -349,6 +350,13 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
             }
         }
 
+        engine.Messages.NameAnimation(target, true, ItemUncursedText);
         return true;
     }
+
+    /// <summary>gdconsts.pas:851 uncursedText.</summary>
+    public const string UncursedText = "is uncursed";
+
+    /// <summary>gdconsts.pas:853 itemUncursedText.</summary>
+    public const string ItemUncursedText = "has an item un-cursed";
 }

@@ -452,6 +452,30 @@ public sealed class CampMenuTests
         Assert.Empty(state.Machine!.Party);
     }
 
+    // camp.pas:1211-1216: a memorized Remove Curse lifts a member's curse in Fix, and the member is told so.
+    [Fact]
+    public void FixLiftsACurseWithAMemorizedRemoveCurse()
+    {
+        var state = Camping();
+        var cleric = state.Current!;
+        state.Machine!.Party =
+        [
+            cleric with
+            {
+                Spells = cleric.Spells! with { Memorized = [new MemorizedSpell(0, 43, false)] },
+                Effects = [new Effect(43, 100, 0, 0)],
+                HitPoints = cleric.HitPoints with { Current = 5, Maximum = 12 },
+            },
+        ];
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'F', false); // Fix
+        for (var step = 0; step < 20; step++)
+        {
+            menu.Advance(canvas, 5000);
+        }
+        Assert.DoesNotContain(state.Machine.Party[0].Effects, effect => effect.Id == 43);
+    }
+
     private static State CampingPaladin()
     {
         var state = Camping();

@@ -15,8 +15,7 @@ namespace DeathKnightsOfKrynn.Presentation;
 // PORT DEFECT: gametime.pas:CampRest and camp.pas:CampFixMenu show each message of the rest as it happens and wait for it. Fix here runs
 // all of its rest at once and then shows the messages in order, so the party shown with a message is already healed; the Rest screen
 // shows each message as it happens, between steps.
-// Unimplemented: Magic.SpellRemoveCurse for Fix's curse removal (the host's RemoveCurse does nothing), and CharHlp.PrintMiscInfo after Fix
-// (the party list is redrawn).
+// Unimplemented: CharHlp.PrintMiscInfo after Fix (the party list is redrawn).
 public sealed partial class CampMenu
 {
     public const string RestLabel = "Rest Time:";
@@ -117,9 +116,28 @@ public sealed partial class CampMenu
             canvas => owner.Pnl.DisplayParty(canvas, owner.St.Party, owner.St.CurrentIndex, InterfaceState.Camping, false),
             null));
 
-        // Unimplemented: Magic.SpellRemoveCurse (magic.pas:1845).
+        // magic.pas:1845 SpellRemoveCurse on the member: its messages join the queue through the engine's message service.
         public void RemoveCurse(RoundCreature creature)
         {
+            var caster = owner.work!;
+            caster.Engine.State.SpellTargets.Clear();
+            caster.Engine.State.SpellTargets.Add(creature);
+            var previous = caster.Engine.Messages;
+            caster.Engine.Messages = new QueuedMessages(this);
+            caster.Caster.SpellRemoveCurse();
+            caster.Engine.Messages = previous;
+        }
+
+        // charhlp.pas:PrintNameStringAnim outside a fight is PrintCreatureMessage(creature, text, 10, True) (charhlp.pas:1306).
+        private sealed class QueuedMessages(RestHost host) : ICombatMessages
+        {
+            public void CreatureMessage(RoundCreature creature, string text, bool pause) => host.Announce(creature, text);
+
+            public void NameAnimation(RoundCreature creature, bool effect, string text) => host.Announce(creature, text);
+
+            public void SpellLine(string text)
+            {
+            }
         }
     }
 
