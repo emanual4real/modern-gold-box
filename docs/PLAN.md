@@ -34,7 +34,7 @@ is new.
 - [ ] DKK is playable in the same application and accepted by the user's
       playthrough.
 - [x] DKK imports CoK characters from the port's JSON files (library; party limits applied; no screen yet).
-- [ ] CoK still works as it did when paused.
+- [x] CoK still works as it did when paused (all CoK and shared unit tests pass, 2026-12-22; not played; the save-file suffix changed on purpose).
 - [ ] Adding another game is easy: its rules, formats, data and screens go in
       its own projects, and shared code changes only for features that no
       earlier game has.
