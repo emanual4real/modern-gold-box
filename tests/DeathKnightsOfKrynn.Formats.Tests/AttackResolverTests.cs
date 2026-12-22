@@ -17,7 +17,7 @@ public sealed class AttackResolverTests
     private const byte Arrows = 30;
     private const int Thief = (int)CharacterClass.Thief;
 
-    private static BaseItemTable Table()
+    internal static BaseItemTable Table()
     {
         var items = new BaseItem[129];
         items[Sword] = new(0, 1, 2, 4, 1, 0, 0, 0, 0, 1, 8, 0, 0, 0xFF, 0x04, 0);
@@ -31,7 +31,7 @@ public sealed class AttackResolverTests
         new("Item " + type, type, [0, 0, 0], 0, 0, equipped, 0, false, 0, quantity, 0, 0, effect, 0, null);
 
     // The character holds armor class as shown, 60 minus the byte the source stores.
-    private static RoundCreature At(
+    internal static RoundCreature At(
         sbyte side,
         int x,
         int y = 5,
@@ -87,7 +87,7 @@ public sealed class AttackResolverTests
         return creature;
     }
 
-    private sealed class Services : IAttackServices
+    internal sealed class Services : IAttackServices
     {
         public List<string> Log { get; } = [];
         public bool Visible { get; set; } = true;

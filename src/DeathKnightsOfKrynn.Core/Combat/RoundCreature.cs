@@ -60,6 +60,11 @@ public sealed class RoundCreature(DeathKnightsCharacter character)
     /// <summary>combat.turnAttempts: the times it has tried to turn undead.</summary>
     public byte TurnAttempts { get; set; }
 
+    /// <summary>combat^.sweepTargets: how many level-0 enemies a sweep may strike (cbtacts.pas:SweepAttack).</summary>
+    // SOURCE DEFECT: nothing in cbtacts.pas, or any other unit, sets sweepTargets above 0 (cbtacts.pas:870 only clears it), so SweepAttack
+    // never sweeps unless a saved record or a later change sets it. Kept as the source has it.
+    public byte SweepTargets { get; set; }
+
     /// <summary>combat.target: the creature it is after.</summary>
     public RoundCreature? Target { get; set; }
 
