@@ -75,6 +75,9 @@ public interface IEffectServices
     /// </summary>
     DamagingWeaponInfo? FindDamagingWeapon(RoundCreature creature);
 
+    /// <summary>FxEngine.RollSavingThrow(creature, saveType, 0): a saving throw of the given type, true when made.</summary>
+    bool RollSavingThrow(RoundCreature creature, byte saveType);
+
     /// <summary>CharHlp.CalcDistance(creature, target).</summary>
     byte Distance(RoundCreature creature, RoundCreature? target);
 
@@ -146,6 +149,7 @@ public sealed class EffectEngine
         BasicEffectHandlers.Register(this);
         RollEffectHandlers.Register(this);
         ResistanceEffectHandlers.Register(this);
+        DamageEffectHandlers.Register(this);
     }
 
     public EffectState State { get; }

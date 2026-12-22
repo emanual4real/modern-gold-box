@@ -202,3 +202,8 @@ Immune to cold (98), Needs magic weapon (103) and Half-elf resistance (18, 30%),
 ranged item through `RangedWeapons`, `IEffectServices.FindDamagingWeapon`). The condition-9 handlers (the immunities, Elf and Half-elf) and the weapon damage ones (41, 93, 103) already fire from `AddEffectWithMessage`
 and the attack resolver; the elemental ones (65, 73, 75, 76, 83, 98, and Resist cold and fire from the last slice) wait on condition 6, which has no caller until the spell code (magic.pas) is ported. Not ported: the
 creature messages ("unaffected", "healed", "avoids it") and `Dec(hitsMade[1])` in `AvoidMissile`, which nothing reads after `RollAttacks` resets it. The hit point sum of Healed by fire and the doubled cold damage are Bytes and wrap as in the source.
+
+Done 2026-12-22 (the damage handlers, effhndlr batch 2): `DamageEffectHandlers` ports Stun on hit (2), Needs plus-three weapon (66), Paralyzing touch (69, with `ParalyzeTarget`), Ranger bonus damage (105),
+Damage equals hit points (114) and Bonus damage against a type (115); Frost giant strength (113) is an empty procedure (`effhndlr.pas:1784-1786`), so it has no handler. `ImproveRolls` is shared with Prayer.
+`IEffectServices.RollSavingThrow(creature, saveType)` makes the type-1 save of Stun on hit (the fight's save routine took only type 0). SOURCE DEFECT kept: Damage equals hit points sets the damage to the hit points of the
+creature that has the effect, not the target's. Not ported: Fire touch (74) and Shock attacker (112), which need `InflictNonWeaponDamage` and `RollDamageDice` (`fxengine.pas:84, 139`); the "stunned" and "paralyzed" texts.

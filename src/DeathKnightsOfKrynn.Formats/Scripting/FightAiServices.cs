@@ -220,11 +220,15 @@ internal sealed class FightAiServices(
     public bool RollSavingThrow(RoundCreature creature) => RollSavingThrow(creature, 0);
 
     // fxengine.pas:631-663: the effects of condition 12 (SAVING_THROW) change the total, on the creature the throw is for.
-    public bool RollSavingThrow(RoundCreature creature, byte modifier)
+    public bool RollSavingThrow(RoundCreature creature, byte modifier) => RollSavingThrow(creature, 0, modifier);
+
+    bool IEffectServices.RollSavingThrow(RoundCreature creature, byte saveType) => RollSavingThrow(creature, saveType, 0);
+
+    private bool RollSavingThrow(RoundCreature creature, byte saveType, byte modifier)
     {
         var state = Effects.State;
         state.CurrentSaveResult = true;
-        var result = rolls.RollSavingThrow(creature.Character, 0, modifier, robeMoonPhase ?? (_ => 0), (saveType, total) =>
+        var result = rolls.RollSavingThrow(creature.Character, saveType, modifier, robeMoonPhase ?? (_ => 0), (saveType, total) =>
         {
             state.CurrentSaveType = saveType;
             state.CurrentSaveRoll = total;

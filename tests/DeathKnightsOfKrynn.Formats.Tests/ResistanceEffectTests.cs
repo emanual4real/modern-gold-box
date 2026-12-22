@@ -13,11 +13,11 @@ namespace DeathKnightsOfKrynn.Formats.Tests;
 // EffImmuneCold 1639-1642 and EffWeaponResistance 1667-1675; the effect ids are those of includes/c_effect.pas.
 public sealed class ResistanceEffectTests
 {
-    private const byte Sword = 1;
-    private const byte Spear = 2;
-    private const byte Mace = 3;
-    private const byte Bow = 6;
-    private const byte Arrows = 30;
+    internal const byte Sword = 1;
+    internal const byte Spear = 2;
+    internal const byte Mace = 3;
+    internal const byte Bow = 6;
+    internal const byte Arrows = 30;
 
     private const byte Fire = 0x01;
     private const byte Cold = 0x02;
@@ -25,7 +25,7 @@ public sealed class ResistanceEffectTests
     private const byte Magical = 0x08;
     private const byte Breath = 0x20;
 
-    private static BaseItemTable Table()
+    internal static BaseItemTable Table()
     {
         var items = Enumerable.Repeat(new BaseItem(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), Arrows + 1).ToArray();
         items[Sword] = items[Sword] with { Hands = 1, WeaponClass = 0 };
@@ -37,10 +37,10 @@ public sealed class ResistanceEffectTests
         return new BaseItemTable(items);
     }
 
-    private static Item Held(byte type, sbyte plus = 0) =>
+    internal static Item Held(byte type, sbyte plus = 0) =>
         new("Item " + type, type, [0, 0, 0], plus, 0, true, 0, false, 0, 0, 0, 0, 0, 0, null);
 
-    private static RoundCreature Creature(sbyte side, int x, Race race = Race.Human, sbyte level = 5, params Item[] items)
+    internal static RoundCreature Creature(sbyte side, int x, Race race = Race.Human, sbyte level = 5, params Item[] items)
     {
         var character = CombatRollsTests.Character(saves: 10);
         return new RoundCreature(character with
@@ -59,14 +59,14 @@ public sealed class ResistanceEffectTests
         };
     }
 
-    private static EffectEngine Engine(bool inCombat, int roll, params RoundCreature[] creatures)
+    internal static EffectEngine Engine(bool inCombat, int roll, params RoundCreature[] creatures)
     {
         var arena = new CombatArena(Enumerable.Repeat((byte)5, CombatArena.Width * CombatArena.Height).ToArray());
         return new FightAiServices(creatures, new CombatState(arena, [], [], [], []) { InCombat = inCombat }, Table(), 0, 0, 0,
             new CombatRollsTests.Scripted([roll])).Effects;
     }
 
-    private static RoundCreature WithEffect(byte id, params Item[] items)
+    internal static RoundCreature WithEffect(byte id, params Item[] items)
     {
         var creature = Creature(1, 15, items: items);
         creature.Character = creature.Character with { Effects = [new Effect(id, 3, 0, 0)] };

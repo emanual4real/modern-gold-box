@@ -61,6 +61,13 @@ internal static class RollEffectHandlers
         engine.Register(EvilStenchPenalty, EvilStenchPenaltyHandler);
     }
 
+    /// <summary>EffHndlr.ImproveRolls (effhndlr.pas:689-693): 1 on the save and 1 on the attack roll.</summary>
+    internal static void ImproveRolls(EffectEngine engine)
+    {
+        SaveRoll(engine, 1);
+        engine.Combat.CurrentAttackRoll++;
+    }
+
     private static void SaveRoll(EffectEngine engine, int change) =>
         engine.State.CurrentSaveRoll = unchecked((byte)(engine.State.CurrentSaveRoll + change));
 
@@ -205,8 +212,7 @@ internal static class RollEffectHandlers
         var casterSide = ((call.Node?.Strength ?? 0) & 0x10) / 0x10;
         if (call.Creature.Character.Combat.Side == casterSide)
         {
-            SaveRoll(engine, 1);
-            engine.Combat.CurrentAttackRoll++;
+            ImproveRolls(engine);
         }
         else
         {
