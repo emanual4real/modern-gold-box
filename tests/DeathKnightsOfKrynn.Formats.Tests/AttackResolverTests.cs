@@ -27,7 +27,7 @@ public sealed class AttackResolverTests
         return new BaseItemTable(items);
     }
 
-    private static Item It(byte type, bool equipped = true, byte quantity = 0, byte effect = 0) =>
+    internal static Item It(byte type, bool equipped = true, byte quantity = 0, byte effect = 0) =>
         new("Item " + type, type, [0, 0, 0], 0, 0, equipped, 0, false, 0, quantity, 0, 0, effect, 0, null);
 
     // The character holds armor class as shown, 60 minus the byte the source stores.

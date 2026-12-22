@@ -35,7 +35,7 @@ Order: rules without a screen first (they are testable), then the spells that si
 - [x] C1 spell rating for the AI: RateSpell, RateSpellTarget, PickSpellTarget, BuildAimTargets, AdvanceAimTarget
 - [x] C2 combat spell casting: CastSpellCombat, SelectCombatTargets, AimAreaSpell, CheckAttackAlly (aim cursors and menus are section F)
 - [x] C3 turn undead and leadership: FindTurnUndeadTarget, CombatTurnUndead, LeadershipRoll, UseLeadership, SweepAttack
-- [ ] C4 combat rules: AgingDeaths, MeleeAttack, ClearTarget, UndoMove, VictoryCheat
+- [x] C4 combat rules: AgingDeaths, MeleeAttack, ClearTarget, UndoMove, VictoryCheat
 - [ ] C5 after combat: DetermineLootExp, AwardExperience, DetermineCombatResults, LootTakeItemSelection
 - [ ] C6 messages: PrintCreatureMessage, AnnounceHealStatus, PrintCastSpellMsg, and the effect messages left as `// Unimplemented` (as a message service the screens fill in)
 
