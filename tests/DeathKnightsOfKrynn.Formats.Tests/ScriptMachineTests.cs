@@ -768,6 +768,42 @@ public sealed class ScriptMachineTests
         Assert.True(machine.Party[0].Enabled);
     }
 
+    // combat.pas:CombatMain: a host that plays the fight itself sees it pause after each creature's turn; the machine settles it afterwards.
+    [Fact]
+    public void AHostCanPlayTheFightAStepAtATime()
+    {
+        var machine = Machine((16, Main([
+            0x09, .. Byte(0), .. At(ScriptMachine.InDungeonAddress),
+            0x0B, .. Byte(5), .. Byte(3), .. Byte(20),
+            0x24,
+            0x00])));
+        machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10);
+        machine.Party = [Member(true)];
+        FightSession? fight = null;
+        var stepsBefore = -1;
+        var settledBefore = false;
+
+        foreach (var item in machine.StartNewGame())
+        {
+            if (item is CombatEvent { Fight: { } played })
+            {
+                fight = played;
+                Assert.True(fight.Step());
+                Assert.False(fight.Finished);
+                Assert.Equal(0, fight.State.RoundNumber);
+                stepsBefore = 1;
+            }
+            if (item is PostCombatEvent)
+            {
+                settledBefore = fight!.Finished;
+            }
+        }
+
+        Assert.Equal(1, stepsBefore);
+        Assert.True(settledBefore);
+        Assert.Equal(fight!.State.RoundLimit, fight.State.RoundNumber);
+    }
+
     // combat.pas:111 and cbtacts.pas:288-290: a surprised party loses its first round, and the surprise is then spent.
     [Fact]
     public void ASurprisedPartyActsInTheSecondRound()

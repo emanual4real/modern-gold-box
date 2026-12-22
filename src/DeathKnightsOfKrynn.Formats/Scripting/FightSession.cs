@@ -1,0 +1,57 @@
+using DeathKnightsOfKrynn.Core.Combat;
+
+namespace DeathKnightsOfKrynn.Formats.Scripting;
+
+/// <summary>
+/// A fight in progress (combat.pas:CombatMain, 98-136): the host plays it a step at a time with <see cref="Step"/>, showing each turn,
+/// or leaves it, and the machine plays it out when it goes on. The creatures are in the order CombatStart placed them.
+/// </summary>
+public sealed class FightSession
+{
+    private readonly IEnumerator<bool> steps;
+    private readonly Action finish;
+
+    internal FightSession(CombatLoop loop, IReadOnlyList<RoundCreature> creatures, CombatState state, Action finish)
+    {
+        Loop = loop;
+        Creatures = creatures;
+        State = state;
+        this.finish = finish;
+        steps = loop.Steps().GetEnumerator();
+    }
+
+    /// <summary>The loop, for its team counts and turn.</summary>
+    public CombatLoop Loop { get; }
+
+    /// <summary>The creatures of the fight, party first.</summary>
+    public IReadOnlyList<RoundCreature> Creatures { get; }
+
+    public CombatState State { get; }
+
+    /// <summary>The fight has ended and the party and monsters have taken back what it changed.</summary>
+    public bool Finished { get; private set; }
+
+    /// <summary>Plays to the next pause: the end of a creature's turn, or a wait for the player. False once the fight is over.</summary>
+    public bool Step()
+    {
+        if (Finished)
+        {
+            return false;
+        }
+        if (steps.MoveNext())
+        {
+            return true;
+        }
+        Finished = true;
+        finish();
+        return false;
+    }
+
+    /// <summary>Plays what is left of the fight.</summary>
+    public void RunToEnd()
+    {
+        while (Step())
+        {
+        }
+    }
+}

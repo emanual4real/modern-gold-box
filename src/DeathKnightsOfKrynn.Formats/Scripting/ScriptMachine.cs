@@ -451,21 +451,25 @@ public sealed class ScriptMachine
                 Memory[MonsterDistanceAddress] = wallDistance;
             }
             var start = BeginCombat();
-            pending.Enqueue(new CombatEvent(monsters.ToArray(), start));
             if (start is null)
             {
+                pending.Enqueue(new CombatEvent(monsters.ToArray(), start));
                 // No arena to fight on: the monsters are simply defeated.
                 for (var index = 0; index < monsters.Count; index++)
                 {
                     monsters[index] = Defeated(monsters[index]);
                 }
+                PostCombat();
+                DuelFlag = false;
             }
             else
             {
-                RunFight(start);
+                // The host plays the fight a step at a time (or the machine runs it out when nothing does); the settling follows in
+                // FinishFight, once the CombatEvent has been consumed.
+                activeFight = PrepareFight(start);
+                pending.Enqueue(new CombatEvent(monsters.ToArray(), start, activeFight));
+                return;
             }
-            PostCombat();
-            DuelFlag = false;
         }
         Memory[PartyMovement.SearchFlagsAddress] &= 1;
     }
@@ -483,7 +487,7 @@ public sealed class ScriptMachine
     // first, then the monsters. The party and the monsters take back what the fight changed.
     // Unimplemented: a party member's manual turn (FightServices plays it through CombatAi) and the displays. A creature's turn is
     // CombatAi.Control over FightAiServices, which leaves the attacks of opportunity and the display out.
-    private void RunFight(CombatState start)
+    private FightSession PrepareFight(CombatState start)
     {
         var fighters = start.Combatants
             .Select(c => new RoundCreature(c.Character)
@@ -504,22 +508,38 @@ public sealed class ScriptMachine
         {
             SurpriseMask = Memory[SurpriseAddress],
         };
-        loop.Run();
-        Memory[SurpriseAddress] = loop.SurpriseMask;
-
-        monsters.Clear();
-        for (var index = 0; index < fighters.Count; index++)
+        return new FightSession(loop, fighters, start, () =>
         {
-            var combatant = start.Combatants[index];
-            if (combatant.Index < party.Count)
+            Memory[SurpriseAddress] = loop.SurpriseMask;
+
+            monsters.Clear();
+            for (var index = 0; index < fighters.Count; index++)
             {
-                party[combatant.Index] = fighters[index].Character;
+                var combatant = start.Combatants[index];
+                if (combatant.Index < party.Count)
+                {
+                    party[combatant.Index] = fighters[index].Character;
+                }
+                else
+                {
+                    monsters.Add(fighters[index].Character);
+                }
             }
-            else
-            {
-                monsters.Add(fighters[index].Character);
-            }
-        }
+        });
+    }
+
+    private FightSession? activeFight;
+
+    // The rest of eclvm.pas:EclCombat (996-1001) once the fight is over: the party and monsters take back what it changed, then the
+    // summary and the loot.
+    private void FinishFight()
+    {
+        var fight = activeFight!;
+        activeFight = null;
+        fight.RunToEnd();
+        PostCombat();
+        DuelFlag = false;
+        Memory[PartyMovement.SearchFlagsAddress] &= 1;
     }
 
     private const ushort CombatDecorAddress = 0x4BF3;
@@ -1015,9 +1035,14 @@ public sealed class ScriptMachine
             var instruction = codec.Decode(script, next, Value);
             next = (ushort)(next + instruction.Length);
             var raised = Execute(instruction);
-            while (pending.Count > 0)
+            while (pending.Count > 0 || activeFight is not null)
             {
                 silent = 0;
+                if (pending.Count == 0)
+                {
+                    FinishFight();
+                    continue;
+                }
                 yield return pending.Dequeue();
             }
             if (raised is null)

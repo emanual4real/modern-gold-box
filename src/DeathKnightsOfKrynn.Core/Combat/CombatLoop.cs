@@ -29,6 +29,16 @@ public interface ICombatLoopServices : IRoundStartServices
     /// <summary>combat.pas:239-266: a creature that has initiative acts: the AI when quick-fighting, else the player.</summary>
     void Act(RoundCreature creature);
 
+    /// <summary>
+    /// <see cref="Act"/> as steps: a service that must wait for the player yields <c>true</c> until the choice is made. The default does
+    /// the whole turn at once.
+    /// </summary>
+    IEnumerable<bool> ActSteps(RoundCreature creature)
+    {
+        Act(creature);
+        yield break;
+    }
+
     /// <summary>GameTime.AdvanceTime(1, 1): one round passes.</summary>
     void AdvanceRound();
 
@@ -134,8 +144,20 @@ public sealed class CombatLoop(
         }
     }
 
-    /// <summary>combat.pas:CombatMain, lines 98-136.</summary>
+    /// <summary>combat.pas:CombatMain, lines 98-136, played to the end.</summary>
     public void Run()
+    {
+        foreach (var _ in Steps())
+        {
+        }
+    }
+
+    /// <summary>
+    /// combat.pas:CombatMain, lines 98-136, a step at a time: the loop pauses (<c>yield return true</c>) after each creature's turn and
+    /// wherever <see cref="ICombatLoopServices.ActSteps"/> waits, so a screen can show the fight or ask the player. Each step is
+    /// where the source's loop would block.
+    /// </summary>
+    public IEnumerable<bool> Steps()
     {
         var finished = false;
         state.InCombat = true;
@@ -160,7 +182,11 @@ public sealed class CombatLoop(
             TurnIndex = 1;
             while (TurnIndex - 1 < order.Count && !done)
             {
-                CreatureAction(order[TurnIndex - 1]);
+                foreach (var wait in CreatureAction(order[TurnIndex - 1]))
+                {
+                    yield return wait;
+                }
+
                 TurnIndex++;
                 CountTeams();
                 if ((teamCount[PlayerSide] == 0 || teamCount[EnemySide] == 0 || state.RoundNumber >= state.RoundLimit)
@@ -183,7 +209,7 @@ public sealed class CombatLoop(
     }
 
     /// <summary>combat.pas:CreatureAction, lines 239-266.</summary>
-    private void CreatureAction(RoundCreature creature)
+    private IEnumerable<bool> CreatureAction(RoundCreature creature)
     {
         creature.AttacksTaken = 0;
         creature.AttackAngles = 0;
@@ -191,7 +217,7 @@ public sealed class CombatLoop(
         services.TriggerEffects(creature, TurnStart);
         if (creature.Initiative <= 0)
         {
-            return;
+            yield break;
         }
 
         // A finished turn's marker: 20 becomes 19 (line 249).
@@ -209,8 +235,14 @@ public sealed class CombatLoop(
 
         if (creature.Initiative > 0)
         {
-            services.Act(creature);
+            foreach (var wait in services.ActSteps(creature))
+            {
+                yield return wait;
+            }
         }
+
+        // The turn is over: the screen may show it before the next one starts.
+        yield return false;
     }
 
     /// <summary>combat.pas:EndOfRound, lines 417-449.</summary>

@@ -45,7 +45,8 @@ public sealed record WallSetsEvent(IReadOnlyList<WallSetLoad> Loads) : ScriptEve
 /// </summary>
 public sealed record CombatEvent(
     IReadOnlyList<DeathKnightsOfKrynn.Core.Characters.DeathKnightsCharacter> Monsters,
-    DeathKnightsOfKrynn.Core.Combat.CombatState? Start = null)
+    DeathKnightsOfKrynn.Core.Combat.CombatState? Start = null,
+    FightSession? Fight = null)
     : ScriptEvent;
 
 /// <summary>COMBAT with no monsters and the vault's flag set: the vault's menu (Vault.PoolVault).</summary>
