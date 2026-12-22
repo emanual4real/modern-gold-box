@@ -40,6 +40,17 @@ public enum RestMenuKey
     Other,
 }
 
+/// <summary>
+/// Where the clock and the moons live when the game keeps them in its memory (zone0^.clock, the moon counters and phases): a slot is 0..6
+/// for the clock, 7..9 for the moons' day counters and 10..12 for their phases.
+/// </summary>
+public interface IClockBacking
+{
+    byte Read(int slot);
+
+    void Write(int slot, byte value);
+}
+
 /// <summary>The three moons: GDVars.zone0^.ecl day counters and the phases (gametime.pas:ClockDisplay).</summary>
 public sealed class MoonCalendar
 {
@@ -86,8 +97,52 @@ public sealed class MoonCalendar
 /// </summary>
 /// <param name="engine">Removes effects that time out, and rolls the interruption.</param>
 /// <param name="party">The party in list order (partyHead onward).</param>
-public sealed class GameTime(EffectEngine engine, IReadOnlyList<RoundCreature> party)
+public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> party)
 {
+    /// <summary>
+    /// When set, <see cref="AdvanceTime"/> reads the clock and moons from it first and writes them back, so the game's own memory is
+    /// the one clock (zone0^.clock is the source's only clock).
+    /// </summary>
+    public IClockBacking? Backing { get; set; }
+
+    private void LoadBacking()
+    {
+        if (Backing is null)
+        {
+            return;
+        }
+
+        for (var i = 0; i < 7; i++)
+        {
+            Clock[i] = Backing.Read(i);
+        }
+
+        for (var i = 0; i < 3; i++)
+        {
+            Moons.Counter[i] = Backing.Read(7 + i);
+            Moons.Phase[i] = Backing.Read(10 + i);
+        }
+    }
+
+    private void StoreBacking()
+    {
+        if (Backing is null)
+        {
+            return;
+        }
+
+        for (var i = 0; i < 7; i++)
+        {
+            Backing.Write(i, Clock[i]);
+        }
+
+        for (var i = 0; i < 3; i++)
+        {
+            Backing.Write(7 + i, Moons.Counter[i]);
+            Backing.Write(10 + i, Moons.Phase[i]);
+        }
+    }
+
     /// <summary>gdconsts.pas:clockUnitScale (DKK).</summary>
     public static readonly int[] UnitScale = [10, 10, 6, 24, 30, 12, 256];
 
@@ -186,6 +241,7 @@ public sealed class GameTime(EffectEngine engine, IReadOnlyList<RoundCreature> p
     /// <summary>gametime.pas:AdvanceTime (176-): the clock one unit at a time, then the party's timed effects age by the same span.</summary>
     public void AdvanceTime(byte amount, int unit)
     {
+        LoadBacking();
         var clock = Clock.Select(value => (ushort)value).ToArray();
         for (var step = 1; step <= amount; step++)
         {
@@ -198,6 +254,7 @@ public sealed class GameTime(EffectEngine engine, IReadOnlyList<RoundCreature> p
             Clock[i] = unchecked((byte)clock[i]);
         }
 
+        StoreBacking();
         TimeOutEffects(amount, unit);
     }
 
@@ -209,8 +266,14 @@ public sealed class GameTime(EffectEngine engine, IReadOnlyList<RoundCreature> p
     // SOURCE DEFECT: gametime.pas:111-118 after removing the second effect the walk restarts at the first, which is then aged again
     // in the same step (as well as the ones after it); ported as it is.
     // SOURCE DEFECT (C# requirement): gametime.pas:93-95 read the next of the first effect of a member with no effects (nil); nothing is read.
+    // Unimplemented: with no effect engine (the exploration view has none yet) effects do not time out while the party walks.
     public void TimeOutEffects(byte count, int unit)
     {
+        if (engine is null)
+        {
+            return;
+        }
+
         if (!Camping)
         {
             Array.Fill(EffectsRunning, true);
@@ -297,7 +360,7 @@ public sealed class GameTime(EffectEngine engine, IReadOnlyList<RoundCreature> p
             else
             {
                 var next = e;
-                engine.RemoveEffect(creature, node.Id, node);
+                engine!.RemoveEffect(creature, node.Id, node);
                 var after = creature.Character.Effects;
                 e = prev is not null && after.Count > 0 && ReferenceEquals(prev, after[0]) ? 0 : next;
             }
@@ -445,7 +508,7 @@ public sealed class GameTime(EffectEngine engine, IReadOnlyList<RoundCreature> p
         var healed = false;
         foreach (var member in party)
         {
-            if (engine.RestoreHitPoints(member, 1, false))
+            if (engine!.RestoreHitPoints(member, 1, false))
             {
                 healed = true;
             }
@@ -695,7 +758,7 @@ public sealed class GameTime(EffectEngine engine, IReadOnlyList<RoundCreature> p
                 if (RestTicks >= RestPeriod)
                 {
                     RestTicks = 0;
-                    if (engine.Roll(1, 100) <= InterruptPercent)
+                    if (engine!.Roll(1, 100) <= InterruptPercent)
                     {
                         host.ShowRestTime(0);
                         host.Interrupted();

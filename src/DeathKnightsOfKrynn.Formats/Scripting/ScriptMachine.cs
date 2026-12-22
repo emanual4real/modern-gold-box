@@ -80,6 +80,9 @@ public sealed class ScriptMachine
     /// <summary>The position of GDVars.currentCharacter, or -1 with no party.</summary>
     public int CurrentIndex { get; private set; } = -1;
 
+    /// <summary>Replaces a member the clock aged (gametime.pas:ValidateClock 154-162).</summary>
+    public void ReplaceMember(int index, DeathKnightsCharacter character) => party[index] = character;
+
     /// <summary>Makes a member the current one (a load restores GDVars.currentCharacter).</summary>
     public void SelectCharacter(int index)
     {

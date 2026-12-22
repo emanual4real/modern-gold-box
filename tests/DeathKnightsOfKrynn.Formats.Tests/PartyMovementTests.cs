@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Formats.Import;
 using DeathKnightsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Engine;
 using ModernGoldBox.Formats;
@@ -199,6 +200,25 @@ public sealed class PartyMovementTests
         Assert.Equal(0, machine.Memory[Hours]);
         Assert.Equal(1, machine.Memory[0x4BCA]);
         Assert.Equal([1, 1, 1], [machine.Memory[0x4CFC], machine.Memory[0x4CFD], machine.Memory[0x4CFE]]);
+    }
+
+    // gametime.pas:ValidateClock lines 154-162: the year reaching 256 ages each member (C3: one clock, GameTime's).
+    [Fact]
+    public void TheYearReaching256AgesThePartyAndTheZoneKeepsAByte()
+    {
+        var (machine, party) = Start(new MapBuilder());
+        var member = new ChampionsCharacterImporter().ImportCharacter(ChampionsCharacterImporterTests.Source()).Character;
+        machine.Party = [member];
+        var age = member.Identity.Age;
+        foreach (var (address, value) in new (ushort, byte)[] { (0x4BC6, 9), (Minutes, 9), (TenMinutes, 5), (Hours, 23), (0x4BCA, 29), (0x4BCB, 11), (0x4BCC, 255) })
+        {
+            machine.Memory[address] = value;
+        }
+
+        party.StepForward();
+
+        Assert.Equal(age + 1, machine.Party[0].Identity.Age);
+        Assert.Equal(0, machine.Memory[0x4BCC]);
     }
 
     // eclvm.pas:GameLoop, lines 1809-1830: the before-move script sees the party

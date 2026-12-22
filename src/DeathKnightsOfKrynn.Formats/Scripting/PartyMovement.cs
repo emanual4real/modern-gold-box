@@ -1,3 +1,5 @@
+using DeathKnightsOfKrynn.Core.Camp;
+using DeathKnightsOfKrynn.Core.Combat;
 using ModernGoldBox.Formats;
 
 namespace DeathKnightsOfKrynn.Formats.Scripting;
@@ -8,8 +10,8 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 /// MovePartyForward3D), acting on the machine's memory.
 /// </summary>
 // Unimplemented: the step sound (explore.pas:48) and its 50 ms pause; and
-// ageing and effect time-outs when the clock advances (gametime.pas:TimeOutEffects,
-// ValidateClock lines 144-163 age the party at year 256).
+// effect time-outs when the clock advances (gametime.pas:TimeOutEffects needs an effect engine; GameTime skips it without one).
+// The clock itself is GameTime's, over the zone's bytes (C3), so ageing at year 256 is done there.
 public sealed class PartyMovement(ScriptMachine machine)
 {
     public const ushort SearchFlagsAddress = 0x7ECA;
@@ -27,10 +29,6 @@ public sealed class PartyMovement(ScriptMachine machine)
     private const ushort MoonCounterAddress = 0x4CFC;
     private const byte SearchMask = 0x01;
     private const byte SuppressedMovement = 255;
-
-    // gdconsts.pas:clockUnitScale, line 2013, and ClockDisplay's limits, gametime.pas:50-52.
-    private static readonly int[] ClockScale = [10, 10, 6, 24, 30, 12, 256];
-    private static readonly int[] MoonLimit = [8, 1, 6];
 
     private ScriptMemory Memory => machine.Memory;
 
@@ -190,52 +188,33 @@ public sealed class PartyMovement(ScriptMachine machine)
     private static readonly int[] OverlandDeltaX = [0, 1, 1, 1, 0, -1, -1, -1];
     private static readonly int[] OverlandDeltaY = [-1, -1, 0, 1, 1, 1, 0, -1];
 
-    /// <summary>gametime.pas:AdvanceTime, lines 176-191: <paramref name="amount"/> of one unit.</summary>
+    /// <summary>gametime.pas:AdvanceTime, lines 176-191: <paramref name="amount"/> of one unit, on the one clock in the zone.</summary>
     private void AdvanceTime(int unit, int amount = 1)
     {
-        var clock = new int[7];
-        for (var index = 0; index < clock.Length; index++)
+        var creatures = machine.Party.Select(member => new RoundCreature(member)).ToArray();
+        new GameTime(null, creatures) { Backing = new ZoneClock(Memory) }.AdvanceTime((byte)amount, unit);
+        for (var index = 0; index < creatures.Length; index++)
         {
-            clock[index] = Memory[(ushort)(ClockAddress + index)];
-        }
-        clock[unit] += amount;
-        // ValidateClock, lines 144-163. The year has nothing above it.
-        for (var index = 0; index < 6; index++)
-        {
-            if (clock[index] >= ClockScale[index])
+            if (!ReferenceEquals(creatures[index].Character, machine.Party[index]))
             {
-                clock[index + 1]++;
-                clock[index] -= ClockScale[index];
-                if (index == 3)
-                {
-                    StepMoons();
-                }
+                machine.ReplaceMember(index, creatures[index].Character);
             }
-        }
-        for (var index = 0; index < clock.Length; index++)
-        {
-            // The year is a byte here (gametime.md): 256 is stored as 0.
-            Memory[(ushort)(ClockAddress + index)] = (byte)clock[index];
         }
     }
 
-    /// <summary>gametime.pas:ClockDisplay, lines 28-57: once a day.</summary>
-    private void StepMoons()
+    // The clock and the moons as zone0 keeps them (types.pas:TZone0.clock; ClockDisplay's moon counters and phases).
+    private sealed class ZoneClock(ScriptMemory memory) : IClockBacking
     {
-        for (var moon = 0; moon < 3; moon++)
+        public byte Read(int slot) => memory[Address(slot)];
+
+        public void Write(int slot, byte value) => memory[Address(slot)] = value;
+
+        private static ushort Address(int slot) => slot switch
         {
-            var counter = (ushort)(MoonCounterAddress + moon);
-            var phase = (ushort)(MoonPhaseAddress + moon);
-            if (Memory[counter] >= MoonLimit[moon])
-            {
-                Memory[phase] = Memory[phase] >= 3 ? (byte)0 : (byte)(Memory[phase] + 1);
-                Memory[counter] = 0;
-            }
-            else
-            {
-                Memory[counter]++;
-            }
-        }
+            < 7 => (ushort)(ClockAddress + slot),
+            < 10 => (ushort)(MoonCounterAddress + slot - 7),
+            _ => (ushort)(MoonPhaseAddress + slot - 10),
+        };
     }
 
     // view3d.pas:GetMapEvent and GetWallType, lines 233-236: a coordinate off
