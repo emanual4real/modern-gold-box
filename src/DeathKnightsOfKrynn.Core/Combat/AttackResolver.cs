@@ -250,20 +250,24 @@ public sealed class AttackResolver(
     /// charhlp.pas:InflictDamage, lines 1323-1351, in combat: <see cref="CombatRolls.InflictDamage"/>, and for a creature
     /// that goes dying, the turns it has left; for one that goes out, its team's count and its initiative.
     /// </summary>
-    public void InflictDamage(RoundCreature creature, byte damage)
+    public void InflictDamage(RoundCreature creature, byte damage) =>
+        InflictDamage(creature, damage, state.InCombat, services.TeamMemberDown);
+
+    /// <summary>charhlp.pas:InflictDamage as <see cref="InflictDamage(RoundCreature, byte)"/>, for a caller with no resolver.</summary>
+    public static void InflictDamage(RoundCreature creature, byte damage, bool inCombat, Action<int> teamMemberDown)
     {
         var hitPoints = creature.Character.HitPoints.Current;
         var overkill = hitPoints >= damage ? 0 : damage - hitPoints;
         var updated = CombatRolls.InflictDamage(creature.Character, damage);
         creature.Character = updated;
-        if (overkill > 0 && updated.Status == CreatureStatus.Dying && state.InCombat)
+        if (overkill > 0 && updated.Status == CreatureStatus.Dying && inCombat)
         {
             creature.DyingTurns = (byte)overkill;
         }
 
-        if (updated.Status is not (CreatureStatus.Okay or CreatureStatus.Animated) && state.InCombat)
+        if (updated.Status is not (CreatureStatus.Okay or CreatureStatus.Animated) && inCombat)
         {
-            services.TeamMemberDown(updated.Combat.Side);
+            teamMemberDown(updated.Combat.Side);
             creature.Initiative = 0;
         }
     }

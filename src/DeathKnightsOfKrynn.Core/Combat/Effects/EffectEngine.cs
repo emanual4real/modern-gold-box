@@ -99,6 +99,12 @@ public interface IEffectServices
     /// <summary>CharHlp.RemoveSpell(creature, spell): the creature loses the memorized spell it was casting.</summary>
     void RemoveSpell(RoundCreature creature, byte spell);
 
+    /// <summary>CharHlp.InflictDamage(creature, damage): takes the hit points off, and in a fight the team count and the initiative.</summary>
+    void InflictDamage(RoundCreature creature, byte damage);
+
+    /// <summary>CbtMap.CreatureDowned(creature): takes a creature that went down out of the arena.</summary>
+    void CreatureDowned(RoundCreature creature);
+
     /// <summary>FxEngine.RollSavingThrow(creature, saveType, modifier): a saving throw of the given type, true when made.</summary>
     bool RollSavingThrow(RoundCreature creature, byte saveType, byte modifier);
 
@@ -146,6 +152,9 @@ public sealed class EffectEngine
     };
 
     private const byte DamageTaken = 6;
+    private const byte DamageNotSaved = 20;
+    private const byte HitPointsZero = 13;
+    private const byte RemovedStatus = 10;
     private const byte EffectAdded = 9;
     private const byte SpellResistanceHolds1 = 91;
     private const byte SpellResistanceHolds2 = 82;
@@ -387,6 +396,109 @@ public sealed class EffectEngine
         }
 
         AddEffect(creature, effectId, minutes, strength, onRemove);
+        return true;
+    }
+
+    /// <summary>fxengine.pas:RollDamageDice (677-681): RollDice that keeps the dice count in GDVars.currentDiceCount.</summary>
+    public byte RollDamageDice(byte count, byte sides)
+    {
+        State.CurrentDiceCount = count;
+        return Roll(count, sides);
+    }
+
+    /// <summary>
+    /// fxengine.pas:InflictNonWeaponDamage (1004-1064): damage from a spell or an effect, which the creature's effects may change
+    /// (condition 6, and 20 when it did not save). A made save takes all of it (reduction 1) or half of it (reduction 2). A hit
+    /// that takes hit points breaks a spell being cast; a creature that goes down has its hit point effects run and leaves the
+    /// arena.
+    /// </summary>
+    // Unimplemented: the damage and "goes down" messages (with the element suffixes) and the pauses; CharHlp.RemoveSpell (the spell
+    // lists are not ported) and CbtMap.CreatureDowned's record of a body are services that do nothing yet.
+    public void InflictNonWeaponDamage(RoundCreature creature, byte damage, byte reduction, bool saved)
+    {
+        State.CurrentDamage = damage;
+        Trigger(DamageTaken, creature);
+        if (saved)
+        {
+            if (reduction == 1)
+            {
+                State.CurrentDamage = 0;
+            }
+            else if (reduction == 2)
+            {
+                State.CurrentDamage /= 2;
+            }
+        }
+        else
+        {
+            Trigger(DamageNotSaved, creature);
+        }
+
+        if (State.CurrentDamage == 0 || !creature.Character.Enabled)
+        {
+            return;
+        }
+
+        services.InflictDamage(creature, State.CurrentDamage);
+        if (combat.InCombat)
+        {
+            creature.CanCast = false;
+            if (creature.SpellCast > 0)
+            {
+                services.RemoveSpell(creature, creature.SpellCast);
+                CombatAi.EndActions(creature);
+            }
+        }
+
+        if (!creature.Character.Enabled && combat.InCombat)
+        {
+            RemoveEffectsAtZeroHitPoints(creature);
+            Trigger(HitPointsZero, creature);
+            if (!creature.Character.Enabled && (byte)creature.Character.Status != RemovedStatus)
+            {
+                services.CreatureDowned(creature);
+            }
+        }
+    }
+
+    /// <summary>
+    /// fxengine.pas:RestoreHitPoints (1086-1111): a creature that is up, animated, unconscious or dying gets hit points back, to
+    /// its maximum; with <paramref name="showMessage"/> only when it is hurt. A dying creature becomes unconscious, and an
+    /// unconscious one out of a fight gets up. True when it was healed.
+    /// </summary>
+    // The sum is a Byte in the source and wraps before the cap (hit points above 127 are not reachable in practice).
+    public bool RestoreHitPoints(RoundCreature creature, byte hitPoints, bool showMessage)
+    {
+        var character = creature.Character;
+        if (character.Status is not (CreatureStatus.Okay or CreatureStatus.Animated or CreatureStatus.Unconscious or CreatureStatus.Dying) ||
+            (showMessage && character.HitPoints.Current >= character.HitPoints.Maximum))
+        {
+            return false;
+        }
+
+        var restored = unchecked((byte)(character.HitPoints.Current + hitPoints));
+        var status = character.Status;
+        var enabled = character.Enabled;
+        if (!enabled)
+        {
+            if (status == CreatureStatus.Dying)
+            {
+                status = CreatureStatus.Unconscious;
+            }
+
+            if (status == CreatureStatus.Unconscious && !combat.InCombat)
+            {
+                status = CreatureStatus.Okay;
+                enabled = true;
+            }
+        }
+
+        creature.Character = character with
+        {
+            Status = status,
+            Enabled = enabled,
+            HitPoints = character.HitPoints with { Current = restored > character.HitPoints.Maximum ? character.HitPoints.Maximum : restored },
+        };
         return true;
     }
 

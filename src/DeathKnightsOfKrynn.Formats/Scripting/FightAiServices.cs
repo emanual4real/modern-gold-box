@@ -561,6 +561,11 @@ internal sealed class FightAiServices(
     public IReadOnlyList<RoundCreature> BuildTargetList(RoundCreature seeker, byte range) =>
         [.. Targets.BuildTargetList(seeker, range).Select(entry => entry.Target)];
 
+    void IEffectServices.InflictDamage(RoundCreature creature, byte damage) =>
+        AttackResolver.InflictDamage(creature, damage, state.InCombat, ((IAttackServices)this).TeamMemberDown);
+
+    void IEffectServices.CreatureDowned(RoundCreature creature) => ((IAttackServices)this).CreatureDowned(creature);
+
     // Unimplemented: CharHlp.RemoveSpell; the spell lists are not ported (as in IAttackServices.RemoveSpell).
     void IEffectServices.RemoveSpell(RoundCreature creature, byte spell)
     {

@@ -229,3 +229,10 @@ affected target (`effhndlr.pas:1527`); Shock heals fire slows heals by `currentD
 Still without a handler (the effect handler queue is otherwise done): Slow poison hit (15), Constitution regeneration (62), Drain one and two (67, 68) with `DrainLevels`, Fire touch (74) and Shock attacker (112), Spiritual hammer,
 Immolate, Mirror image, Minor and Major globe, Reflect spell, Dancing and Grant item effect. Most wait on three unported routines: `FxEngine.InflictNonWeaponDamage` / `RollDamageDice` / `RestoreHitPoints`
 (`fxengine.pas:84, 139, 163`), the spell table (`GDConsts.spellTable`, `magic.pas`), and the item-handler override.
+
+Done 2026-12-22 (non-weapon damage): `EffectEngine` now has `RollDamageDice` (`fxengine.pas:677-681`; keeps the dice count in `EffectState.CurrentDiceCount`, which Shock heals fire slows reads),
+`InflictNonWeaponDamage` (1004-1064: conditions 6 and, without a save, 20 change the damage; a made save takes none (reduction 1) or half (2); damage in a fight breaks a spell being cast; a creature that
+goes down in a fight has its hit point effects ended, condition 13 run and `CreatureDowned` called) and `RestoreHitPoints` (1086-1111; a dying creature becomes unconscious and an unconscious one out of a fight gets up).
+`IEffectServices` gained `InflictDamage` (`charhlp.pas:1323-1351`, shared with the attack resolver through `AttackResolver.InflictDamage`) and `CreatureDowned`. Not ported: the damage, "goes down" and "killed" messages (with the element
+suffixes) and the pauses; `CharHlp.RemoveSpell` and `CbtMap.CreatureDowned` do nothing yet. These unblock Slow poison hit (15), Constitution regeneration (62), Fire touch (74), Shock attacker (112) and Immolate, whose
+handlers are not ported yet.
