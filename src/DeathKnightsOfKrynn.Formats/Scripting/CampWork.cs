@@ -26,12 +26,18 @@ public sealed class CampWork
         var services = new FightAiServices(creatures, new CombatState(arena, [], [], [], []), table, 0, 0, 0, random,
             robeMoonPhase: robe => machine.Memory[(ushort)(MoonPhaseBase + robe)]);
         Engine = services.Effects;
+        // The camp casts only spells with a camp target, none of which rolls an attack or looks for an adjacent enemy.
+        Caster = new SpellCaster(Engine, (_, _) => true, _ => false);
+        Caster.InitSpellFns();
         Time = new GameTime(Engine, creatures) { Backing = new ZoneClock(machine.Memory) };
     }
 
     public GameTime Time { get; }
 
     public EffectEngine Engine { get; }
+
+    /// <summary>magic.pas:CastSpell's handlers (InitSpellFns) over the camp's engine.</summary>
+    public SpellCaster Caster { get; }
 
     /// <summary>The party as the rules see it; read again after <see cref="Refresh"/>.</summary>
     public IReadOnlyList<RoundCreature> Creatures => creatures;

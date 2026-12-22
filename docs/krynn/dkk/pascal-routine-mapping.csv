@@ -36,7 +36,7 @@ border,DrawCharSheetFrame,Implemented,DkkFrames.DrawCharSheetFrame,DkkFramesTest
 border,DrawTitleInset,Implemented,DkkFrames.DrawTitleInset,DkkFramesTests,origin source/death-knights-of-krynn/src/border.pas:36,"Tests derived from border.pas"
 border,ClearBox,Implemented,DkkFrames.ClearBox,DkkFramesTests,origin source/death-knights-of-krynn/src/border.pas:45,"EGA-style canvas; CGA and Tandy memory is the host's"
 camp,CampMainMenu,Partial,"CampMenu, CampRules.CountSave, DkkGame.ApplyCamp",CampMenuTests,origin source/death-knights-of-krynn/src/camp.pas:12,"Menu, Save with the quit question and Exit work. View, Magic, Rest, Alter, Fix and member selection are Unimplemented; rule-book check skipped (D1 decision)."
-camp,NoncombatCastMenu,Not started,,,origin source/death-knights-of-krynn/src/camp.pas:17,
+camp,NoncombatCastMenu,Partial,"CampMenu.CastFlow",CampMenuTests; SpellCasterTests,origin source/death-knights-of-krynn/src/camp.pas:17,"Works through CampMenu. Cast through items is Unimplemented."
 camp,Smaller,Implemented,CampRules.Smaller,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:42,"Tests derived from the Pascal. ok"
 camp,CampSpellPrepTime,Implemented,CampRules.SpellPrepTime,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:54,"Tests derived from the Pascal. ok"
 camp,RuleBookCheck,Not started,,,origin source/death-knights-of-krynn/src/camp.pas:98,
@@ -568,8 +568,8 @@ joystick,ReadJoystick,Not applicable,,,origin source/death-knights-of-krynn/src/
 magic,SpellSelection,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:16,"The menu is a screen (queue F)."
 magic,GenerateSpellList,Implemented,SpellRules.GenerateSpellList,SpellListTests,origin source/death-knights-of-krynn/src/magic.pas:24,"Tests derived from the Pascal. The menu itself (SpellSelection) is a screen."
 magic,CalcSpellRange,Implemented,SpellRules.CalcSpellRange,SpellRulesTests,origin source/death-knights-of-krynn/src/magic.pas:30,"Tests derived from the Pascal."
-magic,NoncombatCastTargetMenu,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:37,
-magic,CastSpell,Partial,SpellCaster.CastSpell,SpellCasterTests,origin source/death-knights-of-krynn/src/magic.pas:47,"Tests derived from the Pascal. The rules with the questions as callbacks; the announcement, facing, sound and animation are not ported."
+magic,NoncombatCastTargetMenu,Implemented,"CampMenu.CastOne, TargetAnswer",CampMenuTests; SpellCasterTests,origin source/death-knights-of-krynn/src/magic.pas:37,"Targets 1, 2 and 3 through CampMenu."
+magic,CastSpell,Partial,"SpellCaster.CastSpell, CampMenu.CastOne",CampMenuTests; SpellCasterTests,origin source/death-knights-of-krynn/src/magic.pas:47,"Camp half on the screen; the combat half (facing, sound, icon animation) is Unimplemented."
 magic,ItemReadable,Implemented,ItemRules.ItemReadable,ItemRulesTests,origin source/death-knights-of-krynn/src/magic.pas:52,"Tests derived from the Pascal."
 magic,RemoveSpellFromScroll,Implemented,ScrollRules.RemoveSpellFromScroll,SpellListTests,origin source/death-knights-of-krynn/src/magic.pas:60,"Tests derived from the Pascal. The scroll is dropped from the items without the slot pool."
 magic,PrintCastSpellMsg,Partial,CombatMessageRules.PrintCastSpellMessage,CombatMessagesTests,origin source/death-knights-of-krynn/src/magic.pas:67,"Tests derived from the Pascal. in-combat form only"

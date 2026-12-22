@@ -113,6 +113,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         StopQuestion,
         Messages,
         Display,
+        Target,
     }
 
     private Mode mode;
@@ -227,6 +228,9 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
                 return null;
             case Mode.Question:
                 Question(canvas, answer);
+                return null;
+            case Mode.Target:
+                TargetAnswer(canvas, answer, extended);
                 return null;
             case Mode.RestMenu:
                 RestMenuAnswer(canvas, answer, extended);

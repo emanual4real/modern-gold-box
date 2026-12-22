@@ -11,7 +11,7 @@ namespace DeathKnightsOfKrynn.Presentation;
 /// and magic.pas:SpellSelection (554-). Each Pascal procedure waits on menus, so each is an iterator that yields at a wait and is
 /// resumed by the answer.
 /// </summary>
-// Unimplemented: Cast (camp.pas:NoncombatCastMenu, which needs Magic.CastSpell and the target menus).
+
 public sealed partial class CampMenu
 {
     public const string MagicWords = "Cast Memorize Scribe Display Rest Exit";
@@ -77,6 +77,9 @@ public sealed partial class CampMenu
         }
         switch (answer)
         {
+            case 0:
+                StartFlow(canvas, CastFlow(canvas));
+                break;
             case 1:
                 StartFlow(canvas, MemorizeFlow(canvas));
                 break;
@@ -93,7 +96,6 @@ public sealed partial class CampMenu
                 StartRest(canvas, Mode.Magic);
                 break;
             default:
-                // Unimplemented: Cast (0).
                 OpenMagic(canvas);
                 break;
         }

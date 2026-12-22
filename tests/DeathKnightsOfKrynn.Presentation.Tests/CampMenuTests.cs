@@ -266,4 +266,25 @@ public sealed class CampMenuTests
         menu.PressKey(canvas, 'E', false); // Exit Magic
         Assert.Equal(CampChoice.Exit, menu.PressKey(canvas, 'E', false)?.Choice);
     }
+
+    // camp.pas:271-299 and magic.pas:957-1085: casting a memorized Cure Light Wounds on a chosen member heals them and spends the spell.
+    [Fact]
+    public void CastingACureHealsTheChosenMemberAndSpendsTheSpell()
+    {
+        var state = Camping();
+        var hurt = PartyPanelTests.Member("Tas", hitPoints: 5, maximum: 12);
+        var cleric = Cleric();
+        state.Machine!.Party = [hurt with { Abilities = cleric.Abilities, Progression = cleric.Progression, Spells = new SpellBlock([new MemorizedSpell(0, 3, false)], new byte[114], cleric.Spells!.Slots) }];
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'M', false); // Magic
+        menu.PressKey(canvas, 'C', false); // Cast
+        menu.PressKey(canvas, '\r', false); // the spell
+        menu.Advance(canvas, 5000); // "casts"
+        Assert.True(menu.RedrawRequested); // the interface is drawn for the target choice
+        menu.InterfaceRedrawn(canvas);
+        menu.PressKey(canvas, '\r', false); // Select the first member
+        Assert.True(state.Machine.Party[0].HitPoints.Current > 5);
+        // charhlp.pas:RemoveSpell sets bit 7: the spell is spent and must be memorized again.
+        Assert.True(Assert.Single(state.Machine.Party[0].Spells!.Memorized).Pending);
+    }
 }
