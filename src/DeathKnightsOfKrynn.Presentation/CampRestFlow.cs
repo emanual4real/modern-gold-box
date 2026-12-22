@@ -15,7 +15,6 @@ namespace DeathKnightsOfKrynn.Presentation;
 // PORT DEFECT: gametime.pas:CampRest and camp.pas:CampFixMenu show each message of the rest as it happens and wait for it. Fix here runs
 // all of its rest at once and then shows the messages in order, so the party shown with a message is already healed; the Rest screen
 // shows each message as it happens, between steps.
-// Unimplemented: CharHlp.PrintMiscInfo after Fix (the party list is redrawn).
 public sealed partial class CampMenu
 {
     public const string RestLabel = "Rest Time:";
@@ -112,8 +111,16 @@ public sealed partial class CampMenu
             },
             canvas => PartyPanel.ClearMessageWindow(canvas, InterfaceState.Camping)));
 
+        // charhlp.pas:DisplayParty and PrintMiscInfo (camp.pas:1272-1273, 1283-1284): the party and the time and position line.
         public void Redraw() => owner.queue.Enqueue(new Message(
-            canvas => owner.Pnl.DisplayParty(canvas, owner.St.Party, owner.St.CurrentIndex, InterfaceState.Camping, false),
+            canvas =>
+            {
+                owner.Pnl.DisplayParty(canvas, owner.St.Party, owner.St.CurrentIndex, InterfaceState.Camping, false);
+                if (owner.St.Scene is { } scene)
+                {
+                    owner.Pnl.PrintMiscInfo(canvas, scene, InterfaceState.Camping, owner.TraceActive);
+                }
+            },
             null));
 
         // magic.pas:1845 SpellRemoveCurse on the member: its messages join the queue through the engine's message service.

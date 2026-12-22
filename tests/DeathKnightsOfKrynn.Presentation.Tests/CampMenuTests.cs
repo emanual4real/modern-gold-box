@@ -62,6 +62,8 @@ public sealed class CampMenuTests
         public byte TextDelay { get; set; } = 4;
 
         public byte PartyMoveModifier => 0;
+
+        public DkkViewScene? Scene { get; set; }
     }
 
     private static (CampMenu Menu, IndexedCanvas Canvas) Open() => Open(new State());
@@ -499,6 +501,30 @@ public sealed class CampMenuTests
         menu.PressKey(canvas, '\r', false); // Select the caster
         Assert.True(state.Machine.Party[0].HitPoints.Current > 5);
         Assert.NotEqual(0, canvas[1 * 8, 19 * 8]); // the message is on the screen
+    }
+
+    // camp.pas:1272-1273: after Fix has healed the party the position and time line is printed on row 15, ending in "camping".
+    [Fact]
+    public void FixPrintsTheMiscInfoLineAfterHealing()
+    {
+        var state = Camping();
+        state.Scene = new DkkViewScene(null!, 3, 4, ModernGoldBox.Formats.MapFacing.North, 0, 0, 0, 9, [0, 0, 0], 0, 3, 0);
+        var cleric = state.Current!;
+        state.Machine!.Party =
+        [
+            cleric with
+            {
+                Spells = cleric.Spells! with { Memorized = [new MemorizedSpell(0, 3, false)] },
+                HitPoints = cleric.HitPoints with { Current = 5, Maximum = 12 },
+            },
+        ];
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'F', false);
+        for (var step = 0; step < 20; step++)
+        {
+            menu.Advance(canvas, 5000);
+        }
+        Assert.NotEqual(0, canvas[17 * 8, 15 * 8]);
     }
 
     private static State CampingPaladin()

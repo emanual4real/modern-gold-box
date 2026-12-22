@@ -198,6 +198,8 @@ public sealed class DkkSession(
 
         public IReadOnlyList<int> MoonPhases => [machine.Memory[MoonPhaseAddress], machine.Memory[MoonPhaseAddress + 1], machine.Memory[MoonPhaseAddress + 2]];
 
+        public DkkViewScene? Scene => session.Scene;
+
         public byte PartyMoveModifier => machine.Memory[0x7F72];
 
         public byte Difficulty

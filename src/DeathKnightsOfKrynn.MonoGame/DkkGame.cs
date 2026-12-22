@@ -180,6 +180,7 @@ public sealed class DkkGame : GoldBoxHost
             player.Advance(canvas, gameTime.ElapsedGameTime.TotalMilliseconds);
             if (camp is { IsOpen: true } open)
             {
+                open.TraceActive = input.State.TraceActive;
                 open.Advance(canvas, gameTime.ElapsedGameTime.TotalMilliseconds);
                 if (open.RedrawRequested)
                 {

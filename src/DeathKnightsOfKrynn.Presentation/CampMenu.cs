@@ -73,6 +73,9 @@ public interface ICampState
     /// <summary>GDVars.textDelay, 0 fastest to 9 slowest.</summary>
     byte TextDelay { get; set; }
 
+    /// <summary>The exploration scene (position, facing, time) that PrintMiscInfo reports, or null with no map.</summary>
+    DkkViewScene? Scene { get; }
+
     /// <summary>zone1^.modPartyMove (the byte at $7F72), for CharHlp.RecalcStats.</summary>
     byte PartyMoveModifier { get; }
 }
@@ -85,6 +88,9 @@ public interface ICampState
 // Unimplemented: the rule-book check (camp.pas:1334, D1).
 public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, PartyPanel panel, ICampState state, DkkFrames frames, DkkGraphics graphics)
 {
+    /// <summary>GDVars.traceActive, which PrintMiscInfo marks with a star; the host keeps it current.</summary>
+    public bool TraceActive { get; set; }
+
     public const string PartyMakesCamp = "the party makes camp";
     public const string Words = "Save View Magic Rest Alter Fix Exit";
     public const string AlterWords = "Order Drop Speed Icon Level Exit";
