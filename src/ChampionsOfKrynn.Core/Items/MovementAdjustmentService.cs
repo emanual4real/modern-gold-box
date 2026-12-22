@@ -21,18 +21,10 @@ public sealed class MovementAdjustmentService
             return;
         }
 
-        byte movement = item.Weight switch
-        {
-            <= 150 => character.Progression.MovementBase,
-            <= 399 => 9,
-            _ => 6,
-        };
-        if (item.Plus != 0 &&
-            movement <= 9)
-        {
-            movement = checked((byte)(movement + 3));
-        }
-
+        var movement = ModernGoldBox.Engine.CarryingRules.ArmorMovement(
+            character.Progression.MovementBase,
+            item.Weight,
+            item.Plus);
         character.Runtime.CurrentMovement = movement;
     }
 
@@ -42,17 +34,10 @@ public sealed class MovementAdjustmentService
         var current = character.Runtime.CurrentMovement ??
             character.Progression.MovementBase;
         character.Runtime.CurrentMovement = current;
-        var excess = Math.Max(
-            0L,
-            character.Runtime.Encumbrance -
-                MoneyRules.WeightAllowance(character));
-        var movement = excess switch
-        {
-            <= 512 => current,
-            <= 768 => 9,
-            <= 1024 => 6,
-            _ => 3,
-        };
+        var movement = ModernGoldBox.Engine.CarryingRules.EncumbranceMovement(
+            current,
+            character.Runtime.Encumbrance,
+            MoneyRules.WeightAllowance(character));
         if (movement < current)
         {
             character.Runtime.CurrentMovement = (byte)movement;

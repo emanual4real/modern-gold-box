@@ -10,8 +10,10 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 // Unimplemented: every member except the stand-in turn; see ICombatLoopServices for what each is in the source.
 // PORT DEFECT: combat.pas:239-266 (CreatureAction) lets the player or CombatAi.CombatAiControl choose what a creature
 // does. Here a party member, when it acts, puts every monster out of the fight (Dead, 0 hit points, not enabled) and
-// a monster does nothing. This replaces a fight that is not ported.
-internal sealed class StandInCombatServices(IReadOnlyList<RoundCreature> creatures) : ICombatLoopServices
+// a monster takes its turn through CombatAi when the machine supplies one. This replaces a fight that is not ported.
+internal sealed class StandInCombatServices(
+    IReadOnlyList<RoundCreature> creatures,
+    Action<RoundCreature>? monsterTurn = null) : ICombatLoopServices
 {
     private const int PlayerSide = 0;
 
@@ -43,6 +45,8 @@ internal sealed class StandInCombatServices(IReadOnlyList<RoundCreature> creatur
     {
         if (creature.Character.Combat.Side != PlayerSide)
         {
+            // combat.pas:239-266: a monster is under computer control (CombatAi.CombatAiControl).
+            monsterTurn?.Invoke(creature);
             return;
         }
 

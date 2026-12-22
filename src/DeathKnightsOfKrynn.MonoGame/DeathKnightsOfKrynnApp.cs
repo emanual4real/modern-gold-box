@@ -1,5 +1,6 @@
 using DeathKnightsOfKrynn.Formats.Characters;
 using DeathKnightsOfKrynn.Formats.Import;
+using DeathKnightsOfKrynn.Formats.Items;
 using DeathKnightsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Formats.Scripting;
 using DeathKnightsOfKrynn.Presentation;
@@ -66,6 +67,7 @@ public static class DeathKnightsOfKrynnApp
             id => LoadMap(Read, id),
             new SystemRandom());
         machine.MonsterSource = new MonsterLibrary(Read).Load;
+        machine.BaseItems = new BaseItemFileReader().Read(Read("ITEMS"));
 
         if (saved is not null)
         {

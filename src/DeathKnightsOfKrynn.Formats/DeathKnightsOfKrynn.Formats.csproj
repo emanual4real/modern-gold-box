@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="DeathKnightsOfKrynn.Formats.Tests" />
     <ProjectReference Include="..\ModernGoldBox.Engine\ModernGoldBox.Engine.csproj" />
     <ProjectReference Include="..\ModernGoldBox.Formats\ModernGoldBox.Formats.csproj" />
     <ProjectReference Include="..\ChampionsOfKrynn.Formats\ChampionsOfKrynn.Formats.csproj" />

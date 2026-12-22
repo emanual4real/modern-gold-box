@@ -178,6 +178,16 @@ Fill in **Decision** with Keep or Fix.
 | CH-D6 | The Constitution bonus is unset for Constitution below 3 or above 19 (`chargen.pas:837` CoK, `charhlp.pas:1863-1876` DKK) | Both | |
 | CH-D7 | The missile's walk back into view can leave the view again and repeat forever (`CombatAnimateMovingIcon`); the C# port already ends it | Both | |
 
+## Port state
+
+Done 2026-12-22: the shared rules `ModernGoldBox.Engine.CarryingRules` (`ArmorMovement`, `EncumbranceMovement`,
+`WeightAllowance`), which both games use. The comparison found the three routines identical, so CoK's
+`MovementAdjustmentService` and `MoneyRules.WeightAllowance` now call them; the CoK tests pass unchanged. DKK's
+`CharacterMovement` adds `TranslatedStrength`, `WeightAllowance` and `RecalcMovement` (`charhlp.pas:786-809`) on top. The
+CoK port has two versions of the strength translation with different answers for a Strength above 25 (one throws, one
+returns 0); they were left alone. DKK returns 0 there, where the source leaves the result undefined.
+`RecalcMovement` reads the character's stored encumbrance; `RecalcStats` works that out and is not ported.
+
 ## Implications for sharing
 
 - The ability score tables and the equipment rules can be shared as they are.
@@ -190,3 +200,9 @@ Fill in **Decision** with Keep or Fix.
 - Item name text, sound ids and other data used by the display routines.
 - Pixel output of the drawing and animation routines.
 - DKK level-up and training beyond `CanLevelUp` and `ClassConAdj`; that is `chargen.pas` and `magic.pas`.
+
+Done 2026-12-22: `CharacterStats.Recalculate` ports `RecalcStats` with `WeaponAdjust`, `AddItemArmorAdjust`,
+`DexterityArmorAdjustment`, `StrToHitAdjust` and `StrDamageAdjust`. It returns the character with the item count,
+encumbrance, hands, current damage, adjusted THAC0, armor classes, save bonus and current movement set, plus
+`GDVars.equippedWeight`. The equipped slots are derived from the items, not kept (PORT DEFECT, see `EquippedSlots`).
+Nothing calls it yet; `IEquipmentServices.RecalcStats` can now be built on it.

@@ -37,6 +37,7 @@ of the tool for what it does not compare.
 - [camp.pas](camp.md)
 - [combatst.pas](combatst.md)
 - [shop.pas](shop.md)
+- [the ITEMS base-item table](base-items.md)
 
 Each comparison ends with a **Decisions** list, to record which game's rule the port uses (CoK, DKK or both)
 and whether to keep or fix each source defect.

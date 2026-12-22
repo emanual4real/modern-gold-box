@@ -1,0 +1,133 @@
+using DeathKnightsOfKrynn.Core.Characters;
+using DeathKnightsOfKrynn.Core.Combat;
+using DeathKnightsOfKrynn.Core.Items;
+using DeathKnightsOfKrynn.Formats.Scripting;
+using Xunit;
+
+namespace DeathKnightsOfKrynn.Formats.Tests;
+
+// Expectations come from combatai.pas (DKK) CombatAiControl 41-82 and FinishRound 487-493, charhlp.pas IsHelpless
+// 683-691 with gdconsts.pas:1550, cbtacts.pas HighestEnemyMovement 1363-1380 and fxengine.pas PutOutOfPlayWithStatus 704-722.
+public sealed class FightAiServicesTests
+{
+    private const byte Sword = 1;
+
+    private static BaseItemTable Table()
+    {
+        var items = new BaseItem[129];
+        items[Sword] = new(0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 8, 0, 0, 0xFF, 0x04, 0);
+        return new BaseItemTable(items);
+    }
+
+    private static RoundCreature Fighter(sbyte side, params Item[] items)
+    {
+        var character = CombatRollsTests.Character(saves: 10);
+        return new RoundCreature(character with
+        {
+            Items = items,
+            Money = new Money(0, 0, 0),
+            Enabled = true,
+            Combat = character.Combat with
+            {
+                Side = side,
+                ClassMask = 0xFF,
+                BaseThac0 = 20,
+                BaseMovement = 12,
+                CurrentMovement = 6,
+                Unarmed = [new AttackProfile(1, 1, 2, 0), new AttackProfile(0, 0, 0, 0)],
+            },
+        });
+    }
+
+    private static FightAiServices Services(IReadOnlyList<RoundCreature> creatures, BaseItemTable? table = null) =>
+        new(creatures, new CombatState(new CombatArena(new byte[CombatArena.Width * CombatArena.Height]), [], [], [], []),
+            table, 0, 0, 0);
+
+    [Fact]
+    public void AMonstersTurnEquipsItAndEndsByGuarding()
+    {
+        var sword = new Item("Sword", Sword, [0, 0, 0], 0, 0, false, 0, false, 0, 1, 0, 0, 0, 0, null);
+        var monster = Fighter(1, sword);
+        monster.Initiative = 5;
+        var creatures = new[] { Fighter(0), monster };
+        var ai = new CombatAi(Services(creatures, Table()), new CombatRollsTests.Scripted([4]));
+
+        ai.Control(monster);
+
+        Assert.True(monster.Character.Items[0].Equipped);
+        Assert.True(monster.Guarding);
+        Assert.Equal(0, monster.Initiative);
+    }
+
+    [Fact]
+    public void AMonsterWithoutTheItemTableStillGuards()
+    {
+        var monster = Fighter(1);
+        monster.Initiative = 5;
+        var ai = new CombatAi(Services([Fighter(0), monster]), new CombatRollsTests.Scripted([4]));
+
+        ai.Control(monster);
+
+        Assert.True(monster.Guarding);
+    }
+
+    [Fact]
+    public void TheEnemyTeamIsTheEnabledCreaturesOfTheOtherSide()
+    {
+        var party = Fighter(0);
+        var dead = Fighter(1);
+        dead.Character = dead.Character with { Enabled = false };
+        var services = Services([party, Fighter(1), Fighter(1), dead]);
+
+        Assert.Equal(2, services.EnemyTeamCount(party));
+    }
+
+    [Theory]
+    [InlineData(31, true)]
+    [InlineData(52, true)]
+    [InlineData(53, true)]
+    [InlineData(30, false)]
+    public void HelplessnessIsTheThreeEffects(byte effect, bool helpless)
+    {
+        var creature = Fighter(1);
+        creature.Character = creature.Character with { Effects = [new Effect(effect, 5, 0, 0)] };
+
+        Assert.Equal(helpless, Services([creature]).IsHelpless(creature));
+    }
+
+    [Fact]
+    public void TheHighestEnemyMovementIsHalfTheirRate()
+    {
+        var party = Fighter(0);
+        var monster = Fighter(1);
+
+        // The rate is twice the base movement 12 (no table: twice the current 6, 12), so half is 6.
+        Assert.Equal(6, Services([party, monster]).HighestEnemyMovement(party));
+    }
+
+    [Fact]
+    public void ASurrenderPutsTheCreatureOutOfPlay()
+    {
+        var monster = Fighter(1);
+        monster.Initiative = 3;
+
+        Services([monster]).Surrender(monster, CreatureStatus.Unconscious);
+
+        Assert.False(monster.Character.Enabled);
+        Assert.Equal(CreatureStatus.Unconscious, monster.Character.Status);
+        Assert.Equal(0, monster.Character.HitPoints.Current);
+        Assert.Equal(0, monster.Initiative);
+    }
+
+    [Fact]
+    public void AFleeingCreatureKeepsItsHitPoints()
+    {
+        var monster = Fighter(1);
+        var hitPoints = monster.Character.HitPoints.Current;
+
+        Services([monster]).Surrender(monster, CreatureStatus.Running);
+
+        Assert.Equal(CreatureStatus.Running, monster.Character.Status);
+        Assert.Equal(hitPoints, monster.Character.HitPoints.Current);
+    }
+}

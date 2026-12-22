@@ -31,23 +31,7 @@ public static class MoneyRules
         var translated = TranslateStrength(
             strength.Current,
             exceptional);
-        return translated switch
-        {
-            >= 1 and <= 3 => -350,
-            >= 4 and <= 5 => -250,
-            >= 6 and <= 7 => -150,
-            >= 12 and <= 13 => 100,
-            >= 14 and <= 15 => 200,
-            16 => 350,
-            >= 17 and <= 21 =>
-                (translated - 17) * 250 + 500,
-            >= 22 and <= 26 =>
-                (translated - 22) * 1000 + 2000,
-            27 => 7500,
-            >= 28 and <= 30 =>
-                (translated - 28) * 3000 + 9000,
-            _ => 0,
-        };
+        return ModernGoldBox.Engine.CarryingRules.WeightAllowance(translated);
     }
 
     public static long CarryingCapacity(Character character) =>

@@ -1,5 +1,6 @@
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
+using DeathKnightsOfKrynn.Core.Items;
 using ModernGoldBox.Engine;
 using ModernGoldBox.Formats;
 
@@ -148,6 +149,12 @@ public sealed class ScriptMachine
 
     /// <summary>Reads a monster by id (saveload.pas:LoadCreatureData); null leaves LOAD MONSTER a stub.</summary>
     public Func<byte, DeathKnightsCharacter>? MonsterSource { get; set; }
+
+    /// <summary>
+    /// GDVars.baseItems, read from ITEMS at start-up (gameinit.pas:232-234). Null until a host loads it.
+    /// Unimplemented: nothing reads it yet; the stand-in combat turn does not use items or movement.
+    /// </summary>
+    public BaseItemTable? BaseItems { get; set; }
 
     /// <summary>The monsters of the encounter, in load order (the end of the source's party chain).</summary>
     public IReadOnlyList<DeathKnightsCharacter> Monsters => monsters;
@@ -414,11 +421,15 @@ public sealed class ScriptMachine
 
     // combat.pas:CombatMain (98-136) over the creatures CombatStart placed, in the order of the party's list: the party
     // first, then the monsters. The party and the monsters take back what the fight changed.
-    // Unimplemented: the creatures' turns (StandInCombatServices) and everything the loop leaves to its services.
+    // Unimplemented: a party member's turn (StandInCombatServices) and everything the loop leaves to its services. A
+    // monster's turn is CombatAi.Control over FightAiServices, which leaves the arena part of the turn out.
     private void RunFight(CombatState start)
     {
         var fighters = start.Combatants.Select(c => new RoundCreature(c.Character)).ToList();
-        var loop = new CombatLoop(fighters, start, new StandInCombatServices(fighters), random)
+        var ai = new CombatAi(
+            new FightAiServices(fighters, start, BaseItems, UndeadCount, Memory[MoraleBaseAddress], Memory[ModPartyMoveAddress]),
+            random);
+        var loop = new CombatLoop(fighters, start, new StandInCombatServices(fighters, ai.Control), random)
         {
             SurpriseMask = Memory[SurpriseAddress],
         };

@@ -74,9 +74,11 @@ game state they keep (`LastMoveDirection`, `StuckCount`, `MovementOption`, `Mora
 sweep and attack. Two SOURCE DEFECTs are kept in C# form: attempt 5 reads one past a row of `aiDirOffsets` (the table is
 kept flat, so the next row's first byte, or the tail byte, is read as before), and `AiMoveAttack` reads a nil target
 (here a missing target counts as one that is not enabled). Not ported:
-`EquipWeaponAndArmor` and `CalcWeaponPriority` (the item
-tables), `PickCastableSpell` with its sort helpers (the spell table), and `CheckKeystroke`. Nothing calls `CombatAi` yet; the
-stand-in turn is still `StandInCombatServices.Act`.
+`PickCastableSpell` with its sort helpers (the spell table), and `CheckKeystroke`. A monster's turn in `$24` now runs `CombatAi.Control` (see below); a party member's turn is still the stand-in.
+
+Done 2026-12-22 (items): `RangedWeapons`, `AttackRates.RecalcAttacksLeft` and `WeaponPriority` now answer the AI's
+`HasRangedWeapon`, `HasThrowableWeapon`, `FindDamagingRangedWeapon` and `RecalcAttacksLeft` calls once the host passes them
+the base-item table; see [base-items.md](base-items.md).
 
 Unimplemented:
 
@@ -91,3 +93,25 @@ Unimplemented:
   party's defeat, experience and loot. `PartyDefeated` is only what `$2E` set.
 - `RecalcStats` of each member, the loot menu, the vault, shop and temple screens.
 - The interface state, redraws and the overland cursor, which the host owns.
+
+Done 2026-12-22 (equipping): `WeaponAndArmorEquipper.Equip` ports `EquipWeaponAndArmor` (`combatai.pas:608-722`): the
+best weapon and shield, the ranged-or-melee pick, cursed items kept, and the hand count settled. It runs over
+`IEquipmentServices`, which owns the live `equipped[]` and `handsEquipped` and supplies `ToggleReadyItem`, `RecalcStats`,
+`CountTargets`, `RecalcAttacksLeft` and the info redraw (none ported). A nil `ToggleReadyItem` call at 700-703 is
+documented as a SOURCE DEFECT. `ICombatAiServices.EquipWeaponAndArmor` can now be implemented with it.
+
+Done 2026-12-22 (equipment services): `CreatureEquipment` implements `IEquipmentServices` for a `RoundCreature`. It keeps the
+source's `equipped[]` cache and `handsEquipped`, refreshed only by `RecalcStats` (`CharacterStats.Recalculate`), so the
+cache is no longer derived on demand in this path. `ToggleReadyItem` (`viewchar.pas:610-678`) is ported with its error
+order (a later error replaces an earlier one, so "already using" wins over "hands full"). `ICreatureEquipmentHost` supplies
+what is not ported: `CountTargets`, `ToggleItemEffect` (`viewchar.pas:569-608`), the bottom-line messages, the combat flag,
+`RecalcAttacksLeft` and the info redraw. `CreatureEquipment.Equip` is the call for `ICombatAiServices.EquipWeaponAndArmor`.
+
+Done 2026-12-22 (`$24` and the AI): `ScriptMachine.RunFight` gives a monster's turn to `CombatAi.Control` over
+`FightAiServices`; a party member's turn is still `StandInCombatServices` (the player's `ManualControl` is not ported).
+`FightAiServices` answers what is ported: the team counts, `IsHelpless`, the ranged-weapon helpers, equipping
+(`CreatureEquipment` with `RecalcStats`), movement (`CharacterMovement`, `HighestEnemyMovement`) and `PutOutOfPlayWithStatus`
+(partial). The arena part is not ported: `AcquireTarget` finds no target, so a monster takes its morale check, equips itself
+and guards (`FinishRound`); it never moves or attacks. Missing too: spells, turning undead, the effects engine, the keyboard,
+`AttemptFlee` and the zone's antiMagic flag. Without the `ITEMS` table (a machine whose host did not load it) the monster
+equips nothing. The fight still ends in the party's first turn.
