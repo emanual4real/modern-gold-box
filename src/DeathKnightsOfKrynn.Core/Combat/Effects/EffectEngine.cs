@@ -69,6 +69,15 @@ public sealed class EffectState
     /// <summary>GDVars.agePassFlag: set when Haste ages a creature a year.</summary>
     public byte AgePassFlag { get; set; }
 
+    /// <summary>
+    /// GDVars.handlerOverrideActive: while set, the next handler call goes to the item handler (EffGrantItemEffect) with the item
+    /// in <see cref="OverrideItem"/>; the item handler clears it.
+    /// </summary>
+    public bool HandlerOverrideActive { get; set; }
+
+    /// <summary>The item the override call passes as its resource (the effect node's place in CallEffectHandler's arguments).</summary>
+    public Item? OverrideItem { get; set; }
+
     /// <summary>GDVars.moraleValue.</summary>
     public byte MoraleValue { get; set; }
 }
@@ -146,8 +155,8 @@ public interface IEffectServices
 /// </summary>
 // Unimplemented: every handler but the few <see cref="BasicEffectHandlers"/> registers; an effect with no handler does nothing
 // when it fires (the source calls a handler for each of the 119 ids). The recalculation of Charisma and Strength when Friends,
-// Enlarge or Strength is removed (RecalcAbility); GDVars.handlerOverrideActive (the item handler used while an item's effects
-// are toggled); the messages and the pauses.
+// Enlarge or Strength is removed (RecalcAbility); the callers of CallItemHandler (ViewChar.ToggleItemEffect, Magic's curse removal);
+// the messages and the pauses.
 public sealed class EffectEngine
 {
     // gdconsts/fxengine.pas:331-514: the effects each condition fires, in order (conditions 0, 13 and 22-24 fire none).
@@ -321,9 +330,53 @@ public sealed class EffectEngine
         }
     }
 
-    /// <summary>fxengine.pas:CallEffectHandler.</summary>
+    /// <summary>
+    /// ViewChar.ToggleItemEffect (viewchar.pas:592-596) and Magic (magic.pas:1855-1856) for an item whose special is an effect to
+    /// grant: sets the handler override and calls the handler, which adds the item's effect to the creature, or on
+    /// <paramref name="removed"/> takes it away.
+    /// </summary>
+    public void CallItemHandler(RoundCreature creature, Item item, bool removed)
+    {
+        State.HandlerOverrideActive = true;
+        State.OverrideItem = item;
+        CallHandler(item.Special, creature, null, removed);
+    }
+
+    /// <summary>
+    /// EffHndlr.EffGrantItemEffect (effhndlr.pas:1828-1837): clears the override, then adds the item's effect (strength 255, no
+    /// end, run again on removal) or, when the item is unreadied, removes it.
+    /// </summary>
+    // SOURCE DEFECT (C# requirement): the resource is the item the caller passed; effhndlr.pas:1832-1836 read it without a nil
+    // check. With no item the override is cleared and nothing else happens.
+    private void GrantItemEffect(RoundCreature creature, bool removed)
+    {
+        State.HandlerOverrideActive = false;
+        var item = State.OverrideItem;
+        State.OverrideItem = null;
+        if (item is null)
+        {
+            return;
+        }
+
+        if (removed)
+        {
+            RemoveEffect(creature, item.Effect);
+        }
+        else
+        {
+            AddEffect(creature, item.Effect, 0, 255, true);
+        }
+    }
+
+    /// <summary>fxengine.pas:CallEffectHandler: the item handler while the override is set, else the effect's own.</summary>
     public void CallHandler(byte effectId, RoundCreature creature, Effect? node, bool removed)
     {
+        if (State.HandlerOverrideActive)
+        {
+            GrantItemEffect(creature, removed);
+            return;
+        }
+
         if (handlers.TryGetValue(effectId, out var handler))
         {
             handler(this, new EffectCall(creature, node, removed));

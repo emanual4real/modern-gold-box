@@ -6,8 +6,8 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 // Empty procedures in the source, so they have no handler here (an effect with no handler does nothing when it fires): EffNone
 // (1824-1826, registered for 20 ids), EffNoneB (1064), EffNoneC (1162), EffMagicalBoots (766-772), EffLayOnHandsUsed (1744-1746) and
 // EffWantsToKill (1588-1590).
-// Unimplemented: EffGrantItemEffect (1828-1837), which an item's effects run through while the item is readied or unreadied
-// (GDVars.handlerOverrideActive; the item handler override is not ported); the messages.
+// EffGrantItemEffect (1828-1837) is the engine's item handler (EffectEngine.CallItemHandler), not a registered effect handler.
+// Unimplemented: the messages.
 internal static class MiscEffectHandlers
 {
     private const byte Highlighted = 13;

@@ -260,3 +260,7 @@ highest class (on a tie the class with more experience for its level), moves the
 spells beyond the slots, a mage keeping its moon bonus. A creature with no levels or no maximum hit points is gone, and one with none left collapses. Source defects handled as C# requirements: a pass with no level above 0 does nothing,
 the experience of level 1 (below the table) reads as 0, and the thief and Constitution tables read as 0 outside their ranges. Not ported: the drain messages and pause. Still without a handler: Grant item effect. `RecalcClassStats` is also what
 the CoK importer's note says is missing after a load; wiring it into the import is not done.
+
+Done 2026-12-22 (Grant item effect): the item handler override of `fxengine.pas:CallEffectHandler` is in `EffectEngine`: `State.HandlerOverrideActive` sends the next `CallHandler` to `EffGrantItemEffect`, which clears the flag and adds the item's
+effect (strength 255, no end, run again on removal) or, on removal, takes it away. `CallItemHandler(creature, item, removed)` is the entry the callers use (`ViewChar.ToggleItemEffect`, Magic's curse removal), which are not ported yet.
+Every DKK effect handler now has a port; the effect messages, pauses and animations are still to do.
