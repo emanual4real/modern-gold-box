@@ -1,8 +1,6 @@
-using ChampionsOfKrynn.Core.Combat;
-using ChampionsOfKrynn.Formats.Maps;
 using ModernGoldBox.Engine;
 
-namespace ChampionsOfKrynn.Formats.Tests;
+namespace ModernGoldBox.Formats.Tests;
 
 public sealed class GeoDungeonArenaSourceTests
 {

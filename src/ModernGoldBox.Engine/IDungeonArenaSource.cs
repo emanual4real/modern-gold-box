@@ -1,7 +1,6 @@
-using ModernGoldBox.Engine;
+namespace ModernGoldBox.Engine;
 
-namespace ChampionsOfKrynn.Core.Combat;
-
+/// <summary>The dungeon map as the arena builder reads it (View3D.GetBarrierType, GetWallType and GetMapEvent).</summary>
 public interface IDungeonArenaSource
 {
     byte GetBarrierType(int x, int y, GridDirection direction);

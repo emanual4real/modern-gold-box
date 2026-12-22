@@ -86,7 +86,7 @@ cbtacts,SelectCombatTargets,Not started,,,origin source/death-knights-of-krynn/s
 cbtacts,CastSpellCombat,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:116,
 cbtacts,CheckAttackAlly,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:123,
 cbtacts,CombatAimMenu,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:135,
-cbtacts,UpdateHostileHpPercent,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:140,
+cbtacts,UpdateHostileHpPercent,Implemented,CombatStart.HostileHpPercent,CombatStartTests,origin source/death-knights-of-krynn/src/cbtacts.pas:140,
 cbtacts,HighestEnemyMovement,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:145,
 cbtacts,AcquireTarget,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:156,
 cbtacts,VictoryCheat,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:161,
@@ -248,30 +248,30 @@ combatai,CalcWeaponPriority,Not started,,,origin source/death-knights-of-krynn/s
 combatai,EquipWeaponAndArmor,Not started,,,origin source/death-knights-of-krynn/src/combatai.pas:38,
 combatai,SortCastableSpells,Not started,,,origin source/death-knights-of-krynn/src/combatai.pas:156,
 combatai,NextDistinctSpell,Not started,,,origin source/death-knights-of-krynn/src/combatai.pas:190,
-combatst,CombatStart,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:11,
-combatst,PlotCell,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:20,
-combatst,DecorateCell,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:35,
-combatst,WallBetween,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:77,
-combatst,GetWallKind,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:84,
-combatst,BuildDungeonArena,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:106,
-combatst,DrawFloorWestWall,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:114,
-combatst,DrawNorthWall,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:134,
-combatst,FillCornerNorthWest,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:153,
-combatst,FillCornerNorthEast,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:221,
-combatst,CurrentCombatTile,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:300,
-combatst,PlaceRiver,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:307,
-combatst,PlotFord,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:316,
-combatst,PlaceTrees,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:359,
-combatst,ScatterFeatures,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:390,
-combatst,ScatterOneCell,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:397,
-combatst,BuildWildernessArena,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:434,
+combatst,CombatStart,Partial,CombatStart.Begin,CombatStartTests,origin source/death-knights-of-krynn/src/combatst.pas:11,"Round state, placement and the hostile percent. Not done: the combat start effects (COMBAT_START and 22) and the screen."
+combatst,PlotCell,Implemented,DungeonArenaBuilder (shared) and CombatArena.ForDungeon,DungeonArenaBuilderTests,origin source/death-knights-of-krynn/src/combatst.pas:20,"Tests derived from combatst.pas:20-29. Shared with CoK: ModernGoldBox.Engine.DungeonArenaBuilder; DKK profile in CombatArena."
+combatst,DecorateCell,Implemented,DungeonArenaBuilder (shared) and CombatArena.ForDungeon,DungeonArenaBuilderTests,origin source/death-knights-of-krynn/src/combatst.pas:35,"Tests derived from combatst.pas:35-69. Shared with CoK: ModernGoldBox.Engine.DungeonArenaBuilder; DKK profile in CombatArena."
+combatst,WallBetween,Implemented,DungeonArenaBuilder (shared) and CombatArena.ForDungeon,DungeonArenaBuilderTests,origin source/death-knights-of-krynn/src/combatst.pas:77,"Tests derived from combatst.pas:77-100. Shared with CoK: ModernGoldBox.Engine.DungeonArenaBuilder; DKK profile in CombatArena."
+combatst,GetWallKind,Implemented,DungeonArenaBuilder (shared) and CombatArena.ForDungeon,DungeonArenaBuilderTests,origin source/death-knights-of-krynn/src/combatst.pas:84,"Tests derived from combatst.pas:84-96. Shared with CoK: ModernGoldBox.Engine.DungeonArenaBuilder; DKK profile in CombatArena."
+combatst,BuildDungeonArena,Implemented,CombatArena.ForDungeon,DungeonArenaBuilderTests,origin source/death-knights-of-krynn/src/combatst.pas:106,"Tests derived from combatst.pas:77-290 and run on map 36 of the user's data. Shared with CoK: ModernGoldBox.Engine.DungeonArenaBuilder; DKK profile in CombatArena. The wall fill (22) is never visible: the map cells cover the arena."
+combatst,DrawFloorWestWall,Implemented,DungeonArenaBuilder (shared) and CombatArena.ForDungeon,DungeonArenaBuilderTests,origin source/death-knights-of-krynn/src/combatst.pas:114,"Tests derived from combatst.pas:111-124. Shared with CoK: ModernGoldBox.Engine.DungeonArenaBuilder; DKK profile in CombatArena."
+combatst,DrawNorthWall,Implemented,DungeonArenaBuilder (shared) and CombatArena.ForDungeon,DungeonArenaBuilderTests,origin source/death-knights-of-krynn/src/combatst.pas:134,"Tests derived from combatst.pas:127-147. Shared with CoK: ModernGoldBox.Engine.DungeonArenaBuilder; DKK profile in CombatArena."
+combatst,FillCornerNorthWest,Implemented,DungeonArenaBuilder (shared) and CombatArena.ForDungeon,DungeonArenaBuilderTests,origin source/death-knights-of-krynn/src/combatst.pas:153,"Tests derived from combatst.pas:152-212. Shared with CoK: ModernGoldBox.Engine.DungeonArenaBuilder; DKK profile in CombatArena."
+combatst,FillCornerNorthEast,Implemented,DungeonArenaBuilder (shared) and CombatArena.ForDungeon,DungeonArenaBuilderTests,origin source/death-knights-of-krynn/src/combatst.pas:221,"Tests derived from combatst.pas:214-278. Shared with CoK: ModernGoldBox.Engine.DungeonArenaBuilder; DKK profile in CombatArena."
+combatst,CurrentCombatTile,Implemented,WildernessArenaBuilder.TerrainClass,WildernessArenaTests,origin source/death-knights-of-krynn/src/combatst.pas:300,Always combatantTiles[15] = 4 here (CS-D4).
+combatst,PlaceRiver,Implemented,WildernessArenaBuilder,WildernessArenaTests,origin source/death-knights-of-krynn/src/combatst.pas:307,Tests derived from combatst.pas:300-450. DKK keeps its own code (CS-1 to CS-3); the terrain class is fixed at 4 (CS-D4).
+combatst,PlotFord,Implemented,WildernessArenaBuilder,WildernessArenaTests,origin source/death-knights-of-krynn/src/combatst.pas:316,Tests derived from combatst.pas:300-450. DKK keeps its own code (CS-1 to CS-3); the terrain class is fixed at 4 (CS-D4).
+combatst,PlaceTrees,Implemented,WildernessArenaBuilder,WildernessArenaTests,origin source/death-knights-of-krynn/src/combatst.pas:359,Tests derived from combatst.pas:300-450. DKK keeps its own code (CS-1 to CS-3); the terrain class is fixed at 4 (CS-D4).
+combatst,ScatterFeatures,Implemented,WildernessArenaBuilder,WildernessArenaTests,origin source/death-knights-of-krynn/src/combatst.pas:390,Tests derived from combatst.pas:300-450. DKK keeps its own code (CS-1 to CS-3); the terrain class is fixed at 4 (CS-D4).
+combatst,ScatterOneCell,Implemented,WildernessArenaBuilder,WildernessArenaTests,origin source/death-knights-of-krynn/src/combatst.pas:397,Tests derived from combatst.pas:300-450. DKK keeps its own code (CS-1 to CS-3); the terrain class is fixed at 4 (CS-D4).
+combatst,BuildWildernessArena,Implemented,CombatArena.ForWilderness,WildernessArenaTests,origin source/death-knights-of-krynn/src/combatst.pas:434,Tests derived from combatst.pas:300-450. DKK keeps its own code (CS-1 to CS-3); the terrain class is fixed at 4 (CS-D4).
 combatst,LoadCombatTileSet,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:454,
-combatst,InitCreatureCombatData,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:481,
-combatst,QuadFullyOff,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:510,
-combatst,TryPlaceAt,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:527,
-combatst,FindPlacement,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:556,
-combatst,PlaceAllCreatures,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:677,
-combatst,PrepareCombatOccupancy,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:695,
+combatst,InitCreatureCombatData,Partial,CombatStart.Begin,CombatStartTests,origin source/death-knights-of-krynn/src/combatst.pas:481,"Party flag by the zone party size and the base morale. Not done: RecalcStats; the facing it sets is set again by placement."
+combatst,QuadFullyOff,Implemented,ModernGoldBox.Engine.PlacementSearch,PlacementSearchTests,origin source/death-knights-of-krynn/src/combatst.pas:510,Shared with CoK (tables compared with gdconsts.pas of both games). The probe for one square (TryPlaceAt) stays with each game.
+combatst,TryPlaceAt,Implemented,CombatPlacement,CombatPlacementTests,origin source/death-knights-of-krynn/src/combatst.pas:527,Tests derived from combatst.pas:510-819. Search shared (PlacementSearch). Monster directions and duel handling follow DKK (CS-4 CS-5). Not done: dropping a removed monster from the party list and the arena redraw.
+combatst,FindPlacement,Implemented,ModernGoldBox.Engine.PlacementSearch,PlacementSearchTests,origin source/death-knights-of-krynn/src/combatst.pas:556,Shared with CoK (tables compared with gdconsts.pas of both games). The probe for one square (TryPlaceAt) stays with each game.
+combatst,PlaceAllCreatures,Implemented,CombatPlacement,CombatPlacementTests,origin source/death-knights-of-krynn/src/combatst.pas:677,Tests derived from combatst.pas:510-819. Search shared (PlacementSearch). Monster directions and duel handling follow DKK (CS-4 CS-5). Not done: dropping a removed monster from the party list and the arena redraw.
+combatst,PrepareCombatOccupancy,Implemented,CombatPlacement,CombatPlacementTests,origin source/death-knights-of-krynn/src/combatst.pas:695,Tests derived from combatst.pas:510-819. Search shared (PlacementSearch). Monster directions and duel handling follow DKK (CS-4 CS-5). Not done: dropping a removed monster from the party list and the arena redraw.
 copyprot,CopyProtection,Not started,,,origin source/death-knights-of-krynn/src/copyprot.pas:11,
 copyprot,Decode,Not started,,,origin source/death-knights-of-krynn/src/copyprot.pas:36,
 daxio,WriteChar,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:19,

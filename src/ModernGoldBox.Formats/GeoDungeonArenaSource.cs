@@ -1,8 +1,11 @@
-using ChampionsOfKrynn.Core.Combat;
 using ModernGoldBox.Engine;
 
-namespace ChampionsOfKrynn.Formats.Maps;
+namespace ModernGoldBox.Formats;
 
+/// <summary>
+/// A dungeon map as the arena builder reads it (both games: View3D.GetBarrierType,
+/// GetWallType and GetMapEvent, for cells inside the 16 by 16 map).
+/// </summary>
 public sealed class GeoDungeonArenaSource : IDungeonArenaSource
 {
     private readonly GeoMap map;

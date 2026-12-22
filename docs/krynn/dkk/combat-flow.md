@@ -31,8 +31,16 @@ It raises `VaultEvent`, `ShopEvent`, `TempleEvent`, `CombatEvent` (with the mons
 and `PostCombatEvent` for the host. On the user's data, a walk through map 36 reaches
 the vault, the temple and fights, and the opening's vision fight (12 monsters).
 
+Done 2026-12-22: before the fight stand-in, `$24` builds the arena (the wilderness one overland, the dungeon one from
+the map around the party) and starts the fight with `CombatStart.Begin`: creatures past the party size are not party
+members, a friendly non-party creature without morale takes the zone's base, everyone is placed
+(`CombatPlacement`), and the round counters and the hostile hit point percent are set. The result is
+`CombatEvent.Start`. A monster that finds no square leaves the encounter. A dungeon fight with no map loaded has no
+`Start`.
+
 Unimplemented:
 
+- The combat start effects (`COMBAT_START` and 22, `combatst.pas:858-859`) and the screen of `CombatStart`.
 - The fight itself (`Combat.CombatMain`). The machine marks every monster defeated, so the
   party wins every fight and nothing but the count is recorded. This replaces a fight
   that does not exist, and is the largest gap.

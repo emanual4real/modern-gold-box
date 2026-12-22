@@ -382,7 +382,8 @@ public sealed class ScriptMachine
             {
                 Memory[MonsterDistanceAddress] = wallDistance;
             }
-            pending.Enqueue(new CombatEvent(monsters.ToArray()));
+            var start = BeginCombat();
+            pending.Enqueue(new CombatEvent(monsters.ToArray(), start));
             for (var index = 0; index < monsters.Count; index++)
             {
                 monsters[index] = monsters[index] with
@@ -396,6 +397,60 @@ public sealed class ScriptMachine
             DuelFlag = false;
         }
         Memory[PartyMovement.SearchFlagsAddress] &= 1;
+    }
+
+    private const ushort CombatDecorAddress = 0x4BF3;
+    private const ushort MoraleBaseAddress = 0x7EC6;
+
+    // combatst.pas:CombatStart (821-865) over the encounter: the arena of the ground the party stands on
+    // (LoadCombatTileSet, 454-476), then everyone placed. A monster that finds no square leaves the encounter.
+    // Null when a dungeon fight has no map to build the arena from.
+    private CombatState? BeginCombat()
+    {
+        var overland = Memory[InDungeonAddress] == 0;
+        CombatArena arena;
+        if (overland)
+        {
+            arena = CombatArena.ForWilderness(Memory[CombatDecorAddress], random);
+        }
+        else if (Map is { } map)
+        {
+            arena = CombatArena.ForDungeon(new GeoDungeonArenaSource(map), OntoMap(Memory.X), OntoMap(Memory.Y), random);
+        }
+        else
+        {
+            return null;
+        }
+
+        var everyone = party.Concat(monsters).ToList();
+        var settings = new PlacementSettings(
+            (int)Memory.Facing,
+            Memory[MonsterDistanceAddress],
+            CombatDirectionFlags,
+            DuelFlag,
+            DemoMode: false,
+            overland,
+            overland ? null : new GeoDungeonArenaSource(Map!),
+            OntoMap(Memory.X),
+            OntoMap(Memory.Y));
+        var state = CombatStart.Begin(arena, everyone, Memory[PartySizeAddress], settings, Memory[MoraleBaseAddress]);
+
+        // Allies that were given a morale, and monsters that left, change the encounter's list.
+        foreach (var combatant in state.Combatants)
+        {
+            if (combatant.Index >= party.Count)
+            {
+                monsters[combatant.Index - party.Count] = combatant.Character;
+            }
+        }
+        foreach (var index in state.RemovedIndexes.OrderDescending())
+        {
+            if (index >= party.Count)
+            {
+                monsters.RemoveAt(index - party.Count);
+            }
+        }
+        return state;
     }
 
     // postcbt.pas:PostCombat (520-575) and PostCombatCreatureCleanup (486-518).

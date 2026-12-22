@@ -627,6 +627,26 @@ public sealed class ScriptMachineTests
     }
 
     [Fact]
+    public void TheFightStartsWithEveryoneOnTheArena()
+    {
+        var machine = Machine((16, Main([
+            0x09, .. Byte(0), .. At(ScriptMachine.InDungeonAddress),
+            0x0B, .. Byte(5), .. Byte(3), .. Byte(20),
+            0x24,
+            0x00])));
+        machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10);
+
+        var start = machine.StartNewGame().OfType<CombatEvent>().Single().Start;
+
+        // The overland ground has room for everyone (combatst.pas:CombatStart, 821-865).
+        Assert.NotNull(start);
+        Assert.True(start.InCombat);
+        Assert.Equal(0, start.RoundNumber);
+        Assert.Equal(machine.Party.Count + 3, start.Combatants.Count);
+        Assert.All(start.Combatants, c => Assert.True(c.Placed));
+    }
+
+    [Fact]
     public void ADuelRunsTheFightWithNoMonstersAndIsOverAfterwards()
     {
         var machine = Machine((16, Main([0x24, 0x00])));

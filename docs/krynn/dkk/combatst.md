@@ -48,6 +48,10 @@ Walls, floors and event decoration use the same rules and dice. Two corner cases
 
 Both tiles in each row are impassable, so only the look differs.
 
+The arena also starts as a different terrain before the cells are drawn: CoK fills it with floor (23, `combatst.pas:488`)
+and DKK with the wall terrain 22 (`combatst.pas:290`). The tool and the first reading missed it. It never shows: the 13 by 5
+map cells cover every spot (CS-8).
+
 ### Wilderness arena
 
 Both games use a fixed terrain class, table entry 15, whose value is 4 in each. That value affects trees and scattered
@@ -111,10 +115,11 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | CS-1 | Wilderness rivers | Never | Script controlled | |
 | CS-2 | Wilderness trees | 8% | 2% | |
 | CS-3 | Wilderness features | Slow ground, nothing impassable | Some impassable | |
-| CS-4 | Monsters from several directions | No | Yes | |
-| CS-5 | Out-of-play member in a duel | Takes a square | Not placed | |
+| CS-4 | Monsters from several directions | No | Yes | DKK (2026-12-22): `CombatPlacement` places monsters from the script's directions. CoK keeps its single direction |
+| CS-5 | Out-of-play member in a duel | Takes a square | Not placed | DKK (2026-12-22): not placed. CoK keeps its rule |
 | CS-6 | Quick-fight magic between fights | Off each fight | Stays as set | |
-| CS-7 | Two dungeon corner tiles | 13 and 1 | 0 and 7 | |
+| CS-7 | Two dungeon corner tiles | 13 and 1 | 0 and 7 | Both: each game keeps its own tile (2026-12-22). The shared builder takes them as a setting |
+| CS-8 | What a dungeon arena holds before the map cells are drawn | floor (23) | wall (22) | Both: never visible, the cells cover every spot (2026-12-22) |
 
 ### Source defects
 
@@ -132,7 +137,18 @@ CS-D1 is a case where C# requires a difference: the port cannot write past an ar
 
 ## Implications for sharing
 
-- Dungeon arena generation and square finding can be shared.
+- Done 2026-12-22: dungeon arena generation is shared, `ModernGoldBox.Engine.DungeonArenaBuilder` with a
+  `DungeonArenaProfile` (fill, the two corner tiles, which terrain is floor). CoK's `DungeonArenaGenerator` is a
+  thin wrapper whose output is byte for byte what it was (checked on 60 generated maps, with the same dice drawn),
+  and `GeoDungeonArenaSource` moved to `ModernGoldBox.Formats`. DKK's is `CombatArena.ForDungeon`.
+- Done 2026-12-22: DKK's wilderness arena is `CombatArena.ForWilderness` (`WildernessArenaBuilder`), written as DKK's
+  own code and not shared: its tile numbers, river, tree chance and feature bands differ from CoK's (CS-1 to CS-3),
+  and CoK's is left as it was. Nothing in the port calls it yet; the fight setup will, with the zone's `combatDecor`.
+- Done 2026-12-22: the square search is shared, `ModernGoldBox.Engine.PlacementSearch` (`QuadFullyOff`, `FindPlacement`
+  and the ring, quadrant and band tables, equal in both games' `gdconsts.pas`). It takes a probe for one square, so
+  `TryPlaceAt` (arena cost and occupancy) and `PlaceAllCreatures` stay with each game. CoK's
+  `CombatPlacementService` calls it; its tests are unchanged and pass. The monster distance (set by the encounter menu
+  and APPROACH) reaches placement only through `PlaceAllCreatures`, so the shared search cannot affect wait/advance.
 - Wilderness generation needs a per-game profile: fill terrain, river shape, tree chance and feature bands.
 - Placement needs a list of monster directions. CoK is the case with one.
 - The two games' terrain tables are separate, so terrain ids cannot be shared between them.
@@ -142,3 +158,19 @@ CS-D1 is a case where C# requires a difference: the port cannot write past an ar
 - Tile graphics.
 - Scripts that set `combatDecor`, `combatDirectionFlags` or the duel flag.
 - The rest of the terrain tables; [pathing.pas](pathing.md) covers their movement costs.
+
+## Done: DKK placement (2026-12-22)
+
+`DeathKnightsOfKrynn.Core.Combat.CombatPlacement.PlaceAll` ports `PlaceAllCreatures`, `PrepareCombatOccupancy` and
+`TryPlaceAt` over the shared `PlacementSearch`. Facts worth knowing:
+
+- Each monster takes the next allowed direction in turn, starting after north: `rotation` is increased before it is
+  tested. Every change of facing rebuilds the free squares of both teams, so squares the party used come free again;
+  the creature grid still stops two creatures sharing a cell.
+- An icon size of 0 covers no cell, so it fits anywhere. Sizes 5 to 7 read past the source's table; the port treats
+  them like 0 (SOURCE DEFECT note in the code).
+- `combatDirectionFlags` with none of bits 0 to 3 set makes the source loop forever (`combatst.pas:766-769`). The port
+  keeps the party's facing.
+- A monster or ally that finds no square leaves the fight; a party member stays, unplaced.
+- Not done: removing a removed creature from the party list and the screen refresh. `InitCreatureCombatData` and
+  `CombatStart` are still to do.

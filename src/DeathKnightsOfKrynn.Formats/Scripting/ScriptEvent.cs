@@ -43,7 +43,9 @@ public sealed record WallSetsEvent(IReadOnlyList<WallSetLoad> Loads) : ScriptEve
 /// plays the fight. Nothing does yet, so the machine counts every monster as
 /// defeated.
 /// </summary>
-public sealed record CombatEvent(IReadOnlyList<DeathKnightsOfKrynn.Core.Characters.DeathKnightsCharacter> Monsters)
+public sealed record CombatEvent(
+    IReadOnlyList<DeathKnightsOfKrynn.Core.Characters.DeathKnightsCharacter> Monsters,
+    DeathKnightsOfKrynn.Core.Combat.CombatState? Start = null)
     : ScriptEvent;
 
 /// <summary>COMBAT with no monsters and the vault's flag set: the vault's menu (Vault.PoolVault).</summary>
