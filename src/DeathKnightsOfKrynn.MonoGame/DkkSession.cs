@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Formats.Scripting;
@@ -115,9 +116,66 @@ public sealed class DkkSession(
     public bool CountSave()
     {
         var counter = machine.Memory[QuitCounterAddress];
-        var due = DeathKnightsOfKrynn.Core.Camp.CampRules.CountSave(ref counter);
+        var due = CampRules.CountSave(ref counter);
         machine.Memory[QuitCounterAddress] = counter;
         return due;
+    }
+
+    /// <summary>zone0^.difficulty (types.pas:362): 1..5, at 0x4CF4.</summary>
+    private const ushort DifficultyAddress = 0x4CF4;
+
+    /// <summary>The camp's view of the game (camp.pas Alter menu): the party, its order, the difficulty and the text delay.</summary>
+    public ICampState Camp => new CampState(this, machine);
+
+    private sealed class CampState(DkkSession session, ScriptMachine machine) : ICampState
+    {
+        public IReadOnlyList<DeathKnightsCharacter> Party => machine.Party;
+
+        public int CurrentIndex => machine.CurrentIndex;
+
+        // viewchar.pas:SelectAdjacentCharacter (1112-1138): Up goes to the member before (the last from the first), Down to the next.
+        public void SelectAdjacent(byte key)
+        {
+            var count = machine.Party.Count;
+            if (count == 0)
+            {
+                return;
+            }
+            var index = machine.CurrentIndex;
+            if (key == 72)
+            {
+                machine.SelectCharacter(index <= 0 ? count - 1 : index - 1);
+            }
+            else if (key == 80)
+            {
+                machine.SelectCharacter(index >= count - 1 ? 0 : index + 1);
+            }
+        }
+
+        public void MoveCurrent(bool up)
+        {
+            var party = machine.Party.ToList();
+            var index = machine.CurrentIndex;
+            if (index < 0)
+            {
+                return;
+            }
+            var to = up ? CampRules.OrderMoveUp(party, index) : CampRules.OrderMoveDown(party, index);
+            machine.Party = party;
+            machine.SelectCharacter(to);
+        }
+
+        public byte Difficulty
+        {
+            get => machine.Memory[DifficultyAddress];
+            set => machine.Memory[DifficultyAddress] = value;
+        }
+
+        public byte TextDelay
+        {
+            get => session.TextDelay;
+            set => session.TextDelay = value;
+        }
     }
 
     /// <summary>The Search word.</summary>

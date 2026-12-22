@@ -1,6 +1,7 @@
+using DeathKnightsOfKrynn.Core.Camp;
+using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Input;
 using ModernGoldBox.Presentation;
-
 namespace DeathKnightsOfKrynn.Presentation;
 
 /// <summary>What the camp menu's player chose.</summary>
@@ -26,20 +27,66 @@ public enum CampChoice
 
 public sealed record CampAnswer(CampChoice Choice, byte Key);
 
+/// <summary>What the camp's menus change: the party, the member the menus act on, the difficulty and the text delay.</summary>
+public interface ICampState
+{
+    IReadOnlyList<DeathKnightsCharacter> Party { get; }
+
+    /// <summary>GDVars.currentCharacter, as an index, or -1.</summary>
+    int CurrentIndex { get; }
+
+    /// <summary>viewchar.pas:SelectAdjacentCharacter: Up (72) the member before, Down (80) the one after.</summary>
+    void SelectAdjacent(byte key);
+
+    /// <summary>camp.pas:OrderMoveUp and OrderMoveDown: moves the current member and keeps it current.</summary>
+    void MoveCurrent(bool up);
+
+    /// <summary>zone0^.difficulty, 1..5.</summary>
+    byte Difficulty { get; set; }
+
+    /// <summary>GDVars.textDelay, 0 fastest to 9 slowest.</summary>
+    byte TextDelay { get; set; }
+}
+
 /// <summary>
-/// camp.pas:CampMainMenu's menu (1295-1359): "the party makes camp" over the horizontal menu Save View Magic Rest Alter Fix Exit, with
-/// the Quit to DOS question after a save. The host acts on each answer, so the update loop never blocks.
+/// camp.pas:CampMainMenu's menu (1295-1359) and the Alter menu under it (877-911, 757-798, 823-875): "the party makes camp" over the
+/// horizontal menu Save View Magic Rest Alter Fix Exit, with the Quit to DOS question after a save, and Alter's Order, Speed and Level.
+/// The host acts on what it returns, so the update loop never blocks.
 /// </summary>
-// Unimplemented: the sub-menus the choices open (View, Magic, Rest, Alter, Fix: camp.pas, viewchar.pas), which the host leaves out.
-public sealed class CampMenu(CanvasText text, HorizontalMenuView menu)
+// Unimplemented: the sub-menus the choices open (View, Magic, Rest, Fix: camp.pas, viewchar.pas), Alter's Drop (camp.pas:799, needs
+// CharGen.RemoveCreature, D6) and Icon (charhlp customize icon), and the pause of PrintCreatureMessage (only Drop uses it).
+public sealed class CampMenu(CanvasText text, HorizontalMenuView menu, PartyPanel panel, ICampState state)
 {
     public const string PartyMakesCamp = "the party makes camp";
     public const string Words = "Save View Magic Rest Alter Fix Exit";
+    public const string AlterWords = "Order Drop Speed Icon Level Exit";
+    public const string OrderQuery = "party order ";
+    public const string OrderWords = "Select Place Exit";
+    public const string SpeedLabel = "game speed: ";
+    public const string SpeedWords = "Faster Slower Exit";
+    public const string SpeedPrompt = "Game Speed (0=fastest 9=slowest) = ";
+    public const string LevelWords = "Novice Squire Veteran Adept Champion";
     public const string QuitToDos = "Quit to DOS ";
+    public const string HasBeenSelected = "has been selected";
     private const byte LightGreen = 10;
     private const byte Escape = 27;
+    private const byte Up = 72;
+    private const byte Down = 80;
 
-    private bool quitQuestion;
+    private enum Mode
+    {
+        Main,
+        Quit,
+        Alter,
+        Order,
+        Speed,
+        Level,
+    }
+
+    private Mode mode;
+    private bool orderSelected;
+    private int orderChoice = 1;
+    private int speedChoice = 1;
 
     /// <summary>True from <see cref="Begin"/> until Exit.</summary>
     public bool IsOpen { get; private set; }
@@ -57,7 +104,7 @@ public sealed class CampMenu(CanvasText text, HorizontalMenuView menu)
     /// <summary>The menu again after a choice that returns to it (camp.pas:1322-1326).</summary>
     public void Reopen(IndexedCanvas canvas)
     {
-        quitQuestion = false;
+        mode = Mode.Main;
         menu.Menu.EnableChoices(6);
         menu.Menu.SelectedChoice = 1;
         menu.Open(canvas, "", Words);
@@ -66,7 +113,7 @@ public sealed class CampMenu(CanvasText text, HorizontalMenuView menu)
     /// <summary>camp.pas:1342: after the save, YesNoMenu(quitToDosPrompt, noKey).</summary>
     public void AskQuit(IndexedCanvas canvas)
     {
-        quitQuestion = true;
+        mode = Mode.Quit;
         menu.OpenYesNo(canvas, QuitToDos, 1);
     }
 
@@ -76,7 +123,7 @@ public sealed class CampMenu(CanvasText text, HorizontalMenuView menu)
         {
             return null;
         }
-        return Interpret(answer);
+        return Interpret(canvas, answer);
     }
 
     public CampAnswer? PressClick(IndexedCanvas canvas, int column, int row, MenuClickContext context)
@@ -85,22 +132,218 @@ public sealed class CampMenu(CanvasText text, HorizontalMenuView menu)
         {
             return null;
         }
-        return Interpret(click.Value);
+        return Interpret(canvas, click.Value);
     }
 
-    private CampAnswer Interpret(byte answer)
+    private CampAnswer? Interpret(IndexedCanvas canvas, byte answer)
     {
-        if (quitQuestion)
+        var extended = menu.Menu.ExtendedKey;
+        switch (mode)
         {
-            quitQuestion = false;
-            return new CampAnswer(answer == 0 ? CampChoice.QuitYes : CampChoice.QuitNo, answer);
+            case Mode.Quit:
+                return new CampAnswer(answer == 0 ? CampChoice.QuitYes : CampChoice.QuitNo, answer);
+            case Mode.Alter:
+                AlterAnswer(canvas, answer, extended);
+                return null;
+            case Mode.Order:
+                OrderAnswer(canvas, answer, extended);
+                return null;
+            case Mode.Speed:
+                SpeedAnswer(canvas, answer, extended);
+                return null;
+            case Mode.Level:
+                LevelAnswer(canvas, answer, extended);
+                return null;
         }
-        if (menu.Menu.ExtendedKey)
+        if (extended)
         {
             // camp.pas:1324-1330: Escape is Exit; any other extended key moves the current member.
-            return answer == Escape ? new CampAnswer(CampChoice.Exit, answer) : new CampAnswer(CampChoice.SelectAdjacent, answer);
+            if (answer == Escape)
+            {
+                return new CampAnswer(CampChoice.Exit, answer);
+            }
+            SelectAdjacent(canvas, answer);
+            return null;
         }
-        return new CampAnswer((CampChoice)Math.Min(answer, (byte)6), answer);
+        var choice = (CampChoice)Math.Min(answer, (byte)6);
+        if (choice == CampChoice.Alter)
+        {
+            OpenAlter(canvas);
+            return null;
+        }
+        return new CampAnswer(choice, answer);
+    }
+
+    // camp.pas:1323-1330, 889-895 and others: DisplayRoster(current, False), SelectAdjacentCharacter, DisplayRoster(current, True).
+    private void SelectAdjacent(IndexedCanvas canvas, byte key)
+    {
+        panel.DisplayRoster(canvas, state.Party, state.CurrentIndex, false, InterfaceState.Camping, false);
+        state.SelectAdjacent(key);
+        panel.DisplayRoster(canvas, state.Party, state.CurrentIndex, true, InterfaceState.Camping, false);
+    }
+
+    // camp.pas:877-911 CampAlterMenu: the menu comes back after each choice until Exit.
+    private void OpenAlter(IndexedCanvas canvas)
+    {
+        mode = Mode.Alter;
+        menu.Menu.EnableChoices(5);
+        menu.Menu.SelectedChoice = 1;
+        menu.Open(canvas, "", AlterWords);
+    }
+
+    private void AlterAnswer(IndexedCanvas canvas, byte answer, bool extended)
+    {
+        if (extended)
+        {
+            if (answer == Escape)
+            {
+                Reopen(canvas);
+                return;
+            }
+            SelectAdjacent(canvas, answer);
+            OpenAlter(canvas);
+            return;
+        }
+        switch (answer)
+        {
+            case 0:
+                orderSelected = false;
+                orderChoice = 1;
+                OpenOrder(canvas);
+                break;
+            case 2:
+                speedChoice = 1;
+                OpenSpeed(canvas);
+                break;
+            case 4:
+                OpenLevel(canvas);
+                break;
+            case 5:
+                Reopen(canvas);
+                break;
+            default:
+                // Unimplemented: Drop (camp.pas:799) and Icon (CharGen.CustomizeIcon).
+                OpenAlter(canvas);
+                break;
+        }
+    }
+
+    // camp.pas:757-798 PartyOrderMenu.
+    private void OpenOrder(IndexedCanvas canvas)
+    {
+        mode = Mode.Order;
+        Array.Fill(menu.Menu.Ordinals, (byte)255);
+        menu.Menu.Ordinals[0] = (byte)(orderSelected ? 1 : 0);
+        menu.Menu.Ordinals[1] = 2;
+        menu.Menu.SelectedChoice = orderChoice;
+        menu.Open(canvas, OrderQuery, OrderWords);
+    }
+
+    private void OrderAnswer(IndexedCanvas canvas, byte answer, bool extended)
+    {
+        orderChoice = menu.Menu.SelectedChoice;
+        if (extended && answer == Escape || !extended && answer == 2)
+        {
+            OpenAlter(canvas);
+            return;
+        }
+        if (extended)
+        {
+            if (!orderSelected)
+            {
+                SelectAdjacent(canvas, answer);
+            }
+            else
+            {
+                if (answer is Up or Down)
+                {
+                    state.MoveCurrent(answer == Up);
+                }
+                panel.DisplayParty(canvas, state.Party, state.CurrentIndex, InterfaceState.Camping, false);
+            }
+        }
+        else
+        {
+            orderSelected = !orderSelected;
+            if (orderSelected && state.CurrentIndex >= 0)
+            {
+                PrintSelected(canvas);
+            }
+            else
+            {
+                PartyPanel.ClearMessageWindow(canvas, InterfaceState.Camping);
+            }
+        }
+        OpenOrder(canvas);
+    }
+
+    // charhlp.pas:PrintCreatureMessage (1009-1027), not in combat, without the pause.
+    private void PrintSelected(IndexedCanvas canvas)
+    {
+        CanvasText.ClearRect(canvas, 1, 17, 38, 22);
+        panel.DisplayCreatureName(canvas, state.Party[state.CurrentIndex], 1, 18, false, InterfaceState.Camping);
+        text.DisplayString(canvas, 1, 19, LightGreen, 0, HasBeenSelected);
+    }
+
+    // camp.pas:843-875 CampSpeedMenu.
+    private void OpenSpeed(IndexedCanvas canvas)
+    {
+        mode = Mode.Speed;
+        text.DisplayString(canvas, 1, 18, LightGreen, 0, SpeedPrompt + state.TextDelay);
+        Array.Fill(menu.Menu.Ordinals, (byte)255);
+        byte count = 0;
+        if (state.TextDelay > 0)
+        {
+            menu.Menu.AppendChoice(0, ref count);
+        }
+        if (state.TextDelay < 9)
+        {
+            menu.Menu.AppendChoice(1, ref count);
+        }
+        menu.Menu.AppendChoice(2, ref count);
+        menu.Menu.SelectedChoice = speedChoice;
+        menu.Open(canvas, SpeedLabel, SpeedWords);
+    }
+
+    private void SpeedAnswer(IndexedCanvas canvas, byte answer, bool extended)
+    {
+        speedChoice = menu.Menu.SelectedChoice;
+        var key = !extended ? RestMenuKey.Other : answer switch
+        {
+            Up => RestMenuKey.Up,
+            Down => RestMenuKey.Down,
+            Escape => RestMenuKey.Escape,
+            _ => RestMenuKey.Other,
+        };
+        var (delay, done) = CampRules.StepGameSpeed(state.TextDelay, answer, extended, key);
+        state.TextDelay = delay;
+        if (done)
+        {
+            PartyPanel.ClearMessageWindow(canvas, InterfaceState.Camping);
+            OpenAlter(canvas);
+            return;
+        }
+        // The prompt shows the new delay; the old digits are cleared by the longer redraw of the same width.
+        OpenSpeed(canvas);
+    }
+
+    // camp.pas:823-841 CampDifficultyMenu.
+    private void OpenLevel(IndexedCanvas canvas)
+    {
+        mode = Mode.Level;
+        menu.Menu.EnableChoices(4);
+        menu.Menu.SelectedChoice = state.Difficulty;
+        menu.Open(canvas, "", LevelWords);
+    }
+
+    private void LevelAnswer(IndexedCanvas canvas, byte answer, bool extended)
+    {
+        if (extended)
+        {
+            SelectAdjacent(canvas, answer);
+        }
+        state.Difficulty = CampRules.NextDifficulty(state.Difficulty, answer, extended);
+        OpenAlter(canvas);
     }
 
     /// <summary>camp.pas:1354-1357: the window and the bottom line are cleared when the camp ends.</summary>

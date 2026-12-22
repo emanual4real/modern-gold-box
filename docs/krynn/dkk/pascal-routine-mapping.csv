@@ -56,11 +56,11 @@ camp,AddToList,Partial,CampRules.SpellEffectRows,CampRulesTests,origin source/de
 camp,CampMagicMenu,Not started,,,origin source/death-knights-of-krynn/src/camp.pas:671,
 camp,OrderMoveUp,Implemented,CampRules.OrderMoveUp,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:700,"Tests derived from the Pascal. ok"
 camp,OrderMoveDown,Implemented,CampRules.OrderMoveDown,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:731,"Tests derived from the Pascal. ok"
-camp,PartyOrderMenu,Partial,CampRules.OrderMoveUp, OrderMoveDown,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:757,"Tests derived from the Pascal. menu is a screen"
+camp,PartyOrderMenu,Partial,CampMenu,CampMenuTests,origin source/death-knights-of-krynn/src/camp.pas:757,"Select, Place and the arrows work; the screens show the roster and the selected message."
 camp,CampDropMenu,Partial,CampRules.DropFarewell,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:799,"Tests derived from the Pascal. needs CharGen.RemoveCreature (D6) and the screen"
-camp,CampDifficultyMenu,Partial,CampRules.NextDifficulty,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:823,"Tests derived from the Pascal. menu is a screen"
-camp,CampSpeedMenu,Partial,CampRules.StepGameSpeed,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:843,"Tests derived from the Pascal. menu is a screen"
-camp,CampAlterMenu,Not started,,,origin source/death-knights-of-krynn/src/camp.pas:877,
+camp,CampDifficultyMenu,Partial,CampMenu,CampMenuTests,origin source/death-knights-of-krynn/src/camp.pas:823,"Works through CampMenu."
+camp,CampSpeedMenu,Partial,CampMenu,CampMenuTests,origin source/death-knights-of-krynn/src/camp.pas:843,"Works through CampMenu."
+camp,CampAlterMenu,Partial,CampMenu,CampMenuTests,origin source/death-knights-of-krynn/src/camp.pas:877,"Order, Speed and Level work. Drop (needs CharGen.RemoveCreature) and Icon are Unimplemented."
 camp,CampFixMenu,Partial,CampFix.Run,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:926,"Tests derived from the Pascal. redraws and messages are the host"
 camp,CanCast,Implemented,CampFix.CanCast,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:948,"Tests derived from the Pascal. ok"
 camp,RollMemorizedCures,Implemented,CampFix.RollMemorizedCures,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:954,"Tests derived from the Pascal. ok"

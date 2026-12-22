@@ -31,6 +31,7 @@ public sealed class DkkGame : GoldBoxHost
     private bool interfaceDrawn;
     private bool wasActive;
     private CampMenu? camp;
+    private PartyPanel? campPanel;
     private bool campPending;
 
     public DkkGame(string contentDirectory, DkkOptions options, DkkSession session)
@@ -43,8 +44,9 @@ public sealed class DkkGame : GoldBoxHost
         {
             text = new CanvasText(font);
             menus = new ExplorationMenus(new HorizontalMenuView(text, new HorizontalMenu()));
-            interfaces = new NoncombatInterface(renderer, new PartyPanel(text));
-            camp = new CampMenu(text, new HorizontalMenuView(text, new HorizontalMenu()));
+            var panel = new PartyPanel(text);
+            interfaces = new NoncombatInterface(renderer, panel);
+            campPanel = panel;
             player = new ScriptPlayer(text)
             {
                 Other = OnScriptEvent,
@@ -125,6 +127,7 @@ public sealed class DkkGame : GoldBoxHost
         {
             // eclvm.pas:EnterCamp: the before-camp script has played; the camp menu comes next.
             campPending = false;
+            camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp);
             camp.Begin(canvas);
             return;
         }
