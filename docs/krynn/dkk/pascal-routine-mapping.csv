@@ -764,12 +764,12 @@ musdrv,DriverCall,Not started,,,origin source/death-knights-of-krynn/src/musdrv.
 musdrv,StartDriver,Not started,,,origin source/death-knights-of-krynn/src/musdrv.pas:22,
 musdrv,StartPlayback,Not started,,,origin source/death-knights-of-krynn/src/musdrv.pas:26,
 musdrv,StopHook,Not started,,,origin source/death-knights-of-krynn/src/musdrv.pas:29,
-music,SendSoundCommand,Not started,,,origin source/death-knights-of-krynn/src/music.pas:11,
-music,RestoreSoundDriver,Not started,,,origin source/death-knights-of-krynn/src/music.pas:14,
-music,StartMusic,Not started,,,origin source/death-knights-of-krynn/src/music.pas:20,
-music,StopMusic,Not started,,,origin source/death-knights-of-krynn/src/music.pas:23,
-music,LoadDriverCode,Not started,,,origin source/death-knights-of-krynn/src/music.pas:27,
-music,LoadMusicBank,Not started,,,origin source/death-knights-of-krynn/src/music.pas:32,
+music,SendSoundCommand,Implemented,MusicSwitch.SendSoundCommand,MusicSwitchTests,origin source/death-knights-of-krynn/src/music.pas:11,"Tests derived from the Pascal. driver calls are ISoundDrivers"
+music,RestoreSoundDriver,Implemented,MusicSwitch.RestoreSoundDriver,MusicSwitchTests,origin source/death-knights-of-krynn/src/music.pas:14,"Tests derived from the Pascal. driver calls are ISoundDrivers"
+music,StartMusic,Implemented,MusicSwitch.StartMusic,MusicSwitchTests,origin source/death-knights-of-krynn/src/music.pas:20,"Tests derived from the Pascal. driver calls are ISoundDrivers"
+music,StopMusic,Implemented,MusicSwitch.StopMusic,MusicSwitchTests,origin source/death-knights-of-krynn/src/music.pas:23,"Tests derived from the Pascal. driver calls are ISoundDrivers"
+music,LoadDriverCode,Partial,,,origin source/death-knights-of-krynn/src/music.pas:27,"Tests derived from the Pascal. needs the 8086 host and MUSIC.DAX; behind ISoundDrivers"
+music,LoadMusicBank,Partial,,,origin source/death-knights-of-krynn/src/music.pas:32,"Tests derived from the Pascal. needs MUSIC.DAX; behind ISoundDrivers"
 pathing,SignOf,Implemented,PathingRules.SignOf,PathingRulesTests,origin source/death-knights-of-krynn/src/pathing.pas:15,"Tests derived from the Pascal. Math.Sign"
 pathing,PathFind,Implemented,GridPathStepper ctor,GridPathStepperTests,origin source/death-knights-of-krynn/src/pathing.pas:20,"Tests derived from the Pascal. shared engine stepper"
 pathing,NextPathStep,Implemented,GridPathStepper.Next,GridPathStepperTests,origin source/death-knights-of-krynn/src/pathing.pas:26,"Tests derived from the Pascal. shared engine stepper"
