@@ -19,7 +19,7 @@ Order: rules without a screen first (they are testable), then the spells that si
 ## B. Spell machinery (magic.pas)
 
 - [x] B1 spell lookups: SpellKnown, ClassCanCastSpell, CalcSpellRange, CalcSpellDuration, GenerateSpellList (list choice only; SpellSelection menu moved to F) (ItemReadable done in A5)
-- [ ] B2 target shapes: ClampCell, SetLine, CollectAlong, CollectConeTargets, LightningPath, LightningAttackAt
+- [x] B2 target shapes: ClampCell, SetLine, CollectAlong, CollectConeTargets, LightningPath, LightningAttackAt
 - [ ] B3 casting core: CastSpell, ResolveSpell, ApplyEffectToTargets, CastOneSide, HasteSlowLogic, InitSpellFns, SpellNoEffect
 - [ ] B4 scrolls: RemoveSpellFromScroll, AddScrollSpellLine, InsertSpellEntry, AddScrollSpells, AddAllScrollSpells, SpellRemoveCurse
 - [ ] B5 cures and healing spells: Cure Light/Serious/Critical Wounds, Heal, HealSelf, Restoration, Resurrection, Raise Dead, Cure Blindness, Cure Disease, Neutralize Poison, Potion of Healing, CuredDisease
