@@ -154,8 +154,7 @@ public interface IEffectServices
 /// RemoveEffectsHp0 (732-742). Which effects answer to a condition is a table; what each does is a handler, registered by id.
 /// </summary>
 // Unimplemented: every handler but the few <see cref="BasicEffectHandlers"/> registers; an effect with no handler does nothing
-// when it fires (the source calls a handler for each of the 119 ids). The recalculation of Charisma and Strength when Friends,
-// Enlarge or Strength is removed (RecalcAbility); the callers of CallItemHandler (ViewChar.ToggleItemEffect, Magic's curse removal);
+// when it fires (the source calls a handler for each of the 119 ids). The callers of CallItemHandler (ViewChar.ToggleItemEffect, Magic's curse removal);
 // the messages and the pauses.
 public sealed class EffectEngine
 {
@@ -451,9 +450,24 @@ public sealed class EffectEngine
             creature.Character = creature.Character with { Effects = effects };
         }
 
-        // Unimplemented: FxEngine.RecalcAbility(CHARISMA) after Friends (14) and RecalcAbility(STRENGTH) after Enlarge (12) or
-        // Strength (38) (fxengine.pas:257-260).
+        // fxengine.pas:257-260.
+        if (effectId == Friends)
+        {
+            RecalcAbility(creature, 5);
+        }
+
+        if (effectId is Enlarge or StrengthEffect)
+        {
+            RecalcAbility(creature, 0);
+        }
     }
+
+    /// <summary>fxengine.pas:RecalcAbility: works one ability (0 Strength .. 5 Charisma) out again from its base, items and effects.</summary>
+    public void RecalcAbility(RoundCreature creature, int ability) => AbilityRecalculator.Recalc(this, creature, ability);
+
+    private const byte Friends = 14;
+    private const byte Enlarge = 12;
+    private const byte StrengthEffect = 38;
 
     /// <summary>
     /// fxengine.pas:AddEffectWithMessage: asks the creature's effects (condition 9) whether it takes the effect, then puts it

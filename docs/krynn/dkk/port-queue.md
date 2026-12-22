@@ -9,7 +9,7 @@ Order: rules without a screen first (they are testable), then the spells that si
 
 ## A. Rules the effects and spells share
 
-- [ ] A1 fxengine strength: StrClamp, StatBonus, StrengthModifier, StrengthEffectToStrength, AdjustForNewStrength, RecalcAbility
+- [x] A1 fxengine strength: StrClamp, StatBonus, StrengthModifier, StrengthEffectToStrength, AdjustForNewStrength, RecalcAbility
 - [ ] A2 fxengine effects: RemoveInvisibility, RemoveEffectWithMessage, CountDownAreaEffects, YellTaunt, RefreshExplosionMap
 - [ ] A3 charhlp rules: HasEffect, EnemyTeam, CountTeams, GetCasterLevel, CanLevelUp, PercentileRoll, AddItemCopy, RemoveSpell
 - [ ] A4 cbtmap geometry: CombatCellX, CombatCellY, GetIconSize, CombatSlot, IsValidCreatureLoc, ViewCoordsValid, CalcGridDeltas, GetIconTileDelta, ClampIconPosition, CreatureDowned, ResolveTerrain

@@ -264,3 +264,8 @@ the CoK importer's note says is missing after a load; wiring it into the import 
 Done 2026-12-22 (Grant item effect): the item handler override of `fxengine.pas:CallEffectHandler` is in `EffectEngine`: `State.HandlerOverrideActive` sends the next `CallHandler` to `EffGrantItemEffect`, which clears the flag and adds the item's
 effect (strength 255, no end, run again on removal) or, on removal, takes it away. `CallItemHandler(creature, item, removed)` is the entry the callers use (`ViewChar.ToggleItemEffect`, Magic's curse removal), which are not ported yet.
 Every DKK effect handler now has a port; the effect messages, pauses and animations are still to do.
+
+Done 2026-12-22 (queue A1, the strength and ability rules): `StrengthEffects` (StrengthModifier, StrengthEffectToStrength, AdjustForNewStrength) and `EffectEngine.RecalcAbility` (`AbilityRecalculator`, with StrClamp and StatBonus) work an ability out again from its base, the
+readied items and the effects: Strength (items, Strength, Frost giant strength and Enlarge effects; a fighter class gains exceptional Strength from a Strength effect past 18), Constitution (items, the class hit-point bonus, the maximum and current hit
+points, and the Constitution regeneration effect from 20), Dexterity and Charisma (items, Friends). `RemoveEffect` now recalculates Charisma after Friends and Strength after Enlarge or Strength, as `fxengine.pas:257-260` does. Source defects kept:
+Intelligence and Wisdom are never stored, and removing Constitution regeneration puts it back unless the effect lock is set. A creature with no class levels gets no Constitution bonus where the source divides by zero.
