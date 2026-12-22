@@ -327,6 +327,21 @@ public sealed class CampMenuTests
         Assert.Equal(2, state.Current!.Items[0].Charges);
     }
 
+    // viewchar.pas:381, 1144-1168: Spells lists the memorized spells; Escape leaves the list and the sheet's menu is back.
+    [Fact]
+    public void ViewingSpellsListsThemAndEscapeReturnsToTheSheet()
+    {
+        var cleric = Cleric();
+        var state = new State { Current = cleric with { Spells = cleric.Spells! with { Memorized = [new MemorizedSpell(0, 3, false)] } } };
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'V', false);
+        menu.PressKey(canvas, 'S', false); // Spells
+        menu.PressKey(canvas, (char)27, true); // leave the list
+        Assert.False(menu.RedrawRequested);
+        menu.PressKey(canvas, 'E', false); // Exit the sheet
+        Assert.True(menu.RedrawRequested);
+    }
+
     private static State Camping()
     {
         var machine = new DeathKnightsOfKrynn.Formats.Scripting.ScriptMachine(

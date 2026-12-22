@@ -117,9 +117,25 @@ public sealed partial class CampMenu
             StartItems(canvas);
             return;
         }
-        // Unimplemented: Spells (SpellMenu), Trade (TradeTreasureMenu), Drop (DropMoneyMenu) and the paladin's
+        if (answer == 1)
+        {
+            // viewchar.pas:381: SpellMenu(0, 0, index, hasSpells), the memorized spells to look at; the sheet is drawn again after.
+            flowEnd = OpenView;
+            StartFlow(canvas, ViewSpellsFlow(canvas));
+            return;
+        }
+        // Unimplemented: Trade (TradeTreasureMenu), Drop (DropMoneyMenu) and the paladin's
         // Heal and Cure (viewchar.pas:380-390); the menu opens again.
         OpenView(canvas);
+    }
+
+    private IEnumerable<bool> ViewSpellsFlow(IndexedCanvas canvas)
+    {
+        spellIndex = -1;
+        if (BeginSpellMenu(canvas, Core.Magic.SpellRules.ListMode.Memorized, 0))
+        {
+            yield return true;
+        }
     }
 
     /// <summary>viewchar.pas:129-210 DisplayChar.</summary>

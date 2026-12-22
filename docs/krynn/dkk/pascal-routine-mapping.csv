@@ -881,7 +881,7 @@ viewchar,ToggleReadyItem,Partial,CreatureEquipment.ToggleReadyItem,CreatureEquip
 viewchar,UseItem,Partial,CampMenu.UseFlow,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:47,
 viewchar,CannotCarryItem,Implemented,ItemRules.CannotCarryItem,ItemRulesTests,origin source/death-knights-of-krynn/src/viewchar.pas:55,"Tests derived from the Pascal."
 viewchar,SelectAdjacentCharacter,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:59,
-viewchar,SpellMenu,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:68,
+viewchar,SpellMenu,Partial,CampMenu.BeginSpellMenu,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:68,
 viewchar,PickCharacter,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:72,
 viewchar,ClassConHpBonus,Implemented,ClassCalculator.ClassConHpBonus,DrainEffectTests,origin source/death-knights-of-krynn/src/viewchar.pas:79,"Tests derived from the Pascal."
 viewchar,AdjustLevelHitPoints,Implemented,ClassCalculator.AdjustLevelHitPoints,DrainEffectTests,origin source/death-knights-of-krynn/src/viewchar.pas:88,"Tests derived from the Pascal."
