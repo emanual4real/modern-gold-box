@@ -1,0 +1,29 @@
+# DKK roster character files (the port's own format)
+
+Decided 2026-12-22: the port does not write the original DKK file format (see [port-queue.md](./port-queue.md)).
+The game save (`DkkGameSave`) was already the port's own JSON; this adds the roster of single characters.
+
+## Design
+
+- **One file per character**, `NAME.dkk-character.json`, in the save directory. The original wrote four binary files per character
+  (character, spells, items, effects); the port keeps all of that in the one `DeathKnightsCharacter`.
+- **Envelope.** `SaveEnvelope` header (`modern-gold-box.character`, game `death-knights-of-krynn`, version) followed by the character,
+  written by `DeathKnightsCharacterFileCodec` (camel-case JSON, enums as names, bounded read, validated on read and write).
+- **Suffix.** `.dkk-character.json`, not CoK's `.character.json`, so the games can share a directory: each lists only its own files.
+- **Stem.** The cleaned name (`saveload.pas:341`: dots removed, DOS-unsafe characters removed, eight characters, upper case) unless the
+  caller gives one (1-8 ASCII letters, digits, `-`, `_`; no paths).
+- **Writing.** Atomic (a temporary file, then a move). A file already there is a conflict unless the caller says to overwrite, which is
+  where the screen asks the player.
+- **Deleting.** Only when the file holds the same name and creature id, so a reused stem never removes someone else.
+- **Versions.** `CurrentVersion = 1`; a later change adds an upgrade step through the `upgrade` hook of `SaveEnvelope.Read`, as CoK does.
+- **Not stored.** The combat icon animation: `LoadCharIconAnim` rebuilds it from the saved head, body, size and six colours when the
+  character joins a fight.
+
+## Code
+
+`DkkCharacterRoster` (`Discover`, `Save`, `Read`, `Delete`), `DkkSaveFileNames`, tests in `DkkCharacterRosterTests`.
+
+## Open
+
+- Wiring to the screens: the roster list on the main menu, the overwrite question, the vault file and `DkkGameSave`'s member list
+  (saved games name their members by stem in the original; the port's game save holds them inline).

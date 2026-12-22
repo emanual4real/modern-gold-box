@@ -65,4 +65,4 @@ Order: rules without a screen first (they are testable), then the spells that si
 ## Decisions (2026-12-22)
 
 - Copy protection (`copyprot`, camp RuleBookCheck/DecodeAnswer): TBD. The port skips it; the rows stay Not started until decided (camp.md CA-9).
-- Saves: the port does not write the original DKK file format. `SaveChar`, `DeleteCharacterFiles` and `LoadCharIconAnim` use the port's own format, still to be designed.
+- Saves: the port does not write the original DKK file format. Designed 2026-12-22 in [save-format.md](./save-format.md): one JSON file per character through `DkkCharacterRoster`.
