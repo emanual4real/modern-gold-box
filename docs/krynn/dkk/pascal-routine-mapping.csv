@@ -785,11 +785,11 @@ portrait,LoadBigPic,Not started,,,origin source/death-knights-of-krynn/src/portr
 portrait,DisplayBigPic,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:45,
 postcbt,PostCombat,Partial,ScriptMachine.PostCombat,ScriptMachineTests,origin source/death-knights-of-krynn/src/postcbt.pas:13,"Tests derived from postcbt.pas:520-575. Unimplemented: DetermineCombatResults, loot, RecalcStats."
 postcbt,LootTakeMenu,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:19,
-postcbt,DetermineLootExp,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:21,
-postcbt,AwardExperience,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:23,
-postcbt,DetermineCombatResults,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:25,
+postcbt,DetermineLootExp,Partial,PostCombat.DetermineLootExp,PostCombatTests,origin source/death-knights-of-krynn/src/postcbt.pas:21,"Tests derived from the Pascal. PrintItemString side effect not ported"
+postcbt,AwardExperience,Implemented,PostCombat.AwardExperience,PostCombatTests,origin source/death-knights-of-krynn/src/postcbt.pas:23,"Tests derived from the Pascal."
+postcbt,DetermineCombatResults,Partial,PostCombat.DetermineCombatResults,PostCombatTests,origin source/death-knights-of-krynn/src/postcbt.pas:25,"Tests derived from the Pascal. CharGen.RemoveCreature is a callback"
 postcbt,PostCombatSummary,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:27,
-postcbt,LootTakeItemSelection,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:29,
+postcbt,LootTakeItemSelection,Partial,PostCombat.TakeMenuItems,PostCombatTests,origin source/death-knights-of-krynn/src/postcbt.pas:29,"Tests derived from the Pascal. menu is a screen (F2)"
 postcbt,LootTakeItemMenu,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:31,
 postcbt,LootMenu,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:33,
 postcbt,PostCombatCreatureCleanup,Partial,ScriptMachine.CleanUpMonsters,ScriptMachineTests,origin source/death-knights-of-krynn/src/postcbt.pas:35,"Tests derived from postcbt.pas:486-518 for the monsters. Unimplemented: the party members' combat blocks (no combat yet)."

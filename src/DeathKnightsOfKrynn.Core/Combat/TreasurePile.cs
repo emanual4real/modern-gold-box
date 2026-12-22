@@ -36,4 +36,41 @@ public sealed class TreasurePile
 
         Previous = item;
     }
+
+    /// <summary>
+    /// postcbt.pas:DetermineLootExp (59-80): a monster's item goes at the head of the pile, a copy that is not equipped.
+    /// </summary>
+    public void AddAtHead(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        items.Insert(0, item with { Equipped = false });
+    }
+
+    /// <summary>
+    /// postcbt.pas:LootTakeItemMenu (345-350): takes a chosen item out of the pile once a character has a copy of it. False when it is
+    /// not in the pile.
+    /// </summary>
+    public bool Take(Item item)
+    {
+        var index = items.FindIndex(candidate => ReferenceEquals(candidate, item));
+        if (index < 0)
+        {
+            return false;
+        }
+
+        items.RemoveAt(index);
+        if (ReferenceEquals(Previous, item))
+        {
+            Previous = null;
+        }
+
+        return true;
+    }
+
+    /// <summary>postcbt.pas:PostCombatSummary (252-257): the treasure of a party that fled is thrown away.</summary>
+    public void Clear()
+    {
+        items.Clear();
+        Previous = null;
+    }
 }
