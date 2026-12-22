@@ -76,9 +76,9 @@ public interface ICampState
 /// horizontal menu Save View Magic Rest Alter Fix Exit, with the Quit to DOS question after a save, and Alter's Order, Speed and Level.
 /// The host acts on what it returns, so the update loop never blocks.
 /// </summary>
-// Unimplemented: the sub-menus the choices open (View, Magic, Rest, Fix: camp.pas, viewchar.pas), Alter's Drop (camp.pas:799, needs
-// CharGen.RemoveCreature, D6) and Icon (charhlp customize icon), and the pause of PrintCreatureMessage (only Drop uses it).
-public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, PartyPanel panel, ICampState state, DkkFrames frames)
+// Unimplemented: View (viewchar.pas), Alter's Drop (camp.pas:799, needs CharGen.RemoveCreature, D6) and the pause of
+// PrintCreatureMessage (only Drop uses it).
+public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, PartyPanel panel, ICampState state, DkkFrames frames, DkkGraphics graphics)
 {
     public const string PartyMakesCamp = "the party makes camp";
     public const string Words = "Save View Magic Rest Alter Fix Exit";
@@ -114,9 +114,43 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         Messages,
         Display,
         Target,
+        Icon,
     }
 
     private Mode mode;
+    private readonly IconEditor icons = new(text, menu, graphics, frames);
+
+    // camp.pas:903-906: CharGen.CustomizeIcon, then the interface is drawn again.
+    private void StartIcon(IndexedCanvas canvas)
+    {
+        if (state.Current is not { } character)
+        {
+            OpenAlter(canvas);
+            return;
+        }
+        mode = Mode.Icon;
+        icons.Begin(canvas, character.Appearance, state.MoonPhases);
+    }
+
+    private void IconEdited(IconEditorResult result)
+    {
+        if (state.Current is { } character)
+        {
+            state.Current = character with
+            {
+                Appearance = character.Appearance with
+                {
+                    IconHead = result.Head,
+                    IconBody = result.Body,
+                    IconSize = result.Size,
+                    IconColors = result.Colors,
+                },
+            };
+        }
+        RedrawRequested = true;
+        afterRedraw = OpenAlter;
+        mode = Mode.Pause;
+    }
     private bool orderSelected;
     private int orderChoice = 1;
     private int speedChoice = 1;
@@ -161,6 +195,14 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         {
             return null;
         }
+        if (mode == Mode.Icon)
+        {
+            if (icons.PressKey(canvas, key, extended) is { } edited)
+            {
+                IconEdited(edited);
+            }
+            return null;
+        }
         if (mode == Mode.Display)
         {
             if (vertical.PressKey(canvas, key, extended) is not null)
@@ -193,6 +235,14 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         }
         if (mode is Mode.Pause or Mode.Messages)
         {
+            return null;
+        }
+        if (mode == Mode.Icon)
+        {
+            if (icons.PressClick(canvas, column, row, context) is { } edited)
+            {
+                IconEdited(edited);
+            }
             return null;
         }
         if (mode == Mode.Display)
@@ -337,8 +387,11 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             case 5:
                 Reopen(canvas);
                 break;
+            case 3:
+                StartIcon(canvas);
+                break;
             default:
-                // Unimplemented: Drop (camp.pas:799) and Icon (CharGen.CustomizeIcon).
+                // Unimplemented: Drop (camp.pas:799).
                 OpenAlter(canvas);
                 break;
         }

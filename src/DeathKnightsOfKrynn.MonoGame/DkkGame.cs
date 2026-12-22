@@ -127,7 +127,7 @@ public sealed class DkkGame : GoldBoxHost
         {
             // eclvm.pas:EnterCamp: the before-camp script has played; the camp menu comes next.
             campPending = false;
-            camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics));
+            camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
             camp.Closed = CampClosed;
             camp.Begin(canvas);
             return;

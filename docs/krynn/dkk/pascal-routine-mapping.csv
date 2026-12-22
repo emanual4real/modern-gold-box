@@ -138,7 +138,7 @@ cbtmap,BuildViewBuffer,Partial,CombatMap.ScrollViewTo,CombatViewTests,origin sou
 cbtmap,DirectionBetween,Implemented,CombatGeometry.DirTowardTarget,CombatRollsTests,origin source/death-knights-of-krynn/src/cbtmap.pas:676,"Same cones as charhlp.pas DirTowardTarget."
 chargen,MainMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:10,
 chargen,RemoveCreature,Partial,CharGenRules.RemoveCreature,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:16,"Tests derived from the Pascal. icon and record freeing are memory"
-chargen,CustomizeIcon,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:19,
+chargen,CustomizeIcon,Partial,,,origin source/death-knights-of-krynn/src/chargen.pas:19,
 chargen,CreateCharacterMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:47,
 chargen,DropCharacterMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:49,
 chargen,ModifyCharacterMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:51,
@@ -689,7 +689,7 @@ mapcurs,RestoreCursorBackground,Not started,,,origin source/death-knights-of-kry
 maptiles,Load24x24Set,Not started,,,origin source/death-knights-of-krynn/src/maptiles.pas:13,
 maptiles,FreeIconAnim,Not started,,,origin source/death-knights-of-krynn/src/maptiles.pas:17,
 maptiles,LoadIconAnim,Not started,,,origin source/death-knights-of-krynn/src/maptiles.pas:26,
-maptiles,DrawIconAnimSprite,Not started,,,origin source/death-knights-of-krynn/src/maptiles.pas:35,
+maptiles,DrawIconAnimSprite,Partial,,,origin source/death-knights-of-krynn/src/maptiles.pas:35,
 mapview,DisplayMapView,Partial,,,origin source/death-knights-of-krynn/src/mapview.pas:13,"Tests derived from the Pascal. screen flow; deferred to F"
 mapview,HorizonUpperColorOf,Implemented,ViewColorRules.HorizonUpperColor,PathingRulesTests,origin source/death-knights-of-krynn/src/mapview.pas:25,"Tests derived from the Pascal. colors only"
 mapview,HorizonLowerColorOf,Implemented,ViewColorRules.HorizonLowerColor,PathingRulesTests,origin source/death-knights-of-krynn/src/mapview.pas:36,"Tests derived from the Pascal. colors only"

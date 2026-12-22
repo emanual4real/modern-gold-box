@@ -65,7 +65,7 @@ public sealed class CampMenuTests
     private static (CampMenu Menu, IndexedCanvas Canvas) Open(State state)
     {
         var text = Text();
-        var menu = new CampMenu(text, new HorizontalMenuView(text, new HorizontalMenu()), new PartyPanel(text), state, new DkkFrames(DkkViewRendererTests.Graphics()));
+        var menu = new CampMenu(text, new HorizontalMenuView(text, new HorizontalMenu()), new PartyPanel(text), state, new DkkFrames(DkkViewRendererTests.Graphics()), DkkViewRendererTests.Graphics());
         var canvas = new IndexedCanvas(320, 200);
         menu.Begin(canvas);
         return (menu, canvas);

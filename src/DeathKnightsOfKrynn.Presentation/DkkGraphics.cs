@@ -125,4 +125,67 @@ public sealed class DkkGraphics
         loaded.RemoveAll(load => load.Slot == slot);
         loaded.Add(new WallSetLoad(slot, block));
     }
+
+    /// <summary>The palette entry each of the six icon colors repaints (gdconsts.pas:iconColorSlots, 2061); +8 is its bright pair.</summary>
+    private static readonly byte[] IconColorSlots = [1, 2, 3, 4, 6, 7];
+
+    /// <summary>
+    /// saveload.pas:LoadCharIconAnim (241-281) and maptiles.pas:LoadIconAnim (74-79): the head and body pictures of a character's combat icon
+    /// (CHEAD and CBODY, entry head or body, +64 for the large size; the second frame is entry +128), merged with an OR as
+    /// saveload.pas:MergeIcon does, color 8 turned to black (gdconsts.pas:iconRemapTo), and, with <paramref name="colors"/>, each of the six
+    /// icon colors repainted (low nibble for its color, high nibble for the color + 8). A transparent pixel is <see cref="IconImage.Transparent"/>.
+    /// </summary>
+    // PORT DEFECT: the source draws a CGA icon without the color 8 remap (saveload.pas:254-258); there is no CGA mode here.
+    public IconImage[] LoadCharIcon(byte head, byte body, byte size, IReadOnlyList<byte>? colors)
+    {
+        var offset = size == 2 ? 64 : 0;
+        var headArchive = readArchive("CHEAD.DAX");
+        var bodyArchive = readArchive("CBODY.DAX");
+        var frames = new IconImage[2];
+        for (var frame = 0; frame < 2; frame++)
+        {
+            var headPicture = pictures.Read(headArchive, (byte)(head + offset + frame * 128));
+            var bodyPicture = pictures.Read(bodyArchive, (byte)(body + offset + frame * 128));
+            var width = bodyPicture.PixelWidth;
+            var height = bodyPicture.Height;
+            var pixels = bodyPicture.Frames[0].ToArray();
+            var overlay = headPicture.Frames[0];
+            for (var index = 0; index < pixels.Length && index < overlay.Length; index++)
+            {
+                pixels[index] |= overlay[index];
+            }
+            frames[frame] = new IconImage(width, height, Recolor(pixels, colors));
+        }
+        return frames;
+    }
+
+    private static byte[] Recolor(byte[] pixels, IReadOnlyList<byte>? colors)
+    {
+        var table = new byte[16];
+        for (var index = 0; index < 16; index++)
+        {
+            table[index] = (byte)(index == 8 ? 0 : index);
+        }
+        if (colors is not null)
+        {
+            // saveload.pas:263-272 runs after the 8 to 0 remap, on the colors it left.
+            for (var slot = 0; slot < 6 && slot < colors.Count; slot++)
+            {
+                table[IconColorSlots[slot]] = (byte)(colors[slot] & 0x0F);
+                table[IconColorSlots[slot] + 8] = (byte)((colors[slot] & 0xF0) >> 4);
+            }
+        }
+        var result = new byte[pixels.Length];
+        for (var index = 0; index < pixels.Length; index++)
+        {
+            result[index] = pixels[index] == 0 ? IconImage.Transparent : table[pixels[index] & 0x0F];
+        }
+        return result;
+    }
+}
+
+/// <summary>A combat icon pose: width and height in pixels, and the colors with <see cref="Transparent"/> where nothing is drawn.</summary>
+public sealed record IconImage(int Width, int Height, byte[] Pixels)
+{
+    public const byte Transparent = 255;
 }
