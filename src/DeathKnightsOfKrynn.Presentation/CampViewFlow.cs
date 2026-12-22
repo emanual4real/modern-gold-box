@@ -41,6 +41,7 @@ public sealed partial class CampMenu
     private void StartView(IndexedCanvas canvas)
     {
         viewChoice = 1;
+        tradeIndex = Math.Max(state.CurrentIndex, 0);
         OpenView(canvas);
     }
 
@@ -124,7 +125,19 @@ public sealed partial class CampMenu
             StartFlow(canvas, ViewSpellsFlow(canvas));
             return;
         }
-        // Unimplemented: Trade (TradeTreasureMenu), Drop (DropMoneyMenu) and the paladin's
+        if (answer == 2)
+        {
+            flowEnd = OpenView;
+            StartFlow(canvas, TradeMoneyFlow(canvas));
+            return;
+        }
+        if (answer is 3 or 4)
+        {
+            flowEnd = OpenView;
+            StartFlow(canvas, DropMoneyFlow(canvas));
+            return;
+        }
+        // Unimplemented: the paladin's
         // Heal and Cure (viewchar.pas:380-390); the menu opens again.
         OpenView(canvas);
     }

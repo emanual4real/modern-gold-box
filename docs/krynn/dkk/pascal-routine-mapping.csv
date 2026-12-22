@@ -885,12 +885,12 @@ viewchar,SpellMenu,Partial,CampMenu.BeginSpellMenu,CampMenuTests,origin source/d
 viewchar,PickCharacter,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:72,
 viewchar,ClassConHpBonus,Implemented,ClassCalculator.ClassConHpBonus,DrainEffectTests,origin source/death-knights-of-krynn/src/viewchar.pas:79,"Tests derived from the Pascal."
 viewchar,AdjustLevelHitPoints,Implemented,ClassCalculator.AdjustLevelHitPoints,DrainEffectTests,origin source/death-knights-of-krynn/src/viewchar.pas:88,"Tests derived from the Pascal."
-viewchar,DropMoneyMenu,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:92,
+viewchar,DropMoneyMenu,Partial,CampMenu.DropMoneyFlow,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:92,
 viewchar,HitPointCap,Implemented,ClassCalculator.HitPointCap,DrainEffectTests,origin source/death-knights-of-krynn/src/viewchar.pas:97,"Tests derived from the Pascal."
 viewchar,JoinItem,Implemented,ItemRules.JoinItem,ItemRulesTests,origin source/death-knights-of-krynn/src/viewchar.pas:104,"Tests derived from the Pascal. SOURCE DEFECT recorded: the charges, effect and special tests compare an item with itself."
 viewchar,CanHeal,Implemented,PaladinAbilities.CanHeal,PaladinAbilitiesTests,origin source/death-knights-of-krynn/src/viewchar.pas:106,"Tests derived from the Pascal."
 viewchar,CanCure,Implemented,PaladinAbilities.CanCure,PaladinAbilitiesTests,origin source/death-knights-of-krynn/src/viewchar.pas:108,"Tests derived from the Pascal."
-viewchar,TradeTreasureMenu,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:110,
+viewchar,TradeTreasureMenu,Partial,CampMenu.TradeMoneyFlow,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:110,
 viewchar,PaladinLayOnHands,Implemented,PaladinAbilities.LayOnHands,PaladinAbilitiesTests,origin source/death-knights-of-krynn/src/viewchar.pas:112,"Tests derived from the Pascal. Heal whom question and messages not ported."
 viewchar,PaladinCureDisease,Implemented,PaladinAbilities.CureDisease,PaladinAbilitiesTests,origin source/death-knights-of-krynn/src/viewchar.pas:114,"Tests derived from the Pascal. SOURCE DEFECT: the source does nothing with the answer."
 viewchar,CheckItemAvail,Partial,ItemRules.CheckItemAvail,ItemRulesTests,origin source/death-knights-of-krynn/src/viewchar.pas:116,"Tests derived from the Pascal. The must-be-unreadied message and the question screen are not shown; the answer is a callback."

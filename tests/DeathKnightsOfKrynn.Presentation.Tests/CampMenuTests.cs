@@ -342,6 +342,63 @@ public sealed class CampMenuTests
         Assert.True(menu.RedrawRequested);
     }
 
+    private static void Type(CampMenu menu, IndexedCanvas canvas, string keys)
+    {
+        foreach (var key in keys)
+        {
+            menu.PressKey(canvas, key, false);
+        }
+    }
+
+    // viewchar.pas:994-1080 and money.pas:134-181, 306-: Drop picks the coin, asks how much, and the coins are lost.
+    [Fact]
+    public void DroppingMoneyTakesTheTypedAmount()
+    {
+        var cleric = Cleric();
+        var state = new State { Current = cleric with { Money = new Money(50, 0, 0) } };
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'V', false);
+        menu.PressKey(canvas, 'D', false); // Drop
+        menu.PressKey(canvas, '\r', false); // the steel row
+        Type(menu, canvas, "20\r");
+        Assert.Equal(30, state.Current!.Money.Steel);
+        menu.PressKey(canvas, (char)27, true); // leave the coin list
+    }
+
+    // The number is cut to the most the character has (money.pas:150-157).
+    [Fact]
+    public void ADroppedAmountIsCutToWhatTheCharacterHas()
+    {
+        var cleric = Cleric();
+        var state = new State { Current = cleric with { Money = new Money(50, 0, 0) } };
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'V', false);
+        menu.PressKey(canvas, 'D', false);
+        menu.PressKey(canvas, '\r', false);
+        Type(menu, canvas, "999\r");
+        Assert.Equal(0, state.Current!.Money.Steel);
+    }
+
+    // viewchar.pas:907-992 and money.pas:183-: Trade picks a member and a coin, and the coins move.
+    [Fact]
+    public void TradingMoneyMovesItToTheChosenMember()
+    {
+        var state = Camping();
+        var first = state.Current! with { Money = new Money(50, 0, 0) };
+        var second = PartyPanelTests.Member("Caramon");
+        state.Machine!.Party = [first, second with { Abilities = first.Abilities, Progression = first.Progression, Combat = first.Combat }];
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'V', false);
+        menu.PressKey(canvas, 'T', false); // Trade
+        menu.InterfaceRedrawn(canvas);
+        menu.PressKey(canvas, (char)80, true); // the second member
+        menu.PressKey(canvas, '\r', false); // Select
+        menu.PressKey(canvas, '\r', false); // the steel row
+        Type(menu, canvas, "10\r");
+        Assert.Equal(40, state.Machine.Party[0].Money.Steel);
+        Assert.Equal(10, state.Machine.Party[1].Money.Steel);
+    }
+
     private static State Camping()
     {
         var machine = new DeathKnightsOfKrynn.Formats.Scripting.ScriptMachine(

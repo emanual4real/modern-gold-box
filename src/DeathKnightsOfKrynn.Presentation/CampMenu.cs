@@ -120,6 +120,8 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         Icon,
         View,
         Items,
+        Coin,
+        Amount,
     }
 
     private Mode mode;
@@ -232,6 +234,22 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             }
             return null;
         }
+        if (mode == Mode.Coin)
+        {
+            if (vertical.PressKey(canvas, key, extended) is { } coin)
+            {
+                CoinPicked(canvas, coin);
+            }
+            return null;
+        }
+        if (mode == Mode.Amount)
+        {
+            if (!extended)
+            {
+                AmountKey(canvas, key);
+            }
+            return null;
+        }
         if (menu.PressKey(canvas, key, extended) is not { } answer)
         {
             return null;
@@ -280,6 +298,18 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             {
                 ItemsPicked(canvas, chosen);
             }
+            return null;
+        }
+        if (mode == Mode.Coin)
+        {
+            if (vertical.PressClick(canvas, column, row, context) is { } coin)
+            {
+                CoinPicked(canvas, coin);
+            }
+            return null;
+        }
+        if (mode == Mode.Amount)
+        {
             return null;
         }
         if (menu.PressClick(canvas, column, row, context) is not { } click)
