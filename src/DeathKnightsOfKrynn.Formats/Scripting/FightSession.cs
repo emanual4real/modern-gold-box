@@ -11,8 +11,9 @@ public sealed class FightSession
     private readonly IEnumerator<bool> steps;
     private readonly Action finish;
 
-    internal FightSession(CombatLoop loop, IReadOnlyList<RoundCreature> creatures, CombatState state, Action finish)
+    internal FightSession(CombatLoop loop, IReadOnlyList<RoundCreature> creatures, CombatState state, CombatMap map, Action finish)
     {
+        Map = map;
         Loop = loop;
         Creatures = creatures;
         State = state;
@@ -27,6 +28,9 @@ public sealed class FightSession
     public IReadOnlyList<RoundCreature> Creatures { get; }
 
     public CombatState State { get; }
+
+    /// <summary>The arena's view of the fight: which cell the 7 by 7 view starts at, and where each creature stands in it.</summary>
+    public CombatMap Map { get; }
 
     /// <summary>The fight has ended and the party and monsters have taken back what it changed.</summary>
     public bool Finished { get; private set; }

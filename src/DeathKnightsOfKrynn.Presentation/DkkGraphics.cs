@@ -66,6 +66,33 @@ public sealed class DkkGraphics
     public DaxPicture? Cursor => cursor ??= pictures.Read(readArchive("8X8D1.DAX"), 204);
 
     private DaxPicture? cursor;
+    /// <summary>
+    /// combatst.pas:LoadCombatTileSet (454-476): the 24 by 24 pixel tiles of the arena's ground, DUNGCOM entry 1 (25 tiles) in a dungeon and WILDCOM
+    /// entry 1 (38 tiles) on the overland map (maptiles.pas:Load24x24Set, 38-58). A terrain's tile is its <c>Code</c>.
+    /// </summary>
+    public IReadOnlyList<byte[]> LoadCombatTiles(bool dungeon)
+    {
+        var picture = pictures.Read(readArchive(dungeon ? "DUNGCOM.DAX" : "WILDCOM.DAX"), 1);
+        return picture.Frames.Take(dungeon ? 25 : 38).ToArray();
+    }
+
+    /// <summary>
+    /// maptiles.pas:LoadIconAnim('CPIC', id) (91-109): a monster's combat icon, CPIC1 entry id and id + 128 for its second pose, its colour 8
+    /// turned to black (gdconsts.pas:iconRemapTo). Black is transparent.
+    /// </summary>
+    // PORT DEFECT: the source draws a CGA icon without the colour 8 remap (maptiles.pas:100-107); there is no CGA mode here.
+    public IconImage[] LoadMonsterIcon(byte id)
+    {
+        var archive = readArchive("CPIC1.DAX");
+        var poses = new IconImage[2];
+        for (var pose = 0; pose < 2; pose++)
+        {
+            var picture = pictures.Read(archive, (byte)(id + pose * 128));
+            poses[pose] = new IconImage(picture.PixelWidth, picture.Height, Recolor(picture.Frames[0], null));
+        }
+        return poses;
+    }
+
     private DaxPicture? bigPicture;
     private int bigPictureId = -1;
 

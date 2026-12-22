@@ -26,6 +26,10 @@ public sealed class DkkGame : GoldBoxHost
     private readonly ExplorationMenus? menus;
     private readonly NoncombatInterface? interfaces;
     private DaxPicture? lastPicture;
+    private FightSession? fight;
+    private CombatView? combatView;
+    private double fightTimer;
+    private bool fightEnding;
     private DaxPicture? lootPicture;
     private DaxPicture? campPicture;
     private readonly DkkInput input;
@@ -129,6 +133,9 @@ public sealed class DkkGame : GoldBoxHost
             case VaultEvent:
                 StartTown(TownKind.Vault);
                 break;
+            case CombatEvent { Fight: { } played }:
+                StartFight(played);
+                break;
             case PostCombatEvent settled:
                 // postcbt.pas:PostCombat: the summary, then the treasure menu.
                 StartLoot(settled);
@@ -177,6 +184,56 @@ public sealed class DkkGame : GoldBoxHost
         interfaceDrawn = true;
         ShowBigPicture(112);
         DrawCursor();
+    }
+
+    // eclvm.pas:EclCombat (955-1001) with monsters: charhlp.pas:DisplayCombatInterface, then combat.pas:CombatMain a turn at a time.
+    // Unimplemented: the combat menu and the panel (E2); the computer plays every turn (FightServices), and any key plays out the rest.
+    private void StartFight(FightSession played)
+    {
+        fight = played;
+        fightTimer = 0;
+        combatView = new CombatView(session.Graphics, new DkkFrames(session.Graphics));
+        combatView.Open(canvas, played, !session.Movement.Overland, session.Scene?.MoonPhases ?? [0, 0, 0]);
+        player!.Hold();
+    }
+
+    private const double FightStepMilliseconds = 250;
+    private const double FightEndMilliseconds = 1000;
+
+    private void AdvanceFight(double elapsed)
+    {
+        fightTimer += elapsed;
+        if (fightEnding)
+        {
+            if (fightTimer >= FightEndMilliseconds)
+            {
+                EndFight();
+            }
+            return;
+        }
+        if (fightTimer < FightStepMilliseconds)
+        {
+            return;
+        }
+        fightTimer = 0;
+        if (fight!.Step())
+        {
+            combatView!.Draw(canvas, fight);
+        }
+        else
+        {
+            fightEnding = true;
+            combatView!.Draw(canvas, fight);
+        }
+    }
+
+    private void EndFight()
+    {
+        fight = null;
+        fightEnding = false;
+        combatView = null;
+        DrawInterface();
+        player!.Release(canvas);
     }
 
     private void StartTown(TownKind kind, IEnumerable<Item>? stock = null)
@@ -361,7 +418,14 @@ public sealed class DkkGame : GoldBoxHost
                 DrawInterface();
                 menus.Open(canvas);
             }
-            player.Advance(canvas, gameTime.ElapsedGameTime.TotalMilliseconds);
+            if (fight is not null)
+            {
+                AdvanceFight(gameTime.ElapsedGameTime.TotalMilliseconds);
+            }
+            else
+            {
+                player.Advance(canvas, gameTime.ElapsedGameTime.TotalMilliseconds);
+            }
             if (camp is { IsOpen: true } open)
             {
                 open.TraceActive = input.State.TraceActive;
@@ -376,6 +440,18 @@ public sealed class DkkGame : GoldBoxHost
             Settle();
             foreach (var press in input.Poll(keyboard, Mouse.GetState(), FrameBounds()))
             {
+                if (fight is not null)
+                {
+                    // Any key or click plays the rest of the fight at once and shows how it ended.
+                    if (!fightEnding)
+                    {
+                        fight.RunToEnd();
+                        combatView!.Draw(canvas, fight);
+                        fightEnding = true;
+                        fightTimer = 0;
+                    }
+                    continue;
+                }
                 if (townActive && camp is { IsOpen: true } town)
                 {
                     if (press.IsClick)

@@ -508,7 +508,7 @@ public sealed class ScriptMachine
         {
             SurpriseMask = Memory[SurpriseAddress],
         };
-        return new FightSession(loop, fighters, start, () =>
+        return new FightSession(loop, fighters, start, services.Map, () =>
         {
             Memory[SurpriseAddress] = loop.SurpriseMask;
 
