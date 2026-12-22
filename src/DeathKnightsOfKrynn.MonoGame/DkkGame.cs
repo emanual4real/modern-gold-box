@@ -96,10 +96,15 @@ public sealed class DkkGame : GoldBoxHost
                 // eclvm.pas:EclPicture (502-533): a PIC (below 112) stays loaded in portraitAnimation for the shop, temple and vault screens.
                 // A big picture (112 and up) frees it (portrait.pas:LoadBigPic) and covers the screen below the row divider; the party panel
                 // then draws nothing (bigPictureShown), except for 112, the overland map.
-                // Unimplemented: showing a PIC while the script runs; MapCurs.DrawCursor on picture 112 (the overland party marker, B3).
+                // Unimplemented: MapCurs.DrawCursor on picture 112 (the overland party marker, B3).
                 if (picture.Id < 112)
                 {
                     lastPicture = session.Graphics.LoadPicture(picture.Id);
+                    if (lastPicture is not null)
+                    {
+                        // Portrait.DisplayImageBuf(3, 3, True, frames[1]): cell (3, 3) is pixel (16, 16). Only frame 1 is drawn.
+                        canvas.Draw(lastPicture.Frames[0], lastPicture.PixelWidth, lastPicture.Height, 16, 16);
+                    }
                 }
                 else
                 {
@@ -110,7 +115,7 @@ public sealed class DkkGame : GoldBoxHost
             case CommandEvent { Opcode: 0x3D }:
                 // eclvm.pas:EclClearBox (1272-1284) clears bigPictureShown.
                 campPanel!.BigPictureShown = false;
-                DrawInterface();
+                ClearBox();
                 break;
             case ShopEvent shop:
                 StartTown(TownKind.Shop, shop.Stock);
@@ -139,6 +144,16 @@ public sealed class DkkGame : GoldBoxHost
             canvas.Draw(big.Frames[0], big.PixelWidth, big.Height, 8, 8);
         }
         campPanel!.BigPictureShown = id != 112;
+    }
+
+    // eclvm.pas:EclClearBox (1272-1284): the frame, the party, the position line and the picture of the last PICTURE command.
+    private void ClearBox()
+    {
+        interfaceDrawn = true;
+        if (session.Scene is { } scene && interfaces is not null)
+        {
+            interfaces.DrawTown(canvas, session.Graphics, scene, session.Party, session.CurrentCharacter, InterfaceState.View3D, lastPicture, input.State.TraceActive);
+        }
     }
 
     private void StartTown(TownKind kind, IEnumerable<Item>? stock = null)
