@@ -104,18 +104,32 @@ vulnerability (50, 54) are DKK's hot and cold Fire Shield.
 | 151 | 116 | Poison resistance |
 | 152 | 119 | -1 attack |
 
-**Needs a code comparison**
+**Compared 2026-12-21** (handlers in `effhndlr.pas` of both games)
 
-| CoK number | Question |
+| CoK number | Result |
 |---:|---|
-| 40 | DKK has no handler at 40. How does DKK clear a stinking cloud? |
-| 68 | CoK uses it for Feeblemind and for exploding creatures. DKK's Feeblemind is 61 |
-| 93 | Both halve some weapons' damage, but test different `ITEMS` fields |
-| 109 | DKK uses it for a used lay on hands. What does CoK use it for? |
-| 110 | Both reset a daily cure ability, for knights in CoK and paladins in DKK |
+| 40 | **Only in CoK.** Its handler (`EffClearStinkingCloud`, `effhndlr.pas:227`) clears a cloud when the effect ends. DKK has no handler at 40 (`EffNoneB`); its clouds are `TCloudNode` records with a countdown (`magic.pas:1640-1665`, `FxEngine.CountDownAreaEffects`). Stays unified 126. |
+| 68 | **CoK 68 is Feeblemind, DKK 61.** CoK's constant `FEEBLEMINDED = 68` has the handler `EffQueueExplosion` (`effhndlr.pas:2189`), which queues a creature that is out of play as exploded; CoK's exploding creatures use the same number. DKK keeps `FEEBLEMINDED = 61` and uses 68 for `DRAIN_TWO`. Translate CoK 68 to unified 61 and keep CoK's handler in CoK's rules. DKK 68 stays 68. |
+| 93 | **Same number, same meaning, different test.** Both halve a weapon's damage; CoK tests `defenseFlags and $81` (`effhndlr.pas:1903`), DKK tests the weapon class is 0 or 1 (`effhndlr.pas:1597-1603`). Each game keeps its test. |
+| 109 | **Same.** Both handlers do nothing (CoK `EffNoneC`, DKK `EffLayOnHandsUsed`); the effect is only a marker for a used daily ability. |
+| 110 | **Same.** Knight's level bucket in CoK, paladin's cure-disease uses in DKK, both one per five levels; the class differs, the effect is one "reset daily uses". |
 
-Numbers without a handler can still be tested by number elsewhere. A sweep of
-those uses is part of the work.
+So CoK 68 becomes 61 in the translation, and CoK's own 61 (ring of fire
+resistance) is 135 as listed above. No other new numbers.
+
+Numbers without a handler can still be tested by number elsewhere.
+
+**Sweep for ids without a handler** (2026-12-21, by script over the `.pas`
+files, so it only finds the call shapes it looks for):
+
+- Named ids (`C_Effect.X`) used with no handler: none in CoK; DKK has three,
+  `STORED_FIREBALL` (78), `GAZE_CHARM` (81) and `BREATH_BOLT` (85), which are
+  tags for other code (`fxengine.pas`, `magic.pas`).
+- Numeric ids in `AddEffect`, `RemoveEffect`, `TriggerEffect`, `HasEffect` and
+  `.id =` with no handler: CoK 4, 6, 78, 83, 84, 85, 90 and 104 (`fxengine.pas`,
+  `magic.pas`, `effhndlr.pas`); DKK 90, 100 and 104 (`fxengine.pas`). These
+  must be checked by hand when the list is written, since a number the
+  translation does not name would be lost.
 
 ## A likely DKK source defect
 
@@ -146,3 +160,16 @@ observed in the running game.
 The smaller alternative is to leave each game's numbers alone and translate only
 in the importer. It is much less work, but shared spell and effect code would
 then need per-game numbers.
+
+## Where the list is now
+
+`ModernGoldBox.Engine.Magic.SpellKind` and `EffectKind` hold the shared
+numbers and names, written by `tools/generate_unified_ids.py` from the tables
+above and the Pascal constants and `spellNames`. DKK's numbers are the
+shared numbers. `ChampionsOfKrynn.Core.Magic.ChampionsMagicIds` translates
+CoK's numbers both ways. DKK numbers need no translation.
+
+Names: spells come from DKK's `c_spell.pas` and `spellNames`, effects from
+`c_effect.pas`; effects with no name there are `EffectN` until someone reads
+their handler. The two existing CoK types, `SpellId` and `EffectId`, still wrap
+CoK's own numbers; moving CoK onto the list is the next step.
