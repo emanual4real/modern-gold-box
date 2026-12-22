@@ -28,7 +28,8 @@ public sealed class DkkSession(
     /// <summary>The party as the scripts have left it.</summary>
     public IReadOnlyList<DeathKnightsCharacter> Party => machine.Party;
 
-    public ushort VaultFunds { get; } = vaultFunds;
+    /// <summary>The steel the vault holds (the vault file's money, vault.pas), for the save.</summary>
+    public ushort VaultFunds => (ushort)vaultMoney.Steel;
 
     /// <summary>GDVars.textDelay (gameinit.pas:166, 280): the pause of a timed message is this times 100 ms.</summary>
     public byte TextDelay { get; set; } = 4;
@@ -126,9 +127,12 @@ public sealed class DkkSession(
         return due;
     }
 
-    // GDVars.treasureItems: the items the vault holds (vault.pas).
-    // Unimplemented: the vault file (SaveLoad.WriteVaultFile), so the items last only while the game runs.
+    // The vault file (saveload.pas:LoadVault, WriteVaultFile): the money and the items the vault holds, and GDVars.treasureItems, the list
+    // the shop sells from and the vault screen works on.
+    // Unimplemented: the vault file on disk, so the items last only while the game runs; the money is saved with the game as VaultFunds.
     private readonly List<Item> vaultItems = [];
+    private (int Steel, int Gems, int Jewelry) vaultMoney = (vaultFunds, 0, 0);
+    private readonly List<Item> treasureItems = [];
 
     /// <summary>zone0^.difficulty (types.pas:362): 1..5, at 0x4CF4.</summary>
     private const ushort AntiMagicAddress = 0x4BE5;
@@ -213,7 +217,25 @@ public sealed class DkkSession(
             set => machine.PooledMoney = value;
         }
 
-        public IList<Item> VaultItems => session.vaultItems;
+        public IList<Item> TreasureItems => session.treasureItems;
+
+        // vault.pas:30-36: the treasure list and the pool are the vault's, from its file.
+        public void LoadVault()
+        {
+            session.treasureItems.Clear();
+            session.treasureItems.AddRange(session.vaultItems);
+            machine.PooledMoney = session.vaultMoney;
+        }
+
+        // vault.pas:95: WriteVaultFile on leaving.
+        public void WriteVault()
+        {
+            session.vaultItems.Clear();
+            session.vaultItems.AddRange(session.treasureItems);
+            session.vaultMoney = machine.PooledMoney;
+        }
+
+        public byte PriceLevel => machine.Memory[0x7F6D];
 
         public byte PartyMoveModifier => machine.Memory[0x7F72];
 

@@ -809,11 +809,11 @@ saveload,WriteVaultFile,Partial,SaveRules.VaultFileSize,SaveRulesTests,origin so
 saveload,ScanSaveFiles,Partial,SaveRules.ScanSaveFiles,SaveRulesTests,origin source/death-knights-of-krynn/src/saveload.pas:94,"Tests derived from the Pascal. file listing and reading the name and NPC byte are the host"
 saveload,MergeIcon,Implemented,SaveRules.MergeIcon,SaveRulesTests,origin source/death-knights-of-krynn/src/saveload.pas:229,"Tests derived from the Pascal. ok"
 saveload,SaveSize,Implemented,SaveRules.SaveSize,SaveRulesTests,origin source/death-knights-of-krynn/src/saveload.pas:855,"Tests derived from the Pascal. ok"
-shop,ShopMainMenu,Partial,ShopRules.MenuChoices, LeaveNeedsQuestion,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:13,"Tests derived from the Pascal. menu, Take, Pool, Share, Exit and View in CampTownMenu.cs; Buy and Appraise not yet"
+shop,ShopMainMenu,Partial,ShopRules.MenuChoices, LeaveNeedsQuestion,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:13,"Tests derived from the Pascal. menu, Take, Pool, Share, Exit and View in CampTownMenu.cs; Buy in CampShopBuy.cs"
 shop,GiveItemCopyToCreature,Implemented,ShopRules.GiveItemCopy,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:20,"Tests derived from the Pascal. ok"
-shop,DisplayShopMoney,Partial,ShopRules.GoldLabel, PoolLabel,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:24,"Tests derived from the Pascal. drawing is a screen"
-shop,ShopBuyItemSelection,Partial,ShopRules.Price,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:42,"Tests derived from the Pascal. the list is a screen"
-shop,ShopBuyMenu,Partial,ShopRules.Buy,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:108,"Tests derived from the Pascal. messages and the menu are a screen"
+shop,DisplayShopMoney,Partial,ShopRules.GoldLabel, PoolLabel,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:24,"Tests derived from the Pascal. drawn in CampShopBuy.cs"
+shop,ShopBuyItemSelection,Partial,ShopRules.Price,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:42,"Tests derived from the Pascal. list rows in CampShopBuy.cs"
+shop,ShopBuyMenu,Partial,ShopRules.Buy,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:108,"Tests derived from the Pascal. list and messages in CampShopBuy.cs"
 sounddrv,SoundCommand,Not started,,,origin source/death-knights-of-krynn/src/sounddrv.pas:12,
 sounddrv,StartSound,Not started,,,origin source/death-knights-of-krynn/src/sounddrv.pas:17,
 sounddrv,InstallSoundTimer,Not started,,,origin source/death-knights-of-krynn/src/sounddrv.pas:26,

@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Characters;
 using ModernGoldBox.Engine;
 using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Formats.Saves;
@@ -88,8 +89,8 @@ public sealed class DkkGame : GoldBoxHost
             case CommandEvent { Opcode: 0x3D }:
                 DrawInterface();
                 break;
-            case ShopEvent:
-                StartTown(TownKind.Shop);
+            case ShopEvent shop:
+                StartTown(TownKind.Shop, shop.Stock);
                 break;
             case TempleEvent:
                 StartTown(TownKind.Temple);
@@ -102,14 +103,14 @@ public sealed class DkkGame : GoldBoxHost
 
     // eclvm.pas:EclCombat (no monsters): Shop.ShopMainMenu, Temple.TempleMainMenu or Vault.PoolVault runs, and the script goes on after it.
     // Unimplemented: the picture behind the screens (A5); the exploration view stands in for it.
-    private void StartTown(TownKind kind)
+    private void StartTown(TownKind kind, IEnumerable<Item>? stock = null)
     {
         DrawInterface();
         camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
         camp.TownClosed = TownClosed;
         townActive = true;
         player!.Hold();
-        camp.BeginTown(canvas, kind);
+        camp.BeginTown(canvas, kind, stock);
     }
 
     private void TownClosed()

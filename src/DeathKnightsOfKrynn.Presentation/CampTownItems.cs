@@ -140,7 +140,7 @@ public sealed partial class CampMenu
         }
         ShowYellow(canvas, "Your " + NameOf(item) + "will be left in the vault", true);
         yield return true;
-        state.VaultItems.Add(item with { Equipped = item.Equipped });
+        state.TreasureItems.Add(item with { Equipped = item.Equipped });
         var character = state.Current!;
         state.Current = character with { Items = [.. character.Items.Where(other => !ReferenceEquals(other, item))] };
     }

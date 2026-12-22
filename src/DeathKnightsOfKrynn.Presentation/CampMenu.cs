@@ -79,11 +79,20 @@ public interface ICampState
     /// <summary>GDVars.pooledMoney[4..6]: the party's pooled steel, gems and jewelry, which a sale, an identification or a deposit may draw on or add to.</summary>
     (int Steel, int Gems, int Jewelry) PooledMoney { get; set; }
 
-    /// <summary>GDVars.treasureItems: what the vault holds, in the order left.</summary>
-    IList<DeathKnightsOfKrynn.Core.Characters.Item> VaultItems { get; }
+    /// <summary>GDVars.treasureItems: what the shop sells or the vault holds, in the order left.</summary>
+    IList<DeathKnightsOfKrynn.Core.Characters.Item> TreasureItems { get; }
+
+    /// <summary>saveload.pas:LoadVault: the treasure list and the pool become the vault's.</summary>
+    void LoadVault();
+
+    /// <summary>saveload.pas:WriteVaultFile: the vault keeps the treasure list and the pool.</summary>
+    void WriteVault();
 
     /// <summary>The exploration scene (position, facing, time) that PrintMiscInfo reports, or null with no map.</summary>
     DkkViewScene? Scene { get; }
+
+    /// <summary>zone1^.priceLevel[priceLevelIndex] (the byte at $7F6D): the shop's price level.</summary>
+    byte PriceLevel { get; }
 
     /// <summary>zone1^.modPartyMove (the byte at $7F72), for CharHlp.RecalcStats.</summary>
     byte PartyMoveModifier { get; }

@@ -18,7 +18,7 @@ public enum TownKind
 /// money choices (Take, Pool, Share, the vault's Money) and the question on leaving with money left. The view, items and spells of a
 /// character are the camp's flows, which read <see cref="ICampState.Interface"/> for the words that apply.
 /// </summary>
-// Unimplemented: Buy (shop.pas:ShopBuyMenu) and the vault's Take
+// Unimplemented: the vault's Take
 // (postcbt.pas:LootTakeMenu) and its file (saveload.pas:LoadVault, WriteVaultFile); each of them returns to the menu at once.
 // Unimplemented: the picture behind the screens (charhlp.pas:DisplayNoncombatInterface for SHOP_TEMPLE and IN_VAULT draw a portrait,
 // which needs the picture formats, A5); the host draws the exploration view instead.
@@ -44,17 +44,30 @@ public sealed partial class CampMenu
     public InterfaceState Interface => state.Interface;
 
     /// <summary>Opens the shop, temple or vault: the pool starts empty (not in the vault) and the menu comes up with its first choice after Buy.</summary>
-    public void BeginTown(IndexedCanvas canvas, TownKind kind)
+    public void BeginTown(IndexedCanvas canvas, TownKind kind, IEnumerable<DeathKnightsOfKrynn.Core.Characters.Item>? stock = null)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         town = kind;
         townReturn = state.Interface;
         state.Interface = kind == TownKind.Vault ? InterfaceState.InVault : InterfaceState.ShopTemple;
         verticalClick.Interface = state.Interface;
-        if (kind != TownKind.Vault)
+        if (kind == TownKind.Vault)
+        {
+            // vault.pas:30-36: the treasure list is emptied and the vault is loaded into it.
+            state.LoadVault();
+        }
+        else
         {
             // shop.pas:178, temple.pas:272: FillChar(pooledMoney, 0).
             state.PooledMoney = (0, 0, 0);
+            if (stock is not null)
+            {
+                state.TreasureItems.Clear();
+                foreach (var item in stock)
+                {
+                    state.TreasureItems.Add(item);
+                }
+            }
         }
         townChoice = 1;
         IsOpen = true;
@@ -76,7 +89,7 @@ public sealed partial class CampMenu
 
     // money.pas:DetermineTreasure.
     private (bool Coins, bool Items) Treasure() =>
-        MoneyRules.DetermineTreasure(Pool(), state.VaultItems.Count > 0);
+        MoneyRules.DetermineTreasure(Pool(), state.TreasureItems.Count > 0);
 
     private void ReopenTown(IndexedCanvas canvas)
     {
@@ -191,12 +204,15 @@ public sealed partial class CampMenu
                 flowEnd = ReopenTown;
                 StartFlow(canvas, LeaveTownFlow(canvas));
                 return;
+            case 0 when town == TownKind.Shop:
+                flowEnd = AfterMoneyRedraw;
+                StartFlow(canvas, BuyFlow(canvas));
+                return;
             case 0 when town == TownKind.Temple:
                 flowEnd = AfterMoneyRedraw;
                 StartFlow(canvas, HealFlow(canvas));
                 return;
             default:
-                // Unimplemented: Buy (0 in the shop).
                 ReopenTown(canvas);
                 return;
         }
@@ -356,6 +372,11 @@ public sealed partial class CampMenu
 
     private void EndTown(IndexedCanvas canvas)
     {
+        if (town == TownKind.Vault)
+        {
+            // vault.pas:95: SaveLoad.WriteVaultFile.
+            state.WriteVault();
+        }
         // PORT DEFECT: temple.pas:261-313 never put the interface state back and shop.pas:223 does; both are put back so the host's
         // exploration screen is the one it left.
         state.Interface = townReturn;

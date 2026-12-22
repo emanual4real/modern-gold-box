@@ -63,13 +63,23 @@ public sealed class CampMenuTests
 
         public byte PartyMoveModifier => 0;
 
+        public byte PriceLevel { get; set; } = 0x10;
+
         public DkkViewScene? Scene { get; set; }
 
         public InterfaceState Interface { get; set; } = InterfaceState.Camping;
 
         public (int Steel, int Gems, int Jewelry) PooledMoney { get; set; }
 
-        public IList<DeathKnightsOfKrynn.Core.Characters.Item> VaultItems { get; } = [];
+        public IList<DeathKnightsOfKrynn.Core.Characters.Item> TreasureItems { get; } = [];
+
+        public int Loaded { get; private set; }
+
+        public int Written { get; private set; }
+
+        public void LoadVault() => Loaded++;
+
+        public void WriteVault() => Written++;
     }
 
     private static (CampMenu Menu, IndexedCanvas Canvas) Open() => Open(new State());
@@ -346,7 +356,7 @@ public sealed class CampMenuTests
         menu.PressKey(canvas, 'D', false);
         menu.Advance(canvas, 5000);
         Assert.Empty(state.Current!.Items);
-        Assert.Single(state.VaultItems);
+        Assert.Single(state.TreasureItems);
     }
 
     private static (CampMenu Menu, IndexedCanvas Canvas, State State, Func<bool> Closed) OpenTownMenu(TownKind kind, ushort steel)
@@ -531,6 +541,57 @@ public sealed class CampMenuTests
         Finish(menu, canvas); // the temple does not redraw when nothing was appraised
         menu.PressKey(canvas, 'P', false);
         Assert.Equal(20, state.PooledMoney.Steel);
+    }
+
+    // shop.pas:108-161: the item at the cursor is bought for its price from the buyer's steel and added to the items.
+    [Fact]
+    public void BuyingTakesThePriceAndGivesTheItem()
+    {
+        var (menu, canvas, state, _) = OpenTownMenu(TownKind.Shop, 150);
+        state.TreasureItems.Add(Gem(100));
+        menu.PressKey(canvas, 'B', false);
+        menu.PressKey(canvas, '\r', false);
+        Finish(menu, canvas);
+        Assert.Equal(50, state.Machine!.Party[0].Money.Steel);
+        Assert.Single(state.Machine.Party[0].Items);
+    }
+
+    // shop.pas:139-141: the pool pays what the buyer's steel cannot.
+    [Fact]
+    public void BuyingDrawsOnThePoolWhenShort()
+    {
+        var (menu, canvas, state, _) = OpenTownMenu(TownKind.Shop, 40);
+        state.TreasureItems.Add(Gem(100));
+        state.PooledMoney = (100, 0, 0);
+        menu.PressKey(canvas, 'B', false);
+        menu.PressKey(canvas, '\r', false);
+        Finish(menu, canvas);
+        Assert.Equal(0, state.Machine!.Party[0].Money.Steel);
+        Assert.Equal(40, state.PooledMoney.Steel);
+        Assert.Single(state.Machine.Party[0].Items);
+    }
+
+    // shop.pas:157-158: with too little money, "not enough money." and nothing is bought.
+    [Fact]
+    public void BuyingWithoutTheMoneyBuysNothing()
+    {
+        var (menu, canvas, state, _) = OpenTownMenu(TownKind.Shop, 40);
+        state.TreasureItems.Add(Gem(100));
+        menu.PressKey(canvas, 'B', false);
+        menu.PressKey(canvas, '\r', false);
+        Finish(menu, canvas);
+        Assert.Equal(40, state.Machine!.Party[0].Money.Steel);
+        Assert.Empty(state.Machine.Party[0].Items);
+    }
+
+    // vault.pas:30-36 and 95: the vault is loaded on entering and written on leaving.
+    [Fact]
+    public void TheVaultIsLoadedAndWritten()
+    {
+        var (menu, canvas, state, _) = OpenTownMenu(TownKind.Vault, 0);
+        Assert.Equal(1, state.Loaded);
+        menu.PressKey(canvas, 'E', false);
+        Assert.Equal(1, state.Written);
     }
 
     // viewchar.pas:705-727: Halve splits a stack of 4 into 2 and 2.
