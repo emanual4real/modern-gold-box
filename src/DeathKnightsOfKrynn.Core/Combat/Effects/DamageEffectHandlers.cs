@@ -44,7 +44,7 @@ internal static class DamageEffectHandlers
     }
 
     // ParalyzeTarget (633-642), by EffParalyzingHit (1382-1385): in combat, the target is held for the minutes unless it saves.
-    private static void ParalyzeTarget(EffectEngine engine, RoundCreature creature, ushort minutes)
+    internal static void ParalyzeTarget(EffectEngine engine, RoundCreature creature, ushort minutes)
     {
         if (engine.Combat.InCombat && creature.Target is { } target && !engine.Services.RollSavingThrow(target, 0, 0))
         {

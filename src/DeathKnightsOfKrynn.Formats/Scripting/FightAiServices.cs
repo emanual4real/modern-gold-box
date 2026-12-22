@@ -558,6 +558,14 @@ internal sealed class FightAiServices(
     public byte WeaponPlus(RoundCreature creature) =>
         table is not null && EquippedSlots.Of(creature.Character, table)[0] is { } weapon ? unchecked((byte)weapon.Plus) : (byte)0;
 
+    public IReadOnlyList<RoundCreature> BuildTargetList(RoundCreature seeker, byte range) =>
+        [.. Targets.BuildTargetList(seeker, range).Select(entry => entry.Target)];
+
+    // Unimplemented: CharHlp.RemoveSpell; the spell lists are not ported (as in IAttackServices.RemoveSpell).
+    void IEffectServices.RemoveSpell(RoundCreature creature, byte spell)
+    {
+    }
+
     public DamagingWeaponInfo? FindDamagingWeapon(RoundCreature creature)
     {
         if (table is null || EquippedSlots.Of(creature.Character, table)[0] is not { } held)

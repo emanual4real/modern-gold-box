@@ -39,6 +39,15 @@ public sealed class EffectState
     /// <summary>GDVars.effectLock: while set, AddEffectIfNoLock adds nothing (a slow poison being ended removes its own hit effect).</summary>
     public byte EffectLock { get; set; }
 
+    /// <summary>GDVars.adjustedAttackRate: the rate the MOVE_ATTACK_RATE effects (condition 18) change.</summary>
+    public byte AdjustedAttackRate { get; set; }
+
+    /// <summary>GDVars.movementRate: the movement the MOVE_ATTACK_RATE effects change.</summary>
+    public byte MovementRate { get; set; }
+
+    /// <summary>GDVars.agePassFlag: set when Haste ages a creature a year.</summary>
+    public byte AgePassFlag { get; set; }
+
     /// <summary>GDVars.moraleValue.</summary>
     public byte MoraleValue { get; set; }
 }
@@ -77,6 +86,15 @@ public interface IEffectServices
     /// readied weapon; null with nothing readied (equipped[0] = nil), which is also how a caller tests for a readied weapon.
     /// </summary>
     DamagingWeaponInfo? FindDamagingWeapon(RoundCreature creature);
+
+    /// <summary>
+    /// Pathing.BuildTargetList(cell, range, any direction, ...) for the creature: everything in the arena a line reaches within the
+    /// range, the creature itself first (GDVars.targetList[1]) and then the rest nearest first.
+    /// </summary>
+    IReadOnlyList<RoundCreature> BuildTargetList(RoundCreature seeker, byte range);
+
+    /// <summary>CharHlp.RemoveSpell(creature, spell): the creature loses the memorized spell it was casting.</summary>
+    void RemoveSpell(RoundCreature creature, byte spell);
 
     /// <summary>FxEngine.RollSavingThrow(creature, saveType, modifier): a saving throw of the given type, true when made.</summary>
     bool RollSavingThrow(RoundCreature creature, byte saveType, byte modifier);
@@ -154,6 +172,7 @@ public sealed class EffectEngine
         ResistanceEffectHandlers.Register(this);
         DamageEffectHandlers.Register(this);
         PoisonEffectHandlers.Register(this);
+        StatusEffectHandlers.Register(this);
     }
 
     public EffectState State { get; }

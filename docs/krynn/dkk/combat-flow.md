@@ -212,3 +212,9 @@ Done 2026-12-22 (the poison handlers, effhndlr batch 3): `PoisonEffectHandlers` 
 has immunity flag $08; effect 116 adds its strength to the save; the strong poison sends -2 as a byte), Slow poison end (22), Regenerate three (84) and `AddEffectIfNoLock` with `EffectState.EffectLock`. Poisoned (55) is an empty
 procedure in the source, so it has no handler. `IEffectServices.RollSavingThrow` now takes the save modifier. Not ported (left for the slice that ports them): Slow poison hit (15) needs `InflictNonWeaponDamage`; Constitution
 regeneration (62) needs `RestoreHitPoints` and `AnnounceHealStatus`; Drain one and two (67, 68) with `DrainLevels` need the class progression table, `AdjustLevelHitPoints`, `RecalcClassStats` and the spell lists. The poison and killed messages.
+
+Done 2026-12-22 (the status handlers, effhndlr batch 4): `StatusEffectHandlers` ports Silence (21), Weakened (29), Confusion (35), Hasted (39), Slowed (42), Dragon fear (72), Berserk (77), Ghoul paralysis (88), Smoke blinds (106),
+Confused berserk (107) and Fear (111). Hasted and Slowed (condition 18, `MOVE_ATTACK_RATE`) change `EffectState.AdjustedAttackRate` and `MovementRate`, which nothing sets or reads until the round start calls condition 18. New
+`IEffectServices.BuildTargetList` (the creature first, then the rest nearest first; `GDVars.targetList`) and `RemoveSpell` (a no-op until the spell lists are ported). SOURCE DEFECT (C# requirement): the berserk handlers
+take `targetList[2]`; with no other creature in the arena the source reads a stale entry, and C# keeps the creature's target and side. Not ported: Dancing (57), which lowers the armor class by 4 on every condition it answers and
+depends on `RecalcStats` putting it back; the messages; `CharHlp.RemoveSpell`.

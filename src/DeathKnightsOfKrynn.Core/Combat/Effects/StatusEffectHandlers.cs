@@ -1,0 +1,320 @@
+using DeathKnightsOfKrynn.Core.Characters;
+
+namespace DeathKnightsOfKrynn.Core.Combat;
+
+/// <summary>
+/// The status condition handlers (effhndlr.pas, DKK): Silence, Weakened, Hasted, Slowed, Confusion, Berserk, Confused berserk,
+/// Fear, Dragon fear, Smoke blinds and Ghoul paralysis.
+/// </summary>
+// Unimplemented: Dancing (57), whose handler lowers the armor class by 4 on every condition it answers and relies on RecalcStats
+// putting it back (see RollEffectHandlers); the messages (silenced, confused, runs away, berserk, enraged, terrified, blinded by
+// smoke, ages); CharHlp.RemoveSpell (the spell lists are not ported). Slowed and Hasted change GDVars.adjustedAttackRate and
+// movementRate, which nothing reads until the MOVE_ATTACK_RATE condition (18) is called from the round start (RoundStart).
+// SOURCE DEFECT (C# requirement): the berserk, confused berserk and Confusion handlers take the creature GDVars.targetList[2], the
+// nearest creature after itself; with no other creature in the arena the source reads a stale entry (effhndlr.pas:1498, 1728). C#
+// has no such entry and leaves the creature's target and side as they were.
+internal static class StatusEffectHandlers
+{
+    private const byte Silence = 21;
+    private const byte Weakened = 29;
+    private const byte Confused = 35;
+    private const byte Hasted = 39;
+    private const byte Slowed = 42;
+    private const byte FrightenAdjacent = 72;
+    private const byte Berserk = 77;
+    private const byte ParalyzeNonElves = 88;
+    private const byte ImmuneFear = 92;
+    private const byte SmokeBlinds = 106;
+    private const byte ConfusedBerserk = 107;
+    private const byte BlindedBySmoke = 108;
+    private const byte Fear = 111;
+    private const byte AnimatedPlayer = 0xB3;
+    private const byte AnimatedNpc = 0xB2;
+    private const int PlayerSide = 0;
+
+    public static void Register(EffectEngine engine)
+    {
+        engine.Register(Silence, SilenceHandler);
+        engine.Register(Weakened, WeakenedHandler);
+        engine.Register(Confused, ConfusionHandler);
+        engine.Register(Hasted, HastedHandler);
+        engine.Register(Slowed, SlowedHandler);
+        engine.Register(FrightenAdjacent, DragonFear);
+        engine.Register(Berserk, BerserkHandler);
+        engine.Register(ParalyzeNonElves, GhoulParalysis);
+        engine.Register(SmokeBlinds, SmokeBlindsHandler);
+        engine.Register(ConfusedBerserk, ConfusedBerserkHandler);
+        engine.Register(Fear, FearHandler);
+    }
+
+    // EffSilence (846-862): in combat the creature can neither use items nor cast, and a spell it was casting is lost with its actions.
+    private static void SilenceHandler(EffectEngine engine, EffectCall call)
+    {
+        if (!engine.Combat.InCombat)
+        {
+            return;
+        }
+
+        var creature = call.Creature;
+        creature.CanUseItem = false;
+        creature.CanCast = false;
+        if (creature.SpellCast > 0)
+        {
+            engine.Services.RemoveSpell(creature, creature.SpellCast);
+            CombatAi.EndActions(creature);
+        }
+    }
+
+    // EffWeakened (947-950): a quarter off the damage.
+    private static void WeakenedHandler(EffectEngine engine, EffectCall call) =>
+        engine.State.CurrentDamage = (byte)(engine.State.CurrentDamage - (engine.State.CurrentDamage / 4));
+
+    // EffSlowed (1108-1115): half the attack rate and the movement; not on removal.
+    private static void SlowedHandler(EffectEngine engine, EffectCall call)
+    {
+        if (!call.Removed)
+        {
+            engine.State.AdjustedAttackRate /= 2;
+            engine.State.MovementRate /= 2;
+        }
+    }
+
+    // EffHasted (1050-1062): twice the attack rate and the movement; the first time it ages the creature a year (bit $10 of the
+    // strength marks it done). The rates are Bytes and wrap as in the source. Not on removal.
+    private static void HastedHandler(EffectEngine engine, EffectCall call)
+    {
+        if (call.Removed)
+        {
+            return;
+        }
+
+        if (call.Node is { } node && (node.Strength & 0x10) == 0)
+        {
+            EffectEngine.ReplaceNode(call.Creature, node, node with { Strength = unchecked((byte)(node.Strength + 0x10)) });
+            var identity = call.Creature.Character.Identity;
+            call.Creature.Character = call.Creature.Character with
+            {
+                Identity = identity with { Age = unchecked((ushort)(identity.Age + 1)) },
+            };
+            engine.State.AgePassFlag = 1;
+        }
+
+        engine.State.AdjustedAttackRate = unchecked((byte)(engine.State.AdjustedAttackRate * 2));
+        engine.State.MovementRate = unchecked((byte)(engine.State.MovementRate * 2));
+    }
+
+    // EffFear (1756-1765): when it ends, a creature the fear made an animated player is its own again and it stops panicking.
+    private static void FearHandler(EffectEngine engine, EffectCall call)
+    {
+        if (!call.Removed)
+        {
+            return;
+        }
+
+        var creature = call.Creature;
+        if (creature.Character.Identity.Npc == AnimatedPlayer)
+        {
+            creature.Character = creature.Character with
+            {
+                Identity = creature.Character.Identity with { Npc = 0 },
+                Combat = creature.Character.Combat with { QuickFight = 0 },
+            };
+        }
+
+        creature.Panicked = false;
+    }
+
+    // The creature GDVars.targetList[2] names: the nearest one after the creature itself.
+    private static RoundCreature? Nearest(EffectEngine engine, RoundCreature creature)
+    {
+        var list = engine.Services.BuildTargetList(creature, 255);
+        return list.Count > 1 ? list[1] : null;
+    }
+
+    private static void GoQuickFight(RoundCreature creature)
+    {
+        var identity = creature.Character.Identity;
+        var npc = identity.Npc <= 0x7F || identity.Npc == AnimatedPlayer ? AnimatedPlayer : AnimatedNpc;
+        creature.Character = creature.Character with
+        {
+            Identity = identity with { Npc = npc },
+            Combat = creature.Character.Combat with { QuickFight = 1 },
+        };
+    }
+
+    private static void FightTheNearest(EffectEngine engine, RoundCreature creature)
+    {
+        creature.Target = null;
+        if (Nearest(engine, creature) is { } other)
+        {
+            creature.Target = other;
+            creature.Character = creature.Character with
+            {
+                Combat = creature.Character.Combat with { Side = (sbyte)(other.Character.Combat.Side ^ 1) },
+            };
+        }
+    }
+
+    // EffBerserk (1486-1511): the creature fights on its own, against the nearest creature and for the other side from it; in
+    // combat it cannot cast. When it ends the creature is the player's again.
+    private static void BerserkHandler(EffectEngine engine, EffectCall call)
+    {
+        var creature = call.Creature;
+        if (!call.Removed)
+        {
+            GoQuickFight(creature);
+            if (engine.Combat.InCombat)
+            {
+                FightTheNearest(engine, creature);
+                creature.CanCast = false;
+            }
+
+            return;
+        }
+
+        var identity = creature.Character.Identity;
+        var combat = creature.Character.Combat with { Side = PlayerSide };
+        if (identity.Npc == AnimatedPlayer)
+        {
+            identity = identity with { Npc = 0 };
+            combat = combat with { QuickFight = 0 };
+        }
+
+        creature.Character = creature.Character with { Identity = identity, Combat = combat };
+    }
+
+    // EffConfusedBerserk (1717-1736): in combat as Berserk (but it may cast); otherwise, and when it ends, the creature goes back
+    // to the side in the effect's strength.
+    private static void ConfusedBerserkHandler(EffectEngine engine, EffectCall call)
+    {
+        var creature = call.Creature;
+        if (!call.Removed && engine.Combat.InCombat)
+        {
+            GoQuickFight(creature);
+            FightTheNearest(engine, creature);
+            return;
+        }
+
+        var identity = creature.Character.Identity;
+        if (identity.Npc == AnimatedPlayer)
+        {
+            identity = identity with { Npc = 0 };
+        }
+
+        creature.Character = creature.Character with
+        {
+            Identity = identity,
+            Combat = creature.Character.Combat with { Side = (sbyte)(call.Node?.Strength ?? 0) },
+        };
+    }
+
+    // EffConfusion (1000-1034): in combat, d100: 1-10 the creature panics and flees (the confusion ends and fear, 10 minutes, takes
+    // hold); 11-60 it loses its actions; 61-80 it goes berserk for a minute on its own side; 81-100 nothing. Then a type 4 save
+    // at -2 ends the confusion.
+    private static void ConfusionHandler(EffectEngine engine, EffectCall call)
+    {
+        if (!engine.Combat.InCombat)
+        {
+            return;
+        }
+
+        var creature = call.Creature;
+        var roll = engine.Roll(1, 100);
+        if (roll <= 10)
+        {
+            engine.RemoveEffect(creature, Confused);
+            creature.Panicked = true;
+            var identity = creature.Character.Identity;
+            creature.Character = creature.Character with
+            {
+                Identity = identity.Npc <= 0x7F ? identity with { Npc = AnimatedPlayer } : identity,
+                Combat = creature.Character.Combat with { QuickFight = 1 },
+            };
+            creature.Target = null;
+            engine.AddEffectWithMessage(creature, Fear, 10, 0, true, true, false);
+        }
+        else if (roll <= 60)
+        {
+            CombatAi.EndActions(creature);
+        }
+        else if (roll <= 80)
+        {
+            engine.AddEffectWithMessage(creature, Berserk, 1, (byte)creature.Character.Combat.Side, true, true, false);
+            engine.CallHandler(Berserk, creature, null, false);
+        }
+
+        if (engine.Services.RollSavingThrow(creature, 4, 254))
+        {
+            engine.RemoveEffect(creature, Confused);
+        }
+    }
+
+    // EffDragonFear (1424-1446): every adjacent creature of the other side without fear immunity makes a type 4 save or is
+    // terrified: it flees for the rest of the fight.
+    private static void DragonFear(EffectEngine engine, EffectCall call)
+    {
+        var creature = call.Creature;
+        foreach (var target in engine.Services.BuildTargetList(creature, 1).Skip(1))
+        {
+            if (target.Character.Combat.Side == creature.Character.Combat.Side ||
+                EffectEngine.Find(target, ImmuneFear) is not null ||
+                engine.Services.RollSavingThrow(target, 4, 0))
+            {
+                continue;
+            }
+
+            engine.AddEffectWithMessage(target, Fear, 0, 0, true, true, false);
+            if (EffectEngine.Find(target, Fear) is not null)
+            {
+                var identity = target.Character.Identity;
+                target.Character = target.Character with
+                {
+                    Identity = identity.Npc <= 0x7F ? identity with { Npc = AnimatedPlayer } : identity,
+                    Combat = target.Character.Combat with { QuickFight = 1 },
+                };
+                target.Target = null;
+                target.Panicked = true;
+            }
+        }
+    }
+
+    // EffSmokeBlinds (1686-1715): the adjacent creature of the other side, not already blinded, that hits hardest (THAC0 plus its
+    // attacks left times a die average and modifier of its first attack) is blinded by smoke unless it makes a type 3 save.
+    private static void SmokeBlindsHandler(EffectEngine engine, EffectCall call)
+    {
+        var creature = call.Creature;
+        var bestScore = 0;
+        RoundCreature? best = null;
+        foreach (var target in engine.Services.BuildTargetList(creature, 1).Skip(1))
+        {
+            if (target.Character.Combat.Side == creature.Character.Combat.Side ||
+                EffectEngine.Find(target, BlindedBySmoke) is not null)
+            {
+                continue;
+            }
+
+            var first = target.Character.Combat.Current[0];
+            var score = target.Character.Combat.AdjustedThac0 + (target.AttacksLeft1 * ((6 * first.Rolls) + first.Modifier));
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = target;
+            }
+        }
+
+        if (best is not null)
+        {
+            var saved = engine.Services.RollSavingThrow(best, 3, 0);
+            engine.AddEffectWithMessage(best, BlindedBySmoke, 0, 0, true, true, saved);
+        }
+    }
+
+    // EffGhoulPara (1572-1576): a hit that paralyzes a target that is not an elf (race above Qualinesti elf).
+    private static void GhoulParalysis(EffectEngine engine, EffectCall call)
+    {
+        if (call.Creature.Target is { } target && target.Character.Identity.Race > Race.QualinestiElf)
+        {
+            DamageEffectHandlers.ParalyzeTarget(engine, call.Creature, 100);
+        }
+    }
+}
