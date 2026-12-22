@@ -295,4 +295,45 @@ public sealed class SpellCaster(EffectEngine engine, Func<RoundCreature, RoundCr
 
         return cast;
     }
+
+    /// <summary>
+    /// magic.pas:SpellRemoveCurse (1840-): lifts Bestow Curse (effect 43) from the first target, or else un-equips its first cursed item
+    /// and, when the item's special effect is above $7F, removes that effect through the item handler and works out all six abilities
+    /// again.
+    /// </summary>
+    /// <returns>Whether something was un-cursed: the curse effect, or an item.</returns>
+    // Unimplemented: the "is un-cursed" and "has an item un-cursed" messages.
+    // SOURCE DEFECT (C# requirement): magic.pas:1841-1848 read the first target without checking it exists; with none, nothing happens.
+    public bool SpellRemoveCurse()
+    {
+        if (State.SpellTargets.Count == 0 || State.SpellTargets[0] is not { } target)
+        {
+            return false;
+        }
+
+        if (engine.RemoveEffectWithMessage(target, 43))
+        {
+            return true;
+        }
+
+        var items = target.Character.Items.ToList();
+        var at = items.FindIndex(item => item.Cursed);
+        if (at < 0)
+        {
+            return false;
+        }
+
+        items[at] = items[at] with { Equipped = false };
+        target.Character = target.Character with { Items = items };
+        if (items[at].Special > 0x7F)
+        {
+            engine.CallItemHandler(target, items[at], true);
+            for (var ability = 0; ability <= 5; ability++)
+            {
+                engine.RecalcAbility(target, ability);
+            }
+        }
+
+        return true;
+    }
 }

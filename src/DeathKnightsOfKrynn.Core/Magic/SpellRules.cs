@@ -115,7 +115,7 @@ public static class SpellRules
     /// magic.pas:GenerateSpellList (775-), the choice of entries for modes 0, 1, 4 and 5, in the order the source offers them to
     /// InsertSpellEntry (which sorts them by level). Memorized lists carry bit 7 of the slot for a pending one.
     /// </summary>
-    // Unimplemented: modes 2, 3 and 6 (the scroll lists, queue B4), InsertSpellEntry's sorting and the level headings.
+    // The scroll modes (2, 3 and 6) are in GenerateSpellList.
     public static IReadOnlyList<byte> SelectSpells(
         DeathKnightsCharacter character, ListMode mode, bool inCombat, BaseItemTable table)
     {
@@ -169,5 +169,51 @@ public static class SpellRules
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// magic.pas:GenerateSpellList (775-): the whole list, rows and level headings. Modes 0, 1, 4 and 5 insert their spells sorted by
+    /// level (<see cref="SelectSpells"/>) and group them under headings; 2, 3 and 6 are the scroll lists, in scroll order with no
+    /// grouping step (their lines bring their own headings).
+    /// </summary>
+    /// <param name="currentScroll">The place in the character's items of the scroll mode 2 reads (GDVars.scroll).</param>
+    /// <returns>The list, or null when it is empty; and the character, whose scrolls may have become identified.</returns>
+    // SOURCE DEFECT (C# requirement): mode 2 reads GDVars.scroll (magic.pas:736-), which is nil when no scroll is chosen; with no scroll the
+    // list is empty here.
+    public static (SpellList? List, DeathKnightsCharacter Character) GenerateSpellList(
+        DeathKnightsCharacter character, ListMode mode, bool inCombat, BaseItemTable table, int? currentScroll = null)
+    {
+        var list = new SpellList();
+        if (character.Spells is null && mode is not (ListMode.CurrentScroll or ListMode.AllScrolls))
+        {
+            return (null, character);
+        }
+
+        switch (mode)
+        {
+            case ListMode.CurrentScroll:
+                if (currentScroll is { } scroll && scroll >= 0 && scroll < character.Items.Count)
+                {
+                    character = ScrollRules.AddScrollSpells(character, scroll, false, table, list);
+                }
+
+                break;
+            case ListMode.AllScrolls:
+                character = ScrollRules.AddAllScrollSpells(character, false, table, list);
+                break;
+            case ListMode.MarkedScrolls:
+                character = ScrollRules.AddAllScrollSpells(character, true, table, list);
+                break;
+            default:
+                foreach (var spell in SelectSpells(character, mode, inCombat, table))
+                {
+                    list.Insert(spell);
+                }
+
+                list.AddHeadings();
+                break;
+        }
+
+        return (list.Rows.Count == 0 ? null : list, character);
     }
 }
