@@ -27,6 +27,15 @@ public sealed class EffectState
     /// <summary>GDVars.currentCharacter: the creature whose action the effects are being asked about.</summary>
     public RoundCreature? CurrentCreature { get; set; }
 
+    /// <summary>GDVars.currentSaveType: the kind of saving throw being rolled.</summary>
+    public byte CurrentSaveType { get; set; }
+
+    /// <summary>GDVars.currentSaveResult: true while a throw is rolled, then whether the last throw was made.</summary>
+    public bool CurrentSaveResult { get; set; }
+
+    /// <summary>GDVars.recentlySaved: the game-saved flag, which Fire Shield (cold) tests where it means a saving throw.</summary>
+    public bool RecentlySaved { get; set; }
+
     /// <summary>GDVars.moraleValue.</summary>
     public byte MoraleValue { get; set; }
 }
@@ -50,6 +59,15 @@ public interface IEffectServices
 
     /// <summary>CharHlp.RecalcStats.</summary>
     void RecalcStats(RoundCreature creature);
+
+    /// <summary>GDConsts.spellTable[spell].saveType.</summary>
+    byte SpellSaveType(byte spell);
+
+    /// <summary>The magical plus of the creature's readied weapon (equipped[0]^.plus); 0 with none.</summary>
+    byte WeaponPlus(RoundCreature creature);
+
+    /// <summary>CharHlp.CalcDistance(creature, target).</summary>
+    byte Distance(RoundCreature creature, RoundCreature? target);
 
     /// <summary>Whether the creature is within <paramref name="range"/> cells of the carrier (Pathing.BuildTargetList).</summary>
     bool InRange(RoundCreature carrier, byte range, RoundCreature creature);
@@ -117,6 +135,7 @@ public sealed class EffectEngine
         dice = new DiceRoller(random);
         State = state ?? new EffectState();
         BasicEffectHandlers.Register(this);
+        RollEffectHandlers.Register(this);
     }
 
     public EffectState State { get; }
@@ -125,6 +144,9 @@ public sealed class EffectEngine
     public CombatState Combat => combat;
 
     public IEffectServices Services => services;
+
+    /// <summary>fxengine.pas:RollDice, for the handlers that roll.</summary>
+    public byte Roll(byte count, byte sides) => dice.Roll(count, sides);
 
     /// <summary>GDVars.effectServices.handlers[effectId] := handler.</summary>
     public void Register(byte effectId, EffectHandler handler) => handlers[effectId] = handler;
@@ -224,6 +246,13 @@ public sealed class EffectEngine
             }
         }
     }
+
+    /// <summary>Puts a changed copy of an effect node in the place of the creature's node (a handler changed its strength).</summary>
+    public static void ReplaceNode(RoundCreature creature, Effect node, Effect replacement) =>
+        creature.Character = creature.Character with
+        {
+            Effects = [.. creature.Character.Effects.Select(effect => ReferenceEquals(effect, node) ? replacement : effect)],
+        };
 
     /// <summary>fxengine.pas:AddEffect: a new node at the end of the creature's list.</summary>
     public static void AddEffect(RoundCreature creature, byte effectId, ushort minutes, byte strength, bool onRemove) =>

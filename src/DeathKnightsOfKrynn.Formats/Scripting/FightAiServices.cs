@@ -219,8 +219,21 @@ internal sealed class FightAiServices(
     // fxengine.pas:RollSavingThrow(creature, 0, 0); the moon table is the machine's, or none (a mage of a robe order then reads 0).
     public bool RollSavingThrow(RoundCreature creature) => RollSavingThrow(creature, 0);
 
-    public bool RollSavingThrow(RoundCreature creature, byte modifier) =>
-        rolls.RollSavingThrow(creature.Character, 0, modifier, robeMoonPhase ?? (_ => 0));
+    // fxengine.pas:631-663: the effects of condition 12 (SAVING_THROW) change the total, on the creature the throw is for.
+    public bool RollSavingThrow(RoundCreature creature, byte modifier)
+    {
+        var state = Effects.State;
+        state.CurrentSaveResult = true;
+        var result = rolls.RollSavingThrow(creature.Character, 0, modifier, robeMoonPhase ?? (_ => 0), (saveType, total) =>
+        {
+            state.CurrentSaveType = saveType;
+            state.CurrentSaveRoll = total;
+            Effects.Trigger(SavingThrow, creature);
+            return state.CurrentSaveRoll;
+        });
+        state.CurrentSaveResult = result;
+        return result;
+    }
 
     public void ShowMovePrompt(int steps)
     {
@@ -271,6 +284,7 @@ internal sealed class FightAiServices(
     }
 
     private const byte EntangledEffect = 6;
+    private const int SavingThrow = 12;
     private const int MonsterSpecial = 14;
     private const int MoraleCheck = 17;
 
@@ -496,7 +510,19 @@ internal sealed class FightAiServices(
     }
 
     // IAttackServices: the effects engine, the zone's modifiers and the displays are not ported.
-    void IAttackServices.TriggerEffects(RoundCreature creature, int condition) => Effects.Trigger(condition, creature);
+    // The weapon damage conditions (4 and 5) work on the attack's damage, which the resolver keeps.
+    void IAttackServices.TriggerEffects(RoundCreature creature, int condition)
+    {
+        if (condition is 4 or 5 && attackResolver is { } resolver)
+        {
+            Effects.State.CurrentDamage = (byte)Math.Clamp(resolver.CurrentDamage, 0, 255);
+            Effects.Trigger(condition, creature);
+            resolver.CurrentDamage = Effects.State.CurrentDamage;
+            return;
+        }
+
+        Effects.Trigger(condition, creature);
+    }
 
     RoundCreature? IAttackServices.SetCurrentCreature(RoundCreature? creature)
     {
@@ -520,6 +546,14 @@ internal sealed class FightAiServices(
     // PORT DEFECT: charhlp.pas:1464 GetCasterLevel reads the spell table and the current character's class levels; neither is
     // ported, so the level is 6, which the source gives a character with no casting class.
     public byte CasterLevel(byte spell) => 6;
+
+    // PORT DEFECT: GDConsts.spellTable[spell].saveType is not ported; 0 stands in (it is not type 4).
+    public byte SpellSaveType(byte spell) => 0;
+
+    public byte WeaponPlus(RoundCreature creature) =>
+        table is not null && EquippedSlots.Of(creature.Character, table)[0] is { } weapon ? unchecked((byte)weapon.Plus) : (byte)0;
+
+    byte IEffectServices.Distance(RoundCreature creature, RoundCreature? target) => Targets.Distance(creature, target);
 
     public bool InRange(RoundCreature carrier, byte range, RoundCreature creature) =>
         Targets.BuildTargetList(carrier, range).Any(entry => ReferenceEquals(entry.Target, creature));

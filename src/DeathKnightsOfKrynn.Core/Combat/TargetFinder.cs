@@ -93,7 +93,7 @@ public sealed class TargetFinder(
     // SOURCE DEFECT: charhlp.pas:1424-1426 stops at the last entry when the other creature is not in the list and answers
     // with that entry's distance; with an empty list it reads an entry nothing has set. C# has no entry to read there, so
     // an empty list gives 0.
-    public byte Distance(RoundCreature from, RoundCreature other)
+    public byte Distance(RoundCreature from, RoundCreature? other)
     {
         distanceMode = true;
         var list = BuildTargetList(from, 255);

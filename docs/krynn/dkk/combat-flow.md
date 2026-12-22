@@ -184,3 +184,14 @@ effect does the first for a creature whose type flags hold $40. `GDVars.currentC
 `combat.pas:251`) and, while `MakeAttack` rolls its attacks, the attacker (`cbtacts.pas:923, 951`; `IAttackServices.SetCurrentCreature`); `CanTarget` already made the attacker current.
 SOURCE DEFECT kept: `EffInvisibleByFlag` asks the target for See Invisible (`effhndlr.pas:970`), though its comment says the attacker, so an attacker that sees invisible does
 not lift the flag. With the vetoes real, a monster no longer picks an invisible or blinking party member as a target.
+
+Done 2026-12-22 (the attack roll and saving throw handlers): conditions 10 (attacker's roll), 16 (defender's roll) and 12 (saving throw) now have their handlers:
+Fixed dice attack (7), Protection from Evil (8, 45), Resist Cold (10), Shield (17), Resist Fire (20), Dwarf THAC0 (26), Blind (33), Cursed (36), Dwarf armor class (47),
+Barkskin (48), Prayer (49), Fire Shield hot and cold (50, 54), Magic Cloak (89), Constitution save bonus (94), Immune to poison and hold (99), Blinded by smoke (108) and
+Evil stench penalty (118). The attack roll is the fight's `CurrentAttackRoll`; the save is `EffectState.CurrentSaveRoll`, with `CurrentSaveType`, `CurrentSaveResult`
+(the save's result, which Fire Shield (hot) reads on condition 20) and `RecentlySaved`. `RollSavingThrow` in a fight (`FightAiServices`) runs condition 12 on the total
+before comparing it with the save, and the weapon damage conditions (4 and 5) now carry the resolver's damage through the engine, so Fixed dice attack sets it. SOURCE DEFECTS
+kept: Fire Shield (cold) tests `recentlySaved`; Con save bonus and the Fixed dice attack's `weaponPlus` are unset in places (the port reads 0); the save roll is a byte, so it wraps.
+PORT DEFECT: Barkskin's spell save type is not known (the spell table is not ported). Not ported: Dancing (57), whose handler only makes armor class 4 worse on every condition it
+answers; the armor class condition (11), so Shield, Barkskin and Blind change armor class only when a saving throw runs, until the next `RecalcStats`; the damage side of
+conditions 6 and 20 (the spell damage that would consume `CurrentDamage`).

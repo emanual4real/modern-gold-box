@@ -506,4 +506,402 @@ public sealed class EffectEngineTests
 
         Assert.Same(creature, current);
     }
+
+    // The attack roll and saving throw handlers of effhndlr.pas (DKK): EffBlind, EffCursed, EffProtEvil, EffResistCold,
+    // EffResistFire, EffShield, EffBarkskin, EffPrayer, EffFireShieldHot/Cold, EffDisplaced, EffConSpellSave,
+    // EffImmuneParalysisPoison, EffBlindedBySmoke, EffEvilStenchPenalty, EffDwarfHitBonus, EffDwarfDefenseBonus and
+    // EffSetAttackDamage, and fxengine.pas RollSavingThrow 631-663 with its condition 12.
+    private static (FightAiServices Services, EffectEngine Engine) Rig(params RoundCreature[] creatures)
+    {
+        var services = Services(true, creatures);
+        return (services, services.Effects);
+    }
+
+    private static RoundCreature WithAlignment(RoundCreature creature, sbyte alignment)
+    {
+        creature.Character = creature.Character with { Identity = creature.Character.Identity with { Alignment = alignment } };
+        return creature;
+    }
+
+    [Fact]
+    public void BlindCostsFourOnTheRollTheArmorClassAndTheSave()
+    {
+        var creature = Creature(1, 10, new Effect(33, 3, 0, 0));
+        var (_, engine) = Rig(creature);
+        var front = creature.Character.Combat.FrontArmorClass;
+        var rear = creature.Character.Combat.RearArmorClass;
+        engine.Combat.CurrentAttackRoll = 10;
+        engine.State.CurrentSaveRoll = 10;
+
+        engine.Trigger(10, creature);
+        engine.Trigger(12, creature);
+
+        // Each condition costs 4 on the roll and the save; the armor class goes 4 worse each time (shown value up).
+        Assert.Equal(2, engine.Combat.CurrentAttackRoll);
+        Assert.Equal(2, engine.State.CurrentSaveRoll);
+        Assert.Equal(front + 8, creature.Character.Combat.FrontArmorClass);
+        Assert.Equal(rear + 8, creature.Character.Combat.RearArmorClass);
+    }
+
+    [Fact]
+    public void CursedCostsFourOnTheRollAndTheSave()
+    {
+        var creature = Creature(1, 10, new Effect(36, 3, 0, 0));
+        var (_, engine) = Rig(creature);
+        engine.Combat.CurrentAttackRoll = 10;
+        engine.State.CurrentSaveRoll = 10;
+
+        engine.Trigger(10, creature);
+        engine.Trigger(12, creature);
+
+        Assert.Equal(2, engine.Combat.CurrentAttackRoll);
+        Assert.Equal(2, engine.State.CurrentSaveRoll);
+    }
+
+    [Fact]
+    public void ASmallerSaveThanTheTotalsWrapsAsAByteDoes()
+    {
+        var creature = Creature(1, 10, new Effect(36, 3, 0, 0));
+        var (_, engine) = Rig(creature);
+        engine.State.CurrentSaveRoll = 2;
+
+        engine.Trigger(12, creature);
+
+        // SOURCE DEFECT kept (currentSaveRoll is a Byte): 2 - 4 wraps to 254.
+        Assert.Equal(254, engine.State.CurrentSaveRoll);
+    }
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(5, true)]
+    [InlineData(8, true)]
+    [InlineData(1, false)]
+    public void ProtectionFromEvilActsAgainstEvilAlignments(sbyte alignment, bool acts)
+    {
+        var defender = Creature(0, 11, new Effect(8, 3, 0, 0));
+        var attacker = WithAlignment(Creature(1, 10), alignment);
+        var (_, engine) = Rig(attacker, defender);
+        engine.State.CurrentCreature = attacker;
+        engine.Combat.CurrentAttackRoll = 10;
+        engine.State.CurrentSaveRoll = 10;
+
+        engine.Trigger(12, defender);
+
+        // The handler does both whatever the condition: 2 more on the save, 2 less on the attack roll.
+        Assert.Equal(acts ? 12 : 10, engine.State.CurrentSaveRoll);
+        Assert.Equal(acts ? 8 : 10, engine.Combat.CurrentAttackRoll);
+    }
+
+    [Fact]
+    public void ProtectionFromEvilCostsTheEvilAttackerTwoOnItsRoll()
+    {
+        var defender = Creature(0, 11, new Effect(8, 3, 0, 0));
+        var attacker = WithAlignment(Creature(1, 10), 5);
+        var (_, engine) = Rig(attacker, defender);
+        engine.State.CurrentCreature = attacker;
+        engine.Combat.CurrentAttackRoll = 10;
+
+        // Condition 11 (DEFENDER_ARMOR_CLASS) is the one that lists effect 8 with a roll; the handler is the same everywhere.
+        engine.Trigger(11, defender);
+
+        Assert.Equal(8, engine.Combat.CurrentAttackRoll);
+    }
+
+    [Fact]
+    public void ResistColdHalvesColdDamageAndHelpsTheSaveButOnlyForCold()
+    {
+        var creature = Creature(1, 10, new Effect(10, 3, 0, 0));
+        var (_, engine) = Rig(creature);
+        engine.State.CurrentDamage = 11;
+        engine.State.CurrentSaveRoll = 10;
+
+        engine.State.ElementMask = 0x01;
+        engine.Trigger(12, creature);
+        Assert.Equal((11, 10), (engine.State.CurrentDamage, engine.State.CurrentSaveRoll));
+
+        engine.State.ElementMask = 0x02;
+        engine.Trigger(12, creature);
+        Assert.Equal((5, 13), (engine.State.CurrentDamage, engine.State.CurrentSaveRoll));
+    }
+
+    [Fact]
+    public void ResistFireHalvesFireDamageAndHelpsTheSaveUnlessItIsBeingRemoved()
+    {
+        var creature = Creature(1, 10, new Effect(20, 3, 0, 1));
+        var (_, engine) = Rig(creature);
+        engine.State.CurrentDamage = 11;
+        engine.State.CurrentSaveRoll = 10;
+        engine.State.ElementMask = 0x01;
+
+        engine.Trigger(12, creature);
+        Assert.Equal((5, 13), (engine.State.CurrentDamage, engine.State.CurrentSaveRoll));
+
+        engine.RemoveEffect(creature, 20);
+        Assert.Equal((5, 13), (engine.State.CurrentDamage, engine.State.CurrentSaveRoll));
+    }
+
+    [Fact]
+    public void ShieldMakesArmorClassThreeAtBestAddsOneToTheSaveAndStopsMagicMissile()
+    {
+        var creature = Creature(1, 10, new Effect(17, 3, 0, 0));
+        var (_, engine) = Rig(creature);
+        creature.Character = creature.Character with { Combat = creature.Character.Combat with { FrontArmorClass = 8 } };
+        engine.State.CurrentSaveRoll = 10;
+        engine.State.CurrentDamage = 9;
+        engine.State.CurrentSpellIndex = 15;
+
+        engine.Trigger(12, creature);
+
+        Assert.Equal(3, creature.Character.Combat.FrontArmorClass);
+        Assert.Equal(11, engine.State.CurrentSaveRoll);
+        Assert.Equal(0, engine.State.CurrentDamage);
+
+        // A better armor class is left alone.
+        creature.Character = creature.Character with { Combat = creature.Character.Combat with { FrontArmorClass = 1 } };
+        engine.Trigger(12, creature);
+        Assert.Equal(1, creature.Character.Combat.FrontArmorClass);
+    }
+
+    [Fact]
+    public void BarkskinImprovesBothArmorClassesAndTheSaveUnlessTheSpellSavesAgainstType4()
+    {
+        var creature = Creature(1, 10, new Effect(48, 3, 0, 0));
+        var (_, engine) = Rig(creature);
+        creature.Character = creature.Character with
+        {
+            Combat = creature.Character.Combat with { FrontArmorClass = 5, RearArmorClass = 7 },
+        };
+        engine.State.CurrentSaveRoll = 10;
+
+        engine.Trigger(12, creature);
+
+        Assert.Equal((4, 6), (creature.Character.Combat.FrontArmorClass, creature.Character.Combat.RearArmorClass));
+        Assert.Equal(11, engine.State.CurrentSaveRoll);
+    }
+
+    [Fact]
+    public void PrayerHelpsTheCastersSideAndHurtsTheOther()
+    {
+        // Bit $10 of the strength is the caster's side.
+        var friend = Creature(1, 10, new Effect(49, 3, 0x10, 0));
+        var foe = Creature(0, 11, new Effect(49, 3, 0x10, 0));
+        var (_, engine) = Rig(friend, foe);
+
+        engine.Combat.CurrentAttackRoll = 10;
+        engine.State.CurrentSaveRoll = 10;
+        engine.Trigger(10, friend);
+        engine.Trigger(12, friend);
+        // The handler improves both rolls whatever the condition, and both conditions list it: 2 each.
+        Assert.Equal((12, 12), (engine.Combat.CurrentAttackRoll, engine.State.CurrentSaveRoll));
+
+        engine.Combat.CurrentAttackRoll = 10;
+        engine.State.CurrentSaveRoll = 10;
+        engine.Trigger(10, foe);
+        engine.Trigger(12, foe);
+        Assert.Equal((8, 8), (engine.Combat.CurrentAttackRoll, engine.State.CurrentSaveRoll));
+    }
+
+    [Fact]
+    public void FireShieldHotDoublesFireDamageAfterAFailedSave()
+    {
+        var creature = Creature(1, 10, new Effect(50, 3, 0, 0));
+        var (_, engine) = Rig(creature);
+        engine.State.CurrentDamage = 6;
+        engine.State.CurrentSaveRoll = 10;
+
+        engine.State.ElementMask = 0x02;
+        engine.Trigger(12, creature);
+        Assert.Equal(12, engine.State.CurrentSaveRoll);
+
+        engine.State.ElementMask = 0x01;
+        engine.State.CurrentSaveResult = true;
+        engine.Trigger(20, creature);
+        Assert.Equal(6, engine.State.CurrentDamage);
+        engine.State.CurrentSaveResult = false;
+        engine.Trigger(20, creature);
+        Assert.Equal(12, engine.State.CurrentDamage);
+    }
+
+    [Fact]
+    public void FireShieldColdDoublesColdDamageUnlessTheGameWasSaved()
+    {
+        // SOURCE DEFECT kept: the flag is recentlySaved, the game-saved flag.
+        var creature = Creature(1, 10, new Effect(54, 3, 0, 0));
+        var (_, engine) = Rig(creature);
+        engine.State.CurrentDamage = 6;
+        engine.State.ElementMask = 0x02;
+
+        engine.Trigger(20, creature);
+        Assert.Equal(12, engine.State.CurrentDamage);
+        engine.State.RecentlySaved = true;
+        engine.Trigger(20, creature);
+        Assert.Equal(12, engine.State.CurrentDamage);
+
+        engine.State.ElementMask = 0x01;
+        engine.State.CurrentSaveRoll = 10;
+        engine.Trigger(12, creature);
+        Assert.Equal(12, engine.State.CurrentSaveRoll);
+    }
+
+    [Fact]
+    public void TheMagicCloakMakesTheFirstAttackMissOnce()
+    {
+        var creature = Creature(1, 10, new Effect(89, 3, 0, 0));
+        var (_, engine) = Rig(creature);
+        engine.Combat.RoundNumber = 1;
+        engine.Combat.CurrentAttackRoll = 12;
+
+        engine.Trigger(16, creature);
+        Assert.Equal(-1, engine.Combat.CurrentAttackRoll);
+        Assert.Equal(0x10, creature.Character.Effects[0].Strength);
+
+        engine.Combat.CurrentAttackRoll = 12;
+        engine.Trigger(16, creature);
+        Assert.Equal(12, engine.Combat.CurrentAttackRoll);
+
+        // At the start of a fight (round 0, roll 0) the cloak is readied again.
+        engine.Combat.RoundNumber = 0;
+        engine.Combat.CurrentAttackRoll = 0;
+        engine.Trigger(16, creature);
+        Assert.Equal(0, creature.Character.Effects[0].Strength);
+    }
+
+    [Theory]
+    [InlineData(3, 0)]
+    [InlineData(4, 1)]
+    [InlineData(6, 1)]
+    [InlineData(7, 2)]
+    [InlineData(10, 2)]
+    [InlineData(11, 3)]
+    [InlineData(13, 3)]
+    [InlineData(14, 4)]
+    [InlineData(17, 4)]
+    [InlineData(18, 5)]
+    [InlineData(20, 5)]
+    [InlineData(21, 0)]
+    public void TheConstitutionBonusSavesByTable(byte constitution, int bonus)
+    {
+        var creature = Creature(1, 10, new Effect(94, 3, 0, 0));
+        var abilities = creature.Character.Abilities.ToArray();
+        abilities[4] = abilities[4] with { Current = constitution };
+        creature.Character = creature.Character with { Abilities = abilities };
+        var (_, engine) = Rig(creature);
+        engine.State.CurrentSaveRoll = 10;
+        engine.State.CurrentSaveType = 4;
+
+        engine.Trigger(12, creature);
+
+        Assert.Equal(10 + bonus, engine.State.CurrentSaveRoll);
+    }
+
+    [Fact]
+    public void TheConstitutionBonusDoesNotHelpASaveOfAnotherType()
+    {
+        var creature = Creature(1, 10, new Effect(94, 3, 0, 0));
+        var (_, engine) = Rig(creature);
+        engine.State.CurrentSaveRoll = 10;
+        engine.State.CurrentSaveType = 1;
+
+        engine.Trigger(12, creature);
+
+        Assert.Equal(10, engine.State.CurrentSaveRoll);
+    }
+
+    [Fact]
+    public void ImmunityToPoisonAndHoldMakesTheSaveAgainstPoisonSureAndNullifiesThoseEffects()
+    {
+        var creature = Creature(1, 10, new Effect(99, 3, 0, 0));
+        var (_, engine) = Rig(creature);
+        engine.State.CurrentSaveRoll = 3;
+        engine.State.CurrentSaveType = 0;
+        engine.Trigger(12, creature);
+        Assert.Equal(100, engine.State.CurrentSaveRoll);
+
+        engine.State.CurrentSaveType = 1;
+        engine.State.CurrentSaveRoll = 3;
+        engine.Trigger(12, creature);
+        Assert.Equal(3, engine.State.CurrentSaveRoll);
+
+        Assert.False(engine.AddEffectWithMessage(creature, 55, 3, 255, false, false, false));
+        Assert.False(engine.AddEffectWithMessage(creature, 52, 3, 255, false, false, false));
+        Assert.True(engine.AddEffectWithMessage(creature, 30, 3, 255, false, false, false));
+    }
+
+    [Fact]
+    public void SmokeAndStenchCostTheAttackRoll()
+    {
+        var creature = Creature(1, 10, new Effect(108, 3, 0, 0), new Effect(118, 3, 0, 0));
+        var (_, engine) = Rig(creature);
+        engine.Combat.CurrentAttackRoll = 10;
+        engine.State.CurrentDamage = 5;
+
+        engine.Trigger(10, creature);
+
+        Assert.Equal(6, engine.Combat.CurrentAttackRoll);
+        Assert.Equal(3, engine.State.CurrentDamage);
+    }
+
+    [Fact]
+    public void TheDwarvesBonusesAreAgainstTheirKinds()
+    {
+        var dwarf = Creature(1, 10, new Effect(26, 3, 0, 0));
+        var giant = WithIdentity(Creature(0, 11), 0x80);
+        var plain = Creature(0, 12);
+        var (_, engine) = Rig(dwarf, giant, plain);
+
+        engine.Combat.CurrentAttackRoll = 10;
+        dwarf.Target = giant;
+        engine.Trigger(10, dwarf);
+        Assert.Equal(11, engine.Combat.CurrentAttackRoll);
+        dwarf.Target = plain;
+        engine.Trigger(10, dwarf);
+        Assert.Equal(11, engine.Combat.CurrentAttackRoll);
+
+        // The armor class bonus: an attacker of the giant kind ($04) loses 4.
+        var defender = Creature(0, 13, new Effect(47, 3, 0, 0));
+        var giantAttacker = WithIdentity(Creature(1, 14), 0x04);
+        engine.State.CurrentCreature = giantAttacker;
+        engine.Trigger(16, defender);
+        Assert.Equal(7, engine.Combat.CurrentAttackRoll);
+        engine.State.CurrentCreature = Creature(1, 15);
+        engine.Trigger(16, defender);
+        Assert.Equal(7, engine.Combat.CurrentAttackRoll);
+    }
+
+    [Fact]
+    public void AFixedDiceAttackRollsTheDiceAndTheThac0ForTheRange()
+    {
+        var creature = Creature(1, 10, new Effect(7, 3, 0, 0));
+        var target = Creature(0, 11);
+        var far = Creature(0, 20);
+        creature.Character = creature.Character with { Combat = creature.Character.Combat with { BaseThac0 = 15, AdjustedThac0 = 99 } };
+        var (_, engine) = Rig(creature, target, far);
+
+        creature.Target = target;
+        engine.Trigger(10, creature);
+        // Adjacent: a d6 (the scripted 1) plus the strength adjustment plus 2; the THAC0 starts again at the base.
+        Assert.Equal(3, engine.State.CurrentDamage);
+
+        creature.Target = far;
+        engine.Trigger(10, creature);
+        Assert.Equal(2, engine.State.CurrentDamage);
+        Assert.InRange(creature.Character.Combat.AdjustedThac0, 10, 20);
+    }
+
+    [Fact]
+    public void ASavingThrowRunsTheEffectsOnItsTotal()
+    {
+        // fxengine.pas:631-663: a cursed creature's total is 4 lower, so a roll of 12 against a save of 10 plus the effect fails.
+        var cursed = Creature(1, 10, new Effect(36, 3, 0, 0));
+        var plain = Creature(1, 11);
+        var services = new FightAiServices([cursed, plain], new CombatState(new CombatArena(
+            Enumerable.Repeat((byte)5, CombatArena.Width * CombatArena.Height).ToArray()), [], [], [], []) { InCombat = true },
+            null, 0, 0, 0, new CombatRollsTests.Scripted([12]));
+
+        Assert.True(services.RollSavingThrow(plain));
+        Assert.True(services.Effects.State.CurrentSaveResult);
+        Assert.False(services.RollSavingThrow(cursed));
+        Assert.False(services.Effects.State.CurrentSaveResult);
+        Assert.Equal(0, services.Effects.State.CurrentSaveType);
+    }
 }

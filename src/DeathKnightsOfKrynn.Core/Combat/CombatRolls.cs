@@ -32,6 +32,9 @@ public sealed class CombatRolls(IRandom random)
     /// succeeds; Dancing makes the roll a 1. Otherwise the roll plus the
     /// character's save bonus and the modifier must reach the save of that type.
     /// </summary>
+    /// <param name="saveEffects">
+    /// The effects of condition 12 (SAVING_THROW): given the type of the save and the total so far, the total they leave.
+    /// </param>
     /// <param name="robeMoonPhase">
     /// The byte of the moon table at $4B00 + $1F8 + robe order (0 and 2 are
     /// the phases that move a mage's roll), read only for a mage of a robe order.
@@ -40,7 +43,8 @@ public sealed class CombatRolls(IRandom random)
         DeathKnightsCharacter character,
         byte saveType,
         byte modifier,
-        Func<byte, byte> robeMoonPhase)
+        Func<byte, byte> robeMoonPhase,
+        Func<byte, byte, byte>? saveEffects = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(robeMoonPhase);
@@ -78,6 +82,12 @@ public sealed class CombatRolls(IRandom random)
         // (GDVars.currentSaveRoll), so a bonus below zero that outweighs the
         // roll wraps to a high number and passes. Kept.
         var total = unchecked((byte)(roll + character.Combat.SaveBonus + (sbyte)modifier));
+        // fxengine.pas:654-655: GDVars.currentSaveType is set and the condition 12 effects change the total.
+        if (saveEffects is not null)
+        {
+            total = saveEffects(saveType, total);
+        }
+
         return SaveValue(character, saveType) <= total;
     }
 
