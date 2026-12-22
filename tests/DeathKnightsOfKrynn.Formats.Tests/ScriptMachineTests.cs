@@ -838,6 +838,56 @@ public sealed class ScriptMachineTests
         Assert.True(checkedIt);
     }
 
+    // cbtacts.pas:2179-2246: as a fight starts an NPC of the party goes on quick-fight, and a conscious knight (order 3, Charisma 25 here, so
+    // always under d100) leads it back to the player's control and is announced; an NPC with no knight to lead it stays the computer's.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AKnightLeadsAnNpcBackToThePlayer(bool withKnight)
+    {
+        var machine = Machine((16, Main([
+            0x09, .. Byte(0), .. At(ScriptMachine.InDungeonAddress),
+            0x0B, .. Byte(5), .. Byte(3), .. Byte(20),
+            0x24,
+            0x00])));
+        machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10);
+        var knight = Member(true);
+        knight = knight with
+        {
+            Identity = knight.Identity with { Npc = 0, KnightOrder = 3 },
+            Progression = knight.Progression with { ClassLevels = [0, 0, 0, 0, 0, 0, 0, 1] },
+            Status = CreatureStatus.Okay,
+            Abilities = [.. knight.Abilities.Select((score, index) => index == 5 ? new AbilityScore(25, 25) : score)],
+        };
+        var npc = Member(true);
+        npc = npc with
+        {
+            Identity = npc.Identity with { Npc = 130 },
+            Status = CreatureStatus.Okay,
+            Abilities = [.. npc.Abilities.Select((score, index) => index == 1 ? new AbilityScore(12, 12) : score)],
+        };
+        machine.Party = withKnight ? [knight, npc] : [Member(true), npc];
+        FightSession? fight = null;
+
+        foreach (var item in machine.StartNewGame())
+        {
+            if (item is CombatEvent { Fight: { } played })
+            {
+                fight = played;
+                break;
+            }
+        }
+
+        var led = fight!.Creatures[1];
+        Assert.Equal(withKnight ? 0 : 1, led.Character.Combat.QuickFight);
+        Assert.Equal(withKnight ? 1 : 0, fight.Leadership.Count);
+        if (withKnight)
+        {
+            Assert.Same(fight.Creatures[0], fight.Leadership[0].Leader);
+            Assert.Same(led, fight.Leadership[0].Led);
+        }
+    }
+
     private sealed class Scripted(Func<RoundCreature, ManualActions, int, IEnumerable<bool>> turn) : IManualControl
     {
         public List<RoundCreature> Turns { get; } = [];

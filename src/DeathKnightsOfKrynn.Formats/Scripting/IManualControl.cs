@@ -18,4 +18,7 @@ public sealed class ManualHook
     public IManualControl? Control { get; set; }
 
     public ManualActions? Actions { get; set; }
+
+    /// <summary>The knights who led an NPC back to the player's control as the fight began (cbtacts.pas:UseLeadership), first announced.</summary>
+    public IReadOnlyList<(RoundCreature Leader, RoundCreature Led)> Leadership { get; set; } = [];
 }

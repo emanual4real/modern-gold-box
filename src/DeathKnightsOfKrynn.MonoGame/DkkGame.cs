@@ -200,6 +200,11 @@ public sealed class DkkGame : GoldBoxHost
         control = new CombatControl(text!, campPanel!, new HorizontalMenuView(text!, new HorizontalMenu()), combatView, played, session.Camp.TextDelay);
         control.Attach(canvas);
         control.ViewSheet = ViewSheet;
+        control.AnnouncementClosed = () => combatView!.Open(canvas, played, !session.Movement.Overland, session.Scene?.MoonPhases ?? [0, 0, 0]);
+        if (played.Leadership.Count > 0)
+        {
+            control.Announce(canvas, played.Leadership[0]);
+        }
         control.TextDelayChanged = delay => session.Camp.TextDelay = delay;
         played.Manual = control;
         player!.Hold();
@@ -239,6 +244,10 @@ public sealed class DkkGame : GoldBoxHost
     private void AdvanceFight(double elapsed)
     {
         control?.Advance(canvas, elapsed);
+        if (control is { Announcing: true })
+        {
+            return;
+        }
         fightTimer += elapsed;
         if (fightEnding)
         {

@@ -44,6 +44,9 @@ public sealed class FightSession
     /// <summary>The arena's view of the fight: which cell the 7 by 7 view starts at, and where each creature stands in it.</summary>
     public CombatMap Map { get; }
 
+    /// <summary>The knights who led an NPC as the fight began (known once the first <see cref="Step"/> has run); the first pair is announced.</summary>
+    public IReadOnlyList<(RoundCreature Leader, RoundCreature Led)> Leadership => manual.Leadership;
+
     /// <summary>The party's index of a creature of the fight, or -1 for a monster.</summary>
     public Func<RoundCreature, int> PartyIndexOf { get; internal init; } = _ => -1;
 

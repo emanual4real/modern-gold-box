@@ -507,7 +507,9 @@ public sealed class ScriptMachine
         services.InDungeon = Memory[InDungeonAddress] != 0;
         services.ColumnOffset = Memory[ColumnOffsetAddress];
         var hook = new ManualHook();
-        var loop = new CombatLoop(fighters, start, new FightServices(fighters, services, start, ai, new ZoneClock(Memory), hook), random)
+        var fightServices = new FightServices(fighters, services, start, ai, new ZoneClock(Memory), hook);
+        fightServices.PrepareFight();
+        var loop = new CombatLoop(fighters, start, fightServices, random)
         {
             SurpriseMask = Memory[SurpriseAddress],
         };

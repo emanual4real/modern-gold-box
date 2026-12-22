@@ -42,6 +42,8 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     public const string Oops = "oops!";
     public const string SpeedLabel = "game speed: ";
     public const string SpeedWords = "Faster Slower Exit";
+    public const string LeadershipTitle = "  Using leadership ability ";
+    public const string PressToContinue = "Press button or enter to continue";
     public const string WantsToKill = "wants to kill ";
     public const string TurnsUndeadText = "turns undead...";
     public const string TurnedText = "is turned";
@@ -55,6 +57,7 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     private static readonly string[] StatusNames = ["Okay", "Animated", "tempgone", "Running", "Unconscious", "Dying", "Dead", "Stoned", "Gone"];
 
     private const byte LightGreen = 10;
+    private const byte LightMagenta = 13;
     private const byte White = 15;
     private const byte Black = 0;
 
@@ -73,7 +76,14 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     private bool answerExtended;
 
     /// <summary>A menu or a message is waiting for the player.</summary>
-    public bool Waiting => menu.IsOpen || pause.IsWaiting;
+    public bool Waiting => announcing || menu.IsOpen || pause.IsWaiting;
+
+    private void Dismiss(IndexedCanvas canvas)
+    {
+        announcing = false;
+        CanvasText.ClearRect(canvas, 0, 23, 39, 23);
+        AnnouncementClosed?.Invoke();
+    }
 
     /// <summary>The message's clock.</summary>
     public void Advance(IndexedCanvas canvas, double milliseconds) => pause.Advance(canvas, milliseconds);
@@ -81,6 +91,11 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     /// <summary>A key for the open menu, or for the message that waits for one.</summary>
     public void PressKey(IndexedCanvas canvas, char key, bool extended)
     {
+        if (announcing)
+        {
+            Dismiss(canvas);
+            return;
+        }
         if (menu.IsOpen)
         {
             if (menu.PressKey(canvas, key, extended) is { } chosen)
@@ -108,6 +123,11 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     /// </summary>
     public void PressClick(IndexedCanvas canvas, int column, int row)
     {
+        if (announcing)
+        {
+            Dismiss(canvas);
+            return;
+        }
         if (menu.IsOpen)
         {
             var origin = cursorActive ? cursorCell : mover is { } moving ? (moving.X, moving.Y) : (0, 0);
@@ -132,6 +152,28 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
 
     /// <summary>The player's turn is under way: the control draws the arena itself.</summary>
     public bool InTurn { get; private set; }
+
+    private bool announcing;
+
+    /// <summary>The leadership announcement is up and waits for a key.</summary>
+    public bool Announcing => announcing;
+
+    /// <summary>Told when the announcement is dismissed, so the host draws the arena again.</summary>
+    public Action? AnnouncementClosed { get; set; }
+
+    /// <summary>
+    /// cbtacts.pas:UseLeadership (2229-2245): the window "Using leadership ability" with the first knight's "leads" line, until a key.
+    /// </summary>
+    // PORT DEFECT: cbtacts.pas:2231 draws a window frame (Border.DrawWindowFrame) and DisplayMessageWindow's wrapping; here the two lines are
+    // written on the cleared screen inside the combat frame.
+    public void Announce(IndexedCanvas canvas, (RoundCreature Leader, RoundCreature Led) first)
+    {
+        CanvasText.ClearRect(canvas, 1, 1, 38, 22);
+        text.DisplayString(canvas, 1, 1, LightMagenta, Black, LeadershipTitle);
+        text.DisplayString(canvas, 1, 3, White, Black, first.Leader.Character.Identity.Name + " leads " + first.Led.Character.Identity.Name + ".");
+        text.DisplayString(canvas, 1, 23, LightMagenta, Black, PressToContinue);
+        announcing = true;
+    }
 
     /// <summary>GDVars.textDelay, 0 fastest to 9 slowest (the Speed command changes it).</summary>
     public byte TextDelay

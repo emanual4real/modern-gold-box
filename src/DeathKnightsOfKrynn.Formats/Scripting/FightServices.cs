@@ -30,11 +30,18 @@ internal sealed class FightServices(
 
     public byte RecalcMovement(RoundCreature creature) => fight.RecalcMovement(creature);
 
-    // combat.pas:99-100: UseLeadership and CombatStart's screen; CombatStart's placement was done by the machine.
-    // Unimplemented: CbtActs.UseLeadership, which belongs to the screens (E2).
+    // combat.pas:99-100: UseLeadership, then CombatStart (whose placement the machine did). The knights who led are kept for the screen.
+    // The machine prepares the fight when it is made, so the screen can announce the leaders before the first turn; the loop's own call is then a no-op.
     public void PrepareFight()
     {
+        if (!prepared)
+        {
+            prepared = true;
+            manual.Leadership = fight.Special.UseLeadership(creatures);
+        }
     }
+
+    private bool prepared;
 
     public void TriggerEffects(RoundCreature creature, int condition) => fight.Effects.Trigger(condition, creature);
 
@@ -52,9 +59,8 @@ internal sealed class FightServices(
     public IEnumerable<bool> ActSteps(RoundCreature creature)
     {
         var combat = creature.Character.Combat;
-        // Unimplemented: CbtActs.UseLeadership (combat.pas:99, cbtacts.pas:UseLeadership): an NPC of the party goes on quick-fight at the start of
-        // the fight, and a knight may lead it back to the player's control; here an NPC (Npc of 128 and up) is always the computer's.
-        if (combat.Side != 0 || combat.QuickFight != 0 || creature.Character.Identity.Npc >= 128 || manual.Control is null || manual.Actions is null)
+        // An NPC of the party goes on quick-fight as the fight starts (UseLeadership), and a knight may lead it back to the player's control.
+        if (combat.Side != 0 || combat.QuickFight != 0 || manual.Control is null || manual.Actions is null)
         {
             Act(creature);
             yield break;
