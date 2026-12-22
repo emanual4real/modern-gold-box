@@ -16,7 +16,7 @@ public static class PartyLimits
     public const int MaxPlayers = 6;
     public const int MaxMembers = 8;
     public const int MaxRangers = 3;
-    private const byte NonPlayer = 0x80;
+    public const byte NonPlayer = 0x80;
     private const int Ranger = 4;
 
     /// <summary>

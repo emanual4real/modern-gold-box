@@ -14,6 +14,9 @@ public enum TownKind
 
     /// <summary>The treasure screen after a fight (postcbt.pas:LootMenu).</summary>
     Loot,
+
+    /// <summary>The party menu (chargen.pas:MainMenu).</summary>
+    Party,
 }
 
 /// <summary>
@@ -97,6 +100,12 @@ public sealed partial class CampMenu
     {
         if (town == TownKind.None)
         {
+            return;
+        }
+        if (town == TownKind.Party)
+        {
+            flowEnd = EndParty;
+            StartFlow(canvas, PartyFlow(canvas));
             return;
         }
         mode = Mode.Town;

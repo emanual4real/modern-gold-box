@@ -30,6 +30,7 @@ public sealed class DkkGame : GoldBoxHost
     private readonly string contentDirectory;
     private readonly ScriptPlayer? player;
     private IEnumerable<ScriptEvent>? pendingOpening;
+    private bool pendingPartyMenu;
     private bool interfaceDrawn;
     private bool wasActive;
     private CampMenu? camp;
@@ -68,6 +69,8 @@ public sealed class DkkGame : GoldBoxHost
         interfaceDrawn = false;
         pendingOpening = attached.Opening;
         attached.Opening = null;
+        pendingPartyMenu = attached.PartyMenu;
+        attached.PartyMenu = false;
         if (player is not null)
         {
             attached.Host = events => player.Start(canvas, events);
@@ -125,6 +128,30 @@ public sealed class DkkGame : GoldBoxHost
         townActive = true;
         player!.Hold();
         camp.BeginLoot(canvas, settled);
+    }
+
+    // chargen.pas:MainMenu: the party menu, until the player begins adventuring or leaves.
+    // PORT DEFECT: saveload.pas:SaveGame saves the game to a slot; before the game starts there is no place to resume, so Save Current Game
+    // writes each party member to the roster (the characters are what a game has at that point).
+    private void StartParty()
+    {
+        DrawInterface();
+        camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
+        camp.TownClosed = () => townActive = false;
+        camp.LoadRequested = Load;
+        camp.SaveRequested = SaveParty;
+        camp.BeginRequested = () => session.BeginNewGame();
+        camp.ExitRequested = Exit;
+        townActive = true;
+        camp.BeginParty(canvas);
+    }
+
+    private void SaveParty()
+    {
+        foreach (var member in session.Party)
+        {
+            session.Roster?.Save(member);
+        }
     }
 
     private void TownClosed()
@@ -209,6 +236,11 @@ public sealed class DkkGame : GoldBoxHost
         }
         if (menus is not null && text is not null && player is not null)
         {
+            if (pendingPartyMenu)
+            {
+                pendingPartyMenu = false;
+                StartParty();
+            }
             if (pendingOpening is { } opening)
             {
                 pendingOpening = null;
@@ -216,7 +248,7 @@ public sealed class DkkGame : GoldBoxHost
                 player.Start(canvas, opening);
                 Settle();
             }
-            else if (!wasActive && !interfaceDrawn)
+            else if (!wasActive && !interfaceDrawn && !townActive)
             {
                 // A game loaded with no script to play.
                 DrawInterface();
@@ -419,6 +451,8 @@ public sealed class DkkGame : GoldBoxHost
             player?.Cancel();
             Attach(DeathKnightsOfKrynnApp.Start(contentDirectory, options with { LoadPath = path }));
             wasActive = false;
+            camp = null;
+            townActive = false;
         }
         catch (Exception exception) when (
             exception is IOException or UnauthorizedAccessException or InvalidDataException)

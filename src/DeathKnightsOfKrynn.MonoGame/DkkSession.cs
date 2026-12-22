@@ -84,6 +84,15 @@ public sealed class DkkSession(
     /// </summary>
     public IEnumerable<ScriptEvent>? Opening { get; set; }
 
+    /// <summary>The characters on disk, which the party menu adds from, saves to and deletes from.</summary>
+    public IPartyRoster? Roster { get; set; }
+
+    /// <summary>The party menu comes first (chargen.pas:MainMenu): the game starts when the player begins adventuring.</summary>
+    public bool PartyMenu { get; set; }
+
+    /// <summary>Begin Adventuring: the new game's script is ready to play.</summary>
+    public void BeginNewGame() => Opening = machine.StartNewGame();
+
     /// <summary>Where a script's events go to be shown; the window sets it. With none, <see cref="Play"/> answers by itself.</summary>
     public Action<IEnumerable<ScriptEvent>>? Host { get; set; }
 
@@ -208,6 +217,12 @@ public sealed class DkkSession(
         public void ReplaceMember(int index, DeathKnightsCharacter character) => machine.ReplaceMember(index, character);
 
         public void RemoveCurrent() => machine.RemoveCurrent();
+
+        public void AddMember(DeathKnightsCharacter character) => machine.AddMember(character);
+
+        public void SelectMember(int index) => machine.SelectCharacter(index);
+
+        public IPartyRoster? Roster => session.Roster;
 
         public BaseItemTable? BaseItems => machine.BaseItems;
 

@@ -136,15 +136,15 @@ cbtmap,DrawTerrainCell,Not started,,,origin source/death-knights-of-krynn/src/cb
 cbtmap,DrawCursorCell,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:226,
 cbtmap,BuildViewBuffer,Partial,CombatMap.ScrollViewTo,CombatViewTests,origin source/death-knights-of-krynn/src/cbtmap.pas:368,"Tests derived from the Pascal. view origin only; terrain drawing unimplemented"
 cbtmap,DirectionBetween,Implemented,CombatGeometry.DirTowardTarget,CombatRollsTests,origin source/death-knights-of-krynn/src/cbtmap.pas:676,"Same cones as charhlp.pas DirTowardTarget."
-chargen,MainMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:10,
+chargen,MainMenu,Partial,"CampMenu.BeginParty (CampParty.cs), DkkGame.StartParty",CampMenuTests,origin source/death-knights-of-krynn/src/chargen.pas:10,"Menu list, View, Drop, Add, Remove, Load, Save, Begin and Exit. Create, Modify, Train and Knight are Unimplemented (D4); no joystick (D7); Load and Save use the quicksave and the roster (D2)."
 chargen,RemoveCreature,Partial,CharGenRules.RemoveCreature,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:16,"Tests derived from the Pascal. icon and record freeing are memory"
 chargen,CustomizeIcon,Partial,,,origin source/death-knights-of-krynn/src/chargen.pas:19,
 chargen,CreateCharacterMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:47,
-chargen,DropCharacterMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:49,
+chargen,DropCharacterMenu,Implemented,CampMenu.DropCharacterFlow,CampMenuTests,origin source/death-knights-of-krynn/src/chargen.pas:49,"Two questions, the farewell line, roster file deleted. Unimplemented: freeing the icon."
 chargen,ModifyCharacterMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:51,
 chargen,TrainingMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:53,
 chargen,KnightPromotionMenu,Partial,CharGenRules.Petition, AdvanceKnightOrder,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:55,"Tests derived from the Pascal. menu drawing is a screen"
-chargen,AddCharacterMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:57,
+chargen,AddCharacterMenu,Implemented,"CampMenu.AddCharacterFlow, PartyLimits.CanAdd, DkkPartyRoster",CampMenuTests,origin source/death-knights-of-krynn/src/chargen.pas:57,"Death and Champions sources from the roster; limits from PartyLimits."
 chargen,InitMouseJoystick,Not applicable,,,origin source/death-knights-of-krynn/src/chargen.pas:59,"Tests derived from the Pascal. Not applicable: mouse and joystick setup and the krynn.cfg file; the host handles devices"
 chargen,CalibrateJoystickInWindow,Not applicable,,,origin source/death-knights-of-krynn/src/chargen.pas:61,"Tests derived from the Pascal. Not applicable: joystick calibration"
 chargen,CreateStartingItems,Partial,CharGenRules.CreateStartingItems,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:63,"Tests derived from the Pascal. needs the item templates (ITEM0.DAX) as a lookup"
@@ -882,7 +882,7 @@ viewchar,UseItem,Partial,ItemUseRules;CampMenu.UseFlow,ItemUseRulesTests;CampMen
 viewchar,CannotCarryItem,Implemented,ItemRules.CannotCarryItem,ItemRulesTests,origin source/death-knights-of-krynn/src/viewchar.pas:55,"Tests derived from the Pascal."
 viewchar,SelectAdjacentCharacter,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:59,
 viewchar,SpellMenu,Partial,CampMenu.BeginSpellMenu,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:68,
-viewchar,PickCharacter,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:72,
+viewchar,PickCharacter,Implemented,CampMenu.PickCharacterFlow,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:72,"Up and Down move the current member, Escape leaves."
 viewchar,ClassConHpBonus,Implemented,ClassCalculator.ClassConHpBonus,DrainEffectTests,origin source/death-knights-of-krynn/src/viewchar.pas:79,"Tests derived from the Pascal."
 viewchar,AdjustLevelHitPoints,Implemented,ClassCalculator.AdjustLevelHitPoints,DrainEffectTests,origin source/death-knights-of-krynn/src/viewchar.pas:88,"Tests derived from the Pascal."
 viewchar,DropMoneyMenu,Partial,CampMenu.DropMoneyFlow,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:92,

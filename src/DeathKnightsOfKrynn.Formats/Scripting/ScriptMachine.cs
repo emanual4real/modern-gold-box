@@ -159,6 +159,18 @@ public sealed class ScriptMachine
     // (chargen.pas:1284-1311): the member before the removed one becomes
     // current, or the one after when the first is removed.
     // Unimplemented: redrawing the party and freeing its icon.
+    /// <summary>saveload.pas:AddCharToParty: the character joins the end of the party; with no one current it becomes current.</summary>
+    public void AddMember(DeathKnightsCharacter character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        party.Add(character);
+        if (CurrentIndex < 0)
+        {
+            CurrentIndex = 0;
+        }
+        Memory[0x7F3E] = (byte)party.Count;
+    }
+
     public void RemoveCurrent()
     {
         if (CurrentIndex < 0)

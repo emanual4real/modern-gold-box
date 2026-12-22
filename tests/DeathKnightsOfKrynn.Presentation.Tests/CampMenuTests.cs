@@ -41,6 +41,12 @@ public sealed class CampMenuTests
 
         public void RemoveCurrent() => Machine?.RemoveCurrent();
 
+        public void AddMember(DeathKnightsCharacter character) => Machine?.AddMember(character);
+
+        public void SelectMember(int index) => Machine?.SelectCharacter(index);
+
+        public IPartyRoster? Roster { get; set; }
+
         public DeathKnightsOfKrynn.Formats.Scripting.CampWork Work => work ??= Machine?.BeginCampWork() ?? throw new NotSupportedException();
 
         private DeathKnightsOfKrynn.Formats.Scripting.CampWork? work;
@@ -1112,5 +1118,154 @@ public sealed class CampMenuTests
         Assert.True(state.Machine.Party[0].HitPoints.Current > 5);
         // charhlp.pas:RemoveSpell sets bit 7: the spell is spent and must be memorized again.
         Assert.True(Assert.Single(state.Machine.Party[0].Spells!.Memorized).Pending);
+    }
+
+    private sealed class FakeRoster(params DeathKnightsCharacter[] characters) : IPartyRoster
+    {
+        public List<string> Saved { get; } = [];
+
+        public List<string> Deleted { get; } = [];
+
+        public IReadOnlyList<RosterEntry> List(RosterSource source) =>
+            source == RosterSource.Death ? [.. characters.Select(c => new RosterEntry(c.Identity.Name, c))] : [];
+
+        public void Save(DeathKnightsCharacter character) => Saved.Add(character.Identity.Name);
+
+        public void Delete(DeathKnightsCharacter character) => Deleted.Add(character.Identity.Name);
+    }
+
+    private static (CampMenu Menu, IndexedCanvas Canvas, State State, List<string> Calls) OpenParty(State state)
+    {
+        var (menu, canvas) = Open(state);
+        var calls = new List<string>();
+        menu.LoadRequested = () => calls.Add("load");
+        menu.SaveRequested = () => calls.Add("save");
+        menu.BeginRequested = () => calls.Add("begin");
+        menu.ExitRequested = () => calls.Add("exit");
+        menu.TownClosed = () => calls.Add("closed");
+        menu.BeginParty(canvas);
+        return (menu, canvas, state, calls);
+    }
+
+    private static void Down(CampMenu menu, IndexedCanvas canvas, int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            menu.PressKey(canvas, (char)80, true);
+        }
+    }
+
+    // chargen.pas:211-235: Begin Adventuring (the sixth choice with a party) leaves the menu.
+    [Fact]
+    public void PartyMenuBeginAdventuringLeavesWithAParty()
+    {
+        var (menu, canvas, state, calls) = OpenParty(Camping());
+        Assert.Equal(InterfaceState.MainMenu, state.Interface);
+        Down(menu, canvas, 5);
+        menu.PressKey(canvas, '\r', false);
+        Assert.Equal(["begin", "closed"], calls);
+        Assert.False(menu.IsOpen);
+        Assert.Equal(InterfaceState.Camping, state.Interface);
+    }
+
+    // chargen.pas:133-165: with no party the menu offers View, Add, Load and Exit, so the third choice is Load.
+    [Fact]
+    public void PartyMenuWithoutAPartyOffersLoad()
+    {
+        var state = Camping();
+        state.Machine!.Party = [];
+        var (menu, canvas, _, calls) = OpenParty(state);
+        Down(menu, canvas, 2);
+        menu.PressKey(canvas, '\r', false);
+        Assert.Equal(["load"], calls);
+    }
+
+    // chargen.pas:1206-1270: Add from the Death roster joins the party; the list marks the character with a star.
+    [Fact]
+    public void PartyMenuAddsACharacterFromTheRoster()
+    {
+        var state = Camping();
+        state.Machine!.Party = [];
+        state.Roster = new FakeRoster(PartyPanelTests.Member("Caramon"));
+        var (menu, canvas, _, _) = OpenParty(state);
+        Down(menu, canvas, 1); // Add
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, '\r', false); // Death
+        menu.PressKey(canvas, '\r', false); // the first character
+        Assert.Equal("Caramon", Assert.Single(state.Machine.Party).Identity.Name);
+        // The same character again is refused (chargen.pas:1255-1263); Escape ends the list.
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, (char)27, true);
+        Assert.Single(state.Machine.Party);
+    }
+
+    // chargen.pas:195-210: Remove saves the member to the roster and takes them out of the party.
+    [Fact]
+    public void PartyMenuRemoveSavesTheMember()
+    {
+        var state = CampingTwo();
+        var roster = new FakeRoster();
+        state.Roster = roster;
+        var (menu, canvas, _, _) = OpenParty(state);
+        Down(menu, canvas, 3); // Remove
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, '\r', false); // Pick the current member
+        Assert.Equal(["Tas"], roster.Saved);
+        Assert.Equal("Caramon", Assert.Single(state.Machine!.Party).Identity.Name);
+    }
+
+    // chargen.pas:870-892: Drop asks twice, then deletes the character's files.
+    [Fact]
+    public void PartyMenuDropDeletesTheCharacter()
+    {
+        var state = CampingTwo();
+        var roster = new FakeRoster();
+        state.Roster = roster;
+        var (menu, canvas, _, _) = OpenParty(state);
+        menu.PressKey(canvas, '\r', false); // Drop
+        menu.PressKey(canvas, '\r', false); // Pick
+        menu.PressKey(canvas, 'Y', false);
+        menu.PressKey(canvas, 'Y', false);
+        menu.Advance(canvas, 5000); // the farewell
+        Assert.Equal(["Tas"], roster.Deleted);
+        Assert.Single(state.Machine!.Party);
+    }
+
+    [Fact]
+    public void PartyMenuDropAnsweredNoKeepsTheCharacter()
+    {
+        var state = CampingTwo();
+        var roster = new FakeRoster();
+        state.Roster = roster;
+        var (menu, canvas, _, _) = OpenParty(state);
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, 'N', false);
+        Assert.Empty(roster.Deleted);
+        Assert.Equal(2, state.Machine!.Party.Count);
+    }
+
+    // chargen.pas:236-249: Exit asks to quit, then, for an unsaved party, to quit anyway; No saves, and the game ends either way.
+    [Fact]
+    public void PartyMenuExitOfAnUnsavedPartySavesOnNo()
+    {
+        var (menu, canvas, _, calls) = OpenParty(Camping());
+        Down(menu, canvas, 6); // Exit
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, 'Y', false); // Quit to DOS
+        menu.PressKey(canvas, 'N', false); // not saved: quit anyway? No
+        Assert.Equal(["save", "exit", "closed"], calls);
+    }
+
+    [Fact]
+    public void PartyMenuExitAfterASaveAsksOnce()
+    {
+        var (menu, canvas, _, calls) = OpenParty(Camping());
+        Down(menu, canvas, 4); // Save
+        menu.PressKey(canvas, '\r', false);
+        Down(menu, canvas, 2);
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, 'Y', false);
+        Assert.Equal(["save", "exit", "closed"], calls);
     }
 }

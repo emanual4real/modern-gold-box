@@ -61,6 +61,15 @@ public interface ICampState
     /// <summary>chargen.pas:RemoveCreature(False, True): the current member leaves the party, the one before it becomes current.</summary>
     void RemoveCurrent();
 
+    /// <summary>saveload.pas:AddCharToParty: the character joins the end of the party.</summary>
+    void AddMember(DeathKnightsCharacter character);
+
+    /// <summary>GDVars.currentCharacter := the member at this index.</summary>
+    void SelectMember(int index);
+
+    /// <summary>The roster of characters on disk, for the party menu.</summary>
+    IPartyRoster? Roster { get; }
+
     /// <summary>The three moons' phases, for the frames.</summary>
     IReadOnlyList<int> MoonPhases { get; }
 
