@@ -26,6 +26,9 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
 
     private readonly Dictionary<RoundCreature, IconImage[]> icons = [];
     private readonly Dictionary<byte, IconImage?> overlays = [];
+
+    /// <summary>The creatures drawn in their second pose (maptiles.pas:DrawIconAnimSprite, frame 1): the attackers and casters of the moment.</summary>
+    public IReadOnlyCollection<RoundCreature> Posed { get; set; } = [];
     private IReadOnlyList<byte[]> tiles = [];
 
     /// <summary>
@@ -149,7 +152,7 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
         {
             return;
         }
-        var pose = poses[0];
+        var pose = poses.Length > 1 && Posed.Contains(creature) ? poses[1] : poses[0];
         var pixels = (int)creature.Facing > 3 ? Mirror(pose) : pose.Pixels;
         DrawClipped(canvas, pixels, pose.Width, pose.Height, Left + viewColumn * TilePixels, Top + viewRow * TilePixels);
     }

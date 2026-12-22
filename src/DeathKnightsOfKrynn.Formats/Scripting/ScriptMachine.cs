@@ -548,6 +548,12 @@ public sealed class ScriptMachine
 
                 return -1;
             },
+            TakePoses = () =>
+            {
+                var posed = services.Posed.Distinct().ToList();
+                services.Posed.Clear();
+                return posed;
+            },
             PushParty = () =>
             {
                 foreach (var (combatant, slot) in members)

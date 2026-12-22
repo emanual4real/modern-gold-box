@@ -50,6 +50,9 @@ public sealed class FightSession
     /// <summary>The party's index of a creature of the fight, or -1 for a monster.</summary>
     public Func<RoundCreature, int> PartyIndexOf { get; internal init; } = _ => -1;
 
+    /// <summary>The creatures that took their second pose (attacked or cast) since the last call; the host shows it for a moment.</summary>
+    public Func<IReadOnlyList<RoundCreature>> TakePoses { get; internal init; } = () => [];
+
     /// <summary>Writes the party members of the fight into the party's own list.</summary>
     public Action PushParty { get; internal init; } = () => { };
 

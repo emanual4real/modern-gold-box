@@ -114,6 +114,7 @@ internal sealed class FightAiServices(
         {
             Shapes = Shapes,
             InDungeon = InDungeon,
+            Posed = Posed.Add,
         };
         created.InitSpellFns();
         return created;
@@ -577,8 +578,20 @@ internal sealed class FightAiServices(
     // SOURCE DEFECT: combatai.pas:468-470 sets weapon to nil after looking for the ranged weapon and so always passes nil, which
     // leaves a shooter's ammunition as it was; the port passes nil as well and ignores <paramref name="ranged"/>.
     // Without the ITEMS table the attack is not made and the creature's actions end.
-    public bool MakeAttack(RoundCreature creature, RoundCreature target, bool ranged) =>
-        Attacks?.MakeAttack(creature, target, false, null) ?? CombatAi.EndActions(creature);
+    public bool MakeAttack(RoundCreature creature, RoundCreature target, bool ranged)
+    {
+        var done = Attacks?.MakeAttack(creature, target, false, null) ?? CombatAi.EndActions(creature);
+        // cbtacts.pas:911: the attacker takes its second pose (SetCreatureFacing(attacker, direction, 1, 0)); the screen shows it.
+        if (Attacks is not null)
+        {
+            Posed.Add(creature);
+        }
+
+        return done;
+    }
+
+    /// <summary>The creatures that took their second pose (an attack or a spell) since the screen last asked.</summary>
+    public List<RoundCreature> Posed { get; } = [];
 
     // ICreatureEquipmentHost: CharHlp.CountTargets, the item effects, the messages and the redraw are not ported.
     int ICreatureEquipmentHost.CountAdjacentTargets(RoundCreature creature) => Targets.CountTargets(creature, 1, false);

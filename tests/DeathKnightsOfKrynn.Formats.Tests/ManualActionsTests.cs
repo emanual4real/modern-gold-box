@@ -25,6 +25,8 @@ public sealed class ManualActionsTests
         };
     }
 
+    private static FightAiServices? lastFight;
+
     private static ManualActions Actions(params RoundCreature[] creatures) => Actions(0, creatures);
 
     private static ManualActions Actions(int undead, params RoundCreature[] creatures)
@@ -32,6 +34,7 @@ public sealed class ManualActionsTests
         var arena = new CombatArena(Enumerable.Repeat((byte)5, CombatArena.Width * CombatArena.Height).ToArray());
         var state = new CombatState(arena, [], [], [], []) { InCombat = true };
         var fight = new FightAiServices(creatures, state, null, undead, 0, 0, new CombatRollsTests.Scripted([1]));
+        lastFight = fight;
         var loop = new CombatLoop(creatures, state, new FightServices(creatures, fight, state, new CombatAi(fight, new CombatRollsTests.Scripted([1])),
             new ZoneClock(new ScriptMemory()), new ManualHook()), new CombatRollsTests.Scripted([1]));
         return new ManualActions(fight, loop, creatures);
@@ -402,5 +405,20 @@ public sealed class ManualActionsTests
         var ground = actions.CursorAt(aimer, 7, 7, 10, false, true, true);
         Assert.True(ground.TargetOk);
         Assert.Null(ground.Target);
+    }
+
+    // magic.pas:1028-1036: a caster takes its second pose as the spell goes out, which the screen shows (cbtmap.pas:446-463, frame 1).
+    [Fact]
+    public void ACasterTakesItsSecondPose()
+    {
+        var self = SpellWhere(row => row.CombatOk != 0 && (row.Targeting & 0x0F) == 0 && row.CastingTime < 3);
+        var caster = Creature(0, 5);
+        Memorize(caster, self);
+        var actions = Actions(caster, Creature(1, 8));
+
+        Assert.Empty(lastFight!.Posed);
+        actions.Cast(caster, self, []);
+
+        Assert.Same(caster, Assert.Single(lastFight.Posed));
     }
 }

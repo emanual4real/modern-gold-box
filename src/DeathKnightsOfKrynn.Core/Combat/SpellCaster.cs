@@ -33,6 +33,11 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
     /// <summary>Slowed, the effect Haste removes (c_effect.pas).</summary>
     public const byte SlowedEffect = Slowed;
 
+    /// <summary>
+    /// magic.pas:1028-1036: the caster takes its second pose as the spell goes out (SetCreatureFacing(caster, direction, 1, 0)); the screen shows it.
+    /// </summary>
+    public Action<RoundCreature>? Posed { get; set; }
+
     private EffectState State => engine.State;
 
     private RoundCreature Caster => State.CurrentCreature ?? throw new InvalidOperationException("No creature is casting.");
@@ -283,6 +288,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
                 if (inCombat)
                 {
                     CombatMessageRules.PrintCastSpellMessage(engine.Messages, Caster, Magic.SpellNames.Get(spellId));
+                    Posed?.Invoke(Caster);
                 }
 
                 if (handlers.TryGetValue(spellId, out var handler))

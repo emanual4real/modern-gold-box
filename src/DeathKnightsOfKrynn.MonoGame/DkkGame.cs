@@ -239,11 +239,24 @@ public sealed class DkkGame : GoldBoxHost
     }
 
     private const double FightStepMilliseconds = 250;
+    private const double PoseMilliseconds = 100;
+    private double poseTimer;
     private const double FightEndMilliseconds = 1000;
 
     private void AdvanceFight(double elapsed)
     {
         control?.Advance(canvas, elapsed);
+        if (poseTimer > 0)
+        {
+            // cbtacts.pas:912, Delay(100): the attacker holds its second pose, then takes the first again (cbtacts.pas:956-957).
+            poseTimer -= elapsed;
+            if (poseTimer <= 0)
+            {
+                combatView!.Posed = [];
+                combatView.Draw(canvas, fight!);
+            }
+            return;
+        }
         if (control is { Announcing: true })
         {
             return;
@@ -263,7 +276,14 @@ public sealed class DkkGame : GoldBoxHost
         }
         fightTimer = 0;
         var more = fight!.Step();
-        if (control is not { InTurn: true })
+        // PORT DEFECT: cbtacts.pas:911-912 draw the pose as the attack starts, before its rolls; it is shown here once the turn's step is done.
+        if (fight.TakePoses() is { Count: > 0 } posed)
+        {
+            combatView!.Posed = posed.ToList();
+            combatView.Draw(canvas, fight);
+            poseTimer = PoseMilliseconds;
+        }
+        else if (control is not { InTurn: true })
         {
             combatView!.Draw(canvas, fight);
         }
