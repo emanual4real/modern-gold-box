@@ -538,22 +538,22 @@ gameio,FreeSlot,Not started,,,origin source/death-knights-of-krynn/src/gameio.pa
 gameio,WalkChildren,Not started,,,origin source/death-knights-of-krynn/src/gameio.pas:65,
 gameio,TranslateJoystick,Not started,,,origin source/death-knights-of-krynn/src/gameio.pas:82,
 gameio,TranslateMouse,Not started,,,origin source/death-knights-of-krynn/src/gameio.pas:102,
-gametime,AdvanceTime,Partial,PartyMovement,PartyMovementTests,origin source/death-knights-of-krynn/src/gametime.pas:14,Clock only; TimeOutEffects is not ported.
-gametime,CampRest,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:22,
-gametime,ClockDisplay,Partial,PartyMovement,PartyMovementTests,origin source/death-knights-of-krynn/src/gametime.pas:28,Moon phases step; the border redraw is the renderer's.
-gametime,AdvanceTopJunction,Partial,PartyMovement,PartyMovementTests,origin source/death-knights-of-krynn/src/gametime.pas:36,See ClockDisplay.
-gametime,TimeOutEffects,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:64,
-gametime,ValidateClock,Partial,PartyMovement,PartyMovementTests,origin source/death-knights-of-krynn/src/gametime.pas:144,The party does not age at year 256.
-gametime,ValidateRestTime,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:166,
-gametime,DecrementRestTime,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:197,
-gametime,TwoDigitStr,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:225,
-gametime,DisplayRestTime,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:236,
-gametime,CampRestMenu,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:259,
-gametime,CheckRestingHeal,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:307,
-gametime,CheckMemorizeDone,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:334,
-gametime,CheckScribeDone,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:366,
-gametime,AdvanceSpellPrep,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:407,
-gametime,AdvanceSpellPrepBase,Not started,,,origin source/death-knights-of-krynn/src/gametime.pas:432,
+gametime,AdvanceTime,Implemented,GameTime.AdvanceTime,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:14,"Tests derived from the Pascal. Core port; PartyMovement keeps its own copy for scripts"
+gametime,CampRest,Partial,GameTime.CampRest,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:22,"Tests derived from the Pascal. drawing, noBorder and the clears are the host"
+gametime,ClockDisplay,Partial,MoonCalendar.Step,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:28,"Tests derived from the Pascal. border redraw is a callback"
+gametime,AdvanceTopJunction,Partial,MoonCalendar.Step,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:36,"Tests derived from the Pascal. see ClockDisplay"
+gametime,TimeOutEffects,Implemented,GameTime.TimeOutEffects,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:64,"Tests derived from the Pascal. ok"
+gametime,ValidateClock,Implemented,GameTime.ValidateClock,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:144,"Tests derived from the Pascal. ok"
+gametime,ValidateRestTime,Implemented,GameTime.ValidateRestTime,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:166,"Tests derived from the Pascal. ok"
+gametime,DecrementRestTime,Implemented,GameTime.DecrementRestTime,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:197,"Tests derived from the Pascal. ok"
+gametime,TwoDigitStr,Implemented,GameTime.TwoDigitStr,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:225,"Tests derived from the Pascal. ok"
+gametime,DisplayRestTime,Partial,GameTime.RestTimeText,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:236,"Tests derived from the Pascal. text only; drawing is the host"
+gametime,CampRestMenu,Partial,GameTime.ApplyRestMenuChoice, ExtendedKeyChoice,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:259,"Tests derived from the Pascal. menu drawing is the host"
+gametime,CheckRestingHeal,Partial,GameTime.CheckRestingHeal,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:307,"Tests derived from the Pascal. message is the host"
+gametime,CheckMemorizeDone,Partial,GameTime.CheckMemorizeDone,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:334,"Tests derived from the Pascal. announcement is the host"
+gametime,CheckScribeDone,Partial,GameTime.CheckScribeDone,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:366,"Tests derived from the Pascal. announcement is the host"
+gametime,AdvanceSpellPrep,Implemented,GameTime.AdvanceSpellPrep,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:407,"Tests derived from the Pascal. ok"
+gametime,AdvanceSpellPrepBase,Implemented,GameTime.AdvanceSpellPrepBase,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:432,"Tests derived from the Pascal. ok"
 heaperr,HeapErrorHandler,Not started,,,origin source/death-knights-of-krynn/src/heaperr.pas:16,
 intro,Introduction,Not started,,,origin source/death-knights-of-krynn/src/intro.pas:10,
 intro,DelayOrKey,Not started,,,origin source/death-knights-of-krynn/src/intro.pas:18,

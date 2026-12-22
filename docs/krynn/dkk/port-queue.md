@@ -42,7 +42,7 @@ Order: rules without a screen first (they are testable), then the spells that si
 ## D. Camp, money, time, save
 
 - [x] D1 money: all 16 routines in `money`
-- [ ] D2 time: the 12 `gametime` routines
+- [x] D2 time: the 12 `gametime` routines
 - [ ] D3 camp: the 36 `camp` routines (rest, memorize, heal)
 - [ ] D4 save and load: `saveload` (11), `gameio` (11), `daxio` (20)
 - [ ] D5 shop and temple: `shop` (5), `temple` (11), `vault`
