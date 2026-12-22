@@ -41,10 +41,26 @@
       "command": "python3",
       "args": [
         "${workspaceFolder}/tools/run_original_game.py",
+        "${input:originalGame}",
         "--developer"
       ],
       "isBackground": true,
       "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "originalGame",
+      "type": "pickString",
+      "description": "Original game to run (developer options: cok and dkk only)",
+      "options": [
+        { "label": "Champions of Krynn", "value": "cok" },
+        { "label": "Death Knights of Krynn", "value": "dkk" },
+        { "label": "Pool of Radiance", "value": "poolrad" },
+        { "label": "Pools of Darkness", "value": "pod" },
+        { "label": "The Dark Queen of Krynn", "value": "dqk" }
+      ],
+      "default": "cok"
     }
   ]
 }
