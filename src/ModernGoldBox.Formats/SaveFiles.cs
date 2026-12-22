@@ -77,7 +77,7 @@ public static class SaveFiles
 
     /// <summary>
     /// The names of the files that end with the suffix, with it removed
-    /// (<c>FRED.character.json</c> gives <c>FRED</c>), ordered ignoring case.
+    /// (<c>FRED.cok-character.json</c> gives <c>FRED</c>), ordered ignoring case.
     /// </summary>
     public static IReadOnlyList<string> ListStems(string directory, string suffix)
     {

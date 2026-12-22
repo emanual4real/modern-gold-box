@@ -87,8 +87,8 @@ Phase 2:
 8. ~~When to delete the original-layout writers.~~ **Decided (2026-12-20): yes, after the JSON
    path passes the replaced tests.** The reader of original saves goes with them, except the
    character reader from decision 7.
-9. ~~File names.~~ **Decided (2026-12-20), proposed names; confirmed working in a real save and load by the user: `slotA.save.json` for a
-   slot and `<name>.character.json` for a roster character.** Not the `SAVGAMx`/`CHRDATxN` names.
+9. ~~File names.~~ **Decided (2026-12-20), proposed names; confirmed working in a real save and load by the user: `slotA.cok-save.json` for a
+   slot and `<name>.cok-character.json` for a roster character.** Not the `SAVGAMx`/`CHRDATxN` names.
 10. ~~Tools.~~ **Decided (2026-12-20): retire `tools/InspectLegacySave`** together with the
     original-save readers (decision 8). Until then it builds (fixed after Phase 1). Remove the
     tool and the command in `docs/krynn/cok/reference/save-world-evidence.md` when the readers go. The

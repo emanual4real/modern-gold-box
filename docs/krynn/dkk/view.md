@@ -65,7 +65,7 @@ effect time-outs, and ageing. In the window: arrow keys, Escape quits.
 - `--party <path>` imports a party when a new game starts: a Champions of
   Krynn slot save (its six members and vault funds), a character file of
   either game, or a folder of character files (`PartyFileLoader`). Checked
-  2026-12-21 with `saves/slotA.save.json`: six members came in. The party is
+  2026-12-21 with `saves/slotA.cok-save.json`: six members came in. The party is
   held, not shown (no roster or party box yet).
 - F5 writes `saves/dkk-quicksave.json` (`--save-directory` changes the folder);
   F7 loads it, and `--load <path>` starts from a save. The file is the port's

@@ -3,7 +3,7 @@ using ModernGoldBox.Formats;
 
 namespace ChampionsOfKrynn.Formats.Characters;
 
-/// <summary>Saves and deletes roster characters (<c>NAME.character.json</c>).</summary>
+/// <summary>Saves and deletes roster characters (<c>NAME.cok-character.json</c>).</summary>
 public sealed class CreatedCharacterSaveService(string directory)
 {
     private readonly KrynnCharacterFileCodec codec = new();

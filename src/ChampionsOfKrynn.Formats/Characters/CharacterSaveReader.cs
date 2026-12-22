@@ -3,7 +3,7 @@ using ModernGoldBox.Formats;
 
 namespace ChampionsOfKrynn.Formats.Characters;
 
-/// <summary>Reads the roster characters of a save directory (<c>NAME.character.json</c>).</summary>
+/// <summary>Reads the roster characters of a save directory (<c>NAME.cok-character.json</c>).</summary>
 public sealed class CharacterSaveReader
 {
     private readonly KrynnCharacterFileCodec codec = new();

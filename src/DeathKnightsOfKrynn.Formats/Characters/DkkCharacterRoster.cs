@@ -10,7 +10,7 @@ public sealed class DkkCharacterConflictException(string message) : IOException(
 public static class DkkSaveFileNames
 {
     /// <summary>
-    /// A roster file is <c>NAME.dkk-character.json</c>. The suffix differs from CoK's <c>.character.json</c> so the two games can share
+    /// A roster file is <c>NAME.dkk-character.json</c>. The suffix differs from CoK's <c>.cok-character.json</c> so the two games can share
     /// a directory without one listing, or replacing, the other's characters.
     /// </summary>
     public const string CharacterSuffix = ".dkk-character.json";

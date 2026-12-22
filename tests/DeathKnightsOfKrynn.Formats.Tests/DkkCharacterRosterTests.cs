@@ -86,7 +86,7 @@ public sealed class DkkCharacterRosterTests : IDisposable
     public void CoKStyleFilesAreNotListed()
     {
         Directory.CreateDirectory(directory);
-        File.WriteAllText(Path.Combine(directory, "OTHER.character.json"), "{}");
+        File.WriteAllText(Path.Combine(directory, "OTHER.cok-character.json"), "{}");
         Assert.Empty(new DkkCharacterRoster(directory).Discover());
     }
 }

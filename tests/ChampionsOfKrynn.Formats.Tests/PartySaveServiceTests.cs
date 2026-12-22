@@ -23,7 +23,7 @@ public sealed class PartySaveServiceTests
             saves.Save(new Party([first]), 'A', true);
 
             Assert.Single(new PartySaveReader().Read(directory, 'A').Party.Members);
-            Assert.Equal(["slotA.save.json"],
+            Assert.Equal(["slotA.cok-save.json"],
                 Directory.GetFiles(directory).Select(Path.GetFileName).ToArray());
         }
         finally
@@ -77,13 +77,13 @@ public sealed class PartySaveServiceTests
         {
             var character = CreateCharacter(1, "Tika");
             new CreatedCharacterSaveService(directory).Save(character, "TIKA");
-            var rosterFile = Path.Combine(directory, "TIKA.character.json");
+            var rosterFile = Path.Combine(directory, "TIKA.cok-character.json");
             Assert.True(File.Exists(rosterFile));
 
             new PartySaveService(directory).Save(new Party([character]), 'A', false);
 
             Assert.False(File.Exists(rosterFile));
-            Assert.True(File.Exists(Path.Combine(directory, "slotA.save.json")));
+            Assert.True(File.Exists(Path.Combine(directory, "slotA.cok-save.json")));
         }
         finally
         {
@@ -110,7 +110,7 @@ public sealed class PartySaveServiceTests
             var member = Assert.Single(restored.Party.Members);
             Assert.Equal("Tanis", member.Identity.Name);
             Assert.Equal(18, member.Abilities[Ability.Strength].Current);
-            Assert.Single(Directory.GetFiles(directory, "slotA.save.json"));
+            Assert.Single(Directory.GetFiles(directory, "slotA.cok-save.json"));
         }
         finally
         {
@@ -127,8 +127,8 @@ public sealed class PartySaveServiceTests
             var saves = new PartySaveService(directory);
             var party = new Party([CreateCharacter(1, "Tika")]);
             saves.Save(party, 'A', false);
-            var slot = Path.Combine(directory, "slotA.save.json");
-            var duplicate = Path.Combine(directory, "SLOTA.SAVE.JSON");
+            var slot = Path.Combine(directory, "slotA.cok-save.json");
+            var duplicate = Path.Combine(directory, "SLOTA.COK-SAVE.JSON");
             if (!OperatingSystem.IsWindows())
             {
                 File.Copy(slot, duplicate);
@@ -187,7 +187,7 @@ public sealed class PartySaveServiceTests
         var directory = CreateDirectory();
         try
         {
-            var slot = Path.Combine(directory, "slotA.save.json");
+            var slot = Path.Combine(directory, "slotA.cok-save.json");
             File.WriteAllText(slot, "{");
 
             Assert.Throws<InvalidDataException>(() =>

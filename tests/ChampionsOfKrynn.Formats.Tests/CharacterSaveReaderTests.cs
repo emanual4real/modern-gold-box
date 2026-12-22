@@ -4,7 +4,7 @@ using ChampionsOfKrynn.Formats.Characters;
 
 namespace ChampionsOfKrynn.Formats.Tests;
 
-/// <summary>The roster reader: NAME.character.json files.</summary>
+/// <summary>The roster reader: NAME.cok-character.json files.</summary>
 public sealed class CharacterSaveReaderTests : IDisposable
 {
     private readonly string directory =
@@ -44,7 +44,7 @@ public sealed class CharacterSaveReaderTests : IDisposable
         var saves = new CreatedCharacterSaveService(directory);
         saves.Save(CreateCharacter(), "zed");
         saves.Save(CreateCharacter(), "Amy");
-        File.WriteAllText(Path.Combine(directory, "slotA.save.json"), "{}");
+        File.WriteAllText(Path.Combine(directory, "slotA.cok-save.json"), "{}");
         File.WriteAllText(Path.Combine(directory, "old.who"), "x");
 
         Assert.Equal(["Amy", "zed"], new CharacterSaveReader().Discover(directory));
@@ -58,7 +58,7 @@ public sealed class CharacterSaveReaderTests : IDisposable
     public void RejectsAMalformedCharacterFile(string text)
     {
         Directory.CreateDirectory(directory);
-        File.WriteAllText(Path.Combine(directory, "broken.character.json"), text);
+        File.WriteAllText(Path.Combine(directory, "broken.cok-character.json"), text);
 
         Assert.Throws<InvalidDataException>(() =>
             new CharacterSaveReader().Read(directory, "broken", new(1), _ => new(1)));
@@ -69,7 +69,7 @@ public sealed class CharacterSaveReaderTests : IDisposable
     {
         Directory.CreateDirectory(directory);
         File.WriteAllBytes(
-            Path.Combine(directory, "huge.character.json"),
+            Path.Combine(directory, "huge.cok-character.json"),
             new byte[KrynnCharacterFileCodec.MaximumLength + 1]);
 
         Assert.Throws<InvalidDataException>(() =>
@@ -89,8 +89,8 @@ public sealed class CharacterSaveReaderTests : IDisposable
     {
         new CreatedCharacterSaveService(directory).Save(CreateCharacter(), "hero");
         File.Move(
-            Path.Combine(directory, "hero.character.json"),
-            Path.Combine(directory, "hero.CHARACTER.JSON"));
+            Path.Combine(directory, "hero.cok-character.json"),
+            Path.Combine(directory, "hero.COK-CHARACTER.JSON"));
 
         var loaded = new CharacterSaveReader().Read(directory, "HERO", new(1), _ => new(1));
 

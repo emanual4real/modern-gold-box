@@ -6,7 +6,7 @@ using ModernGoldBox.Formats;
 
 namespace ChampionsOfKrynn.Formats.Characters;
 
-/// <summary>Writes a party to a slot save file (<c>slotA.save.json</c>).</summary>
+/// <summary>Writes a party to a slot save file (<c>slotA.cok-save.json</c>).</summary>
 public sealed class PartySaveService(string directory)
 {
     private readonly KrynnSaveFileCodec codec = new();

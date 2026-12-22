@@ -97,7 +97,7 @@ source.
 
 - Batch mode saves only if every command succeeds and at least one changed
   the party. Exit codes: 0 success; 1 load, command or save failure; 2 usage.
-- Before every write, the slot's file (`slot{slot}.save.json`) is copied to
+- Before every write, the slot's file (`slot{slot}.cok-save.json`) is copied to
   `<save-directory>/.dev-backup/<yyyyMMdd-HHmmss>-<slot>/`, with a `-2`, `-3`
   suffix if that folder exists.
 - `PartySaveService.Save` writes the slot as one JSON file (world and party),

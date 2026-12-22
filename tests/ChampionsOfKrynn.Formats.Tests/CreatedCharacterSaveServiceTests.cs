@@ -20,7 +20,7 @@ public sealed class CreatedCharacterSaveServiceTests
             Assert.Equal("Tika", loaded.Identity.Name);
             Assert.Equal(character.MaximumHitPoints, loaded.MaximumHitPoints);
             Assert.Equal(["TIKA"], new CharacterSaveReader().Discover(directory));
-            Assert.Equal(Path.Combine(directory, "TIKA.character.json"), path);
+            Assert.Equal(Path.Combine(directory, "TIKA.cok-character.json"), path);
             Assert.Single(Directory.GetFiles(directory));
             Assert.Throws<CharacterSaveConflictException>(() => service.Save(character, "tika"));
             Assert.Equal(saved, File.ReadAllBytes(path));
@@ -80,12 +80,12 @@ public sealed class CreatedCharacterSaveServiceTests
             var service = new CreatedCharacterSaveService(directory);
             var character = CreateCharacter();
             service.Save(character, "TIKA");
-            File.Move(Path.Combine(directory, "TIKA.character.json"), Path.Combine(directory, "tika.CHARACTER.JSON"));
+            File.Move(Path.Combine(directory, "TIKA.cok-character.json"), Path.Combine(directory, "tika.COK-CHARACTER.JSON"));
             character.CurrentHitPoints = 3;
 
             var result = service.Save(character, "TIKA", overwrite: true);
 
-            Assert.Equal(Path.Combine(directory, "tika.CHARACTER.JSON"), result);
+            Assert.Equal(Path.Combine(directory, "tika.COK-CHARACTER.JSON"), result);
             Assert.Equal((byte)3, new CharacterSaveReader().Read(directory, "TIKA", new(2), i => new(i + 1)).CurrentHitPoints);
             Assert.Single(Directory.GetFiles(directory));
             Assert.Empty(Directory.GetDirectories(directory));
@@ -102,7 +102,7 @@ public sealed class CreatedCharacterSaveServiceTests
         var directory = CreateTemporaryDirectory();
         try
         {
-            var blocker = Path.Combine(directory, "TIKA.character.json");
+            var blocker = Path.Combine(directory, "TIKA.cok-character.json");
             Directory.CreateDirectory(blocker);
 
             Assert.Throws<IOException>(() => new CreatedCharacterSaveService(directory)
@@ -156,7 +156,7 @@ public sealed class CreatedCharacterSaveServiceTests
             var npc = CreateCharacter();
             npc.Identity.SetNpc(0x80);
             service.Save(npc, "TIKA");
-            File.Copy(Path.Combine(directory, "TIKA.character.json"), Path.Combine(directory, "tika.CHARACTER.JSON"));
+            File.Copy(Path.Combine(directory, "TIKA.cok-character.json"), Path.Combine(directory, "tika.COK-CHARACTER.JSON"));
 
             Assert.Throws<IOException>(() => service.Delete(npc, "TIKA"));
             Assert.Equal(2, Directory.GetFiles(directory).Length);

@@ -9,7 +9,7 @@ The game save (`DkkGameSave`) was already the port's own JSON; this adds the ros
   (character, spells, items, effects); the port keeps all of that in the one `DeathKnightsCharacter`.
 - **Envelope.** `SaveEnvelope` header (`modern-gold-box.character`, game `death-knights-of-krynn`, version) followed by the character,
   written by `DeathKnightsCharacterFileCodec` (camel-case JSON, enums as names, bounded read, validated on read and write).
-- **Suffix.** `.dkk-character.json`, not CoK's `.character.json`, so the games can share a directory: each lists only its own files.
+- **Suffix.** `.dkk-character.json`, not CoK's `.cok-character.json`, so the games can share a directory: each lists only its own files.
 - **Stem.** The cleaned name (`saveload.pas:341`: dots removed, DOS-unsafe characters removed, eight characters, upper case) unless the
   caller gives one (1-8 ASCII letters, digits, `-`, `_`; no paths).
 - **Writing.** Atomic (a temporary file, then a move). A file already there is a conflict unless the caller says to overwrite, which is
@@ -27,3 +27,14 @@ The game save (`DkkGameSave`) was already the port's own JSON; this adds the ros
 
 - Wiring to the screens: the roster list on the main menu, the overwrite question, the vault file and `DkkGameSave`'s member list
   (saved games name their members by stem in the original; the port's game save holds them inline).
+
+## File suffixes by game (2026-12-22)
+
+Each game's files carry its own suffix, so both can share one save directory and neither lists or replaces the other's:
+
+| File | CoK | DKK |
+| --- | --- | --- |
+| Roster character | `NAME.cok-character.json` | `NAME.dkk-character.json` |
+| Slot save | `slotA.cok-save.json` | (the game save is `dkk-quicksave.json` for now; a slot scheme is open) |
+
+CoK's old `.character.json` and `.save.json` files are no longer found; old port saves need not be read (CLAUDE.md).

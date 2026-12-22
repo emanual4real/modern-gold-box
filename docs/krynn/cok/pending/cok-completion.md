@@ -58,7 +58,7 @@ character's `.who`, `.stf` and `.sfx` files by name, with no checks. It runs
 when you drop a character, and when a game is saved (a saved game keeps its
 own copies of the members, so the standalone files are removed). The port
 deletes the same way: a drop, and every successful party save, remove each
-member's `NAME.character.json` from the roster. The port adds safeguards. It
+member's `NAME.cok-character.json` from the roster. The port adds safeguards. It
 refuses (with an error) when two roster files differ only by letter case, when
 the path is a directory or a link, or when the file inside holds a different
 name, creature ID or player/NPC flag than the member. Keeping them means that

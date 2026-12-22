@@ -42,7 +42,7 @@ public sealed class DeveloperCliRunnerTests : IDisposable
         Assert.Equal(17, restored[1].Abilities[Ability.Strength].Base);
 
         var backup = Path.Combine(directory, DeveloperCliRunner.BackupDirectoryName, "20261215-093000-A");
-        Assert.True(File.Exists(Path.Combine(backup, "slotA.save.json")));
+        Assert.True(File.Exists(Path.Combine(backup, "slotA.cok-save.json")));
     }
 
     [Fact]
@@ -120,16 +120,16 @@ public sealed class DeveloperCliRunnerTests : IDisposable
     [Fact]
     public void BackupCopiesOnlyTheChosenSlot()
     {
-        File.WriteAllBytes(Path.Combine(directory, "slotB.save.json"), [1]);
-        File.WriteAllBytes(Path.Combine(directory, "slotA.save.json"), [2]);
-        File.WriteAllBytes(Path.Combine(directory, "TIKA.character.json"), [3]);
+        File.WriteAllBytes(Path.Combine(directory, "slotB.cok-save.json"), [1]);
+        File.WriteAllBytes(Path.Combine(directory, "slotA.cok-save.json"), [2]);
+        File.WriteAllBytes(Path.Combine(directory, "TIKA.cok-character.json"), [3]);
 
         var backup = DeveloperCliRunner.BackUpSlot(directory, 'A', Now);
         var again = DeveloperCliRunner.BackUpSlot(directory, 'A', Now);
 
         Assert.NotNull(backup);
         var names = Directory.GetFiles(backup!).Select(Path.GetFileName).Order().ToArray();
-        Assert.Equal(["slotA.save.json"], names);
+        Assert.Equal(["slotA.cok-save.json"], names);
         Assert.EndsWith("-A-2", again);
         Assert.Null(DeveloperCliRunner.BackUpSlot(directory, 'C', Now));
     }
