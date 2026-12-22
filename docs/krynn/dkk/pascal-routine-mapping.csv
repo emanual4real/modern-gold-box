@@ -536,7 +536,7 @@ gameio,OverlayReadWithBeep,Not applicable,,,origin source/death-knights-of-krynn
 gameio,AllocSlot,Not applicable,,,origin source/death-knights-of-krynn/src/gameio.pas:39,"Tests derived from the Pascal. Not applicable: the fixed item pool; items are records in lists"
 gameio,FreeSlot,Not applicable,,,origin source/death-knights-of-krynn/src/gameio.pas:44,"Tests derived from the Pascal. Not applicable: the fixed item pool"
 gameio,WalkChildren,Not applicable,,,origin source/death-knights-of-krynn/src/gameio.pas:65,"Tests derived from the Pascal. Not applicable: walks the effect list and does nothing"
-gameio,TranslateJoystick,Implemented,GameKeyRules.TranslateJoystick,SaveRulesTests,origin source/death-knights-of-krynn/src/gameio.pas:82,"Tests derived from the Pascal. ok"
+gameio,TranslateJoystick,Not applicable,,,origin source/death-knights-of-krynn/src/gameio.pas:82,"No joystick (user decision 2026-12-22, D7); the ported rule stays in GameKeyRules unused"
 gameio,TranslateMouse,Implemented,GameKeyRules.TranslateMouse,SaveRulesTests,origin source/death-knights-of-krynn/src/gameio.pas:102,"Tests derived from the Pascal. ok"
 gametime,AdvanceTime,Implemented,GameTime.AdvanceTime,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:14,"Tests derived from the Pascal. Core port; PartyMovement keeps its own copy for scripts"
 gametime,CampRest,Partial,GameTime.CampRest,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:22,"Tests derived from the Pascal. drawing, noBorder and the clears are the host"
@@ -560,10 +560,10 @@ intro,DelayOrKey,Not started,,,origin source/death-knights-of-krynn/src/intro.pa
 intro,FinishIntroduction,Not started,,,origin source/death-knights-of-krynn/src/intro.pas:32,
 intro,Credits,Not started,,,origin source/death-knights-of-krynn/src/intro.pas:36,
 joystick,ProbeJoystick,Not applicable,,,origin source/death-knights-of-krynn/src/joystick.pas:10,"Tests derived from the Pascal. game port probe; no game port on the host"
-joystick,JoyZone,Implemented,PointerRules.JoyZone,PointerRulesTests,origin source/death-knights-of-krynn/src/joystick.pas:16,"Tests derived from the Pascal. the threshold lookup; the port read is the host"
-joystick,JoyButton,Not started,,,origin source/death-knights-of-krynn/src/joystick.pas:23,
-joystick,GetJoystick,Partial,DkkInput.Poll,PointerRulesTests,origin source/death-knights-of-krynn/src/joystick.pas:28,"A gamepad stands for the stick (host code, not unit tested); no calibration"
-joystick,CalibrateJoystick,Not started,,,origin source/death-knights-of-krynn/src/joystick.pas:34,
+joystick,JoyZone,Not applicable,,,origin source/death-knights-of-krynn/src/joystick.pas:16,"No joystick (user decision 2026-12-22, D7); keyboard and mouse only"
+joystick,JoyButton,Not applicable,,,origin source/death-knights-of-krynn/src/joystick.pas:23,"No joystick (user decision 2026-12-22, D7); keyboard and mouse only"
+joystick,GetJoystick,Not applicable,,,origin source/death-knights-of-krynn/src/joystick.pas:28,"No joystick (user decision 2026-12-22, D7); keyboard and mouse only"
+joystick,CalibrateJoystick,Not applicable,,,origin source/death-knights-of-krynn/src/joystick.pas:34,"No joystick (user decision 2026-12-22, D7); keyboard and mouse only"
 joystick,ReadJoystick,Not applicable,,,origin source/death-knights-of-krynn/src/joystick.pas:43,"Tests derived from the Pascal. game port read; no game port on the host"
 magic,SpellSelection,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:16,"The menu is a screen (queue F)."
 magic,GenerateSpellList,Implemented,SpellRules.GenerateSpellList,SpellListTests,origin source/death-knights-of-krynn/src/magic.pas:24,"Tests derived from the Pascal. The menu itself (SpellSelection) is a screen."

@@ -12,24 +12,18 @@ public readonly record struct GameInput(char Key, bool Extended, int? ClickColum
 }
 
 /// <summary>
-/// The keyboard, mouse and stick of the window as the original's input: gameio.pas:ReadGameKey and its Ctrl keys, TranslateMouse (the
-/// left button is Enter with a click, the right button Escape), TranslateJoystick (the stick's zone as a numpad key, button 1 Enter, button 2
-/// Escape). The window supplies the states each update; the typed characters come from the window's text input.
+/// The keyboard and mouse of the window as the original's input: gameio.pas:ReadGameKey and its Ctrl keys, and TranslateMouse (the
+/// left button is Enter with a click, the right button Escape). The window supplies the states each update; the typed characters come from the window's text input.
 /// </summary>
-// PORT DEFECT: the stick is a gamepad's left stick and the first two buttons; the original's calibration and its first-start questions
-// (joystick.pas:CalibrateJoystick, chargen.pas:CalibrateJoystickInWindow) are not asked, since a modern host reports a centered stick.
-// The stick's dead zone is half the travel (the zone thresholds below).
+// PORT DEFECT: no joystick (user decision 2026-12-22, D7): gameio.pas:TranslateJoystick and joystick.pas are not used; the keyboard and the
+// mouse are the only inputs.
 public sealed class DkkInput(GameKeyState keyState)
 {
-    private static readonly ushort[] StickThresholds = [250, 350, 500, 650, 750];
-
     private readonly InputEdgeTracker<Keys> keys = new();
     private readonly ScreenPointerMapper mapper = new();
     private readonly Queue<char> typed = new();
     private ButtonState previousLeft;
     private ButtonState previousRight;
-    private int previousZone = 8;
-    private int previousButton;
 
     public GameKeyState State => keyState;
 
@@ -46,7 +40,6 @@ public sealed class DkkInput(GameKeyState keyState)
     public IEnumerable<GameInput> Poll(
         KeyboardState keyboard,
         MouseState mouse,
-        GamePadState pad,
         (int X, int Y, int Width, int Height) frame)
     {
         keys.Update(keyboard.GetPressedKeys());
@@ -109,30 +102,7 @@ public sealed class DkkInput(GameKeyState keyState)
                 yield return new GameInput(GameKeyRules.Escape, false);
             }
         }
-
-        // gameio.pas:TranslateJoystick: a stick leaving the center, or a button going down, is one key.
-        if (pad.IsConnected)
-        {
-            var x = (ushort)((pad.ThumbSticks.Left.X + 1f) * 500);
-            var y = (ushort)((1f - pad.ThumbSticks.Left.Y) * 500);
-            var zone = PointerRules.JoyZone(x, y, StickThresholds, StickThresholds);
-            var button = PointerRules.JoystickButton(
-                pad.Buttons.A == ButtonState.Pressed,
-                pad.Buttons.B == ButtonState.Pressed);
-            if ((zone != previousZone || button != previousButton) && (zone < 8 || button != 0))
-            {
-                if (GameKeyRules.TranslateJoystick(button, zone) is (true, { } key))
-                {
-                    yield return JoystickInput(key);
-                }
-            }
-            previousZone = zone;
-            previousButton = button;
-        }
     }
-
-    // A numpad digit key is the menu's own arrow in the original (digitKeys); the stick's keys 49..57 act as typed digits.
-    private static GameInput JoystickInput(char key) => new(key, false);
 
     private static readonly (Keys Key, byte Code)[] Extended =
     [

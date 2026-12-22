@@ -65,7 +65,6 @@ public sealed class DkkGame : GoldBoxHost
             foreach (var press in input.Poll(
                 keyboard,
                 Mouse.GetState(),
-                GamePad.GetState(PlayerIndex.One),
                 FrameBounds()))
             {
                 if (press.Key == '\u001b' && !press.Extended && !press.IsClick && !menus.ExtendedMode)

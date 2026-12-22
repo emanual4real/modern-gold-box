@@ -32,7 +32,7 @@ Almost none of it is called by the running game.
 | D4 | Where Krynn-only shared code goes (rules both Krynn games share but other Gold Box games would not) | PLAN.md open question. Blocks any further CoK-to-shared move. |
 | D5 | **Decided 2026-12-22: shared UI.** Text, frames, menus, the party panel and the message window are shared projects' code that both games use. | Started: `ModernGoldBox.Presentation` has `CanvasText` and `MessageWindow`. CoK's own text grid and menus still live in `ChampionsOfKrynn.*` and move over when they are touched. |
 | D6 | Main-menu flow and the party screens for DKK: how a player picks, adds, drops and trains characters | `chargen.pas` MainMenu and its menus. Needs D3. |
-| D7 | Joystick: wanted or not (calibration, the first-start questions) | Original asked at first start; a modern host may not. |
+| D7 | **Decided 2026-12-22: no joystick.** Keyboard and mouse only. | Joystick routines are Not applicable; `CalibrateJoystickInWindow` and `InitMouseJoystick` (D4) lose their joystick half. |
 | D8 | First-start questions (graphics, sound, input, paths) | Port has a config reader; the questions themselves are DOS-era. Replace with `appsettings.json` or keep a first-run screen? |
 | D9 | What acceptance means for DKK | PLAN.md phase 8 and `User Acceptance.md`: which scenes, how far into the game. |
 | D10 | Player spell guide for DKK spells (`docs/krynn/user/spells.md`) | CLAUDE.md asks for entries when a spell's behavior is added or changed. None written for DKK. |
@@ -46,7 +46,7 @@ Each item names what it needs first. Sizes: S under a day, M a few days, L about
 
 ### A. The text and menu foundation (D3 and D5 decided)
 
-Nothing visible can be built before this. It is shared by every screen. A1 to A4 are done for the exploration screen (2026-12-22); what each leaves is named below. Joystick (D7) is a gamepad with a half-travel dead zone until you decide.
+Nothing visible can be built before this. It is shared by every screen. A1 to A4 are done for the exploration screen (2026-12-22); what each leaves is named below.
 
 1. **A1. Text rendering — done (2026-12-22)**, `StringPrompt`, `NumberPrompt` and `MessagePause` take the key and timer waits a step at a time; only the slow-text pacing is left (D3's message pacing). (`textrend`, 23 routines): the 8x8 font on the indexed canvas, colors, `DisplayString`, `PrintSpaces`, `ClearRect`,
    `RightAlignString`, `ReadString`, `ReadNumber`, the message window and `DisplayAndPause`/`PrintAndPause`/`PauseOnly`. M. Much already
@@ -55,7 +55,7 @@ Nothing visible can be built before this. It is shared by every screen. A1 to A4
 3. **A3. Menus — done**: `HorizontalMenuView`, `VerticalMenuView` (`MenuVertical`, paging, lines, labels) and every click rule (`MenuClickRules`). Left: the menu timeout and the portrait animation of `MenuHorizontal` (they need portraits, A5). Original text: (`menucore`, 32 not started): drawing and key loop of `MenuHorizontal` over the ported `HorizontalMenu`; `MenuVertical`
    with paging, line moves, `SelectLine`, labels; the mouse click handlers (party, arena, area map, wilderness, menu row, modify screen);
    `YesNoMenu`. M to L.
-4. **A4. Input host — done**: `DkkInput` feeds the keyboard, the mouse (left button Enter with a click, right button Escape; clicks on the menu row and on the 3D view while the arrow keys are up), a gamepad as the joystick, and the Ctrl keys of `GameKeyRules`. The mouse cursor is the window's. Left: the party-panel, arena, overland and modify-screen clicks are ready as rules but their screens do not exist (B4, E2, D4), and `mapcurs` is the overland party cursor, which belongs to B3. Original text:: keyboard, mouse and joystick feeding `GameKeyRules`, `HorizontalMenu` and `PointerRules`; the mouse cursor (`mapcurs`,
+4. **A4. Input host — done**: `DkkInput` feeds the keyboard, the mouse (left button Enter with a click, right button Escape; clicks on the menu row and on the 3D view while the arrow keys are up), and the Ctrl keys of `GameKeyRules`. The mouse cursor is the window's. Left: the party-panel, arena, overland and modify-screen clicks are ready as rules but their screens do not exist (B4, E2, D4), and `mapcurs` is the overland party cursor, which belongs to B3. Original text:: keyboard and mouse feeding `GameKeyRules`, `HorizontalMenu` and `PointerRules`; the mouse cursor (`mapcurs`,
    2) and `ShowMouse`/`HideMouse` as pointer visibility. S to M.
 5. **A5. Graphics primitives** (`blit`, 18 not started; `portrait`, 6; `sym8x8`): tile blits per adapter become canvas operations; `MirrorPic`,
    `RemapPic`, `GrabPic`, `ShowPic`, `FlushView`, `AllocPic`/`FreePic`; pictures, big pictures, animations and the portrait animation
