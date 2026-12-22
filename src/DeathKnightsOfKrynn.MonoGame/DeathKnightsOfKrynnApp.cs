@@ -67,20 +67,22 @@ public static class DeathKnightsOfKrynnApp
 
         if (saved is not null)
         {
+            machine.Party = saved.Party;
             machine.Memory.LoadZones(saved.Zone0, saved.Zone1, saved.Zone2);
             machine.Resume(saved.ScriptId, saved.X, saved.Y, saved.Facing, saved.Event, saved.WallAhead);
             graphics.Apply(new WallSetsEvent(saved.WallSets));
-            return new DkkSession(graphics, machine, disk, saved.Party, saved.VaultFunds);
+            return new DkkSession(graphics, machine, disk, saved.VaultFunds);
         }
 
         var party = options.PartyPath is { } partyPath
             ? new PartyFileLoader().Load(partyPath)
             : null;
+        var members = party?.Members.Select(member => member.Character).ToArray() ?? [];
+        machine.Party = members;
         var session = new DkkSession(
             graphics,
             machine,
             disk,
-            party?.Members.Select(member => member.Character).ToArray() ?? [],
             party?.VaultFunds ?? 0);
         session.Play(machine.StartNewGame());
         return session;

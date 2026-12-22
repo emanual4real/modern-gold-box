@@ -1,3 +1,5 @@
+using DeathKnightsOfKrynn.Core.Characters;
+using DeathKnightsOfKrynn.Formats.Import;
 using DeathKnightsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Engine;
 using ModernGoldBox.Formats;
@@ -176,6 +178,117 @@ public sealed class ScriptMachineTests
         var loaded = Assert.IsType<WallSetsEvent>(Assert.Single(machine.StartNewGame()));
 
         Assert.Equal([new WallSetLoad(1, 2), new WallSetLoad(2, null), new WallSetLoad(3, 5)], loaded.Loads);
+    }
+
+    // eclvm.pas:1318-1355 (EclSpell): the first enabled member with the spell
+    // memorized, the slot it is in, and how many members come before it.
+    [Fact]
+    public void TheSpellCommandFindsTheFirstMemberWithTheSpell()
+    {
+        var machine = Machine((16, Main([
+            0x3B, .. Byte(3), .. At(Scratch), .. At(Scratch + 1),
+            0x00])));
+        machine.Party =
+        [
+            Member(enabled: true, (2, 9, false)),
+            Member(enabled: false, (0, 3, false)),
+            Member(enabled: true, (5, 9, false), (7, 3, false)),
+        ];
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(7, machine.Memory[Scratch]);
+        Assert.Equal(2, machine.Memory[Scratch + 1]);
+    }
+
+    [Fact]
+    public void TheSpellCommandStoresSlotZeroForTheFirstMember()
+    {
+        var machine = Machine((16, Main([
+            0x3B, .. Byte(3), .. At(Scratch), .. At(Scratch + 1),
+            0x00])));
+        machine.Party = [Member(enabled: true, (0, 3, false)), Member(enabled: true, (1, 3, false))];
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(0, machine.Memory[Scratch]);
+        Assert.Equal(0, machine.Memory[Scratch + 1]);
+    }
+
+    // eclvm.pas:1337, 1343-1346: a pending spell has bit 7 set, and no match
+    // leaves 255 and the member count less one.
+    [Fact]
+    public void ASpellNotYetMemorizedIsNotFound()
+    {
+        var machine = Machine((16, Main([
+            0x3B, .. Byte(3), .. At(Scratch), .. At(Scratch + 1),
+            0x00])));
+        machine.Party = [Member(enabled: true, (4, 3, true)), Member(enabled: true), Member(enabled: true)];
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(255, machine.Memory[Scratch]);
+        Assert.Equal(2, machine.Memory[Scratch + 1]);
+    }
+
+    // eclvm.pas:328-361 (EclLoadCharacter): the argument is a position in the party.
+    [Fact]
+    public void LoadCharacterMakesTheMemberAtThePositionCurrent()
+    {
+        var machine = Machine((16, Main([0x0A, .. Byte(2), 0x00])));
+        machine.Party = [Member(true), Member(true), Member(true)];
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(2, machine.CurrentIndex);
+        Assert.False(machine.CharacterNotFound);
+    }
+
+    [Fact]
+    public void LoadCharacterPastTheEndOfThePartyFindsNoOne()
+    {
+        var machine = Machine((16, Main([0x0A, .. Byte(5), 0x00])));
+        machine.Party = [Member(true), Member(true)];
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(0, machine.CurrentIndex);
+        Assert.True(machine.CharacterNotFound);
+    }
+
+    // eclmenu.pas:416-512 (SpecialReadZ1, SpecialWriteZ1): hit points and the
+    // memorized spells of the current character sit at $7C00 + $119 and $7C1B.
+    [Fact]
+    public void AScriptReadsAndWritesTheCurrentCharacter()
+    {
+        var machine = Machine((16, Main([
+            0x0A, .. Byte(1),
+            0x09, .. At(0x7D19), .. At(Scratch),
+            0x09, .. Byte(7), .. At(0x7D19),
+            0x09, .. Byte(0x83), .. At(0x7C1B + 4),
+            0x00])));
+        machine.Party = [Member(true), Member(true, (0, 1, false))];
+        var hitPoints = machine.Party[1].HitPoints.Current;
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(hitPoints, machine.Memory[Scratch]);
+        Assert.Equal(7, machine.Party[1].HitPoints.Current);
+        Assert.Contains(new MemorizedSpell(4, 3, true), machine.Party[1].Spells!.Memorized);
+    }
+
+    private static DeathKnightsCharacter Member(bool enabled, params (int Slot, byte Spell, bool Pending)[] memorized)
+    {
+        var character = new ChampionsCharacterImporter()
+            .ImportCharacter(ChampionsCharacterImporterTests.Source()).Character;
+        return character with
+        {
+            Enabled = enabled,
+            Spells = character.Spells! with
+            {
+                Memorized = memorized.Select(m => new MemorizedSpell(m.Slot, m.Spell, m.Pending)).ToArray(),
+            },
+        };
     }
 
     private static ScriptMachine Machine(params (byte Id, byte[] Block)[] scripts) =>

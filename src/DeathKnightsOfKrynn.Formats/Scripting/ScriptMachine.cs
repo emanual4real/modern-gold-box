@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Characters;
 using ModernGoldBox.Engine;
 using ModernGoldBox.Formats;
 
@@ -9,6 +10,9 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 /// </summary>
 public sealed class ScriptMachine
 {
+    private readonly List<DeathKnightsCharacter> party = [];
+    private readonly CharacterWindow window;
+
     public const byte NewGameScript = 16;
 
     // Zone 0 and 1 addresses the engine itself uses (types.pas:TZone0, TZone1).
@@ -47,9 +51,37 @@ public sealed class ScriptMachine
         this.loadScript = loadScript ?? throw new ArgumentNullException(nameof(loadScript));
         this.loadMap = loadMap ?? throw new ArgumentNullException(nameof(loadMap));
         this.random = random ?? throw new ArgumentNullException(nameof(random));
+        window = new CharacterWindow(this);
+        Memory.Character = window;
     }
 
     public ScriptMemory Memory { get; } = new();
+
+    /// <summary>The party, in order (GDVars.partyHead and its next links).</summary>
+    /// <remarks>A script can change a member, so read this again after one runs.</remarks>
+    public IReadOnlyList<DeathKnightsCharacter> Party
+    {
+        get => party;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            party.Clear();
+            party.AddRange(value);
+            CurrentIndex = party.Count > 0 ? 0 : -1;
+        }
+    }
+
+    /// <summary>The position of GDVars.currentCharacter, or -1 with no party.</summary>
+    public int CurrentIndex { get; private set; } = -1;
+
+    public DeathKnightsCharacter? CurrentCharacter => CurrentIndex >= 0 ? party[CurrentIndex] : null;
+
+    /// <summary>GDVars.characterNotFound: the last LOAD CHARACTER found no one.</summary>
+    public bool CharacterNotFound { get; private set; }
+
+    internal bool NameCellWritten { get; set; }
+
+    internal void ReplaceCurrent(DeathKnightsCharacter character) => party[CurrentIndex] = character;
 
     public byte ScriptId { get; private set; }
 
@@ -374,6 +406,12 @@ public sealed class ScriptMachine
                     Value(operands[0]),
                     operands[0].Kind);
                 return null;
+            case 0x0A:
+                LoadCharacter((byte)Value(operands[0]));
+                return null;
+            case 0x3B:
+                FindSpell((byte)Value(operands[0]), operands[1], operands[2]);
+                return null;
             // Unimplemented: what these do to the game. The host is told.
             case 0x0B or 0x0C or 0x0D or 0x1C or 0x34 or 0x38 or 0x3A or 0x3D:
                 return Command(instruction.Opcode, operands.Select(Value));
@@ -395,6 +433,86 @@ public sealed class ScriptMachine
                 Store(instruction.Operands[0], (ushort)menu.Choice);
                 break;
         }
+    }
+
+    /// <summary>
+    /// eclvm.pas:EclLoadCharacter, lines 328-361. Makes the member at a position
+    /// the current character, or notes that there is none.
+    /// </summary>
+    // Unimplemented: bit 7, which removes the member and redraws the party
+    // (CharGen.RemoveCreature and CharHlp.DisplayParty, eclvm.pas:353-359);
+    // the cell flags it tests are cleared. Restoring the saved character when
+    // a script exits (eclvm.pas:230, 1420) is not done either.
+    private void LoadCharacter(byte argument)
+    {
+        var steps = argument & 0x7F;
+        if (steps < party.Count)
+        {
+            CurrentIndex = steps;
+            CharacterNotFound = false;
+        }
+        else
+        {
+            CharacterNotFound = true;
+        }
+        if ((argument & 0x80) != 0 && NameCellWritten)
+        {
+            NameCellWritten = false;
+        }
+    }
+
+    /// <summary>
+    /// eclvm.pas:EclSpell, lines 1318-1355. Looks for the first enabled member
+    /// with <paramref name="spellId"/> memorized and stores the slot in
+    /// <paramref name="indexTarget"/> (255 when no one has it) and the number of
+    /// members passed over in <paramref name="countTarget"/>.
+    /// </summary>
+    // A pending (not yet memorized) spell has bit 7 set in its slot byte, so it
+    // matches only a spellId that has that bit (eclvm.pas:1337).
+    // When no one has the spell the count is the number of members less one
+    // (eclvm.pas:1343-1346), and a member with no spell block still adds to it.
+    private void FindSpell(byte spellId, EclOperand indexTarget, EclOperand countTarget)
+    {
+        var found = false;
+        var index = 0;
+        var count = 0;
+        for (var member = 0; member < Party.Count && !found; member++)
+        {
+            index = 0;
+            var character = Party[member];
+            if (character.Spells is { } spells && character.Enabled)
+            {
+                var slots = new byte[SpellBlock.MemorizedSlotCount];
+                foreach (var memorized in spells.Memorized)
+                {
+                    slots[memorized.Slot] = (byte)(memorized.Spell | (memorized.Pending ? 0x80 : 0));
+                }
+
+                for (index = 0; index < slots.Length && !found;)
+                {
+                    if (slots[index] == spellId)
+                    {
+                        found = true;
+                    }
+                    else if (index < slots.Length - 1)
+                    {
+                        index++;
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+            }
+
+            if (member + 1 < Party.Count && !found)
+            {
+                count++;
+            }
+        }
+
+        Store(indexTarget, found ? (ushort)index : (ushort)255);
+        Store(countTarget, (ushort)count);
     }
 
     // eclvm.pas:EclCall, lines 1358-1387: the selector is the address less $7FFF.

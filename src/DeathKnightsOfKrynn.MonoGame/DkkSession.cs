@@ -10,7 +10,6 @@ public sealed class DkkSession(
     DkkGraphics graphics,
     ScriptMachine machine,
     int disk,
-    IReadOnlyList<DeathKnightsCharacter> party,
     ushort vaultFunds)
 {
     // gdvars.pas / types.pas:TZone0 addresses.
@@ -21,7 +20,8 @@ public sealed class DkkSession(
 
     public DkkGraphics Graphics { get; } = graphics;
 
-    public IReadOnlyList<DeathKnightsCharacter> Party { get; } = party;
+    /// <summary>The party as the scripts have left it.</summary>
+    public IReadOnlyList<DeathKnightsCharacter> Party => machine.Party;
 
     public ushort VaultFunds { get; } = vaultFunds;
 

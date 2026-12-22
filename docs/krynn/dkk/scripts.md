@@ -12,7 +12,7 @@ map 36 and wall set 1, to the walk to the outpost commander. All scripts in
 `ECL1`-`ECL3` decode.
 
 Commands run by the machine: `$00`-`$09`, `$13`-`$1B`, `$20`, `$23`,
-`$25`, `$26`, `$29`, `$2A`, `$2F`, `$30`, `$35`, the `$2D` calls that redraw
+`$0A`, `$25`, `$26`, `$29`, `$2A`, `$2F`, `$30`, `$35`, `$3B` (both need `ScriptMachine.Party`), the `$2D` calls that redraw
 and step forward, and `$21` for the map.
 
 ## Stubs and what they leave unverified
@@ -23,12 +23,14 @@ and step forward, and `$21` for the map.
 | Resolved to wall set loads; the host loads the files | `$37` (`WallSetsEvent`) | done: the first map draws |
 | Passed on as `CommandEvent`, no effect | monsters `$0B`-`$0D`, `$1C`, clock `$34`, camp `$38`, delay `$3A`, clear box `$3D` | phases 4-6 |
 | Combat raises `CombatEvent` and the script goes on as if it were won | `$24` | phase 6 |
-| The current character behind script memory | `SpecialReadZ1`, `SpecialWriteZ1` | party loading |
+| `$0A` bit 7 (remove a member, redraw the party), restoring the saved character on exit, and `$7F12` (disk swap) | `EclLoadCharacter`, `SpecialWriteZ1` | phase 7 |
 | Wall and ceiling colours (`$C059`, `$C05F`) | | never: only the CGA view reads them (`mapview.pas:66-74`) |
 
-Every other command stops with `NotSupportedException`. The first one a player
-could reach at the start is `$3B` (spell), by agreeing to help with healing in
-script 36.
+Every other command stops with `NotSupportedException`. With no party,
+agreeing to help with healing in script 36 now ends in "NO USEFUL SPELLS ARE
+READY!" and the opening runs to its end (checked 2026-12-22 on the user's DKK
+data, with a scratch harness). With a party that has the healing spell
+memorized (checked 2026-12-22 with the user's CoK slot A, imported), the script takes that branch: "YOU CAST THE SPELL.", "A YOUNG MAN IS HEALED!", and the opening runs to its end. The cast itself (spell slot cleared, healing applied) is by the script writing the character window; the party is kept on `ScriptMachine.Party`.
 
 ## Source defects kept
 

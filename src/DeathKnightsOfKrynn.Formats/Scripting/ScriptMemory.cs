@@ -8,14 +8,15 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 /// 579-619, and WriteGbvm, 514-577): the four zones are plain bytes at their
 /// own addresses, and a few addresses are the party's place on the map.
 /// </summary>
-// Unimplemented: the current character behind zone 1 (SpecialReadZ1 and
-// SpecialWriteZ1, eclmenu.pas:416-512).
 public sealed class ScriptMemory
 {
     public const ushort ScriptBase = 0x8000;
     public const int ScriptLength = 0x1E00;
 
     private readonly byte[] bytes = new byte[0x10000];
+
+    /// <summary>The current character behind zone 1 (eclmenu.pas:416-512).</summary>
+    internal CharacterWindow? Character { get; set; }
 
     public int X { get; set; }
     public int Y { get; set; }
@@ -73,6 +74,10 @@ public sealed class ScriptMemory
         {
             return 1;
         }
+        if (address is >= 0x7C00 and <= 0x7FFF && Character?.Read(address) is { } field)
+        {
+            return field;
+        }
         if (InZone(address))
         {
             return (ushort)(bytes[address] | ((byte)kind > 1 ? bytes[address + 1] << 8 : 0));
@@ -99,6 +104,10 @@ public sealed class ScriptMemory
             if ((byte)kind > 1)
             {
                 bytes[address + 1] = (byte)(value >> 8);
+            }
+            if (address is >= 0x7C00 and <= 0x7FFF)
+            {
+                Character?.Write(address, value);
             }
             return;
         }
