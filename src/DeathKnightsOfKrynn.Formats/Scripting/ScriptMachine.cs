@@ -505,6 +505,7 @@ public sealed class ScriptMachine
         var ai = new CombatAi(services, random);
         services.Ai = ai;
         services.InDungeon = Memory[InDungeonAddress] != 0;
+        services.ColumnOffset = Memory[ColumnOffsetAddress];
         var hook = new ManualHook();
         var loop = new CombatLoop(fighters, start, new FightServices(fighters, services, start, ai, new ZoneClock(Memory), hook), random)
         {
@@ -546,6 +547,7 @@ public sealed class ScriptMachine
         Memory[PartyMovement.SearchFlagsAddress] &= 1;
     }
 
+    private const ushort ColumnOffsetAddress = 0x4CFF;
     private const ushort CombatDecorAddress = 0x4BF3;
     private const ushort MoraleBaseAddress = 0x7EC6;
 

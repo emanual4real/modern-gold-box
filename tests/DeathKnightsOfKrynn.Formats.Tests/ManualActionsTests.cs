@@ -25,11 +25,13 @@ public sealed class ManualActionsTests
         };
     }
 
-    private static ManualActions Actions(params RoundCreature[] creatures)
+    private static ManualActions Actions(params RoundCreature[] creatures) => Actions(0, creatures);
+
+    private static ManualActions Actions(int undead, params RoundCreature[] creatures)
     {
         var arena = new CombatArena(Enumerable.Repeat((byte)5, CombatArena.Width * CombatArena.Height).ToArray());
         var state = new CombatState(arena, [], [], [], []) { InCombat = true };
-        var fight = new FightAiServices(creatures, state, null, 0, 0, 0, new CombatRollsTests.Scripted([1]));
+        var fight = new FightAiServices(creatures, state, null, undead, 0, 0, new CombatRollsTests.Scripted([1]));
         var loop = new CombatLoop(creatures, state, new FightServices(creatures, fight, state, new CombatAi(fight, new CombatRollsTests.Scripted([1])),
             new ZoneClock(new ScriptMemory()), new ManualHook()), new CombatRollsTests.Scripted([1]));
         return new ManualActions(fight, loop, creatures);
@@ -287,5 +289,51 @@ public sealed class ManualActionsTests
         var user = Creature(0, 5);
         user.CanUseItem = false;
         Assert.False(Actions(user, Creature(1, 8)).MayUseItems(user));
+    }
+
+    // combat.pas:312-319: Turn is for a cleric (or a paladin above level 2) while fewer turns were tried than there are undead.
+    [Fact]
+    public void TurnIsOfferedToAClericWhileThereAreUndeadLeftToTry()
+    {
+        var cleric = Creature(0, 5);
+        cleric.Character = cleric.Character with { Progression = cleric.Character.Progression with { ClassLevels = [9, 0, 0, 0, 0, 0, 0, 0] } };
+        var actions = Actions(1, cleric, Creature(1, 8));
+        var plain = Creature(0, 6);
+
+        Assert.True(actions.CanTurnUndead(cleric));
+        Assert.False(actions.CanTurnUndead(plain));
+        cleric.TurnAttempts = 1;
+        Assert.False(actions.CanTurnUndead(cleric));
+    }
+
+    // cbtacts.pas:681-745: a ninth-level cleric destroys a level 1 undead on any roll (table row 1, column 9 is -1), and the turn ends.
+    [Fact]
+    public void ATurnDestroysAnUndeadOfLowLevelAndEndsTheTurn()
+    {
+        var cleric = Creature(0, 5);
+        cleric.Character = cleric.Character with { Progression = cleric.Character.Progression with { ClassLevels = [9, 0, 0, 0, 0, 0, 0, 0] } };
+        var undead = Creature(1, 8);
+        undead.Character = undead.Character with { Combat = undead.Character.Combat with { LevelUndead = 1 } };
+        var actions = Actions(1, cleric, undead);
+
+        var affected = actions.TurnUndead(cleric);
+
+        var turned = Assert.Single(affected);
+        Assert.True(turned.Destroyed);
+        Assert.Equal(DeathKnightsOfKrynn.Core.Characters.CreatureStatus.Gone, undead.Character.Status);
+        Assert.Equal(1, cleric.TurnAttempts);
+        Assert.True(actions.TurnOver);
+    }
+
+    // cbtacts.pas:741: with no undead in sight nothing happens, though the turn still ends.
+    [Fact]
+    public void ATurnWithNoUndeadChangesNothingButEndsTheTurn()
+    {
+        var cleric = Creature(0, 5);
+        cleric.Character = cleric.Character with { Progression = cleric.Character.Progression with { ClassLevels = [9, 0, 0, 0, 0, 0, 0, 0] } };
+        var actions = Actions(1, cleric, Creature(1, 8));
+
+        Assert.Empty(actions.TurnUndead(cleric));
+        Assert.True(actions.TurnOver);
     }
 }

@@ -475,4 +475,36 @@ public sealed class ManualActions
         fight.RecalcAttacksLeft(creature);
         return new CastStep(CastStatus.Done, false);
     }
+
+    /// <summary>One creature a turn affected: it ran away, or was destroyed.</summary>
+    public readonly record struct TurnedCreature(RoundCreature Creature, bool Destroyed);
+
+    /// <summary>
+    /// combat.pas:ManualControl, Turn (#4, 312-319): the Turn command is for a cleric or a paladin above level 2, while the party has
+    /// turned fewer times than there are undead.
+    /// </summary>
+    public bool CanTurnUndead(RoundCreature creature) =>
+        (creature.Character.Progression.ClassLevels[0] > 0 || creature.Character.Progression.ClassLevels[3] > 2)
+        && creature.TurnAttempts < fight.UndeadCount;
+
+    /// <summary>cbtacts.pas:CombatTurnUndead (681-745) and the EndActions after it: the creatures it turned or destroyed.</summary>
+    // PORT DEFECT: cbtacts.pas:727-736 show each creature's own message ("is turned", "is destroyed") as it is affected; here the caller
+    // shows them all afterwards, in the arena's order.
+    public IReadOnlyList<TurnedCreature> TurnUndead(RoundCreature creature)
+    {
+        fight.Effects.State.CurrentCreature = creature;
+        var before = creatures.Select(c => c.Character.Status).ToList();
+        fight.Special.CombatTurnUndead(creature);
+        TurnOver = fight.Special.AttackDone;
+        var affected = new List<TurnedCreature>();
+        for (var index = 0; index < creatures.Count; index++)
+        {
+            var status = creatures[index].Character.Status;
+            if (status != before[index] && status is CreatureStatus.Running or CreatureStatus.Gone)
+            {
+                affected.Add(new TurnedCreature(creatures[index], status == CreatureStatus.Gone));
+            }
+        }
+        return affected;
+    }
 }

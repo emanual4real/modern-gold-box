@@ -38,6 +38,10 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     public const string ItemWords = "Next Prev Use Exit";
     public const string UsesAnItem = "uses an item: ";
     public const string Oops = "oops!";
+    public const string TurnsUndeadText = "turns undead...";
+    public const string TurnedText = "is turned";
+    public const string DestroyedText = "is destroyed";
+    public const string NothingHappensText = "nothing happens";
     public const string SpellPrompt = "spell: ";
     public const string CampOnlySpell = "Camp Only Spell";
     public const string BeginsCasting = "Begins Casting";
@@ -172,6 +176,15 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                     foreach (var wait in CastMenu(creature, actions))
                     {
                         yield return wait;
+                    }
+                    break;
+                case 4:
+                    if (actions.CanTurnUndead(creature))
+                    {
+                        foreach (var wait in TurnMenu(creature, actions))
+                        {
+                            yield return wait;
+                        }
                     }
                     break;
                 case 5:
@@ -454,6 +467,30 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                 case 3:
                     stop = true;
                     break;
+            }
+        }
+    }
+
+    // combat.pas:ManualControl, Turn (312-319) over cbtacts.pas:CombatTurnUndead (681-745): the creature turns undead, and what happened is told.
+    private IEnumerable<bool> TurnMenu(RoundCreature creature, ManualActions actions)
+    {
+        foreach (var wait in Message(creature.Character.Identity.Name + " " + TurnsUndeadText))
+        {
+            yield return wait;
+        }
+        var affected = actions.TurnUndead(creature);
+        foreach (var turned in affected)
+        {
+            foreach (var wait in Message(turned.Creature.Character.Identity.Name + " " + (turned.Destroyed ? DestroyedText : TurnedText)))
+            {
+                yield return wait;
+            }
+        }
+        if (affected.Count == 0)
+        {
+            foreach (var wait in Message(NothingHappensText))
+            {
+                yield return wait;
             }
         }
     }

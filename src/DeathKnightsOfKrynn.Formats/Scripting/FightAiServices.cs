@@ -83,6 +83,20 @@ internal sealed class FightAiServices(
     /// <summary>cbtacts.pas:RecalcAttacksLeft.</summary>
     public void RecalcAttacksLeft(RoundCreature creature) => ((ICreatureEquipmentHost)this).RecalcAttacksLeft(creature);
 
+    /// <summary>zone0^.columnOffset: columns the zone takes off the turning table's column (set by the script machine).</summary>
+    public byte ColumnOffset { get; set; }
+
+    private CombatSpecialActions? special;
+
+    /// <summary>cbtacts.pas:CombatTurnUndead and FindTurnUndeadTarget.</summary>
+    // Unimplemented: the sweep attack and the leadership of this class are not used here (SweepAttack above stays false).
+    public CombatSpecialActions Special => special ??= new CombatSpecialActions(Targets, Attacks!, random)
+    {
+        ColumnOffset = ColumnOffset,
+        PutOutOfPlay = Surrender,
+        CreatureDowned = Map.CreatureDowned,
+    };
+
     private SpellCaster? spellCaster;
     private CombatSpellActions? spells;
 
@@ -171,11 +185,9 @@ internal sealed class FightAiServices(
     {
     }
 
-    public bool FindTurnUndeadTarget(RoundCreature creature, sbyte best) => false;
+    public bool FindTurnUndeadTarget(RoundCreature creature, sbyte best) => Special.FindTurnUndeadTarget(creature, ref best) is not null;
 
-    public void TurnUndead(RoundCreature creature)
-    {
-    }
+    public void TurnUndead(RoundCreature creature) => Special.CombatTurnUndead(creature);
 
     public byte PickCastableSpell(RoundCreature creature) => 0;
 
