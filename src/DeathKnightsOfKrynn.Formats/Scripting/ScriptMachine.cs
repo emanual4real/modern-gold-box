@@ -425,9 +425,18 @@ public sealed class ScriptMachine
     // monster's turn is CombatAi.Control over FightAiServices, which leaves the arena part of the turn out.
     private void RunFight(CombatState start)
     {
-        var fighters = start.Combatants.Select(c => new RoundCreature(c.Character)).ToList();
+        var fighters = start.Combatants
+            .Select(c => new RoundCreature(c.Character)
+            {
+                X = c.X,
+                Y = c.Y,
+                IconSize = c.Placed ? c.IconSize : (byte)0,
+                Facing = c.Facing,
+            })
+            .ToList();
         var ai = new CombatAi(
-            new FightAiServices(fighters, start, BaseItems, UndeadCount, Memory[MoraleBaseAddress], Memory[ModPartyMoveAddress]),
+            new FightAiServices(fighters, start, BaseItems, UndeadCount, Memory[MoraleBaseAddress], Memory[ModPartyMoveAddress], random,
+                unchecked((sbyte)Memory[ModPartyThac0Address]), unchecked((sbyte)Memory[ModMonsterThac0Address])),
             random);
         var loop = new CombatLoop(fighters, start, new StandInCombatServices(fighters, ai.Control), random)
         {

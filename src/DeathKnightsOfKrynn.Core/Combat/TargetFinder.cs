@@ -1,0 +1,206 @@
+using ModernGoldBox.Engine;
+
+namespace DeathKnightsOfKrynn.Core.Combat;
+
+/// <summary>
+/// The two effect checks of CbtActs.CanTarget (cbtacts.pas:654-680). Each returns true when an effect refuses the
+/// target, as an effect handler does by setting GDVars.targetRefused.
+/// </summary>
+// Unimplemented: FxEngine.TriggerEffectsWithCondition for TARGET_VETO and ATTACKER_VETO; the effects engine is not ported.
+public interface ITargetVeto
+{
+    /// <summary>TARGET_VETO on the target, with the attacker as the current character.</summary>
+    bool TargetRefuses(RoundCreature attacker, RoundCreature target);
+
+    /// <summary>ATTACKER_VETO on the attacker, with the target as its target.</summary>
+    bool AttackerRefuses(RoundCreature attacker);
+}
+
+/// <summary>An <see cref="ITargetVeto"/> for a fight with no effects.</summary>
+public sealed class NoTargetVeto : ITargetVeto
+{
+    public bool TargetRefuses(RoundCreature attacker, RoundCreature target) => false;
+
+    public bool AttackerRefuses(RoundCreature attacker) => false;
+}
+
+/// <summary>
+/// Finding targets in the arena: pathing.pas:BuildTargetList (241-311), charhlp.pas:CountTargets (1386-1412) and
+/// CalcDistance (1414-1428), cbtacts.pas:CanTarget (654-680) and AcquireTarget (1836-1887). The line walk and the sorting
+/// are the engine's (<see cref="GridTargetListBuilder"/>), which Champions of Krynn shares; the comparison found them the
+/// same (docs/krynn/dkk/pathing.md).
+/// </summary>
+// PORT DEFECT: pathing.pas:WalkLine (169-181) takes the clearance of the cell each walk starts from; the engine's builder
+// takes one clearance for the whole icon, and the port gives it the clearance of the icon's upper-left cell. The two
+// differ only for an icon of more than one cell standing on cells of different clearance.
+// Unimplemented: effect 91 (the yell target) swaps a target to the front of the list in CountTargets and makes
+// AcquireTarget pick it first (charhlp.pas:1403-1411, cbtacts.pas:1865-1868); no effect sets it yet.
+public sealed class TargetFinder(
+    CombatArena arena,
+    IReadOnlyList<RoundCreature> creatures,
+    IRandom random,
+    ITargetVeto veto)
+{
+    private readonly DiceRoller dice = new(random);
+
+    /// <summary>arena^.distMode: when set, the terrain does not block a line, only the distance limits it.</summary>
+    private bool distanceMode;
+
+    /// <summary>GDVars.targetIndices: the creatures CountTargets found, nearest first; null where one was struck out.</summary>
+    public IReadOnlyList<RoundCreature?> TargetIndices => targetIndices;
+
+    private List<RoundCreature?> targetIndices = [];
+
+    /// <summary>
+    /// pathing.pas:BuildTargetList: every creature in the arena (the seeker too, at distance 0) that a line reaches from the
+    /// seeker's icon within <paramref name="range"/>, nearest first. The distances are doubled.
+    /// </summary>
+    public IReadOnlyList<GridTargetEntry<RoundCreature>> BuildTargetList(RoundCreature seeker, int range) =>
+        GridTargetListBuilder.Build(
+            new GridPoint(seeker.X, seeker.Y),
+            seeker.IconSize,
+            range,
+            GridDirection.Any,
+            creatures
+                .Where(creature => creature.IconSize > 0)
+                .Select(creature => new GridTargetCandidate<RoundCreature>(
+                    creature,
+                    new GridPoint(creature.X, creature.Y),
+                    creature.IconSize)),
+            point => arena.Terrain(point.X, point.Y).Blocking,
+            arena.Terrain(seeker.X, seeker.Y).Clearance,
+            ignoreTerrain: distanceMode);
+
+    /// <summary>
+    /// charhlp.pas:CountTargets: the creatures within range of the seeker that are on the other side (or its own, with
+    /// <paramref name="sameSide"/>), kept in <see cref="TargetIndices"/>. Returns how many.
+    /// </summary>
+    public int CountTargets(RoundCreature seeker, int range, bool sameSide)
+    {
+        var side = sameSide ? seeker.Character.Combat.Side : EnemyTeam(seeker);
+        targetIndices = [.. BuildTargetList(seeker, range)
+            .Where(entry => entry.Target.Character.Combat.Side == side)
+            .Select(entry => (RoundCreature?)entry.Target)];
+        return targetIndices.Count;
+    }
+
+    /// <summary>
+    /// charhlp.pas:CalcDistance: the distance in squares from a creature to another, ignoring the terrain.
+    /// </summary>
+    // SOURCE DEFECT: charhlp.pas:1424-1426 stops at the last entry when the other creature is not in the list and answers
+    // with that entry's distance; with an empty list it reads an entry nothing has set. C# has no entry to read there, so
+    // an empty list gives 0.
+    public byte Distance(RoundCreature from, RoundCreature other)
+    {
+        distanceMode = true;
+        var list = BuildTargetList(from, 255);
+        distanceMode = false;
+        if (list.Count == 0)
+        {
+            return 0;
+        }
+
+        var entry = list.FirstOrDefault(candidate => ReferenceEquals(candidate.Target, other)) ?? list[^1];
+        return (byte)(entry.DoubledDistance / 2);
+    }
+
+    /// <summary>cbtacts.pas:CanTarget: whether an attacker may target a creature, which is always so for itself.</summary>
+    public bool CanTarget(RoundCreature attacker, RoundCreature? target, bool allowAlly)
+    {
+        ArgumentNullException.ThrowIfNull(attacker);
+        if (target is null)
+        {
+            return false;
+        }
+
+        if (ReferenceEquals(attacker, target))
+        {
+            return true;
+        }
+
+        var refused = veto.TargetRefuses(attacker, target);
+        if (!refused && (target.Character.Combat.Side != attacker.Character.Combat.Side || allowAlly))
+        {
+            var saved = attacker.Target;
+            attacker.Target = target;
+            refused |= veto.AttackerRefuses(attacker);
+            attacker.Target = saved;
+        }
+        else
+        {
+            refused = true;
+        }
+
+        return !refused;
+    }
+
+    /// <summary>
+    /// cbtacts.pas:AcquireTarget: keeps the creature's target when it is still a valid one, otherwise picks one of the
+    /// creatures in range at random (20 tries, striking out those that cannot be targeted). When none can be reached and
+    /// the creature did not drop its target, it tries once more ignoring the terrain: such a target is taken when
+    /// <paramref name="anyReachable"/> is set. Sets <see cref="RoundCreature.Target"/>; returns whether it has one.
+    /// </summary>
+    public bool AcquireTarget(RoundCreature creature, byte range, bool anyReachable, bool dropCurrent, bool allies)
+    {
+        ArgumentNullException.ThrowIfNull(creature);
+        var target = creature.Target;
+        if (dropCurrent ||
+            (target is not null &&
+             (target.Character.Combat.Side == creature.Character.Combat.Side ||
+              !target.Character.Enabled ||
+              !CanTarget(creature, target, allies))))
+        {
+            creature.Target = null;
+        }
+
+        var accepted = creature.Target is not null;
+        var retry = false;
+        var lastRetry = false;
+        while (!accepted && !lastRetry)
+        {
+            lastRetry = retry;
+            if (retry && !dropCurrent)
+            {
+                distanceMode = true;
+            }
+
+            var attempts = 20;
+            var count = CountTargets(creature, range, allies);
+            while (attempts > 0 && !accepted && count > 0)
+            {
+                attempts--;
+                var choice = HasYellEffect(creature) && attempts == 19 && targetIndices[0] is not null
+                    ? 1
+                    : dice.Roll(1, (byte)count);
+                if (targetIndices[choice - 1] is { } candidate)
+                {
+                    if ((anyReachable && distanceMode) || CanTarget(creature, candidate, allies))
+                    {
+                        accepted = true;
+                        creature.Target = candidate;
+                    }
+                    else
+                    {
+                        targetIndices[choice - 1] = null;
+                        // Any left to try keeps the loop going; otherwise there is nothing more to find.
+                        if (!targetIndices.Take(count).Any(left => left is not null))
+                        {
+                            count = 0;
+                        }
+                    }
+                }
+            }
+
+            retry = true;
+        }
+
+        distanceMode = false;
+        return accepted;
+    }
+
+    // Unimplemented: the yell target (GDVars.yellTarget) is never set, so the effect never makes the first try.
+    private static bool HasYellEffect(RoundCreature creature) => false;
+
+    // charhlp.pas:EnemyTeam: the other side; side 0 is the party's.
+    private static int EnemyTeam(RoundCreature creature) => creature.Character.Combat.Side == 0 ? 1 : 0;
+}

@@ -19,7 +19,10 @@ public sealed class FightAiServicesTests
         return new BaseItemTable(items);
     }
 
-    private static RoundCreature Fighter(sbyte side, params Item[] items)
+    private static RoundCreature Fighter(sbyte side, params Item[] items) => Fighter(side, 0, items);
+
+    // x is the column; 0 leaves the creature out of the arena.
+    private static RoundCreature Fighter(sbyte side, int x, params Item[] items)
     {
         var character = CombatRollsTests.Character(saves: 10);
         return new RoundCreature(character with
@@ -36,33 +39,41 @@ public sealed class FightAiServicesTests
                 CurrentMovement = 6,
                 Unarmed = [new AttackProfile(1, 1, 2, 0), new AttackProfile(0, 0, 0, 0)],
             },
-        });
+        })
+        {
+            X = x,
+            Y = 5,
+            IconSize = (byte)(x > 0 ? 1 : 0),
+        };
     }
 
     private static FightAiServices Services(IReadOnlyList<RoundCreature> creatures, BaseItemTable? table = null) =>
-        new(creatures, new CombatState(new CombatArena(new byte[CombatArena.Width * CombatArena.Height]), [], [], [], []),
-            table, 0, 0, 0);
+        new(creatures, new CombatState(OpenArena(), [], [], [], []), table, 0, 0, 0, new CombatRollsTests.Scripted([1]));
+
+    // Terrain 5 is open ground (gdconsts.pas:terrain).
+    private static CombatArena OpenArena() => new(Enumerable.Repeat((byte)5, CombatArena.Width * CombatArena.Height).ToArray());
 
     [Fact]
-    public void AMonstersTurnEquipsItAndEndsByGuarding()
+    public void AMonstersTurnEquipsItAndPicksATarget()
     {
         var sword = new Item("Sword", Sword, [0, 0, 0], 0, 0, false, 0, false, 0, 1, 0, 0, 0, 0, null);
-        var monster = Fighter(1, sword);
+        var monster = Fighter(1, 10, sword);
         monster.Initiative = 5;
-        var creatures = new[] { Fighter(0), monster };
+        var hero = Fighter(0, 11);
+        var creatures = new[] { hero, monster };
         var ai = new CombatAi(Services(creatures, Table()), new CombatRollsTests.Scripted([4]));
 
         ai.Control(monster);
 
         Assert.True(monster.Character.Items[0].Equipped);
-        Assert.True(monster.Guarding);
+        Assert.Same(hero, monster.Target);
         Assert.Equal(0, monster.Initiative);
     }
 
     [Fact]
-    public void AMonsterWithoutTheItemTableStillGuards()
+    public void AMonsterWithNoOneToFightGuards()
     {
-        var monster = Fighter(1);
+        var monster = Fighter(1, 10);
         monster.Initiative = 5;
         var ai = new CombatAi(Services([Fighter(0), monster]), new CombatRollsTests.Scripted([4]));
 

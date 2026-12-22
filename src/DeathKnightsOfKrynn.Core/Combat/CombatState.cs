@@ -49,6 +49,9 @@ public sealed class CombatState
     /// <summary>The places of <see cref="Removed"/> in the list the fight was started from.</summary>
     public IReadOnlyList<int> RemovedIndexes { get; }
 
+    /// <summary>GDVars.treasureItems: the items thrown or dropped in the fight.</summary>
+    public TreasurePile Treasure { get; } = new();
+
     public int RoundNumber { get; set; }
 
     public int RoundLimit { get; set; } = DefaultRoundLimit;

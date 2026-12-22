@@ -162,33 +162,34 @@ public sealed class CharacterStatsTests
     [Fact]
     public void ArmorShieldAndRingsMakeTheArmorClass()
     {
-        // Mail 5 + 1 is the best armor, magic body armor, so the ring's slot is cleared; the shield adds 2.
-        var hero = Hero(armorClass: 0, items: [It(Mail, plus: 1), It(Shield), It(Ring, plus: 2, save: 1)]);
+        // Mail 5 + 1 is the best armor, magic body armor, so the ring's slot is cleared; the shield adds 2. The figures
+        // are the stored bytes; the character holds 60 minus them.
+        var hero = Hero(armorClass: 60, items: [It(Mail, plus: 1), It(Shield), It(Ring, plus: 2, save: 1)]);
 
         var result = CharacterStats.Recalculate(hero, Table(), 0).Character;
 
-        Assert.Equal(6 + 2, result.Combat.FrontArmorClass);
-        Assert.Equal(6 + 0 + 0 - 2, result.Combat.RearArmorClass);
+        Assert.Equal(60 - (6 + 2), result.Combat.FrontArmorClass);
+        Assert.Equal(60 - (6 + 0 + 0 - 2), result.Combat.RearArmorClass);
         Assert.Equal(1, result.Combat.SaveBonus);
     }
 
     [Fact]
     public void ARingCountsWithoutMagicBodyArmor()
     {
-        var hero = Hero(armorClass: 5, items: [It(Ring, plus: 2)]);
+        var hero = Hero(armorClass: 60 - 5, items: [It(Ring, plus: 2)]);
 
         var result = CharacterStats.Recalculate(hero, Table(), 0).Character;
 
-        Assert.Equal(5 + 2, result.Combat.FrontArmorClass);
-        Assert.Equal(5 + 0 + 2 - 2, result.Combat.RearArmorClass);
+        Assert.Equal(60 - (5 + 2), result.Combat.FrontArmorClass);
+        Assert.Equal(60 - (5 + 0 + 2 - 2), result.Combat.RearArmorClass);
     }
 
     [Fact]
     public void DexterityAddsToTheArmorClass()
     {
-        var result = CharacterStats.Recalculate(Hero(dexterity: 16, armorClass: 3), Table(), 0).Character;
+        var result = CharacterStats.Recalculate(Hero(dexterity: 16, armorClass: 60 - 3), Table(), 0).Character;
 
-        Assert.Equal(3 + 2, result.Combat.FrontArmorClass);
+        Assert.Equal(60 - (3 + 2), result.Combat.FrontArmorClass);
     }
 
     // Line 765: the stored movement is half of RecalcMovement's rate, which doubles it.

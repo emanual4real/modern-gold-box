@@ -115,3 +115,22 @@ Done 2026-12-22 (`$24` and the AI): `ScriptMachine.RunFight` gives a monster's t
 and guards (`FinishRound`); it never moves or attacks. Missing too: spells, turning undead, the effects engine, the keyboard,
 `AttemptFlee` and the zone's antiMagic flag. Without the `ITEMS` table (a machine whose host did not load it) the monster
 equips nothing. The fight still ends in the party's first turn.
+
+Done 2026-12-22 (positions and targets): `RoundCreature` now holds its arena place (`X`, `Y`, `IconSize`, `Facing`; icon size 0
+means out of the arena), which `ScriptMachine.RunFight` fills from the placement. `TargetFinder` ports `BuildTargetList`,
+`CountTargets`, `CalcDistance`, `CanTarget` and `AcquireTarget` over the engine's `GridTargetListBuilder` (shared with CoK).
+`FightAiServices` uses it, so a monster now finds a target and `CreatureEquipment` sees the adjacent enemies (a bow loses
+to the sword when one stands beside the creature). Still stubbed: the veto effects, effect 91, and `AiMoveAttack` itself,
+which ends the turn, so nothing moves or attacks yet.
+
+Done 2026-12-22 (attacks): `AttackResolver` ports `MakeAttack` and `RollAttacks` (`cbtacts.pas:781-966`) with `AttackRoll`,
+`CalcWeaponDamage`, `ProcessAttackResult`, `IsBackstab`, `ApplyRangePenalty`, `NoteAttackDirection`, the combat form of
+`InflictDamage` and `DirTowardTarget` (`CombatGeometry`). The facing the source sets (`SetCreatureFacing` always writes
+`combat.direction`) is kept on `RoundCreature.Facing`; a thrown weapon that is used up drops into `CombatState.Treasure`.
+What is not ported is behind `IAttackServices`: the effect conditions (the attack roll, the weapon damage, the defender's
+armor class, hit points zero, one per attack form), invisibility, the zone's THAC0 modifiers (read from `$7F70` and
+`$7F71`), the displays and the missile animation. `FightAiServices` forwards `MakeAttack`, `NoteAttackDirection` and the
+rest, but `AiMoveAttack` is still the stub that ends the turn, so no monster attacks in `$24` yet.
+
+While porting I found `CharacterStats` stored the raw armor class where the character holds it as shown (60 minus the byte,
+as `DeathKnightsRecordReader` reads it); fixed, with the tests.

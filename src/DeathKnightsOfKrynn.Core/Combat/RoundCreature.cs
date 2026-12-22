@@ -62,4 +62,16 @@ public sealed class RoundCreature(DeathKnightsCharacter character)
 
     /// <summary>combat.target: the creature it is after.</summary>
     public RoundCreature? Target { get; set; }
+
+    /// <summary>arenaLoc.x: the column of the upper-left cell of its icon.</summary>
+    public int X { get; set; }
+
+    /// <summary>arenaLoc.y: the row of the upper-left cell of its icon.</summary>
+    public int Y { get; set; }
+
+    /// <summary>arenaLoc.size: the icon's size; 0 when the creature is not in the arena (placed nowhere, or put out of play).</summary>
+    public byte IconSize { get; set; }
+
+    /// <summary>combat.direction as a compass direction.</summary>
+    public ModernGoldBox.Engine.GridDirection Facing { get; set; }
 }

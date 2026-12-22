@@ -14,6 +14,7 @@ public sealed record StatsResult(DeathKnightsCharacter Character, ushort Equippe
 /// </summary>
 public static class CharacterStats
 {
+    private const int ArmorClassOffset = 60;
     private const int QuarrelsSlot = 12;
     private const int ArrowsSlot = 11;
 
@@ -154,7 +155,8 @@ public static class CharacterStats
                 adjustments[3] = 0;
             }
 
-            var armorClass = (byte)combat.BaseArmorClass;
+            // The character holds armor class as it is shown, 60 minus the byte the source stores (charhlp.pas:616-625).
+            var armorClass = (byte)(ArmorClassOffset - combat.BaseArmorClass);
             if (adjustments[4] < armorClass)
             {
                 adjustments[4] = (sbyte)armorClass;
@@ -176,8 +178,8 @@ public static class CharacterStats
                     HandsEquipped = slots.HandsEquipped,
                     Current = current,
                     SaveBonus = saveBonus,
-                    FrontArmorClass = armorClass,
-                    RearArmorClass = rear,
+                    FrontArmorClass = ArmorClassOffset - armorClass,
+                    RearArmorClass = ArmorClassOffset - rear,
                     AdjustedThac0 = thac0,
                 },
             };

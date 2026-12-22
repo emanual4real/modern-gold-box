@@ -8,24 +8,34 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 /// The services of <see cref="CombatAi"/> for a fight run by the script machine: what the ported routines can answer
 /// (items, equipment, movement, morale and the team counts) and, for the rest, a stand-in that does nothing.
 /// </summary>
-// Unimplemented: the arena part of a turn. AcquireTarget (cbtacts.pas) finds no target, so a creature never moves or
-// attacks and its turn ends by guarding (combatai.pas:487-493, FinishRound); Probe, CanTarget, WalkLine, CountTargets,
-// Distance, DirectionToward, BeginStep, MoveCreature, SweepAttack, NoteAttackDirection and MakeAttack (all arena and
-// CbtActs routines) are never reached. Also not ported: the spell table (PickCastableSpell, CastSpellCombat, CastSpell),
+// Unimplemented: the move and the attack of a turn. A creature finds its target (TargetFinder: AcquireTarget, CanTarget,
+// CountTargets, Distance) but AiMoveAttack ends its turn at once, so it never moves or attacks; Probe, WalkLine,
+// DirectionToward, BeginStep, MoveCreature, SweepAttack, NoteAttackDirection and MakeAttack (arena and CbtActs routines)
+// are not reached. Also not ported: the spell table (PickCastableSpell, CastSpellCombat, CastSpell),
 // turning undead (FindTurnUndeadTarget, TurnUndead), the effects engine (RemoveAiEffects, the MORALE_CHECK effects, the
 // effects of items), the keyboard (CheckKeystroke), AttemptFlee, the zone's antiMagic flag, Alt-M and the displays.
-// PORT DEFECT: the source's monster acts on the map (combatai.pas:389-482) and attacks; here it only equips itself,
-// takes its morale check and guards. This keeps the fight ending in the party's first turn, as the stand-in does.
+// PORT DEFECT: the source's monster acts on the map (combatai.pas:389-482) and attacks; here it only picks a target,
+// equips itself and takes its morale check. This keeps the fight ending in the party's first turn, as the stand-in does.
 internal sealed class FightAiServices(
     IReadOnlyList<RoundCreature> creatures,
     CombatState state,
     BaseItemTable? table,
     int undeadCount,
     byte moraleBase,
-    byte partyMoveModifier) : ICombatAiServices, ICreatureEquipmentHost
+    byte partyMoveModifier,
+    ModernGoldBox.Engine.IRandom random,
+    sbyte partyThac0Modifier = 0,
+    sbyte monsterThac0Modifier = 0) : ICombatAiServices, ICreatureEquipmentHost, IAttackServices
 {
+    private readonly TargetFinder targets = new(state.Arena, creatures, random, new NoTargetVeto());
+    private AttackResolver? attackResolver;
+
+    // Without the ITEMS table nothing can be attacked with: the resolver needs it.
+    private AttackResolver? Attacks => table is null
+        ? null
+        : attackResolver ??= new AttackResolver(state, targets, table, partyMoveModifier, random, this);
+
     private const int PlayerSide = 0;
-    private static readonly byte[] HelplessEffects = [31, 52, 53];
 
     public int UndeadCount => undeadCount;
 
@@ -43,8 +53,8 @@ internal sealed class FightAiServices(
     public int EnemyTeamCount(RoundCreature creature) =>
         creatures.Count(other => other.Character.Enabled && Team(other) != Team(creature));
 
-    // Unimplemented: CbtActs.AcquireTarget. No target is ever found.
-    public bool AcquireTarget(RoundCreature creature, byte range, bool anyReachable, bool dropCurrent, bool allies) => false;
+    public bool AcquireTarget(RoundCreature creature, byte range, bool anyReachable, bool dropCurrent, bool allies) =>
+        targets.AcquireTarget(creature, range, anyReachable, dropCurrent, allies);
 
     // Unimplemented: CombatAi.CheckKeystroke; no key is ever pressed.
     public bool CheckKeystroke(RoundCreature creature) => false;
@@ -93,8 +103,7 @@ internal sealed class FightAiServices(
     public bool AiMoveAttack(RoundCreature creature) => CombatAi.EndActions(creature);
 
     // charhlp.pas:IsHelpless over the effect ids of gdconsts.pas:1550-1551.
-    public bool IsHelpless(RoundCreature creature) =>
-        creature.Character.Effects.Any(effect => HelplessEffects.Contains(effect.Id));
+    public bool IsHelpless(RoundCreature creature) => AttackResolver.IsHelpless(creature.Character);
 
     public bool HasRangedWeapon(RoundCreature creature) =>
         table is not null && RangedWeapons.HasRangedWeapon(creature.Character, table);
@@ -202,30 +211,36 @@ internal sealed class FightAiServices(
         return table[weapon.Type].Range;
     }
 
-    public bool CanTarget(RoundCreature creature, RoundCreature target) => false;
+    public bool CanTarget(RoundCreature creature, RoundCreature target) => targets.CanTarget(creature, target, false);
 
     public bool WalkLine(RoundCreature creature, RoundCreature target, ref ushort distance) => false;
 
-    public int CountTargets(RoundCreature creature, byte range) => 0;
+    public int CountTargets(RoundCreature creature, byte range) => targets.CountTargets(creature, range, false);
 
-    public RoundCreature TargetAt(int pick) => throw new InvalidOperationException("No target list is built.");
+    public RoundCreature TargetAt(int pick) =>
+        targets.TargetIndices[pick - 1] ?? throw new InvalidOperationException("The target was struck out of the list.");
 
-    public byte Distance(RoundCreature creature, RoundCreature target) => 0;
+    public byte Distance(RoundCreature creature, RoundCreature target) => targets.Distance(creature, target);
 
     public void ScrollViewToward(RoundCreature creature, RoundCreature target)
     {
     }
 
+    // SOURCE DEFECT: cbtacts.pas (DKK) SweepAttack needs attacksLeft[1] < combat.sweepTargets, and nothing sets sweepTargets
+    // above 0 (cbtacts.pas:870), so no creature ever sweeps (docs/krynn/dkk/charhlp.md).
     public bool SweepAttack(RoundCreature creature, RoundCreature target) => false;
 
-    public void NoteAttackDirection(RoundCreature creature, RoundCreature target)
-    {
-    }
+    public void NoteAttackDirection(RoundCreature creature, RoundCreature target) =>
+        AttackResolver.NoteAttackDirection(creature, target);
 
-    public bool MakeAttack(RoundCreature creature, RoundCreature target, bool ranged) => CombatAi.EndActions(creature);
+    // SOURCE DEFECT: combatai.pas:468-470 sets weapon to nil after looking for the ranged weapon and so always passes nil, which
+    // leaves a shooter's ammunition as it was; the port passes nil as well and ignores <paramref name="ranged"/>.
+    // Without the ITEMS table the attack is not made and the creature's actions end.
+    public bool MakeAttack(RoundCreature creature, RoundCreature target, bool ranged) =>
+        Attacks?.MakeAttack(creature, target, false, null) ?? CombatAi.EndActions(creature);
 
     // ICreatureEquipmentHost: CharHlp.CountTargets, the item effects, the messages and the redraw are not ported.
-    int ICreatureEquipmentHost.CountAdjacentTargets(RoundCreature creature) => 0;
+    int ICreatureEquipmentHost.CountAdjacentTargets(RoundCreature creature) => targets.CountTargets(creature, 1, false);
 
     void ICreatureEquipmentHost.ToggleItemEffect(RoundCreature creature, Item item, bool equipping)
     {
@@ -247,6 +262,48 @@ internal sealed class FightAiServices(
     }
 
     void ICreatureEquipmentHost.PrintCreatureInfo(RoundCreature creature)
+    {
+    }
+
+    // IAttackServices: the effects engine, the zone's modifiers and the displays are not ported.
+    void IAttackServices.TriggerEffects(RoundCreature creature, int condition)
+    {
+    }
+
+    void IAttackServices.RemoveInvisibility(RoundCreature creature)
+    {
+    }
+
+    void IAttackServices.RemoveEffectsAtZeroHitPoints(RoundCreature creature)
+    {
+    }
+
+    void IAttackServices.RemoveSpell(RoundCreature creature, byte spell)
+    {
+    }
+
+    sbyte IAttackServices.PartyThac0Modifier => partyThac0Modifier;
+
+    sbyte IAttackServices.MonsterThac0Modifier => monsterThac0Modifier;
+
+    // GDVars.teamCount: the loop counts the teams again at the end of every round (CombatLoop.CountTeams).
+    // Unimplemented: the count that falls during a turn.
+    void IAttackServices.TeamMemberDown(int side)
+    {
+    }
+
+    // Unimplemented: CbtMap.CombatIconVisible; the view is not ported, so every icon counts as in view.
+    bool IAttackServices.IconVisible(RoundCreature creature) => true;
+
+    void IAttackServices.CreatureDowned(RoundCreature creature)
+    {
+    }
+
+    void IAttackServices.AnimateMissile(RoundCreature attacker, RoundCreature defender, Item weapon)
+    {
+    }
+
+    void IAttackServices.ShowAttack(RoundCreature attacker, RoundCreature defender, int manner, byte shownDamage, bool hit)
     {
     }
 

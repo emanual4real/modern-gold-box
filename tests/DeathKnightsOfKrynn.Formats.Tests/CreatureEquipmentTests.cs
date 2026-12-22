@@ -51,7 +51,7 @@ public sealed class CreatureEquipmentTests
             {
                 ClassMask = 0xFF,
                 BaseThac0 = 20,
-                BaseArmorClass = 0,
+                BaseArmorClass = 60,
                 BaseMovement = 12,
                 Side = 1,
                 HandsEquipped = 0,
@@ -101,7 +101,7 @@ public sealed class CreatureEquipmentTests
 
         Assert.True(creature.Character.Items[1].Equipped);
         Assert.Equal(2, creature.Character.Combat.HandsEquipped);
-        Assert.Equal(3 + 0, creature.Character.Combat.FrontArmorClass);
+        Assert.Equal(60 - 3, creature.Character.Combat.FrontArmorClass);
     }
 
     [Fact]
