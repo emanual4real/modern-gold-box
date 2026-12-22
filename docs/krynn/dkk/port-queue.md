@@ -18,7 +18,7 @@ Order: rules without a screen first (they are testable), then the spells that si
 
 ## B. Spell machinery (magic.pas)
 
-- [ ] B1 spell lookups: SpellKnown, ClassCanCastSpell, CalcSpellRange, CalcSpellDuration, SpellSelection, GenerateSpellList (ItemReadable done in A5)
+- [x] B1 spell lookups: SpellKnown, ClassCanCastSpell, CalcSpellRange, CalcSpellDuration, GenerateSpellList (list choice only; SpellSelection menu moved to F) (ItemReadable done in A5)
 - [ ] B2 target shapes: ClampCell, SetLine, CollectAlong, CollectConeTargets, LightningPath, LightningAttackAt
 - [ ] B3 casting core: CastSpell, ResolveSpell, ApplyEffectToTargets, CastOneSide, HasteSlowLogic, InitSpellFns, SpellNoEffect
 - [ ] B4 scrolls: RemoveSpellFromScroll, AddScrollSpellLine, InsertSpellEntry, AddScrollSpells, AddAllScrollSpells, SpellRemoveCurse

@@ -565,9 +565,9 @@ joystick,JoyButton,Not started,,,origin source/death-knights-of-krynn/src/joysti
 joystick,GetJoystick,Not started,,,origin source/death-knights-of-krynn/src/joystick.pas:28,
 joystick,CalibrateJoystick,Not started,,,origin source/death-knights-of-krynn/src/joystick.pas:34,
 joystick,ReadJoystick,Not started,,,origin source/death-knights-of-krynn/src/joystick.pas:43,
-magic,SpellSelection,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:16,
-magic,GenerateSpellList,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:24,
-magic,CalcSpellRange,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:30,
+magic,SpellSelection,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:16,"The menu is a screen (queue F)."
+magic,GenerateSpellList,Partial,SpellRules.SelectSpells,SpellRulesTests,origin source/death-knights-of-krynn/src/magic.pas:24,"Tests derived from the Pascal. Modes 0, 1, 4 and 5 choose the spells; the scroll modes, the sorting and the level headings wait for queue B4."
+magic,CalcSpellRange,Implemented,SpellRules.CalcSpellRange,SpellRulesTests,origin source/death-knights-of-krynn/src/magic.pas:30,"Tests derived from the Pascal."
 magic,NoncombatCastTargetMenu,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:37,
 magic,CastSpell,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:47,
 magic,ItemReadable,Implemented,ItemRules.ItemReadable,ItemRulesTests,origin source/death-knights-of-krynn/src/magic.pas:52,"Tests derived from the Pascal."
@@ -665,8 +665,8 @@ magic,EffStoredFireball,Not started,,,origin source/death-knights-of-krynn/src/m
 magic,EffGazeCharm,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:381,
 magic,EffBreatheLightning,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:390,
 magic,EffDragonBreath,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:396,
-magic,SpellKnown,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:403,
-magic,ClassCanCastSpell,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:412,
+magic,SpellKnown,Implemented,SpellRules.SpellKnown,SpellRulesTests,origin source/death-knights-of-krynn/src/magic.pas:403,"Tests derived from the Pascal. SOURCE DEFECT: slot 0 is never searched."
+magic,ClassCanCastSpell,Implemented,SpellRules.ClassCanCastSpell,SpellRulesTests,origin source/death-knights-of-krynn/src/magic.pas:412,"Tests derived from the Pascal."
 magic,HasteSlowLogic,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:420,
 magic,ApplyEffectToTargets,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:427,
 magic,CastOneSide,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:432,
@@ -677,7 +677,7 @@ magic,AddAllScrollSpells,Not started,,,origin source/death-knights-of-krynn/src/
 magic,LightningAttackAt,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:503,
 magic,LightningPath,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:505,
 magic,CollectConeTargets,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:507,
-magic,CalcSpellDuration,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:509,
+magic,CalcSpellDuration,Implemented,SpellRules.CalcSpellDuration,SpellRulesTests,origin source/death-knights-of-krynn/src/magic.pas:509,"Tests derived from the Pascal."
 magic,ResolveSpell,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:511,
 magic,SetLine,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:1118,
 magic,ClampCell,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:1128,
