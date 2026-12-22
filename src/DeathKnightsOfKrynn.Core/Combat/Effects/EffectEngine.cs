@@ -163,7 +163,7 @@ public interface IEffectServices
 /// RemoveEffectsHp0 (732-742). Which effects answer to a condition is a table; what each does is a handler, registered by id.
 /// </summary>
 // Unimplemented: every handler but the few <see cref="BasicEffectHandlers"/> registers; an effect with no handler does nothing
-// when it fires (the source calls a handler for each of the 119 ids). The callers of CallItemHandler (ViewChar.ToggleItemEffect, Magic's curse removal);
+// when it fires (the source calls a handler for each of the 119 ids). The callers of CallItemHandler (Magic's curse removal);
 // the messages and the pauses.
 public sealed class EffectEngine
 {
@@ -349,6 +349,30 @@ public sealed class EffectEngine
         State.OverrideItem = item;
         CallHandler(item.Special, creature, null, removed);
     }
+
+    /// <summary>
+    /// ViewChar.ToggleItemEffect (viewchar.pas:569-613): what readying (<paramref name="equipping"/>) or unreadying an item does to the
+    /// creature by the item's special: 0 and 2 grant or take away the item's effect (<see cref="CallItemHandler"/>), 3 and 5 work
+    /// Strength out again, and 9 takes the Spiritual hammer effect away when unreadied.
+    /// </summary>
+    // The source acts on GDVars.currentCharacter; the creature is a parameter here.
+    public void ToggleItemEffect(RoundCreature creature, Item item, bool equipping)
+    {
+        switch (item.Special & 0x7F)
+        {
+            case 0 or 2:
+                CallItemHandler(creature, item, !equipping);
+                break;
+            case 3 or 5:
+                RecalcAbility(creature, 0);
+                break;
+            case 9 when !equipping:
+                RemoveEffect(creature, SpiritualHammerEffect);
+                break;
+        }
+    }
+
+    private const byte SpiritualHammerEffect = 23;
 
     /// <summary>
     /// EffHndlr.EffGrantItemEffect (effhndlr.pas:1828-1837): clears the override, then adds the item's effect (strength 255, no

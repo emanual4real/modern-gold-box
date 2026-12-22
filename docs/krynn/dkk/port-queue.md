@@ -13,12 +13,12 @@ Order: rules without a screen first (they are testable), then the spells that si
 - [x] A2 fxengine effects: RemoveInvisibility, RemoveEffectWithMessage, CountDownAreaEffects, YellTaunt, RefreshExplosionMap
 - [x] A3 charhlp rules: HasEffect, EnemyTeam, CountTeams, GetCasterLevel, CanLevelUp, PercentileRoll, AddItemCopy, RemoveSpell
 - [x] A4 cbtmap geometry: CombatCellX, CombatCellY, GetIconSize, CombatSlot, IsValidCreatureLoc, ViewCoordsValid, CalcGridDeltas, GetIconTileDelta, ClampIconPosition, CreatureDowned, ResolveTerrain
-- [ ] A5 viewchar item rules: ToggleItemEffect (calls `EffectEngine.CallItemHandler`), JoinItem, HalveItem, CheckItemAvail, CannotCarryItem
+- [x] A5 viewchar item rules: ToggleItemEffect (calls `EffectEngine.CallItemHandler`), JoinItem, HalveItem, CheckItemAvail, CannotCarryItem
 - [ ] A6 viewchar healing rules: CanHeal, CanCure, PaladinLayOnHands, PaladinCureDisease, BandageDying
 
 ## B. Spell machinery (magic.pas)
 
-- [ ] B1 spell lookups: SpellKnown, ClassCanCastSpell, CalcSpellRange, CalcSpellDuration, SpellSelection, GenerateSpellList, ItemReadable
+- [ ] B1 spell lookups: SpellKnown, ClassCanCastSpell, CalcSpellRange, CalcSpellDuration, SpellSelection, GenerateSpellList (ItemReadable done in A5)
 - [ ] B2 target shapes: ClampCell, SetLine, CollectAlong, CollectConeTargets, LightningPath, LightningAttackAt
 - [ ] B3 casting core: CastSpell, ResolveSpell, ApplyEffectToTargets, CastOneSide, HasteSlowLogic, InitSpellFns, SpellNoEffect
 - [ ] B4 scrolls: RemoveSpellFromScroll, AddScrollSpellLine, InsertSpellEntry, AddScrollSpells, AddAllScrollSpells, SpellRemoveCurse
