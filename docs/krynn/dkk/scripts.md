@@ -12,7 +12,7 @@ map 36 and wall set 1, to the walk to the outpost commander. All scripts in
 `ECL1`-`ECL3` decode.
 
 Commands run by the machine: `$00`-`$09`, `$13`-`$1B`, `$20`, `$23`,
-`$0A`, `$10`, `$1F`, `$25`, `$26`, `$29`, `$2A`, `$2F`, `$30`, `$35`, `$0B`, `$0C`, `$0D`, `$1C`, `$27`, `$3B`, `$3E` (`$0A`, `$3B` and `$3E` need `ScriptMachine.Party`), the `$2D` calls that redraw
+`$0A`, `$10`, `$1F`, `$25`, `$26`, `$29`, `$2A`, `$2F`, `$30`, `$35`, `$0B`, `$0C`, `$24`, `$2E`, `$0D`, `$1C`, `$27`, `$3B`, `$3E` (`$0A`, `$3B` and `$3E` need `ScriptMachine.Party`), the `$2D` calls that redraw
 and step forward, and `$21` for the map.
 
 ## Stubs and what they leave unverified
@@ -21,8 +21,8 @@ and step forward, and `$21` for the map.
 | --- | --- | --- |
 | Shown to the host as events, nothing drawn or played | text, menus, `$0E`, `$2C`, `$33` | phase 7 |
 | Resolved to wall set loads; the host loads the files | `$37` (`WallSetsEvent`) | done: the first map draws |
-| Passed on as `CommandEvent`, no effect | damage `$2E`, clock `$34`, camp `$38`, delay `$3A`, shop `$3C`, clear box `$3D`, award experience `$41` | phases 4-6 |
-| Combat raises `CombatEvent` and the script goes on as if it were won | `$24` | phase 6 |
+| Passed on as `CommandEvent`, no effect | clock `$34`, camp `$38`, delay `$3A`, shop `$3C`, clear box `$3D`, award experience `$41` | phases 4-6 |
+| `$24` raises `CombatEvent`, `VaultEvent`, `ShopEvent`, `TempleEvent` and `PostCombatEvent`; every monster counts as defeated | `$24` | phase 6 |
 | Restoring the saved character on exit, the party redraw after `$3E`, item templates for `$27`, and `$7F12` (disk swap) | `EclLoadCharacter`, `EclDump`, `EclTreasure`, `SpecialWriteZ1` | phases 5-7 |
 | The host draws `$0C` and `$0D` (`MonsterEvent`: sprite, picture, distance 0-2) | | phase 6 |
 | The host shows `$1F` and types `$10` (`JournalEntryEvent`, `InputStringEvent`) | | phase 7 |
@@ -39,11 +39,9 @@ memorized (checked 2026-12-22 with the user's CoK slot A, imported), the script 
 With the user's DKK data and CoK slot A as the party, a scratch harness walked
 map 36 at random (turns and `PartyMovement.StepWithScripts`, answering yes/no
 and menus at random): eight seeds of 20,000 moves, with no unported command
-beyond those above. `$2E` (the carrion snakes in the cemetery), `$3C` (shops),
-`$41` and combat reach the host only as stubs, so the party takes no damage
-and gets no experience yet. Script 36 jumps to script 35 for the fight.
-`$2E` needs the saving throw and damage rules (`FxEngine.RollSavingThrow`,
-`EclInflictDamage`), so it comes with combat.
+beyond those above. `$3C` (shops) and `$41` reach the host only as stubs, so the party gets
+no experience yet. `$24` runs its flow ([combat-flow.md](./combat-flow.md)) but no fight happens. `$2E` (the carrion snakes) runs, see
+[fxengine.md](./fxengine.md). Script 36 jumps to script 35 for the fight.
 
 ## Monsters
 

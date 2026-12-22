@@ -38,7 +38,28 @@ public sealed record WallSetLoad(int Slot, byte? Block);
 
 public sealed record WallSetsEvent(IReadOnlyList<WallSetLoad> Loads) : ScriptEvent;
 
-public sealed record CombatEvent : ScriptEvent;
+/// <summary>
+/// COMBAT with monsters loaded (eclvm.pas:EclCombat, lines 955-1001): the host
+/// plays the fight. Nothing does yet, so the machine counts every monster as
+/// defeated.
+/// </summary>
+public sealed record CombatEvent(IReadOnlyList<DeathKnightsOfKrynn.Core.Characters.DeathKnightsCharacter> Monsters)
+    : ScriptEvent;
+
+/// <summary>COMBAT with no monsters and the vault's flag set: the vault's menu (Vault.PoolVault).</summary>
+public sealed record VaultEvent : ScriptEvent;
+
+/// <summary>COMBAT with no monsters and the shop's flag set: the shop's menu (Shop.ShopMainMenu).</summary>
+public sealed record ShopEvent : ScriptEvent;
+
+/// <summary>COMBAT with no monsters and the temple's flag set: the temple's menu (Temple.TempleMainMenu).</summary>
+public sealed record TempleEvent : ScriptEvent;
+
+/// <summary>
+/// After a fight, or a COMBAT with nothing else to do: the experience summary
+/// and the loot menu (postcbt.pas:PostCombat, lines 520-575).
+/// </summary>
+public sealed record PostCombatEvent : ScriptEvent;
 
 /// <summary>A command the machine passes on without acting on it.</summary>
 public sealed record CommandEvent(byte Opcode, IReadOnlyList<ushort> Values) : ScriptEvent;

@@ -1,4 +1,5 @@
 using DeathKnightsOfKrynn.Core.Characters;
+using DeathKnightsOfKrynn.Core.Combat;
 using ModernGoldBox.Engine;
 using ModernGoldBox.Formats;
 
@@ -12,6 +13,8 @@ public sealed class ScriptMachine
 {
     private readonly List<DeathKnightsCharacter> party = [];
     private readonly CharacterWindow window;
+    private readonly CombatRolls rolls;
+    private readonly Queue<ScriptEvent> pending = new();
 
     public const byte NewGameScript = 16;
 
@@ -52,6 +55,7 @@ public sealed class ScriptMachine
         this.loadMap = loadMap ?? throw new ArgumentNullException(nameof(loadMap));
         this.random = random ?? throw new ArgumentNullException(nameof(random));
         window = new CharacterWindow(this);
+        rolls = new CombatRolls(random);
         Memory.Character = window;
     }
 
@@ -68,6 +72,7 @@ public sealed class ScriptMachine
             party.Clear();
             party.AddRange(value);
             CurrentIndex = party.Count > 0 ? 0 : -1;
+            Memory[PartySizeAddress] = (byte)party.Count;
         }
     }
 
@@ -203,6 +208,246 @@ public sealed class ScriptMachine
             LoadedMonsterCount++;
         }
         IconAnimation++;
+        MonstersLoaded = true;
+    }
+
+    /// <summary>The party size byte at $7F3E (types.pas:partySize), which damage rolls its target by.</summary>
+    public const ushort PartySizeAddress = 0x7F3E;
+
+    /// <summary>GDVars.partyDefeated: no member is in play after DAMAGE.</summary>
+    public bool PartyDefeated { get; private set; }
+
+    // eclvm.pas:EclDamage, lines 1155-1246.
+    // Unimplemented: the message window's paging (DisplayMessageWindow, and the
+    // pause when the window is full, eclmenu.pas:915-919) and the party redraw;
+    // each hit is one text. The effects that change a saving throw or an attack
+    // roll are in CombatRolls.
+    private void Damage(IReadOnlyList<ushort> values)
+    {
+        var attack = (byte)values[0];
+        var diceCount = (byte)values[1];
+        var sides = (byte)values[2];
+        var bonus = (byte)values[3];
+        var variable = (byte)values[4];
+        var savedCurrent = CurrentIndex;
+        var amount = (ushort)(rolls.Roll(diceCount, sides) + bonus);
+        var halfOnSave = (attack & 0x10) != 0;
+        var all = (attack & 0x40) != 0;
+        var position = all || party.Count == 0 ? 0 : rolls.Roll(1, Memory[PartySizeAddress]);
+        Func<byte, byte> moon = robe => Memory[(ushort)(0x4B00 + 0x1F8 + robe)];
+
+        if (party.Count > 0 && (attack & 0x80) != 0)
+        {
+            var modifier = (byte)(attack & 0x0F);
+            var saveType = (byte)(variable & 0x07);
+            if (all)
+            {
+                for (var index = 0; index < party.Count; index++)
+                {
+                    if ((attack & 0x20) != 0 || !rolls.RollSavingThrow(party[index], saveType, modifier, moon))
+                    {
+                        Hurt(index, amount);
+                    }
+                    else if (halfOnSave)
+                    {
+                        Hurt(index, (ushort)(amount / 2));
+                    }
+                }
+            }
+            else if ((variable & 0x80) != 0)
+            {
+                // A save type of 0 is no save; otherwise the type is one less.
+                var current = Math.Max(CurrentIndex, 0);
+                if (saveType == 0 || !rolls.RollSavingThrow(party[current], (byte)(saveType - 1), modifier, moon))
+                {
+                    Hurt(current, amount);
+                }
+                else if (halfOnSave)
+                {
+                    Hurt(current, (ushort)(amount / 2));
+                }
+            }
+            else
+            {
+                var target = Math.Clamp(position - 1, 0, party.Count - 1);
+                if (!rolls.RollSavingThrow(party[target], saveType, modifier, moon))
+                {
+                    Hurt(target, amount);
+                }
+                else if (halfOnSave)
+                {
+                    Hurt(target, (ushort)(amount / 2));
+                }
+            }
+        }
+        else if (party.Count > 0)
+        {
+            for (var attacks = 0; attacks < attack; attacks++)
+            {
+                var target = Math.Clamp(rolls.Roll(1, Memory[PartySizeAddress]) - 1, 0, party.Count - 1);
+                if (rolls.AttackRollNoAttacker(party[target], variable))
+                {
+                    Hurt(target, amount);
+                }
+                amount = (ushort)(rolls.Roll(diceCount, sides) + bonus);
+            }
+        }
+
+        PartyDefeated = party.All(member => !member.Enabled);
+        if (PartyDefeated)
+        {
+            pending.Enqueue(new TextEvent("The entire party is killed!", NewPage: true));
+        }
+        CurrentIndex = savedCurrent;
+        pending.Enqueue(new ContinueEvent());
+    }
+
+    // eclmenu.pas:EclInflictDamage, lines 900-925: the dead are skipped, a hit
+    // 10 or more past the hit points is "dies", and the damage then reaches
+    // CharHlp.InflictDamage as a byte.
+    private void Hurt(int index, ushort amount)
+    {
+        var member = party[index];
+        if (member.Status == CreatureStatus.Dead)
+        {
+            return;
+        }
+        pending.Enqueue(new TextEvent(
+            member.HitPoints.Current + 10 < amount
+                ? $"  {member.Identity.Name} dies. "
+                : $"  {member.Identity.Name} is hit FOR {amount} points of Damage.",
+            NewPage: false));
+        party[index] = CombatRolls.InflictDamage(member, (byte)amount);
+    }
+
+    // Zone 0 and 1 bytes the COMBAT command reads and writes (types.pas:325-436).
+    private const ushort EnterVaultAddress = 0x4D00;
+    private const ushort EnterShopAddress = 0x7F6C;
+    private const ushort EnterTempleAddress = 0x7EE2;
+    private const ushort CombatResultAddress = 0x7EC7;
+    private const ushort MonstersDefeatedAddress = 0x7EC8;
+    private const ushort FirstMonsterDownAddress = 0x4CF8;
+    private const ushort MirrorDuelAddress = 0x4CF5;
+    private const ushort NoCombatItemsAddress = 0x7EE3;
+    private const ushort ReviveFlagAddress = 0x7EE6;
+    private const ushort ModMonsterThac0Address = 0x7F70;
+    private const ushort ModPartyThac0Address = 0x7F71;
+    private const ushort ModPartyMoveAddress = 0x7F72;
+
+    /// <summary>GDVars.monstersLoaded: LOAD MONSTER has run since the last CLEAR MONSTERS.</summary>
+    public bool MonstersLoaded { get; private set; }
+
+    /// <summary>GDVars.duelFlag: the fight is a duel of party members; set by the host, cleared after a fight.</summary>
+    public bool DuelFlag { get; set; }
+
+    /// <summary>The zone-1 combat result: 0 won, 1 a monster got away, $80 lost, $81 fled.</summary>
+    public byte CombatResult => Memory[CombatResultAddress];
+
+    // eclvm.pas:EclCombat, lines 955-1001: with no monsters (and no duel) the
+    // command opens the vault, shop or temple the zone asks for, or else settles
+    // the encounter; with monsters it runs the fight and settles it.
+    // Unimplemented: the fight (Combat.CombatMain), so every monster counts as
+    // defeated and the party as the winner; the interface state, the picture
+    // redraws and the cursor, which the host owns.
+    // PORT DEFECT: the source also stops and restarts the sound driver around
+    // each overlay (CoK only; DKK has none), which the port does not have.
+    private void Combat()
+    {
+        if (!MonstersLoaded && !DuelFlag)
+        {
+            if (Memory[EnterVaultAddress] == 1)
+            {
+                Memory[EnterVaultAddress] = 0;
+                pending.Enqueue(new VaultEvent());
+            }
+            else if (Memory[EnterShopAddress] == 1)
+            {
+                Memory[EnterShopAddress] = 0;
+                pending.Enqueue(new ShopEvent());
+            }
+            else if (Memory[EnterTempleAddress] == 1)
+            {
+                Memory[EnterTempleAddress] = 0;
+                pending.Enqueue(new TempleEvent());
+            }
+            else
+            {
+                PostCombat();
+            }
+        }
+        else
+        {
+            var wallDistance = MaxMonsterDistance();
+            if (Memory[MonsterDistanceAddress] > wallDistance)
+            {
+                Memory[MonsterDistanceAddress] = wallDistance;
+            }
+            pending.Enqueue(new CombatEvent(monsters.ToArray()));
+            for (var index = 0; index < monsters.Count; index++)
+            {
+                monsters[index] = monsters[index] with
+                {
+                    Enabled = false,
+                    Status = CreatureStatus.Dead,
+                    HitPoints = monsters[index].HitPoints with { Current = 0 },
+                };
+            }
+            PostCombat();
+            DuelFlag = false;
+        }
+        Memory[PartyMovement.SearchFlagsAddress] &= 1;
+    }
+
+    // postcbt.pas:PostCombat (520-575) and PostCombatCreatureCleanup (486-518).
+    // Unimplemented: DetermineCombatResults (140-232: who ran, who lives, the
+    // loot and experience, and the party's defeat), so PartyDefeated is only
+    // what DAMAGE set; and RecalcStats of each member.
+    private void PostCombat()
+    {
+        Memory[CombatResultAddress] = 0;
+        CleanUpMonsters();
+        if (!PartyDefeated || DuelFlag)
+        {
+            pending.Enqueue(new PostCombatEvent());
+        }
+        else
+        {
+            Memory[CombatResultAddress] = 0x80;
+            pending.Enqueue(new TextEvent("the monsters rejoice for the party has been destroyed", NewPage: true));
+        }
+        Memory[ModMonsterThac0Address] = 0;
+        Memory[ModPartyThac0Address] = 0;
+        Memory[ModPartyMoveAddress] = 0;
+        Memory[NoCombatItemsAddress] = 0;
+        Memory[ReviveFlagAddress] = 0;
+        Memory[MirrorDuelAddress] = 0;
+    }
+
+    // postcbt.pas:486-518: the monsters leave the party's chain. Each that is
+    // not up counts as defeated, the first of them sets firstMonsterDown, and a
+    // monster still running makes the result 1 ("one got away").
+    private void CleanUpMonsters()
+    {
+        Memory[MonstersDefeatedAddress] = 0;
+        var first = true;
+        foreach (var monster in monsters)
+        {
+            if (!monster.Enabled)
+            {
+                Memory[MonstersDefeatedAddress]++;
+                if (first)
+                {
+                    Memory[FirstMonsterDownAddress] = 1;
+                }
+            }
+            if (monster.Status == CreatureStatus.Running && Memory[CombatResultAddress] == 0)
+            {
+                Memory[CombatResultAddress] = 1;
+            }
+            first = false;
+        }
+        monsters.Clear();
+        combatIcons.Clear();
     }
 
     // eclvm.pas:EclSetupMonster, lines 362-382.
@@ -238,6 +483,7 @@ public sealed class ScriptMachine
         treasure.Clear();
         monsters.Clear();
         combatIcons.Clear();
+        MonstersLoaded = false;
     }
 
     // eclmenu.pas:MaxMonsterDist, lines 296-320: how many open cells lie ahead,
@@ -447,6 +693,11 @@ public sealed class ScriptMachine
             var instruction = codec.Decode(script, next, Value);
             next = (ushort)(next + instruction.Length);
             var raised = Execute(instruction);
+            while (pending.Count > 0)
+            {
+                silent = 0;
+                yield return pending.Dequeue();
+            }
             if (raised is null)
             {
                 if (++silent > 100_000)
@@ -558,7 +809,8 @@ public sealed class ScriptMachine
                 Exit();
                 return null;
             case 0x24:
-                return new CombatEvent();
+                Combat();
+                return null;
             case 0x25 or 0x26:
                 var choice = (byte)Value(operands[0]);
                 if (choice < operands.Count - layout.Fixed)
@@ -633,7 +885,10 @@ public sealed class ScriptMachine
                 return null;
             // Unimplemented: $0B with no MonsterSource is passed on, as it was
             // before the monster files were read.
-            case 0x0B or 0x2E or 0x34 or 0x38 or 0x3A or 0x3C or 0x3D or 0x41:
+            case 0x2E:
+                Damage(operands.Select(Value).ToArray());
+                return null;
+            case 0x0B or 0x34 or 0x38 or 0x3A or 0x3C or 0x3D or 0x41:
                 return Command(instruction.Opcode, operands.Select(Value));
             default:
                 throw new NotSupportedException(

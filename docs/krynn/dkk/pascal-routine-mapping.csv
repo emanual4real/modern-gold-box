@@ -184,7 +184,7 @@ charhlp,BuildIconFacings,Not started,,,origin source/death-knights-of-krynn/src/
 charhlp,CombatAnimateMovingIcon,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:166,
 charhlp,PrintNameStringAnim,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:172,
 charhlp,HasEffect,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:179,
-charhlp,InflictDamage,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:187,
+charhlp,InflictDamage,Partial,CombatRolls.InflictDamage,CombatRollsTests,origin source/death-knights-of-krynn/src/charhlp.pas:187,"Tests derived from charhlp.pas:1323-1351. Unimplemented: the in-combat state."
 charhlp,AnnounceHealStatus,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:192,
 charhlp,EnemyTeam,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:197,
 charhlp,CountTeams,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:200,
@@ -314,7 +314,7 @@ eclmenu,EclMoveForward,Partial,ScriptMachine,ScriptMachineTests,origin source/de
 eclmenu,RobMoney,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:136,
 eclmenu,RobItems,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:143,
 eclmenu,SkipEclCmd,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:146,Ported in ScriptMachine for the opening; not every path is tested yet.
-eclmenu,EclInflictDamage,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:153,
+eclmenu,EclInflictDamage,Partial,ScriptMachine.Hurt,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:153,"Tests derived from eclmenu.pas:900-925. Unimplemented: message paging and the party redraw."
 eclmenu,UpdateEclDisplay,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:157,Refreshes the map registers only.
 eclmenu,ConvGbString,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:159,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclmenu,DerefGbString,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:161,Ported in ScriptMachine for the opening; not every path is tested yet.
@@ -348,7 +348,7 @@ eclvm,EclGetTable,Partial,ScriptMachine,ScriptMachineTests,origin source/death-k
 eclvm,EclSaveTable,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:94,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclvm,EclClearMonsters,Partial,ScriptMachine.ClearMonsters,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:98,"Tests derived from eclvm.pas:846-863. Unimplemented: monsterFlags, which the monster picture display (not ported) keeps."
 eclvm,EclCheckParty,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:104,
-eclvm,EclCombat,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:110,Stub: raises an event and goes on.
+eclvm,EclCombat,Partial,ScriptMachine.Combat,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:110,"Tests derived from eclvm.pas:955-1001. Unimplemented: the fight; every monster counts as defeated. See combat-flow.md."
 eclvm,EclOnGoto,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:114,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclvm,EclTreasure,Partial,ScriptMachine.Treasure,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:118,"Tests derived from eclvm.pas:1029-1060. Unimplemented: item templates, so type-255 templates are not skipped."
 eclvm,EclRob,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:122,
@@ -378,7 +378,7 @@ eclvm,EclVMenu,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knig
 eclvm,EclHMenu,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:801,Raises a menu event; no screen yet.
 eclvm,Write4Gbvm,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:882,
 eclvm,EclContinuePrompt,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:1091,Raises an event; no screen yet.
-eclvm,EclDamage,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1155,
+eclvm,EclDamage,Partial,ScriptMachine.Damage,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:1155,"Tests derived from eclvm.pas:1155-1246; differs from CoK (fxengine.md). Unimplemented: message paging."
 eclvm,EnterCamp,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1392,
 eclvm,EclProgram,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1411,
 eclvm,EclAwardExperience,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1497,
@@ -498,10 +498,10 @@ fxengine,CallEffectHandler,Not started,,,origin source/death-knights-of-krynn/sr
 fxengine,RemoveEffect,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:32,
 fxengine,TriggerEffectsWithCondition,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:38,
 fxengine,ConsiderTerrainEffects,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:45,
-fxengine,AttackRollNoAttacker,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:53,
+fxengine,AttackRollNoAttacker,Partial,CombatRolls.AttackRollNoAttacker,CombatRollsTests,origin source/death-knights-of-krynn/src/fxengine.pas:53,"Tests derived from fxengine.pas:587-600. Unimplemented: the condition-16 effect handlers."
 fxengine,AttackRoll,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:64,
-fxengine,RollSavingThrow,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:72,
-fxengine,RollDice,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:78,
+fxengine,RollSavingThrow,Partial,CombatRolls.RollSavingThrow,CombatRollsTests,origin source/death-knights-of-krynn/src/fxengine.pas:72,"Tests derived from fxengine.pas:631-663. Unimplemented: the condition-12 effect handlers. See fxengine.md."
+fxengine,RollDice,Implemented,ModernGoldBox.Engine.DiceRoller.Roll,CombatRollsTests,origin source/death-knights-of-krynn/src/fxengine.pas:78,"Same as CoK (compared); the shared roller. A die of 0 sides throws where Pascal gives 1."
 fxengine,RollDamageDice,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:84,
 fxengine,AddEffect,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:93,
 fxengine,PutOutOfPlayWithStatus,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:101,
@@ -783,7 +783,7 @@ portrait,FreeAnimation,Not started,,,origin source/death-knights-of-krynn/src/po
 portrait,Show3DSprite,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:37,
 portrait,LoadBigPic,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:42,
 portrait,DisplayBigPic,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:45,
-postcbt,PostCombat,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:13,
+postcbt,PostCombat,Partial,ScriptMachine.PostCombat,ScriptMachineTests,origin source/death-knights-of-krynn/src/postcbt.pas:13,"Tests derived from postcbt.pas:520-575. Unimplemented: DetermineCombatResults, loot, RecalcStats."
 postcbt,LootTakeMenu,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:19,
 postcbt,DetermineLootExp,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:21,
 postcbt,AwardExperience,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:23,
@@ -792,7 +792,7 @@ postcbt,PostCombatSummary,Not started,,,origin source/death-knights-of-krynn/src
 postcbt,LootTakeItemSelection,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:29,
 postcbt,LootTakeItemMenu,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:31,
 postcbt,LootMenu,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:33,
-postcbt,PostCombatCreatureCleanup,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:35,
+postcbt,PostCombatCreatureCleanup,Partial,ScriptMachine.CleanUpMonsters,ScriptMachineTests,origin source/death-knights-of-krynn/src/postcbt.pas:35,"Tests derived from postcbt.pas:486-518 for the monsters. Unimplemented: the party members' combat blocks (no combat yet)."
 saveload,LoadCharlist,Partial,ChampionsCharacterImporter.ImportCharacter,ChampionsCharacterImporterTests,origin source/death-knights-of-krynn/src/saveload.pas:17,Only the refusal of CoK NPCs. File listing and duplicate filtering are unported.
 saveload,CheckSaveDir,Not started,,,origin source/death-knights-of-krynn/src/saveload.pas:22,
 saveload,LoadCharIconAnim,Not started,,,origin source/death-knights-of-krynn/src/saveload.pas:28,

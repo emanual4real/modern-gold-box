@@ -484,6 +484,192 @@ public sealed class ScriptMachineTests
         Assert.Equal(0, machine.LoadedMonsterCount);
     }
 
+    // eclvm.pas:1155-1246 (EclDamage) and eclmenu.pas:900-925. $E0: every
+    // member (bit $40), with a save (bit $80) that the $20 bit waives. No dice,
+    // a bonus of 5.
+    [Fact]
+    public void DamageHurtsEveryMemberWhenTheSaveIsWaived()
+    {
+        var machine = Machine((16, Main([0x2E, .. Byte(0xE0), .. Byte(0), .. Byte(6), .. Byte(5), .. Byte(0), 0x00])));
+        machine.Party = [Member(true), Member(true)];
+        var before = machine.Party.Select(m => m.HitPoints.Current).ToArray();
+
+        var events = machine.StartNewGame().ToArray();
+
+        Assert.Equal(before.Select(h => (byte)(h - 5)), machine.Party.Select(m => m.HitPoints.Current));
+        Assert.Equal(2, events.OfType<TextEvent>().Count(t => t.Text.EndsWith("is hit FOR 5 points of Damage.")));
+        Assert.IsType<ContinueEvent>(events[^1]);
+        Assert.False(machine.PartyDefeated);
+    }
+
+    // Bit $10: a made save halves the damage, where it cancels it with the bit clear.
+    [Theory]
+    [InlineData(0xD0, 6)]    // saved, half of 12
+    [InlineData(0xC0, 0)]    // saved, nothing
+    public void ASaveHalvesOrCancelsTheDamage(byte attack, int expectedLoss)
+    {
+        var machine = Machine(
+            new CombatRollsTests.Scripted([20]),
+            (16, Main([0x2E, .. Byte(attack), .. Byte(0), .. Byte(6), .. Byte(12), .. Byte(0), 0x00])));
+        machine.Party = [Member(true)];
+        var before = machine.Party[0].HitPoints.Current;
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(before - expectedLoss, machine.Party[0].HitPoints.Current);
+    }
+
+    // Bit $80 clear: `attack` is a number of separate attacks, each rolled to hit.
+    [Fact]
+    public void DamageWithoutASaveMakesSeparateAttacks()
+    {
+        // A natural 20 always hits (it counts as 100). Three attacks of 4.
+        var machine = Machine(
+            new CombatRollsTests.Scripted([1, 20]),
+            (16, Main([0x2E, .. Byte(3), .. Byte(0), .. Byte(6), .. Byte(4), .. Byte(0), 0x00])));
+        machine.Party = [Member(true)];
+        var before = machine.Party[0].HitPoints.Current;
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(before - 12, machine.Party[0].HitPoints.Current);
+    }
+
+    [Fact]
+    public void DamageThatLeavesNoOneInPlayEndsTheParty()
+    {
+        var machine = Machine((16, Main([0x2E, .. Byte(0xE0), .. Byte(0), .. Byte(6), .. Byte(200), .. Byte(0), 0x00])));
+        machine.Party = [Member(true), Member(true)];
+
+        var events = machine.StartNewGame().ToArray();
+
+        Assert.True(machine.PartyDefeated);
+        Assert.All(machine.Party, m => Assert.Equal(CreatureStatus.Dead, m.Status));
+        Assert.Contains(events.OfType<TextEvent>(), t => t.Text == "The entire party is killed!");
+    }
+
+    // eclvm.pas:955-1001 (EclCombat): with no monsters the zone's flags pick the
+    // vault ($4D00), the shop ($7F6C) or the temple ($7EE2), in that order, and
+    // the flag is cleared; with none set the encounter is settled.
+    [Theory]
+    [InlineData(0x4D00, typeof(VaultEvent))]
+    [InlineData(0x7F6C, typeof(ShopEvent))]
+    [InlineData(0x7EE2, typeof(TempleEvent))]
+    [InlineData(0x4C40, typeof(PostCombatEvent))]
+    public void CombatWithNoMonstersOpensTheServiceTheZoneAsksFor(int flag, Type expected)
+    {
+        var machine = Machine((16, Main([0x09, .. Byte(1), .. At(flag), 0x24, 0x00])));
+
+        var events = machine.StartNewGame().ToArray();
+
+        Assert.Single(events, e => e.GetType() == expected);
+        Assert.DoesNotContain(events, e => e is CombatEvent);
+        Assert.Equal(flag == 0x4C40 ? 1 : 0, machine.Memory[(ushort)flag]);
+    }
+
+    [Fact]
+    public void TheVaultComesBeforeTheShop()
+    {
+        var machine = Machine((16, Main([
+            0x09, .. Byte(1), .. At(0x4D00),
+            0x09, .. Byte(1), .. At(0x7F6C),
+            0x24, 0x00])));
+
+        var events = machine.StartNewGame().ToArray();
+
+        Assert.Single(events.OfType<VaultEvent>());
+        Assert.Empty(events.OfType<ShopEvent>());
+        Assert.Equal(1, machine.Memory[0x7F6C]);
+    }
+
+    // postcbt.pas:520-575: the settle step ends by clearing the fight's modifiers.
+    [Fact]
+    public void SettlingAnEncounterClearsTheFightsModifiers()
+    {
+        var machine = Machine((16, Main([
+            0x09, .. Byte(5), .. At(0x7F70),
+            0x09, .. Byte(5), .. At(0x7F71),
+            0x09, .. Byte(1), .. At(0x7EE3),
+            0x09, .. Byte(1), .. At(0x7EE6),
+            0x09, .. Byte(1), .. At(0x4CF5),
+            0x09, .. Byte(7), .. At(0x7EC7),
+            0x24, 0x00])));
+
+        _ = machine.StartNewGame().ToArray();
+
+        foreach (var address in new ushort[] { 0x7F70, 0x7F71, 0x7EE3, 0x7EE6, 0x4CF5, 0x7EC7 })
+        {
+            Assert.Equal(0, machine.Memory[address]);
+        }
+    }
+
+    [Fact]
+    public void CombatWithMonstersRunsTheFightThenSettlesIt()
+    {
+        var machine = Machine((16, Main([
+            0x0B, .. Byte(5), .. Byte(3), .. Byte(20),
+            0x24,
+            0x00])));
+        machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10);
+
+        var events = machine.StartNewGame().ToArray();
+
+        var order = events.Where(e => e is CombatEvent or PostCombatEvent).Select(e => e.GetType()).ToArray();
+        Assert.Equal([typeof(CombatEvent), typeof(PostCombatEvent)], order);
+        Assert.Equal(3, events.OfType<CombatEvent>().Single().Monsters.Count);
+        // postcbt.pas:486-518: the monsters leave, and the count down goes to $7EC8.
+        Assert.Empty(machine.Monsters);
+        Assert.Equal(3, machine.Memory[0x7EC8]);
+        Assert.Equal(1, machine.Memory[0x4CF8]);
+        Assert.Equal(0, machine.CombatResult);
+        // The source forgets the monsters only on CLEAR MONSTERS (eclvm.pas:854).
+        Assert.True(machine.MonstersLoaded);
+    }
+
+    [Fact]
+    public void ADuelRunsTheFightWithNoMonstersAndIsOverAfterwards()
+    {
+        var machine = Machine((16, Main([0x24, 0x00])));
+        machine.DuelFlag = true;
+
+        var events = machine.StartNewGame().ToArray();
+
+        Assert.Single(events.OfType<CombatEvent>());
+        Assert.False(machine.DuelFlag);
+    }
+
+    // eclvm.pas:975-977: the monsters come no nearer than the open cells ahead.
+    [Fact]
+    public void CombatBringsTheMonstersNoFartherThanTheWallAhead()
+    {
+        // No map is loaded, so no cell ahead is open.
+        var machine = Machine((16, Main([
+            0x0B, .. Byte(5), .. Byte(1), .. Byte(20),
+            0x09, .. Byte(2), .. At(0x7EC1),
+            0x24, 0x00])));
+        machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10);
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(0, machine.Memory[0x7EC1]);
+    }
+
+    // postcbt.pas:559-567: with the party out of play the result is $80 and no loot is offered.
+    [Fact]
+    public void ADefeatedPartyGetsTheDefeatResultAndNoLoot()
+    {
+        var machine = Machine((16, Main([
+            0x2E, .. Byte(0xE0), .. Byte(0), .. Byte(6), .. Byte(200), .. Byte(0),
+            0x24, 0x00])));
+        machine.Party = [Member(true)];
+
+        var events = machine.StartNewGame().ToArray();
+
+        Assert.Equal(0x80, machine.CombatResult);
+        Assert.Empty(events.OfType<PostCombatEvent>());
+        Assert.Contains(events.OfType<TextEvent>(), t => t.Text.StartsWith("the monsters rejoice"));
+    }
+
     private static DeathKnightsCharacter Monster(byte id, sbyte side, byte hitPoints)
     {
         var monster = Member(true);
@@ -510,10 +696,13 @@ public sealed class ScriptMachineTests
     }
 
     private static ScriptMachine Machine(params (byte Id, byte[] Block)[] scripts) =>
+        Machine(new Fixed(), scripts);
+
+    private static ScriptMachine Machine(IRandom random, params (byte Id, byte[] Block)[] scripts) =>
         new(
             id => scripts.Single(script => script.Id == id).Block,
             _ => new GeoMapCodec().Read(new byte[GeoMapCodec.SerializedLength]),
-            new Fixed());
+            random);
 
     private static byte[] Main(params byte[] code) => Script([0x00], [0x00], code);
 
