@@ -1,0 +1,209 @@
+# Death Knights of Krynn: what is left to do
+
+Written 2026-12-22, after the queue of ported rules (`port-queue.md`, all batches ticked) and before the user chooses what comes next.
+Companion documents: [../../PLAN.md](../../PLAN.md) (phases, milestone), [port-queue.md](./port-queue.md) (what was ported),
+[combat-flow.md](./combat-flow.md) (slice notes), `pascal-routine-mapping.csv` (per-routine status).
+
+## 1. Where things stand
+
+**Routines** (the DKK Pascal has 901 routines in the tracker): 418 Implemented, 231 Partial,
+213 Not started, 39 Not applicable. Implemented means the rule is ported and unit-tested. It does not
+mean a screen calls it.
+
+**What a player can do today** (`--game dkk`): start the game, watch the opening scripts (16, then 36) run, see map 36 in the 3D view,
+turn and step with the arrow keys, load an imported party (`--party`), save with F5 and continue with F7. There are no messages, text,
+menus, portraits, party panel, camp, shop, temple, combat screens, sound or music. The fight in a script is a stand-in
+(`StandInCombatServices`).
+
+**What exists but is not connected.** About 420 rules are ported and tested, in `DeathKnightsOfKrynn.Core` and `.Formats`: character
+rules, money, camp rest and Fix, shop and temple, the effect engine and its handlers, spell code (about 110 routines), combat rounds, AI, targeting,
+post-combat, save and roster files, the horizontal menu's keys, mouse and joystick rules, music-driver switching and the config reader.
+Almost none of it is called by the running game.
+
+**Verification so far** is unit tests only (1516 Formats, 12 Core DKK tests; all CoK tests pass). Nothing has been played.
+
+## 2. Decisions needed from the user
+
+| # | Decision | Notes |
+| --- | --- | --- |
+| D1 | Copy protection (`copyprot`, camp RuleBookCheck, DecodeAnswer) | TBD (2026-12-22). The port skips it. CA-9 in `camp.md`. |
+| D2 | Slot-save scheme for DKK | Characters are `NAME.dkk-character.json`; the game save is one `dkk-quicksave.json` (F5/F7). Original had letters A to J. See `save-format.md`. |
+| D3 | Does CoK's 2026-12-20 list (mouse support, attract demo, message pacing, window icon, year wrap) and the CoK user overrides apply to DKK and shared code? | PLAN.md open question. Blocks input, intro and message screens. |
+| D4 | Where Krynn-only shared code goes (rules both Krynn games share but other Gold Box games would not) | PLAN.md open question. Blocks any further CoK-to-shared move. |
+| D5 | How far to move `ChampionsOfKrynn.MonoGame` and `.Presentation` into shared projects | PLAN.md bullet; DKK should reuse text, menus, the party panel and the message window rather than copy CoK's. |
+| D6 | Main-menu flow and the party screens for DKK: how a player picks, adds, drops and trains characters | `chargen.pas` MainMenu and its menus. Needs D3. |
+| D7 | Joystick: wanted or not (calibration, the first-start questions) | Original asked at first start; a modern host may not. |
+| D8 | First-start questions (graphics, sound, input, paths) | Port has a config reader; the questions themselves are DOS-era. Replace with `appsettings.json` or keep a first-run screen? |
+| D9 | What acceptance means for DKK | PLAN.md phase 8 and `User Acceptance.md`: which scenes, how far into the game. |
+| D10 | Player spell guide for DKK spells (`docs/krynn/user/spells.md`) | CLAUDE.md asks for entries when a spell's behavior is added or changed. None written for DKK. |
+
+Source defects: each is documented in code as `SOURCE DEFECT`. The user has not been asked to decide Keep or Fix for most; the default
+is Keep. The Decisions tables in `docs/krynn/dkk/*.md` list which are open.
+
+## 3. Work, in a dependency order
+
+Each item names what it needs first. Sizes: S under a day, M a few days, L about a week or more.
+
+### A. The text and menu foundation (needs D3, D5)
+
+Nothing visible can be built before this. It is shared by every screen.
+
+1. **A1. Text rendering** (`textrend`, 23 routines): the 8x8 font on the indexed canvas, colors, `DisplayString`, `PrintSpaces`, `ClearRect`,
+   `RightAlignString`, `ReadString`, `ReadNumber`, the message window and `DisplayAndPause`/`PrintAndPause`/`PauseOnly`. M. Much already
+   exists in CoK and `ModernGoldBox.MonoGame` (text grid, font reader); decide D5 first.
+2. **A2. Borders and frames** (`border`, 8): window, view, memorize, combat, character-sheet frames, title inset, `ClearBox`. S.
+3. **A3. Menus** (`menucore`, 32 not started): drawing and key loop of `MenuHorizontal` over the ported `HorizontalMenu`; `MenuVertical`
+   with paging, line moves, `SelectLine`, labels; the mouse click handlers (party, arena, area map, wilderness, menu row, modify screen);
+   `YesNoMenu`. M to L.
+4. **A4. Input host**: keyboard, mouse and joystick feeding `GameKeyRules`, `HorizontalMenu` and `PointerRules`; the mouse cursor (`mapcurs`,
+   2) and `ShowMouse`/`HideMouse` as pointer visibility. S to M.
+5. **A5. Graphics primitives** (`blit`, 18 not started; `portrait`, 6; `sym8x8`): tile blits per adapter become canvas operations; `MirrorPic`,
+   `RemapPic`, `GrabPic`, `ShowPic`, `FlushView`, `AllocPic`/`FreePic`; pictures, big pictures, animations and the portrait animation
+   (`LoadAnimation`, `DisplayImageBuf`). Which adapters to support (CGA, EGA, Tandy) is open under D3. M to L.
+6. **A6. Map tiles** (`maptiles`, 4): `Load24x24Set`, icon animation loading and drawing. S.
+
+### B. Exploration (needs A)
+
+1. **B1. The rest of the 3D view** (`view3d`, 11): `Load3DMap`, `DrawAutoMap`, `SetViewColors` wiring, the remaining wall-set slots (symbol
+   sets 1-3), the backdrop and evening sky. M.
+2. **B2. `DisplayMapView`, sky and wall colors** and the CGA color selectors already ported in `ViewColorRules`. S.
+3. **B3. Movement** (`explore`, 5): `MovePartyWilderness`, `MapMainMenu`, `ResolveMovement`, `MoveForward`, `MovePartyForward3D`; the overland
+   map; the search and camp loop before the before-move script entry; time passing per step. M.
+4. **B4. The party panel and status line** (`charhlp` `DisplayParty`, `DisplayRoster`, `PrintHitPoints`, `PrintArmorClass`,
+   `DisplayNoncombatInterface`, `PrintMiscInfo`, `PrintBottomLine`, `ClearMessageWindow`). M.
+
+### C. Scripts (needs A, B4)
+
+1. **C1. Script host services** (`eclvm` 57 and `eclmenu` 24 not complete): the story text and pictures; `DisplayMonster`; `EclInputNumber`;
+   `MenuHorizontalCharacterSelect`; `EclVerticalMenu`; message-window paging; item templates (`itemTemplates`, type-templated items); icon pictures
+   for monsters; `$7F12` disk swap; restoring the saved character when a script exits; redrawing and freeing the party. L.
+2. **C2. Save and load of the whole game** (`saveload` 10 Partial): monsters of a fight in progress, spell preparation by the clock, the vault file,
+   the other `GDVars` outside the zones, the saved text delay and options; wiring the roster to the main menu (D2, D6). M.
+3. **C3. World memory, map and time** (PLAN phase 4): `PartyMovement` has its own byte-memory clock separate from `GameTime`; unify. M.
+
+### D. Camp, town and characters (needs A, B4)
+
+1. **D1. Camp** (`camp`, 19): the camp menu, magic and alter menus, `NoncombatCastMenu`, spell memorizing and scribing screens, the rest screen,
+   Fix, order, speed and difficulty menus, and the drop-character flow (`CharGen.RemoveCreature`). M to L.
+2. **D2. Character sheet and items** (`viewchar`, 17): `DisplayChar`, `PrintCombatStats`, `PrintStat`, `PrintMoney`, `ViewCharMenu`, `UseItemMenu`,
+   `UseItem`, `SpellMenu`, `PickCharacter`, `DropMoneyMenu`, `TradeTreasureMenu`, `ItemTradeMenu`, `SellItem`, `IdentifyItem`,
+   `SelectAdjacentCharacter`; `ToggleItemEffect` host; the "must be unreadied" and similar messages. L.
+3. **D3. Shop, temple, vault screens** (`shop`, `temple`, `vault`): menus and prompts around the ported rules; the vault file. M.
+4. **D4. Character generation and training** (`chargen`, 14): `MainMenu`, `CreateCharacterMenu`, `DropCharacterMenu`, `ModifyCharacterMenu`,
+   `DisplayModifyField`, `TrainingMenu`, `AddCharacterMenu` (limits are ported), `CustomizeIcon`, `SetIconMenu`, `ShowIconFrames`, `CopyIconPics`,
+   `CalibrateJoystickInWindow`, `InitMouseJoystick`; the knight order flow; the training menu's level gain. L.
+5. **D5. Money screens**: overload messages, take menu, Sell or Keep, Appraise (`money`, 6 Partial). S to M.
+
+### E. Combat (needs A, B4)
+
+The combat core is ported in `DeathKnightsOfKrynn.Core.Combat` but the game uses stand-ins.
+
+1. **E1. Replace `StandInCombatServices`** with the real services so scripted fights run `CombatLoop`, `CombatAi`, `CreatureAction`,
+   `EndOfRound` and `PostCombat`: wire `ICombatAiServices.CastSpellCombat`, `PutOutOfPlayWithStatus`, `RecalcStats` of each creature at combat start
+   (`combatst.pas:490`), combat-start effects, `RecalcMovement`, `CheckKeystroke`, magic and anti-magic flags. M to L.
+2. **E2. Combat screens** (`combat` 11, `cbtacts` 25, `cbtmap` 13, `charhlp` combat routines): `CombatMenu`, `MoveMenu`, `SpeedMenu`,
+   `ManualControl`, aim menus (`CombatAimMenu`, `AimTargetMenu`, `ManualAimCursor`, `ConfirmAttackTarget`), `DisplayCombatInterface`,
+   `CombatPrintCreatureInfo`, `RedrawArenaCell`, `DrawTerrainCell`, `DrawCursorCell`, `ScrollView`, `UpdateCombatMapTile`, `DisplayMapViewCentered`,
+   `SetCombatPalette` and `SetNoncombatPalette` (empty in the source). L.
+3. **E3. Animation** (`BuildIconFacings`, `CopyIconFacing`, `CombatAnimateMovingIcon`, `ScatterCombatIcon`, `AnimateMissile`, `PrintNameStringAnim`)
+   and the combat sounds. M.
+4. **E4. Post-combat screens** (`postcbt`, 9): `PostCombatSummary`, `LootMenu`, `LootTakeMenu`, `LootTakeItemMenu`, the treasure menus
+   (View, Take, Pool, Share, Detect, Exit), "monsters rejoice", `PrintItemString` identification. M.
+5. **E5. Messages for every effect and spell** (about 40 `Unimplemented` comments in `Core/Combat`): the strings, pauses and redraws that the effect
+   handlers and spell code print. Mechanical but wide. M.
+6. **E6. Remaining logic gaps**: the effect-91 yell target in `TargetFinder`, the `FxEngine.TriggerEffectsWithCondition` vetoes, `RemoveInvisibility`
+   and `hitsMade`, Dancing (57) handler, `ProbeDirection` and `RoundStart` stand-ins, `CountTargets`, `CreatureEquipment` services, the saving-throw
+   handlers in `CombatRolls`, `zone1^.attackedAllies`. S to M.
+
+### F. Start-up, sound and music (needs A and decisions D3, D7, D8)
+
+1. **F1. Intro and credits** (`intro`, 4). S.
+2. **F2. Game initialization** (`gameinit`, 3): `InitializeGame`, `ResetGameState`, `LoadItems`; `gameboot` flow replacement (D8). S to M.
+3. **F3. Sound and music** (`sounddrv` 8, `musdrv` 4, `music` 2): run the original drivers in the 8086 host or replace with modern synthesis, behind
+   `ISoundDrivers`; `LoadDriverCode`, `LoadMusicBank` from `MUSIC.DAX`; the sound effect scripts. L. Decide: reuse `ModernGoldBox.Emulation` as CoK does.
+4. **F4. Copy protection** only if D1 says so (`copyprot`, 2). S.
+
+### G. Verification and finish
+
+1. **G1. Run the game** for each stage as it appears; screenshot checks as CoK did (`screenshots/`, `User Acceptance.md`). Continuous.
+2. **G2. A DKK acceptance script** (D9) and a status document like CoK's `pending/` and `completed/` per system. M.
+3. **G3. Player spell guide** entries for DKK spells (D10). M.
+4. **G4. Re-run the tracker** (`tools/pascal_source_inventory.py`) and bring `pascal-routine-mapping.csv` in line after each slice (rule in CLAUDE.md).
+5. **G5. Source-defect decisions**: ask the user Keep or Fix for each documented `SOURCE DEFECT`, and record it. S per batch.
+6. **G6. Review the `Verified` status**: no row is Verified yet. Verified needs a comparison against the real game or Pascal run (see `PLAN.md` "Status values"). M.
+
+## 4. A sensible order
+
+1. Decide D3, D5 (shared UI) and D2 (slot saves), then do **A1 to A4** as one slice: text, frames, menus, input, shown on a simple screen.
+2. **B4** and **B3** next, so the exploring game shows its party and the status line.
+3. **C1** (script text and prompts), which makes the opening readable and plays further.
+4. **E1 and E2** with **A5** for combat and portraits; then **E4**.
+5. **D1, D2, D3** (camp, character screens, town).
+6. **D4** (chargen and training) and the main menu.
+7. **F** (intro, init, sound, music), **E3/E5** (animation and messages), then acceptance.
+
+## 5. Notes on the current code
+
+- `DeathKnightsOfKrynn.Presentation` and `.MonoGame` are about 700 lines: a view renderer, graphics loading, the session and key handling. Everything
+  listed above in A to F lands in or beside them, and in shared projects.
+- Two clocks exist: `GameTime` (ported camp and rest rules) and `PartyMovement`'s byte memory clock. They must become one.
+- `StandInCombatServices` and `FightAiServices` are the scripted fight today; the real combat services are not yet wired.
+- `ChampionsCharacterImporter` converts CoK JSON characters and runs RecalcStats, RecalcAbility (Strength) and RecalcClassStats when given an item table;
+  `PartyFileLoader` applies the party limits.
+- Roster and game files are the port's own JSON (`save-format.md`); CoK files carry `.cok-` suffixes, DKK files `.dkk-`.
+
+## Appendix A: routines still Not started or Partial, by unit
+
+Generated from `pascal-routine-mapping.csv` on 2026-12-22. Regenerate by reading the CSV; do not edit by hand.
+
+| Unit | Done | Partial | Not started | Not started routines | Partial routines |
+| --- | --- | --- | --- | --- | --- |
+| blit | 5 | 3 | 18 | BlitTileCell, BlitTileClipped, MirrorPic, GrabPic, ShowPic, FlushView, RemapPic, AllocPic, FreePic, BlitCellCga, BlitCellCgaMasked, BlitClippedCga, BlitCellEga, BlitCellEgaMasked, BlitClippedEga, BlitCellTandy, BlitCellTandyMasked, BlitClippedTandy | LoadPic, ExpandPicFrames, FillPicRect |
+| border | 0 | 2 | 6 | DrawRowDivider, DrawMemorizeFrame, DrawCombatFrame, DrawCharSheetFrame, DrawTitleInset, ClearBox | DrawWindowFrame, DrawViewFrame |
+| camp | 17 | 14 | 5 | NoncombatCastMenu, RuleBookCheck, DecodeAnswer, CampMagicMenu, CampAlterMenu | CampMainMenu, CanDoSpellActivity, DisplaySpellSlots, RestForSpellPrep, CampMemorizeMenu, CampScribeMenu, CampDisplayMenu, AddToList, PartyOrderMenu, CampDropMenu, CampDifficultyMenu, CampSpeedMenu, CampFixMenu, CureStatusEffects |
+| cbtacts | 14 | 20 | 5 | CombatAimMenu, ManualAimCursor, AimTargetMenu, ConfirmAttackTarget, AnimateMissile | BeginRound, CombatMoveCreature, AttacksOfOpportunity, RecalcAttacksLeft, SweepAttack, CanTarget, CombatTurnUndead, MakeAttack, SelectCombatTargets, CastSpellCombat, CheckAttackAlly, AcquireTarget, VictoryCheat, UseLeadership, SelectSpellTarget, RollAttacks, CalcWeaponDamage, ProcessAttackResult, AdvanceAimTarget, BuildAimTargets |
+| cbtmap | 13 | 5 | 8 | SetCombatPalette, SetNoncombatPalette, RedrawArenaCell, UpdateCombatMapTile, ScrollView, DisplayMapViewCentered, DrawTerrainCell, DrawCursorCell | BuildArenaArrays, SetCreatureFacing, CreatureDowned, IsValidCreatureLoc, BuildViewBuffer |
+| chargen | 3 | 3 | 11 | MainMenu, CustomizeIcon, CreateCharacterMenu, DropCharacterMenu, ModifyCharacterMenu, TrainingMenu, AddCharacterMenu, DisplayModifyField, SetIconMenu, ShowIconFrames, CopyIconPics | RemoveCreature, KnightPromotionMenu, CreateStartingItems |
+| charhlp | 31 | 8 | 17 | PrintItemString, DisplayParty, DisplayRoster, PrintHitPoints, PrintArmorClass, CombatPrintCreatureInfo, PrintBottomLine, ClearMessageWindow, DisplayCreatureName, CopyIconFacing, BuildIconFacings, CombatAnimateMovingIcon, SelectChar, DisplayNoncombatInterface, PrintMiscInfo, DisplayCombatInterface, ScatterCombatIcon | RecalcStats, RemoveItem, PrintCreatureMessage, PrintNameStringAnim, AnnounceHealStatus, CountTargets, Guard, RecalcMovement |
+| combat | 2 | 7 | 4 | ManualControl, CombatMenu, MoveMenu, SpeedMenu | CombatDoneCleanup, CombatMain, AgingDeaths, CreatureAction, EndOfRound, MeleeAttack, UndoMove |
+| combatai | 2 | 9 | 4 | PickCastableSpell, CheckKeystroke, SortCastableSpells, NextDistinctSpell | CombatAiControl, TurnUndeadAi, SelectSpellToCast, AiMoveAttack, AiMoveStep, AiCanStep, FinishRound, CheckMorale, EquipWeaponAndArmor |
+| combatst | 21 | 2 | 1 | LoadCombatTileSet | CombatStart, InitCreatureCombatData |
+| copyprot | 0 | 0 | 2 | CopyProtection, Decode |  |
+| daxio | 2 | 4 | 0 |  | DecompressDax, OpenDax, CloseDax, LoadDax |
+| eclmenu | 6 | 21 | 3 | DisplayMonster, MenuHorizontalCharacterSelect, EclVerticalMenu | GetEclVar, LoadEclVars, EclInit, LoadEclScript, InitCreature, CombineBytesToWord, WriteGbvm, ReadGbvm, WriteGbvmString, EclCompareStr, EclCompareInt, EclGosub, EclMoveForward, SkipEclCmd, EclInflictDamage, UpdateEclDisplay, ConvGbString, DerefGbString, DecodeGameCharacter, GbvmZone, SpecialWriteZ1 |
+| eclvm | 2 | 41 | 16 | EclInputNumber, EclCheckParty, EclRob, EclFindItem, EclDelay, EclClock, EclClearBox, EclWho, EclAddNpc, EclFindSpecial, EclDestroyItems, EclShop, Write4Gbvm, EnterCamp, EclProgram, EclAwardExperience | EclExit, EclGoto, EclGosubCmd, EclCompare, EclArithmetic, EclRandom, EclSave, EclSetupMonster, EclLoadMonster, EclApproach, EclInputString, EclPrint, EclReturn, EclCompareAnd, EclIf, EclNewEcl, EclLoadFiles, EclAndOr, EclGetTable, EclSaveTable, EclClearMonsters, EclCombat, EclOnGoto, EclTreasure, EclYesNo, EclPrintReturn, EclCall, EclDump, EclRedrawExit, EclPlaySound, EclNoOperation, DispatchEclCommand, CallEclScript, NewEclDone, GameLoop, EclPicture, EclVMenu, EclHMenu, EclContinuePrompt, EclDamage, EclJournalEntry |
+| effhndlr | 95 | 10 | 0 |  | InitEffectHandlers, EffSetAttackDamage, EffResistCold, EffShield, EffResistFire, EffCoughing, EffBarkskin, EffFireShieldHot, EffFireShieldCold, EffBlindedBySmoke |
+| explore | 0 | 4 | 1 | MovePartyWilderness | ResolveMovement, MapMainMenu, MoveForward, MovePartyForward3D |
+| fxengine | 20 | 10 | 0 |  | KillCreature, CallEffectHandler, RemoveEffect, ConsiderTerrainEffects, AttackRollNoAttacker, AttackRoll, RollSavingThrow, PutOutOfPlayWithStatus, AddEffectWithMessage, CheckSpellResistance |
+| gameinit | 0 | 0 | 3 | InitializeGame, ResetGameState, LoadItems |  |
+| gameio | 3 | 2 | 0 |  | ExitGame, ReadGameKey |
+| gametime | 8 | 8 | 0 |  | CampRest, ClockDisplay, AdvanceTopJunction, DisplayRestTime, CampRestMenu, CheckRestingHeal, CheckMemorizeDone, CheckScribeDone |
+| intro | 0 | 0 | 4 | Introduction, DelayOrKey, FinishIntroduction, Credits |  |
+| joystick | 1 | 1 | 2 | JoyButton, CalibrateJoystick | GetJoystick |
+| magic | 109 | 8 | 2 | SpellSelection, NoncombatCastTargetMenu | CastSpell, PrintCastSpellMsg, InitSpellFns, SpellDispelMagic, EffStoredFireball, EffGazeCharm, EffBreatheLightning, EffDragonBreath |
+| mapcurs | 0 | 0 | 2 | DrawCursor, RestoreCursorBackground |  |
+| maptiles | 0 | 0 | 4 | Load24x24Set, FreeIconAnim, LoadIconAnim, DrawIconAnimSprite |  |
+| mapview | 3 | 1 | 0 |  | DisplayMapView |
+| menucore | 9 | 1 | 32 | MenuRowAt, ClearBottomLine, MenuVertical, YesNoMenu, AllocStringList, FreeMenuRows, MenuRowCount, DisplayOption, PartyClick, HandlePartyClick, ArenaClick, HandleArenaClick, ViewAreaClick, HandleAreaMapClick, WildernessClick, HandleWildernessClick, MenuRowClicked, HandleMenuRowClick, ModifyScreenClicked, HandleModifyClick, VerticalMenuClicked, HandleHotspotClick, LastLabelBefore, DrawPage, FirstNonBlank, LastNonBlank, HighlightLine, UnhighlightLine, SkipLabels, MovePage, MoveLine, SelectLine | MenuHorizontal |
+| money | 10 | 6 | 0 |  | TakeMoneyMenu, InputNumberMax, TradeMoney, AppraiseMenu, GiveSteel, TakeMoney |
+| mouse | 1 | 0 | 1 | GetMouse |  |
+| musdrv | 0 | 0 | 4 | DriverCall, StartDriver, StartPlayback, StopHook |  |
+| music | 4 | 2 | 0 |  | LoadDriverCode, LoadMusicBank |
+| portrait | 0 | 0 | 6 | DisplayImageBuf, LoadAnimation, FreeAnimation, Show3DSprite, LoadBigPic, DisplayBigPic |  |
+| postcbt | 1 | 5 | 4 | LootTakeMenu, PostCombatSummary, LootTakeItemMenu, LootMenu | PostCombat, DetermineLootExp, DetermineCombatResults, LootTakeItemSelection, PostCombatCreatureCleanup |
+| saveload | 5 | 10 | 0 |  | LoadCharlist, LoadCharIconAnim, SaveChar, LoadChar, AddCreatureToParty, LoadGame, SaveGame, LoadVault, WriteVaultFile, ScanSaveFiles |
+| shop | 1 | 4 | 0 |  | ShopMainMenu, DisplayShopMoney, ShopBuyItemSelection, ShopBuyMenu |
+| sounddrv | 0 | 0 | 8 | SoundCommand, StartSound, InstallSoundTimer, UninstallSoundTimer, VoiceWriteA, VoiceWriteB, SetVoiceByte, DriverData |  |
+| sym8x8 | 0 | 2 | 0 |  | Load8x8Set, Put8x8Sym |
+| temple | 5 | 6 | 0 |  | TempleMainMenu, ConfirmCureAnyway, RaiseDead, RemoveCurse, Restoration, HealMenu |
+| textrend | 0 | 0 | 23 | ResetEgaGc, SetupEgaCurrentPage, SetupEgaOtherPage, FillRectEga, LoadGameFont, RenderChar, PrintSpaces, DisplayString, DisplayMessageWindow, ReadString, ReadNumber, DisplayAndPause, GetTicks, ClearScreen, PrintAndPause, PauseOnly, ClearRect, RightAlignString, RenderCharCga, RenderCharEga, RenderCharTandy, PrintCharInWindow, FindNewIndex |  |
+| vault | 0 | 1 | 0 |  | PoolVault |
+| view3d | 1 | 9 | 2 | Load3DMap, DrawAutoMap | SetViewColors, GetWallType, GetBarrierType, GetMapEvent, Display3DMapView, LoadWallSet, DrawBackdrop, DrawWallSlice, LoadBackdrop |
+| viewchar | 11 | 2 | 15 | DisplayChar, PrintCombatStats, PrintStat, PrintMoney, ViewCharMenu, UseItemMenu, UseItem, SelectAdjacentCharacter, SpellMenu, PickCharacter, DropMoneyMenu, TradeTreasureMenu, ItemTradeMenu, SellItem, IdentifyItem | ToggleReadyItem, CheckItemAvail |
+
+## Appendix B: `Unimplemented` comments in DKK code
+
+The code carries `// Unimplemented:` comments (about 120, in `src/DeathKnightsOfKrynn.*`). Find them with
+`grep -rn "Unimplemented" src/DeathKnightsOfKrynn.*`. They are the authoritative list of what each ported file leaves to the host and the screens;
+the largest groups are the messages of effects and spells (`Core/Combat`), the stand-in services (`Formats/Scripting`) and the camp, town and
+money prompts (`Core/Camp`, `Core/Characters`).

@@ -188,6 +188,8 @@ It comes before the first DKK code that uses a spell or effect.
 
 - [ ] The user plays DKK through.
 
+See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything still to do on DKK, the decisions it waits for and a suggested order.
+
 ## Open questions
 
 - Do the CoK decisions of 2026-12-20 (mouse support, attract demo, message

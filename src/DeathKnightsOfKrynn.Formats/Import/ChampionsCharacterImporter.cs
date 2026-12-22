@@ -44,8 +44,8 @@ public sealed record ImportedParty(
 /// RecalcAbility for Strength (saveload.pas line 552) runs on the effect
 /// engine, out of a fight.
 ///
-/// Unimplemented: the party limits of chargen.pas (DKK), add character
-/// (six player characters, eight members, three rangers, no duplicate).
+/// The party limits of chargen.pas (DKK) add character are applied by
+/// <see cref="DeathKnightsOfKrynn.Formats.Import.PartyFileLoader"/> (PartyLimits).
 /// </remarks>
 public sealed class ChampionsCharacterImporter
 {
