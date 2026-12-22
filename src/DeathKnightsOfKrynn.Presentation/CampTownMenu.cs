@@ -11,6 +11,9 @@ public enum TownKind
     Shop,
     Temple,
     Vault,
+
+    /// <summary>The treasure screen after a fight (postcbt.pas:LootMenu).</summary>
+    Loot,
 }
 
 /// <summary>
@@ -101,6 +104,11 @@ public sealed partial class CampMenu
         var table = menu.Menu;
         Array.Fill(table.Ordinals, (byte)255);
         byte count = 0;
+        if (town == TownKind.Loot)
+        {
+            ReopenLoot(canvas, coins, items, table, ref count);
+            return;
+        }
         if (town == TownKind.Vault)
         {
             table.AppendChoice(0, ref count);
@@ -141,6 +149,11 @@ public sealed partial class CampMenu
     {
         townChoice = menu.Menu.SelectedChoice;
         var vault = town == TownKind.Vault;
+        if (town == TownKind.Loot)
+        {
+            LootAnswer(canvas, answer, extended);
+            return;
+        }
         if (extended)
         {
             if (answer == Escape)
@@ -349,13 +362,30 @@ public sealed partial class CampMenu
     // shop.pas:210-218 and temple.pas:293-302: leaving with money in the pool asks first.
     private IEnumerable<bool> LeaveTownFlow(IndexedCanvas canvas)
     {
-        if (!Treasure().Coins)
+        var (leftCoins, leftItems) = Treasure();
+        if (town == TownKind.Loot ? !(leftCoins || leftItems) : !leftCoins)
         {
             EndTown(canvas);
             yield break;
         }
         var shop = town == TownKind.Shop;
         var window = new MessageWindow(text);
+        if (town == TownKind.Loot)
+        {
+            // postcbt.pas:476-481: the treasure left, the question defaults to No.
+            window.Print(canvas, 1, 17, 38, 22, LightGreen, 0, true, TreasureLeft1);
+            window.Print(canvas, 1, 17, 38, 22, White, 0, false, TreasureLeft2);
+            menu.OpenYesNo(canvas, "", 1);
+            mode = Mode.Question;
+            yield return true;
+            if (!questionYes)
+            {
+                EndTown(canvas);
+                yield break;
+            }
+            CanvasText.ClearRect(canvas, 1, 17, 38, 22);
+            yield break;
+        }
         window.Print(canvas, 1, 17, 38, 22, LightGreen, 0, true, LeftMoney1);
         // The temple clears the window for the second line, so the first is gone; the shop adds to it.
         window.Print(canvas, 1, 17, 38, 22, shop ? White : LightGreen, 0, !shop, LeftMoney2);
@@ -376,6 +406,11 @@ public sealed partial class CampMenu
         {
             // vault.pas:95: SaveLoad.WriteVaultFile.
             state.WriteVault();
+        }
+        else if (town == TownKind.Loot)
+        {
+            // postcbt.pas:566-572: what is left of the treasure is freed.
+            state.TreasureItems.Clear();
         }
         // PORT DEFECT: temple.pas:261-313 never put the interface state back and shop.pas:223 does; both are put back so the host's
         // exploration screen is the one it left.

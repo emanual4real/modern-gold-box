@@ -783,15 +783,15 @@ portrait,FreeAnimation,Not started,,,origin source/death-knights-of-krynn/src/po
 portrait,Show3DSprite,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:37,
 portrait,LoadBigPic,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:42,
 portrait,DisplayBigPic,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:45,
-postcbt,PostCombat,Partial,ScriptMachine.PostCombat,ScriptMachineTests,origin source/death-knights-of-krynn/src/postcbt.pas:13,"Tests derived from postcbt.pas:520-575. Unimplemented: DetermineCombatResults, loot, RecalcStats."
-postcbt,LootTakeMenu,Partial,CampMenu.LootTakeFlow,CampMenuTests,origin source/death-knights-of-krynn/src/postcbt.pas:19,"Tests through the vault. The loot screen (D3 after a fight) is not built"
+postcbt,PostCombat,Partial,ScriptMachine.PostCombat; ScriptMachine.SettleFight,ScriptMachineTests,origin source/death-knights-of-krynn/src/postcbt.pas:13,"Tests derived from postcbt.pas:520-575. The machine settles the fight and the loot screen follows. Unimplemented: RecalcStats; a defeated party stays in the party for the host to end the game (PORT DEFECT)."
+postcbt,LootTakeMenu,Partial,CampMenu.LootTakeFlow,CampMenuTests,origin source/death-knights-of-krynn/src/postcbt.pas:19,"Tests through the vault and the loot menu"
 postcbt,DetermineLootExp,Partial,PostCombat.DetermineLootExp,PostCombatTests,origin source/death-knights-of-krynn/src/postcbt.pas:21,"Tests derived from the Pascal. PrintItemString side effect not ported"
 postcbt,AwardExperience,Implemented,PostCombat.AwardExperience,PostCombatTests,origin source/death-knights-of-krynn/src/postcbt.pas:23,"Tests derived from the Pascal."
-postcbt,DetermineCombatResults,Partial,PostCombat.DetermineCombatResults,PostCombatTests,origin source/death-knights-of-krynn/src/postcbt.pas:25,"Tests derived from the Pascal. CharGen.RemoveCreature is a callback"
-postcbt,PostCombatSummary,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:27,
+postcbt,DetermineCombatResults,Partial,PostCombat.DetermineCombatResults,PostCombatTests,origin source/death-knights-of-krynn/src/postcbt.pas:25,"Tests derived from the Pascal. run by ScriptMachine.SettleFight; a flight removes members, a defeat does not (PORT DEFECT)"
+postcbt,PostCombatSummary,Implemented,CampMenu.SummaryFlow,CampMenuTests,origin source/death-knights-of-krynn/src/postcbt.pas:27,"Tests through the loot screen"
 postcbt,LootTakeItemSelection,Partial,PostCombat.TakeMenuItems,PostCombatTests,origin source/death-knights-of-krynn/src/postcbt.pas:29,"Tests derived from the Pascal. menu is a screen (F2)"
 postcbt,LootTakeItemMenu,Partial,CampMenu.LootTakeItemFlow,CampMenuTests,origin source/death-knights-of-krynn/src/postcbt.pas:31,"Tests through the vault"
-postcbt,LootMenu,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:33,
+postcbt,LootMenu,Implemented,CampMenu.BeginLoot; CampMenu.LootAnswer,CampMenuTests,origin source/death-knights-of-krynn/src/postcbt.pas:33,"Tests through the loot screen. The host opens it from PostCombatEvent"
 postcbt,PostCombatCreatureCleanup,Partial,ScriptMachine.CleanUpMonsters,ScriptMachineTests,origin source/death-knights-of-krynn/src/postcbt.pas:35,"Tests derived from postcbt.pas:486-518 for the monsters. Unimplemented: the party members' combat blocks (no combat yet)."
 saveload,LoadCharlist,Partial,ChampionsCharacterImporter.ImportCharacter,ChampionsCharacterImporterTests,origin source/death-knights-of-krynn/src/saveload.pas:17,Only the refusal of CoK NPCs. File listing and duplicate filtering are unported.
 saveload,CheckSaveDir,Not applicable,,,origin source/death-knights-of-krynn/src/saveload.pas:22,"Tests derived from the Pascal. Not applicable: floppy save disk; the host creates the save folder"

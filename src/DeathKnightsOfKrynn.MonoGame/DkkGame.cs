@@ -98,6 +98,10 @@ public sealed class DkkGame : GoldBoxHost
             case VaultEvent:
                 StartTown(TownKind.Vault);
                 break;
+            case PostCombatEvent settled:
+                // postcbt.pas:PostCombat: the summary, then the treasure menu.
+                StartLoot(settled);
+                break;
         }
     }
 
@@ -111,6 +115,16 @@ public sealed class DkkGame : GoldBoxHost
         townActive = true;
         player!.Hold();
         camp.BeginTown(canvas, kind, stock);
+    }
+
+    private void StartLoot(PostCombatEvent settled)
+    {
+        DrawInterface();
+        camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
+        camp.TownClosed = TownClosed;
+        townActive = true;
+        player!.Hold();
+        camp.BeginLoot(canvas, settled);
     }
 
     private void TownClosed()

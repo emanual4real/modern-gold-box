@@ -620,6 +620,58 @@ public sealed class CampMenuTests
         Assert.Equal(20, state.PooledMoney.Steel);
     }
 
+    private static (CampMenu Menu, IndexedCanvas Canvas, State State, Func<bool> Closed) OpenLoot(
+        DeathKnightsOfKrynn.Formats.Scripting.PostCombatEvent settled, (int, int, int) pool)
+    {
+        var state = Camping();
+        state.PooledMoney = pool;
+        var (menu, canvas) = Open(state);
+        var closed = false;
+        menu.TownClosed = () => closed = true;
+        menu.BeginLoot(canvas, settled);
+        return (menu, canvas, state, () => closed);
+    }
+
+    // postcbt.pas:237-290 and 545-560: with nothing found the summary is all there is.
+    [Fact]
+    public void ASummaryWithoutTreasureEndsAtTheKey()
+    {
+        var (menu, canvas, state, closed) = OpenLoot(new(), (0, 0, 0));
+        Assert.Equal(InterfaceState.Loot, state.Interface);
+        Assert.False(closed());
+        menu.PressKey(canvas, '\r', false);
+        Assert.True(closed());
+        Assert.Equal(InterfaceState.Camping, state.Interface);
+    }
+
+    // postcbt.pas:476-481: leaving with treasure still there asks, and No leaves it; what is left is freed.
+    [Fact]
+    public void LeavingTheLootWithTreasureLeftAsksFirst()
+    {
+        var (menu, canvas, state, closed) = OpenLoot(new(Treasure: [Gem(10)]), (0, 0, 0));
+        menu.PressKey(canvas, '\r', false); // the summary
+        menu.InterfaceRedrawn(canvas);       // the loot menu draws the interface first
+        menu.PressKey(canvas, 'E', false);
+        menu.PressKey(canvas, 'Y', false);   // go back for it
+        Assert.False(closed());
+        menu.PressKey(canvas, 'E', false);
+        menu.PressKey(canvas, '\r', false); // No, the default
+        Assert.True(closed());
+        Assert.Empty(state.TreasureItems);
+    }
+
+    // postcbt.pas:431-433: Share is offered only while the pool holds money, and it hands the money out.
+    [Fact]
+    public void TheLootPoolCanBeShared()
+    {
+        var (menu, canvas, state, _) = OpenLoot(new(), (50, 0, 0));
+        menu.PressKey(canvas, '\r', false);
+        menu.InterfaceRedrawn(canvas);
+        menu.PressKey(canvas, 'S', false);
+        Assert.Equal(0, state.PooledMoney.Steel);
+        Assert.Equal(50, state.Machine!.Party[0].Money.Steel);
+    }
+
     // viewchar.pas:705-727: Halve splits a stack of 4 into 2 and 2.
     [Fact]
     public void HalvingSplitsAStack()
