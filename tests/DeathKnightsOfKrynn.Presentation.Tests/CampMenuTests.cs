@@ -252,4 +252,18 @@ public sealed class CampMenuTests
         }
         Assert.True(state.Machine.Party[0].HitPoints.Current > 5);
     }
+
+    // camp.pas:572-667: Display lists each member's spell effects (here none); leaving it redraws the interface and returns to Magic.
+    [Fact]
+    public void DisplayShowsTheEffectsAndLeaves()
+    {
+        var (menu, canvas) = Open(Camping());
+        menu.PressKey(canvas, 'M', false);
+        menu.PressKey(canvas, 'D', false); // Display
+        menu.PressKey(canvas, (char)27, true);
+        Assert.True(menu.RedrawRequested);
+        menu.InterfaceRedrawn(canvas);
+        menu.PressKey(canvas, 'E', false); // Exit Magic
+        Assert.Equal(CampChoice.Exit, menu.PressKey(canvas, 'E', false)?.Choice);
+    }
 }

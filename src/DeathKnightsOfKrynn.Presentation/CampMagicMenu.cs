@@ -11,8 +11,7 @@ namespace DeathKnightsOfKrynn.Presentation;
 /// and magic.pas:SpellSelection (554-). Each Pascal procedure waits on menus, so each is an iterator that yields at a wait and is
 /// resumed by the answer.
 /// </summary>
-// Unimplemented: Cast (camp.pas:NoncombatCastMenu, which needs Magic.CastSpell and the target menus), Display (CampDisplayMenu: the rows
-// are in CampRules.SpellEffectRows), and Rest (needs an effect engine).
+// Unimplemented: Cast (camp.pas:NoncombatCastMenu, which needs Magic.CastSpell and the target menus).
 public sealed partial class CampMenu
 {
     public const string MagicWords = "Cast Memorize Scribe Display Rest Exit";
@@ -87,14 +86,40 @@ public sealed partial class CampMenu
             case 5:
                 Reopen(canvas);
                 break;
+            case 3:
+                StartDisplay(canvas);
+                break;
             case 4:
                 StartRest(canvas, Mode.Magic);
                 break;
             default:
-                // Unimplemented: Cast (0) and Display (3).
+                // Unimplemented: Cast (0).
                 OpenMagic(canvas);
                 break;
         }
+    }
+
+    // camp.pas:572-667 CampDisplayMenu: the spell effects on each member, in a framed list; any end of the list redraws the interface.
+    private void StartDisplay(IndexedCanvas canvas)
+    {
+        var rows = CampRules.SpellEffectRows(state.Party).Select(r => new VerticalMenuRow(r.Text, r.Heading)).ToArray();
+        frames.DrawWindowFrame(canvas, DkkFrames.WindowLayout.Full, state.MoonPhases);
+        menu.Menu.EnableChoices(0);
+        menu.Menu.SelectedChoice = 1;
+        mode = Mode.Display;
+        // The source passes -1 as the highest choice and 1 for redraw; the list has an Exit.
+        var immediate = vertical.Open(canvas, "", "", rows, 1, 4, 38, 22, true, -1, 0, 0, true);
+        if (immediate is not null)
+        {
+            DisplayDone();
+        }
+    }
+
+    private void DisplayDone()
+    {
+        RedrawRequested = true;
+        afterRedraw = OpenMagic;
+        mode = Mode.Pause;
     }
 
     private void StartFlow(IndexedCanvas canvas, IEnumerable<bool> steps)

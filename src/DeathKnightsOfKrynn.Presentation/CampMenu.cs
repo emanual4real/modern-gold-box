@@ -112,6 +112,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         Resting,
         StopQuestion,
         Messages,
+        Display,
     }
 
     private Mode mode;
@@ -159,6 +160,14 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         {
             return null;
         }
+        if (mode == Mode.Display)
+        {
+            if (vertical.PressKey(canvas, key, extended) is not null)
+            {
+                DisplayDone();
+            }
+            return null;
+        }
         if (mode == Mode.Spell)
         {
             if (vertical.PressKey(canvas, key, extended) is { } picked)
@@ -183,6 +192,14 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         }
         if (mode is Mode.Pause or Mode.Messages)
         {
+            return null;
+        }
+        if (mode == Mode.Display)
+        {
+            if (vertical.PressClick(canvas, column, row, context) is not null)
+            {
+                DisplayDone();
+            }
             return null;
         }
         if (mode == Mode.Spell)
