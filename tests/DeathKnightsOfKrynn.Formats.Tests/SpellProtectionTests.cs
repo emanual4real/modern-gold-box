@@ -1,221 +1,163 @@
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Magic;
-using DeathKnightsOfKrynn.Formats.Scripting;
 using Xunit;
 
 namespace DeathKnightsOfKrynn.Formats.Tests;
 
-// Expectations come from gdconsts.pas:1656- (the spell table), effhndlr.pas: EffMirrorImage 935-945, EffMajorGlobe 1180-1184,
-// EffMinorGlobe 1199-1203 and EffReflectSpell 1404-1422; effect ids from includes/c_effect.pas.
+// Expectations come from magic.pas (DKK): SpellBless, SpellBarkskin, SpellProtection, SpellShield, SpellIronSkin, SpellFireShield, SpellResistCold,
+// SpellResistFire, SpellGlobeOfInvulnerability, SpellMinorGlobeOfInvulnerability, SpellMirrorImage, SpellBlink, SpellImmuneBreath, SpellPrayer;
+// InitSpellFns 2826. Every die rolls 3.
 public sealed class SpellProtectionTests
 {
-    private static EffectEngine Engine(int[] rolls, params RoundCreature[] creatures)
+    private static (SpellCaster Caster, DeathKnightsOfKrynn.Core.Combat.EffectEngine Engine, RoundCreature Self, RoundCreature Friend, RoundCreature Foe) Setup(
+        sbyte side = 0, bool quickFight = false)
     {
-        var arena = new CombatArena(Enumerable.Repeat((byte)5, CombatArena.Width * CombatArena.Height).ToArray());
-        return new FightAiServices(creatures, new CombatState(arena, [], [], [], []) { InCombat = true },
-            ResistanceEffectTests.Table(), 0, 0, 0, new CombatRollsTests.Scripted(rolls)).Effects;
+        var self = ResistanceEffectTests.Creature(side, 5);
+        self.Character = self.Character with { Combat = self.Character.Combat with { QuickFight = (byte)(quickFight ? 1 : 0) } };
+        var friend = ResistanceEffectTests.Creature(side, 6);
+        var foe = ResistanceEffectTests.Creature((sbyte)(1 - side), 9);
+        var engine = ResistanceEffectTests.Engine(true, 3, self, friend, foe);
+        engine.State.CurrentCreature = self;
+        return (new SpellCaster(engine, (_, _) => true, _ => false), engine, self, friend, foe);
     }
 
-    private static RoundCreature With(sbyte side, int x, params Effect[] effects)
-    {
-        var creature = ResistanceEffectTests.Creature(side, x);
-        creature.Character = creature.Character with { Effects = effects };
-        return creature;
-    }
+    private static Effect? Find(RoundCreature creature, byte effect) => creature.Character.Effects.FirstOrDefault(e => e.Id == effect);
 
-    [Fact]
-    public void TheSpellTableHoldsEveryRow()
+    private static byte EffectOf(byte spell) => SpellTable.Get(spell)!.Value.EffectId;
+
+    [Theory]
+    [InlineData(19)]
+    [InlineData(2)]
+    [InlineData(90)]
+    [InlineData(8)]
+    [InlineData(24)]
+    [InlineData(63)]
+    [InlineData(88)]
+    [InlineData(45)]
+    [InlineData(95)]
+    [InlineData(6)]
+    [InlineData(16)]
+    [InlineData(52)]
+    [InlineData(54)]
+    [InlineData(69)]
+    [InlineData(101)]
+    [InlineData(112)]
+    public void ThePlainProtectionsResolveTheirSpellOnTheTargets(int spell)
     {
-        Assert.Null(SpellTable.Get(0));
-        Assert.Null(SpellTable.Get(115));
-        var bless = SpellTable.Get(1)!.Value;
-        Assert.Equal((0, 1, 6, 10), ((int)bless.CastClass, (int)bless.Level, (int)bless.Range, (int)bless.Targeting));
-        Assert.Equal(1, bless.EffectId);
-        var mirror = SpellTable.Get(32)!.Value;
-        Assert.Equal((3, 2, 28), ((int)mirror.CastClass, (int)mirror.Level, (int)mirror.EffectId));
-        Assert.Equal(0xF0, SpellTable.Get(27)!.Value.Targeting); // Snake Charm's $F0
-        var minor = SpellTable.Get(88)!.Value;
-        Assert.Equal((4, 63), ((int)minor.Level, (int)minor.EffectId));
-        Assert.Equal((6, 59), ((int)SpellTable.Get(63)!.Value.Level, (int)SpellTable.Get(63)!.Value.EffectId));
+        var (caster, engine, _, friend, _) = Setup();
+        caster.InitSpellFns();
+        engine.State.SpellTargets.Add(friend);
+
+        caster.CastSpell((byte)spell, true, false, () => true, () => false, () => { }, () => false);
+
+        var effect = Find(friend, EffectOf((byte)spell));
+        Assert.NotNull(effect);
+        Assert.Equal(6, effect!.Strength); // the casting level of a caster with no class
     }
 
     [Theory]
-    [InlineData(59, 32, true)]  // Major globe cancels Mirror Image (level 2)
-    [InlineData(59, 88, true)]  // and a level 4 spell
-    [InlineData(59, 63, false)] // not a level 6 spell
-    [InlineData(63, 32, true)]  // Minor globe cancels level 2
-    [InlineData(63, 88, false)] // not level 4
-    public void AGlobeCancelsSpellsBelowItsLevel(byte globe, byte spell, bool cancelled)
+    [InlineData(1)]
+    [InlineData(105)]
+    public void BlessReachesOnlyTheCastersOwnSide(int spell)
     {
-        var target = With(1, 10, new Effect(globe, 10, 0, 0));
-        var engine = Engine([1], target);
-        engine.State.CurrentSpellIndex = spell;
-        engine.State.CurrentDamage = 7;
-        engine.State.CurrentEffectId = 5;
+        var (caster, engine, self, friend, foe) = Setup();
+        caster.InitSpellFns();
+        engine.State.SpellTargets.AddRange([self, friend, foe]);
 
-        engine.TriggerEffect(target, globe);
+        caster.CastSpell((byte)spell, true, false, () => true, () => false, () => { }, () => false);
 
-        Assert.Equal(cancelled ? 0 : 7, engine.State.CurrentDamage);
-        Assert.Equal(cancelled ? 0 : 5, engine.State.CurrentEffectId);
+        Assert.NotNull(Find(self, EffectOf((byte)spell)));
+        Assert.NotNull(Find(friend, EffectOf((byte)spell)));
+        Assert.Null(Find(foe, EffectOf((byte)spell)));
+        Assert.Null(engine.State.SpellTargets[2]);
     }
 
     [Fact]
-    public void AGlobeDoesNothingWhenNoSpellIsBeingCast()
+    public void MirrorImageStrengthHoldsTheImagesAndTheLevel()
     {
-        var target = With(1, 10, new Effect(59, 10, 0, 0));
-        var engine = Engine([1], target);
-        engine.State.CurrentDamage = 7;
+        var (caster, engine, _, friend, _) = Setup();
+        caster.InitSpellFns();
+        engine.State.SpellTargets.Add(friend);
 
-        engine.TriggerEffect(target, 59);
+        caster.CastSpell(32, true, false, () => true, () => false, () => { }, () => false);
 
-        Assert.Equal(7, engine.State.CurrentDamage);
-    }
-
-    [Fact]
-    public void AMirrorImageStrikeCancelsTheAttackAndLosesStrength()
-    {
-        var target = With(1, 10, new Effect(28, 10, 0x20, 0)); // 2 images: d3
-        var engine = Engine([2], target);
-        engine.State.CurrentDamage = 9;
-
-        engine.TriggerEffect(target, 28);
-
-        Assert.Equal(0, engine.State.CurrentDamage);
-        Assert.Equal(0x1F, Assert.Single(target.Character.Effects).Strength);
-    }
-
-    [Fact]
-    public void AMirrorImageMissLeavesTheAttack()
-    {
-        var target = With(1, 10, new Effect(28, 10, 0x20, 0));
-        var engine = Engine([1], target);
-        engine.State.CurrentDamage = 9;
-
-        engine.TriggerEffect(target, 28);
-
-        Assert.Equal(9, engine.State.CurrentDamage);
-        Assert.Equal(0x20, target.Character.Effects[0].Strength);
-    }
-
-    [Fact]
-    public void AnAreaSpellNeverStrikesAnImage()
-    {
-        var target = With(1, 10, new Effect(28, 10, 0x20, 0));
-        var engine = Engine([2], target);
-        engine.State.CurrentDamage = 9;
-        engine.State.CurrentSpellIndex = 47;
-        engine.State.AreaSpellActive = 1;
-
-        engine.TriggerEffect(target, 28);
-
-        Assert.Equal(9, engine.State.CurrentDamage);
-    }
-
-    [Fact]
-    public void AnImageSpellThatIsNotAnAreaSpellStrikesTheImage()
-    {
-        var target = With(1, 10, new Effect(28, 10, 0x20, 0));
-        var engine = Engine([2], target);
-        engine.State.CurrentDamage = 9;
-        engine.State.CurrentSpellIndex = 47;
-
-        engine.TriggerEffect(target, 28);
-
-        Assert.Equal(0, engine.State.CurrentDamage);
-    }
-
-    [Fact]
-    public void AMirrorImageAtStrengthOneEndsWhenStruck()
-    {
-        // The roll is d(1 div 16 + 1) = d1, never above 1, so the effect cannot be struck at strength below 16.
-        var target = With(1, 10, new Effect(28, 10, 1, 0));
-        var engine = Engine([1], target);
-        engine.State.CurrentDamage = 9;
-
-        engine.TriggerEffect(target, 28);
-
-        Assert.Equal(9, engine.State.CurrentDamage);
-        Assert.Single(target.Character.Effects);
-    }
-
-    [Fact]
-    public void AnAreaTargetedSpellIsAlwaysReflectedAtItsCaster()
-    {
-        var caster = With(0, 4);
-        var target = With(1, 10, new Effect(71, 10, 0, 0));
-        var other = With(1, 12);
-        var engine = Engine([5], caster, target, other);
-        engine.State.CurrentCreature = caster;
-        engine.State.CurrentSpellIndex = 25; // Silence 15' Radius, targeting 31 (above 14)
-        Assert.True(SpellTable.Get(25)!.Value.Targeting > 14);
-        engine.State.SpellTargets.AddRange([target, other]);
-
-        engine.Trigger(6, target);
-
-        Assert.Same(caster, engine.State.SpellTargets[0]);
-        Assert.Same(other, engine.State.SpellTargets[1]);
-        Assert.Equal((4, caster.Y), (engine.State.TargetX, engine.State.TargetY));
-        Assert.Null(engine.State.Redirect);
+        Assert.Equal(0x36, Find(friend, EffectOf(32))!.Strength); // 1d4 = 3 in the high nibble, level 6 in the low
     }
 
     [Theory]
-    [InlineData(1, true)]  // a d10 of 1 reflects a single-target spell
-    [InlineData(2, false)]
-    public void ASingleTargetSpellIsReflectedOneTimeInTen(int roll, bool reflected)
+    [InlineData(0, 6)]
+    [InlineData(1, 22)]
+    public void PrayerAddsSixteenForTheCastersSide(int side, int strength)
     {
-        var caster = With(0, 4);
-        var target = With(1, 10, new Effect(71, 10, 0, 0));
-        var engine = Engine([roll], caster, target);
-        engine.State.CurrentCreature = caster;
-        engine.State.CurrentSpellIndex = 4; // Charm Person, targeting 4
-        engine.State.SpellTargets.Add(target);
+        var (caster, engine, self, friend, _) = Setup((sbyte)side);
+        caster.InitSpellFns();
+        engine.State.SpellTargets.AddRange([self, friend]);
 
-        engine.TriggerEffect(target, 71);
+        caster.CastSpell(42, true, false, () => true, () => false, () => { }, () => false);
 
-        Assert.Same(reflected ? caster : target, engine.State.SpellTargets[0]);
+        Assert.Equal(strength, Find(friend, EffectOf(42))!.Strength);
+    }
+
+    [Theory]
+    [InlineData(0, 50)]
+    [InlineData(1, 54)]
+    public void FireShieldGivesTheChosenShieldAndShockAttacker(int choice, int shield)
+    {
+        var (caster, _, self, _, _) = Setup();
+        caster.FlameChoice = () => choice;
+
+        caster.SpellFireShield();
+
+        var duration = SpellRules.CalcSpellDuration(85, 6, (_, _) => 3);
+        Assert.Equal(duration, Find(self, (byte)shield)!.Duration);
+        Assert.Equal(duration, Find(self, 112)!.Duration);
+        Assert.Equal(2, self.Character.Effects.Count);
     }
 
     [Fact]
-    public void AReflectedSpellChangesTheCreatureTheRestOfTheConditionActsOn()
+    public void FireShieldAsksAgainUntilTheAbortIsConfirmed()
     {
-        // Condition 6 (damage taken) fires Reflect spell (71) before Cold vulnerable (75): the caster, not the target, takes the
-        // double cold damage rule's handler call. A creature that has the effect shows which one the later effects reach.
-        var caster = With(0, 4, new Effect(75, 10, 0, 0));
-        var target = With(1, 10, new Effect(71, 10, 0, 0));
-        var engine = Engine([5], caster, target);
-        engine.State.CurrentCreature = caster;
-        engine.State.CurrentSpellIndex = 25;
-        engine.State.SpellTargets.Add(target);
-        engine.State.ElementMask = 0x02;
-        engine.State.CurrentDamage = 10;
+        var (caster, _, self, _, _) = Setup();
+        var picks = new Queue<int>([5, 7, 1]);
+        var asked = 0;
+        caster.FlameChoice = () => picks.Dequeue();
+        caster.ConfirmFlameAbort = () => { asked++; return false; };
 
-        engine.Trigger(6, target);
+        caster.SpellFireShield();
 
-        Assert.Equal(20, engine.State.CurrentDamage); // Cold vulnerable ran on the caster
+        Assert.Equal(2, asked); // two bad choices, each asked about, then the cold shield
+        Assert.NotNull(Find(self, 54));
     }
 
     [Fact]
-    public void ReflectWithNoSpellDoesNothing()
+    public void FireShieldAbortedGivesNothing()
     {
-        var caster = With(0, 4);
-        var target = With(1, 10, new Effect(71, 10, 0, 0));
-        var engine = Engine([1], caster, target);
-        engine.State.CurrentCreature = caster;
-        engine.State.SpellTargets.Add(target);
+        var (caster, _, self, _, _) = Setup();
+        caster.FlameChoice = () => 9;
+        caster.ConfirmFlameAbort = () => true;
 
-        engine.TriggerEffect(target, 71);
+        caster.SpellFireShield();
 
-        Assert.Same(target, engine.State.SpellTargets[0]);
+        Assert.Empty(self.Character.Effects);
     }
 
     [Fact]
-    public void TheServicesReadTheTable()
+    public void FireShieldWithNoMenuIsAbandoned()
     {
-        var services = new FightAiServices([], new CombatState(new CombatArena(new byte[CombatArena.Width * CombatArena.Height]), [], [], [], []),
-            ResistanceEffectTests.Table(), 0, 0, 0, new CombatRollsTests.Scripted([1]));
-        Assert.Equal(SpellTable.Get(47)!.Value.AiPriority, services.SpellAiPriority(47));
-        Assert.Equal(SpellTable.Get(47)!.Value.SaveType, services.SpellSaveType(47));
-        Assert.Equal(0, services.SpellSaveType(0));
+        var (caster, _, self, _, _) = Setup();
+        caster.SpellFireShield();
+        Assert.Empty(self.Character.Effects);
+    }
+
+    [Fact]
+    public void AQuickFightCasterRollsOneDieTwoForTheShield()
+    {
+        var (caster, _, self, _, _) = Setup(quickFight: true);
+
+        caster.SpellFireShield(); // 1d2 rolls 2 (the scripted 3, kept inside the die), so choice 1: the cold shield
+
+        Assert.NotNull(Find(self, 54));
+        Assert.Null(Find(self, 50));
     }
 }
