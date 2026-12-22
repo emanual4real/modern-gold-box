@@ -784,13 +784,13 @@ portrait,Show3DSprite,Not started,,,origin source/death-knights-of-krynn/src/por
 portrait,LoadBigPic,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:42,
 portrait,DisplayBigPic,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:45,
 postcbt,PostCombat,Partial,ScriptMachine.PostCombat,ScriptMachineTests,origin source/death-knights-of-krynn/src/postcbt.pas:13,"Tests derived from postcbt.pas:520-575. Unimplemented: DetermineCombatResults, loot, RecalcStats."
-postcbt,LootTakeMenu,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:19,
+postcbt,LootTakeMenu,Partial,CampMenu.LootTakeFlow,CampMenuTests,origin source/death-knights-of-krynn/src/postcbt.pas:19,"Tests through the vault. The loot screen (D3 after a fight) is not built"
 postcbt,DetermineLootExp,Partial,PostCombat.DetermineLootExp,PostCombatTests,origin source/death-knights-of-krynn/src/postcbt.pas:21,"Tests derived from the Pascal. PrintItemString side effect not ported"
 postcbt,AwardExperience,Implemented,PostCombat.AwardExperience,PostCombatTests,origin source/death-knights-of-krynn/src/postcbt.pas:23,"Tests derived from the Pascal."
 postcbt,DetermineCombatResults,Partial,PostCombat.DetermineCombatResults,PostCombatTests,origin source/death-knights-of-krynn/src/postcbt.pas:25,"Tests derived from the Pascal. CharGen.RemoveCreature is a callback"
 postcbt,PostCombatSummary,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:27,
 postcbt,LootTakeItemSelection,Partial,PostCombat.TakeMenuItems,PostCombatTests,origin source/death-knights-of-krynn/src/postcbt.pas:29,"Tests derived from the Pascal. menu is a screen (F2)"
-postcbt,LootTakeItemMenu,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:31,
+postcbt,LootTakeItemMenu,Partial,CampMenu.LootTakeItemFlow,CampMenuTests,origin source/death-knights-of-krynn/src/postcbt.pas:31,"Tests through the vault"
 postcbt,LootMenu,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:33,
 postcbt,PostCombatCreatureCleanup,Partial,ScriptMachine.CleanUpMonsters,ScriptMachineTests,origin source/death-knights-of-krynn/src/postcbt.pas:35,"Tests derived from postcbt.pas:486-518 for the monsters. Unimplemented: the party members' combat blocks (no combat yet)."
 saveload,LoadCharlist,Partial,ChampionsCharacterImporter.ImportCharacter,ChampionsCharacterImporterTests,origin source/death-knights-of-krynn/src/saveload.pas:17,Only the refusal of CoK NPCs. File listing and duplicate filtering are unported.
@@ -858,7 +858,7 @@ textrend,RenderCharEga,Not started,,,origin source/death-knights-of-krynn/src/te
 textrend,RenderCharTandy,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:162,
 textrend,PrintCharInWindow,Implemented,MessageWindow.Flow,MessageWindowTests,origin source/death-knights-of-krynn/src/textrend.pas:319,"Local of DisplayMessageWindow"
 textrend,FindNewIndex,Implemented,MessageWindow.Flow,MessageWindowTests,origin source/death-knights-of-krynn/src/textrend.pas:330,"Local of DisplayMessageWindow"
-vault,PoolVault,Partial,VaultRules.MenuChoices,TownRulesTests,origin source/death-knights-of-krynn/src/vault.pas:11,"Tests derived from the Pascal. menu, Pool, Money, Items, Exit in CampTownMenu.cs; Take (LootTakeMenu) and the vault file not yet"
+vault,PoolVault,Partial,VaultRules.MenuChoices,TownRulesTests,origin source/death-knights-of-krynn/src/vault.pas:11,"Tests derived from the Pascal. menu, Pool, Money, Items, Exit in CampTownMenu.cs, Take (CampLootTake.cs); the vault file on disk not yet"
 view3d,SetViewColors,Partial,,,origin source/death-knights-of-krynn/src/view3d.pas:12,"Tests derived from the Pascal. palette assignment; belongs to the renderer (F)"
 view3d,GetWallType,Partial,"GeoMap.WallType, ExplorationViewportBuilder",ExplorationSessionTests,origin source/death-knights-of-krynn/src/view3d.pas:20,Wall types only; the script 0/80 edge rule is applied by the renderer.
 view3d,GetBarrierType,Partial,GeoMap.BarrierType,PartyMovementTests,origin source/death-knights-of-krynn/src/view3d.pas:28,Cells on the map only; the script 0 and 80 edge rule is not applied.

@@ -175,7 +175,7 @@ public sealed partial class CampMenu
             AdvanceRest(canvas, elapsedMilliseconds);
             return;
         }
-        if (mode != Mode.Pause || flow is null)
+        if (mode != Mode.Pause || flow is null || RedrawRequested)
         {
             return;
         }

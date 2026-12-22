@@ -18,8 +18,7 @@ public enum TownKind
 /// money choices (Take, Pool, Share, the vault's Money) and the question on leaving with money left. The view, items and spells of a
 /// character are the camp's flows, which read <see cref="ICampState.Interface"/> for the words that apply.
 /// </summary>
-// Unimplemented: the vault's Take
-// (postcbt.pas:LootTakeMenu) and its file (saveload.pas:LoadVault, WriteVaultFile); each of them returns to the menu at once.
+// Unimplemented: the vault file on disk (saveload.pas:LoadVault, WriteVaultFile); the session keeps the vault in memory.
 // Unimplemented: the picture behind the screens (charhlp.pas:DisplayNoncombatInterface for SHOP_TEMPLE and IN_VAULT draw a portrait,
 // which needs the picture formats, A5); the host draws the exploration view instead.
 public sealed partial class CampMenu
@@ -246,8 +245,9 @@ public sealed partial class CampMenu
                 EndTown(canvas);
                 return;
             default:
-                // Unimplemented: Take (1), postcbt.pas:LootTakeMenu.
-                ReopenTown(canvas);
+                // vault.pas:60-62: PostCbt.LootTakeMenu.
+                flowEnd = AfterMoneyRedraw;
+                StartFlow(canvas, LootTakeFlow(canvas));
                 return;
         }
     }

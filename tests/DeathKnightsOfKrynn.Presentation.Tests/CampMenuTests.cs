@@ -359,7 +359,7 @@ public sealed class CampMenuTests
         Assert.Single(state.TreasureItems);
     }
 
-    private static (CampMenu Menu, IndexedCanvas Canvas, State State, Func<bool> Closed) OpenTownMenu(TownKind kind, ushort steel)
+    private static (CampMenu Menu, IndexedCanvas Canvas, State State, Func<bool> Closed) OpenTownMenu(TownKind kind, ushort steel, Action<State>? setup = null)
     {
         var state = Camping();
         // A coin weighs one, so the character's load is the coins' (money.pas:AddWeight).
@@ -367,6 +367,7 @@ public sealed class CampMenuTests
         var (menu, canvas) = Open(state);
         var closed = false;
         menu.TownClosed = () => closed = true;
+        setup?.Invoke(state);
         menu.BeginTown(canvas, kind);
         return (menu, canvas, state, () => closed);
     }
@@ -592,6 +593,31 @@ public sealed class CampMenuTests
         Assert.Equal(1, state.Loaded);
         menu.PressKey(canvas, 'E', false);
         Assert.Equal(1, state.Written);
+    }
+
+    // vault.pas:60-62 and postcbt.pas:321-357: Take with money and items offers both; an item taken goes to the character and leaves the vault.
+    [Fact]
+    public void TakingAnItemFromTheVaultMovesItToTheCharacter()
+    {
+        var (menu, canvas, state, _) = OpenTownMenu(TownKind.Vault, 0, s => s.TreasureItems.Add(Gem(10)));
+        menu.PressKey(canvas, 'T', false);
+        menu.PressKey(canvas, '\r', false); // the first item
+        Finish(menu, canvas);
+        Assert.Single(state.Machine!.Party[0].Items);
+        Assert.Empty(state.TreasureItems);
+    }
+
+    // postcbt.pas:366-392: with money and items, the menu asks which; Money takes coins from the pool.
+    [Fact]
+    public void TakingFromAVaultWithMoneyAndItemsAsksWhich()
+    {
+        var (menu, canvas, state, _) = OpenTownMenu(TownKind.Vault, 0, s => { s.TreasureItems.Add(Gem(10)); s.PooledMoney = (30, 0, 0); });
+        menu.PressKey(canvas, 'T', false);
+        menu.PressKey(canvas, 'M', false); // Money
+        menu.PressKey(canvas, '\r', false); // the steel
+        Type(menu, canvas, "10\r");
+        Assert.Equal(10, state.Machine!.Party[0].Money.Steel);
+        Assert.Equal(20, state.PooledMoney.Steel);
     }
 
     // viewchar.pas:705-727: Halve splits a stack of 4 into 2 and 2.
