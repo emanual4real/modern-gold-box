@@ -11,6 +11,7 @@ namespace DeathKnightsOfKrynn.Formats.Saves;
 /// variables and the party. The port's own format; the original's save files
 /// are not read (CLAUDE.md).
 /// </summary>
+// saveload.pas:SaveGame also keeps GDVars.currentCharacter (the member the menus act on) and textDelay; both are saved here.
 // Unimplemented: the rest of saveload.pas:SaveGame (the monsters of a fight in
 // progress, the clock-driven spell preparation and the other GDVars the game
 // keeps outside the script zones). Nothing of those exists yet.
@@ -27,7 +28,9 @@ public sealed record DkkGameSave(
     byte[] Zone1,
     byte[] Zone2,
     IReadOnlyList<DeathKnightsCharacter> Party,
-    ushort VaultFunds);
+    ushort VaultFunds,
+    int CurrentIndex = 0,
+    byte TextDelay = 4);
 
 public sealed class DkkGameSaveCodec
 {
@@ -80,6 +83,10 @@ public sealed class DkkGameSaveCodec
             save.Party is null)
         {
             throw new InvalidDataException("The save is not a valid Death Knights of Krynn game.");
+        }
+        if (save.CurrentIndex < -1 || save.CurrentIndex >= save.Party.Count || (save.CurrentIndex == -1 && save.Party.Count > 0))
+        {
+            throw new InvalidDataException("The save's current member is not in its party.");
         }
         if (save.WallSets.Any(load => load.Slot is < 0 or > 3))
         {

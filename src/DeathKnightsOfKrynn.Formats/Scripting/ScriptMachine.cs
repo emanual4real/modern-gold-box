@@ -80,6 +80,16 @@ public sealed class ScriptMachine
     /// <summary>The position of GDVars.currentCharacter, or -1 with no party.</summary>
     public int CurrentIndex { get; private set; } = -1;
 
+    /// <summary>Makes a member the current one (a load restores GDVars.currentCharacter).</summary>
+    public void SelectCharacter(int index)
+    {
+        if (index < -1 || index >= party.Count)
+        {
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+        CurrentIndex = index;
+    }
+
     public DeathKnightsCharacter? CurrentCharacter => CurrentIndex >= 0 ? party[CurrentIndex] : null;
 
     /// <summary>GDVars.characterNotFound: the last LOAD CHARACTER found no one.</summary>

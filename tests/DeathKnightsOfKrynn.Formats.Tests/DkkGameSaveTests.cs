@@ -21,7 +21,7 @@ public sealed class DkkGameSaveTests : IDisposable
         zone0[0xC5] = 36;
         var save = new DkkGameSave(
             1, 36, 6, 9, MapFacing.South, 131, 10,
-            [new WallSetLoad(0, 1)], zone0, new byte[0x400], new byte[0x200], [party], 1234);
+            [new WallSetLoad(0, 1)], zone0, new byte[0x400], new byte[0x200], [party], 1234, 0, 7);
 
         var read = new DkkGameSaveCodec().Read(new DkkGameSaveCodec().Write(save));
 
@@ -30,6 +30,16 @@ public sealed class DkkGameSaveTests : IDisposable
         Assert.Equal([new WallSetLoad(0, 1)], read.WallSets);
         Assert.Equal("Tas", Assert.Single(read.Party).Identity.Name);
         Assert.Equal(1234, read.VaultFunds);
+        Assert.Equal((0, (byte)7), (read.CurrentIndex, read.TextDelay));
+    }
+
+    [Fact]
+    public void ACurrentMemberOutsideThePartyIsRefused()
+    {
+        var save = new DkkGameSave(
+            1, 36, 6, 9, MapFacing.South, 0, 0, [], new byte[0x400], new byte[0x400], new byte[0x200], [], 0, 3);
+
+        Assert.Throws<InvalidDataException>(() => new DkkGameSaveCodec().Write(save));
     }
 
     [Fact]

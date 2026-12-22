@@ -27,6 +27,9 @@ public sealed class DkkSession(
 
     public ushort VaultFunds { get; } = vaultFunds;
 
+    /// <summary>GDVars.textDelay (gameinit.pas:166, 280): the pause of a timed message is this times 100 ms.</summary>
+    public byte TextDelay { get; set; } = 4;
+
     public int Disk { get; } = disk;
 
     /// <summary>The game as it stands, for saving.</summary>
@@ -47,7 +50,9 @@ public sealed class DkkSession(
             zone1,
             zone2,
             Party,
-            VaultFunds);
+            VaultFunds,
+            machine.CurrentIndex,
+            TextDelay);
     }
 
     /// <summary>The up arrow: the before-move script, a step, the after-move script.</summary>

@@ -75,7 +75,8 @@ public static class DeathKnightsOfKrynnApp
             machine.Memory.LoadZones(saved.Zone0, saved.Zone1, saved.Zone2);
             machine.Resume(saved.ScriptId, saved.X, saved.Y, saved.Facing, saved.Event, saved.WallAhead);
             graphics.Apply(new WallSetsEvent(saved.WallSets));
-            return new DkkSession(graphics, machine, disk, saved.VaultFunds);
+            machine.SelectCharacter(saved.CurrentIndex);
+            return new DkkSession(graphics, machine, disk, saved.VaultFunds) { TextDelay = saved.TextDelay };
         }
 
         var party = options.PartyPath is { } partyPath

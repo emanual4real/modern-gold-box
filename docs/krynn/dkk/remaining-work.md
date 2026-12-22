@@ -76,7 +76,7 @@ Nothing visible can be built before this. It is shared by every screen. A1 to A4
    `MenuHorizontalCharacterSelect`; `EclVerticalMenu`; message-window paging; item templates (`itemTemplates`, type-templated items); icon pictures
    for monsters; `$7F12` disk swap; restoring the saved character when a script exits; redrawing and freeing the party. L.
 2. **C2. Save and load of the whole game** (`saveload` 10 Partial): monsters of a fight in progress, spell preparation by the clock, the vault file,
-   the other `GDVars` outside the zones, the saved text delay and options; wiring the roster to the main menu (D2, D6). M.
+   the other `GDVars` outside the zones (the current member and text delay are saved, 2026-12-22), the other options; wiring the roster to the main menu (D2, D6). M.
 3. **C3. World memory, map and time** (PLAN phase 4): `PartyMovement` has its own byte-memory clock separate from `GameTime`; unify. M.
 
 ### D. Camp, town and characters (needs A, B4)
