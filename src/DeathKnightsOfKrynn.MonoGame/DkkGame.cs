@@ -401,6 +401,7 @@ public sealed class DkkGame : GoldBoxHost
             Directory.CreateDirectory(options.SaveDirectory);
             var path = Path.Combine(options.SaveDirectory, DeathKnightsOfKrynnApp.QuickSaveName);
             File.WriteAllBytes(path, new DkkGameSaveCodec().Write(session.ToSave()));
+            session.CommitVault();
             Console.WriteLine($"Saved the game to {path}.");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

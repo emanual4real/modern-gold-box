@@ -78,7 +78,7 @@ public static class DeathKnightsOfKrynnApp
             machine.Resume(saved.ScriptId, saved.X, saved.Y, saved.Facing, saved.Event, saved.WallAhead);
             graphics.Apply(new WallSetsEvent(saved.WallSets));
             machine.SelectCharacter(saved.CurrentIndex);
-            return new DkkSession(graphics, machine, disk, saved.VaultFunds) { TextDelay = saved.TextDelay };
+            return new DkkSession(graphics, machine, disk, saved.VaultFunds) { TextDelay = saved.TextDelay, VaultStore = new DkkVaultStore(options.SaveDirectory) };
         }
 
         var party = options.PartyPath is { } partyPath
@@ -91,6 +91,7 @@ public static class DeathKnightsOfKrynnApp
             machine,
             disk,
             party?.VaultFunds ?? 0);
+        session.VaultStore = new DkkVaultStore(options.SaveDirectory);
         session.Opening = machine.StartNewGame();
         return session;
     }

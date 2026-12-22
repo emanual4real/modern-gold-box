@@ -28,8 +28,24 @@ public sealed class DkkSession(
     /// <summary>The party as the scripts have left it.</summary>
     public IReadOnlyList<DeathKnightsCharacter> Party => machine.Party;
 
-    /// <summary>The steel the vault holds (the vault file's money, vault.pas), for the save.</summary>
-    public ushort VaultFunds => (ushort)vaultMoney.Steel;
+    /// <summary>zone0^.vaultFunds: the steel (times 100) the vault starts with when it has no file yet.</summary>
+    public ushort VaultFunds { get; } = vaultFunds;
+
+    /// <summary>The vault file's place; null keeps the vault in memory only (tests).</summary>
+    public DkkVaultStore? VaultStore { get; set; }
+
+    /// <summary>saveload.pas:SaveGame (955-958): a saved game makes the pending vault the vault.</summary>
+    public void CommitVault()
+    {
+        try
+        {
+            VaultStore?.CommitPending();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"Could not save the vault: {exception.Message}");
+        }
+    }
 
     /// <summary>GDVars.textDelay (gameinit.pas:166, 280): the pause of a timed message is this times 100 ms.</summary>
     public byte TextDelay { get; set; } = 4;
@@ -127,11 +143,9 @@ public sealed class DkkSession(
         return due;
     }
 
-    // The vault file (saveload.pas:LoadVault, WriteVaultFile): the money and the items the vault holds, and GDVars.treasureItems, the list
-    // the shop sells from and the vault screen works on.
-    // Unimplemented: the vault file on disk, so the items last only while the game runs; the money is saved with the game as VaultFunds.
-    private readonly List<Item> vaultItems = [];
-    private (int Steel, int Gems, int Jewelry) vaultMoney = (vaultFunds, 0, 0);
+    // The vault the game has seen or written (saveload.pas:LoadVault, WriteVaultFile) and GDVars.treasureItems, the list the shop sells
+    // from and the vault screen works on. Null until the vault is written; then it is what the file holds.
+    private DkkVault? vault;
     private readonly List<Item> treasureItems = [];
 
     /// <summary>zone0^.difficulty (types.pas:362): 1..5, at 0x4CF4.</summary>
@@ -223,16 +237,40 @@ public sealed class DkkSession(
         public void LoadVault()
         {
             session.treasureItems.Clear();
-            session.treasureItems.AddRange(session.vaultItems);
-            machine.PooledMoney = session.vaultMoney;
+            DkkVault? held = session.vault;
+            try
+            {
+                held ??= session.VaultStore?.Load();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                Console.Error.WriteLine($"Could not read the vault: {exception.Message}");
+            }
+            if (held is null)
+            {
+                // saveload.pas:1006-1015: with no file, the zone's vaultFunds times 100 steel.
+                var pool = new MoneyPool();
+                SaveRules.VaultFromFunds(session.VaultFunds, pool);
+                machine.PooledMoney = ((int)pool.Coins[MoneyRules.Steel], 0, 0);
+                return;
+            }
+            session.treasureItems.AddRange(held.Items);
+            machine.PooledMoney = ((int)held.Steel, (int)held.Gems, (int)held.Jewelry);
         }
 
         // vault.pas:95: WriteVaultFile on leaving.
         public void WriteVault()
         {
-            session.vaultItems.Clear();
-            session.vaultItems.AddRange(session.treasureItems);
-            session.vaultMoney = machine.PooledMoney;
+            var (steel, gems, jewelry) = machine.PooledMoney;
+            session.vault = new DkkVault(steel, gems, jewelry, session.treasureItems.ToArray());
+            try
+            {
+                session.VaultStore?.WritePending(session.vault);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                Console.Error.WriteLine($"Could not write the vault: {exception.Message}");
+            }
         }
 
         public byte PriceLevel => machine.Memory[0x7F6D];

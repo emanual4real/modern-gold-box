@@ -25,7 +25,7 @@ The game save (`DkkGameSave`) was already the port's own JSON; this adds the ros
 
 ## Open
 
-- Wiring to the screens: the roster list on the main menu, the overwrite question, the vault file and `DkkGameSave`'s member list
+- Wiring to the screens: the roster list on the main menu, the overwrite question and `DkkGameSave`'s member list
   (saved games name their members by stem in the original; the port's game save holds them inline).
 
 ## File suffixes by game (2026-12-22)
@@ -38,3 +38,11 @@ Each game's files carry its own suffix, so both can share one save directory and
 | Slot save | `slotA.cok-save.json` | (the game save is `dkk-quicksave.json` for now; a slot scheme is open) |
 
 CoK's old `.character.json` and `.save.json` files are no longer found; old port saves need not be read (CLAUDE.md).
+
+## Vault file (2026-12-22)
+
+`DkkVaultStore` (Formats/Saves): `dkk-vault.json` is the vault; leaving the vault writes `dkk-vault.pending.json` (the original's tmpvault.dat), the
+next game save moves it over `dkk-vault.json`, and a load reads the pending file first. It holds the steel, gems and jewelry and the items
+(`modern-gold-box.vault` envelope). With no file the vault starts with the zone's vaultFunds times 100 steel (saveload.pas:1006-1015).
+One file, not one per save letter, until the slot scheme (D2) is decided. A new game still finds an older vault file; the main menu (D6)
+will decide whether it clears it.
