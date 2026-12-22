@@ -736,22 +736,22 @@ menucore,SkipLabels,Not started,,,origin source/death-knights-of-krynn/src/menuc
 menucore,MovePage,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:818,
 menucore,MoveLine,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:838,
 menucore,SelectLine,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:864,
-money,CheckOverload,Not started,,,origin source/death-knights-of-krynn/src/money.pas:13,
-money,PoolMoney,Not started,,,origin source/death-knights-of-krynn/src/money.pas:17,
-money,ShareMoney,Not started,,,origin source/death-knights-of-krynn/src/money.pas:25,
-money,TakeMoneyMenu,Not started,,,origin source/death-knights-of-krynn/src/money.pas:29,
-money,ParseMoneyType,Not started,,,origin source/death-knights-of-krynn/src/money.pas:36,
-money,InputNumberMax,Not started,,,origin source/death-knights-of-krynn/src/money.pas:45,
-money,TradeMoney,Not started,,,origin source/death-knights-of-krynn/src/money.pas:53,
-money,DropMoney,Not started,,,origin source/death-knights-of-krynn/src/money.pas:60,
-money,DetermineTreasure,Not started,,,origin source/death-knights-of-krynn/src/money.pas:65,
-money,AppraiseMenu,Not started,,,origin source/death-knights-of-krynn/src/money.pas:72,
-money,CarryingCapacity,Not started,,,origin source/death-knights-of-krynn/src/money.pas:78,
-money,RemoveWeight,Not started,,,origin source/death-knights-of-krynn/src/money.pas:86,
-money,AddWeight,Not started,,,origin source/death-knights-of-krynn/src/money.pas:94,
-money,GiveSteel,Not started,,,origin source/death-knights-of-krynn/src/money.pas:118,
-money,CountPoolers,Not started,,,origin source/death-knights-of-krynn/src/money.pas:220,
-money,TakeMoney,Not started,,,origin source/death-knights-of-krynn/src/money.pas:321,
+money,CheckOverload,Implemented,MoneyRules.CheckOverload,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:13,"Tests derived from the Pascal. ok"
+money,PoolMoney,Implemented,MoneyRules.PoolMoney,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:17,"Tests derived from the Pascal. ok"
+money,ShareMoney,Implemented,MoneyRules.ShareMoney,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:25,"Tests derived from the Pascal. ok"
+money,TakeMoneyMenu,Partial,MoneyRules.TakeMoney, RefreshTreasureActive,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:29,"Tests derived from the Pascal. menu is a screen"
+money,ParseMoneyType,Implemented,MoneyRules.ParseMoneyType,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:36,"Tests derived from the Pascal. ok"
+money,InputNumberMax,Partial,NumberInput,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:45,"Tests derived from the Pascal. keys only; drawing is a screen"
+money,TradeMoney,Partial,MoneyRules.TradeMoney,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:53,"Tests derived from the Pascal. overload message is a screen"
+money,DropMoney,Implemented,MoneyRules.DropMoney,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:60,"Tests derived from the Pascal. ok"
+money,DetermineTreasure,Implemented,MoneyRules.DetermineTreasure,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:65,"Tests derived from the Pascal. ok"
+money,AppraiseMenu,Partial,MoneyRules.GemValue, JewelValue, ResolveAppraised,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:72,"Tests derived from the Pascal. menus and RecalcStats are screens"
+money,CarryingCapacity,Implemented,MoneyRules.CarryingCapacity,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:78,"Tests derived from the Pascal. ok"
+money,RemoveWeight,Implemented,MoneyRules.RemoveWeight,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:86,"Tests derived from the Pascal. ok"
+money,AddWeight,Implemented,MoneyRules.AddWeight,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:94,"Tests derived from the Pascal. ok"
+money,GiveSteel,Partial,MoneyRules.GiveSteel,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:118,"Tests derived from the Pascal. message is a screen"
+money,CountPoolers,Implemented,MoneyRules.CountPoolers,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:220,"Tests derived from the Pascal. ok"
+money,TakeMoney,Partial,MoneyRules.TakeMoney,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:321,"Tests derived from the Pascal. message is a screen"
 mouse,InitMouse,Not started,,,origin source/death-knights-of-krynn/src/mouse.pas:10,
 mouse,ShowMouse,Not started,,,origin source/death-knights-of-krynn/src/mouse.pas:13,
 mouse,HideMouse,Not started,,,origin source/death-knights-of-krynn/src/mouse.pas:16,
