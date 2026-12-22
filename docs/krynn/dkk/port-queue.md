@@ -27,7 +27,7 @@ Order: rules without a screen first (they are testable), then the spells that si
 - [x] B7 damage spells: Magic Missile, Burning Hands, Shocking Grasp, Fireball, Lightning Bolt, Flame Strike, Ice Storm, Cone of Cold, Harm, Slay Living, Death Spell, Disintegrate, Wand of Magic Missiles, Fire Touch
 - [x] B8 disabling spells: Sleep, Hold, Charm Person/Mammal, Charm Monsters, Mass Charm, Confusion, Fear, Silence, Slow, Haste, Potion of Speed, Entangle, Faerie Fire, Feeblemind, Power Word Stun, Power Word Blind, Cause Blindness, Irresistible Dance, Wand of Paralyzation
 - [x] B9 area and summon spells: Stinking Cloud, Cloud Kill (CloudDispelled), Snake Charm, Sticks to Snakes, Spiritual Hammer, Dimension Door, Knock, Flesh to Stone, Stone to Flesh
-- [ ] B10 changing spells: Enlarge, Reduce, Strength, Giant Strength, Friends, Youth, Invisibility, Invisibility to Animals, Turn Invisible, Ray of Enfeeblement, Poison, Slow Poison, Bestow Curse, Dispel Magic, Dispel Evil, Detection, Potion effects
+- [x] B10 changing spells: Enlarge, Reduce, Strength, Giant Strength, Friends, Youth, Invisibility, Invisibility to Animals, Turn Invisible, Ray of Enfeeblement, Poison, Slow Poison, Bestow Curse, Dispel Magic, Dispel Evil, Detection, Potion effects
 - [ ] B11 monster attacks: EffStoredFireball, EffGazeCharm, EffBreatheLightning, EffDragonBreath
 
 ## C. Combat actions (no screen)
