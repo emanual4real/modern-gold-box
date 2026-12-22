@@ -23,7 +23,7 @@ public sealed class ChampionsCharacterImporterTests
         Assert.Equal(9, imported.HitPoints.Rolled);
         Assert.Equal(new Money(5, 6, 7), imported.Money);
         Assert.Equal(new MemorizedSpell(57, 3, true), Assert.Single(imported.Spells!.Memorized));
-        Assert.Equal([3, 107], imported.Spells.Known);
+        Assert.Equal([3, 107], KnownSpells(imported.Spells));
         Assert.Equal([1, 2, 3, 4, 5, 0, 0, 0], imported.Spells.Slots[0]);
         Assert.Equal(new Effect(1, 10, 2, 1), Assert.Single(imported.Effects));
     }
@@ -48,7 +48,7 @@ public sealed class ChampionsCharacterImporterTests
         // CoK's Restoration is spell 56 there and 17 in DKK, where 56 is
         // Death Spell; CoK's Curse (2) has no DKK number (DKK's 2 is
         // Barkskin).
-        Assert.Equal([17, 3], result.Character.Spells!.Known);
+        Assert.Equal([3, 17], KnownSpells(result.Character.Spells!));
         Assert.Equal(
             [new MemorizedSpell(0, 17, false), new MemorizedSpell(1, 3, true)],
             result.Character.Spells.Memorized);
@@ -206,4 +206,7 @@ public sealed class ChampionsCharacterImporterTests
                 1, 0, 0, 0, 0, 0, 0, 0, 0, 40, 10, 8, 12, new byte[8]),
             items ?? [],
             [new("Bless", 10, 2, 1)]);
+
+    private static int[] KnownSpells(SpellBlock block) =>
+        [.. block.Known.Select((flag, index) => flag != 0 ? index + 1 : 0).Where(spell => spell != 0)];
 }

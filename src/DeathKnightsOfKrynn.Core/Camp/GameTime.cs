@@ -616,7 +616,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
                     {
                         var spell = (byte)(entry.Spell & 0x7F);
                         var known = creature.Character.Spells!.Known.ToArray();
-                        known[spell] = 1;
+                        known[spell - 1] = 1;
                         creature.Character = creature.Character with { Spells = creature.Character.Spells with { Known = known } };
                         var count = creature.Character.Items.Count;
                         creature.Character = ScrollRules.RemoveSpellFromScroll(creature.Character, scroll, spell);

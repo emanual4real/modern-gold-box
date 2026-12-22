@@ -145,14 +145,11 @@ public static class DeathKnightsRecordReader
             }
         }
 
-        // known[1..114] is 1 once the spell is in the book.
-        var known = new List<byte>();
+        // known[1..114] is 1 once the spell is in the book: 114 flags, spell n at index n - 1, which is what the spell rules read.
+        var known = new byte[SpellBlock.SpellCount];
         for (var spell = 1; spell <= SpellBlock.SpellCount; spell++)
         {
-            if (block[SpellBlock.MemorizedSlotCount + spell - 1] != 0)
-            {
-                known.Add((byte)spell);
-            }
+            known[spell - 1] = block[SpellBlock.MemorizedSlotCount + spell - 1] != 0 ? (byte)1 : (byte)0;
         }
 
         // slots[0..3, 1..8], row by row.

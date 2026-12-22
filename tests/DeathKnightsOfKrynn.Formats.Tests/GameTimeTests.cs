@@ -236,7 +236,7 @@ public sealed class GameTimeTests
         var done = false;
         time.CheckScribeDone(member, ref done, host);
         Assert.True(done);
-        Assert.Equal(1, member.Character.Spells!.Known[4]);
+        Assert.Equal(1, member.Character.Spells!.Known[3]);
         Assert.Equal(["scribed:4"], host.Log);
         Assert.Equal(0, member.Character.Items[0].ScrollSpells![0].Spell);
     }

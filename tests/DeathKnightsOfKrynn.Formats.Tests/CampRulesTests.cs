@@ -191,7 +191,7 @@ public sealed class CampRulesTests
         Assert.True(c.Items[0].ScrollSpells![0].Pending);
         Assert.Equal(ScribeResult.AlreadyScribing, CampRules.TryMarkScribe(ref c, one));
         var known = c.Spells!.Known.ToArray();
-        known[one] = 1;
+        known[one - 1] = 1;
         c = c with { Spells = c.Spells with { Known = known } };
         Assert.Equal(ScribeResult.AlreadyKnown, CampRules.TryMarkScribe(ref c, one));
         var empty = Caster(null, s => s[0][0] = 1);

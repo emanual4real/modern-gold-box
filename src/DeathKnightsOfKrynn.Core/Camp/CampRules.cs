@@ -417,7 +417,7 @@ public static class CampRules
             return ScribeResult.CannotScribe;
         }
 
-        if (spellId < block.Known.Count && block.Known[spellId] != 0)
+        if (spellId >= 1 && spellId <= block.Known.Count && block.Known[spellId - 1] != 0)
         {
             return ScribeResult.AlreadyKnown;
         }

@@ -94,7 +94,7 @@ public sealed class DeathKnightsCharacterFileCodec
                 spells.Memorized.Count,
             "memorized spells");
         Require(
-            spells.Known.All(spell => spell is > 0 and <= SpellBlock.SpellCount),
+            spells.Known is { Count: SpellBlock.SpellCount } && spells.Known.All(flag => flag <= 1),
             "known spells");
         Require(spells.Slots, SpellBlock.SpellClassCount, "spell slots");
         foreach (var levels in spells.Slots)

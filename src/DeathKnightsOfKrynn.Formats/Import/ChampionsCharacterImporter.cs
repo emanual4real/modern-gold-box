@@ -267,6 +267,17 @@ public sealed class ChampionsCharacterImporter
     // PORT DEFECT: the source copies each spell id unchanged (see the effects
     // above). Translated through the shared list, 2026-12-22; a spell DKK does
     // not have is dropped and reported.
+    // The 114 flags of the spell book: spell n at index n - 1.
+    private static byte[] KnownFlags(IEnumerable<byte> spells)
+    {
+        var flags = new byte[SpellBlock.SpellCount];
+        foreach (var number in spells.Where(number => number is >= 1 and <= SpellBlock.SpellCount))
+        {
+            flags[number - 1] = 1;
+        }
+        return flags;
+    }
+
     private static SpellBlock ConvertSpells(KrynnCharacterSave source, List<string> changes) =>
         new(
             source.Spells.Memorized
@@ -274,10 +285,7 @@ public sealed class ChampionsCharacterImporter
                 .Where(m => m.Spell != 0)
                 .Select(m => new MemorizedSpell(m.Slot, m.Spell, m.Pending))
                 .ToArray(),
-            source.Spells.Known
-                .Select(name => DkkSpell(name, changes))
-                .Where(number => number != 0)
-                .ToArray(),
+            KnownFlags(source.Spells.Known.Select(name => DkkSpell(name, changes))),
             source.SpellSlots
                 .Select(levels => (IReadOnlyList<byte>)levels
                     .Concat(new byte[SpellBlock.SpellLevelCount - levels.Count])

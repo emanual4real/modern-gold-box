@@ -82,7 +82,8 @@ public sealed class DeathKnightsRecordReaderTests
         var spells = DeathKnightsRecordReader.ReadSpellBlock(block);
 
         Assert.Equal([new MemorizedSpell(3, 12, false), new MemorizedSpell(9, 5, true)], spells.Memorized);
-        Assert.Equal(new byte[] { 1, 114 }, spells.Known);
+        Assert.Equal(114, spells.Known.Count);
+        Assert.Equal([1, 114], spells.Known.Select((flag, index) => flag != 0 ? index + 1 : 0).Where(spell => spell != 0));
         Assert.Equal(4, spells.Slots[1][2]);
         Assert.Equal(4, spells.Slots.Count);
     }
