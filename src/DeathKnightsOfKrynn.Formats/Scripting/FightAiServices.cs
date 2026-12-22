@@ -446,10 +446,9 @@ internal sealed class FightAiServices(
         }
     }
 
-    // Unimplemented: CharHlp.RemoveSpell; the spell tables are not ported, so the spell is not struck from the memory.
-    public void RemoveSpell(RoundCreature creature, byte spell)
-    {
-    }
+    // CharHlp.RemoveSpell (charhlp.pas:111-): the spell is marked used in the creature's memory.
+    public void RemoveSpell(RoundCreature creature, byte spell) =>
+        creature.Character = CharacterRules.RemoveSpell(creature.Character, spell);
 
     // combatai.pas:410 FxEngine.TriggerEffectsWithCondition(MONSTER_SPECIAL, creature).
     public void TriggerMonsterSpecial(RoundCreature creature) => Effects.Trigger(MonsterSpecial, creature);
@@ -555,9 +554,12 @@ internal sealed class FightAiServices(
             ? creatures.Where((_, index) => state.Combatants[index].IsPartyMember)
             : creatures.Where(creature => creature.Character.Combat.Side == PlayerSide);
 
-    // PORT DEFECT: charhlp.pas:1464 GetCasterLevel reads the spell table and the current character's class levels; neither is
-    // ported, so the level is 6, which the source gives a character with no casting class.
-    public byte CasterLevel(byte spell) => 6;
+    // CharHlp.GetCasterLevel for GDVars.currentCharacter. SOURCE DEFECT (C# requirement): with no current character the source
+    // reads nil; 6 stands in, which it gives a character with no casting class.
+    public byte CasterLevel(byte spell) => Effects.State.CurrentCreature is { } caster
+        ? CharacterRules.GetCasterLevel(caster.Character, spell, robeMoonPhase?.Invoke(caster.Character.Identity.RobeOrder) ?? 0,
+            Effects.State.UsingItem)
+        : (byte)6;
 
     // SOURCE DEFECT (C# requirement): GDConsts.spellTable[spell].saveType for a spell outside the table (0 or past 114) reads
     // memory outside it; 0 stands in (it is not type 4).
@@ -574,10 +576,7 @@ internal sealed class FightAiServices(
 
     void IEffectServices.CreatureDowned(RoundCreature creature) => ((IAttackServices)this).CreatureDowned(creature);
 
-    // Unimplemented: CharHlp.RemoveSpell; the spell lists are not ported (as in IAttackServices.RemoveSpell).
-    void IEffectServices.RemoveSpell(RoundCreature creature, byte spell)
-    {
-    }
+    void IEffectServices.RemoveSpell(RoundCreature creature, byte spell) => RemoveSpell(creature, spell);
 
     public DamagingWeaponInfo? FindDamagingWeapon(RoundCreature creature)
     {
@@ -598,9 +597,7 @@ internal sealed class FightAiServices(
     public bool InRange(RoundCreature carrier, byte range, RoundCreature creature) =>
         Targets.BuildTargetList(carrier, range).Any(entry => ReferenceEquals(entry.Target, creature));
 
-    void IAttackServices.RemoveSpell(RoundCreature creature, byte spell)
-    {
-    }
+    void IAttackServices.RemoveSpell(RoundCreature creature, byte spell) => RemoveSpell(creature, spell);
 
     sbyte IAttackServices.PartyThac0Modifier => partyThac0Modifier;
 

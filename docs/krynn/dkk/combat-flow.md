@@ -274,3 +274,8 @@ Done 2026-12-22 (queue A2, effect removal, taunt and clouds): `EffectEngine` gai
 failing a type 4 save, gets effect 91; `IEffectServices.Creatures` is the whole fight). `CombatState` gained `Clouds` (`SpellCloud`, GDVars.cloudList) and `Downed` (`DownedBody`, the creatures that went down in the fight), and `AreaEffects` ports
 `RefreshExplosionMap` and `CountDownAreaEffects`: a cloud at 1 or less (or marked -1 when dispelled, which counts nothing down) gives back the terrain it covered, or the occupied marker where a body lies, and the rest are repainted. Not ported:
 the is-cured, wants-to-kill and "the air clears a little" messages. Cells of a cloud outside the arena are skipped, where the Pascal writes past it.
+
+Done 2026-12-22 (queue A3, the character rules): `CharacterRules` ports `PercentileRoll`, `HasEffect`, `EnemyTeam`, `GetCasterLevel`, `CanLevelUp`, `RemoveSpell` and `AddItemCopy`; `CountTeams` was already `CombatLoop.CountTeams`. `GetCasterLevel` is by the spell's class
+(cleric or knight, ranger less 7, mage changed by the robe's moon, 12), 6 with no casting class, 15 for Fireball with a Stored fireball and 6 from an item (`EffectState.UsingItem`); `FightAiServices.CasterLevel` now uses it for the current creature in place of
+its stub of 6, which gives Spell resistance's caster level a real value. `RemoveSpell` marks the first unused memorized copy used and is now wired into both service interfaces. `ClassTables` gained `RacialLevelCaps`. Not ported: the slot pool and heap
+allocation of `AddItemCopy`. A spell outside the table gives caster level 0, and a monster race counts as at its cap, where the source reads past its tables.

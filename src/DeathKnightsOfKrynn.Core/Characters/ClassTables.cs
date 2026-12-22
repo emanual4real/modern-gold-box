@@ -143,6 +143,14 @@ public static class ClassTables
     [90, 98, 0, 0, 0, 0, 0, 0, 0, 0], [56, 60, 66, 72, 0, 0, 0, 0, 0, 0],
     [108, 109, 110, 0, 0, 0, 0, 0, 0, 0], [114, 0, 0, 0, 0, 0, 0, 0, 0, 0]]];
 
+    /// <summary>GDConsts.racialLevelCaps: array[0..6, 0..7] (race, then class).</summary>
+    public static readonly byte[][] RacialLevelCaps = [
+    [14, 0, 10, 12, 14, 14, 0, 0], [14, 0, 14, 0, 14, 14, 18, 0],
+    [14, 0, 9, 0, 11, 10, 18, 10],
+    [10, 0, 14, 8, 0, 0, 8, 0], [10, 0, 14, 0, 8, 0, 10, 0],
+    [12, 0, 5, 0, 5, 0, 18, 0],
+    [14, 0, 14, 14, 14, 14, 18, 14]];
+
     /// <summary>One row of GDConsts.classProgression (types.pas TClassProgression): experience for levels 2..18 and the spell slots they add (levels 2..18, slot levels 1..8).</summary>
     public sealed record ClassProgressionRow(int[] Experience, byte[][] SpellSlots);
 

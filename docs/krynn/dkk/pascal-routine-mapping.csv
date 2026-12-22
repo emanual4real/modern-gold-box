@@ -156,7 +156,7 @@ chargen,SetIconMenu,Not started,,,origin source/death-knights-of-krynn/src/charg
 chargen,ShowIconFrames,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:1378,
 chargen,CopyIconPics,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:1393,
 chargen,AdvanceKnightOrder,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:1882,
-charhlp,PercentileRoll,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:13,
+charhlp,PercentileRoll,Implemented,CharacterRules.PercentileRoll,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:13,"Tests derived from the Pascal."
 charhlp,PrintItemString,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:24,
 charhlp,DisplayParty,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:29,
 charhlp,DisplayRoster,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:37,
@@ -172,9 +172,9 @@ charhlp,DexMissileAdjust,Implemented,RoundStart.DexMissileAdjust,RoundStartTests
 charhlp,StrToHitAdjust,Implemented,CharacterStats.StrToHitAdjust,CharacterStatsTests,origin source/death-knights-of-krynn/src/charhlp.pas:94,"Tests derived from charhlp.pas:888-904. SOURCE DEFECT: an undefined TranslatedStrength reads as 0."
 charhlp,StrDamageAdjust,Implemented,CharacterStats.StrDamageAdjust,CharacterStatsTests,origin source/death-knights-of-krynn/src/charhlp.pas:100,"Tests derived from charhlp.pas:906-924. SOURCE DEFECT: an undefined TranslatedStrength reads as 0."
 charhlp,WeightAllowance,Implemented,CharacterMovement.WeightAllowance,CarryingRulesTests; CharacterMovementTests,origin source/death-knights-of-krynn/src/charhlp.pas:106,Tests derived from charhlp.pas:922-940. The table is shared with CoK (CarryingRules).
-charhlp,RemoveSpell,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:111,
+charhlp,RemoveSpell,Implemented,CharacterRules.RemoveSpell,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:111,"Tests derived from the Pascal."
 charhlp,RemoveItem,Partial,AttackResolver (spent weapon removed from the items),AttackResolverTests,origin source/death-knights-of-krynn/src/charhlp.pas:116,Tests derived from charhlp.pas:957-975 for the thrown weapon only.
-charhlp,AddItemCopy,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:122,
+charhlp,AddItemCopy,Implemented,CharacterRules.AddItemCopy,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:122,"Tests derived from the Pascal. The slot pool and the heap are not modelled."
 charhlp,PrintBottomLine,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:126,
 charhlp,PrintCreatureMessage,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:134,
 charhlp,ClearMessageWindow,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:137,
@@ -183,16 +183,16 @@ charhlp,CopyIconFacing,Not started,,,origin source/death-knights-of-krynn/src/ch
 charhlp,BuildIconFacings,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:157,
 charhlp,CombatAnimateMovingIcon,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:166,
 charhlp,PrintNameStringAnim,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:172,
-charhlp,HasEffect,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:179,
+charhlp,HasEffect,Implemented,CharacterRules.HasEffect,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:179,"Tests derived from the Pascal."
 charhlp,InflictDamage,Implemented,CombatRolls.InflictDamage; AttackResolver.InflictDamage,CombatRollsTests; AttackResolverTests,origin source/death-knights-of-krynn/src/charhlp.pas:187,"Tests derived from charhlp.pas:1323-1351. In combat the resolver adds the dying turns and the initiative; the team count is IAttackServices."
 charhlp,AnnounceHealStatus,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:192,
-charhlp,EnemyTeam,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:197,
-charhlp,CountTeams,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:200,
+charhlp,EnemyTeam,Implemented,CharacterRules.EnemyTeam,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:197,"Tests derived from the Pascal."
+charhlp,CountTeams,Implemented,CombatLoop.CountTeams,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:200,"Tests derived from the Pascal. Ported earlier with the combat loop."
 charhlp,CountTargets,Partial,TargetFinder.CountTargets,TargetFinderTests,origin source/death-knights-of-krynn/src/charhlp.pas:209,"Tests derived from charhlp.pas:1386-1412. Unimplemented: effect 91 swaps the yell target to the front."
 charhlp,CalcDistance,Implemented,TargetFinder.Distance,TargetFinderTests,origin source/death-knights-of-krynn/src/charhlp.pas:216,"Tests derived from charhlp.pas:1414-1428. SOURCE DEFECT: an empty list gives 0 where the source reads an unset entry."
 charhlp,EndActions,Implemented,CombatAi.EndActions,CombatAiTests,origin source/death-knights-of-krynn/src/charhlp.pas:221,Tests derived from charhlp.pas:1446-1453.
 charhlp,Guard,Partial,CombatAi.Guard,CombatAiTests,origin source/death-knights-of-krynn/src/charhlp.pas:226,Tests derived from charhlp.pas:1455-1462. The guarding message is a service.
-charhlp,GetCasterLevel,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:234,
+charhlp,GetCasterLevel,Implemented,CharacterRules.GetCasterLevel,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:234,"Tests derived from the Pascal. A spell outside the table gives 0 where the source leaves the result unset (C# requirement)."
 charhlp,SelectChar,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:241,
 charhlp,DisplayNoncombatInterface,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:244,
 charhlp,PrintMiscInfo,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:247,
@@ -205,7 +205,7 @@ charhlp,RecalcMovement,Partial,CharacterMovement.Recalculate,CharacterMovementTe
 charhlp,BandageDying,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:286,
 charhlp,ClassSuborderIndex,Implemented,ClassCalculator.ClassSuborderIndex,DrainEffectTests,origin source/death-knights-of-krynn/src/charhlp.pas:292,"Tests derived from the Pascal. A knight order outside 1..3 gives 0 where the source leaves it unset (SOURCE DEFECT, C# requirement)."
 charhlp,DirTowardTarget,Implemented,CombatGeometry.DirTowardTarget,AttackResolverTests,origin source/death-knights-of-krynn/src/charhlp.pas:299,"Tests derived from charhlp.pas:1720-1756. SOURCE DEFECT: no bound on the direction; C# throws past 7."
-charhlp,CanLevelUp,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:304,
+charhlp,CanLevelUp,Implemented,CharacterRules.CanLevelUp,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:304,"Tests derived from the Pascal. A monster race counts as capped where the source reads past the table (C# requirement)."
 charhlp,ScatterCombatIcon,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:313,
 charhlp,ClassConAdj,Implemented,ClassCalculator.ClassConAdj,DrainEffectTests,origin source/death-knights-of-krynn/src/charhlp.pas:319,"Tests derived from the Pascal. A Constitution outside 3..19 gives 0 where the source leaves it unset."
 charhlp,DexterityArmorAdjustment,Implemented,CharacterStats.DexterityArmorAdjustment,CharacterStatsTests,origin source/death-knights-of-krynn/src/charhlp.pas:323,"Tests derived from charhlp.pas:836-850."

@@ -205,5 +205,5 @@ public sealed class TargetFinder(
     private static bool HasYellEffect(RoundCreature creature) => false;
 
     // charhlp.pas:EnemyTeam: the other side; side 0 is the party's.
-    private static int EnemyTeam(RoundCreature creature) => creature.Character.Combat.Side == 0 ? 1 : 0;
+    private static int EnemyTeam(RoundCreature creature) => Characters.CharacterRules.EnemyTeam(creature.Character);
 }

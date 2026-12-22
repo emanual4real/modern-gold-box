@@ -78,6 +78,9 @@ public sealed class EffectState
     /// <summary>The item the override call passes as its resource (the effect node's place in CallEffectHandler's arguments).</summary>
     public Item? OverrideItem { get; set; }
 
+    /// <summary>GDVars.usingItem: the spell being cast comes from an item.</summary>
+    public bool UsingItem { get; set; }
+
     /// <summary>GDVars.yellTarget: the kender whose yell taunted the others.</summary>
     public RoundCreature? YellTarget { get; set; }
 
