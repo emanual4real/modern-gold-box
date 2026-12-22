@@ -78,6 +78,9 @@ public sealed class EffectState
     /// <summary>The item the override call passes as its resource (the effect node's place in CallEffectHandler's arguments).</summary>
     public Item? OverrideItem { get; set; }
 
+    /// <summary>GDVars.yellTarget: the kender whose yell taunted the others.</summary>
+    public RoundCreature? YellTarget { get; set; }
+
     /// <summary>GDVars.moraleValue.</summary>
     public byte MoraleValue { get; set; }
 }
@@ -98,6 +101,9 @@ public interface IEffectServices
 {
     /// <summary>The party's members (GDVars.partyHead and its chain); an aura may be carried by one of them.</summary>
     IEnumerable<RoundCreature> Party { get; }
+
+    /// <summary>Everyone in the fight, party and monsters, in the order of the character chain (GDVars.partyHead and its next links).</summary>
+    IEnumerable<RoundCreature> Creatures { get; }
 
     /// <summary>CharHlp.GetCasterLevel(spell) for GDVars.currentCharacter.</summary>
     byte CasterLevel(byte spell);
@@ -468,6 +474,56 @@ public sealed class EffectEngine
     private const byte Friends = 14;
     private const byte Enlarge = 12;
     private const byte StrengthEffect = 38;
+
+    /// <summary>FxEngine.RemoveInvisibility (724-730): removes each Invisible node.</summary>
+    public void RemoveInvisibility(RoundCreature creature)
+    {
+        while (Find(creature, Invisible) is { } node)
+        {
+            RemoveEffect(creature, Invisible, node);
+        }
+    }
+
+    /// <summary>FxEngine.RemoveEffectWithMessage (751-760): cures the creature of an effect it has; true when it had it.</summary>
+    // Unimplemented: the "is cured" message (CharHlp.PrintCreatureMessage).
+    public bool RemoveEffectWithMessage(RoundCreature creature, byte effectId)
+    {
+        if (Find(creature, effectId) is not { } node)
+        {
+            return false;
+        }
+
+        RemoveEffect(creature, effectId, node);
+        return true;
+    }
+
+    /// <summary>CharHlp.IsHelpless (684-691): the creature has Held (52), Sleep (53) or the effect 31.</summary>
+    public static bool IsHelpless(RoundCreature creature) =>
+        creature.Character.Effects.Any(effect => effect.Id is 31 or 52 or 53);
+
+    /// <summary>
+    /// FxEngine.YellTaunt (192-206): the yeller becomes the yell target, and every okay creature of Intelligence above 3 on another
+    /// side that is not helpless and fails a type 4 saving throw "wants to kill" it (effect 91, no end, strength 255).
+    /// </summary>
+    // Unimplemented: the "wants to kill" message (the name of the yeller after GDConsts.wantsToKill).
+    public void YellTaunt(RoundCreature yeller)
+    {
+        State.YellTarget = yeller;
+        foreach (var candidate in services.Creatures.ToList())
+        {
+            if (candidate.Character.Status == CreatureStatus.Okay
+                && candidate.Character.Abilities[(int)AbilityIndex.Intelligence].Current > 3
+                && candidate.Character.Combat.Side != yeller.Character.Combat.Side
+                && !IsHelpless(candidate)
+                && !services.RollSavingThrow(candidate, 4, 0))
+            {
+                AddEffectWithMessage(candidate, WantsToKill, 0, 255, false, false, false);
+            }
+        }
+    }
+
+    private const byte Invisible = 25;
+    private const byte WantsToKill = 91;
 
     /// <summary>
     /// fxengine.pas:AddEffectWithMessage: asks the creature's effects (condition 9) whether it takes the effect, then puts it

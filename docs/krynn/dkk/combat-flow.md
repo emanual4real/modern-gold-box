@@ -269,3 +269,8 @@ Done 2026-12-22 (queue A1, the strength and ability rules): `StrengthEffects` (S
 readied items and the effects: Strength (items, Strength, Frost giant strength and Enlarge effects; a fighter class gains exceptional Strength from a Strength effect past 18), Constitution (items, the class hit-point bonus, the maximum and current hit
 points, and the Constitution regeneration effect from 20), Dexterity and Charisma (items, Friends). `RemoveEffect` now recalculates Charisma after Friends and Strength after Enlarge or Strength, as `fxengine.pas:257-260` does. Source defects kept:
 Intelligence and Wisdom are never stored, and removing Constitution regeneration puts it back unless the effect lock is set. A creature with no class levels gets no Constitution bonus where the source divides by zero.
+
+Done 2026-12-22 (queue A2, effect removal, taunt and clouds): `EffectEngine` gained `RemoveInvisibility`, `RemoveEffectWithMessage`, `IsHelpless` (effects 31, 52, 53) and `YellTaunt` (every okay creature of Intelligence above 3 on another side, not helpless,
+failing a type 4 save, gets effect 91; `IEffectServices.Creatures` is the whole fight). `CombatState` gained `Clouds` (`SpellCloud`, GDVars.cloudList) and `Downed` (`DownedBody`, the creatures that went down in the fight), and `AreaEffects` ports
+`RefreshExplosionMap` and `CountDownAreaEffects`: a cloud at 1 or less (or marked -1 when dispelled, which counts nothing down) gives back the terrain it covered, or the occupied marker where a body lies, and the rest are repainted. Not ported:
+the is-cured, wants-to-kill and "the air clears a little" messages. Cells of a cloud outside the arena are skipped, where the Pascal writes past it.

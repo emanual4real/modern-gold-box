@@ -505,24 +505,24 @@ fxengine,RollDice,Implemented,ModernGoldBox.Engine.DiceRoller.Roll,CombatRollsTe
 fxengine,RollDamageDice,Implemented,EffectEngine.RollDamageDice,NonWeaponDamageTests,origin source/death-knights-of-krynn/src/fxengine.pas:84,"Tests derived from fxengine.pas:677-681."
 fxengine,AddEffect,Implemented,EffectEngine.AddEffect,EffectEngineTests,origin source/death-knights-of-krynn/src/fxengine.pas:93,"Tests derived from fxengine.pas:683-702."
 fxengine,PutOutOfPlayWithStatus,Partial,FightAiServices.Surrender,FightAiServicesTests,origin source/death-knights-of-krynn/src/fxengine.pas:101,"Tests derived from fxengine.pas:704-722. Unimplemented: the map view; the arena tile and RemoveEffectsHp0."
-fxengine,RemoveInvisibility,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:105,
+fxengine,RemoveInvisibility,Implemented,EffectEngine.RemoveInvisibility,AreaAndYellTests,origin source/death-knights-of-krynn/src/fxengine.pas:105,"Tests derived from the Pascal."
 fxengine,RemoveEffectsHp0,Implemented,EffectEngine.RemoveEffectsAtZeroHitPoints,EffectEngineTests,origin source/death-knights-of-krynn/src/fxengine.pas:110,"Tests derived from fxengine.pas:732-742, with the on-remove handlers."
 fxengine,RemoveAiEffects,Implemented,FightAiServices.RemoveAiEffects,CombatMovementTests,origin source/death-knights-of-krynn/src/fxengine.pas:114,"Tests derived from The source procedure is empty (fxengine.pas:744-749)."
-fxengine,RemoveEffectWithMessage,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:120,
+fxengine,RemoveEffectWithMessage,Implemented,EffectEngine.RemoveEffectWithMessage,AreaAndYellTests,origin source/death-knights-of-krynn/src/fxengine.pas:120,"Tests derived from the Pascal. The is-cured message is not shown."
 fxengine,AdjustForNewStrength,Implemented,StrengthEffects.AdjustForNewStrength,AbilityRecalcTests,origin source/death-knights-of-krynn/src/fxengine.pas:129,"Tests derived from the Pascal."
 fxengine,InflictNonWeaponDamage,Implemented,EffectEngine.InflictNonWeaponDamage,NonWeaponDamageTests,origin source/death-knights-of-krynn/src/fxengine.pas:139,"Tests derived from fxengine.pas:1004-1064. The damage and goes-down messages and the pauses are not printed; CharHlp.RemoveSpell and CbtMap.CreatureDowned are services that do nothing yet."
 fxengine,AddEffectWithMessage,Partial,EffectEngine.AddEffectWithMessage,EffectEngineTests,origin source/death-knights-of-krynn/src/fxengine.pas:152,"Tests derived from fxengine.pas:1065-1085 with the EFFECT_ADDED condition. No message."
 fxengine,RestoreHitPoints,Implemented,EffectEngine.RestoreHitPoints,NonWeaponDamageTests,origin source/death-knights-of-krynn/src/fxengine.pas:163,"Tests derived from fxengine.pas:1086-1111. The hit point sum is a Byte and wraps before the cap, as in the source."
 fxengine,RecalcAbility,Implemented,EffectEngine.RecalcAbility,AbilityRecalcTests,origin source/death-knights-of-krynn/src/fxengine.pas:170,"Tests derived from the Pascal. SOURCE DEFECTs recorded: Intelligence and Wisdom are never stored; removing Constitution regeneration puts it back unless the effect lock is set. No class levels gives no Constitution bonus (the source divides by zero)."
-fxengine,YellTaunt,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:175,
-fxengine,CountDownAreaEffects,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:182,
+fxengine,YellTaunt,Implemented,EffectEngine.YellTaunt,AreaAndYellTests,origin source/death-knights-of-krynn/src/fxengine.pas:175,"Tests derived from the Pascal. The wants-to-kill message is not shown. Candidates are everyone in the fight (IEffectServices.Creatures)."
+fxengine,CountDownAreaEffects,Implemented,AreaEffects.CountDownAreaEffects,AreaAndYellTests,origin source/death-knights-of-krynn/src/fxengine.pas:182,"Tests derived from the Pascal. The air-clears message is not shown. Cells outside the arena are skipped (C# requirement)."
 fxengine,TriggerEffect,Implemented,EffectEngine.TriggerEffect,EffectEngineTests,origin source/death-knights-of-krynn/src/fxengine.pas:272,"Tests derived from fxengine.pas:272-309, with the aura search over the party (the range test is a BuildTargetList from the carrier)."
 fxengine,CheckSpellResistance,Partial,EffectEngine.CheckSpellResistance,EffectEngineTests,origin source/death-knights-of-krynn/src/fxengine.pas:311,"Tests derived from fxengine.pas:311-329. PORT DEFECT: the caster level is 6 (GetCasterLevel needs the spell table)."
 fxengine,StrengthModifier,Implemented,StrengthEffects.StrengthModifier,AbilityRecalcTests,origin source/death-knights-of-krynn/src/fxengine.pas:768,"Tests derived from the Pascal."
 fxengine,StrengthEffectToStrength,Implemented,StrengthEffects.ToStrength,AbilityRecalcTests,origin source/death-knights-of-krynn/src/fxengine.pas:780,"Tests derived from the Pascal."
 fxengine,StrClamp,Implemented,AbilityRecalculator.Recalc (local),AbilityRecalcTests,origin source/death-knights-of-krynn/src/fxengine.pas:823,"Tests derived from the Pascal."
 fxengine,StatBonus,Implemented,AbilityRecalculator.StatBonus,AbilityRecalcTests,origin source/death-knights-of-krynn/src/fxengine.pas:832,"Tests derived from the Pascal."
-fxengine,RefreshExplosionMap,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:1113,
+fxengine,RefreshExplosionMap,Implemented,AreaEffects.RefreshExplosionMap,AreaAndYellTests,origin source/death-knights-of-krynn/src/fxengine.pas:1113,"Tests derived from the Pascal."
 gameboot,ReadMenuChoice,Not started,,,origin source/death-knights-of-krynn/src/gameboot.pas:32,
 gameinit,InitializeGame,Not started,,,origin source/death-knights-of-krynn/src/gameinit.pas:17,
 gameinit,ResetGameState,Not started,,,origin source/death-knights-of-krynn/src/gameinit.pas:21,

@@ -434,6 +434,8 @@ internal sealed class FightAiServices(
 
     BaseItemTable? IEffectServices.ItemTable => table;
 
+    IEnumerable<RoundCreature> IEffectServices.Creatures => creatures;
+
     byte IEffectServices.RobeMoonPhase(byte robeOrder) => robeMoonPhase?.Invoke(robeOrder) ?? 0;
 
     public void RecalcStats(RoundCreature creature)
