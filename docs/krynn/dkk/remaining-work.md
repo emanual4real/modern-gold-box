@@ -88,6 +88,7 @@ Nothing visible can be built before this. It is shared by every screen. A1 to A4
    `SelectAdjacentCharacter`; `ToggleItemEffect` host; the "must be unreadied" and similar messages. L.
    Done 2026-12-22: the camp half and the town half of the Items menu (Sell, Id, Deposit, and the vault's money Deposit) in `CampTownItems.cs`; no shop, temple or vault screen hosts them yet (D3), and the vault file is not written (`VaultItems` is session memory). Left: `PickCharacter` (chargen only, D4), `SelectAdjacentCharacter`.
 3. **D3. Shop, temple, vault screens** (`shop`, `temple`, `vault`): menus and prompts around the ported rules; the vault file. M.
+   Slice 1 done 2026-12-22: the shop, temple and vault menus (`CampTownMenu.cs`, hosted by `CampMenu.BeginTown`; `DkkGame` opens them on the script's Shop, Temple and Vault events and holds the script until they close) with View, Take, Pool, Share, the vault's Money and Items, and the leave question. Left: Buy, Heal, Appraise, the vault's Take (`LootTakeMenu`) and its file, shop stock (`$3C`), the picture behind the screens (A5).
 4. **D4. Character generation and training** (`chargen`, 14): `MainMenu`, `CreateCharacterMenu`, `DropCharacterMenu`, `ModifyCharacterMenu`,
    `DisplayModifyField`, `TrainingMenu`, `AddCharacterMenu` (limits are ported), `CustomizeIcon`, `SetIconMenu`, `ShowIconFrames`, `CopyIconPics`,
    `CalibrateJoystickInWindow`, `InitMouseJoystick`; the knight order flow; the training menu's level gain. L.

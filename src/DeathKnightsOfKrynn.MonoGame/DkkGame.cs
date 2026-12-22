@@ -34,6 +34,7 @@ public sealed class DkkGame : GoldBoxHost
     private CampMenu? camp;
     private PartyPanel? campPanel;
     private bool campPending;
+    private bool townActive;
 
     public DkkGame(string contentDirectory, DkkOptions options, DkkSession session)
         : base("Death Knights of Krynn", "death-knights-of-krynn", LoadFont(contentDirectory))
@@ -87,7 +88,35 @@ public sealed class DkkGame : GoldBoxHost
             case CommandEvent { Opcode: 0x3D }:
                 DrawInterface();
                 break;
+            case ShopEvent:
+                StartTown(TownKind.Shop);
+                break;
+            case TempleEvent:
+                StartTown(TownKind.Temple);
+                break;
+            case VaultEvent:
+                StartTown(TownKind.Vault);
+                break;
         }
+    }
+
+    // eclvm.pas:EclCombat (no monsters): Shop.ShopMainMenu, Temple.TempleMainMenu or Vault.PoolVault runs, and the script goes on after it.
+    // Unimplemented: the picture behind the screens (A5); the exploration view stands in for it.
+    private void StartTown(TownKind kind)
+    {
+        DrawInterface();
+        camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
+        camp.TownClosed = TownClosed;
+        townActive = true;
+        player!.Hold();
+        camp.BeginTown(canvas, kind);
+    }
+
+    private void TownClosed()
+    {
+        townActive = false;
+        DrawInterface();
+        player!.Release(canvas);
     }
 
     // CharHlp.DisplayNoncombatInterface, VIEW_3D: the frame, the view, the party and the position line.
@@ -193,6 +222,19 @@ public sealed class DkkGame : GoldBoxHost
             Settle();
             foreach (var press in input.Poll(keyboard, Mouse.GetState(), FrameBounds()))
             {
+                if (townActive && camp is { IsOpen: true } town)
+                {
+                    if (press.IsClick)
+                    {
+                        town.PressClick(canvas, press.ClickColumn!.Value, press.ClickRow!.Value, new MenuClickContext { Interface = town.Interface });
+                    }
+                    else
+                    {
+                        town.PressKey(canvas, press.Key, press.Extended);
+                    }
+                    Settle();
+                    continue;
+                }
                 if (player.Active)
                 {
                     if (press.IsClick)

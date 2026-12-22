@@ -53,7 +53,7 @@ public sealed partial class CampMenu
         var character = state.Current!;
         if (character.Items.Count == 0)
         {
-            OpenView(canvas);
+            LeaveItems(canvas);
             return;
         }
         mode = Mode.Items;
@@ -91,7 +91,7 @@ public sealed partial class CampMenu
         if (itemsRedraw)
         {
             frames.DrawTitleInset(canvas, state.MoonPhases);
-            panel.DisplayCreatureName(canvas, character, 1, 1, true, InterfaceState.Camping);
+            panel.DisplayCreatureName(canvas, character, 1, 1, true, state.Interface);
             text.DisplayString(canvas, character.Identity.Name.Length + 4, 1, LightGreen, 0, ItemsLabel);
             text.DisplayString(canvas, 1, 3, White, 0, ReadyItemLabel);
         }
@@ -103,6 +103,22 @@ public sealed partial class CampMenu
         itemsRedraw = false;
     }
 
+    // The vault opens the list itself (vault.pas:77-79), and the interface is drawn again when it ends; elsewhere the sheet is.
+    private bool itemsFromTown;
+
+    private void LeaveItems(IndexedCanvas canvas)
+    {
+        if (!itemsFromTown)
+        {
+            OpenView(canvas);
+            return;
+        }
+        itemsFromTown = false;
+        RedrawRequested = true;
+        afterRedraw = Reopen;
+        mode = Mode.Pause;
+    }
+
     private void ItemsPicked(IndexedCanvas canvas, VerticalMenuResult result)
     {
         itemsChoice = menu.Menu.SelectedChoice;
@@ -112,7 +128,7 @@ public sealed partial class CampMenu
         if (result.Key == Escape || result.Key == 9 || result.Row is not { } row || row >= character.Items.Count)
         {
             // viewchar.pas:~500: Escape is Exit; the sheet is drawn again.
-            OpenView(canvas);
+            LeaveItems(canvas);
             return;
         }
         flowEnd = c =>
@@ -265,7 +281,7 @@ public sealed partial class CampMenu
             {
                 // charhlp.pas:PrintCreatureMessage(current, 'uses an item', 10, False), then the item at (1,22) and a pause.
                 CanvasText.ClearRect(canvas, 1, 17, 38, 22);
-                panel.DisplayCreatureName(canvas, character, 1, 18, false, InterfaceState.Camping);
+                panel.DisplayCreatureName(canvas, character, 1, 18, false, state.Interface);
                 var window = new MessageWindow(text);
                 window.Print(canvas, 1, 19, 38, 22, LightGreen, 0, true, "uses an item");
                 text.DisplayString(canvas, 1, 22, LightGreen, 0, ItemNames.Build(item, false, DetectMagic()));
@@ -360,7 +376,7 @@ public sealed partial class CampMenu
         else
         {
             var character = state.Current!;
-            panel.DisplayCreatureName(canvas, character, 1, 21, false, InterfaceState.Camping);
+            panel.DisplayCreatureName(canvas, character, 1, 21, false, state.Interface);
             var window = new MessageWindow(text) { Column = character.Identity.Name.Length + 2, Row = 21 };
             window.Print(canvas, 1, 21, 38, 22, Yellow, 0, false, ScribeMessage);
             menu.OpenYesNo(canvas, LoseQuery, 1);
@@ -414,7 +430,7 @@ public sealed partial class CampMenu
         targetCursor = start;
         do
         {
-            panel.DisplayParty(canvas, state.Party, targetCursor, InterfaceState.Camping, false);
+            panel.DisplayParty(canvas, state.Party, targetCursor, state.Interface, false);
             menu.Menu.EnableChoices(1);
             menu.Menu.SelectedChoice = 1;
             menu.Open(canvas, targetQuery + " ", SelectWord, true);

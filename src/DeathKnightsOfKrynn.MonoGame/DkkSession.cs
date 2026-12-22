@@ -205,7 +205,7 @@ public sealed class DkkSession(
 
         public DkkViewScene? Scene => session.Scene;
 
-        public InterfaceState Interface => InterfaceState.Camping;
+        public InterfaceState Interface { get; set; } = InterfaceState.Camping;
 
         public (int Steel, int Gems, int Jewelry) PooledMoney
         {

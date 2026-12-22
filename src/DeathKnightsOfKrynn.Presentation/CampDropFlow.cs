@@ -45,7 +45,7 @@ public sealed partial class CampMenu
             // Unimplemented: freeing the member's icon animation (memory).
             state.RemoveCurrent();
             DkkFrames.ClearBox(canvas, 17, 1, 38, 11);
-            panel.DisplayParty(canvas, state.Party, state.CurrentIndex, InterfaceState.Camping, false);
+            panel.DisplayParty(canvas, state.Party, state.CurrentIndex, state.Interface, false);
         }
         else
         {

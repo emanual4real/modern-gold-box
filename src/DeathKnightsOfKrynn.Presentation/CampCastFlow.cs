@@ -119,7 +119,7 @@ public sealed partial class CampMenu
             if (!castingFromItem)
             {
                 CanvasText.ClearRect(canvas, 1, 18, 38, 22);
-                panel.DisplayCreatureName(canvas, self.Character, 1, 19, false, InterfaceState.Camping);
+                panel.DisplayCreatureName(canvas, self.Character, 1, 19, false, state.Interface);
                 text.DisplayString(canvas, self.Character.Identity.Name.Length + 2, 19, LightGreen, 0, CastsText);
                 text.DisplayString(canvas, 1, 20, LightGreen, 0, SpellNames.Get(spell));
                 pause.TextDelay = state.TextDelay;
@@ -144,7 +144,7 @@ public sealed partial class CampMenu
                     noncombatTarget = targetCursor;
                     do
                     {
-                        panel.DisplayParty(canvas, state.Party, targetCursor, InterfaceState.Camping, false);
+                        panel.DisplayParty(canvas, state.Party, targetCursor, state.Interface, false);
                         menu.Menu.EnableChoices(1);
                         menu.Menu.SelectedChoice = 1;
                         menu.Open(canvas, TargetPrompt + " ", SelectWord, true);
@@ -186,7 +186,7 @@ public sealed partial class CampMenu
             }
         }
         caster.Commit();
-        PartyPanel.ClearMessageWindow(canvas, InterfaceState.Camping);
+        PartyPanel.ClearMessageWindow(canvas, state.Interface);
     }
 
     // The engine's messages for the cast, in the order they were made; the combat-only spell line is not shown outside a fight.

@@ -349,6 +349,108 @@ public sealed class CampMenuTests
         Assert.Single(state.VaultItems);
     }
 
+    private static (CampMenu Menu, IndexedCanvas Canvas, State State, Func<bool> Closed) OpenTownMenu(TownKind kind, ushort steel)
+    {
+        var state = Camping();
+        // A coin weighs one, so the character's load is the coins' (money.pas:AddWeight).
+        state.Current = MoneyRules.WithCoins(state.Current!, MoneyRules.Steel, steel) with { Encumbrance = steel };
+        var (menu, canvas) = Open(state);
+        var closed = false;
+        menu.TownClosed = () => closed = true;
+        menu.BeginTown(canvas, kind);
+        return (menu, canvas, state, () => closed);
+    }
+
+    // shop.pas:172-176, vault.pas:42: the interface state is the shop's or the vault's while the screen is open.
+    [Fact]
+    public void TownScreensSetTheInterfaceState()
+    {
+        var (_, _, shop, _) = OpenTownMenu(TownKind.Shop, 0);
+        Assert.Equal(InterfaceState.ShopTemple, shop.Interface);
+        var (_, _, vault, _) = OpenTownMenu(TownKind.Vault, 0);
+        Assert.Equal(InterfaceState.InVault, vault.Interface);
+    }
+
+    // money.pas:197-218: Pool puts the party's coins into the pool.
+    [Fact]
+    public void PoolingMovesTheMoneyIntoThePool()
+    {
+        var (menu, canvas, state, _) = OpenTownMenu(TownKind.Shop, 50);
+        menu.PressKey(canvas, 'P', false);
+        Assert.Equal(50, state.PooledMoney.Steel);
+        Assert.Equal(0, state.Current!.Money.Steel);
+    }
+
+    // shop.pas:187-189: Take is offered only while the pool holds money; before that its key does nothing.
+    [Fact]
+    public void TakeIsOnlyOfferedWithMoneyInThePool()
+    {
+        var (menu, canvas, state, _) = OpenTownMenu(TownKind.Shop, 50);
+        menu.PressKey(canvas, 'T', false);
+        Assert.Equal(50, state.Current!.Money.Steel);
+        menu.PressKey(canvas, 'P', false);
+        menu.PressKey(canvas, 'T', false);
+        menu.PressKey(canvas, '\r', false);
+        Type(menu, canvas, "20\r");
+        Assert.Equal(20, state.Current!.Money.Steel);
+        Assert.Equal(30, state.PooledMoney.Steel);
+    }
+
+    // money.pas:235-304: Share divides the pool among the party.
+    [Fact]
+    public void SharingGivesTheMoneyBack()
+    {
+        var (menu, canvas, state, _) = OpenTownMenu(TownKind.Temple, 50);
+        menu.PressKey(canvas, 'P', false);
+        menu.PressKey(canvas, 'S', false);
+        Assert.Equal(0, state.PooledMoney.Steel);
+        Assert.Equal(50, state.Current!.Money.Steel);
+    }
+
+    // shop.pas:204-211: leaving with money in the pool asks; Yes (the default) goes back for it, No leaves.
+    [Fact]
+    public void LeavingTheShopWithMoneyAsksFirst()
+    {
+        var (menu, canvas, state, closed) = OpenTownMenu(TownKind.Shop, 50);
+        menu.PressKey(canvas, 'P', false);
+        menu.PressKey(canvas, 'E', false);
+        menu.PressKey(canvas, '\r', false);
+        Assert.False(closed());
+        menu.PressKey(canvas, 'E', false);
+        menu.PressKey(canvas, 'N', false);
+        Assert.True(closed());
+        Assert.Equal(InterfaceState.Camping, state.Interface);
+    }
+
+    // temple.pas:303-309: the temple's question defaults to No.
+    [Fact]
+    public void LeavingTheTempleWithMoneyDefaultsToLeaving()
+    {
+        var (menu, canvas, _, closed) = OpenTownMenu(TownKind.Temple, 50);
+        menu.PressKey(canvas, 'P', false);
+        menu.PressKey(canvas, (char)27, true);
+        menu.PressKey(canvas, '\r', false);
+        Assert.True(closed());
+    }
+
+    [Fact]
+    public void LeavingWithAnEmptyPoolAsksNothing()
+    {
+        var (menu, canvas, _, closed) = OpenTownMenu(TownKind.Shop, 0);
+        menu.PressKey(canvas, (char)27, true);
+        Assert.True(closed());
+    }
+
+    // vault.pas:76: Exit leaves the vault at once.
+    [Fact]
+    public void ExitingTheVaultIsImmediate()
+    {
+        var (menu, canvas, state, closed) = OpenTownMenu(TownKind.Vault, 50);
+        menu.PressKey(canvas, 'E', false);
+        Assert.True(closed());
+        Assert.Equal(InterfaceState.Camping, state.Interface);
+    }
+
     // viewchar.pas:705-727: Halve splits a stack of 4 into 2 and 2.
     [Fact]
     public void HalvingSplitsAStack()

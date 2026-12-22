@@ -200,7 +200,7 @@ public sealed partial class CampMenu
     {
         var c = state.Current!;
         frames.DrawCharSheetFrame(canvas, state.MoonPhases);
-        panel.DisplayCreatureName(canvas, c, 1, 1, false, Core.Input.InterfaceState.Camping);
+        panel.DisplayCreatureName(canvas, c, 1, 1, false, state.Interface);
         text.DisplayString(canvas, 20, 1, White, 0, "Status:");
         text.DisplayString(canvas, 27, 1, LightGreen, 0, StatusNames[(int)c.Status]);
         text.DisplayString(canvas, 1, 3, White, 0, Name(GenderNames, c.Identity.Gender));

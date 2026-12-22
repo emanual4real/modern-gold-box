@@ -36,7 +36,9 @@ public sealed partial class CampMenu
         ["in Memory", "in Grimoire", "on Scroll", "on Scrolls", "to Choose", "to Memorize", "to Scribe"];
 
     private readonly MessagePause pause = new(text);
-    private readonly VerticalMenuView vertical = new(text, menu, new MenuClickContext { Interface = InterfaceState.Camping });
+    private readonly MenuClickContext verticalClick = new() { Interface = InterfaceState.Camping };
+    private VerticalMenuView? verticalView;
+    private VerticalMenuView vertical => verticalView ??= new VerticalMenuView(text, menu, verticalClick);
     private IEnumerator<bool>? flow;
     private SpellList? list;
     private int spellIndex = -1;
@@ -185,7 +187,7 @@ public sealed partial class CampMenu
         if (clearAfterPause)
         {
             clearAfterPause = false;
-            PartyPanel.ClearMessageWindow(canvas, InterfaceState.Camping);
+            PartyPanel.ClearMessageWindow(canvas, state.Interface);
         }
         Resume(canvas);
     }
@@ -240,7 +242,7 @@ public sealed partial class CampMenu
             }
         }
         var name = state.Current!;
-        panel.DisplayCreatureName(canvas, name, 1, 1, true, InterfaceState.Camping);
+        panel.DisplayCreatureName(canvas, name, 1, 1, true, state.Interface);
         text.DisplayString(canvas, name.Identity.Name.Length + 4, 1, LightGreen, 0, "Spells " + ListHeadings[(int)listMode]);
         // magic.pas:SpellSelection, 554-585.
         var query = ChooseSpellQuery;
@@ -314,7 +316,7 @@ public sealed partial class CampMenu
     private void BeginMessage(IndexedCanvas canvas, DeathKnightsCharacter who, string message, bool wait = true)
     {
         CanvasText.ClearRect(canvas, 1, 17, 38, 22);
-        panel.DisplayCreatureName(canvas, who, 1, 18, false, InterfaceState.Camping);
+        panel.DisplayCreatureName(canvas, who, 1, 18, false, state.Interface);
         var window = new MessageWindow(text);
         window.Print(canvas, 1, 19, 38, 22, LightGreen, 0, true, message);
         if (!wait)

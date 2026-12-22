@@ -36,6 +36,7 @@ public sealed class ScriptPlayer
         InputString,
         InputNumber,
         Delay,
+        Host,
     }
 
     private readonly CanvasText text;
@@ -88,6 +89,18 @@ public sealed class ScriptPlayer
         events = script.GetEnumerator();
         wait = Wait.None;
         Run(canvas);
+    }
+
+    /// <summary>The host takes over (a shop, temple or vault screen): the script waits until <see cref="Release"/>.</summary>
+    public void Hold() => wait = Wait.Host;
+
+    /// <summary>The host's screen is done: the script goes on.</summary>
+    public void Release(IndexedCanvas canvas)
+    {
+        if (wait == Wait.Host)
+        {
+            Done(canvas);
+        }
     }
 
     /// <summary>Stops the script run, as when another game is loaded.</summary>

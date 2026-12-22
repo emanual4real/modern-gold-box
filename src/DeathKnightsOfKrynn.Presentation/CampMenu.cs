@@ -74,7 +74,7 @@ public interface ICampState
     byte TextDelay { get; set; }
 
     /// <summary>GDVars.interfaceState: the camp, the shop and temple, or the vault; it decides which words the sheet and the Items menu offer.</summary>
-    InterfaceState Interface { get; }
+    InterfaceState Interface { get; set; }
 
     /// <summary>GDVars.pooledMoney[4..6]: the party's pooled steel, gems and jewelry, which a sale, an identification or a deposit may draw on or add to.</summary>
     (int Steel, int Gems, int Jewelry) PooledMoney { get; set; }
@@ -139,6 +139,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         Coin,
         Amount,
         RuleBook,
+        Town,
     }
 
     private Mode mode;
@@ -195,6 +196,11 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     /// <summary>The menu again after a choice that returns to it (camp.pas:1322-1326).</summary>
     public void Reopen(IndexedCanvas canvas)
     {
+        if (town != TownKind.None)
+        {
+            ReopenTown(canvas);
+            return;
+        }
         mode = Mode.Main;
         menu.Menu.EnableChoices(6);
         menu.Menu.SelectedChoice = 1;
@@ -369,6 +375,9 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             case Mode.View:
                 ViewAnswer(canvas, answer, extended);
                 return null;
+            case Mode.Town:
+                TownAnswer(canvas, answer, extended);
+                return null;
             case Mode.Alter:
                 AlterAnswer(canvas, answer, extended);
                 return null;
@@ -424,9 +433,9 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     // camp.pas:1323-1330, 889-895 and others: DisplayRoster(current, False), SelectAdjacentCharacter, DisplayRoster(current, True).
     private void SelectAdjacent(IndexedCanvas canvas, byte key)
     {
-        panel.DisplayRoster(canvas, state.Party, state.CurrentIndex, false, InterfaceState.Camping, false);
+        panel.DisplayRoster(canvas, state.Party, state.CurrentIndex, false, state.Interface, false);
         state.SelectAdjacent(key);
-        panel.DisplayRoster(canvas, state.Party, state.CurrentIndex, true, InterfaceState.Camping, false);
+        panel.DisplayRoster(canvas, state.Party, state.CurrentIndex, true, state.Interface, false);
     }
 
     // camp.pas:877-911 CampAlterMenu: the menu comes back after each choice until Exit.
@@ -509,7 +518,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
                 {
                     state.MoveCurrent(answer == Up);
                 }
-                panel.DisplayParty(canvas, state.Party, state.CurrentIndex, InterfaceState.Camping, false);
+                panel.DisplayParty(canvas, state.Party, state.CurrentIndex, state.Interface, false);
             }
         }
         else
@@ -521,7 +530,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             }
             else
             {
-                PartyPanel.ClearMessageWindow(canvas, InterfaceState.Camping);
+                PartyPanel.ClearMessageWindow(canvas, state.Interface);
             }
         }
         OpenOrder(canvas);
@@ -531,7 +540,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     private void PrintSelected(IndexedCanvas canvas)
     {
         CanvasText.ClearRect(canvas, 1, 17, 38, 22);
-        panel.DisplayCreatureName(canvas, state.Party[state.CurrentIndex], 1, 18, false, InterfaceState.Camping);
+        panel.DisplayCreatureName(canvas, state.Party[state.CurrentIndex], 1, 18, false, state.Interface);
         text.DisplayString(canvas, 1, 19, LightGreen, 0, HasBeenSelected);
     }
 
@@ -569,7 +578,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         state.TextDelay = delay;
         if (done)
         {
-            PartyPanel.ClearMessageWindow(canvas, InterfaceState.Camping);
+            PartyPanel.ClearMessageWindow(canvas, state.Interface);
             OpenAlter(canvas);
             return;
         }
