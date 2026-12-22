@@ -59,9 +59,13 @@ public sealed class TargetFinder(
     /// seeker's icon within <paramref name="range"/>, nearest first. The distances are doubled.
     /// </summary>
     public IReadOnlyList<GridTargetEntry<RoundCreature>> BuildTargetList(RoundCreature seeker, int range) =>
+        BuildTargetList(seeker.X, seeker.Y, seeker.IconSize, range);
+
+    /// <summary>pathing.pas:BuildTargetList from a cell (x, y) for an icon of <paramref name="iconSize"/>: the creatures near a spell's aimed cell.</summary>
+    public IReadOnlyList<GridTargetEntry<RoundCreature>> BuildTargetList(int x, int y, byte iconSize, int range) =>
         GridTargetListBuilder.Build(
-            new GridPoint(seeker.X, seeker.Y),
-            seeker.IconSize,
+            new GridPoint(x, y),
+            iconSize,
             range,
             GridDirection.Any,
             creatures
@@ -71,7 +75,7 @@ public sealed class TargetFinder(
                     new GridPoint(creature.X, creature.Y),
                     creature.IconSize)),
             point => arena.Terrain(point.X, point.Y).Blocking,
-            arena.Terrain(seeker.X, seeker.Y).Clearance,
+            arena.Terrain(x, y).Clearance,
             ignoreTerrain: distanceMode);
 
     /// <summary>

@@ -162,4 +162,79 @@ public sealed class ManualActionsTests
         Assert.Same(near, targets[1]);
         Assert.Same(archer, targets[0]);
     }
+
+    private static byte SpellWhere(Func<DeathKnightsOfKrynn.Core.Magic.SpellInfo, bool> match) =>
+        (byte)Enumerable.Range(1, DeathKnightsOfKrynn.Core.Magic.SpellTable.Count)
+            .First(id => match(DeathKnightsOfKrynn.Core.Magic.SpellTable.Get((byte)id)!.Value));
+
+    private static void Memorize(RoundCreature creature, params byte[] spells) =>
+        creature.Character = creature.Character with
+        {
+            Spells = new DeathKnightsOfKrynn.Core.Characters.SpellBlock(
+                [.. spells.Select((spell, slot) => new DeathKnightsOfKrynn.Core.Characters.MemorizedSpell(slot, spell, false))], [], []),
+        };
+
+    // ViewChar.SpellMenu lists each memorized spell once; cbtacts.pas:1203-1206 refuses a camp-only one after it is picked.
+    [Fact]
+    public void TheSpellMenuListsEachMemorizedCombatSpellOnce()
+    {
+        var combat = SpellWhere(row => row.CombatOk != 0);
+        var campOnly = SpellWhere(row => row.CombatOk == 0);
+        var caster = Creature(0, 5);
+        Memorize(caster, combat, combat, campOnly);
+
+        Assert.Equal([combat, campOnly], Actions(caster, Creature(1, 8)).CastableSpells(caster));
+        Assert.True(ManualActions.CastInCombat(combat));
+        Assert.False(ManualActions.CastInCombat(campOnly));
+    }
+
+    // cbtacts.pas:1053-1063: a spell on the caster alone asks nothing; one that aims asks for the aim first.
+    [Fact]
+    public void ACastAsksForAnAimUntilItHasOne()
+    {
+        var self = SpellWhere(row => row.CombatOk != 0 && (row.Targeting & 0x0F) == 0 && row.CastingTime < 3);
+        var aimed = SpellWhere(row => row.CombatOk != 0 && (row.Targeting & 0x0F) == 4 && row.CastingTime < 3);
+        var caster = Creature(0, 5);
+        Memorize(caster, self, aimed);
+        var foe = Creature(1, 8);
+        var actions = Actions(caster, foe);
+
+        Assert.Equal(ManualActions.CastStatus.NeedAim, actions.Cast(caster, aimed, []).Status);
+        Assert.False(actions.TurnOver);
+        Assert.Equal(ManualActions.CastStatus.Done, actions.Cast(caster, aimed, [new(new AimResult(foe, foe.X, foe.Y), false)]).Status);
+        Assert.True(actions.TurnOver);
+    }
+
+    // magic.pas:1040-1046 (via the abort of CastSpell): giving up the aim asks "abort the spell?", and a yes spends the spell.
+    [Fact]
+    public void GivingUpTheAimAsksToAbortAndAYesSpendsTheSpell()
+    {
+        var aimed = SpellWhere(row => row.CombatOk != 0 && (row.Targeting & 0x0F) == 4 && row.CastingTime < 3);
+        var caster = Creature(0, 5);
+        Memorize(caster, aimed);
+        var actions = Actions(caster, Creature(1, 8));
+
+        Assert.Equal(ManualActions.CastStatus.NeedAbort, actions.Cast(caster, aimed, [new(null, false)]).Status);
+        Assert.Equal(ManualActions.CastStatus.Done, actions.Cast(caster, aimed, [new(null, false), new(null, true)]).Status);
+        Assert.All(caster.Character.Spells!.Memorized, entry => Assert.True(entry.Pending));
+    }
+
+    // cbtacts.pas:1223-1235: a spell that takes time is begun, not cast, and waits for the caster's next turn.
+    [Fact]
+    public void ASlowSpellIsBegunAndCastOnTheNextTurn()
+    {
+        var slow = SpellWhere(row => row.CombatOk != 0 && row.CastingTime >= 3 && (row.Targeting & 0x0F) == 0);
+        var caster = Creature(0, 5);
+        Memorize(caster, slow);
+        var actions = Actions(caster, Creature(1, 8));
+
+        Assert.Equal(ManualActions.CastStatus.Done, actions.Cast(caster, slow, []).Status);
+        Assert.Equal(slow, caster.SpellCast);
+        Assert.False(Assert.Single(caster.Character.Spells!.Memorized).Pending);
+
+        // combat.pas:283-287: the next turn casts it first.
+        Assert.Equal(ManualActions.CastStatus.Done, actions.Cast(caster, 0, []).Status);
+        Assert.Equal(0, caster.SpellCast);
+        Assert.All(caster.Character.Spells!.Memorized, entry => Assert.True(entry.Pending));
+    }
 }

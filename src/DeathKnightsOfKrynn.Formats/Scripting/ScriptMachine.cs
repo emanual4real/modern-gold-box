@@ -504,11 +504,13 @@ public sealed class ScriptMachine
             robe => Memory[(ushort)(0x4B00 + 0x1F8 + robe)]);
         var ai = new CombatAi(services, random);
         services.Ai = ai;
+        services.InDungeon = Memory[InDungeonAddress] != 0;
         var hook = new ManualHook();
         var loop = new CombatLoop(fighters, start, new FightServices(fighters, services, start, ai, new ZoneClock(Memory), hook), random)
         {
             SurpriseMask = Memory[SurpriseAddress],
         };
+        services.Spells.DelayTurn = loop.DelayTurn;
         hook.Actions = new ManualActions(services, loop, fighters);
         return new FightSession(loop, fighters, start, services.Map, hook, () =>
         {

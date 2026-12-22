@@ -74,6 +74,48 @@ internal sealed class FightAiServices(
     /// </summary>
     public CombatAi? Ai { get; set; }
 
+    /// <summary>GDVars.zone0^.inDungeon: Fireball shrinks and Lightning Bolt rebounds only there (set by the script machine).</summary>
+    public bool InDungeon { get; set; }
+
+    private SpellCaster? spellCaster;
+    private CombatSpellActions? spells;
+
+    /// <summary>magic.pas:CastSpell and its handlers, as the fight runs them.</summary>
+    public SpellCaster Caster => spellCaster ??= BuildCaster();
+
+    private SpellCaster BuildCaster()
+    {
+        // fxengine.pas:AttackRoll against the defender's armor class (magic.pas:938): the raw value, 60 less the shown class.
+        var created = new SpellCaster(
+            Effects,
+            (attacker, defender) => Attacks?.AttackRoll(attacker, defender, unchecked((byte)(60 - defender.Character.Combat.FrontArmorClass))) ?? true,
+            creature => Targets.CountTargets(creature, 1, false) > 0)
+        {
+            Shapes = Shapes,
+            InDungeon = InDungeon,
+        };
+        created.InitSpellFns();
+        return created;
+    }
+
+    private SpellShapes? shapes;
+
+    private SpellShapes Shapes => shapes ??= new SpellShapes(
+        state.Arena,
+        (x, y) => Map.GetArenaContents(x, y).CreatureSlot,
+        (x, y, range) => [.. Targets.BuildTargetList(x, y, 1, range)
+            .Select(entry => (byte)(creatures.ToList().IndexOf(entry.Target) + 1))]);
+
+    /// <summary>cbtacts.pas:CastSpellCombat and its target selection (SelectCombatTargets), for the player or the computer.</summary>
+    public CombatSpellActions Spells => spells ??= BuildSpells();
+
+    private CombatSpellActions BuildSpells()
+    {
+        var rating = new SpellRating(Targets, spell => SpellRules.CalcSpellRange(spell, CasterLevel(spell), false),
+            () => Effects.State.CurrentCreature);
+        return new CombatSpellActions(Effects, Caster, rating, Targets, Shapes, random);
+    }
+
     // Without the ITEMS table nothing can be attacked with: the resolver needs it.
     private AttackResolver? Attacks => table is null
         ? null

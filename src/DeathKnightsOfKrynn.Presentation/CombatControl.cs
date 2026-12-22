@@ -1,6 +1,7 @@
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Input;
+using DeathKnightsOfKrynn.Core.Magic;
 using DeathKnightsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Presentation;
 
@@ -32,6 +33,11 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     public const string ArmorClassHeader = "AC";
     public const string HelplessText = "(helpless)";
     public const string CastingText = "(casting)";
+    public const string SpellWords = "Next Prev Cast Exit";
+    public const string SpellPrompt = "spell: ";
+    public const string CampOnlySpell = "Camp Only Spell";
+    public const string BeginsCasting = "Begins Casting";
+    public const string AbortSpellPrompt = "abort the spell? ";
 
     private static readonly string[] StatusNames = ["Okay", "Animated", "tempgone", "Running", "Unconscious", "Dying", "Dead", "Stoned", "Gone"];
 
@@ -104,6 +110,15 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
         }
         PrintInfo(creature, actions);
         var done = false;
+        if (creature.SpellCast > 0)
+        {
+            // combat.pas:283-287: a spell begun on an earlier turn is cast before anything else.
+            foreach (var wait in RunCast(creature, actions, 0))
+            {
+                yield return wait;
+            }
+            yield break;
+        }
         while (!done)
         {
             var choices = actions.CommandChoices(creature);
@@ -143,6 +158,12 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                         yield return wait;
                     }
                     break;
+                case 3:
+                    foreach (var wait in CastMenu(creature, actions))
+                    {
+                        yield return wait;
+                    }
+                    break;
                 case 5:
                     actions.Guard(creature);
                     break;
@@ -171,7 +192,7 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     private IndexedCanvas canvas = null!;
 
     /// <summary>The canvas the control draws on.</summary>
-    public void Attach(IndexedCanvas canvas) => canvas = canvas;
+    public void Attach(IndexedCanvas canvas) => this.canvas = canvas;
 
     // MenuCore.EnableChoices / AppendChoice, then MenuHorizontal: the words of the choices offered, until one is answered.
     private IEnumerable<bool> Ask(string label, string words, IReadOnlyList<int> choices, int selected = 1)
@@ -385,6 +406,171 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
         }
         CanvasText.ClearRect(canvas, 0, 23, 39, 23);
         view.ScrollTo(canvas, fight, creature);
+    }
+
+    // cbtacts.pas:CastSpellCombat (1187-1245): the spell is picked, then cast.
+    // PORT DEFECT: cbtacts.pas:1199 picks the spell on ViewChar.SpellMenu, a full-screen list; here Next and Prev walk the memorized spells
+    // in the side panel (the spells are the same, each once).
+    private IEnumerable<bool> CastMenu(RoundCreature creature, ManualActions actions)
+    {
+        var spells = actions.CastableSpells(creature);
+        if (spells.Count == 0)
+        {
+            yield break;
+        }
+        var index = 0;
+        byte picked = 0;
+        var stop = false;
+        while (!stop)
+        {
+            var name = SpellNames.Get(spells[index]);
+            text.DisplayString(canvas, 23, 12, LightGreen, Black, "Spell");
+            CanvasText.ClearRect(canvas, 23, 13, 38, 13);
+            text.DisplayString(canvas, 23, 13, White, Black, name.Length > 16 ? name[..16] : name);
+            foreach (var wait in Ask(SpellPrompt, SpellWords, [0, 1, 2, 3], 3))
+            {
+                yield return wait;
+            }
+            if (answerExtended)
+            {
+                stop = answer == 27;
+                continue;
+            }
+            switch (answer)
+            {
+                case 0:
+                    index = (index + 1) % spells.Count;
+                    break;
+                case 1:
+                    index = (index + spells.Count - 1) % spells.Count;
+                    break;
+                case 2:
+                    picked = spells[index];
+                    stop = true;
+                    break;
+                case 3:
+                    stop = true;
+                    break;
+            }
+        }
+        PrintInfo(creature, actions);
+        if (picked == 0)
+        {
+            yield break;
+        }
+        if (!ManualActions.CastInCombat(picked))
+        {
+            foreach (var wait in Message(CampOnlySpell))
+            {
+                yield return wait;
+            }
+            yield break;
+        }
+        foreach (var wait in RunCast(creature, actions, picked))
+        {
+            yield return wait;
+        }
+    }
+
+    // CastSpellCombat's casting (Magic.CastSpell, magic.pas:992-): ask for each aim the spell needs, and for the abort of a given-up aim.
+    private IEnumerable<bool> RunCast(RoundCreature creature, ManualActions actions, byte spell)
+    {
+        var answers = new List<ManualActions.CastAnswer>();
+        while (true)
+        {
+            var step = actions.Cast(creature, spell, answers);
+            if (step.Status == ManualActions.CastStatus.Done)
+            {
+                break;
+            }
+            if (step.Status == ManualActions.CastStatus.NeedAim)
+            {
+                AimResult? aim = null;
+                foreach (var wait in SpellAim(creature, actions, spell == 0 ? creature.SpellCast : spell, result => aim = result))
+                {
+                    yield return wait;
+                }
+                answers.Add(new ManualActions.CastAnswer(aim, false));
+            }
+            else
+            {
+                var yes = false;
+                foreach (var wait in YesNo(AbortSpellPrompt, result => yes = result))
+                {
+                    yield return wait;
+                }
+                answers.Add(new ManualActions.CastAnswer(null, yes));
+            }
+        }
+        CanvasText.ClearRect(canvas, 0, 23, 39, 23);
+        if (actions.TurnOver && creature.SpellCast > 0)
+        {
+            // cbtacts.pas:1218: CharHlp.PrintCreatureMessage(current, 'Begins Casting', 10, True).
+            foreach (var wait in Message(BeginsCasting))
+            {
+                yield return wait;
+            }
+        }
+        view.ScrollTo(canvas, fight, creature);
+        PrintInfo(creature, actions);
+    }
+
+    // cbtacts.pas:CombatAimMenu in spell mode (1665-1860): Next and Prev walk the creatures nearest first, Target takes the one in the cursor
+    // when the spell reaches it, Center recentres the view and Exit gives the aim up.
+    // Unimplemented: the Manual cursor of the aim menu, so a spell that aims at an empty cell is aimed at a creature's cell.
+    private IEnumerable<bool> SpellAim(RoundCreature creature, ManualActions actions, byte spell, Action<AimResult?> result)
+    {
+        var (targets, index) = actions.AimTargets(creature);
+        var range = actions.SpellRange(creature, spell);
+        var stop = false;
+        result(null);
+        if (targets.Count == 0)
+        {
+            yield break;
+        }
+        while (!stop)
+        {
+            var target = targets[index];
+            view.DrawCursor(canvas, fight, target.X, target.Y);
+            PrintInfo(target, actions);
+            var distance = actions.Distance(creature, target);
+            text.DisplayString(canvas, 0, 23, LightGreen, Black, RangeLabel + distance + "  ");
+            List<int> choices = [0, 1];
+            if (range == 255 || distance <= range)
+            {
+                choices.Add(3);
+            }
+            choices.AddRange([4, 5]);
+            foreach (var wait in Ask(AimPrompt, AimWords, choices, Math.Min(choices.Contains(3) ? 4 : 1, choices.Count)))
+            {
+                yield return wait;
+            }
+            if (answerExtended)
+            {
+                stop = answer == 27;
+                continue;
+            }
+            switch (answer)
+            {
+                case 0:
+                    index = (index + 1) % targets.Count;
+                    break;
+                case 1:
+                    index = (index + targets.Count - 1) % targets.Count;
+                    break;
+                case 3:
+                    result(new AimResult(target, target.X, target.Y));
+                    stop = true;
+                    break;
+                case 4:
+                    view.ScrollTo(canvas, fight, target);
+                    break;
+                case 5:
+                    stop = true;
+                    break;
+            }
+        }
+        CanvasText.ClearRect(canvas, 0, 23, 39, 23);
     }
 
     // charhlp.pas:CombatPrintCreatureInfo (1620-1660): the creature's name, hit points, armor class, readied weapon and state in the panel.

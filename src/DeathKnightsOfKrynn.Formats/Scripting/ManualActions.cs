@@ -1,5 +1,6 @@
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
+using DeathKnightsOfKrynn.Core.Magic;
 
 namespace DeathKnightsOfKrynn.Formats.Scripting;
 
@@ -307,5 +308,93 @@ public sealed class ManualActions
         {
             creature.Character = creature.Character with { Combat = creature.Character.Combat with { QuickFight = 0 } };
         }
+    }
+
+    /// <summary>What a cast still needs from the player (see <see cref="Cast"/>).</summary>
+    public enum CastStatus
+    {
+        /// <summary>The cast ran (or was begun): <see cref="TurnOver"/> says whether the turn ended.</summary>
+        Done,
+
+        /// <summary>The next target is needed: an aim (<see cref="CastStep.GroundOk"/> when an empty cell may be chosen), or null to give up.</summary>
+        NeedAim,
+
+        /// <summary>The aim was given up: "abort the spell?" (a yes spends the spell, a no aims again).</summary>
+        NeedAbort,
+    }
+
+    /// <summary>The outcome of one try of a cast.</summary>
+    public readonly record struct CastStep(CastStatus Status, bool GroundOk);
+
+    /// <summary>One answer to a cast's questions: an aim (null when given up) or a yes/no.</summary>
+    public readonly record struct CastAnswer(AimResult? Aim, bool Yes);
+
+    private sealed class NeedAnswer(CastStep step) : Exception
+    {
+        public CastStep Step { get; } = step;
+    }
+
+    /// <summary>ViewChar.SpellMenu: the spells the creature has memorized and not yet cast, each once.</summary>
+    public IReadOnlyList<byte> CastableSpells(RoundCreature creature) =>
+        creature.Character.Spells is { } block
+            ? [.. block.Memorized.Where(m => !m.Pending && m.Spell > 0).Select(m => m.Spell).Distinct()]
+            : [];
+
+    /// <summary>magic.pas:CalcSpellRange for the creature casting the spell: how far the aim menu lets the spell reach.</summary>
+    public byte SpellRange(RoundCreature creature, byte spell)
+    {
+        fight.Effects.State.CurrentCreature = creature;
+        return SpellRules.CalcSpellRange(spell, fight.CasterLevel(spell), false);
+    }
+
+    /// <summary>cbtacts.pas:1203-1206: a spell that cannot be cast in combat is refused ("Camp Only Spell").</summary>
+    public static bool CastInCombat(byte spell) => (SpellTable.Get(spell) ?? default).CombatOk != 0;
+
+    /// <summary>
+    /// cbtacts.pas:CastSpellCombat (1187-1245) for a spell the player picked (the pending one, combat.pas:283-287, when
+    /// <paramref name="spell"/> is 0 and the creature has begun one). The aims and the abort question the cast asks are answered from
+    /// <paramref name="answers"/>, in order; when one is missing the cast stops before it changes anything and says what it needs, so the
+    /// caller asks the player and tries again with the answer added.
+    /// </summary>
+    // PORT DEFECT: the cast runs again from its start with the answers so far, since a cast cannot wait inside the player's menus here (the
+    // random numbers a selection draws are drawn again; the outcome of the spell itself is drawn once, when every answer is known).
+    public CastStep Cast(RoundCreature creature, byte spell, IReadOnlyList<CastAnswer> answers)
+    {
+        var next = 0;
+        var spells = fight.Spells;
+        fight.Effects.State.CurrentCreature = creature;
+        spells.ManualAim = (_, ground) => next < answers.Count
+            ? answers[next++].Aim
+            : throw new NeedAnswer(new CastStep(CastStatus.NeedAim, ground));
+        spells.ConfirmAbort = () => next < answers.Count
+            ? answers[next++].Yes
+            : throw new NeedAnswer(new CastStep(CastStatus.NeedAbort, false));
+        var pending = spell == 0 ? creature.SpellCast : (byte)0;
+        try
+        {
+            if (pending > 0)
+            {
+                creature.SpellCast = 0;
+                fight.Caster.CastSpell(
+                    pending, true, false, () => spells.SelectCombatTargets(pending, false), () => spells.ConfirmAbort(),
+                    () => creature.Character = CharacterRules.RemoveSpell(creature.Character, pending), () => false);
+                TurnOver = CombatAi.EndActions(creature);
+            }
+            else
+            {
+                TurnOver = spells.CastSpellCombat(spell, false);
+            }
+        }
+        catch (NeedAnswer need)
+        {
+            creature.SpellCast = pending;
+            return need.Step;
+        }
+        finally
+        {
+            spells.ManualAim = null;
+            spells.ConfirmAbort = null;
+        }
+        return new CastStep(CastStatus.Done, false);
     }
 }
