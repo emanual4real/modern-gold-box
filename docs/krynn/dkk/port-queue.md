@@ -57,7 +57,7 @@ Order: rules without a screen first (they are testable), then the spells that si
 
 - [x] F1 text and menus: `textrend` (23), `menucore` (42), `border` (8)
 - [x] F2 combat screens: the rest of `cbtmap` (draw, palette, scroll), `charhlp` display routines, `combat` menus, `cbtacts` aim menus, `postcbt` menus, `viewchar` screens
-- [ ] F3 graphics and portraits: `blit` (28), `portrait` (6), `sym8x8`
+- [x] F3 graphics and portraits: `blit` (28), `portrait` (6), `sym8x8`
 - [ ] F4 input: `mouse` (8), `joystick` (6)
 - [ ] F5 sound: `sounddrv` (8), `musdrv` (4), `music` (6)
 - [ ] F6 start-up: `intro` (4), `gameboot`, `gameinit` (3), `copyprot` (2), `heaperr`

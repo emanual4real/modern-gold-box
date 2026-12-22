@@ -1,15 +1,15 @@
 Pascal unit,Routine,Status,C# owner,Test,Pascal source lines,Notes
-blit,ComputeMask,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:17,
-blit,SrcNibble,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:24,
-blit,SetVideoMode,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:29,
-blit,RestoreVideoMode,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:33,
+blit,ComputeMask,Implemented,PictureBits.ComputeMask,PictureBitsTests,origin source/death-knights-of-krynn/src/blit.pas:17,"Tests derived from the Pascal. rule only"
+blit,SrcNibble,Implemented,PictureBits.SrcNibble,PictureBitsTests,origin source/death-knights-of-krynn/src/blit.pas:24,"Tests derived from the Pascal. rule only"
+blit,SetVideoMode,Not applicable,,,origin source/death-knights-of-krynn/src/blit.pas:29,"Tests derived from the Pascal. BIOS video mode; the host window replaces it"
+blit,RestoreVideoMode,Not applicable,,,origin source/death-knights-of-krynn/src/blit.pas:33,"Tests derived from the Pascal. BIOS video mode; the host window replaces it"
 blit,LoadPic,Partial,DaxPictureCodec,DaxPictureCodecTests,origin source/death-knights-of-krynn/src/blit.pas:43,Reads the picture; the mask is the transparent colour at draw time.
 blit,ExpandPicFrames,Partial,DaxPictureCodec,DaxPictureCodecTests,origin source/death-knights-of-krynn/src/blit.pas:56,256 frames for a count of 255 (blit.md B-D1).
 blit,BlitTileCell,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:70,
 blit,BlitTileClipped,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:82,
-blit,MirrorBits,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:87,
-blit,MirrorPairs,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:92,
-blit,MirrorNibbles,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:97,
+blit,MirrorBits,Implemented,PictureBits.MirrorBits,PictureBitsTests,origin source/death-knights-of-krynn/src/blit.pas:87,"Tests derived from the Pascal. rule only"
+blit,MirrorPairs,Implemented,PictureBits.MirrorPairs,PictureBitsTests,origin source/death-knights-of-krynn/src/blit.pas:92,"Tests derived from the Pascal. rule only"
+blit,MirrorNibbles,Implemented,PictureBits.MirrorNibbles,PictureBitsTests,origin source/death-knights-of-krynn/src/blit.pas:97,"Tests derived from the Pascal. rule only"
 blit,MirrorPic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:103,
 blit,GrabPic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:110,
 blit,ShowPic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:118,
