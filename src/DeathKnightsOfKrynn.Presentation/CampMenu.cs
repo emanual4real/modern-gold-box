@@ -1,5 +1,6 @@
 using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;
+using DeathKnightsOfKrynn.Core.Items;
 using DeathKnightsOfKrynn.Core.Input;
 using ModernGoldBox.Presentation;
 namespace DeathKnightsOfKrynn.Presentation;
@@ -41,6 +42,21 @@ public interface ICampState
     /// <summary>camp.pas:OrderMoveUp and OrderMoveDown: moves the current member and keeps it current.</summary>
     void MoveCurrent(bool up);
 
+    /// <summary>The member the menus act on; setting it replaces that member in the party.</summary>
+    DeathKnightsCharacter? Current { get; set; }
+
+    /// <summary>GDVars.baseItems, which the spell lists need to tell what a class may cast in armor.</summary>
+    BaseItemTable? BaseItems { get; }
+
+    /// <summary>zone0^.antiMagic (types.pas:337): no casting in the area.</summary>
+    bool AntiMagic { get; }
+
+    /// <summary>zone0^.ecl[robeOrder + $4CF8]: the phase of the moon of a robe order (camp.pas:355).</summary>
+    byte RobeMoon(int robeOrder);
+
+    /// <summary>The three moons' phases, for the frames.</summary>
+    IReadOnlyList<int> MoonPhases { get; }
+
     /// <summary>zone0^.difficulty, 1..5.</summary>
     byte Difficulty { get; set; }
 
@@ -55,7 +71,7 @@ public interface ICampState
 /// </summary>
 // Unimplemented: the sub-menus the choices open (View, Magic, Rest, Fix: camp.pas, viewchar.pas), Alter's Drop (camp.pas:799, needs
 // CharGen.RemoveCreature, D6) and Icon (charhlp customize icon), and the pause of PrintCreatureMessage (only Drop uses it).
-public sealed class CampMenu(CanvasText text, HorizontalMenuView menu, PartyPanel panel, ICampState state)
+public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, PartyPanel panel, ICampState state, DkkFrames frames)
 {
     public const string PartyMakesCamp = "the party makes camp";
     public const string Words = "Save View Magic Rest Alter Fix Exit";
@@ -81,6 +97,10 @@ public sealed class CampMenu(CanvasText text, HorizontalMenuView menu, PartyPane
         Order,
         Speed,
         Level,
+        Magic,
+        Spell,
+        Question,
+        Pause,
     }
 
     private Mode mode;
@@ -119,6 +139,18 @@ public sealed class CampMenu(CanvasText text, HorizontalMenuView menu, PartyPane
 
     public CampAnswer? PressKey(IndexedCanvas canvas, char key, bool extended)
     {
+        if (mode == Mode.Pause)
+        {
+            return null;
+        }
+        if (mode == Mode.Spell)
+        {
+            if (vertical.PressKey(canvas, key, extended) is { } picked)
+            {
+                SpellPicked(canvas, picked);
+            }
+            return null;
+        }
         if (menu.PressKey(canvas, key, extended) is not { } answer)
         {
             return null;
@@ -128,6 +160,18 @@ public sealed class CampMenu(CanvasText text, HorizontalMenuView menu, PartyPane
 
     public CampAnswer? PressClick(IndexedCanvas canvas, int column, int row, MenuClickContext context)
     {
+        if (mode == Mode.Pause)
+        {
+            return null;
+        }
+        if (mode == Mode.Spell)
+        {
+            if (vertical.PressClick(canvas, column, row, context) is { } picked)
+            {
+                SpellPicked(canvas, picked);
+            }
+            return null;
+        }
         if (menu.PressClick(canvas, column, row, context) is not { } click)
         {
             return null;
@@ -140,6 +184,15 @@ public sealed class CampMenu(CanvasText text, HorizontalMenuView menu, PartyPane
         var extended = menu.Menu.ExtendedKey;
         switch (mode)
         {
+            case Mode.Magic:
+                MagicAnswer(canvas, answer, extended);
+                return null;
+            case Mode.Question:
+                Question(canvas, answer);
+                return null;
+            case Mode.Spell:
+            case Mode.Pause:
+                return null;
             case Mode.Quit:
                 return new CampAnswer(answer == 0 ? CampChoice.QuitYes : CampChoice.QuitNo, answer);
             case Mode.Alter:
@@ -169,6 +222,11 @@ public sealed class CampMenu(CanvasText text, HorizontalMenuView menu, PartyPane
         if (choice == CampChoice.Alter)
         {
             OpenAlter(canvas);
+            return null;
+        }
+        if (choice == CampChoice.Magic)
+        {
+            OpenMagic(canvas);
             return null;
         }
         return new CampAnswer(choice, answer);

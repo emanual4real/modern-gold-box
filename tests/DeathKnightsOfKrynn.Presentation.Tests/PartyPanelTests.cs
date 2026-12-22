@@ -13,7 +13,7 @@ public sealed class PartyPanelTests
 
     private static int At(IndexedCanvas canvas, int column, int row) => canvas[column * 8, row * 8];
 
-    private static DeathKnightsCharacter Member(
+    internal static DeathKnightsCharacter Member(
         string name,
         int armorClass = 5,
         byte hitPoints = 12,

@@ -11,9 +11,20 @@ public sealed class CampMenuTests
 
     private sealed class State : ICampState
     {
-        public IReadOnlyList<DeathKnightsCharacter> Party { get; } = [];
+        public IReadOnlyList<DeathKnightsCharacter> Party => Current is null ? [] : [Current];
 
-        public int CurrentIndex => -1;
+        public int CurrentIndex => Current is null ? -1 : 0;
+
+        public DeathKnightsCharacter? Current { get; set; }
+
+        public DeathKnightsOfKrynn.Core.Items.BaseItemTable? BaseItems { get; } = new(
+            Enumerable.Repeat(new DeathKnightsOfKrynn.Core.Items.BaseItem(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 10).ToArray());
+
+        public bool AntiMagic => false;
+
+        public byte RobeMoon(int robeOrder) => 0;
+
+        public IReadOnlyList<int> MoonPhases => [0, 0, 0];
 
         public List<byte> Selected { get; } = [];
 
@@ -33,7 +44,7 @@ public sealed class CampMenuTests
     private static (CampMenu Menu, IndexedCanvas Canvas) Open(State state)
     {
         var text = Text();
-        var menu = new CampMenu(text, new HorizontalMenuView(text, new HorizontalMenu()), new PartyPanel(text), state);
+        var menu = new CampMenu(text, new HorizontalMenuView(text, new HorizontalMenu()), new PartyPanel(text), state, new DkkFrames(DkkViewRendererTests.Graphics()));
         var canvas = new IndexedCanvas(320, 200);
         menu.Begin(canvas);
         return (menu, canvas);
@@ -112,5 +123,53 @@ public sealed class CampMenuTests
         menu.PressKey(canvas, 'O', false);
         menu.PressKey(canvas, (char)80, true);
         Assert.Equal([(byte)80], state.Selected);
+    }
+
+    private static DeathKnightsCharacter Cleric()
+    {
+        var slots = Enumerable.Range(0, 4).Select(_ => new byte[8]).ToArray();
+        slots[0][0] = 1;
+        var known = new byte[114];
+        known[2] = 1; // spell 3, Cure Light Wounds
+        var member = PartyPanelTests.Member("Tas");
+        var levels = new sbyte[8];
+        levels[0] = 1;
+        return member with
+        {
+            Abilities = Enumerable.Repeat(new AbilityScore(12, 12), 6).ToArray(),
+            Progression = member.Progression with { ClassLevels = levels },
+            Spells = new SpellBlock([], known, slots),
+        };
+    }
+
+    // camp.pas:433-487: a known spell with a free slot is added as pending (bit 7 in the source).
+    [Fact]
+    public void MemorizingAddsAPendingSpell()
+    {
+        var state = new State { Current = Cleric() };
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'M', false); // Magic
+        menu.PressKey(canvas, 'M', false); // Memorize
+        menu.PressKey(canvas, '\r', false); // the first spell in the list
+        menu.PressKey(canvas, (char)27, false); // leave the list
+        menu.PressKey(canvas, '\r', false); // Keep the pending spells
+        var spell = Assert.Single(state.Current!.Spells!.Memorized);
+        Assert.Equal((byte)3, spell.Spell);
+        Assert.True(spell.Pending);
+        Assert.True(menu.RedrawRequested);
+    }
+
+    // camp.pas:489-570: with no scrolls to copy the character says so, and the magic menu comes back.
+    [Fact]
+    public void ScribingWithNoScrollsSaysSoAndReturnsToTheMagicMenu()
+    {
+        var state = new State { Current = Cleric() };
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'M', false);
+        menu.PressKey(canvas, 'S', false); // Scribe
+        menu.Advance(canvas, 5000);
+        Assert.False(menu.RedrawRequested);
+        menu.PressKey(canvas, 'E', false); // Exit the magic menu
+        Assert.Equal(CampChoice.Exit, menu.PressKey(canvas, 'E', false)?.Choice);
     }
 }

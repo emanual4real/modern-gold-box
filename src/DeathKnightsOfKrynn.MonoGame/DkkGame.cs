@@ -127,7 +127,7 @@ public sealed class DkkGame : GoldBoxHost
         {
             // eclvm.pas:EnterCamp: the before-camp script has played; the camp menu comes next.
             campPending = false;
-            camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp);
+            camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics));
             camp.Begin(canvas);
             return;
         }
@@ -176,6 +176,16 @@ public sealed class DkkGame : GoldBoxHost
                 menus.Open(canvas);
             }
             player.Advance(canvas, gameTime.ElapsedGameTime.TotalMilliseconds);
+            if (camp is { IsOpen: true } open)
+            {
+                open.Advance(canvas, gameTime.ElapsedGameTime.TotalMilliseconds);
+                if (open.RedrawRequested)
+                {
+                    // CharHlp.DisplayNoncombatInterface after the spell menus.
+                    DrawInterface();
+                    open.InterfaceRedrawn(canvas);
+                }
+            }
             Settle();
             foreach (var press in input.Poll(keyboard, Mouse.GetState(), FrameBounds()))
             {

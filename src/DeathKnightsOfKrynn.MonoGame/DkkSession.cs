@@ -1,5 +1,6 @@
 using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;
+using DeathKnightsOfKrynn.Core.Items;
 using DeathKnightsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Formats.Scripting;
 using DeathKnightsOfKrynn.Presentation;
@@ -122,6 +123,7 @@ public sealed class DkkSession(
     }
 
     /// <summary>zone0^.difficulty (types.pas:362): 1..5, at 0x4CF4.</summary>
+    private const ushort AntiMagicAddress = 0x4BE5;
     private const ushort DifficultyAddress = 0x4CF4;
 
     /// <summary>The camp's view of the game (camp.pas Alter menu): the party, its order, the difficulty and the text delay.</summary>
@@ -164,6 +166,26 @@ public sealed class DkkSession(
             machine.Party = party;
             machine.SelectCharacter(to);
         }
+
+        public DeathKnightsCharacter? Current
+        {
+            get => machine.CurrentCharacter;
+            set
+            {
+                if (value is not null && machine.CurrentIndex >= 0)
+                {
+                    machine.ReplaceMember(machine.CurrentIndex, value);
+                }
+            }
+        }
+
+        public BaseItemTable? BaseItems => machine.BaseItems;
+
+        public bool AntiMagic => machine.Memory[AntiMagicAddress] > 0;
+
+        public byte RobeMoon(int robeOrder) => machine.Memory[(ushort)(robeOrder + 0x4CF8)];
+
+        public IReadOnlyList<int> MoonPhases => [machine.Memory[MoonPhaseAddress], machine.Memory[MoonPhaseAddress + 1], machine.Memory[MoonPhaseAddress + 2]];
 
         public byte Difficulty
         {
