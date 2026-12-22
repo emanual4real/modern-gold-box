@@ -12,7 +12,7 @@ map 36 and wall set 1, to the walk to the outpost commander. All scripts in
 `ECL1`-`ECL3` decode.
 
 Commands run by the machine: `$00`-`$09`, `$13`-`$1B`, `$20`, `$23`,
-`$0A`, `$10`, `$1F`, `$25`, `$26`, `$29`, `$2A`, `$2F`, `$30`, `$35`, `$0C`, `$0D`, `$1C`, `$27`, `$3B`, `$3E` (`$0A`, `$3B` and `$3E` need `ScriptMachine.Party`), the `$2D` calls that redraw
+`$0A`, `$10`, `$1F`, `$25`, `$26`, `$29`, `$2A`, `$2F`, `$30`, `$35`, `$0B`, `$0C`, `$0D`, `$1C`, `$27`, `$3B`, `$3E` (`$0A`, `$3B` and `$3E` need `ScriptMachine.Party`), the `$2D` calls that redraw
 and step forward, and `$21` for the map.
 
 ## Stubs and what they leave unverified
@@ -21,7 +21,7 @@ and step forward, and `$21` for the map.
 | --- | --- | --- |
 | Shown to the host as events, nothing drawn or played | text, menus, `$0E`, `$2C`, `$33` | phase 7 |
 | Resolved to wall set loads; the host loads the files | `$37` (`WallSetsEvent`) | done: the first map draws |
-| Passed on as `CommandEvent`, no effect | load monster `$0B`, damage `$2E`, clock `$34`, camp `$38`, delay `$3A`, shop `$3C`, clear box `$3D`, award experience `$41` | phases 4-6 |
+| Passed on as `CommandEvent`, no effect | damage `$2E`, clock `$34`, camp `$38`, delay `$3A`, shop `$3C`, clear box `$3D`, award experience `$41` | phases 4-6 |
 | Combat raises `CombatEvent` and the script goes on as if it were won | `$24` | phase 6 |
 | Restoring the saved character on exit, the party redraw after `$3E`, item templates for `$27`, and `$7F12` (disk swap) | `EclLoadCharacter`, `EclDump`, `EclTreasure`, `SpecialWriteZ1` | phases 5-7 |
 | The host draws `$0C` and `$0D` (`MonsterEvent`: sprite, picture, distance 0-2) | | phase 6 |
@@ -50,10 +50,9 @@ and gets no experience yet. Script 36 jumps to script 35 for the fight.
 `$0C` SETUP MONSTER, `$0D` APPROACH and `$1C` CLEAR MONSTERS run: the machine keeps
 the sprite, picture, direction flags, the distance at `$7EC1` (the nearer of the
 script's greatest distance and the open cells ahead, two at most) and the monster
-count, icon slot and treasure pool. `$0B` LOAD MONSTER is not ported: it needs the
-raw monster record, which is now read (see [monsters.md](./monsters.md)), but
-the machine has no encounter list yet. It is passed on as a stub, so a fight starts
-with no monsters.
+count, icon slot and treasure pool. `$0B` LOAD MONSTER reads the monster record
+(see [monsters.md](./monsters.md)) and fills
+`ScriptMachine.Monsters`. With no `MonsterSource` it is a stub.
 
 ## Source defects kept
 

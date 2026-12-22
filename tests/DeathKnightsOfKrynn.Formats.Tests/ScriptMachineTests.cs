@@ -394,6 +394,107 @@ public sealed class ScriptMachineTests
         Assert.Equal(8, machine.IconAnimation);
     }
 
+    // eclvm.pas:383-487 (EclLoadMonster): copies share a monster's record and
+    // take the next combat icon slot (8 first), and an enemy's hit points follow
+    // the difficulty: hit points x (difficulty + 1) div 4.
+    [Fact]
+    public void LoadMonsterAddsCopiesWithTheNextIconSlot()
+    {
+        var machine = Machine((16, Main([
+            0x0B, .. Byte(5), .. Byte(3), .. Byte(20),
+            0x0B, .. Byte(6), .. Byte(1), .. Byte(21),
+            0x00])));
+        machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 40);
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(4, machine.LoadedMonsterCount);
+        Assert.Equal(["M5", "M5", "M5", "M6"], machine.Monsters.Select(m => m.Identity.Name));
+        Assert.Equal(new byte[] { 8, 8, 8, 9 }, machine.Monsters.Select(m => m.Appearance.PartyOrder));
+        Assert.Equal(20, machine.CombatIcons[8]);
+        Assert.Equal(21, machine.CombatIcons[9]);
+        Assert.Equal(10, machine.IconAnimation);
+    }
+
+    [Theory]
+    [InlineData(5, 1, 60)]    // 40 x 6 div 4
+    [InlineData(1, 1, 20)]    // 40 x 2 div 4
+    [InlineData(0, 1, 40)]    // no scaling
+    [InlineData(6, 1, 40)]    // none above 5
+    [InlineData(5, 0, 40)]    // a friend is not scaled
+    public void LoadMonsterScalesAnEnemysHitPointsByTheDifficulty(byte difficulty, sbyte side, int expected)
+    {
+        var machine = Machine((16, Main([
+            0x09, .. Byte(difficulty), .. At(ScriptMachine.DifficultyAddress),
+            0x0B, .. Byte(5), .. Byte(1), .. Byte(20),
+            0x00])));
+        machine.MonsterSource = id => Monster(id, side: side, hitPoints: 40);
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(expected, machine.Monsters[0].HitPoints.Current);
+        Assert.Equal(expected, machine.Monsters[0].HitPoints.Maximum);
+    }
+
+    [Fact]
+    public void LoadMonsterNeverLeavesAMonsterWithNoHitPoints()
+    {
+        var machine = Machine((16, Main([
+            0x09, .. Byte(1), .. At(ScriptMachine.DifficultyAddress),
+            0x0B, .. Byte(5), .. Byte(1), .. Byte(20),
+            0x00])));
+        machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 1);
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(1, machine.Monsters[0].HitPoints.Current);
+        Assert.Equal(1, machine.Monsters[0].HitPoints.Maximum);
+    }
+
+    [Fact]
+    public void LoadMonsterStopsAtSixtyThreeMonstersAndCountsTheUndead()
+    {
+        var machine = Machine((16, Main([
+            0x0B, .. Byte(5), .. Byte(40), .. Byte(20),
+            0x0B, .. Byte(5), .. Byte(40), .. Byte(20),
+            0x0B, .. Byte(5), .. Byte(1), .. Byte(20),
+            0x00])));
+        machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10) with
+        {
+            Combat = Monster(id, side: 1, hitPoints: 10).Combat with { LevelUndead = 3 },
+        };
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(63, machine.LoadedMonsterCount);
+        Assert.Equal(63, machine.Monsters.Count);
+        // The count of undead is of the monsters read, not of their copies (eclvm.pas:417).
+        Assert.Equal(2, machine.UndeadCount);
+    }
+
+    [Fact]
+    public void ClearMonstersForgetsTheLoadedMonsters()
+    {
+        var machine = Machine((16, Main([0x0B, .. Byte(5), .. Byte(2), .. Byte(20), 0x1C, 0x00])));
+        machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10);
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Empty(machine.Monsters);
+        Assert.Equal(0, machine.LoadedMonsterCount);
+    }
+
+    private static DeathKnightsCharacter Monster(byte id, sbyte side, byte hitPoints)
+    {
+        var monster = Member(true);
+        return monster with
+        {
+            Identity = monster.Identity with { Name = $"M{id}" },
+            HitPoints = monster.HitPoints with { Current = hitPoints, Maximum = hitPoints },
+            Combat = monster.Combat with { Side = side, LevelUndead = 0 },
+        };
+    }
+
     private static DeathKnightsCharacter Member(bool enabled, params (int Slot, byte Spell, bool Pending)[] memorized)
     {
         var character = new ChampionsCharacterImporter()

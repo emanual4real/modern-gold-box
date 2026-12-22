@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Formats.Characters;
 using DeathKnightsOfKrynn.Formats.Import;
 using DeathKnightsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Formats.Scripting;
@@ -64,6 +65,7 @@ public static class DeathKnightsOfKrynnApp
             id => dax.ReadEntry(Read($"ECL{disk}.DAX"), id, MaximumScriptLength).Data,
             id => LoadMap(Read, id),
             new SystemRandom());
+        machine.MonsterSource = new MonsterLibrary(Read).Load;
 
         if (saved is not null)
         {

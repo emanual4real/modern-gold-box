@@ -141,6 +141,70 @@ public sealed class ScriptMachine
     /// <summary>GDVars.iconAnimation: the next combat icon slot, 8 after a clear.</summary>
     public int IconAnimation { get; private set; } = 8;
 
+    /// <summary>Reads a monster by id (saveload.pas:LoadCreatureData); null leaves LOAD MONSTER a stub.</summary>
+    public Func<byte, DeathKnightsCharacter>? MonsterSource { get; set; }
+
+    /// <summary>The monsters of the encounter, in load order (the end of the source's party chain).</summary>
+    public IReadOnlyList<DeathKnightsCharacter> Monsters => monsters;
+
+    /// <summary>The CPIC picture loaded into each combat icon slot (MapTiles.LoadIconAnim).</summary>
+    public IReadOnlyDictionary<int, byte> CombatIcons => combatIcons;
+
+    private const int MonsterLimit = 63;
+    private readonly List<DeathKnightsCharacter> monsters = [];
+    private readonly Dictionary<int, byte> combatIcons = [];
+
+    // eclvm.pas:EclLoadMonster, lines 383-487.
+    // Unimplemented: loading the icon's picture; only the picture id is kept.
+    // PORT DEFECT: a monster that is not in MON1CHA stops the game in the
+    // source (saveload.pas:570-573); here it is a KeyNotFoundException.
+    private void LoadMonster(byte id, byte count, byte pictureId)
+    {
+        if (LoadedMonsterCount >= MonsterLimit)
+        {
+            return;
+        }
+        var creature = MonsterSource!(id);
+        var difficulty = Memory[DifficultyAddress];
+        // The source's integer arithmetic, kept in a byte (eclvm.pas:405-415).
+        if (creature.Combat.Side == 1 && difficulty is > 0 and < 6)
+        {
+            var hitPoints = (byte)(creature.HitPoints.Current * (difficulty + 1) / 4);
+            var maximum = (byte)(creature.HitPoints.Maximum * (difficulty + 1) / 4);
+            if (hitPoints == 0 || maximum == 0)
+            {
+                hitPoints = 1;
+                maximum = 1;
+            }
+            creature = creature with { HitPoints = creature.HitPoints with { Current = hitPoints, Maximum = maximum } };
+        }
+        if (creature.Combat.LevelUndead != 0)
+        {
+            UndeadCount++;
+        }
+
+        count = count == 0 ? (byte)1 : count;
+        var slot = IconAnimation;
+        combatIcons[slot] = pictureId;
+        DeathKnightsCharacter Placed(DeathKnightsCharacter monster) =>
+            monster with { Appearance = monster.Appearance with { PartyOrder = (byte)slot } };
+
+        monsters.Add(Placed(creature));
+        LoadedMonsterCount++;
+        for (var copies = 2; copies <= count && LoadedMonsterCount < MonsterLimit; copies++)
+        {
+            // The copy's items and effects are linked newest first, so they
+            // come out in reverse order (eclvm.pas:446-472).
+            monsters.Add(Placed(creature with
+            {
+                Items = creature.Items.Reverse().ToArray(),
+                Effects = creature.Effects.Reverse().ToArray(),
+            }));
+            LoadedMonsterCount++;
+        }
+        IconAnimation++;
+    }
+
     // eclvm.pas:EclSetupMonster, lines 362-382.
     private MonsterEvent SetupMonster(IReadOnlyList<EclOperand> operands)
     {
@@ -172,6 +236,8 @@ public sealed class ScriptMachine
         IconAnimation = 8;
         PooledMoney = (0, 0, 0);
         treasure.Clear();
+        monsters.Clear();
+        combatIcons.Clear();
     }
 
     // eclmenu.pas:MaxMonsterDist, lines 296-320: how many open cells lie ahead,
@@ -562,6 +628,11 @@ public sealed class ScriptMachine
                 FindSpell((byte)Value(operands[0]), operands[1], operands[2]);
                 return null;
             // Unimplemented: what these do to the game. The host is told.
+            case 0x0B when MonsterSource is not null:
+                LoadMonster((byte)Value(operands[0]), (byte)Value(operands[1]), (byte)Value(operands[2]));
+                return null;
+            // Unimplemented: $0B with no MonsterSource is passed on, as it was
+            // before the monster files were read.
             case 0x0B or 0x2E or 0x34 or 0x38 or 0x3A or 0x3C or 0x3D or 0x41:
                 return Command(instruction.Opcode, operands.Select(Value));
             default:

@@ -1,7 +1,7 @@
 # DKK monster records
 
-Status 2026-12-22: the files are read (`MonsterLibrary`, `DeathKnightsRecordReader`).
-`$0B` LOAD MONSTER, which puts them in an encounter, is not ported yet.
+Status 2026-12-22: the files are read (`MonsterLibrary`, `DeathKnightsRecordReader`)
+and `$0B` LOAD MONSTER puts them in an encounter (`ScriptMachine.Monsters`).
 
 ## Where a monster comes from
 
@@ -41,9 +41,28 @@ worn, which is 0 after `60 - armorClass` (`charhlp.pas:621-623`).
   a few (Skomp, Sir Dryden, Tanar, Flavius, Solamnic Knight 64, Durfey, Igorf)
   fight for the party.
 
+## LOAD MONSTER (`eclvm.pas:383-487`)
+
+`ScriptMachine.MonsterSource` reads a monster (the app gives it `MonsterLibrary.Load`;
+with none, `$0B` is passed on as before). The monsters go to `Monsters`, apart from
+the party (the source links them after the last member). Per call:
+
+- Nothing happens once 63 monsters are loaded; copies stop at 63 too.
+- An enemy (`side` 1) at difficulty 1 to 5 has hit points and maximum scaled to
+  `hp x (difficulty + 1) div 4`, and to 1 when either would be 0 (`405-415`).
+  A new game's difficulty is 3, so it is unchanged then.
+- `undeadCount` rises once per call for an undead monster, not per copy.
+- The copies share the record and take the next combat icon slot (8 on, kept in
+  `PartyOrder`); `CombatIcons` keeps the CPIC picture id of each slot. A copy's
+  items and effects come out in reverse order, because the source links each new
+  node in front (`446-472`).
+- On the user's data the opening (script 16) loads 12 monsters: the Nightmare,
+  Skeleton Warrior and Solamnic Knight of the vision.
+
+`$1C` CLEAR MONSTERS forgets them.
+
 ## Open
 
-- `$0B` LOAD MONSTER (`eclvm.pas:383-487`): up to 63 monsters, hit points scaled
-  by the difficulty (`eclvm.pas:405-415`), copies, and the combat icon. It needs
-  an encounter list on `ScriptMachine` separate from the party.
+- The combat icon picture itself (`MapTiles.LoadIconAnim`).
 - Item templates (`ITEMS`, `ITEM0.DAX`), which `$27` TREASURE also needs.
+- Combat (`$24`) does not use `Monsters` yet.
