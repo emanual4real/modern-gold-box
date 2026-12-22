@@ -128,6 +128,7 @@ public sealed class DkkGame : GoldBoxHost
             // eclvm.pas:EnterCamp: the before-camp script has played; the camp menu comes next.
             campPending = false;
             camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics));
+            camp.Closed = CampClosed;
             camp.Begin(canvas);
             return;
         }
@@ -272,9 +273,25 @@ public sealed class DkkGame : GoldBoxHost
         }
     }
 
+    // eclvm.pas:EnterCamp (1393-1405): after the camp the interface is drawn again; an interrupted rest runs the camp-interrupted script first.
+    private void CampClosed(bool interrupted)
+    {
+        interfaceDrawn = false;
+        if (!interrupted)
+        {
+            wasActive = false;
+            ScriptEnded();
+            return;
+        }
+        wasActive = true;
+        DrawInterface();
+        session.AfterCamp();
+        Settle();
+    }
+
     // camp.pas:CampMainMenu, 1327-1347.
-    // Unimplemented: View, Magic, Rest, Alter and Fix (camp.pas, viewchar.pas), selecting another member with an arrow key, the
-    // camp-interrupted script (nothing can interrupt a rest yet), and the rule-book question every tenth save.
+    // Unimplemented: View (viewchar.pas), the Magic menu's Cast and Display, Alter's Drop and Icon, and the rule-book question every tenth
+    // save.
     // PORT DEFECT: camp.pas:1332-1336 ask the rule-book question (RuleBookCheck, camp.pas:98) every tenth save; copy protection is
     // undecided (D1), so the port counts the save and goes on.
     private void ApplyCamp(CampMenu menu, CampAnswer answer)
@@ -290,10 +307,7 @@ public sealed class DkkGame : GoldBoxHost
                 Exit();
                 break;
             case CampChoice.Exit:
-                menu.End(canvas);
-                interfaceDrawn = false;
-                wasActive = true;
-                ScriptEnded();
+                menu.Close(canvas, false);
                 break;
             default:
                 menu.Reopen(canvas);

@@ -80,6 +80,9 @@ public sealed class ScriptMachine
     /// <summary>The position of GDVars.currentCharacter, or -1 with no party.</summary>
     public int CurrentIndex { get; private set; } = -1;
 
+    /// <summary>The rest and Fix of the camp (gametime.pas, camp.pas): the party, an effect engine and the clock over the zone.</summary>
+    public CampWork BeginCampWork() => new(this, BaseItems, random);
+
     /// <summary>Replaces a member the clock aged (gametime.pas:ValidateClock 154-162).</summary>
     public void ReplaceMember(int index, DeathKnightsCharacter character) => party[index] = character;
 

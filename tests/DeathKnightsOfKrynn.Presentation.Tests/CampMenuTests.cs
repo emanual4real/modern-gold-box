@@ -11,16 +11,37 @@ public sealed class CampMenuTests
 
     private sealed class State : ICampState
     {
-        public IReadOnlyList<DeathKnightsCharacter> Party => Current is null ? [] : [Current];
+        public DeathKnightsOfKrynn.Formats.Scripting.ScriptMachine? Machine { get; init; }
 
-        public int CurrentIndex => Current is null ? -1 : 0;
+        private DeathKnightsCharacter? current;
 
-        public DeathKnightsCharacter? Current { get; set; }
+        public IReadOnlyList<DeathKnightsCharacter> Party => Machine?.Party ?? (Current is null ? [] : [Current]);
+
+        public int CurrentIndex => Machine?.CurrentIndex ?? (Current is null ? -1 : 0);
+
+        public DeathKnightsCharacter? Current
+        {
+            get => Machine is null ? current : Machine.CurrentCharacter;
+            set
+            {
+                current = value;
+                if (Machine is not null && value is not null)
+                {
+                    Machine.ReplaceMember(Machine.CurrentIndex, value);
+                }
+            }
+        }
 
         public DeathKnightsOfKrynn.Core.Items.BaseItemTable? BaseItems { get; } = new(
             Enumerable.Repeat(new DeathKnightsOfKrynn.Core.Items.BaseItem(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 10).ToArray());
 
         public bool AntiMagic => false;
+
+        public void ReplaceMember(int index, DeathKnightsCharacter character) => Machine?.ReplaceMember(index, character);
+
+        public DeathKnightsOfKrynn.Formats.Scripting.CampWork Work => work ??= Machine?.BeginCampWork() ?? throw new NotSupportedException();
+
+        private DeathKnightsOfKrynn.Formats.Scripting.CampWork? work;
 
         public byte RobeMoon(int robeOrder) => 0;
 
@@ -171,5 +192,64 @@ public sealed class CampMenuTests
         Assert.False(menu.RedrawRequested);
         menu.PressKey(canvas, 'E', false); // Exit the magic menu
         Assert.Equal(CampChoice.Exit, menu.PressKey(canvas, 'E', false)?.Choice);
+    }
+
+    private static State Camping()
+    {
+        var machine = new DeathKnightsOfKrynn.Formats.Scripting.ScriptMachine(
+            _ => throw new NotSupportedException(), _ => throw new NotSupportedException(), new ModernGoldBox.Engine.SystemRandom());
+        machine.Party = [Cleric()];
+        return new State { Machine = machine };
+    }
+
+    // gametime.pas:CampRest: nothing to prepare means nothing to rest; the camp asks for the interface to be drawn again.
+    [Fact]
+    public void RestingWithNothingToPrepareEndsAtOnce()
+    {
+        var (menu, canvas) = Open(Camping());
+        menu.PressKey(canvas, 'R', false); // Rest
+        menu.PressKey(canvas, '\r', false); // Rest in the rest menu
+        menu.Advance(canvas, 100);
+        Assert.True(menu.RedrawRequested);
+    }
+
+    // gametime.pas:259-302: Add raises the minutes by five; resting then moves the clock on by five minutes (zone0^.clock[1]).
+    [Fact]
+    public void AddingFiveMinutesAndRestingAdvancesTheClock()
+    {
+        var state = Camping();
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'R', false);
+        menu.PressKey(canvas, 'A', false); // Add
+        menu.PressKey(canvas, 'R', false); // Rest
+        menu.Advance(canvas, 100);
+        Assert.Equal(5, state.Machine!.Memory[0x4BC7]);
+    }
+
+    // camp.pas:1251-1262: a party with no hit points missing has nothing to fix; the camp menu comes back.
+    [Fact]
+    public void FixingAHealthyPartyDoesNothing()
+    {
+        var (menu, canvas) = Open(Camping());
+        menu.PressKey(canvas, 'F', false);
+        menu.Advance(canvas, 100);
+        Assert.Equal(CampChoice.Exit, menu.PressKey(canvas, 'E', false)?.Choice);
+    }
+
+    // camp.pas:926-1000: a memorized cure heals the party's missing hit points after the time they take.
+    [Fact]
+    public void FixingHealsWithAMemorizedCure()
+    {
+        var state = Camping();
+        var hurt = PartyPanelTests.Member("Tas", hitPoints: 5, maximum: 12);
+        var cleric = Cleric();
+        state.Machine!.Party = [hurt with { Abilities = cleric.Abilities, Progression = cleric.Progression, Spells = new SpellBlock([new MemorizedSpell(0, 3, false)], new byte[114], cleric.Spells!.Slots) }];
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'F', false);
+        for (var i = 0; i < 20; i++)
+        {
+            menu.Advance(canvas, 1000);
+        }
+        Assert.True(state.Machine.Party[0].HitPoints.Current > 5);
     }
 }

@@ -714,15 +714,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     public bool CampRest(bool interactive, ICampRestHost host)
     {
         var interrupted = false;
-        Array.Clear(SpellPrepTimers);
-        Array.Fill(EffectsRunning, true);
-        byte tick = 0;
-        var cnt = 0;
-        if (interactive)
-        {
-            host.ShowRestTime(0);
-        }
-
+        BeginRest(interactive, host);
         var stop = interactive && !host.RestMenu();
         while (!stop && RestLeft)
         {
@@ -740,35 +732,69 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
                 continue;
             }
 
-            DecrementRestTime(5, 1);
-            cnt++;
-            if (interactive && cnt >= 5)
+            if (RestStep(interactive, host))
             {
-                host.ShowRestTime(0);
-                cnt = 0;
-            }
-
-            AdvanceTime(5, 1);
-            CheckRestingHeal(interactive, host);
-            AdvanceSpellPrep(host);
-            AdvanceSpellPrepBase(ref tick, host);
-            if (RestPeriod > 0)
-            {
-                RestTicks++;
-                if (RestTicks >= RestPeriod)
-                {
-                    RestTicks = 0;
-                    if (engine!.Roll(1, 100) <= InterruptPercent)
-                    {
-                        host.ShowRestTime(0);
-                        host.Interrupted();
-                        stop = true;
-                        interrupted = true;
-                    }
-                }
+                stop = true;
+                interrupted = true;
             }
         }
 
         return interrupted;
+    }
+
+    private byte restTick;
+    private int restCount;
+
+    /// <summary>The start of gametime.pas:CampRest (460-476): the spell preparation timers and the running effects are reset.</summary>
+    public void BeginRest(bool interactive, ICampRestHost host)
+    {
+        Array.Clear(SpellPrepTimers);
+        Array.Fill(EffectsRunning, true);
+        restTick = 0;
+        restCount = 0;
+        if (interactive)
+        {
+            host.ShowRestTime(0);
+        }
+    }
+
+    /// <summary>True while any of the rest time's days, hours or minutes is left (gametime.pas:CampRest's loop condition).</summary>
+    public bool RestRemaining => RestLeft;
+
+    /// <summary>
+    /// One pass of gametime.pas:CampRest's loop (494-532): five minutes of rest, with the day's healing, the spell preparation and the
+    /// roll for an interruption.
+    /// </summary>
+    /// <returns>True when a wandering encounter interrupted the rest.</returns>
+    public bool RestStep(bool interactive, ICampRestHost host)
+    {
+        DecrementRestTime(5, 1);
+        restCount++;
+        if (interactive && restCount >= 5)
+        {
+            host.ShowRestTime(0);
+            restCount = 0;
+        }
+
+        AdvanceTime(5, 1);
+        CheckRestingHeal(interactive, host);
+        AdvanceSpellPrep(host);
+        AdvanceSpellPrepBase(ref restTick, host);
+        if (RestPeriod > 0)
+        {
+            RestTicks++;
+            if (RestTicks >= RestPeriod)
+            {
+                RestTicks = 0;
+                if (engine!.Roll(1, 100) <= InterruptPercent)
+                {
+                    host.ShowRestTime(0);
+                    host.Interrupted();
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

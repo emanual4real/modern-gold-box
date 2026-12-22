@@ -202,21 +202,6 @@ public sealed class PartyMovement(ScriptMachine machine)
         }
     }
 
-    // The clock and the moons as zone0 keeps them (types.pas:TZone0.clock; ClockDisplay's moon counters and phases).
-    private sealed class ZoneClock(ScriptMemory memory) : IClockBacking
-    {
-        public byte Read(int slot) => memory[Address(slot)];
-
-        public void Write(int slot, byte value) => memory[Address(slot)] = value;
-
-        private static ushort Address(int slot) => slot switch
-        {
-            < 7 => (ushort)(ClockAddress + slot),
-            < 10 => (ushort)(MoonCounterAddress + slot - 7),
-            _ => (ushort)(MoonPhaseAddress + slot - 10),
-        };
-    }
-
     // view3d.pas:GetMapEvent and GetWallType, lines 233-236: a coordinate off
     // the map is brought on to the far edge.
     private static int OntoMap(int coordinate) => coordinate > 15 ? 0 : coordinate < 0 ? 15 : coordinate;

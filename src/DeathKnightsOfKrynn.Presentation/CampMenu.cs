@@ -1,6 +1,7 @@
 using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Items;
+using DeathKnightsOfKrynn.Formats.Scripting;
 using DeathKnightsOfKrynn.Core.Input;
 using ModernGoldBox.Presentation;
 namespace DeathKnightsOfKrynn.Presentation;
@@ -54,8 +55,14 @@ public interface ICampState
     /// <summary>zone0^.ecl[robeOrder + $4CF8]: the phase of the moon of a robe order (camp.pas:355).</summary>
     byte RobeMoon(int robeOrder);
 
+    /// <summary>Replaces a party member (camp.pas:RestForSpellPrep stores the preparation time in the member).</summary>
+    void ReplaceMember(int index, DeathKnightsCharacter character);
+
     /// <summary>The three moons' phases, for the frames.</summary>
     IReadOnlyList<int> MoonPhases { get; }
+
+    /// <summary>The party's rest and Fix machinery for this camp (gametime.pas, camp.pas): it keeps the clock's counters between uses.</summary>
+    CampWork Work { get; }
 
     /// <summary>zone0^.difficulty, 1..5.</summary>
     byte Difficulty { get; set; }
@@ -101,6 +108,10 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         Spell,
         Question,
         Pause,
+        RestMenu,
+        Resting,
+        StopQuestion,
+        Messages,
     }
 
     private Mode mode;
@@ -139,7 +150,12 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
 
     public CampAnswer? PressKey(IndexedCanvas canvas, char key, bool extended)
     {
-        if (mode == Mode.Pause)
+        if (mode == Mode.Resting)
+        {
+            AskStop(canvas);
+            return null;
+        }
+        if (mode is Mode.Pause or Mode.Messages)
         {
             return null;
         }
@@ -160,7 +176,12 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
 
     public CampAnswer? PressClick(IndexedCanvas canvas, int column, int row, MenuClickContext context)
     {
-        if (mode == Mode.Pause)
+        if (mode == Mode.Resting)
+        {
+            AskStop(canvas);
+            return null;
+        }
+        if (mode is Mode.Pause or Mode.Messages)
         {
             return null;
         }
@@ -189,6 +210,12 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
                 return null;
             case Mode.Question:
                 Question(canvas, answer);
+                return null;
+            case Mode.RestMenu:
+                RestMenuAnswer(canvas, answer, extended);
+                return null;
+            case Mode.StopQuestion:
+                StopAnswer(canvas, answer);
                 return null;
             case Mode.Spell:
             case Mode.Pause:
@@ -227,6 +254,16 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         if (choice == CampChoice.Magic)
         {
             OpenMagic(canvas);
+            return null;
+        }
+        if (choice == CampChoice.Rest)
+        {
+            StartRest(canvas, Mode.Main);
+            return null;
+        }
+        if (choice == CampChoice.Fix)
+        {
+            StartFix(canvas);
             return null;
         }
         return new CampAnswer(choice, answer);
@@ -402,6 +439,16 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         }
         state.Difficulty = CampRules.NextDifficulty(state.Difficulty, answer, extended);
         OpenAlter(canvas);
+    }
+
+    /// <summary>Called when the camp ends: true when a rest was interrupted, which runs the camp-interrupted script (eclvm.pas:1393-1397).</summary>
+    public Action<bool>? Closed { get; set; }
+
+    /// <summary>Ends the camp: the window and the bottom line are cleared and <see cref="Closed"/> is told.</summary>
+    public void Close(IndexedCanvas canvas, bool interrupted)
+    {
+        End(canvas);
+        Closed?.Invoke(interrupted);
     }
 
     /// <summary>camp.pas:1354-1357: the window and the bottom line are cleared when the camp ends.</summary>

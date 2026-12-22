@@ -113,6 +113,9 @@ public sealed class DkkSession(
     /// <summary>eclvm.pas:EnterCamp (1389-1405): the script's before-camp entry; the camp menu follows once it has played.</summary>
     public void EnterCamp() => Play(machine.CampScript(false));
 
+    /// <summary>eclvm.pas:EnterCamp (1393-1397): after an interrupted rest, the camp-interrupted entry.</summary>
+    public void AfterCamp() => Play(machine.CampScript(true));
+
     /// <summary>camp.pas:1331-1332: counts a save; true when the rule-book check would come (every tenth).</summary>
     public bool CountSave()
     {
@@ -179,7 +182,13 @@ public sealed class DkkSession(
             }
         }
 
+        public void ReplaceMember(int index, DeathKnightsCharacter character) => machine.ReplaceMember(index, character);
+
         public BaseItemTable? BaseItems => machine.BaseItems;
+
+        private CampWork? work;
+
+        public CampWork Work => work ??= machine.BeginCampWork();
 
         public bool AntiMagic => machine.Memory[AntiMagicAddress] > 0;
 

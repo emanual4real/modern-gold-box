@@ -87,8 +87,11 @@ public sealed partial class CampMenu
             case 5:
                 Reopen(canvas);
                 break;
+            case 4:
+                StartRest(canvas, Mode.Magic);
+                break;
             default:
-                // Unimplemented: Cast (0), Display (3) and Rest (4).
+                // Unimplemented: Cast (0) and Display (3).
                 OpenMagic(canvas);
                 break;
         }
@@ -111,6 +114,7 @@ public sealed partial class CampMenu
         if (RedrawRequested)
         {
             // CharHlp.DisplayNoncombatInterface: the host draws the interface; the menu follows it.
+            afterRedraw = OpenMagic;
             mode = Mode.Pause;
             return;
         }
@@ -121,12 +125,21 @@ public sealed partial class CampMenu
     public void InterfaceRedrawn(IndexedCanvas canvas)
     {
         RedrawRequested = false;
-        OpenMagic(canvas);
+        var next = afterRedraw ?? OpenMagic;
+        afterRedraw = null;
+        next(canvas);
     }
+
+    private Action<IndexedCanvas>? afterRedraw;
 
     /// <summary>Time passes: a message's pause runs out.</summary>
     public void Advance(IndexedCanvas canvas, double elapsedMilliseconds)
     {
+        if (mode is Mode.Resting or Mode.Messages)
+        {
+            AdvanceRest(canvas, elapsedMilliseconds);
+            return;
+        }
         if (mode != Mode.Pause || flow is null)
         {
             return;
