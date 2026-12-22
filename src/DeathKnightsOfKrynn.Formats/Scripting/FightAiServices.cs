@@ -432,6 +432,9 @@ internal sealed class FightAiServices(
     }
 
     // fxengine.pas:515-586 ConsiderTerrainEffects(creature, 1).
+    /// <summary>FxEngine.ConsiderTerrainEffects(creature, terrain): 0 at the start of a turn's upkeep, 1 after a step.</summary>
+    public void TerrainEffectsAt(RoundCreature creature, byte terrain) => TerrainFx.Consider(creature, terrain);
+
     public void ConsiderTerrainEffectsAfterStep(RoundCreature creature) => TerrainFx.Consider(creature, 1);
 
     // ITerrainEffectServices. Without the ITEMS table the statistics are not worked out again.
@@ -515,12 +518,23 @@ internal sealed class FightAiServices(
 
     bool ICreatureEquipmentHost.InCombat => state.InCombat;
 
-    // cbtacts.pas:RecalcAttacksLeft; the MOVE_ATTACK_RATE effects are not ported, so the rate is not adjusted.
+    // c_cond.pas: MOVE_ATTACK_RATE (SpellCaster.MoveAttackRate).
+    private const int MoveAttackRateCondition = 18;
+
+    /// <summary>cbtacts.pas:565-598: GDVars.adjustedAttackRate is the rate, the MOVE_ATTACK_RATE effects change it, and the result is read back.</summary>
+    public byte AdjustMoveAttackRate(RoundCreature creature, byte rate)
+    {
+        Effects.State.AdjustedAttackRate = rate;
+        Effects.Trigger(MoveAttackRateCondition, creature);
+        return Effects.State.AdjustedAttackRate;
+    }
+
+    // cbtacts.pas:RecalcAttacksLeft.
     void ICreatureEquipmentHost.RecalcAttacksLeft(RoundCreature creature)
     {
         if (table is not null)
         {
-            AttackRates.RecalcAttacksLeft(creature, table, state.RoundNumber, (_, rate) => rate);
+            AttackRates.RecalcAttacksLeft(creature, table, state.RoundNumber, AdjustMoveAttackRate);
         }
     }
 

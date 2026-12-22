@@ -12,8 +12,8 @@ mean a screen calls it.
 
 **What a player can do today** (`--game dkk`): start the game, watch the opening scripts (16, then 36) run, see map 36 in the 3D view,
 use the bottom menu (`Move Area Cast View Encamp Search Look`; Move switches to the arrow keys, Escape goes back; the other words do nothing yet), load an imported party (`--party`), save with F5 and continue with F7. There are no messages,
-portraits, party panel, camp, shop, temple, combat screens, sound or music. The fight in a script is a stand-in
-(`StandInCombatServices`).
+portraits, party panel, camp, shop, temple, combat screens, sound or music. The fight in a script is played by the computer for both sides
+(`FightServices`), with no screen.
 
 **What exists but is not connected.** About 420 rules are ported and tested, in `DeathKnightsOfKrynn.Core` and `.Formats`: character
 rules, money, camp rest and Fix, shop and temple, the effect engine and its handlers, spell code (about 110 routines), combat rounds, AI, targeting,
@@ -98,7 +98,7 @@ Nothing visible can be built before this. It is shared by every screen. A1 to A4
 
 The combat core is ported in `DeathKnightsOfKrynn.Core.Combat` but the game uses stand-ins.
 
-1. **E1. Replace `StandInCombatServices`** with the real services so scripted fights run `CombatLoop`, `CombatAi`, `CreatureAction`,
+1. **E1. Real combat services — done 2026-12-22 (`FightServices`)**: scripted fights run `CombatLoop` with the effects engine, the zone clock, the clouds, terrain effects, bandaging, `RecalcMovement`, `RecalcStats` per turn, and the MOVE_ATTACK_RATE effects; the party plays through `CombatAi` until E2. Left: `CastSpellCombat`, `CheckKeystroke`, the anti-magic and magic flags, `AgingDeaths`, and `UseLeadership`. Original text: so scripted fights run `CombatLoop`, `CombatAi`, `CreatureAction`,
    `EndOfRound` and `PostCombat`: wire `ICombatAiServices.CastSpellCombat`, `PutOutOfPlayWithStatus`, `RecalcStats` of each creature at combat start
    (`combatst.pas:490`), combat-start effects, `RecalcMovement`, `CheckKeystroke`, magic and anti-magic flags. M to L.
 2. **E2. Combat screens** (`combat` 11, `cbtacts` 25, `cbtmap` 13, `charhlp` combat routines): `CombatMenu`, `MoveMenu`, `SpeedMenu`,
@@ -149,7 +149,7 @@ The combat core is ported in `DeathKnightsOfKrynn.Core.Combat` but the game uses
 - `DeathKnightsOfKrynn.Presentation` and `.MonoGame` are about 700 lines: a view renderer, graphics loading, the session and key handling. Everything
   listed above in A to F lands in or beside them, and in shared projects.
 - Two clocks exist: `GameTime` (ported camp and rest rules) and `PartyMovement`'s byte memory clock. They must become one.
-- `StandInCombatServices` and `FightAiServices` are the scripted fight today; the real combat services are not yet wired.
+- `FightServices` over `FightAiServices` is the scripted fight today; the party's turns are the computer's until E2.
 - `ChampionsCharacterImporter` converts CoK JSON characters and runs RecalcStats, RecalcAbility (Strength) and RecalcClassStats when given an item table;
   `PartyFileLoader` applies the party limits.
 - Roster and game files are the port's own JSON (`save-format.md`); CoK files carry `.cok-` suffixes, DKK files `.dkk-`.

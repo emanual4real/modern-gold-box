@@ -745,9 +745,10 @@ public sealed class ScriptMachineTests
         Assert.All(start.Combatants, c => Assert.True(c.Placed));
     }
 
-    // combat.pas:CombatMain with the stand-in turn (StandInCombatServices): the party's first turn ends the fight.
+    // combat.pas:CombatMain with the real services (FightServices): with no ITEMS table nobody can attack, so the fight runs to the round limit
+    // (combat.pas:166, RoundLimit) with the monsters standing.
     [Fact]
-    public void AFightPlaysARoundAndTheMonstersFall()
+    public void AFightRunsToTheRoundLimitWhenNobodyCanAttack()
     {
         var machine = Machine((16, Main([
             0x09, .. Byte(0), .. At(ScriptMachine.InDungeonAddress),
@@ -760,8 +761,9 @@ public sealed class ScriptMachineTests
         var start = machine.StartNewGame().OfType<CombatEvent>().Single().Start;
 
         Assert.NotNull(start);
-        Assert.Equal(1, start.RoundNumber);
-        Assert.Equal(3, machine.Memory[0x7EC8]);
+        Assert.Equal(start.RoundLimit, start.RoundNumber);
+        // postcbt.pas:486-518: the count of monsters put out of the fight; no one was.
+        Assert.Equal(0, machine.Memory[0x7EC8]);
         Assert.Equal(0, machine.CombatResult);
         Assert.True(machine.Party[0].Enabled);
     }
@@ -781,9 +783,8 @@ public sealed class ScriptMachineTests
 
         var start = machine.StartNewGame().OfType<CombatEvent>().Single().Start;
 
-        Assert.Equal(2, start!.RoundNumber);
+        Assert.Equal(start!.RoundLimit, start.RoundNumber);
         Assert.Equal(0, machine.Memory[0x7ECB]);
-        Assert.Equal(1, machine.Memory[0x7EC8]);
     }
 
     [Fact]

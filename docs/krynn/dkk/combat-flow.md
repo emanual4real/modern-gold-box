@@ -60,8 +60,8 @@ lacks is behind `ICombatLoopServices` (which includes `IRoundStartServices`): th
 menu and `slowText`.
 
 Done 2026-12-22: `$24` runs the loop (`ScriptMachine.RunFight`) over the creatures `CombatStart` placed, with
-`StandInCombatServices`: every service does nothing, a party member's turn puts every monster out of the fight, and a
-monster's turn does nothing. So the party still wins, but through real rounds: initiative is rolled, a surprised party
+`StandInCombatServices` (replaced by `FightServices` the same day, E1): every service did nothing and a party member's turn put every
+monster out of the fight, so the party won through real rounds: initiative is rolled, a surprised party
 (`$7ECB`, cleared afterwards) loses round 1, `CombatState.RoundNumber` counts the rounds, and the party and monsters take
 back what the loop changed. With no party in play the loop plays no round and the monsters stay up (the earlier stand-in
 defeated them anyway). Without an arena (a dungeon fight with no map) the monsters are still just defeated.
@@ -86,9 +86,9 @@ Unimplemented:
 - The members of `ICombatLoopServices`, the largest being the player's turn (`ManualControl`, `MoveMenu`, `MeleeAttack`) and the AI.
 - The four `IRoundStartServices` members above.
 - The combat start effects (`COMBAT_START` and 22, `combatst.pas:858-859`) and the screen of `CombatStart`.
-- The creatures' turns of the fight (`Combat.CreatureAction`'s player and AI choices). A party member's turn defeats every
-  monster (`PORT DEFECT` in `StandInCombatServices`), so the party wins every fight. This replaces a fight that is not
-  ported, and is the largest gap.
+- A party member's manual turn (`ManualControl`, the combat menu, E2). `FightServices` plays it through `CombatAi` as if everyone were quick-fighting
+  (`PORT DEFECT` in `FightServices`). Done 2026-12-22 (E1): the effects, the clock, the clouds, the terrain, the bandaging and the hostile hit-point percentage run
+  for real; `StandInCombatServices` is gone.
 - `DetermineCombatResults` (`postcbt.pas:140-232`): who ran, who lives and revives, the
   party's defeat, experience and loot. `PartyDefeated` is only what `$2E` set.
 - `RecalcStats` of each member, the loot menu, the vault, shop and temple screens.
@@ -108,7 +108,7 @@ what is not ported: `CountTargets`, `ToggleItemEffect` (`viewchar.pas:569-608`),
 `RecalcAttacksLeft` and the info redraw. `CreatureEquipment.Equip` is the call for `ICombatAiServices.EquipWeaponAndArmor`.
 
 Done 2026-12-22 (`$24` and the AI): `ScriptMachine.RunFight` gives a monster's turn to `CombatAi.Control` over
-`FightAiServices`; a party member's turn is still `StandInCombatServices` (the player's `ManualControl` is not ported).
+`FightAiServices`; a party member's turn is `CombatAi` too (`FightServices`; the player's `ManualControl` is not ported).
 `FightAiServices` answers what is ported: the team counts, `IsHelpless`, the ranged-weapon helpers, equipping
 (`CreatureEquipment` with `RecalcStats`), movement (`CharacterMovement`, `HighestEnemyMovement`) and `PutOutOfPlayWithStatus`
 (partial). The arena part is not ported: `AcquireTarget` finds no target, so a monster takes its morale check, equips itself

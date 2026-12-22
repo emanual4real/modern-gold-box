@@ -415,9 +415,7 @@ public sealed class ScriptMachine
     // eclvm.pas:EclCombat, lines 955-1001: with no monsters (and no duel) the
     // command opens the vault, shop or temple the zone asks for, or else settles
     // the encounter; with monsters it runs the fight and settles it.
-    // Unimplemented: the creatures' turns of the fight (see StandInCombatServices:
-    // a party member's turn defeats every monster, so the party wins in the first
-    // round); the interface state, the picture redraws and the cursor, which the
+    // Unimplemented: the party's manual turns (see FightServices: the computer plays every turn); the interface state, the picture redraws and the cursor, which the
     // host owns.
     // PORT DEFECT: the source also stops and restarts the sound driver around
     // each overlay (CoK only; DKK has none), which the port does not have.
@@ -483,8 +481,8 @@ public sealed class ScriptMachine
 
     // combat.pas:CombatMain (98-136) over the creatures CombatStart placed, in the order of the party's list: the party
     // first, then the monsters. The party and the monsters take back what the fight changed.
-    // Unimplemented: a party member's turn (StandInCombatServices) and everything the loop leaves to its services. A
-    // monster's turn is CombatAi.Control over FightAiServices, which leaves the attacks of opportunity and the display out.
+    // Unimplemented: a party member's manual turn (FightServices plays it through CombatAi) and the displays. A creature's turn is
+    // CombatAi.Control over FightAiServices, which leaves the attacks of opportunity and the display out.
     private void RunFight(CombatState start)
     {
         var fighters = start.Combatants
@@ -502,9 +500,7 @@ public sealed class ScriptMachine
             robe => Memory[(ushort)(0x4B00 + 0x1F8 + robe)]);
         var ai = new CombatAi(services, random);
         services.Ai = ai;
-        var loop = new CombatLoop(fighters, start, new StandInCombatServices(fighters, ai.Control,
-            (creature, condition) => services.Effects.Trigger(condition, creature),
-            creature => services.Effects.State.CurrentCreature = creature), random)
+        var loop = new CombatLoop(fighters, start, new FightServices(fighters, services, start, ai, new ZoneClock(Memory)), random)
         {
             SurpriseMask = Memory[SurpriseAddress],
         };

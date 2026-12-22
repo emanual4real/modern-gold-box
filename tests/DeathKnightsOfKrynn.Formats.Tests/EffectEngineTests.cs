@@ -499,12 +499,45 @@ public sealed class EffectEngineTests
     public void TheLoopMakesTheActingCreatureTheCurrentCharacter()
     {
         var creature = Creature(1, 10);
-        RoundCreature? current = null;
-        var loop = new StandInCombatServices([creature], null, null, c => current = c);
+        var fight = Services(true, creature);
+        var loop = new FightServices([creature], fight, fight.Effects.Combat, new CombatAi(fight, new CombatRollsTests.Scripted([1])),
+            new ZoneClock(new ScriptMemory()));
 
         loop.BeginTurn(creature);
 
-        Assert.Same(creature, current);
+        Assert.Same(creature, fight.Effects.State.CurrentCreature);
+    }
+
+    private static FightServices Loop(params RoundCreature[] creatures)
+    {
+        var fight = Services(true, creatures);
+        return new FightServices(creatures, fight, fight.Effects.Combat, new CombatAi(fight, new CombatRollsTests.Scripted([1])),
+            new ZoneClock(new ScriptMemory()));
+    }
+
+    // cbtacts.pas:1342-1361: the hostiles' hit points as a percentage in steps of five; the party does not count.
+    [Fact]
+    public void TheHostileHitPointPercentCountsOnlyTheEnemySide()
+    {
+        var party = Creature(0, 10);
+        var enemy = Creature(1, 11);
+        enemy.Character = enemy.Character with { HitPoints = enemy.Character.HitPoints with { Current = 3, Maximum = 10 } };
+        var fight = Services(true, party, enemy);
+        var loop = new FightServices([party, enemy], fight, fight.Effects.Combat, new CombatAi(fight, new CombatRollsTests.Scripted([1])),
+            new ZoneClock(new ScriptMemory()));
+
+        loop.UpdateHostileHpPercent();
+
+        Assert.Equal(30, fight.Effects.Combat.HostileHpPercent);
+    }
+
+    // cbtacts.pas:565-598: with no MOVE_ATTACK_RATE effect the rate comes back as it went in.
+    [Fact]
+    public void TheAttackRateIsKeptWhenNoEffectChangesIt()
+    {
+        var creature = Creature(1, 10);
+
+        Assert.Equal(5, Loop(creature).AdjustMoveAttackRate(creature, 5));
     }
 
     // The attack roll and saving throw handlers of effhndlr.pas (DKK): EffBlind, EffCursed, EffProtEvil, EffResistCold,
