@@ -96,6 +96,12 @@ public interface IEffectServices
     /// <summary>CharHlp.RecalcStats.</summary>
     void RecalcStats(RoundCreature creature);
 
+    /// <summary>The ITEMS table (GDVars.baseItems), or null when it is not loaded; RecalcClassStats puts away items by it.</summary>
+    DeathKnightsOfKrynn.Core.Items.BaseItemTable? ItemTable { get; }
+
+    /// <summary>The moon phase of a mage's robe order (GDVars.zone0^.ecl[robeOrder + $4CF8]): 1 and 2 give a bonus spell each.</summary>
+    byte RobeMoonPhase(byte robeOrder);
+
     /// <summary>GDConsts.spellTable[spell].saveType.</summary>
     byte SpellSaveType(byte spell);
 
@@ -204,6 +210,7 @@ public sealed class EffectEngine
         PoisonEffectHandlers.Register(this);
         StatusEffectHandlers.Register(this);
         SpellEffectHandlers.Register(this);
+        DrainEffectHandlers.Register(this);
         MiscEffectHandlers.Register(this);
     }
 

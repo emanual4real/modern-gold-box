@@ -203,11 +203,11 @@ charhlp,FindDamagingRangedWeapon,Implemented,RangedWeapons.FindDamagingRangedWea
 charhlp,HasReadiedHoopak,Implemented,AttackResolver (readied slot-0 item of type 67),AttackResolverTests,origin source/death-knights-of-krynn/src/charhlp.pas:273,Tests derived from charhlp.pas:1590-1600; used inline when a thrown weapon is spent.
 charhlp,RecalcMovement,Partial,CharacterMovement.Recalculate,CharacterMovementTests,origin source/death-knights-of-krynn/src/charhlp.pas:280,"Tests derived from charhlp.pas:786-809. Uses the stored encumbrance, which CharacterStats.Recalculate works out; nothing calls either yet."
 charhlp,BandageDying,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:286,
-charhlp,ClassSuborderIndex,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:292,
+charhlp,ClassSuborderIndex,Implemented,ClassCalculator.ClassSuborderIndex,DrainEffectTests,origin source/death-knights-of-krynn/src/charhlp.pas:292,"Tests derived from the Pascal. A knight order outside 1..3 gives 0 where the source leaves it unset (SOURCE DEFECT, C# requirement)."
 charhlp,DirTowardTarget,Implemented,CombatGeometry.DirTowardTarget,AttackResolverTests,origin source/death-knights-of-krynn/src/charhlp.pas:299,"Tests derived from charhlp.pas:1720-1756. SOURCE DEFECT: no bound on the direction; C# throws past 7."
 charhlp,CanLevelUp,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:304,
 charhlp,ScatterCombatIcon,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:313,
-charhlp,ClassConAdj,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:319,
+charhlp,ClassConAdj,Implemented,ClassCalculator.ClassConAdj,DrainEffectTests,origin source/death-knights-of-krynn/src/charhlp.pas:319,"Tests derived from the Pascal. A Constitution outside 3..19 gives 0 where the source leaves it unset."
 charhlp,DexterityArmorAdjustment,Implemented,CharacterStats.DexterityArmorAdjustment,CharacterStatsTests,origin source/death-knights-of-krynn/src/charhlp.pas:323,"Tests derived from charhlp.pas:836-850."
 charhlp,WeaponAdjust,Implemented,CharacterStats (private WeaponAdjust),CharacterStatsTests,origin source/death-knights-of-krynn/src/charhlp.pas:338,"Tests derived from charhlp.pas:338-374."
 charhlp,ArmorMoveAdjust,Implemented,CarryingRules.ArmorMovement,CarryingRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:380,Tests derived from charhlp.pas:380-395. Shared with CoK.
@@ -215,11 +215,11 @@ charhlp,AddItemArmorAdjust,Implemented,CharacterStats (private AddItemArmorAdjus
 charhlp,EncumbranceAdjust,Implemented,CarryingRules.EncumbranceMovement,CarryingRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:440,Tests derived from charhlp.pas:440-459. Shared with CoK.
 charhlp,TranslatedStrength,Implemented,CharacterMovement.TranslatedStrength,CharacterMovementTests,origin source/death-knights-of-krynn/src/charhlp.pas:872,Tests derived from charhlp.pas:872-889. SOURCE DEFECT: undefined above 25 or with exceptional above 100; C# returns 0.
 charhlp,ClampIconPosition,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:1111,
-classcal,RecalcClassStats,Not started,,,origin source/death-knights-of-krynn/src/classcal.pas:14,
-classcal,RecalcClericSlots,Not started,,,origin source/death-knights-of-krynn/src/classcal.pas:20,
-classcal,RecalcSaves,Not started,,,origin source/death-knights-of-krynn/src/classcal.pas:26,
-classcal,RecalcThiefSkills,Not started,,,origin source/death-knights-of-krynn/src/classcal.pas:31,
-classcal,RecalcSpellSlots,Not started,,,origin source/death-knights-of-krynn/src/classcal.pas:41,
+classcal,RecalcClassStats,Implemented,ClassCalculator.RecalcClassStats,DrainEffectTests,origin source/death-knights-of-krynn/src/classcal.pas:14,"Tests derived from the Pascal. Items put away are found from the items (EquippedSlots), as CharacterStats does (PORT DEFECT recorded)."
+classcal,RecalcClericSlots,Implemented,ClassCalculator.ClericSlots,DrainEffectTests,origin source/death-knights-of-krynn/src/classcal.pas:20,"Tests derived from the Pascal."
+classcal,RecalcSaves,Implemented,ClassCalculator.RecalcSaves,DrainEffectTests,origin source/death-knights-of-krynn/src/classcal.pas:26,"Tests derived from the Pascal."
+classcal,RecalcThiefSkills,Implemented,ClassCalculator.RecalcThiefSkills,DrainEffectTests,origin source/death-knights-of-krynn/src/classcal.pas:31,"Tests derived from the Pascal. A Dexterity outside 9..19 or a race outside 0..6 reads as 0 where the source reads past the table."
+classcal,RecalcSpellSlots,Implemented,ClassCalculator.RecalcSpellSlots,DrainEffectTests,origin source/death-knights-of-krynn/src/classcal.pas:41,"Tests derived from the Pascal."
 combat,CombatDoneCleanup,Partial,CombatLoop,CombatLoopTests,origin source/death-knights-of-krynn/src/combat.pas:9,"Tests derived from combat.pas:43-70. The charm status rule is ported; clouds, arena, icon, palette, RemoveEffectsHp0 and the cast-target menu are services."
 combat,CombatMain,Partial,CombatLoop,CombatLoopTests,origin source/death-knights-of-krynn/src/combat.pas:17,"Tests derived from combat.pas:98-136. The host supplies what it calls through ICombatLoopServices (effects, clock, view, menus, AI); the machine runs it with stand-in services (StandInCombatServices). Not done: the interface state and cast-target menu, slowText."
 combat,AgingDeaths,Not started,,,origin source/death-knights-of-krynn/src/combat.pas:22,
@@ -383,7 +383,7 @@ eclvm,EnterCamp,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas
 eclvm,EclProgram,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1411,
 eclvm,EclAwardExperience,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1497,
 eclvm,EclJournalEntry,Partial,ScriptMachine (JournalEntryEvent),ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:1542,"Tests derived from eclvm.pas:1541-1555. The host shows the entry; none does yet."
-effhndlr,InitEffectHandlers,Partial,"EffectEngine constructor; each handler class has a Register method",EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:9,"Handlers are registered by id by BasicEffectHandlers, RollEffectHandlers, ResistanceEffectHandlers, DamageEffectHandlers, PoisonEffectHandlers, StatusEffectHandlers, SpellEffectHandlers and MiscEffectHandlers. Not registered: Drain one and two, Grant item effect."
+effhndlr,InitEffectHandlers,Partial,"EffectEngine constructor; each handler class has a Register method",EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:9,"Handlers are registered by id by BasicEffectHandlers, RollEffectHandlers, ResistanceEffectHandlers, DamageEffectHandlers, PoisonEffectHandlers, StatusEffectHandlers, SpellEffectHandlers and MiscEffectHandlers. Not registered: Grant item effect."
 effhndlr,EffHelpless,Implemented,BasicEffectHandlers.EndActions,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:15,"Tests derived from effhndlr.pas:669-675 (also Held and Sleep)."
 effhndlr,EffEndActions,Implemented,BasicEffectHandlers.EndActions,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:21,"Tests derived from effhndlr.pas:677-683."
 effhndlr,EffBless,Implemented,BasicEffectHandlers.BlessHandler,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:27,"Tests derived from effhndlr.pas:695-699."
@@ -434,8 +434,8 @@ effhndlr,EffMinorGlobe,Implemented,SpellEffectHandlers.GlobeCancels,SpellProtect
 effhndlr,EffPoisonAttack,Implemented,PoisonEffectHandlers.Register (PoisonTarget 0),PoisonEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:321,"Tests derived from effhndlr.pas."
 effhndlr,EffImmuneElectricity,Implemented,ResistanceEffectHandlers.ImmuneElectricityHandler,ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:327,"Tests derived from effhndlr.pas. Spell damage (condition 6) has no caller until magic is ported."
 effhndlr,EffRequirePlusThreeWeapon,Implemented,DamageEffectHandlers.RequirePlusThreeWeapon,DamageEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:333,"Tests derived from effhndlr.pas."
-effhndlr,EffDrainOne,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:339,
-effhndlr,EffDrainTwo,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:345,
+effhndlr,EffDrainOne,Implemented,DrainEffectHandlers.Register,DrainEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:339,"Tests derived from the Pascal. Drain one: one level from the target."
+effhndlr,EffDrainTwo,Implemented,DrainEffectHandlers.Register,DrainEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:345,"Tests derived from the Pascal. Drain two: two levels from the target."
 effhndlr,EffParalyzingHit,Implemented,DamageEffectHandlers.Register (ParalyzeTarget 100),DamageEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:351,"Tests derived from effhndlr.pas."
 effhndlr,EffImmolate,Implemented,SpellEffectHandlers.Immolate,DamagingEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:357,"Tests derived from effhndlr.pas. The fireball icon and sound (CharHlp.ScatterCombatIcon) are not shown."
 effhndlr,EffReflectSpell,Implemented,SpellEffectHandlers.ReflectSpellHandler,SpellProtectionTests,origin source/death-knights-of-krynn/src/effhndlr.pas:364,"Tests derived from effhndlr.pas. The message and the moving icon are not shown. A handler that replaces its creature is carried by EffectState.Redirect."
@@ -486,8 +486,8 @@ effhndlr,ImproveRolls,Implemented,RollEffectHandlers.ImproveRolls,EffectEngineTe
 effhndlr,AvoidMissile,Implemented,ResistanceEffectHandlers.AvoidMissile,ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:1071,"Tests derived from effhndlr.pas. The creature message (and hitsMade) is not ported."
 effhndlr,FindDamagingWeapon,Implemented,FightAiServices.FindDamagingWeapon (IEffectServices),ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:1087,"Tests derived from effhndlr.pas:1087-1100; the ranged item comes from RangedWeapons."
 effhndlr,PoisonTarget,Implemented,PoisonEffectHandlers.PoisonTarget,PoisonEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:1209,"Tests derived from effhndlr.pas. The messages are not printed; a missing target does nothing (the source dereferences nil)."
-effhndlr,DrainLevels,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:1253,
-effhndlr,ForgetExcessSpells,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:1256,
+effhndlr,DrainLevels,Implemented,DrainEffectHandlers.DrainLevels,DrainEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:1253,"Tests derived from the Pascal. The drained, drained-to-death and collapse messages are not shown. A pass with no level above 0 does nothing (SOURCE DEFECT, C# requirement)."
+effhndlr,ForgetExcessSpells,Implemented,DrainEffectHandlers.ForgetExcessSpells,DrainEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:1256,"Tests derived from the Pascal. A mage without levels has no moon bonus (the source leaves it unset)."
 explore,ResolveMovement,Partial,PartyMovement.StepForward,PartyMovementTests,origin source/death-knights-of-krynn/src/explore.pas:11,3D view only; the overland step and portrait animation are not ported.
 explore,MapMainMenu,Partial,PartyMovement,PartyMovementTests,origin source/death-knights-of-krynn/src/explore.pas:21,"Only the arrow row (turns and Up); the menu, camp, view, search toggle and overland menu are not ported."
 explore,MoveForward,Partial,PartyMovement,PartyMovementTests,origin source/death-knights-of-krynn/src/explore.pas:28,See explore.pas comparison in view.md.
@@ -883,10 +883,10 @@ viewchar,CannotCarryItem,Not started,,,origin source/death-knights-of-krynn/src/
 viewchar,SelectAdjacentCharacter,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:59,
 viewchar,SpellMenu,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:68,
 viewchar,PickCharacter,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:72,
-viewchar,ClassConHpBonus,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:79,
-viewchar,AdjustLevelHitPoints,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:88,
+viewchar,ClassConHpBonus,Implemented,ClassCalculator.ClassConHpBonus,DrainEffectTests,origin source/death-knights-of-krynn/src/viewchar.pas:79,"Tests derived from the Pascal."
+viewchar,AdjustLevelHitPoints,Implemented,ClassCalculator.AdjustLevelHitPoints,DrainEffectTests,origin source/death-knights-of-krynn/src/viewchar.pas:88,"Tests derived from the Pascal."
 viewchar,DropMoneyMenu,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:92,
-viewchar,HitPointCap,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:97,
+viewchar,HitPointCap,Implemented,ClassCalculator.HitPointCap,DrainEffectTests,origin source/death-knights-of-krynn/src/viewchar.pas:97,"Tests derived from the Pascal."
 viewchar,JoinItem,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:104,
 viewchar,CanHeal,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:106,
 viewchar,CanCure,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:108,

@@ -432,6 +432,10 @@ internal sealed class FightAiServices(
 
     void IEffectServices.RecalcStats(RoundCreature creature) => RecalcStats(creature);
 
+    BaseItemTable? IEffectServices.ItemTable => table;
+
+    byte IEffectServices.RobeMoonPhase(byte robeOrder) => robeMoonPhase?.Invoke(robeOrder) ?? 0;
+
     public void RecalcStats(RoundCreature creature)
     {
         if (table is not null)

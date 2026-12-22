@@ -252,3 +252,11 @@ Dancing and Grant item effect.
 Done 2026-12-22 (Spiritual hammer and Dancing): Dancing (57) makes both armor classes 4 worse on each call (`RecalcStats` puts them right). Spiritual hammer (23) adds a +1 hammer (type 6, name ids 0/6/121, effect 23, special `$80`) unless the creature has one or
 carries 16 items, takes it away on removal, and recalculates the statistics. Source defect recorded: the source's search for the new hammer steps past it, so the hammer is never readied (`effhndlr.pas:896-905`). Not ported: the "gains an item" message.
 Still without a handler: Drain one and two and Grant item effect.
+
+Done 2026-12-22 (Drain one and two): Drain one (67) and Drain two (68) now drain the attacker's target through `DrainEffectHandlers.DrainLevels`. It needed the class tables of `gdconsts.pas` (`ClassTables`, generated from the Pascal:
+`classProgression`, THAC0, saving throws, the thief skill tables, the Constitution hit-point table, the training bits and the first-level hit dice) and the routines that use them, now `ClassCalculator`: `ClassSuborderIndex`, `ClassConAdj`,
+`ClassConHpBonus`, `HitPointCap`, `AdjustLevelHitPoints`, `RecalcClassStats`, `RecalcSpellSlots`, `RecalcClericSlots`, `RecalcSaves` and `RecalcThiefSkills`. `IEffectServices` gained `ItemTable` and `RobeMoonPhase`. Each pass takes a level from the
+highest class (on a tie the class with more experience for its level), moves the experience halfway into the level below, takes hit points by the same rules as a level loss (limited by `HitPointCap`), recalculates the class figures and forgets the
+spells beyond the slots, a mage keeping its moon bonus. A creature with no levels or no maximum hit points is gone, and one with none left collapses. Source defects handled as C# requirements: a pass with no level above 0 does nothing,
+the experience of level 1 (below the table) reads as 0, and the thief and Constitution tables read as 0 outside their ranges. Not ported: the drain messages and pause. Still without a handler: Grant item effect. `RecalcClassStats` is also what
+the CoK importer's note says is missing after a load; wiring it into the import is not done.
