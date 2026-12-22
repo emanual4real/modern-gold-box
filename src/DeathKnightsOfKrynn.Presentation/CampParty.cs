@@ -31,8 +31,8 @@ public interface IPartyRoster
 /// chargen.pas:MainMenu (99-251), the party menu: View, Drop, Add, Remove, Load, Save, Begin Adventuring and Exit over the party list.
 /// The original builds its list from the enabled choices only (chargen.pas:133-165), and so does this.
 /// </summary>
-// Unimplemented: Create New Character, Modify Character, Train Character and Knight Change Order (chargen.pas:CreateCharacterMenu,
-// ModifyCharacterMenu, TrainingMenu, KnightPromotionMenu); they wait for the character-generation screens (D4), so the list leaves them out.
+// Unimplemented: Modify Character, Train Character and Knight Change Order (chargen.pas:ModifyCharacterMenu, TrainingMenu,
+// KnightPromotionMenu); they wait for the rest of the character-generation screens (D4), so the list leaves them out.
 // PORT DEFECT: chargen.pas:133-165 and 237-240 list Initialize Mouse/Joystick when no one is current; the port has no joystick (D7), so
 // the choice is not offered.
 // PORT DEFECT: saveload.pas:LoadGame and SaveGame ask for a save slot; the port has the one quicksave (D2), so Load Saved Game and Save
@@ -105,9 +105,9 @@ public sealed partial class CampMenu
     // The enabled choices (chargen.pas:133-165), as indexes into the original's list of thirteen.
     private List<int> PartyChoices()
     {
-        // Create (0), Modify (2), Train (3) and Knight (4) are Unimplemented, and the joystick (11) is not offered; View (5), Add (6) and Exit (12)
+        // Modify (2), Train (3) and Knight (4) are Unimplemented, and the joystick (11) is not offered; Create (0), View (5), Add (6) and Exit (12)
         // are always on (chargen.pas:134-165).
-        return state.Current is null ? [5, 6, 8, 12] : [1, 5, 6, 7, 9, 10, 12];
+        return state.Current is null ? [0, 5, 6, 8, 12] : [0, 1, 5, 6, 7, 9, 10, 12];
     }
 
     private IEnumerable<bool> PartyFlow(IndexedCanvas canvas)
@@ -141,6 +141,13 @@ public sealed partial class CampMenu
             }
             switch (chosen)
             {
+                case 0:
+                    foreach (var step in CreateCharacterFlow(canvas))
+                    {
+                        yield return step;
+                    }
+                    sheet = null;
+                    break;
                 case 1:
                     foreach (var step in DropCharacterFlow(canvas))
                     {

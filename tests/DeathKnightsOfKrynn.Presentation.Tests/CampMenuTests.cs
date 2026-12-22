@@ -43,6 +43,8 @@ public sealed class CampMenuTests
 
         public void AddMember(DeathKnightsCharacter character) => Machine?.AddMember(character);
 
+        public DeathKnightsOfKrynn.Core.Characters.Item? ItemTemplate(int kind) => null;
+
         public void SelectMember(int index) => Machine?.SelectCharacter(index);
 
         public IPartyRoster? Roster { get; set; }
@@ -1161,7 +1163,7 @@ public sealed class CampMenuTests
     {
         var (menu, canvas, state, calls) = OpenParty(Camping());
         Assert.Equal(InterfaceState.MainMenu, state.Interface);
-        Down(menu, canvas, 5);
+        Down(menu, canvas, 6);
         menu.PressKey(canvas, '\r', false);
         Assert.Equal(["begin", "closed"], calls);
         Assert.False(menu.IsOpen);
@@ -1175,7 +1177,7 @@ public sealed class CampMenuTests
         var state = Camping();
         state.Machine!.Party = [];
         var (menu, canvas, _, calls) = OpenParty(state);
-        Down(menu, canvas, 2);
+        Down(menu, canvas, 3);
         menu.PressKey(canvas, '\r', false);
         Assert.Equal(["load"], calls);
     }
@@ -1188,7 +1190,7 @@ public sealed class CampMenuTests
         state.Machine!.Party = [];
         state.Roster = new FakeRoster(PartyPanelTests.Member("Caramon"));
         var (menu, canvas, _, _) = OpenParty(state);
-        Down(menu, canvas, 1); // Add
+        Down(menu, canvas, 2); // Add
         menu.PressKey(canvas, '\r', false);
         menu.PressKey(canvas, '\r', false); // Death
         menu.PressKey(canvas, '\r', false); // the first character
@@ -1207,7 +1209,7 @@ public sealed class CampMenuTests
         var roster = new FakeRoster();
         state.Roster = roster;
         var (menu, canvas, _, _) = OpenParty(state);
-        Down(menu, canvas, 3); // Remove
+        Down(menu, canvas, 4); // Remove
         menu.PressKey(canvas, '\r', false);
         menu.PressKey(canvas, '\r', false); // Pick the current member
         Assert.Equal(["Tas"], roster.Saved);
@@ -1222,7 +1224,8 @@ public sealed class CampMenuTests
         var roster = new FakeRoster();
         state.Roster = roster;
         var (menu, canvas, _, _) = OpenParty(state);
-        menu.PressKey(canvas, '\r', false); // Drop
+        Down(menu, canvas, 1); // Drop
+        menu.PressKey(canvas, '\r', false);
         menu.PressKey(canvas, '\r', false); // Pick
         menu.PressKey(canvas, 'Y', false);
         menu.PressKey(canvas, 'Y', false);
@@ -1238,6 +1241,7 @@ public sealed class CampMenuTests
         var roster = new FakeRoster();
         state.Roster = roster;
         var (menu, canvas, _, _) = OpenParty(state);
+        Down(menu, canvas, 1);
         menu.PressKey(canvas, '\r', false);
         menu.PressKey(canvas, '\r', false);
         menu.PressKey(canvas, 'N', false);
@@ -1250,7 +1254,7 @@ public sealed class CampMenuTests
     public void PartyMenuExitOfAnUnsavedPartySavesOnNo()
     {
         var (menu, canvas, _, calls) = OpenParty(Camping());
-        Down(menu, canvas, 6); // Exit
+        Down(menu, canvas, 7); // Exit
         menu.PressKey(canvas, '\r', false);
         menu.PressKey(canvas, 'Y', false); // Quit to DOS
         menu.PressKey(canvas, 'N', false); // not saved: quit anyway? No
@@ -1261,11 +1265,53 @@ public sealed class CampMenuTests
     public void PartyMenuExitAfterASaveAsksOnce()
     {
         var (menu, canvas, _, calls) = OpenParty(Camping());
-        Down(menu, canvas, 4); // Save
+        Down(menu, canvas, 5); // Save
         menu.PressKey(canvas, '\r', false);
         Down(menu, canvas, 2);
         menu.PressKey(canvas, '\r', false);
         menu.PressKey(canvas, 'Y', false);
         Assert.Equal(["save", "exit", "closed"], calls);
+    }
+
+    // chargen.pas:259-: race, gender, class, alignment, the rolled sheet kept with No, the name, the icon, and the save.
+    [Fact]
+    public void PartyMenuCreatesAFighterAndSavesIt()
+    {
+        var state = Camping();
+        state.Machine!.Party = [];
+        var roster = new FakeRoster();
+        state.Roster = roster;
+        var (menu, canvas, _, _) = OpenParty(state);
+        menu.PressKey(canvas, '\r', false); // Create New Character
+        Down(menu, canvas, 6);
+        menu.PressKey(canvas, '\r', false); // Human
+        menu.PressKey(canvas, '\r', false); // Male
+        Down(menu, canvas, 1);
+        menu.PressKey(canvas, '\r', false); // Fighter (the human's second class)
+        menu.PressKey(canvas, '\r', false); // Lawful Good
+        menu.PressKey(canvas, 'N', false); // reroll stats? No
+        Type(menu, canvas, "Raistlin\r");
+        menu.PressKey(canvas, 'E', false); // leave the icon editor
+        menu.PressKey(canvas, 'Y', false); // is this icon ok? Yes
+        menu.PressKey(canvas, 'Y', false); // save character? Yes
+        Assert.Equal(["RAISTLIN"], roster.Saved);
+        Assert.Empty(state.Machine.Party);
+    }
+
+    [Fact]
+    public void PartyMenuCreationEndsWithEscapeAtAnyMenu()
+    {
+        var state = Camping();
+        state.Machine!.Party = [];
+        var roster = new FakeRoster();
+        state.Roster = roster;
+        var (menu, canvas, _, _) = OpenParty(state);
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, (char)27, true);
+        Assert.Empty(roster.Saved);
+        // The party menu is back: its second choice (View) does nothing with no party, and Exit is last.
+        Down(menu, canvas, 4);
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, 'Y', false);
     }
 }

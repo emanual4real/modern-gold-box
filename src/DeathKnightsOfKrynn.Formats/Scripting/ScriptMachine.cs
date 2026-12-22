@@ -113,6 +113,9 @@ public sealed class ScriptMachine
     /// <summary>GDVars.itemTemplates by kind (gameinit.pas:LoadItems); null kinds are the ones of type 255.</summary>
     public IReadOnlyList<DeathKnightsOfKrynn.Core.Characters.Item?>? ItemTemplates { get; set; }
 
+    /// <summary>GDVars.itemTemplates[kind], or null for none.</summary>
+    public DeathKnightsOfKrynn.Core.Characters.Item? ItemTemplate(int kind) => TemplateOf(kind);
+
     private DeathKnightsOfKrynn.Core.Characters.Item? TemplateOf(int id) =>
         ItemTemplates is { } templates && id >= 0 && id < templates.Count ? templates[id] : null;
 

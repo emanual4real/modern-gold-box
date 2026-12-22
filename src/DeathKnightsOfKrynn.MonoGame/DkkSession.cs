@@ -220,6 +220,8 @@ public sealed class DkkSession(
 
         public void AddMember(DeathKnightsCharacter character) => machine.AddMember(character);
 
+        public DeathKnightsOfKrynn.Core.Characters.Item? ItemTemplate(int kind) => machine.ItemTemplate(kind);
+
         public void SelectMember(int index) => machine.SelectCharacter(index);
 
         public IPartyRoster? Roster => session.Roster;

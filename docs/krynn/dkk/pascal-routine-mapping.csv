@@ -136,10 +136,10 @@ cbtmap,DrawTerrainCell,Not started,,,origin source/death-knights-of-krynn/src/cb
 cbtmap,DrawCursorCell,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:226,
 cbtmap,BuildViewBuffer,Partial,CombatMap.ScrollViewTo,CombatViewTests,origin source/death-knights-of-krynn/src/cbtmap.pas:368,"Tests derived from the Pascal. view origin only; terrain drawing unimplemented"
 cbtmap,DirectionBetween,Implemented,CombatGeometry.DirTowardTarget,CombatRollsTests,origin source/death-knights-of-krynn/src/cbtmap.pas:676,"Same cones as charhlp.pas DirTowardTarget."
-chargen,MainMenu,Partial,"CampMenu.BeginParty (CampParty.cs), DkkGame.StartParty",CampMenuTests,origin source/death-knights-of-krynn/src/chargen.pas:10,"Menu list, View, Drop, Add, Remove, Load, Save, Begin and Exit. Create, Modify, Train and Knight are Unimplemented (D4); no joystick (D7); Load and Save use the quicksave and the roster (D2)."
+chargen,MainMenu,Partial,"CampMenu.BeginParty (CampParty.cs), DkkGame.StartParty",CampMenuTests,origin source/death-knights-of-krynn/src/chargen.pas:10,"Menu list, View, Drop, Add, Remove, Load, Save, Begin and Exit. Create is built; Modify, Train and Knight are Unimplemented (D4); no joystick (D7); Load and Save use the quicksave and the roster (D2)."
 chargen,RemoveCreature,Partial,CharGenRules.RemoveCreature,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:16,"Tests derived from the Pascal. icon and record freeing are memory"
 chargen,CustomizeIcon,Partial,,,origin source/death-knights-of-krynn/src/chargen.pas:19,
-chargen,CreateCharacterMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:47,
+chargen,CreateCharacterMenu,Implemented,"CharacterCreation, CampMenu.CreateCharacterFlow (CampCreate.cs)",CharacterCreationTests; CampMenuTests,origin source/death-knights-of-krynn/src/chargen.pas:47,"Race, gender, class, deity, alignment, age, rolled abilities with reroll, auto training, name, icon, save to the roster. Source defects kept: no race adjusts the rolls. Not run in a real window."
 chargen,DropCharacterMenu,Implemented,CampMenu.DropCharacterFlow,CampMenuTests,origin source/death-knights-of-krynn/src/chargen.pas:49,"Two questions, the farewell line, roster file deleted. Unimplemented: freeing the icon."
 chargen,ModifyCharacterMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:51,
 chargen,TrainingMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:53,

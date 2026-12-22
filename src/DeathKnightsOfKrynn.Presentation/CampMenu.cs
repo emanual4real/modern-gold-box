@@ -67,6 +67,9 @@ public interface ICampState
     /// <summary>GDVars.currentCharacter := the member at this index.</summary>
     void SelectMember(int index);
 
+    /// <summary>GDVars.itemTemplates[kind]: the item a starting kit or a shop is made from, or null for none.</summary>
+    DeathKnightsOfKrynn.Core.Characters.Item? ItemTemplate(int kind);
+
     /// <summary>The roster of characters on disk, for the party menu.</summary>
     IPartyRoster? Roster { get; }
 
@@ -159,6 +162,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         RuleBook,
         Town,
         Choice,
+        Name,
     }
 
     private Mode mode;
@@ -176,8 +180,18 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         icons.Begin(canvas, character.Appearance, state.MoonPhases);
     }
 
-    private void IconEdited(IconEditorResult result)
+    private void IconEdited(IndexedCanvas canvas, IconEditorResult result)
     {
+        if (sheet is { } made)
+        {
+            // chargen.pas:CreateCharacterMenu 765: the new character's icon, then the creation goes on.
+            sheet = made with
+            {
+                Appearance = made.Appearance with { IconHead = result.Head, IconBody = result.Body, IconSize = result.Size, IconColors = result.Colors },
+            };
+            Resume(canvas);
+            return;
+        }
         if (state.Current is { } character)
         {
             state.Current = character with
@@ -248,7 +262,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         {
             if (icons.PressKey(canvas, key, extended) is { } edited)
             {
-                IconEdited(edited);
+                IconEdited(canvas, edited);
             }
             return null;
         }
@@ -289,6 +303,15 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             }
             return null;
         }
+        if (mode == Mode.Name)
+        {
+            if (nameLine.PressKey(canvas, key, extended) is { } typed)
+            {
+                nameResult = typed;
+                Resume(canvas);
+            }
+            return null;
+        }
         if (mode == Mode.Amount)
         {
             if (!extended)
@@ -319,7 +342,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         {
             if (icons.PressClick(canvas, column, row, context) is { } edited)
             {
-                IconEdited(edited);
+                IconEdited(canvas, edited);
             }
             return null;
         }
@@ -355,7 +378,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             }
             return null;
         }
-        if (mode is Mode.Amount or Mode.RuleBook)
+        if (mode is Mode.Amount or Mode.RuleBook or Mode.Name)
         {
             return null;
         }

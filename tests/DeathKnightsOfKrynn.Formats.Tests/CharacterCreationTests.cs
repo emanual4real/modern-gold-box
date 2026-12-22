@@ -1,0 +1,237 @@
+using DeathKnightsOfKrynn.Core.Characters;
+using ModernGoldBox.Engine;
+
+namespace DeathKnightsOfKrynn.Formats.Tests;
+
+// Expectations come from chargen.pas (DKK) CreateCharacterMenu 259-: the race and class steps 299-433, the deity 437-503, the alignment 504-549,
+// the age 550-575, and the rolled abilities, hit points and training 577-762 with TrainingMenu 1646-1816 in its automatic form.
+public sealed class CharacterCreationTests
+{
+    private sealed class Fixed(bool high) : IRandom
+    {
+        public int Next(int minimumInclusive, int maximumInclusive) => high ? maximumInclusive : minimumInclusive;
+    }
+
+    private sealed class Constant(int value) : IRandom
+    {
+        public int Next(int minimumInclusive, int maximumInclusive) => Math.Clamp(value, minimumInclusive, maximumInclusive);
+    }
+
+    private static readonly IRandom Low = new Fixed(false);
+    private static readonly IRandom High = new Fixed(true);
+
+    private static DeathKnightsCharacter Made(Race race, byte classId, byte deity = 1, byte alignment = 0)
+    {
+        var character = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), race), classId);
+        var (withDeity, allowed) = CharacterCreation.WithDeity(character, deity);
+        Assert.Contains(alignment, CharacterCreation.AlignmentsOf(withDeity, allowed));
+        return CharacterCreation.WithAge(CharacterCreation.WithAlignment(withDeity, alignment), Low);
+    }
+
+    [Fact]
+    public void ABlankCharacterHasTheSourcesStartingValues()
+    {
+        var blank = CharacterCreation.Blank(High);
+        Assert.Equal(50, blank.Combat.BaseArmorClass);
+        Assert.Equal(40, blank.Combat.BaseThac0);
+        Assert.True(blank.Enabled);
+        Assert.Equal(10, blank.Appearance.PartyOrder);
+        Assert.Equal(255, blank.Identity.CreatureId);
+        // chargen.pas:271-272: slot + (slot + 8) * 16.
+        Assert.Equal([145, 162, 179, 196, 230, 247], blank.Appearance.IconColors.Select(color => (int)color));
+    }
+
+    [Theory]
+    [InlineData(Race.Kender, 1, new byte[] { 92, 94 })]
+    [InlineData(Race.MountainDwarf, 1, new byte[] { 94, 26, 47 })]
+    [InlineData(Race.HillDwarf, 1, new byte[] { 94, 26, 47 })]
+    [InlineData(Race.SilvanestiElf, 2, new byte[] { 95 })]
+    [InlineData(Race.QualinestiElf, 2, new byte[] { 95 })]
+    [InlineData(Race.HalfElf, 2, new byte[] { 18 })]
+    [InlineData(Race.Human, 2, new byte[] { })]
+    public void ARaceBringsItsIconSizeAndEffects(Race race, int size, byte[] effects)
+    {
+        var character = CharacterCreation.WithRace(CharacterCreation.Blank(Low), race);
+        Assert.Equal(size, character.Appearance.IconSize);
+        Assert.Equal(effects, character.Effects.Select(effect => effect.Id));
+        Assert.All(character.Effects, effect => Assert.Equal((0, 255), (effect.Duration, effect.Strength)));
+    }
+
+    [Fact]
+    public void TheClassesOfARaceAreInTheMenuOrder()
+    {
+        Assert.Equal<byte>([0, 2, 5, 6, 4, 7, 3], CharacterCreation.ClassesOf(Race.Human));
+        Assert.Equal<byte>([0, 2, 6, 3, 8, 12, 14], CharacterCreation.ClassesOf(Race.MountainDwarf));
+        Assert.Equal(14, CharacterCreation.ClassesOf(Race.HalfElf).Count);
+    }
+
+    [Fact]
+    public void ARangerStartsAtLevelTwoWithItsBonus()
+    {
+        var ranger = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.Human), 4);
+        Assert.Equal(2, ranger.Progression.ClassLevels[4]);
+        Assert.Equal(210003, ranger.Progression.Experience);
+        Assert.Contains(ranger.Effects, effect => effect.Id == 105);
+        Assert.NotNull(ranger.Spells);
+    }
+
+    [Fact]
+    public void MultiClassCharactersShareTheLowerExperience()
+    {
+        var triple = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.HalfElf), 9);
+        Assert.Equal(70001, triple.Progression.Experience);
+        Assert.Equal([1, 1, 0], [triple.Progression.ClassLevels[0], triple.Progression.ClassLevels[2], triple.Progression.ClassLevels[6]]);
+        Assert.Equal(1, triple.Progression.ClassLevels[5]);
+        var pair = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.HalfElf), 14);
+        Assert.Equal(105002, pair.Progression.Experience);
+        Assert.Null(pair.Spells);
+    }
+
+    [Fact]
+    public void AKnightStartsInTheOrderOfTheCrown()
+    {
+        var knight = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.Human), 7);
+        Assert.Equal(1, knight.Identity.KnightOrder);
+    }
+
+    [Fact]
+    public void ADwarfClericHasOnlyReorxAndAPointOfThac0()
+    {
+        var cleric = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.HillDwarf), 0);
+        Assert.Equal<byte>([6], CharacterCreation.DeitiesOf(cleric));
+        var before = cleric.Combat.BaseThac0;
+        var (done, allowed) = CharacterCreation.WithDeity(cleric, 3);
+        Assert.Equal(6, done.Identity.Deity);
+        Assert.Equal(0x2E, allowed);
+        Assert.Equal(before + 1, done.Combat.BaseThac0);
+    }
+
+    [Fact]
+    public void ADeityGivesItsGiftSpells()
+    {
+        var cleric = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.Human), 0);
+        Assert.Equal(7, CharacterCreation.DeitiesOf(cleric).Count);
+        var (mishakal, allowed) = CharacterCreation.WithDeity(cleric, 4);
+        Assert.Equal(0x15, allowed);
+        Assert.All(new[] { 104, 105, 106 }, spell => Assert.Equal(1, mishakal.Spells!.Known[spell - 1]));
+        var (kiri, _) = CharacterCreation.WithDeity(cleric, 3);
+        Assert.Equal(1, kiri.Spells!.Known[102]);
+        Assert.Equal(cleric.Combat.BaseThac0 + 1, kiri.Combat.BaseThac0);
+    }
+
+    [Fact]
+    public void ACharacterWithNoClericLevelsHasNoDeityAndAnyAlignment()
+    {
+        var fighter = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.Human), 2);
+        Assert.False(CharacterCreation.NeedsDeity(fighter));
+        var (done, allowed) = CharacterCreation.WithDeity(fighter, 5);
+        Assert.Equal(0, done.Identity.Deity);
+        Assert.Equal(0xFF, allowed);
+        Assert.Equal<byte>([0, 1, 3, 4, 6, 7], CharacterCreation.AlignmentsOf(done, allowed));
+    }
+
+    [Fact]
+    public void AlignmentsFollowTheClassAndTheDeity()
+    {
+        var paladin = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.Human), 3);
+        Assert.Equal<byte>([0], CharacterCreation.AlignmentsOf(paladin, 0xFF));
+        var cleric = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.Human), 0);
+        Assert.Equal<byte>([0, 3, 6], CharacterCreation.AlignmentsOf(cleric, 0x15));
+        Assert.Equal<byte>([1, 3, 4, 7], CharacterCreation.AlignmentsOf(cleric, 0x2E));
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(3, 1)]
+    [InlineData(6, 1)]
+    [InlineData(1, 2)]
+    [InlineData(4, 2)]
+    [InlineData(7, 2)]
+    public void AMagesRobeFollowsTheAlignment(byte alignment, int robe)
+    {
+        var mage = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.Human), 5);
+        Assert.Equal(robe, CharacterCreation.WithAlignment(mage, alignment).Identity.RobeOrder);
+    }
+
+    [Fact]
+    public void AgeIsRolledForOneClassAndTopOfTheRollForSeveral()
+    {
+        var human = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.Human), 2);
+        // Fighter: 15 + 1d4, lowest 1.
+        Assert.Equal(16, CharacterCreation.WithAge(human, Low).Identity.Age);
+        Assert.Equal(19, CharacterCreation.WithAge(human, High).Identity.Age);
+        // Cleric/Fighter takes the cleric's base plus sides * dice: 18 + 4.
+        var multi = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.Human), 8);
+        Assert.Equal(22, CharacterCreation.WithAge(multi, Low).Identity.Age);
+    }
+
+    [Fact]
+    public void LowRollsAreRaisedToTheRaceAndClassMinimums()
+    {
+        var fighter = Made(Race.Human, 2);
+        var rolled = CharacterCreation.RollAbilities(fighter, Low, null);
+        // Every roll is 3 + 1 = 4; the fighter's minimums are 9 strength, 6 wisdom, 6 dexterity, 7 constitution, 6 charisma.
+        Assert.Equal([9, 4, 6, 6, 7, 6], rolled.Abilities.Select(score => (int)score.Base));
+        Assert.All(rolled.Abilities, score => Assert.Equal(score.Base, score.Current));
+        Assert.Equal(0, rolled.ExceptionalStrength);
+    }
+
+    [Fact]
+    public void HighRollsStopAtTheRaceMaximums()
+    {
+        var fighter = Made(Race.Human, 2);
+        var rolled = CharacterCreation.RollAbilities(fighter, High, null);
+        Assert.All(rolled.Abilities, score => Assert.Equal(18, score.Base));
+        // An 18 strength fighter gets an exceptional strength, at most the race's 100 for a man.
+        Assert.Equal(100, rolled.ExceptionalStrength);
+        Assert.Equal(rolled.ExceptionalStrength, rolled.BaseExceptionalStrength);
+    }
+
+    [Fact]
+    public void NoRaceAdjustsTheRolls()
+    {
+        // SOURCE DEFECT: the kender's +2 dexterity and -1 strength (chargen.pas:473-496) never apply.
+        var kender = CharacterCreation.RollAbilities(Made(Race.Kender, 2), new Constant(3), null);
+        // Every die is 3, so each roll is 9 + 1 = 10: unadjusted (the kender's +2 would make dexterity 12 and -1 strength 9).
+        Assert.Equal(10, kender.Abilities[3].Base);
+        Assert.Equal(10, kender.Abilities[0].Base);
+    }
+
+    [Fact]
+    public void TheNewCharacterIsTrainedToTheLevelsItsExperienceBuys()
+    {
+        var rolled = CharacterCreation.RollAbilities(Made(Race.Human, 2), Low, null);
+        Assert.Equal(500, rolled.Money.Steel);
+        Assert.True(rolled.Progression.ClassLevels[2] > 1);
+        Assert.Equal(0, rolled.Progression.LevelUpReady);
+        Assert.False(DeathKnightsOfKrynn.Core.Characters.CharacterRules.CanLevelUp(rolled));
+        Assert.True(rolled.HitPoints.Maximum > 0);
+        Assert.Equal(rolled.HitPoints.Maximum, rolled.HitPoints.Current);
+        Assert.Equal(12, rolled.Combat.BaseMovement);
+        // Training again finds nothing more to do.
+        var again = CharacterCreation.AutoTrain(rolled, Low, null);
+        Assert.Equal(rolled.Progression.ClassLevels, again.Progression.ClassLevels);
+    }
+
+    [Fact]
+    public void ARerollStartsFromLevelOneAgain()
+    {
+        var first = CharacterCreation.RollAbilities(Made(Race.Human, 2), High, null);
+        var second = CharacterCreation.RollAbilities(first, Low, null);
+        Assert.Equal(first.Progression.ClassLevels, second.Progression.ClassLevels);
+    }
+
+    [Fact]
+    public void AMageLearnsItsStartingAndTrainingSpells()
+    {
+        var mage = Made(Race.Human, 5, alignment: 0);
+        var rolled = CharacterCreation.RollAbilities(mage, Low, null);
+        var known = rolled.Spells!.Known;
+        // The seven first-level spells (chargen.pas:645-660) and, for a white robe, the level 3 and 5 additions (chargen.pas:1760-1790).
+        Assert.All(new[] { 10, 11, 12, 15, 16, 18, 19 }, spell => Assert.Equal(1, known[spell - 1]));
+        if (rolled.Progression.ClassLevels[5] >= 3)
+        {
+            Assert.Equal(1, known[28]);
+        }
+    }
+}

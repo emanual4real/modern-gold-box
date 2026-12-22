@@ -195,10 +195,15 @@ public sealed partial class CampMenu
         }
     }
 
+    // The character the sheet shows: the one being made while the creation screens run, else the current member.
+    private DeathKnightsCharacter? sheet;
+
+    private DeathKnightsCharacter Sheet => sheet ?? state.Current!;
+
     /// <summary>viewchar.pas:129-210 DisplayChar.</summary>
     private void DisplayChar(IndexedCanvas canvas)
     {
-        var c = state.Current!;
+        var c = Sheet;
         frames.DrawCharSheetFrame(canvas, state.MoonPhases);
         panel.DisplayCreatureName(canvas, c, 1, 1, false, state.Interface);
         text.DisplayString(canvas, 20, 1, White, 0, "Status:");
@@ -246,7 +251,7 @@ public sealed partial class CampMenu
         }
         PrintMoney(canvas);
         PrintCombatStats(canvas);
-        var slots = state.BaseItems is { } table ? EquippedSlots.Of(state.Current!, table) : null;
+        var slots = state.BaseItems is { } table ? EquippedSlots.Of(Sheet, table) : null;
         var detect = DetectMagic();
         if (slots?[0] is { } weapon)
         {
@@ -266,7 +271,7 @@ public sealed partial class CampMenu
     /// <summary>viewchar.pas:212-227 PrintMoney: steel, gems and jewelry (money types 4..6), right-aligned at column 38.</summary>
     private void PrintMoney(IndexedCanvas canvas)
     {
-        var c = state.Current!;
+        var c = Sheet;
         DkkFrames.ClearBox(canvas, 20, 9, 38, 15);
         var row = 9;
         foreach (var (type, amount) in new[] { (4, c.Money.Steel), (5, c.Money.Gems), (6, c.Money.Jewelry) })
@@ -286,9 +291,17 @@ public sealed partial class CampMenu
     {
         if (state.BaseItems is { } table)
         {
-            state.Current = CharacterStats.Recalculate(state.Current!, table, state.PartyMoveModifier).Character;
+            var recalculated = CharacterStats.Recalculate(Sheet, table, state.PartyMoveModifier).Character;
+            if (sheet is not null)
+            {
+                sheet = recalculated;
+            }
+            else
+            {
+                state.Current = recalculated;
+            }
         }
-        var c = state.Current!;
+        var c = Sheet;
         text.DisplayString(canvas, 20, 3, White, 0, "Hit Points ");
         DkkFrames.ClearBox(canvas, 31, 3, 37, 3);
         panel.PrintHitPoints(canvas, c, 31, 3, false, true);
@@ -326,7 +339,7 @@ public sealed partial class CampMenu
     /// <summary>viewchar.pas:285-313 PrintStat.</summary>
     private void PrintStat(IndexedCanvas canvas, int stat, bool modifying)
     {
-        var c = state.Current!;
+        var c = Sheet;
         var color = modifying ? LightMagenta : LightGreen;
         var ability = c.Abilities[stat];
         DkkFrames.ClearBox(canvas, 5, stat + 9, 11, stat + 9);
