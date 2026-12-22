@@ -18,7 +18,7 @@ public sealed class SavedCharacterAdditionServiceTests
                 new(8),
                 "Saved item",
                 KnownItemTypes.Hoopak,
-                new StandardItemData(0, new(0), 0)));
+                new StandardItemData(0, 0, 0)));
             new CreatedCharacterSaveService(directory).Save(
                 saved,
                 "saved");

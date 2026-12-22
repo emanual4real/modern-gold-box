@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 
@@ -17,21 +18,21 @@ public sealed class ItemUseServiceTests
         var scroll = CreateItem(3, type: 39);
         scroll.ReplaceVariant(
             new ScrollData(
-                new(new(7), true),
-                new(new(7), false),
-                new(new(9), false)));
+                new(new(SpellKind.ProtectionFromGoodCleric), true),
+                new(new(SpellKind.ProtectionFromGoodCleric), false),
+                new(new(SpellKind.BurningHands), false)));
         owner.AddItem(scroll);
 
         var result = service.CompleteSuccessfulUse(
             owner,
             scroll,
-            new(7));
+            new(SpellKind.ProtectionFromGoodCleric));
 
         Assert.Equal(ItemUseResult.Consumed, result);
         var data = Assert.IsType<ScrollData>(scroll.Variant);
-        Assert.Equal(7, data.First.Spell.Value);
-        Assert.Equal(0, data.Second.Spell.Value);
-        Assert.Equal(9, data.Third.Spell.Value);
+        Assert.Equal(7, data.First.Spell.ChampionsNumber);
+        Assert.Equal(0, data.Second.Spell.ChampionsNumber);
+        Assert.Equal(9, data.Third.Spell.ChampionsNumber);
         Assert.Single(owner.Inventory);
     }
 
@@ -42,7 +43,7 @@ public sealed class ItemUseServiceTests
         var scroll = CreateItem(3, type: 40);
         scroll.ReplaceVariant(
             new ScrollData(
-                new(new(7), false),
+                new(new(SpellKind.ProtectionFromGoodCleric), false),
                 new(new(0), false),
                 new(new(0), false)));
         owner.AddItem(scroll);
@@ -50,7 +51,7 @@ public sealed class ItemUseServiceTests
         var result = service.CompleteSuccessfulUse(
             owner,
             scroll,
-            new(7));
+            new(SpellKind.ProtectionFromGoodCleric));
 
         Assert.Equal(ItemUseResult.Removed, result);
         Assert.Empty(owner.Inventory);
@@ -95,7 +96,7 @@ public sealed class ItemUseServiceTests
         var scroll = CreateItem(3, type: 39);
         scroll.ReplaceVariant(
             new ScrollData(
-                new(new(7), false),
+                new(new(SpellKind.ProtectionFromGoodCleric), false),
                 new(new(0), false),
                 new(new(0), false)));
         var uncharged = CreateItem(4, charges: 0);
@@ -107,7 +108,7 @@ public sealed class ItemUseServiceTests
             service.CompleteSuccessfulUse(
                 owner,
                 scroll,
-                new(8)));
+                new(SpellKind.ResistCold)));
         Assert.Equal(
             ItemUseResult.Unchanged,
             service.CompleteSuccessfulUse(
@@ -138,7 +139,7 @@ public sealed class ItemUseServiceTests
             new(id),
             $"Item {id}",
             new(type),
-            new StandardItemData(charges, new(0), 0))
+            new StandardItemData(charges, 0, 0))
         {
             Quantity = quantity,
         };

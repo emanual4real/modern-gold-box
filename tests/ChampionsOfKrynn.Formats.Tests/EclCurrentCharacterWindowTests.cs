@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Scripting;
@@ -272,7 +273,7 @@ public sealed class EclCurrentCharacterWindowTests
         window.Write(0xF7, 1_000);
         window.Write(0x10C, 0x81);
 
-        Assert.Equal(new(new(15), true), character.Spells.Memorized[1]);
+        Assert.Equal(new(new(SpellKind.MagicMissile), true), character.Spells.Memorized[1]);
         Assert.Equal(0xB3 - 50, character.Identity.Npc);
         Assert.Equal(1_000, character.Progression.ExperienceAward);
         Assert.Equal(1, character.Runtime.Hostile);

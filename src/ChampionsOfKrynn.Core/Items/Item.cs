@@ -138,8 +138,8 @@ public sealed class Item
 
     private static int CountSpells(ScrollData scroll)
     {
-        return (scroll.First.Spell.Value != 0 ? 1 : 0) +
-            (scroll.Second.Spell.Value != 0 ? 1 : 0) +
-            (scroll.Third.Spell.Value != 0 ? 1 : 0);
+        return (scroll.First.Spell.ChampionsNumber != 0 ? 1 : 0) +
+            (scroll.Second.Spell.ChampionsNumber != 0 ? 1 : 0) +
+            (scroll.Third.Spell.ChampionsNumber != 0 ? 1 : 0);
     }
 }

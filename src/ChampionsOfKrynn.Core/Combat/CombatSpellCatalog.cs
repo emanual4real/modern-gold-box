@@ -17,7 +17,7 @@ public sealed class CombatSpellCatalog
             ? profile
             :
         throw new InvalidOperationException(
-            $"Combat spell profile {spell.Value} is unavailable.");
+            $"Combat spell profile {spell.ChampionsNumber} is unavailable.");
 
     public bool TryGet(
         SpellId spell,

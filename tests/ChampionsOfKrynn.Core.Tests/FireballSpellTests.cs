@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -16,8 +17,8 @@ namespace ChampionsOfKrynn.Core.Tests;
 /// </summary>
 public sealed class FireballSpellTests
 {
-    private static readonly SpellId Fireball = new(47);
-    private static readonly SpellId ItemFireball = new(64);
+    private static readonly SpellId Fireball = new(SpellKind.Fireball);
+    private static readonly SpellId ItemFireball = new(SpellKind.Spell64);
     private const int SaveTarget = 10;
     private const int Fails = 5;
     private const int Saves = 20;
@@ -46,7 +47,7 @@ public sealed class FireballSpellTests
         Assert.Equal(11, definition.Area);
         Assert.Equal(2, definition.SaveEffect);
         Assert.Equal(4, definition.SaveType);
-        Assert.Equal(0, definition.Effect);
+        Assert.Equal(EffectKind.None, definition.Effect);
     }
 
     [Fact]
@@ -71,7 +72,7 @@ public sealed class FireballSpellTests
         Assert.Equal(11, definition.Area);
         Assert.Equal(2, definition.SaveEffect);
         Assert.Equal(4, definition.SaveType);
-        Assert.Equal(0, definition.Effect);
+        Assert.Equal(EffectKind.None, definition.Effect);
     }
 
     [Fact]

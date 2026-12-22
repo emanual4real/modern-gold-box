@@ -151,7 +151,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
             case EclEventKind.FindSpecial:
                 return new(Found: party.Current is not null &&
                     party.Current.HasEffect(
-                        new(RequireByte(eclEvent, 0))));
+                        EffectId.FromChampions(RequireByte(eclEvent, 0))));
             case EclEventKind.DestroyItems:
                 DestroyItems(new(RequireByte(eclEvent, 0)));
                 return null;
@@ -517,7 +517,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
         if (attribute == 0x8400)
         {
             found = party.HasEffect(
-                new(RequireByte(
+                EffectId.FromChampions(RequireByte(
                     values[1],
                     eclEvent.Kind)));
         }
@@ -561,7 +561,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
     {
         var values = RequireValues(eclEvent, 3);
         var match = party.FindMemorizedSpell(
-            new(RequireByte(values[0], eclEvent.Kind)));
+            SpellId.FromChampions(RequireByte(values[0], eclEvent.Kind)));
         session.Memory.WriteWord(
             RequireWord(values[1], eclEvent.Kind),
             match?.Slot ?? 255);

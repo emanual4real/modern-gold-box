@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -200,10 +201,10 @@ public sealed class CombatPresentationCueServiceTests
                 new(
                     CombatAiIntent.CastSpell,
                     target,
-                    new SpellId(spellId)),
+                    SpellId.FromChampions(spellId)),
                 Spell: new(
                     new(
-                        new SpellId(spellId),
+                        SpellId.FromChampions(spellId),
                         caster,
                         target,
                         false,
@@ -255,7 +256,7 @@ public sealed class CombatPresentationCueServiceTests
     {
         var caster = new CharacterId(7);
         var target = new CharacterId(9);
-        var spell = new SpellId(47);
+        var spell = new SpellId(SpellKind.Fireball);
         var cue = service.Create(
             new(
                 1,

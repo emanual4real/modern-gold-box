@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -11,7 +12,7 @@ namespace ChampionsOfKrynn.Core.Tests;
 /// </summary>
 public sealed class CombatGiantStrengthTests
 {
-    private static readonly SpellId GiantStrength = new(59);
+    private static readonly SpellId GiantStrength = new(SpellKind.Spell59);
 
     /// <summary>
     /// spellTbl[59] (gdconsts.pas:780-782): cast time 0, range 0, area 0.
@@ -128,7 +129,7 @@ public sealed class CombatGiantStrengthTests
         CombatantState combatant) =>
         combatant.Character.Effects
             .Select(effect => (
-                (int)effect.Id.Value,
+                (int)effect.Id.ChampionsNumber,
                 (int)effect.Duration,
                 (int)effect.Strength,
                 (int)effect.OnRemove))

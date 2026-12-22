@@ -13,7 +13,7 @@ public sealed class EffectHandlerDispatcherTests
     {
         Assert.True(
             EffectHandlerDispatcher.CanDispatch(
-                new(id)));
+                EffectId.FromChampions(id)));
     }
 
     [Theory]
@@ -27,10 +27,10 @@ public sealed class EffectHandlerDispatcherTests
     {
         Assert.False(
             EffectHandlerDispatcher.CanDispatch(
-                new(id)));
+                EffectId.FromChampions(id)));
         Assert.False(
             EffectHandlerDispatcher.CanHandleRemoval(
-                new(id)));
+                EffectId.FromChampions(id)));
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public sealed class EffectHandlerDispatcherTests
             .Range(0, 120)
             .Count(id =>
                 EffectHandlerDispatcher.CanDispatch(
-                    new((byte)id)));
+                    EffectId.FromChampions((byte)id)));
 
         Assert.Equal(111, count);
     }
@@ -50,7 +50,7 @@ public sealed class EffectHandlerDispatcherTests
     {
         for (var id = 0; id <= 119; id++)
         {
-            var effect = new EffectId((byte)id);
+            var effect = EffectId.FromChampions((byte)id);
             if (!EffectHandlerDispatcher.CanDispatch(
                     effect))
             {

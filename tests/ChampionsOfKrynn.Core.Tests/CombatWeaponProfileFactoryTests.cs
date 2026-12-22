@@ -147,7 +147,7 @@ public sealed class CombatWeaponProfileFactoryTests
             new(1),
             "Blade",
             new(17),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = true,
         });
@@ -187,7 +187,7 @@ public sealed class CombatWeaponProfileFactoryTests
             new(1),
             "Synthetic armor",
             new(99),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = true,
         };
@@ -195,7 +195,7 @@ public sealed class CombatWeaponProfileFactoryTests
             new(2),
             "Blade",
             new(17),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = true,
         };
@@ -238,7 +238,7 @@ public sealed class CombatWeaponProfileFactoryTests
             new(1),
             "Synthetic armor",
             new(99),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = true,
         });
@@ -246,7 +246,7 @@ public sealed class CombatWeaponProfileFactoryTests
             new(2),
             "Blade",
             new(17),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = true,
         });

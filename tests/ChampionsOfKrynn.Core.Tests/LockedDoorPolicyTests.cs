@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Exploration;
 
@@ -9,7 +10,7 @@ public sealed class LockedDoorPolicyTests
     public void RequiresThiefForPickAndAvailableKnockForCast()
     {
         var mage = CreateCharacter(1, CharacterClass.Mage);
-        mage.Spells.SetMemorized(0, new(31));
+        mage.Spells.SetMemorized(0, new(SpellKind.Knock));
         var party = new Party([mage]);
 
         var options = LockedDoorPolicy.GetOptions(
@@ -46,7 +47,7 @@ public sealed class LockedDoorPolicyTests
     public void PendingKnockDoesNotEnableOption()
     {
         var mage = CreateCharacter(1, CharacterClass.Mage);
-        mage.Spells.SetMemorized(0, new(31), pending: true);
+        mage.Spells.SetMemorized(0, new(SpellKind.Knock), pending: true);
 
         var options = LockedDoorPolicy.GetOptions(
             new([mage]),

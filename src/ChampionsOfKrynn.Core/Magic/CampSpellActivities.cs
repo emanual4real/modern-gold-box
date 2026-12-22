@@ -76,7 +76,7 @@ public static class CampSpellActivities
             var second = CompleteScrollSpell(scroll.Second);
             var third = CompleteScrollSpell(scroll.Third);
             item.ReplaceVariant(new ScrollData(first, second, third));
-            if (first.Spell.Value == 0 && second.Spell.Value == 0 && third.Spell.Value == 0)
+            if (first.Spell.ChampionsNumber == 0 && second.Spell.ChampionsNumber == 0 && third.Spell.ChampionsNumber == 0)
             {
                 character.RemoveItem(item.Id);
             }
@@ -84,7 +84,7 @@ public static class CampSpellActivities
 
         ScrollSpell CompleteScrollSpell(ScrollSpell scrollSpell)
         {
-            if (!scrollSpell.Pending || scrollSpell.Spell.Value is < 1 or > 107)
+            if (!scrollSpell.Pending || scrollSpell.Spell.ChampionsNumber is < 1 or > 107)
             {
                 return scrollSpell;
             }

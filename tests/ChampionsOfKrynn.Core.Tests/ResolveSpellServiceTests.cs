@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -23,7 +24,7 @@ public sealed class ResolveSpellServiceTests
         var result = new ResolveSpellService(new FixedRandom(1))
             .Resolve(
                 caster,
-                new(23),
+                new(SpellKind.HoldPersonCleric),
                 [first, second],
                 effectStrength: 7,
                 onRemove: true,
@@ -54,7 +55,7 @@ public sealed class ResolveSpellServiceTests
 
         var result = service.Resolve(
             CreateCombatant(1, CombatSide.Player),
-            new(23),
+            new(SpellKind.HoldPersonCleric),
             [target],
             damage: 9);
 
@@ -75,7 +76,7 @@ public sealed class ResolveSpellServiceTests
             new ResolveSpellService(new FixedRandom(20))
                 .Resolve(
                     CreateCombatant(1, CombatSide.Player),
-                    new(47),
+                    new(SpellKind.Fireball),
                     [target],
                     damage: 9)
                 .Applications);
@@ -100,7 +101,7 @@ public sealed class ResolveSpellServiceTests
             })
             .Resolve(
                 CreateCombatant(1, CombatSide.Player),
-                new(4),
+                new(SpellKind.CauseLightWounds),
                 [first, second],
                 damage: 8,
                 elementMask: 0x04);
@@ -127,7 +128,7 @@ public sealed class ResolveSpellServiceTests
         var result = new ResolveSpellService(new FixedRandom(1))
             .Resolve(
                 CreateCombatant(1, CombatSide.Player),
-                new(1),
+                new(SpellKind.BlessCleric),
                 [],
                 damage: 1,
                 elementMask: 0x20);

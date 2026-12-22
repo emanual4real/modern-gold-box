@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -103,7 +104,7 @@ public sealed class CombatMoralePolicyTests
     public void BlessCanRaiseMoraleEnoughToHold()
     {
         var combatant = CreateCombatant(npc: 128);
-        combatant.Character.AddEffect(new(new(1), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(EffectKind.Bless), 0, 1, 0));
         combatant.Character.CurrentHitPoints = 95;
         combatant.Character.MaximumHitPoints = 100;
 
@@ -117,7 +118,7 @@ public sealed class CombatMoralePolicyTests
     public void CharmSetsMoraleToOneHundred()
     {
         var combatant = CreateCombatant(npc: 128);
-        combatant.Character.AddEffect(new(new(11), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(EffectKind.Charm), 0, 1, 0));
         combatant.Character.CurrentHitPoints = 0;
 
         var result = new CombatMoralePolicy().Check(combatant, 0, 0, 100);
@@ -131,8 +132,8 @@ public sealed class CombatMoralePolicyTests
     {
         var combatant = CreateCombatant(npc: 128);
         combatant.Character.CurrentHitPoints = 90;
-        combatant.Character.AddEffect(new(new(1), 0, 1, 0));
-        combatant.Character.AddEffect(new(new(1), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(EffectKind.Bless), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(EffectKind.Bless), 0, 1, 0));
 
         var result = new CombatMoralePolicy().Check(combatant, 0, 0, 100);
 

@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -32,7 +33,7 @@ public sealed class CombatTargetListRulesTests
     public void Effect91MovesPreferredTargetToFrontOnce()
     {
         var attacker = CreateCombatant(1, CombatSide.Player);
-        attacker.Character.AddEffect(new(new(91), 1, 0, 0));
+        attacker.Character.AddEffect(new(new(EffectKind.Effect91), 1, 0, 0));
         var first = CreateCombatant(2, CombatSide.Enemy);
         var preferred = CreateCombatant(3, CombatSide.Enemy);
         var last = CreateCombatant(4, CombatSide.Enemy);

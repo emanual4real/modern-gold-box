@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -21,7 +22,7 @@ public sealed class CombatSpellEffectApplicationServiceTests
         var result = new CombatSpellEffectApplicationService(new FixedRandom(1))
             .Apply(
                 caster,
-                new(1),
+                new(SpellKind.BlessCleric),
                 [first, last],
                 targetMessage: "is affected");
 
@@ -58,7 +59,7 @@ public sealed class CombatSpellEffectApplicationServiceTests
         target.Character.AddEffect(timed);
 
         new CombatSpellEffectApplicationService(new FixedRandom(1))
-            .Apply(caster, new(1), [target], targetMessage: "is affected");
+            .Apply(caster, new(SpellKind.BlessCleric), [target], targetMessage: "is affected");
 
         Assert.Equal(
             [permanent, timed, new ActiveEffect(KnownEffectIds.Bless, 6, 3, 0)],
@@ -75,7 +76,7 @@ public sealed class CombatSpellEffectApplicationServiceTests
         var last = Combatant(3);
 
         var result = new CombatSpellEffectApplicationService(
-            new FixedRandom(1)).Apply(caster, new(79), [first, last]);
+            new FixedRandom(1)).Apply(caster, new(SpellKind.FaerieFire), [first, last]);
 
         Assert.True(result[0].Saved);
         Assert.False(result[0].Applied);
@@ -95,7 +96,7 @@ public sealed class CombatSpellEffectApplicationServiceTests
         var result = new CombatSpellEffectApplicationService(
             new FixedRandom(1)).Apply(
                 Combatant(1, Race.Human, CombatSide.Player),
-                new((byte)spellId),
+                SpellId.FromChampions((byte)spellId),
                 [monster]);
 
         Assert.True(Assert.Single(result).Saved);

@@ -26,7 +26,7 @@ public sealed class CharacterSaveReaderTests : IDisposable
             new(7),
             "Synthetic sword",
             KnownItemTypes.Hoopak,
-            new StandardItemData(0, new(0), 0)));
+            new StandardItemData(0, 0, 0)));
         new CreatedCharacterSaveService(directory).Save(character, "hero");
         var reader = new CharacterSaveReader();
 

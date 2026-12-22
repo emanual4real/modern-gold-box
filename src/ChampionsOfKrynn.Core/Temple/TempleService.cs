@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -9,12 +10,12 @@ public sealed class TempleService
 {
     private static readonly EffectId[] DiseaseEffects =
     [
-        new(31),
+        new(EffectKind.Helpless),
         KnownEffectIds.Diseased,
         KnownEffectIds.DiseaseStrength,
         KnownEffectIds.DiseaseHitPoints,
-        new(50),
-        new(57),
+        new(EffectKind.FireShieldHot),
+        new(EffectKind.CombatBonus),
     ];
 
     private readonly IRandom random;

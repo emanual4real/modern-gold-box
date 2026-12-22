@@ -166,7 +166,7 @@ public sealed class CampCastCommand
         {
         }
 
-        if (spell.Value == 85 &&
+        if (spell.ChampionsNumber == 85 &&
             decision.FireShieldHot is null &&
             caster.Runtime.QuickFight == 0)
         {
@@ -236,7 +236,7 @@ public sealed class CampCastCommand
         }
         if (item.Variant is not StandardItemData standard ||
             standard.Special >= 0x80 ||
-            standard.Effect.Value != spell.Value ||
+            standard.Effect != spell.ChampionsNumber ||
             itemUse is null)
         {
             return
@@ -279,5 +279,5 @@ public sealed class CampCastCommand
             SpellPresentationEventKind.CastMessage,
             caster.Identity.Id,
             spell,
-            Text: $"{caster.Identity.Name} {text} {KnownSpellNames.Get(spell) ?? $"spell {spell.Value}"}");
+            Text: $"{caster.Identity.Name} {text} {KnownSpellNames.Get(spell) ?? $"spell {spell.ChampionsNumber}"}");
 }

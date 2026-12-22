@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -18,7 +19,7 @@ namespace ChampionsOfKrynn.Core.Tests;
 /// </summary>
 public sealed class FearSpellTests
 {
-    private static readonly SpellId Fear = new(84);
+    private static readonly SpellId Fear = new(SpellKind.Fear);
     private const int SaveTarget = 10;
     private const int Fails = 5;
     private const int Saves = 20;
@@ -45,7 +46,7 @@ public sealed class FearSpellTests
         Assert.Equal(8, definition.Area);
         Assert.Equal(1, definition.SaveEffect);
         Assert.Equal(4, definition.SaveType);
-        Assert.Equal(111, definition.Effect);
+        Assert.Equal(EffectKind.Fear, definition.Effect);
         Assert.Equal(0, definition.DurationBase);
         Assert.Equal(1, definition.DurationPerLevel);
     }

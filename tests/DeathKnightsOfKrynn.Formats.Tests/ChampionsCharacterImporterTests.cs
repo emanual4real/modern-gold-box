@@ -25,7 +25,75 @@ public sealed class ChampionsCharacterImporterTests
         Assert.Equal(new MemorizedSpell(57, 3, true), Assert.Single(imported.Spells!.Memorized));
         Assert.Equal([3, 107], imported.Spells.Known);
         Assert.Equal([1, 2, 3, 4, 5, 0, 0, 0], imported.Spells.Slots[0]);
-        Assert.Equal(new Effect(9, 10, 2, 1), Assert.Single(imported.Effects));
+        Assert.Equal(new Effect(1, 10, 2, 1), Assert.Single(imported.Effects));
+    }
+
+    // PORT DEFECT (user decision, 2026-12-22): saveload.pas (DKK), lines
+    // 466-470 and 523-546 copy spell and effect ids unchanged. The port
+    // translates through the shared list, so a spell keeps its meaning.
+    [Fact]
+    public void SpellsKeepTheirMeaningThroughTheSharedList()
+    {
+        var source = Source();
+        source = source with
+        {
+            Spells = new(
+                0,
+                [new(0, "Restoration", false), new(1, "CureLightWounds", true)],
+                ["Restoration", "CureLightWounds", "Curse"]),
+        };
+
+        var result = importer.ImportCharacter(source);
+
+        // CoK's Restoration is spell 56 there and 17 in DKK, where 56 is
+        // Death Spell; CoK's Curse (2) has no DKK number (DKK's 2 is
+        // Barkskin).
+        Assert.Equal([17, 3], result.Character.Spells!.Known);
+        Assert.Equal(
+            [new MemorizedSpell(0, 17, false), new MemorizedSpell(1, 3, true)],
+            result.Character.Spells.Memorized);
+        Assert.Contains("Spell dropped: Curse is not in the new game.", result.Changes);
+    }
+
+    [Fact]
+    public void EffectsKeepTheirMeaningAndCoKOnlyOnesAreDropped()
+    {
+        var source = Source() with
+        {
+            Effects =
+            [
+                new("Bless", 5, 1, 0),
+                new("Curse", 6, 1, 0),
+                new("ProtectionFromGood", 7, 1, 0),
+                new("Feebleminded", 8, 1, 0),
+            ],
+        };
+
+        var result = importer.ImportCharacter(source);
+
+        // CoK's Curse is effect 2 there; DKK's 2 is stun on hit, so it is
+        // not copied. CoK's Feeblemind (68) is the shared Feebleminded,
+        // which is DKK's 61.
+        Assert.Equal(
+            [new Effect(1, 5, 1, 0), new Effect(61, 8, 1, 0)],
+            result.Character.Effects);
+        Assert.Contains("Effect dropped: Curse is not in the new game.", result.Changes);
+        Assert.Equal(2, result.Changes.Count(change => change.StartsWith("Effect dropped")));
+    }
+
+    [Fact]
+    public void ADroppedScrollSpellLeavesAnEmptySlot()
+    {
+        var scroll = new KrynnItemSave(
+            "Scroll", 43, 1, 0, false, 0, false, 10, 1, 100, 1, 2, 3,
+            new(null, [new("Curse", true), new("Restoration", true), new("CureLightWounds", false)]));
+
+        var result = importer.ImportCharacter(Source(items: [scroll]));
+
+        Assert.Equal(
+            [new ScrollSpell(0, false), new ScrollSpell(17, true), new ScrollSpell(3, false)],
+            Assert.Single(result.Character.Items).ScrollSpells);
+        Assert.Contains("Spell dropped: Curse is not in the new game.", result.Changes);
     }
 
     // saveload.pas (DKK), lines 473-520.
@@ -125,7 +193,7 @@ public sealed class ChampionsCharacterImporterTests
             new[] { "Strength", "Intelligence", "Wisdom", "Dexterity", "Constitution", "Charisma" }
                 .Select(name => new KrynnAbilitySave(name, 12, 12))
                 .ToArray(),
-            new(0, [new(57, 3, true)], [3, 107]),
+            new(0, [new(57, "CureLightWounds", true)], ["CureLightWounds", "BurningHandsGift"]),
             Enumerable.Range(0, 4).Select(_ => (IReadOnlyList<byte>)new byte[] { 1, 2, 3, 4, 5 }).ToArray(),
             new(0, 0, 0, 0, 5, 6, 7),
             new(0, 0, 3, 40, 3, 0, 0, 0, 12, 10, true, 31, 1000, 15, 9, new sbyte[8], new sbyte[8]),
@@ -137,5 +205,5 @@ public sealed class ChampionsCharacterImporterTests
                 [new(1, 1, 2, 0), new(0, 0, 0, 0)],
                 1, 0, 0, 0, 0, 0, 0, 0, 0, 40, 10, 8, 12, new byte[8]),
             items ?? [],
-            [new(9, 10, 2, 1)]);
+            [new("Bless", 10, 2, 1)]);
 }

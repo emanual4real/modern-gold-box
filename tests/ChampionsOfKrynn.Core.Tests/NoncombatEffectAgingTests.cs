@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
@@ -51,7 +52,7 @@ public sealed class NoncombatEffectAgingTests
     public void CombatOnlyRemovalLayersCompleteOutsideCombat(byte id)
     {
         var character = CreateCharacter();
-        character.AddEffect(new(new(id), 1, 0, 1));
+        character.AddEffect(new(EffectId.FromChampions(id), 1, 0, 1));
 
         var advance = new CampSession(new Party([character])).AdvanceTime(1);
 
@@ -68,9 +69,9 @@ public sealed class NoncombatEffectAgingTests
     [InlineData(111)]
     public void CombatOnlyRemovalLayersStillNeedTheCombatLayerInCombat(byte id)
     {
-        Assert.True(EffectHandlerDispatcher.RemovalNeedsOuterLayer(new(id)));
+        Assert.True(EffectHandlerDispatcher.RemovalNeedsOuterLayer(EffectId.FromChampions(id)));
         Assert.False(
-            EffectHandlerDispatcher.NoncombatRemovalNeedsOuterLayer(new(id)));
+            EffectHandlerDispatcher.NoncombatRemovalNeedsOuterLayer(EffectId.FromChampions(id)));
     }
 
     [Theory]
@@ -79,7 +80,7 @@ public sealed class NoncombatEffectAgingTests
     [InlineData(60)]
     public void RemovalLayersWithNoncombatWorkStayFlagged(byte id) =>
         Assert.True(
-            EffectHandlerDispatcher.NoncombatRemovalNeedsOuterLayer(new(id)));
+            EffectHandlerDispatcher.NoncombatRemovalNeedsOuterLayer(EffectId.FromChampions(id)));
 
     // effhndlr.pas:1026-1031 EffCoughing: RecalcStats, then acCur[1] above
     // 52 drops by 2 (armor class below 8 rises by 2), and acCur[0] takes it.
@@ -162,7 +163,7 @@ public sealed class NoncombatEffectAgingTests
     public void PoisonDeathWithReviveAsMadRevivesTheMember()
     {
         var character = PoisonedToDie();
-        character.Spells.SetMemorized(0, new SpellId(1));
+        character.Spells.SetMemorized(0, new SpellId(SpellKind.BlessCleric));
         character.AddEffect(new(KnownEffectIds.ReviveAsMad, 0, 255, 0));
 
         var advance = new CampSession(new Party([character])).AdvanceTime(10);

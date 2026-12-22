@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -13,7 +14,7 @@ namespace ChampionsOfKrynn.Core.Tests;
 /// </summary>
 public sealed class SleepSpellTests
 {
-    private static readonly SpellId Sleep = new(21);
+    private static readonly SpellId Sleep = new(SpellKind.Sleep);
 
     [Fact]
     public void ProfileUsesTheSpellTableValues()
@@ -33,7 +34,7 @@ public sealed class SleepSpellTests
         Assert.Equal("falls asleep", profile.EffectMessage);
         Assert.Equal(9, definition.Area);
         Assert.Equal(0, definition.SaveEffect);
-        Assert.Equal(53, definition.Effect);
+        Assert.Equal(EffectKind.Sleep, definition.Effect);
     }
 
     [Fact]

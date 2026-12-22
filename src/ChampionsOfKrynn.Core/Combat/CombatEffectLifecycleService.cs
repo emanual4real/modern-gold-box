@@ -307,5 +307,5 @@ public static class CombatEffectLifecycleService
         IsActionEndingEffect(effect);
 
     private static bool IsActionEndingEffect(EffectId effect) =>
-        effect.Value is 27 or 31 or 51 or 52 or 53 or 106;
+        effect.ChampionsNumber is 27 or 31 or 51 or 52 or 53 or 106;
 }

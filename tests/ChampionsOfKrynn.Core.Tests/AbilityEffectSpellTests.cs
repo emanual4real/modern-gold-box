@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -107,11 +108,11 @@ public sealed class AbilityEffectSpellTests
     {
         // magic.pas:1298-1304 rolls 2d4, adds effect 14, then recalculates ability 5.
         var caster = Character(1, mageLevel: 1);
-        caster.Spells.SetMemorized(0, new(14));
+        caster.Spells.SetMemorized(0, new(SpellKind.Friends));
         caster.Abilities[Ability.Charisma] = new(10, 10);
 
         var result = new CampCastCommand(new FixedRandom(3))
-            .Execute(caster, caster, new(14));
+            .Execute(caster, caster, new(SpellKind.Friends));
 
         Assert.True(result.Succeeded);
         var effect = Assert.Single(caster.Effects);
@@ -161,7 +162,7 @@ public sealed class AbilityEffectSpellTests
         var target = Combatant(2, CombatSide.Player, new(2, 1), 10);
         var session = Session(caster, target);
         var catalog = SourceCombatSpellCatalog.Create();
-        caster.Character.Spells.SetMemorized(0, new(12));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.Enlarge));
 
         while (!ReferenceEquals(session.Current, caster))
         {
@@ -169,7 +170,7 @@ public sealed class AbilityEffectSpellTests
         }
 
         var cast = new CombatSpellCommand(catalog, new FixedRandom(1))
-            .Begin(session, caster, target, new(12));
+            .Begin(session, caster, target, new(SpellKind.Enlarge));
         var result = new CombatSpellEffectDispatcher(catalog, new FixedRandom(1))
             .Dispatch(session, cast);
 
@@ -217,7 +218,7 @@ public sealed class AbilityEffectSpellTests
             new());
         var target = Character(1, strength: 10);
         target.SavingThrows.Set(4, 12);
-        target.AddEffect(new(new(8), 0, 1, 0));
+        target.AddEffect(new(new(EffectKind.ProtectionFromEvil), 0, 1, 0));
         target.AddEffectWithLifecycle(new(
             KnownEffectIds.StrengthBonusTwelve,
             20,

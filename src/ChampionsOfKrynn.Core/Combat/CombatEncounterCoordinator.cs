@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
@@ -1018,7 +1019,7 @@ public sealed class CombatEncounterCoordinator
             actor,
             computer: true,
             attack.Random,
-            definition.Id.Value == 79
+            definition.Id.ChampionsNumber == 79
                 ? CasterLevelRules.Calculate(
                     actor.Character,
                     definition,
@@ -1133,7 +1134,7 @@ public sealed class CombatEncounterCoordinator
         {
             return actor;
         }
-        if (definition.Id.Value == 3)
+        if (definition.Id.ChampionsNumber == 3)
         {
             // cbtacts.pas:1077-1078: Cure Light Wounds takes
             // FindCureTarget's pick.
@@ -1185,7 +1186,7 @@ public sealed class CombatEncounterCoordinator
             return null;
         }
         return CombatActionPolicy.IsHelpless(candidate) &&
-            definition.Effect is 51 or 52 or 53 or 31
+            definition.Effect is EffectKind.Effect51 or EffectKind.Held or EffectKind.Sleep or EffectKind.Helpless
                 ? null
                 : candidate;
     }

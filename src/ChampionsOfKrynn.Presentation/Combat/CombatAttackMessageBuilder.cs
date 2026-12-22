@@ -203,7 +203,7 @@ public static class CombatAttackMessageBuilder
                 // and defaultSpellSound otherwise, then flies the bolt
                 // (line 964). A spell on the caster's own cell flies
                 // nothing, so the sound goes with the step that follows.
-                sound = presentation.Spell.Value switch
+                sound = presentation.Spell.ChampionsNumber switch
                 {
                     47 => KrynnSoundCommands.AlternateStep,
                     51 => KrynnSoundCommands.SpellFiftyOne,

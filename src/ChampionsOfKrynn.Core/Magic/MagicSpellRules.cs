@@ -21,7 +21,7 @@ public static class MagicSpellRules
         return character.Spells.Memorized
             .Skip(1)
             .Any(slot => slot is not null &&
-                         (slot.Spell.Value & 0x7F) == spell.Value);
+                         (slot.Spell.ChampionsNumber & 0x7F) == spell.ChampionsNumber);
     }
 
     public static bool ClassCanCastSpell(
@@ -141,16 +141,16 @@ public static class MagicSpellRules
         {
             throw new ArgumentOutOfRangeException(
                 nameof(spell),
-                $"Spell {spell.Value} has no source definition.");
+                $"Spell {spell.ChampionsNumber} has no source definition.");
         }
 
         EnsureDeterministicDuration(definition);
-        if (spell.Value == 26)
+        if (spell.ChampionsNumber == 26)
         {
             return 3780;
         }
 
-        if (spell.Value == 67)
+        if (spell.ChampionsNumber == 67)
         {
             return 1440;
         }
@@ -174,11 +174,11 @@ public static class MagicSpellRules
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(definition);
         EnsureDeterministicDuration(definition);
-        if (definition.Id.Value == 26)
+        if (definition.Id.ChampionsNumber == 26)
         {
             return 3780;
         }
-        if (definition.Id.Value == 67)
+        if (definition.Id.ChampionsNumber == 67)
         {
             return 1440;
         }
@@ -203,35 +203,35 @@ public static class MagicSpellRules
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(random);
-        if (definition.Id.Value == 26)
+        if (definition.Id.ChampionsNumber == 26)
         {
             return 3780;
         }
 
-        if (definition.Id.Value == 40)
+        if (definition.Id.ChampionsNumber == 40)
         {
             return checked((ushort)(Roll(random, 1, 6) * 10));
         }
 
-        if (definition.Id.Value is 57 or 61)
+        if (definition.Id.ChampionsNumber is 57 or 61)
         {
             return checked((ushort)Roll(random, 5, 4));
         }
 
-        if (definition.Id.Value == 59)
+        if (definition.Id.ChampionsNumber == 59)
         {
             return checked((ushort)(
                 Roll(random, 1, 4) * 10 + 40));
         }
 
-        if (definition.Id.Value == 63)
+        if (definition.Id.ChampionsNumber == 63)
         {
             return inCombat
                 ? checked((ushort)(Roll(random, 2, 10) * 10))
                 : checked((ushort)((Roll(random, 1, 10) + 10) * 10));
         }
 
-        if (definition.Id.Value == 67)
+        if (definition.Id.ChampionsNumber == 67)
         {
             return 1440;
         }
@@ -256,7 +256,7 @@ public static class MagicSpellRules
         var definition = KnownSpellDefinitions.Find(spell) ??
             throw new ArgumentOutOfRangeException(
                 nameof(spell),
-                $"Spell {spell.Value} has no source definition.");
+                $"Spell {spell.ChampionsNumber} has no source definition.");
         return CalculateSpellDuration(
             character,
             definition,
@@ -275,10 +275,10 @@ public static class MagicSpellRules
     private static void EnsureDeterministicDuration(
         SpellDefinition definition)
     {
-        if (definition.Id.Value is 40 or 57 or 59 or 61 or 63)
+        if (definition.Id.ChampionsNumber is 40 or 57 or 59 or 61 or 63)
         {
             throw new ArgumentException(
-                $"Spell {definition.Id.Value} requires randomness to calculate its duration.",
+                $"Spell {definition.Id.ChampionsNumber} requires randomness to calculate its duration.",
                 nameof(definition));
         }
     }

@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -11,10 +12,10 @@ public sealed class SpellDetectionTests
     public void CampDetectionAddsSourceDurationAndCasterStrength()
     {
         var caster = Character(1, CharacterClass.Cleric);
-        caster.Spells.SetMemorized(0, new(5));
+        caster.Spells.SetMemorized(0, new(SpellKind.DetectMagicCleric));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, caster, new(5));
+            .Execute(caster, caster, new(SpellKind.DetectMagicCleric));
 
         Assert.True(result.Succeeded);
         Assert.Equal(
@@ -38,7 +39,7 @@ public sealed class SpellDetectionTests
             1,
             9,
             0));
-        caster.Spells.SetMemorized(0, new(5));
+        caster.Spells.SetMemorized(0, new(SpellKind.DetectMagicCleric));
         while (!ReferenceEquals(session.Current, casterState))
         {
             Assert.True(session.AdvanceTurn());
@@ -51,7 +52,7 @@ public sealed class SpellDetectionTests
                 session,
                 casterState,
                 casterState,
-                new(5));
+                new(SpellKind.DetectMagicCleric));
 
         var result = new CombatSpellEffectDispatcher(
             catalog,
@@ -78,7 +79,7 @@ public sealed class SpellDetectionTests
             new[] { 5, 11, 103 },
             id => Assert.Equal(
                 CombatSpellTargetMode.ResolvedSingle,
-                catalog.Get(new((byte)id)).TargetMode));
+                catalog.Get(SpellId.FromChampions((byte)id)).TargetMode));
     }
 
     private static CombatSession Session(

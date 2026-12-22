@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Combat;
@@ -157,10 +158,10 @@ internal static class SideEffectRemovalHandler
         {
             character.AddEffect(new(KnownEffectIds.CancelDamage, 0, 255, 0));
             character.AddEffect(new(KnownEffectIds.ExplodeOnRemoval, 3, 255, 1));
-            character.RemoveEffect(new(4));
+            character.RemoveEffect(new(EffectKind.DispellingEvil));
             character.RemoveEffect(KnownEffectIds.Animated);
-            character.RemoveEffect(new(48));
-            character.RemoveEffect(new(57));
+            character.RemoveEffect(new(EffectKind.BurstAroundSelf));
+            character.RemoveEffect(new(EffectKind.CombatBonus));
             return true;
         }
 
@@ -175,5 +176,5 @@ internal static class SideEffectRemovalHandler
     }
 
     private static bool IsCombatActionEffect(EffectId id) =>
-        id.Value is 27 or 31 or 51 or 52 or 53 or 106;
+        id.ChampionsNumber is 27 or 31 or 51 or 52 or 53 or 106;
 }

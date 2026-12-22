@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -24,7 +25,7 @@ public sealed class CharmPersonSpellTests
     [InlineData(106)]
     public void ProfileUsesTheSpellTableValues(byte spellId)
     {
-        var spell = new SpellId(spellId);
+        var spell = SpellId.FromChampions(spellId);
         var definition = KnownSpellDefinitions.All.Single(
             candidate => candidate.Id == spell);
 
@@ -46,7 +47,7 @@ public sealed class CharmPersonSpellTests
         Assert.Equal(4, definition.Area);
         Assert.Equal(1, definition.SaveEffect);
         Assert.Equal(4, definition.SaveType);
-        Assert.Equal(11, definition.Effect);
+        Assert.Equal(EffectKind.Charm, definition.Effect);
     }
 
     [Theory]
@@ -63,7 +64,7 @@ public sealed class CharmPersonSpellTests
         var (session, caster) = CreateEncounter(sized);
         var random = new SequenceRandom();
 
-        var result = Dispatch(session, caster, new(10), sized, random);
+        var result = Dispatch(session, caster, new(SpellKind.CharmPersonMage), sized, random);
 
         Assert.False(sized.Character.HasEffect(KnownEffectIds.Charm));
         Assert.Equal(CombatSide.Enemy, sized.Side);
@@ -91,7 +92,7 @@ public sealed class CharmPersonSpellTests
         target.Target = caster.Character.Identity.Id;
         var random = new SequenceRandom(Fails);
 
-        var result = Dispatch(session, caster, new(spellId), target, random);
+        var result = Dispatch(session, caster, SpellId.FromChampions(spellId), target, random);
 
         var effect = Assert.Single(
             target.Character.Effects,
@@ -123,7 +124,7 @@ public sealed class CharmPersonSpellTests
         var (session, caster) = CreateEncounter(member, casterSide: CombatSide.Enemy);
         var random = new SequenceRandom(Fails);
 
-        Dispatch(session, caster, new(10), member, random);
+        Dispatch(session, caster, new(SpellKind.CharmPersonMage), member, random);
 
         var effect = Assert.Single(
             member.Character.Effects,
@@ -147,7 +148,7 @@ public sealed class CharmPersonSpellTests
     {
         var member = Target(2, "Tanis", CombatSide.Player, hostile: 0);
         var (session, caster) = CreateEncounter(member, casterSide: CombatSide.Enemy);
-        Dispatch(session, caster, new(10), member, new SequenceRandom(Fails));
+        Dispatch(session, caster, new(SpellKind.CharmPersonMage), member, new SequenceRandom(Fails));
         Assert.Equal(CombatSide.Enemy, member.Side);
         var effect = Assert.Single(
             member.Character.Effects,
@@ -165,7 +166,7 @@ public sealed class CharmPersonSpellTests
     {
         var target = Target(2, "Guard", CombatSide.Enemy, hostile: 1);
         var (session, caster) = CreateEncounter(target);
-        Dispatch(session, caster, new(10), target, new SequenceRandom(Fails));
+        Dispatch(session, caster, new(SpellKind.CharmPersonMage), target, new SequenceRandom(Fails));
         Assert.Equal(CombatSide.Player, target.Side);
         var effect = Assert.Single(
             target.Character.Effects,
@@ -270,7 +271,7 @@ public sealed class CharmPersonSpellTests
         target.Target = caster.Character.Identity.Id;
         var random = new SequenceRandom(Saves);
 
-        var result = Dispatch(session, caster, new(10), target, random);
+        var result = Dispatch(session, caster, new(SpellKind.CharmPersonMage), target, random);
 
         Assert.False(target.Character.HasEffect(KnownEffectIds.Charm));
         Assert.Equal(1, target.Character.Runtime.Hostile);
@@ -292,7 +293,7 @@ public sealed class CharmPersonSpellTests
         var (session, caster) = CreateEncounter(target);
         var random = new SequenceRandom(Fails);
 
-        var result = Dispatch(session, caster, new(10), target, random);
+        var result = Dispatch(session, caster, new(SpellKind.CharmPersonMage), target, random);
 
         Assert.False(target.Character.HasEffect(KnownEffectIds.Charm));
         Assert.Equal(CombatSide.Enemy, target.Side);
@@ -314,7 +315,7 @@ public sealed class CharmPersonSpellTests
         var (session, caster) = CreateEncounter(member, level: 2);
         var random = new SequenceRandom(Fails);
 
-        Dispatch(session, caster, new(10), member, random);
+        Dispatch(session, caster, new(SpellKind.CharmPersonMage), member, random);
 
         var effect = Assert.Single(
             member.Character.Effects,
@@ -339,7 +340,7 @@ public sealed class CharmPersonSpellTests
         target.Target = new CharacterId(1);
         var random = new SequenceRandom(Saves);
 
-        Dispatch(session, caster, new(106), target, random);
+        Dispatch(session, caster, new(SpellKind.CharmPersonGift), target, random);
 
         var effect = Assert.Single(
             target.Character.Effects,
@@ -366,7 +367,7 @@ public sealed class CharmPersonSpellTests
         var (session, caster) = CreateEncounter(member, level: 2);
         var random = new SequenceRandom(Fails);
 
-        Dispatch(session, caster, new(106), member, random);
+        Dispatch(session, caster, new(SpellKind.CharmPersonGift), member, random);
 
         Assert.Equal(
             [0x80 + 0x20 + 1, 2],
@@ -384,7 +385,7 @@ public sealed class CharmPersonSpellTests
         var target = Target(2, "Guard", CombatSide.Enemy, hostile: 1);
         var (session, caster) = CreateEncounter(target);
         var cast = new CombatSpellCastOutcome(
-            new(10),
+            new(SpellKind.CharmPersonMage),
             caster.Character.Identity.Id,
             target.Character.Identity.Id,
             Delayed: false,

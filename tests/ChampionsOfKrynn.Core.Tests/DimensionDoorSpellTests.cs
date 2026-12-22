@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -12,7 +13,7 @@ namespace ChampionsOfKrynn.Core.Tests;
 /// </summary>
 public sealed class DimensionDoorSpellTests
 {
-    private static readonly SpellId DimensionDoor = new(83);
+    private static readonly SpellId DimensionDoor = new(SpellKind.DimensionDoor);
 
     [Fact]
     public void ProfileUsesTheSpellTableValues()

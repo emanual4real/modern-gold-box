@@ -25,7 +25,7 @@ public sealed class CastOneSideService
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
         var sourceValue = source ?? SpellCastSource.Memorized;
-        var side = spell.Value == 2
+        var side = spell.ChampionsNumber == 2
             ? CombatTeamRules.Enemy(caster.Side)
             : caster.Side;
         var definition = KnownSpellDefinitions.All.Single(

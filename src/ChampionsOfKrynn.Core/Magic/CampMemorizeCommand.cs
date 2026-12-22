@@ -20,7 +20,7 @@ public sealed class CampMemorizeCommand
         ArgumentNullException.ThrowIfNull(character);
         if (!definitions.TryGetValue(spellId, out var definition))
         {
-            return CampMemorizeResult.Failure($"Unknown spell ID {spellId.Value}.");
+            return CampMemorizeResult.Failure($"Unknown spell ID {spellId.ChampionsNumber}.");
         }
 
         if (definition.CastClass == 2)

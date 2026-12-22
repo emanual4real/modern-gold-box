@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -12,7 +13,7 @@ namespace ChampionsOfKrynn.Core.Tests;
 /// </summary>
 public sealed class CombatFireShieldTests
 {
-    private static readonly SpellId FireShield = new(85);
+    private static readonly SpellId FireShield = new(SpellKind.FireShield);
 
     /// <summary>
     /// spellTbl[85] (gdconsts.pas:858-860): cast time 4, range 0.
@@ -97,7 +98,7 @@ public sealed class CombatFireShieldTests
 
         Assert.Equal(
             [flameEffect, (byte)112],
-            caster.Character.Effects.Select(effect => effect.Id.Value));
+            caster.Character.Effects.Select(effect => effect.Id.ChampionsNumber));
     }
 
     /// <summary>
@@ -171,7 +172,7 @@ public sealed class CombatFireShieldTests
         CombatantState combatant) =>
         combatant.Character.Effects
             .Select(effect => (
-                (int)effect.Id.Value,
+                (int)effect.Id.ChampionsNumber,
                 (int)effect.Duration,
                 (int)effect.Strength,
                 (int)effect.OnRemove))

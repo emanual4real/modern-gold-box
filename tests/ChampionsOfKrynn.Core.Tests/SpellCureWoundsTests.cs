@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -24,7 +25,7 @@ public sealed class SpellCureWoundsTests
         int expectedHealing)
     {
         var (session, caster, fallen) = CreateEncounter(deity);
-        var outcome = Cast(session, caster, fallen, new((byte)spell));
+        var outcome = Cast(session, caster, fallen, SpellId.FromChampions((byte)spell));
 
         var result = new CombatSpellEffectDispatcher(
             SourceCombatSpellCatalog.Create(),
@@ -61,7 +62,7 @@ public sealed class SpellCureWoundsTests
             new SequenceRandom(8))
             .Dispatch(
                 session,
-                Cast(session, caster, fallen, new(3)));
+                Cast(session, caster, fallen, new(SpellKind.CureLightWounds)));
 
         Assert.Equal(20, fallen.Character.CurrentHitPoints);
         Assert.Contains(
@@ -85,7 +86,7 @@ public sealed class SpellCureWoundsTests
             new SequenceRandom(8, 8, 8))
             .Dispatch(
                 session,
-                Cast(session, caster, fallen, new(71)));
+                Cast(session, caster, fallen, new(SpellKind.CureCriticalWounds)));
 
         Assert.Equal(0, result.AmountApplied);
         Assert.Equal(0, fallen.Character.CurrentHitPoints);

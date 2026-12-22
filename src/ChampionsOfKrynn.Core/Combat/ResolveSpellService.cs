@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
@@ -49,7 +50,7 @@ public sealed class ResolveSpellService
         var definition = KnownSpellDefinitions.Find(spell) ??
             throw new ArgumentOutOfRangeException(
                 nameof(spell),
-                $"Spell {spell.Value} has no source definition.");
+                $"Spell {spell.ChampionsNumber} has no source definition.");
         var activeElementMask = damage == 0 ? (byte)0 : elementMask;
         if (targets.Count == 0)
         {
@@ -107,7 +108,7 @@ public sealed class ResolveSpellService
                 ? new CombatIncomingDamageResult(
                     target,
                     0,
-                    definition.Effect == 0 ? null : effect)
+                    definition.Effect == EffectKind.None ? null : effect)
                 : incomingDamage.Apply(
                     target,
                     caster,
@@ -115,7 +116,7 @@ public sealed class ResolveSpellService
                     remainingDamage,
                     diceCount,
                     activeElementMask,
-                    definition.Effect == 0
+                    definition.Effect == EffectKind.None
                         ? null
                         : effect,
                     casterLevel,
@@ -168,7 +169,7 @@ public sealed class ResolveSpellService
                 // out of play by the effects above is still resolved.
                 session.ResolveHitPointZeroEffects(resolvedTarget);
             }
-            var duration = definition.Effect == 0
+            var duration = definition.Effect == EffectKind.None
                 ? (ushort)0
                 : MagicSpellRules.CalculateSpellDuration(
                     caster.Character,
@@ -203,7 +204,7 @@ public sealed class ResolveSpellService
                 }
             }
 
-            if (definition.Effect != 0 &&
+            if (definition.Effect != EffectKind.None &&
                 (!effectApplied || targetMessage is not null))
             {
                 var message = new SpellPresentationEvent(

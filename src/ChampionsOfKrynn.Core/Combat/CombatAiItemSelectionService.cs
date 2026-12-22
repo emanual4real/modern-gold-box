@@ -47,7 +47,7 @@ public sealed class CombatAiItemSelectionService
                     item.Type.Value is 39 or 40 ||
                     item.Variant is not StandardItemData standard ||
                     standard.Special >= 0x80 ||
-                    standard.Effect.Value == 0)
+                    standard.Effect == 0)
                 {
                     continue;
                 }
@@ -58,12 +58,12 @@ public sealed class CombatAiItemSelectionService
                 // (viewchar.pas:772).
                 // SOURCE DEFECT: the priority check and the cast use different
                 // spell ids for effects above 56.
-                var priorityValue = standard.Effect.Value > 56
-                    ? standard.Effect.Value - 23
-                    : standard.Effect.Value;
-                var prioritySpell = new SpellId(checked((byte)priorityValue));
+                var priorityValue = standard.Effect > 56
+                    ? standard.Effect - 23
+                    : standard.Effect;
+                var prioritySpell = SpellId.FromChampions(checked((byte)priorityValue));
                 var castSpell =
-                    new SpellId(checked((byte)(standard.Effect.Value & 0x7F)));
+                    SpellId.FromChampions(checked((byte)(standard.Effect & 0x7F)));
                 // Unimplemented: combat profiles for some item spells. The source would
                 // use such an item (combatai.pas:167-240); the port passes it over as if
                 // DecideCastSpell had declined, so the item loop goes on in source order.

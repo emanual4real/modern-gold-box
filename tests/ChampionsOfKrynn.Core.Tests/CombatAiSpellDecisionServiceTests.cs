@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -21,12 +22,12 @@ public sealed class CombatAiSpellDecisionServiceTests
         Assert.True(service.Decide(
             session,
             caster,
-            new(6),
+            new(SpellKind.ProtectionFromEvil),
             1));
         Assert.False(service.Decide(
             session,
             caster,
-            new(47),
+            new(SpellKind.Fireball),
             7));
     }
 
@@ -46,12 +47,12 @@ public sealed class CombatAiSpellDecisionServiceTests
 
         Assert.True(new CombatAiSpellDecisionService(
             new FixedRandom(20))
-            .Decide(session, caster, new(3), 0));
+            .Decide(session, caster, new(SpellKind.CureLightWounds), 0));
         ally.Character.CurrentHitPoints =
             ally.Character.MaximumHitPoints;
         Assert.False(new CombatAiSpellDecisionService(
             new FixedRandom(20))
-            .Decide(session, caster, new(3), 0));
+            .Decide(session, caster, new(SpellKind.CureLightWounds), 0));
     }
 
     [Theory]
@@ -121,7 +122,7 @@ public sealed class CombatAiSpellDecisionServiceTests
         Assert.False(spell.Decide(
             session,
             caster,
-            new(47),
+            new(SpellKind.Fireball),
             7));
     }
 
@@ -145,7 +146,7 @@ public sealed class CombatAiSpellDecisionServiceTests
         Assert.Equal(
             expected,
             new CombatAiSpellDecisionService(new FixedRandom(20))
-                .Decide(session, caster, new(66), minimumPriority));
+                .Decide(session, caster, new(SpellKind.CauseSeriousWounds), minimumPriority));
     }
 
     [Theory]
@@ -170,7 +171,7 @@ public sealed class CombatAiSpellDecisionServiceTests
         Assert.Equal(
             expected,
             new CombatAiSpellDecisionService(new FixedRandom(20))
-                .Decide(session, caster, new(66), 3));
+                .Decide(session, caster, new(SpellKind.CauseSeriousWounds), 3));
     }
 
     [Theory]
@@ -195,7 +196,7 @@ public sealed class CombatAiSpellDecisionServiceTests
         Assert.Equal(
             expected,
             new CombatAiSpellDecisionService(new FixedRandom(20))
-                .Decide(session, caster, new(70), minimumPriority));
+                .Decide(session, caster, new(SpellKind.SticksToSnakes), minimumPriority));
     }
 
     private static CombatSession Session(

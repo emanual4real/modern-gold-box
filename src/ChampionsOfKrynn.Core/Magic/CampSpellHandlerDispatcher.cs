@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
@@ -23,64 +24,64 @@ public sealed class CampSpellHandlerDispatcher
         this.statsRecalculation = statsRecalculation;
         handlers = new Dictionary<SpellId, Func<Character, IReadOnlyList<Character>, SpellId, CampCastResult>>
         {
-            [new(3)] = CastCureLightWounds,
-            [new(1)] = CastBless,
-            [new(105)] = CastBless,
-            [new(5)] = CastDetection,
-            [new(11)] = CastDetection,
-            [new(103)] = CastDetection,
-            [new(6)] = CastProtection,
-            [new(7)] = CastProtection,
-            [new(16)] = CastProtection,
-            [new(17)] = CastProtection,
-            [new(18)] = CastDetection,
-            [new(22)] = CastDetection,
-            [new(52)] = CastProtection,
-            [new(53)] = CastProtection,
-            [new(69)] = CastProtection,
-            [new(101)] = CastProtection,
-            [new(8)] = CastResistCold,
-            [new(19)] = CastProtection,
-            [new(24)] = CastProtection,
-            [new(28)] = CastSpiritualHammer,
-            [new(29)] = CastDetection,
-            [new(30)] = CastProtection,
-            [new(32)] = CastMirrorImage,
-            [new(35)] = CastStrength,
-            [new(36)] = CastNoOp,
-            [new(42)] = CastPrayer,
-            [new(12)] = CastEnlarge,
-            [new(13)] = CastReduce,
-            [new(14)] = CastFriends,
-            [new(26)] = CastSlowPoison,
-            [new(37)] = CastCureBlindness,
-            [new(39)] = CastCureDisease,
-            [new(43)] = CastRemoveCurse,
-            [new(41)] = CastDispelMagic,
-            [new(46)] = CastDispelMagic,
-            [new(48)] = CastHaste,
-            [new(50)] = CastInvisibilityRadius,
-            [new(54)] = CastProtection,
-            [new(56)] = CastRestoration,
-            [new(57)] = CastPotionOfSpeed,
-            [new(58)] = CastCureSeriousWounds,
-            [new(59)] = CastGiantStrength,
-            [new(62)] = CastPotionOfHealing,
-            [new(63)] = CastProtection,
-            [new(67)] = CastNeutralizePoison,
-            [new(71)] = CastCureCriticalWounds,
-            [new(75)] = CastNoOp,
-            [new(77)] = CastDetection,
-            [new(80)] = CastNoOp,
-            [new(85)] = CastNoOp,
-            [new(88)] = CastProtection,
-            [new(89)] = CastRemoveCurse,
-            [new(95)] = CastProtection,
-            [new(96)] = CastProtection,
-            [new(97)] = CastProtection,
-            [new(99)] = CastPotionOfHealing,
-            [new(90)] = CastNoOp,
-            [new(104)] = CastRemoveCurse,
+            [new(SpellKind.CureLightWounds)] = CastCureLightWounds,
+            [new(SpellKind.BlessCleric)] = CastBless,
+            [new(SpellKind.BlessGift)] = CastBless,
+            [new(SpellKind.DetectMagicCleric)] = CastDetection,
+            [new(SpellKind.DetectMagicMage)] = CastDetection,
+            [new(SpellKind.DetectMagicGift)] = CastDetection,
+            [new(SpellKind.ProtectionFromEvil)] = CastProtection,
+            [new(SpellKind.ProtectionFromGoodCleric)] = CastProtection,
+            [new(SpellKind.ProtectionFromEvilMage)] = CastProtection,
+            [new(SpellKind.ProtectionFromGoodMage)] = CastProtection,
+            [new(SpellKind.ReadMagic)] = CastDetection,
+            [new(SpellKind.FindTraps)] = CastDetection,
+            [new(SpellKind.ProtectionFromEvil10Radius)] = CastProtection,
+            [new(SpellKind.ProtectionFromGoodRadius)] = CastProtection,
+            [new(SpellKind.ProtectionEvil10Radius)] = CastProtection,
+            [new(SpellKind.ProtectionFromEvilRadiusGift)] = CastProtection,
+            [new(SpellKind.ResistCold)] = CastResistCold,
+            [new(SpellKind.Shield)] = CastProtection,
+            [new(SpellKind.ResistFire)] = CastProtection,
+            [new(SpellKind.SpiritualHammer)] = CastSpiritualHammer,
+            [new(SpellKind.DetectInvisibility)] = CastDetection,
+            [new(SpellKind.Invisibility)] = CastProtection,
+            [new(SpellKind.MirrorImage)] = CastMirrorImage,
+            [new(SpellKind.Strength)] = CastStrength,
+            [new(SpellKind.AnimateDead)] = CastNoOp,
+            [new(SpellKind.Prayer)] = CastPrayer,
+            [new(SpellKind.Enlarge)] = CastEnlarge,
+            [new(SpellKind.Reduce)] = CastReduce,
+            [new(SpellKind.Friends)] = CastFriends,
+            [new(SpellKind.SlowPoison)] = CastSlowPoison,
+            [new(SpellKind.CureBlindness)] = CastCureBlindness,
+            [new(SpellKind.CureDisease)] = CastCureDisease,
+            [new(SpellKind.RemoveCurseCleric)] = CastRemoveCurse,
+            [new(SpellKind.DispelMagic)] = CastDispelMagic,
+            [new(SpellKind.DispelMagicMage)] = CastDispelMagic,
+            [new(SpellKind.Haste)] = CastHaste,
+            [new(SpellKind.InvisibilityRadius)] = CastInvisibilityRadius,
+            [new(SpellKind.ProtectionFromNormalMissiles)] = CastProtection,
+            [new(SpellKind.Restoration)] = CastRestoration,
+            [new(SpellKind.Spell57)] = CastPotionOfSpeed,
+            [new(SpellKind.CureSeriousWounds)] = CastCureSeriousWounds,
+            [new(SpellKind.Spell59)] = CastGiantStrength,
+            [new(SpellKind.Spell62)] = CastPotionOfHealing,
+            [new(SpellKind.ReflectSpellItem)] = CastProtection,
+            [new(SpellKind.NeutralizePoison)] = CastNeutralizePoison,
+            [new(SpellKind.CureCriticalWounds)] = CastCureCriticalWounds,
+            [new(SpellKind.RaiseDead)] = CastNoOp,
+            [new(SpellKind.DetectMagicDruid)] = CastDetection,
+            [new(SpellKind.InvisibilityToAnimals)] = CastNoOp,
+            [new(SpellKind.FireShield)] = CastNoOp,
+            [new(SpellKind.MinorGlobeOfInvulnerability)] = CastProtection,
+            [new(SpellKind.RemoveCurse)] = CastRemoveCurse,
+            [new(SpellKind.Spell95)] = CastProtection,
+            [new(SpellKind.Spell96)] = CastProtection,
+            [new(SpellKind.Spell97)] = CastProtection,
+            [new(SpellKind.Spell99)] = CastPotionOfHealing,
+            [new(SpellKind.AnimateDeadDruid)] = CastNoOp,
+            [new(SpellKind.RemoveCurseGift)] = CastRemoveCurse,
         };
     }
 
@@ -99,7 +100,7 @@ public sealed class CampSpellHandlerDispatcher
         if (!handlers.TryGetValue(spell, out var handler))
         {
             throw new InvalidOperationException(
-                $"Spell {spell.Value} has no noncombat handler.");
+                $"Spell {spell.ChampionsNumber} has no noncombat handler.");
         }
 
         if (targets.Count == 0)
@@ -108,7 +109,7 @@ public sealed class CampSpellHandlerDispatcher
                 "A dispatched spell must have at least one target.",
                 nameof(targets));
         }
-        if (spell.Value == 85)
+        if (spell.ChampionsNumber == 85)
         {
             return CastFireShield(
                 caster,
@@ -122,11 +123,11 @@ public sealed class CampSpellHandlerDispatcher
 
         if (source?.Kind == SpellCastSourceKind.Item)
         {
-            if (spell.Value == 12)
+            if (spell.ChampionsNumber == 12)
             {
                 return CastEnlarge(caster, targets, spell, true);
             }
-            if (spell.Value == 14)
+            if (spell.ChampionsNumber == 14)
             {
                 return CastFriends(caster, targets, spell, true);
             }
@@ -200,7 +201,7 @@ public sealed class CampSpellHandlerDispatcher
                 spell,
                 (byte)caster.Runtime.Hostile)
             : [targets[0]];
-        var message = spell.Value switch
+        var message = spell.ChampionsNumber switch
         {
             19 => "is shielded",
             24 => "is fire resistant",
@@ -575,8 +576,8 @@ public sealed class CampSpellHandlerDispatcher
         var messages = new List<SpellPresentationEvent>();
         var applied = 0;
         foreach (var (effect, message) in hot.Value
-                     ? new[] { (new EffectId(50), "is protected"), (new EffectId(112), "") }
-                     : [(new EffectId(54), ""), (new EffectId(112), "")])
+                     ? new[] { (new EffectId(EffectKind.FireShieldHot), "is protected"), (new EffectId(EffectKind.ShockAttacker), "") }
+                     : [(new EffectId(EffectKind.FireShieldCold), ""), (new EffectId(EffectKind.ShockAttacker), "")])
         {
             var duration = MagicSpellRules.CalculateSpellDuration(
                 caster,
@@ -954,7 +955,7 @@ public sealed class CampSpellHandlerDispatcher
         if (definition.RangeBase == 255)
         {
             throw new InvalidOperationException(
-                $"Spell {spell.Value} needs an attack roll, which camp casting does not model.");
+                $"Spell {spell.ChampionsNumber} needs an attack roll, which camp casting does not model.");
         }
         var casterLevel = checked((byte)CasterLevelRules.Calculate(
             caster,
@@ -965,7 +966,7 @@ public sealed class CampSpellHandlerDispatcher
         var applied = 0;
         foreach (var target in targets)
         {
-            if (target is null || definition.Effect == 0)
+            if (target is null || definition.Effect == EffectKind.None)
             {
                 continue;
             }

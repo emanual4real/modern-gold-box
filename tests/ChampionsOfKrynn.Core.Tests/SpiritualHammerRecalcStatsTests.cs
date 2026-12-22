@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
@@ -19,14 +20,14 @@ public sealed class SpiritualHammerRecalcStatsTests
         // magic.pas:1410-1414 calls handler 23 with removed False; lines
         // 954-980 add the hammer, line 982 runs RecalcStats.
         var caster = Character(CharacterClass.Cleric);
-        caster.Spells.SetMemorized(0, new(28));
+        caster.Spells.SetMemorized(0, new(SpellKind.SpiritualHammer));
         caster.Runtime.AdjustedThac0 = 99;
 
         var result = new CampCastCommand(
                 new FixedRandom(1),
                 statsRecalculation: new EquipmentRecalculationService(
                     Catalog()))
-            .Execute(caster, caster, new(28));
+            .Execute(caster, caster, new(SpellKind.SpiritualHammer));
 
         Assert.True(result.Succeeded);
         Assert.NotNull(SpiritualHammerService.FindItem(caster));

@@ -134,7 +134,7 @@ public sealed class CharacterRecordMapper
             {
                 spells.SetMemorized(
                     slot,
-                    new((byte)(value & SpellIdMask)),
+                    SpellId.FromChampions((byte)(value & SpellIdMask)),
                     (value & PendingSpellFlag) != 0);
             }
         }
@@ -143,7 +143,7 @@ public sealed class CharacterRecordMapper
         {
             if (record.KnownSpells.Span[index] != 0)
             {
-                spells.SetKnown(new((byte)(index + 1)), true);
+                spells.SetKnown(SpellId.FromChampions((byte)(index + 1)), true);
             }
         }
 
@@ -158,7 +158,7 @@ public sealed class CharacterRecordMapper
             var spell = spells.Memorized[slot];
             if (spell is not null)
             {
-                memorized[slot] = (byte)(spell.Spell.Value | (spell.Pending ? PendingSpellFlag : 0));
+                memorized[slot] = (byte)(spell.Spell.ChampionsNumber | (spell.Pending ? PendingSpellFlag : 0));
             }
         }
 

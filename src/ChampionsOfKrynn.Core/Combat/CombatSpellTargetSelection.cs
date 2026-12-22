@@ -123,7 +123,7 @@ public sealed class CombatSpellTargetSelection
         if ((definition.Area & 0x0F) == 5)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(casterLevel);
-            var budget = definition.Id.Value == 79
+            var budget = definition.Id.ChampionsNumber == 79
                 ? unchecked((byte)casterLevel)
                 : (byte)(random.Next(1, 4) + random.Next(1, 4));
             return new(
@@ -210,7 +210,7 @@ public sealed class CombatSpellTargetSelection
     /// </remarks>
     private byte Weight(CombatantState pick)
     {
-        if (spell.Value == 79)
+        if (spell.ChampionsNumber == 79)
         {
             return pick.Character.Appearance.IconDimensions switch
             {
@@ -234,7 +234,7 @@ public sealed class CombatSpellTargetSelection
     {
         var duplicate = picks.Contains(pick);
         // Lines 1222-1224: Hold Person (23 and 49) refuses the caster.
-        if (spell.Value is 23 or 49 &&
+        if (spell.ChampionsNumber is 23 or 49 &&
             ReferenceEquals(pick, caster))
         {
             duplicate = true;

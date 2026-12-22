@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -15,7 +16,7 @@ namespace ChampionsOfKrynn.Core.Tests;
 /// </summary>
 public sealed class ConfusionSpellTests
 {
-    private static readonly SpellId Confusion = new(82);
+    private static readonly SpellId Confusion = new(SpellKind.Confusion);
     private const int SaveTarget = 10;
     private const int Fails = 5;
     private const int Saves = 20;
@@ -41,7 +42,7 @@ public sealed class ConfusionSpellTests
         Assert.Equal(11, definition.Area);
         Assert.Equal(1, definition.SaveEffect);
         Assert.Equal(4, definition.SaveType);
-        Assert.Equal(35, definition.Effect);
+        Assert.Equal(EffectKind.Confused, definition.Effect);
         Assert.Equal(2, definition.DurationBase);
         Assert.Equal(1, definition.DurationPerLevel);
     }

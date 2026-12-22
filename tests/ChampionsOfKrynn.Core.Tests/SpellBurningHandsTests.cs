@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
@@ -29,7 +30,7 @@ public sealed class SpellBurningHandsTests
                 "Scroll",
                 new(40),
                 new ScrollData(
-                    new(new(9), false),
+                    new(new(SpellKind.BurningHands), false),
                     new(new(0), false),
                     new(new(0), false)));
             caster.Character.AddItem(scroll);
@@ -37,7 +38,7 @@ public sealed class SpellBurningHandsTests
         }
         else
         {
-            caster.Character.Spells.SetMemorized(0, new(9));
+            caster.Character.Spells.SetMemorized(0, new(SpellKind.BurningHands));
         }
 
         while (!ReferenceEquals(session.Current, caster))
@@ -52,7 +53,7 @@ public sealed class SpellBurningHandsTests
                 session,
                 caster,
                 target,
-                new(9),
+                new(SpellKind.BurningHands),
                 source);
         var result = new CombatSpellEffectDispatcher(
             catalog,

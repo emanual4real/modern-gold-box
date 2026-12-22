@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -258,7 +259,7 @@ public sealed class CombatTerrainEffectServiceTests
                 session,
                 combatant,
                 allowCloudEffect: true,
-                currentSpell: new(34));
+                currentSpell: new(SpellKind.StinkingCloud));
 
         Assert.True(result.SavingThrow!.Saved);
         Assert.Null(result.EffectApplied);
@@ -320,7 +321,7 @@ public sealed class CombatTerrainEffectServiceTests
                 session,
                 combatant,
                 allowCloudEffect: true,
-                currentSpell: new(34));
+                currentSpell: new(SpellKind.StinkingCloud));
 
         var id = combatant.Character.Identity.Id;
         Assert.Null(result.EffectApplied);
@@ -407,7 +408,7 @@ public sealed class CombatTerrainEffectServiceTests
                 session,
                 combatant,
                 allowCloudEffect: true,
-                currentSpell: new(34));
+                currentSpell: new(SpellKind.StinkingCloud));
 
         Assert.Equal(combatant.Character.Identity.Id, result.EffectRecipient);
         Assert.True(combatant.Character.HasEffect(KnownEffectIds.Helpless));
@@ -430,7 +431,7 @@ public sealed class CombatTerrainEffectServiceTests
             1,
             combatant.Position);
         combatant.Character.SavingThrows.Set(0, 12);
-        combatant.Character.AddEffect(new(new(8), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(EffectKind.ProtectionFromEvil), 0, 1, 0));
         var current = new Character(
             new CharacterIdentity(new(9), "Current", Race.Human,
                 CharacterClass.Fighter, 0, currentAlignment),

@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
@@ -484,16 +485,16 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Cleric);
         cleric.Abilities[Ability.Wisdom] = new(18, 18);
         cleric.Progression.SetClassLevel(0, 3);
-        cleric.Spells.SetMemorized(0, new(3));
-        cleric.Spells.SetMemorized(1, new(22));
-        cleric.Spells.SetMemorized(2, new(1));
-        cleric.Spells.SetMemorized(3, new(3));
+        cleric.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
+        cleric.Spells.SetMemorized(1, new(SpellKind.FindTraps));
+        cleric.Spells.SetMemorized(2, new(SpellKind.BlessCleric));
+        cleric.Spells.SetMemorized(3, new(SpellKind.CureLightWounds));
         cleric.AddItem(new(
             new(1),
             "Scroll",
             new(39),
             new ScrollData(
-                new(new(5), false),
+                new(new(SpellKind.DetectMagicCleric), false),
                 new(new(0), false),
                 new(new(0), false)))
         {
@@ -549,7 +550,7 @@ public sealed class CombatScreenSessionTests
         Assert.Equal("Camp Only Spell", screen.TakeBottomLine());
         Assert.Contains(
             cleric.Spells.Memorized,
-            slot => slot?.Spell == new SpellId(22));
+            slot => slot?.Spell == new SpellId(SpellKind.FindTraps));
 
         // Down from the last line wraps to the page top and off the
         // label (menucore.pas MoveLine/SkipLabels). 'E' returns spell 0
@@ -562,7 +563,7 @@ public sealed class CombatScreenSessionTests
         Assert.Equal(
             2,
             cleric.Spells.Memorized.Count(
-                slot => slot?.Spell == new SpellId(3)));
+                slot => slot?.Spell == new SpellId(SpellKind.CureLightWounds)));
     }
 
     [Fact]
@@ -576,7 +577,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Cleric);
         cleric.Abilities[Ability.Wisdom] = new(10, 10);
         cleric.Progression.SetClassLevel(0, 1);
-        cleric.Spells.SetMemorized(0, new(3));
+        cleric.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
         var fallen = CreateCharacter(2, "Fallen", Race.Human, 20);
         fallen.Status = CreatureStatus.Dying;
         fallen.CurrentHitPoints = 0;
@@ -632,7 +633,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Cleric);
         cleric.Abilities[Ability.Wisdom] = new(10, 10);
         cleric.Progression.SetClassLevel(0, 1);
-        cleric.Spells.SetMemorized(0, new(3));
+        cleric.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
         var fallen = CreateCharacter(2, "Fallen", Race.Human, 20);
         fallen.Status = CreatureStatus.Dying;
         fallen.CurrentHitPoints = 0;
@@ -662,7 +663,7 @@ public sealed class CombatScreenSessionTests
         Assert.Contains(
             screen.Actions,
             action => action.CastDelayed &&
-                action.Decision.Spell == new SpellId(3));
+                action.Decision.Spell == new SpellId(SpellKind.CureLightWounds));
         Assert.Contains(
             screen.Actions,
             action => action.Spell is { AmountApplied: 8 } &&
@@ -1743,7 +1744,7 @@ public sealed class CombatScreenSessionTests
         mage.Progression.SetClassLevel(5, 1);
         // Magic Missile has area 4, so SelectCombatTargets asks for a pick
         // (cbtacts.pas:1128-1132 is only for area 0).
-        mage.Spells.SetMemorized(0, new(15));
+        mage.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
         var screen = new CombatScreenSession(
             new Party([mage]),
             CreateEncounter(),
@@ -1767,7 +1768,7 @@ public sealed class CombatScreenSessionTests
             screen.Status);
         Assert.DoesNotContain(
             mage.Spells.Memorized,
-            slot => slot is { Pending: false } && slot.Spell == new SpellId(15));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(SpellKind.MagicMissile));
     }
 
     [Fact]
@@ -1783,7 +1784,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Mage);
         mage.Abilities[Ability.Intelligence] = new(10, 10);
         mage.Progression.SetClassLevel(5, 1);
-        mage.Spells.SetMemorized(0, new(15));
+        mage.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
         var screen = new CombatScreenSession(
             new Party([mage]),
             CreateEncounter(),
@@ -1817,7 +1818,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Mage);
         mage.Abilities[Ability.Intelligence] = new(10, 10);
         mage.Progression.SetClassLevel(5, 1);
-        mage.Spells.SetMemorized(0, new(11));
+        mage.Spells.SetMemorized(0, new(SpellKind.DetectMagicMage));
         var screen = new CombatScreenSession(
             new Party([mage]),
             CreateEncounter(),
@@ -1835,7 +1836,7 @@ public sealed class CombatScreenSessionTests
         Assert.Equal(mage.Identity.Id, action.Decision.Target);
         Assert.DoesNotContain(
             mage.Spells.Memorized,
-            slot => slot is { Pending: false } && slot.Spell == new SpellId(11));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(SpellKind.DetectMagicMage));
     }
 
     [Fact]
@@ -1855,7 +1856,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Cleric);
         cleric.Abilities[Ability.Wisdom] = new(18, 18);
         cleric.Progression.SetClassLevel(0, 3);
-        cleric.Spells.SetMemorized(0, new(23));
+        cleric.Spells.SetMemorized(0, new(SpellKind.HoldPersonCleric));
         var encounter = new EclEncounterState();
         encounter.LoadMonster(7, 2, 3);
         var screen = new CombatScreenSession(
@@ -1912,7 +1913,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Cleric);
         cleric.Abilities[Ability.Wisdom] = new(18, 18);
         cleric.Progression.SetClassLevel(0, 3);
-        cleric.Spells.SetMemorized(0, new(25));
+        cleric.Spells.SetMemorized(0, new(SpellKind.Silence15Radius));
         var encounter = new EclEncounterState();
         encounter.LoadMonster(7, 2, 3);
         var screen = new CombatScreenSession(
@@ -2005,7 +2006,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Cleric);
         cleric.Abilities[Ability.Wisdom] = new(18, 18);
         cleric.Progression.SetClassLevel(0, 3);
-        cleric.Spells.SetMemorized(0, new(25));
+        cleric.Spells.SetMemorized(0, new(SpellKind.Silence15Radius));
         var screen = new CombatScreenSession(
             new Party([cleric]),
             CreateEncounter(),
@@ -2039,7 +2040,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Cleric);
         cleric.Abilities[Ability.Wisdom] = new(18, 18);
         cleric.Progression.SetClassLevel(0, 3);
-        cleric.Spells.SetMemorized(0, new(4));
+        cleric.Spells.SetMemorized(0, new(SpellKind.CauseLightWounds));
         var screen = new CombatScreenSession(
             new Party([cleric]),
             CreateEncounter(),
@@ -2066,7 +2067,7 @@ public sealed class CombatScreenSessionTests
         Assert.DoesNotContain("Target", screen.Options);
         Assert.Contains(
             cleric.Spells.Memorized,
-            slot => slot?.Spell == new SpellId(4));
+            slot => slot?.Spell == new SpellId(SpellKind.CauseLightWounds));
         Assert.DoesNotContain(
             screen.Actions,
             action => action.Spell is not null);
@@ -2086,7 +2087,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Mage);
         mage.Abilities[Ability.Intelligence] = new(10, 10);
         mage.Progression.SetClassLevel(5, 1);
-        mage.Spells.SetMemorized(0, new(15));
+        mage.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
         var screen = new CombatScreenSession(
             new Party([mage]),
             CreateEncounter(),
@@ -2128,7 +2129,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Mage);
         mage.Abilities[Ability.Intelligence] = new(10, 10);
         mage.Progression.SetClassLevel(5, 1);
-        mage.Spells.SetMemorized(0, new(15));
+        mage.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
         var screen = new CombatScreenSession(
             new Party([mage]),
             CreateEncounter(),
@@ -2170,7 +2171,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Mage);
         mage.Abilities[Ability.Intelligence] = new(18, 18);
         mage.Progression.SetClassLevel(5, 7);
-        mage.Spells.SetMemorized(0, new(87));
+        mage.Spells.SetMemorized(0, new(SpellKind.IceStorm));
         var screen = new CombatScreenSession(
             new Party([mage]),
             CreateEncounter(),
@@ -2208,7 +2209,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Cleric);
         cleric.Abilities[Ability.Wisdom] = new(18, 18);
         cleric.Progression.SetClassLevel(0, 3);
-        cleric.Spells.SetMemorized(0, new(1));
+        cleric.Spells.SetMemorized(0, new(SpellKind.BlessCleric));
         var screen = new CombatScreenSession(
             new Party([cleric]),
             CreateEncounter(),
@@ -2247,7 +2248,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Mage);
         mage.Abilities[Ability.Intelligence] = new(10, 10);
         mage.Progression.SetClassLevel(5, 1);
-        mage.Spells.SetMemorized(0, new(87));
+        mage.Spells.SetMemorized(0, new(SpellKind.IceStorm));
         var screen = new CombatScreenSession(
             new Party([mage]),
             CreateEncounter(),
@@ -2277,7 +2278,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Cleric);
         cleric.Abilities[Ability.Wisdom] = new(18, 18);
         cleric.Progression.SetClassLevel(0, 3);
-        cleric.Spells.SetMemorized(0, new(23));
+        cleric.Spells.SetMemorized(0, new(SpellKind.HoldPersonCleric));
         var screen = new CombatScreenSession(
             new Party([cleric]),
             CreateEncounter(),
@@ -2299,7 +2300,7 @@ public sealed class CombatScreenSessionTests
         Assert.Equal("No", screen.Options[screen.Selection]);
         screen.Activate();
         Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
-        Assert.Equal(new SpellId(23), caster.QueuedSpell);
+        Assert.Equal(new SpellId(SpellKind.HoldPersonCleric), caster.QueuedSpell);
 
         // Yes prints 'Spell Aborted' and loses the spell.
         SelectOption(screen, "Exit");
@@ -2307,7 +2308,7 @@ public sealed class CombatScreenSessionTests
         Assert.Null(caster.QueuedSpell);
         Assert.DoesNotContain(
             cleric.Spells.Memorized,
-            slot => slot is { Pending: false } && slot.Spell == new SpellId(23));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(SpellKind.HoldPersonCleric));
         Assert.Contains(
             screen.Actions.SelectMany(action => action.Events),
             combatEvent => combatEvent is CombatBottomLineEvent
@@ -2333,7 +2334,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Ranger);
         ranger.Abilities[Ability.Wisdom] = new(18, 18);
         ranger.Progression.SetClassLevel(4, 9);
-        ranger.Spells.SetMemorized(0, new(79));
+        ranger.Spells.SetMemorized(0, new(SpellKind.FaerieFire));
         var screen = new CombatScreenSession(
             new Party([ranger]),
             CreateEncounter(),
@@ -2354,7 +2355,7 @@ public sealed class CombatScreenSessionTests
         // (magic.pas:2090) has an empty body, so nothing else happens.
         Assert.DoesNotContain(
             ranger.Spells.Memorized,
-            slot => slot is { Pending: false } && slot.Spell == new SpellId(79));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(SpellKind.FaerieFire));
         Assert.Null(caster.QueuedSpell);
         Assert.Empty(caster.Character.Effects);
     }
@@ -2375,7 +2376,7 @@ public sealed class CombatScreenSessionTests
             new(21),
             "Dust",
             new(2),
-            new StandardItemData(1, new(63), 0))
+            new StandardItemData(1, 63, 0))
         {
             Equipped = true,
         });
@@ -2447,7 +2448,7 @@ public sealed class CombatScreenSessionTests
             new(21),
             "Staff",
             new(2),
-            new StandardItemData(1, new(67), 0))
+            new StandardItemData(1, 67, 0))
         {
             Equipped = true,
         });
@@ -2467,7 +2468,7 @@ public sealed class CombatScreenSessionTests
         Assert.Contains(
             screen.Actions,
             action =>
-                action.Decision.Spell == new SpellId(67) &&
+                action.Decision.Spell == new SpellId(SpellKind.NeutralizePoison) &&
                 action.Spell is not null);
         Assert.Equal(CombatScreenMode.Commands, screen.Mode);
         Assert.NotNull(screen.Current);
@@ -2489,7 +2490,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Mage);
         mage.Abilities[Ability.Intelligence] = new(10, 10);
         mage.Progression.SetClassLevel(5, 1);
-        mage.Spells.SetMemorized(0, new(15));
+        mage.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
         var screen = new CombatScreenSession(
             new Party([mage]),
             CreateEncounter(),
@@ -2528,7 +2529,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Mage);
         mage.Abilities[Ability.Intelligence] = new(10, 10);
         mage.Progression.SetClassLevel(5, 1);
-        mage.Spells.SetMemorized(0, new(87));
+        mage.Spells.SetMemorized(0, new(SpellKind.IceStorm));
         var screen = new CombatScreenSession(
             new Party([mage]),
             CreateEncounter(),
@@ -2560,7 +2561,7 @@ public sealed class CombatScreenSessionTests
         Assert.Contains(
             screen.Actions,
             action =>
-                action.Decision.Spell == new SpellId(87));
+                action.Decision.Spell == new SpellId(SpellKind.IceStorm));
     }
 
     [Fact]
@@ -2578,7 +2579,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Mage);
         mage.Abilities[Ability.Intelligence] = new(18, 18);
         mage.Progression.SetClassLevel(5, 7);
-        mage.Spells.SetMemorized(0, new(83));
+        mage.Spells.SetMemorized(0, new(SpellKind.DimensionDoor));
         var screen = new CombatScreenSession(
             new Party([mage]),
             CreateEncounter(),
@@ -2643,7 +2644,7 @@ public sealed class CombatScreenSessionTests
             "Magic Missile Scroll",
             new(39),
             new ScrollData(
-                new(new(15), false),
+                new(new(SpellKind.MagicMissile), false),
                 new(new(0), false),
                 new(new(0), false)))
         {
@@ -2697,9 +2698,9 @@ public sealed class CombatScreenSessionTests
             "Scroll",
             new(39),
             new ScrollData(
-                new(new(3), false),
-                new(new(3), true),
-                new(new(22), false)))
+                new(new(SpellKind.CureLightWounds), false),
+                new(new(SpellKind.CureLightWounds), true),
+                new(new(SpellKind.FindTraps), false)))
         {
             UnidentifiedMask = 0x20,
             Equipped = true,
@@ -2785,7 +2786,7 @@ public sealed class CombatScreenSessionTests
             "Scroll",
             new(39),
             new ScrollData(
-                new(new(22), false),
+                new(new(SpellKind.FindTraps), false),
                 new(new(0), false),
                 new(new(0), false)))
         {
@@ -2809,7 +2810,7 @@ public sealed class CombatScreenSessionTests
         Assert.Null(screen.TakeBottomLine());
         Assert.Single(
             cleric.Effects,
-            effect => effect.Id == new EffectId(19));
+            effect => effect.Id == new EffectId(EffectKind.Effect19));
         Assert.Equal(
             new SpellId(0),
             Assert.IsType<ScrollData>(scroll.Variant).First.Spell);
@@ -2817,7 +2818,7 @@ public sealed class CombatScreenSessionTests
             screen.Actions,
             action =>
                 action.Decision.Intent == CombatAiIntent.UseItem &&
-                action.Decision.Spell == new SpellId(22) &&
+                action.Decision.Spell == new SpellId(SpellKind.FindTraps) &&
                 action.Spell is not null &&
                 !action.CastDelayed);
         // The turn ended: the screen waits for the reader's next turn.
@@ -2847,7 +2848,7 @@ public sealed class CombatScreenSessionTests
             "Scroll",
             new(39),
             new ScrollData(
-                new(new(31), false),
+                new(new(SpellKind.Knock), false),
                 new(new(0), false),
                 new(new(0), false)))
         {
@@ -2875,7 +2876,7 @@ public sealed class CombatScreenSessionTests
         Assert.Equal(CharacterViewMode.Items, view.Mode);
         Assert.Null(screen.CastSpellMenu);
         Assert.Equal(
-            new SpellId(31),
+            new SpellId(SpellKind.Knock),
             Assert.IsType<ScrollData>(scroll.Variant).First.Spell);
         Assert.Equal(round, screen.Round);
         Assert.Same(cleric, screen.Current?.Character);
@@ -2894,7 +2895,7 @@ public sealed class CombatScreenSessionTests
         // the refusal for a missing combat profile; 59 was the last
         // combat-legal spell without one.)
         Assert.True(
-            SourceCombatSpellCatalog.Create().TryGet(new(59), out _));
+            SourceCombatSpellCatalog.Create().TryGet(new(SpellKind.Spell59), out _));
         var cleric = CreateCharacter(
             1,
             "Cleric",
@@ -2908,7 +2909,7 @@ public sealed class CombatScreenSessionTests
             "Scroll",
             new(39),
             new ScrollData(
-                new(new(59), false),
+                new(new(SpellKind.Spell59), false),
                 new(new(0), false),
                 new(new(0), false)))
         {
@@ -2954,7 +2955,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Mage);
         mage.Abilities[Ability.Intelligence] = new(18, 18);
         mage.Progression.SetClassLevel(5, 7);
-        mage.Spells.SetMemorized(0, new(85));
+        mage.Spells.SetMemorized(0, new(SpellKind.FireShield));
         var screen = new CombatScreenSession(
             new Party([mage]),
             CreateEncounter(),
@@ -2968,7 +2969,7 @@ public sealed class CombatScreenSessionTests
 
         Assert.Equal(CombatScreenMode.FireShieldFlame, screen.Mode);
         Assert.Same(caster, screen.Current);
-        Assert.Equal(new SpellId(85), caster.QueuedSpell);
+        Assert.Equal(new SpellId(SpellKind.FireShield), caster.QueuedSpell);
         Assert.Equal("flame type: ", screen.MenuQuery);
         Assert.Equal(["Hot", "Cold"], screen.Options);
         Assert.Empty(mage.Effects);
@@ -2985,11 +2986,11 @@ public sealed class CombatScreenSessionTests
 
         Assert.Equal(
             [54, 112],
-            mage.Effects.Select(effect => (int)effect.Id.Value));
+            mage.Effects.Select(effect => (int)effect.Id.ChampionsNumber));
         Assert.Null(caster.QueuedSpell);
         Assert.DoesNotContain(
             mage.Spells.Memorized,
-            slot => slot is { Pending: false } && slot.Spell == new SpellId(85));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(SpellKind.FireShield));
         Assert.Contains(
             screen.Actions,
             action => action.Spell?.Cast.FireShieldChoice ==
@@ -3009,7 +3010,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Mage);
         mage.Abilities[Ability.Intelligence] = new(18, 18);
         mage.Progression.SetClassLevel(5, 7);
-        mage.Spells.SetMemorized(0, new(85));
+        mage.Spells.SetMemorized(0, new(SpellKind.FireShield));
         var screen = new CombatScreenSession(
             new Party([mage]),
             CreateEncounter(),
@@ -3026,7 +3027,7 @@ public sealed class CombatScreenSessionTests
         Assert.Empty(mage.Effects);
         Assert.DoesNotContain(
             mage.Spells.Memorized,
-            slot => slot is { Pending: false } && slot.Spell == new SpellId(85));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(SpellKind.FireShield));
         Assert.NotEqual(CombatScreenMode.FireShieldFlame, screen.Mode);
     }
 
@@ -3048,7 +3049,7 @@ public sealed class CombatScreenSessionTests
             "Scroll",
             new(40),
             new ScrollData(
-                new(new(15), false),
+                new(new(SpellKind.MagicMissile), false),
                 new(new(0), false),
                 new(new(0), false)))
         {
@@ -3085,7 +3086,7 @@ public sealed class CombatScreenSessionTests
             new(20),
             "Sword",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = true,
         });
@@ -3093,7 +3094,7 @@ public sealed class CombatScreenSessionTests
             new(21),
             "Wand",
             new(2),
-            new StandardItemData(1, new(65), 0))
+            new StandardItemData(1, 65, 0))
         {
             Equipped = true,
         });
@@ -3138,7 +3139,7 @@ public sealed class CombatScreenSessionTests
             new(20),
             "Sword",
             new(1),
-            new StandardItemData(0, new(0), 0)));
+            new StandardItemData(0, 0, 0)));
         // EquipmentCommand: readying needs a shared class-mask bit.
         fighter.Runtime.ClassMask = 0x01;
         var sword = CreateWandCatalog().Require(new(1));
@@ -3229,7 +3230,7 @@ public sealed class CombatScreenSessionTests
             new(20),
             "Sword",
             new(1),
-            new StandardItemData(0, new(0), 0)));
+            new StandardItemData(0, 0, 0)));
         var screen = new CombatScreenSession(
             new Party([hero]),
             CreateEncounter(),
@@ -3268,7 +3269,7 @@ public sealed class CombatScreenSessionTests
             new(21),
             "Charm",
             new(2),
-            new StandardItemData(1, new(59), 0))
+            new StandardItemData(1, 59, 0))
         {
             Equipped = true,
         });
@@ -3304,7 +3305,7 @@ public sealed class CombatScreenSessionTests
             new(20),
             "Wand",
             new(2),
-            new StandardItemData(1, new(11), 0)));
+            new StandardItemData(1, 11, 0)));
         var screen = new CombatScreenSession(
             new Party([hero]),
             CreateEncounter(),
@@ -3354,7 +3355,7 @@ public sealed class CombatScreenSessionTests
             new(20),
             "Sword",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = true,
         });
@@ -3362,7 +3363,7 @@ public sealed class CombatScreenSessionTests
             new(21),
             "Wand",
             new(2),
-            new StandardItemData(1, new(effect), 0))
+            new StandardItemData(1, effect, 0))
         {
             Equipped = true,
         });
@@ -3501,7 +3502,7 @@ public sealed class CombatScreenSessionTests
             new(20),
             "Sword",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = true,
         });
@@ -3509,7 +3510,7 @@ public sealed class CombatScreenSessionTests
             new(21),
             "Potion",
             new(2),
-            new StandardItemData(1, new(effect), 0))
+            new StandardItemData(1, effect, 0))
         {
             Equipped = true,
         });

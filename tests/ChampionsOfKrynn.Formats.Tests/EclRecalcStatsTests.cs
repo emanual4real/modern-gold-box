@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -231,8 +232,8 @@ public sealed class EclRecalcStatsTests
             new(ScrollType),
             new ScrollData(
                 new(new(0), false),
-                new(new(1), false),
-                new(new(5), true)));
+                new(new(SpellKind.BlessCleric), false),
+                new(new(SpellKind.DetectMagicCleric), true)));
 
     private static Character Character(int id) =>
         new(

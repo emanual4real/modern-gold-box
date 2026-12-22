@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
@@ -21,7 +22,7 @@ public sealed class CampCastCommandTests
         {
             Assert.True(
                 dispatcher.Supports(definition.Id),
-                $"Spell {definition.Id.Value} has no camp handler.");
+                $"Spell {definition.Id.ChampionsNumber} has no camp handler.");
         }
     }
 
@@ -39,9 +40,9 @@ public sealed class CampCastCommandTests
     {
         var caster = CreateCaster(1, characterClass);
         var target = CreateCaster(2, CharacterClass.Fighter);
-        caster.Spells.SetMemorized(0, new(spellId));
+        caster.Spells.SetMemorized(0, SpellId.FromChampions(spellId));
         var definition = KnownSpellDefinitions.All.Single(
-            spell => spell.Id.Value == spellId);
+            spell => spell.Id.ChampionsNumber == spellId);
         var selectedTarget =
             definition.Targeting == 1 ? caster : target;
 
@@ -49,22 +50,22 @@ public sealed class CampCastCommandTests
             .Execute(
                 caster,
                 selectedTarget,
-                new(spellId));
+                SpellId.FromChampions(spellId));
 
         Assert.True(result.Succeeded);
         Assert.Contains(
             selectedTarget.Effects,
-            effect => effect.Id == new EffectId(effectId));
+            effect => effect.Id == EffectId.FromChampions(effectId));
     }
 
     [Fact]
     public void MirrorImageUsesSourceImageCountAndCasterLevelStrength()
     {
         var caster = CreateCaster(1, CharacterClass.Mage);
-        caster.Spells.SetMemorized(0, new(32));
+        caster.Spells.SetMemorized(0, new(SpellKind.MirrorImage));
 
         var result = new CampCastCommand(new FixedRandom(3))
-            .Execute(caster, caster, new(32));
+            .Execute(caster, caster, new(SpellKind.MirrorImage));
 
         Assert.True(result.Succeeded);
         var image = Assert.Single(
@@ -80,20 +81,20 @@ public sealed class CampCastCommandTests
     {
         var caster = CreateCaster(1, CharacterClass.Cleric);
         var ally = CreateCaster(2, CharacterClass.Fighter);
-        caster.Spells.SetMemorized(0, new(42));
+        caster.Spells.SetMemorized(0, new(SpellKind.Prayer));
 
         var prayer = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, [caster, ally], new(42));
+            .Execute(caster, [caster, ally], new(SpellKind.Prayer));
 
         Assert.Equal(2, prayer.EffectsRemoved);
         Assert.True(caster.HasEffect(KnownEffectIds.Prayer));
         Assert.True(ally.HasEffect(KnownEffectIds.Prayer));
 
         var mage = CreateCaster(3, CharacterClass.Mage);
-        mage.Spells.SetMemorized(0, new(50));
+        mage.Spells.SetMemorized(0, new(SpellKind.InvisibilityRadius));
         var mageAlly = CreateCaster(4, CharacterClass.Fighter);
         var invisible = new CampCastCommand(new FixedRandom(1))
-            .Execute(mage, [mage, mageAlly], new(50));
+            .Execute(mage, [mage, mageAlly], new(SpellKind.InvisibilityRadius));
 
         Assert.Equal(2, invisible.EffectsRemoved);
         Assert.True(mage.HasEffect(KnownEffectIds.Invisibility));
@@ -107,13 +108,13 @@ public sealed class CampCastCommandTests
         var slowed = CreateCaster(2, CharacterClass.Fighter);
         slowed.AddEffect(new(KnownEffectIds.Slowed, 10, 0, 0));
         var uncapped = CreateCaster(3, CharacterClass.Fighter);
-        caster.Spells.SetMemorized(0, new(48));
+        caster.Spells.SetMemorized(0, new(SpellKind.Haste));
 
         var result = new CampCastCommand(new FixedRandom(1))
             .Execute(
                 caster,
                 [slowed, uncapped],
-                new(48));
+                new(SpellKind.Haste));
 
         Assert.Equal(0, result.EffectsRemoved);
         Assert.False(slowed.HasEffect(KnownEffectIds.Slowed));
@@ -136,7 +137,7 @@ public sealed class CampCastCommandTests
     {
         var caster = CreateCaster(1, CharacterClass.Mage);
         caster.Progression.SetClassLevel((int)CharacterClass.Mage, 3);
-        caster.Spells.SetMemorized(0, new(48));
+        caster.Spells.SetMemorized(0, new(SpellKind.Haste));
         var hostile = CreateCaster(2, CharacterClass.Fighter);
         hostile.Runtime.Hostile = 1;
         var slowed = CreateCaster(3, CharacterClass.Fighter);
@@ -145,7 +146,7 @@ public sealed class CampCastCommandTests
         var late = CreateCaster(5, CharacterClass.Fighter);
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, [hostile, slowed, caster, ally, late], new(48));
+            .Execute(caster, [hostile, slowed, caster, ally, late], new(SpellKind.Haste));
 
         Assert.Equal(
             [
@@ -183,7 +184,7 @@ public sealed class CampCastCommandTests
     public void HasteConditionNineLeavesTargetUnaffected(bool minorGlobe)
     {
         var caster = CreateCaster(1, CharacterClass.Mage);
-        caster.Spells.SetMemorized(0, new(48));
+        caster.Spells.SetMemorized(0, new(SpellKind.Haste));
         var target = CreateCaster(2, CharacterClass.Fighter);
         if (minorGlobe)
         {
@@ -195,7 +196,7 @@ public sealed class CampCastCommandTests
         }
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, [target], new(48));
+            .Execute(caster, [target], new(SpellKind.Haste));
 
         Assert.Equal(
             ["Caster 1 casts Haste", "Caster 2 is Unaffected"],
@@ -215,14 +216,14 @@ public sealed class CampCastCommandTests
     public void BlessConditionNineIsMoreThanMinorGlobe()
     {
         var caster = CreateCaster(1, CharacterClass.Cleric);
-        caster.Spells.SetMemorized(0, new(1));
+        caster.Spells.SetMemorized(0, new(SpellKind.BlessCleric));
         var resistant = CreateCaster(2, CharacterClass.Fighter);
         resistant.Runtime.MagicResistance = 10;
         var cancelled = CreateCaster(3, CharacterClass.Fighter);
         cancelled.AddEffect(new(KnownEffectIds.CancelDamage, 10, 0, 0));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, [caster, resistant, cancelled], new(1));
+            .Execute(caster, [caster, resistant, cancelled], new(SpellKind.BlessCleric));
 
         Assert.Equal(
             [
@@ -252,14 +253,14 @@ public sealed class CampCastCommandTests
         string message)
     {
         var caster = CreateCaster(1, characterClass);
-        caster.Spells.SetMemorized(0, new(spell));
+        caster.Spells.SetMemorized(0, SpellId.FromChampions(spell));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, caster, new(spell));
+            .Execute(caster, caster, SpellId.FromChampions(spell));
 
         Assert.Equal([$"Caster 1 {message}"], TargetMessages(result));
         Assert.True(caster.HasEffect(new(
-            KnownSpellDefinitions.All.Single(d => d.Id == new SpellId(spell)).Effect)));
+            KnownSpellDefinitions.All.Single(d => d.Id == SpellId.FromChampions(spell)).Effect)));
     }
 
     /// <summary>
@@ -271,16 +272,16 @@ public sealed class CampCastCommandTests
     public void ImmuneBreathPrintsNothing()
     {
         var caster = CreateCaster(1, CharacterClass.Cleric);
-        var item = CreateScroll(new(95), id: 11);
+        var item = CreateScroll(new(SpellKind.Spell95), id: 11);
         caster.AddItem(item);
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, [caster], new(95), SpellCastSource.FromItem(item));
+            .Execute(caster, [caster], new(SpellKind.Spell95), SpellCastSource.FromItem(item));
 
         Assert.True(result.Succeeded, result.FailureReason);
         Assert.Empty(TargetMessages(result));
         Assert.True(caster.HasEffect(new(
-            KnownSpellDefinitions.All.Single(d => d.Id == new SpellId(95)).Effect)));
+            KnownSpellDefinitions.All.Single(d => d.Id == new SpellId(SpellKind.Spell95)).Effect)));
     }
 
     /// <summary>
@@ -293,8 +294,8 @@ public sealed class CampCastCommandTests
     public void EnlargeAndReduceIgnoreMinorGlobe()
     {
         var caster = CreateCaster(1, CharacterClass.Mage);
-        caster.Spells.SetMemorized(0, new(12));
-        caster.Spells.SetMemorized(1, new(13));
+        caster.Spells.SetMemorized(0, new(SpellKind.Enlarge));
+        caster.Spells.SetMemorized(1, new(SpellKind.Reduce));
         var target = CreateCaster(2, CharacterClass.Fighter);
         target.Abilities[Ability.Strength] = new(10, 10);
         target.AddEffect(new(KnownEffectIds.MinorGlobe, 10, 0, 0));
@@ -302,14 +303,14 @@ public sealed class CampCastCommandTests
         strong.Abilities[Ability.Strength] = new(19, 19);
 
         var enlarged = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, target, new(12));
-        caster.Spells.SetMemorized(0, new(12));
+            .Execute(caster, target, new(SpellKind.Enlarge));
+        caster.Spells.SetMemorized(0, new(SpellKind.Enlarge));
         var unaffected = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, strong, new(12));
+            .Execute(caster, strong, new(SpellKind.Enlarge));
         var reduced = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, target, new(13));
+            .Execute(caster, target, new(SpellKind.Reduce));
         var nothing = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, target, new(13));
+            .Execute(caster, target, new(SpellKind.Reduce));
 
         Assert.Equal(["Caster 2 is stronger"], TargetMessages(enlarged));
         Assert.Equal(["Caster 3 is unaffected"], TargetMessages(unaffected));
@@ -328,15 +329,15 @@ public sealed class CampCastCommandTests
     {
         var caster = CreateCaster(1, CharacterClass.Cleric);
         caster.AddEffect(new(KnownEffectIds.Slowed, 10, 0, 0));
-        var first = CreateScroll(new(57), id: 11);
-        var second = CreateScroll(new(57), id: 12);
+        var first = CreateScroll(new(SpellKind.Spell57), id: 11);
+        var second = CreateScroll(new(SpellKind.Spell57), id: 12);
         caster.AddItem(first);
         caster.AddItem(second);
 
         var cured = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, [caster], new(57), SpellCastSource.FromItem(first));
+            .Execute(caster, [caster], new(SpellKind.Spell57), SpellCastSource.FromItem(first));
         var speedy = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, [caster], new(57), SpellCastSource.FromItem(second));
+            .Execute(caster, [caster], new(SpellKind.Spell57), SpellCastSource.FromItem(second));
 
         Assert.Equal(["Caster 1 is Cured"], TargetMessages(cured));
         Assert.Equal(["Caster 1 is Speedy"], TargetMessages(speedy));
@@ -354,13 +355,13 @@ public sealed class CampCastCommandTests
     {
         var caster = CreateCaster(1, CharacterClass.Mage);
         caster.Runtime.MagicResistance = 10;
-        caster.Spells.SetMemorized(0, new(85));
+        caster.Spells.SetMemorized(0, new(SpellKind.FireShield));
 
         var result = new CampCastCommand(new FixedRandom(1))
             .Execute(
                 caster,
                 [caster],
-                new(85),
+                new(SpellKind.FireShield),
                 decision: new(FireShieldHot: true));
 
         Assert.Equal(
@@ -373,10 +374,10 @@ public sealed class CampCastCommandTests
     public void SpiritualHammerAddsTimedEffectAndGeneratedItem()
     {
         var caster = CreateCaster(1, CharacterClass.Cleric);
-        caster.Spells.SetMemorized(0, new(28));
+        caster.Spells.SetMemorized(0, new(SpellKind.SpiritualHammer));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, caster, new(28));
+            .Execute(caster, caster, new(SpellKind.SpiritualHammer));
 
         Assert.True(result.Succeeded);
         // magic.pas:1410-1414: ResolveSpell(spell, 0, True, ...) gives the
@@ -405,10 +406,10 @@ public sealed class CampCastCommandTests
     {
         var caster = CreateCaster(1, CharacterClass.Cleric);
         var hammer = SpiritualHammerService.EnsureItem(caster, null);
-        caster.Spells.SetMemorized(0, new(28));
+        caster.Spells.SetMemorized(0, new(SpellKind.SpiritualHammer));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, caster, new(28));
+            .Execute(caster, caster, new(SpellKind.SpiritualHammer));
 
         Assert.True(result.Succeeded);
         Assert.Same(hammer, SpiritualHammerService.FindItem(caster));
@@ -428,10 +429,10 @@ public sealed class CampCastCommandTests
     {
         var caster = CreateCaster(1, CharacterClass.Cleric);
         caster.AddEffect(new(KnownEffectIds.MinorGlobe, 9, 3, 0));
-        caster.Spells.SetMemorized(0, new(28));
+        caster.Spells.SetMemorized(0, new(SpellKind.SpiritualHammer));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, caster, new(28));
+            .Execute(caster, caster, new(SpellKind.SpiritualHammer));
 
         Assert.True(result.Succeeded);
         Assert.False(caster.HasEffect(KnownEffectIds.SpiritualHammer));
@@ -454,7 +455,7 @@ public sealed class CampCastCommandTests
     public void PortableItemSpellWrappersApplySourceState()
     {
         var caster = CreateCaster(1, CharacterClass.Cleric);
-        var speedScroll = CreateScroll(new(57), id: 11);
+        var speedScroll = CreateScroll(new(SpellKind.Spell57), id: 11);
         caster.AddItem(speedScroll);
         caster.AddEffect(new(KnownEffectIds.Slowed, 10, 0, 0));
 
@@ -462,36 +463,36 @@ public sealed class CampCastCommandTests
             .Execute(
                 caster,
                 [caster],
-                new(57),
+                new(SpellKind.Spell57),
                 SpellCastSource.FromItem(speedScroll));
 
         Assert.True(speed.Succeeded);
         Assert.False(caster.HasEffect(KnownEffectIds.Slowed));
 
-        var healingScroll = CreateScroll(new(62), id: 12);
+        var healingScroll = CreateScroll(new(SpellKind.Spell62), id: 12);
         caster.AddItem(healingScroll);
         caster.CurrentHitPoints = 2;
         var healing = new CampCastCommand(new FixedRandom(2))
             .Execute(
                 caster,
                 [caster],
-                new(62),
+                new(SpellKind.Spell62),
                 SpellCastSource.FromItem(healingScroll));
 
         Assert.True(healing.Succeeded);
         Assert.Equal(8, caster.CurrentHitPoints);
 
-        var dustScroll = CreateScroll(new(63), id: 13);
+        var dustScroll = CreateScroll(new(SpellKind.ReflectSpellItem), id: 13);
         caster.AddItem(dustScroll);
         var dust = new CampCastCommand(new FixedRandom(1))
             .Execute(
                 caster,
                 [caster],
-                new(63),
+                new(SpellKind.ReflectSpellItem),
                 SpellCastSource.FromItem(dustScroll));
 
         Assert.True(dust.Succeeded);
-        Assert.True(caster.HasEffect(new EffectId(71)));
+        Assert.True(caster.HasEffect(new EffectId(EffectKind.ReflectSpell)));
     }
 
     [Fact]
@@ -523,7 +524,7 @@ public sealed class CampCastCommandTests
             new(20),
             "Potion of Speed",
             new(1),
-            new StandardItemData(1, new(57), 0));
+            new StandardItemData(1, 57, 0));
         caster.AddItem(item);
         caster.AddEffect(new(KnownEffectIds.Slowed, 10, 0, 0));
         var itemUse = new ItemUseService(
@@ -535,7 +536,7 @@ public sealed class CampCastCommandTests
             itemUse).Execute(
             caster,
             [caster],
-            new(57),
+            new(SpellKind.Spell57),
             SpellCastSource.FromItem(item));
 
         Assert.True(result.Succeeded);
@@ -547,10 +548,10 @@ public sealed class CampCastCommandTests
     public void RestorationPreservesSourceNoOpBehavior()
     {
         var caster = CreateCaster(1, CharacterClass.Cleric);
-        caster.Spells.SetMemorized(0, new(56));
+        caster.Spells.SetMemorized(0, new(SpellKind.Restoration));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, caster, new(56));
+            .Execute(caster, caster, new(SpellKind.Restoration));
 
         Assert.True(result.Succeeded);
         Assert.Equal(0, result.EffectsRemoved);
@@ -564,10 +565,10 @@ public sealed class CampCastCommandTests
         var target = CreateCaster(2, CharacterClass.Fighter);
         target.Abilities[Ability.Strength] = new(16, 16);
         target.Progression.BaseExceptionalStrength = 0;
-        caster.Spells.SetMemorized(0, new(35));
+        caster.Spells.SetMemorized(0, new(SpellKind.Strength));
 
         var result = new CampCastCommand(new FixedRandom(2))
-            .Execute(caster, target, new(35));
+            .Execute(caster, target, new(SpellKind.Strength));
 
         Assert.True(result.Succeeded);
         var effect = Assert.Single(
@@ -581,7 +582,7 @@ public sealed class CampCastCommandTests
     public void GiantStrengthUsesDeterministicStrength21Encoding()
     {
         var caster = CreateCaster(1, CharacterClass.Cleric);
-        var scroll = CreateScroll(new(59), id: 14);
+        var scroll = CreateScroll(new(SpellKind.Spell59), id: 14);
         caster.AddItem(scroll);
         caster.Abilities[Ability.Strength] = new(10, 10);
 
@@ -589,7 +590,7 @@ public sealed class CampCastCommandTests
             .Execute(
                 caster,
                 [caster],
-                new(59),
+                new(SpellKind.Spell59),
                 SpellCastSource.FromItem(scroll));
 
         Assert.True(result.Succeeded);
@@ -613,7 +614,7 @@ public sealed class CampCastCommandTests
     public void GiantStrengthOnStrength21TargetAddsEffectSilently()
     {
         var caster = CreateCaster(1, CharacterClass.Cleric);
-        var scroll = CreateScroll(new(59), id: 14);
+        var scroll = CreateScroll(new(SpellKind.Spell59), id: 14);
         caster.AddItem(scroll);
         caster.Abilities[Ability.Strength] = new(21, 21);
 
@@ -621,7 +622,7 @@ public sealed class CampCastCommandTests
             .Execute(
                 caster,
                 [caster],
-                new(59),
+                new(SpellKind.Spell59),
                 SpellCastSource.FromItem(scroll));
 
         Assert.True(result.Succeeded);
@@ -636,18 +637,18 @@ public sealed class CampCastCommandTests
     {
         var caster = CreateCaster(1, CharacterClass.Cleric);
         var target = CreateCaster(2, CharacterClass.Fighter);
-        target.AddEffect(new(new(24), 10, 1, 0));
-        target.AddEffect(new(new(24), 10, 255, 0));
-        caster.Spells.SetMemorized(0, new(41));
+        target.AddEffect(new(new(EffectKind.Effect24), 10, 1, 0));
+        target.AddEffect(new(new(EffectKind.Effect24), 10, 255, 0));
+        caster.Spells.SetMemorized(0, new(SpellKind.DispelMagic));
 
         var result = new CampCastCommand(new FixedRandom(50))
-            .Execute(caster, target, new(41));
+            .Execute(caster, target, new(SpellKind.DispelMagic));
 
         Assert.True(result.Succeeded, result.FailureReason);
         Assert.Equal(1, result.EffectsRemoved);
         Assert.Single(
             target.Effects,
-            effect => effect.Id == new EffectId(24));
+            effect => effect.Id == new EffectId(EffectKind.Effect24));
     }
 
     [Fact]
@@ -660,10 +661,10 @@ public sealed class CampCastCommandTests
         var target = CreateCaster(2, CharacterClass.Fighter);
         target.Runtime.RearArmorClass = 5;
         target.AddEffect(new(KnownEffectIds.Coughing, 3, 1, 1));
-        caster.Spells.SetMemorized(0, new(41));
+        caster.Spells.SetMemorized(0, new(SpellKind.DispelMagic));
 
         var result = new CampCastCommand(new FixedRandom(50))
-            .Execute(caster, target, new(41));
+            .Execute(caster, target, new(SpellKind.DispelMagic));
 
         Assert.True(result.Succeeded, result.FailureReason);
         Assert.Equal(1, result.EffectsRemoved);
@@ -680,28 +681,28 @@ public sealed class CampCastCommandTests
         byte elementEffect)
     {
         var caster = CreateCaster(1, CharacterClass.Mage);
-        caster.Spells.SetMemorized(0, new(85));
+        caster.Spells.SetMemorized(0, new(SpellKind.FireShield));
 
         var result = new CampCastCommand(new FixedRandom(1))
             .Execute(
                 caster,
                 [caster],
-                new(85),
+                new(SpellKind.FireShield),
                 decision: new(FireShieldHot: hot));
 
         Assert.True(result.Succeeded);
-        Assert.True(caster.HasEffect(new EffectId(elementEffect)));
-        Assert.True(caster.HasEffect(new EffectId(112)));
+        Assert.True(caster.HasEffect(EffectId.FromChampions(elementEffect)));
+        Assert.True(caster.HasEffect(new EffectId(EffectKind.ShockAttacker)));
     }
 
     [Fact]
     public void FireShieldWithoutChoiceIsNotConsumed()
     {
         var caster = CreateCaster(1, CharacterClass.Mage);
-        caster.Spells.SetMemorized(0, new(85));
+        caster.Spells.SetMemorized(0, new(SpellKind.FireShield));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, [caster], new(85));
+            .Execute(caster, [caster], new(SpellKind.FireShield));
 
         Assert.False(result.Succeeded);
         Assert.NotNull(caster.Spells.Memorized[0]);
@@ -715,14 +716,14 @@ public sealed class CampCastCommandTests
     public void ReconstructedEmptyCampSpellsRemainNoOps(byte spellId)
     {
         var caster = CreateCaster(1, CharacterClass.Cleric);
-        var scroll = CreateScroll(new(spellId));
+        var scroll = CreateScroll(SpellId.FromChampions(spellId));
         caster.AddItem(scroll);
 
         var result = new CampCastCommand(new FixedRandom(1))
             .Execute(
                 caster,
                 [caster],
-                new(spellId),
+                SpellId.FromChampions(spellId),
                 SpellCastSource.FromItem(scroll));
 
         Assert.True(result.Succeeded);
@@ -735,13 +736,13 @@ public sealed class CampCastCommandTests
     {
         var caster = CreateCharacter(1);
         var second = CreateCharacter(2);
-        caster.Spells.SetMemorized(0, new(1));
+        caster.Spells.SetMemorized(0, new(SpellKind.BlessCleric));
 
         var result = new CampCastCommand(new FixedRandom(1))
             .Execute(
                 caster,
                 [caster, second],
-                new(1));
+                new(SpellKind.BlessCleric));
 
         Assert.True(result.Succeeded);
         Assert.Single(caster.Effects, effect =>
@@ -763,13 +764,13 @@ public sealed class CampCastCommandTests
         caster.Progression.SetClassLevel(
             (int)CharacterClass.Mage,
             1);
-        var scroll = CreateScroll(new(9));
+        var scroll = CreateScroll(new(SpellKind.BurningHands));
         caster.AddItem(scroll);
 
         var result = new CampCastCommand(new FixedRandom(2)).Execute(
             caster,
             [caster],
-            new(9),
+            new(SpellKind.BurningHands),
             SpellCastSource.FromItem(scroll),
             new(AcceptCombatOnlyItem: true));
 
@@ -782,7 +783,7 @@ public sealed class CampCastCommandTests
     public void MemorizedCombatOnlySpellCanBeLostOnPrompt()
     {
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(9));
+        caster.Spells.SetMemorized(0, new(SpellKind.BurningHands));
         caster.Abilities[Ability.Intelligence] = new(9, 9);
         caster.Progression.SetClassLevel(
             (int)CharacterClass.Mage,
@@ -791,7 +792,7 @@ public sealed class CampCastCommandTests
         var result = new CampCastCommand(new FixedRandom(2)).Execute(
             caster,
             [caster],
-            new(9),
+            new(SpellKind.BurningHands),
             decision: new(LoseCombatOnlySpell: true));
 
         Assert.False(result.Succeeded);
@@ -805,8 +806,8 @@ public sealed class CampCastCommandTests
         // scroll and remove the last matching slot after a successful cast.
         var caster = CreateCharacter(1);
         caster.Progression.SetClassLevel((int)CharacterClass.Cleric, 1);
-        caster.Spells.SetMemorized(0, new(3));
-        var scroll = CreateScroll(new(3), new(3));
+        caster.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
+        var scroll = CreateScroll(new(SpellKind.CureLightWounds), new(SpellKind.CureLightWounds));
         caster.AddItem(scroll);
         var target = CreateCharacter(2);
         target.CurrentHitPoints = 5;
@@ -814,14 +815,14 @@ public sealed class CampCastCommandTests
         var result = new CampCastCommand(new FixedRandom(8)).Execute(
             caster,
             [target],
-            new(3),
+            new(SpellKind.CureLightWounds),
             SpellCastSource.FromItem(scroll));
 
         Assert.True(result.Succeeded);
         Assert.NotNull(caster.Spells.Memorized[0]);
         var data = Assert.IsType<ScrollData>(scroll.Variant);
-        Assert.Equal(3, data.First.Spell.Value);
-        Assert.Equal(0, data.Second.Spell.Value);
+        Assert.Equal(3, data.First.Spell.ChampionsNumber);
+        Assert.Equal(0, data.Second.Spell.ChampionsNumber);
         var message = Assert.Single(
             result.PresentationEvents!);
         Assert.Equal(
@@ -835,13 +836,13 @@ public sealed class CampCastCommandTests
     {
         var caster = CreateCharacter(1);
         caster.Progression.SetClassLevel((int)CharacterClass.Cleric, 1);
-        var scroll = CreateScroll(new(3));
+        var scroll = CreateScroll(new(SpellKind.CureLightWounds));
         caster.AddItem(scroll);
 
         var result = new CampCastCommand(new FixedRandom(2)).Execute(
             caster,
             [caster],
-            new(3),
+            new(SpellKind.CureLightWounds),
             SpellCastSource.FromItem(scroll));
 
         Assert.True(result.Succeeded);
@@ -858,13 +859,13 @@ public sealed class CampCastCommandTests
         caster.Progression.SetClassLevel(
             (int)CharacterClass.Cleric,
             0);
-        var scroll = CreateScroll(new(3));
+        var scroll = CreateScroll(new(SpellKind.CureLightWounds));
         caster.AddItem(scroll);
 
         var result = new CampCastCommand(new FixedRandom(100)).Execute(
             caster,
             [caster],
-            new(3),
+            new(SpellKind.CureLightWounds),
             SpellCastSource.FromItem(scroll),
             new(ScrollReadChecked: true));
 
@@ -880,13 +881,13 @@ public sealed class CampCastCommandTests
             (int)CharacterClass.Cleric,
             0);
         caster.Progression.SetClassLevel((int)CharacterClass.Thief, 10);
-        var scroll = CreateScroll(new(3));
+        var scroll = CreateScroll(new(SpellKind.CureLightWounds));
         caster.AddItem(scroll);
 
         var result = new CampCastCommand(new FixedRandom(76)).Execute(
             caster,
             [caster],
-            new(3),
+            new(SpellKind.CureLightWounds),
             SpellCastSource.FromItem(scroll));
 
         Assert.False(result.Succeeded);
@@ -895,18 +896,18 @@ public sealed class CampCastCommandTests
         Assert.Single(caster.Inventory);
         Assert.Equal(
             3,
-            Assert.IsType<ScrollData>(scroll.Variant).First.Spell.Value);
+            Assert.IsType<ScrollData>(scroll.Variant).First.Spell.ChampionsNumber);
     }
 
     [Fact]
     public void TargetingOneRejectsAPartyMemberOtherThanCaster()
     {
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(5));
+        caster.Spells.SetMemorized(0, new(SpellKind.DetectMagicCleric));
         var target = CreateCharacter(2);
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, target, new(5));
+            .Execute(caster, target, new(SpellKind.DetectMagicCleric));
 
         Assert.False(result.Succeeded);
         Assert.Contains("targets the caster", result.FailureReason);
@@ -917,12 +918,12 @@ public sealed class CampCastCommandTests
     public void CuresTargetAndConsumesOneMemorizedSpell()
     {
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(3));
-        caster.Spells.SetMemorized(1, new(3));
+        caster.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
+        caster.Spells.SetMemorized(1, new(SpellKind.CureLightWounds));
         var target = CreateCharacter(2);
         target.CurrentHitPoints = 5;
 
-        var result = new CampCastCommand(new FixedRandom(8)).Execute(caster, target, new(3));
+        var result = new CampCastCommand(new FixedRandom(8)).Execute(caster, target, new(SpellKind.CureLightWounds));
 
         Assert.True(result.Succeeded);
         Assert.Equal(8, result.HealingRolled);
@@ -951,10 +952,10 @@ public sealed class CampCastCommandTests
     {
         var caster = CreateCharacter(1);
         caster.Identity.Deity = 4;
-        caster.Spells.SetMemorized(0, new(3));
+        caster.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
         var target = CreateCharacter(2);
 
-        var result = new CampCastCommand(new FixedRandom(4)).Execute(caster, target, new(3));
+        var result = new CampCastCommand(new FixedRandom(4)).Execute(caster, target, new(SpellKind.CureLightWounds));
 
         Assert.Equal(8, result.HealingRolled);
     }
@@ -964,12 +965,12 @@ public sealed class CampCastCommandTests
     {
         var caster = CreateCharacter(1);
         caster.Identity.Deity = 4;
-        caster.Spells.SetMemorized(0, new(58));
+        caster.Spells.SetMemorized(0, new(SpellKind.CureSeriousWounds));
         var target = CreateCharacter(2);
         target.CurrentHitPoints = 0;
 
         var result = new CampCastCommand(new FixedRandom(2))
-            .Execute(caster, target, new(58));
+            .Execute(caster, target, new(SpellKind.CureSeriousWounds));
 
         Assert.Equal(7, result.HealingRolled);
         Assert.Equal(7, result.HealingApplied);
@@ -979,12 +980,12 @@ public sealed class CampCastCommandTests
     public void CureCriticalPreservesSourceNoOpDefect()
     {
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(71));
+        caster.Spells.SetMemorized(0, new(SpellKind.CureCriticalWounds));
         var target = CreateCharacter(2);
         target.CurrentHitPoints = 5;
 
         var result = new CampCastCommand(new FixedRandom(8))
-            .Execute(caster, target, new(71));
+            .Execute(caster, target, new(SpellKind.CureCriticalWounds));
 
         Assert.True(result.Succeeded);
         Assert.Equal(0, result.HealingRolled);
@@ -996,14 +997,14 @@ public sealed class CampCastCommandTests
     public void HealingBringsUnconsciousOutOfPlayCharacterBack()
     {
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(3));
+        caster.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
         var target = CreateCharacter(2);
         target.Status = CreatureStatus.Unconscious;
         target.InPlay = false;
         target.CurrentHitPoints = 5;
 
         var result = new CampCastCommand(new FixedRandom(2))
-            .Execute(caster, target, new(3));
+            .Execute(caster, target, new(SpellKind.CureLightWounds));
 
         Assert.Equal(2, result.HealingApplied);
         Assert.Equal(CreatureStatus.Okay, target.Status);
@@ -1014,10 +1015,10 @@ public sealed class CampCastCommandTests
     public void PendingSpellIsNotCastable()
     {
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(3), pending: true);
+        caster.Spells.SetMemorized(0, new(SpellKind.CureLightWounds), pending: true);
 
         var result = new CampCastCommand(new FixedRandom(8))
-            .Execute(caster, caster, new(3));
+            .Execute(caster, caster, new(SpellKind.CureLightWounds));
 
         Assert.False(result.Succeeded);
         Assert.NotNull(caster.Spells.Memorized[0]);
@@ -1029,13 +1030,13 @@ public sealed class CampCastCommandTests
         // magic.pas:929-936 rolls 1d2 after the target checks and preserves the
         // spell and all effects when the roll is one.
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(3));
+        caster.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
         caster.AddEffect(new(KnownEffectIds.RandomDispelMagic, 0, 1, 0));
         caster.AddEffect(new(KnownEffectIds.Invisibility, 0, 1, 0));
         var target = CreateCharacter(2);
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, target, new(3));
+            .Execute(caster, target, new(SpellKind.CureLightWounds));
 
         Assert.False(result.Succeeded);
         Assert.Contains("miscasts", result.FailureReason);
@@ -1049,13 +1050,13 @@ public sealed class CampCastCommandTests
     {
         // magic.pas:929-936: FxEngine.RollDice(1, 2) only fails on one.
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(3));
+        caster.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
         caster.AddEffect(new(KnownEffectIds.RandomDispelMagic, 0, 1, 0));
         var target = CreateCharacter(2);
         target.CurrentHitPoints = 5;
 
         var result = new CampCastCommand(new FixedRandom(2))
-            .Execute(caster, target, new(3));
+            .Execute(caster, target, new(SpellKind.CureLightWounds));
 
         Assert.True(result.Succeeded);
         Assert.Equal(7, target.CurrentHitPoints);
@@ -1068,14 +1069,14 @@ public sealed class CampCastCommandTests
         // magic.pas:962-970 removes all effect 25 nodes, consumes one
         // memorized spell, then calls spellDispatch.
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(3));
+        caster.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
         caster.AddEffect(new(KnownEffectIds.Invisibility, 0, 1, 0));
         caster.AddEffect(new(KnownEffectIds.Invisibility, 0, 1, 0));
         var target = CreateCharacter(2);
         target.CurrentHitPoints = 5;
 
         var result = new CampCastCommand(new FixedRandom(2))
-            .Execute(caster, target, new(3));
+            .Execute(caster, target, new(SpellKind.CureLightWounds));
 
         Assert.True(result.Succeeded);
         Assert.False(caster.HasEffect(KnownEffectIds.Invisibility));
@@ -1090,11 +1091,11 @@ public sealed class CampCastCommandTests
         // zero outside combat. The portable command exposes no discard UI, so
         // it fails closed until the caller supplies that interaction.
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(4));
+        caster.Spells.SetMemorized(0, new(SpellKind.CauseLightWounds));
         var target = CreateCharacter(2);
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, target, new(4));
+            .Execute(caster, target, new(SpellKind.CauseLightWounds));
 
         Assert.False(result.Succeeded);
         Assert.Contains("outside combat", result.FailureReason);
@@ -1106,10 +1107,10 @@ public sealed class CampCastCommandTests
     {
         var caster = CreateCharacter(1);
         caster.Status = CreatureStatus.Animated;
-        caster.Spells.SetMemorized(0, new(3));
+        caster.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
 
         var result = new CampCastCommand(new FixedRandom(8))
-            .Execute(caster, caster, new(3));
+            .Execute(caster, caster, new(SpellKind.CureLightWounds));
 
         Assert.False(result.Succeeded);
         Assert.Contains("no condition", result.FailureReason);
@@ -1119,13 +1120,13 @@ public sealed class CampCastCommandTests
     public void CureBlindnessRemovesFirstBlindEffectAndConsumesSpell()
     {
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(37));
+        caster.Spells.SetMemorized(0, new(SpellKind.CureBlindness));
         var target = CreateCharacter(2);
         target.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
         target.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, target, new(37));
+            .Execute(caster, target, new(SpellKind.CureBlindness));
 
         Assert.True(result.Succeeded);
         Assert.Equal(1, result.EffectsRemoved);
@@ -1146,7 +1147,7 @@ public sealed class CampCastCommandTests
     public void CureDiseaseRemovesDiseaseDamageAndHelplessEffects()
     {
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(39));
+        caster.Spells.SetMemorized(0, new(SpellKind.CureDisease));
         var target = CreateCharacter(2);
         // magic.pas:1575-1586 suppresses removal handlers and recalculates Strength.
         target.Abilities[Ability.Strength] = new(16, 3);
@@ -1156,7 +1157,7 @@ public sealed class CampCastCommandTests
         target.AddEffect(new(KnownEffectIds.Helpless, 0, 255, 0));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, target, new(39));
+            .Execute(caster, target, new(SpellKind.CureDisease));
 
         Assert.True(result.Succeeded);
         Assert.Equal(4, result.EffectsRemoved);
@@ -1169,14 +1170,14 @@ public sealed class CampCastCommandTests
     {
         // magic.pas:1578-1585 guards 44/31 removal and Strength recalculation on effect 43.
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(39));
+        caster.Spells.SetMemorized(0, new(SpellKind.CureDisease));
         var target = CreateCharacter(2);
         target.Abilities[Ability.Strength] = new(16, 3);
         target.AddEffect(new(KnownEffectIds.Diseased, 60, 1, 1));
         target.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 1, 1));
         target.AddEffect(new(KnownEffectIds.Helpless, 0, 255, 0));
 
-        var result = new CampCastCommand(new FixedRandom(1)).Execute(caster, target, new(39));
+        var result = new CampCastCommand(new FixedRandom(1)).Execute(caster, target, new(SpellKind.CureDisease));
 
         Assert.Equal(1, result.EffectsRemoved);
         Assert.Equal(3, target.Abilities[Ability.Strength].Current);
@@ -1188,7 +1189,7 @@ public sealed class CampCastCommandTests
     public void CureDiseaseFailsExplicitlyDuringStrengthRecalculationForUnsupportedEquipment()
     {
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(39));
+        caster.Spells.SetMemorized(0, new(SpellKind.CureDisease));
         var target = CreateCharacter(2);
         target.AddEffect(new(KnownEffectIds.Diseased, 10, 1, 1));
         target.AddEffect(new(KnownEffectIds.DiseaseStrength, 60, 1, 1));
@@ -1196,7 +1197,7 @@ public sealed class CampCastCommandTests
 
         Assert.Throws<ArgumentException>(
             () => new CampCastCommand(new FixedRandom(1))
-                .Execute(caster, target, new(39)));
+                .Execute(caster, target, new(SpellKind.CureDisease)));
 
         Assert.Empty(target.Effects);
         Assert.True(caster.Spells.Memorized[0]!.Pending);
@@ -1206,7 +1207,7 @@ public sealed class CampCastCommandTests
     public void SlowPoisonRevivesPoisonedTargetAndStartsTimers()
     {
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(26));
+        caster.Spells.SetMemorized(0, new(SpellKind.SlowPoison));
         var target = CreateCharacter(2);
         target.CurrentHitPoints = 0;
         target.Status = CreatureStatus.Dead;
@@ -1214,7 +1215,7 @@ public sealed class CampCastCommandTests
         target.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, target, new(26));
+            .Execute(caster, target, new(SpellKind.SlowPoison));
 
         Assert.True(result.Succeeded);
         Assert.True(result.TargetRestored);
@@ -1231,7 +1232,7 @@ public sealed class CampCastCommandTests
     public void NeutralizePoisonClearsAllPoisonEffectsAndRestoresTarget()
     {
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(67));
+        caster.Spells.SetMemorized(0, new(SpellKind.NeutralizePoison));
         var target = CreateCharacter(2);
         target.CurrentHitPoints = 0;
         target.Status = CreatureStatus.Dead;
@@ -1241,7 +1242,7 @@ public sealed class CampCastCommandTests
         target.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 1, 1));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, target, new(67));
+            .Execute(caster, target, new(SpellKind.NeutralizePoison));
 
         Assert.True(result.Succeeded);
         Assert.True(result.TargetRestored);
@@ -1256,11 +1257,11 @@ public sealed class CampCastCommandTests
     public void UnaffectedStatusCastStillConsumesSpell()
     {
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(43));
+        caster.Spells.SetMemorized(0, new(SpellKind.RemoveCurseCleric));
         var target = CreateCharacter(2);
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, target, new(43));
+            .Execute(caster, target, new(SpellKind.RemoveCurseCleric));
 
         Assert.True(result.Succeeded);
         Assert.Equal(0, result.EffectsRemoved);
@@ -1271,7 +1272,7 @@ public sealed class CampCastCommandTests
     public void RemoveCurseUnequipsFirstCursedItemWhenNoCurseEffectExists()
     {
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(43));
+        caster.Spells.SetMemorized(0, new(SpellKind.RemoveCurseCleric));
         var target = CreateCharacter(2);
         var first = CreateCursedItem(1);
         var second = CreateCursedItem(2);
@@ -1279,7 +1280,7 @@ public sealed class CampCastCommandTests
         target.AddItem(second);
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, target, new(43));
+            .Execute(caster, target, new(SpellKind.RemoveCurseCleric));
 
         Assert.True(result.Succeeded);
         Assert.Equal(0, result.EffectsRemoved);
@@ -1295,7 +1296,7 @@ public sealed class CampCastCommandTests
         // special-effect handler is called with removed=true, then all six
         // abilities are recalculated.
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(43));
+        caster.Spells.SetMemorized(0, new(SpellKind.RemoveCurseCleric));
         var target = CreateCharacter(2);
         target.Abilities[Ability.Strength] = new(10, 22);
         target.Abilities[Ability.Constitution] = new(16, 17);
@@ -1303,7 +1304,7 @@ public sealed class CampCastCommandTests
             new(1),
             "Cursed strength item",
             new(1),
-            new StandardItemData(0, new(4), 0x85))
+            new StandardItemData(0, 4, 0x85))
         {
             Cursed = true,
             Equipped = true,
@@ -1311,7 +1312,7 @@ public sealed class CampCastCommandTests
         target.AddItem(item);
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, target, new(43));
+            .Execute(caster, target, new(SpellKind.RemoveCurseCleric));
 
         Assert.True(result.Succeeded);
         Assert.Equal(1, result.ItemsUnequipped);
@@ -1325,13 +1326,13 @@ public sealed class CampCastCommandTests
     {
         // magic.pas:1722-1727 dispatches kind 0/2 against the item effect.
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(43));
+        caster.Spells.SetMemorized(0, new(SpellKind.RemoveCurseCleric));
         var target = CreateCharacter(2);
         var item = new Item(
             new(1),
             "Cursed detect item",
             new(1),
-            new StandardItemData(0, KnownEffectIds.DetectInvisibility, 0x82))
+            new StandardItemData(0, KnownEffectIds.DetectInvisibility.ChampionsNumber, 0x82))
         {
             Cursed = true,
             Equipped = true,
@@ -1340,7 +1341,7 @@ public sealed class CampCastCommandTests
         target.AddEffect(new(KnownEffectIds.DetectInvisibility, 0, 255, 1));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, target, new(43));
+            .Execute(caster, target, new(SpellKind.RemoveCurseCleric));
 
         Assert.True(result.Succeeded);
         Assert.False(item.Equipped);
@@ -1353,7 +1354,7 @@ public sealed class CampCastCommandTests
         // magic.pas:1722-1727 removes through the override item callback, then
         // the granted effect's normal handler runs before all abilities recalc.
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(43));
+        caster.Spells.SetMemorized(0, new(SpellKind.RemoveCurseCleric));
         var target = CreateCharacter(2);
         target.Abilities[Ability.Strength] = new(10, 20);
         target.Progression.BaseExceptionalStrength = 0;
@@ -1363,7 +1364,7 @@ public sealed class CampCastCommandTests
             new(1),
             new StandardItemData(
                 0,
-                KnownEffectIds.StrengthBonusTwelve,
+                KnownEffectIds.StrengthBonusTwelve.ChampionsNumber,
                 0x82))
         {
             Cursed = true,
@@ -1377,7 +1378,7 @@ public sealed class CampCastCommandTests
             1));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, target, new(43));
+            .Execute(caster, target, new(SpellKind.RemoveCurseCleric));
 
         Assert.True(result.Succeeded);
         Assert.False(item.Equipped);
@@ -1390,14 +1391,14 @@ public sealed class CampCastCommandTests
     public void RemoveCursePrefersActiveCurseEffectOverCursedItem()
     {
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(43));
+        caster.Spells.SetMemorized(0, new(SpellKind.RemoveCurseCleric));
         var target = CreateCharacter(2);
         var cursedItem = CreateCursedItem(1);
         target.AddItem(cursedItem);
         target.AddEffect(new(KnownEffectIds.Cursed, 0, 1, 0));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, target, new(43));
+            .Execute(caster, target, new(SpellKind.RemoveCurseCleric));
 
         Assert.Equal(1, result.EffectsRemoved);
         Assert.Equal(0, result.ItemsUnequipped);
@@ -1459,7 +1460,7 @@ public sealed class CampCastCommandTests
             new(id),
             $"Cursed item {id}",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Cursed = true,
             Equipped = true,

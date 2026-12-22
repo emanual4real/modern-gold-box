@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Developer;
 using ChampionsOfKrynn.Core.Items;
@@ -20,7 +21,7 @@ public sealed class DeveloperCommandExecutorTests
     {
         var party = CreateParty();
         var fighter = party.Members[0];
-        fighter.AddItem(new Item(new(4), "Old", new(18), new StandardItemData(0, new(0), 0)) { Weight = 60 });
+        fighter.AddItem(new Item(new(4), "Old", new(18), new StandardItemData(0, 0, 0)) { Weight = 60 });
 
         var result = executor.Execute(party, "give 1 item 18 plus 2");
 
@@ -113,7 +114,7 @@ public sealed class DeveloperCommandExecutorTests
         Assert.True(executor.Execute(party, "mem elistan Cure Light Wounds").Succeeded);
 
         var memorized = cleric.Spells.Memorized.Where(slot => slot is not null).ToArray();
-        Assert.Equal([new SpellId(1), new SpellId(3)], memorized.Select(slot => slot!.Spell));
+        Assert.Equal([new SpellId(SpellKind.BlessCleric), new SpellId(SpellKind.CureLightWounds)], memorized.Select(slot => slot!.Spell));
         Assert.All(memorized, slot => Assert.False(slot!.Pending));
 
         // KnownSpellDefinitions names two spells "Bless" (#1 and #105), so
@@ -230,7 +231,7 @@ public sealed class DeveloperCommandExecutorTests
 
         Assert.True(result.Changed);
         var effect = Assert.Single(party.Members[0].Effects);
-        Assert.Equal(new ActiveEffect(new(id), 0, 255, onRemove), effect);
+        Assert.Equal(new ActiveEffect(EffectId.FromChampions(id), 0, 255, onRemove), effect);
         Assert.Empty(party.Members[1].Effects);
     }
 

@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -77,7 +78,7 @@ public sealed class ClassCastingRulesTests
             expected,
             CasterLevelRules.Calculate(
                 character,
-                new(new(1), 1, castClass)));
+                new(new(SpellKind.BlessCleric), 1, castClass)));
     }
 
     [Fact]
@@ -100,7 +101,7 @@ public sealed class ClassCastingRulesTests
             character.Abilities,
             character.Spells);
         character.Progression.SetClassLevel(5, 6);
-        var spell = new SpellDefinition(new(1), 1, 3);
+        var spell = new SpellDefinition(new(SpellKind.BlessCleric), 1, 3);
 
         Assert.Equal(
             7,

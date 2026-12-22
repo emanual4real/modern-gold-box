@@ -68,5 +68,5 @@ public static class KnownEffectNames
     public static IReadOnlyDictionary<byte, string> All => Names;
 
     public static string? Get(EffectId id) =>
-        Names.GetValueOrDefault(id.Value);
+        Names.GetValueOrDefault(id.ChampionsNumber);
 }

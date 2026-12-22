@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Formats.World;
 using System.Buffers.Binary;
 using ChampionsOfKrynn.Core.Characters;
@@ -355,7 +356,7 @@ public sealed class ExplorationSessionTests
             new(new(1), "Mage", Race.Human, CharacterClass.Mage, 0, 0),
             new(),
             new());
-        mage.Spells.SetMemorized(0, new(31));
+        mage.Spells.SetMemorized(0, new(SpellKind.Knock));
         var session = CreateSession(
             new Party([mage]),
             CreateDoorMap(2),

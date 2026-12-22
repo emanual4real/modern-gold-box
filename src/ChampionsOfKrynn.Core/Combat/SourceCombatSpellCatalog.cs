@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -8,7 +9,7 @@ public static class SourceCombatSpellCatalog
         new(
         [
             new(
-                new(1),
+                new(SpellKind.BlessCleric),
                 10,
                 6,
                 EffectKind: CombatSpellEffectKind.AddEffect,
@@ -16,7 +17,7 @@ public static class SourceCombatSpellCatalog
                 EffectDuration: 6,
                 TargetMode: CombatSpellTargetMode.OneSide),
             new(
-                new(2),
+                new(SpellKind.Curse),
                 10,
                 6,
                 EffectKind: CombatSpellEffectKind.AddEffect,
@@ -24,7 +25,7 @@ public static class SourceCombatSpellCatalog
                 EffectDuration: 6,
                 TargetMode: CombatSpellTargetMode.OneSide),
             new(
-                new(105),
+                new(SpellKind.BlessGift),
                 10,
                 6,
                 EffectKind: CombatSpellEffectKind.AddEffect,
@@ -32,7 +33,7 @@ public static class SourceCombatSpellCatalog
                 EffectDuration: 6,
                 TargetMode: CombatSpellTargetMode.OneSide),
             new(
-                new(4),
+                new(SpellKind.CauseLightWounds),
                 5,
                 1,
                 EffectKind: CombatSpellEffectKind.Damage,
@@ -46,19 +47,19 @@ public static class SourceCombatSpellCatalog
             // SelectCombatTargets takes the caster (cbtacts.pas:1132-1136);
             // effect 5, no save. Checked spell by spell 2026-12-15.
             new(
-                new(5),
+                new(SpellKind.DetectMagicCleric),
                 1,
                 3,
                 EffectMessage: "is affected",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
             new(
-                new(11),
+                new(SpellKind.DetectMagicMage),
                 1,
                 0,
                 EffectMessage: "is affected",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
             new(
-                new(103),
+                new(SpellKind.DetectMagicGift),
                 0,
                 0,
                 EffectMessage: "is affected",
@@ -72,21 +73,21 @@ public static class SourceCombatSpellCatalog
             // the same handlers as 8 and 9 (effhndlr.pas:2166-2167): the
             // "10' Radius" versions protect only the one target.
             // Checked spell by spell 2026-12-15.
-            new(new(6), 4, 0, EffectMessage: "is protected",
+            new(new(SpellKind.ProtectionFromEvil), 4, 0, EffectMessage: "is protected",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
-            new(new(7), 4, 0, EffectMessage: "is protected",
+            new(new(SpellKind.ProtectionFromGoodCleric), 4, 0, EffectMessage: "is protected",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
-            new(new(16), 1, 0, EffectMessage: "is protected",
+            new(new(SpellKind.ProtectionFromEvilMage), 1, 0, EffectMessage: "is protected",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
-            new(new(17), 1, 0, EffectMessage: "is protected",
+            new(new(SpellKind.ProtectionFromGoodMage), 1, 0, EffectMessage: "is protected",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
-            new(new(52), 3, 0, EffectMessage: "is protected",
+            new(new(SpellKind.ProtectionFromEvil10Radius), 3, 0, EffectMessage: "is protected",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
-            new(new(53), 3, 0, EffectMessage: "is protected",
+            new(new(SpellKind.ProtectionFromGoodRadius), 3, 0, EffectMessage: "is protected",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
-            new(new(69), 7, 3, EffectMessage: "is protected",
+            new(new(SpellKind.ProtectionEvil10Radius), 7, 3, EffectMessage: "is protected",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
-            new(new(101), 3, 0, EffectMessage: "is protected",
+            new(new(SpellKind.ProtectionFromEvilRadiusGift), 3, 0, EffectMessage: "is protected",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
             // magic.pas:1227-1230 SpellResistCold (spellDispatch 8):
             // ResolveSpell(currentSpell, 0, False, 0, 0,
@@ -94,20 +95,20 @@ public static class SourceCombatSpellCatalog
             // area 4, no save, effect 10 for 10 a level. Checked
             // 2026-12-15.
             new(
-                new(8),
+                new(SpellKind.ResistCold),
                 10,
                 0,
                 EffectMessage: "is cold-resistant",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
             new(
-                new(9),
+                new(SpellKind.BurningHands),
                 1,
                 1,
                 ElementMask: 9,
                 DamageMode: CombatSpellDamageMode.CasterLevel,
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
             new(
-                new(15),
+                new(SpellKind.MagicMissile),
                 1,
                 10,
                 DiceSides: 4,
@@ -115,7 +116,7 @@ public static class SourceCombatSpellCatalog
                 DamageMode: CombatSpellDamageMode.MagicMissiles,
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
             new(
-                new(20),
+                new(SpellKind.ShockingGrasp),
                 1,
                 1,
                 DiceCount: 1,
@@ -128,7 +129,7 @@ public static class SourceCombatSpellCatalog
             // 8, saveEffect 2 with save type 4, no effect. Line 1918:
             // RollDice(caster level, 6); line 1919: elementMask $0C.
             new(
-                new(51),
+                new(SpellKind.LightningBolt),
                 3,
                 4,
                 DiceSides: 6,
@@ -142,7 +143,7 @@ public static class SourceCombatSpellCatalog
             // effect. Line 1968: elementMask $04; line 1969: RollDice(1, 6)
             // + 20 for the first strike.
             new(
-                new(60),
+                new(SpellKind.ItemSpell60),
                 0,
                 4,
                 DiceCount: 1,
@@ -159,7 +160,7 @@ public static class SourceCombatSpellCatalog
             // (charhlp.pas:1463-1518); cast time 0, range base 12, area 4,
             // saveEffect 0, no effect.
             new(
-                new(65),
+                new(SpellKind.Spell65),
                 0,
                 12,
                 DiceCount: 2,
@@ -171,7 +172,7 @@ public static class SourceCombatSpellCatalog
             // ResolveSpell with effect 39 for 5d4 (CalcSpellDuration,
             // lines 816-818) and "is Speedy".
             new(
-                new(57),
+                new(SpellKind.Spell57),
                 0,
                 0,
                 EffectMessage: "is Speedy",
@@ -181,7 +182,7 @@ public static class SourceCombatSpellCatalog
             // 0, area 4 (one pick, cbtacts.pas:1214-1216), no save, no
             // effect, combatOk 2.
             new(
-                new(37),
+                new(SpellKind.CureBlindness),
                 10,
                 0,
                 TargetMode: CombatSpellTargetMode.CureBlindness),
@@ -192,17 +193,17 @@ public static class SourceCombatSpellCatalog
             // 1214-1216), no save, combatOk 2, aiPriority 0. spellTbl[104]
             // has effect 2, which the handler never reads.
             new(
-                new(43),
+                new(SpellKind.RemoveCurseCleric),
                 6,
                 0,
                 TargetMode: CombatSpellTargetMode.RemoveCurse),
             new(
-                new(89),
+                new(SpellKind.RemoveCurse),
                 4,
                 0,
                 TargetMode: CombatSpellTargetMode.RemoveCurse),
             new(
-                new(104),
+                new(SpellKind.RemoveCurseGift),
                 6,
                 0,
                 TargetMode: CombatSpellTargetMode.RemoveCurse),
@@ -210,7 +211,7 @@ public static class SourceCombatSpellCatalog
             // with 1d8, plus a 1d8 bonus rolled first when the caster's
             // deity is 4, then AnnounceHealStatus.
             new(
-                new(3),
+                new(SpellKind.CureLightWounds),
                 5,
                 1,
                 EffectKind: CombatSpellEffectKind.Heal,
@@ -221,7 +222,7 @@ public static class SourceCombatSpellCatalog
             // magic.pas:1939-1949 SpellCureSeriousWounds: 2d8 + 1 and the
             // same deity bonus.
             new(
-                new(58),
+                new(SpellKind.CureSeriousWounds),
                 7,
                 1,
                 EffectKind: CombatSpellEffectKind.Heal,
@@ -233,7 +234,7 @@ public static class SourceCombatSpellCatalog
             // magic.pas:1978-1982 SpellPotionOfHealing and 2306-2310
             // SpellHealSelf: RestoreHitPoints(2d4 + 2), "is Healed".
             new(
-                new(62),
+                new(SpellKind.Spell62),
                 0,
                 0,
                 EffectKind: CombatSpellEffectKind.Heal,
@@ -242,7 +243,7 @@ public static class SourceCombatSpellCatalog
                 Modifier: 2,
                 EffectMessage: "is Healed"),
             new(
-                new(99),
+                new(SpellKind.Spell99),
                 0,
                 0,
                 EffectKind: CombatSpellEffectKind.Heal,
@@ -260,7 +261,7 @@ public static class SourceCombatSpellCatalog
             // $0A: cold ($02) and magical ($08), so the damage reads
             // "from Cold" and magic resistance can cancel it.
             new(
-                new(87),
+                new(SpellKind.IceStorm),
                 4,
                 0,
                 DiceCount: 3,
@@ -268,7 +269,7 @@ public static class SourceCombatSpellCatalog
                 ElementMask: 0x0A,
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
             new(
-                new(12),
+                new(SpellKind.Enlarge),
                 1,
                 0,
                 EffectKind: CombatSpellEffectKind.AddEffect,
@@ -276,15 +277,15 @@ public static class SourceCombatSpellCatalog
                 TargetMode: CombatSpellTargetMode.AbilityEffect,
                 EffectMessage: "is stronger"),
             new(
-                new(13),
+                new(SpellKind.Reduce),
                 1,
                 0,
                 EffectKind: CombatSpellEffectKind.AddEffect,
-                Effect: new(13),
+                Effect: new(EffectKind.ReviveAsMad),
                 TargetMode: CombatSpellTargetMode.AbilityEffect,
                 EffectMessage: "has been reduced"),
             new(
-                new(14),
+                new(SpellKind.Friends),
                 1,
                 0,
                 CombatAllowed: false,
@@ -324,7 +325,7 @@ public static class SourceCombatSpellCatalog
     /// </summary>
     private static CombatSpellProfile GiantStrengthProfile() =>
         new(
-            new(59),
+            new(SpellKind.Spell59),
             0,
             0,
             TargetMode: CombatSpellTargetMode.GiantStrength);
@@ -338,7 +339,7 @@ public static class SourceCombatSpellCatalog
     /// </summary>
     private static CombatSpellProfile FireShieldProfile() =>
         new(
-            new(85),
+            new(SpellKind.FireShield),
             4,
             0,
             TargetMode: CombatSpellTargetMode.FireShield);
@@ -353,12 +354,12 @@ public static class SourceCombatSpellCatalog
     private static IEnumerable<CombatSpellProfile> HasteSlowProfiles() =>
     [
         new(
-            new(48),
+            new(SpellKind.Haste),
             3,
             6,
             TargetMode: CombatSpellTargetMode.HasteSlow),
         new(
-            new(55),
+            new(SpellKind.Slow),
             3,
             9,
             TargetMode: CombatSpellTargetMode.HasteSlow),
@@ -375,12 +376,12 @@ public static class SourceCombatSpellCatalog
     private static IEnumerable<CombatSpellProfile> DispelMagicProfiles() =>
     [
         new(
-            new(41),
+            new(SpellKind.DispelMagic),
             4,
             6,
             TargetMode: CombatSpellTargetMode.DispelMagic),
         new(
-            new(46),
+            new(SpellKind.DispelMagicMage),
             3,
             12,
             TargetMode: CombatSpellTargetMode.DispelMagic),
@@ -394,7 +395,7 @@ public static class SourceCombatSpellCatalog
     /// </summary>
     private static CombatSpellProfile StinkingCloudProfile() =>
         new(
-            new(34),
+            new(SpellKind.StinkingCloud),
             2,
             3,
             TargetMode: CombatSpellTargetMode.StinkingCloud);
@@ -412,7 +413,7 @@ public static class SourceCombatSpellCatalog
     private static IEnumerable<CombatSpellProfile> FireballProfiles() =>
     [
         new(
-            new(47),
+            new(SpellKind.Fireball),
             3,
             10,
             DiceSides: 6,
@@ -420,7 +421,7 @@ public static class SourceCombatSpellCatalog
             DamageMode: CombatSpellDamageMode.CasterLevelDice,
             TargetMode: CombatSpellTargetMode.Fireball),
         new(
-            new(64),
+            new(SpellKind.Spell64),
             0,
             7,
             DiceSides: 6,
@@ -437,7 +438,7 @@ public static class SourceCombatSpellCatalog
     /// </summary>
     private static CombatSpellProfile PoisonProfile() =>
         new(
-            new(68),
+            new(SpellKind.Poison),
             7,
             0,
             TargetMode: CombatSpellTargetMode.Poison);
@@ -452,7 +453,7 @@ public static class SourceCombatSpellCatalog
     /// </summary>
     private static CombatSpellProfile CauseSeriousWoundsProfile() =>
         new(
-            new(66),
+            new(SpellKind.CauseSeriousWounds),
             7,
             0,
             DiceCount: 2,
@@ -470,7 +471,7 @@ public static class SourceCombatSpellCatalog
     /// </summary>
     private static CombatSpellProfile SticksToSnakesProfile() =>
         new(
-            new(70),
+            new(SpellKind.SticksToSnakes),
             7,
             3,
             TargetMode: CombatSpellTargetMode.SticksToSnakes);
@@ -484,7 +485,7 @@ public static class SourceCombatSpellCatalog
     /// </summary>
     private static CombatSpellProfile SnakeCharmProfile() =>
         new(
-            new(27),
+            new(SpellKind.SnakeCharm),
             5,
             3,
             EffectMessage: "is charmed",
@@ -498,7 +499,7 @@ public static class SourceCombatSpellCatalog
     /// </summary>
     private static CombatSpellProfile FumbleProfile() =>
         new(
-            new(86),
+            new(SpellKind.Fumble),
             4,
             0,
             EffectMessage: "is clumsy",
@@ -514,7 +515,7 @@ public static class SourceCombatSpellCatalog
     /// </summary>
     private static CombatSpellProfile FearProfile() =>
         new(
-            new(84),
+            new(SpellKind.Fear),
             4,
             6,
             EffectMessage: "runs in terror",
@@ -530,7 +531,7 @@ public static class SourceCombatSpellCatalog
     /// </summary>
     private static CombatSpellProfile ConfusionProfile() =>
         new(
-            new(82),
+            new(SpellKind.Confusion),
             4,
             12,
             EffectMessage: "is confused",
@@ -567,7 +568,7 @@ public static class SourceCombatSpellCatalog
     /// </remarks>
     private static CombatSpellProfile CharmMonstersProfile() =>
         new(
-            new(81),
+            new(SpellKind.CharmMonsters),
             4,
             6,
             EffectMessage: "is charmed",
@@ -590,7 +591,7 @@ public static class SourceCombatSpellCatalog
 
     private static CombatSpellProfile CharmPerson(byte spell) =>
         new(
-            new(spell),
+            SpellId.FromChampions(spell),
             1,
             12,
             OnRemove: 1,
@@ -621,7 +622,7 @@ public static class SourceCombatSpellCatalog
         byte castTime,
         byte range) =>
         new(
-            new(spell),
+            SpellId.FromChampions(spell),
             castTime,
             range,
             EffectMessage: "is held",
@@ -639,7 +640,7 @@ public static class SourceCombatSpellCatalog
     /// </summary>
     private static CombatSpellProfile SleepProfile() =>
         new(
-            new(21),
+            new(SpellKind.Sleep),
             1,
             3,
             EffectMessage: "falls asleep",
@@ -669,7 +670,7 @@ public static class SourceCombatSpellCatalog
         // magic.pas:1410-1414 SpellSpiritualHammer: onRemove True and no
         // message, then effect handler 23 on the target.
         new(
-            new(28),
+            new(SpellKind.SpiritualHammer),
             5,
             3,
             OnRemove: 1,
@@ -808,7 +809,7 @@ public static class SourceCombatSpellCatalog
         CampOnly(Resolved(22, 5, 0, "is affected")),
         // magic.pas:1374-1388 SpellSlowPoison. Area 4: one pick.
         CampOnly(new(
-            new(26),
+            new(SpellKind.SlowPoison),
             1,
             0,
             TargetMode: CombatSpellTargetMode.SlowPoison)),
@@ -819,19 +820,19 @@ public static class SourceCombatSpellCatalog
         CampOnly(Resolved(31, 1, 0, "Knock-Knock")),
         // magic.pas:1515-1554 SpellStrength. Area 0: the caster.
         CampOnly(new(
-            new(35),
+            new(SpellKind.Strength),
             10,
             0,
             TargetMode: CombatSpellTargetMode.Strength)),
         // magic.pas:1589-1595 SpellCureDisease. Area 0: the caster.
         CampOnly(new(
-            new(39),
+            new(SpellKind.CureDisease),
             100,
             0,
             TargetMode: CombatSpellTargetMode.CureDisease)),
         // magic.pas:2005-2025 SpellNeutralizePoison. Area 0: the caster.
         CampOnly(new(
-            new(67),
+            new(SpellKind.NeutralizePoison),
             7,
             0,
             TargetMode: CombatSpellTargetMode.NeutralizePoison)),
@@ -854,7 +855,7 @@ public static class SourceCombatSpellCatalog
     /// </summary>
     private static CombatSpellProfile DimensionDoorProfile() =>
         new(
-            new(83),
+            new(SpellKind.DimensionDoor),
             1,
             0,
             TeleportsCaster: true);
@@ -864,7 +865,7 @@ public static class SourceCombatSpellCatalog
         byte castTime,
         byte range) =>
         new(
-            new(spell),
+            SpellId.FromChampions(spell),
             castTime,
             range,
             EmptySourceHandler: true);
@@ -878,7 +879,7 @@ public static class SourceCombatSpellCatalog
         CombatSpellStrengthMode strength =
             CombatSpellStrengthMode.CasterLevel) =>
         new(
-            new(spell),
+            SpellId.FromChampions(spell),
             castTime,
             range,
             OnRemove: onRemove ? (byte)1 : (byte)0,

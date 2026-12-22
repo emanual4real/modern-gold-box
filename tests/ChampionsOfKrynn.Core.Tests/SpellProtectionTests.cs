@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -12,14 +13,14 @@ public sealed class SpellProtectionTests
     {
         var caster = Character(1);
         var target = Character(2);
-        caster.Spells.SetMemorized(0, new(6));
+        caster.Spells.SetMemorized(0, new(SpellKind.ProtectionFromEvil));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, target, new(6));
+            .Execute(caster, target, new(SpellKind.ProtectionFromEvil));
 
         Assert.True(result.Succeeded);
         Assert.Equal(
-            new ActiveEffect(new(8), 3, 1, 0),
+            new ActiveEffect(new(EffectKind.ProtectionFromEvil), 3, 1, 0),
             Assert.Single(target.Effects));
     }
 
@@ -33,18 +34,18 @@ public sealed class SpellProtectionTests
     {
         var caster = Character(1);
         var target = Character(2);
-        var permanent = new ActiveEffect(new(8), 0, 9, 0);
-        var timed = new ActiveEffect(new(8), 1, 9, 0);
+        var permanent = new ActiveEffect(new(EffectKind.ProtectionFromEvil), 0, 9, 0);
+        var timed = new ActiveEffect(new(EffectKind.ProtectionFromEvil), 1, 9, 0);
         target.AddEffect(permanent);
         target.AddEffect(timed);
-        caster.Spells.SetMemorized(0, new(6));
+        caster.Spells.SetMemorized(0, new(SpellKind.ProtectionFromEvil));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, target, new(6));
+            .Execute(caster, target, new(SpellKind.ProtectionFromEvil));
 
         Assert.True(result.Succeeded);
         Assert.Equal(
-            [permanent, timed, new ActiveEffect(new(8), 3, 1, 0)],
+            [permanent, timed, new ActiveEffect(new(EffectKind.ProtectionFromEvil), 3, 1, 0)],
             target.Effects);
     }
 
@@ -55,8 +56,8 @@ public sealed class SpellProtectionTests
         var target = Combatant(2, CombatSide.Player, new(2, 1));
         var enemy = Combatant(3, CombatSide.Enemy, new(5, 1));
         var session = Session(caster, target, enemy);
-        caster.Character.Spells.SetMemorized(0, new(6));
-        target.Character.AddEffect(new(new(8), 1, 9, 0));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.ProtectionFromEvil));
+        target.Character.AddEffect(new(new(EffectKind.ProtectionFromEvil), 1, 9, 0));
         while (!ReferenceEquals(session.Current, caster))
         {
             Assert.True(session.AdvanceTurn());
@@ -69,7 +70,7 @@ public sealed class SpellProtectionTests
             session,
             caster,
             target,
-            new(6));
+            new(SpellKind.ProtectionFromEvil));
         Assert.True(begun.Delayed);
         while (!ReferenceEquals(session.Current, caster))
         {
@@ -83,7 +84,7 @@ public sealed class SpellProtectionTests
 
         Assert.Equal(1, result.AmountApplied);
         Assert.Equal(
-            new ActiveEffect(new(8), 3, 1, 0),
+            new ActiveEffect(new(EffectKind.ProtectionFromEvil), 3, 1, 0),
             Assert.Single(target.Character.Effects));
         Assert.Contains(
             "is protected",
@@ -102,7 +103,7 @@ public sealed class SpellProtectionTests
             new[] { 6, 7, 16, 17, 52, 53, 69, 101 },
             id =>
             {
-                var profile = catalog.Get(new((byte)id));
+                var profile = catalog.Get(SpellId.FromChampions((byte)id));
                 Assert.Equal(
                     CombatSpellTargetMode.ResolvedSingle,
                     profile.TargetMode);

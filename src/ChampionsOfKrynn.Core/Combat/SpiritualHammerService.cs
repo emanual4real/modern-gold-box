@@ -61,7 +61,7 @@ public static class SpiritualHammerService
                     KnownItemTypes.SpiritualHammer,
                     new StandardItemData(
                         0,
-                        KnownEffectIds.SpiritualHammer,
+                        KnownEffectIds.SpiritualHammer.ChampionsNumber,
                         0x80),
                     secondNameId: 6,
                     thirdNameId: 121)

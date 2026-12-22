@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
@@ -19,7 +20,7 @@ public sealed class ExplorationGameTimeTests
             new(new(1), "Hero", Race.Human, CharacterClass.Fighter, 0, 0),
             new(),
             new());
-        character.AddEffect(new ActiveEffect(new(5), 3, 1, 0));
+        character.AddEffect(new ActiveEffect(new(EffectKind.DetectMagic), 3, 1, 0));
         var camp = new CampSession(new Party([character]));
         var world = camp.GetOrCreateKrynnWorld();
         var session = new ExplorationSession(

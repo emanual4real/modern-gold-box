@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -13,15 +14,15 @@ public sealed class CombatSpellCommandTests
     public void ImmediateCastConsumesSpellAndEndsActions()
     {
         var (session, caster, target) = CreateEncounter();
-        caster.Character.Spells.SetMemorized(0, new(3));
-        var command = CreateCommand(new(new(3), 0, 4));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
+        var command = CreateCommand(new(new(SpellKind.CureLightWounds), 0, 4));
 
-        var result = command.Begin(session, caster, target, new(3));
+        var result = command.Begin(session, caster, target, new(SpellKind.CureLightWounds));
 
         Assert.True(result.Completed);
         Assert.False(result.Delayed);
         Assert.Equal(
-            new MemorizedSpell(new(3), true),
+            new MemorizedSpell(new(SpellKind.CureLightWounds), true),
             caster.Character.Spells.Memorized[0]);
         Assert.Equal(0, caster.Initiative);
         Assert.Collection(
@@ -47,14 +48,14 @@ public sealed class CombatSpellCommandTests
         caster.Character.Progression.SetClassLevel(
             (int)CharacterClass.Mage,
             3);
-        caster.Character.Spells.SetMemorized(0, new(15));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
         target.MoveTo(new(19, 1));
 
-        var result = CreateCommand(new(new(15), 0, 1)).Begin(
+        var result = CreateCommand(new(new(SpellKind.MagicMissile), 0, 1)).Begin(
             session,
             caster,
             target,
-            new(15));
+            new(SpellKind.MagicMissile));
 
         Assert.True(result.Completed);
     }
@@ -70,10 +71,10 @@ public sealed class CombatSpellCommandTests
             5);
         caster.Character.Spells.SetMemorized(
             0,
-            new(47));
+            new(SpellKind.Fireball));
         var command = CreateCommand(
             new(
-                new(47),
+                new(SpellKind.Fireball),
                 0,
                 20,
                 EffectKind: CombatSpellEffectKind.Damage));
@@ -82,7 +83,7 @@ public sealed class CombatSpellCommandTests
             session,
             caster,
             target.Position,
-            new(47));
+            new(SpellKind.Fireball));
 
         Assert.True(result.Completed);
         Assert.Equal(
@@ -98,7 +99,7 @@ public sealed class CombatSpellCommandTests
             target.Position,
             result.PresentationEvents![2].Destination);
         Assert.Equal(
-            new MemorizedSpell(new(47), true),
+            new MemorizedSpell(new(SpellKind.Fireball), true),
             caster.Character.Spells.Memorized[0]);
     }
 
@@ -119,10 +120,10 @@ public sealed class CombatSpellCommandTests
     public void CastWithACastingTimeRecordsBeginsCasting(byte castTime)
     {
         var (session, caster, target) = CreateEncounter();
-        caster.Character.Spells.SetMemorized(0, new(15));
-        var command = CreateCommand(new(new(15), castTime, 6));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
+        var command = CreateCommand(new(new(SpellKind.MagicMissile), castTime, 6));
 
-        var begun = command.Begin(session, caster, target, new(15));
+        var begun = command.Begin(session, caster, target, new(SpellKind.MagicMissile));
 
         var delayed = castTime / 3 > 0;
         Assert.Equal(delayed, begun.Delayed);
@@ -145,10 +146,10 @@ public sealed class CombatSpellCommandTests
             5);
         caster.Character.Spells.SetMemorized(
             0,
-            new(47));
+            new(SpellKind.Fireball));
         var command = CreateCommand(
             new(
-                new(47),
+                new(SpellKind.Fireball),
                 6,
                 20,
                 EffectKind: CombatSpellEffectKind.Damage));
@@ -157,7 +158,7 @@ public sealed class CombatSpellCommandTests
             session,
             caster,
             target.Position,
-            new(47));
+            new(SpellKind.Fireball));
         Assert.True(begun.Delayed);
         // cbtacts.pas:1291.
         Assert.Equal(
@@ -197,16 +198,16 @@ public sealed class CombatSpellCommandTests
         var (session, caster, target) = CreateEncounter();
         caster.Character.Spells.SetMemorized(
             0,
-            new(15));
+            new(SpellKind.MagicMissile));
 
         Assert.Throws<InvalidOperationException>(
             () => CreateCommand(
-                    new(new(15), 0, 6))
+                    new(new(SpellKind.MagicMissile), 0, 6))
                 .BeginAtPosition(
                     session,
                     caster,
                     target.Position,
-                    new(15)));
+                    new(SpellKind.MagicMissile)));
     }
 
     [Fact]
@@ -222,15 +223,15 @@ public sealed class CombatSpellCommandTests
                 new(10),
                 "Armor",
                 new(1),
-                new StandardItemData(0, new(0), 0)));
-        caster.Character.Spells.SetMemorized(0, new(9));
+                new StandardItemData(0, 0, 0)));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.BurningHands));
 
         var exception = Assert.Throws<InvalidOperationException>(
-            () => CreateCommand(new(new(9), 0, 6)).Begin(
+            () => CreateCommand(new(new(SpellKind.BurningHands), 0, 6)).Begin(
                 session,
                 caster,
                 target,
-                new(9)));
+                new(SpellKind.BurningHands)));
 
         Assert.Equal(
             "This character cannot cast that spell in combat.",
@@ -257,38 +258,38 @@ public sealed class CombatSpellCommandTests
                 new(10),
                 "Armor",
                 new(1),
-                new StandardItemData(0, new(0), 0)));
-        caster.Character.Spells.SetMemorized(0, new(9));
+                new StandardItemData(0, 0, 0)));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.BurningHands));
         Assert.False(MagicSpellRules.ClassCanCastSpell(
             caster.Character,
-            new(9),
+            new(SpellKind.BurningHands),
             inCombat: true));
 
-        var outcome = CreateCommand(new(new(9), 0, 6)).Begin(
+        var outcome = CreateCommand(new(new(SpellKind.BurningHands), 0, 6)).Begin(
             session,
             caster,
             target,
-            new(9),
+            new(SpellKind.BurningHands),
             computerCaster: true);
 
         Assert.True(outcome.Succeeded);
         Assert.True(outcome.Completed);
-        Assert.Equal(new SpellId(9), outcome.Spell);
+        Assert.Equal(new SpellId(SpellKind.BurningHands), outcome.Spell);
     }
 
     [Fact]
     public void DelayedCastQueuesReordersAndCompletesLater()
     {
         var (session, caster, target) = CreateEncounter();
-        caster.Character.Spells.SetMemorized(0, new(15));
-        var command = CreateCommand(new(new(15), 6, 6));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
+        var command = CreateCommand(new(new(SpellKind.MagicMissile), 6, 6));
 
         var combatTarget = caster.Target;
-        var begun = command.Begin(session, caster, target, new(15));
+        var begun = command.Begin(session, caster, target, new(SpellKind.MagicMissile));
 
         Assert.True(begun.Delayed);
         Assert.False(begun.Completed);
-        Assert.Equal(new SpellId(15), caster.QueuedSpell);
+        Assert.Equal(new SpellId(SpellKind.MagicMissile), caster.QueuedSpell);
         // cbtacts.pas:1291 sets only spellCast; the aim waits for CastSpell.
         Assert.Equal(combatTarget, caster.Target);
         Assert.Equal(4, caster.Initiative);
@@ -306,7 +307,7 @@ public sealed class CombatSpellCommandTests
         Assert.Equal(target.Character.Identity.Id, caster.Target);
         Assert.Null(caster.QueuedSpell);
         Assert.Equal(
-            new MemorizedSpell(new(15), true),
+            new MemorizedSpell(new(SpellKind.MagicMissile), true),
             caster.Character.Spells.Memorized[0]);
     }
 
@@ -318,13 +319,13 @@ public sealed class CombatSpellCommandTests
     public void DelayedCastRollsTheMiscastWhenItResolves()
     {
         var (session, caster, _) = CreateEncounter();
-        caster.Character.Spells.SetMemorized(0, new(15));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
         caster.Character.AddEffect(
             new(KnownEffectIds.RandomDispelMagic, 10, 1, 0));
         var random = new SequenceRandom(1);
-        var command = CreateCommand(new(new(15), 6, 6), random);
+        var command = CreateCommand(new(new(SpellKind.MagicMissile), 6, 6), random);
 
-        var begun = command.BeginDelayed(session, caster, new(15));
+        var begun = command.BeginDelayed(session, caster, new(SpellKind.MagicMissile));
 
         Assert.True(begun.Delayed);
         Assert.Equal(1, random.Remaining);
@@ -342,7 +343,7 @@ public sealed class CombatSpellCommandTests
         Assert.Equal(0, caster.Initiative);
         Assert.Contains(
             caster.Character.Spells.Memorized,
-            slot => slot?.Spell == new SpellId(15));
+            slot => slot?.Spell == new SpellId(SpellKind.MagicMissile));
     }
 
     // magic.pas:983-988: 'Spell Aborted' on the bottom line, and the
@@ -351,9 +352,9 @@ public sealed class CombatSpellCommandTests
     public void AbortedQueuedCastLosesTheSpell()
     {
         var (session, caster, target) = CreateEncounter();
-        caster.Character.Spells.SetMemorized(0, new(15));
-        var command = CreateCommand(new(new(15), 6, 6));
-        command.Begin(session, caster, target, new(15));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
+        var command = CreateCommand(new(new(SpellKind.MagicMissile), 6, 6));
+        command.Begin(session, caster, target, new(SpellKind.MagicMissile));
         while (!ReferenceEquals(session.Current, caster))
         {
             Assert.True(session.AdvanceTurn());
@@ -369,7 +370,7 @@ public sealed class CombatSpellCommandTests
         Assert.Null(caster.QueuedSpell);
         Assert.Equal(0, caster.Initiative);
         Assert.Equal(
-            new MemorizedSpell(new(15), true),
+            new MemorizedSpell(new(SpellKind.MagicMissile), true),
             caster.Character.Spells.Memorized[0]);
     }
 
@@ -385,14 +386,14 @@ public sealed class CombatSpellCommandTests
         caster.Character.Progression.SetClassLevel(
             (int)CharacterClass.Mage,
             5);
-        caster.Character.Spells.SetMemorized(0, new(47));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.Fireball));
         var command = CreateCommand(
             new(
-                new(47),
+                new(SpellKind.Fireball),
                 6,
                 20,
                 EffectKind: CombatSpellEffectKind.Damage));
-        command.Begin(session, caster, target, new(47));
+        command.Begin(session, caster, target, new(SpellKind.Fireball));
         passer.MoveTo(new(target.Position.X, target.Position.Y + 1));
         while (!ReferenceEquals(session.Current, caster))
         {
@@ -408,14 +409,14 @@ public sealed class CombatSpellCommandTests
     public void RandomDispelMagicCanMiscastWithoutConsumingSource()
     {
         var (session, caster, target) = CreateEncounter();
-        caster.Character.Spells.SetMemorized(0, new(15));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
         caster.Character.AddEffect(
             new(KnownEffectIds.RandomDispelMagic, 10, 1, 0));
 
         var result = CreateCommand(
-            new(new(15), 0, 6),
+            new(new(SpellKind.MagicMissile), 0, 6),
             new FixedRandom(1))
-            .Begin(session, caster, target, new(15));
+            .Begin(session, caster, target, new(SpellKind.MagicMissile));
 
         Assert.False(result.Succeeded);
         Assert.False(result.Completed);
@@ -427,14 +428,14 @@ public sealed class CombatSpellCommandTests
     public void AcceptedCombatCastRemovesEveryInvisibilityCopy()
     {
         var (session, caster, target) = CreateEncounter();
-        caster.Character.Spells.SetMemorized(0, new(15));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
         caster.Character.AddEffect(
             new(KnownEffectIds.Invisibility, 10, 1, 0));
         caster.Character.AddEffect(
             new(KnownEffectIds.Invisibility, 10, 1, 0));
 
-        var command = CreateCommand(new(new(15), 6, 6));
-        command.Begin(session, caster, target, new(15));
+        var command = CreateCommand(new(new(SpellKind.MagicMissile), 6, 6));
+        command.Begin(session, caster, target, new(SpellKind.MagicMissile));
 
         // cbtacts.pas:1288-1300: a delayed cast only begins; CastSpell's
         // RemoveInvisibility (magic.pas:963) runs when it resolves.
@@ -457,19 +458,19 @@ public sealed class CombatSpellCommandTests
     public void CanceledTargetCanRetryOrAbortWithSourceConsumption()
     {
         var (_, caster, _) = CreateEncounter();
-        caster.Character.Spells.SetMemorized(0, new(15));
-        var command = CreateCommand(new(new(15), 0, 6));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
+        var command = CreateCommand(new(new(SpellKind.MagicMissile), 0, 6));
 
         var retry = command.ResolveCanceledTarget(
             caster,
-            new(15),
+            new(SpellKind.MagicMissile),
             SpellCastSource.Memorized);
         Assert.True(retry.RetryTargetSelection);
         Assert.NotNull(caster.Character.Spells.Memorized[0]);
 
         var aborted = command.ResolveCanceledTarget(
             caster,
-            new(15),
+            new(SpellKind.MagicMissile),
             SpellCastSource.Memorized,
             abortConfirmed: true);
 
@@ -490,16 +491,16 @@ public sealed class CombatSpellCommandTests
             "Scroll",
             new(40),
             new ScrollData(
-                new(new(15), false),
+                new(new(SpellKind.MagicMissile), false),
                 new(new(0), false),
                 new(new(0), false)));
         caster.Character.AddItem(scroll);
 
-        var result = CreateCommand(new(new(15), 0, 6)).Begin(
+        var result = CreateCommand(new(new(SpellKind.MagicMissile), 0, 6)).Begin(
             session,
             caster,
             target,
-            new(15),
+            new(SpellKind.MagicMissile),
             SpellCastSource.FromItem(scroll));
 
         Assert.True(result.Completed);
@@ -527,13 +528,13 @@ public sealed class CombatSpellCommandTests
         // charhlp.pas CombatAnimateMovingIcon exits before drawing when the
         // path has fewer than two steps, as from a cell to itself.
         var (session, caster, _) = CreateEncounter();
-        caster.Character.Spells.SetMemorized(0, new(3));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
 
-        var result = CreateCommand(new(new(3), 0, 4)).Begin(
+        var result = CreateCommand(new(new(SpellKind.CureLightWounds), 0, 4)).Begin(
             session,
             caster,
             caster,
-            new(3));
+            new(SpellKind.CureLightWounds));
 
         Assert.DoesNotContain(
             result.PresentationEvents!,
@@ -557,17 +558,17 @@ public sealed class CombatSpellCommandTests
             "Scroll",
             new(40),
             new ScrollData(
-                new(new(15), false),
+                new(new(SpellKind.MagicMissile), false),
                 new(new(0), false),
                 new(new(0), false)));
         caster.Character.AddItem(scroll);
         var source = SpellCastSource.FromItem(scroll);
 
-        var begun = CreateCommand(new(new(15), 6, 6)).Begin(
+        var begun = CreateCommand(new(new(SpellKind.MagicMissile), 6, 6)).Begin(
             session,
             caster,
             target,
-            new(15),
+            new(SpellKind.MagicMissile),
             source);
 
         Assert.True(begun.Delayed);
@@ -578,7 +579,7 @@ public sealed class CombatSpellCommandTests
             Assert.True(session.AdvanceTurn());
         }
 
-        var completed = CreateCommand(new(new(15), 6, 6))
+        var completed = CreateCommand(new(new(SpellKind.MagicMissile), 6, 6))
             .Complete(session, caster, target);
 
         Assert.True(completed.Completed);
@@ -598,20 +599,20 @@ public sealed class CombatSpellCommandTests
             "Scroll",
             new(40),
             new ScrollData(
-                new(new(15), false),
+                new(new(SpellKind.MagicMissile), false),
                 new(new(0), false),
                 new(new(0), false)));
         caster.Character.AddItem(scroll);
-        CreateCommand(new(new(15), 6, 6)).Begin(
+        CreateCommand(new(new(SpellKind.MagicMissile), 6, 6)).Begin(
             session,
             caster,
             target,
-            new(15),
+            new(SpellKind.MagicMissile),
             SpellCastSource.FromItem(scroll));
 
         var interruption = CombatDamageService.Apply(caster, 1);
 
-        Assert.Equal(new SpellId(15), interruption.SpellInterrupted);
+        Assert.Equal(new SpellId(SpellKind.MagicMissile), interruption.SpellInterrupted);
         Assert.Null(caster.QueuedSpell);
         Assert.Null(caster.QueuedSpellSource);
         Assert.Single(caster.Character.Inventory);
@@ -621,20 +622,20 @@ public sealed class CombatSpellCommandTests
     public void RejectsCampOnlySpell()
     {
         var (session, caster, target) = CreateEncounter();
-        caster.Character.Spells.SetMemorized(0, new(3));
-        var command = CreateCommand(new(new(3), 0, 4, false));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
+        var command = CreateCommand(new(new(SpellKind.CureLightWounds), 0, 4, false));
 
         Assert.Throws<InvalidOperationException>(
-            () => command.Begin(session, caster, target, new(3)));
+            () => command.Begin(session, caster, target, new(SpellKind.CureLightWounds)));
     }
 
     [Fact]
     public void DamageInterruptsPendingCastAndConsumesSpell()
     {
         var (session, caster, target) = CreateEncounter();
-        caster.Character.Spells.SetMemorized(0, new(15));
-        CreateCommand(new(new(15), 6, 6))
-            .Begin(session, caster, target, new(15));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
+        CreateCommand(new(new(SpellKind.MagicMissile), 6, 6))
+            .Begin(session, caster, target, new(SpellKind.MagicMissile));
         target.Character.Progression = new()
         {
             BaseThac0 = 20,
@@ -646,11 +647,11 @@ public sealed class CombatSpellCommandTests
 
         var result = attack.ExecuteOpportunity(session, target, caster);
 
-        Assert.Equal(new SpellId(15), result.SpellInterrupted);
+        Assert.Equal(new SpellId(SpellKind.MagicMissile), result.SpellInterrupted);
         Assert.Null(caster.QueuedSpell);
         Assert.False(caster.CanCast);
         Assert.Equal(
-            new MemorizedSpell(new(15), true),
+            new MemorizedSpell(new(SpellKind.MagicMissile), true),
             caster.Character.Spells.Memorized[0]);
     }
 
@@ -665,13 +666,13 @@ public sealed class CombatSpellCommandTests
         caster.Character.Progression.SetClassLevel(
             (int)CharacterClass.Mage,
             3);
-        caster.Character.Spells.SetMemorized(0, new(15));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
 
-        var result = CreateCommand(new(new(15), 0, 1)).Begin(
+        var result = CreateCommand(new(new(SpellKind.MagicMissile), 0, 1)).Begin(
             session,
             caster,
             first,
-            new(15),
+            new(SpellKind.MagicMissile),
             pickedTargets: [second, first]);
 
         Assert.True(result.Completed);
@@ -693,14 +694,14 @@ public sealed class CombatSpellCommandTests
         caster.Character.Progression.SetClassLevel(
             (int)CharacterClass.Mage,
             3);
-        caster.Character.Spells.SetMemorized(0, new(15));
-        var command = CreateCommand(new(new(15), 9, 1));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
+        var command = CreateCommand(new(new(SpellKind.MagicMissile), 9, 1));
 
         var begun = command.Begin(
             session,
             caster,
             second,
-            new(15),
+            new(SpellKind.MagicMissile),
             pickedTargets: [first, second]);
         Assert.True(begun.Delayed);
         Assert.Null(begun.AreaTargets);
@@ -727,13 +728,13 @@ public sealed class CombatSpellCommandTests
         caster.Character.Progression.SetClassLevel(
             (int)CharacterClass.Mage,
             3);
-        caster.Character.Spells.SetMemorized(0, new(15));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
 
-        var result = CreateCommand(new(new(15), 0, 1)).Begin(
+        var result = CreateCommand(new(new(SpellKind.MagicMissile), 0, 1)).Begin(
             session,
             caster,
             caster,
-            new(15),
+            new(SpellKind.MagicMissile),
             pickedTargets: []);
 
         Assert.True(result.Completed);

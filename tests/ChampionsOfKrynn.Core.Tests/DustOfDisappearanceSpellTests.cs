@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
@@ -18,7 +19,7 @@ public sealed class DustOfDisappearanceSpellTests
     public void ProfileAndPicksFollowTheSpellTable()
     {
         var definition = Definition();
-        var profile = SourceCombatSpellCatalog.Create().Get(new(63));
+        var profile = SourceCombatSpellCatalog.Create().Get(new(SpellKind.ReflectSpellItem));
 
         Assert.Equal(0, profile.CastTime);
         Assert.Equal(0, profile.Range);
@@ -26,7 +27,7 @@ public sealed class DustOfDisappearanceSpellTests
         Assert.Equal("is invisible", profile.EffectMessage);
         Assert.Equal(0, profile.OnRemove);
         Assert.Equal(7, definition.Area);
-        Assert.Equal(71, definition.Effect);
+        Assert.Equal(EffectKind.ReflectSpell, definition.Effect);
         Assert.Equal(0, definition.SaveEffect);
         // cbtacts.pas:1217: (area and 3) + 1 = 4 separate picks.
         Assert.True(CombatSpellTargetSelection.UsesPicks(definition));
@@ -135,7 +136,7 @@ public sealed class DustOfDisappearanceSpellTests
 
     private static SpellDefinition Definition() =>
         KnownSpellDefinitions.All.Single(
-            candidate => candidate.Id == new SpellId(63));
+            candidate => candidate.Id == new SpellId(SpellKind.ReflectSpellItem));
 
     /// <summary>
     /// The player's item use (viewchar.pas:770-791) through the
@@ -152,7 +153,7 @@ public sealed class DustOfDisappearanceSpellTests
             new(10),
             "Dust",
             new(1),
-            new StandardItemData(1, new(63), 0))
+            new StandardItemData(1, 63, 0))
         {
             Equipped = true,
         };
@@ -172,7 +173,7 @@ public sealed class DustOfDisappearanceSpellTests
             session,
             caster,
             picks[^1],
-            new(63),
+            new(SpellKind.ReflectSpellItem),
             SpellCastSource.FromItem(dust),
             picks);
 

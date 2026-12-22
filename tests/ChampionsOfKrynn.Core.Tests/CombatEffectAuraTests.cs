@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -14,7 +15,7 @@ namespace ChampionsOfKrynn.Core.Tests;
 /// </summary>
 public sealed class CombatEffectAuraTests
 {
-    private static readonly EffectId ProtectionFromEvilAura = new(45);
+    private static readonly EffectId ProtectionFromEvilAura = new(EffectKind.ProtectionFromEvilRadius);
     private static readonly EffectId SilenceAura = KnownEffectIds.Silence;
 
     [Theory]

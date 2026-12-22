@@ -40,7 +40,7 @@ public sealed class CombatSpellTargetSelectionTests
     public void HoldSpellsTakeTheirSourcePickCount(byte spell, int picks)
     {
         var definition = KnownSpellDefinitions.All.Single(
-            candidate => candidate.Id == new SpellId(spell));
+            candidate => candidate.Id == SpellId.FromChampions(spell));
         Assert.Equal(
             picks,
             CombatSpellTargetSelection.SeparatePickCount(definition));
@@ -308,7 +308,7 @@ public sealed class CombatSpellTargetSelectionTests
     }
 
     private static SpellDefinition Spell(byte id, byte area) =>
-        new(new SpellId(id), 1, Area: area);
+        new(SpellId.FromChampions(id), 1, Area: area);
 
     private static (CombatantState, CombatantState, CombatantState, CombatantState)
         Creatures() =>

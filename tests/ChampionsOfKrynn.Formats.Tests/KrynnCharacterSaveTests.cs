@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using System.Text;
 using System.Text.Json.Nodes;
 using ChampionsOfKrynn.Core.Characters;
@@ -47,6 +48,84 @@ public sealed class KrynnCharacterSaveTests
     }
 
     [Fact]
+    public void SavesSpellsAndEffectsByName()
+    {
+        var text = Encoding.UTF8.GetString(
+            codec.Write(mapper.ToSave(CreateRichCharacter())));
+
+        // CoK spell 2 is Curse and CoK effect 2 is Curse, but they are
+        // different entries of the shared lists (unified-ids.md).
+        Assert.Contains("\"spell\": \"Curse\"", text);
+        Assert.Contains("\"id\": \"SlowPoisonHit\"", text);
+        Assert.DoesNotContain("\"spell\": 2", text);
+    }
+
+    [Fact]
+    public void ReadsAVersionOneFileWithNumbers()
+    {
+        var original = CreateRichCharacter();
+        var current = JsonNode.Parse(codec.Write(mapper.ToSave(original)))!.AsObject();
+        var version1 = JsonNode.Parse(current.ToJsonString())!.AsObject();
+        version1["version"] = 1;
+        var spells = version1["spells"]!.AsObject();
+        foreach (var memorized in spells["memorized"]!.AsArray())
+        {
+            var spell = (SpellKind)Enum.Parse(typeof(SpellKind), memorized!["spell"]!.GetValue<string>());
+            memorized["spell"] = ChampionsNumber(new SpellId(spell));
+        }
+
+        var known = spells["known"]!.AsArray();
+        for (var index = 0; index < known.Count; index++)
+        {
+            var spell = (SpellKind)Enum.Parse(typeof(SpellKind), known[index]!.GetValue<string>());
+            known[index] = ChampionsNumber(new SpellId(spell));
+        }
+
+        foreach (var effect in version1["effects"]!.AsArray())
+        {
+            var kind = (EffectKind)Enum.Parse(typeof(EffectKind), effect!["id"]!.GetValue<string>());
+            effect["id"] = new EffectId(kind).ChampionsNumber;
+        }
+
+        foreach (var item in version1["items"]!.AsArray())
+        {
+            if (item!["variant"]!["scroll"] is JsonArray scroll)
+            {
+                foreach (var entry in scroll)
+                {
+                    var spell = (SpellKind)Enum.Parse(typeof(SpellKind), entry!["spell"]!.GetValue<string>());
+                    entry!["spell"] = ChampionsNumber(new SpellId(spell));
+                }
+            }
+        }
+
+        var upgraded = codec.Read(Encoding.UTF8.GetBytes(version1.ToJsonString()));
+
+        Assert.Equal(
+            codec.Write(mapper.ToSave(original)),
+            codec.Write(upgraded));
+    }
+
+    [Fact]
+    public void RejectsAnUnknownSpellOrEffectName()
+    {
+        var save = mapper.ToSave(CreateRichCharacter());
+        var badSpell = save with
+        {
+            Spells = save.Spells with { Memorized = [new(1, "NoSuchSpell", false)] },
+        };
+        var badEffect = save with
+        {
+            Effects = [new("7", 1, 1, 0)],
+        };
+
+        Assert.Throws<InvalidDataException>(() => codec.Write(badSpell));
+        Assert.Throws<InvalidDataException>(() => codec.Write(badEffect));
+    }
+
+    private static int ChampionsNumber(SpellId spell) => spell.ChampionsNumber;
+
+    [Fact]
     public void KeepsEveryNamedValue()
     {
         var original = CreateRichCharacter();
@@ -62,7 +141,7 @@ public sealed class KrynnCharacterSaveTests
         Assert.Equal(41, loaded.MaximumHitPoints);
         Assert.Equal(new AbilityScore(12, 10), loaded.Abilities[Ability.Wisdom]);
         Assert.Equal(-4, loaded.Spells.SpellPreparation);
-        Assert.Equal(new MemorizedSpell(new(9), true), loaded.Spells.Memorized[3]);
+        Assert.Equal(new MemorizedSpell(new(SpellKind.BurningHands), true), loaded.Spells.Memorized[3]);
         Assert.Null(loaded.Spells.Memorized[4]);
         Assert.True(loaded.Spells.Known[106]);
         Assert.Equal(5, loaded.SpellSlots.Get(2, 3));
@@ -182,11 +261,11 @@ public sealed class KrynnCharacterSaveTests
             "longName" => save with { Identity = save.Identity with { Name = new string('x', 16) } },
             "bigCoin" => save with { Money = save.Money with { Gems = 65_536 } },
             "negativeCoin" => save with { Money = save.Money with { Gems = -1 } },
-            "badSlot" => save with { Spells = save.Spells with { Memorized = [new(58, 1, false)] } },
-            "spellZero" => save with { Spells = save.Spells with { Memorized = [new(1, 0, false)] } },
-            "twoVariants" => save with { Items = [save.Items[0] with { Variant = new(new(1, 2, 3), [new(1, false), new(2, false), new(3, false)]) }] },
+            "badSlot" => save with { Spells = save.Spells with { Memorized = [new(58, "BlessCleric", false)] } },
+            "spellZero" => save with { Spells = save.Spells with { Memorized = [new(1, "None", false)] } },
+            "twoVariants" => save with { Items = [save.Items[0] with { Variant = new(new(1, 2, 3), [new("BlessCleric", false), new("Curse", false), new("CureLightWounds", false)]) }] },
             "noVariant" => save with { Items = [save.Items[0] with { Variant = new(null, null) }] },
-            "twoScrollSpells" => save with { Items = [save.Items[1] with { Variant = new(null, [new(1, false), new(2, false)]) }] },
+            "twoScrollSpells" => save with { Items = [save.Items[1] with { Variant = new(null, [new("BlessCleric", false), new("Curse", false)]) }] },
             "shortClassLevels" => save with { Progression = save.Progression with { ClassLevels = [1, 2] } },
             "spellSlotShape" => save with { SpellSlots = save.SpellSlots.Take(3).ToArray() },
             _ => save with { Items = [save.Items[0] with { Type = 200 }] },
@@ -222,10 +301,10 @@ public sealed class KrynnCharacterSaveTests
         }
 
         var spells = new SpellbookState { SpellPreparation = -4 };
-        spells.SetMemorized(0, new(2));
-        spells.SetMemorized(3, new(9), pending: true);
-        spells.SetKnown(new(1), true);
-        spells.SetKnown(new(107), true);
+        spells.SetMemorized(0, new(SpellKind.Curse));
+        spells.SetMemorized(3, new(SpellKind.BurningHands), pending: true);
+        spells.SetKnown(new(SpellKind.BlessCleric), true);
+        spells.SetKnown(new(SpellKind.BurningHandsGift), true);
         var character = new Character(identity, abilities, spells)
         {
             Money = new(11, 22, 33, 44, 55, 66, 77),
@@ -315,7 +394,7 @@ public sealed class KrynnCharacterSaveTests
             new(1),
             "Blade of Test",
             new(21),
-            new StandardItemData(5, new(7), 0x83),
+            new StandardItemData(5, 7, 0x83),
             11,
             12,
             13)
@@ -334,8 +413,8 @@ public sealed class KrynnCharacterSaveTests
             "Test scroll",
             new(ItemRecordMapper.MageScrollItemType),
             new ScrollData(
-                new(new(5), false),
-                new(new(6), true),
+                new(new(SpellKind.DetectMagicCleric), false),
+                new(new(SpellKind.ProtectionFromEvil), true),
                 new(new(0), false)),
             101,
             0,
@@ -346,7 +425,7 @@ public sealed class KrynnCharacterSaveTests
             Value = 90,
         });
         character.AddEffect(new ActiveEffect(KnownEffectIds.PoisonDamage, 60, 4, 2));
-        character.AddEffect(new ActiveEffect(new(200), 5, 1, 0));
+        character.AddEffect(new ActiveEffect(new(EffectKind.Effect19), 5, 1, 0));
         return character;
     }
 }

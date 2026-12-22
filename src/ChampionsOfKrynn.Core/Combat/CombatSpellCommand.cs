@@ -583,7 +583,7 @@ public sealed class CombatSpellCommand
                     caster.Character.Identity.Id,
                     spell,
                     Text: $"{caster.Character.Identity.Name} miscasts " +
-                        (KnownSpellNames.Get(spell) ?? $"spell {spell.Value}"))
+                        (KnownSpellNames.Get(spell) ?? $"spell {spell.ChampionsNumber}"))
             ],
             source,
             Succeeded: false,
@@ -909,10 +909,10 @@ public sealed class CombatSpellCommand
         }
 
         var itemSpell = item.Variant is StandardItemData standard &&
-            standard.Effect.Value > 0
+            standard.Effect > 0
                 // viewchar.pas:772 UseItem casts effect and $7F.
-                ? (SpellId?)new SpellId(
-                    checked((byte)(standard.Effect.Value & 0x7F)))
+                ? (SpellId?)SpellId.FromChampions(
+                    checked((byte)(standard.Effect & 0x7F)))
                 : null;
         if (itemSpell != spell || !item.Equipped)
         {
@@ -957,7 +957,7 @@ public sealed class CombatSpellCommand
                 caster.Character.Identity.Id,
                 spell,
                 Text: $"{caster.Character.Identity.Name} Casts a Spell: " +
-                    (KnownSpellNames.Get(spell) ?? $"spell {spell.Value}")),
+                    (KnownSpellNames.Get(spell) ?? $"spell {spell.ChampionsNumber}")),
             new(
                 SpellPresentationEventKind.CasterFacesTarget,
                 caster.Character.Identity.Id,
@@ -993,7 +993,7 @@ public sealed class CombatSpellCommand
                 spell,
                 Text: $"{caster.Character.Identity.Name} Casts a Spell: " +
                     (KnownSpellNames.Get(spell) ??
-                     $"spell {spell.Value}")),
+                     $"spell {spell.ChampionsNumber}")),
             new(
                 SpellPresentationEventKind.CasterFacesTarget,
                 caster.Character.Identity.Id,

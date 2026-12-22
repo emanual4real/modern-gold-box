@@ -56,7 +56,7 @@ public static class DeveloperItemFactory
             command.Type,
             new StandardItemData(
                 command.Charges,
-                new(command.Effect),
+                command.Effect,
                 command.Special),
             first,
             second,

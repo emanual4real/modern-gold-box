@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -15,7 +16,7 @@ namespace ChampionsOfKrynn.Core.Tests;
 /// </summary>
 public sealed class CauseSeriousWoundsSpellTests
 {
-    private static readonly SpellId CauseSeriousWounds = new(66);
+    private static readonly SpellId CauseSeriousWounds = new(SpellKind.CauseSeriousWounds);
 
     [Fact]
     public void ProfileUsesTheSpellTableValues()
@@ -41,7 +42,7 @@ public sealed class CauseSeriousWoundsSpellTests
         // gdconsts.pas:801-803: area 4 (one pick), no save, no effect.
         Assert.Equal(4, definition.Area);
         Assert.Equal(0, definition.SaveEffect);
-        Assert.Equal(0, definition.Effect);
+        Assert.Equal(EffectKind.None, definition.Effect);
     }
 
     [Theory]

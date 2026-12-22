@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -210,7 +211,7 @@ public sealed class CombatAttackCommandTests
     public void ActiveEffectCanChangeAttackHit()
     {
         var (session, attacker, defender) = CreateEncounter();
-        attacker.Character.AddEffect(new(new(118), 0, 1, 0));
+        attacker.Character.AddEffect(new(new(EffectKind.EvilStenchPenalty), 0, 1, 0));
         attacker.Character.Progression = new()
         {
             BaseThac0 = 45,
@@ -235,8 +236,8 @@ public sealed class CombatAttackCommandTests
         // fxengine.pas:419,568-584 and effhndlr.pas:2099-2102:
         // roll 7 + THAC0 45 - 2 equals 60 - AC 10 and hits.
         var (session, attacker, defender) = CreateEncounter();
-        attacker.Character.AddEffect(new(new(118), 0, 1, 0));
-        attacker.Character.AddEffect(new(new(118), 0, 1, 0));
+        attacker.Character.AddEffect(new(new(EffectKind.EvilStenchPenalty), 0, 1, 0));
+        attacker.Character.AddEffect(new(new(EffectKind.EvilStenchPenalty), 0, 1, 0));
         attacker.Character.Progression = new() { BaseThac0 = 45, MovementBase = 12 };
         defender.Character.Progression = new() { BaseArmorClass = 10, MovementBase = 12 };
 
@@ -662,7 +663,7 @@ public sealed class CombatAttackCommandTests
         // AddEffect(52): no condition 9 runs, so effect 97 does not stop it.
         var (_, _, defender) = CreateEncounter();
         defender.Character.SavingThrows.Set(0, 20);
-        defender.Character.AddEffect(new(new(97), 0, 1, 0));
+        defender.Character.AddEffect(new(new(EffectKind.ImmuneHold), 0, 1, 0));
 
         var applied = new CombatAttackCommand(new FixedRandom(10))
             .TryParalyzeTarget(defender.Character, 100);
@@ -678,7 +679,7 @@ public sealed class CombatAttackCommandTests
         // 100, so the save in ParalyzeTarget (effhndlr.pas:693) passes.
         var (_, _, defender) = CreateEncounter();
         defender.Character.SavingThrows.Set(0, 20);
-        defender.Character.AddEffect(new(new(99), 0, 1, 0));
+        defender.Character.AddEffect(new(new(EffectKind.ImmunePoisonHold), 0, 1, 0));
 
         var applied = new CombatAttackCommand(new FixedRandom(10))
             .TryParalyzeTarget(defender.Character, 100);
@@ -714,7 +715,7 @@ public sealed class CombatAttackCommandTests
             new(),
             new());
         defender.Character.SavingThrows.Set(0, 12);
-        defender.Character.AddEffect(new(new(protectionId), 0, 1, 0));
+        defender.Character.AddEffect(new(EffectId.FromChampions(protectionId), 0, 1, 0));
 
         var applied = new CombatAttackCommand(new FixedRandom(10))
             .TryParalyzeTarget(
@@ -1071,7 +1072,7 @@ public sealed class CombatAttackCommandTests
         // of 10 then needs 12 against 86 and 9 against 87.
         var (session, attacker, defender) = CreateEncounter();
         defender.Character.SavingThrows.Set(0, 10);
-        attacker.Character.AddEffect(new(new EffectId(effectId), 0, 1, 0));
+        attacker.Character.AddEffect(new(EffectId.FromChampions(effectId), 0, 1, 0));
 
         new CombatAttackCommand(new SequenceRandom(20, 1, saveRoll))
             .Execute(
@@ -1170,7 +1171,7 @@ public sealed class CombatAttackCommandTests
         // against an alignment-0 opponent, so 10 + 2 makes a save of 12.
         var (session, attacker, defender) = CreateEncounter();
         defender.Character.SavingThrows.Set(0, 12);
-        defender.Character.AddEffect(new(new EffectId(9), 0, 1, 0));
+        defender.Character.AddEffect(new(new EffectId(EffectKind.ProtectionFromGood), 0, 1, 0));
         attacker.Character.AddEffect(new(KnownEffectIds.PoisonAttack, 0, 1, 0));
 
         new CombatAttackCommand(new SequenceRandom(20, 1, 10))
@@ -1197,7 +1198,7 @@ public sealed class CombatAttackCommandTests
             new(1),
             "Sword",
             new(3),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = true,
         });
@@ -1247,7 +1248,7 @@ public sealed class CombatAttackCommandTests
         attacker.Character.Abilities[Ability.Dexterity] = new(3, 3);
         if (queuedSpell)
         {
-            attacker.QueuedSpell = new(1);
+            attacker.QueuedSpell = new(SpellKind.BlessCleric);
         }
 
         var item = new Item(
@@ -1259,8 +1260,8 @@ public sealed class CombatAttackCommandTests
             new StandardItemData(
                 0,
                 spiritualHammer
-                    ? KnownEffectIds.SpiritualHammer
-                    : new(0),
+                    ? KnownEffectIds.SpiritualHammer.ChampionsNumber
+                    : (byte)0,
                 (byte)(spiritualHammer ? 0x80 : 0)),
             thirdNameId: (byte)(spiritualHammer ? 121 : 0))
         {
@@ -1380,7 +1381,7 @@ public sealed class CombatAttackCommandTests
             new(1),
             "Synthetic sword",
             KnownItemTypes.Hoopak,
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = true,
         };
@@ -1814,14 +1815,14 @@ public sealed class CombatAttackCommandTests
     public void DowningCharacterRemovesHitPointZeroEffects()
     {
         var (session, attacker, defender) = CreateEncounter();
-        defender.Character.AddEffect(new(new(11), 0, 1, 0));
+        defender.Character.AddEffect(new(new(EffectKind.Charm), 0, 1, 0));
         defender.Character.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
         defender.Character.CurrentHitPoints = 1;
 
         var result = Execute(session, attacker, defender, 1, 20);
 
-        Assert.Equal(new[] { new EffectId(11) }, result.EffectsRemoved);
-        Assert.False(defender.Character.HasEffect(new(11)));
+        Assert.Equal(new[] { new EffectId(EffectKind.Charm) }, result.EffectsRemoved);
+        Assert.False(defender.Character.HasEffect(new(EffectKind.Charm)));
         Assert.True(defender.Character.HasEffect(KnownEffectIds.Poisoned));
     }
 
@@ -1884,7 +1885,7 @@ public sealed class CombatAttackCommandTests
             new FixedRandom(1));
         session.Start();
         session.BeginRound();
-        defender.Character.AddEffect(new(new(8), 0, 0, 0));
+        defender.Character.AddEffect(new(new(EffectKind.ProtectionFromEvil), 0, 0, 0));
 
         var result = Execute(session, attacker, defender, 4, 10);
 

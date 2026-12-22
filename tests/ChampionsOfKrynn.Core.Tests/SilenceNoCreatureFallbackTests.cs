@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -43,7 +44,7 @@ public sealed class SilenceNoCreatureFallbackTests
         // User override (2026-12-21), DKK effhndlr.pas:846-863.
         var (session, caster) = Encounter(Enemy(3, "Away", new(9, 5)));
         caster.Character.AddEffect(new(KnownEffectIds.Silence, 0, 0, 0));
-        caster.QueuedSpell = new(25);
+        caster.QueuedSpell = new(SpellKind.Silence15Radius);
 
         var preparation = session.PrepareTurn(caster);
 
@@ -51,7 +52,7 @@ public sealed class SilenceNoCreatureFallbackTests
         Assert.Null(caster.QueuedSpell);
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
-            slot => slot is { Pending: false } && slot.Spell == new SpellId(25));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(SpellKind.Silence15Radius));
         Assert.Contains(
             session.TakeEvents(),
             combatEvent => combatEvent is CombatSpellLostEvent);
@@ -78,13 +79,13 @@ public sealed class SilenceNoCreatureFallbackTests
     public void ACellCastStillRejectsSpellsWithoutAGroundOrFallbackPath()
     {
         var (session, caster) = Encounter(Enemy(3, "Beside", new(6, 5)));
-        caster.Character.Spells.SetMemorized(1, new(19));
+        caster.Character.Spells.SetMemorized(1, new(SpellKind.Shield));
 
         Assert.Throws<InvalidOperationException>(() =>
             new CombatSpellCommand(
                     SourceCombatSpellCatalog.Create(),
                     new SequenceRandom())
-                .BeginAtPosition(session, caster, new(5, 5), new(19)));
+                .BeginAtPosition(session, caster, new(5, 5), new(SpellKind.Shield)));
     }
 
     private static (CombatSpellCastOutcome Cast, CombatSpellEffectResult Result)
@@ -96,7 +97,7 @@ public sealed class SilenceNoCreatureFallbackTests
     {
         var catalog = SourceCombatSpellCatalog.Create();
         var command = new CombatSpellCommand(catalog, random);
-        var cast = command.BeginAtPosition(session, caster, cell, new(25));
+        var cast = command.BeginAtPosition(session, caster, cell, new(SpellKind.Silence15Radius));
         // spellTbl[25] cast time 5: one initiative step of delay.
         Assert.True(cast.Delayed);
         AdvanceTo(session, caster);
@@ -133,7 +134,7 @@ public sealed class SilenceNoCreatureFallbackTests
         caster.Character.Progression.SetClassLevel(
             (int)CharacterClass.Cleric,
             3);
-        caster.Character.Spells.SetMemorized(0, new(25));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.Silence15Radius));
         var session = new CombatSession(
             [caster, .. enemies],
             new SequenceRandom(Enumerable.Repeat(1, 64).ToArray()),

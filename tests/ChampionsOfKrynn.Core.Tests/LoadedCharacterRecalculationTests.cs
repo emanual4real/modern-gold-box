@@ -17,7 +17,7 @@ public sealed class LoadedCharacterRecalculationTests
             new(1),
             "Unusable sword",
             new(3),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = true,
         };

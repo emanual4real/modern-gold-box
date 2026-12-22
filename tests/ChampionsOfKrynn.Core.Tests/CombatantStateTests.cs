@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -193,8 +194,8 @@ public sealed class CombatantStateTests
         combatant.Character.Runtime.FrontArmorClass = 10;
         combatant.Character.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
         combatant.Character.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
-        combatant.Character.AddEffect(new(new(57), 0, 1, 0));
-        combatant.Character.AddEffect(new(new(57), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(EffectKind.CombatBonus), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(EffectKind.CombatBonus), 0, 1, 0));
 
         Assert.Equal(12, combatant.FrontArmorClass);
         Assert.Equal(12, combatant.GetRearArmorClass());

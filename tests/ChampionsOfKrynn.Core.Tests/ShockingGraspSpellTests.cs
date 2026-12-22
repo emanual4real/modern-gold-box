@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -93,7 +94,7 @@ public sealed class ShockingGraspSpellTests
         // an evil caster under condition 11, which AttackRoll then
         // overwrites (fxengine.pas:568); 10 + 40 >= 50 still hits.
         var (session, cast, caster, target) = CreateCast(3, alignment: 2);
-        target.Character.AddEffect(new(new(8), 0, 1, 0));
+        target.Character.AddEffect(new(new(EffectKind.ProtectionFromEvil), 0, 1, 0));
 
         var result = Dispatch(session, cast, 5, 10);
 
@@ -175,7 +176,7 @@ public sealed class ShockingGraspSpellTests
         return (
             session,
             new(
-                new(20),
+                new(SpellKind.ShockingGrasp),
                 caster.Character.Identity.Id,
                 target.Character.Identity.Id,
                 false,

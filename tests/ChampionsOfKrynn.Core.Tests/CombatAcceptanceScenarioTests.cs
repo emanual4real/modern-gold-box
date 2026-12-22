@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ModernGoldBox.Engine;
@@ -23,7 +24,7 @@ public sealed class CombatAcceptanceScenarioTests
             session,
             player.Character.Identity.Id,
             new(2, 1));
-        player.QueuedSpell = new(3);
+        player.QueuedSpell = new(SpellKind.CureLightWounds);
         var attack = new CombatAttackCommand(new FixedRandom(20)).Execute(
             session,
             player,

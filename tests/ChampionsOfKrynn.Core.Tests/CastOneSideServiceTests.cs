@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -20,7 +21,7 @@ public sealed class CastOneSideServiceTests
             .Apply(
                 session,
                 caster,
-                new(1),
+                new(SpellKind.BlessCleric),
                 "is Blessed");
 
         Assert.Equal(2, applications.Count);
@@ -54,7 +55,7 @@ public sealed class CastOneSideServiceTests
             .Apply(
                 session,
                 caster,
-                new(2),
+                new(SpellKind.Curse),
                 "is Cursed");
 
         Assert.Equal(
@@ -68,12 +69,12 @@ public sealed class CastOneSideServiceTests
     {
         var catalog = SourceCombatSpellCatalog.Create();
 
-        Assert.Equal(new SpellId(1), catalog.Get(new(1)).Spell);
-        Assert.Equal(new SpellId(2), catalog.Get(new(2)).Spell);
-        Assert.Equal(KnownEffectIds.Bless, catalog.Get(new(105)).Effect);
+        Assert.Equal(new SpellId(SpellKind.BlessCleric), catalog.Get(new(SpellKind.BlessCleric)).Spell);
+        Assert.Equal(new SpellId(SpellKind.Curse), catalog.Get(new(SpellKind.Curse)).Spell);
+        Assert.Equal(KnownEffectIds.Bless, catalog.Get(new(SpellKind.BlessGift)).Effect);
         Assert.Equal(
             CombatSpellTargetMode.OneSide,
-            catalog.Get(new(1)).TargetMode);
+            catalog.Get(new(SpellKind.BlessCleric)).TargetMode);
     }
 
     [Fact]
@@ -83,7 +84,7 @@ public sealed class CastOneSideServiceTests
         var ally = Combatant(2, CombatSide.Player, new(4, 1));
         var enemy = Combatant(3, CombatSide.Enemy, new(10, 1));
         var session = Session(caster, ally, enemy);
-        caster.Character.Spells.SetMemorized(0, new(1));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.BlessCleric));
         while (!ReferenceEquals(session.Current, caster))
         {
             Assert.True(session.AdvanceTurn());
@@ -95,7 +96,7 @@ public sealed class CastOneSideServiceTests
             session,
             caster,
             caster,
-            new(1));
+            new(SpellKind.BlessCleric));
         Assert.True(begun.Delayed);
         while (!ReferenceEquals(session.Current, caster))
         {

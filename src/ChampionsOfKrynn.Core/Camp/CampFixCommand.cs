@@ -136,7 +136,7 @@ public sealed class CampFixCommand
             foreach (var memorized in member.Spells.Memorized
                          .Where(slot => slot is { Pending: false }))
             {
-                healing += memorized?.Spell.Value switch
+                healing += memorized?.Spell.ChampionsNumber switch
                 {
                     3 => Roll(1, 8),
                     58 => Roll(2, 8) + 1,

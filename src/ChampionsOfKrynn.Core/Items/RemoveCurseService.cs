@@ -39,7 +39,7 @@ public sealed class RemoveCurseService
             StandardItemData standard =>
                 standard.Special > 0x7F,
             ScrollData scroll =>
-                (scroll.Third.Spell.Value |
+                (scroll.Third.Spell.ChampionsNumber |
                  (scroll.Third.Pending ? 0x80 : 0)) > 0x7F,
             _ => false,
         };
@@ -49,7 +49,7 @@ public sealed class RemoveCurseService
         Item item)
     {
         var (_, effect) = EquipmentItemEffect.ReadVariant(item);
-        EquipmentItemEffect.RemoveGrantedEffect(target, effect);
+        EquipmentItemEffect.RemoveGrantedEffect(target, EffectId.FromChampions(effect));
         for (var ability = (int)Ability.Strength;
              ability <= (int)Ability.Charisma;
              ability++)

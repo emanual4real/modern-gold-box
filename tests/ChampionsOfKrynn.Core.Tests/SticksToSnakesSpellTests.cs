@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -17,7 +18,7 @@ namespace ChampionsOfKrynn.Core.Tests;
 /// </summary>
 public sealed class SticksToSnakesSpellTests
 {
-    private static readonly SpellId SticksToSnakes = new(70);
+    private static readonly SpellId SticksToSnakes = new(SpellKind.SticksToSnakes);
 
     [Fact]
     public void ProfileUsesTheSpellTableValues()
@@ -41,7 +42,7 @@ public sealed class SticksToSnakesSpellTests
         // 0 + 2 a level, cleric level 4.
         Assert.Equal(4, definition.Area);
         Assert.Equal(0, definition.SaveEffect);
-        Assert.Equal(3, definition.Effect);
+        Assert.Equal(EffectKind.Snakes, definition.Effect);
         Assert.Equal(0, definition.DurationBase);
         Assert.Equal(2, definition.DurationPerLevel);
     }

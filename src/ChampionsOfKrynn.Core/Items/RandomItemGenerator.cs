@@ -51,7 +51,7 @@ public sealed class RandomItemGenerator
         ItemTypeId type)
     {
         var kind = type.Value;
-        var variant = new StandardItemData(0, new(0), 0);
+        var variant = new StandardItemData(0, 0, 0);
         if (IsEquipment(kind))
         {
             return GenerateEquipment(
@@ -215,7 +215,7 @@ public sealed class RandomItemGenerator
                     level,
                     Roll(1, maximum));
             }
-            spells[index] = new(spell);
+            spells[index] = SpellId.FromChampions(spell);
             value = checked(
                 value + level * 150);
         }
@@ -269,18 +269,18 @@ public sealed class RandomItemGenerator
             $"Random item {type.Value}",
             type,
             new RandomItemData(
-                new SpellId(
-                    checked((byte)(
+                new ScrollSpell(
+                    SpellId.FromChampions(checked((byte)(
                         RandomItemTable[flag + 4] &
-                        0xff))),
-                new SpellId(
-                    checked((byte)(
+                        0xff))), false),
+                new ScrollSpell(
+                    SpellId.FromChampions(checked((byte)(
                         RandomItemTable[flag + 5] &
-                        0xff))),
-                new SpellId(
-                    checked((byte)(
+                        0xff))), false),
+                new ScrollSpell(
+                    SpellId.FromChampions(checked((byte)(
                         RandomItemTable[flag + 6] &
-                        0xff)))),
+                        0xff))), false)),
             first,
             second,
             third)

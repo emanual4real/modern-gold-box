@@ -102,7 +102,7 @@ public sealed class ItemIdentificationServiceTests
             new(1),
             "Item",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             UnidentifiedMask = unidentifiedMask,
         };

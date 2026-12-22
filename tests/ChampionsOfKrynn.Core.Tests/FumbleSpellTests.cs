@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -18,8 +19,8 @@ namespace ChampionsOfKrynn.Core.Tests;
 /// </summary>
 public sealed class FumbleSpellTests
 {
-    private static readonly SpellId Fumble = new(86);
-    private static readonly EffectId Clumsy = new(27);
+    private static readonly SpellId Fumble = new(SpellKind.Fumble);
+    private static readonly EffectId Clumsy = new(EffectKind.Befuddled);
     private const int SaveTarget = 10;
     private const int Fails = 5;
     private const int Saves = 20;
@@ -46,7 +47,7 @@ public sealed class FumbleSpellTests
         Assert.Equal(4, definition.Area);
         Assert.Equal(1, definition.SaveEffect);
         Assert.Equal(4, definition.SaveType);
-        Assert.Equal(27, definition.Effect);
+        Assert.Equal(EffectKind.Befuddled, definition.Effect);
         Assert.Equal(0, definition.DurationBase);
         Assert.Equal(1, definition.DurationPerLevel);
     }

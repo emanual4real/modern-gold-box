@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -135,7 +136,7 @@ public sealed class NoncombatSpellTargetServiceTests
 
     private static SpellDefinition Definition(byte targeting) =>
         new(
-            new(1),
+            new(SpellKind.BlessCleric),
             1,
             Targeting: targeting);
 

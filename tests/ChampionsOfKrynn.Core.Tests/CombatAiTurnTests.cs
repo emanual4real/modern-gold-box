@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -238,7 +239,7 @@ public sealed class CombatAiTurnTests
             new(10),
             "Magic Device",
             new(1),
-            new StandardItemData(1, new(16), 0))
+            new StandardItemData(1, 16, 0))
         {
             Equipped = true,
         };
@@ -327,7 +328,7 @@ public sealed class CombatAiTurnTests
         Assert.Null(caster.QueuedSpell);
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
-            slot => slot is { Pending: false } && slot.Spell == new SpellId(47));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(SpellKind.Fireball));
     }
 
     // magic.pas:983-988: with no pick a computer caster (b nonzero)
@@ -357,7 +358,7 @@ public sealed class CombatAiTurnTests
         Assert.Equal(0, caster.Initiative);
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
-            slot => slot is { Pending: false } && slot.Spell == new SpellId(47));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(SpellKind.Fireball));
     }
 
     /// <summary>
@@ -380,7 +381,7 @@ public sealed class CombatAiTurnTests
             (int)CharacterClass.Mage,
             5);
         caster.Character.Abilities[Ability.Intelligence] = new(18, 18);
-        caster.Character.Spells.SetMemorized(0, new(47));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.Fireball));
         var gone = CreateCombatant(2, goneAt ?? new(3, 1), CombatSide.Enemy);
         var present = CreateCombatant(3, presentAt, CombatSide.Enemy);
         var session = new CombatSession(
@@ -390,7 +391,7 @@ public sealed class CombatAiTurnTests
         session.Start();
         session.BeginRound(0);
         Assert.Same(caster, session.Current);
-        caster.QueuedSpell = new(47);
+        caster.QueuedSpell = new(SpellKind.Fireball);
         caster.QueuedSpellSource = SpellCastSource.Memorized;
         return (session, caster, gone, present);
     }
@@ -452,7 +453,7 @@ public sealed class CombatAiTurnTests
         Assert.Equal(10, enemy.Character.CurrentHitPoints);
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
-            slot => slot is { Pending: false } && slot.Spell == new SpellId(66));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(SpellKind.CauseSeriousWounds));
     }
 
     /// <summary>
@@ -473,7 +474,7 @@ public sealed class CombatAiTurnTests
             (int)CharacterClass.Cleric,
             7);
         caster.Character.Abilities[Ability.Wisdom] = new(18, 18);
-        caster.Character.Spells.SetMemorized(0, new(66));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.CauseSeriousWounds));
         var enemy = CreateCombatant(2, enemyAt, CombatSide.Enemy);
         var session = new CombatSession(
             [caster, enemy],
@@ -482,7 +483,7 @@ public sealed class CombatAiTurnTests
         session.Start();
         session.BeginRound(0);
         Assert.Same(caster, session.Current);
-        caster.QueuedSpell = new(66);
+        caster.QueuedSpell = new(SpellKind.CauseSeriousWounds);
         caster.QueuedSpellSource = SpellCastSource.Memorized;
         return (session, caster, enemy);
     }
@@ -549,7 +550,7 @@ public sealed class CombatAiTurnTests
         Assert.False(enemy.Character.HasEffect(KnownEffectIds.SticksToSnakes));
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
-            slot => slot is { Pending: false } && slot.Spell == new SpellId(70));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(SpellKind.SticksToSnakes));
     }
 
     /// <summary>
@@ -570,7 +571,7 @@ public sealed class CombatAiTurnTests
             (int)CharacterClass.Cleric,
             7);
         caster.Character.Abilities[Ability.Wisdom] = new(18, 18);
-        caster.Character.Spells.SetMemorized(0, new(70));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.SticksToSnakes));
         var enemy = CreateCombatant(2, enemyAt, CombatSide.Enemy);
         var session = new CombatSession(
             [caster, enemy],
@@ -579,7 +580,7 @@ public sealed class CombatAiTurnTests
         session.Start();
         session.BeginRound(0);
         Assert.Same(caster, session.Current);
-        caster.QueuedSpell = new(70);
+        caster.QueuedSpell = new(SpellKind.SticksToSnakes);
         caster.QueuedSpellSource = SpellCastSource.Memorized;
         return (session, caster, enemy);
     }

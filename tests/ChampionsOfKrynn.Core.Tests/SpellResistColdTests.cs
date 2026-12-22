@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -14,10 +15,10 @@ public sealed class SpellResistColdTests
         caster.Progression.SetClassLevel(
             (int)CharacterClass.Cleric,
             2);
-        caster.Spells.SetMemorized(0, new(8));
+        caster.Spells.SetMemorized(0, new(SpellKind.ResistCold));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, caster, new(8));
+            .Execute(caster, caster, new(SpellKind.ResistCold));
 
         Assert.True(result.Succeeded);
         Assert.Equal(
@@ -36,7 +37,7 @@ public sealed class SpellResistColdTests
         var target = Combatant(2, CombatSide.Player, new(2, 1));
         var enemy = Combatant(3, CombatSide.Enemy, new(5, 1));
         var session = Session(caster, target, enemy);
-        caster.Character.Spells.SetMemorized(0, new(8));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.ResistCold));
         target.Character.AddEffect(new(
             KnownEffectIds.ResistCold,
             1,
@@ -54,7 +55,7 @@ public sealed class SpellResistColdTests
             session,
             caster,
             target,
-            new(8)).Delayed);
+            new(SpellKind.ResistCold)).Delayed);
         while (!ReferenceEquals(session.Current, caster))
         {
             Assert.True(session.AdvanceTurn());

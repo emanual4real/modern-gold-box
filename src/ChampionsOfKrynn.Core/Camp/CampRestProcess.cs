@@ -248,7 +248,7 @@ public sealed class CampRestProcess
             for (var slot = 0; slot < 3 && level == 0; slot++)
             {
                 var entry = ScrollEntry(item, slot);
-                if (!entry.Pending || entry.Spell.Value == 0)
+                if (!entry.Pending || entry.Spell.ChampionsNumber == 0)
                 {
                     continue;
                 }

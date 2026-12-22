@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 
 namespace ChampionsOfKrynn.Core.Magic;
@@ -52,7 +53,7 @@ public sealed class EffectModifierService
         int? saveType,
         Character? opposingCharacter,
         ActiveEffect? node) =>
-        effect.Value switch
+        effect.ChampionsNumber switch
         {
             1 when kind == EffectModifierKind.AttackRoll => 1,
             2 when kind == EffectModifierKind.AttackRoll => -1,
@@ -119,7 +120,7 @@ public sealed class EffectModifierService
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
-        if (!character.HasEffect(new(61)) ||
+        if (!character.HasEffect(new(EffectKind.RingOfFireResistance)) ||
             (elementMask & 0x01) == 0)
         {
             return damage;
@@ -185,7 +186,7 @@ public sealed class EffectModifierService
             var modifier = GetModifier(effect.Id, modifierKind.Value, character, null, null, null);
             if (modifier < 0)
             {
-                damage = effect.Id.Value == 61
+                damage = effect.Id.ChampionsNumber == 61
                     ? Math.Max(diceCount, damage - diceCount * 2)
                     : damage / 2;
             }
@@ -332,7 +333,7 @@ public sealed class EffectModifierService
         ActiveEffect? node)
     {
         var prayer = node ??
-            character.Effects.FirstOrDefault(effect => effect.Id.Value == 49);
+            character.Effects.FirstOrDefault(effect => effect.Id.ChampionsNumber == 49);
         return prayer is not null &&
             character.Runtime.Hostile == ((prayer.Strength & 0x10) >> 4);
     }

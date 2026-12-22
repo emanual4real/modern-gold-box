@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -138,14 +139,14 @@ public sealed class TempleServiceTests
         var character = CreateCharacter();
         character.Money = MoneyRules.CoinsInSteel(500);
         character.Abilities[Ability.Strength] = new(10, 3);
-        character.AddItem(new(new(1), "Synthetic", new(1), new StandardItemData(0, new(0), 0x83))
+        character.AddItem(new(new(1), "Synthetic", new(1), new StandardItemData(0, 0, 0x83))
         {
             Equipped = true,
         });
-        character.AddEffect(new(new(113), 0, 120, 0));
+        character.AddEffect(new(new(EffectKind.FrostGiantStrength), 0, 120, 0));
         foreach (var id in new byte[] { 31, 34, 43, 44, 50, 57 })
         {
-            character.AddEffect(new(new(id), 10, 1, 1));
+            character.AddEffect(new(EffectId.FromChampions(id), 10, 1, 1));
         }
 
         var result = new TempleService(new FixedRandom(1)).Execute(
@@ -227,7 +228,7 @@ public sealed class TempleServiceTests
         character.MaximumHitPoints = 10;
         foreach (var id in new byte[] { 33, 31, 34, 43, 44, 50, 57, 68 })
         {
-            character.AddEffect(new(new(id), 10, 1, 0));
+            character.AddEffect(new(EffectId.FromChampions(id), 10, 1, 0));
         }
 
         var result = new TempleService(new FixedRandom(2)).Execute(
@@ -273,7 +274,7 @@ public sealed class TempleServiceTests
         Assert.Equal(16, character.CurrentHitPoints);
         Assert.Equal(
             new[] { (43, 7, 60), (44, 7, 10), (43, 2, 60), (44, 3, 10) },
-            character.Effects.Select(effect => ((int)effect.Id.Value, (int)effect.Strength, (int)effect.Duration)));
+            character.Effects.Select(effect => ((int)effect.Id.ChampionsNumber, (int)effect.Strength, (int)effect.Duration)));
     }
 
     [Fact]
@@ -500,7 +501,7 @@ public sealed class TempleServiceTests
             new(1),
             "Cursed strength item",
             new(1),
-            new StandardItemData(0, new(4), 0x85))
+            new StandardItemData(0, 4, 0x85))
         {
             Cursed = true,
             Equipped = true,
@@ -559,7 +560,7 @@ public sealed class TempleServiceTests
             new(1),
             "Cursed test item",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Cursed = true,
             Equipped = true,

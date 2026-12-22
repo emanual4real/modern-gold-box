@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Formats.Items;
 using ModernGoldBox.Presentation;
 using ChampionsOfKrynn.Core.Characters;
@@ -81,7 +82,7 @@ public sealed class CharacterViewSessionTests
         // viewchar.pas:350-382 and 1116-1152: actions appear from current
         // inventory/spells/money, and menu type zero shows memorized spells.
         var character = CreateCharacter(1, "Tika");
-        character.Spells.SetMemorized(0, new(15));
+        character.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
         character.Abilities[Ability.Intelligence] = new(12, 12);
         character.AddItem(CreateItem(1, "Knife", 1));
         character.Money = character.Money with { Copper = 25 };
@@ -125,10 +126,10 @@ public sealed class CharacterViewSessionTests
         // are shown (GenerateSpellList menu type 0, lines 732-736).
         var character = CreateCharacter(1, "Raistlin");
         character.Abilities[Ability.Intelligence] = new(18, 18);
-        character.Spells.SetMemorized(0, new(32));
-        character.Spells.SetMemorized(1, new(15));
-        character.Spells.SetMemorized(2, new(15));
-        character.Spells.SetMemorized(3, new(15), pending: true);
+        character.Spells.SetMemorized(0, new(SpellKind.MirrorImage));
+        character.Spells.SetMemorized(1, new(SpellKind.MagicMissile));
+        character.Spells.SetMemorized(2, new(SpellKind.MagicMissile));
+        character.Spells.SetMemorized(3, new(SpellKind.MagicMissile), pending: true);
         var session = new CharacterViewSession(
             new Party([character]),
             character);
@@ -141,7 +142,7 @@ public sealed class CharacterViewSessionTests
                 "1st Level",
                 "  Magic Missile (2)",
                 "2nd Level",
-                "  " + KnownSpellNames.Get(new(32)),
+                "  " + KnownSpellNames.Get(new(SpellKind.MirrorImage)),
             ],
             session.SpellMenu!.Members.Select(member => member.Text));
         // SOURCE DEFECT (menucore.pas:668-669): opens on the last line.
@@ -218,7 +219,7 @@ public sealed class CharacterViewSessionTests
             new(1),
             "Wand",
             new(50),
-            new StandardItemData(3, new(11), 0))
+            new StandardItemData(3, 11, 0))
         {
             Equipped = true,
         });
@@ -280,7 +281,7 @@ public sealed class CharacterViewSessionTests
             new(1),
             "Wand",
             new(50),
-            new StandardItemData(3, new(11), 0))
+            new StandardItemData(3, 11, 0))
         {
             Equipped = true,
         };
@@ -308,14 +309,14 @@ public sealed class CharacterViewSessionTests
             new(1),
             "Wand",
             new(50),
-            new StandardItemData(3, new(11), 0));
+            new StandardItemData(3, 11, 0));
         var plain = CreateItem(2, "Knife", 1);
         plain.Equipped = true;
         var special = new Item(
             new(3),
             "Ring",
             new(51),
-            new StandardItemData(0, new(11), 0x80))
+            new StandardItemData(0, 11, 0x80))
         {
             Equipped = true,
         };
@@ -359,7 +360,7 @@ public sealed class CharacterViewSessionTests
             new(1),
             " Yes  4 Mace",
             new(4),
-            new StandardItemData(0, KnownEffectIds.Disruption, 0x80))
+            new StandardItemData(0, KnownEffectIds.Disruption.ChampionsNumber, 0x80))
         {
             Quantity = 1,
             Weight = 1,
@@ -396,7 +397,7 @@ public sealed class CharacterViewSessionTests
             new(1),
             " Yes  4 Mace",
             new(4),
-            new StandardItemData(0, KnownEffectIds.Disruption, 0x80))
+            new StandardItemData(0, KnownEffectIds.Disruption.ChampionsNumber, 0x80))
         {
             Quantity = 1,
             Weight = 1,
@@ -433,7 +434,7 @@ public sealed class CharacterViewSessionTests
             new(1),
             " Yes  4 Ring",
             new(4),
-            new StandardItemData(0, KnownEffectIds.PoisonDamage, 0x80))
+            new StandardItemData(0, KnownEffectIds.PoisonDamage.ChampionsNumber, 0x80))
         {
             Quantity = 1,
             Weight = 1,
@@ -580,7 +581,7 @@ public sealed class CharacterViewSessionTests
             "Scroll",
             new(39),
             new ScrollData(
-                new(new(3), true),
+                new(new(SpellKind.CureLightWounds), true),
                 new(new(0), false),
                 new(new(0), false)));
         character.AddItem(scroll);
@@ -862,7 +863,7 @@ public sealed class CharacterViewSessionTests
             new(1),
             "Hoopak",
             new(4),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Value = 100,
             Weight = 1,
@@ -933,7 +934,7 @@ public sealed class CharacterViewSessionTests
             new(1),
             "Long Sword",
             new(4),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Weight = 1,
             UnidentifiedMask = 0x01,
@@ -1007,7 +1008,7 @@ public sealed class CharacterViewSessionTests
             new(1),
             string.Empty,
             new(4),
-            new StandardItemData(0, new(0), 0),
+            new StandardItemData(0, 0, 0),
             firstNameId: 1)
         {
             Equipped = true,
@@ -1063,7 +1064,7 @@ public sealed class CharacterViewSessionTests
             new(id),
             name,
             new((byte)type),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Quantity = quantity,
             Weight = 1,

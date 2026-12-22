@@ -32,7 +32,7 @@ public sealed class CombatAiSpellDecisionService
             return false;
         }
 
-        if (definition.Id.Value == 3)
+        if (definition.Id.ChampionsNumber == 3)
         {
             return FindCureTarget(session, caster) is not null;
         }

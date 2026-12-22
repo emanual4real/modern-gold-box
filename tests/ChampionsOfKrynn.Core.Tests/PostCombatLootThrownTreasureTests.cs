@@ -56,7 +56,7 @@ public sealed class PostCombatLootThrownTreasureTests
             new(id),
             $"Item {id}",
             new(3),
-            new StandardItemData(0, new EffectId(0), 0))
+            new StandardItemData(0, new EffectId(0).ChampionsNumber, 0))
         {
             Plus = plus,
         };

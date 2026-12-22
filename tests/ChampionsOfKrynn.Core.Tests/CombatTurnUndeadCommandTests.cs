@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -162,7 +163,7 @@ public sealed class CombatTurnUndeadCommandTests
         var random = new ObservingRandom(cleric);
         cleric.TurnUses = byte.MaxValue;
         cleric.CanCast = true;
-        cleric.QueuedSpell = new SpellId(1);
+        cleric.QueuedSpell = new SpellId(SpellKind.BlessCleric);
         cleric.Guarding = true;
 
         new CombatTurnUndeadCommand(

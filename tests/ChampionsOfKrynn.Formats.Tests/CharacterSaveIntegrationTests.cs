@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -19,7 +20,7 @@ public sealed class CharacterSaveIntegrationTests
         character.Progression.BaseExceptionalStrength = 35;
         character.Progression.ExceptionalStrength = 35;
         character.Runtime.ClassMask = 0x08;
-        var item = new Item(new(1), "Test item", new(3), new StandardItemData(0, new(0), 0x83));
+        var item = new Item(new(1), "Test item", new(3), new StandardItemData(0, 0, 0x83));
         character.AddItem(item);
         var command = new EquipmentCommand(new([
             new(new(3), new(0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x08, 0)),
@@ -54,7 +55,7 @@ public sealed class CharacterSaveIntegrationTests
         var character = new Character(
             new(new(1), "Synthetic", Race.Human, CharacterClass.Fighter, 0, 0), new(), new());
         character.Runtime.ClassMask = 0x08;
-        var item = new Item(new(1), "Test item", new(3), new StandardItemData(0, new(24), 0x80));
+        var item = new Item(new(1), "Test item", new(3), new StandardItemData(0, 24, 0x80));
         character.AddItem(item);
         var command = new EquipmentCommand(new([
             new(new(3), new(0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x08, 0)),
@@ -74,7 +75,7 @@ public sealed class CharacterSaveIntegrationTests
 
         var restoredItem = Assert.Single(restored.Inventory);
         Assert.True(restoredItem.Equipped);
-        Assert.Equal(new ActiveEffect(new(24), 0, 255, 1), Assert.Single(restored.Effects));
+        Assert.Equal(new ActiveEffect(new(EffectKind.Effect24), 0, 255, 1), Assert.Single(restored.Effects));
         Assert.True(command.Toggle(restored, restoredItem).Succeeded);
         Assert.False(restoredItem.Equipped);
         Assert.Empty(restored.Effects);

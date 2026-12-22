@@ -1013,7 +1013,7 @@ public sealed class CombatSession
         if (item.Quantity == 0)
         {
             var effect = item.Variant is StandardItemData standard
-                ? standard.Effect.Value
+                ? standard.Effect
                 : 0;
             if (HasThrowableWeapon(attacker) && effect != 23)
             {

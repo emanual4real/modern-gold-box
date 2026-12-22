@@ -1,3 +1,5 @@
+using ModernGoldBox.Engine.Magic;
+
 namespace ChampionsOfKrynn.Core.Magic;
 
 public sealed record SpellDefinition(
@@ -13,7 +15,7 @@ public sealed record SpellDefinition(
     byte Targeting = 0,
     byte SaveEffect = 0,
     byte SaveType = 4,
-    byte Effect = 0,
+    EffectKind Effect = EffectKind.None,
     byte CombatOk = 0,
     byte CastTime = 0,
     byte AiPriority = 0,

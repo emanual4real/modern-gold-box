@@ -162,7 +162,7 @@ public sealed class CombatWeaponPriorityServiceTests
             type ?? new(1),
             new StandardItemData(
                 0,
-                new(effect),
+                effect,
                 special))
         {
             Plus = plus,

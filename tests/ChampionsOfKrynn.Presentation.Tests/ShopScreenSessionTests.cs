@@ -138,7 +138,7 @@ public sealed class ShopScreenSessionTests
             new(1),
             "Stock",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Value = 10,
             Quantity = 20,
@@ -462,7 +462,7 @@ public sealed class ShopScreenSessionTests
             new(id),
             "Stock",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Value = value,
         };

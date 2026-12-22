@@ -55,7 +55,7 @@ public sealed class SpellCastSelectionBuilder
         ScrollSpell scrollSpell,
         Item item)
     {
-        if (scrollSpell.Spell.Value > 0)
+        if (scrollSpell.Spell.ChampionsNumber > 0)
         {
             result.Add(new(
                 scrollSpell.Spell,

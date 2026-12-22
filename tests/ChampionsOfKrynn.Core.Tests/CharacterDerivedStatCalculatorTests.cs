@@ -1,5 +1,7 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
@@ -166,7 +168,7 @@ public sealed class CharacterDerivedStatCalculatorTests
             new(1),
             "Mage item",
             new(1),
-            new StandardItemData(0, new(0), 0x81))
+            new StandardItemData(0, 0, 0x81))
         {
             Equipped = true,
         });
@@ -320,9 +322,9 @@ public sealed class CharacterDerivedStatCalculatorTests
         foreach (var definition in ChampionsOfKrynn.Core.Magic.KnownSpellDefinitions.All)
         {
             var expected = knows &&
-                definition.Id.Value <= 100 &&
+                definition.Id.ChampionsNumber <= 100 &&
                 definition.CastClass == 1;
-            Assert.Equal(expected, character.Spells.Known[definition.Id.Value - 1]);
+            Assert.Equal(expected, character.Spells.Known[definition.Id.ChampionsNumber - 1]);
         }
 
         for (byte spellClass = 0; spellClass < 4; spellClass++)
@@ -356,9 +358,9 @@ public sealed class CharacterDerivedStatCalculatorTests
             CharacterClass.Mage,
             level: 8,
             robeOrder: 1);
-        AddSpecialItem(character, new StandardItemData(0, new(0), 0x81), equipped: true);
-        AddSpecialItem(character, new StandardItemData(0, new(0), 0x81), equipped: true);
-        AddSpecialItem(character, new StandardItemData(0, new(0), 0x81), equipped: false);
+        AddSpecialItem(character, new StandardItemData(0, 0, 0x81), equipped: true);
+        AddSpecialItem(character, new StandardItemData(0, 0, 0x81), equipped: true);
+        AddSpecialItem(character, new StandardItemData(0, 0, 0x81), equipped: false);
 
         new CharacterDerivedStatCalculator().Recalculate(character);
 
@@ -379,7 +381,7 @@ public sealed class CharacterDerivedStatCalculatorTests
             robeOrder: 1);
         for (var index = 0; index < 6; index++)
         {
-            AddSpecialItem(character, new StandardItemData(0, new(0), 0x81), equipped: true);
+            AddSpecialItem(character, new StandardItemData(0, 0, 0x81), equipped: true);
         }
 
         new CharacterDerivedStatCalculator().Recalculate(character);
@@ -401,11 +403,14 @@ public sealed class CharacterDerivedStatCalculatorTests
             new ScrollData(
                 new(new(0), false),
                 new(new(0), false),
-                new(new(1), true)),
+                new(new(SpellKind.BlessCleric), true)),
             equipped: true);
         AddSpecialItem(
             character,
-            new RandomItemData(new(0), new(0), new(0x81)),
+            new RandomItemData(
+                new(new(SpellKind.None), false),
+                new(new(SpellKind.None), false),
+                new(SpellId.FromChampions(1), true)),
             equipped: true);
 
         new CharacterDerivedStatCalculator().Recalculate(character);
@@ -460,7 +465,7 @@ public sealed class CharacterDerivedStatCalculatorTests
             new(1),
             new StandardItemData(
                 0,
-                new(0),
+                0,
                 0x86))
         {
             Equipped = true,
@@ -628,7 +633,7 @@ public sealed class CharacterDerivedStatCalculatorTests
             new(type),
             $"Item {type}",
             new(type),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = true,
             Cursed = cursed,

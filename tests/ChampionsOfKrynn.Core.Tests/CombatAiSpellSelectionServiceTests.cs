@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -11,9 +12,9 @@ public sealed class CombatAiSpellSelectionServiceTests
     public void ExcludesSlotZeroAndUsesThreePicksPerPriorityBand()
     {
         var character = CreateCaster();
-        character.Spells.SetMemorized(0, new(99));
-        character.Spells.SetMemorized(1, new(10));
-        character.Spells.SetMemorized(2, new(20));
+        character.Spells.SetMemorized(0, new(SpellKind.Spell99));
+        character.Spells.SetMemorized(1, new(SpellKind.CharmPersonMage));
+        character.Spells.SetMemorized(2, new(SpellKind.ShockingGrasp));
         var selectedPriorities = new List<int>();
         var service = new CombatAiSpellSelectionService(
             new SequenceRandom(1, 1, 2, 2));
@@ -25,10 +26,10 @@ public sealed class CombatAiSpellSelectionServiceTests
             (spell, priority) =>
             {
                 selectedPriorities.Add(priority);
-                return spell == new SpellId(20);
+                return spell == new SpellId(SpellKind.ShockingGrasp);
             });
 
-        Assert.Equal(new SpellId(20), selected);
+        Assert.Equal(new SpellId(SpellKind.ShockingGrasp), selected);
         Assert.Equal(7, selectedPriorities[0]);
         Assert.All(selectedPriorities, priority => Assert.Equal(7, priority));
     }
@@ -37,7 +38,7 @@ public sealed class CombatAiSpellSelectionServiceTests
     public void LaterPriorityBandReducesMinimumAndCanSelect()
     {
         var character = CreateCaster();
-        character.Spells.SetMemorized(1, new(10));
+        character.Spells.SetMemorized(1, new(SpellKind.CharmPersonMage));
         var minimumPriorities = new List<int>();
         var service = new CombatAiSpellSelectionService(
             new SequenceRandom(2, 1, 1, 1, 1, 1, 1));
@@ -52,7 +53,7 @@ public sealed class CombatAiSpellSelectionServiceTests
                 return priority == 6;
             });
 
-        Assert.Equal(new SpellId(10), selected);
+        Assert.Equal(new SpellId(SpellKind.CharmPersonMage), selected);
         Assert.Equal([7, 7, 7, 6], minimumPriorities);
     }
 
@@ -62,7 +63,7 @@ public sealed class CombatAiSpellSelectionServiceTests
     public void SkipsSpellsWaitingToBeMemorized()
     {
         var character = CreateCaster();
-        character.Spells.SetMemorized(1, new(10), pending: true);
+        character.Spells.SetMemorized(1, new(SpellKind.CharmPersonMage), pending: true);
         var service = new CombatAiSpellSelectionService(new FixedRandom(1));
 
         Assert.Null(service.Select(
@@ -76,7 +77,7 @@ public sealed class CombatAiSpellSelectionServiceTests
     public void PartyCasterRequiresMagicEnabled()
     {
         var character = CreateCaster(npc: 0);
-        character.Spells.SetMemorized(1, new(10));
+        character.Spells.SetMemorized(1, new(SpellKind.CharmPersonMage));
         var service = new CombatAiSpellSelectionService(
             new FixedRandom(1));
 
@@ -86,7 +87,7 @@ public sealed class CombatAiSpellSelectionServiceTests
             hasEnemies: true,
             (_, _) => true));
         Assert.Equal(
-            new SpellId(10),
+            new SpellId(SpellKind.CharmPersonMage),
             service.Select(
                 character,
                 magicEnabled: true,

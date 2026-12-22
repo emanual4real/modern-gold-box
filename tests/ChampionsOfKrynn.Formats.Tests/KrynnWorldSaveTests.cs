@@ -195,8 +195,8 @@ public sealed class KrynnWorldSaveTests
                 "death-knights-of-krynn"))));
         Assert.Throws<InvalidDataException>(() => codec.Read(
             Encoding.UTF8.GetBytes(text.Replace(
-                "\"version\": 1",
-                "\"version\": 2"))));
+                "\"version\": 2",
+                "\"version\": 3"))));
     }
 
     [Theory]

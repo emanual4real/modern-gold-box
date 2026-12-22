@@ -147,7 +147,7 @@ public sealed class ThiefSkillCalculatorTests
             KnownItemTypes.Hoopak,
             new StandardItemData(
                 0,
-                new(0),
+                0,
                 (byte)(0x80 | effect)))
         {
             Equipped = true,

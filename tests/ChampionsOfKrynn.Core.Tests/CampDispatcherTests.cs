@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 
@@ -28,12 +29,12 @@ public sealed class CampDispatcherTests
     public void EnterAndExitKeepPendingSpellsToMemorize()
     {
         var character = CreateCharacter();
-        character.Spells.SetMemorized(0, new(1), true);
+        character.Spells.SetMemorized(0, new(SpellKind.BlessCleric), true);
         var session = new CampSession(new Party([character]));
 
         session.Enter();
         Assert.True(character.Spells.Memorized[0]!.Pending);
-        character.Spells.SetMemorized(0, new(2), true);
+        character.Spells.SetMemorized(0, new(SpellKind.Curse), true);
         session.Exit();
 
         Assert.True(character.Spells.Memorized[0]!.Pending);

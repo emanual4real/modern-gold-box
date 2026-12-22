@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Core.Magic;
@@ -11,10 +12,10 @@ public sealed class KnockCommandTests
     {
         var first = CreateCharacter(1);
         var second = CreateCharacter(2);
-        first.Spells.SetMemorized(1, new(31), pending: true);
-        first.Spells.SetMemorized(4, new(31));
-        first.Spells.SetMemorized(5, new(2));
-        second.Spells.SetMemorized(0, new(31));
+        first.Spells.SetMemorized(1, new(SpellKind.Knock), pending: true);
+        first.Spells.SetMemorized(4, new(SpellKind.Knock));
+        first.Spells.SetMemorized(5, new(SpellKind.Curse));
+        second.Spells.SetMemorized(0, new(SpellKind.Knock));
         var command = new KnockCommand();
 
         var result = command.Execute(new([first, second]));
@@ -22,8 +23,8 @@ public sealed class KnockCommandTests
         Assert.True(result.Opened);
         Assert.Equal(first.Identity.Id, result.Caster);
         Assert.Equal((byte)4, result.Slot);
-        Assert.Equal(new MemorizedSpell(new(31), true), first.Spells.Memorized[4]);
-        Assert.Equal(new MemorizedSpell(new(2), false), first.Spells.Memorized[5]);
+        Assert.Equal(new MemorizedSpell(new(SpellKind.Knock), true), first.Spells.Memorized[4]);
+        Assert.Equal(new MemorizedSpell(new(SpellKind.Curse), false), first.Spells.Memorized[5]);
         Assert.NotNull(second.Spells.Memorized[0]);
     }
 
@@ -31,7 +32,7 @@ public sealed class KnockCommandTests
     public void FailsWithoutAvailableKnock()
     {
         var character = CreateCharacter(1);
-        character.Spells.SetMemorized(0, new(31), pending: true);
+        character.Spells.SetMemorized(0, new(SpellKind.Knock), pending: true);
 
         var result = new KnockCommand().Execute(new([character]));
 

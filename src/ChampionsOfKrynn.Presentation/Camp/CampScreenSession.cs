@@ -582,16 +582,16 @@ public sealed class CampScreenSession
 
     private static string? DisplayEffectName(ActiveEffect effect)
     {
-        if (SpellEffectIds.Contains(effect.Id.Value))
+        if (SpellEffectIds.Contains(effect.Id.ChampionsNumber))
         {
             return KnownSpellDefinitions.All
                        .FirstOrDefault(definition =>
-                           definition.Id.Value <= 56 &&
-                           definition.Effect == effect.Id.Value)
+                           definition.Id.ChampionsNumber <= 56 &&
+                           new EffectId(definition.Effect) == effect.Id)
                        ?.Name
-                   ?? $"Funky--{effect.Id.Value}";
+                   ?? $"Funky--{effect.Id.ChampionsNumber}";
         }
-        return effect.Id.Value switch
+        return effect.Id.ChampionsNumber switch
         {
             4 => "Dispel Evil",
             27 => "Fumbling",
@@ -2720,7 +2720,7 @@ public sealed class CampScreenSession
                     character.Identity.Name,
                     !character.InPlay,
                     KnownSpellDefinitions.All[
-                            completion.Spell.Value - 1]
+                            completion.Spell.ChampionsNumber - 1]
                         .Name,
                     CharacterReadyToTrain:
                         CharacterTrainingService.IsReadyToTrain(character));
@@ -2898,7 +2898,7 @@ public sealed class CampScreenSession
         }
 
         var targets = castTargets.Select(Session.Party, definition);
-        if (definition.Id.Value == 85 &&
+        if (definition.Id.ChampionsNumber == 85 &&
             Session.Party.Current!.Runtime.QuickFight == 0)
         {
             Mode = CampScreenMode.CastFireShield;
@@ -3097,8 +3097,8 @@ public sealed class CampScreenSession
                     .ToArray()
                 : item.Variant is StandardItemData standard
                     ? [new SpellCastSelection(
-                        new SpellId(
-                            (byte)(standard.Effect.Value & 0x7F)),
+                        SpellId.FromChampions(
+                            (byte)(standard.Effect & 0x7F)),
                         SpellCastSource.FromItem(item))]
                     : [];
         entries = entries
@@ -3308,7 +3308,7 @@ public sealed class CampScreenSession
             .Build(character, menu, false)
             .Entries!
             .Where(entry =>
-                entry.Spell.Value > 0 &&
+                entry.Spell.ChampionsNumber > 0 &&
                 KnownSpellDefinitions.All.Any(
                     definition => definition.Id == entry.Spell))
             .ToArray();
@@ -3372,7 +3372,7 @@ public sealed class CampScreenSession
                 false);
         spellEntries = menu.Entries!
             .Where(entry =>
-                entry.Spell.Value > 0 &&
+                entry.Spell.ChampionsNumber > 0 &&
                 KnownSpellDefinitions.All.Any(
                     definition => definition.Id == entry.Spell))
             .ToArray();
@@ -3420,7 +3420,7 @@ public sealed class CampScreenSession
         foreach (var entry in entries)
         {
             var definition = KnownSpellDefinitions.All[
-                entry.Spell.Value - 1];
+                entry.Spell.ChampionsNumber - 1];
             if (level != definition.Level)
             {
                 level = definition.Level;
@@ -3664,7 +3664,7 @@ public sealed class CampScreenSession
     private static string SpellLabel(SpellMenuEntry entry)
     {
         var definition = KnownSpellDefinitions.All[
-            entry.Spell.Value - 1];
+            entry.Spell.ChampionsNumber - 1];
         var name = string.IsNullOrEmpty(definition.Name)
             ? "Unnamed spell"
             : definition.Name;

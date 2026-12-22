@@ -69,7 +69,7 @@ public sealed class CombatAddEffectWithMessageService
         // through. The port's owner falls back to the first party member
         // (Resolve), and with none to the creature itself.
         var standIn = owner ?? target;
-        var spell = currentSpell is { Value: > 0 } id
+        var spell = currentSpell is { ChampionsNumber: > 0 } id
             ? KnownSpellDefinitions.All.Single(candidate =>
                 candidate.Id == id)
             : new SpellDefinition(new(0), 0);

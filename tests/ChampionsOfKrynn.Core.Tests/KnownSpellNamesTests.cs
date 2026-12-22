@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Tests;
@@ -9,13 +10,13 @@ public sealed class KnownSpellNamesTests
     [InlineData(107, "Burning Hands")]
     public void ReturnsEstablishedSpellName(byte id, string expected)
     {
-        Assert.Equal(expected, KnownSpellNames.Get(new(id)));
+        Assert.Equal(expected, KnownSpellNames.Get(SpellId.FromChampions(id)));
     }
 
     [Fact]
     public void ReturnsNullForUnnamedSpell()
     {
-        Assert.Null(KnownSpellNames.Get(new(57)));
+        Assert.Null(KnownSpellNames.Get(new(SpellKind.Spell57)));
     }
 
     [Theory]
@@ -23,6 +24,6 @@ public sealed class KnownSpellNamesTests
     [InlineData(108)]
     public void ReturnsNullForInvalidSpellId(byte id)
     {
-        Assert.Null(KnownSpellNames.Get(new(id)));
+        Assert.Null(KnownSpellNames.Get(SpellId.FromChampions(id)));
     }
 }

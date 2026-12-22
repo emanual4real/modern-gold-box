@@ -106,7 +106,7 @@ public sealed class ItemAppraisalService
                         ? "Gem"
                         : "Jewelry",
                     new(47),
-                    new StandardItemData(0, new(0), 0),
+                    new StandardItemData(0, 0, 0),
                     thirdNameId:
                         kind == AppraisalKind.Gem
                             ? (byte)122

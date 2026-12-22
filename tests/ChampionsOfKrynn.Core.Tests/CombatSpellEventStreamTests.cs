@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -120,8 +121,8 @@ public sealed class CombatSpellEventStreamTests
     public void CastingTargetLosesTheSpellAfterTheDamage()
     {
         var (session, _, enemy) = Arena();
-        enemy.Character.Spells.SetMemorized(0, new(15));
-        enemy.QueuedSpell = new(15);
+        enemy.Character.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
+        enemy.QueuedSpell = new(SpellKind.MagicMissile);
         enemy.Movement = 6;
         enemy.Initiative = 5;
 
@@ -205,7 +206,7 @@ public sealed class CombatSpellEventStreamTests
         var flight = new SpellPresentationEvent(
             SpellPresentationEventKind.ProjectileAnimation,
             CasterId,
-            new(15),
+            new(SpellKind.MagicMissile),
             EnemyId,
             Origin: new(1, 1),
             Destination: new(5, 1));
@@ -213,7 +214,7 @@ public sealed class CombatSpellEventStreamTests
         var result = Dispatch(session, 15, EnemyId, flight);
 
         var mask = SourceCombatSpellCatalog.Create()
-            .Get(new(15)).ElementMask;
+            .Get(new(SpellKind.MagicMissile)).ElementMask;
         Assert.Equal(
             [
                 new CombatSpellPresentationEvent(flight),
@@ -393,7 +394,7 @@ public sealed class CombatSpellEventStreamTests
             new(1),
             "Plain item",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = true,
         };
@@ -436,7 +437,7 @@ public sealed class CombatSpellEventStreamTests
             new(id),
             $"Cursed item {id}",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Cursed = true,
             Equipped = true,
@@ -468,7 +469,7 @@ public sealed class CombatSpellEventStreamTests
         params SpellPresentationEvent[] castEvents)
     {
         var cast = new CombatSpellCastOutcome(
-            new(spell),
+            SpellId.FromChampions(spell),
             CasterId,
             target,
             Delayed: false,

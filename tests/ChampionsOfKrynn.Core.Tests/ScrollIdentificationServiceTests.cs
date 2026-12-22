@@ -96,7 +96,7 @@ public sealed class ScrollIdentificationServiceTests
         var selection = new SpellMenuListBuilder()
             .Build(character, SpellMenuMode.AllScrolls, false);
 
-        Assert.Equal([15, 21], selection.Spells.Select(spell => spell.Value));
+        Assert.Equal([15, 21], selection.Spells.Select(spell => spell.ChampionsNumber));
         Assert.Equal(0x20, first.UnidentifiedMask);
         Assert.Equal(0x20, second.UnidentifiedMask);
     }
@@ -124,7 +124,7 @@ public sealed class ScrollIdentificationServiceTests
             "Scroll",
             new(40),
             new ScrollData(
-                new(new(spell), false),
+                new(SpellId.FromChampions(spell), false),
                 new(new(0), false),
                 new(new(0), false)))
         {

@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -36,7 +37,7 @@ public sealed class CombatConfusionEffectServiceTests
         var session = new CombatSession([combatant], new FixedRandom(1));
         session.Start();
         combatant.Character.SavingThrows.Set(4, 10);
-        combatant.Character.AddEffect(new(new(8), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(EffectKind.ProtectionFromEvil), 0, 1, 0));
         combatant.Character.AddEffect(new(KnownEffectIds.Confusion, 5, 1, 0));
 
         new CombatConfusionEffectService(new SequenceRandom(90, 10))

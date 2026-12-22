@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -43,7 +44,7 @@ public sealed class CombatEffectConditionServiceTests
             CombatSide.Player,
             new(2, 1));
         creature.Character.AddEffect(new(
-            new(6),
+            new(EffectKind.Entangled),
             0,
             5,
             0));
@@ -65,7 +66,7 @@ public sealed class CombatEffectConditionServiceTests
                     [target]));
 
         Assert.Equal(
-            [new EffectId(6)],
+            [new EffectId(EffectKind.Entangled)],
             result.Applied);
         Assert.Empty(result.Unsupported);
         Assert.False(target.IsInPlay);
@@ -73,7 +74,7 @@ public sealed class CombatEffectConditionServiceTests
         Assert.Equal(0, creature.Movement);
         Assert.Equal(0, Assert.Single(
             creature.Character.Effects,
-            effect => effect.Id == new EffectId(6)).Strength);
+            effect => effect.Id == new EffectId(EffectKind.Entangled)).Strength);
     }
 
     [Fact]
@@ -88,7 +89,7 @@ public sealed class CombatEffectConditionServiceTests
             CombatSide.Player,
             new(2, 1));
         creature.Character.AddEffect(new(
-            new(78),
+            new(EffectKind.StoredFireball),
             0,
             1,
             0));
@@ -108,9 +109,9 @@ public sealed class CombatEffectConditionServiceTests
                     [target]));
 
         Assert.Equal(
-            [new EffectId(78)],
+            [new EffectId(EffectKind.StoredFireball)],
             result.Applied);
-        Assert.False(creature.Character.HasEffect(new(78)));
+        Assert.False(creature.Character.HasEffect(new(EffectKind.StoredFireball)));
         Assert.False(target.IsInPlay);
     }
 
@@ -144,7 +145,7 @@ public sealed class CombatEffectConditionServiceTests
             combatant.Character.CurrentHitPoints = 100;
         }
         creature.Character.AddEffect(new(
-            new(78),
+            new(EffectKind.StoredFireball),
             0,
             1,
             0));
@@ -165,8 +166,8 @@ public sealed class CombatEffectConditionServiceTests
                     target.Position,
                     [target]));
 
-        Assert.Equal([new EffectId(78)], result.Applied);
-        Assert.False(creature.Character.HasEffect(new(78)));
+        Assert.Equal([new EffectId(EffectKind.StoredFireball)], result.Applied);
+        Assert.False(creature.Character.HasEffect(new(EffectKind.StoredFireball)));
         Assert.Equal(expectedHitPoints, target.Character.CurrentHitPoints);
         Assert.Equal(
             expectedHitPoints,
@@ -198,7 +199,7 @@ public sealed class CombatEffectConditionServiceTests
             CombatSide.Player,
             new(20, 1));
         creature.Character.AddEffect(new(
-            new(78),
+            new(EffectKind.StoredFireball),
             0,
             1,
             0));
@@ -218,7 +219,7 @@ public sealed class CombatEffectConditionServiceTests
                     target.Position,
                     [target]));
 
-        Assert.True(creature.Character.HasEffect(new(78)));
+        Assert.True(creature.Character.HasEffect(new(EffectKind.StoredFireball)));
         Assert.Equal(10, target.Character.CurrentHitPoints);
         Assert.DoesNotContain(
             session.TakeEvents().OfType<
@@ -246,7 +247,7 @@ public sealed class CombatEffectConditionServiceTests
             CombatSide.Player,
             new(2, 1));
         creature.Character.AddEffect(new(
-            new(effectId),
+            EffectId.FromChampions(effectId),
             0,
             effectId == 4 ? (byte)3 : (byte)1,
             0));
@@ -267,7 +268,7 @@ public sealed class CombatEffectConditionServiceTests
                     [target]));
 
         Assert.Equal(
-            [new EffectId(effectId)],
+            [EffectId.FromChampions(effectId)],
             result.Applied);
         Assert.Empty(result.Unsupported);
         Assert.Equal(
@@ -336,10 +337,10 @@ public sealed class CombatEffectConditionServiceTests
             1,
             0));
         var spell = new SpellDefinition(
-            new(200),
+            new((SpellKind)200),
             3,
             Area: 4,
-            Effect: 52);
+            Effect: EffectKind.Held);
 
         var result =
             new CombatEffectApplicationConditionService(
@@ -348,7 +349,7 @@ public sealed class CombatEffectConditionServiceTests
                     target,
                     caster,
                     spell,
-                    new(52),
+                    new(EffectKind.Held),
                     3,
                     DamageElement.None);
 
@@ -368,8 +369,8 @@ public sealed class CombatEffectConditionServiceTests
                      KnownEffectIds.MirrorImage,
                      KnownEffectIds.Shield,
                      KnownEffectIds.GenericNoOpNinetyTwo,
-                     new EffectId(102),
-                     new EffectId(20),
+                     new EffectId(EffectKind.Effect102),
+                     new EffectId(EffectKind.ResistFire),
                      KnownEffectIds.ResistCold,
                      KnownEffectIds.RingFireRes,
                      KnownEffectIds.CancelDamage,
@@ -389,8 +390,8 @@ public sealed class CombatEffectConditionServiceTests
                 KnownEffectIds.CancelDamage,
                 KnownEffectIds.RingFireRes,
                 KnownEffectIds.ResistCold,
-                new EffectId(20),
-                new EffectId(102),
+                new EffectId(EffectKind.ResistFire),
+                new EffectId(EffectKind.Effect102),
                 KnownEffectIds.Shield,
                 KnownEffectIds.MirrorImage,
                 KnownEffectIds.ImmuneCold,
@@ -419,7 +420,7 @@ public sealed class CombatEffectConditionServiceTests
             1,
             0));
         var spell = KnownSpellDefinitions.All.Single(
-            definition => definition.Id == new SpellId(15));
+            definition => definition.Id == new SpellId(SpellKind.MagicMissile));
 
         var result =
             new CombatIncomingDamageEffectService(
@@ -431,7 +432,7 @@ public sealed class CombatEffectConditionServiceTests
                     10,
                     1,
                     8,
-                    new(55),
+                    new(EffectKind.Poisoned),
                     11,
                     saved: false,
                     multiTarget: false);
@@ -458,10 +459,10 @@ public sealed class CombatEffectConditionServiceTests
             1,
             0));
         var spell = new SpellDefinition(
-            new(200),
+            new((SpellKind)200),
             3,
             Area: 15,
-            Effect: 55);
+            Effect: EffectKind.Poisoned);
 
         var result =
             new CombatIncomingDamageEffectService(
@@ -473,14 +474,14 @@ public sealed class CombatEffectConditionServiceTests
                     10,
                     1,
                     8,
-                    new(55),
+                    new(EffectKind.Poisoned),
                     3,
                     saved: false,
                     multiTarget: false);
 
         Assert.Same(caster, result.Target);
         Assert.Equal(10, result.Damage);
-        Assert.Equal(new EffectId(55), result.PendingEffect);
+        Assert.Equal(new EffectId(EffectKind.Poisoned), result.PendingEffect);
     }
 
     [Fact]
@@ -653,8 +654,8 @@ public sealed class CombatEffectConditionServiceTests
             new(2, 1),
             2);
         defender.Character.AddEffect(new(KnownEffectIds.Coughing, 0, 1, 0));
-        defender.Character.AddEffect(new(new(45), 0, 1, 0));
-        defender.Character.AddEffect(new(new(8), 0, 1, 0));
+        defender.Character.AddEffect(new(new(EffectKind.ProtectionFromEvilRadius), 0, 1, 0));
+        defender.Character.AddEffect(new(new(EffectKind.ProtectionFromEvil), 0, 1, 0));
         defender.Character.AddEffect(new(KnownEffectIds.Shield, 0, 1, 0));
         defender.Character.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
 
@@ -671,8 +672,8 @@ public sealed class CombatEffectConditionServiceTests
             [
                 KnownEffectIds.Blind,
                 KnownEffectIds.Shield,
-                new EffectId(8),
-                new EffectId(45),
+                new EffectId(EffectKind.ProtectionFromEvil),
+                new EffectId(EffectKind.ProtectionFromEvilRadius),
                 KnownEffectIds.Coughing,
             ],
             result.Applied);
@@ -792,7 +793,7 @@ public sealed class CombatEffectConditionServiceTests
             .Apply(
                 target,
                 caster,
-                new SpellDefinition(new(spellId), level),
+                new SpellDefinition(SpellId.FromChampions(spellId), level),
                 5,
                 0,
                 0,
@@ -869,8 +870,8 @@ public sealed class CombatEffectConditionServiceTests
     {
         // effhndlr.pas:1308-1321 doubles currentDamage through its Byte type.
         var (session, combatant) = Encounter();
-        combatant.Character.AddEffect(new(new(effectId), 0, 1, 0));
-        combatant.Character.AddEffect(new(new(effectId), 0, 2, 0));
+        combatant.Character.AddEffect(new(EffectId.FromChampions(effectId), 0, 1, 0));
+        combatant.Character.AddEffect(new(EffectId.FromChampions(effectId), 0, 2, 0));
 
         var result = new CombatEffectConditionService(
             new FixedRandom(1))
@@ -1341,7 +1342,7 @@ public sealed class CombatEffectConditionServiceTests
         combatant.Character.Status = CreatureStatus.Dead;
         combatant.Character.InPlay = false;
         combatant.Character.CurrentHitPoints = 0;
-        combatant.Character.Spells.SetMemorized(0, new(7));
+        combatant.Character.Spells.SetMemorized(0, new(SpellKind.ProtectionFromGoodCleric));
         combatant.Character.AddEffect(new(
             KnownEffectIds.ReviveAsMad,
             0,
@@ -1396,7 +1397,7 @@ public sealed class CombatEffectConditionServiceTests
         creature.Character.InPlay = false;
         creature.Character.CurrentHitPoints = 0;
         creature.Character.AddEffect(new(
-            new(effectId),
+            EffectId.FromChampions(effectId),
             0,
             1,
             0));
@@ -1408,7 +1409,7 @@ public sealed class CombatEffectConditionServiceTests
             creature.Character.Status);
         Assert.True(creature.IsInPlay);
         Assert.Equal(0, creature.Character.CurrentHitPoints);
-        Assert.True(creature.Character.HasEffect(new(effectId)));
+        Assert.True(creature.Character.HasEffect(EffectId.FromChampions(effectId)));
         Assert.False(creature.Character.HasEffect(
             KnownEffectIds.EndTransformation));
         Assert.False(creature.Character.HasEffect(
@@ -1423,7 +1424,7 @@ public sealed class CombatEffectConditionServiceTests
         combatant.Character.InPlay = false;
         combatant.Character.CurrentHitPoints = 0;
         combatant.Character.AddEffect(new(KnownEffectIds.Animated, 0, 1, 0));
-        combatant.Character.AddEffect(new(new(4), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(EffectKind.DispellingEvil), 0, 1, 0));
         combatant.Character.AddEffect(new(KnownEffectIds.Immolate, 0, 1, 0));
         combatant.Character.AddEffect(new(KnownEffectIds.CombatBonus, 0, 1, 0));
         combatant.Character.AddEffect(new(
@@ -1440,7 +1441,7 @@ public sealed class CombatEffectConditionServiceTests
         Assert.Equal(20, combatant.Character.CurrentHitPoints);
         Assert.False(combatant.Character.HasEffect(
             KnownEffectIds.Animated));
-        Assert.False(combatant.Character.HasEffect(new(4)));
+        Assert.False(combatant.Character.HasEffect(new(EffectKind.DispellingEvil)));
         Assert.False(combatant.Character.HasEffect(
             KnownEffectIds.Immolate));
         Assert.False(combatant.Character.HasEffect(
@@ -1567,7 +1568,7 @@ public sealed class CombatEffectConditionServiceTests
             1,
             0));
         enemy.Character.AddEffect(new(
-            new(protectionId),
+            EffectId.FromChampions(protectionId),
             0,
             1,
             0));
@@ -1619,9 +1620,9 @@ public sealed class CombatEffectConditionServiceTests
         // in that order; effect 3 runs EffSticksToSnakes
         // (effhndlr.pas:767-781).
         var (session, combatant) = Encounter();
-        combatant.Character.AddEffect(new(new(51), 0, 1, 0));
-        combatant.Character.AddEffect(new(new(3), 0, 1, 0));
-        combatant.Character.AddEffect(new(new(27), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(EffectKind.Effect51), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(EffectKind.Snakes), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(EffectKind.Befuddled), 0, 1, 0));
         combatant.Movement = 10;
 
         var result = new CombatEffectConditionService(
@@ -1632,10 +1633,10 @@ public sealed class CombatEffectConditionServiceTests
                 7);
 
         Assert.Equal(
-            [new EffectId(51), new(3), new(27)],
+            [new EffectId(EffectKind.Effect51), new(EffectKind.Snakes), new(EffectKind.Befuddled)],
             result.Encountered);
         Assert.Equal(
-            [new EffectId(51), new(3), new(27)],
+            [new EffectId(EffectKind.Effect51), new(EffectKind.Snakes), new(EffectKind.Befuddled)],
             result.Applied);
         Assert.Empty(result.Unsupported);
         Assert.Equal(0, combatant.Movement);

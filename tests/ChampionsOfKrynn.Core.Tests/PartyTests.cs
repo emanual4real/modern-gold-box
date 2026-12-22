@@ -98,7 +98,7 @@ public sealed class PartyTests
             new(1),
             "First item",
             KnownItemTypes.Hoopak,
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = true,
         });

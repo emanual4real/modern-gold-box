@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Items;
 
@@ -13,7 +14,7 @@ public sealed class ItemDisplayNameServiceTests
             "Stale",
             new(40),
             new ScrollData(
-                new(new(9), false),
+                new(new(SpellKind.BurningHands), false),
                 new(new(0), false),
                 new(new(0), false)),
             100,
@@ -40,7 +41,7 @@ public sealed class ItemDisplayNameServiceTests
             new(1),
             "Stale name",
             new(18),
-            new StandardItemData(0, new(0), 0),
+            new StandardItemData(0, 0, 0),
             firstNameId: 18)
         {
             Quantity = quantity,
@@ -58,7 +59,7 @@ public sealed class ItemDisplayNameServiceTests
             new(1),
             "Stale",
             new(18),
-            new StandardItemData(0, new(0), 0),
+            new StandardItemData(0, 0, 0),
             firstNameId: 18)
         {
             Plus = 1,
@@ -73,7 +74,7 @@ public sealed class ItemDisplayNameServiceTests
             new(2),
             "Stale",
             new(18),
-            new StandardItemData(0, new(0), 0),
+            new StandardItemData(0, 0, 0),
             firstNameId: 18)
         {
             Plus = 1,

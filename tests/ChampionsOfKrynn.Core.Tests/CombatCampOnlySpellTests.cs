@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -31,13 +32,13 @@ public sealed class CombatCampOnlySpellTests
         var initiative = caster.Initiative;
         var movement = caster.Movement;
         Assert.True(initiative > 0);
-        Assert.False(command.IsDelayed(new(18)));
+        Assert.False(command.IsDelayed(new(SpellKind.ReadMagic)));
 
         var outcome = command.Begin(
             session,
             caster,
             target,
-            new(18),
+            new(SpellKind.ReadMagic),
             SpellCastSource.FromItem(scroll));
 
         Assert.True(outcome.Completed);
@@ -62,7 +63,7 @@ public sealed class CombatCampOnlySpellTests
                 session,
                 caster,
                 target,
-                new(29),
+                new(SpellKind.DetectInvisibility),
                 SpellCastSource.FromItem(scroll));
 
         Assert.Equal(0, caster.Initiative);
@@ -74,16 +75,16 @@ public sealed class CombatCampOnlySpellTests
     {
         // cbtacts.pas:1271-1275 CastSpellCombat: 'Camp Only Spell'.
         var (session, caster, target) = CreateEncounter();
-        caster.Character.Spells.SetMemorized(0, new(18));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.ReadMagic));
         var command = new CombatSpellCommand(
             SourceCombatSpellCatalog.Create(),
             new FixedRandom(1));
 
         Assert.Throws<InvalidOperationException>(
-            () => command.Begin(session, caster, target, new(18)));
+            () => command.Begin(session, caster, target, new(SpellKind.ReadMagic)));
         Assert.Contains(
             caster.Character.Spells.Memorized,
-            slot => slot?.Spell == new SpellId(18));
+            slot => slot?.Spell == new SpellId(SpellKind.ReadMagic));
     }
 
     [Fact]
@@ -96,7 +97,7 @@ public sealed class CombatCampOnlySpellTests
             var (session, caster, target) = CreateEncounter();
             var result = Cast(session, caster, target, spell);
 
-            Assert.True(caster.Character.HasEffect(new((byte)effect)));
+            Assert.True(caster.Character.HasEffect(EffectId.FromChampions((byte)effect)));
             Assert.Contains(
                 result.Events.OfType<CombatSpellPresentationEvent>(),
                 presentation =>
@@ -291,7 +292,7 @@ public sealed class CombatCampOnlySpellTests
                 session,
                 caster,
                 target,
-                new((byte)spell),
+                SpellId.FromChampions((byte)spell),
                 SpellCastSource.FromItem(scroll));
         return new CombatSpellEffectDispatcher(
                 catalog,
@@ -306,7 +307,7 @@ public sealed class CombatCampOnlySpellTests
             "Scroll",
             new(40),
             new ScrollData(
-                new(new((byte)spell), false),
+                new(SpellId.FromChampions((byte)spell), false),
                 new(new(0), false),
                 new(new(0), false)));
         caster.Character.AddItem(scroll);

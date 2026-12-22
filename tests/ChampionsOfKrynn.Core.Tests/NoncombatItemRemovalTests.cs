@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
@@ -20,7 +21,7 @@ public sealed class NoncombatItemRemovalTests
     [InlineData(95)]
     public void HandlesTheFlaggedLeftovers(byte id)
     {
-        Assert.True(NoncombatItemRemoval.Handles(new(id)));
+        Assert.True(NoncombatItemRemoval.Handles(EffectId.FromChampions(id)));
     }
 
     [Theory]
@@ -29,7 +30,7 @@ public sealed class NoncombatItemRemovalTests
     [InlineData(1)]
     public void LeavesEveryOtherEffect(byte id)
     {
-        Assert.False(NoncombatItemRemoval.Handles(new(id)));
+        Assert.False(NoncombatItemRemoval.Handles(EffectId.FromChampions(id)));
     }
 
     [Fact]
@@ -77,7 +78,7 @@ public sealed class NoncombatItemRemovalTests
         wielder.Status = CreatureStatus.Dead;
         wielder.InPlay = false;
         wielder.CurrentHitPoints = 0;
-        wielder.Spells.SetMemorized(0, new(1));
+        wielder.Spells.SetMemorized(0, new(SpellKind.BlessCleric));
         wielder.AddEffect(new(KnownEffectIds.ReviveAsMad, 0, 255, 0));
 
         var messages = NoncombatItemRemoval.Apply(
@@ -143,7 +144,7 @@ public sealed class NoncombatItemRemovalTests
 
         var messages = NoncombatItemRemoval.Apply(
             CreateCharacter(),
-            Removal(new(id), 0),
+            Removal(EffectId.FromChampions(id), 0),
             random);
 
         Assert.Equal(1, random.Consumed);

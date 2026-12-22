@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Characters;
@@ -364,17 +365,17 @@ public sealed class CharacterTrainingService
         switch (mageLevel)
         {
             case 2:
-                character.Spells.SetKnown(new(15), true);
+                character.Spells.SetKnown(new(SpellKind.MagicMissile), true);
                 break;
             case 3:
-                character.Spells.SetKnown(new(34), true);
-                character.Spells.SetKnown(new(10), true);
+                character.Spells.SetKnown(new(SpellKind.StinkingCloud), true);
+                character.Spells.SetKnown(new(SpellKind.CharmPersonMage), true);
                 break;
             case 4:
-                character.Spells.SetKnown(new(31), true);
+                character.Spells.SetKnown(new(SpellKind.Knock), true);
                 break;
             case 5:
-                character.Spells.SetKnown(new(47), true);
+                character.Spells.SetKnown(new(SpellKind.Fireball), true);
                 break;
         }
     }

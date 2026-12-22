@@ -80,7 +80,7 @@ public sealed class CampSpellPreparation
     {
         if (!spells.TryGetValue(id, out var spell))
         {
-            throw new InvalidOperationException($"No spell definition exists for spell ID {id.Value}.");
+            throw new InvalidOperationException($"No spell definition exists for spell ID {id.ChampionsNumber}.");
         }
 
         return spell.Level;

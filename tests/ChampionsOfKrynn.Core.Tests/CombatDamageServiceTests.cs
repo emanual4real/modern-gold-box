@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -352,9 +353,9 @@ public sealed class CombatDamageServiceTests
     public void InterruptsQueuedSpellUsingFirstMatchRule()
     {
         var defender = CreateDefender(10);
-        defender.Character.Spells.SetMemorized(0, new(7));
-        defender.Character.Spells.SetMemorized(1, new(7));
-        defender.QueuedSpell = new(7);
+        defender.Character.Spells.SetMemorized(0, new(SpellKind.ProtectionFromGoodCleric));
+        defender.Character.Spells.SetMemorized(1, new(SpellKind.ProtectionFromGoodCleric));
+        defender.QueuedSpell = new(SpellKind.ProtectionFromGoodCleric);
         defender.CanCast = true;
 
         CombatDamageService.Apply(defender, 1);
@@ -381,7 +382,7 @@ public sealed class CombatDamageServiceTests
         defender.Guarding = true;
         defender.Movement = 6;
         defender.CanCast = true;
-        defender.Character.AddEffect(new(new(id), 0, 0, 255));
+        defender.Character.AddEffect(new(EffectId.FromChampions(id), 0, 0, 255));
 
         var result = CombatDamageService.Apply(defender, 1);
 
@@ -405,8 +406,8 @@ public sealed class CombatDamageServiceTests
         var defender = CreateDefender(1);
         defender.Guarding = true;
         defender.Movement = 6;
-        defender.Character.AddEffect(new(new(id), 0, 0, 0));
-        defender.Character.AddEffect(new(new(id), 0, 0, 1));
+        defender.Character.AddEffect(new(EffectId.FromChampions(id), 0, 0, 0));
+        defender.Character.AddEffect(new(EffectId.FromChampions(id), 0, 0, 1));
 
         CombatDamageService.Apply(defender, 1);
 

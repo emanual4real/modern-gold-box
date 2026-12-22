@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -19,7 +20,7 @@ namespace ChampionsOfKrynn.Core.Tests;
 /// </remarks>
 public sealed class JavelinOfLightningSpellTests
 {
-    private static readonly SpellId Javelin = new(60);
+    private static readonly SpellId Javelin = new(SpellKind.ItemSpell60);
     private const byte Floor = 23;
     private const byte Wall = 1;
     private const int SaveTarget = 10;
@@ -50,7 +51,7 @@ public sealed class JavelinOfLightningSpellTests
         Assert.Equal(4, definition.Area);
         Assert.Equal(2, definition.SaveEffect);
         Assert.Equal(4, definition.SaveType);
-        Assert.Equal(0, definition.Effect);
+        Assert.Equal(EffectKind.None, definition.Effect);
     }
 
     [Fact]

@@ -26,7 +26,8 @@ internal static class EquipmentItemEffect
         Item item,
         bool equipping)
     {
-        var (special, effect) = ReadVariant(item);
+        var (special, effectByte) = ReadVariant(item);
+        var effect = EffectId.FromChampions(effectByte);
         // viewchar.pas:619, 627, 660: hasSpecial is special > $7F.
         if ((special & 0x80) == 0)
             return null;
@@ -105,13 +106,13 @@ internal static class EquipmentItemEffect
         return character.RemoveEffectWithResult(effect, null);
     }
 
-    internal static (byte Special, EffectId Effect) ReadVariant(Item item) =>
+    internal static (byte Special, byte Effect) ReadVariant(Item item) =>
         item.Variant switch
         {
             StandardItemData standard => (standard.Special, standard.Effect),
             ScrollData scroll => (
                 EncodeScrollSpell(scroll.Third),
-                new(EncodeScrollSpell(scroll.Second))),
+                EncodeScrollSpell(scroll.Second)),
             _ => throw new ArgumentException($"Unsupported item variant {item.Variant.GetType().Name}.", nameof(item)),
         };
 
@@ -126,10 +127,10 @@ internal static class EquipmentItemEffect
         {
             StandardItemData standard => standard.Special,
             ScrollData scroll => EncodeScrollSpell(scroll.Third),
-            RandomItemData random => random.Third.Value,
+            RandomItemData random => EncodeScrollSpell(random.Third),
             _ => throw new ArgumentException($"Unsupported item variant {item.Variant.GetType().Name}.", nameof(item)),
         };
 
     private static byte EncodeScrollSpell(ScrollSpell spell) =>
-        (byte)(spell.Spell.Value | (spell.Pending ? 0x80 : 0));
+        (byte)(spell.Spell.ChampionsNumber | (spell.Pending ? 0x80 : 0));
 }

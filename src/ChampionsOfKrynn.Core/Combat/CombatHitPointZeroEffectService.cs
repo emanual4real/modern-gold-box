@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Items;
@@ -157,7 +158,7 @@ public sealed class CombatHitPointZeroEffectService
             255,
             0));
         target.Character.RemoveEffect(KnownEffectIds.Animated);
-        target.Character.RemoveEffect(new(4));
+        target.Character.RemoveEffect(new(EffectKind.DispellingEvil));
         target.Character.RemoveEffect(KnownEffectIds.Immolate);
         target.Character.RemoveEffect(KnownEffectIds.CombatBonus);
         target.Character.RemoveEffect(KnownEffectIds.EndTransformation);

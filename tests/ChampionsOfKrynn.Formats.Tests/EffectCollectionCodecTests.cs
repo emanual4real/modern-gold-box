@@ -23,7 +23,7 @@ public sealed class EffectCollectionCodecTests
         var records = codec.Read(bytes);
 
         Assert.Equal(2, records.Count);
-        Assert.Equal(15, records[0].Id.Value);
+        Assert.Equal(15, records[0].Id.ChampionsNumber);
         Assert.Equal(bytes, codec.Write(records));
     }
 

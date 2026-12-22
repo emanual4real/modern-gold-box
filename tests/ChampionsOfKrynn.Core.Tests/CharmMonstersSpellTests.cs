@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -20,7 +21,7 @@ public sealed class CharmMonstersSpellTests
     [Fact]
     public void ProfileUsesTheSpellTableValues()
     {
-        var spell = new SpellId(81);
+        var spell = new SpellId(SpellKind.CharmMonsters);
         var definition = KnownSpellDefinitions.All.Single(
             candidate => candidate.Id == spell);
 
@@ -41,7 +42,7 @@ public sealed class CharmMonstersSpellTests
         Assert.Equal(5, definition.Area);
         Assert.Equal(1, definition.SaveEffect);
         Assert.Equal(4, definition.SaveType);
-        Assert.Equal(11, definition.Effect);
+        Assert.Equal(EffectKind.Charm, definition.Effect);
         Assert.Equal(0, definition.DurationBase);
         Assert.Equal(0, definition.DurationPerLevel);
     }
@@ -198,7 +199,7 @@ public sealed class CharmMonstersSpellTests
         params CombatantState[] picks)
     {
         var cast = new CombatSpellCastOutcome(
-            new(81),
+            new(SpellKind.CharmMonsters),
             caster.Character.Identity.Id,
             picks[^1].Character.Identity.Id,
             Delayed: false,

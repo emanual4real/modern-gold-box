@@ -143,7 +143,7 @@ public sealed class EclTreasureServiceTests
             new(39),
             new StandardItemData(
                 0,
-                new(0),
+                0,
                 0));
 
     private sealed class FixedRandom(

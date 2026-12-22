@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Engine;
@@ -180,7 +181,7 @@ public sealed class EclDamageServiceTests
         current.SavingThrows.Set(0, 20);
         var protectedMember = Character(2, 20);
         protectedMember.SavingThrows.Set(0, 12);
-        protectedMember.AddEffect(new(new(8), 0, 1, 0));
+        protectedMember.AddEffect(new(new(EffectKind.ProtectionFromEvil), 0, 1, 0));
         var party = new Party([current, protectedMember]);
         party.Select(current.Identity.Id);
 

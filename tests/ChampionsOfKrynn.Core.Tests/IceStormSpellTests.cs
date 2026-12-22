@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -19,7 +20,7 @@ namespace ChampionsOfKrynn.Core.Tests;
 /// </summary>
 public sealed class IceStormSpellTests
 {
-    private static readonly SpellId IceStorm = new(87);
+    private static readonly SpellId IceStorm = new(SpellKind.IceStorm);
 
     [Fact]
     public void IceStormProfileUsesTheSpellTableAndHandlerValues()
@@ -49,7 +50,7 @@ public sealed class IceStormSpellTests
         Assert.Equal(1, definition.RangePerLevel);
         Assert.Equal(10, definition.Area);
         Assert.Equal(0, definition.SaveEffect);
-        Assert.Equal(0, definition.Effect);
+        Assert.Equal(EffectKind.None, definition.Effect);
         Assert.Equal(1, definition.CombatOk);
     }
 

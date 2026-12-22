@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
@@ -61,8 +62,8 @@ public sealed class CombatIncomingDamageEffectService
                 if (random.Next(1, 100) <= chance)
                 {
                     damage = 0;
-                    if (pendingEffect != new EffectId(91) &&
-                        pendingEffect != new EffectId(82))
+                    if (pendingEffect != new EffectId(EffectKind.Effect91) &&
+                        pendingEffect != new EffectId(EffectKind.FrightenAllEnemies))
                     {
                         resolvedEffect = null;
                     }
@@ -109,13 +110,13 @@ public sealed class CombatIncomingDamageEffectService
             {
                 damage >>= 1;
             }
-            else if (effectId == new EffectId(20) &&
+            else if (effectId == new EffectId(EffectKind.ResistFire) &&
                 (elementMask & 0x01) != 0)
             {
                 damage >>= 1;
             }
             else if (effectId == KnownEffectIds.Shield &&
-                spell.Id.Value == 15)
+                spell.Id.ChampionsNumber == 15)
             {
                 damage = 0;
                 resolvedEffect = null;
@@ -141,7 +142,7 @@ public sealed class CombatIncomingDamageEffectService
             else if (effectId == KnownEffectIds.MinorGlobe &&
                 // effhndlr.pas:1404: currentSpell 0 (no spell, as for a
                 // monster's breath) is not stopped.
-                spell.Id.Value > 0 &&
+                spell.Id.ChampionsNumber > 0 &&
                 spell.Level < 4)
             {
                 damage = 0;

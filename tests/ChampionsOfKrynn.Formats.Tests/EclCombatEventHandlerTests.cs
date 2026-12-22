@@ -172,7 +172,7 @@ public sealed class EclCombatEventHandlerTests
             new(1),
             "Synthetic bow",
             new(3),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = true,
         });
@@ -180,7 +180,7 @@ public sealed class EclCombatEventHandlerTests
             new(2),
             "Synthetic arrows",
             new(30),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = true,
             Quantity = 2,
@@ -351,7 +351,7 @@ public sealed class EclCombatEventHandlerTests
                     new(1),
                     "Loot",
                     new(1),
-                    new StandardItemData(0, new(0), 0))
+                    new StandardItemData(0, 0, 0))
                 {
                     Plus = 1,
                 });

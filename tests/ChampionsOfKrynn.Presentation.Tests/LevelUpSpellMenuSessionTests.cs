@@ -160,7 +160,7 @@ public sealed class LevelUpSpellMenuSessionTests
     private static int? Chosen(
         LevelUpSpellMenuSession session,
         MenuKey key) =>
-        session.HandleKey(key)?.Value;
+        session.HandleKey(key)?.ChampionsNumber;
 
     private static LevelUpSpellMenuSession Begin(
         int[] known,
@@ -169,7 +169,7 @@ public sealed class LevelUpSpellMenuSessionTests
         var mage = CreateMage();
         foreach (var spell in known)
         {
-            mage.Spells.SetKnown(new((byte)spell), true);
+            mage.Spells.SetKnown(SpellId.FromChampions((byte)spell), true);
         }
         foreach (var level in levels)
         {

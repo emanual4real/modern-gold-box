@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 
 namespace ChampionsOfKrynn.Core.Tests;
@@ -18,11 +19,11 @@ public sealed class CharacterCreationInitializationServiceTests
         Assert.Equal(1, dwarf.Appearance.IconSize);
         Assert.Equal(
             [26, 47, 94],
-            dwarf.Effects.Select(effect => effect.Id.Value).Order().ToArray());
+            dwarf.Effects.Select(effect => effect.Id.ChampionsNumber).Order().ToArray());
         Assert.Equal(1, kender.Appearance.IconSize);
         Assert.Equal(
             [92, 94],
-            kender.Effects.Select(effect => effect.Id.Value).Order().ToArray());
+            kender.Effects.Select(effect => effect.Id.ChampionsNumber).Order().ToArray());
         Assert.Equal(2, human.Appearance.IconSize);
         Assert.Empty(human.Effects);
     }
@@ -71,7 +72,7 @@ public sealed class CharacterCreationInitializationServiceTests
         CharacterCreationInitializationService.ApplyClass(
             character,
             CharacterClass.ClericRanger);
-        Assert.True(character.HasEffect(new(105)));
+        Assert.True(character.HasEffect(new(EffectKind.RangerBonusDamage)));
         Assert.Equal(1, character.Progression.ClassLevels[0]);
         Assert.Equal(1, character.Progression.ClassLevels[4]);
     }

@@ -262,7 +262,7 @@ public sealed class CombatAiPolicy
             return [nearest];
         }
 
-        (byte Rays, byte Reach) geometry = firstEffect.Id.Value switch
+        (byte Rays, byte Reach) geometry = firstEffect.Id.ChampionsNumber switch
         {
             6 => (Rays: (byte)3, Reach: (byte)8),
             83 => (3, 7),

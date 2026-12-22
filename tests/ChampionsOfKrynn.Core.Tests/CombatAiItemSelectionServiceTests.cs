@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
@@ -18,7 +19,7 @@ public sealed class CombatAiItemSelectionServiceTests
             "Scroll",
             new(39),
             new ScrollData(
-                new(new(3), true),
+                new(new(SpellKind.CureLightWounds), true),
                 new(new(0), false),
                 new(new(0), false)));
         scroll.Equipped = true;
@@ -26,7 +27,7 @@ public sealed class CombatAiItemSelectionServiceTests
             new(2),
             "Wand",
             new(10),
-            new StandardItemData(1, new(64), 0));
+            new StandardItemData(1, 64, 0));
         item.Equipped = true;
         combatant.Character.AddItem(scroll);
         combatant.Character.AddItem(item);
@@ -38,14 +39,14 @@ public sealed class CombatAiItemSelectionServiceTests
             hasEnemies: true,
             antiMagic: false,
             (spell, priority) =>
-                spell == new SpellId(41) &&
+                spell == new SpellId(SpellKind.DispelMagic) &&
                 priority == 7);
 
         Assert.NotNull(selected);
         Assert.Same(item, selected.Item);
         // combatai.pas:236-240 checks priority with effect - 23 (41); the cast
         // goes through ViewChar.UseItem as effect and $7F (viewchar.pas:772).
-        Assert.Equal(new SpellId(64), selected.Spell);
+        Assert.Equal(new SpellId(SpellKind.Spell64), selected.Spell);
     }
 
     [Fact]

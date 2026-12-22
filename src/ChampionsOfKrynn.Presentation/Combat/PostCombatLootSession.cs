@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
@@ -14,10 +15,10 @@ public sealed class PostCombatLootSession
         Enum.GetValues<CoinType>();
     private static readonly SpellId[] DetectSpells =
     [
-        new(5),
-        new(11),
-        new(77),
-        new(103),
+        new(SpellKind.DetectMagicCleric),
+        new(SpellKind.DetectMagicMage),
+        new(SpellKind.DetectMagicDruid),
+        new(SpellKind.DetectMagicGift),
     ];
 
     private readonly Party party;

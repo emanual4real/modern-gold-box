@@ -156,7 +156,7 @@ public sealed class ShopPurchaseServiceTests
             new(id),
             $"Shop item {id}",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Value = value,
         };

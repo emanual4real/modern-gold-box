@@ -25,10 +25,10 @@ public sealed class CampScribeCommand
         ArgumentNullException.ThrowIfNull(character);
         if (!definitions.TryGetValue(spellId, out var definition))
         {
-            return CampScribeResult.Failure($"Unknown spell ID {spellId.Value}.");
+            return CampScribeResult.Failure($"Unknown spell ID {spellId.ChampionsNumber}.");
         }
 
-        if (spellId.Value > 0 && character.Spells.Known[spellId.Value - 1])
+        if (spellId.ChampionsNumber > 0 && character.Spells.Known[spellId.ChampionsNumber - 1])
         {
             return CampScribeResult.Failure("You already know that spell.");
         }
@@ -101,32 +101,32 @@ public sealed class CampScribeCommand
                 updated = marked;
                 return true;
             case StandardItemData standard:
-                if (standard.Charges == spellId.Value)
+                if (standard.Charges == spellId.ChampionsNumber)
                 {
                     updated = standard with { Charges = (byte)(standard.Charges | PendingFlag) };
                 }
-                else if (standard.Effect.Value == spellId.Value)
+                else if (standard.Effect == spellId.ChampionsNumber)
                 {
-                    updated = standard with { Effect = new((byte)(standard.Effect.Value | PendingFlag)) };
+                    updated = standard with { Effect = (byte)(standard.Effect | PendingFlag) };
                 }
-                else if (standard.Special == spellId.Value)
+                else if (standard.Special == spellId.ChampionsNumber)
                 {
                     updated = standard with { Special = (byte)(standard.Special | PendingFlag) };
                 }
 
                 return !ReferenceEquals(updated, variant);
             case RandomItemData random:
-                if (random.First == spellId)
+                if (random.First.Spell == spellId)
                 {
-                    updated = random with { First = new((byte)(spellId.Value | PendingFlag)) };
+                    updated = random with { First = random.First with { Pending = true } };
                 }
-                else if (random.Second == spellId)
+                else if (random.Second.Spell == spellId)
                 {
-                    updated = random with { Second = new((byte)(spellId.Value | PendingFlag)) };
+                    updated = random with { Second = random.Second with { Pending = true } };
                 }
-                else if (random.Third == spellId)
+                else if (random.Third.Spell == spellId)
                 {
-                    updated = random with { Third = new((byte)(spellId.Value | PendingFlag)) };
+                    updated = random with { Third = random.Third with { Pending = true } };
                 }
 
                 return !ReferenceEquals(updated, variant);

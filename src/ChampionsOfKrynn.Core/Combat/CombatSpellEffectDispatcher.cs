@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Items;
@@ -109,7 +110,7 @@ public sealed class CombatSpellEffectDispatcher
                 session,
                 caster,
                 cast.Spell,
-                cast.Spell.Value == 2 ? "is Cursed" : "is Blessed",
+                cast.Spell.ChampionsNumber == 2 ? "is Cursed" : "is Blessed",
                 cast.Source);
             return WithPresentationEvents(
                 cast,
@@ -413,7 +414,7 @@ public sealed class CombatSpellEffectDispatcher
             var service = new AbilityEffectSpellService(random);
             SavingThrowResult? abilitySave = null;
             var applied = false;
-            switch (cast.Spell.Value)
+            switch (cast.Spell.ChampionsNumber)
             {
                 case 12:
                     applied = service.ApplyEnlarge(
@@ -436,7 +437,7 @@ public sealed class CombatSpellEffectDispatcher
                         usedItem) != 0;
                     break;
             }
-            var effect = cast.Spell.Value switch
+            var effect = cast.Spell.ChampionsNumber switch
             {
                 12 => KnownEffectIds.StrengthBonusTwelve,
                 14 => KnownEffectIds.Friends,
@@ -444,7 +445,7 @@ public sealed class CombatSpellEffectDispatcher
             };
             // magic.pas:1276-1279 SpellEnlarge and 1293 SpellReduce print
             // through PrintCreatureMessage(tgt, msg, 10, True).
-            var targetMessage = cast.Spell.Value switch
+            var targetMessage = cast.Spell.ChampionsNumber switch
             {
                 12 => applied ? "is stronger" : "is unaffected",
                 13 => applied ? "has been reduced" : null,
@@ -453,7 +454,7 @@ public sealed class CombatSpellEffectDispatcher
             };
             if (targetMessage is not null)
             {
-                session.RecordEvent(cast.Spell.Value == 14
+                session.RecordEvent(cast.Spell.ChampionsNumber == 14
                     ? new CombatSpellPresentationEvent(new(
                         SpellPresentationEventKind.TargetMessage,
                         cast.Caster,
@@ -484,7 +485,7 @@ public sealed class CombatSpellEffectDispatcher
                                 Text: $"{target.Character.Identity.Name} {targetMessage}"),
                         ]));
         }
-        if (cast.Spell.Value == 57 &&
+        if (cast.Spell.ChampionsNumber == 57 &&
             target.Character.RemoveEffect(KnownEffectIds.Slowed))
         {
             // magic.pas:1935 and fxengine.pas:706-716: the Potion of Speed
@@ -577,7 +578,7 @@ public sealed class CombatSpellEffectDispatcher
                     application.EffectApplied
                         ? 1
                         : application.DamageApplied,
-                    application.Effect.Value == 0
+                    application.Effect.ChampionsNumber == 0
                         ? null
                         : application.Effect,
                     SideApplications:
@@ -1142,7 +1143,7 @@ public sealed class CombatSpellEffectDispatcher
         CombatSpellCastOutcome cast)
     {
         var caster = session.GetCombatant(cast.Caster);
-        var haste = cast.Spell.Value == 48;
+        var haste = cast.Spell.ChampionsNumber == 48;
         var opposing = haste ? KnownEffectIds.Slowed : KnownEffectIds.Hasted;
         // SpellHaste passes curChar^.hostile; SpellSlow EnemyTeam(curChar)
         // (charhlp.pas:1353-1360): ENEMY for a PLAYER caster, else PLAYER
@@ -1599,7 +1600,7 @@ public sealed class CombatSpellEffectDispatcher
                     : application.DamageApplied),
             applications
                 .Select(application =>
-                    application.Effect.Value == 0
+                    application.Effect.ChampionsNumber == 0
                         ? null
                         : (EffectId?)application.Effect)
                 .FirstOrDefault(effect =>
@@ -2672,7 +2673,7 @@ public sealed class CombatSpellEffectDispatcher
     private static sbyte HoldSaveModifier(SpellId spell, int targetCount) =>
         targetCount switch
         {
-            1 => spell.Value == 23 ? (sbyte)-2 : (sbyte)-3,
+            1 => spell.ChampionsNumber == 23 ? (sbyte)-2 : (sbyte)-3,
             2 => -1,
             _ => 0,
         };
@@ -3267,7 +3268,7 @@ public sealed class CombatSpellEffectDispatcher
         if (!handlers.TryGetValue(effect, out var handler))
         {
             throw new InvalidOperationException(
-                $"Combat effect handler {effect.Value} is not implemented.");
+                $"Combat effect handler {effect.ChampionsNumber} is not implemented.");
         }
 
         handler(target, profile);
@@ -3330,7 +3331,7 @@ public sealed class CombatSpellEffectDispatcher
     {
         var caster = session.GetCombatant(casterId);
         var spell = KnownSpellDefinitions.All.First(
-            definition => definition.Id == new SpellId(41));
+            definition => definition.Id == new SpellId(SpellKind.DispelMagic));
         var casterLevel = CasterLevelRules.Calculate(
             caster.Character,
             spell);

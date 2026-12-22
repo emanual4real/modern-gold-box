@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 
@@ -230,7 +231,7 @@ public sealed class ItemInventoryServiceTests
                 new(id),
                 name,
                 new(30),
-                new StandardItemData(0, new(0), 0),
+                new StandardItemData(0, 0, 0),
                 secondNameId: second,
                 thirdNameId: 30)
             {
@@ -282,7 +283,7 @@ public sealed class ItemInventoryServiceTests
         var scroll = CreateItem(39, type: 39);
         scroll.ReplaceVariant(
             new ScrollData(
-                new(new(1), true),
+                new(new(SpellKind.BlessCleric), true),
                 new(new(0), false),
                 new(new(0), false)));
 
@@ -349,7 +350,7 @@ public sealed class ItemInventoryServiceTests
             new(id),
             name ?? $"Item {id}",
             new(type),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Plus = plus,
             SaveBonus = saveBonus,
@@ -357,7 +358,7 @@ public sealed class ItemInventoryServiceTests
             Quantity = quantity,
         };
         item.ReplaceVariant(
-            new StandardItemData(charges, new(0), 0));
+            new StandardItemData(charges, 0, 0));
         return item;
     }
 

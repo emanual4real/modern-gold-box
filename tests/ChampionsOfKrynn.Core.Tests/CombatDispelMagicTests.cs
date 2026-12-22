@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -25,7 +26,7 @@ public sealed class CombatDispelMagicTests
     [InlineData(46, 3, 12)]
     public void CatalogHasDispelMagicProfiles(byte spell, byte castTime, byte range)
     {
-        var profile = SourceCombatSpellCatalog.Create().Get(new(spell));
+        var profile = SourceCombatSpellCatalog.Create().Get(SpellId.FromChampions(spell));
 
         Assert.Equal(CombatSpellTargetMode.DispelMagic, profile.TargetMode);
         Assert.Equal(castTime, profile.CastTime);
@@ -42,10 +43,10 @@ public sealed class CombatDispelMagicTests
     public void RemovesTimedEffectsThatRollWithinTheirChance()
     {
         var (session, _, enemy, _) = Arena();
-        var equalLevel = new ActiveEffect(new(10), 5, 0x13, 0);
-        var permanent = new ActiveEffect(new(11), 0, 255, 0);
-        var higherLevel = new ActiveEffect(new(12), 5, 0x05, 0);
-        var lowerLevel = new ActiveEffect(new(13), 5, 0x01, 0);
+        var equalLevel = new ActiveEffect(new(EffectKind.ResistCold), 5, 0x13, 0);
+        var permanent = new ActiveEffect(new(EffectKind.Charm), 0, 255, 0);
+        var higherLevel = new ActiveEffect(new(EffectKind.Enlarge), 5, 0x05, 0);
+        var lowerLevel = new ActiveEffect(new(EffectKind.ReviveAsMad), 5, 0x01, 0);
         enemy.Character.AddEffect(equalLevel);
         enemy.Character.AddEffect(permanent);
         enemy.Character.AddEffect(higherLevel);
@@ -59,9 +60,9 @@ public sealed class CombatDispelMagicTests
             [new CombatEffectMessageEvent(EnemyId, "is affected")],
             result.Events);
         Assert.Equal(
-            [new EffectId(11), new EffectId(12)],
+            [new EffectId(EffectKind.Charm), new EffectId(EffectKind.Enlarge)],
             enemy.Character.Effects.Select(effect => effect.Id));
-        Assert.Equal([new EffectId(10), new EffectId(13)], result.DispelledEffectIds);
+        Assert.Equal([new EffectId(EffectKind.ResistCold), new EffectId(EffectKind.ReviveAsMad)], result.DispelledEffectIds);
         Assert.True(random.Exhausted);
     }
 
@@ -72,7 +73,7 @@ public sealed class CombatDispelMagicTests
     public void NothingRemovedPrintsNothing()
     {
         var (session, _, enemy, _) = Arena();
-        enemy.Character.AddEffect(new(new(10), 5, 0x03, 0));
+        enemy.Character.AddEffect(new(new(EffectKind.ResistCold), 5, 0x03, 0));
         var random = new SequenceRandom(51);
 
         var result = Dispatch(session, random, 46, [EnemyId], enemy.Position);
@@ -91,9 +92,9 @@ public sealed class CombatDispelMagicTests
     public void EveryPassDispelsTheFirstTarget()
     {
         var (session, _, enemy, other) = Arena();
-        enemy.Character.AddEffect(new(new(10), 5, 0x03, 0));
-        enemy.Character.AddEffect(new(new(12), 5, 0x03, 0));
-        other.Character.AddEffect(new(new(10), 5, 0x03, 0));
+        enemy.Character.AddEffect(new(new(EffectKind.ResistCold), 5, 0x03, 0));
+        enemy.Character.AddEffect(new(new(EffectKind.Enlarge), 5, 0x03, 0));
+        other.Character.AddEffect(new(new(EffectKind.ResistCold), 5, 0x03, 0));
         // Pass 1: effect 10 removed, effect 12 resists; pass 2: effect 12
         // removed.
         var random = new SequenceRandom(1, 100, 1);
@@ -309,7 +310,7 @@ public sealed class CombatDispelMagicTests
         CombatPosition aimed)
     {
         var cast = new CombatSpellCastOutcome(
-            new(spell),
+            SpellId.FromChampions(spell),
             CasterId,
             targets.Count > 0 ? targets[0] : CasterId,
             Delayed: false,

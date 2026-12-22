@@ -2982,12 +2982,12 @@ public sealed class CombatScreenSession
                          Data: (StandardItemData)item.Variant))
                     .Where(entry =>
                         entry.Data.Special < 0x80 &&
-                        entry.Data.Effect.Value > 0)
+                        entry.Data.Effect > 0)
                     .Select(entry =>
                     {
                         // viewchar.pas:772 UseItem casts effect and $7F.
                         return new SpellCastSelection(
-                            new(checked((byte)(entry.Data.Effect.Value & 0x7F))),
+                            SpellId.FromChampions(checked((byte)(entry.Data.Effect & 0x7F))),
                             SpellCastSource.FromItem(entry.Item));
                     }));
         }
@@ -3269,7 +3269,7 @@ public sealed class CombatScreenSession
             current,
             computer: false,
             random,
-            definition.Id.Value == 79
+            definition.Id.ChampionsNumber == 79
                 ? CasterLevelRules.Calculate(
                     current.Character,
                     definition,
@@ -3685,7 +3685,7 @@ public sealed class CombatScreenSession
         SpellCastSelection selection)
     {
         var name = KnownSpellNames.Get(selection.Spell) ??
-            $"Spell {selection.Spell.Value}";
+            $"Spell {selection.Spell.ChampionsNumber}";
         var source = selection.Source.Kind ==
             SpellCastSourceKind.Memorized
             ? "memorized"
@@ -3759,7 +3759,7 @@ public sealed class CombatScreenSession
         }
         if (ManualCursorCreature is { } underCursor)
         {
-            return selection.Spell.Value != 83 &&
+            return selection.Spell.ChampionsNumber != 83 &&
                 activeCombat.CanTarget(
                     current.Character.Identity.Id,
                     underCursor.Character.Identity.Id,

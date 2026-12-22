@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -16,9 +17,9 @@ public sealed class CombatEndOfRoundTests
 {
     // Effects with no condition-list entry (fxengine.pas:368-480), added
     // without onRemove, so aging alone changes them.
-    private static readonly EffectId First = new(34);
-    private static readonly EffectId Second = new(113);
-    private static readonly EffectId Third = new(58);
+    private static readonly EffectId First = new(EffectKind.Disease);
+    private static readonly EffectId Second = new(EffectKind.FrostGiantStrength);
+    private static readonly EffectId Third = new(EffectKind.TransformationEnd);
 
     // gametime.pas:127-150: from the head, a permanent effect is skipped,
     // a longer one loses the minute and one of a minute runs out.
@@ -130,7 +131,7 @@ public sealed class CombatEndOfRoundTests
     public void HelplessEffectRunningOutEndsTheCreaturesActions(byte id)
     {
         var (session, creature, _) = Start();
-        creature.Character.AddEffect(new(new(id), 1, 0, 255));
+        creature.Character.AddEffect(new(EffectId.FromChampions(id), 1, 0, 255));
         session.BeginRound();
         while (session.AdvanceTurn())
         {
@@ -141,7 +142,7 @@ public sealed class CombatEndOfRoundTests
 
         var round = session.EndRound();
 
-        Assert.False(creature.Character.HasEffect(new(id)));
+        Assert.False(creature.Character.HasEffect(EffectId.FromChampions(id)));
         Assert.True(Assert.Single(round.ExpiredEffects).HandlerApplied);
         Assert.Equal(0, creature.Initiative);
         Assert.False(creature.Guarding);

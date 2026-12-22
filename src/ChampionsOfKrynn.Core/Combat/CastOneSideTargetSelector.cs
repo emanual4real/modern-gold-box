@@ -16,7 +16,7 @@ public sealed class CastOneSideTargetSelector
             .Select(target =>
                 target.Runtime.Hostile == hostileSide &&
                 (adjacentEnemyCount is null ||
-                 spell.Value is not (1 or 105) ||
+                 spell.ChampionsNumber is not (1 or 105) ||
                  adjacentEnemyCount(target) == 0)
                     ? target
                     : null)
@@ -34,7 +34,7 @@ public sealed class CastOneSideTargetSelector
         return targets
             .Select(target =>
                 target.Side == side &&
-                (spell.Value is not (1 or 105) ||
+                (spell.ChampionsNumber is not (1 or 105) ||
                  !targets.Any(enemy =>
                      enemy.Side != target.Side &&
                      enemy.IsInPlay &&

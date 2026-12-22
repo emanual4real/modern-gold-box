@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Game;
@@ -9,9 +10,9 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class CampRestProcessTests
 {
-    private static readonly SpellId LevelOne = new(1);
-    private static readonly SpellId LevelThree = new(2);
-    private static readonly SpellId OtherLevelOne = new(3);
+    private static readonly SpellId LevelOne = new(SpellKind.BlessCleric);
+    private static readonly SpellId LevelThree = new(SpellKind.Curse);
+    private static readonly SpellId OtherLevelOne = new(SpellKind.CureLightWounds);
 
     private readonly CampSpellPreparation preparation = new(
     [
@@ -158,7 +159,7 @@ public sealed class CampRestProcessTests
                     false)),
             ],
             completions);
-        Assert.True(caster.Spells.Known[OtherLevelOne.Value - 1]);
+        Assert.True(caster.Spells.Known[OtherLevelOne.ChampionsNumber - 1]);
         Assert.DoesNotContain(scroll, caster.Inventory);
     }
 

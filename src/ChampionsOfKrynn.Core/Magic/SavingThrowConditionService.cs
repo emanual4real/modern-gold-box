@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 
 namespace ChampionsOfKrynn.Core.Magic;
@@ -6,16 +7,16 @@ public sealed class SavingThrowConditionService
 {
     public static IReadOnlyList<EffectId> EffectIds { get; } =
     [
-        new(94),
-        new(8),
-        new(9),
+        new(EffectKind.ConstitutionSaveBonus),
+        new(EffectKind.ProtectionFromEvil),
+        new(EffectKind.ProtectionFromGood),
         KnownEffectIds.ResistCold,
         KnownEffectIds.Shield,
-        new(20),
+        new(EffectKind.ResistFire),
         KnownEffectIds.Blind,
         KnownEffectIds.Cursed,
-        new(45),
-        new(46),
+        new(EffectKind.ProtectionFromEvilRadius),
+        new(EffectKind.ProtectionFromGoodRadius),
         KnownEffectIds.Prayer,
         KnownEffectIds.RingFireRes,
         KnownEffectIds.ImmuneParalysisPoison,
@@ -113,7 +114,7 @@ public sealed class SavingThrowConditionService
                 : null;
         }
 
-        if (effectId == new EffectId(20) ||
+        if (effectId == new EffectId(EffectKind.ResistFire) ||
             effectId == KnownEffectIds.RingFireRes)
         {
             return element == DamageElement.Fire

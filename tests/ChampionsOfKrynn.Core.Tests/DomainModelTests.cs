@@ -1,3 +1,5 @@
+using ModernGoldBox.Engine.Magic;
+
 namespace ChampionsOfKrynn.Core.Tests;
 
 using ChampionsOfKrynn.Core.Characters;
@@ -10,7 +12,7 @@ public sealed class DomainModelTests
     public void CharacterOwnsInventoryItemsById()
     {
         var character = CreateCharacter();
-        var item = new Item(new(7), "Synthetic sword", KnownItemTypes.Hoopak, new StandardItemData(0, new(0), 0));
+        var item = new Item(new(7), "Synthetic sword", KnownItemTypes.Hoopak, new StandardItemData(0, 0, 0));
 
         character.AddItem(item);
 
@@ -22,10 +24,10 @@ public sealed class DomainModelTests
     public void SpellbookUsesOriginalSlotCounts()
     {
         var spellbook = new SpellbookState();
-        spellbook.SetMemorized(57, new(12), pending: true);
-        spellbook.SetKnown(new(107), true);
+        spellbook.SetMemorized(57, new(SpellKind.Enlarge), pending: true);
+        spellbook.SetKnown(new(SpellKind.BurningHandsGift), true);
 
-        Assert.Equal(new MemorizedSpell(new(12), true), spellbook.Memorized[57]);
+        Assert.Equal(new MemorizedSpell(new(SpellKind.Enlarge), true), spellbook.Memorized[57]);
         Assert.True(spellbook.Known[106]);
     }
 
@@ -34,38 +36,38 @@ public sealed class DomainModelTests
     {
         var spellbook = new SpellbookState();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => spellbook.SetMemorized(58, new(1)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => spellbook.SetMemorized(58, new(SpellKind.BlessCleric)));
         Assert.Throws<ArgumentException>(() => spellbook.SetMemorized(0, null, pending: true));
         Assert.Throws<ArgumentOutOfRangeException>(() => spellbook.SetKnown(new(0), true));
-        Assert.Throws<ArgumentOutOfRangeException>(() => spellbook.SetKnown(new(108), true));
+        Assert.Throws<ArgumentOutOfRangeException>(() => spellbook.SetKnown(new((SpellKind)108), true));
     }
 
     [Fact]
     public void RemoveFirstMemorizedClearsOnlyFirstSlotWithoutSorting()
     {
         var spellbook = new SpellbookState();
-        spellbook.SetMemorized(0, new(9));
-        spellbook.SetMemorized(1, new(7), pending: true);
-        spellbook.SetMemorized(2, new(7));
-        spellbook.SetMemorized(3, new(3));
+        spellbook.SetMemorized(0, new(SpellKind.BurningHands));
+        spellbook.SetMemorized(1, new(SpellKind.ProtectionFromGoodCleric), pending: true);
+        spellbook.SetMemorized(2, new(SpellKind.ProtectionFromGoodCleric));
+        spellbook.SetMemorized(3, new(SpellKind.CureLightWounds));
 
-        var removed = spellbook.RemoveFirstMemorized(new(7));
+        var removed = spellbook.RemoveFirstMemorized(new(SpellKind.ProtectionFromGoodCleric));
 
         Assert.True(removed);
-        Assert.Equal(9, spellbook.Memorized[0]!.Spell.Value);
+        Assert.Equal(9, spellbook.Memorized[0]!.Spell.ChampionsNumber);
         Assert.Null(spellbook.Memorized[1]);
-        Assert.Equal(7, spellbook.Memorized[2]!.Spell.Value);
-        Assert.Equal(3, spellbook.Memorized[3]!.Spell.Value);
+        Assert.Equal(7, spellbook.Memorized[2]!.Spell.ChampionsNumber);
+        Assert.Equal(3, spellbook.Memorized[3]!.Spell.ChampionsNumber);
     }
 
     [Fact]
     public void RemoveFirstMemorizedLeavesMissingSpellUnchanged()
     {
         var spellbook = new SpellbookState();
-        spellbook.SetMemorized(0, new(9));
+        spellbook.SetMemorized(0, new(SpellKind.BurningHands));
 
-        Assert.False(spellbook.RemoveFirstMemorized(new(7)));
-        Assert.Equal(9, spellbook.Memorized[0]!.Spell.Value);
+        Assert.False(spellbook.RemoveFirstMemorized(new(SpellKind.ProtectionFromGoodCleric)));
+        Assert.Equal(9, spellbook.Memorized[0]!.Spell.ChampionsNumber);
     }
 
     [Fact]
@@ -92,7 +94,7 @@ public sealed class DomainModelTests
     public void PascalHelplessEffectsDisableCharacter(byte effectId)
     {
         var character = CreateCharacter();
-        character.AddEffect(new(new(effectId), 1, 0, 0));
+        character.AddEffect(new(EffectId.FromChampions(effectId), 1, 0, 0));
 
         Assert.True(character.IsHelpless());
     }
@@ -101,7 +103,7 @@ public sealed class DomainModelTests
     public void OtherEffectsDoNotDisableCharacter()
     {
         var character = CreateCharacter();
-        character.AddEffect(new(new(30), 1, 0, 0));
+        character.AddEffect(new(new(EffectKind.StinkingCough), 1, 0, 0));
 
         Assert.False(character.IsHelpless());
     }

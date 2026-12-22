@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -13,7 +14,7 @@ public sealed class StrengthRecalculationServiceTests
         for (var encoded = 0; encoded <= byte.MaxValue; encoded++)
         {
             var character = CreateCharacter(0);
-            character.AddEffect(new(new(113), 0, (byte)encoded, 0));
+            character.AddEffect(new(new(EffectKind.FrostGiantStrength), 0, (byte)encoded, 0));
             new StrengthRecalculationService().Recalculate(character);
             var value = encoded & 0x7F;
             var expectedStrength = value <= 101 ? 18 : value - 100;
@@ -100,7 +101,7 @@ public sealed class StrengthRecalculationServiceTests
         var character = CreateCharacter(16);
         character.Progression.ExceptionalStrength = 3;
         if (warrior) character.Progression.SetEarlierClassLevel(2, 1);
-        character.AddEffect(new(new(38), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.Strength), 0, 1, 0));
 
         new StrengthRecalculationService().Recalculate(character);
 
@@ -113,9 +114,9 @@ public sealed class StrengthRecalculationServiceTests
     {
         // fxengine.pas:891-924 calls HasEffect in the order 38, 113, 12.
         var character = CreateCharacter(19);
-        character.AddEffect(new(new(12), 0, 120, 0));
-        character.AddEffect(new(new(113), 0, 101, 0));
-        character.AddEffect(new(new(113), 0, 127, 0));
+        character.AddEffect(new(new(EffectKind.Enlarge), 0, 120, 0));
+        character.AddEffect(new(new(EffectKind.FrostGiantStrength), 0, 101, 0));
+        character.AddEffect(new(new(EffectKind.FrostGiantStrength), 0, 127, 0));
 
         new StrengthRecalculationService().Recalculate(character);
 
@@ -129,7 +130,7 @@ public sealed class StrengthRecalculationServiceTests
         // types.pas:34-39 overlays spells[2]/spells[3] with effect/special.
         var character = CreateCharacter(10);
         var item = new Item(new(40), "Synthetic", new(40), new ScrollData(
-            new(new(0), false), new(new(1), false), new(new(5), true)));
+            new(new(0), false), new(new(SpellKind.BlessCleric), false), new(new(SpellKind.DetectMagicCleric), true)));
         character.AddItem(item);
         var command = new EquipmentCommand(new([new(new(40), Definition(0))]));
 
@@ -144,7 +145,7 @@ public sealed class StrengthRecalculationServiceTests
     {
         // fxengine.pas:783-790 compares exceptional strength without checking the current base.
         var character = CreateCharacter(19);
-        character.AddEffect(new(new(12), 0, 101, 0));
+        character.AddEffect(new(new(EffectKind.Enlarge), 0, 101, 0));
 
         new StrengthRecalculationService().Recalculate(character);
 
@@ -211,7 +212,7 @@ public sealed class StrengthRecalculationServiceTests
 
     private static Item AddItem(Character character, byte type, byte special, byte effect, bool equipped = true)
     {
-        var item = new Item(new(type), "Synthetic", new(type), new StandardItemData(0, new(effect), special))
+        var item = new Item(new(type), "Synthetic", new(type), new StandardItemData(0, effect, special))
         {
             Equipped = equipped,
         };

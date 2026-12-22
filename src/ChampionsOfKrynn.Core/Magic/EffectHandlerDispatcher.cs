@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 
 namespace ChampionsOfKrynn.Core.Magic;
@@ -8,8 +9,8 @@ public static class EffectHandlerDispatcher
         CreateRegisteredHandlers();
 
     public static bool CanDispatch(EffectId id) =>
-        (uint)id.Value < RegisteredHandlers.Length &&
-        RegisteredHandlers[id.Value];
+        (uint)id.ChampionsNumber < RegisteredHandlers.Length &&
+        RegisteredHandlers[id.ChampionsNumber];
 
     public static bool CanHandleRemoval(EffectId id) =>
         CanDispatch(id) &&
@@ -237,7 +238,7 @@ public static class EffectHandlerDispatcher
     // CombatSession.ApplyItemRemovalOuterLayer runs every one of them in
     // combat (none is left unported).
     private static bool IsRemovalHandledWithoutStateChange(EffectId id) =>
-        id.Value is 1 or 2 or 5 or 6 or 7 or 8 or 9 or 10 or
+        id.ChampionsNumber is 1 or 2 or 5 or 6 or 7 or 8 or 9 or 10 or
             16 or 17 or 19 or 20 or 24 or 25 or 26 or 29 or 33 or 36 or 37 or 42 or 45 or
             46 or 47 or 49 or 50 or 54 or 55 or 57 or 59 or 61 or 63 or 73 or 75 or
             89 or 91 or 92 or 93 or 94 or 96 or 97 or 98 or 99 or 100 or
@@ -245,7 +246,7 @@ public static class EffectHandlerDispatcher
             117;
 
     private static bool IsCombatActionEffect(EffectId id) =>
-        id.Value is 27 or 31 or 51 or 52 or 53 or 106;
+        id.ChampionsNumber is 27 or 31 or 51 or 52 or 53 or 106;
 
     private static bool[] CreateRegisteredHandlers()
     {
@@ -333,7 +334,7 @@ public static class EffectHandlerDispatcher
             return true;
         }
 
-        if (id == new EffectId(17))
+        if (id == new EffectId(EffectKind.Shield))
         {
             // effhndlr.pas:894-895: a stored acCur[0] below 57 becomes 57.
             // The port keeps the decoded armor class (60 - acCur[0]), so
@@ -353,7 +354,7 @@ public static class EffectHandlerDispatcher
             return true;
         }
 
-        if (id.Value is 1 or 2 or 5 or 6 or 7 or 8 or 19 or 24 or 25 or 36 or 92 or 102 or 109)
+        if (id.ChampionsNumber is 1 or 2 or 5 or 6 or 7 or 8 or 19 or 24 or 25 or 36 or 92 or 102 or 109)
         {
             return true;
         }

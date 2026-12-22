@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Exploration;
 
@@ -46,7 +47,7 @@ public sealed class ExplorationMovementPolicyTests
                 0),
             new(),
             new());
-        thief.Spells.SetMemorized(0, new(31));
+        thief.Spells.SetMemorized(0, new(SpellKind.Knock));
         thief.Progression.SetClassLevel(6, 1);
 
         var result = ExplorationMovementPolicy.Decide(

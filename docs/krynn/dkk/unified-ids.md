@@ -144,9 +144,9 @@ observed in the running game.
 |---|---|---|
 | DKK original data | DKK numbers | None |
 | CoK original data: items, scrolls, monsters, scripts | CoK numbers | Translate as each is read |
-| CoK code in the port | CoK numbers; `KnownEffectIds` and bare literals | Renumber, keeping behavior |
-| The port's CoK JSON saves | CoK numbers | Convert by save version, or start over |
-| The CoK importer | Copies numbers | Needs no translation of its own |
+| CoK code in the port | Kinds (`SpellId`, `EffectId`); `ChampionsNumber` where the Pascal tests or indexes by number | Done 2026-12-22 |
+| The port's CoK JSON saves | Names of the kinds (version 2) | Done; version 1 is converted on load (`KrynnSaveUpgrades`) |
+| The CoK importer | Writes back CoK's number for each name | See "Import" below |
 
 ## Suggested design
 
@@ -171,5 +171,53 @@ CoK's numbers both ways. DKK numbers need no translation.
 
 Names: spells come from DKK's `c_spell.pas` and `spellNames`, effects from
 `c_effect.pas`; effects with no name there are `EffectN` until someone reads
-their handler. The two existing CoK types, `SpellId` and `EffectId`, still wrap
-CoK's own numbers; moving CoK onto the list is the next step.
+their handler.
+
+## How CoK uses it (done 2026-12-22)
+
+- `SpellId(SpellKind Kind)` and `EffectId(EffectKind Kind)` in
+  `ChampionsOfKrynn.Core.Magic`. `FromChampions(byte)` reads a CoK number;
+  `ChampionsNumber` gives it back. A number the game does not use (above 107
+  for spells, 119 for effects) reads as `None`.
+- Original records, scripts and the developer commands translate with
+  `FromChampions`. The spell table's `Effect` column is an `EffectKind`.
+- **Item bytes stay numbers.** `StandardItemData.Effect` is the record's raw
+  `effect` byte, which the source reads three ways (effect, spell and bit 7
+  "pending scribe", alignment mask; `combatai.pas:225, 736-738`). The three
+  random-item spells are `ScrollSpell`s, with the pending bit as a flag.
+- **Saves.** Version 2 of the character file and the slot save writes the name
+  of each spell and effect. The JSON item `effect` byte is still a number.
+  `SaveEnvelope.Read` takes an optional `upgrade` function; CoK's converts the
+  version 1 numbers by finding each character (`identity`, `spells`, `effects`)
+  anywhere in the file.
+
+## Import
+
+DKK's `LoadChar` copies the CoK bytes unchanged (`saveload.pas`, lines
+466-470 and 523-546), so a CoK Curse spell (2) arrives as DKK's spell 2 and a
+CoK Restoration (56) as DKK's Death Spell. That is a source defect.
+
+User decision, 2026-12-22: the import translates through the shared list
+(`ChampionsCharacterImporter`, marked `PORT DEFECT`). The shared numbers are
+DKK's, so a spell or effect DKK has keeps its meaning (CoK's Restoration
+becomes 17, CoK's Feeblemind effect becomes 61). The 12 CoK-only spells and 32
+CoK-only effects have no DKK number: they are dropped and named in the
+character's changes report. Not translated: a standard item's `effect` byte,
+which the source reads as an effect, a spell or an alignment mask by item.
+
+## Dark Queen of Krynn (looked at 2026-12-22, not planned)
+
+User decision, 2026-12-22: keep DKK's numbers as the base and ignore *The Dark
+Queen of Krynn* for now. What the look found, for when it is taken up
+(`origin source/dark-queen-of-krynn/src/c/spelltab.c`):
+
+- 137 named spells in ids 1-141. It has every CoK and DKK spell except CoK's
+  Animate Dead, and adds Meteor Swarm, Power Word Kill and Monster Summoning
+  (level 9 mage), Blade Barrier, Energy Drain, Destruction, Hold Animal and
+  Protection from Fire, plus item "spells" at 127-137.
+- Its numbering is a third scheme: it matches CoK's in 83 of ids 1-107 and
+  DKK's in 76 of ids 1-114. It would need its own mapping table, like CoK's.
+- Adding it means about 20 new `SpellKind` entries (roughly 146 in all, still a
+  byte) and a table; CoK and DKK mappings do not change. Its effect ids have
+  not been compared.
+

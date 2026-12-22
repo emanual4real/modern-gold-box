@@ -40,7 +40,7 @@ public sealed class SpellMenuListBuilder
             SpellMenuMode.KnownNotMemorized =>
                 KnownSpellDefinitions.All
                     .Where(definition =>
-                        character.Spells.Known[definition.Id.Value - 1] &&
+                        character.Spells.Known[definition.Id.ChampionsNumber - 1] &&
                         MagicSpellRules.ClassCanCastSpell(
                             character,
                             definition.Id,
@@ -101,7 +101,7 @@ public sealed class SpellMenuListBuilder
         foreach (var entry in orderedEntries)
         {
             var level = KnownSpellDefinitions.All[
-                entry.Spell.Value - 1].Level;
+                entry.Spell.ChampionsNumber - 1].Level;
             if (lastLevel != level)
             {
                 levels.Add(level);
@@ -135,9 +135,9 @@ public sealed class SpellMenuListBuilder
             }
 
             var level = KnownSpellDefinitions.All[
-                entry.Spell.Value - 1].Level;
+                entry.Spell.ChampionsNumber - 1].Level;
             var insertion = ordered.FindIndex(candidate =>
-                KnownSpellDefinitions.All[candidate.Spell.Value - 1].Level >
+                KnownSpellDefinitions.All[candidate.Spell.ChampionsNumber - 1].Level >
                 level);
             if (insertion < 0)
             {
@@ -196,7 +196,7 @@ public sealed class SpellMenuListBuilder
         for (byte slot = 0; slot < entries.Length; slot++)
         {
             var entry = entries[slot];
-            if (entry.Spell.Value != 0 &&
+            if (entry.Spell.ChampionsNumber != 0 &&
                 (!pendingOnly || entry.Pending))
             {
                 result.Add(new(

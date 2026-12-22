@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -25,7 +26,7 @@ public sealed class HoldSpellTests
         byte range,
         byte area)
     {
-        var spell = new SpellId(spellId);
+        var spell = SpellId.FromChampions(spellId);
         var definition = KnownSpellDefinitions.All.Single(
             candidate => candidate.Id == spell);
 
@@ -46,7 +47,7 @@ public sealed class HoldSpellTests
         Assert.Equal(area, definition.Area);
         Assert.Equal(1, definition.SaveEffect);
         Assert.Equal(4, definition.SaveType);
-        Assert.Equal(52, definition.Effect);
+        Assert.Equal(EffectKind.Held, definition.Effect);
     }
 
     [Theory]
@@ -103,7 +104,7 @@ public sealed class HoldSpellTests
             Target(4, "Third", new(5, 6)));
         var random = new SequenceRandom(2, 2, 2);
 
-        var result = Dispatch(session, caster, new(23), targets, random);
+        var result = Dispatch(session, caster, new(SpellKind.HoldPersonCleric), targets, random);
 
         var applications = result.SideApplications!;
         Assert.Equal(
@@ -140,7 +141,7 @@ public sealed class HoldSpellTests
         var (session, caster, targets) = CreateEncounter(monster);
         var random = new SequenceRandom(5);
 
-        var result = Dispatch(session, caster, new(spellId), targets, random);
+        var result = Dispatch(session, caster, SpellId.FromChampions(spellId), targets, random);
 
         Assert.Equal(held, Held(monster));
         Assert.Equal(
@@ -161,7 +162,7 @@ public sealed class HoldSpellTests
         // Save roll 20 (saved), then the d100.
         var random = new SequenceRandom(20, 100);
 
-        var result = Dispatch(session, caster, new(23), targets, random);
+        var result = Dispatch(session, caster, new(SpellKind.HoldPersonCleric), targets, random);
 
         Assert.False(Held(resistant));
         Assert.Equal(["Wizard is Unaffected"], TargetMessages(result));
@@ -178,7 +179,7 @@ public sealed class HoldSpellTests
         var (session, caster, targets) = CreateEncounter(resistant);
         var random = new SequenceRandom(1, 60);
 
-        var result = Dispatch(session, caster, new(23), targets, random);
+        var result = Dispatch(session, caster, new(SpellKind.HoldPersonCleric), targets, random);
 
         Assert.False(Held(resistant));
         Assert.Equal(["Wizard is Unaffected"], TargetMessages(result));
@@ -207,7 +208,7 @@ public sealed class HoldSpellTests
 
         // A roll of 5 fails at any smod; a roll of 2 at -3 would wrap
         // to a save (see LowRollAtMinusThreeWrapsToASave).
-        Dispatch(session, caster, new(spellId), targets, new SequenceRandom(5));
+        Dispatch(session, caster, SpellId.FromChampions(spellId), targets, new SequenceRandom(5));
 
         var effect = Assert.Single(
             target.Character.Effects,
@@ -227,7 +228,7 @@ public sealed class HoldSpellTests
         target.Character.AddEffect(new(KnownEffectIds.Paralyzed, 1, 9, 0));
         var (session, caster, targets) = CreateEncounter(target);
 
-        Dispatch(session, caster, new(23), targets, new SequenceRandom(2));
+        Dispatch(session, caster, new(SpellKind.HoldPersonCleric), targets, new SequenceRandom(2));
 
         var effect = Assert.Single(
             target.Character.Effects,
@@ -247,7 +248,7 @@ public sealed class HoldSpellTests
         var (session, caster, targets) = CreateEncounter(target);
         var random = new SequenceRandom(2);
 
-        var result = Dispatch(session, caster, new(23), targets, random);
+        var result = Dispatch(session, caster, new(SpellKind.HoldPersonCleric), targets, random);
 
         Assert.True(Held(target));
         Assert.Equal(["Mage is held"], TargetMessages(result));
@@ -266,7 +267,7 @@ public sealed class HoldSpellTests
         caster.Character.Progression.SetClassLevel(
             (int)CharacterClass.Cleric,
             3);
-        caster.Character.Spells.SetMemorized(0, new(23));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.HoldPersonCleric));
         var command = new CombatSpellCommand(
             SourceCombatSpellCatalog.Create(),
             new SequenceRandom());
@@ -275,7 +276,7 @@ public sealed class HoldSpellTests
             session,
             caster,
             second,
-            new(23),
+            new(SpellKind.HoldPersonCleric),
             pickedTargets: [first, second]);
 
         Assert.True(begun.Delayed);
@@ -320,7 +321,7 @@ public sealed class HoldSpellTests
             .ToArray();
         var (session, caster, _) = CreateEncounter(targets);
         var random = new SequenceRandom(Enumerable.Repeat(roll, count).ToArray());
-        Dispatch(session, caster, new(spellId), targets, random);
+        Dispatch(session, caster, SpellId.FromChampions(spellId), targets, random);
         random.AssertExhausted();
         return targets.Select(Held).ToArray();
     }

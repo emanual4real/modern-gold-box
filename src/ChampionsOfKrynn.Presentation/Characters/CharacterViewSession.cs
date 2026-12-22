@@ -729,7 +729,7 @@ public sealed class CharacterViewSession
         if (ScrollCastingRules.IsReadable(item) ||
             item.Variant is StandardItemData
             {
-                Effect.Value: > 0,
+                Effect: > 0,
                 Special: < 0x80,
             })
         {

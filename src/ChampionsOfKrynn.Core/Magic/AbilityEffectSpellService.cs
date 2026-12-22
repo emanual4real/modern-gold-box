@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ModernGoldBox.Engine;
 
@@ -20,7 +21,7 @@ public sealed class AbilityEffectSpellService
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(target);
-        var definition = Definition(new(12));
+        var definition = Definition(new(SpellKind.Enlarge));
         var (strength, exceptional) = CasterLevelRules.Calculate(
             caster,
             definition,
@@ -136,7 +137,7 @@ public sealed class AbilityEffectSpellService
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(target);
-        var definition = Definition(new(14));
+        var definition = Definition(new(SpellKind.Friends));
         var strength = checked((byte)(Roll(2, 4)));
         // fxengine.pas:1046-1048 (AddEffectWithMessage).
         target.RemoveFirstCopyIfTimed(KnownEffectIds.Friends);
@@ -234,7 +235,7 @@ public sealed class AbilityEffectSpellService
             KnownEffectIds.StrengthBonus,
             MagicSpellRules.CalculateSpellDuration(
                 caster,
-                Definition(new(35)),
+                Definition(new(SpellKind.Strength)),
                 random,
                 inCombat,
                 usedItem: usedItem),

@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ModernGoldBox.Engine;
@@ -12,7 +13,7 @@ public sealed class CampFixCommandTests
         var first = CreateCharacter(1, 10, 7);
         var second = CreateCharacter(2, 10, 4);
         first.SpellSlots.Set(0, 1, 1);
-        first.Spells.SetMemorized(0, new(3));
+        first.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
         var rest = new RecordingRestService();
 
         var result = new CampFixCommand(new FixedRandom(8), rest).Execute(new Party([first, second]));
@@ -32,7 +33,7 @@ public sealed class CampFixCommandTests
     public void PendingCureSpellDoesNotHeal()
     {
         var member = CreateCharacter(1, 10, 5);
-        member.Spells.SetMemorized(0, new(3), pending: true);
+        member.Spells.SetMemorized(0, new(SpellKind.CureLightWounds), pending: true);
 
         var result = new CampFixCommand(new FixedRandom(8), new RecordingRestService())
             .Execute(new Party([member]));
@@ -45,7 +46,7 @@ public sealed class CampFixCommandTests
     public void InterruptedRestDoesNotApplyHealing()
     {
         var member = CreateCharacter(1, 10, 5);
-        member.Spells.SetMemorized(0, new(3));
+        member.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
         var rest = new RecordingRestService { Interrupted = true };
 
         var result = new CampFixCommand(new FixedRandom(8), rest).Execute(new Party([member]));
@@ -60,7 +61,7 @@ public sealed class CampFixCommandTests
     public void InterruptedRestReportsElapsedTime()
     {
         var member = CreateCharacter(1, 10, 5);
-        member.Spells.SetMemorized(0, new(3));
+        member.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
         var rest = new RecordingRestService
         {
             Interrupted = true,

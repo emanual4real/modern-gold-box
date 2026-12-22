@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -62,9 +63,9 @@ public sealed class CombatResolveSpellProfileTests
         bool onRemove,
         CombatSpellStrengthMode strength)
     {
-        var profile = SourceCombatSpellCatalog.Create().Get(new(spell));
+        var profile = SourceCombatSpellCatalog.Create().Get(SpellId.FromChampions(spell));
         var definition = KnownSpellDefinitions.All.Single(
-            candidate => candidate.Id == new SpellId(spell));
+            candidate => candidate.Id == SpellId.FromChampions(spell));
 
         Assert.True(profile.CombatAllowed);
         Assert.Equal(CombatSpellTargetMode.ResolvedSingle, profile.TargetMode);
@@ -114,7 +115,7 @@ public sealed class CombatResolveSpellProfileTests
         var (session, caster, _) = Arena();
         AdvanceTo(session, caster);
         var cast = new CombatSpellCastOutcome(
-            new(spell),
+            SpellId.FromChampions(spell),
             caster.Character.Identity.Id,
             caster.Character.Identity.Id,
             Delayed: false,
@@ -129,7 +130,7 @@ public sealed class CombatResolveSpellProfileTests
             .Dispatch(session, cast);
 
         Assert.Equal(
-            new ActiveEffect(new(effect), duration, strength, 0),
+            new ActiveEffect(EffectId.FromChampions(effect), duration, strength, 0),
             Assert.Single(caster.Character.Effects));
         Assert.Equal(
             $"Character 1 {message}",
@@ -146,10 +147,10 @@ public sealed class CombatResolveSpellProfileTests
     {
         var (session, caster, _) = Arena();
         AdvanceTo(session, caster);
-        var permanent = new ActiveEffect(new(45), 0, 9, 0);
+        var permanent = new ActiveEffect(new(EffectKind.ProtectionFromEvilRadius), 0, 9, 0);
         caster.Character.AddEffect(permanent);
         var cast = new CombatSpellCastOutcome(
-            new(52),
+            new(SpellKind.ProtectionFromEvil10Radius),
             caster.Character.Identity.Id,
             caster.Character.Identity.Id,
             Delayed: false,
@@ -162,7 +163,7 @@ public sealed class CombatResolveSpellProfileTests
             .Dispatch(session, cast);
 
         Assert.Equal(
-            [permanent, new ActiveEffect(new(45), 6, 3, 0)],
+            [permanent, new ActiveEffect(new(EffectKind.ProtectionFromEvilRadius), 6, 3, 0)],
             caster.Character.Effects);
     }
 
@@ -177,12 +178,12 @@ public sealed class CombatResolveSpellProfileTests
     {
         var (session, caster, _) = Arena();
         AdvanceTo(session, caster);
-        var permanent = new ActiveEffect(new(8), 0, 9, 0);
-        var timed = new ActiveEffect(new(8), 2, 9, 0);
+        var permanent = new ActiveEffect(new(EffectKind.ProtectionFromEvil), 0, 9, 0);
+        var timed = new ActiveEffect(new(EffectKind.ProtectionFromEvil), 2, 9, 0);
         caster.Character.AddEffect(permanent);
         caster.Character.AddEffect(timed);
         var cast = new CombatSpellCastOutcome(
-            new(16),
+            new(SpellKind.ProtectionFromEvilMage),
             caster.Character.Identity.Id,
             caster.Character.Identity.Id,
             Delayed: false,
@@ -195,7 +196,7 @@ public sealed class CombatResolveSpellProfileTests
             .Dispatch(session, cast);
 
         Assert.Equal(
-            [permanent, timed, new ActiveEffect(new(8), 6, 3, 0)],
+            [permanent, timed, new ActiveEffect(new(EffectKind.ProtectionFromEvil), 6, 3, 0)],
             caster.Character.Effects);
     }
 
@@ -208,12 +209,12 @@ public sealed class CombatResolveSpellProfileTests
     public void ShieldAppliesEffectSeventeenWithMessage()
     {
         var (session, caster, _) = Arena();
-        caster.Character.Spells.SetMemorized(0, new(19));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.Shield));
 
         var result = Cast(session, caster, caster, 19, new FixedRandom(1));
 
         Assert.Equal(
-            new ActiveEffect(new(17), 15, 3, 0),
+            new ActiveEffect(new(EffectKind.Shield), 15, 3, 0),
             Assert.Single(caster.Character.Effects));
         Assert.Equal(
             "Character 1 is shielded",
@@ -232,7 +233,7 @@ public sealed class CombatResolveSpellProfileTests
     public void MirrorImagePacksImageCountAboveCasterLevel(int face)
     {
         var (session, caster, _) = Arena();
-        caster.Character.Spells.SetMemorized(0, new(32));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.MirrorImage));
 
         var result = Cast(session, caster, caster, 32, new FixedRandom(face));
 
@@ -259,7 +260,7 @@ public sealed class CombatResolveSpellProfileTests
     {
         var (session, caster, _) = Arena();
         caster.Character.Runtime.Hostile = hostile;
-        caster.Character.Spells.SetMemorized(0, new(42));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.Prayer));
 
         var result = Cast(session, caster, caster, 42, new FixedRandom(1));
 
@@ -284,7 +285,7 @@ public sealed class CombatResolveSpellProfileTests
     public void SpiritualHammerAddsOnRemoveEffectAndGrantsHammer()
     {
         var (session, caster, _) = Arena();
-        caster.Character.Spells.SetMemorized(0, new(28));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.SpiritualHammer));
 
         var result = Cast(session, caster, caster, 28, new FixedRandom(1));
 
@@ -307,7 +308,7 @@ public sealed class CombatResolveSpellProfileTests
         var (session, caster, _) = Arena();
         var hammer = SpiritualHammerService.EnsureItem(caster.Character, null);
         var items = caster.Character.Inventory.Count;
-        caster.Character.Spells.SetMemorized(0, new(28));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.SpiritualHammer));
 
         var result = Cast(session, caster, caster, 28, new FixedRandom(1));
 
@@ -329,7 +330,7 @@ public sealed class CombatResolveSpellProfileTests
         var (session, caster, _) = Arena();
         var globe = new ActiveEffect(KnownEffectIds.MinorGlobe, 9, 3, 0);
         caster.Character.AddEffect(globe);
-        caster.Character.Spells.SetMemorized(0, new(19));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.Shield));
 
         var result = Cast(session, caster, caster, 19, new FixedRandom(1));
 
@@ -350,7 +351,7 @@ public sealed class CombatResolveSpellProfileTests
         var (session, caster, _) = Arena();
         caster.Character.AddEffect(
             new(KnownEffectIds.MinorGlobe, 9, 3, 0));
-        caster.Character.Spells.SetMemorized(0, new(28));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.SpiritualHammer));
 
         var result = Cast(session, caster, caster, 28, new FixedRandom(1));
 
@@ -371,7 +372,7 @@ public sealed class CombatResolveSpellProfileTests
     public void SecondBestowCurseIsSpentWithoutEffect()
     {
         var (session, caster, enemy) = Arena();
-        caster.Character.Spells.SetMemorized(0, new(100));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.BestowCurse2));
 
         var result = Cast(session, caster, caster, 100, new FixedRandom(1));
 
@@ -380,7 +381,7 @@ public sealed class CombatResolveSpellProfileTests
         Assert.Empty(TargetMessages(result));
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
-            slot => slot is { Pending: false } && slot.Spell == new SpellId(100));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(SpellKind.BestowCurse2));
     }
 
     /// <summary>
@@ -396,7 +397,7 @@ public sealed class CombatResolveSpellProfileTests
         var far = Combatant(3, CombatSide.Player, new(6, 1));
         var enemy = Combatant(4, CombatSide.Enemy, new(9, 9));
         var session = Session(caster, ally, far, enemy);
-        caster.Character.Spells.SetMemorized(0, new(50));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.InvisibilityRadius));
         AdvanceTo(session, caster);
         var catalog = SourceCombatSpellCatalog.Create();
         var random = new FixedRandom(1);
@@ -405,7 +406,7 @@ public sealed class CombatResolveSpellProfileTests
             session,
             caster,
             new(1, 1),
-            new(50));
+            new(SpellKind.InvisibilityRadius));
         if (cast.Delayed)
         {
             AdvanceTo(session, caster);
@@ -437,7 +438,7 @@ public sealed class CombatResolveSpellProfileTests
         AdvanceTo(session, caster);
         var catalog = SourceCombatSpellCatalog.Create();
         var command = new CombatSpellCommand(catalog, random);
-        var cast = command.Begin(session, caster, target, new(spell));
+        var cast = command.Begin(session, caster, target, SpellId.FromChampions(spell));
         if (cast.Delayed)
         {
             AdvanceTo(session, caster);

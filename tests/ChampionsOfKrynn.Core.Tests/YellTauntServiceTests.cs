@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
@@ -46,7 +47,7 @@ public sealed class YellTauntServiceTests
         yeller.Runtime.Hostile = 1;
         var target = CreateCharacter("Target", 2, 10);
         target.SavingThrows.Set(4, 12);
-        target.AddEffect(new(new(8), 0, 1, 0));
+        target.AddEffect(new(new(EffectKind.ProtectionFromEvil), 0, 1, 0));
         var service = new YellTauntService(
             new SavingThrowService(new FixedRandom(10)));
 

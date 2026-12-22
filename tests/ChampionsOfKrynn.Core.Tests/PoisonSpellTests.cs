@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -18,7 +19,7 @@ namespace ChampionsOfKrynn.Core.Tests;
 /// </summary>
 public sealed class PoisonSpellTests
 {
-    private static readonly SpellId Poison = new(68);
+    private static readonly SpellId Poison = new(SpellKind.Poison);
     private const byte SaveTarget = 10;
     private const int Fails = 5;
     private const int Saves = 15;
@@ -44,7 +45,7 @@ public sealed class PoisonSpellTests
         Assert.Equal(4, definition.Area);
         Assert.Equal(1, definition.SaveEffect);
         Assert.Equal(0, definition.SaveType);
-        Assert.Equal(0, definition.Effect);
+        Assert.Equal(EffectKind.None, definition.Effect);
         Assert.Equal(4, definition.Level);
     }
 

@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
@@ -93,29 +94,29 @@ public sealed class CombatEffectConditionService
         condition switch
         {
             0 => [],
-            1 => [new(37), new(25)],
-            2 => [new(88), new(87), new(86), new(81), new(69), new(64), new(65)],
-            3 => [new(69), new(64), new(65), new(81), new(86), new(87)],
-            4 => [new(7), new(29), new(75), new(105), new(114), new(115), new(117)],
-            5 => [new(59), new(28), new(41), new(100), new(103), new(93), new(101), new(112)],
-            6 => [new(71), new(59), new(61), new(10), new(20), new(102), new(17), new(28), new(98), new(73), new(63)],
-            7 => [new(51), new(52), new(53), new(31), new(3), new(27)],
-            8 => [new(82), new(89), new(56)],
-            9 => [new(71), new(116), new(92), new(59), new(95), new(96), new(97), new(98), new(99), new(18), new(63)],
-            10 => [new(7), new(118), new(119), new(57), new(1), new(2), new(33), new(36), new(49), new(26), new(75)],
-            11 => [new(33), new(17), new(8), new(9), new(45), new(46), new(30)],
+            1 => [new(EffectKind.Blinking), new(EffectKind.Invisible)],
+            2 => [new(EffectKind.ParalyzeNonElves), new(EffectKind.SlightPoisonAttack), new(EffectKind.StrongPoisonAttack), new(EffectKind.ParalyzingStrike), new(EffectKind.ParalyzingTouch), new(EffectKind.PoisonAttack), new(EffectKind.WeakPoisonAttack)],
+            3 => [new(EffectKind.ParalyzingTouch), new(EffectKind.PoisonAttack), new(EffectKind.WeakPoisonAttack), new(EffectKind.ParalyzingStrike), new(EffectKind.StrongPoisonAttack), new(EffectKind.SlightPoisonAttack)],
+            4 => [new(EffectKind.FixedDiceAttack), new(EffectKind.Enfeeble), new(EffectKind.DragonSlayerWeapon), new(EffectKind.RangerBonusDamage), new(EffectKind.DamageEqualsHitPoints), new(EffectKind.BonusDamageVsType), new(EffectKind.Disruption)],
+            5 => [new(EffectKind.CancelDamage), new(EffectKind.MirrorImage), new(EffectKind.ProtectionFromMissiles), new(EffectKind.HalfSlashingPiercing), new(EffectKind.NeedsMagicWeapon), new(EffectKind.HalfDamageFromWeaponClass), new(EffectKind.HolyWaterVulnerability), new(EffectKind.ShockAttacker)],
+            6 => [new(EffectKind.ReflectSpell), new(EffectKind.CancelDamage), new(EffectKind.RingOfFireResistance), new(EffectKind.ResistCold), new(EffectKind.ResistFire), new(EffectKind.Effect102), new(EffectKind.Shield), new(EffectKind.MirrorImage), new(EffectKind.ImmuneCold), new(EffectKind.ImmuneDragonBreath), new(EffectKind.MinorGlobe)],
+            7 => [new(EffectKind.Effect51), new(EffectKind.Held), new(EffectKind.Sleep), new(EffectKind.Helpless), new(EffectKind.Snakes), new(EffectKind.Befuddled)],
+            8 => [new(EffectKind.FrightenAllEnemies), new(EffectKind.MagicCloak), new(EffectKind.RenewInvisibility)],
+            9 => [new(EffectKind.ReflectSpell), new(EffectKind.PoisonResistance), new(EffectKind.ImmuneFear), new(EffectKind.CancelDamage), new(EffectKind.ElfResistance), new(EffectKind.ImmuneCharmSleep), new(EffectKind.ImmuneHold), new(EffectKind.ImmuneCold), new(EffectKind.ImmunePoisonHold), new(EffectKind.HalfElfResistance), new(EffectKind.MinorGlobe)],
+            10 => [new(EffectKind.FixedDiceAttack), new(EffectKind.EvilStenchPenalty), new(EffectKind.MinusOneAttack), new(EffectKind.CombatBonus), new(EffectKind.Bless), new(EffectKind.Curse), new(EffectKind.Blind), new(EffectKind.Cursed), new(EffectKind.Prayer), new(EffectKind.DwarfThac0), new(EffectKind.DragonSlayerWeapon)],
+            11 => [new(EffectKind.Blind), new(EffectKind.Shield), new(EffectKind.ProtectionFromEvil), new(EffectKind.ProtectionFromGood), new(EffectKind.ProtectionFromEvilRadius), new(EffectKind.ProtectionFromGoodRadius), new(EffectKind.StinkingCough)],
             12 => SavingThrowConditionService.EffectIds,
-            13 => [new(68), new(67), new(13), new(32), new(70)],
-            14 => [new(6), new(85), new(84), new(83), new(78), new(74), new(4), new(90), new(104)],
-            15 => [new(79), new(76), new(72), new(66), new(48), new(21), new(30), new(11), new(77)],
-            16 => [new(25), new(37), new(47), new(89)],
-            17 => [new(1), new(2), new(11)],
+            13 => [new(EffectKind.Feebleminded), new(EffectKind.DisarmAttacker), new(EffectKind.ReviveAsMad), new(EffectKind.AnimateDeadTransformation), new(EffectKind.AcidPoolOnFall)],
+            14 => [new(EffectKind.Entangled), new(EffectKind.BreathBolt), new(EffectKind.RegenerateThree), new(EffectKind.ResistColdElectricity), new(EffectKind.StoredFireball), new(EffectKind.RandomDispelMagic), new(EffectKind.DispellingEvil), new(EffectKind.Effect90), new(EffectKind.Effect104)],
+            15 => [new(EffectKind.EvilStench), new(EffectKind.GateInDeadAllies), new(EffectKind.FrightenAdjacent), new(EffectKind.ZapAdjacentEnemy), new(EffectKind.BurstAroundSelf), new(EffectKind.Silence), new(EffectKind.StinkingCough), new(EffectKind.Charm), new(EffectKind.Berserk)],
+            16 => [new(EffectKind.Invisible), new(EffectKind.Blinking), new(EffectKind.DwarfArmorClassVsGiants), new(EffectKind.MagicCloak)],
+            17 => [new(EffectKind.Bless), new(EffectKind.Curse), new(EffectKind.Charm)],
             18 => [KnownEffectIds.Hasted, KnownEffectIds.Slowed],
-            19 => [new(23), new(56), new(11)],
-            20 => [new(50), new(54)],
-            21 => [new(35)],
+            19 => [new(EffectKind.SpiritualHammer), new(EffectKind.RenewInvisibility), new(EffectKind.Charm)],
+            20 => [new(EffectKind.FireShieldHot), new(EffectKind.FireShieldCold)],
+            21 => [new(EffectKind.Confused)],
             22 or 23 => [],
-            24 => [new(82)],
+            24 => [new(EffectKind.FrightenAllEnemies)],
             _ => throw new ArgumentOutOfRangeException(
                 nameof(condition)),
         };
@@ -417,12 +418,12 @@ public sealed class CombatEffectConditionService
             {
                 modifier -= 4;
             }
-            else if (effectId.Value is 8 or 45 &&
+            else if (effectId.ChampionsNumber is 8 or 45 &&
                 attacker.Identity.Alignment is 2 or 5 or 8)
             {
                 modifier -= 2;
             }
-            else if (effectId.Value is 9 or 46 &&
+            else if (effectId.ChampionsNumber is 9 or 46 &&
                 attacker.Identity.Alignment is 0 or 3 or 6)
             {
                 modifier -= 2;
@@ -458,7 +459,7 @@ public sealed class CombatEffectConditionService
     {
         disarmedItemId = null;
         if (condition == 14 &&
-            effect.Id.Value is 6 or 85 or 84 or 83 or 78 or 74 or 4 or 90 or 104)
+            effect.Id.ChampionsNumber is 6 or 85 or 84 or 83 or 78 or 74 or 4 or 90 or 104)
         {
             if (aiContext is null)
             {
@@ -474,7 +475,7 @@ public sealed class CombatEffectConditionService
         }
 
         if (condition == 6 &&
-            effect.Id.Value is
+            effect.Id.ChampionsNumber is
                 71 or 59 or 61 or 10 or 20 or 102 or
                 17 or 28 or 98 or 73 or 63)
         {
@@ -482,7 +483,7 @@ public sealed class CombatEffectConditionService
         }
 
         if (condition == 9 &&
-            effect.Id.Value is
+            effect.Id.ChampionsNumber is
                 71 or 116 or 92 or 59 or 95 or 96 or
                 97 or 98 or 99 or 18 or 63)
         {
@@ -490,7 +491,7 @@ public sealed class CombatEffectConditionService
         }
 
         if (condition == 17 &&
-            effect.Id.Value is 1 or 2 or 11)
+            effect.Id.ChampionsNumber is 1 or 2 or 11)
         {
             return combatant.Character.CallEffectHandler(
                 effect.Id,
@@ -506,25 +507,25 @@ public sealed class CombatEffectConditionService
         }
 
         if (condition is 2 or 3 &&
-            effect.Id.Value is 88 or 87 or 86 or 81 or 69 or 64 or 65)
+            effect.Id.ChampionsNumber is 88 or 87 or 86 or 81 or 69 or 64 or 65)
         {
             return true;
         }
 
         if (condition == 4 &&
-            effect.Id.Value is 7 or 29 or 75 or 105 or 114 or 115 or 117)
+            effect.Id.ChampionsNumber is 7 or 29 or 75 or 105 or 114 or 115 or 117)
         {
             return true;
         }
 
         if (condition == 5 &&
-            effect.Id.Value is 59 or 28 or 41 or 100 or 103 or 93 or 101 or 112)
+            effect.Id.ChampionsNumber is 59 or 28 or 41 or 100 or 103 or 93 or 101 or 112)
         {
             return true;
         }
 
         if (condition == 10 &&
-            effect.Id.Value is
+            effect.Id.ChampionsNumber is
                 7 or 118 or 119 or 57 or 1 or 2 or
                 33 or 36 or 49 or 26 or 75)
         {
@@ -534,7 +535,7 @@ public sealed class CombatEffectConditionService
         if (condition == 11 &&
             (effect.Id == KnownEffectIds.Blind ||
              effect.Id == KnownEffectIds.Shield ||
-             effect.Id.Value is 8 or 9 or 45 or 46 ||
+             effect.Id.ChampionsNumber is 8 or 9 or 45 or 46 ||
              effect.Id == KnownEffectIds.Coughing))
         {
             return true;
@@ -569,13 +570,13 @@ public sealed class CombatEffectConditionService
         }
 
         if (condition == 16 &&
-            effect.Id.Value is 25 or 37 or 47 or 89)
+            effect.Id.ChampionsNumber is 25 or 37 or 47 or 89)
         {
             return true;
         }
 
         if (condition == 13 &&
-            effect.Id.Value is 68 or 67 or 13 or 32 or 70)
+            effect.Id.ChampionsNumber is 68 or 67 or 13 or 32 or 70)
         {
             disarmedItemId = hitPointZero.Apply(
                 session,
@@ -624,7 +625,7 @@ public sealed class CombatEffectConditionService
         }
 
         if (condition == 7 &&
-            effect.Id.Value is 27 or 31 or 51 or 52 or 53)
+            effect.Id.ChampionsNumber is 27 or 31 or 51 or 52 or 53)
         {
             CombatEffectLifecycleService.ApplyAddition(
                 combatant,

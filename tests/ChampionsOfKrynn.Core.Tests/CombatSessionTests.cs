@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -158,7 +159,7 @@ public sealed class CombatSessionTests
         combatant.Movement = 8;
         combatant.Initiative = 4;
         combatant.Guarding = true;
-        combatant.QueuedSpell = new(15);
+        combatant.QueuedSpell = new(SpellKind.MagicMissile);
 
         session.ResolveHitPointZeroEffects(combatant);
         session.ResolveHitPointZeroEffects(combatant);
@@ -664,7 +665,7 @@ public sealed class CombatSessionTests
         var enemy = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
         player.Character.Runtime.ClassMask = 0x08;
         var item = new Item(new(1), "Detect invisible", new(3),
-            new StandardItemData(0, KnownEffectIds.DetectInvisibility, 0x80));
+            new StandardItemData(0, KnownEffectIds.DetectInvisibility.ChampionsNumber, 0x80));
         player.Character.AddItem(item);
         enemy.Character.AddEffect(new(KnownEffectIds.Invisibility, 0, 1, 0));
         var equipment = new EquipmentCommand(new([
@@ -1003,7 +1004,7 @@ public sealed class CombatSessionTests
     public void EndRoundAgesTimedEffectsOneMinute()
     {
         var combatant = CreateCombatant(1, new(1, 1));
-        combatant.Character.AddEffect(new(new(21), 1, 1, 0));
+        combatant.Character.AddEffect(new(new(EffectKind.Silence), 1, 1, 0));
         var session = new CombatSession([combatant], new FixedRandom(1));
         session.Start();
         session.BeginRound();
@@ -1014,7 +1015,7 @@ public sealed class CombatSessionTests
         var result = session.EndRound();
 
         Assert.Empty(combatant.Character.Effects);
-        Assert.Equal(new EffectId(21), Assert.Single(result.ExpiredEffects).Id);
+        Assert.Equal(new EffectId(EffectKind.Silence), Assert.Single(result.ExpiredEffects).Id);
     }
 
     [Fact]
@@ -1084,7 +1085,7 @@ public sealed class CombatSessionTests
     public void EndRoundActionEndingExpiryCompletesCombatAdapter(byte effectId)
     {
         var combatant = CreateCombatant(1, new(1, 1));
-        combatant.Character.AddEffect(new(new(effectId), 1, 1, 1));
+        combatant.Character.AddEffect(new(EffectId.FromChampions(effectId), 1, 1, 1));
         var session = new CombatSession([combatant], new FixedRandom(1));
         session.Start();
         session.BeginRound();
@@ -1221,7 +1222,7 @@ public sealed class CombatSessionTests
     public void EndRoundUnknownOnRemoveRemainsIncomplete()
     {
         var combatant = CreateCombatant(1, new(1, 1));
-        combatant.Character.AddEffect(new(new(254), 1, 1, 1));
+        combatant.Character.AddEffect(new(new((EffectKind)254), 1, 1, 1));
         var session = new CombatSession([combatant], new FixedRandom(1));
         session.Start();
         session.BeginRound();
@@ -1341,7 +1342,7 @@ public sealed class CombatSessionTests
         combatant.Movement = 10;
         combatant.CanCast = true;
         combatant.ItemUseAllowed = true;
-        combatant.Character.AddEffect(new(new(31), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(EffectKind.Helpless), 0, 1, 0));
 
         Assert.True(CombatActionPolicy.IsHelpless(combatant));
         Assert.False(CombatActionPolicy.CanMove(combatant));
@@ -1349,8 +1350,8 @@ public sealed class CombatSessionTests
         Assert.False(CombatActionPolicy.CanCast(combatant));
         Assert.False(CombatActionPolicy.CanUseItem(combatant));
 
-        combatant.Character.RemoveEffect(new(31));
-        combatant.Character.AddEffect(new(new(21), 0, 1, 0));
+        combatant.Character.RemoveEffect(new(EffectKind.Helpless));
+        combatant.Character.AddEffect(new(new(EffectKind.Silence), 0, 1, 0));
         Assert.True(CombatActionPolicy.CanMove(combatant));
         // combat.pas:340, combatai.pas:219, 267: only castOk and
         // itemUseAllowed gate casting and item use; EffSilence
@@ -1358,7 +1359,7 @@ public sealed class CombatSessionTests
         Assert.True(CombatActionPolicy.CanCast(combatant));
         Assert.True(CombatActionPolicy.CanUseItem(combatant));
 
-        CombatEffectLifecycleService.ApplyAddition(combatant, new(21));
+        CombatEffectLifecycleService.ApplyAddition(combatant, new(EffectKind.Silence));
         Assert.False(CombatActionPolicy.CanCast(combatant));
         Assert.False(CombatActionPolicy.CanUseItem(combatant));
     }
@@ -1369,7 +1370,7 @@ public sealed class CombatSessionTests
         var combatant = CreateCombatant(1, new(1, 1));
         combatant.Turned = true;
         combatant.Initiative = 4;
-        combatant.QueuedSpell = new(3);
+        combatant.QueuedSpell = new(SpellKind.CureLightWounds);
         combatant.Movement = 6;
 
         Assert.True(combatant.TryGuard());
@@ -1568,7 +1569,7 @@ public sealed class CombatSessionTests
             new(1),
             "Sword",
             new(3),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = false,
             Plus = 1,
@@ -1670,17 +1671,17 @@ public sealed class CombatSessionTests
             new(id),
             $"Bank item {id}",
             new(3),
-            new StandardItemData(0, new(0), 0));
+            new StandardItemData(0, 0, 0));
 
     [Fact]
     public void EndAndCleanupClearsOnlyTransientCombatState()
     {
         var player = CreateCombatant(1, new(1, 1));
-        player.Character.AddEffect(new(new(11), 0, 1, 0));
+        player.Character.AddEffect(new(new(EffectKind.Charm), 0, 1, 0));
         player.Character.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
         var session = new CombatSession([player], new FixedRandom(1));
         session.Start();
-        player.QueuedSpell = new(3);
+        player.QueuedSpell = new(SpellKind.CureLightWounds);
         player.Initiative = 5;
         player.Guarding = true;
         player.Target = new(99);
@@ -2020,7 +2021,7 @@ public sealed class CombatSessionTests
             new(id),
             $"Synthetic item {id}",
             new(type),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = equipped,
             Quantity = quantity,

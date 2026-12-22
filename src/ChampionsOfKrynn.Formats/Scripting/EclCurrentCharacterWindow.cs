@@ -253,7 +253,7 @@ public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow
                 var spell = (byte)(value & 0x7F);
                 character.Spells.SetMemorized(
                     offset - FirstMemorized,
-                    spell == 0 ? null : new SpellId(spell),
+                    spell == 0 ? null : SpellId.FromChampions(spell),
                     spell != 0 && (value & 0x80) != 0);
                 return;
             case Npc:

@@ -409,7 +409,7 @@ public sealed class DeveloperCommandExecutor
 
         var known = Enumerable.Range(1, member.Spells.Known.Count)
             .Where(id => member.Spells.Known[id - 1])
-            .Select(id => SpellLabel(new((byte)id)));
+            .Select(id => SpellLabel(SpellId.FromChampions((byte)id)));
         lines.Add($"   Known spells: {string.Join(", ", known.DefaultIfEmpty("none"))}");
 
         var memorized = member.Spells.Memorized
@@ -418,14 +418,14 @@ public sealed class DeveloperCommandExecutor
         lines.Add($"   Memorized: {string.Join(", ", memorized.DefaultIfEmpty("none"))}");
 
         var effects = member.Effects.Select(effect =>
-            $"{KnownEffectNames.Get(effect.Id) ?? "effect"} #{effect.Id.Value} " +
+            $"{KnownEffectNames.Get(effect.Id) ?? "effect"} #{effect.Id.ChampionsNumber} " +
             $"(duration {effect.Duration}, strength {effect.Strength})");
         lines.Add($"   Effects: {string.Join(", ", effects.DefaultIfEmpty("none"))}");
         return lines;
     }
 
     private static string SpellLabel(SpellId id) =>
-        $"{KnownSpellNames.Get(id) ?? "spell"} #{id.Value}";
+        $"{KnownSpellNames.Get(id) ?? "spell"} #{id.ChampionsNumber}";
 
     private static int IndexOf(Party party, Character member)
     {
@@ -502,15 +502,15 @@ public sealed class DeveloperCommandExecutor
         new Dictionary<string, (byte, bool)>(StringComparer.OrdinalIgnoreCase)
         {
             // magic.pas:1566-1569 SpellCauseBlindness (onRemove False).
-            ["blind"] = (KnownEffectIds.Blind.Value, false),
+            ["blind"] = (KnownEffectIds.Blind.ChampionsNumber, false),
             // magic.pas:1597-1600 SpellCauseDisease (onRemove True).
-            ["disease"] = (KnownEffectIds.Diseased.Value, true),
+            ["disease"] = (KnownEffectIds.Diseased.ChampionsNumber, true),
             // magic.pas:1735-1738 SpellBestowCurse (onRemove False).
-            ["curse"] = (KnownEffectIds.Cursed.Value, false),
+            ["curse"] = (KnownEffectIds.Cursed.ChampionsNumber, false),
             // effhndlr.pas:1425 PoisonTarget (onRemove False).
-            ["poison"] = (KnownEffectIds.Poisoned.Value, false),
+            ["poison"] = (KnownEffectIds.Poisoned.ChampionsNumber, false),
             // magic.pas:1163-1166 ApplyEffectToTargets for SpellHold (onRemove 0).
-            ["held"] = (KnownEffectIds.Paralyzed.Value, false),
+            ["held"] = (KnownEffectIds.Paralyzed.ChampionsNumber, false),
         };
 
     internal static bool TryResolveEffect(
@@ -563,7 +563,7 @@ public sealed class DeveloperCommandExecutor
         }
 
         static DeveloperEffect Create(byte id, bool onRemove) =>
-            new(new(id), $"{KnownEffectNames.Get(new(id)) ?? "effect"} #{id}", onRemove);
+            new(EffectId.FromChampions(id), $"{KnownEffectNames.Get(EffectId.FromChampions(id)) ?? "effect"} #{id}", onRemove);
     }
 
     internal static bool TryResolveSpell(
@@ -578,7 +578,7 @@ public sealed class DeveloperCommandExecutor
             .ToArray();
         if (byte.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var id))
         {
-            spell = named.FirstOrDefault(definition => definition.Id.Value == id);
+            spell = named.FirstOrDefault(definition => definition.Id.ChampionsNumber == id);
             if (spell is null)
             {
                 error = $"No spell has id {id}.";
@@ -607,7 +607,7 @@ public sealed class DeveloperCommandExecutor
             default:
                 error = $"'{text}' matches several spells; use an id: " +
                     string.Join(", ", matches.Take(8).Select(definition =>
-                        $"{definition.Name} #{definition.Id.Value}"));
+                        $"{definition.Name} #{definition.Id.ChampionsNumber}"));
                 return false;
         }
     }

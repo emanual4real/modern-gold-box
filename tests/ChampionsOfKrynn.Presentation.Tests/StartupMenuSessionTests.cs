@@ -609,12 +609,12 @@ public sealed class StartupMenuSessionTests
         session.MoveSelection(-1);
 
         var chosen = menu.HighlightedSpell;
-        Assert.False(mage.Spells.Known[chosen.Value - 1]);
+        Assert.False(mage.Spells.Known[chosen.ChampionsNumber - 1]);
         session.Activate();
 
         Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
         Assert.Null(session.LevelUpSpellMenu);
-        Assert.True(mage.Spells.Known[chosen.Value - 1]);
+        Assert.True(mage.Spells.Known[chosen.ChampionsNumber - 1]);
     }
 
     [Fact]

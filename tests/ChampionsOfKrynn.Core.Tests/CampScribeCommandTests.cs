@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -6,7 +7,7 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class CampScribeCommandTests
 {
-    private readonly CampScribeCommand command = new([new(new(2), 2, 0)]);
+    private readonly CampScribeCommand command = new([new(new(SpellKind.Curse), 2, 0)]);
 
     [Fact]
     public void MarksFirstMatchingScrollSpellPending()
@@ -15,7 +16,7 @@ public sealed class CampScribeCommandTests
         character.SpellSlots.Set(0, 2, 1);
         character.AddItem(CreateScroll());
 
-        var result = command.Execute(character, new(2));
+        var result = command.Execute(character, new(SpellKind.Curse));
 
         Assert.True(result.Succeeded);
         var scroll = Assert.IsType<ScrollData>(character.Inventory[0].Variant);
@@ -32,9 +33,9 @@ public sealed class CampScribeCommandTests
             new(1),
             "Wand",
             new(5),
-            new StandardItemData(9, new(0), 2)));
+            new StandardItemData(9, 0, 2)));
 
-        var result = command.Execute(character, new(2));
+        var result = command.Execute(character, new(SpellKind.Curse));
 
         Assert.True(result.Succeeded);
         var data = Assert.IsType<StandardItemData>(character.Inventory[0].Variant);
@@ -45,11 +46,11 @@ public sealed class CampScribeCommandTests
     public void RejectsSpellAlreadyKnown()
     {
         var character = CreateCharacter();
-        character.Spells.SetKnown(new(2), true);
+        character.Spells.SetKnown(new(SpellKind.Curse), true);
         character.SpellSlots.Set(0, 2, 1);
         character.AddItem(CreateScroll());
 
-        var result = command.Execute(character, new(2));
+        var result = command.Execute(character, new(SpellKind.Curse));
 
         Assert.False(result.Succeeded);
         Assert.Contains("already know", result.FailureReason);
@@ -64,9 +65,9 @@ public sealed class CampScribeCommandTests
             new(1),
             "Scroll",
             new(40),
-            new ScrollData(new(new(1), false), new(new(2), true), new(new(0), false))));
+            new ScrollData(new(new(SpellKind.BlessCleric), false), new(new(SpellKind.Curse), true), new(new(0), false))));
 
-        var result = command.Execute(character, new(2));
+        var result = command.Execute(character, new(SpellKind.Curse));
 
         Assert.False(result.Succeeded);
         Assert.Contains("already scribing", result.FailureReason);
@@ -78,7 +79,7 @@ public sealed class CampScribeCommandTests
         var character = CreateCharacter();
         character.AddItem(CreateScroll());
 
-        var result = command.Execute(character, new(2));
+        var result = command.Execute(character, new(SpellKind.Curse));
 
         Assert.False(result.Succeeded);
         Assert.Contains("can not scribe", result.FailureReason);
@@ -95,13 +96,13 @@ public sealed class CampScribeCommandTests
             "Second scroll",
             new(40),
             new ScrollData(
-                new(new(1), false),
-                new(new(2), false),
+                new(new(SpellKind.BlessCleric), false),
+                new(new(SpellKind.Curse), false),
                 new(new(0), false)));
         character.AddItem(first);
         character.AddItem(second);
 
-        var result = command.Execute(character, new(2), second, 1);
+        var result = command.Execute(character, new(SpellKind.Curse), second, 1);
 
         Assert.True(result.Succeeded);
         Assert.False(
@@ -121,5 +122,5 @@ public sealed class CampScribeCommandTests
             new(1),
             "Scroll",
             new(40),
-            new ScrollData(new(new(1), false), new(new(2), false), new(new(0), false)));
+            new ScrollData(new(new(SpellKind.BlessCleric), false), new(new(SpellKind.Curse), false), new(new(0), false)));
 }

@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -17,7 +18,7 @@ public sealed class SpellCauseLightWoundsTests
         var caster = Combatant(1, CombatSide.Player, new(1, 1));
         var target = Combatant(2, CombatSide.Enemy, new(2, 1));
         var session = Session(caster, target);
-        caster.Character.Spells.SetMemorized(0, new(4));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.CauseLightWounds));
         while (!ReferenceEquals(session.Current, caster))
         {
             Assert.True(session.AdvanceTurn());
@@ -30,7 +31,7 @@ public sealed class SpellCauseLightWoundsTests
             session,
             caster,
             target,
-            new(4));
+            new(SpellKind.CauseLightWounds));
         Assert.True(begun.Delayed);
         while (!ReferenceEquals(session.Current, caster))
         {

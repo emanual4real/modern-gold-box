@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -183,7 +184,7 @@ public sealed class CombatEncounterCoordinatorTests
             new(10),
             "Magic Device",
             new(1),
-            new StandardItemData(1, new(16), 0))
+            new StandardItemData(1, 16, 0))
         {
             Equipped = true,
         };
@@ -225,7 +226,7 @@ public sealed class CombatEncounterCoordinatorTests
             candidate =>
                 candidate.Actor == actor.Character.Identity.Id &&
                 candidate.Decision.Intent == CombatAiIntent.UseItem);
-        Assert.Equal(new SpellId(16), action.Decision.Spell);
+        Assert.Equal(new SpellId(SpellKind.ProtectionFromEvilMage), action.Decision.Spell);
         Assert.Same(item, action.Decision.Item);
         Assert.DoesNotContain(item, actor.Character.Inventory);
         // viewchar.pas:782-790: "uses an item" before CastSpell, whose
@@ -263,14 +264,14 @@ public sealed class CombatEncounterCoordinatorTests
                 "Scroll",
                 new(40),
                 new ScrollData(
-                    new(new(3), false),
+                    new(new(SpellKind.CureLightWounds), false),
                     new(new(0), false),
                     new(new(0), false)))
             : new Item(
                 new(10),
                 "Wand",
                 new(1),
-                new StandardItemData(1, new(3), 0))
+                new StandardItemData(1, 3, 0))
             {
                 Equipped = true,
             };
@@ -290,14 +291,14 @@ public sealed class CombatEncounterCoordinatorTests
         ]);
         var coordinator = new CombatEncounterCoordinator(
             new CombatAttackCommand(new FixedRandom(7)),
-            new CombatSpellCatalog([new(new(3), 0, 6)]),
+            new CombatSpellCatalog([new(new(SpellKind.CureLightWounds), 0, 6)]),
             baseItems: baseItems);
 
         var action = coordinator.ExecutePlayerSpell(
             session,
             caster,
             target,
-            new(3),
+            new(SpellKind.CureLightWounds),
             SpellCastSource.FromItem(item));
 
         Assert.Equal(CombatAiIntent.UseItem, action.Decision.Intent);
@@ -331,7 +332,7 @@ public sealed class CombatEncounterCoordinatorTests
             (int)CharacterClass.Mage,
             1);
         caster.Character.Abilities[Ability.Intelligence] = new(9, 9);
-        caster.Character.Spells.SetMemorized(0, new(15));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
         caster.Character.AddEffect(
             new(KnownEffectIds.RandomDispelMagic, 10, 1, 0));
         var target = CreateCombatant(2, new(2, 1), CombatSide.Enemy, 100);
@@ -344,13 +345,13 @@ public sealed class CombatEncounterCoordinatorTests
         Assert.Same(caster, session.Current);
         var coordinator = new CombatEncounterCoordinator(
             new CombatAttackCommand(new FixedRandom(1)),
-            new CombatSpellCatalog([new(new(15), 0, 6)]));
+            new CombatSpellCatalog([new(new(SpellKind.MagicMissile), 0, 6)]));
 
         var action = coordinator.ExecutePlayerSpell(
             session,
             caster,
             target,
-            new(15));
+            new(SpellKind.MagicMissile));
 
         Assert.Null(action.Spell);
         var castLine = Assert.IsType<CombatSpellPresentationEvent>(
@@ -358,7 +359,7 @@ public sealed class CombatEncounterCoordinatorTests
         Assert.Equal(
             SpellPresentationEventKind.CastMessage,
             castLine.Presentation.Kind);
-        Assert.Equal(new SpellId(15), castLine.Presentation.Spell);
+        Assert.Equal(new SpellId(SpellKind.MagicMissile), castLine.Presentation.Spell);
         Assert.Equal(
             [
                 .. action.LeadingEvents,
@@ -383,7 +384,7 @@ public sealed class CombatEncounterCoordinatorTests
             action =>
                 action.Actor == profiledCaster.Character.Identity.Id &&
                 action.Decision.Intent == CombatAiIntent.CastSpell &&
-                action.Decision.Spell == new SpellId(55));
+                action.Decision.Spell == new SpellId(SpellKind.Slow));
 
         // A catalog with no profile for 55 (the production catalog has one
         // since 2026-12-15, so an empty catalog stands in). Before,
@@ -421,7 +422,7 @@ public sealed class CombatEncounterCoordinatorTests
             100);
         caster.Character.Identity.SetNpc(0xb3);
         caster.Character.Abilities[Ability.Intelligence] = new(9, 9);
-        caster.Character.Spells.SetMemorized(1, new(85));
+        caster.Character.Spells.SetMemorized(1, new(SpellKind.FireShield));
         caster.Character.Runtime.QuickFight = 1;
         caster.CanCast = true;
         // Beyond one round's move, so the unarmed fixture never melees.
@@ -444,15 +445,15 @@ public sealed class CombatEncounterCoordinatorTests
             action =>
                 action.Actor == caster.Character.Identity.Id &&
                 action.Spell is not null);
-        Assert.Equal(new SpellId(85), cast.Spell!.Cast.Spell);
+        Assert.Equal(new SpellId(SpellKind.FireShield), cast.Spell!.Cast.Spell);
         Assert.Equal(caster.Character.Identity.Id, cast.Spell.Cast.Target);
         Assert.Equal(
             [50, 112],
-            caster.Character.Effects.Select(effect => (int)effect.Id.Value));
+            caster.Character.Effects.Select(effect => (int)effect.Id.ChampionsNumber));
         Assert.Empty(enemy.Character.Effects);
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
-            slot => slot is { Pending: false } && slot.Spell == new SpellId(85));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(SpellKind.FireShield));
     }
 
     [Fact]
@@ -464,7 +465,7 @@ public sealed class CombatEncounterCoordinatorTests
         var caster = CreateCombatant(1, new(1, 1), CombatSide.Enemy, 100, level: 1);
         caster.Character.Identity.SetNpc(0xb3);
         caster.Character.Abilities[Ability.Intelligence] = new(12, 12);
-        caster.Character.Spells.SetMemorized(1, new(15));
+        caster.Character.Spells.SetMemorized(1, new(SpellKind.MagicMissile));
         caster.CanCast = true;
         var near = CreateCombatant(2, new(4, 1), CombatSide.Player, 100);
         var far = CreateCombatant(3, new(45, 1), CombatSide.Player, 100);
@@ -501,7 +502,7 @@ public sealed class CombatEncounterCoordinatorTests
             new(10),
             "Magic Device",
             new(1),
-            new StandardItemData(2, new(15), 0))
+            new StandardItemData(2, 15, 0))
         {
             Equipped = true,
         };
@@ -575,7 +576,7 @@ public sealed class CombatEncounterCoordinatorTests
             new(10),
             "Magic Device",
             new(1),
-            new StandardItemData(1, new(23), 0))
+            new StandardItemData(1, 23, 0))
         {
             Equipped = true,
         };
@@ -612,7 +613,7 @@ public sealed class CombatEncounterCoordinatorTests
             // 23 has cast time 5, which would delay the cast (HoldSpellTests).
             new CombatSpellCatalog([
                 new(
-                    new(23),
+                    new(SpellKind.HoldPersonCleric),
                     0,
                     6,
                     EffectMessage: "is held",
@@ -630,7 +631,7 @@ public sealed class CombatEncounterCoordinatorTests
         // cbtacts.pas:1216-1241: Hold Person takes (6 and 3) + 1 = 3
         // picks; the computer's later picks are AcquireTarget's, a repeat
         // using a pick up (line 1236), so both enemies are targets, once.
-        Assert.Equal(new SpellId(23), action.Decision.Spell);
+        Assert.Equal(new SpellId(SpellKind.HoldPersonCleric), action.Decision.Spell);
         var cast = action.Spell!.Cast;
         Assert.NotNull(cast.AreaTargets);
         Assert.Equal(
@@ -1009,7 +1010,7 @@ public sealed class CombatEncounterCoordinatorTests
         // Slow is cast class 3: Intelligence above 8, and unarmoured
         // (MagicSpellRules.ClassCanCastSpell).
         caster.Character.Abilities[Ability.Intelligence] = new(9, 9);
-        caster.Character.Spells.SetMemorized(1, new(55));
+        caster.Character.Spells.SetMemorized(1, new(SpellKind.Slow));
         caster.CanCast = true;
         var target = CreateCombatant(
             2,
@@ -1043,7 +1044,7 @@ public sealed class CombatEncounterCoordinatorTests
             new(10),
             "Magic Device",
             new(1),
-            new StandardItemData(1, new(55), 0))
+            new StandardItemData(1, 55, 0))
         {
             Equipped = true,
         };
@@ -1088,7 +1089,7 @@ public sealed class CombatEncounterCoordinatorTests
     private static CombatSpellCatalog WithSyntheticUnprofiledSpellProfile() =>
         new([
             new(
-                new(55),
+                new(SpellKind.Slow),
                 0,
                 6,
                 EffectMessage: "is Slowed",

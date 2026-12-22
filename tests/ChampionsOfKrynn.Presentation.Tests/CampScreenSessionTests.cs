@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
@@ -19,8 +20,8 @@ public sealed class CampScreenSessionTests
     public void DisplayUsesSourceVisibilityAndFunkyFallback()
     {
         var character = CreateCharacter(1, "Effects");
-        character.AddEffect(new(new(30), 1, 0, 0));
-        character.AddEffect(new(new(32), 1, 0, 0));
+        character.AddEffect(new(new(EffectKind.StinkingCough), 1, 0, 0));
+        character.AddEffect(new(new(EffectKind.AnimateDeadTransformation), 1, 0, 0));
         var screen = new CampScreenSession(
             new CampSession(new Party([character])),
             new FixedRandom());
@@ -39,8 +40,8 @@ public sealed class CampScreenSessionTests
                 index,
                 $"Effects {index}"))
             .ToArray();
-        members[0].AddEffect(new(new(1), 1, 0, 0));
-        members[0].AddEffect(new(new(2), 1, 0, 0));
+        members[0].AddEffect(new(new(EffectKind.Bless), 1, 0, 0));
+        members[0].AddEffect(new(new(EffectKind.Curse), 1, 0, 0));
         var screen = new CampScreenSession(
             new CampSession(new Party(members)),
             new FixedRandom());
@@ -507,7 +508,7 @@ public sealed class CampScreenSessionTests
             new(1),
             "Wand",
             new(50),
-            new StandardItemData(3, new(11), 0))
+            new StandardItemData(3, 11, 0))
         {
             Equipped = true,
         };
@@ -549,7 +550,7 @@ public sealed class CampScreenSessionTests
             "Scroll",
             new(40),
             new ScrollData(
-                new(new(11), false),
+                new(new(SpellKind.DetectMagicMage), false),
                 new(new(0), false),
                 new(new(0), false)))
         {
@@ -672,7 +673,7 @@ public sealed class CampScreenSessionTests
         character.Inventory.Any(item =>
             item.Variant is ScrollData data &&
             new[] { data.First, data.Second, data.Third }.Any(
-                spell => spell.Spell == new SpellId(3)));
+                spell => spell.Spell == new SpellId(SpellKind.CureLightWounds)));
 
     private static (
         CampScreenSession Screen,
@@ -690,7 +691,7 @@ public sealed class CampScreenSessionTests
             "Scroll",
             new(39),
             new ScrollData(
-                new(new(3), false),
+                new(new(SpellKind.CureLightWounds), false),
                 new(new(0), false),
                 new(new(0), false)))
         {
@@ -727,7 +728,7 @@ public sealed class CampScreenSessionTests
             new(1),
             "Wand",
             new(50),
-            new StandardItemData(3, new(1), 0))
+            new StandardItemData(3, 1, 0))
         {
             Equipped = true,
         };
@@ -774,7 +775,7 @@ public sealed class CampScreenSessionTests
             new(1),
             "Wand",
             new(50),
-            new StandardItemData(3, new(2), 0))
+            new StandardItemData(3, 2, 0))
         {
             Equipped = true,
         };
@@ -822,7 +823,7 @@ public sealed class CampScreenSessionTests
             "Scroll",
             new(40),
             new ScrollData(
-                new(new(3), false),
+                new(new(SpellKind.CureLightWounds), false),
                 new(new(0), false),
                 new(new(0), false)))
         {
@@ -863,7 +864,7 @@ public sealed class CampScreenSessionTests
             new(1),
             "Wand",
             new(50),
-            new StandardItemData(3, new(1), 0))
+            new StandardItemData(3, 1, 0))
         {
             Equipped = true,
             Plus = 1,
@@ -895,7 +896,7 @@ public sealed class CampScreenSessionTests
             "Scroll",
             new(40),
             new ScrollData(
-                new(new(1), false),
+                new(new(SpellKind.BlessCleric), false),
                 new(new(0), false),
                 new(new(0), false)))
         {
@@ -926,7 +927,7 @@ public sealed class CampScreenSessionTests
         Assert.Null(message.Item);
         Assert.Contains(scroll, fighter.Inventory);
         Assert.Equal(
-            new SpellId(1),
+            new SpellId(SpellKind.BlessCleric),
             Assert.IsType<ScrollData>(scroll.Variant).First.Spell);
     }
 
@@ -1033,7 +1034,7 @@ public sealed class CampScreenSessionTests
         mage.Progression.SetClassLevel(0, 1);
         mage.Abilities[Ability.Wisdom] = new(10, 10);
         mage.SpellSlots.Set(0, 1, 1);
-        mage.Spells.SetKnown(new(1), true);
+        mage.Spells.SetKnown(new(SpellKind.BlessCleric), true);
         var memorizeCamp = new CampSession(new Party([mage]));
         var memorize = new CampScreenSession(
             memorizeCamp,
@@ -1054,7 +1055,7 @@ public sealed class CampScreenSessionTests
         memorize.Activate();
 
         Assert.NotNull(mage.Spells.Memorized
-            .Single(slot => slot?.Spell == new SpellId(1)));
+            .Single(slot => slot?.Spell == new SpellId(SpellKind.BlessCleric)));
 
         var cleric = CreateCharacter(
             2,
@@ -1071,7 +1072,7 @@ public sealed class CampScreenSessionTests
             "Scroll",
             new(40),
             new ScrollData(
-                new(new(9), false),
+                new(new(SpellKind.BurningHands), false),
                 new(new(0), false),
                 new(new(0), false)))
             {
@@ -1108,12 +1109,12 @@ public sealed class CampScreenSessionTests
         cleric.Progression.SetClassLevel(0, 1);
         cleric.Abilities[Ability.Wisdom] = new(10, 10);
         cleric.SpellSlots.Set(0, 1, 2);
-        cleric.Spells.SetKnown(new(1), true);
-        cleric.Spells.SetKnown(new(2), true);
+        cleric.Spells.SetKnown(new(SpellKind.BlessCleric), true);
+        cleric.Spells.SetKnown(new(SpellKind.Curse), true);
         var screen = new CampScreenSession(
             new CampSession(new Party([cleric])),
             new FixedRandom());
-        cleric.Spells.SetMemorized(0, new(1), pending: true);
+        cleric.Spells.SetMemorized(0, new(SpellKind.BlessCleric), pending: true);
 
         screen.MoveSelection(2);
         screen.Activate();
@@ -1176,7 +1177,7 @@ public sealed class CampScreenSessionTests
         // magic.pas:ClassCanCastSpell: class 3 needs Intelligence above 8.
         mage.Abilities[Ability.Intelligence] = new(10, 10);
         mage.SpellSlots.Set(3, 1, 1);
-        mage.Spells.SetKnown(new(15), true);
+        mage.Spells.SetKnown(new(SpellKind.MagicMissile), true);
         var camp = new CampSession(new Party([mage]));
         var screen = new CampScreenSession(camp, new FixedRandom());
 
@@ -1195,7 +1196,7 @@ public sealed class CampScreenSessionTests
         Assert.Equal(
             2,
             mage.Spells.Memorized.Count(
-                slot => slot?.Spell == new SpellId(15)));
+                slot => slot?.Spell == new SpellId(SpellKind.MagicMissile)));
         Assert.NotNull(camp.WorldState);
 
         // The last bonus spell, then none: the Bonus Spells line goes
@@ -1209,7 +1210,7 @@ public sealed class CampScreenSessionTests
         Assert.Equal(
             3,
             mage.Spells.Memorized.Count(
-                slot => slot?.Spell == new SpellId(15)));
+                slot => slot?.Spell == new SpellId(SpellKind.MagicMissile)));
     }
 
     [Fact]
@@ -1222,7 +1223,7 @@ public sealed class CampScreenSessionTests
         cleric.Progression.SetClassLevel(0, 1);
         cleric.Abilities[Ability.Wisdom] = new(10, 10);
         cleric.SpellSlots.Set(0, 1, 2);
-        cleric.Spells.SetKnown(new(1), true);
+        cleric.Spells.SetKnown(new(SpellKind.BlessCleric), true);
         var screen = new CampScreenSession(
             new CampSession(new Party([cleric])),
             new FixedRandom());
@@ -1241,7 +1242,7 @@ public sealed class CampScreenSessionTests
         Assert.Equal(
             2,
             cleric.Spells.Memorized.Count(
-                slot => slot?.Spell == new SpellId(1)));
+                slot => slot?.Spell == new SpellId(SpellKind.BlessCleric)));
 
         // camp.pas:477-501 with magic.pas:742-745: a full level stays in
         // the list, and choosing it again memorizes nothing; only Exit
@@ -1255,7 +1256,7 @@ public sealed class CampScreenSessionTests
         Assert.Equal(
             2,
             cleric.Spells.Memorized.Count(
-                slot => slot?.Spell == new SpellId(1)));
+                slot => slot?.Spell == new SpellId(SpellKind.BlessCleric)));
     }
 
     [Fact]
@@ -1270,7 +1271,7 @@ public sealed class CampScreenSessionTests
             CharacterClass.Cleric);
         caster.Progression.SetClassLevel(0, 1);
         caster.Abilities[Ability.Wisdom] = new(10, 10);
-        caster.Spells.SetMemorized(0, new(3));
+        caster.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
         var target = CreateCharacter(2, "Target");
         target.MaximumHitPoints = 10;
         target.CurrentHitPoints = 1;
@@ -1311,7 +1312,7 @@ public sealed class CampScreenSessionTests
         cleric.Progression.SetClassLevel(0, 1);
         cleric.Abilities[Ability.Wisdom] = new(10, 10);
         cleric.SpellSlots.Set(0, 1, 1);
-        cleric.Spells.SetKnown(new(1), true);
+        cleric.Spells.SetKnown(new(SpellKind.BlessCleric), true);
         var memorize = new CampScreenSession(
             new CampSession(new Party([cleric])),
             new FixedRandom());
@@ -1348,7 +1349,7 @@ public sealed class CampScreenSessionTests
             "Scroll",
             new(40),
             new ScrollData(
-                new(new(9), false),
+                new(new(SpellKind.BurningHands), false),
                 new(new(0), false),
                 new(new(0), false)))
             {
@@ -1385,8 +1386,8 @@ public sealed class CampScreenSessionTests
         cleric.Progression.SetClassLevel(0, 1);
         cleric.Abilities[Ability.Wisdom] = new(10, 10);
         cleric.SpellSlots.Set(0, 1, 1);
-        cleric.Spells.SetKnown(new(1), true);
-        cleric.Spells.SetMemorized(0, new(3));
+        cleric.Spells.SetKnown(new(SpellKind.BlessCleric), true);
+        cleric.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
         var camp = new CampSession(new Party([cleric]));
         var world = camp.GetOrCreateKrynnWorld();
         BinaryPrimitives.WriteUInt16LittleEndian(
@@ -1403,7 +1404,7 @@ public sealed class CampScreenSessionTests
         Assert.Contains(
             "cannot cast spells in this area",
             cast.Status);
-        Assert.Equal(new SpellId(3), cleric.Spells.Memorized[0]?.Spell);
+        Assert.Equal(new SpellId(SpellKind.CureLightWounds), cleric.Spells.Memorized[0]?.Spell);
 
         var memorize = new CampScreenSession(camp, new FixedRandom());
         memorize.MoveSelection(2);
@@ -1422,7 +1423,7 @@ public sealed class CampScreenSessionTests
             CharacterClass.Cleric);
         caster.Progression.SetClassLevel(0, 1);
         caster.Abilities[Ability.Wisdom] = new(10, 10);
-        caster.Spells.SetMemorized(0, new(3));
+        caster.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
         var target = CreateCharacter(2, "Target");
         target.MaximumHitPoints = 10;
         target.CurrentHitPoints = 1;
@@ -1445,7 +1446,7 @@ public sealed class CampScreenSessionTests
         Assert.All(
             caster.Spells.Memorized,
             slot => Assert.True(
-                slot is null || slot.Pending || slot.Spell != new SpellId(3)));
+                slot is null || slot.Pending || slot.Spell != new SpellId(SpellKind.CureLightWounds)));
         Assert.Collection(
             screen.CastMessages,
             message =>
@@ -1474,7 +1475,7 @@ public sealed class CampScreenSessionTests
         // loop ends. Bless asks for no target, so the cast runs straight
         // from the list.
         var (caster, _, camp) = CreateMapCastParty();
-        caster.Spells.SetMemorized(0, new(1));
+        caster.Spells.SetMemorized(0, new(SpellKind.BlessCleric));
         var screen = new CampScreenSession(camp, new FixedRandom());
         screen.MoveSelection(2);
         screen.Activate();
@@ -1578,8 +1579,8 @@ public sealed class CampScreenSessionTests
         var (_, levelTwo) = CasterSpellsOfLevels(caster);
         // Cure Light Wounds twice and a level-2 spell: the cast leaves one
         // Cure Light Wounds in the list.
-        caster.Spells.SetMemorized(0, new(3));
-        caster.Spells.SetMemorized(1, new(3));
+        caster.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
+        caster.Spells.SetMemorized(1, new(SpellKind.CureLightWounds));
         caster.Spells.SetMemorized(2, levelTwo);
         var screen = new CampScreenSession(
             camp,
@@ -1792,8 +1793,8 @@ public sealed class CampScreenSessionTests
         cleric.Progression.SetClassLevel(0, 1);
         cleric.Abilities[Ability.Wisdom] = new(10, 10);
         cleric.SpellSlots.Set(0, 1, 2);
-        cleric.Spells.SetKnown(new(1), true);
-        cleric.Spells.SetKnown(new(56), true);
+        cleric.Spells.SetKnown(new(SpellKind.BlessCleric), true);
+        cleric.Spells.SetKnown(new(SpellKind.Restoration), true);
         var screen = new CampScreenSession(
             new CampSession(new Party([cleric])),
             new FixedRandom());
@@ -1804,11 +1805,11 @@ public sealed class CampScreenSessionTests
         Assert.Equal(CampScreenMode.Memorize, screen.Mode);
         Assert.Contains(
             screen.SpellEntries,
-            entry => entry.Spell == new SpellId(56));
+            entry => entry.Spell == new SpellId(SpellKind.Restoration));
         // The highlight opens on the last spell, Restoration; move up to
         // the level 1 spell.
         screen.MoveSelection(-1);
-        Assert.Equal(new SpellId(1), screen.SpellEntries[screen.Selection].Spell);
+        Assert.Equal(new SpellId(SpellKind.BlessCleric), screen.SpellEntries[screen.Selection].Spell);
 
         screen.Activate();
 
@@ -1816,10 +1817,10 @@ public sealed class CampScreenSessionTests
         Assert.Equal(
             1,
             cleric.Spells.Memorized.Count(
-                slot => slot?.Spell == new SpellId(1)));
+                slot => slot?.Spell == new SpellId(SpellKind.BlessCleric)));
         Assert.Contains(
             screen.SpellEntries,
-            entry => entry.Spell == new SpellId(56));
+            entry => entry.Spell == new SpellId(SpellKind.Restoration));
     }
 
     // menucore.pas:253-264: Left wraps the command row to Exit, its last
@@ -2028,7 +2029,7 @@ public sealed class CampScreenSessionTests
             CharacterClass.Cleric);
         caster.Progression.SetClassLevel(0, 1);
         caster.Abilities[Ability.Wisdom] = new(10, 10);
-        caster.Spells.SetMemorized(0, new(3));
+        caster.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
         var target = CreateCharacter(2, "Target");
         target.MaximumHitPoints = 10;
         target.CurrentHitPoints = 1;
@@ -2085,7 +2086,7 @@ public sealed class CampScreenSessionTests
         Assert.All(
             caster.Spells.Memorized,
             slot => Assert.True(
-                slot is null || slot.Pending || slot.Spell != new SpellId(3)));
+                slot is null || slot.Pending || slot.Spell != new SpellId(SpellKind.CureLightWounds)));
     }
 
     [Fact]
@@ -2132,7 +2133,7 @@ public sealed class CampScreenSessionTests
         Assert.True(screen.MapCommandEnded);
         Assert.Null(screen.MapCommandEndMessage);
         Assert.True(screen.MapCommandRedraw);
-        Assert.Equal(new SpellId(3), caster.Spells.Memorized[0]?.Spell);
+        Assert.Equal(new SpellId(SpellKind.CureLightWounds), caster.Spells.Memorized[0]?.Spell);
         Assert.False(camp.IsActive);
     }
 
@@ -2216,7 +2217,7 @@ public sealed class CampScreenSessionTests
             new(1),
             "Wand",
             new(50),
-            new StandardItemData(3, new(11), 0))
+            new StandardItemData(3, 11, 0))
         {
             Equipped = true,
         });
@@ -2280,7 +2281,7 @@ public sealed class CampScreenSessionTests
             "Scroll",
             new(40),
             new ScrollData(
-                new(new(11), false),
+                new(new(SpellKind.DetectMagicMage), false),
                 new(new(0), false),
                 new(new(0), false)))
         {
@@ -2314,7 +2315,7 @@ public sealed class CampScreenSessionTests
             CharacterClass.Mage);
         caster.Progression.SetClassLevel(5, 1);
         caster.Abilities[Ability.Intelligence] = new(10, 10);
-        caster.Spells.SetMemorized(0, new(85));
+        caster.Spells.SetMemorized(0, new(SpellKind.FireShield));
         var fireShield = new CampScreenSession(
             new CampSession(new Party([caster])),
             new FixedRandom());
@@ -2329,10 +2330,10 @@ public sealed class CampScreenSessionTests
         fireShield.MoveSelection(1);
         fireShield.Activate();
 
-        Assert.True(caster.HasEffect(new EffectId(54)));
-        Assert.True(caster.HasEffect(new EffectId(112)));
+        Assert.True(caster.HasEffect(new EffectId(EffectKind.FireShieldCold)));
+        Assert.True(caster.HasEffect(new EffectId(EffectKind.ShockAttacker)));
 
-        caster.Spells.SetMemorized(0, new(9));
+        caster.Spells.SetMemorized(0, new(SpellKind.BurningHands));
         var combatOnly = new CampScreenSession(
             new CampSession(new Party([caster])),
             new FixedRandom());
@@ -2356,7 +2357,7 @@ public sealed class CampScreenSessionTests
         Assert.All(
             caster.Spells.Memorized,
             slot => Assert.True(
-                slot is null || slot.Pending || slot.Spell != new SpellId(9)));
+                slot is null || slot.Pending || slot.Spell != new SpellId(SpellKind.BurningHands)));
     }
 
     [Fact]
@@ -2763,7 +2764,7 @@ public sealed class CampScreenSessionTests
         // starts with the minutes field highlighted; camp.pas:1180-1183
         // puts the menu highlight on its first option.
         var (screen, _, cleric) = CreateRestScreen();
-        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        cleric.Spells.SetMemorized(0, new(SpellKind.CureLightWounds), pending: true);
 
         OpenRestMenu(screen);
 
@@ -2813,7 +2814,7 @@ public sealed class CampScreenSessionTests
         // wrap. gametime.pas:291-296: up and down are Add and
         // Subtract, which leave the highlight alone.
         var (screen, _, cleric) = CreateRestScreen();
-        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        cleric.Spells.SetMemorized(0, new(SpellKind.CureLightWounds), pending: true);
         OpenRestMenu(screen);
 
         screen.MoveRestAction(-1);
@@ -2838,7 +2839,7 @@ public sealed class CampScreenSessionTests
         // 411-417 turn 4/6 into highlight moves and 8/2 into the up
         // and down arrows.
         var (screen, _, cleric) = CreateRestScreen();
-        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        cleric.Spells.SetMemorized(0, new(SpellKind.CureLightWounds), pending: true);
         OpenRestMenu(screen);
 
         screen.Type('h');
@@ -2882,7 +2883,7 @@ public sealed class CampScreenSessionTests
         // highlights option 7 after the Exit hotkey, and keeps the
         // highlight after Escape.
         var (screen, camp, cleric) = CreateRestScreen();
-        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        cleric.Spells.SetMemorized(0, new(SpellKind.CureLightWounds), pending: true);
         OpenRestMenu(screen);
 
         screen.Type('E');
@@ -2909,7 +2910,7 @@ public sealed class CampScreenSessionTests
         // PrintCreatureMessage (charhlp.pas:973-994) and pauses.
         var (screen, _, cleric) = CreateRestScreen();
         cleric.CurrentHitPoints = 5;
-        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        cleric.Spells.SetMemorized(0, new(SpellKind.CureLightWounds), pending: true);
         cleric.AddEffect(new(KnownEffectIds.SlowPoison, 5, 1, 1));
         cleric.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
         OpenRestMenu(screen);
@@ -2949,8 +2950,8 @@ public sealed class CampScreenSessionTests
         // redraws the rest time every fifth step; gametime.pas:377-378
         // redraws it and pauses on each message.
         var (screen, camp, cleric) = CreateRestScreen();
-        cleric.Spells.SetMemorized(0, new(3), pending: true);
-        cleric.Spells.SetMemorized(1, new(3), pending: true);
+        cleric.Spells.SetMemorized(0, new(SpellKind.CureLightWounds), pending: true);
+        cleric.Spells.SetMemorized(1, new(SpellKind.CureLightWounds), pending: true);
         OpenRestMenu(screen);
         Assert.Equal("00:04:30", screen.RestTime);
 
@@ -3027,7 +3028,7 @@ public sealed class CampScreenSessionTests
         // keeps the pre-rest time; camp.pas:430 prints it once the rest
         // is over.
         var (screen, camp, cleric) = CreateRestScreen();
-        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        cleric.Spells.SetMemorized(0, new(SpellKind.CureLightWounds), pending: true);
         OpenRestMenu(screen);
         screen.Type('R');
         screen.TickRest();
@@ -3053,7 +3054,7 @@ public sealed class CampScreenSessionTests
         // camp.pas:428-430: RestForSpellPrep prints the line after
         // CampRest whether or not it was interrupted.
         var (screen, camp, cleric) = CreateRestScreen();
-        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        cleric.Spells.SetMemorized(0, new(SpellKind.CureLightWounds), pending: true);
         camp.GetOrCreateKrynnWorld().SetRestInterruption(1, 100);
         OpenRestMenu(screen);
         screen.Type('R');
@@ -3134,7 +3135,7 @@ public sealed class CampScreenSessionTests
         // redraws the rest time; menucore.pas:747 highlights No. After
         // No the bottom line is cleared, and the rest goes on.
         var (screen, camp, cleric) = CreateRestScreen();
-        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        cleric.Spells.SetMemorized(0, new(SpellKind.CureLightWounds), pending: true);
         OpenRestMenu(screen);
         screen.Type('R');
         screen.TickRest();
@@ -3171,7 +3172,7 @@ public sealed class CampScreenSessionTests
         // gametime.pas:524-525; the key that was pending is read by
         // the Yes/No menu itself (menucore.pas:247-249).
         var (screen, camp, cleric) = CreateRestScreen();
-        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        cleric.Spells.SetMemorized(0, new(SpellKind.CureLightWounds), pending: true);
         OpenRestMenu(screen);
         screen.Type('R');
         screen.TickRest();
@@ -3192,7 +3193,7 @@ public sealed class CampScreenSessionTests
         // menucore.pas:359-363: Enter takes the highlighted option,
         // and menucore.pas:747 starts on No.
         var (screen, _, cleric) = CreateRestScreen();
-        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        cleric.Spells.SetMemorized(0, new(SpellKind.CureLightWounds), pending: true);
         OpenRestMenu(screen);
         screen.Type('R');
 
@@ -3215,7 +3216,7 @@ public sealed class CampScreenSessionTests
     {
         // menucore.pas:748-750: only Y or N ends the Yes/No menu.
         var (screen, _, cleric) = CreateRestScreen();
-        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        cleric.Spells.SetMemorized(0, new(SpellKind.CureLightWounds), pending: true);
         OpenRestMenu(screen);
         screen.Type('R');
 
@@ -3235,8 +3236,8 @@ public sealed class CampScreenSessionTests
         // gametime.pas:522: input is only checked at the top of the
         // loop, after the message pause has ended.
         var (screen, _, cleric) = CreateRestScreen();
-        cleric.Spells.SetMemorized(0, new(3), pending: true);
-        cleric.Spells.SetMemorized(1, new(3), pending: true);
+        cleric.Spells.SetMemorized(0, new(SpellKind.CureLightWounds), pending: true);
+        cleric.Spells.SetMemorized(1, new(SpellKind.CureLightWounds), pending: true);
         OpenRestMenu(screen);
         screen.Type('R');
         for (var step = 1; step <= 51; step++)
@@ -3263,7 +3264,7 @@ public sealed class CampScreenSessionTests
         // the camp menu loop after the message pause.
         var (screen, camp, cleric) = CreateRestScreen();
         camp.GetOrCreateKrynnWorld().SetRestInterruption(1, 100);
-        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        cleric.Spells.SetMemorized(0, new(SpellKind.CureLightWounds), pending: true);
         OpenRestMenu(screen);
         screen.Type('R');
 

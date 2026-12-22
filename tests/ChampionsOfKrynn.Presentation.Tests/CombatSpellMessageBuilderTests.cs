@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Items;
@@ -123,14 +124,14 @@ public sealed class CombatSpellMessageBuilderTests
             new CombatSpellPresentationEvent(new(
                 SpellPresentationEventKind.ProjectileAnimation,
                 Goldmoon,
-                new(38),
+                new(SpellKind.CauseBlindness),
                 Draconian,
                 Origin: new(1, 1),
                 Destination: new(5, 1))),
             new CombatSpellPresentationEvent(new(
                 SpellPresentationEventKind.TargetMessage,
                 Goldmoon,
-                new(38),
+                new(SpellKind.CauseBlindness),
                 Draconian,
                 Text: "Draconian is blind",
                 EffectAnimation: true)),
@@ -172,7 +173,7 @@ public sealed class CombatSpellMessageBuilderTests
             new(10),
             "Wand",
             new(1),
-            new StandardItemData(1, new(3), 0));
+            new StandardItemData(1, 3, 0));
         var itemLine = ItemDisplayNameService.Format(wand);
         var steps = CombatAttackMessageBuilder.Build(
             [
@@ -212,12 +213,12 @@ public sealed class CombatSpellMessageBuilderTests
             new CombatSpellPresentationEvent(new(
                 SpellPresentationEventKind.CastMessage,
                 Goldmoon,
-                new(15),
+                new(SpellKind.MagicMissile),
                 Text: "Goldmoon Casts a Spell: Magic Missile")),
             new CombatSpellPresentationEvent(new(
                 SpellPresentationEventKind.ProjectileAnimation,
                 Goldmoon,
-                new(15),
+                new(SpellKind.MagicMissile),
                 Draconian,
                 Origin: new(1, 1),
                 Destination: new(5, 1))),
@@ -256,7 +257,7 @@ public sealed class CombatSpellMessageBuilderTests
             new CombatSpellPresentationEvent(new(
                 SpellPresentationEventKind.CastMessage,
                 Goldmoon,
-                new(spellId),
+                SpellId.FromChampions(spellId),
                 Text: "Goldmoon Casts a Spell")),
             Facing(spellId),
             Bolt(spellId, Draconian));
@@ -310,7 +311,7 @@ public sealed class CombatSpellMessageBuilderTests
             new CombatSpellPresentationEvent(new(
                 SpellPresentationEventKind.TargetMessage,
                 Goldmoon,
-                new(51),
+                new(SpellKind.LightningBolt),
                 Goldmoon,
                 Text: "Goldmoon is affected",
                 EffectAnimation: true)));
@@ -324,7 +325,7 @@ public sealed class CombatSpellMessageBuilderTests
         new(new(
             SpellPresentationEventKind.CasterFacesTarget,
             Goldmoon,
-            new(spellId),
+            SpellId.FromChampions(spellId),
             Draconian,
             Origin: new(1, 1),
             Destination: new(5, 1),
@@ -336,7 +337,7 @@ public sealed class CombatSpellMessageBuilderTests
         new(new(
             SpellPresentationEventKind.ProjectileAnimation,
             Goldmoon,
-            new(spellId),
+            SpellId.FromChampions(spellId),
             target,
             Origin: new(1, 1),
             Destination: new(5, 1)));
@@ -350,7 +351,7 @@ public sealed class CombatSpellMessageBuilderTests
             new CombatSpellPresentationEvent(new(
                 SpellPresentationEventKind.CastMessage,
                 Draconian,
-                new(15),
+                new(SpellKind.MagicMissile),
                 Text: "Draconian miscasts Magic Missile")),
             new CombatPauseEvent());
 
@@ -375,13 +376,13 @@ public sealed class CombatSpellMessageBuilderTests
             new(10),
             "Wand",
             new(1),
-            new StandardItemData(1, new(3), 0));
+            new StandardItemData(1, 3, 0));
         var steps = Build(
             new CombatItemUsedEvent(Goldmoon, wand),
             new CombatSpellPresentationEvent(new(
                 SpellPresentationEventKind.CastMessage,
                 Goldmoon,
-                new(15))),
+                new(SpellKind.MagicMissile))),
             new CombatPauseEvent());
 
         Assert.Equal(3, steps.Count);

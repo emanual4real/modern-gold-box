@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -32,7 +33,7 @@ public sealed class CombatCreatureDownedTests
         creature.Initiative = 4;
         creature.Movement = 8;
         creature.Guarding = true;
-        creature.QueuedSpell = new(15);
+        creature.QueuedSpell = new(SpellKind.MagicMissile);
 
         session.CreatureDowned(creature);
 

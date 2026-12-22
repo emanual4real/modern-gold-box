@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Core.Characters;
+using ModernGoldBox.Engine.Magic;
 
 namespace DeathKnightsOfKrynn.Formats.Import;
 
@@ -45,6 +46,9 @@ public sealed class ChampionsCharacterImporter
     private const int NonPlayer = 0x80;
     // includes/c_npc.pas (DKK): a party member the computer runs for a while.
     private const int AnimatedPlayer = 0xB3;
+    // DKK's highest effect number; the shared list numbers CoK-only effects above it
+    // (docs/krynn/dkk/unified-ids.md).
+    private const int HighestEffect = 120;
 
     private readonly KrynnCharacterSaveMapper championsMapper = new();
 
@@ -121,7 +125,7 @@ public sealed class ChampionsCharacterImporter
             .Select(item => $"Item dropped: {item.Name}."));
 
         var spells = ChampionsImportRules.KeepsSpells(characterClass)
-            ? ConvertSpells(source)
+            ? ConvertSpells(source, changes)
             : null;
         if (spells is null &&
             (source.Spells.Memorized.Count > 0 || source.Spells.Known.Count > 0))
@@ -215,32 +219,94 @@ public sealed class ChampionsCharacterImporter
                 source.Appearance.IconColors.ToArray()),
             runtime.Encumbrance,
             runtime.ItemCount,
-            keptItems.Select(ConvertItem).ToArray(),
-            // saveload.pas (DKK), lines 523-546: effects are copied unchanged.
-            // SOURCE DEFECT: the two games number many effects differently, so
-            // some ids change meaning. The same holds for item effect bytes and
-            // some spell ids. Preserved.
-            source.Effects
-                .Select(e => new Effect(e.Id, e.Duration, e.Strength, e.OnRemove))
-                .ToArray());
+            keptItems.Select(item => ConvertItem(item, changes)).ToArray(),
+            // PORT DEFECT: saveload.pas (DKK), lines 523-546 copies each effect id
+            // unchanged, so an id the two games number differently changes
+            // meaning (CoK's Curse effect 2 becomes DKK's stun on hit). User
+            // decision, 2026-12-22: translate through the shared list
+            // (docs/krynn/dkk/unified-ids.md). An effect DKK does not have is
+            // dropped and reported.
+            ConvertEffects(source, changes));
         return new(character, changes);
     }
 
     // saveload.pas (DKK), lines 466-470: 58 memorized slots, 107 known spells
     // and five slot levels for each of the four spell classes.
-    private static SpellBlock ConvertSpells(KrynnCharacterSave source) =>
+    // PORT DEFECT: the source copies each spell id unchanged (see the effects
+    // above). Translated through the shared list, 2026-12-22; a spell DKK does
+    // not have is dropped and reported.
+    private static SpellBlock ConvertSpells(KrynnCharacterSave source, List<string> changes) =>
         new(
             source.Spells.Memorized
+                .Select(m => (m.Slot, Spell: DkkSpell(m.Spell, changes), m.Pending))
+                .Where(m => m.Spell != 0)
                 .Select(m => new MemorizedSpell(m.Slot, m.Spell, m.Pending))
                 .ToArray(),
-            source.Spells.Known.ToArray(),
+            source.Spells.Known
+                .Select(name => DkkSpell(name, changes))
+                .Where(number => number != 0)
+                .ToArray(),
             source.SpellSlots
                 .Select(levels => (IReadOnlyList<byte>)levels
                     .Concat(new byte[SpellBlock.SpellLevelCount - levels.Count])
                     .ToArray())
                 .ToArray());
 
-    private static Item ConvertItem(KrynnItemSave item) =>
+    private static Effect[] ConvertEffects(KrynnCharacterSave source, List<string> changes) =>
+        source.Effects
+            .Select(e => (Number: DkkEffect(e.Id, changes), Effect: e))
+            .Where(e => e.Number != 0)
+            .Select(e => new Effect(e.Number, e.Effect.Duration, e.Effect.Strength, e.Effect.OnRemove))
+            .ToArray();
+
+    /// <summary>
+    /// DKK's number for a spell saved by name: the shared list uses DKK's
+    /// numbers, so it is the kind's own number when DKK has the spell and 0
+    /// when only CoK does.
+    /// </summary>
+    private static byte DkkSpell(string name, List<string> changes)
+    {
+        var spell = KrynnMagicNames.Spell(name);
+        if ((int)spell.Kind is >= 1 and <= SpellBlock.SpellCount)
+        {
+            return (byte)spell.Kind;
+        }
+
+        if (spell.Kind != SpellKind.None)
+        {
+            var label = ChampionsOfKrynn.Core.Magic.KnownSpellNames.Get(spell) ?? name;
+            var note = $"Spell dropped: {label} is not in the new game.";
+            if (!changes.Contains(note))
+            {
+                changes.Add(note);
+            }
+        }
+
+        return 0;
+    }
+
+    private static byte DkkEffect(string name, List<string> changes)
+    {
+        var effect = KrynnMagicNames.Effect(name);
+        if ((int)effect.Kind is >= 1 and <= HighestEffect)
+        {
+            return (byte)effect.Kind;
+        }
+
+        if (effect.Kind != EffectKind.None)
+        {
+            var label = ChampionsOfKrynn.Core.Magic.KnownEffectNames.Get(effect) ?? name;
+            var note = $"Effect dropped: {label} is not in the new game.";
+            if (!changes.Contains(note))
+            {
+                changes.Add(note);
+            }
+        }
+
+        return 0;
+    }
+
+    private static Item ConvertItem(KrynnItemSave item, List<string> changes) =>
         new(
             item.Name,
             item.Type,
@@ -257,6 +323,8 @@ public sealed class ChampionsCharacterImporter
             item.Variant.Standard?.Effect ?? 0,
             item.Variant.Standard?.Special ?? 0,
             item.Variant.Scroll?
-                .Select(s => new ScrollSpell(s.Spell, s.Pending))
+                .Select(s => DkkSpell(s.Spell, changes) is var spell and not 0
+                    ? new ScrollSpell(spell, s.Pending)
+                    : new ScrollSpell(0, false))
                 .ToArray());
 }

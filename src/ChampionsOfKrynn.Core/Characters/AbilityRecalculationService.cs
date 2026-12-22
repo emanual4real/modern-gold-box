@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -62,7 +63,7 @@ public sealed class AbilityRecalculationService
                 case 6:
                     value = unchecked((byte)(value + 1));
                     break;
-                case 8 when value < 18 && effect.Value == (byte)Ability.Constitution:
+                case 8 when value < 18 && effect == (byte)Ability.Constitution:
                     value = unchecked((byte)(value + 1));
                     break;
             }
@@ -163,7 +164,7 @@ public sealed class AbilityRecalculationService
 
         if (value >= 20)
         {
-            var effect = new EffectId(62);
+            var effect = new EffectId(EffectKind.ConstitutionRegeneration);
             if (!character.Effects.Any(candidate => candidate.Id == effect))
             {
                 character.AddEffect(new(effect, 60, 255, 1));
@@ -171,7 +172,7 @@ public sealed class AbilityRecalculationService
         }
         else
         {
-            character.RemoveEffect(new EffectId(62));
+            character.RemoveEffect(new EffectId(EffectKind.ConstitutionRegeneration));
         }
     }
 
@@ -190,7 +191,7 @@ public sealed class AbilityRecalculationService
 
             switch (special & 0x7F)
             {
-                case 8 when value < 18 && effect.Value == (byte)Ability.Intelligence:
+                case 8 when value < 18 && effect == (byte)Ability.Intelligence:
                     value = unchecked((byte)(value + 1));
                     break;
                 case 12:
@@ -223,7 +224,7 @@ public sealed class AbilityRecalculationService
 
             if ((special & 0x7F) == 8 &&
                 value < 18 &&
-                effect.Value == (byte)Ability.Wisdom)
+                effect == (byte)Ability.Wisdom)
             {
                 value = unchecked((byte)(value + 1));
             }
@@ -258,7 +259,7 @@ public sealed class AbilityRecalculationService
                     }));
                     break;
                 case 8 when baseValue < 18 &&
-                            effect.Value == (byte)Ability.Dexterity:
+                            effect == (byte)Ability.Dexterity:
                     value = unchecked((byte)(value + 1));
                     break;
                 case 10:
@@ -292,14 +293,14 @@ public sealed class AbilityRecalculationService
                     value = unchecked((byte)(value - 1));
                     break;
                 case 8 when value < 18 &&
-                            effect.Value == (byte)Ability.Charisma:
+                            effect == (byte)Ability.Charisma:
                     value = unchecked((byte)(value + 1));
                     break;
             }
         }
 
         var friends = character.Effects.FirstOrDefault(
-            effect => effect.Id.Value == 14);
+            effect => effect.Id.ChampionsNumber == 14);
         if (friends is not null)
         {
             value = unchecked((byte)(value + friends.Strength));

@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -9,8 +10,8 @@ public sealed class EffectModifierServiceTests
     public void StacksAttackModifiersInEffectOrderIndependently()
     {
         var character = CreateCharacter();
-        character.AddEffect(new(new(1), 0, 1, 0));
-        character.AddEffect(new(new(118), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.Bless), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.EvilStenchPenalty), 0, 1, 0));
 
         var modifier = new EffectModifierService().GetModifier(
             character,
@@ -29,7 +30,7 @@ public sealed class EffectModifierServiceTests
     {
         // effhndlr.pas:994-1001 and 1270-1275.
         var character = CreateCharacter();
-        character.AddEffect(new(new(id), 0, 1, 0));
+        character.AddEffect(new(EffectId.FromChampions(id), 0, 1, 0));
         var opposing = CreateCharacter();
         opposing = new Character(
             new CharacterIdentity(
@@ -65,14 +66,14 @@ public sealed class EffectModifierServiceTests
         // fxengine.pas:419-422 calls TriggerEffect once per ID; 319-341 and
         // charhlp.pas:1293-1305 find and dispatch only the first matching node.
         var character = CreateCharacter();
-        character.AddEffect(new(new(id), 0, 1, 0));
-        character.AddEffect(new(new(id), 0, 2, 1));
+        character.AddEffect(new(EffectId.FromChampions(id), 0, 1, 0));
+        character.AddEffect(new(EffectId.FromChampions(id), 0, 2, 1));
         var service = new EffectModifierService();
 
         Assert.Equal(expected, service.GetModifier(character, EffectModifierKind.AttackRoll));
-        character.RemoveEffect(new(id));
+        character.RemoveEffect(EffectId.FromChampions(id));
         Assert.Equal(expected, service.GetModifier(character, EffectModifierKind.AttackRoll));
-        character.RemoveEffect(new(id));
+        character.RemoveEffect(EffectId.FromChampions(id));
         // The second node has onRemove set. For 118 and 119 its handler
         // (effhndlr.pas:2099-2107) takes 2 or 1 from the global gAttackRoll,
         // which the next roll overwrites (fxengine.pas:552, 568), so no
@@ -85,10 +86,10 @@ public sealed class EffectModifierServiceTests
     {
         // effhndlr.pas:2099-2107 applies -2 for 118 and -1 for 119.
         var character = CreateCharacter();
-        character.AddEffect(new(new(119), 0, 1, 0));
-        character.AddEffect(new(new(118), 0, 1, 0));
-        character.AddEffect(new(new(119), 0, 1, 0));
-        character.AddEffect(new(new(118), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.MinusOneAttack), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.EvilStenchPenalty), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.MinusOneAttack), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.EvilStenchPenalty), 0, 1, 0));
 
         Assert.Equal(-3, new EffectModifierService().GetModifier(
             character, EffectModifierKind.AttackRoll));
@@ -139,7 +140,7 @@ public sealed class EffectModifierServiceTests
     public void CombatBonusImprovesArmorClassByTwo()
     {
         var character = CreateCharacter();
-        character.AddEffect(new(new(57), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.CombatBonus), 0, 1, 0));
         var service = new EffectModifierService();
 
         Assert.Equal(
@@ -166,14 +167,14 @@ public sealed class EffectModifierServiceTests
         // fxengine.pas:418-422 calls one handler per ID; charhlp.pas:1293-1305
         // finds only the first matching node. effhndlr.pas:1056-1062 and 1331-1336.
         var character = CreateCharacter();
-        character.AddEffect(new(new(id), 0, 1, 0));
-        character.AddEffect(new(new(id), 0, 2, 1));
+        character.AddEffect(new(EffectId.FromChampions(id), 0, 1, 0));
+        character.AddEffect(new(EffectId.FromChampions(id), 0, 2, 1));
         var service = new EffectModifierService();
 
         Assert.Equal(expected, service.GetModifier(character, kind));
-        character.RemoveEffect(new(id));
+        character.RemoveEffect(EffectId.FromChampions(id));
         Assert.Equal(expected, service.GetModifier(character, kind));
-        character.RemoveEffect(new(id));
+        character.RemoveEffect(EffectId.FromChampions(id));
         Assert.Equal(0, service.GetModifier(character, kind));
     }
 
@@ -182,7 +183,7 @@ public sealed class EffectModifierServiceTests
     {
         var character = CreateCharacter();
         character.Abilities[Ability.Constitution] = new(15, 15);
-        character.AddEffect(new(new(94), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.ConstitutionSaveBonus), 0, 1, 0));
         var service = new EffectModifierService();
 
         Assert.Equal(
@@ -252,7 +253,7 @@ public sealed class EffectModifierServiceTests
     {
         // effhndlr.pas:809-823 protects evil/good targets against aligned attackers.
         var character = CreateCharacter();
-        character.AddEffect(new(new(id), 0, 1, 0));
+        character.AddEffect(new(EffectId.FromChampions(id), 0, 1, 0));
         var opposingCharacter = CreateCharacter(opposingAlignment);
         var service = new EffectModifierService();
 
@@ -285,14 +286,14 @@ public sealed class EffectModifierServiceTests
         // effhndlr.pas:827-832,908-913,1056-1062,1110-1114,1382-1392,1907-1920.
         var character = CreateCharacter();
         character.Abilities[Ability.Constitution] = new(15, 15);
-        character.AddEffect(new(new(id), 0, 1, 0));
-        character.AddEffect(new(new(id), 0, 2, 1));
+        character.AddEffect(new(EffectId.FromChampions(id), 0, 1, 0));
+        character.AddEffect(new(EffectId.FromChampions(id), 0, 2, 1));
         var service = new EffectModifierService();
 
         Assert.Equal(expected, service.GetModifier(character, kind, saveType));
-        character.RemoveEffect(new(id));
+        character.RemoveEffect(EffectId.FromChampions(id));
         Assert.Equal(expected, service.GetModifier(character, kind, saveType));
-        character.RemoveEffect(new(id));
+        character.RemoveEffect(EffectId.FromChampions(id));
         Assert.Equal(0, service.GetModifier(character, kind, saveType));
     }
 
@@ -301,10 +302,10 @@ public sealed class EffectModifierServiceTests
     {
         // effhndlr.pas:908-913,1382-1392 adds 3 and 4 for fire.
         var character = CreateCharacter();
-        character.AddEffect(new(new(61), 0, 1, 0));
-        character.AddEffect(new(new(20), 0, 1, 0));
-        character.AddEffect(new(new(61), 0, 1, 0));
-        character.AddEffect(new(new(20), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.RingOfFireResistance), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.ResistFire), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.RingOfFireResistance), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.ResistFire), 0, 1, 0));
 
         Assert.Equal(7, new EffectModifierService().GetElementalSaveModifier(
             character, DamageElement.Fire));
@@ -324,14 +325,14 @@ public sealed class EffectModifierServiceTests
     {
         // fxengine.pas:319-341,432-437; effhndlr.pas:1308-1321.
         var character = CreateCharacter();
-        character.AddEffect(new(new(id), 0, 1, 0));
-        character.AddEffect(new(new(id), 0, 2, 1));
+        character.AddEffect(new(EffectId.FromChampions(id), 0, 1, 0));
+        character.AddEffect(new(EffectId.FromChampions(id), 0, 2, 1));
         var service = new EffectModifierService();
 
         Assert.Equal(expected, service.GetElementalSaveModifier(character, element));
-        character.RemoveEffect(new(id));
+        character.RemoveEffect(EffectId.FromChampions(id));
         Assert.Equal(expected, service.GetElementalSaveModifier(character, element));
-        character.RemoveEffect(new(id));
+        character.RemoveEffect(EffectId.FromChampions(id));
         Assert.Equal(0, service.GetElementalSaveModifier(character, element));
     }
 
@@ -342,10 +343,10 @@ public sealed class EffectModifierServiceTests
     {
         // effhndlr.pas:827-832,908-913,1308-1321: +3 resistance and +2 vulnerability.
         var character = CreateCharacter();
-        character.AddEffect(new(new(50), 0, 1, 0));
-        character.AddEffect(new(new(54), 0, 1, 0));
-        character.AddEffect(new(new(10), 0, 1, 0));
-        character.AddEffect(new(new(20), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.FireShieldHot), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.FireShieldCold), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.ResistCold), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.ResistFire), 0, 1, 0));
 
         Assert.Equal(5, new EffectModifierService().GetElementalSaveModifier(character, element));
     }
@@ -407,7 +408,7 @@ public sealed class EffectModifierServiceTests
             for (var mask = 0; mask <= byte.MaxValue; mask++)
             {
                 var character = CreateCharacter();
-                character.AddEffect(new(new(61), 0, 1, 0));
+                character.AddEffect(new(new(EffectKind.RingOfFireResistance), 0, 1, 0));
                 var service = new EffectModifierService();
                 var fire = (mask & 0x01) != 0;
                 var magical = (mask & 0x08) != 0;
@@ -503,7 +504,7 @@ public sealed class EffectModifierServiceTests
     public void ElementalResistanceAndVulnerabilityTransformDamage()
     {
         var character = CreateCharacter();
-        character.AddEffect(new(new(20), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.ResistFire), 0, 1, 0));
         var service = new EffectModifierService();
 
         Assert.Equal(
@@ -518,7 +519,7 @@ public sealed class EffectModifierServiceTests
             3,
             service.GetElementalSaveModifier(character, DamageElement.Fire));
 
-        character.AddEffect(new(new(50), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.FireShieldHot), 0, 1, 0));
         Assert.Equal(
             8,
             service.ModifyDamage(
@@ -542,7 +543,7 @@ public sealed class EffectModifierServiceTests
     {
         // effhndlr.pas:1899-1904 and 1953-1960 use base-item defenseFlags.
         var defender = CreateCharacter();
-        defender.AddEffect(new(new(effectId), 0, 1, 0));
+        defender.AddEffect(new(EffectId.FromChampions(effectId), 0, 1, 0));
         var service = new EffectModifierService();
 
         Assert.Equal(expected, service.ModifyDefenderWeaponDamage(

@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -17,10 +18,10 @@ public sealed class Character
     ];
     private static readonly EffectId[] HelplessEffectIds =
     [
-        new(51),
-        new(52),
-        new(53),
-        new(31),
+        new(EffectKind.Effect51),
+        new(EffectKind.Held),
+        new(EffectKind.Sleep),
+        new(EffectKind.Helpless),
     ];
 
     private readonly List<Item> inventory = [];
@@ -463,7 +464,7 @@ public sealed class Character
         var removed = new List<EffectId>();
         foreach (var id in effectIds)
         {
-            var effectId = new EffectId(id);
+            var effectId = EffectId.FromChampions(id);
             var effect = effects.FirstOrDefault(candidate => candidate.Id == effectId);
             if (effect is not null)
             {
@@ -488,7 +489,7 @@ public sealed class Character
     /// 10' (45), Protection from Good 10' (46) and Prayer (49).
     /// </summary>
     public static bool IsAuraEffect(EffectId id) =>
-        id.Value is 21 or 45 or 46 or 49;
+        id.ChampionsNumber is 21 or 45 or 46 or 49;
 
     /// <summary>
     /// fxengine.pas:309-342 TriggerEffect: the node whose handler runs for

@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
@@ -80,7 +81,7 @@ public sealed class CharacterRecordCodecTests
         Assert.Equal(1, character.Identity.KnightOrder);
         Assert.Equal(7, character.Progression.ClassLevels[2]);
         Assert.Equal(3, character.Appearance.IconHead);
-        Assert.Equal(new MemorizedSpell(new(1), true), character.Spells.Memorized[0]);
+        Assert.Equal(new MemorizedSpell(new(SpellKind.BlessCleric), true), character.Spells.Memorized[0]);
     }
 
     [Fact]

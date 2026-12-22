@@ -115,7 +115,7 @@ public sealed class WeaponAdjustmentServiceTests
             new(type),
             $"Item {type}",
             new(type),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Plus = plus,
             Equipped = true,

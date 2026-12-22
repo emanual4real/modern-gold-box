@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -5,7 +6,7 @@ namespace ChampionsOfKrynn.Core.Exploration;
 
 public sealed class KnockCommand
 {
-    public static SpellId Spell { get; } = new(31);
+    public static SpellId Spell { get; } = new(SpellKind.Knock);
 
     public KnockResult Execute(Party party)
     {

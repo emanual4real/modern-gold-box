@@ -43,7 +43,7 @@ internal sealed class CombatEffectAuraScope(CombatSession session)
                 continue;
             }
 
-            var range = effectId.Value == 49 ? 6 : 1;
+            var range = effectId.ChampionsNumber == 49 ? 6 : 1;
             if (session
                 .CollectSpellTargets(
                     carrier.Position,

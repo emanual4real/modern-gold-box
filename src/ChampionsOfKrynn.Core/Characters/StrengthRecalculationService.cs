@@ -36,17 +36,17 @@ public sealed class StrengthRecalculationService
                     candidateExceptional = 100;
                     break;
                 case 5:
-                    if (effect.Value == 0)
+                    if (effect == 0)
                     {
                         candidate = 18;
                         candidateExceptional = 100;
                     }
-                    else if (effect.Value <= 6)
+                    else if (effect <= 6)
                     {
-                        candidate = (byte)(18 + effect.Value);
+                        candidate = (byte)(18 + effect);
                     }
                     break;
-                case 8 when strength.Base < 18 && effect.Value == (byte)Ability.Strength:
+                case 8 when strength.Base < 18 && effect == (byte)Ability.Strength:
                     candidate = (byte)(strength.Base + 1);
                     candidateExceptional = 0;
                     break;
@@ -57,7 +57,7 @@ public sealed class StrengthRecalculationService
             Clamp();
         }
 
-        var effect38 = character.Effects.FirstOrDefault(effect => effect.Id.Value == 38);
+        var effect38 = character.Effects.FirstOrDefault(effect => effect.Id.ChampionsNumber == 38);
         if (effect38 is not null)
         {
             (candidate, candidateExceptional) = DecodeStrength(effect38.Strength);
@@ -81,7 +81,7 @@ public sealed class StrengthRecalculationService
 
         foreach (var effectId in new byte[] { 113, 12 })
         {
-            var effect = character.Effects.FirstOrDefault(effect => effect.Id.Value == effectId);
+            var effect = character.Effects.FirstOrDefault(effect => effect.Id.ChampionsNumber == effectId);
             if (effect is null)
                 continue;
 

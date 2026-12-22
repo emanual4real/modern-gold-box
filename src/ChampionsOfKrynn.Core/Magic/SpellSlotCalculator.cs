@@ -90,7 +90,7 @@ public sealed class SpellSlotCalculator
         };
         foreach (var slot in character.Spells.Memorized)
         {
-            if (slot?.Spell.Value is >= 101 and <= 107)
+            if (slot?.Spell.ChampionsNumber is >= 101 and <= 107)
             {
                 allowance = Math.Max(0, allowance - 1);
             }
@@ -103,7 +103,7 @@ public sealed class SpellSlotCalculator
     {
         if (!spells.TryGetValue(id, out var spell))
         {
-            throw new InvalidOperationException($"No spell definition exists for spell ID {id.Value}.");
+            throw new InvalidOperationException($"No spell definition exists for spell ID {id.ChampionsNumber}.");
         }
 
         return spell;

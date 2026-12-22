@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -13,7 +14,7 @@ public sealed class LightningPathServiceTests
 {
     private static readonly SpellDefinition Spell =
         KnownSpellDefinitions.All.Single(
-            definition => definition.Id == new SpellId(51));
+            definition => definition.Id == new SpellId(SpellKind.LightningBolt));
 
     [Fact]
     public void SparesTheAimedCreatureAndStrikesTheNext()

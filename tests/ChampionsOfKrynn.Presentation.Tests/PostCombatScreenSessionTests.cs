@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
@@ -41,7 +42,7 @@ public sealed class PostCombatScreenSessionTests
             new(5),
             "Sword",
             new(3),
-            new StandardItemData(0, new(0), 0));
+            new StandardItemData(0, 0, 0));
         var combatants = new[]
         {
             new CombatantState(hero, CombatSide.Player, new(1, 1), true),
@@ -85,7 +86,7 @@ public sealed class PostCombatScreenSessionTests
             new(5),
             "Claw",
             new(3),
-            new StandardItemData(0, new(0), 0));
+            new StandardItemData(0, 0, 0));
         var combatants = new[]
         {
             new CombatantState(hero, CombatSide.Player, new(1, 1), true),
@@ -309,7 +310,7 @@ public sealed class PostCombatScreenSessionTests
             new(1),
             "Magic treasure",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Plus = 1,
         });
@@ -407,7 +408,7 @@ public sealed class PostCombatScreenSessionTests
             new(1),
             "Magic treasure",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Plus = 1,
         });
@@ -643,7 +644,7 @@ public sealed class PostCombatScreenSessionTests
                 new(9),
                 "ECL treasure",
                 new(1),
-                new StandardItemData(0, new(0), 0))]);
+                new StandardItemData(0, 0, 0))]);
 
         var screen = new PostCombatScreenSession(
             new Party([hero]),
@@ -708,7 +709,7 @@ public sealed class PostCombatScreenSessionTests
         // and "miscasts" on row 19, the spell on row 20, then pauseOnly and
         // ClearMessageWindow. The bottom line is not used.
         var hero = CreateCharacter(1, "Hero", CreatureStatus.Okay, 20);
-        hero.Spells.SetMemorized(0, new(5));
+        hero.Spells.SetMemorized(0, new(SpellKind.DetectMagicCleric));
         hero.AddEffect(new(KnownEffectIds.RandomDispelMagic, 0, 0, 0));
         var combat = new CombatEncounterResult(
             new(CombatOutcome.PlayerVictory, 1, 1, 0,
@@ -723,7 +724,7 @@ public sealed class PostCombatScreenSessionTests
                     new(7),
                     "Magic sword",
                     new(1),
-                    new StandardItemData(0, new(0), 0))]),
+                    new StandardItemData(0, 0, 0))]),
             random: new MinimumRandom());
         screen.Activate();
 
@@ -766,7 +767,7 @@ public sealed class PostCombatScreenSessionTests
                     new(7),
                     "Magic sword",
                     new(1),
-                    new StandardItemData(0, new(0), 0))]));
+                    new StandardItemData(0, 0, 0))]));
         screen.Activate();
         Assert.True(screen.ActivateHotkey('T'));
         Assert.Equal(PostCombatScreenMode.TakeKind, screen.Mode);
@@ -872,7 +873,7 @@ public sealed class PostCombatScreenSessionTests
                 new(index + 1),
                 $"Item {index}",
                 new(1),
-                new StandardItemData(0, new(0), 0)))
+                new StandardItemData(0, 0, 0)))
             .ToArray();
         var screen = new PostCombatScreenSession(
             new Party([hero]),

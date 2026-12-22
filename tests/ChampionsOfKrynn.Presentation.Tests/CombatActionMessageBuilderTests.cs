@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -29,7 +30,7 @@ public sealed class CombatActionMessageBuilderTests
             new SpellPresentationEvent(
                 SpellPresentationEventKind.TargetMessage,
                 Drinker,
-                new(62),
+                new(SpellKind.Spell62),
                 Drinker,
                 Text: "Tanis is Healed",
                 EffectAnimation: true));
@@ -94,7 +95,7 @@ public sealed class CombatActionMessageBuilderTests
         // "is Cured" (fxengine.pas:712) is a plain PrintCreatureMessage
         // with a pause, carried in the spell's ordered events.
         var cast = new CombatSpellCastOutcome(
-            new(57),
+            new(SpellKind.Spell57),
             Drinker,
             Drinker,
             false,
@@ -102,7 +103,7 @@ public sealed class CombatActionMessageBuilderTests
         var action = new CombatEncounterAction(
             1,
             Drinker,
-            new(CombatAiIntent.CastSpell, Drinker, new(57)),
+            new(CombatAiIntent.CastSpell, Drinker, new(SpellKind.Spell57)),
             Spell: new(
                 cast,
                 null,
@@ -184,7 +185,7 @@ public sealed class CombatActionMessageBuilderTests
         var action = new CombatEncounterAction(
             1,
             Drinker,
-            new(CombatAiIntent.CastSpell, new(2), new(3)),
+            new(CombatAiIntent.CastSpell, new(2), new(SpellKind.CureLightWounds)),
             CastDelayed: true)
         {
             TrailingEvents =
@@ -327,7 +328,7 @@ public sealed class CombatActionMessageBuilderTests
                 4,
                 CreatureStatus.Okay,
                 0,
-                SpellInterrupted: interrupted ? new SpellId(3) : null)
+                SpellInterrupted: interrupted ? new SpellId(SpellKind.CureLightWounds) : null)
             {
                 Events = events,
             });
@@ -388,7 +389,7 @@ public sealed class CombatActionMessageBuilderTests
             new(4),
             "Potion",
             new(47),
-            new StandardItemData(1, new(62), 0),
+            new StandardItemData(1, 62, 0),
             firstNameId: 95,
             secondNameId: 90,
             thirdNameId: 53)
@@ -402,9 +403,9 @@ public sealed class CombatActionMessageBuilderTests
         new(
             1,
             Drinker,
-            new(CombatAiIntent.UseItem, Drinker, new(62), item),
+            new(CombatAiIntent.UseItem, Drinker, new(SpellKind.Spell62), item),
             Spell: new(
-                new(new(62), Drinker, Drinker, false, true),
+                new(new(SpellKind.Spell62), Drinker, Drinker, false, true),
                 null,
                 10,
                 10,

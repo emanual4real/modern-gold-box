@@ -344,7 +344,7 @@ public sealed class CombatAiEquipmentServiceTests
             new(id),
             $"Item {id}",
             new((byte)type),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Plus = plus,
             Cursed = cursed,

@@ -147,7 +147,7 @@ public sealed class EquipmentRecalculationServiceTests
             new(type),
             $"Item {type}",
             new(type),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = true,
             Weight = weight,

@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -30,9 +31,9 @@ public sealed class EmptySourceHandlerSpellTests
         // gdconsts.pas:605- spellTbl castTime and rangeBase; a touch range
         // of 255 is stored as 1, as for the other catalog profiles.
         var definition = KnownSpellDefinitions.All.Single(
-            candidate => candidate.Id == new SpellId(spell));
+            candidate => candidate.Id == SpellId.FromChampions(spell));
 
-        var profile = SourceCombatSpellCatalog.Create().Get(new(spell));
+        var profile = SourceCombatSpellCatalog.Create().Get(SpellId.FromChampions(spell));
 
         Assert.True(profile.EmptySourceHandler);
         Assert.True(profile.CombatAllowed);
@@ -57,7 +58,7 @@ public sealed class EmptySourceHandlerSpellTests
             new(KnownEffectIds.MinorGlobe, 9, 3, 0));
         var effectsBefore = target.Character.Effects.ToArray();
         var cast = new CombatSpellCastOutcome(
-            new(spell),
+            SpellId.FromChampions(spell),
             caster.Character.Identity.Id,
             target.Character.Identity.Id,
             Delayed: false,
@@ -88,7 +89,7 @@ public sealed class EmptySourceHandlerSpellTests
         // SelectCombatTargets) still reaches the same empty handler.
         var (session, caster, target) = CreateEncounter();
         var cast = new CombatSpellCastOutcome(
-            new(spell),
+            SpellId.FromChampions(spell),
             caster.Character.Identity.Id,
             target.Character.Identity.Id,
             Delayed: false,
@@ -123,7 +124,7 @@ public sealed class EmptySourceHandlerSpellTests
         caster.Character.Progression.SetClassLevel(
             (int)CharacterClass.Cleric,
             9);
-        caster.Character.Spells.SetMemorized(0, new(72));
+        caster.Character.Spells.SetMemorized(0, new(SpellKind.CauseCriticalWounds));
         var command = new CombatSpellCommand(
             SourceCombatSpellCatalog.Create(),
             new FixedRandom(1));
@@ -132,11 +133,11 @@ public sealed class EmptySourceHandlerSpellTests
             Assert.True(session.AdvanceTurn());
         }
 
-        var begun = command.Begin(session, caster, target, new(72));
+        var begun = command.Begin(session, caster, target, new(SpellKind.CauseCriticalWounds));
         Assert.True(begun.Delayed);
         Assert.Contains(
             caster.Character.Spells.Memorized,
-            slot => slot?.Spell == new SpellId(72));
+            slot => slot?.Spell == new SpellId(SpellKind.CauseCriticalWounds));
         while (!ReferenceEquals(session.Current, caster))
         {
             Assert.True(session.AdvanceTurn());
@@ -150,7 +151,7 @@ public sealed class EmptySourceHandlerSpellTests
         Assert.True(completed.Completed);
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,
-            slot => slot is { Pending: false } && slot.Spell == new SpellId(72));
+            slot => slot is { Pending: false } && slot.Spell == new SpellId(SpellKind.CauseCriticalWounds));
         Assert.Equal(0, result.AmountApplied);
         Assert.Equal(20, target.Character.CurrentHitPoints);
         Assert.Contains(

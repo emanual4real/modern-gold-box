@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
@@ -71,7 +72,7 @@ public sealed class CombatSpellEffectApplicationService
                 session?.RecordEvent(new CombatSpellPresentationEvent(bolt));
             }
             var forcedSave =
-                spell.Value is 79 or 81 &&
+                spell.ChampionsNumber is 79 or 81 &&
                 index == targets.Count - 1;
             var saved = forcedSave ||
                 savingThrows.Roll(
@@ -82,7 +83,7 @@ public sealed class CombatSpellEffectApplicationService
             // magic.pas:1160-1162: the target's race, before any
             // reflection in AddEffectWithMessage.
             if (target.Character.Identity.Race == Race.Monster &&
-                spell.Value is 23 or 49)
+                spell.ChampionsNumber is 23 or 49)
             {
                 saved = true;
             }
@@ -454,7 +455,7 @@ public sealed class CombatSpellEffectApplicationService
     private static SpellDefinition RequireDefinition(SpellId spell) =>
         KnownSpellDefinitions.Find(spell) ??
         throw new ArgumentException(
-            $"Spell {spell.Value} has no source definition.",
+            $"Spell {spell.ChampionsNumber} has no source definition.",
             nameof(spell));
 
     private static CombatantState RequireTarget(CombatantState? target) =>
@@ -484,7 +485,7 @@ public sealed class CombatSpellEffectApplicationService
         // A handler that names its effect itself (namedEffect) passes it
         // whatever spellTbl's effect is; SpellFireShield's spellTbl effect
         // is 0 (gdconsts.pas:859-860).
-        if (namedEffect || definition.Effect != 0)
+        if (namedEffect || definition.Effect != EffectKind.None)
         {
             // fxengine.pas:1042-1044: condition 9 (magic resistance,
             // reflection, immunities, Minor Globe) runs before the

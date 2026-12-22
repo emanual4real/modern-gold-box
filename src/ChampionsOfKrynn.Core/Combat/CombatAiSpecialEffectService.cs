@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
@@ -33,7 +34,7 @@ public sealed class CombatAiSpecialEffectService
 
         // EffThrowFireball picks its own target (magic.pas:2382), so it
         // does not use the context's list.
-        if (effectId == new EffectId(78))
+        if (effectId == new EffectId(EffectKind.StoredFireball))
         {
             return ApplyFireball(session, creature);
         }
@@ -43,7 +44,7 @@ public sealed class CombatAiSpecialEffectService
             return false;
         }
 
-        if (effectId.Value is 6 or 83 or 104 or 84 or 85 or 90)
+        if (effectId.ChampionsNumber is 6 or 83 or 104 or 84 or 85 or 90)
         {
             return ApplyBreath(
                 session,
@@ -53,7 +54,7 @@ public sealed class CombatAiSpecialEffectService
                 effectId);
         }
 
-        if (effectId == new EffectId(4))
+        if (effectId == new EffectId(EffectKind.DispellingEvil))
         {
             return ApplyBlindBreathOrBolt(
                 session,
@@ -86,7 +87,7 @@ public sealed class CombatAiSpecialEffectService
         var strength = effect.Strength;
         if (session.Round <= 1 || strength > 3)
         {
-            strength = effectId.Value == 6 ? (byte)1 : (byte)3;
+            strength = effectId.ChampionsNumber == 6 ? (byte)1 : (byte)3;
         }
 
         if (strength == 0)
@@ -94,7 +95,7 @@ public sealed class CombatAiSpecialEffectService
             return false;
         }
 
-        byte mask = effectId.Value switch
+        byte mask = effectId.ChampionsNumber switch
         {
             6 or 83 => (byte)0x22,
             104 => 0x21,
@@ -217,7 +218,7 @@ public sealed class CombatAiSpecialEffectService
         CombatantState creature)
     {
         var spell = KnownSpellDefinitions.All.Single(
-            definition => definition.Id == new SpellId(47));
+            definition => definition.Id == new SpellId(SpellKind.Fireball));
         // magic.pas:794-805 CalcSpellRange(47) for curChar, the creature.
         var range = MagicSpellRules.CalculateSpellRange(
             creature.Character,
@@ -261,7 +262,7 @@ public sealed class CombatAiSpecialEffectService
             elementMask: 9,
             diceCount: 15,
             multiTarget: true);
-        creature.Character.RemoveEffect(new EffectId(78));
+        creature.Character.RemoveEffect(new EffectId(EffectKind.StoredFireball));
         return true;
     }
 
@@ -311,7 +312,7 @@ public sealed class CombatAiSpecialEffectService
         CombatantState target)
     {
         var spell = KnownSpellDefinitions.All.Single(
-            definition => definition.Id == new SpellId(41));
+            definition => definition.Id == new SpellId(SpellKind.DispelMagic));
         var casterLevel = CasterLevelRules.Calculate(
             creature.Character,
             spell);

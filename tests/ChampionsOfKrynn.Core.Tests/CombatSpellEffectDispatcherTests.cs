@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -15,7 +16,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // cbtacts.pas:1202-1211 builds the source target list around a
         // ground-selected area cell, then resolves every collected target.
         var profile = new CombatSpellProfile(
-            new(47),
+            new(SpellKind.Fireball),
             CastTime: 3,
             Range: 20,
             EffectKind: CombatSpellEffectKind.Damage,
@@ -145,7 +146,7 @@ public sealed class CombatSpellEffectDispatcherTests
     public void DamageSpellHalvesDamageOnSuccessfulSave()
     {
         var profile = new CombatSpellProfile(
-            new(15),
+            new(SpellKind.MagicMissile),
             0,
             6,
             EffectKind: CombatSpellEffectKind.Damage,
@@ -170,7 +171,7 @@ public sealed class CombatSpellEffectDispatcherTests
     {
         // fxengine.pas:607-610,432-437 and effhndlr.pas:908-913: 8 + 3 = 11.
         var profile = new CombatSpellProfile(
-            new(15),
+            new(SpellKind.MagicMissile),
             0,
             6,
             Element: DamageElement.Fire,
@@ -178,8 +179,8 @@ public sealed class CombatSpellEffectDispatcherTests
         var (session, outcome) = CreateCast(profile);
         var character = session.GetCombatant(outcome.Target).Character;
         character.SavingThrows.Set(0, 12);
-        character.AddEffect(new(new(20), 0, 1, 0));
-        character.AddEffect(new(new(20), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.ResistFire), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.ResistFire), 0, 1, 0));
 
         var result = new CombatSpellEffectDispatcher(new([profile]), new FixedRandom(8))
             .Dispatch(session, outcome);
@@ -195,7 +196,7 @@ public sealed class CombatSpellEffectDispatcherTests
     {
         // magic.pas:849-856; fxengine.pas:607-610; effhndlr.pas:1308-1321: 10 + 2 = 12.
         var profile = new CombatSpellProfile(
-            new(15),
+            new(SpellKind.MagicMissile),
             0,
             6,
             EffectKind: CombatSpellEffectKind.Damage,
@@ -206,7 +207,7 @@ public sealed class CombatSpellEffectDispatcherTests
         var (session, outcome) = CreateCast(profile);
         var character = session.GetCombatant(outcome.Target).Character;
         character.SavingThrows.Set(0, 12);
-        character.AddEffect(new(new(id), 0, 1, 0));
+        character.AddEffect(new(EffectId.FromChampions(id), 0, 1, 0));
 
         var result = new CombatSpellEffectDispatcher(new([profile]), new FixedRandom(10))
             .Dispatch(session, outcome);
@@ -221,7 +222,7 @@ public sealed class CombatSpellEffectDispatcherTests
     {
         // fxengine.pas:594-610 and effhndlr.pas:1056-1062: byte(2 - 4) = 254.
         var profile = new CombatSpellProfile(
-            new(53),
+            new(SpellKind.ProtectionFromGoodRadius),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -252,15 +253,15 @@ public sealed class CombatSpellEffectDispatcherTests
     {
         // effhndlr.pas:1930-1938 nullifies sleep/charm and paralysis IDs.
         var profile = new CombatSpellProfile(
-            new(53),
+            new(SpellKind.ProtectionFromGoodRadius),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
-            Effect: new(effectId),
+            Effect: EffectId.FromChampions(effectId),
             EffectDuration: 100);
         var (session, outcome) = CreateCast(profile);
         var target = session.GetCombatant(outcome.Target);
-        target.Character.AddEffect(new(new(immunityId), 0, 1, 0));
+        target.Character.AddEffect(new(EffectId.FromChampions(immunityId), 0, 1, 0));
 
         var result = new CombatSpellEffectDispatcher(
             new([profile]),
@@ -268,7 +269,7 @@ public sealed class CombatSpellEffectDispatcherTests
             .Dispatch(session, outcome);
 
         Assert.Null(result.EffectApplied);
-        Assert.False(target.Character.HasEffect(new(effectId)));
+        Assert.False(target.Character.HasEffect(EffectId.FromChampions(effectId)));
     }
 
     [Theory]
@@ -279,11 +280,11 @@ public sealed class CombatSpellEffectDispatcherTests
     {
         // effhndlr.pas:1936-1938 nullifies only effect 52.
         var profile = new CombatSpellProfile(
-            new(53),
+            new(SpellKind.ProtectionFromGoodRadius),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
-            Effect: new(effectId),
+            Effect: EffectId.FromChampions(effectId),
             EffectDuration: 100);
         var (session, outcome) = CreateCast(profile);
         var target = session.GetCombatant(outcome.Target);
@@ -294,8 +295,8 @@ public sealed class CombatSpellEffectDispatcherTests
             new FixedRandom(1))
             .Dispatch(session, outcome);
 
-        Assert.Equal(new EffectId(effectId), result.EffectApplied);
-        Assert.True(target.Character.HasEffect(new(effectId)));
+        Assert.Equal(EffectId.FromChampions(effectId), result.EffectApplied);
+        Assert.True(target.Character.HasEffect(EffectId.FromChampions(effectId)));
     }
 
     [Theory]
@@ -305,11 +306,11 @@ public sealed class CombatSpellEffectDispatcherTests
     {
         // effhndlr.pas:1945-1950 nullifies effect 55 and 52.
         var profile = new CombatSpellProfile(
-            new(53),
+            new(SpellKind.ProtectionFromGoodRadius),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
-            Effect: new(effectId),
+            Effect: EffectId.FromChampions(effectId),
             EffectDuration: 100);
         var (session, outcome) = CreateCast(profile);
         var target = session.GetCombatant(outcome.Target);
@@ -330,7 +331,7 @@ public sealed class CombatSpellEffectDispatcherTests
             .Dispatch(session, outcome);
 
         Assert.Null(result.EffectApplied);
-        Assert.False(target.Character.HasEffect(new(effectId)));
+        Assert.False(target.Character.HasEffect(EffectId.FromChampions(effectId)));
     }
 
     [Theory]
@@ -341,11 +342,11 @@ public sealed class CombatSpellEffectDispatcherTests
     {
         // effhndlr.pas:1930-1934 nullifies effect IDs 11 and 53.
         var profile = new CombatSpellProfile(
-            new(53),
+            new(SpellKind.ProtectionFromGoodRadius),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
-            Effect: new(effectId),
+            Effect: EffectId.FromChampions(effectId),
             EffectDuration: 100);
         var (session, outcome) = CreateCast(profile);
         var target = session.GetCombatant(outcome.Target);
@@ -366,7 +367,7 @@ public sealed class CombatSpellEffectDispatcherTests
             .Dispatch(session, outcome);
 
         Assert.Null(result.EffectApplied);
-        Assert.False(target.Character.HasEffect(new(effectId)));
+        Assert.False(target.Character.HasEffect(EffectId.FromChampions(effectId)));
     }
 
     [Fact]
@@ -374,7 +375,7 @@ public sealed class CombatSpellEffectDispatcherTests
     {
         // effhndlr.pas:1930-1934: NullifyAttack(11) and (53) only.
         var profile = new CombatSpellProfile(
-            new(53),
+            new(SpellKind.ProtectionFromGoodRadius),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -398,7 +399,7 @@ public sealed class CombatSpellEffectDispatcherTests
     {
         // effhndlr.pas:900-904: d100 <=30 nullifies 11/53.
         var profile = new CombatSpellProfile(
-            new(53),
+            new(SpellKind.ProtectionFromGoodRadius),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -431,11 +432,11 @@ public sealed class CombatSpellEffectDispatcherTests
         for (var roll = 1; roll <= 100; roll++)
         {
             var profile = new CombatSpellProfile(
-                new(53),
+                new(SpellKind.ProtectionFromGoodRadius),
                 0,
                 6,
                 EffectKind: CombatSpellEffectKind.AddEffect,
-                Effect: new(effectValue),
+                Effect: EffectId.FromChampions(effectValue),
                 EffectDuration: 100);
             var (session, outcome) = CreateCast(profile, targetRace: race);
             var target = session.GetCombatant(outcome.Target);
@@ -447,7 +448,7 @@ public sealed class CombatSpellEffectDispatcherTests
                 .Dispatch(session, outcome);
 
             Assert.Equal(
-                roll <= 90 ? null : new EffectId(effectValue),
+                roll <= 90 ? null : EffectId.FromChampions(effectValue),
                 result.EffectApplied);
         }
     }
@@ -460,11 +461,11 @@ public sealed class CombatSpellEffectDispatcherTests
         // effhndlr.pas:1922-1928 reads no race; chargen.pas:346 is what
         // gives the node to elves, so any holder resists.
         var profile = new CombatSpellProfile(
-            new(53),
+            new(SpellKind.ProtectionFromGoodRadius),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
-            Effect: new(effectValue),
+            Effect: EffectId.FromChampions(effectValue),
             EffectDuration: 100);
         var (session, outcome) = CreateCast(profile, targetRace: Race.Human);
         var target = session.GetCombatant(outcome.Target);
@@ -486,7 +487,7 @@ public sealed class CombatSpellEffectDispatcherTests
         int DrawsWith(bool resistant)
         {
             var profile = new CombatSpellProfile(
-                new(53),
+                new(SpellKind.ProtectionFromGoodRadius),
                 0,
                 6,
                 EffectKind: CombatSpellEffectKind.AddEffect,
@@ -518,7 +519,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // effhndlr.pas:903-904, 1925-1926: NullifyAttack(11) and (53) only,
         // so effect 31 is never stopped, whatever the d100 shows.
         var profile = new CombatSpellProfile(
-            new(53),
+            new(SpellKind.ProtectionFromGoodRadius),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -526,7 +527,7 @@ public sealed class CombatSpellEffectDispatcherTests
             EffectDuration: 100);
         var (session, outcome) = CreateCast(profile, targetRace: Race.HalfElf);
         var target = session.GetCombatant(outcome.Target);
-        target.Character.AddEffect(new(new(resistance), 0, 1, 0));
+        target.Character.AddEffect(new(EffectId.FromChampions(resistance), 0, 1, 0));
 
         var result = new CombatSpellEffectDispatcher(
             new([profile]),
@@ -540,7 +541,7 @@ public sealed class CombatSpellEffectDispatcherTests
     public void CursedEffectAddsTimedCurse()
     {
         var profile = new CombatSpellProfile(
-            new(44),
+            new(SpellKind.BestowCurse1),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -568,7 +569,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // The source spell application adds effect 35; its d100 handler
         // runs only from condition 21 during a turn.
         var profile = new CombatSpellProfile(
-            new(35),
+            new(SpellKind.Strength),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -596,7 +597,7 @@ public sealed class CombatSpellEffectDispatcherTests
     public void BerserkSpellAppliesBoundedCombatState()
     {
         var profile = new CombatSpellProfile(
-            new(77),
+            new(SpellKind.DetectMagicDruid),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -620,7 +621,7 @@ public sealed class CombatSpellEffectDispatcherTests
     public void ConfusedBerserkSpellEffectAddsTimedEffect()
     {
         var profile = new CombatSpellProfile(
-            new(35),
+            new(SpellKind.Strength),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -649,11 +650,11 @@ public sealed class CombatSpellEffectDispatcherTests
     {
         // effhndlr.pas:752-765 Bless/Curse alter roll/morale behavior.
         var profile = new CombatSpellProfile(
-            new(effectId),
+            SpellId.FromChampions(effectId),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
-            Effect: new(effectId),
+            Effect: EffectId.FromChampions(effectId),
             EffectDuration: 100,
             EffectStrength: 1);
         var (session, outcome) = CreateCast(profile);
@@ -664,18 +665,18 @@ public sealed class CombatSpellEffectDispatcherTests
             new FixedRandom(1))
             .Dispatch(session, outcome);
 
-        Assert.Equal(new(effectId), result.EffectApplied);
-        Assert.True(target.Character.HasEffect(new(effectId)));
+        Assert.Equal(EffectId.FromChampions(effectId), result.EffectApplied);
+        Assert.True(target.Character.HasEffect(EffectId.FromChampions(effectId)));
         Assert.Equal(100, Assert.Single(
             target.Character.Effects,
-            effect => effect.Id.Value == effectId).Duration);
+            effect => effect.Id.ChampionsNumber == effectId).Duration);
     }
 
     [Fact]
     public void BlindSpellEffectAddsTimedBlindEffect()
     {
         var profile = new CombatSpellProfile(
-            new(38),
+            new(SpellKind.CauseBlindness),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -701,7 +702,7 @@ public sealed class CombatSpellEffectDispatcherTests
     {
         // effhndlr.pas:1064 delegates disease Strength/HP handlers.
         var profile = new CombatSpellProfile(
-            new(39),
+            new(SpellKind.CureDisease),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -728,7 +729,7 @@ public sealed class CombatSpellEffectDispatcherTests
     {
         // effhndlr.pas:1240 shifts movement/attack multiplier once.
         var profile = new CombatSpellProfile(
-            new(55),
+            new(SpellKind.Slow),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -758,7 +759,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // $10, prints 'ages' and ages on the first condition-18 trigger
         // (fxengine.pas:459-461) only.
         var profile = new CombatSpellProfile(
-            new(48),
+            new(SpellKind.Haste),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -808,7 +809,7 @@ public sealed class CombatSpellEffectDispatcherTests
     {
         // effhndlr.pas:1116-1122 sets Blink target veto context.
         var profile = new CombatSpellProfile(
-            new(45),
+            new(SpellKind.BlinkMage),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -834,7 +835,7 @@ public sealed class CombatSpellEffectDispatcherTests
     public void AnimatedSpellEffectAddsTimedEffect()
     {
         var profile = new CombatSpellProfile(
-            new(36),
+            new(SpellKind.AnimateDead),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -860,7 +861,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // runs when condition 7 fires at the target's turn start
         // (combat.pas:200, fxengine.pas:405-406).
         var profile = new CombatSpellProfile(
-            new(49),
+            new(SpellKind.HoldPersonMage),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -892,7 +893,7 @@ public sealed class CombatSpellEffectDispatcherTests
     public void SaveNegatesConfiguredEffect()
     {
         var profile = new CombatSpellProfile(
-            new(53),
+            new(SpellKind.ProtectionFromGoodRadius),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -922,7 +923,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // use, and acCur[1] 55 (armor class 5) is above 52, so it drops by
         // 2 to 53 (armor class 7) and acCur[0] takes it.
         var profile = new CombatSpellProfile(
-            new(30),
+            new(SpellKind.Invisibility),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -972,7 +973,7 @@ public sealed class CombatSpellEffectDispatcherTests
     {
         // effhndlr.pas:1402-1405 requires currentSpell level < 4.
         var profile = new CombatSpellProfile(
-            new(spellId),
+            SpellId.FromChampions(spellId),
             0,
             6,
             EffectKind: CombatSpellEffectKind.Damage,
@@ -996,7 +997,7 @@ public sealed class CombatSpellEffectDispatcherTests
     public void InvisibilitySpellEffectAddsTimedInvisibility()
     {
         var profile = new CombatSpellProfile(
-            new(30),
+            new(SpellKind.Invisibility),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1022,7 +1023,7 @@ public sealed class CombatSpellEffectDispatcherTests
     {
         // effhndlr.pas:2021-2024 adds effect 25 with 255/255.
         var profile = new CombatSpellProfile(
-            new(108),
+            new((SpellKind)108),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1048,7 +1049,7 @@ public sealed class CombatSpellEffectDispatcherTests
     {
         // effhndlr.pas:1326-1328 adds effect 25 duration12.
         var profile = new CombatSpellProfile(
-            new(56),
+            new(SpellKind.Restoration),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1082,7 +1083,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // effhndlr.pas:860-873 revives a down creature at 20 HP,
         // adds effects 32/48/57/58, removes 13, and clears memorized spells.
         var profile = new CombatSpellProfile(
-            new(13),
+            new(SpellKind.Reduce),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1093,8 +1094,8 @@ public sealed class CombatSpellEffectDispatcherTests
         target.Character.InPlay = false;
         target.Character.CurrentHitPoints = 0;
         target.Character.MaximumHitPoints = 20;
-        target.Character.Spells.SetMemorized(0, new(7));
-        target.Character.Spells.SetMemorized(57, new(12), pending: true);
+        target.Character.Spells.SetMemorized(0, new(SpellKind.ProtectionFromGoodCleric));
+        target.Character.Spells.SetMemorized(57, new(SpellKind.Enlarge), pending: true);
         target.Character.AddEffect(new(
             KnownEffectIds.ReviveAsMad,
             0,
@@ -1122,7 +1123,7 @@ public sealed class CombatSpellEffectDispatcherTests
     public void ReviveAsMadDoesNothingToOkayCreature()
     {
         var profile = new CombatSpellProfile(
-            new(13),
+            new(SpellKind.Reduce),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1151,7 +1152,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // effhndlr.pas:937-975 adds effect 23 item type 6
         // with name IDs and plus 1, then readies it if no weapon.
         var profile = new CombatSpellProfile(
-            new(23),
+            new(SpellKind.HoldPersonCleric),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1179,7 +1180,7 @@ public sealed class CombatSpellEffectDispatcherTests
     public void SpiritualHammerDoesNotDuplicateExistingHammer()
     {
         var profile = new CombatSpellProfile(
-            new(23),
+            new(SpellKind.HoldPersonCleric),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1191,7 +1192,7 @@ public sealed class CombatSpellEffectDispatcherTests
             new(99),
             "Existing Spiritual Hammer",
             KnownItemTypes.SpiritualHammer,
-            new StandardItemData(0, KnownEffectIds.SpiritualHammer, 0x80),
+            new StandardItemData(0, KnownEffectIds.SpiritualHammer.ChampionsNumber, 0x80),
             thirdNameId: 121)
         {
             Plus = 1,
@@ -1215,7 +1216,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // carrier spell has an area below 8, so Begin builds no radius
         // target list (cbtacts.pas:1201-1210).
         var profile = new CombatSpellProfile(
-            new(23),
+            new(SpellKind.HoldPersonCleric),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1241,7 +1242,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // effhndlr.pas:1440-1469 finds the first opposing adjacent creature,
         // deals 2d6, and calls EndActions on the emitter.
         var profile = new CombatSpellProfile(
-            new(66),
+            new(SpellKind.CauseSeriousWounds),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1274,7 +1275,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // effhndlr.pas:1522-1569 creates effect 80 for 1d6
         // only when the creature is down or out of play.
         var profile = new CombatSpellProfile(
-            new(70),
+            new(SpellKind.SticksToSnakes),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1301,7 +1302,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // effhndlr.pas:1522-1538 counts only existing acid pools whose owner
         // is the creature, not pool nodes owned by other creatures.
         var profile = new CombatSpellProfile(
-            new(70),
+            new(SpellKind.SticksToSnakes),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1344,7 +1345,7 @@ public sealed class CombatSpellEffectDispatcherTests
     public void CreateAcidPoolDoesNothingForInPlayCreature()
     {
         var profile = new CombatSpellProfile(
-            new(70),
+            new(SpellKind.SticksToSnakes),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1365,7 +1366,7 @@ public sealed class CombatSpellEffectDispatcherTests
     [Fact]
     public void EffectlessSpellReturnsCompletedNoOp()
     {
-        var profile = new CombatSpellProfile(new(99), 0, 6);
+        var profile = new CombatSpellProfile(new(SpellKind.Spell99), 0, 6);
         var (session, outcome) = CreateCast(profile);
 
         Assert.NotNull(new CombatSpellEffectDispatcher(
@@ -1378,7 +1379,7 @@ public sealed class CombatSpellEffectDispatcherTests
     public void SlowPoisonHandlerAddsPeriodicPoisonDamage()
     {
         var profile = new CombatSpellProfile(
-            new(26),
+            new(SpellKind.SlowPoison),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1405,7 +1406,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // effhndlr.pas:409-415 frightens opposing adjacent creatures
         // that fail a type-4 saving throw and are not protected by effect 92.
         var profile = new CombatSpellProfile(
-            new(72),
+            new(SpellKind.CauseCriticalWounds),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1437,7 +1438,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // effhndlr.pas:1613 AddEffectWithMessage(..., 'is terrified')
         // prints through PrintNameStringAnim (fxengine.pas:1051-1052).
         var profile = new CombatSpellProfile(
-            new(72),
+            new(SpellKind.CauseCriticalWounds),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1472,7 +1473,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // effhndlr.pas:1614 then sets the fear state only when the target
         // holds effect 111.
         var profile = new CombatSpellProfile(
-            new(72),
+            new(SpellKind.CauseCriticalWounds),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1502,7 +1503,7 @@ public sealed class CombatSpellEffectDispatcherTests
     {
         // effhndlr.pas:409-411 skips targets carrying effect 92.
         var profile = new CombatSpellProfile(
-            new(72),
+            new(SpellKind.CauseCriticalWounds),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1534,7 +1535,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // effhndlr.pas:402-407 reflects on d10=1 for area<8,
         // and always reflects for area>14.
         var profile = new CombatSpellProfile(
-            new(71),
+            new(SpellKind.CureCriticalWounds),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1583,7 +1584,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // at (1,1); direction 0 (gdconsts.pas:482-486) gives (1,0), an
         // empty terrain-23 cell (line 1697).
         var profile = new CombatSpellProfile(
-            new(76),
+            new(SpellKind.SlayLiving),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1625,7 +1626,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // effhndlr.pas:1747-1764: a failed type-4 save adds
         // effect 118 to the stench emitter, not the affected enemy.
         var profile = new CombatSpellProfile(
-            new(79),
+            new(SpellKind.FaerieFire),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1655,7 +1656,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // effhndlr.pas:1839-1867: level 0-3 targets gain Fear,
         // turn, and quick-fight control state.
         var profile = new CombatSpellProfile(
-            new(82),
+            new(SpellKind.Confusion),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1689,7 +1690,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // effhndlr.pas:1839-1867: higher-level targets fail type-4
         // saves and receive effect 119.
         var profile = new CombatSpellProfile(
-            new(82),
+            new(SpellKind.Confusion),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1720,7 +1721,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // effhndlr.pas:1855 and 1860: AddEffectWithMessage with the
         // 'is terrified' / 'is afraid' message (fxengine.pas:1051-1052).
         var profile = new CombatSpellProfile(
-            new(82),
+            new(SpellKind.Confusion),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1741,7 +1742,7 @@ public sealed class CombatSpellEffectDispatcherTests
                 message.Text == text);
         var node = Assert.Single(
             enemy.Character.Effects,
-            effect => effect.Id == new EffectId((byte)effectId));
+            effect => effect.Id == EffectId.FromChampions((byte)effectId));
         Assert.Equal(255, node.Strength);
         Assert.Equal(1, node.OnRemove);
     }
@@ -1754,7 +1755,7 @@ public sealed class CombatSpellEffectDispatcherTests
         bool failsSave)
     {
         var profile = new CombatSpellProfile(
-            new(79),
+            new(SpellKind.FaerieFire),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1789,7 +1790,7 @@ public sealed class CombatSpellEffectDispatcherTests
     {
         // effhndlr.pas:1632-1634: d20=1 dispatches spell 41.
         var profile = new CombatSpellProfile(
-            new(74),
+            new(SpellKind.FlameStrike),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1811,7 +1812,7 @@ public sealed class CombatSpellEffectDispatcherTests
         // effhndlr.pas:1632-1634 calls spell 41 on d20=1.
         // magic.pas:1602-1650 uses strength low nibble and caster level odds.
         var profile = new CombatSpellProfile(
-            new(74),
+            new(SpellKind.FlameStrike),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
@@ -1842,11 +1843,11 @@ public sealed class CombatSpellEffectDispatcherTests
     public void UnknownEffectHandlerFailsExplicitly()
     {
         var profile = new CombatSpellProfile(
-            new(90),
+            new(SpellKind.AnimateDeadDruid),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
-            Effect: new(119));
+            Effect: new(EffectKind.MinusOneAttack));
         var (session, outcome) = CreateCast(profile);
 
         var error = Assert.Throws<InvalidOperationException>(
@@ -1934,7 +1935,7 @@ public sealed class CombatSpellEffectDispatcherTests
         return (
             session,
             new(
-                new(spellId),
+                SpellId.FromChampions(spellId),
                 caster.Character.Identity.Id,
                 target.Character.Identity.Id,
                 false,

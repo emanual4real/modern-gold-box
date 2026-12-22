@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -22,7 +23,7 @@ public sealed class CombatAiPolicyTests
             3,
             new(10, 20),
             CombatSide.Player);
-        actor.Character.AddEffect(new(new(83), 0, 3, 0));
+        actor.Character.AddEffect(new(new(EffectKind.ResistColdElectricity), 0, 3, 0));
         var session = CreateSession(actor, onCenterRay, outsideCone);
 
         var decision = new CombatAiPolicy(
@@ -97,10 +98,10 @@ public sealed class CombatAiPolicyTests
             session,
             actor,
             100,
-            availableSpell: new(15));
+            availableSpell: new(SpellKind.MagicMissile));
 
         Assert.Equal(CombatAiIntent.CastSpell, decision.Intent);
-        Assert.Equal(new SpellId(15), decision.Spell);
+        Assert.Equal(new SpellId(SpellKind.MagicMissile), decision.Spell);
     }
 
     [Fact]
@@ -158,7 +159,7 @@ public sealed class CombatAiPolicyTests
             new(1, 1),
             CombatSide.Player);
         actor.Character.Identity.SetNpc(0xb3);
-        actor.Character.AddEffect(new(new(2), 0, 1, 0));
+        actor.Character.AddEffect(new(new(EffectKind.Curse), 0, 1, 0));
         var target = CreateCombatant(
             2,
             new(5, 5),
@@ -198,10 +199,10 @@ public sealed class CombatAiPolicyTests
             session,
             actor,
             100,
-            availableSpell: new(15));
+            availableSpell: new(SpellKind.MagicMissile));
 
         Assert.Equal(CombatAiIntent.CastSpell, decision.Intent);
-        Assert.Equal(new SpellId(15), decision.Spell);
+        Assert.Equal(new SpellId(SpellKind.MagicMissile), decision.Spell);
     }
 
     [Fact]
@@ -212,7 +213,7 @@ public sealed class CombatAiPolicyTests
             new(1, 1),
             CombatSide.Enemy);
         actor.Character.Identity.SetNpc(0xb3);
-        actor.Character.Spells.SetMemorized(1, new(6));
+        actor.Character.Spells.SetMemorized(1, new(SpellKind.ProtectionFromEvil));
         actor.CanCast = true;
         var target = CreateCombatant(
             2,
@@ -225,13 +226,13 @@ public sealed class CombatAiPolicyTests
             .Decide(session, actor, 100);
 
         Assert.Equal(CombatAiIntent.CastSpell, decision.Intent);
-        Assert.Equal(new SpellId(6), decision.Spell);
+        Assert.Equal(new SpellId(SpellKind.ProtectionFromEvil), decision.Spell);
     }
 
     [Fact]
     public void NpcDoesNotSelectMemorizedSpellWithoutCombatProfile()
     {
-        var (session, actor) = CreateLoneCaster(new(6));
+        var (session, actor) = CreateLoneCaster(new(SpellKind.ProtectionFromEvil));
 
         var decision = new CombatAiPolicy(
             new FixedRandom(7))
@@ -259,7 +260,7 @@ public sealed class CombatAiPolicyTests
         // same way, with the same draws.
         var unprofiledRandom = new CountingRandom(7);
         var (unprofiledSession, unprofiledActor) =
-            CreateLoneCaster(new(6));
+            CreateLoneCaster(new(SpellKind.ProtectionFromEvil));
         var unprofiled = new CombatAiPolicy(unprofiledRandom)
             .Decide(
                 unprofiledSession,
@@ -268,7 +269,7 @@ public sealed class CombatAiPolicyTests
                 hasCombatProfile: _ => false);
         var declinedRandom = new CountingRandom(7);
         var (declinedSession, declinedActor) =
-            CreateLoneCaster(new(5));
+            CreateLoneCaster(new(SpellKind.DetectMagicCleric));
         var declined = new CombatAiPolicy(declinedRandom)
             .Decide(
                 declinedSession,

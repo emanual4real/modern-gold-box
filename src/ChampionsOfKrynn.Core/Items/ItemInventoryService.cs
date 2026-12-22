@@ -225,7 +225,7 @@ public sealed class ItemInventoryService
     }
 
     private static byte RawFirstScrollByte(ScrollData scroll) =>
-        (byte)(scroll.First.Spell.Value |
+        (byte)(scroll.First.Spell.ChampionsNumber |
             (scroll.First.Pending ? 0x80 : 0));
 
     private static ItemId AllocateItemId(

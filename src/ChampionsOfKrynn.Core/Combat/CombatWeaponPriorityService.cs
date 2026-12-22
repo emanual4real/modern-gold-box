@@ -52,12 +52,12 @@ public sealed class CombatWeaponPriorityService
         if (item.Variant is StandardItemData standard)
         {
             if (standard.Special == AlignedWeaponSpecial &&
-                (standard.Effect.Value & 0x0f) !=
+                (standard.Effect & 0x0f) !=
                 (character.Identity.Alignment & 0x0f))
             {
                 priority = 0;
             }
-            if (standard.Effect.Value == 83)
+            if (standard.Effect == 83)
             {
                 priority = 0;
             }

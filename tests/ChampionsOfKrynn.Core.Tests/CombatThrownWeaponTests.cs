@@ -172,7 +172,7 @@ public sealed class CombatThrownWeaponTests
             new(id),
             "Synthetic missile",
             new(3),
-            new StandardItemData(0, new EffectId(effect), 0))
+            new StandardItemData(0, EffectId.FromChampions(effect).ChampionsNumber, 0))
         {
             Quantity = quantity,
             Equipped = true,

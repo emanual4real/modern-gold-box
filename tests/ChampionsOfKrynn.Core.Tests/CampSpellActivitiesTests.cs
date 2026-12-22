@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -10,14 +11,14 @@ public sealed class CampSpellActivitiesTests
     public void ResetMemorizeClearsOnlyPendingSlots()
     {
         var character = CreateCharacter();
-        character.Spells.SetMemorized(0, new(1), true);
-        character.Spells.SetMemorized(1, new(2));
+        character.Spells.SetMemorized(0, new(SpellKind.BlessCleric), true);
+        character.Spells.SetMemorized(1, new(SpellKind.Curse));
         character.Spells.SpellPreparation = 4;
 
         CampSpellActivities.ResetMemorize(character);
 
         Assert.Null(character.Spells.Memorized[0]);
-        Assert.Equal(new SpellId(2), character.Spells.Memorized[1]!.Spell);
+        Assert.Equal(new SpellId(SpellKind.Curse), character.Spells.Memorized[1]!.Spell);
         Assert.Equal(0, character.Spells.SpellPreparation);
     }
 
@@ -29,7 +30,7 @@ public sealed class CampSpellActivitiesTests
             new(1),
             "Scroll",
             new(40),
-            new ScrollData(new(new(1), true), new(new(2), false), new(new(3), true))));
+            new ScrollData(new(new(SpellKind.BlessCleric), true), new(new(SpellKind.Curse), false), new(new(SpellKind.CureLightWounds), true))));
 
         CampSpellActivities.ResetScribe(character);
 
@@ -44,8 +45,8 @@ public sealed class CampSpellActivitiesTests
     {
         var first = CreateCharacter();
         var second = CreateCharacter();
-        first.Spells.SetMemorized(0, new(1), true);
-        second.Spells.SetMemorized(0, new(2), true);
+        first.Spells.SetMemorized(0, new(SpellKind.BlessCleric), true);
+        second.Spells.SetMemorized(0, new(SpellKind.Curse), true);
 
         CampSpellActivities.ResetParty([first, second]);
 
@@ -61,7 +62,7 @@ public sealed class CampSpellActivitiesTests
             new(1),
             "Item",
             new(1),
-            new StandardItemData(1, new(2), 0x80)));
+            new StandardItemData(1, 2, 0x80)));
 
         CampSpellActivities.ResetScribe(character);
 
@@ -72,18 +73,18 @@ public sealed class CampSpellActivitiesTests
     public void CompletePartyScribesBeforeMemorizingAndConsumesScroll()
     {
         var character = CreateCharacter();
-        character.Spells.SetMemorized(0, new(3), pending: true);
+        character.Spells.SetMemorized(0, new(SpellKind.CureLightWounds), pending: true);
         character.AddItem(new(
             new(1),
             "Scroll",
             new(40),
-            new ScrollData(new(new(1), true), new(new(0), false), new(new(0), false))));
+            new ScrollData(new(new(SpellKind.BlessCleric), true), new(new(0), false), new(new(0), false))));
         character.Spells.SpellPreparation = 4;
 
         var completed = CampSpellActivities.CompleteParty([character]);
 
         Assert.Equal(
-            [new SpellId(1), new SpellId(3)],
+            [new SpellId(SpellKind.BlessCleric), new SpellId(SpellKind.CureLightWounds)],
             completed.Select(result => result.Spell));
         Assert.True(completed[0].Scribed);
         Assert.True(character.Spells.Known[0]);
@@ -100,20 +101,20 @@ public sealed class CampSpellActivitiesTests
             new(1),
             "Scroll",
             new(40),
-            new ScrollData(new(new(1), true), new(new(2), false), new(new(0), false))));
+            new ScrollData(new(new(SpellKind.BlessCleric), true), new(new(SpellKind.Curse), false), new(new(0), false))));
 
         CampSpellActivities.CompleteParty([character]);
 
         var scroll = Assert.IsType<ScrollData>(Assert.Single(character.Inventory).Variant);
         Assert.Equal(new SpellId(0), scroll.First.Spell);
-        Assert.Equal(new SpellId(2), scroll.Second.Spell);
+        Assert.Equal(new SpellId(SpellKind.Curse), scroll.Second.Spell);
     }
 
     [Fact]
     public void CompletePartyLeavesExistingReadyMemorizationUntouched()
     {
         var character = CreateCharacter();
-        character.Spells.SetMemorized(0, new(3));
+        character.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
 
         var completed = CampSpellActivities.CompleteParty([character]);
 

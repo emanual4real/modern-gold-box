@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
@@ -30,7 +31,7 @@ public sealed class SavingThrowServiceTests
         // effhndlr.pas:809-816; fxengine.pas:607-610.
         var target = CreateCharacter();
         target.SavingThrows.Set(0, 12);
-        target.AddEffect(new(new(8), 0, 1, 0));
+        target.AddEffect(new(new(EffectKind.ProtectionFromEvil), 0, 1, 0));
         var attacker = CreateCharacter(2);
 
         var result = new SavingThrowService(new FixedRandom(10))

@@ -68,15 +68,15 @@ public sealed class ItemRecordMapper
                 MapScrollSpell(bytes[0]),
                 MapScrollSpell(bytes[1]),
                 MapScrollSpell(bytes[2]))
-            : new StandardItemData(bytes[0], new(bytes[1]), bytes[2]);
+            : new StandardItemData(bytes[0], bytes[1], bytes[2]);
     }
 
     private static ScrollSpell MapScrollSpell(byte value) =>
-        new(new((byte)(value & SpellIdMask)), (value & PendingFlag) != 0);
+        new(SpellId.FromChampions((byte)(value & SpellIdMask)), (value & PendingFlag) != 0);
 
     private static byte[] EncodeVariant(ItemVariant variant) => variant switch
     {
-        StandardItemData standard => [standard.Charges, standard.Effect.Value, standard.Special],
+        StandardItemData standard => [standard.Charges, standard.Effect, standard.Special],
         ScrollData scroll =>
         [
             EncodeScrollSpell(scroll.First),
@@ -87,7 +87,7 @@ public sealed class ItemRecordMapper
     };
 
     private static byte EncodeScrollSpell(ScrollSpell scrollSpell) =>
-        (byte)(scrollSpell.Spell.Value | (scrollSpell.Pending ? PendingFlag : 0));
+        (byte)(scrollSpell.Spell.ChampionsNumber | (scrollSpell.Pending ? PendingFlag : 0));
 
     private static bool IsReadableScroll(byte itemType) =>
         itemType is ClericScrollItemType or MageScrollItemType;

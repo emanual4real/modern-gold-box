@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -17,7 +18,7 @@ namespace ChampionsOfKrynn.Core.Tests;
 /// </summary>
 public sealed class WandOfMagicMissilesSpellTests
 {
-    private static readonly SpellId Wand = new(65);
+    private static readonly SpellId Wand = new(SpellKind.Spell65);
 
     [Fact]
     public void WandProfileUsesTheSpellTableAndHandlerValues()
@@ -42,7 +43,7 @@ public sealed class WandOfMagicMissilesSpellTests
         Assert.Equal(12, definition.RangeBase);
         Assert.Equal(4, definition.Area);
         Assert.Equal(0, definition.SaveEffect);
-        Assert.Equal(0, definition.Effect);
+        Assert.Equal(EffectKind.None, definition.Effect);
     }
 
     [Fact]

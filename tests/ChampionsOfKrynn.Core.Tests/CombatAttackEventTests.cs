@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -136,7 +137,7 @@ public sealed class CombatAttackEventTests
     public void CastingDefenderLosesItsSpellAfterTheAttackLine()
     {
         var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
-        defender.QueuedSpell = new SpellId(1);
+        defender.QueuedSpell = new SpellId(SpellKind.BlessCleric);
 
         var result = new CombatAttackCommand(new SequenceRandom(20, 2))
             .Execute(session, attacker, defender, new CombatAttackProfile(1, 1, 8));
@@ -241,7 +242,7 @@ public sealed class CombatAttackEventTests
             new FixedRandom(50, draws));
         var removal = new EffectRemovalResult(
             true,
-            new(new(effectId), 0, 255, 1),
+            new(EffectId.FromChampions(effectId), 0, 255, 1),
             true,
             true);
 

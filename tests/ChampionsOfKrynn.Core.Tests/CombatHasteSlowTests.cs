@@ -23,7 +23,7 @@ public sealed class CombatHasteSlowTests
     [InlineData(55, 3, 9)]
     public void CatalogHasHasteAndSlowProfiles(byte spell, byte castTime, byte range)
     {
-        var profile = SourceCombatSpellCatalog.Create().Get(new(spell));
+        var profile = SourceCombatSpellCatalog.Create().Get(SpellId.FromChampions(spell));
 
         Assert.Equal(CombatSpellTargetMode.HasteSlow, profile.TargetMode);
         Assert.Equal(castTime, profile.CastTime);
@@ -257,7 +257,7 @@ public sealed class CombatHasteSlowTests
         IReadOnlyList<CombatantState> targets)
     {
         var cast = new CombatSpellCastOutcome(
-            new(spell),
+            SpellId.FromChampions(spell),
             CasterId,
             targets[0].Character.Identity.Id,
             Delayed: false,

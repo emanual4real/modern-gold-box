@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -16,7 +17,7 @@ namespace ChampionsOfKrynn.Core.Tests;
 /// </summary>
 public sealed class SnakeCharmSpellTests
 {
-    private static readonly SpellId SnakeCharm = new(27);
+    private static readonly SpellId SnakeCharm = new(SpellKind.SnakeCharm);
     private const byte SnakeType = 0x10;
 
     [Fact]
@@ -40,7 +41,7 @@ public sealed class SnakeCharmSpellTests
         // save, effect 51 for 0 + 0 a level.
         Assert.Equal(240, definition.Area);
         Assert.Equal(0, definition.SaveEffect);
-        Assert.Equal(51, definition.Effect);
+        Assert.Equal(EffectKind.Effect51, definition.Effect);
         Assert.Equal(0, definition.DurationBase);
         Assert.Equal(0, definition.DurationPerLevel);
     }

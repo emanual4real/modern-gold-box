@@ -49,6 +49,8 @@ is new.
 | 2026-12-21 | Importing a CoK party leaves its NPCs behind |
 | 2026-12-21 | Ideally one list of spell and effect ids for both games; [researched](./krynn/dkk/unified-ids.md), to be done before phase 4 |
 | 2026-12-21 | The approach and phase order below are approved, including an early playable slice |
+| 2026-12-22 | The DKK import translates CoK spells and effects through the shared list instead of copying the numbers; CoK-only ones are dropped and reported (a deliberate override of DKK's `LoadChar`) |
+| 2026-12-22 | The shared spell and effect list keeps DKK's numbers as its base. *The Dark Queen of Krynn* is ignored for now; its spells (Meteor Swarm, Power Word Kill and others) can be added later, see [unified-ids.md](./krynn/dkk/unified-ids.md) |
 
 Where DKK differs from CoK, DKK's behavior is the proposed default and the user
 decides. Record each answer in the Decisions list of the matching
@@ -146,9 +148,21 @@ It comes before the first DKK code that uses a spell or effect.
       `tools/generate_unified_ids.py`), and CoK's numbers translated to them
       (`ChampionsMagicIds`, tested). Nothing uses them yet. Many effects are
       still named `EffectN` until their handlers are read.
-- [ ] CoK code uses the list, with no change in behavior.
-- [ ] Original-format readers translate each game's numbers; saves store names.
-- [ ] Convert the existing CoK saves on load.
+- [x] CoK code uses the list, with no change in behavior (2026-12-22).
+      `SpellId` and `EffectId` hold the shared kinds, and the tables and
+      `KnownEffectIds` name them. 156 uses in 55 files still compare or index by
+      CoK's number through `ChampionsNumber`: ranges, table indexes and the
+      Pascal's literal tests. Those are bijective with the kinds, so behavior
+      is unchanged; they can move to names as each system is revisited. All
+      3,243 core tests pass with their expectations unchanged.
+- [x] Original-format readers translate CoK's numbers (`FromChampions`); CoK
+      JSON saves store names (`KrynnMagicNames`). A standard item's `effect`
+      byte stays a number: the source reads it as an effect, a spell with a
+      pending bit, or an alignment mask. DKK's own saves still store numbers,
+      which are the shared numbers already.
+- [x] Convert the existing CoK saves on load: character files and slot saves
+      are version 2; `KrynnSaveUpgrades` converts version 1 (numbers) while
+      reading, through the `upgrade` hook of `SaveEnvelope.Read`.
 
 ### 4. Scripts and exploration
 

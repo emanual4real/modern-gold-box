@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
@@ -69,8 +70,8 @@ public sealed class CombatEffectApplicationConditionService
             var chance = unchecked((byte)(
                 resistance + (11 - casterLevel) * 5));
             if (random.Next(1, 100) <= chance &&
-                pendingEffect != new EffectId(91) &&
-                pendingEffect != new EffectId(82))
+                pendingEffect != new EffectId(EffectKind.Effect91) &&
+                pendingEffect != new EffectId(EffectKind.FrightenAllEnemies))
             {
                 effect = null;
             }
@@ -106,7 +107,7 @@ public sealed class CombatEffectApplicationConditionService
                 // The handler tests no race: chargen gives the node to the
                 // elven races (chargen.pas:346), and any holder resists.
                 if (random.Next(1, 100) <= 90 &&
-                    effect?.Value is 11 or 53)
+                    effect?.ChampionsNumber is 11 or 53)
                 {
                     effect = null;
                 }
@@ -115,14 +116,14 @@ public sealed class CombatEffectApplicationConditionService
             {
                 // effhndlr.pas:1930-1934 EffImmuneSleepCharm: NullifyAttack(11)
                 // and NullifyAttack(53) only; effect 31 is not stopped.
-                if (effect?.Value is 11 or 53)
+                if (effect?.ChampionsNumber is 11 or 53)
                 {
                     effect = null;
                 }
             }
             else if (effectId == KnownEffectIds.ImmuneParalysis)
             {
-                if (effect == new EffectId(52))
+                if (effect == new EffectId(EffectKind.Held))
                 {
                     effect = null;
                 }
@@ -150,7 +151,7 @@ public sealed class CombatEffectApplicationConditionService
                 // The handler tests no race: chargen gives the node to
                 // half-elves (chargen.pas:350), and any holder resists.
                 if (random.Next(1, 100) <= 30 &&
-                    effect?.Value is 11 or 53)
+                    effect?.ChampionsNumber is 11 or 53)
                 {
                     effect = null;
                 }
@@ -158,7 +159,7 @@ public sealed class CombatEffectApplicationConditionService
             else if (effectId == KnownEffectIds.MinorGlobe &&
                 // effhndlr.pas:1404: currentSpell 0 (no spell) is not
                 // stopped.
-                spell.Id.Value > 0 &&
+                spell.Id.ChampionsNumber > 0 &&
                 spell.Level < 4)
             {
                 effect = null;

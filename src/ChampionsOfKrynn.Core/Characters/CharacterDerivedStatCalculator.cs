@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Core.Items;
 
 namespace ChampionsOfKrynn.Core.Characters;
@@ -398,7 +399,7 @@ public sealed class CharacterDerivedStatCalculator
         // classcal.pas:148-150: spellTbl ids 1 to 100 only.
         foreach (var definition in Magic.KnownSpellDefinitions.All)
         {
-            if (definition.Id.Value is >= 1 and <= 100 &&
+            if (definition.Id.ChampionsNumber is >= 1 and <= 100 &&
                 definition.CastClass == 1)
             {
                 character.Spells.SetKnown(definition.Id, true);
@@ -449,7 +450,7 @@ public sealed class CharacterDerivedStatCalculator
 
             foreach (var spell in ClericKnownSpells[index])
             {
-                character.Spells.SetKnown(new(spell), true);
+                character.Spells.SetKnown(SpellId.FromChampions(spell), true);
             }
         }
     }

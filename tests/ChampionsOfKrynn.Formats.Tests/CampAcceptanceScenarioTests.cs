@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine.Magic;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
@@ -26,7 +27,7 @@ public sealed class CampAcceptanceScenarioTests
             caster.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 7, 1));
             target.MaximumHitPoints = 20;
             target.CurrentHitPoints = 5;
-            caster.Spells.SetMemorized(0, new(3), pending: true);
+            caster.Spells.SetMemorized(0, new(SpellKind.CureLightWounds), pending: true);
             var session = new CampSession(new Party([caster, target]));
             // camp.pas:418-427 and gametime.pas:505-545: the stepped rest
             // completes the pending spell on its last five-minute step.
@@ -40,7 +41,7 @@ public sealed class CampAcceptanceScenarioTests
             }
 
             var castResult = new CampCastCommand(new FixedRandom(4))
-                .Execute(caster, target, new(3));
+                .Execute(caster, target, new(SpellKind.CureLightWounds));
             Assert.True(
                 castResult.Succeeded,
                 castResult.FailureReason);
@@ -59,7 +60,7 @@ public sealed class CampAcceptanceScenarioTests
             Assert.Equal(9, loadedA.Party.Members[1].CurrentHitPoints);
             Assert.Equal(6, loadedB.Party.Members[1].CurrentHitPoints);
             Assert.Equal(
-                new MemorizedSpell(new(3), true),
+                new MemorizedSpell(new(SpellKind.CureLightWounds), true),
                 loadedA.Party.Members[0].Spells.Memorized[0]);
             Assert.Equal(5, loadedA.Clock[GameClockUnit.Minute]);
             Assert.Equal(1, loadedA.Clock[GameClockUnit.TenMinutes]);
