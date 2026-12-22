@@ -94,6 +94,12 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     /// <summary>The player's turn is under way: the control draws the arena itself.</summary>
     public bool InTurn { get; private set; }
 
+    /// <summary>
+    /// ViewChar.ViewCharMenu for the creature (combat.pas:333-336): the host shows the character sheet and yields while it is open; with none
+    /// the command does nothing.
+    /// </summary>
+    public Func<RoundCreature, IEnumerable<bool>>? ViewSheet { get; set; }
+
     public IEnumerable<bool> Turn(RoundCreature creature, ManualActions actions)
     {
         InTurn = true;
@@ -207,6 +213,16 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                         {
                             yield return wait;
                         }
+                    }
+                    break;
+                case 10:
+                    if (ViewSheet is not null)
+                    {
+                        foreach (var wait in ViewSheet(creature))
+                        {
+                            yield return wait;
+                        }
+                        actions.AfterView(creature);
                     }
                     break;
                 case 12:

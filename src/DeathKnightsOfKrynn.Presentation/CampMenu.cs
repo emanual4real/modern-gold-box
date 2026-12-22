@@ -230,6 +230,20 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         Reopen(canvas);
     }
 
+    /// <summary>Told when the character sheet opened by <see cref="BeginView"/> is left (the combat menu's View).</summary>
+    public Action? ViewClosed { get; set; }
+
+    private bool viewOnly;
+
+    /// <summary>combat.pas:ManualControl, View (#10): the current member's character sheet and its menu, without the camp menu behind it.</summary>
+    public void BeginView(IndexedCanvas canvas)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        IsOpen = true;
+        viewOnly = true;
+        StartView(canvas);
+    }
+
     /// <summary>The menu again after a choice that returns to it (camp.pas:1322-1326).</summary>
     public void Reopen(IndexedCanvas canvas)
     {

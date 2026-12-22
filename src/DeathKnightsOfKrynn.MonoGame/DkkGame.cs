@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Characters;
 using ModernGoldBox.Engine;
 using DeathKnightsOfKrynn.Core.Input;
@@ -198,8 +199,37 @@ public sealed class DkkGame : GoldBoxHost
         // combat.pas:CreatureAction (239-266): a party member who is not quick-fighting is played by the player.
         control = new CombatControl(text!, campPanel!, new HorizontalMenuView(text!, new HorizontalMenu()), combatView, played, session.Camp.TextDelay);
         control.Attach(canvas);
+        control.ViewSheet = ViewSheet;
         played.Manual = control;
         player!.Hold();
+    }
+
+    // combat.pas:ManualControl, View (#10): the character sheet of the creature whose turn it is, over the party's own list; the fight takes
+    // back what the sheet changed, and the combat screen is drawn again.
+    // Unimplemented: Use in the sheet's Items menu (viewchar.pas:439-445 offers it in combat while canUseItem), which needs the fight's spells.
+    private IEnumerable<bool> ViewSheet(RoundCreature creature)
+    {
+        var index = fight!.PartyIndexOf(creature);
+        if (index < 0)
+        {
+            yield break;
+        }
+        var previous = session.CurrentCharacter;
+        fight.PushParty();
+        session.Camp.SelectMember(index);
+        session.Camp.Interface = InterfaceState.InCombat;
+        var viewer = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
+        camp = viewer;
+        viewer.BeginView(canvas);
+        while (viewer.IsOpen)
+        {
+            yield return true;
+        }
+        camp = null;
+        session.Camp.Interface = InterfaceState.Camping;
+        session.Camp.SelectMember(previous);
+        fight.PullParty();
+        combatView!.Open(canvas, fight, !session.Movement.Overland, session.Scene?.MoonPhases ?? [0, 0, 0]);
     }
 
     private const double FightStepMilliseconds = 250;
@@ -439,14 +469,34 @@ public sealed class DkkGame : GoldBoxHost
                 open.Advance(canvas, gameTime.ElapsedGameTime.TotalMilliseconds);
                 if (open.RedrawRequested)
                 {
-                    // CharHlp.DisplayNoncombatInterface after the spell menus.
-                    DrawInterface();
+                    // CharHlp.DisplayNoncombatInterface after the spell menus (in a fight, the combat interface).
+                    if (fight is not null)
+                    {
+                        combatView!.Open(canvas, fight, !session.Movement.Overland, session.Scene?.MoonPhases ?? [0, 0, 0]);
+                    }
+                    else
+                    {
+                        DrawInterface();
+                    }
                     open.InterfaceRedrawn(canvas);
                 }
             }
             Settle();
             foreach (var press in input.Poll(keyboard, Mouse.GetState(), FrameBounds()))
             {
+                if (fight is not null && camp is { IsOpen: true } sheet)
+                {
+                    // The character sheet of the combat menu's View.
+                    if (press.IsClick)
+                    {
+                        sheet.PressClick(canvas, press.ClickColumn!.Value, press.ClickRow!.Value, new MenuClickContext { Interface = InterfaceState.InCombat });
+                    }
+                    else
+                    {
+                        sheet.PressKey(canvas, press.Key, press.Extended);
+                    }
+                    continue;
+                }
                 if (fight is not null)
                 {
                     // The player's keys go to the combat menu; the next frame plays on from the answer. A click does nothing yet.

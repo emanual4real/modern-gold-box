@@ -44,6 +44,15 @@ public sealed class FightSession
     /// <summary>The arena's view of the fight: which cell the 7 by 7 view starts at, and where each creature stands in it.</summary>
     public CombatMap Map { get; }
 
+    /// <summary>The party's index of a creature of the fight, or -1 for a monster.</summary>
+    public Func<RoundCreature, int> PartyIndexOf { get; internal init; } = _ => -1;
+
+    /// <summary>Writes the party members of the fight into the party's own list.</summary>
+    public Action PushParty { get; internal init; } = () => { };
+
+    /// <summary>Takes the party members of the fight back from the party's own list.</summary>
+    public Action PullParty { get; internal init; } = () => { };
+
     /// <summary>The fight has ended and the party and monsters have taken back what it changed.</summary>
     public bool Finished { get; private set; }
 

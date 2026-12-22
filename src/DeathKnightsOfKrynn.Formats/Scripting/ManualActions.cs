@@ -521,4 +521,7 @@ public sealed class ManualActions
         TurnOver = CombatAi.EndActions(creature);
         return [.. creatures.Where(c => !before.Contains(c) && c.Character.Effects.Any(effect => effect.Id == 91))];
     }
+
+    /// <summary>combat.pas:ManualControl, View (#10, 333-336): after the character sheet, CbtActs.RecalcAttacksLeft(cr).</summary>
+    public void AfterView(RoundCreature creature) => fight.RecalcAttacksLeft(creature);
 }

@@ -243,6 +243,25 @@ public sealed class CampMenuTests
         Assert.True(menu.RedrawRequested);
     }
 
+    // combat.pas:333-336: the combat menu's View shows the sheet alone, and leaving it tells the combat screen instead of drawing the camp's.
+    [Fact]
+    public void TheCombatViewShowsTheSheetAndExitClosesIt()
+    {
+        var state = new State { Current = Cleric(), Interface = InterfaceState.InCombat };
+        var (menu, canvas) = Open(state);
+        var closed = false;
+        menu.ViewClosed = () => closed = true;
+
+        menu.BeginView(canvas);
+
+        Assert.True(menu.IsOpen);
+        Assert.Equal(15, canvas[20 * 8, 1 * 8]); // "Status:" in white
+        menu.PressKey(canvas, 'E', false); // Exit
+        Assert.True(closed);
+        Assert.False(menu.IsOpen);
+        Assert.False(menu.RedrawRequested);
+    }
+
     // viewchar.pas:393-395 and camp.pas:1322-1326: Escape leaves the sheet too.
     [Fact]
     public void EscapeLeavesTheSheet()

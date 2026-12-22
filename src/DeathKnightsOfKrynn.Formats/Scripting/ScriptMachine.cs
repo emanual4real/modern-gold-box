@@ -513,6 +513,7 @@ public sealed class ScriptMachine
         };
         services.Spells.DelayTurn = loop.DelayTurn;
         hook.Actions = new ManualActions(services, loop, fighters);
+        var members = start.Combatants.Select((combatant, slot) => (combatant, slot)).Where(pair => pair.combatant.Index < party.Count).ToList();
         return new FightSession(loop, fighters, start, services.Map, hook, () =>
         {
             Memory[SurpriseAddress] = loop.SurpriseMask;
@@ -530,7 +531,36 @@ public sealed class ScriptMachine
                     monsters.Add(fighters[index].Character);
                 }
             }
-        });
+        })
+        {
+            // The party's members in the fight, for the screens that work on the party's own list (the View sheet).
+            PartyIndexOf = creature =>
+            {
+                foreach (var (combatant, slot) in members)
+                {
+                    if (ReferenceEquals(fighters[slot], creature))
+                    {
+                        return combatant.Index;
+                    }
+                }
+
+                return -1;
+            },
+            PushParty = () =>
+            {
+                foreach (var (combatant, slot) in members)
+                {
+                    party[combatant.Index] = fighters[slot].Character;
+                }
+            },
+            PullParty = () =>
+            {
+                foreach (var (combatant, slot) in members)
+                {
+                    fighters[slot].Character = party[combatant.Index];
+                }
+            },
+        };
     }
 
     private FightSession? activeFight;

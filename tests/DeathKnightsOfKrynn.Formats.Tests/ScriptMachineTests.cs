@@ -805,6 +805,39 @@ public sealed class ScriptMachineTests
         Assert.Equal(fight!.State.RoundLimit, fight.State.RoundNumber);
     }
 
+    // The character sheet works on the party's own list: the fight writes its members into it and takes them back.
+    [Fact]
+    public void TheFightCanHandItsPartyMembersToTheSheetAndTakeThemBack()
+    {
+        var machine = Machine((16, Main([
+            0x09, .. Byte(0), .. At(ScriptMachine.InDungeonAddress),
+            0x0B, .. Byte(5), .. Byte(3), .. Byte(20),
+            0x24,
+            0x00])));
+        machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10);
+        machine.Party = [Member(true)];
+        var checkedIt = false;
+
+        foreach (var item in machine.StartNewGame())
+        {
+            if (item is CombatEvent { Fight: { } fight } && !checkedIt)
+            {
+                var member = fight.Creatures[0];
+                Assert.Equal(0, fight.PartyIndexOf(member));
+                Assert.Equal(-1, fight.PartyIndexOf(fight.Creatures[^1]));
+                member.Character = member.Character with { Money = member.Character.Money with { Steel = 77 } };
+                fight.PushParty();
+                Assert.Equal(77, machine.Party[0].Money.Steel);
+                machine.ReplaceMember(0, machine.Party[0] with { Money = machine.Party[0].Money with { Steel = 5 } });
+                fight.PullParty();
+                Assert.Equal(5, member.Character.Money.Steel);
+                checkedIt = true;
+            }
+        }
+
+        Assert.True(checkedIt);
+    }
+
     private sealed class Scripted(Func<RoundCreature, ManualActions, int, IEnumerable<bool>> turn) : IManualControl
     {
         public List<RoundCreature> Turns { get; } = [];

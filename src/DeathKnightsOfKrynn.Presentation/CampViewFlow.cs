@@ -107,6 +107,14 @@ public sealed partial class CampMenu
             }
             answer = 7;
         }
+        if (answer == 7 && viewOnly)
+        {
+            // The combat menu's View: back to the combat screen, which the host draws.
+            viewOnly = false;
+            IsOpen = false;
+            ViewClosed?.Invoke();
+            return;
+        }
         if (answer == 7)
         {
             // viewchar.pas:393-395: the interface is drawn again.
