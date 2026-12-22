@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Items;
@@ -105,9 +106,19 @@ public sealed class ScriptMachine
     public (int Steel, int Gems, int Jewelry) PooledMoney { get; set; }
 
     /// <summary>The item template ids of GDVars.treasureItems, the newest first.</summary>
-    // Unimplemented: the item templates (itemTemplates), so a template of type
-    // 255, which the source skips (eclvm.pas:1049), is kept here.
+    // Without item templates a template of type 255, which the source skips
+    // (eclvm.pas:1049), cannot be told and is kept here.
     public IReadOnlyList<byte> TreasureItems => treasure;
+
+    /// <summary>GDVars.itemTemplates by kind (gameinit.pas:LoadItems); null kinds are the ones of type 255.</summary>
+    public IReadOnlyList<DeathKnightsOfKrynn.Core.Characters.Item?>? ItemTemplates { get; set; }
+
+    private DeathKnightsOfKrynn.Core.Characters.Item? TemplateOf(int id) =>
+        ItemTemplates is { } templates && id >= 0 && id < templates.Count ? templates[id] : null;
+
+    /// <summary>The treasure list as items (the first of the list first); nothing without the item templates.</summary>
+    public IReadOnlyList<DeathKnightsOfKrynn.Core.Characters.Item> TreasureAsItems() =>
+        treasure.Select(id => TemplateOf(id)).OfType<DeathKnightsOfKrynn.Core.Characters.Item>().ToArray();
 
     private readonly List<byte> treasure = [];
 
@@ -120,8 +131,28 @@ public sealed class ScriptMachine
             PooledMoney.Jewelry + Value(operands[2]));
         foreach (var item in operands.Skip(4).Take(Value(operands[3])))
         {
-            treasure.Insert(0, (byte)Value(item));
+            var id = (byte)Value(item);
+            if (ItemTemplates is null || TemplateOf(id) is not null)
+            {
+                treasure.Insert(0, id);
+            }
         }
+    }
+
+    // eclvm.pas:EclShop (1582-1620): the treasure list is replaced by one of the eight stock lists, then the shop opens.
+    private ShopEvent Shop(ushort stockList)
+    {
+        treasure.Clear();
+        foreach (var id in ShopRules.StockIds(stockList))
+        {
+            if (ItemTemplates is null || TemplateOf(id) is not null)
+            {
+                treasure.Insert(0, id);
+            }
+        }
+        // The shop's items are known to the buyer: the unidentified bits are cleared (eclvm.pas:1603).
+        return new ShopEvent(treasure.Select(id => TemplateOf(id)).OfType<DeathKnightsOfKrynn.Core.Characters.Item>()
+            .Select(item => item with { UnidentifiedMask = (byte)(item.UnidentifiedMask & 0xF8) }).ToArray());
     }
 
     // eclvm.pas:EclDump (1445-1451) with CharGen.RemoveCreature(False, True)
@@ -387,7 +418,7 @@ public sealed class ScriptMachine
             else if (Memory[EnterShopAddress] == 1)
             {
                 Memory[EnterShopAddress] = 0;
-                pending.Enqueue(new ShopEvent());
+                pending.Enqueue(new ShopEvent(TreasureAsItems()));
             }
             else if (Memory[EnterTempleAddress] == 1)
             {
@@ -1077,7 +1108,10 @@ public sealed class ScriptMachine
             case 0x2E:
                 Damage(operands.Select(Value).ToArray());
                 return null;
-            case 0x0B or 0x34 or 0x38 or 0x3A or 0x3C or 0x3D or 0x41:
+            case 0x3C:
+                pending.Enqueue(Shop((ushort)Value(operands[0])));
+                return null;
+            case 0x0B or 0x34 or 0x38 or 0x3A or 0x3D or 0x41:
                 return Command(instruction.Opcode, operands.Select(Value));
             default:
                 throw new NotSupportedException(

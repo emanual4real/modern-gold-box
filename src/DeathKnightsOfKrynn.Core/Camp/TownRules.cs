@@ -124,6 +124,37 @@ public static class ShopRules
         return BuyResult.NotEnoughMoney;
     }
 
+    private static readonly byte[] StockStart = [1, 16, 23, 29, 31, 34, 37, 40];
+    private static readonly byte[] StockCount = [15, 7, 6, 2, 3, 3, 3, 30];
+
+    // gdconsts.pas:15-26 shopStockItems, the stock lists end to end.
+    private static readonly byte[] StockItems =
+    [
+        1, 4, 9, 14, 17, 22, 24, 26, 28, 31, 32, 34, 36, 38, 41, 1, 24, 26, 28, 31, 32, 34, 9,
+        17, 36, 38, 44, 48, 3,
+        29, 57, 58, 61, 54, 55, 64, 60, 63, 73, 3, 7, 13, 20, 21, 35, 52, 53, 54, 55, 56, 57, 58,
+        59, 60, 61, 62,
+    ];
+
+    /// <summary>
+    /// eclvm.pas:EclShop (1582-1620) and gdconsts.pas:shopStockStart, shopStockCount and shopStockItems: the template ids of a stock list, 1 to 8
+    /// (anything else is list 1), in the order the source reads them.
+    /// </summary>
+    // SOURCE DEFECT (C# requirement): gdconsts.pas:16-26 list 8 runs 30 entries from position 40 of a 56-entry table, 13 past its end
+    // (shop.md, SH-D8); the entries past the end are left out here, as the port cannot read past an array.
+    public static IEnumerable<byte> StockIds(int list)
+    {
+        if (list is > 8 or < 1)
+        {
+            list = 1;
+        }
+        var first = StockStart[list - 1];
+        for (var index = first; index < first + StockCount[list - 1] && index <= StockItems.Length; index++)
+        {
+            yield return StockItems[index - 1];
+        }
+    }
+
     /// <summary>shop.pas:ShopMainMenu (150-) and temple.pas:TempleMainMenu: Take (2) and Share (4) are offered only while the pool holds money.</summary>
     public static List<int> MenuChoices(bool poolHasMoney) =>
         Enumerable.Range(0, 7).Where(i => poolHasMoney || (i != 2 && i != 4)).ToList();

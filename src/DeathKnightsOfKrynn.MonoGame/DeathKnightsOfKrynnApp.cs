@@ -69,6 +69,7 @@ public static class DeathKnightsOfKrynnApp
             new SystemRandom());
         machine.MonsterSource = new MonsterLibrary(Read).Load;
         machine.BaseItems = new BaseItemFileReader().Read(Read("ITEMS"));
+        machine.ItemTemplates = ItemTemplateReader.Read(dax.ReadEntry(Read("ITEM0.DAX"), 1, 0x1000).Data);
 
         if (saved is not null)
         {

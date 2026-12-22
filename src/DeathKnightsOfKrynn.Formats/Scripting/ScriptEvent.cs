@@ -52,7 +52,8 @@ public sealed record CombatEvent(
 public sealed record VaultEvent : ScriptEvent;
 
 /// <summary>COMBAT with no monsters and the shop's flag set: the shop's menu (Shop.ShopMainMenu).</summary>
-public sealed record ShopEvent : ScriptEvent;
+/// <param name="Stock">GDVars.treasureItems when the shop opened: what the shop sells, the first on the list first.</param>
+public sealed record ShopEvent(IReadOnlyList<DeathKnightsOfKrynn.Core.Characters.Item>? Stock = null) : ScriptEvent;
 
 /// <summary>COMBAT with no monsters and the temple's flag set: the temple's menu (Temple.TempleMainMenu).</summary>
 public sealed record TempleEvent : ScriptEvent;

@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Formats.Import;
 using DeathKnightsOfKrynn.Formats.Scripting;
@@ -582,6 +583,64 @@ public sealed class ScriptMachineTests
         Assert.Single(events, e => e.GetType() == expected);
         Assert.DoesNotContain(events, e => e is CombatEvent);
         Assert.Equal(flag == 0x4C40 ? 1 : 0, machine.Memory[(ushort)flag]);
+    }
+
+    private static DeathKnightsOfKrynn.Core.Characters.Item?[] Templates()
+    {
+        var templates = new DeathKnightsOfKrynn.Core.Characters.Item?[128];
+        for (var id = 1; id < templates.Length; id++)
+        {
+            templates[id] = new DeathKnightsOfKrynn.Core.Characters.Item("", 1, [0, 0, (byte)id], 0, 0, false, 0xFF, false, 1, 0, (ushort)id, 0, 0, 0, null);
+        }
+        templates[3] = null; // type 255: no item
+        return templates;
+    }
+
+    // eclvm.pas:1582-1620 (EclShop): the stock list (here 4: templates 3 and 29) replaces the treasure; a template of type 255 is skipped,
+    // the newest is first, the unidentified bits are cleared and the shop opens.
+    [Fact]
+    public void TheShopCommandStocksAListAndOpens()
+    {
+        var machine = Machine((16, Main([0x3C, .. Byte(4), 0x00])));
+        machine.ItemTemplates = Templates();
+
+        var shop = Assert.Single(machine.StartNewGame().ToArray().OfType<ShopEvent>());
+
+        Assert.Equal([(ushort)29], shop.Stock!.Select(item => item.Value));
+        Assert.Equal(0xF8, shop.Stock![0].UnidentifiedMask);
+        Assert.Equal(new byte[] { 29 }, machine.TreasureItems);
+    }
+
+    // eclvm.pas:1590-1591: a list number outside 1 to 8 is list 1.
+    [Fact]
+    public void AnUnknownStockListIsListOne()
+    {
+        Assert.Equal(ShopRules.StockIds(1), ShopRules.StockIds(0));
+        Assert.Equal(ShopRules.StockIds(1), ShopRules.StockIds(9));
+        Assert.Equal(15, ShopRules.StockIds(1).Count());
+    }
+
+    // gdconsts.pas:16-26: list 8 runs 30 entries from position 40 of 56, so only 17 can be read.
+    [Fact]
+    public void StockListEightEndsWithTheTable()
+    {
+        Assert.Equal(17, ShopRules.StockIds(8).Count());
+        Assert.Equal(62, ShopRules.StockIds(8).Last());
+    }
+
+    // gameinit.pas:27-52: templates of 17 bytes from index 1; type 255 is none.
+    [Fact]
+    public void ItemTemplatesAreReadFromIndexOne()
+    {
+        var entry = new byte[34];
+        entry[0] = 5;      // type
+        entry[3] = 9;      // nameIds[3]
+        entry[17] = 255;   // the second template is none
+        var templates = DeathKnightsOfKrynn.Formats.Items.ItemTemplateReader.Read(entry);
+        Assert.Equal(5, templates[1]!.Type);
+        Assert.Equal(9, templates[1]!.NameIds[2]);
+        Assert.Null(templates[2]);
+        Assert.Null(templates[3]);
     }
 
     [Fact]
