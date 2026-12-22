@@ -97,7 +97,7 @@ public interface ICombatAiServices
 
     // What the move and attack routines (AiCanStep, AiMoveStep, AiMoveAttack) ask of the arena and the rest.
 
-    /// <summary>GDVars.mapState.facing, the way the party faces on the map (0 north, 1 east, 2 south, 3 west).</summary>
+    /// <summary>GDVars.mapState.facing, the way the party faces on the map (0 north, 2 east, 4 south, 6 west).</summary>
     int MapFacing { get; }
 
     /// <summary>CbtMap.ProbeDirection(creature, direction, ...).</summary>

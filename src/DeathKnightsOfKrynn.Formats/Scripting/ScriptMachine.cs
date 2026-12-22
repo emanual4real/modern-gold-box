@@ -422,7 +422,7 @@ public sealed class ScriptMachine
     // combat.pas:CombatMain (98-136) over the creatures CombatStart placed, in the order of the party's list: the party
     // first, then the monsters. The party and the monsters take back what the fight changed.
     // Unimplemented: a party member's turn (StandInCombatServices) and everything the loop leaves to its services. A
-    // monster's turn is CombatAi.Control over FightAiServices, which leaves the arena part of the turn out.
+    // monster's turn is CombatAi.Control over FightAiServices, which leaves the attacks of opportunity and the display out.
     private void RunFight(CombatState start)
     {
         var fighters = start.Combatants
@@ -434,10 +434,11 @@ public sealed class ScriptMachine
                 Facing = c.Facing,
             })
             .ToList();
-        var ai = new CombatAi(
-            new FightAiServices(fighters, start, BaseItems, UndeadCount, Memory[MoraleBaseAddress], Memory[ModPartyMoveAddress], random,
-                unchecked((sbyte)Memory[ModPartyThac0Address]), unchecked((sbyte)Memory[ModMonsterThac0Address])),
-            random);
+        var services = new FightAiServices(fighters, start, BaseItems, UndeadCount, Memory[MoraleBaseAddress],
+            Memory[ModPartyMoveAddress], random, unchecked((sbyte)Memory[ModPartyThac0Address]),
+            unchecked((sbyte)Memory[ModMonsterThac0Address]), (int)Memory.Facing);
+        var ai = new CombatAi(services, random);
+        services.Ai = ai;
         var loop = new CombatLoop(fighters, start, new StandInCombatServices(fighters, ai.Control), random)
         {
             SurpriseMask = Memory[SurpriseAddress],

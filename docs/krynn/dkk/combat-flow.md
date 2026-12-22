@@ -134,3 +134,13 @@ rest, but `AiMoveAttack` is still the stub that ends the turn, so no monster att
 
 While porting I found `CharacterStats` stored the raw armor class where the character holds it as shown (60 minus the byte,
 as `DeathKnightsRecordReader` reads it); fixed, with the tests.
+
+Done 2026-12-22 (the move): `CombatMovement` ports `ProbeDirection` (`cbtmap.pas:495-534`, over the creatures' places in place of
+`arenaIndex`, the later slot winning a shared cell as `BuildArenaArrays` does), `WalkLine` (`pathing.pas:166-200`, the engine's
+`GridLineWalker`, the terrain blocking) and the rules part of `CombatMoveCreature` (`cbtacts.pas:425-472`: the cost of the new
+cell times 2 or 3, the attack counters). `FightAiServices` adds `GuardersAttack` (`cbtacts.pas:402-423`), `SetCreatureFacing`
+(it always writes `combat.direction`, kept on `RoundCreature.Facing`), `DirectionToward`, `MapFacing` (the party's facing, from the
+script machine) and forwards `AiMoveAttack` to the `CombatAi` it is given (`Ai`, set by `ScriptMachine.RunFight`). A monster in
+`$24` now walks toward its target and attacks. Still not done: `AttacksOfOpportunity` (`cbtacts.pas:474` on) when a creature
+steps away from a foe, the display of the move (view, scroll, step sound), the terrain effects after a step
+(`FxEngine.ConsiderTerrainEffects`) and `MONSTER_SPECIAL`, `AttemptFlee`, and the party's turn.

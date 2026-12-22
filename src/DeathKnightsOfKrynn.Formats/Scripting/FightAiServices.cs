@@ -8,14 +8,10 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 /// The services of <see cref="CombatAi"/> for a fight run by the script machine: what the ported routines can answer
 /// (items, equipment, movement, morale and the team counts) and, for the rest, a stand-in that does nothing.
 /// </summary>
-// Unimplemented: the move and the attack of a turn. A creature finds its target (TargetFinder: AcquireTarget, CanTarget,
-// CountTargets, Distance) but AiMoveAttack ends its turn at once, so it never moves or attacks; Probe, WalkLine,
-// DirectionToward, BeginStep, MoveCreature, SweepAttack, NoteAttackDirection and MakeAttack (arena and CbtActs routines)
-// are not reached. Also not ported: the spell table (PickCastableSpell, CastSpellCombat, CastSpell),
+// Unimplemented: AttacksOfOpportunity (cbtacts.pas:474 on) when a creature steps away from a foe, and the display of the
+// move (the view, its scrolling, the step sound). Also not ported: the spell table (PickCastableSpell, CastSpellCombat, CastSpell),
 // turning undead (FindTurnUndeadTarget, TurnUndead), the effects engine (RemoveAiEffects, the MORALE_CHECK effects, the
 // effects of items), the keyboard (CheckKeystroke), AttemptFlee, the zone's antiMagic flag, Alt-M and the displays.
-// PORT DEFECT: the source's monster acts on the map (combatai.pas:389-482) and attacks; here it only picks a target,
-// equips itself and takes its morale check. This keeps the fight ending in the party's first turn, as the stand-in does.
 internal sealed class FightAiServices(
     IReadOnlyList<RoundCreature> creatures,
     CombatState state,
@@ -25,10 +21,18 @@ internal sealed class FightAiServices(
     byte partyMoveModifier,
     ModernGoldBox.Engine.IRandom random,
     sbyte partyThac0Modifier = 0,
-    sbyte monsterThac0Modifier = 0) : ICombatAiServices, ICreatureEquipmentHost, IAttackServices
+    sbyte monsterThac0Modifier = 0,
+    int mapFacing = 0) : ICombatAiServices, ICreatureEquipmentHost, IAttackServices
 {
     private readonly TargetFinder targets = new(state.Arena, creatures, random, new NoTargetVeto());
+    private readonly CombatMovement movement = new(state.Arena, creatures);
     private AttackResolver? attackResolver;
+
+    /// <summary>
+    /// The <see cref="CombatAi"/> these services serve: it keeps the move's state (GDVars.lastMoveDirection and the rest), so
+    /// AiMoveAttack runs on it. Set once, after both exist.
+    /// </summary>
+    public CombatAi? Ai { get; set; }
 
     // Without the ITEMS table nothing can be attacked with: the resolver needs it.
     private AttackResolver? Attacks => table is null
@@ -100,7 +104,8 @@ internal sealed class FightAiServices(
         }
     }
 
-    public bool AiMoveAttack(RoundCreature creature) => CombatAi.EndActions(creature);
+    // Without an Ai to run it the creature's turn ends at once, as the stand-in's does.
+    public bool AiMoveAttack(RoundCreature creature) => Ai?.AiMoveAttack(creature) ?? CombatAi.EndActions(creature);
 
     // charhlp.pas:IsHelpless over the effect ids of gdconsts.pas:1550-1551.
     public bool IsHelpless(RoundCreature creature) => AttackResolver.IsHelpless(creature.Character);
@@ -166,9 +171,10 @@ internal sealed class FightAiServices(
         CombatAi.EndActions(creature);
     }
 
-    public int MapFacing => 0;
+    // GDVars.mapState.facing: the party's facing on the map, 0, 2, 4 or 6 for north, east, south, west.
+    public int MapFacing => mapFacing;
 
-    public AiProbe Probe(RoundCreature creature, int direction) => default;
+    public AiProbe Probe(RoundCreature creature, int direction) => movement.Probe(creature, direction);
 
     public bool RollSavingThrow(RoundCreature creature) => false;
 
@@ -179,16 +185,55 @@ internal sealed class FightAiServices(
     public bool HasEquipped(RoundCreature creature, int slot) =>
         table is not null && EquippedSlots.Of(creature.Character, table)[slot] is not null;
 
-    public byte DirectionToward(RoundCreature creature, RoundCreature? target) => 0;
+    // SOURCE DEFECT: charhlp.pas (DirTowardTarget) reads the cell of a nil target through CombatSlot, which finds no slot and
+    // leaves arenaLoc[0], never set. C# has no such read; a missing target is taken to stand on cell (0, 0).
+    public byte DirectionToward(RoundCreature creature, RoundCreature? target) =>
+        target is null
+            ? CombatGeometry.DirTowardTarget(creature.X, creature.Y, 0, 0)
+            : CombatGeometry.DirTowardTarget(creature, target);
 
     public bool AttemptFlee(RoundCreature creature) => false;
 
-    public void BeginStep(RoundCreature creature, int direction, bool movementOption)
-    {
-    }
+    // combatai.pas:367-371: GDVars.showTurn, CbtMap.SetCreatureFacing (which always writes combat.direction) and
+    // CbtActs.AttacksOfOpportunity.
+    // Unimplemented: AttacksOfOpportunity (cbtacts.pas:474 on), so a creature that steps away from a foe is not struck at;
+    // showTurn and the scroll of the view.
+    public void BeginStep(RoundCreature creature, int direction, bool movementOption) =>
+        creature.Facing = (ModernGoldBox.Engine.GridDirection)direction;
 
+    // cbtacts.pas:425-472 CombatMoveCreature in its facing: the step, then GuardersAttack, then the helpless end the move.
     public void MoveCreature(RoundCreature creature)
     {
+        movement.Step(creature, (int)creature.Facing);
+        GuardersAttack(creature);
+        if (!creature.Character.Enabled || IsHelpless(creature))
+        {
+            creature.Movement = 0;
+        }
+    }
+
+    // cbtacts.pas:402-423 GuardersAttack: each adjacent enemy that is guarding and not helpless spends its guard on a free
+    // attack on the mover, while the mover stays up.
+    // Unimplemented: the scroll of the view to the mover.
+    private void GuardersAttack(RoundCreature creature)
+    {
+        var count = targets.CountTargets(creature, 1, false);
+        for (var index = 0; index < count; index++)
+        {
+            if (!creature.Character.Enabled)
+            {
+                continue;
+            }
+
+            if (targets.TargetIndices[index] is not { } guarder || !guarder.Guarding || IsHelpless(guarder))
+            {
+                continue;
+            }
+
+            guarder.Guarding = false;
+            NoteAttackDirection(guarder, creature);
+            MakeAttack(guarder, creature, false);
+        }
     }
 
     public void ConsiderTerrainEffectsAfterStep(RoundCreature creature)
@@ -213,7 +258,8 @@ internal sealed class FightAiServices(
 
     public bool CanTarget(RoundCreature creature, RoundCreature target) => targets.CanTarget(creature, target, false);
 
-    public bool WalkLine(RoundCreature creature, RoundCreature target, ref ushort distance) => false;
+    public bool WalkLine(RoundCreature creature, RoundCreature target, ref ushort distance) =>
+        movement.WalkLine(creature, target, ref distance);
 
     public int CountTargets(RoundCreature creature, byte range) => targets.CountTargets(creature, range, false);
 
