@@ -1,0 +1,224 @@
+namespace DeathKnightsOfKrynn.Core.Combat;
+
+/// <summary>
+/// cbtmap.pas (DKK): the combat map rules without the drawing: CombatSlot, CombatCellX and CombatCellY, GetIconSize,
+/// ViewCoordsValid, GetIconTileDelta, CalcGridDeltas, ResolveTerrain, IsValidCreatureLoc and the bookkeeping of CreatureDowned; and
+/// charhlp.pas:ClampIconPosition.
+/// </summary>
+/// <param name="state">The fight (the arena, the clouds and the downed).</param>
+/// <param name="creatures">GDVars.creatures: everyone in the fight, slot 1 first.</param>
+/// <param name="movement">The footprint probe IsValidCreatureLoc uses.</param>
+/// <param name="isNotPcNpc">combat.notPcNpc = 1: a monster or ally that the party's roster does not hold.</param>
+// Unimplemented: CbtMap.BuildArenaArrays after a creature is placed or goes down, the scroll, the animation, the sound and the
+// pauses of CreatureDowned (Music.SendSoundCommand, Blit, TextRend.PauseOnly), and the sound and pause when it is called outside a
+// fight.
+public sealed class CombatMap(
+    CombatState state, IReadOnlyList<RoundCreature> creatures, CombatMovement movement, Func<RoundCreature, bool> isNotPcNpc)
+{
+    private const byte CorpseTerrain = 31;
+    private const byte CloudkillTerrain = 28;
+    private const byte StinkingCloudTerrain = 29;
+    private const byte Impassable = 255;
+
+    // gdconsts.pas:1538-1542: sub-tile offsets by icon size 1..4, in each of four directions; a negative dx marks a tile the icon lacks.
+    private static readonly (sbyte Dx, sbyte Dy)[][] IconDelta =
+    [
+        [(0, 0), (-1, -1), (-1, -1), (-1, -1)],
+        [(0, 0), (0, 1), (-1, -1), (-1, -1)],
+        [(0, 0), (1, 0), (-1, -1), (-1, -1)],
+        [(0, 0), (1, 0), (0, 1), (1, 1)],
+    ];
+
+    private static readonly int[] DirectionX = [0, 1, 1, 1, 0, -1, -1, -1, 0];
+    private static readonly int[] DirectionY = [-1, -1, 0, 1, 1, 1, 0, -1, 0];
+    private static readonly int[] PatchDirection = [8, 2, 3, 4, 5, 6, 7, 0, 1];
+
+    /// <summary>GDVars.arena^.ox, the arena column of the view's upper-left cell.</summary>
+    public int ViewOriginX { get; set; }
+
+    /// <summary>GDVars.arena^.oy.</summary>
+    public int ViewOriginY { get; set; }
+
+    /// <summary>GDVars.gridX[slot]: the view column of each creature's cell, index 0 for slot 1.</summary>
+    public int[] GridX { get; private set; } = [];
+
+    /// <summary>GDVars.gridY[slot].</summary>
+    public int[] GridY { get; private set; } = [];
+
+    /// <summary>CbtMap.CombatSlot: the creature's place in the fight, from 1; 0 when it is not in it.</summary>
+    public byte CombatSlot(RoundCreature creature)
+    {
+        for (var index = 0; index < creatures.Count; index++)
+        {
+            if (ReferenceEquals(creatures[index], creature))
+            {
+                return (byte)(index + 1);
+            }
+        }
+
+        return 0;
+    }
+
+    /// <summary>CbtMap.CombatCellX: the column of the creature's cell.</summary>
+    public static int CombatCellX(RoundCreature creature) => creature.X;
+
+    /// <summary>CbtMap.CombatCellY.</summary>
+    public static int CombatCellY(RoundCreature creature) => creature.Y;
+
+    /// <summary>CbtMap.GetIconSize: the size of the creature's icon, 0 when it is out of the arena.</summary>
+    public static byte GetIconSize(RoundCreature creature) => creature.IconSize;
+
+    /// <summary>CbtMap.ViewCoordsValid: a cell of the 7 by 7 view.</summary>
+    public static bool ViewCoordsValid(int x, int y) => x is >= 0 and <= 6 && y is >= 0 and <= 6;
+
+    /// <summary>
+    /// CbtMap.GetIconTileDelta: the offset of tile <paramref name="index"/> (0..3) of an icon of the size, and whether the icon has it.
+    /// </summary>
+    // SOURCE DEFECT (C# requirement): cbtmap.pas:147-153 read GDConsts.iconDelta for a size outside 1..4 or an index outside 0..3 without a
+    // check; those have no tile here.
+    public static (bool HasTile, int Dx, int Dy) GetIconTileDelta(byte size, int index)
+    {
+        if (size is < 1 or > 4 || index is < 0 or > 3)
+        {
+            return (false, 0, 0);
+        }
+
+        var (dx, dy) = IconDelta[size - 1][index];
+        return (dx >= 0, dx, dy);
+    }
+
+    /// <summary>CbtMap.CalcGridDeltas: each creature's view cell from its arena cell and the view's upper-left cell.</summary>
+    public void CalcGridDeltas()
+    {
+        GridX = [.. creatures.Select(creature => creature.X - ViewOriginX)];
+        GridY = [.. creatures.Select(creature => creature.Y - ViewOriginY)];
+    }
+
+    /// <summary>charhlp.pas:ClampIconPosition (1111-): an arena position kept inside the arena.</summary>
+    public static (int X, int Y) ClampIconPosition(int x, int y) =>
+        (Math.Clamp(x, 0, CombatArena.Width - 1), Math.Clamp(y, 0, CombatArena.Height - 1));
+
+    /// <summary>
+    /// CbtMap.ResolveTerrain: the terrain of a cell as it lies under a cloud (the terrain that cloud covered) or a body (the terrain
+    /// the body covers).
+    /// </summary>
+    public byte ResolveTerrain(int x, int y)
+    {
+        var terrain = state.Arena.TerrainId(x, y);
+        if (terrain is CloudkillTerrain or StinkingCloudTerrain)
+        {
+            foreach (var cloud in state.Clouds)
+            {
+                for (var index = 0; index < 9; index++)
+                {
+                    if (cloud.Covered[index] && cloud.X + DirectionX[PatchDirection[index]] == x
+                        && cloud.Y + DirectionY[PatchDirection[index]] == y)
+                    {
+                        terrain = cloud.Under[index];
+                    }
+                }
+            }
+        }
+        else if (terrain == CorpseTerrain)
+        {
+            foreach (var body in state.Bodies.Where(body => body.X == x && body.Y == y))
+            {
+                terrain = body.CoveredTerrain;
+            }
+
+            foreach (var body in state.Downed.Where(body => body.X == x && body.Y == y))
+            {
+                terrain = body.Terrain;
+            }
+        }
+
+        return terrain;
+    }
+
+    /// <summary>
+    /// CbtMap.IsValidCreatureLoc: outside a fight any cell will do. In a fight the creature is put at the cell with its icon's size, and
+    /// the cell is valid when nothing else stands on its footprint and the terrain there can be entered; otherwise its size goes to 0.
+    /// A party creature that moves takes its body's record out of the downed and, where no other body lies, writes the terrain the body
+    /// covered on the cell.
+    /// </summary>
+    // SOURCE DEFECT (C# requirement): cbtmap.pas takes the slot of a creature that is not in the fight as 0 and writes arenaLoc[0]; such a
+    // creature is just placed here.
+    public bool IsValidCreatureLoc(RoundCreature creature, int x, int y, bool moving)
+    {
+        if (!state.InCombat)
+        {
+            return true;
+        }
+
+        creature.IconSize = (byte)(creature.Character.Appearance.IconDimensions & 0x7F);
+        creature.X = x;
+        creature.Y = y;
+        var probe = movement.Probe(creature, 8);
+        if (probe.CreatureIndex != 0 || probe.Terrain == 0 || CombatTerrainTable.Get(probe.Terrain).MovementCost == Impassable)
+        {
+            creature.IconSize = 0;
+            return false;
+        }
+
+        if (moving && !isNotPcNpc(creature))
+        {
+            var terrain = probe.Terrain;
+            foreach (var body in state.Downed.Where(body => ReferenceEquals(body.Creature, creature)).ToList())
+            {
+                if (body.Terrain != CorpseTerrain)
+                {
+                    terrain = body.Terrain;
+                }
+
+                state.Downed.Remove(body);
+            }
+
+            var occupied = state.Downed.Any(body => body.Creature is not null && body.X == x && body.Y == y)
+                || state.Bodies.Any(body => body.X == x && body.Y == y);
+            if (!occupied)
+            {
+                state.Arena.SetTerrain(x, y, terrain);
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// CbtMap.CreatureDowned in a fight: a creature already among the downed is left alone. A party creature is entered among the
+    /// downed with the terrain under it and leaves a corpse on its cell (a cloud stays); then the creature's icon is taken off the arena
+    /// and its initiative, movement and guard end. Outside a fight there is nothing to do but the sound and the pause.
+    /// </summary>
+    // SOURCE DEFECT: gdvars.pas:392 GDVars.downed holds 8 records, but cbtmap.pas CreatureDowned adds one without checking the count (it
+    // writes past the array at 8 and above); the list here has no limit.
+    public void CreatureDowned(RoundCreature creature)
+    {
+        if (!state.InCombat)
+        {
+            return;
+        }
+
+        if (state.Downed.Any(body => ReferenceEquals(body.Creature, creature)))
+        {
+            return;
+        }
+
+        if (!isNotPcNpc(creature))
+        {
+            var x = creature.X;
+            var y = creature.Y;
+            var terrain = ResolveTerrain(x, y);
+            if (state.Arena.TerrainId(x, y) is not (CloudkillTerrain or StinkingCloudTerrain))
+            {
+                state.Arena.SetTerrain(x, y, CorpseTerrain);
+            }
+
+            state.Downed.Add(new DownedBody(creature, x, y, terrain));
+        }
+
+        creature.IconSize = 0;
+        creature.Initiative = 0;
+        creature.Movement = 0;
+        creature.Guarding = false;
+    }
+}

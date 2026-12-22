@@ -59,6 +59,13 @@ internal sealed class FightAiServices(
 
     private TerrainEffects TerrainFx => terrainEffects ??= new TerrainEffects(this, rolls, Effects);
     private readonly CombatMovement movement = new(state.Arena, creatures);
+    private CombatMap? map;
+
+    /// <summary>The combat map rules (cbtmap.pas): slots, cells, clouds and bodies.</summary>
+    public CombatMap Map => map ??= new CombatMap(state, creatures, movement, creature =>
+        state.Combatants.Count == creatures.Count && creatures.ToList().IndexOf(creature) is var index and >= 0
+            ? !state.Combatants[index].IsPartyMember
+            : creature.Character.Combat.Side != PlayerSide);
     private AttackResolver? attackResolver;
 
     /// <summary>
@@ -612,9 +619,7 @@ internal sealed class FightAiServices(
     // Unimplemented: CbtMap.CombatIconVisible; the view is not ported, so every icon counts as in view.
     bool IAttackServices.IconVisible(RoundCreature creature) => true;
 
-    void IAttackServices.CreatureDowned(RoundCreature creature)
-    {
-    }
+    void IAttackServices.CreatureDowned(RoundCreature creature) => Map.CreatureDowned(creature);
 
     void IAttackServices.AnimateMissile(RoundCreature attacker, RoundCreature defender, Item weapon)
     {

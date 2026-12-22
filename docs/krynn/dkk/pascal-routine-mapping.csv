@@ -111,27 +111,27 @@ cbtacts,AdvanceAimTarget,Not started,,,origin source/death-knights-of-krynn/src/
 cbtacts,BuildAimTargets,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:1718,
 cbtacts,LeadershipRoll,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:2188,
 cbtmap,DirectionToward,Implemented,FightAiServices.DirectionToward; CombatGeometry.DirTowardTarget,CombatMovementTests,origin source/death-knights-of-krynn/src/cbtmap.pas:13,"SOURCE DEFECT: a nil target reads arenaLoc[0]; the port uses cell (0,0)."
-cbtmap,ResolveTerrain,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:19,
-cbtmap,GetIconTileDelta,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:27,
+cbtmap,ResolveTerrain,Implemented,CombatMap.ResolveTerrain,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:19,"Tests derived from the Pascal."
+cbtmap,GetIconTileDelta,Implemented,CombatMap.GetIconTileDelta,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:27,"Tests derived from the Pascal. A size outside 1..4 has no tile (C# requirement)."
 cbtmap,SetCombatPalette,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:30,
 cbtmap,SetNoncombatPalette,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:33,
 cbtmap,RedrawArenaCell,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:39,
 cbtmap,BuildArenaArrays,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:43,
 cbtmap,GetArenaContents,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:50,
 cbtmap,UpdateCombatMapTile,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:57,
-cbtmap,ViewCoordsValid,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:63,
+cbtmap,ViewCoordsValid,Implemented,CombatMap.ViewCoordsValid,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:63,"Tests derived from the Pascal."
 cbtmap,CombatIconVisible,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:69,
 cbtmap,ScrollView,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:78,
 cbtmap,SetCreatureFacing,Partial,FightAiServices.BeginStep (RoundCreature.Facing),CombatMovementTests,origin source/death-knights-of-krynn/src/cbtmap.pas:88,"Writes combat.direction as the source always does; the view (scroll, redraw) is not ported."
-cbtmap,CombatCellX,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:93,
-cbtmap,CombatCellY,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:98,
-cbtmap,GetIconSize,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:103,
-cbtmap,CombatSlot,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:108,
+cbtmap,CombatCellX,Implemented,CombatMap.CombatCellX,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:93,"Tests derived from the Pascal. The creature holds its cell."
+cbtmap,CombatCellY,Implemented,CombatMap.CombatCellY,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:98,"Tests derived from the Pascal. The creature holds its cell."
+cbtmap,GetIconSize,Implemented,CombatMap.GetIconSize,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:103,"Tests derived from the Pascal."
+cbtmap,CombatSlot,Implemented,CombatMap.CombatSlot,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:108,"Tests derived from the Pascal."
 cbtmap,ProbeDirection,Implemented,CombatMovement.Probe,CombatMovementTests,origin source/death-knights-of-krynn/src/cbtmap.pas:118,"Tests derived from cbtmap.pas:495-534 (DKK cloud rule: flags still set after an off-arena cell)."
-cbtmap,CreatureDowned,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:125,
-cbtmap,IsValidCreatureLoc,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:137,
+cbtmap,CreatureDowned,Partial,CombatMap.CreatureDowned,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:125,"Tests derived from the Pascal. The icon animation, scroll, sound and pauses are not ported; the downed list has no limit of 8."
+cbtmap,IsValidCreatureLoc,Partial,CombatMap.IsValidCreatureLoc,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:137,"Tests derived from the Pascal. BuildArenaArrays (the drawn arena arrays) is not ported."
 cbtmap,DisplayMapViewCentered,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:144,
-cbtmap,CalcGridDeltas,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:157,
+cbtmap,CalcGridDeltas,Implemented,CombatMap.CalcGridDeltas,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:157,"Tests derived from the Pascal."
 cbtmap,DrawTerrainCell,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:180,
 cbtmap,DrawCursorCell,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:226,
 cbtmap,BuildViewBuffer,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:368,
@@ -214,7 +214,7 @@ charhlp,ArmorMoveAdjust,Implemented,CarryingRules.ArmorMovement,CarryingRulesTes
 charhlp,AddItemArmorAdjust,Implemented,CharacterStats (private AddItemArmorAdjust),CharacterStatsTests,origin source/death-knights-of-krynn/src/charhlp.pas:407,"Tests derived from charhlp.pas:407-438."
 charhlp,EncumbranceAdjust,Implemented,CarryingRules.EncumbranceMovement,CarryingRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:440,Tests derived from charhlp.pas:440-459. Shared with CoK.
 charhlp,TranslatedStrength,Implemented,CharacterMovement.TranslatedStrength,CharacterMovementTests,origin source/death-knights-of-krynn/src/charhlp.pas:872,Tests derived from charhlp.pas:872-889. SOURCE DEFECT: undefined above 25 or with exceptional above 100; C# returns 0.
-charhlp,ClampIconPosition,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:1111,
+charhlp,ClampIconPosition,Implemented,CombatMap.ClampIconPosition,CombatMapTests,origin source/death-knights-of-krynn/src/charhlp.pas:1111,"Tests derived from the Pascal."
 classcal,RecalcClassStats,Implemented,ClassCalculator.RecalcClassStats,DrainEffectTests,origin source/death-knights-of-krynn/src/classcal.pas:14,"Tests derived from the Pascal. Items put away are found from the items (EquippedSlots), as CharacterStats does (PORT DEFECT recorded)."
 classcal,RecalcClericSlots,Implemented,ClassCalculator.ClericSlots,DrainEffectTests,origin source/death-knights-of-krynn/src/classcal.pas:20,"Tests derived from the Pascal."
 classcal,RecalcSaves,Implemented,ClassCalculator.RecalcSaves,DrainEffectTests,origin source/death-knights-of-krynn/src/classcal.pas:26,"Tests derived from the Pascal."
