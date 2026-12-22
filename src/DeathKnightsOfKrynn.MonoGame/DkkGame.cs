@@ -21,6 +21,7 @@ public sealed class DkkGame : GoldBoxHost
     private Texture2D? texture;
     private readonly CanvasText? text;
     private readonly ExplorationMenus? menus;
+    private readonly NoncombatInterface? interfaces;
     private readonly DkkInput input;
 
     private readonly string contentDirectory;
@@ -35,6 +36,7 @@ public sealed class DkkGame : GoldBoxHost
         {
             text = new CanvasText(font);
             menus = new ExplorationMenus(new HorizontalMenuView(text, new HorizontalMenu()));
+            interfaces = new NoncombatInterface(renderer, new PartyPanel(text));
         }
         input = new DkkInput(new GameKeyState { MousePresent = true, ExitGame = Exit });
         Window.TextInput += (_, e) => input.Type(e.Character);
@@ -102,6 +104,18 @@ public sealed class DkkGame : GoldBoxHost
             case ExplorationCommand.TurnAround:
                 session.Movement.TurnAround();
                 break;
+            case ExplorationCommand.ToggleSearch:
+                session.ToggleSearch();
+                break;
+            case ExplorationCommand.Look:
+                session.Look();
+                break;
+            case ExplorationCommand.StepOverland:
+                session.StepOverland(menus!.OverlandDirection);
+                break;
+            case ExplorationCommand.Encamp:
+                // Unimplemented: the camp (eclvm.pas:EnterCamp), which waits for the camp screens (D1).
+                break;
         }
     }
 
@@ -110,9 +124,17 @@ public sealed class DkkGame : GoldBoxHost
     {
         redraw = false;
         canvas.Clear();
+        menus?.Overland = session.Movement.Overland && session.Movement.WildernessOn;
         if (session.Scene is { } scene)
         {
-            renderer.Draw(canvas, session.Graphics, scene);
+            if (interfaces is not null)
+            {
+                interfaces.DrawView3D(canvas, session.Graphics, scene, session.Party, session.CurrentCharacter, input.State.TraceActive);
+            }
+            else
+            {
+                renderer.Draw(canvas, session.Graphics, scene);
+            }
         }
         if (menus is not null)
         {

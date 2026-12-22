@@ -10,6 +10,20 @@ public enum ExplorationCommand
     TurnAround,
     TurnLeft,
     TurnRight,
+
+    /// <summary>The Search word: searching on or off (explore.pas:119-122).</summary>
+    ToggleSearch,
+
+    /// <summary>The Look word: a turn of time and the after-move script once (explore.pas:123-128, eclvm.pas:1821-1830).</summary>
+    Look,
+
+    /// <summary>The Encamp word (explore.pas:118, eclvm.pas:1822-1823).</summary>
+    Encamp,
+
+    /// <summary>
+    /// An overland arrow key (explore.pas:166-189): the facing is <see cref="ExplorationMenus.OverlandDirection"/>, and the party steps.
+    /// </summary>
+    StepOverland,
 }
 
 /// <summary>
@@ -17,9 +31,9 @@ public enum ExplorationCommand
 /// Encamp Search Look"; Move switches to the arrow-key mode, whose menu is "Exit", where the arrows walk and turn and Escape (or Exit)
 /// goes back.
 /// </summary>
-// Unimplemented: the other six words of the menu (explore.pas:108-129: Area, Cast, View, Encamp, Search, Look), the party selection
-// by an extended key (explore.pas:130-134), and the overland (OVERLAND) branch (explore.pas:149-185); they wait for the automap, camp, character
-// and party screens.
+// Unimplemented: the Area, Cast and View words (explore.pas:108-117: the automap, NoncombatCastMenu, ViewCharMenu), the camp that the Encamp
+// word starts (eclvm.pas:EnterCamp), the party selection by an extended key (explore.pas:130-134), and the overland map the overland
+// menu moves on (MapView.DisplayMapView, explore.pas:149-185); they wait for the automap, camp, character and party screens.
 public sealed class ExplorationMenus(HorizontalMenuView view)
 {
     /// <summary>gdconsts.pas:dungeonMenu (1237) and exitMenu (1239).</summary>
@@ -36,13 +50,29 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
     private bool extendedMode;
     private int savedChoice = 1;
 
+    /// <summary>GDVars.interfaceState = OVERLAND with the wilderness on: the menu offers Move and Encamp only, and the arrows set the facing.</summary>
+    public bool Overland { get; set; }
+
+    /// <summary>The facing (0..7) that the last overland arrow key chose.</summary>
+    public int OverlandDirection { get; private set; }
+
     /// <summary>True while the menu of arrow keys ("Exit") is up (GDVars.extendedMode).</summary>
     public bool ExtendedMode => extendedMode;
 
     /// <summary>Draws the menu that fits the mode, as the top of MapMainMenu's loop does (101-105, 140-143).</summary>
     public void Open(IndexedCanvas canvas)
     {
-        if (!extendedMode)
+        if (!extendedMode && Overland)
+        {
+            // explore.pas:152-158: only Move (0) and Encamp (4) are offered.
+            Array.Fill(view.Menu.Ordinals, (byte)255);
+            byte count = 0;
+            view.Menu.AppendChoice(0, ref count);
+            view.Menu.AppendChoice(4, ref count);
+            view.Menu.SelectedChoice = savedChoice;
+            view.Open(canvas, "", DungeonMenu, allowExitKeys: true);
+        }
+        else if (!extendedMode)
         {
             view.Menu.EnableChoices(6);
             view.Menu.SelectedChoice = savedChoice;
@@ -59,6 +89,7 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
     /// <summary>The click rules' view of the exploration screen: the 3D view with no party panel yet.</summary>
     public MenuClickContext Click { get; } = new() { Interface = InterfaceState.View3D };
 
+
     /// <summary>One key. Returns the command when the arrow keys of the move mode ask for one; the menu is open again afterwards.</summary>
     public ExplorationCommand? PressKey(IndexedCanvas canvas, char key, bool extended, CanvasText text)
     {
@@ -73,6 +104,8 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
     public ExplorationCommand? PressClick(IndexedCanvas canvas, int column, int row, CanvasText text)
     {
         Click.ExtendedMode = extendedMode;
+        Click.Interface = Overland ? InterfaceState.Overland : InterfaceState.View3D;
+        Click.WildernessOn = Overland;
         return view.PressClick(canvas, column, row, Click) is { } answer
             ? Handle(canvas, answer.Value, answer.Extended, text)
             : null;
@@ -85,11 +118,25 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
         if (!extendedMode)
         {
             savedChoice = menu.SelectedChoice;
-            if (!extendedKey && answer == 0)
+            if (!extendedKey)
             {
-                // #0: Move. ClearBottomLine (menucore.pas:654-657), then the arrow keys' menu.
-                text.PrintSpaces(canvas, 0, 24, 0, 40);
-                extendedMode = true;
+                switch (answer)
+                {
+                    case 0:
+                        // #0: Move. ClearBottomLine (menucore.pas:654-657), then the arrow keys' menu.
+                        text.PrintSpaces(canvas, 0, 24, 0, 40);
+                        extendedMode = true;
+                        break;
+                    case 4:
+                        command = ExplorationCommand.Encamp;
+                        break;
+                    case 5 when !Overland:
+                        command = ExplorationCommand.ToggleSearch;
+                        break;
+                    case 6 when !Overland:
+                        command = ExplorationCommand.Look;
+                        break;
+                }
             }
         }
         else if (!extendedKey)
@@ -98,6 +145,34 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
             {
                 extendedMode = false;
             }
+        }
+        else if (Overland)
+        {
+            // explore.pas:167-189: every extended answer ends the menu; the arrows, Page and Home and End keys set the facing, and
+            // Escape leaves the arrow menu.
+            // SOURCE DEFECT: explore.pas:173-183 sets done before the case, so Escape (and any other extended key) also ends the
+            // menu and the party steps in its old facing; kept.
+            var direction = answer switch
+            {
+                72 => 0,
+                73 => 1,
+                77 => 2,
+                81 => 3,
+                80 => 4,
+                79 => 5,
+                75 => 6,
+                71 => 7,
+                _ => -1,
+            };
+            if (direction >= 0)
+            {
+                OverlandDirection = direction;
+            }
+            if (answer == 27)
+            {
+                extendedMode = false;
+            }
+            command = ExplorationCommand.StepOverland;
         }
         else
         {

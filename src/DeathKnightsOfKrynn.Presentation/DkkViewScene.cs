@@ -13,4 +13,8 @@ public sealed record DkkViewScene(
     byte SkyB,
     int Hour,
     IReadOnlyList<int> MoonPhases,
-    byte ScriptId);
+    byte ScriptId,
+    int MinuteTens = 0,
+    int Minute = 0,
+    bool AutomapLocked = false,
+    bool Searching = false);

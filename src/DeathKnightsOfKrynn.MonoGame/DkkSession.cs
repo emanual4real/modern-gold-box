@@ -17,6 +17,8 @@ public sealed class DkkSession(
     private const ushort SkyAAddress = 0x4BFD;
     private const ushort SkyBAddress = 0x4BFE;
     private const ushort MoonPhaseAddress = 0x4CF9;
+    private const ushort MinutesAddress = 0x4BC7;
+    private const ushort MinuteTensAddress = 0x4BC8;
 
     public DkkGraphics Graphics { get; } = graphics;
 
@@ -83,6 +85,26 @@ public sealed class DkkSession(
 
     public PartyMovement Movement { get; } = new(machine);
 
+    /// <summary>The member the menus act on (GDVars.currentCharacter), or -1.</summary>
+    public int CurrentCharacter => machine.CurrentIndex;
+
+    /// <summary>The Search word.</summary>
+    public void ToggleSearch() => Movement.ToggleSearch();
+
+    /// <summary>The Look word: a turn of time and the after-move script run once.</summary>
+    public void Look()
+    {
+        Movement.BeginLook();
+        Play(machine.Look());
+    }
+
+    /// <summary>An overland arrow: the facing, then the step with its scripts.</summary>
+    public void StepOverland(int direction)
+    {
+        Movement.FaceOverland(direction);
+        Play(Movement.StepWithScripts());
+    }
+
     /// <summary>The exploration view of where the party stands, or null when no map is loaded.</summary>
     public DkkViewScene? Scene
     {
@@ -100,7 +122,11 @@ public sealed class DkkSession(
                     memory[SkyBAddress],
                     memory[HourAddress],
                     [memory[MoonPhaseAddress], memory[MoonPhaseAddress + 1], memory[MoonPhaseAddress + 2]],
-                    machine.ScriptId)
+                    machine.ScriptId,
+                    memory[MinuteTensAddress],
+                    memory[MinutesAddress],
+                    memory[PartyMovement.AutomapLockAddress] != 0,
+                    Movement.Searching)
                 : null;
         }
     }

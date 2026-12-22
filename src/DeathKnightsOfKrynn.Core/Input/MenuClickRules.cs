@@ -1,12 +1,16 @@
 namespace DeathKnightsOfKrynn.Core.Input;
 
-/// <summary>GDVars.interfaceState (C_Ifc): the screens a click can mean something on.</summary>
+/// <summary>GDVars.interfaceState (includes/c_ifc.pas): which screen the game is on.</summary>
 public enum InterfaceState
 {
-    Other,
+    MainMenu = 0,
+    ShopTemple = 1,
+    Camping = 2,
     Overland = 3,
     View3D = 4,
     InCombat = 5,
+    Loot = 6,
+    InVault = 7,
 }
 
 /// <summary>What the click rules of MenuHorizontal read of the game (the GDVars of menucore.pas:134-370).</summary>

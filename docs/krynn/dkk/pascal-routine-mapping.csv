@@ -158,10 +158,10 @@ chargen,CopyIconPics,Not started,,,origin source/death-knights-of-krynn/src/char
 chargen,AdvanceKnightOrder,Implemented,CharGenRules.AdvanceKnightOrder,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:1882,"Tests derived from the Pascal. ok"
 charhlp,PercentileRoll,Implemented,CharacterRules.PercentileRoll,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:13,"Tests derived from the Pascal."
 charhlp,PrintItemString,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:24,
-charhlp,DisplayParty,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:29,
-charhlp,DisplayRoster,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:37,
-charhlp,PrintHitPoints,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:46,
-charhlp,PrintArmorClass,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:53,
+charhlp,DisplayParty,Implemented,PartyPanel.DisplayParty,PartyPanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:29,"Big-picture exit left to the picture screens"
+charhlp,DisplayRoster,Implemented,PartyPanel.DisplayRoster,PartyPanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:37,"Tests derived from charhlp.pas"
+charhlp,PrintHitPoints,Implemented,PartyPanel.PrintHitPoints,PartyPanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:46,"Tests derived from charhlp.pas"
+charhlp,PrintArmorClass,Implemented,PartyPanel.PrintArmorClass,PartyPanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:53,"Tests derived from charhlp.pas"
 charhlp,CombatPrintCreatureInfo,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:58,
 charhlp,IsHelpless,Implemented,FightAiServices.IsHelpless,FightAiServicesTests,origin source/death-knights-of-krynn/src/charhlp.pas:63,Tests derived from charhlp.pas:683-691 and gdconsts.pas:1550 (effects 31; 52; 53).
 charhlp,RecalcStats,Partial,CharacterStats.Recalculate,CharacterStatsTests,origin source/death-knights-of-krynn/src/charhlp.pas:67,"Tests derived from charhlp.pas:693-784. Equipped slots are derived from the items (PORT DEFECT: the source caches them); the party movement modifier is passed in. Not wired into combat yet."
@@ -175,10 +175,10 @@ charhlp,WeightAllowance,Implemented,CharacterMovement.WeightAllowance,CarryingRu
 charhlp,RemoveSpell,Implemented,CharacterRules.RemoveSpell,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:111,"Tests derived from the Pascal."
 charhlp,RemoveItem,Partial,AttackResolver (spent weapon removed from the items),AttackResolverTests,origin source/death-knights-of-krynn/src/charhlp.pas:116,Tests derived from charhlp.pas:957-975 for the thrown weapon only.
 charhlp,AddItemCopy,Implemented,CharacterRules.AddItemCopy,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:122,"Tests derived from the Pascal. The slot pool and the heap are not modelled."
-charhlp,PrintBottomLine,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:126,
+charhlp,PrintBottomLine,Implemented,PartyPanel.PrintBottomLine,MessagePromptTests,origin source/death-knights-of-krynn/src/charhlp.pas:126,"The delay is MessagePause.Advance"
 charhlp,PrintCreatureMessage,Partial,CombatMessages.ICombatMessages.CreatureMessage,CombatMessagesTests,origin source/death-knights-of-krynn/src/charhlp.pas:134,"Tests derived from the Pascal. message service; screens draw it"
-charhlp,ClearMessageWindow,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:137,
-charhlp,DisplayCreatureName,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:145,
+charhlp,ClearMessageWindow,Implemented,PartyPanel.ClearMessageWindow,PartyPanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:137,"Tests derived from charhlp.pas"
+charhlp,DisplayCreatureName,Implemented,PartyPanel.DisplayCreatureName,PartyPanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:145,"Tests derived from charhlp.pas"
 charhlp,CopyIconFacing,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:152,
 charhlp,BuildIconFacings,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:157,
 charhlp,CombatAnimateMovingIcon,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:166,
@@ -194,8 +194,8 @@ charhlp,EndActions,Implemented,CombatAi.EndActions,CombatAiTests,origin source/d
 charhlp,Guard,Partial,CombatAi.Guard,CombatAiTests,origin source/death-knights-of-krynn/src/charhlp.pas:226,Tests derived from charhlp.pas:1455-1462. The guarding message is a service.
 charhlp,GetCasterLevel,Implemented,CharacterRules.GetCasterLevel,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:234,"Tests derived from the Pascal. A spell outside the table gives 0 where the source leaves the result unset (C# requirement)."
 charhlp,SelectChar,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:241,
-charhlp,DisplayNoncombatInterface,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:244,
-charhlp,PrintMiscInfo,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:247,
+charhlp,DisplayNoncombatInterface,Partial,NoncombatInterface.DrawView3D,,origin source/death-knights-of-krynn/src/charhlp.pas:244,"VIEW_3D branch only; the others need portraits and the overland map; host-drawn, not unit tested"
+charhlp,PrintMiscInfo,Implemented,PartyPanel.PrintMiscInfo,PartyPanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:247,"Tests derived from charhlp.pas"
 charhlp,DisplayCombatInterface,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:250,
 charhlp,HasRangedWeapon,Implemented,RangedWeapons.HasRangedWeapon,RangedWeaponTests,origin source/death-knights-of-krynn/src/charhlp.pas:255,"Tests derived from charhlp.pas:1583-1590. PORT DEFECT: equipped[] is derived from the items when asked, not kept until RecalcStats."
 charhlp,HasThrowableWeapon,Implemented,RangedWeapons.HasThrowableWeapon,RangedWeaponTests,origin source/death-knights-of-krynn/src/charhlp.pas:260,Tests derived from charhlp.pas:1602-1610.
@@ -488,11 +488,11 @@ effhndlr,FindDamagingWeapon,Implemented,FightAiServices.FindDamagingWeapon (IEff
 effhndlr,PoisonTarget,Implemented,PoisonEffectHandlers.PoisonTarget,PoisonEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:1209,"Tests derived from effhndlr.pas. The messages are not printed; a missing target does nothing (the source dereferences nil)."
 effhndlr,DrainLevels,Implemented,DrainEffectHandlers.DrainLevels,DrainEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:1253,"Tests derived from the Pascal. The drained, drained-to-death and collapse messages are not shown. A pass with no level above 0 does nothing (SOURCE DEFECT, C# requirement)."
 effhndlr,ForgetExcessSpells,Implemented,DrainEffectHandlers.ForgetExcessSpells,DrainEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:1256,"Tests derived from the Pascal. A mage without levels has no moon bonus (the source leaves it unset)."
-explore,ResolveMovement,Partial,PartyMovement.StepForward,PartyMovementTests,origin source/death-knights-of-krynn/src/explore.pas:11,3D view only; the overland step and portrait animation are not ported.
-explore,MapMainMenu,Partial,PartyMovement,PartyMovementTests,origin source/death-knights-of-krynn/src/explore.pas:21,"Only the arrow row (turns and Up); the menu, camp, view, search toggle and overland menu are not ported."
+explore,ResolveMovement,Implemented,PartyMovement.StepWithScripts,PartyMovementTests,origin source/death-knights-of-krynn/src/explore.pas:11,"3D and overland; the portrait animation is the screens'"
+explore,MapMainMenu,Partial,ExplorationMenus,ExplorationMenusTests,origin source/death-knights-of-krynn/src/explore.pas:21,"Move, Search, Look, Encamp and the overland arrows; Area, Cast and View wait for the automap, spell and character screens"
 explore,MoveForward,Partial,PartyMovement,PartyMovementTests,origin source/death-knights-of-krynn/src/explore.pas:28,See explore.pas comparison in view.md.
 explore,MovePartyForward3D,Partial,PartyMovement,PartyMovementTests,origin source/death-knights-of-krynn/src/explore.pas:47,No step sound or pause; no time-out of effects.
-explore,MovePartyWilderness,Not started,,,origin source/death-knights-of-krynn/src/explore.pas:66,
+explore,MovePartyWilderness,Implemented,PartyMovement.ResolveOverland,PartyMovementTests,origin source/death-knights-of-krynn/src/explore.pas:66,"The party cursor drawing (MapCurs) is the overland screen's"
 fxengine,KillCreature,Partial,EffectEngine.KillCreature,EffectEngineTests,origin source/death-knights-of-krynn/src/fxengine.pas:17,"Tests derived from fxengine.pas:208-227. The creature leaves the arena as CreatureDowned makes it; the message and the body record are not ported."
 fxengine,CallEffectHandler,Partial,EffectEngine.CallHandler,EffectEngineTests,origin source/death-knights-of-krynn/src/fxengine.pas:24,"Tests derived from fxengine.pas:229-235. An id with no registered handler does nothing; the item handler override is not ported."
 fxengine,RemoveEffect,Partial,EffectEngine.RemoveEffect,EffectEngineTests,origin source/death-knights-of-krynn/src/fxengine.pas:32,"Tests derived from fxengine.pas:237-270 with the on-remove handler. RecalcAbility after Friends, Enlarge and Strength is not ported."

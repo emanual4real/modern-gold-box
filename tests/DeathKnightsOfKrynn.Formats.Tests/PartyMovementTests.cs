@@ -35,6 +35,78 @@ public sealed class PartyMovementTests
         Assert.Equal(around, machine.Memory.Facing);
     }
 
+    private const ushort InDungeon = 0x4BE6;
+
+    // explore.pas:MovePartyWilderness lines 66-81: a step in the facing (the eight directions), the old cell remembered, twelve hours.
+    [Fact]
+    public void AnOverlandStepMovesTheMarkerAndTakesTwelveHours()
+    {
+        var (machine, party) = Start(new MapBuilder());
+        machine.Memory[InDungeon] = 0;
+        machine.Memory[PartyMovement.WildXAddress] = 5;
+        machine.Memory[PartyMovement.WildYAddress] = 5;
+        party.FaceOverland(1);
+
+        _ = party.StepWithScripts().ToArray();
+
+        Assert.True(party.Overland);
+        Assert.Equal((6, 4), (machine.Memory[PartyMovement.WildXAddress], machine.Memory[PartyMovement.WildYAddress]));
+        Assert.Equal((5, 5), (machine.Memory[PartyMovement.PreviousXAddress], machine.Memory[PartyMovement.PreviousYAddress]));
+        Assert.Equal(12, machine.Memory[Hours]);
+    }
+
+    // explore.pas:75-76: columns 0..37 and rows 0..14.
+    [Theory]
+    [InlineData(37, 7, 2, 37, 7)]
+    [InlineData(0, 7, 6, 0, 7)]
+    [InlineData(10, 14, 4, 10, 14)]
+    [InlineData(10, 0, 0, 10, 0)]
+    public void AnOverlandStepStaysOnTheMap(int x, int y, int facing, int expectedX, int expectedY)
+    {
+        var (machine, party) = Start(new MapBuilder());
+        machine.Memory[InDungeon] = 0;
+        machine.Memory[PartyMovement.WildXAddress] = (byte)x;
+        machine.Memory[PartyMovement.WildYAddress] = (byte)y;
+        party.FaceOverland(facing);
+
+        _ = party.StepWithScripts().ToArray();
+
+        Assert.Equal((expectedX, expectedY), (machine.Memory[PartyMovement.WildXAddress], machine.Memory[PartyMovement.WildYAddress]));
+    }
+
+    // explore.pas:119-122: the Search word flips the searching bit.
+    [Fact]
+    public void SearchFlipsTheSearchingBit()
+    {
+        var (_, party) = Start(new MapBuilder());
+
+        party.ToggleSearch();
+        Assert.True(party.Searching);
+        party.ToggleSearch();
+        Assert.False(party.Searching);
+    }
+
+    // explore.pas:123-128 and eclvm.pas:1821-1830: Look takes a turn (ten minutes) and runs the after-move script with the search flags 1;
+    // afterwards only the searching bit that was there is left.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LookTakesATurnAndRestoresTheSearchingBit(bool searching)
+    {
+        var (machine, party) = Start(new MapBuilder());
+        if (searching)
+        {
+            party.ToggleSearch();
+        }
+
+        party.BeginLook();
+        Assert.Equal(1, machine.Memory[TenMinutes]);
+        Assert.Equal(searching ? 3 : 2, machine.Memory[PartyMovement.SearchFlagsAddress]);
+        _ = machine.Look().ToArray();
+
+        Assert.Equal(searching ? 1 : 0, machine.Memory[PartyMovement.SearchFlagsAddress]);
+    }
+
     // explore.pas:ResolveMovement lines 217-239, MovePartyForward3D 47-62.
     [Fact]
     public void AStepMovesAndLooksAtTheNewCell()

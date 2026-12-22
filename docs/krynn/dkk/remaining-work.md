@@ -67,10 +67,8 @@ Nothing visible can be built before this. It is shared by every screen. A1 to A4
 1. **B1. The rest of the 3D view** (`view3d`, 11): `Load3DMap`, `DrawAutoMap`, `SetViewColors` wiring, the remaining wall-set slots (symbol
    sets 1-3), the backdrop and evening sky. M.
 2. **B2. `DisplayMapView`, sky and wall colors** and the CGA color selectors already ported in `ViewColorRules`. S.
-3. **B3. Movement** (`explore`, 5): `MovePartyWilderness`, `MapMainMenu`, `ResolveMovement`, `MoveForward`, `MovePartyForward3D`; the overland
-   map; the search and camp loop before the before-move script entry; time passing per step. M.
-4. **B4. The party panel and status line** (`charhlp` `DisplayParty`, `DisplayRoster`, `PrintHitPoints`, `PrintArmorClass`,
-   `DisplayNoncombatInterface`, `PrintMiscInfo`, `PrintBottomLine`, `ClearMessageWindow`). M.
+3. **B3. Movement — done except what other screens own** (2026-12-22): `PartyMovement` does the 3D step, the overland step (twelve hours, clamped), Search and Look (`ScriptMachine.Look` runs the after-move script once, as `GameLoop` does); `ExplorationMenus` has Move, Search, Look, Encamp and the overland arrows. Left: Area (automap, B1), Cast and View (D1, D2), the camp Encamp starts (D1), the overland map itself (B1/B2) and the step sound (F3).
+4. **B4. The party panel and status line — done** (2026-12-22, `PartyPanel`, `NoncombatInterface.DrawView3D`): the party list, the position line and the message window clear. Left: the other interface states of `DisplayNoncombatInterface` (they need portraits, A5), `PrintCreatureMessage` and `CombatPrintCreatureInfo` (messages, E2).
 
 ### C. Scripts (needs A, B4)
 

@@ -723,6 +723,36 @@ public sealed class ScriptMachine
         }
     }
 
+    /// <summary>
+    /// The Look word's run (eclvm.pas:1821-1830): the search flags are 1 for the after-move script, which runs once with no step, and
+    /// then the searching bit returns to what it was; the Look bit is gone.
+    /// </summary>
+    public IEnumerable<ScriptEvent> Look()
+    {
+        const ushort searchFlags = PartyMovement.SearchFlagsAddress;
+        var saved = (byte)(Memory[searchFlags] & 0x01);
+        Memory[searchFlags] = 1;
+        changedScript = false;
+        try
+        {
+            foreach (var item in Run(Entry.AfterMove))
+            {
+                yield return item;
+            }
+            if (changedScript)
+            {
+                foreach (var item in NewScriptDone())
+                {
+                    yield return item;
+                }
+            }
+        }
+        finally
+        {
+            Memory[searchFlags] = saved;
+        }
+    }
+
     // eclvm.pas:NewEclDone, lines 1698-1727.
     private IEnumerable<ScriptEvent> NewScriptDone()
     {
