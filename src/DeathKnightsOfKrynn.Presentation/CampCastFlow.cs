@@ -31,6 +31,12 @@ public sealed partial class CampMenu
         Moved,
     }
 
+    public const string ThatItem = "That item";
+    public const string CombatOnlyItem = "Is a combat-only item...";
+    public const string UseItemQuery = "Use it? ";
+
+    private bool castingFromItem;
+    private bool castDone;
     private int noncombatTarget = -1;
     private int targetCursor;
     private TargetOutcome targetOutcome;
@@ -91,32 +97,37 @@ public sealed partial class CampMenu
         var index = Math.Max(state.CurrentIndex, 0);
         var self = caster.Creatures[index];
         caster.Engine.State.CurrentCreature = self;
-        caster.Engine.State.UsingItem = false;
+        caster.Engine.State.UsingItem = castingFromItem;
+        castDone = false;
         caster.Engine.State.SpellTargets.Clear();
         var row = SpellTable.Get(spell) ?? default;
         void Lose() => caster.Engine.Services.RemoveSpell(self, spell);
         if (row.CampTarget == 0)
         {
-            text.DisplayString(canvas, 1, 19, LightGreen, 0, SpellNames.Get(spell));
-            text.DisplayString(canvas, 1, 20, LightGreen, 0, CantCastHere);
-            menu.OpenYesNo(canvas, LoseQuery, 0);
+            // magic.pas:1004-1017: a spell asks to lose it, an item asks to use it anyway.
+            text.DisplayString(canvas, 1, 19, LightGreen, 0, castingFromItem ? ThatItem : SpellNames.Get(spell));
+            text.DisplayString(canvas, 1, 20, LightGreen, 0, castingFromItem ? CombatOnlyItem : CantCastHere);
+            menu.OpenYesNo(canvas, castingFromItem ? UseItemQuery : LoseQuery, 0);
             mode = Mode.Question;
             yield return true;
             var lose = questionYes;
-            caster.Caster.CastSpell(spell, false, false, () => false, () => false, Lose, () => lose);
+            castDone = caster.Caster.CastSpell(spell, false, false, () => false, () => false, Lose, () => lose);
         }
         else
         {
-            // PrintCastSpellMsg(character, castsText, spellId), outside a fight.
-            CanvasText.ClearRect(canvas, 1, 18, 38, 22);
-            panel.DisplayCreatureName(canvas, self.Character, 1, 19, false, InterfaceState.Camping);
-            text.DisplayString(canvas, self.Character.Identity.Name.Length + 2, 19, LightGreen, 0, CastsText);
-            text.DisplayString(canvas, 1, 20, LightGreen, 0, SpellNames.Get(spell));
-            pause.TextDelay = state.TextDelay;
-            pause.PauseOnly();
-            clearAfterPause = true;
-            mode = Mode.Pause;
-            yield return true;
+            // PrintCastSpellMsg(character, castsText, spellId), outside a fight; magic.pas:1021 leaves it out when using an item.
+            if (!castingFromItem)
+            {
+                CanvasText.ClearRect(canvas, 1, 18, 38, 22);
+                panel.DisplayCreatureName(canvas, self.Character, 1, 19, false, InterfaceState.Camping);
+                text.DisplayString(canvas, self.Character.Identity.Name.Length + 2, 19, LightGreen, 0, CastsText);
+                text.DisplayString(canvas, 1, 20, LightGreen, 0, SpellNames.Get(spell));
+                pause.TextDelay = state.TextDelay;
+                pause.PauseOnly();
+                clearAfterPause = true;
+                mode = Mode.Pause;
+                yield return true;
+            }
             var chosen = new List<int>();
             switch (row.CampTarget)
             {
@@ -161,7 +172,7 @@ public sealed partial class CampMenu
                 {
                     caster.Engine.State.SpellTargets.Add(caster.Creatures[target]);
                 }
-                caster.Caster.CastSpell(spell, false, false, () => true, () => false, Lose, () => false);
+                castDone = caster.Caster.CastSpell(spell, false, false, () => true, () => false, Lose, () => false);
             }
         }
         caster.Commit();

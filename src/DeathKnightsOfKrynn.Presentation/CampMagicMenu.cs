@@ -40,6 +40,7 @@ public sealed partial class CampMenu
     private IEnumerator<bool>? flow;
     private SpellList? list;
     private int spellIndex = -1;
+    private int? currentScrollIndex;
     private int spellTop;
     private byte pickedSpell;
     private bool listNotEmpty;
@@ -218,7 +219,7 @@ public sealed partial class CampMenu
     // viewchar.pas:SpellMenu and magic.pas:SpellSelection up to the menu. Returns true when it waits for the player.
     private bool BeginSpellMenu(IndexedCanvas canvas, SpellRules.ListMode listMode, int selectionType)
     {
-        var generated = SpellRules.GenerateSpellList(state.Current!, listMode, false, state.BaseItems!);
+        var generated = SpellRules.GenerateSpellList(state.Current!, listMode, false, state.BaseItems!, currentScrollIndex);
         state.Current = generated.Character;
         list = generated.List;
         pickedSpell = 0;

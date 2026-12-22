@@ -2,6 +2,7 @@ using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Core.Items;
+using DeathKnightsOfKrynn.Core.Magic;
 using ModernGoldBox.Presentation;
 
 namespace DeathKnightsOfKrynn.Presentation;
@@ -11,7 +12,7 @@ namespace DeathKnightsOfKrynn.Presentation;
 /// HalveItem (705-727), JoinItem (729-760) and the Drop choice. The item list is the vertical menu; each choice is a flow that waits on
 /// messages and questions, then the list comes back.
 /// </summary>
-// Unimplemented: Use (viewchar.pas:UseItem, 762-830: a scroll's spell or an item's effect cast from the item); Deposit (the vault),
+// Unimplemented: Deposit (the vault),
 // Sell and Id (the shop and the temple) are not offered in the camp, as in the source (interfaceState).
 public sealed partial class CampMenu
 {
@@ -137,7 +138,14 @@ public sealed partial class CampMenu
                     BeginBottomLine(canvas, MustBeReadied);
                     yield return true;
                 }
-                // Unimplemented: viewchar.pas:UseItem (762-830), casting a scroll's spell or an item's effect.
+                else if (ItemRules.ItemReadable(item) || (item.Effect > 0 && item.Special < 0x80))
+                {
+                    foreach (var step in UseFlow(canvas, item))
+                    {
+                        yield return step;
+                    }
+                    itemsRedraw = true;
+                }
                 break;
             case 2:
                 foreach (var step in AvailFlow(canvas, item))
@@ -183,6 +191,98 @@ public sealed partial class CampMenu
             case 6:
                 state.Current = ItemRules.JoinItem(state.Current!, item);
                 break;
+        }
+    }
+
+    // viewchar.pas:762-830 UseItem outside a fight: a scroll's spell is picked and cast (by a mage or cleric, or three times in four by a
+    // thief above level 9), or the item's own effect is; what was used up is spent when the spell was cast.
+    // Unimplemented: the effects' own messages (SpellCaster's note), and the in-combat half (EndActions, the combat interface).
+    private IEnumerable<bool> UseFlow(IndexedCanvas canvas, Item item)
+    {
+        var character = state.Current!;
+        var itemIndex = character.Items.ToList().FindIndex(other => ReferenceEquals(other, item));
+        var readable = ItemRules.ItemReadable(item);
+        byte spell = 0;
+        castingFromItem = false;
+        if (readable)
+        {
+            currentScrollIndex = itemIndex;
+            spellIndex = -1;
+            if (BeginSpellMenu(canvas, SpellRules.ListMode.CurrentScroll, 1))
+            {
+                yield return true;
+            }
+            spell = pickedSpell;
+            currentScrollIndex = null;
+        }
+        else
+        {
+            spell = (byte)(item.Effect & 0x7F);
+            if (spell != 0)
+            {
+                // charhlp.pas:PrintCreatureMessage(current, 'uses an item', 10, False), then the item at (1,22) and a pause.
+                CanvasText.ClearRect(canvas, 1, 17, 38, 22);
+                panel.DisplayCreatureName(canvas, character, 1, 18, false, InterfaceState.Camping);
+                var window = new MessageWindow(text);
+                window.Print(canvas, 1, 19, 38, 22, LightGreen, 0, true, "uses an item");
+                text.DisplayString(canvas, 1, 22, LightGreen, 0, ItemNames.Build(item, false, DetectMagic()));
+                pause.TextDelay = state.TextDelay;
+                pause.PauseOnly();
+                clearAfterPause = true;
+                mode = Mode.Pause;
+                yield return true;
+            }
+        }
+        if (spell == 0)
+        {
+            yield break;
+        }
+        castingFromItem = true;
+        var levels = character.Progression.ClassLevels;
+        var mayCast = true;
+        if (readable)
+        {
+            BeginWork(canvas);
+            mayCast = levels[5] > 0 || levels[0] > 0 || (levels[6] > 9 && work!.Engine.Roll(1, 100) <= 75);
+        }
+        castDone = false;
+        if (mayCast)
+        {
+            foreach (var step in CastOne(canvas, spell))
+            {
+                yield return step;
+            }
+        }
+        else
+        {
+            BeginMessage(canvas, "oops!");
+            yield return true;
+        }
+        castingFromItem = false;
+        if (castDone && state.Current is { } after && itemIndex < after.Items.Count)
+        {
+            var used = after.Items[itemIndex];
+            if (readable)
+            {
+                state.Current = ScrollRules.RemoveSpellFromScroll(after, used, spell);
+            }
+            else if (used.Charges > 0)
+            {
+                var items = after.Items.ToList();
+                if (used.Quantity > 1)
+                {
+                    items[itemIndex] = used with { Quantity = (byte)(used.Quantity - 1) };
+                }
+                else if (used.Charges - 1 == 0)
+                {
+                    items.RemoveAt(itemIndex);
+                }
+                else
+                {
+                    items[itemIndex] = used with { Charges = (byte)(used.Charges - 1) };
+                }
+                state.Current = after with { Items = items };
+            }
         }
     }
 

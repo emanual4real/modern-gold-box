@@ -289,6 +289,44 @@ public sealed class CampMenuTests
         Assert.False(state.Current!.Items[0].Equipped);
     }
 
+    // viewchar.pas:762-830 UseItem: a readied item with an effect casts it on the user and spends a charge.
+    [Fact]
+    public void UsingAnItemWithAnEffectSpendsACharge()
+    {
+        var state = Camping();
+        var wand = Mace() with { Equipped = true, Effect = 3, Charges = 2 };
+        state.Current = state.Current! with { Items = [wand] };
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'V', false);
+        menu.PressKey(canvas, 'I', false);
+        menu.PressKey(canvas, 'U', false); // Use
+        // "uses an item" pauses, then Cure Light Wounds asks on whom (Select), then the result pauses.
+        for (var step = 0; step < 6 && state.Current!.Items[0].Charges == 2; step++)
+        {
+            menu.Advance(canvas, 5000);
+            menu.PressKey(canvas, '\r', false);
+            if (menu.RedrawRequested)
+            {
+                menu.InterfaceRedrawn(canvas);
+            }
+        }
+        Assert.Equal(1, state.Current!.Items[0].Charges);
+    }
+
+    // viewchar.pas:~495: an item that is not readied is not used.
+    [Fact]
+    public void UsingAnItemThatIsNotReadiedIsRefused()
+    {
+        var state = Camping();
+        state.Current = state.Current! with { Items = [Mace() with { Effect = 3, Charges = 2 }] };
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'V', false);
+        menu.PressKey(canvas, 'I', false);
+        menu.PressKey(canvas, 'U', false);
+        menu.Advance(canvas, 5000);
+        Assert.Equal(2, state.Current!.Items[0].Charges);
+    }
+
     private static State Camping()
     {
         var machine = new DeathKnightsOfKrynn.Formats.Scripting.ScriptMachine(
