@@ -141,6 +141,40 @@ Done 2026-12-22 (the move): `CombatMovement` ports `ProbeDirection` (`cbtmap.pas
 cell times 2 or 3, the attack counters). `FightAiServices` adds `GuardersAttack` (`cbtacts.pas:402-423`), `SetCreatureFacing`
 (it always writes `combat.direction`, kept on `RoundCreature.Facing`), `DirectionToward`, `MapFacing` (the party's facing, from the
 script machine) and forwards `AiMoveAttack` to the `CombatAi` it is given (`Ai`, set by `ScriptMachine.RunFight`). A monster in
-`$24` now walks toward its target and attacks. Still not done: `AttacksOfOpportunity` (`cbtacts.pas:474` on) when a creature
-steps away from a foe, the display of the move (view, scroll, step sound), the terrain effects after a step
+`$24` now walks toward its target and attacks. Still not done: the display of the move (view, scroll, step sound), the terrain effects after a step
 (`FxEngine.ConsiderTerrainEffects`) and `MONSTER_SPECIAL`, `AttemptFlee`, and the party's turn.
+
+Done 2026-12-22 (attacks of opportunity): `FightAiServices.AttacksOfOpportunity` (`cbtacts.pas:474-558`) runs from `BeginStep`, in the new
+facing. The foes adjacent now that are not helpless, panicked or entangled (effect 6) are the candidates; those still adjacent
+from the cell the step reaches (counted with the creature moved, then put back) are dropped. Each of the rest that can target
+the creature, and has no ranged weapon or a throwable one, and has initiative, no attacks taken, or a direction scan from its
+facing (+6 to +10) that points at the creature, makes one attack from behind with the attack form that has attacks left. Not
+ported: the display; and, without the `ITEMS` table, no free attack is made.
+
+Done 2026-12-22 (`AttemptFlee`): `FightAiServices.AttemptFlee` (`cbtacts.pas:541-562`): a creature with no enemy in reach gets away; otherwise it does
+when the fastest enemy (`HighestEnemyMovement`) is slower than its own `RecalcMovement div 2`, or as fast and `RollDice(1, 2)` is 1.
+Getting away is `PutOutOfPlayWithStatus` as Running; either way the actions end, so it always answers true (the `ICombatAiServices`
+comment said "true when got away" before). `Surrender` now also takes the creature out of the arena (`arenaLoc.size := 0`,
+`fxengine.pas:717`), which it left in place before. Not ported: the "escape blocked" line.
+
+Done 2026-12-22 (terrain effects): `TerrainEffects.Consider` (`fxengine.pas:515-586`) runs after every AI step (`ConsiderTerrainEffects(creature, 1)`). In
+a stinking cloud a creature that is not undead, helpless or immune to poison and hold makes a saving throw: made, it coughs (effect 30,
+1d4+1 minutes; no items, no casting, armor class 2 worse, a spell being cast is lost and the actions end); failed, it is helpless (effect
+31). In a cloudkill a creature of level 0 to 4 dies, one of level 5 saves at -4 and one of level 6 saves, or dies (level 7 and up are
+safe). `RemoveAiEffects` is an empty procedure in DKK (`fxengine.pas:744-749`), so there was nothing to port. `FxEngine.RollSavingThrow`
+is now wired to `FightAiServices` (the AI's `AiCanStep` used a stand-in that always failed), and `RemoveEffectsHp0` is real
+(`TerrainEffects.RemoveEffectsAtZeroHitPoints`, also used by `AttackResolver`). A creature that goes down in a cloud leaves the arena with
+no initiative or movement; not ported: its body record (`GDVars.downed`, the corpse terrain), the messages, the effect handlers an effect
+runs on removal, and the `EFFECT_ADDED` and `HIT_POINTS_ZERO` conditions. The save at -4 keeps the source's byte wrap (a negative total passes).
+
+Done 2026-12-22 (the effect engine): `EffectEngine` (`Combat/Effects/`) ports `TriggerEffectsWithCondition` (`fxengine.pas:331-514`) as a table of which
+effects each condition fires, in order (conditions 0, 13 and 22-24 fire none), `TriggerEffect` (aura effects Silence 21, Protection from Evil
+radius 45, 46 and Prayer 49 are found on a party member in range, 6 cells for Prayer, else 1; outside combat on any), `CheckSpellResistance`
+(conditions 6 and 9), `CallEffectHandler`, `AddEffect`, `RemoveEffect` (with the on-remove handler), `AddEffectWithMessage` (asks condition 9, which may
+zero the effect), `RemoveEffectsHp0` and `KillCreature`. The handlers are a registry by effect id; ported so far: Bless, Charm, Befuddled, Helpless, Held, Sleep
+(end the actions) and Coughing. An effect with no handler does nothing when it fires, so most of the 119 effects still have no effect.
+Wired in: the attack resolver's conditions (`IAttackServices.TriggerEffects`), `MONSTER_SPECIAL` in `AiMoveAttack`, the morale check (`AdjustMorale`: Bless +5,
+Charm 100), the two vetoes of `CanTarget` (`EffectVeto`), and the combat loop's turn start, action start, not-casting and round end (the stand-in loop services
+take the engine's `Trigger`). `TerrainEffects` now runs over the engine. PORT DEFECT: the caster level of spell resistance is 6 (`GetCasterLevel` needs the spell table).
+Not ported: `RecalcAbility` after Friends, Enlarge and Strength end, the item-handler override, and all other handlers (the next slice; Invisible, Invisible-by-flag
+and Blinking would make the target veto real).

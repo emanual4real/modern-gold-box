@@ -73,11 +73,11 @@ camp,CureStatusEffects,Not started,,,origin source/death-knights-of-krynn/src/ca
 camp,CountCureNeeds,Not started,,,origin source/death-knights-of-krynn/src/camp.pas:1229,
 cbtacts,BeginRound,Partial,RoundStart.BeginRound,RoundStartTests,origin source/death-knights-of-krynn/src/cbtacts.pas:14,"Tests derived from cbtacts.pas:269-300. The cloud check, RecalcAttacksLeft, the MOVE_ATTACK_RATE effects and RecalcMovement are behind IRoundStartServices and not ported; nothing calls it yet."
 cbtacts,CombatMoveCreature,Partial,CombatMovement.Step; FightAiServices.MoveCreature,CombatMovementTests,origin source/death-knights-of-krynn/src/cbtacts.pas:21,"Tests derived from cbtacts.pas:425-472. The cost, the new cell, the attack counters and GuardersAttack. The view, the scroll and the step sound are not ported."
-cbtacts,AttacksOfOpportunity,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:28,
-cbtacts,AttemptFlee,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:35,
+cbtacts,AttacksOfOpportunity,Partial,FightAiServices.AttacksOfOpportunity,CombatMovementTests,origin source/death-knights-of-krynn/src/cbtacts.pas:28,"Tests derived from cbtacts.pas:474-558. The display is not ported; without the ITEMS table no free attack is made."
+cbtacts,AttemptFlee,Implemented,FightAiServices.AttemptFlee,CombatMovementTests,origin source/death-knights-of-krynn/src/cbtacts.pas:35,"Tests derived from cbtacts.pas:541-562. The escape-blocked bottom line is not printed; the fled creature leaves the arena (IconSize 0) as PutOutOfPlayWithStatus does."
 cbtacts,RecalcAttacksLeft,Partial,AttackRates.RecalcAttacksLeft,RangedWeaponTests,origin source/death-knights-of-krynn/src/cbtacts.pas:42,Tests derived from cbtacts.pas:565-598. The MOVE_ATTACK_RATE effects are a callback; nothing calls it yet.
 cbtacts,SweepAttack,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:50,
-cbtacts,CanTarget,Partial,TargetFinder.CanTarget,TargetFinderTests,origin source/death-knights-of-krynn/src/cbtacts.pas:58,"Tests derived from cbtacts.pas:654-680. The two veto effects are behind ITargetVeto (none ported)."
+cbtacts,CanTarget,Partial,TargetFinder.CanTarget,TargetFinderTests,origin source/death-knights-of-krynn/src/cbtacts.pas:58,"Tests derived from cbtacts.pas:654-680. The veto effects are fired through EffectVeto (TARGET_VETO sets currentCharacter to the attacker); their handlers (Invisible, Invisible-by-flag, Blinking) are not ported, so none refuses yet."
 cbtacts,CombatTurnUndead,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:65,
 cbtacts,FindTurnUndeadTarget,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:73,
 cbtacts,NoteAttackDirection,Implemented,AttackResolver.NoteAttackDirection,AttackResolverTests,origin source/death-knights-of-krynn/src/cbtacts.pas:79,"Tests derived from cbtacts.pas:872-883."
@@ -238,7 +238,7 @@ combatai,TurnUndeadAi,Partial,CombatAi.TurnUndeadAi,CombatAiTests,origin source/
 combatai,SelectItemToUse,Implemented,CombatAi.SelectItemToUse,CombatAiTests,origin source/death-knights-of-krynn/src/combatai.pas:18,Tests derived from combatai.pas:104-141. Always false (SOURCE DEFECT); the die is rolled.
 combatai,PickCastableSpell,Not started,,,origin source/death-knights-of-krynn/src/combatai.pas:20,
 combatai,SelectSpellToCast,Partial,CombatAi.SelectSpellToCast,CombatAiTests,origin source/death-knights-of-krynn/src/combatai.pas:22,"Tests derived from combatai.pas:224-249. PickCastableSpell, the spell table's priority and CastSpellCombat are services."
-combatai,AiMoveAttack,Partial,CombatAi.AiMoveAttack,CombatAiMoveTests; CombatMovementTests,origin source/death-knights-of-krynn/src/combatai.pas:24,"Tests derived from combatai.pas:389-482. SOURCE DEFECT: a nil target is dereferenced. Wired to FightAiServices, so a monster in $24 moves and attacks. Attacks of opportunity, the display and terrain effects are not ported."
+combatai,AiMoveAttack,Partial,CombatAi.AiMoveAttack,CombatAiMoveTests; CombatMovementTests,origin source/death-knights-of-krynn/src/combatai.pas:24,"Tests derived from combatai.pas:389-482. SOURCE DEFECT: a nil target is dereferenced. Wired to FightAiServices, so a monster in $24 moves and attacks. MONSTER_SPECIAL fires through the effect engine, but no monster special handler is ported. The display is not ported."
 combatai,AiMoveStep,Partial,CombatAi.AiMoveStep,CombatAiMoveTests,origin source/death-knights-of-krynn/src/combatai.pas:26,"Tests derived from combatai.pas:311-382. Facing, attacks of opportunity, the move, terrain effects, flight and the prompt are services."
 combatai,AiCanStep,Partial,CombatAi.AiCanStep,CombatAiMoveTests,origin source/death-knights-of-krynn/src/combatai.pas:28,Tests derived from combatai.pas:261-304. SOURCE DEFECT: attempt 5 reads past the aiDirOffsets row (kept as the flat table). ProbeDirection and the saving throw are services.
 combatai,FinishRound,Partial,CombatAi.FinishRound,CombatAiTests,origin source/death-knights-of-krynn/src/combatai.pas:30,Tests derived from combatai.pas:487-493. IsHelpless and HasRangedWeapon are services.
@@ -384,9 +384,9 @@ eclvm,EclProgram,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pa
 eclvm,EclAwardExperience,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1497,
 eclvm,EclJournalEntry,Partial,ScriptMachine (JournalEntryEvent),ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:1542,"Tests derived from eclvm.pas:1541-1555. The host shows the entry; none does yet."
 effhndlr,InitEffectHandlers,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:9,
-effhndlr,EffHelpless,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:15,
-effhndlr,EffEndActions,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:21,
-effhndlr,EffBless,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:27,
+effhndlr,EffHelpless,Implemented,BasicEffectHandlers.EndActions,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:15,"Tests derived from effhndlr.pas:669-675 (also Held and Sleep)."
+effhndlr,EffEndActions,Implemented,BasicEffectHandlers.EndActions,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:21,"Tests derived from effhndlr.pas:677-683."
+effhndlr,EffBless,Implemented,BasicEffectHandlers.BlessHandler,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:27,"Tests derived from effhndlr.pas:695-699."
 effhndlr,EffStunOnHit,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:33,
 effhndlr,EffSticksToSnakes,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:40,
 effhndlr,EffDispelEvil,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:47,
@@ -394,7 +394,7 @@ effhndlr,EffSetAttackDamage,Not started,,,origin source/death-knights-of-krynn/s
 effhndlr,EffProtEvil,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:61,
 effhndlr,EffMagicalBoots,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:67,
 effhndlr,EffResistCold,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:73,
-effhndlr,EffCharm,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:82,
+effhndlr,EffCharm,Implemented,BasicEffectHandlers.CharmHandler,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:82,"Tests derived from effhndlr.pas:782-803. CharHlp.CountTeams is not needed: the teams are counted when asked."
 effhndlr,EffMagicallyHighlighted,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:88,
 effhndlr,EffSlowPoisonHit,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:95,
 effhndlr,EffShield,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:102,
@@ -407,7 +407,7 @@ effhndlr,EffInvisible,Not started,,,origin source/death-knights-of-krynn/src/eff
 effhndlr,EffDwarfHitBonus,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:148,
 effhndlr,EffMirrorImage,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:156,
 effhndlr,EffWeakened,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:162,
-effhndlr,EffCoughing,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:169,
+effhndlr,EffCoughing,Partial,BasicEffectHandlers.Cough,CombatMovementTests,origin source/death-knights-of-krynn/src/effhndlr.pas:169,"Tests derived from effhndlr.pas:952-964 in combat. Without the ITEMS table no RecalcStats; no message or info redraw."
 effhndlr,EffInvisibleByFlag,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:176,
 effhndlr,EffBlind,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:182,
 effhndlr,EffDispelEvilTouch,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:189,
@@ -493,31 +493,31 @@ explore,MapMainMenu,Partial,PartyMovement,PartyMovementTests,origin source/death
 explore,MoveForward,Partial,PartyMovement,PartyMovementTests,origin source/death-knights-of-krynn/src/explore.pas:28,See explore.pas comparison in view.md.
 explore,MovePartyForward3D,Partial,PartyMovement,PartyMovementTests,origin source/death-knights-of-krynn/src/explore.pas:47,No step sound or pause; no time-out of effects.
 explore,MovePartyWilderness,Not started,,,origin source/death-knights-of-krynn/src/explore.pas:66,
-fxengine,KillCreature,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:17,
-fxengine,CallEffectHandler,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:24,
-fxengine,RemoveEffect,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:32,
-fxengine,TriggerEffectsWithCondition,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:38,
-fxengine,ConsiderTerrainEffects,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:45,
+fxengine,KillCreature,Partial,EffectEngine.KillCreature,EffectEngineTests,origin source/death-knights-of-krynn/src/fxengine.pas:17,"Tests derived from fxengine.pas:208-227. The creature leaves the arena as CreatureDowned makes it; the message and the body record are not ported."
+fxengine,CallEffectHandler,Partial,EffectEngine.CallHandler,EffectEngineTests,origin source/death-knights-of-krynn/src/fxengine.pas:24,"Tests derived from fxengine.pas:229-235. An id with no registered handler does nothing; the item handler override is not ported."
+fxengine,RemoveEffect,Partial,EffectEngine.RemoveEffect,EffectEngineTests,origin source/death-knights-of-krynn/src/fxengine.pas:32,"Tests derived from fxengine.pas:237-270 with the on-remove handler. RecalcAbility after Friends, Enlarge and Strength is not ported."
+fxengine,TriggerEffectsWithCondition,Implemented,EffectEngine.Trigger,EffectEngineTests,origin source/death-knights-of-krynn/src/fxengine.pas:38,"Tests derived from fxengine.pas:331-514: the condition table (which effects each fires, in order) and the spell-resistance check for conditions 6 and 9. An effect fires only if its handler is registered: few are."
+fxengine,ConsiderTerrainEffects,Partial,TerrainEffects.Consider,CombatMovementTests,origin source/death-knights-of-krynn/src/fxengine.pas:45,"Tests derived from fxengine.pas:515-586. The messages and the display are not ported; effect handlers beyond coughing and helpless are not run."
 fxengine,AttackRollNoAttacker,Partial,CombatRolls.AttackRollNoAttacker,CombatRollsTests,origin source/death-knights-of-krynn/src/fxengine.pas:53,"Tests derived from fxengine.pas:587-600. Unimplemented: the condition-16 effect handlers."
 fxengine,AttackRoll,Partial,AttackResolver.AttackRoll,AttackResolverTests,origin source/death-knights-of-krynn/src/fxengine.pas:64,"Tests derived from fxengine.pas:604-629. The two attack-roll conditions and RemoveInvisibility are IAttackServices."
-fxengine,RollSavingThrow,Partial,CombatRolls.RollSavingThrow,CombatRollsTests,origin source/death-knights-of-krynn/src/fxengine.pas:72,"Tests derived from fxengine.pas:631-663. Unimplemented: the condition-12 effect handlers. See fxengine.md."
+fxengine,RollSavingThrow,Partial,CombatRolls.RollSavingThrow,CombatRollsTests,origin source/death-knights-of-krynn/src/fxengine.pas:72,"Tests derived from fxengine.pas:631-663. Unimplemented: the condition-12 effect handlers. See fxengine.md. Also run for a creature in a fight through FightAiServices.RollSavingThrow (the moon table from the machine)."
 fxengine,RollDice,Implemented,ModernGoldBox.Engine.DiceRoller.Roll,CombatRollsTests,origin source/death-knights-of-krynn/src/fxengine.pas:78,"Same as CoK (compared); the shared roller. A die of 0 sides throws where Pascal gives 1."
 fxengine,RollDamageDice,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:84,
-fxengine,AddEffect,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:93,
+fxengine,AddEffect,Implemented,EffectEngine.AddEffect,EffectEngineTests,origin source/death-knights-of-krynn/src/fxengine.pas:93,"Tests derived from fxengine.pas:683-702."
 fxengine,PutOutOfPlayWithStatus,Partial,FightAiServices.Surrender,FightAiServicesTests,origin source/death-knights-of-krynn/src/fxengine.pas:101,"Tests derived from fxengine.pas:704-722. Unimplemented: the map view; the arena tile and RemoveEffectsHp0."
 fxengine,RemoveInvisibility,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:105,
-fxengine,RemoveEffectsHp0,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:110,
-fxengine,RemoveAiEffects,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:114,
+fxengine,RemoveEffectsHp0,Implemented,EffectEngine.RemoveEffectsAtZeroHitPoints,EffectEngineTests,origin source/death-knights-of-krynn/src/fxengine.pas:110,"Tests derived from fxengine.pas:732-742, with the on-remove handlers."
+fxengine,RemoveAiEffects,Implemented,FightAiServices.RemoveAiEffects,CombatMovementTests,origin source/death-knights-of-krynn/src/fxengine.pas:114,"Tests derived from The source procedure is empty (fxengine.pas:744-749)."
 fxengine,RemoveEffectWithMessage,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:120,
 fxengine,AdjustForNewStrength,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:129,
 fxengine,InflictNonWeaponDamage,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:139,
-fxengine,AddEffectWithMessage,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:152,
+fxengine,AddEffectWithMessage,Partial,EffectEngine.AddEffectWithMessage,EffectEngineTests,origin source/death-knights-of-krynn/src/fxengine.pas:152,"Tests derived from fxengine.pas:1065-1085 with the EFFECT_ADDED condition. No message."
 fxengine,RestoreHitPoints,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:163,
 fxengine,RecalcAbility,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:170,
 fxengine,YellTaunt,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:175,
 fxengine,CountDownAreaEffects,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:182,
-fxengine,TriggerEffect,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:272,
-fxengine,CheckSpellResistance,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:311,
+fxengine,TriggerEffect,Implemented,EffectEngine.TriggerEffect,EffectEngineTests,origin source/death-knights-of-krynn/src/fxengine.pas:272,"Tests derived from fxengine.pas:272-309, with the aura search over the party (the range test is a BuildTargetList from the carrier)."
+fxengine,CheckSpellResistance,Partial,EffectEngine.CheckSpellResistance,EffectEngineTests,origin source/death-knights-of-krynn/src/fxengine.pas:311,"Tests derived from fxengine.pas:311-329. PORT DEFECT: the caster level is 6 (GetCasterLevel needs the spell table)."
 fxengine,StrengthModifier,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:768,
 fxengine,StrengthEffectToStrength,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:780,
 fxengine,StrClamp,Not started,,,origin source/death-knights-of-krynn/src/fxengine.pas:823,

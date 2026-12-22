@@ -126,6 +126,9 @@ public sealed class CombatMovement(CombatArena arena, IReadOnlyList<RoundCreatur
         creature.AttackAngles = 0;
     }
 
+    /// <summary>gdconsts.pas:directionX and directionY: the cell offset of a compass direction 0..7 (8 is the center).</summary>
+    public static (int X, int Y) Delta(int direction) => (DirectionX[direction], DirectionY[direction]);
+
     // cbtmap.pas:BuildArenaArrays: the later slot wins a cell two icons share. 0 for none, else the slot from 1.
     private byte CreatureAt(int x, int y)
     {

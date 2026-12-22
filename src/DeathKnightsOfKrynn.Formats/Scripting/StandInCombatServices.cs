@@ -13,7 +13,8 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 // a monster takes its turn through CombatAi when the machine supplies one. This replaces a fight that is not ported.
 internal sealed class StandInCombatServices(
     IReadOnlyList<RoundCreature> creatures,
-    Action<RoundCreature>? monsterTurn = null) : ICombatLoopServices
+    Action<RoundCreature>? monsterTurn = null,
+    Action<RoundCreature, int>? triggerEffects = null) : ICombatLoopServices
 {
     private const int PlayerSide = 0;
 
@@ -33,9 +34,8 @@ internal sealed class StandInCombatServices(
     {
     }
 
-    public void TriggerEffects(RoundCreature creature, int condition)
-    {
-    }
+    // The effects of the condition run when the machine supplies the engine (turn start, action start, round end and the rest).
+    public void TriggerEffects(RoundCreature creature, int condition) => triggerEffects?.Invoke(creature, condition);
 
     public void BeginTurn(RoundCreature creature)
     {

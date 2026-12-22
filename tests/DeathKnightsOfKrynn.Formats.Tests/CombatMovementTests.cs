@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Formats.Scripting;
 using Xunit;
@@ -272,5 +273,311 @@ public sealed class CombatMovementTests
         // Without the ITEMS table nothing can be struck, so it ends beside the target.
         Assert.Equal(13, monster.X);
         Assert.Equal(0, monster.Initiative);
+    }
+
+    // MakeAttack pushes the round limit 15 rounds on (cbtacts.pas:888-966), which shows a free attack was made.
+    private static (FightAiServices Services, CombatState State) Foes(params RoundCreature[] creatures)
+    {
+        var state = new CombatState(Arena(), [], [], [], []) { RoundLimit = 0 };
+        var items = new DeathKnightsOfKrynn.Core.Items.BaseItem[129];
+        return (new FightAiServices(creatures, state, new DeathKnightsOfKrynn.Core.Items.BaseItemTable(items), 0, 0, 0,
+            new CombatRollsTests.Scripted([1])), state);
+    }
+
+    [Fact]
+    public void SteppingAwayFromAFoeGivesItAFreeAttack()
+    {
+        var mover = Creature(0, 10, 10);
+        var foe = Creature(1, 11, 10);
+        foe.Character = foe.Character with { Combat = foe.Character.Combat with { AttackRate = 1 } };
+        var (services, state) = Foes(mover, foe);
+
+        services.BeginStep(mover, 6, false);
+
+        Assert.NotEqual(0, state.RoundLimit);
+        Assert.Equal(1, foe.AttackForm);
+    }
+
+    [Fact]
+    public void SteppingAlongsideAFoeGivesItNoFreeAttack()
+    {
+        // From (10,10) to (10,11) the foe at (11,10) stays adjacent.
+        var mover = Creature(0, 10, 10);
+        var foe = Creature(1, 11, 10);
+        var (services, state) = Foes(mover, foe);
+
+        services.BeginStep(mover, 4, false);
+
+        Assert.Equal(0, state.RoundLimit);
+    }
+
+    [Fact]
+    public void AHelplessPanickedOrEntangledFoeDoesNotStrike()
+    {
+        foreach (var make in new Func<RoundCreature, RoundCreature>[]
+                 {
+                     foe => { foe.Panicked = true; return foe; },
+                     foe =>
+                     {
+                         foe.Character = foe.Character with { Effects = [new Effect(6, 5, 0, 0)] };
+                         return foe;
+                     },
+                     foe =>
+                     {
+                         foe.Character = foe.Character with { Effects = [new Effect(31, 5, 0, 0)] };
+                         return foe;
+                     },
+                 })
+        {
+            var mover = Creature(0, 10, 10);
+            var foe = make(Creature(1, 11, 10));
+            var (services, state) = Foes(mover, foe);
+
+            services.BeginStep(mover, 6, false);
+
+            Assert.Equal(0, state.RoundLimit);
+        }
+    }
+
+    [Fact]
+    public void AFoeUsesTheSecondAttackFormWhenItHasNoAttackRate()
+    {
+        var mover = Creature(0, 10, 10);
+        var foe = Creature(1, 11, 10);
+        foe.Character = foe.Character with { Combat = foe.Character.Combat with { AttackRate = 0 } };
+        var (services, _) = Foes(mover, foe);
+
+        services.BeginStep(mover, 6, false);
+
+        Assert.Equal(2, foe.AttackForm);
+    }
+
+    private static (FightAiServices Services, RoundCreature Runner) Flight(int enemyMovement, params int[] rolls)
+    {
+        var runner = Creature(1, 10, 10);
+        var enemy = Creature(0, 12, 10);
+        // With no ITEMS table the rate is twice the current movement (CharacterMovement), then halved.
+        runner.Character = runner.Character with { Combat = runner.Character.Combat with { CurrentMovement = 4 } };
+        enemy.Character = enemy.Character with { Combat = enemy.Character.Combat with { CurrentMovement = (byte)enemyMovement } };
+        runner.Initiative = 3;
+        return (new FightAiServices([runner, enemy], new CombatState(Arena(), [], [], [], []), null, 0, 0, 0,
+            new CombatRollsTests.Scripted(rolls)), runner);
+    }
+
+    [Fact]
+    public void AFasterCreatureGetsAway()
+    {
+        var (services, runner) = Flight(3, 1);
+
+        Assert.True(services.AttemptFlee(runner));
+        Assert.False(runner.Character.Enabled);
+        Assert.Equal(CreatureStatus.Running, runner.Character.Status);
+        Assert.Equal(0, runner.IconSize);
+        Assert.Equal(0, runner.Initiative);
+    }
+
+    [Fact]
+    public void ASlowerCreatureIsBlockedButItsActionsEnd()
+    {
+        var (services, runner) = Flight(5, 1);
+
+        Assert.True(services.AttemptFlee(runner));
+        Assert.True(runner.Character.Enabled);
+        Assert.Equal(1, runner.IconSize);
+        Assert.Equal(0, runner.Initiative);
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public void AnEqualPaceIsADieOfTwo(int roll, bool escapes)
+    {
+        var (services, runner) = Flight(4, roll);
+
+        services.AttemptFlee(runner);
+
+        Assert.Equal(escapes, !runner.Character.Enabled);
+    }
+
+    [Fact]
+    public void WithNoEnemyInReachTheCreatureGetsAway()
+    {
+        var runner = Creature(1, 10, 10);
+        var services = new FightAiServices([runner], new CombatState(Arena(), [], [], [], []), null, 0, 0, 0,
+            new CombatRollsTests.Scripted([1]));
+
+        services.AttemptFlee(runner);
+
+        Assert.False(runner.Character.Enabled);
+    }
+
+    // fxengine.pas:515-586 ConsiderTerrainEffects: the dice are the saving throw d20, then the d4 of the duration.
+    private static (FightAiServices Services, RoundCreature Creature) InCloud(byte terrain, sbyte level, params int[] rolls)
+    {
+        var creature = Creature(1, 10, 10);
+        creature.Character = creature.Character with
+        {
+            Progression = creature.Character.Progression with { HighestLevel = level },
+        };
+        creature.Initiative = 3;
+        creature.CanCast = true;
+        creature.CanUseItem = true;
+        var state = new CombatState(Arena((10, 10, terrain)), [], [], [], []) { InCombat = true };
+        return (new FightAiServices([creature], state, null, 0, 0, 0, new CombatRollsTests.Scripted(rolls)), creature);
+    }
+
+    [Fact]
+    public void AStinkingCloudMakesACreatureThatSavesCough()
+    {
+        var (services, creature) = InCloud(StinkingCloud, 3, 15, 3);
+
+        services.ConsiderTerrainEffectsAfterStep(creature);
+
+        var cough = Assert.Single(creature.Character.Effects, effect => effect.Id == 30);
+        Assert.Equal(4, cough.Duration);
+        Assert.False(creature.CanCast);
+        Assert.False(creature.CanUseItem);
+        Assert.True(creature.Character.Enabled);
+    }
+
+    [Fact]
+    public void AStinkingCloudMakesACreatureThatFailsItsSaveHelpless()
+    {
+        var (services, creature) = InCloud(StinkingCloud, 3, 2, 3);
+
+        services.ConsiderTerrainEffectsAfterStep(creature);
+
+        Assert.Contains(creature.Character.Effects, effect => effect.Id == 31);
+        Assert.Equal(0, creature.Initiative);
+    }
+
+    [Fact]
+    public void ACoughingCreatureLosesItsSpell()
+    {
+        var (services, creature) = InCloud(StinkingCloud, 3, 15, 3);
+        creature.SpellCast = 5;
+
+        services.ConsiderTerrainEffectsAfterStep(creature);
+
+        Assert.Equal(0, creature.Initiative);
+    }
+
+    [Theory]
+    [InlineData(30)]
+    [InlineData(31)]
+    [InlineData(99)]
+    // A coughing creature is not exempt: the new cough replaces the old one (AddEffectWithMessage), so the count is as before.
+    public void ACreatureAlreadyHelplessOrImmuneIsNotAffected(byte effect)
+    {
+        var (services, creature) = InCloud(StinkingCloud, 3, 15, 3);
+        creature.Character = creature.Character with { Effects = [new Effect(effect, 5, 0, 0)] };
+        var before = creature.Character.Effects.Count;
+
+        services.ConsiderTerrainEffectsAfterStep(creature);
+
+        Assert.Equal(before, creature.Character.Effects.Count);
+        Assert.Equal(3, creature.Initiative);
+    }
+
+    [Fact]
+    public void AnUndeadCreatureIgnoresAStinkingCloud()
+    {
+        var (services, creature) = InCloud(StinkingCloud, 3, 15, 3);
+        creature.Character = creature.Character with
+        {
+            Combat = creature.Character.Combat with { LevelUndead = 4 },
+        };
+
+        services.ConsiderTerrainEffectsAfterStep(creature);
+
+        Assert.Empty(creature.Character.Effects);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(4)]
+    public void ACloudkillKillsALowLevelCreature(sbyte level)
+    {
+        var (services, creature) = InCloud(Cloudkill, level, 15);
+
+        services.ConsiderTerrainEffectsAfterStep(creature);
+
+        Assert.False(creature.Character.Enabled);
+        Assert.Equal(CreatureStatus.Dead, creature.Character.Status);
+        Assert.Equal(0, creature.Character.HitPoints.Current);
+        Assert.Equal(0, creature.IconSize);
+        Assert.Equal(0, creature.Initiative);
+        Assert.Contains(creature.Character.Effects, effect => effect.Id == 55);
+    }
+
+    [Theory]
+    [InlineData(5, 15, true)]
+    [InlineData(5, 8, false)]
+    [InlineData(6, 15, true)]
+    [InlineData(6, 2, false)]
+    // The level 5 save is at -4 (modifier 252). SOURCE DEFECT kept: a negative total wraps in a byte and passes (a roll of 2).
+    public void ACloudkillLetsALevelFiveOrSixCreatureSave(sbyte level, int roll, bool lives)
+    {
+        var (services, creature) = InCloud(Cloudkill, level, roll);
+
+        services.ConsiderTerrainEffectsAfterStep(creature);
+
+        Assert.Equal(lives, creature.Character.Enabled);
+    }
+
+    [Fact]
+    public void ACloudkillSparesALevelSevenCreature()
+    {
+        var (services, creature) = InCloud(Cloudkill, 7, 2);
+
+        services.ConsiderTerrainEffectsAfterStep(creature);
+
+        Assert.True(creature.Character.Enabled);
+    }
+
+    [Fact]
+    public void PlainGroundDoesNothingAndTheDeadAreLeftAlone()
+    {
+        var (services, creature) = InCloud(Open, 0, 2);
+        services.ConsiderTerrainEffectsAfterStep(creature);
+        Assert.True(creature.Character.Enabled);
+
+        var (services2, dead) = InCloud(Cloudkill, 0, 2);
+        dead.Character = dead.Character with { Enabled = false };
+        services2.ConsiderTerrainEffectsAfterStep(dead);
+        Assert.Empty(dead.Character.Effects);
+    }
+
+    [Fact]
+    public void TheEffectsThatEndAtZeroHitPointsGoOneCopyEach()
+    {
+        var (services, creature) = InCloud(Open, 0, 1);
+        creature.Character = creature.Character with
+        {
+            Effects = [new Effect(3, 1, 0, 0), new Effect(3, 1, 0, 0), new Effect(40, 1, 0, 0), new Effect(77, 1, 0, 0)],
+        };
+        creature.Character = creature.Character with
+        {
+            Identity = creature.Character.Identity with { Npc = 0xB3 },
+            Combat = creature.Character.Combat with { Side = 1 },
+        };
+
+        services.Effects.RemoveEffectsAtZeroHitPoints(creature);
+
+        Assert.Equal([3, 40], creature.Character.Effects.Select(effect => effect.Id).ToArray());
+        // Berserk went with the list, so the animated player stays on its side.
+        Assert.Equal(1, creature.Character.Combat.Side);
+    }
+
+    [Fact]
+    public void AnAiStepIntoACloudkillKillsAMonster()
+    {
+        var (services, creature) = InCloud(Cloudkill, 2, 15);
+        creature.Movement = 4;
+
+        services.BeginStep(creature, 8, false);
+        services.ConsiderTerrainEffectsAfterStep(creature);
+
+        Assert.False(creature.Character.Enabled);
     }
 }

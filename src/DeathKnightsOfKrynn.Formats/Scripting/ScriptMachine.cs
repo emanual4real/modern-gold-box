@@ -436,10 +436,12 @@ public sealed class ScriptMachine
             .ToList();
         var services = new FightAiServices(fighters, start, BaseItems, UndeadCount, Memory[MoraleBaseAddress],
             Memory[ModPartyMoveAddress], random, unchecked((sbyte)Memory[ModPartyThac0Address]),
-            unchecked((sbyte)Memory[ModMonsterThac0Address]), (int)Memory.Facing);
+            unchecked((sbyte)Memory[ModMonsterThac0Address]), (int)Memory.Facing,
+            robe => Memory[(ushort)(0x4B00 + 0x1F8 + robe)]);
         var ai = new CombatAi(services, random);
         services.Ai = ai;
-        var loop = new CombatLoop(fighters, start, new StandInCombatServices(fighters, ai.Control), random)
+        var loop = new CombatLoop(fighters, start, new StandInCombatServices(fighters, ai.Control,
+            (creature, condition) => services.Effects.Trigger(condition, creature)), random)
         {
             SurpriseMask = Memory[SurpriseAddress],
         };

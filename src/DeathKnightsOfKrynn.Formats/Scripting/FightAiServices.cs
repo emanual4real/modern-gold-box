@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Items;
@@ -8,10 +9,9 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 /// The services of <see cref="CombatAi"/> for a fight run by the script machine: what the ported routines can answer
 /// (items, equipment, movement, morale and the team counts) and, for the rest, a stand-in that does nothing.
 /// </summary>
-// Unimplemented: AttacksOfOpportunity (cbtacts.pas:474 on) when a creature steps away from a foe, and the display of the
-// move (the view, its scrolling, the step sound). Also not ported: the spell table (PickCastableSpell, CastSpellCombat, CastSpell),
-// turning undead (FindTurnUndeadTarget, TurnUndead), the effects engine (RemoveAiEffects, the MORALE_CHECK effects, the
-// effects of items), the keyboard (CheckKeystroke), AttemptFlee, the zone's antiMagic flag, Alt-M and the displays.
+// Unimplemented: the display of the move (the view, its scrolling, the step sound). Also not ported: the spell table (PickCastableSpell, CastSpellCombat, CastSpell),
+// turning undead (FindTurnUndeadTarget, TurnUndead), the rest of the effects engine (the MORALE_CHECK effects, the
+// effects of items, the effect handlers), the keyboard (CheckKeystroke), the zone's antiMagic flag, Alt-M and the displays.
 internal sealed class FightAiServices(
     IReadOnlyList<RoundCreature> creatures,
     CombatState state,
@@ -22,9 +22,41 @@ internal sealed class FightAiServices(
     ModernGoldBox.Engine.IRandom random,
     sbyte partyThac0Modifier = 0,
     sbyte monsterThac0Modifier = 0,
-    int mapFacing = 0) : ICombatAiServices, ICreatureEquipmentHost, IAttackServices
+    int mapFacing = 0,
+    Func<byte, byte>? robeMoonPhase = null) : ICombatAiServices, ICreatureEquipmentHost, IAttackServices, ITerrainEffectServices,
+    IEffectServices
 {
-    private readonly TargetFinder targets = new(state.Arena, creatures, random, new NoTargetVeto());
+    private readonly TargetFinder targetFinder = new(state.Arena, creatures, random, new NoTargetVeto());
+    private readonly CombatRolls rolls = new(random);
+    private EffectEngine? effects;
+    private TerrainEffects? terrainEffects;
+
+    /// <summary>The effect engine of the fight: what every condition fires and the handlers that answer.</summary>
+    public EffectEngine Effects
+    {
+        get
+        {
+            if (effects is null)
+            {
+                effects = new EffectEngine(this, state, random);
+                targetFinder.Veto = new EffectVeto(effects);
+            }
+
+            return effects;
+        }
+    }
+
+    // Reading the engine first puts its veto effects into the target finder.
+    private TargetFinder Targets
+    {
+        get
+        {
+            _ = Effects;
+            return targetFinder;
+        }
+    }
+
+    private TerrainEffects TerrainFx => terrainEffects ??= new TerrainEffects(this, rolls, Effects);
     private readonly CombatMovement movement = new(state.Arena, creatures);
     private AttackResolver? attackResolver;
 
@@ -37,7 +69,7 @@ internal sealed class FightAiServices(
     // Without the ITEMS table nothing can be attacked with: the resolver needs it.
     private AttackResolver? Attacks => table is null
         ? null
-        : attackResolver ??= new AttackResolver(state, targets, table, partyMoveModifier, random, this);
+        : attackResolver ??= new AttackResolver(state, Targets, table, partyMoveModifier, random, this);
 
     private const int PlayerSide = 0;
 
@@ -58,7 +90,7 @@ internal sealed class FightAiServices(
         creatures.Count(other => other.Character.Enabled && Team(other) != Team(creature));
 
     public bool AcquireTarget(RoundCreature creature, byte range, bool anyReachable, bool dropCurrent, bool allies) =>
-        targets.AcquireTarget(creature, range, anyReachable, dropCurrent, allies);
+        Targets.AcquireTarget(creature, range, anyReachable, dropCurrent, allies);
 
     // Unimplemented: CombatAi.CheckKeystroke; no key is ever pressed.
     public bool CheckKeystroke(RoundCreature creature) => false;
@@ -119,13 +151,19 @@ internal sealed class FightAiServices(
     public bool FindDamagingRangedWeapon(RoundCreature creature) =>
         table is not null && RangedWeapons.FindDamagingRangedWeapon(creature.Character, table, out _);
 
-    // Unimplemented: FxEngine.RemoveAiEffects.
+    // fxengine.pas:744-749 RemoveAiEffects is an empty procedure in DKK ("no effects end with combat AI control"): nothing to do.
     public void RemoveAiEffects(RoundCreature creature)
     {
     }
 
-    // Unimplemented: the MORALE_CHECK effects (condition 17); the morale is left as it is.
-    public byte AdjustMorale(RoundCreature creature, byte morale) => morale;
+    // combatai.pas:555-562: GDVars.moraleValue is set, the MORALE_CHECK effects (Bless adds 5, Charm makes it 100) run on it, and
+    // what is left is the morale.
+    public byte AdjustMorale(RoundCreature creature, byte morale)
+    {
+        Effects.State.MoraleValue = morale;
+        Effects.Trigger(MoraleCheck, creature);
+        return Effects.State.MoraleValue;
+    }
 
     // cbtacts.pas:1363-1380: the highest of the enabled enemies' movement, each RecalcMovement div 2.
     public byte HighestEnemyMovement(RoundCreature creature)
@@ -152,7 +190,7 @@ internal sealed class FightAiServices(
         : CharacterMovement.Recalculate(creature.Character, table, partyMoveModifier).Rate;
 
     // effhndlr/fxengine.pas:PutOutOfPlayWithStatus (704-722) without the display and the arena upkeep.
-    // Unimplemented: the map view, the arena tile and FxEngine.RemoveEffectsHp0.
+    // Unimplemented: the map view and FxEngine.RemoveEffectsHp0.
     public void Surrender(RoundCreature creature, CreatureStatus status)
     {
         if (!creature.Character.Enabled)
@@ -160,6 +198,8 @@ internal sealed class FightAiServices(
             return;
         }
 
+        // fxengine.pas:717: arenaLoc[slot].size := 0, so the creature leaves the arena.
+        creature.IconSize = 0;
         creature.Character = creature.Character with
         {
             Enabled = false,
@@ -176,7 +216,11 @@ internal sealed class FightAiServices(
 
     public AiProbe Probe(RoundCreature creature, int direction) => movement.Probe(creature, direction);
 
-    public bool RollSavingThrow(RoundCreature creature) => false;
+    // fxengine.pas:RollSavingThrow(creature, 0, 0); the moon table is the machine's, or none (a mage of a robe order then reads 0).
+    public bool RollSavingThrow(RoundCreature creature) => RollSavingThrow(creature, 0);
+
+    public bool RollSavingThrow(RoundCreature creature, byte modifier) =>
+        rolls.RollSavingThrow(creature.Character, 0, modifier, robeMoonPhase ?? (_ => 0));
 
     public void ShowMovePrompt(int steps)
     {
@@ -192,14 +236,138 @@ internal sealed class FightAiServices(
             ? CombatGeometry.DirTowardTarget(creature.X, creature.Y, 0, 0)
             : CombatGeometry.DirTowardTarget(creature, target);
 
-    public bool AttemptFlee(RoundCreature creature) => false;
+    // cbtacts.pas:541-562 AttemptFlee: with no enemy in reach the creature gets away; otherwise when the fastest enemy is slower
+    // than it, or as fast and a die of two comes up 1. Getting away puts it out of play as Running; either way its actions end.
+    // Unimplemented: the "escape blocked" bottom line (CharHlp.PrintBottomLine).
+    public bool AttemptFlee(RoundCreature creature)
+    {
+        var escaped = false;
+        if (Targets.CountTargets(creature, 255, false) == 0)
+        {
+            escaped = true;
+        }
+        else
+        {
+            var own = (byte)(RecalcMovement(creature) / 2);
+            var enemy = HighestEnemyMovement(creature);
+            escaped = enemy < own || (enemy == own && new DiceRoller(random).Roll(1, 2) == 1);
+        }
 
-    // combatai.pas:367-371: GDVars.showTurn, CbtMap.SetCreatureFacing (which always writes combat.direction) and
-    // CbtActs.AttacksOfOpportunity.
-    // Unimplemented: AttacksOfOpportunity (cbtacts.pas:474 on), so a creature that steps away from a foe is not struck at;
-    // showTurn and the scroll of the view.
-    public void BeginStep(RoundCreature creature, int direction, bool movementOption) =>
+        if (escaped)
+        {
+            Surrender(creature, CreatureStatus.Running);
+        }
+
+        return CombatAi.EndActions(creature);
+    }
+
+    // combatai.pas:367-372: GDVars.showTurn, CbtMap.SetCreatureFacing (which always writes combat.direction) and
+    // CbtActs.AttacksOfOpportunity in the new facing.
+    // Unimplemented: showTurn and the scroll of the view.
+    public void BeginStep(RoundCreature creature, int direction, bool movementOption)
+    {
         creature.Facing = (ModernGoldBox.Engine.GridDirection)direction;
+        AttacksOfOpportunity(creature, direction);
+    }
+
+    private const byte EntangledEffect = 6;
+    private const int MonsterSpecial = 14;
+    private const int MoraleCheck = 17;
+
+    // cbtacts.pas:474-558 AttacksOfOpportunity: each adjacent enemy that is neither helpless, panicked nor entangled and that
+    // the step takes the creature out of reach of gets a free attack from behind on it.
+    // Unimplemented: the display (combatInfoDirty, showTurn, CombatPrintCreatureInfo). Without the ITEMS table nothing can be
+    // attacked with, so no free attack is made.
+    private void AttacksOfOpportunity(RoundCreature creature, int direction)
+    {
+        var count = Targets.CountTargets(creature, 1, false);
+        var candidates = new List<RoundCreature?>();
+        for (var scan = 0; scan < count; scan++)
+        {
+            if (Targets.TargetIndices[scan] is { } foe && !IsHelpless(foe) && !foe.Panicked &&
+                !foe.Character.Effects.Any(effect => effect.Id == EntangledEffect))
+            {
+                candidates.Add(foe);
+            }
+        }
+
+        // A foe still adjacent from the cell the step reaches is not being left, so it gets no free attack.
+        var (dx, dy) = CombatMovement.Delta(direction);
+        creature.X += dx;
+        creature.Y += dy;
+        Targets.CountTargets(creature, 1, false);
+        creature.X -= dx;
+        creature.Y -= dy;
+        for (var index = 0; index < candidates.Count; index++)
+        {
+            if (Targets.TargetIndices.Any(still => ReferenceEquals(still, candidates[index])))
+            {
+                candidates[index] = null;
+            }
+        }
+
+        foreach (var attacker in candidates)
+        {
+            if (attacker is null || !creature.Character.Enabled)
+            {
+                continue;
+            }
+
+            if (!Targets.CanTarget(attacker, creature, false) ||
+                (HasRangedWeapon(attacker) && !HasThrowableWeapon(attacker)))
+            {
+                continue;
+            }
+
+            for (var scan = (int)attacker.Facing + 6; scan <= (int)attacker.Facing + 10; scan++)
+            {
+                if (attacker.Initiative > 0 || attacker.AttacksTaken == 0 ||
+                    GridDirectionPolicy.IsToward(
+                        new GridPoint(attacker.X, attacker.Y),
+                        new GridPoint(creature.X, creature.Y),
+                        (ModernGoldBox.Engine.GridDirection)(scan % 8)))
+                {
+                    FreeAttack(attacker, creature);
+                    break;
+                }
+            }
+        }
+    }
+
+    // cbtacts.pas:507-529: the attacker uses the attack form that has attacks left (the second when it has no attack rate
+    // or both have), makes the attack from behind and gets its target back.
+    private void FreeAttack(RoundCreature attacker, RoundCreature creature)
+    {
+        if (Attacks is not { } resolver)
+        {
+            return;
+        }
+
+        var phase = attacker.Character.Combat.AttackRate == 0 ? 2 : 1;
+        if (attacker.AttacksLeft1 > 0)
+        {
+            phase = 1;
+        }
+
+        if (attacker.AttacksLeft2 > 0)
+        {
+            phase = 2;
+        }
+
+        if (phase == 1 && attacker.AttacksLeft1 == 0)
+        {
+            attacker.AttacksLeft1 = 1;
+        }
+        else if (phase == 2 && attacker.AttacksLeft2 == 0)
+        {
+            attacker.AttacksLeft2 = 1;
+        }
+
+        attacker.AttackForm = (byte)phase;
+        var saved = attacker.Target;
+        resolver.MakeAttack(attacker, creature, true, null);
+        attacker.Target = saved;
+    }
 
     // cbtacts.pas:425-472 CombatMoveCreature in its facing: the step, then GuardersAttack, then the helpless end the move.
     public void MoveCreature(RoundCreature creature)
@@ -217,7 +385,7 @@ internal sealed class FightAiServices(
     // Unimplemented: the scroll of the view to the mover.
     private void GuardersAttack(RoundCreature creature)
     {
-        var count = targets.CountTargets(creature, 1, false);
+        var count = Targets.CountTargets(creature, 1, false);
         for (var index = 0; index < count; index++)
         {
             if (!creature.Character.Enabled)
@@ -225,7 +393,7 @@ internal sealed class FightAiServices(
                 continue;
             }
 
-            if (targets.TargetIndices[index] is not { } guarder || !guarder.Guarding || IsHelpless(guarder))
+            if (Targets.TargetIndices[index] is not { } guarder || !guarder.Guarding || IsHelpless(guarder))
             {
                 continue;
             }
@@ -236,13 +404,29 @@ internal sealed class FightAiServices(
         }
     }
 
-    public void ConsiderTerrainEffectsAfterStep(RoundCreature creature)
+    // fxengine.pas:515-586 ConsiderTerrainEffects(creature, 1).
+    public void ConsiderTerrainEffectsAfterStep(RoundCreature creature) => TerrainFx.Consider(creature, 1);
+
+    // ITerrainEffectServices. Without the ITEMS table the statistics are not worked out again.
+    public AiProbe ProbeOwnCells(RoundCreature creature) => movement.Probe(creature, 8);
+
+    void IEffectServices.RecalcStats(RoundCreature creature) => RecalcStats(creature);
+
+    public void RecalcStats(RoundCreature creature)
+    {
+        if (table is not null)
+        {
+            creature.Character = CharacterStats.Recalculate(creature.Character, table, partyMoveModifier).Character;
+        }
+    }
+
+    // Unimplemented: CharHlp.RemoveSpell; the spell tables are not ported, so the spell is not struck from the memory.
+    public void RemoveSpell(RoundCreature creature, byte spell)
     {
     }
 
-    public void TriggerMonsterSpecial(RoundCreature creature)
-    {
-    }
+    // combatai.pas:410 FxEngine.TriggerEffectsWithCondition(MONSTER_SPECIAL, creature).
+    public void TriggerMonsterSpecial(RoundCreature creature) => Effects.Trigger(MonsterSpecial, creature);
 
     public bool BandageDyingForAi() => false;
 
@@ -256,17 +440,17 @@ internal sealed class FightAiServices(
         return table[weapon.Type].Range;
     }
 
-    public bool CanTarget(RoundCreature creature, RoundCreature target) => targets.CanTarget(creature, target, false);
+    public bool CanTarget(RoundCreature creature, RoundCreature target) => Targets.CanTarget(creature, target, false);
 
     public bool WalkLine(RoundCreature creature, RoundCreature target, ref ushort distance) =>
         movement.WalkLine(creature, target, ref distance);
 
-    public int CountTargets(RoundCreature creature, byte range) => targets.CountTargets(creature, range, false);
+    public int CountTargets(RoundCreature creature, byte range) => Targets.CountTargets(creature, range, false);
 
     public RoundCreature TargetAt(int pick) =>
-        targets.TargetIndices[pick - 1] ?? throw new InvalidOperationException("The target was struck out of the list.");
+        Targets.TargetIndices[pick - 1] ?? throw new InvalidOperationException("The target was struck out of the list.");
 
-    public byte Distance(RoundCreature creature, RoundCreature target) => targets.Distance(creature, target);
+    public byte Distance(RoundCreature creature, RoundCreature target) => Targets.Distance(creature, target);
 
     public void ScrollViewToward(RoundCreature creature, RoundCreature target)
     {
@@ -286,7 +470,7 @@ internal sealed class FightAiServices(
         Attacks?.MakeAttack(creature, target, false, null) ?? CombatAi.EndActions(creature);
 
     // ICreatureEquipmentHost: CharHlp.CountTargets, the item effects, the messages and the redraw are not ported.
-    int ICreatureEquipmentHost.CountAdjacentTargets(RoundCreature creature) => targets.CountTargets(creature, 1, false);
+    int ICreatureEquipmentHost.CountAdjacentTargets(RoundCreature creature) => Targets.CountTargets(creature, 1, false);
 
     void ICreatureEquipmentHost.ToggleItemEffect(RoundCreature creature, Item item, bool equipping)
     {
@@ -312,17 +496,26 @@ internal sealed class FightAiServices(
     }
 
     // IAttackServices: the effects engine, the zone's modifiers and the displays are not ported.
-    void IAttackServices.TriggerEffects(RoundCreature creature, int condition)
-    {
-    }
+    void IAttackServices.TriggerEffects(RoundCreature creature, int condition) => Effects.Trigger(condition, creature);
 
     void IAttackServices.RemoveInvisibility(RoundCreature creature)
     {
     }
 
-    void IAttackServices.RemoveEffectsAtZeroHitPoints(RoundCreature creature)
-    {
-    }
+    void IAttackServices.RemoveEffectsAtZeroHitPoints(RoundCreature creature) => Effects.RemoveEffectsAtZeroHitPoints(creature);
+
+    // IEffectServices.
+    public IEnumerable<RoundCreature> Party =>
+        state.Combatants.Count == creatures.Count
+            ? creatures.Where((_, index) => state.Combatants[index].IsPartyMember)
+            : creatures.Where(creature => creature.Character.Combat.Side == PlayerSide);
+
+    // PORT DEFECT: charhlp.pas:1464 GetCasterLevel reads the spell table and the current character's class levels; neither is
+    // ported, so the level is 6, which the source gives a character with no casting class.
+    public byte CasterLevel(byte spell) => 6;
+
+    public bool InRange(RoundCreature carrier, byte range, RoundCreature creature) =>
+        Targets.BuildTargetList(carrier, range).Any(entry => ReferenceEquals(entry.Target, creature));
 
     void IAttackServices.RemoveSpell(RoundCreature creature, byte spell)
     {

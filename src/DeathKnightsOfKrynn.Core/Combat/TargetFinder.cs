@@ -43,6 +43,9 @@ public sealed class TargetFinder(
 {
     private readonly DiceRoller dice = new(random);
 
+    /// <summary>The effects that refuse a target; set when the effect engine exists.</summary>
+    public ITargetVeto Veto { get; set; } = veto;
+
     /// <summary>arena^.distMode: when set, the terrain does not block a line, only the distance limits it.</summary>
     private bool distanceMode;
 
@@ -118,12 +121,12 @@ public sealed class TargetFinder(
             return true;
         }
 
-        var refused = veto.TargetRefuses(attacker, target);
+        var refused = Veto.TargetRefuses(attacker, target);
         if (!refused && (target.Character.Combat.Side != attacker.Character.Combat.Side || allowAlly))
         {
             var saved = attacker.Target;
             attacker.Target = target;
-            refused |= veto.AttackerRefuses(attacker);
+            refused |= Veto.AttackerRefuses(attacker);
             attacker.Target = saved;
         }
         else

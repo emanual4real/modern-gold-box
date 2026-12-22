@@ -115,7 +115,7 @@ public interface ICombatAiServices
     /// <summary>CharHlp.DirTowardTarget(creature, target): 0..7.</summary>
     byte DirectionToward(RoundCreature creature, RoundCreature? target);
 
-    /// <summary>CbtActs.AttemptFlee: true when the creature got away.</summary>
+    /// <summary>CbtActs.AttemptFlee: the creature gets away or is blocked; its actions end either way, so true.</summary>
     bool AttemptFlee(RoundCreature creature);
 
     /// <summary>CbtMap.SetCreatureFacing, CbtActs.AttacksOfOpportunity and the show-turn flag, as the step begins.</summary>
