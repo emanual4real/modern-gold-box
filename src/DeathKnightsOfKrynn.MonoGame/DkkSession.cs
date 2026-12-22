@@ -184,6 +184,8 @@ public sealed class DkkSession(
 
         public void ReplaceMember(int index, DeathKnightsCharacter character) => machine.ReplaceMember(index, character);
 
+        public void RemoveCurrent() => machine.RemoveCurrent();
+
         public BaseItemTable? BaseItems => machine.BaseItems;
 
         private CampWork? work;

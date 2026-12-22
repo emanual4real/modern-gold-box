@@ -128,7 +128,7 @@ public sealed class ScriptMachine
     // (chargen.pas:1284-1311): the member before the removed one becomes
     // current, or the one after when the first is removed.
     // Unimplemented: redrawing the party and freeing its icon.
-    private void RemoveCurrent()
+    public void RemoveCurrent()
     {
         if (CurrentIndex < 0)
         {

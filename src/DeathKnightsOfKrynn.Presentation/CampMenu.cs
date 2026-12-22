@@ -58,6 +58,9 @@ public interface ICampState
     /// <summary>Replaces a party member (camp.pas:RestForSpellPrep stores the preparation time in the member).</summary>
     void ReplaceMember(int index, DeathKnightsCharacter character);
 
+    /// <summary>chargen.pas:RemoveCreature(False, True): the current member leaves the party, the one before it becomes current.</summary>
+    void RemoveCurrent();
+
     /// <summary>The three moons' phases, for the frames.</summary>
     IReadOnlyList<int> MoonPhases { get; }
 
@@ -79,8 +82,7 @@ public interface ICampState
 /// horizontal menu Save View Magic Rest Alter Fix Exit, with the Quit to DOS question after a save, and Alter's Order, Speed and Level.
 /// The host acts on what it returns, so the update loop never blocks.
 /// </summary>
-// Unimplemented: the View sheet's sub-menus (viewchar.pas:380-390), Alter's Drop (camp.pas:799, needs CharGen.RemoveCreature, D6) and the pause of
-// PrintCreatureMessage (only Drop uses it).
+// Unimplemented: the rule-book check (camp.pas:1334, D1).
 public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, PartyPanel panel, ICampState state, DkkFrames frames, DkkGraphics graphics)
 {
     public const string PartyMakesCamp = "the party makes camp";
@@ -450,8 +452,8 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
                 StartIcon(canvas);
                 break;
             default:
-                // Unimplemented: Drop (camp.pas:799).
-                OpenAlter(canvas);
+                flowEnd = OpenAlter;
+                StartFlow(canvas, DropFlow(canvas));
                 break;
         }
     }

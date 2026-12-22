@@ -39,6 +39,8 @@ public sealed class CampMenuTests
 
         public void ReplaceMember(int index, DeathKnightsCharacter character) => Machine?.ReplaceMember(index, character);
 
+        public void RemoveCurrent() => Machine?.RemoveCurrent();
+
         public DeathKnightsOfKrynn.Formats.Scripting.CampWork Work => work ??= Machine?.BeginCampWork() ?? throw new NotSupportedException();
 
         private DeathKnightsOfKrynn.Formats.Scripting.CampWork? work;
@@ -397,6 +399,57 @@ public sealed class CampMenuTests
         Type(menu, canvas, "10\r");
         Assert.Equal(40, state.Machine.Party[0].Money.Steel);
         Assert.Equal(10, state.Machine.Party[1].Money.Steel);
+    }
+
+    private static State CampingTwo()
+    {
+        var state = Camping();
+        state.Machine!.Party = [state.Current!, PartyPanelTests.Member("Caramon")];
+        return state;
+    }
+
+    // camp.pas:811-818: the member is asked about, and a yes lets them go; the one before them becomes current.
+    [Fact]
+    public void DroppingAMemberRemovesThemFromTheParty()
+    {
+        var state = CampingTwo();
+        state.Machine!.SelectCharacter(1);
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'A', false); // Alter
+        menu.PressKey(canvas, 'D', false); // Drop
+        menu.PressKey(canvas, 'Y', false);
+        menu.Advance(canvas, 5000); // the farewell
+        var left = Assert.Single(state.Machine.Party);
+        Assert.Equal("Tas", left.Identity.Name);
+        Assert.Equal(0, state.Machine.CurrentIndex);
+    }
+
+    // camp.pas:819-820: No keeps them.
+    [Fact]
+    public void DroppingAndAnsweringNoKeepsTheMember()
+    {
+        var state = CampingTwo();
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'A', false);
+        menu.PressKey(canvas, 'D', false);
+        menu.PressKey(canvas, '\r', false); // the default is No
+        menu.Advance(canvas, 5000);
+        Assert.Equal(2, state.Machine!.Party.Count);
+    }
+
+    // camp.pas:801-809: the only member cannot be dropped except by quitting.
+    [Fact]
+    public void DroppingTheOnlyMemberAsksToQuit()
+    {
+        var state = Camping();
+        var quit = false;
+        var (menu, canvas) = Open(state);
+        menu.QuitRequested = () => quit = true;
+        menu.PressKey(canvas, 'A', false);
+        menu.PressKey(canvas, 'D', false);
+        menu.PressKey(canvas, 'Y', false);
+        Assert.True(quit);
+        Assert.Empty(state.Machine!.Party);
     }
 
     private static State CampingPaladin()

@@ -129,6 +129,7 @@ public sealed class DkkGame : GoldBoxHost
             campPending = false;
             camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
             camp.Closed = CampClosed;
+            camp.QuitRequested = Exit;
             camp.Begin(canvas);
             return;
         }
