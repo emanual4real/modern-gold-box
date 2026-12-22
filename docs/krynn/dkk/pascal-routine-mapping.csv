@@ -559,12 +559,12 @@ intro,Introduction,Not started,,,origin source/death-knights-of-krynn/src/intro.
 intro,DelayOrKey,Not started,,,origin source/death-knights-of-krynn/src/intro.pas:18,
 intro,FinishIntroduction,Not started,,,origin source/death-knights-of-krynn/src/intro.pas:32,
 intro,Credits,Not started,,,origin source/death-knights-of-krynn/src/intro.pas:36,
-joystick,ProbeJoystick,Not started,,,origin source/death-knights-of-krynn/src/joystick.pas:10,
-joystick,JoyZone,Not started,,,origin source/death-knights-of-krynn/src/joystick.pas:16,
+joystick,ProbeJoystick,Not applicable,,,origin source/death-knights-of-krynn/src/joystick.pas:10,"Tests derived from the Pascal. game port probe; no game port on the host"
+joystick,JoyZone,Implemented,PointerRules.JoyZone,PointerRulesTests,origin source/death-knights-of-krynn/src/joystick.pas:16,"Tests derived from the Pascal. the threshold lookup; the port read is the host"
 joystick,JoyButton,Not started,,,origin source/death-knights-of-krynn/src/joystick.pas:23,
-joystick,GetJoystick,Not started,,,origin source/death-knights-of-krynn/src/joystick.pas:28,
+joystick,GetJoystick,Partial,PointerRules.JoystickButton,PointerRulesTests,origin source/death-knights-of-krynn/src/joystick.pas:28,"Tests derived from the Pascal. button choice only"
 joystick,CalibrateJoystick,Not started,,,origin source/death-knights-of-krynn/src/joystick.pas:34,
-joystick,ReadJoystick,Not started,,,origin source/death-knights-of-krynn/src/joystick.pas:43,
+joystick,ReadJoystick,Not applicable,,,origin source/death-knights-of-krynn/src/joystick.pas:43,"Tests derived from the Pascal. game port read; no game port on the host"
 magic,SpellSelection,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:16,"The menu is a screen (queue F)."
 magic,GenerateSpellList,Implemented,SpellRules.GenerateSpellList,SpellListTests,origin source/death-knights-of-krynn/src/magic.pas:24,"Tests derived from the Pascal. The menu itself (SpellSelection) is a screen."
 magic,CalcSpellRange,Implemented,SpellRules.CalcSpellRange,SpellRulesTests,origin source/death-knights-of-krynn/src/magic.pas:30,"Tests derived from the Pascal."
@@ -752,14 +752,14 @@ money,AddWeight,Implemented,MoneyRules.AddWeight,MoneyRulesTests,origin source/d
 money,GiveSteel,Partial,MoneyRules.GiveSteel,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:118,"Tests derived from the Pascal. message is a screen"
 money,CountPoolers,Implemented,MoneyRules.CountPoolers,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:220,"Tests derived from the Pascal. ok"
 money,TakeMoney,Partial,MoneyRules.TakeMoney,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:321,"Tests derived from the Pascal. message is a screen"
-mouse,InitMouse,Not started,,,origin source/death-knights-of-krynn/src/mouse.pas:10,
-mouse,ShowMouse,Not started,,,origin source/death-knights-of-krynn/src/mouse.pas:13,
-mouse,HideMouse,Not started,,,origin source/death-knights-of-krynn/src/mouse.pas:16,
+mouse,InitMouse,Not applicable,,,origin source/death-knights-of-krynn/src/mouse.pas:10,"Tests derived from the Pascal. INT 33h driver; the host window supplies the pointer"
+mouse,ShowMouse,Not applicable,,,origin source/death-knights-of-krynn/src/mouse.pas:13,"Tests derived from the Pascal. INT 33h driver; the host window supplies the pointer"
+mouse,HideMouse,Not applicable,,,origin source/death-knights-of-krynn/src/mouse.pas:16,"Tests derived from the Pascal. INT 33h driver; the host window supplies the pointer"
 mouse,GetMouse,Not started,,,origin source/death-knights-of-krynn/src/mouse.pas:23,
-mouse,SetMouse,Not started,,,origin source/death-knights-of-krynn/src/mouse.pas:28,
-mouse,SetMouseCursor,Not started,,,origin source/death-knights-of-krynn/src/mouse.pas:34,
-mouse,ResetMouse,Not started,,,origin source/death-knights-of-krynn/src/mouse.pas:37,
-mouse,MouseDirection,Not started,,,origin source/death-knights-of-krynn/src/mouse.pas:48,
+mouse,SetMouse,Not applicable,,,origin source/death-knights-of-krynn/src/mouse.pas:28,"Tests derived from the Pascal. INT 33h driver; the host window supplies the pointer"
+mouse,SetMouseCursor,Not applicable,,,origin source/death-knights-of-krynn/src/mouse.pas:34,"Tests derived from the Pascal. INT 33h driver; the host window supplies the pointer"
+mouse,ResetMouse,Not applicable,,,origin source/death-knights-of-krynn/src/mouse.pas:37,"Tests derived from the Pascal. INT 33h driver; the host window supplies the pointer"
+mouse,MouseDirection,Implemented,PointerRules.MouseDirection,PointerRulesTests,origin source/death-knights-of-krynn/src/mouse.pas:48,"Tests derived from the Pascal. rule only"
 musdrv,DriverCall,Not started,,,origin source/death-knights-of-krynn/src/musdrv.pas:15,
 musdrv,StartDriver,Not started,,,origin source/death-knights-of-krynn/src/musdrv.pas:22,
 musdrv,StartPlayback,Not started,,,origin source/death-knights-of-krynn/src/musdrv.pas:26,
