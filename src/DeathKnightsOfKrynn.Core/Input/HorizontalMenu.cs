@@ -163,6 +163,58 @@ public sealed class HorizontalMenu
         return 255;
     }
 
+    /// <summary>GDVars.menuClickChanged: the last click chose a word that was not the highlighted one.</summary>
+    public bool ClickChanged { get; private set; }
+
+    /// <summary>
+    /// menucore.pas:HandleMenuRowClick (327-355): a click on the menu's rows picks the word under the column. <paramref name="menuRow"/>
+    /// is the row of the first line (23 or 24) and <paramref name="queryLength"/> the label's width. Returns the answer, or null when
+    /// no word was hit.
+    /// </summary>
+    public byte? ClickWord(int column, int row, int menuRow, int queryLength)
+    {
+        column++;
+        if (queryLength >= column)
+        {
+            return null;
+        }
+        column -= queryLength;
+        var at = WorkMenu.IndexOf('@') + 1;
+        if (TwoRows)
+        {
+            if (menuRow < row)
+            {
+                column += at;
+            }
+            else if (at <= column)
+            {
+                return null;
+            }
+        }
+        for (var current = 1; current <= last[0]; current++)
+        {
+            if (first[current] <= column && last[current] >= column)
+            {
+                ClickChanged = current != SelectedChoice;
+                SelectedChoice = current;
+                ExtendedKey = false;
+                return MapMenuKey(WorkMenu[first[current] - 1]);
+            }
+        }
+        return null;
+    }
+
+    /// <summary>menucore.pas:AcceptCurrent (217-224): the answer for Enter, the highlighted word's hotkey.</summary>
+    public byte AcceptCurrent()
+    {
+        ExtendedKey = false;
+        var c = first[SelectedChoice] > 0 ? WorkMenu[first[SelectedChoice] - 1] : (char)13;
+        return MapMenuKey(c == 0 ? (char)13 : c);
+    }
+
+    /// <summary>GDVars.menuExtendedKey, set by a click that answers with an arrow or Escape.</summary>
+    public void SetExtendedKey(bool extended) => ExtendedKey = extended;
+
     private void MoveLeft() => SelectedChoice = SelectedChoice == 1 ? last[0] : SelectedChoice - 1;
 
     private void MoveRight() => SelectedChoice = SelectedChoice == last[0] ? 1 : SelectedChoice + 1;

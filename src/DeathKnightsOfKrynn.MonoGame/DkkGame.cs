@@ -21,7 +21,7 @@ public sealed class DkkGame : GoldBoxHost
     private Texture2D? texture;
     private readonly CanvasText? text;
     private readonly ExplorationMenus? menus;
-    private readonly Queue<char> typed = new();
+    private readonly DkkInput input;
 
     private readonly string contentDirectory;
 
@@ -36,14 +36,8 @@ public sealed class DkkGame : GoldBoxHost
             text = new CanvasText(font);
             menus = new ExplorationMenus(new HorizontalMenuView(text, new HorizontalMenu()));
         }
-        Window.TextInput += (_, e) =>
-        {
-            // Typed characters only; Enter, Backspace and Escape come from the key presses.
-            if (e.Character >= ' ' && e.Character < 127)
-            {
-                typed.Enqueue(e.Character);
-            }
-        };
+        input = new DkkInput(new GameKeyState { MousePresent = true, ExitGame = Exit });
+        Window.TextInput += (_, e) => input.Type(e.Character);
     }
 
     // The screen keeps what is drawn, as the original's does: the scene is drawn again when the party moves or the game loads, and
@@ -68,15 +62,21 @@ public sealed class DkkGame : GoldBoxHost
         }
         if (menus is not null && text is not null)
         {
-            foreach (var (key, extended) in ReadMenuKeys())
+            foreach (var press in input.Poll(
+                keyboard,
+                Mouse.GetState(),
+                GamePad.GetState(PlayerIndex.One),
+                FrameBounds()))
             {
-                if (key == '\u001b' && !extended && !menus.ExtendedMode)
+                if (press.Key == '\u001b' && !press.Extended && !press.IsClick && !menus.ExtendedMode)
                 {
                     // Escape in the main menu leaves the game; the original's Escape there does nothing.
                     Exit();
                     break;
                 }
-                var command = menus.PressKey(canvas, key, extended, text);
+                var command = press.IsClick
+                    ? menus.PressClick(canvas, press.ClickColumn!.Value, press.ClickRow!.Value, text)
+                    : menus.PressKey(canvas, press.Key, press.Extended, text);
                 if (command is { } move)
                 {
                     Apply(move);
@@ -85,39 +85,6 @@ public sealed class DkkGame : GoldBoxHost
             }
         }
         base.Update(gameTime);
-    }
-
-    // The keys of this update as ReadGameKey gives them: a typed character, or an extended code after #0 for the arrows.
-    private IEnumerable<(char Key, bool Extended)> ReadMenuKeys()
-    {
-        if (KeyPresses.IsPressed(Keys.Up))
-        {
-            yield return ((char)72, true);
-        }
-        if (KeyPresses.IsPressed(Keys.Down))
-        {
-            yield return ((char)80, true);
-        }
-        if (KeyPresses.IsPressed(Keys.Left))
-        {
-            yield return ((char)75, true);
-        }
-        if (KeyPresses.IsPressed(Keys.Right))
-        {
-            yield return ((char)77, true);
-        }
-        if (KeyPresses.IsPressed(Keys.Enter))
-        {
-            yield return ('\r', false);
-        }
-        if (KeyPresses.IsPressed(Keys.Escape))
-        {
-            yield return ('\u001b', false);
-        }
-        while (typed.Count > 0)
-        {
-            yield return (typed.Dequeue(), false);
-        }
     }
 
     private void Apply(ExplorationCommand command)

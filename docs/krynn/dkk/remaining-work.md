@@ -46,16 +46,16 @@ Each item names what it needs first. Sizes: S under a day, M a few days, L about
 
 ### A. The text and menu foundation (D3 and D5 decided)
 
-Nothing visible can be built before this. It is shared by every screen. A1 to A4 are done for the exploration screen (2026-12-22); what each leaves is named below.
+Nothing visible can be built before this. It is shared by every screen. A1 to A4 are done for the exploration screen (2026-12-22); what each leaves is named below. Joystick (D7) is a gamepad with a half-travel dead zone until you decide.
 
-1. **A1. Text rendering — done except `ReadString`, `ReadNumber`, `DisplayAndPause`, `PrintAndPause`, `PauseOnly` (the host's key and timer waits) and the slow-text pacing.** (`textrend`, 23 routines): the 8x8 font on the indexed canvas, colors, `DisplayString`, `PrintSpaces`, `ClearRect`,
+1. **A1. Text rendering — done (2026-12-22)**, `StringPrompt`, `NumberPrompt` and `MessagePause` take the key and timer waits a step at a time; only the slow-text pacing is left (D3's message pacing). (`textrend`, 23 routines): the 8x8 font on the indexed canvas, colors, `DisplayString`, `PrintSpaces`, `ClearRect`,
    `RightAlignString`, `ReadString`, `ReadNumber`, the message window and `DisplayAndPause`/`PrintAndPause`/`PauseOnly`. M. Much already
    exists in CoK and `ModernGoldBox.MonoGame` (text grid, font reader); decide D5 first.
 2. **A2. Borders and frames — done** (`DkkFrames`: all eight routines).
-3. **A3. Menus — `HorizontalMenuView` (MenuHorizontal drawing and keys, `YesNoMenu`) done; `MenuVertical`, its paging and the click handlers are not.** Original text: (`menucore`, 32 not started): drawing and key loop of `MenuHorizontal` over the ported `HorizontalMenu`; `MenuVertical`
+3. **A3. Menus — done**: `HorizontalMenuView`, `VerticalMenuView` (`MenuVertical`, paging, lines, labels) and every click rule (`MenuClickRules`). Left: the menu timeout and the portrait animation of `MenuHorizontal` (they need portraits, A5). Original text: (`menucore`, 32 not started): drawing and key loop of `MenuHorizontal` over the ported `HorizontalMenu`; `MenuVertical`
    with paging, line moves, `SelectLine`, labels; the mouse click handlers (party, arena, area map, wilderness, menu row, modify screen);
    `YesNoMenu`. M to L.
-4. **A4. Input host — keyboard done (`DkkGame` feeds typed characters and arrows to the menu; the mouse cursor shows); mouse clicks, joystick and `GameKeyRules` are not wired.** Original text:: keyboard, mouse and joystick feeding `GameKeyRules`, `HorizontalMenu` and `PointerRules`; the mouse cursor (`mapcurs`,
+4. **A4. Input host — done**: `DkkInput` feeds the keyboard, the mouse (left button Enter with a click, right button Escape; clicks on the menu row and on the 3D view while the arrow keys are up), a gamepad as the joystick, and the Ctrl keys of `GameKeyRules`. The mouse cursor is the window's. Left: the party-panel, arena, overland and modify-screen clicks are ready as rules but their screens do not exist (B4, E2, D4), and `mapcurs` is the overland party cursor, which belongs to B3. Original text:: keyboard, mouse and joystick feeding `GameKeyRules`, `HorizontalMenu` and `PointerRules`; the mouse cursor (`mapcurs`,
    2) and `ShowMouse`/`HideMouse` as pointer visibility. S to M.
 5. **A5. Graphics primitives** (`blit`, 18 not started; `portrait`, 6; `sym8x8`): tile blits per adapter become canvas operations; `MirrorPic`,
    `RemapPic`, `GrabPic`, `ShowPic`, `FlushView`, `AllocPic`/`FreePic`; pictures, big pictures, animations and the portrait animation

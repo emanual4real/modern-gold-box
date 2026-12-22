@@ -562,7 +562,7 @@ intro,Credits,Not started,,,origin source/death-knights-of-krynn/src/intro.pas:3
 joystick,ProbeJoystick,Not applicable,,,origin source/death-knights-of-krynn/src/joystick.pas:10,"Tests derived from the Pascal. game port probe; no game port on the host"
 joystick,JoyZone,Implemented,PointerRules.JoyZone,PointerRulesTests,origin source/death-knights-of-krynn/src/joystick.pas:16,"Tests derived from the Pascal. the threshold lookup; the port read is the host"
 joystick,JoyButton,Not started,,,origin source/death-knights-of-krynn/src/joystick.pas:23,
-joystick,GetJoystick,Partial,PointerRules.JoystickButton,PointerRulesTests,origin source/death-knights-of-krynn/src/joystick.pas:28,"Tests derived from the Pascal. button choice only"
+joystick,GetJoystick,Partial,DkkInput.Poll,PointerRulesTests,origin source/death-knights-of-krynn/src/joystick.pas:28,"A gamepad stands for the stick (host code, not unit tested); no calibration"
 joystick,CalibrateJoystick,Not started,,,origin source/death-knights-of-krynn/src/joystick.pas:34,
 joystick,ReadJoystick,Not applicable,,,origin source/death-knights-of-krynn/src/joystick.pas:43,"Tests derived from the Pascal. game port read; no game port on the host"
 magic,SpellSelection,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:16,"The menu is a screen (queue F)."
@@ -694,48 +694,48 @@ mapview,DisplayMapView,Partial,,,origin source/death-knights-of-krynn/src/mapvie
 mapview,HorizonUpperColorOf,Implemented,ViewColorRules.HorizonUpperColor,PathingRulesTests,origin source/death-knights-of-krynn/src/mapview.pas:25,"Tests derived from the Pascal. colors only"
 mapview,HorizonLowerColorOf,Implemented,ViewColorRules.HorizonLowerColor,PathingRulesTests,origin source/death-knights-of-krynn/src/mapview.pas:36,"Tests derived from the Pascal. colors only"
 mapview,FloorColorOf,Implemented,ViewColorRules.WallColor,PathingRulesTests,origin source/death-knights-of-krynn/src/mapview.pas:47,"Tests derived from the Pascal. colors only"
-menucore,MenuRowAt,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:19,
+menucore,MenuRowAt,Implemented,VerticalMenuList.RowAt,VerticalMenuListTests,origin source/death-knights-of-krynn/src/menucore.pas:19,"List rows are a managed list"
 menucore,AppendChoice,Implemented,HorizontalMenu.AppendChoice,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:24,"Tests derived from the Pascal. rule only"
 menucore,EnableChoices,Implemented,HorizontalMenu.EnableChoices,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:28,"Tests derived from the Pascal. rule only"
 menucore,MenuHorizontal,Partial,HorizontalMenu,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:40,"Tests derived from the Pascal. keyboard rules only; mouse, timeout, animation and drawing unimplemented"
 menucore,ClearBottomLine,Implemented,ExplorationMenus,HorizontalMenuViewTests,origin source/death-knights-of-krynn/src/menucore.pas:43,"Row 24, 40 cells"
-menucore,MenuVertical,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:61,
+menucore,MenuVertical,Implemented,VerticalMenuView,MenuClickAndVerticalTests,origin source/death-knights-of-krynn/src/menucore.pas:61,"A key or click at a time; menuIndex, page top and redraw are passed in and read back"
 menucore,YesNoMenu,Implemented,HorizontalMenuView.OpenYesNo,HorizontalMenuViewTests,origin source/death-knights-of-krynn/src/menucore.pas:69,"Tests derived from menucore.pas"
-menucore,AllocStringList,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:75,
-menucore,FreeMenuRows,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:79,
-menucore,MenuRowCount,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:105,
+menucore,AllocStringList,Not applicable,,,origin source/death-knights-of-krynn/src/menucore.pas:75,"Rows are a managed list"
+menucore,FreeMenuRows,Not applicable,,,origin source/death-knights-of-krynn/src/menucore.pas:79,"Rows are a managed list"
+menucore,MenuRowCount,Implemented,VerticalMenuList.Count,VerticalMenuListTests,origin source/death-knights-of-krynn/src/menucore.pas:105,"List rows are a managed list"
 menucore,BuildSpans,Implemented,HorizontalMenu (private BuildSpans),HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:161,"Tests derived from the Pascal. spans only"
 menucore,DisplayOption,Implemented,HorizontalMenuView.DisplayOption,HorizontalMenuViewTests,origin source/death-knights-of-krynn/src/menucore.pas:186,"Tests derived from menucore.pas"
 menucore,AcceptCurrent,Implemented,HorizontalMenu.PressKey,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:221,"Tests derived from the Pascal. Enter branch"
-menucore,PartyClick,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:231,
-menucore,HandlePartyClick,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:242,
-menucore,ArenaClick,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:269,
-menucore,HandleArenaClick,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:277,
-menucore,ViewAreaClick,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:294,
-menucore,HandleAreaMapClick,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:301,
-menucore,WildernessClick,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:309,
-menucore,HandleWildernessClick,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:317,
-menucore,MenuRowClicked,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:326,
-menucore,HandleMenuRowClick,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:332,
-menucore,ModifyScreenClicked,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:360,
-menucore,HandleModifyClick,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:366,
-menucore,VerticalMenuClicked,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:387,
-menucore,HandleHotspotClick,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:394,
+menucore,PartyClick,Implemented,MenuClickRules.PartyClick,MenuClickRulesTests,origin source/death-knights-of-krynn/src/menucore.pas:231,"Tests derived from menucore.pas"
+menucore,HandlePartyClick,Implemented,HorizontalMenuView.PressClick,MenuClickAndVerticalTests,origin source/death-knights-of-krynn/src/menucore.pas:242,"The party is the caller's: the context gives its size and the current and selected member"
+menucore,ArenaClick,Implemented,MenuClickRules.ArenaClick,MenuClickRulesTests,origin source/death-knights-of-krynn/src/menucore.pas:269,"Tests derived from menucore.pas"
+menucore,HandleArenaClick,Implemented,MenuClickRules.ArenaKey,MenuClickRulesTests,origin source/death-knights-of-krynn/src/menucore.pas:277,"The origin cell comes from the context"
+menucore,ViewAreaClick,Implemented,MenuClickRules.ViewAreaClick,MenuClickRulesTests,origin source/death-knights-of-krynn/src/menucore.pas:294,"Tests derived from menucore.pas"
+menucore,HandleAreaMapClick,Implemented,MenuClickRules.ViewAreaKey,MenuClickRulesTests,origin source/death-knights-of-krynn/src/menucore.pas:301,"Tests derived from menucore.pas"
+menucore,WildernessClick,Implemented,MenuClickRules.WildernessClick,MenuClickRulesTests,origin source/death-knights-of-krynn/src/menucore.pas:309,"Tests derived from menucore.pas"
+menucore,HandleWildernessClick,Implemented,MenuClickRules.WildernessKey,MenuClickRulesTests,origin source/death-knights-of-krynn/src/menucore.pas:317,"Tests derived from menucore.pas"
+menucore,MenuRowClicked,Implemented,HorizontalMenuView.PressClick,MenuClickAndVerticalTests,origin source/death-knights-of-krynn/src/menucore.pas:326,"Tests derived from menucore.pas"
+menucore,HandleMenuRowClick,Implemented,HorizontalMenu.ClickWord,MenuClickRulesTests,origin source/death-knights-of-krynn/src/menucore.pas:332,"Tests derived from menucore.pas"
+menucore,ModifyScreenClicked,Implemented,HorizontalMenuView.PressClick,MenuClickAndVerticalTests,origin source/death-knights-of-krynn/src/menucore.pas:360,"Tests derived from menucore.pas"
+menucore,HandleModifyClick,Implemented,MenuClickRules.ModifyClick,MenuClickRulesTests,origin source/death-knights-of-krynn/src/menucore.pas:366,"Tests derived from menucore.pas"
+menucore,VerticalMenuClicked,Implemented,MenuClickRules.VerticalMenuClicked,MenuClickRulesTests,origin source/death-knights-of-krynn/src/menucore.pas:387,"Tests derived from menucore.pas"
+menucore,HandleHotspotClick,Implemented,MenuClickRules.HotspotClick,MenuClickRulesTests,origin source/death-knights-of-krynn/src/menucore.pas:394,"Tests derived from menucore.pas"
 menucore,MoveLeft,Implemented,HorizontalMenu.PressKey,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:408,"Tests derived from the Pascal. no redraw"
 menucore,MoveRight,Implemented,HorizontalMenu.PressKey,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:419,"Tests derived from the Pascal. no redraw"
 menucore,MoveVertical,Implemented,HorizontalMenu.PressKey,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:430,"Tests derived from the Pascal. no redraw"
 menucore,NormalizeMenu,Implemented,HorizontalMenu.Begin,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:446,"Tests derived from the Pascal. rule only"
 menucore,MapMenuKey,Implemented,HorizontalMenu.MapMenuKey,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:485,"Tests derived from the Pascal. rule only"
-menucore,LastLabelBefore,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:684,
-menucore,DrawPage,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:706,
-menucore,FirstNonBlank,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:736,
-menucore,LastNonBlank,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:749,
-menucore,HighlightLine,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:760,
-menucore,UnhighlightLine,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:774,
-menucore,SkipLabels,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:792,
-menucore,MovePage,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:818,
-menucore,MoveLine,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:838,
-menucore,SelectLine,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:864,
+menucore,LastLabelBefore,Implemented,VerticalMenuList.LastLabelBefore,VerticalMenuListTests,origin source/death-knights-of-krynn/src/menucore.pas:684,"Tests derived from menucore.pas"
+menucore,DrawPage,Implemented,VerticalMenuView.DrawPage,MenuClickAndVerticalTests,origin source/death-knights-of-krynn/src/menucore.pas:706,"Tests derived from menucore.pas"
+menucore,FirstNonBlank,Implemented,VerticalMenuList.FirstNonBlank,VerticalMenuListTests,origin source/death-knights-of-krynn/src/menucore.pas:736,"Tests derived from menucore.pas"
+menucore,LastNonBlank,Implemented,VerticalMenuList.LastNonBlank,VerticalMenuListTests,origin source/death-knights-of-krynn/src/menucore.pas:749,"Tests derived from menucore.pas"
+menucore,HighlightLine,Implemented,VerticalMenuView.Highlight,MenuClickAndVerticalTests,origin source/death-knights-of-krynn/src/menucore.pas:760,"Tests derived from menucore.pas"
+menucore,UnhighlightLine,Implemented,VerticalMenuView.Unhighlight,MenuClickAndVerticalTests,origin source/death-knights-of-krynn/src/menucore.pas:774,"Tests derived from menucore.pas"
+menucore,SkipLabels,Implemented,VerticalMenuList.SkipLabels,VerticalMenuListTests,origin source/death-knights-of-krynn/src/menucore.pas:792,"SOURCE DEFECT: nil past the list; the port stops"
+menucore,MovePage,Implemented,VerticalMenuList.MovePage,VerticalMenuListTests,origin source/death-knights-of-krynn/src/menucore.pas:818,"Tests derived from menucore.pas"
+menucore,MoveLine,Implemented,VerticalMenuList.MoveLine,VerticalMenuListTests,origin source/death-knights-of-krynn/src/menucore.pas:838,"Tests derived from menucore.pas"
+menucore,SelectLine,Implemented,VerticalMenuView.Done,MenuClickAndVerticalTests,origin source/death-knights-of-krynn/src/menucore.pas:864,"Tests derived from menucore.pas"
 money,CheckOverload,Implemented,MoneyRules.CheckOverload,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:13,"Tests derived from the Pascal. ok"
 money,PoolMoney,Implemented,MoneyRules.PoolMoney,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:17,"Tests derived from the Pascal. ok"
 money,ShareMoney,Implemented,MoneyRules.ShareMoney,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:25,"Tests derived from the Pascal. ok"
@@ -755,7 +755,7 @@ money,TakeMoney,Partial,MoneyRules.TakeMoney,MoneyRulesTests,origin source/death
 mouse,InitMouse,Not applicable,,,origin source/death-knights-of-krynn/src/mouse.pas:10,"Tests derived from the Pascal. INT 33h driver; the host window supplies the pointer"
 mouse,ShowMouse,Not applicable,,,origin source/death-knights-of-krynn/src/mouse.pas:13,"Tests derived from the Pascal. INT 33h driver; the host window supplies the pointer"
 mouse,HideMouse,Not applicable,,,origin source/death-knights-of-krynn/src/mouse.pas:16,"Tests derived from the Pascal. INT 33h driver; the host window supplies the pointer"
-mouse,GetMouse,Not started,,,origin source/death-knights-of-krynn/src/mouse.pas:23,
+mouse,GetMouse,Partial,DkkInput.Poll,,origin source/death-knights-of-krynn/src/mouse.pas:23,"Host code with no unit test: the window mouse state gives the click and its cell"
 mouse,SetMouse,Not applicable,,,origin source/death-knights-of-krynn/src/mouse.pas:28,"Tests derived from the Pascal. INT 33h driver; the host window supplies the pointer"
 mouse,SetMouseCursor,Not applicable,,,origin source/death-knights-of-krynn/src/mouse.pas:34,"Tests derived from the Pascal. INT 33h driver; the host window supplies the pointer"
 mouse,ResetMouse,Not applicable,,,origin source/death-knights-of-krynn/src/mouse.pas:37,"Tests derived from the Pascal. INT 33h driver; the host window supplies the pointer"
@@ -844,13 +844,13 @@ textrend,RenderChar,Implemented,CanvasText.RenderChar,CanvasTextTests,origin sou
 textrend,PrintSpaces,Implemented,CanvasText.PrintSpaces,CanvasTextTests,origin source/death-knights-of-krynn/src/textrend.pas:51,"Tests derived from textrend.pas"
 textrend,DisplayString,Implemented,CanvasText.DisplayString,CanvasTextTests,origin source/death-knights-of-krynn/src/textrend.pas:60,"Tests derived from textrend.pas"
 textrend,DisplayMessageWindow,Partial,MessageWindow.Print,MessageWindowTests,origin source/death-knights-of-krynn/src/textrend.pas:76,"Slow text delay not applied; the key wait is Continue"
-textrend,ReadString,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:86,
-textrend,ReadNumber,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:94,
-textrend,DisplayAndPause,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:100,
+textrend,ReadString,Implemented,StringPrompt,MessagePromptTests,origin source/death-knights-of-krynn/src/textrend.pas:86,"SOURCE DEFECTs kept: Escape does not cancel; a gap after the query"
+textrend,ReadNumber,Implemented,NumberPrompt,MessagePromptTests,origin source/death-knights-of-krynn/src/textrend.pas:94,"SOURCE DEFECT kept: 65536 is accepted and wraps to 0"
+textrend,DisplayAndPause,Implemented,MessagePause.DisplayAndPause,MessagePromptTests,origin source/death-knights-of-krynn/src/textrend.pas:100,"The key wait is PressKey"
 textrend,GetTicks,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:104,
 textrend,ClearScreen,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:107,
-textrend,PrintAndPause,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:113,
-textrend,PauseOnly,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:116,
+textrend,PrintAndPause,Implemented,MessagePause.PrintAndPause,MessagePromptTests,origin source/death-knights-of-krynn/src/textrend.pas:113,"The delay is Advance"
+textrend,PauseOnly,Implemented,MessagePause.PauseOnly,MessagePromptTests,origin source/death-knights-of-krynn/src/textrend.pas:116,"The delay is Advance"
 textrend,ClearRect,Implemented,CanvasText.ClearRect,CanvasTextTests,origin source/death-knights-of-krynn/src/textrend.pas:123,"Tests derived from textrend.pas"
 textrend,RightAlignString,Implemented,CanvasText.RightAlign,CanvasTextTests,origin source/death-knights-of-krynn/src/textrend.pas:128,"Tests derived from textrend.pas"
 textrend,RenderCharCga,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:146,

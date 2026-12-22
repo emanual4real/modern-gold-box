@@ -56,27 +56,43 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
         }
     }
 
+    /// <summary>The click rules' view of the exploration screen: the 3D view with no party panel yet.</summary>
+    public MenuClickContext Click { get; } = new() { Interface = InterfaceState.View3D };
+
     /// <summary>One key. Returns the command when the arrow keys of the move mode ask for one; the menu is open again afterwards.</summary>
     public ExplorationCommand? PressKey(IndexedCanvas canvas, char key, bool extended, CanvasText text)
     {
         var answer = view.PressKey(canvas, key, extended);
-        if (answer is null)
-        {
-            return null;
-        }
+        return answer is null ? null : Handle(canvas, answer.Value, view.Menu.ExtendedKey, text);
+    }
+
+    /// <summary>
+    /// A click on a character cell (menucore.pas:571-621). On the 3D view's cells while the arrow keys' menu is up it is the arrow of
+    /// that cell; on the menu's row it picks the word; elsewhere with several words it is Escape.
+    /// </summary>
+    public ExplorationCommand? PressClick(IndexedCanvas canvas, int column, int row, CanvasText text)
+    {
+        Click.ExtendedMode = extendedMode;
+        return view.PressClick(canvas, column, row, Click) is { } answer
+            ? Handle(canvas, answer.Value, answer.Extended, text)
+            : null;
+    }
+
+    private ExplorationCommand? Handle(IndexedCanvas canvas, byte answer, bool extendedKey, CanvasText text)
+    {
         ExplorationCommand? command = null;
         var menu = view.Menu;
         if (!extendedMode)
         {
             savedChoice = menu.SelectedChoice;
-            if (!menu.ExtendedKey && answer == 0)
+            if (!extendedKey && answer == 0)
             {
                 // #0: Move. ClearBottomLine (menucore.pas:654-657), then the arrow keys' menu.
                 text.PrintSpaces(canvas, 0, 24, 0, 40);
                 extendedMode = true;
             }
         }
-        else if (!menu.ExtendedKey)
+        else if (!extendedKey)
         {
             if (answer == 0)
             {
@@ -85,7 +101,7 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
         }
         else
         {
-            switch ((char)answer.Value)
+            switch ((char)answer)
             {
                 case Up:
                     command = ExplorationCommand.MoveForward;

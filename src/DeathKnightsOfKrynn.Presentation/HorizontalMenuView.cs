@@ -3,13 +3,16 @@ using ModernGoldBox.Presentation;
 
 namespace DeathKnightsOfKrynn.Presentation;
 
+/// <summary>What a click answered: the value as <see cref="HorizontalMenu"/> gives it, and what the click chose beyond a key.</summary>
+public sealed record ClickAnswer(byte Value, bool Extended, int? PartyIndex, int? ModifyRow);
+
 /// <summary>
 /// The horizontal menu on the screen's bottom lines (menucore.pas:MenuHorizontal and YesNoMenu, DKK): the label, the words with the
 /// current one highlighted, and the keys. <see cref="HorizontalMenu"/> holds the rules; this draws them and feeds it the keys one at a
 /// time, so the host's update loop never blocks.
 /// </summary>
-// Unimplemented: the menu timeout (menucore.pas:546-549), the portrait animation (menucore.pas:526-545), and the mouse and
-// joystick clicks (menucore.pas:571-600), which belong to the input host and the screens that own party, map and arena.
+// Unimplemented: the menu timeout (menucore.pas:546-549) and the portrait animation (menucore.pas:526-545), which belong to the
+// screens that have a portrait; the waiting for the mouse button's release (menucore.pas:632-640) is the host's edge-triggered click.
 public sealed class HorizontalMenuView(CanvasText text, HorizontalMenu menu)
 {
     /// <summary>gamestart: GDVars.menuItemColor, menuLabelColor, menuHighlightColor (gameinit.pas:58-60): light green, light magenta, white.</summary>
@@ -26,6 +29,9 @@ public sealed class HorizontalMenuView(CanvasText text, HorizontalMenu menu)
     private int menuRow = 24;
     private bool yesNo;
     private bool allowExit;
+
+    /// <summary>True when the last click was taken by a vertical menu's list (HandleHotspotClick).</summary>
+    public bool LastClickWasHotspot { get; private set; }
 
     public HorizontalMenu Menu => menu;
 
@@ -86,6 +92,115 @@ public sealed class HorizontalMenuView(CanvasText text, HorizontalMenu menu)
         IsOpen = false;
         yesNo = false;
         return answer;
+    }
+
+    /// <summary>gdconsts.pas:aimPrompt (1161).</summary>
+    public const string AimPrompt = "aim: ";
+
+    /// <summary>
+    /// A click, which arrives as Enter with the mouse flag (menucore.pas:571-621): the first rule that matches turns it into an answer.
+    /// <paramref name="column"/> and <paramref name="row"/> are the pointer's character cell. Returns null when the click does nothing.
+    /// </summary>
+    public ClickAnswer? PressClick(IndexedCanvas canvas, int column, int row, MenuClickContext context)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        ArgumentNullException.ThrowIfNull(context);
+        if (!IsOpen)
+        {
+            return null;
+        }
+        ClickAnswer? answer;
+        LastClickWasHotspot = false;
+        if (MenuClickRules.PartyClick(context, column, row))
+        {
+            // HandlePartyClick (232-263).
+            var index = row - context.PartyPanel.Top;
+            if (index < 0 || index >= context.PartyCount)
+            {
+                return null;
+            }
+            var chosen = context.SelectionMode ? context.SelectionIndex : context.CurrentIndex;
+            if (index != chosen)
+            {
+                answer = Finish(72, true, partyIndex: index);
+            }
+            else
+            {
+                answer = Finish(menu.AcceptCurrent(), false);
+            }
+        }
+        else if (MenuClickRules.ArenaClick(context, column, row))
+        {
+            answer = Finish(MenuClickRules.ArenaKey(context.ArenaOrigin.X, context.ArenaOrigin.Y, column, row), true);
+        }
+        else if (MenuClickRules.ViewAreaClick(context, column, row))
+        {
+            answer = Finish(MenuClickRules.ViewAreaKey(column, row), true);
+        }
+        else if (MenuClickRules.WildernessClick(context, column, row))
+        {
+            answer = Finish(MenuClickRules.WildernessKey(context.Wild.X, context.Wild.Y, column, row), true);
+        }
+        else if (menuRow <= row)
+        {
+            if (menu.ClickWord(column, row, menuRow, query.Length) is not { } word)
+            {
+                return null;
+            }
+            answer = Finish(word, false);
+        }
+        else if (context.ModifyActive)
+        {
+            var (handled, modifyRow) = MenuClickRules.ModifyClick(column, row);
+            if (!handled)
+            {
+                return null;
+            }
+            answer = Finish(72, true, modifyRow: modifyRow);
+        }
+        else if (MenuClickRules.VerticalMenuClicked(context, column))
+        {
+            // HandleHotspotClick: a click on or below a list line accepts the current line.
+            if (!MenuClickRules.HotspotClick(context, row))
+            {
+                return null;
+            }
+            LastClickWasHotspot = true;
+            answer = Finish(menu.AcceptCurrent(), false);
+        }
+        else if (context.Interface == InterfaceState.InCombat && row <= 22)
+        {
+            if (menu.TwoRows)
+            {
+                answer = Finish(menu.MapMenuKey((char)84), false);
+            }
+            else if (query == AimPrompt)
+            {
+                answer = Finish(menu.MapMenuKey((char)77), false);
+            }
+            else
+            {
+                return null;
+            }
+        }
+        else if (menu.WordCount > 1)
+        {
+            // Any other click with several words is Escape (menucore.pas:608-610).
+            answer = Finish(27, true);
+        }
+        else
+        {
+            answer = Finish(menu.MapMenuKey((char)13), false);
+        }
+        return answer;
+    }
+
+    private ClickAnswer Finish(byte value, bool extended, int? partyIndex = null, int? modifyRow = null)
+    {
+        menu.SetExtendedKey(extended);
+        IsOpen = false;
+        yesNo = false;
+        return new ClickAnswer(value, extended, partyIndex, modifyRow);
     }
 
     /// <summary>menucore.pas:DisplayOption (186-215): the words, the current one in reverse; a hotkey in the highlight color.</summary>
