@@ -311,8 +311,8 @@ eclmenu,EclCompareStr,Partial,ScriptMachine,ScriptMachineTests,origin source/dea
 eclmenu,EclCompareInt,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:123,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclmenu,EclGosub,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:127,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclmenu,EclMoveForward,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:131,Ported in ScriptMachine for the opening; not every path is tested yet.
-eclmenu,RobMoney,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:136,
-eclmenu,RobItems,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:143,
+eclmenu,RobMoney,Implemented,ScriptRobberyRules.RobMoney,ScriptRobberyRulesTests,origin source/death-knights-of-krynn/src/eclmenu.pas:136,"Tests derived from the Pascal. rule only"
+eclmenu,RobItems,Implemented,ScriptRobberyRules.RobItems,ScriptRobberyRulesTests,origin source/death-knights-of-krynn/src/eclmenu.pas:143,"Tests derived from the Pascal. unready and roll are callbacks"
 eclmenu,SkipEclCmd,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:146,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclmenu,EclInflictDamage,Partial,ScriptMachine.Hurt,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:153,"Tests derived from eclmenu.pas:900-925. Unimplemented: message paging and the party redraw."
 eclmenu,UpdateEclDisplay,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:157,Refreshes the map registers only.
@@ -321,9 +321,9 @@ eclmenu,DerefGbString,Partial,ScriptMachine,ScriptMachineTests,origin source/dea
 eclmenu,SpecialReadZ1,Implemented,CharacterWindow.Read,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:163,"Tests derived from eclmenu.pas:416-490. The stats[6] and short-name reads are named in SOURCE DEFECT comments."
 eclmenu,DecodeGameCharacter,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:371,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclmenu,GbvmZone,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:381,Ported in ScriptMachine for the opening; not every path is tested yet.
-eclmenu,PartyIndexOf,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:393,
+eclmenu,PartyIndexOf,Implemented,ScriptRobberyRules.PartyIndexOf,ScriptRobberyRulesTests,origin source/death-knights-of-krynn/src/eclmenu.pas:393,"Tests derived from the Pascal. by reference"
 eclmenu,SpecialWriteZ1,Partial,CharacterWindow.Write,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:480,"Tests derived from eclmenu.pas:480-512. Unimplemented: $7F12 (DaxIo.PushState)."
-eclmenu,MenuToOptions,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:744,
+eclmenu,MenuToOptions,Implemented,ScriptRobberyRules.MenuToOptions,ScriptRobberyRulesTests,origin source/death-knights-of-krynn/src/eclmenu.pas:744,"Tests derived from the Pascal. digit quirk kept"
 eclvm,EclExit,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:10,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclvm,EclGoto,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:13,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclvm,EclGosubCmd,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:16,Ported in ScriptMachine for the opening; not every path is tested yet.

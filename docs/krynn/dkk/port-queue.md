@@ -51,7 +51,7 @@ Order: rules without a screen first (they are testable), then the spells that si
 ## E. Map and exploration
 
 - [x] E1 `pathing` (4), `maptiles` (4), `mapview` (4), `mapcurs` (2), `explore` (1), `view3d` (12)
-- [ ] E2 `eclvm` and `eclmenu` leftovers (the Partial rows)
+- [x] E2 `eclvm` and `eclmenu` leftovers (the Partial rows)
 
 ## F. Screens and hardware (last)
 
