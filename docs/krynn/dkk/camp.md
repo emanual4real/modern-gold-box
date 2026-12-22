@@ -130,7 +130,7 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | CA-6 | Preparation for members who are not enabled | Counted | Not counted | |
 | CA-7 | Confirming memorized spells | Yes or No prompt | Spell list menu | |
 | CA-8 | Pics and animation toggle | Yes | No | |
-| CA-9 | Copy protection | 25 words | 5 headings of 5 words | |
+| CA-9 | Copy protection | 25 words | 5 headings of 5 words | TBD (2026-12-22); the port skips it until decided |
 
 ### Source defects
 
