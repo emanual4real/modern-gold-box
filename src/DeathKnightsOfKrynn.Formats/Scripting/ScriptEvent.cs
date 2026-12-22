@@ -82,6 +82,15 @@ public sealed record InputStringEvent : ScriptEvent
 }
 
 /// <summary>
+/// INPUT NUMBER (eclvm.pas:EclInputNumber, 535-545): a number typed by the player, 0 to 65535, stored at the script address of the second
+/// operand.
+/// </summary>
+public sealed record InputNumberEvent : ScriptEvent
+{
+    public ushort Value { get; set; }
+}
+
+/// <summary>
 /// SETUP MONSTER and APPROACH (eclmenu.pas:DisplayMonster, lines 322-370): show
 /// the monster's sprite in the 3D view, or its picture up close, at a distance
 /// of 0 to 2 cells.

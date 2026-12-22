@@ -1,5 +1,6 @@
 using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Formats.Saves;
+using DeathKnightsOfKrynn.Formats.Scripting;
 using DeathKnightsOfKrynn.Presentation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -25,6 +26,10 @@ public sealed class DkkGame : GoldBoxHost
     private readonly DkkInput input;
 
     private readonly string contentDirectory;
+    private readonly ScriptPlayer? player;
+    private IEnumerable<ScriptEvent>? pendingOpening;
+    private bool interfaceDrawn;
+    private bool wasActive;
 
     public DkkGame(string contentDirectory, DkkOptions options, DkkSession session)
         : base("Death Knights of Krynn", "death-knights-of-krynn", LoadFont(contentDirectory))
@@ -37,14 +42,98 @@ public sealed class DkkGame : GoldBoxHost
             text = new CanvasText(font);
             menus = new ExplorationMenus(new HorizontalMenuView(text, new HorizontalMenu()));
             interfaces = new NoncombatInterface(renderer, new PartyPanel(text));
+            player = new ScriptPlayer(text)
+            {
+                Other = OnScriptEvent,
+                Failed = message => Console.Error.WriteLine($"A script stopped: {message}"),
+            };
         }
         input = new DkkInput(new GameKeyState { MousePresent = true, ExitGame = Exit });
         Window.TextInput += (_, e) => input.Type(e.Character);
+        Attach(session);
     }
 
-    // The screen keeps what is drawn, as the original's does: the scene is drawn again when the party moves or the game loads, and
-    // menus and messages are drawn over it.
-    private bool redraw = true;
+    // The session's scripts play through the player, so the story's text and questions are shown and answered.
+    private void Attach(DkkSession attached)
+    {
+        session = attached;
+        interfaceDrawn = false;
+        pendingOpening = attached.Opening;
+        attached.Opening = null;
+        if (player is not null)
+        {
+            attached.Host = events => player.Start(canvas, events);
+        }
+    }
+
+    // What the player does not show itself (eclvm.pas:EclPicture 502-533, EclClearBox 1272-1284, EclLoadFiles).
+    // Unimplemented: pictures other than 255 (the portraits, A5), the fight and the shops.
+    private void OnScriptEvent(ScriptEvent item)
+    {
+        switch (item)
+        {
+            case WallSetsEvent wallSets:
+                session.Graphics.Apply(wallSets);
+                break;
+            case PictureEvent { Id: 255 }:
+                RedrawView();
+                break;
+            case CommandEvent { Opcode: 0x3D }:
+                DrawInterface();
+                break;
+        }
+    }
+
+    // CharHlp.DisplayNoncombatInterface, VIEW_3D: the frame, the view, the party and the position line.
+    private void DrawInterface()
+    {
+        interfaceDrawn = true;
+        if (session.Scene is { } scene && interfaces is not null)
+        {
+            interfaces.DrawView3D(canvas, session.Graphics, scene, session.Party, session.CurrentCharacter, input.State.TraceActive);
+        }
+    }
+
+    // MapView.DisplayMapView and the position line, after a step or a picture.
+    private void RedrawView()
+    {
+        if (!interfaceDrawn)
+        {
+            DrawInterface();
+        }
+        else if (session.Scene is { } scene && interfaces is not null)
+        {
+            interfaces.RedrawView(canvas, session.Graphics, scene, session.Party, session.CurrentCharacter, input.State.TraceActive);
+        }
+    }
+
+    // The script has ended: the interface is there, and the map menu comes back under the last text.
+    private void ScriptEnded()
+    {
+        if (interfaceDrawn)
+        {
+            RedrawView();
+        }
+        else
+        {
+            DrawInterface();
+        }
+        if (menus is not null)
+        {
+            menus.Overland = session.Movement.Overland && session.Movement.WildernessOn;
+            menus.Open(canvas);
+        }
+    }
+
+    private void Settle()
+    {
+        var active = player?.Active ?? false;
+        if (wasActive && !active)
+        {
+            ScriptEnded();
+        }
+        wasActive = active;
+    }
 
     protected override void Update(GameTime gameTime)
     {
@@ -58,17 +147,38 @@ public sealed class DkkGame : GoldBoxHost
         {
             Load();
         }
-        if (redraw)
+        if (menus is not null && text is not null && player is not null)
         {
-            DrawScene();
-        }
-        if (menus is not null && text is not null)
-        {
-            foreach (var press in input.Poll(
-                keyboard,
-                Mouse.GetState(),
-                FrameBounds()))
+            if (pendingOpening is { } opening)
             {
+                pendingOpening = null;
+                wasActive = true;
+                player.Start(canvas, opening);
+                Settle();
+            }
+            else if (!wasActive && !interfaceDrawn)
+            {
+                // A game loaded with no script to play.
+                DrawInterface();
+                menus.Open(canvas);
+            }
+            player.Advance(canvas, gameTime.ElapsedGameTime.TotalMilliseconds);
+            Settle();
+            foreach (var press in input.Poll(keyboard, Mouse.GetState(), FrameBounds()))
+            {
+                if (player.Active)
+                {
+                    if (press.IsClick)
+                    {
+                        player.PressClick(canvas, press.ClickColumn!.Value, press.ClickRow!.Value);
+                    }
+                    else
+                    {
+                        player.PressKey(canvas, press.Key, press.Extended);
+                    }
+                    Settle();
+                    continue;
+                }
                 if (press.Key == '\u001b' && !press.Extended && !press.IsClick && !menus.ExtendedMode)
                 {
                     // Escape in the main menu leaves the game; the original's Escape there does nothing.
@@ -80,8 +190,15 @@ public sealed class DkkGame : GoldBoxHost
                     : menus.PressKey(canvas, press.Key, press.Extended, text);
                 if (command is { } move)
                 {
+                    // explore.pas:213: MapMainMenu clears the message window when a script wrote in it.
+                    if (!player.BottomClear)
+                    {
+                        CanvasText.ClearRect(canvas, 1, 17, 38, 22);
+                        player.BottomClear = true;
+                    }
+                    wasActive = true;
                     Apply(move);
-                    DrawScene();
+                    Settle();
                 }
             }
         }
@@ -119,29 +236,6 @@ public sealed class DkkGame : GoldBoxHost
         }
     }
 
-    // Draws the exploration view over the whole frame and opens the menu again under it.
-    private void DrawScene()
-    {
-        redraw = false;
-        canvas.Clear();
-        menus?.Overland = session.Movement.Overland && session.Movement.WildernessOn;
-        if (session.Scene is { } scene)
-        {
-            if (interfaces is not null)
-            {
-                interfaces.DrawView3D(canvas, session.Graphics, scene, session.Party, session.CurrentCharacter, input.State.TraceActive);
-            }
-            else
-            {
-                renderer.Draw(canvas, session.Graphics, scene);
-            }
-        }
-        if (menus is not null)
-        {
-            menus.Open(canvas);
-        }
-    }
-
     /// <summary>F5: writes the game to the save directory.</summary>
     private void Save()
     {
@@ -164,8 +258,9 @@ public sealed class DkkGame : GoldBoxHost
         var path = Path.Combine(options.SaveDirectory, DeathKnightsOfKrynnApp.QuickSaveName);
         try
         {
-            session = DeathKnightsOfKrynnApp.Start(contentDirectory, options with { LoadPath = path });
-            redraw = true;
+            player?.Cancel();
+            Attach(DeathKnightsOfKrynnApp.Start(contentDirectory, options with { LoadPath = path }));
+            wasActive = false;
         }
         catch (Exception exception) when (
             exception is IOException or UnauthorizedAccessException or InvalidDataException)

@@ -305,8 +305,8 @@ eclmenu,CombineBytesToWord,Partial,ScriptMachine,ScriptMachineTests,origin sourc
 eclmenu,WriteGbvm,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:68,"No current character, wall colours or screen state."
 eclmenu,ReadGbvm,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:75,The current character is not behind zone 1.
 eclmenu,WriteGbvmString,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:81,No current character name.
-eclmenu,MenuHorizontalCharacterSelect,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:93,
-eclmenu,EclVerticalMenu,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:111,
+eclmenu,MenuHorizontalCharacterSelect,Partial,ScriptPlayer,ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclmenu.pas:93,The arrow-key party selection needs the portraits (A5).
+eclmenu,EclVerticalMenu,Implemented,ScriptPlayer; VerticalMenuView,ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclmenu.pas:111,
 eclmenu,EclCompareStr,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:118,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclmenu,EclCompareInt,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:123,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclmenu,EclGosub,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:127,Ported in ScriptMachine for the opening; not every path is tested yet.
@@ -323,7 +323,7 @@ eclmenu,DecodeGameCharacter,Partial,ScriptMachine,ScriptMachineTests,origin sour
 eclmenu,GbvmZone,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:381,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclmenu,PartyIndexOf,Implemented,ScriptRobberyRules.PartyIndexOf,ScriptRobberyRulesTests,origin source/death-knights-of-krynn/src/eclmenu.pas:393,"Tests derived from the Pascal. by reference"
 eclmenu,SpecialWriteZ1,Partial,CharacterWindow.Write,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:480,"Tests derived from eclmenu.pas:480-512. Unimplemented: $7F12 (DaxIo.PushState)."
-eclmenu,MenuToOptions,Implemented,ScriptRobberyRules.MenuToOptions,ScriptRobberyRulesTests,origin source/death-knights-of-krynn/src/eclmenu.pas:744,"Tests derived from the Pascal. digit quirk kept"
+eclmenu,MenuToOptions,Implemented,ScriptMenuText.MenuToOptions,ScriptMenuTextTests,origin source/death-knights-of-krynn/src/eclmenu.pas:744,Digit quirk kept (SOURCE DEFECT).
 eclvm,EclExit,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:10,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclvm,EclGoto,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:13,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclvm,EclGosubCmd,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:16,Ported in ScriptMachine for the opening; not every path is tested yet.
@@ -335,9 +335,9 @@ eclvm,EclLoadCharacter,Implemented,ScriptMachine.LoadCharacter,ScriptMachineTest
 eclvm,EclSetupMonster,Partial,ScriptMachine.SetupMonster,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:41,"Tests derived from eclvm.pas:362-382. The host draws the MonsterEvent; none does yet."
 eclvm,EclLoadMonster,Partial,ScriptMachine.LoadMonster,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:47,"Tests derived from eclvm.pas:383-487. Unimplemented: loading the icon picture (only its id is kept). Run on the real opening: 12 monsters load."
 eclvm,EclApproach,Partial,ScriptMachine.Approach,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:50,"Tests derived from eclvm.pas:489-500. The host draws the MonsterEvent; none does yet."
-eclvm,EclInputNumber,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:53,
-eclvm,EclInputString,Partial,ScriptMachine (InputStringEvent),ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:57,"Tests derived from eclvm.pas:547-558. The host types the reply; none does yet."
-eclvm,EclPrint,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:61,Raises a text event; no screen yet.
+eclvm,EclInputNumber,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:53,Shown by ScriptPlayer in the message window.
+eclvm,EclInputString,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:57,Shown by ScriptPlayer in the message window.
+eclvm,EclPrint,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:61,Shown by ScriptPlayer in the message window.
 eclvm,EclReturn,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:65,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclvm,EclCompareAnd,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:70,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclvm,EclIf,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:73,Ported in ScriptMachine for the opening; not every path is tested yet.
@@ -352,11 +352,11 @@ eclvm,EclCombat,Partial,ScriptMachine.Combat,ScriptMachineTests,origin source/de
 eclvm,EclOnGoto,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:114,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclvm,EclTreasure,Partial,ScriptMachine.Treasure,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:118,"Tests derived from eclvm.pas:1029-1060. Unimplemented: item templates, so type-255 templates are not skipped."
 eclvm,EclRob,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:122,
-eclvm,EclYesNo,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:125,Raises an event; no screen yet.
+eclvm,EclYesNo,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:125,Shown by ScriptPlayer in the message window.
 eclvm,EclFindItem,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:129,
-eclvm,EclDelay,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:132,
+eclvm,EclDelay,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:132,Shown by ScriptPlayer in the message window.
 eclvm,EclClock,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:135,
-eclvm,EclPrintReturn,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:138,Raises an event; no screen yet.
+eclvm,EclPrintReturn,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:138,Shown by ScriptPlayer in the message window.
 eclvm,EclClearBox,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:141,
 eclvm,EclWho,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:145,
 eclvm,EclAddNpc,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:149,
@@ -374,15 +374,15 @@ eclvm,CallEclScript,Partial,ScriptMachine,ScriptMachineTests,origin source/death
 eclvm,NewEclDone,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:198,Display work is missing.
 eclvm,GameLoop,Partial,"ScriptMachine.StartNewGame, MoveParty","ScriptMachineTests, PartyMovementTests",origin source/death-knights-of-krynn/src/eclvm.pas:204,"New game and the before-move, step, after-move cycle. The search and camp loop, demo and party defeat are unported."
 eclvm,EclPicture,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:502,Raises an event; no screen yet.
-eclvm,EclVMenu,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:745,Raises a menu event; no screen yet.
-eclvm,EclHMenu,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:801,Raises a menu event; no screen yet.
+eclvm,EclVMenu,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:745,Shown by ScriptPlayer in the message window.
+eclvm,EclHMenu,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:801,Shown by ScriptPlayer in the message window.
 eclvm,Write4Gbvm,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:882,
-eclvm,EclContinuePrompt,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:1091,Raises an event; no screen yet.
+eclvm,EclContinuePrompt,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:1091,Shown by ScriptPlayer in the message window.
 eclvm,EclDamage,Partial,ScriptMachine.Damage,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:1155,"Tests derived from eclvm.pas:1155-1246; differs from CoK (fxengine.md). Unimplemented: message paging."
 eclvm,EnterCamp,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1392,
 eclvm,EclProgram,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1411,
 eclvm,EclAwardExperience,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1497,
-eclvm,EclJournalEntry,Partial,ScriptMachine (JournalEntryEvent),ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:1542,"Tests derived from eclvm.pas:1541-1555. The host shows the entry; none does yet."
+eclvm,EclJournalEntry,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:1542,Shown by ScriptPlayer in the message window.
 effhndlr,InitEffectHandlers,Partial,"EffectEngine constructor; each handler class has a Register method",EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:9,"Handlers are registered by id by BasicEffectHandlers, RollEffectHandlers, ResistanceEffectHandlers, DamageEffectHandlers, PoisonEffectHandlers, StatusEffectHandlers, SpellEffectHandlers and MiscEffectHandlers. Every handler is registered."
 effhndlr,EffHelpless,Implemented,BasicEffectHandlers.EndActions,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:15,"Tests derived from effhndlr.pas:669-675 (also Held and Sleep)."
 effhndlr,EffEndActions,Implemented,BasicEffectHandlers.EndActions,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:21,"Tests derived from effhndlr.pas:677-683."

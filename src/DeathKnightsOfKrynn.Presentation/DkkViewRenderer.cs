@@ -38,6 +38,9 @@ public sealed class DkkViewRenderer
         DrawView(canvas, graphics, scene);
     }
 
+    /// <summary>mapview.pas:DisplayMapView for the 3D view (view3d.pas:Display3DMapView, lines 275-494, with DrawBackdrop): the view alone, not the frame.</summary>
+    public void DrawMapView(IndexedCanvas canvas, DkkGraphics graphics, DkkViewScene scene) => DrawView(canvas, graphics, scene);
+
     /// <summary>view3d.pas:Display3DMapView, lines 275-494, with DrawBackdrop.</summary>
     private void DrawView(IndexedCanvas canvas, DkkGraphics graphics, DkkViewScene scene)
     {

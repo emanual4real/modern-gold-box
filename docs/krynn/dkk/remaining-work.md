@@ -72,7 +72,7 @@ Nothing visible can be built before this. It is shared by every screen. A1 to A4
 
 ### C. Scripts (needs A, B4)
 
-1. **C1. Script host services** (`eclvm` 57 and `eclmenu` 24 not complete): the story text and pictures; `DisplayMonster`; `EclInputNumber`;
+1. **C1. Script host services** (text and prompts DONE 2026-12-22: `ScriptPlayer` shows text, pages, continue, yes/no, menus, input and journal; what is left is below) (`eclvm` 57 and `eclmenu` 24 not complete): the story text and pictures; `DisplayMonster`; `EclInputNumber`;
    `MenuHorizontalCharacterSelect`; `EclVerticalMenu`; message-window paging; item templates (`itemTemplates`, type-templated items); icon pictures
    for monsters; `$7F12` disk swap; restoring the saved character when a script exits; redrawing and freeing the party. L.
 2. **C2. Save and load of the whole game** (`saveload` 10 Partial): monsters of a fight in progress, spell preparation by the clock, the vault file,

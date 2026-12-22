@@ -34,8 +34,8 @@ public static class DeathKnightsOfKrynnApp
     }
 
     /// <summary>
-    /// Continues a saved game when asked to, or plays the new game script and
-    /// builds the view it ends in.
+    /// Continues a saved game when asked to, or readies the new game script,
+    /// which the window plays.
     /// </summary>
     public static DkkSession Start(string contentDirectory, DkkOptions options)
     {
@@ -88,7 +88,7 @@ public static class DeathKnightsOfKrynnApp
             machine,
             disk,
             party?.VaultFunds ?? 0);
-        session.Play(machine.StartNewGame());
+        session.Opening = machine.StartNewGame();
         return session;
     }
 

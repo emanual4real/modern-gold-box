@@ -24,4 +24,18 @@ public sealed class NoncombatInterface(DkkViewRenderer renderer, PartyPanel pane
         panel.DisplayParty(canvas, party, currentCharacter, InterfaceState.View3D, false);
         panel.PrintMiscInfo(canvas, scene, InterfaceState.View3D, traceActive);
     }
+
+    /// <summary>MapView.DisplayMapView, then the party list and the position line: what the source draws after a step or a picture.</summary>
+    public void RedrawView(
+        IndexedCanvas canvas,
+        DkkGraphics graphics,
+        DkkViewScene scene,
+        IReadOnlyList<DeathKnightsCharacter> party,
+        int currentCharacter,
+        bool traceActive)
+    {
+        renderer.DrawMapView(canvas, graphics, scene);
+        panel.DisplayParty(canvas, party, currentCharacter, InterfaceState.View3D, false);
+        panel.PrintMiscInfo(canvas, scene, InterfaceState.View3D, traceActive);
+    }
 }

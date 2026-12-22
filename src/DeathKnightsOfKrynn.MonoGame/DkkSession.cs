@@ -54,14 +54,26 @@ public sealed class DkkSession(
     public void Step() => Play(Movement.StepWithScripts());
 
     /// <summary>
-    /// Plays what a script asks for until it ends. A script that reaches a
-    /// command that is not ported stops there and the game goes on.
+    /// The new game's script, not yet played: the window plays it so its text, prompts and pictures are seen and answered
+    /// (eclvm.pas:GameLoop starts with script 16).
     /// </summary>
-    // Unimplemented: the story's text, pictures and the fight (eclvm.pas
-    // EclPrint, EclPicture, EclMenu, EclCombat); a question is answered no and
-    // a menu takes its first choice.
+    public IEnumerable<ScriptEvent>? Opening { get; set; }
+
+    /// <summary>Where a script's events go to be shown; the window sets it. With none, <see cref="Play"/> answers by itself.</summary>
+    public Action<IEnumerable<ScriptEvent>>? Host { get; set; }
+
+    /// <summary>
+    /// Plays what a script asks for until it ends. With a host, it shows the events and answers them; without, a question is answered no and
+    /// a menu takes its first choice. A script that reaches a command that is not ported stops there and the game goes on.
+    /// </summary>
+    // Unimplemented without a host: the story's text, pictures and the fight (eclvm.pas EclPrint, EclPicture, EclMenu, EclCombat).
     public void Play(IEnumerable<ScriptEvent> events)
     {
+        if (Host is { } host)
+        {
+            host(events);
+            return;
+        }
         try
         {
             foreach (var item in events)

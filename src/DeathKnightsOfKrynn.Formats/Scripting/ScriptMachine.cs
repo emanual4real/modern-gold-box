@@ -985,7 +985,8 @@ public sealed class ScriptMachine
             case 0x2B or 0x31:
                 return new MenuEvent(
                     Vertical: false,
-                    instruction.Opcode == 0x31 ? "What do you do?" : string.Empty,
+                    // gdconsts.pas:whatDoYouDoText (1029).
+                    instruction.Opcode == 0x31 ? "what do you do" : string.Empty,
                     OptionStrings(operands.Count - layout.Fixed));
             case 0x2C:
                 return new SoundEvent((byte)Value(operands[0]));
@@ -1016,6 +1017,8 @@ public sealed class ScriptMachine
             case 0x1C:
                 ClearMonsters();
                 return null;
+            case 0x0F:
+                return new InputNumberEvent();
             case 0x10:
                 return new InputStringEvent();
             case 0x1F:
@@ -1053,6 +1056,9 @@ public sealed class ScriptMachine
             case YesNoEvent answer:
                 Array.Clear(comparison);
                 comparison[answer.Yes ? 0 : 1] = true;
+                break;
+            case InputNumberEvent number:
+                Store(instruction.Operands[1], number.Value);
                 break;
             case InputStringEvent input:
                 // A reply of nothing is a space (eclvm.pas:556).

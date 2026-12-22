@@ -337,6 +337,23 @@ public sealed class ScriptMachineTests
         Assert.Equal("HI", machine.Memory.ReadString(Scratch));
     }
 
+    // eclvm.pas:535-545: INPUT NUMBER stores the typed number at the second operand's address.
+    [Fact]
+    public void InputNumberStoresTheNumber()
+    {
+        var machine = Machine((16, Main([0x0F, .. Byte(0), .. At(Scratch), 0x00])));
+
+        foreach (var raised in machine.StartNewGame())
+        {
+            if (raised is InputNumberEvent input)
+            {
+                input.Value = 42;
+            }
+        }
+
+        Assert.Equal(42, machine.Memory[Scratch]);
+    }
+
     [Fact]
     public void JournalEntryAsksTheHostToShowTheEntry()
     {
