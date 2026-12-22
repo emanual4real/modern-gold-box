@@ -10,8 +10,7 @@ namespace DeathKnightsOfKrynn.Presentation;
 /// charhlp.pas:DisplayNoncombatInterface (1511-1545, DKK), VIEW_3D branch: the view frame, the 3D view, the party panel and the position
 /// line, drawn in that order.
 /// </summary>
-// Unimplemented: the other interface states of DisplayNoncombatInterface (main menu, camping, overland): the camping picture (PIC 59)
-// and the overland map view.
+// Unimplemented: the other interface states of DisplayNoncombatInterface (main menu, overland) and the overland map view.
 public sealed class NoncombatInterface(DkkViewRenderer renderer, PartyPanel panel)
 {
     public void DrawView3D(
@@ -28,8 +27,8 @@ public sealed class NoncombatInterface(DkkViewRenderer renderer, PartyPanel pane
     }
 
     /// <summary>
-    /// charhlp.pas:DisplayNoncombatInterface (1511-1545), IN_VAULT, SHOP_TEMPLE and LOOT: the view frame, the picture (the one the script's
-    /// PICTURE command last loaded; PIC 60 for the loot), the party and, for a shop, temple or vault, the position line.
+    /// charhlp.pas:DisplayNoncombatInterface (1511-1545), IN_VAULT, SHOP_TEMPLE, CAMPING and LOOT: the view frame, the picture (the one the script's
+    /// PICTURE command last loaded; PIC 59 for the camp, PIC 60 for the loot), the party and, for a shop, temple or vault, the position line.
     /// </summary>
     // PORT DEFECT: the source draws the frame only when noncombatPrepared is set (charhlp.pas:1511-1545); the port always draws it, because
     // it redraws the whole screen. The picture shows its first frame only (portrait.pas:LoadAnimation animates the others).

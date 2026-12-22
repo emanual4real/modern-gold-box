@@ -27,6 +27,7 @@ public sealed class DkkGame : GoldBoxHost
     private readonly NoncombatInterface? interfaces;
     private DaxPicture? lastPicture;
     private DaxPicture? lootPicture;
+    private DaxPicture? campPicture;
     private readonly DkkInput input;
 
     private readonly string contentDirectory;
@@ -173,11 +174,17 @@ public sealed class DkkGame : GoldBoxHost
     private void DrawInterface(InterfaceState? screen = null)
     {
         interfaceDrawn = true;
-        var state = screen ?? (townActive && camp is { IsOpen: true } open ? open.Interface : InterfaceState.View3D);
-        if (state is InterfaceState.ShopTemple or InterfaceState.InVault or InterfaceState.Loot && session.Scene is { } town && interfaces is not null)
+        var state = screen ?? (camp is { IsOpen: true } open ? open.Interface : InterfaceState.View3D);
+        if (state is InterfaceState.ShopTemple or InterfaceState.InVault or InterfaceState.Loot or InterfaceState.Camping && session.Scene is { } town && interfaces is not null)
         {
-            // charhlp.pas:DisplayNoncombatInterface, SHOP_TEMPLE, IN_VAULT and LOOT (1511-1545): the picture of the last PICTURE command, or PIC 60.
-            var picture = state == InterfaceState.Loot ? lootPicture ??= session.Graphics.LoadPicture(60) : lastPicture;
+            // charhlp.pas:DisplayNoncombatInterface, SHOP_TEMPLE, IN_VAULT, CAMPING and LOOT (1511-1545): the picture of the last PICTURE command,
+            // PIC 59 for the camp or PIC 60 for the loot.
+            var picture = state switch
+            {
+                InterfaceState.Loot => lootPicture ??= session.Graphics.LoadPicture(60),
+                InterfaceState.Camping => campPicture ??= session.Graphics.LoadPicture(59),
+                _ => lastPicture,
+            };
             interfaces.DrawTown(canvas, session.Graphics, town, session.Party, session.CurrentCharacter, state, picture, input.State.TraceActive);
         }
         else if (session.Scene is { } scene && interfaces is not null)
@@ -219,6 +226,9 @@ public sealed class DkkGame : GoldBoxHost
             camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
             camp.Closed = CampClosed;
             camp.QuitRequested = Exit;
+            // camp.pas:1304-1309 (EnterCamp): the camping interface with its picture, then the menu.
+            session.Camp.Interface = InterfaceState.Camping;
+            DrawInterface(InterfaceState.Camping);
             camp.Begin(canvas);
             return;
         }
