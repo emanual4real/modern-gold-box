@@ -1,0 +1,63 @@
+# DKK port queue
+
+An ordered work list. Each batch is one coherent slice: port the routines with tests from the Pascal, update
+`pascal-routine-mapping.csv` and `combat-flow.md`, run `python3 tools/pascal_source_inventory.py`, run the Formats and Core
+tests, commit. Tick the box in the commit. Names are the Pascal routines (`pascal-routine-mapping.csv` has the lines).
+Rules in `CLAUDE.md` apply (PORT DEFECT, SOURCE DEFECT, Unimplemented comments).
+
+Order: rules without a screen first (they are testable), then the spells that sit on them, then the screens.
+
+## A. Rules the effects and spells share
+
+- [ ] A1 fxengine strength: StrClamp, StatBonus, StrengthModifier, StrengthEffectToStrength, AdjustForNewStrength, RecalcAbility
+- [ ] A2 fxengine effects: RemoveInvisibility, RemoveEffectWithMessage, CountDownAreaEffects, YellTaunt, RefreshExplosionMap
+- [ ] A3 charhlp rules: HasEffect, EnemyTeam, CountTeams, GetCasterLevel, CanLevelUp, PercentileRoll, AddItemCopy, RemoveSpell
+- [ ] A4 cbtmap geometry: CombatCellX, CombatCellY, GetIconSize, CombatSlot, IsValidCreatureLoc, ViewCoordsValid, CalcGridDeltas, GetIconTileDelta, ClampIconPosition, CreatureDowned, ResolveTerrain
+- [ ] A5 viewchar item rules: ToggleItemEffect (calls `EffectEngine.CallItemHandler`), JoinItem, HalveItem, CheckItemAvail, CannotCarryItem
+- [ ] A6 viewchar healing rules: CanHeal, CanCure, PaladinLayOnHands, PaladinCureDisease, BandageDying
+
+## B. Spell machinery (magic.pas)
+
+- [ ] B1 spell lookups: SpellKnown, ClassCanCastSpell, CalcSpellRange, CalcSpellDuration, SpellSelection, GenerateSpellList, ItemReadable
+- [ ] B2 target shapes: ClampCell, SetLine, CollectAlong, CollectConeTargets, LightningPath, LightningAttackAt
+- [ ] B3 casting core: CastSpell, ResolveSpell, ApplyEffectToTargets, CastOneSide, HasteSlowLogic, InitSpellFns, SpellNoEffect
+- [ ] B4 scrolls: RemoveSpellFromScroll, AddScrollSpellLine, InsertSpellEntry, AddScrollSpells, AddAllScrollSpells, SpellRemoveCurse
+- [ ] B5 cures and healing spells: Cure Light/Serious/Critical Wounds, Heal, HealSelf, Restoration, Resurrection, Raise Dead, Cure Blindness, Cure Disease, Neutralize Poison, Potion of Healing, CuredDisease
+- [ ] B6 protection spells: Bless, Barkskin, Protection, Shield, Iron Skin, Fire Shield, Resist Cold, Resist Fire, Globe and Minor Globe, Mirror Image, Blink, Immune Breath, Prayer
+- [ ] B7 damage spells: Magic Missile, Burning Hands, Shocking Grasp, Fireball, Lightning Bolt, Flame Strike, Ice Storm, Cone of Cold, Harm, Slay Living, Death Spell, Disintegrate, Wand of Magic Missiles, Fire Touch
+- [ ] B8 disabling spells: Sleep, Hold, Charm Person/Mammal, Charm Monsters, Mass Charm, Confusion, Fear, Silence, Slow, Haste, Potion of Speed, Entangle, Faerie Fire, Feeblemind, Power Word Stun, Power Word Blind, Cause Blindness, Irresistible Dance, Wand of Paralyzation
+- [ ] B9 area and summon spells: Stinking Cloud, Cloud Kill (CloudDispelled), Snake Charm, Sticks to Snakes, Spiritual Hammer, Dimension Door, Knock, Flesh to Stone, Stone to Flesh
+- [ ] B10 changing spells: Enlarge, Reduce, Strength, Giant Strength, Friends, Youth, Invisibility, Invisibility to Animals, Turn Invisible, Ray of Enfeeblement, Poison, Slow Poison, Bestow Curse, Dispel Magic, Dispel Evil, Detection, Potion effects
+- [ ] B11 monster attacks: EffStoredFireball, EffGazeCharm, EffBreatheLightning, EffDragonBreath
+
+## C. Combat actions (no screen)
+
+- [ ] C1 spell rating for the AI: RateSpell, RateSpellTarget, PickSpellTarget, BuildAimTargets, AdvanceAimTarget
+- [ ] C2 combat spell casting: CastSpellCombat, SelectCombatTargets, AimAreaSpell, CheckAttackAlly (aim cursors and menus are section F)
+- [ ] C3 turn undead and leadership: FindTurnUndeadTarget, CombatTurnUndead, LeadershipRoll, UseLeadership, SweepAttack
+- [ ] C4 combat rules: AgingDeaths, MeleeAttack, ClearTarget, UndoMove, VictoryCheat
+- [ ] C5 after combat: DetermineLootExp, AwardExperience, DetermineCombatResults, LootTakeItemSelection
+- [ ] C6 messages: PrintCreatureMessage, AnnounceHealStatus, PrintCastSpellMsg, and the effect messages left as `// Unimplemented` (as a message service the screens fill in)
+
+## D. Camp, money, time, save
+
+- [ ] D1 money: all 16 routines in `money`
+- [ ] D2 time: the 12 `gametime` routines
+- [ ] D3 camp: the 36 `camp` routines (rest, memorize, heal)
+- [ ] D4 save and load: `saveload` (11), `gameio` (11), `daxio` (20)
+- [ ] D5 shop and temple: `shop` (5), `temple` (11), `vault`
+- [ ] D6 character creation: `chargen` (20), wiring `ClassCalculator.RecalcClassStats` into the CoK import
+
+## E. Map and exploration
+
+- [ ] E1 `pathing` (4), `maptiles` (4), `mapview` (4), `mapcurs` (2), `explore` (1), `view3d` (12)
+- [ ] E2 `eclvm` and `eclmenu` leftovers (the Partial rows)
+
+## F. Screens and hardware (last)
+
+- [ ] F1 text and menus: `textrend` (23), `menucore` (42), `border` (8)
+- [ ] F2 combat screens: the rest of `cbtmap` (draw, palette, scroll), `charhlp` display routines, `combat` menus, `cbtacts` aim menus, `postcbt` menus, `viewchar` screens
+- [ ] F3 graphics and portraits: `blit` (28), `portrait` (6), `sym8x8`
+- [ ] F4 input: `mouse` (8), `joystick` (6)
+- [ ] F5 sound: `sounddrv` (8), `musdrv` (4), `music` (6)
+- [ ] F6 start-up: `intro` (4), `gameboot`, `gameinit` (3), `copyprot` (2), `heaperr`
