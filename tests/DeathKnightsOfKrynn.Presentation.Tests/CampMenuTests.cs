@@ -451,6 +451,62 @@ public sealed class CampMenuTests
         Assert.Equal(InterfaceState.Camping, state.Interface);
     }
 
+    private static (CampMenu Menu, IndexedCanvas Canvas, State State) OpenTemple(Func<DeathKnightsCharacter, DeathKnightsCharacter> change)
+    {
+        var state = Camping();
+        state.Current = change(state.Current!);
+        var (menu, canvas) = Open(state);
+        menu.BeginTown(canvas, TownKind.Temple);
+        menu.PressKey(canvas, 'H', false); // Heal
+        return (menu, canvas, state);
+    }
+
+    private static void Finish(CampMenu menu, IndexedCanvas canvas)
+    {
+        for (var step = 0; step < 20; step++)
+        {
+            menu.Advance(canvas, 5000);
+        }
+    }
+
+    // temple.pas:47-58: the third service, Cure Light Wounds, restores 1d8 hit points.
+    [Fact]
+    public void TheTempleHealsWounds()
+    {
+        var (menu, canvas, state) = OpenTemple(c => c with { HitPoints = c.HitPoints with { Current = 5, Maximum = 40 } });
+        menu.PressKey(canvas, (char)80, true);
+        menu.PressKey(canvas, (char)80, true);
+        menu.PressKey(canvas, '\r', false);
+        Finish(menu, canvas);
+        Assert.True(state.Machine!.Party[0].HitPoints.Current > 5);
+    }
+
+    // temple.pas:18-24 and 26-38: a character who is not blind is asked; No, the default, changes nothing.
+    [Fact]
+    public void TheTempleAsksBeforeCuringSomeoneWhoNeedsNothing()
+    {
+        var (menu, canvas, state) = OpenTemple(c => c);
+        menu.PressKey(canvas, '\r', false); // Cure Blindness
+        menu.PressKey(canvas, '\r', false); // the default: No
+        Finish(menu, canvas);
+        Assert.Empty(state.Machine!.Party[0].Effects);
+    }
+
+    // temple.pas:164-179: Stone to Flesh on a stoned character after a Yes.
+    [Fact]
+    public void StoneToFleshReturnsAStonedCharacter()
+    {
+        var (menu, canvas, state) = OpenTemple(c => c with { Status = CreatureStatus.Stoned, Enabled = false });
+        for (var i = 0; i < 9; i++)
+        {
+            menu.PressKey(canvas, (char)80, true);
+        }
+        menu.PressKey(canvas, '\r', false);
+        Finish(menu, canvas);
+        Assert.Equal(CreatureStatus.Okay, state.Machine!.Party[0].Status);
+        Assert.Equal(1, state.Machine.Party[0].HitPoints.Current);
+    }
+
     // viewchar.pas:705-727: Halve splits a stack of 4 into 2 and 2.
     [Fact]
     public void HalvingSplitsAStack()
