@@ -62,7 +62,36 @@ public sealed record TempleEvent : ScriptEvent;
 /// After a fight, or a COMBAT with nothing else to do: the experience summary
 /// and the loot menu (postcbt.pas:PostCombat, lines 520-575).
 /// </summary>
-public sealed record PostCombatEvent : ScriptEvent;
+/// <param name="Outcome">Which line the summary writes (postcbt.pas:249-270).</param>
+/// <param name="ExperienceShare">What each character received (0 after a flight or a lost fight).</param>
+/// <param name="Duel">The fight was a duel.</param>
+/// <param name="MirrorDuel">No experience is shown (zone0^.mirrorDuel).</param>
+/// <param name="Treasure">GDVars.treasureItems after the fight, the first of the list first; the pooled money is the machine's.</param>
+public sealed record PostCombatEvent(
+    PostCombatOutcome Outcome = PostCombatOutcome.Won,
+    long ExperienceShare = 0,
+    bool Duel = false,
+    bool MirrorDuel = false,
+    IReadOnlyList<DeathKnightsOfKrynn.Core.Characters.Item>? Treasure = null) : ScriptEvent;
+
+/// <summary>The line postcbt.pas:PostCombatSummary writes first.</summary>
+public enum PostCombatOutcome
+{
+    /// <summary>"the party has won."</summary>
+    Won,
+
+    /// <summary>"you have won the duel."</summary>
+    WonDuel,
+
+    /// <summary>"the party has fled."</summary>
+    Fled,
+
+    /// <summary>"you have lost the fight."</summary>
+    Lost,
+
+    /// <summary>No monster was killed: "the party has found treasure".</summary>
+    NoFight,
+}
 
 /// <summary>A command the machine passes on without acting on it.</summary>
 public sealed record CommandEvent(byte Opcode, IReadOnlyList<ushort> Values) : ScriptEvent;

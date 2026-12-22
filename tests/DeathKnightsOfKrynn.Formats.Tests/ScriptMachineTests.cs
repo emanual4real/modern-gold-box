@@ -702,6 +702,29 @@ public sealed class ScriptMachineTests
         Assert.True(machine.MonstersLoaded);
     }
 
+    // postcbt.pas:43-95 and 103-129 through PostCombat: the pooled steel is worth 2 experience each, shared among the party in play;
+    // the summary says the party won.
+    [Fact]
+    public void AWonFightSharesExperienceForThePooledMoney()
+    {
+        var machine = Machine((16, Main([
+            0x27, .. Byte(100), .. Byte(0), .. Byte(0), .. Byte(0),
+            0x0B, .. Byte(5), .. Byte(1), .. Byte(20),
+            0x24,
+            0x00])));
+        machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10);
+        machine.Party = [Member(true), Member(true)];
+        var before = machine.Party[0].Progression.Experience;
+
+        var settled = machine.StartNewGame().OfType<PostCombatEvent>().Single();
+
+        Assert.Equal(PostCombatOutcome.Won, settled.Outcome);
+        Assert.True(settled.ExperienceShare >= 100);
+        Assert.True(machine.Party[0].Progression.Experience >= before + 100);
+        // The monsters' own steel joins the pool (postcbt.pas:60-61).
+        Assert.True(machine.PooledMoney.Steel >= 100);
+    }
+
     [Fact]
     public void TheFightStartsWithEveryoneOnTheArena()
     {

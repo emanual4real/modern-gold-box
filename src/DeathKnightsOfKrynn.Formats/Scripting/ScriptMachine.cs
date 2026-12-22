@@ -566,16 +566,17 @@ public sealed class ScriptMachine
     }
 
     // postcbt.pas:PostCombat (520-575) and PostCombatCreatureCleanup (486-518).
-    // Unimplemented: DetermineCombatResults (140-232: who ran, who lives, the
-    // loot and experience, and the party's defeat), so PartyDefeated is only
-    // what DAMAGE set; and RecalcStats of each member.
+    // Unimplemented: RecalcStats of each member.
+    // PORT DEFECT: postcbt.pas:DetermineCombatResults (140-232) removes the whole party when it is defeated and zeroes the party size;
+    // the machine keeps the members (the game is over then, "the monsters rejoice" is shown) so the host can end the game.
     private void PostCombat()
     {
         Memory[CombatResultAddress] = 0;
+        var settled = SettleFight();
         CleanUpMonsters();
         if (!PartyDefeated || DuelFlag)
         {
-            pending.Enqueue(new PostCombatEvent());
+            pending.Enqueue(settled);
         }
         else
         {
@@ -588,6 +589,99 @@ public sealed class ScriptMachine
         Memory[NoCombatItemsAddress] = 0;
         Memory[ReviveFlagAddress] = 0;
         Memory[MirrorDuelAddress] = 0;
+    }
+
+    // postcbt.pas:DetermineCombatResults (140-232) over the party and the monsters of the fight, then the summary's decisions (237-290).
+    private PostCombatEvent SettleFight()
+    {
+        if (party.Count == 0)
+        {
+            // No one to settle for (a script with no party).
+            return new PostCombatEvent(PostCombatOutcome.NoFight, 0, DuelFlag, Memory[MirrorDuelAddress] != 0, TreasureAsItems());
+        }
+        var work = BeginCampWork();
+        var members = party.Select(member => new RoundCreature(member)).ToList();
+        var foes = monsters.Select(monster => new RoundCreature(monster)).ToList();
+        var everyone = members.Concat(foes).ToList();
+        var state = new PostCombatState
+        {
+            Duel = DuelFlag,
+            MirrorDuel = Memory[MirrorDuelAddress] != 0,
+            Revive = Memory[ReviveFlagAddress] != 0,
+            NoCombatItems = Memory[NoCombatItemsAddress] != 0,
+            PartySize = Memory[PartySizeAddress],
+        };
+        state.PooledMoney[0] = PooledMoney.Steel;
+        state.PooledMoney[1] = PooledMoney.Gems;
+        state.PooledMoney[2] = PooledMoney.Jewelry;
+        // The treasure so far, newest first: the pile adds at its head, so it is filled from the oldest.
+        foreach (var item in treasure.Select(id => TemplateOf(id)).OfType<Item>().Reverse())
+        {
+            state.Treasure.AddAtHead(item);
+        }
+        var removed = new List<RoundCreature>();
+        var fight = new PostCombat(work.Engine, state, everyone, creature => foes.Contains(creature), creature =>
+        {
+            // Only a flight takes members out of the party; a defeat is the host's to end (see the PORT DEFECT above).
+            if (!state.PartyDefeated)
+            {
+                removed.Add(creature);
+            }
+        });
+        fight.DetermineCombatResults(members[Math.Clamp(CurrentIndex, 0, members.Count - 1)]);
+        PartyDefeated = state.PartyDefeated;
+        var kept = new List<DeathKnightsCharacter>();
+        for (var index = 0; index < members.Count; index++)
+        {
+            if (!removed.Contains(members[index]))
+            {
+                kept.Add(members[index].Character);
+            }
+        }
+        var currentMember = CurrentIndex >= 0 && CurrentIndex < members.Count ? members[CurrentIndex] : null;
+        party.Clear();
+        party.AddRange(kept);
+        Memory[PartySizeAddress] = (byte)party.Count;
+        CurrentIndex = party.Count == 0 ? -1 : currentMember is not null && kept.Count > 0
+            ? Math.Clamp(members.Where(member => !removed.Contains(member)).ToList().IndexOf(currentMember), 0, party.Count - 1)
+            : 0;
+        if (state.CombatResult != 0)
+        {
+            Memory[CombatResultAddress] = state.CombatResult;
+        }
+
+        // The pool and the treasure the fight left, then the summary's line.
+        PooledMoney = ((int)state.PooledMoney[0], (int)state.PooledMoney[1], (int)state.PooledMoney[2]);
+        var loot = state.Treasure.Items.ToList();
+        treasure.Clear();
+        var killed = foes.Count > 0 || state.MonstersKilled;
+        var share = state.ExperienceShare;
+        PostCombatOutcome outcome;
+        if (killed || DuelFlag)
+        {
+            if (state.PartyFled)
+            {
+                outcome = PostCombatOutcome.Fled;
+                share = 0;
+                loot.Clear();
+                PooledMoney = (0, 0, 0);
+            }
+            else if ((DuelFlag && !state.CombatWon) || (!state.CombatWon && state.Revive))
+            {
+                outcome = PostCombatOutcome.Lost;
+                Memory[CombatResultAddress] = 0x80;
+                share = 0;
+            }
+            else
+            {
+                outcome = DuelFlag ? PostCombatOutcome.WonDuel : PostCombatOutcome.Won;
+            }
+        }
+        else
+        {
+            outcome = PostCombatOutcome.NoFight;
+        }
+        return new PostCombatEvent(outcome, share, DuelFlag, state.MirrorDuel, loot);
     }
 
     // postcbt.pas:486-518: the monsters leave the party's chain. Each that is
