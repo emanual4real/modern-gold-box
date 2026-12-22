@@ -92,8 +92,9 @@ See [krynn/dkk/import.md](./krynn/dkk/import.md), which has one open decision.
 - [x] Define DKK's character and its JSON form.
 - [x] Import CoK characters from character files and party save slots, listing
       what the conversion changes or drops (library only; no screen yet).
-- [ ] Recalculate the imported character's derived values with DKK's rules
-      (phase 5).
+- [x] Recalculate the imported character's derived values with DKK's rules:
+      RecalcStats, RecalcAbility (Strength) and RecalcClassStats run when the
+      importer has an item table (2026-12-22).
 
 `Race`, `CharacterClass` and `CreatureStatus` have the same values in both
 games but are defined twice. Where Krynn-only shared code goes is an open

@@ -183,4 +183,12 @@ public sealed class CharGenRulesTests
         // RecalcClassStats works the class mask and highest level out from the class levels.
         Assert.Equal(worked.Progression.ClassLevels.Max(l => (int)l), worked.Progression.HighestLevel);
     }
+
+    [Fact]
+    public void TheImportRunsRecalcAbilityForStrength()
+    {
+        // saveload.pas (DKK) 552: with no item or effect on Strength, its current value is its base.
+        var worked = new ChampionsCharacterImporter(ResistanceEffectTests.Table()).ImportCharacter(ChampionsCharacterImporterTests.Source()).Character;
+        Assert.Equal(worked.Abilities[0].Base, worked.Abilities[0].Current);
+    }
 }

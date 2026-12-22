@@ -39,9 +39,9 @@ The 409-byte CoK record becomes a 216-byte DKK record (lines 440-460).
 
 ## Not yet ported
 
-- `RecalcStats`, `RecalcAbility` (Strength) and `RecalcClassStats` run after
-  the load (lines 551-553). Until then the derived values (armor class, THAC0,
-  saves, spell slots, thief skills, encumbrance, item count) are CoK's.
+- Done 2026-12-22: `RecalcStats`, `RecalcAbility` (Strength) and `RecalcClassStats` run after
+  the load (lines 551-553) when the importer is given the base item table. Without a table the
+  derived values (armor class, THAC0, saves, spell slots, thief skills, encumbrance, item count) stay CoK's.
 - The rest of `LoadGame` (options, clearing the party) and a screen or command
   that runs the import.
 

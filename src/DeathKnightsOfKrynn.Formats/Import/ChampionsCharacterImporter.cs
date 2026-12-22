@@ -1,3 +1,5 @@
+using ModernGoldBox.Engine;
+using DeathKnightsOfKrynn.Core.Combat;
 using System.Buffers.Binary;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Formats.Saves;
@@ -39,8 +41,8 @@ public sealed record ImportedParty(
 /// does: RecalcStats (charhlp.pas:693-784), then RecalcClassStats
 /// (classcal.pas:145-191). Without one the derived values are CoK's.
 ///
-/// Unimplemented: RecalcAbility for Strength (fxengine.pas, saveload.pas line
-/// 552), which needs the effect engine.
+/// RecalcAbility for Strength (saveload.pas line 552) runs on the effect
+/// engine, out of a fight.
 ///
 /// Unimplemented: the party limits of chargen.pas (DKK), add character
 /// (six player characters, eight members, three rangers, no duplicate).
@@ -240,12 +242,24 @@ public sealed class ChampionsCharacterImporter
             ConvertEffects(source, changes));
         if (itemTable is not null)
         {
-            // saveload.pas (DKK), lines 551-553: RecalcStats, then RecalcClassStats (RecalcAbility is unimplemented).
+            // saveload.pas (DKK), lines 551-553: RecalcStats, RecalcAbility(Strength), then RecalcClassStats.
             character = CharacterStats.Recalculate(character, itemTable, 0).Character;
+            character = RecalcStrength(character, itemTable);
             character = ClassCalculator.RecalcClassStats(character, itemTable);
         }
 
         return new(character, changes);
+    }
+
+    /// <summary>saveload.pas (DKK) line 552: FxEngine.RecalcAbility(character, Strength), run on the effect engine out of a fight.</summary>
+    private static DeathKnightsCharacter RecalcStrength(DeathKnightsCharacter character, BaseItemTable table)
+    {
+        var creature = new RoundCreature(character);
+        var arena = new CombatArena(new byte[CombatArena.Width * CombatArena.Height]);
+        var state = new CombatState(arena, [], [], [], []) { InCombat = false };
+        var engine = new Scripting.FightAiServices([creature], state, table, 0, 0, 0, new SystemRandom()).Effects;
+        engine.RecalcAbility(creature, 0);
+        return creature.Character;
     }
 
     // saveload.pas (DKK), lines 466-470: 58 memorized slots, 107 known spells
