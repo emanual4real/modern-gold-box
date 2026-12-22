@@ -52,6 +52,9 @@ public sealed class TargetFinder(
     /// <summary>GDVars.targetIndices: the creatures CountTargets found, nearest first; null where one was struck out.</summary>
     public IReadOnlyList<RoundCreature?> TargetIndices => targetIndices;
 
+    /// <summary>GDVars.yellTarget: the creature whose yell taunted the others (null until someone yells).</summary>
+    public Func<RoundCreature?>? YellTarget { get; set; }
+
     private List<RoundCreature?> targetIndices = [];
 
     /// <summary>
@@ -88,6 +91,16 @@ public sealed class TargetFinder(
         targetIndices = [.. BuildTargetList(seeker, range)
             .Where(entry => entry.Target.Character.Combat.Side == side)
             .Select(entry => (RoundCreature?)entry.Target)];
+        // charhlp.pas:1415-1426: a creature under the yell (effect 91) has the yeller moved to the front of the list.
+        if (HasYellEffect(seeker) && YellTarget?.Invoke() is { } yeller)
+        {
+            var found = targetIndices.IndexOf(yeller);
+            if (found > 0)
+            {
+                (targetIndices[0], targetIndices[found]) = (targetIndices[found], targetIndices[0]);
+            }
+        }
+
         return targetIndices.Count;
     }
 
@@ -176,7 +189,7 @@ public sealed class TargetFinder(
             while (attempts > 0 && !accepted && count > 0)
             {
                 attempts--;
-                var choice = HasYellEffect(creature) && attempts == 19 && targetIndices[0] is not null
+                var choice = HasYellEffect(creature) && attempts == 19 && YellTarget?.Invoke() is { } yelled && ReferenceEquals(targetIndices[0], yelled)
                     ? 1
                     : dice.Roll(1, (byte)count);
                 if (targetIndices[choice - 1] is { } candidate)
@@ -205,8 +218,8 @@ public sealed class TargetFinder(
         return accepted;
     }
 
-    // Unimplemented: the yell target (GDVars.yellTarget) is never set, so the effect never makes the first try.
-    private static bool HasYellEffect(RoundCreature creature) => false;
+    // charhlp.pas:HasEffect(creature, 91): the creature wants to kill the yeller.
+    private static bool HasYellEffect(RoundCreature creature) => creature.Character.Effects.Any(effect => effect.Id == 91);
 
     // charhlp.pas:EnemyTeam: the other side; side 0 is the party's.
     private static int EnemyTeam(RoundCreature creature) => Characters.CharacterRules.EnemyTeam(creature.Character);

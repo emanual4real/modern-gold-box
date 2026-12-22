@@ -336,4 +336,38 @@ public sealed class ManualActionsTests
         Assert.Empty(actions.TurnUndead(cleric));
         Assert.True(actions.TurnOver);
     }
+
+    // fxengine.pas:192-206 and combat.pas:330: a yell makes each able enemy want to kill the yeller, ends the turn, and is offered once.
+    [Fact]
+    public void AYellTauntsTheEnemiesAndEndsTheTurn()
+    {
+        var yeller = Creature(0, 5);
+        yeller.Character = yeller.Character with { Identity = yeller.Character.Identity with { Race = DeathKnightsOfKrynn.Core.Characters.Race.Kender } };
+        var foe = Creature(1, 8);
+        var actions = Actions(yeller, foe);
+
+        Assert.Contains(9, actions.CommandChoices(yeller));
+        var angry = actions.Yell(yeller);
+
+        Assert.Same(foe, Assert.Single(angry));
+        Assert.True(actions.TurnOver);
+        Assert.DoesNotContain(9, actions.CommandChoices(yeller));
+    }
+
+    // charhlp.pas:1415-1426 and cbtacts.pas:1861-1864: a creature that wants to kill the yeller lists it first.
+    [Fact]
+    public void ATauntedCreatureListsTheYellerFirst()
+    {
+        var yeller = Creature(0, 12);
+        var near = Creature(0, 6);
+        var foe = Creature(1, 5);
+        var creatures = new[] { yeller, near, foe };
+        var arena = new CombatArena(Enumerable.Repeat((byte)5, CombatArena.Width * CombatArena.Height).ToArray());
+        var finder = new TargetFinder(arena, creatures, new CombatRollsTests.Scripted([1]), new NoTargetVeto()) { YellTarget = () => yeller };
+        foe.Character = foe.Character with { Effects = [new DeathKnightsOfKrynn.Core.Characters.Effect(91, 0, 255, 0)] };
+
+        finder.CountTargets(foe, 255, false);
+
+        Assert.Same(yeller, finder.TargetIndices[0]);
+    }
 }

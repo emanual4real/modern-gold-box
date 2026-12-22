@@ -507,4 +507,18 @@ public sealed class ManualActions
         }
         return affected;
     }
+
+    /// <summary>
+    /// combat.pas:ManualControl, Yell (#9, 330): FxEngine.YellTaunt and the end of the creature's actions. The creatures that now want to kill
+    /// the yeller are returned.
+    /// </summary>
+    // PORT DEFECT: fxengine.pas:201-202 print each "wants to kill" message as the effect is added; here the caller shows them afterwards.
+    public IReadOnlyList<RoundCreature> Yell(RoundCreature creature)
+    {
+        fight.Effects.State.CurrentCreature = creature;
+        var before = creatures.Where(c => c.Character.Effects.Any(effect => effect.Id == 91)).ToHashSet();
+        fight.Effects.YellTaunt(creature);
+        TurnOver = CombatAi.EndActions(creature);
+        return [.. creatures.Where(c => !before.Contains(c) && c.Character.Effects.Any(effect => effect.Id == 91))];
+    }
 }

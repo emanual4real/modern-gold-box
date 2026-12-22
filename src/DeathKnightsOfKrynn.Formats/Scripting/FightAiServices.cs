@@ -27,7 +27,7 @@ internal sealed class FightAiServices(
     Func<byte, byte>? robeMoonPhase = null) : ICombatAiServices, ICreatureEquipmentHost, IAttackServices, ITerrainEffectServices,
     IEffectServices
 {
-    private readonly TargetFinder targetFinder = new(state.Arena, creatures, random, new NoTargetVeto());
+    private readonly TargetFinder targetFinder = new(state.Arena, creatures, random, new NoTargetVeto()) { YellTarget = () => null };
     private readonly CombatRolls rolls = new(random);
     private EffectEngine? effects;
     private TerrainEffects? terrainEffects;
@@ -41,6 +41,7 @@ internal sealed class FightAiServices(
             {
                 effects = new EffectEngine(this, state, random);
                 targetFinder.Veto = new EffectVeto(effects);
+                targetFinder.YellTarget = () => effects.State.YellTarget;
             }
 
             return effects;

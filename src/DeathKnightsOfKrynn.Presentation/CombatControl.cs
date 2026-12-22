@@ -38,6 +38,7 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     public const string ItemWords = "Next Prev Use Exit";
     public const string UsesAnItem = "uses an item: ";
     public const string Oops = "oops!";
+    public const string WantsToKill = "wants to kill ";
     public const string TurnsUndeadText = "turns undead...";
     public const string TurnedText = "is turned";
     public const string DestroyedText = "is destroyed";
@@ -198,6 +199,15 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                     break;
                 case 8:
                     actions.Bandage(creature);
+                    break;
+                case 9:
+                    foreach (var angry in actions.Yell(creature))
+                    {
+                        foreach (var wait in Message(angry.Character.Identity.Name + " " + WantsToKill + creature.Character.Identity.Name))
+                        {
+                            yield return wait;
+                        }
+                    }
                     break;
                 case 12:
                     actions.End(creature);
