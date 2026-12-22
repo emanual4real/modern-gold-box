@@ -22,7 +22,7 @@ public sealed class EffectState
     public byte AreaSpellActive { get; set; }
 
     /// <summary>GDVars.spellTargetState.targets: the creatures the spell being cast is aimed at.</summary>
-    public List<RoundCreature> SpellTargets { get; } = [];
+    public List<RoundCreature?> SpellTargets { get; } = [];
 
     /// <summary>GDVars.targetX: the column of the cell a spell or attack is aimed at.</summary>
     public int TargetX { get; set; }
