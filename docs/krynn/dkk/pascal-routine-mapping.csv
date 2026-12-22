@@ -695,18 +695,18 @@ mapview,HorizonUpperColorOf,Implemented,ViewColorRules.HorizonUpperColor,Pathing
 mapview,HorizonLowerColorOf,Implemented,ViewColorRules.HorizonLowerColor,PathingRulesTests,origin source/death-knights-of-krynn/src/mapview.pas:36,"Tests derived from the Pascal. colors only"
 mapview,FloorColorOf,Implemented,ViewColorRules.WallColor,PathingRulesTests,origin source/death-knights-of-krynn/src/mapview.pas:47,"Tests derived from the Pascal. colors only"
 menucore,MenuRowAt,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:19,
-menucore,AppendChoice,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:24,
-menucore,EnableChoices,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:28,
-menucore,MenuHorizontal,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:40,
+menucore,AppendChoice,Implemented,HorizontalMenu.AppendChoice,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:24,"Tests derived from the Pascal. rule only"
+menucore,EnableChoices,Implemented,HorizontalMenu.EnableChoices,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:28,"Tests derived from the Pascal. rule only"
+menucore,MenuHorizontal,Partial,HorizontalMenu,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:40,"Tests derived from the Pascal. keyboard rules only; mouse, timeout, animation and drawing unimplemented"
 menucore,ClearBottomLine,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:43,
 menucore,MenuVertical,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:61,
 menucore,YesNoMenu,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:69,
 menucore,AllocStringList,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:75,
 menucore,FreeMenuRows,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:79,
 menucore,MenuRowCount,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:105,
-menucore,BuildSpans,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:161,
+menucore,BuildSpans,Implemented,HorizontalMenu (private BuildSpans),HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:161,"Tests derived from the Pascal. spans only"
 menucore,DisplayOption,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:186,
-menucore,AcceptCurrent,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:221,
+menucore,AcceptCurrent,Implemented,HorizontalMenu.PressKey,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:221,"Tests derived from the Pascal. Enter branch"
 menucore,PartyClick,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:231,
 menucore,HandlePartyClick,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:242,
 menucore,ArenaClick,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:269,
@@ -721,11 +721,11 @@ menucore,ModifyScreenClicked,Not started,,,origin source/death-knights-of-krynn/
 menucore,HandleModifyClick,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:366,
 menucore,VerticalMenuClicked,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:387,
 menucore,HandleHotspotClick,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:394,
-menucore,MoveLeft,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:408,
-menucore,MoveRight,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:419,
-menucore,MoveVertical,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:430,
-menucore,NormalizeMenu,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:446,
-menucore,MapMenuKey,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:485,
+menucore,MoveLeft,Implemented,HorizontalMenu.PressKey,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:408,"Tests derived from the Pascal. no redraw"
+menucore,MoveRight,Implemented,HorizontalMenu.PressKey,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:419,"Tests derived from the Pascal. no redraw"
+menucore,MoveVertical,Implemented,HorizontalMenu.PressKey,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:430,"Tests derived from the Pascal. no redraw"
+menucore,NormalizeMenu,Implemented,HorizontalMenu.Begin,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:446,"Tests derived from the Pascal. rule only"
+menucore,MapMenuKey,Implemented,HorizontalMenu.MapMenuKey,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:485,"Tests derived from the Pascal. rule only"
 menucore,LastLabelBefore,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:684,
 menucore,DrawPage,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:706,
 menucore,FirstNonBlank,Not started,,,origin source/death-knights-of-krynn/src/menucore.pas:736,

@@ -55,7 +55,7 @@ Order: rules without a screen first (they are testable), then the spells that si
 
 ## F. Screens and hardware (last)
 
-- [ ] F1 text and menus: `textrend` (23), `menucore` (42), `border` (8)
+- [x] F1 text and menus: `textrend` (23), `menucore` (42), `border` (8)
 - [ ] F2 combat screens: the rest of `cbtmap` (draw, palette, scroll), `charhlp` display routines, `combat` menus, `cbtacts` aim menus, `postcbt` menus, `viewchar` screens
 - [ ] F3 graphics and portraits: `blit` (28), `portrait` (6), `sym8x8`
 - [ ] F4 input: `mouse` (8), `joystick` (6)
