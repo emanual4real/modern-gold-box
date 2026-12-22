@@ -397,4 +397,82 @@ public sealed class ManualActions
         }
         return new CastStep(CastStatus.Done, false);
     }
+
+    /// <summary>viewchar.pas:UseItemMenu's Use choice (439-445): the creature is able, no anti-magic, and may use items this turn (combat.pas canUseItem).</summary>
+    public bool MayUseItems(RoundCreature creature) => creature.Character.Enabled && !fight.AntiMagic && creature.CanUseItem;
+
+    /// <summary>
+    /// viewchar.pas:UseItem (769-775): the spells a scroll holds (its list when the creature can read it), or for another item the one spell
+    /// its effect casts (none when it has no usable effect).
+    /// </summary>
+    public IReadOnlyList<byte> ItemSpells(RoundCreature creature, int itemIndex)
+    {
+        var item = creature.Character.Items[itemIndex];
+        if (!ItemRules.ItemReadable(item))
+        {
+            return ItemUseRules.EffectSpell(item) is var spell and > 0 ? [spell] : [];
+        }
+        if (fight.ItemTable is not { } table)
+        {
+            return [];
+        }
+        var list = new SpellList();
+        creature.Character = ScrollRules.AddScrollSpells(creature.Character, itemIndex, false, table, list);
+        return [.. list.EntrySpellIds.Take(list.EntryScrolls.Count)];
+    }
+
+    /// <summary>viewchar.pas:799-808: whether the creature may cast from a scroll (a thief's chance is rolled here, once); the caller prints "oops!" on false.</summary>
+    public bool MayCastFromItem(RoundCreature creature, int itemIndex)
+    {
+        fight.Effects.State.CurrentCreature = creature;
+        return ItemUseRules.MayCast(creature.Character, creature.Character.Items[itemIndex], () => fight.Effects.Roll(1, 100));
+    }
+
+    /// <summary>
+    /// viewchar.pas:UseItem (781-830) once the spell is picked and the creature may cast: the spell is cast through the item (which is
+    /// not spent while the cast is only asking), the turn ends after a combat spell, and a used item is spent. Answers as in <see cref="Cast"/>.
+    /// </summary>
+    // Unimplemented: the Ready, Drop, Halve and Join choices of UseItemMenu in combat (viewchar.pas:417-567).
+    public CastStep UseItem(RoundCreature creature, int itemIndex, byte spell, IReadOnlyList<CastAnswer> answers)
+    {
+        var next = 0;
+        var spells = fight.Spells;
+        var state = fight.Effects.State;
+        state.CurrentCreature = creature;
+        spells.ManualAim = (_, ground) => next < answers.Count
+            ? answers[next++].Aim
+            : throw new NeedAnswer(new CastStep(CastStatus.NeedAim, ground));
+        spells.ConfirmAbort = () => next < answers.Count
+            ? answers[next++].Yes
+            : throw new NeedAnswer(new CastStep(CastStatus.NeedAbort, false));
+        state.UsingItem = true;
+        try
+        {
+            var quick = creature.Character.Combat.QuickFight != 0;
+            var done = fight.Caster.CastSpell(
+                spell, true, quick, () => spells.SelectCombatTargets(spell, quick), () => spells.ConfirmAbort(), () => { }, () => false);
+            if ((SpellTable.Get(spell) ?? default).CombatOk != 0)
+            {
+                done = CombatAi.EndActions(creature);
+            }
+            TurnOver = done;
+            if (done)
+            {
+                creature.Character = ItemUseRules.Spend(creature.Character, itemIndex, spell);
+            }
+        }
+        catch (NeedAnswer need)
+        {
+            return need.Step;
+        }
+        finally
+        {
+            state.UsingItem = false;
+            spells.ManualAim = null;
+            spells.ConfirmAbort = null;
+        }
+        // combat.pas:350: CbtActs.RecalcAttacksLeft(cr) after the item menu.
+        fight.RecalcAttacksLeft(creature);
+        return new CastStep(CastStatus.Done, false);
+    }
 }

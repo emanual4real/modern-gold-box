@@ -77,6 +77,12 @@ internal sealed class FightAiServices(
     /// <summary>GDVars.zone0^.inDungeon: Fireball shrinks and Lightning Bolt rebounds only there (set by the script machine).</summary>
     public bool InDungeon { get; set; }
 
+    /// <summary>The ITEMS table, when it is loaded.</summary>
+    public BaseItemTable? ItemTable => table;
+
+    /// <summary>cbtacts.pas:RecalcAttacksLeft.</summary>
+    public void RecalcAttacksLeft(RoundCreature creature) => ((ICreatureEquipmentHost)this).RecalcAttacksLeft(creature);
+
     private SpellCaster? spellCaster;
     private CombatSpellActions? spells;
 

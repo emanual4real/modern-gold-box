@@ -237,4 +237,55 @@ public sealed class ManualActionsTests
         Assert.Equal(0, caster.SpellCast);
         Assert.All(caster.Character.Spells!.Memorized, entry => Assert.True(entry.Pending));
     }
+
+    private static void Hold(RoundCreature creature, byte effect, byte charges = 2) =>
+        creature.Character = creature.Character with
+        {
+            Items = [new DeathKnightsOfKrynn.Core.Characters.Item("Wand", 10, [0, 0, 0], 0, 0, false, 0, false, 0, 0, 0, charges, effect, 0, null)],
+        };
+
+    // viewchar.pas:762-830: an item's own spell is cast with the item (not the memorized spell lost), a combat spell ends the turn, and a charge is spent.
+    [Fact]
+    public void UsingAnItemCastsItsSpellEndsTheTurnAndSpendsACharge()
+    {
+        var self = SpellWhere(row => row.CombatOk != 0 && (row.Targeting & 0x0F) == 0 && row.CastingTime < 3);
+        var user = Creature(0, 5);
+        Hold(user, self);
+        user.CanUseItem = true;
+        var actions = Actions(user, Creature(1, 8));
+
+        Assert.True(actions.MayUseItems(user));
+        Assert.Equal([self], actions.ItemSpells(user, 0));
+        Assert.Equal(ManualActions.CastStatus.Done, actions.UseItem(user, 0, self, []).Status);
+        Assert.True(actions.TurnOver);
+        Assert.Equal(1, user.Character.Items[0].Charges);
+    }
+
+    // viewchar.pas:812-830 with magic.pas:1040-: while the aim is only being asked, nothing is spent; a given-up aim that is aborted still
+    // ends the turn after a combat spell, and the item is spent.
+    [Fact]
+    public void AnItemIsSpentOnlyOnceTheAimIsAnswered()
+    {
+        var aimed = SpellWhere(row => row.CombatOk != 0 && (row.Targeting & 0x0F) == 4 && row.CastingTime < 3);
+        var user = Creature(0, 5);
+        Hold(user, aimed);
+        user.CanUseItem = true;
+        var actions = Actions(user, Creature(1, 8));
+
+        Assert.Equal(ManualActions.CastStatus.NeedAim, actions.UseItem(user, 0, aimed, []).Status);
+        Assert.Equal(2, user.Character.Items[0].Charges);
+        Assert.Equal(ManualActions.CastStatus.NeedAbort, actions.UseItem(user, 0, aimed, [new(null, false)]).Status);
+        Assert.Equal(ManualActions.CastStatus.Done, actions.UseItem(user, 0, aimed, [new(null, false), new(null, true)]).Status);
+        Assert.True(actions.TurnOver);
+        Assert.Equal(1, user.Character.Items[0].Charges);
+    }
+
+    // viewchar.pas:439-445: the Use choice needs canUseItem.
+    [Fact]
+    public void ACreatureThatCannotUseItemsIsNotOfferedUse()
+    {
+        var user = Creature(0, 5);
+        user.CanUseItem = false;
+        Assert.False(Actions(user, Creature(1, 8)).MayUseItems(user));
+    }
 }

@@ -2,6 +2,7 @@ using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Core.Magic;
+using DeathKnightsOfKrynn.Core.Items;
 using DeathKnightsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Presentation;
 
@@ -34,6 +35,9 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     public const string HelplessText = "(helpless)";
     public const string CastingText = "(casting)";
     public const string SpellWords = "Next Prev Cast Exit";
+    public const string ItemWords = "Next Prev Use Exit";
+    public const string UsesAnItem = "uses an item: ";
+    public const string Oops = "oops!";
     public const string SpellPrompt = "spell: ";
     public const string CampOnlySpell = "Camp Only Spell";
     public const string BeginsCasting = "Begins Casting";
@@ -154,6 +158,12 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                     break;
                 case 1:
                     foreach (var wait in AimMenu(creature, actions))
+                    {
+                        yield return wait;
+                    }
+                    break;
+                case 2:
+                    foreach (var wait in ItemMenu(creature, actions))
                     {
                         yield return wait;
                     }
@@ -408,26 +418,19 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
         view.ScrollTo(canvas, fight, creature);
     }
 
-    // cbtacts.pas:CastSpellCombat (1187-1245): the spell is picked, then cast.
-    // PORT DEFECT: cbtacts.pas:1199 picks the spell on ViewChar.SpellMenu, a full-screen list; here Next and Prev walk the memorized spells
-    // in the side panel (the spells are the same, each once).
-    private IEnumerable<bool> CastMenu(RoundCreature creature, ManualActions actions)
+    // Next and Prev walk a list of names shown in the side panel; the third word picks, the fourth (or Escape) gives up.
+    private IEnumerable<bool> PickFrom(string title, IReadOnlyList<string> names, string words, Action<int> result)
     {
-        var spells = actions.CastableSpells(creature);
-        if (spells.Count == 0)
-        {
-            yield break;
-        }
         var index = 0;
-        byte picked = 0;
         var stop = false;
+        result(-1);
         while (!stop)
         {
-            var name = SpellNames.Get(spells[index]);
-            text.DisplayString(canvas, 23, 12, LightGreen, Black, "Spell");
+            text.DisplayString(canvas, 23, 12, LightGreen, Black, title);
             CanvasText.ClearRect(canvas, 23, 13, 38, 13);
+            var name = names[index];
             text.DisplayString(canvas, 23, 13, White, Black, name.Length > 16 ? name[..16] : name);
-            foreach (var wait in Ask(SpellPrompt, SpellWords, [0, 1, 2, 3], 3))
+            foreach (var wait in Ask(SpellPrompt, words, [0, 1, 2, 3], 3))
             {
                 yield return wait;
             }
@@ -439,13 +442,13 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
             switch (answer)
             {
                 case 0:
-                    index = (index + 1) % spells.Count;
+                    index = (index + 1) % names.Count;
                     break;
                 case 1:
-                    index = (index + spells.Count - 1) % spells.Count;
+                    index = (index + names.Count - 1) % names.Count;
                     break;
                 case 2:
-                    picked = spells[index];
+                    result(index);
                     stop = true;
                     break;
                 case 3:
@@ -453,6 +456,87 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                     break;
             }
         }
+    }
+
+    // viewchar.pas:UseItemMenu (417-567) and UseItem (762-830) in combat: the Use choice only.
+    // PORT DEFECT: viewchar.pas:417-567 show the items as the vertical list with Ready, Use, Drop, Halve and Join; here Next and Prev walk the
+    // items in the side panel and only Use is offered (Unimplemented: the other choices), and "uses an item" is the bottom line with the item's name.
+    private IEnumerable<bool> ItemMenu(RoundCreature creature, ManualActions actions)
+    {
+        if (!actions.MayUseItems(creature) || creature.Character.Items.Count == 0)
+        {
+            yield break;
+        }
+        var items = creature.Character.Items;
+        var names = items.Select(item => ItemNames.Build(item, true, false)).ToList();
+        var itemIndex = -1;
+        foreach (var wait in PickFrom("Item", names, ItemWords, picked => itemIndex = picked))
+        {
+            yield return wait;
+        }
+        PrintInfo(creature, actions);
+        if (itemIndex < 0)
+        {
+            yield break;
+        }
+        var spells = actions.ItemSpells(creature, itemIndex);
+        if (spells.Count == 0)
+        {
+            yield break;
+        }
+        var spell = spells[0];
+        if (spells.Count > 1)
+        {
+            var chosen = -1;
+            foreach (var wait in PickFrom("Spell", spells.Select(id => SpellNames.Get(id)).ToList(), SpellWords, picked => chosen = picked))
+            {
+                yield return wait;
+            }
+            PrintInfo(creature, actions);
+            if (chosen < 0)
+            {
+                yield break;
+            }
+            spell = spells[chosen];
+        }
+        if (!ItemRules.ItemReadable(creature.Character.Items[itemIndex]))
+        {
+            foreach (var wait in Message(UsesAnItem + ItemNames.Build(creature.Character.Items[itemIndex], false, false)))
+            {
+                yield return wait;
+            }
+        }
+        else if (!actions.MayCastFromItem(creature, itemIndex))
+        {
+            foreach (var wait in Message(Oops))
+            {
+                yield return wait;
+            }
+            yield break;
+        }
+        foreach (var wait in RunCast(creature, actions, spell, answers => actions.UseItem(creature, itemIndex, spell, answers)))
+        {
+            yield return wait;
+        }
+    }
+
+    // cbtacts.pas:CastSpellCombat (1187-1245): the spell is picked, then cast.
+    // PORT DEFECT: cbtacts.pas:1199 picks the spell on ViewChar.SpellMenu, a full-screen list; here Next and Prev walk the memorized spells
+    // in the side panel (the spells are the same, each once).
+    private IEnumerable<bool> CastMenu(RoundCreature creature, ManualActions actions)
+    {
+        var spells = actions.CastableSpells(creature);
+        if (spells.Count == 0)
+        {
+            yield break;
+        }
+        var names = spells.Select(spell => SpellNames.Get(spell)).ToList();
+        var chosen = -1;
+        foreach (var wait in PickFrom("Spell", names, SpellWords, picked => chosen = picked))
+        {
+            yield return wait;
+        }
+        var picked = chosen < 0 ? (byte)0 : spells[chosen];
         PrintInfo(creature, actions);
         if (picked == 0)
         {
@@ -473,12 +557,16 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     }
 
     // CastSpellCombat's casting (Magic.CastSpell, magic.pas:992-): ask for each aim the spell needs, and for the abort of a given-up aim.
-    private IEnumerable<bool> RunCast(RoundCreature creature, ManualActions actions, byte spell)
+    private IEnumerable<bool> RunCast(RoundCreature creature, ManualActions actions, byte spell) =>
+        RunCast(creature, actions, spell == 0 ? creature.SpellCast : spell, answers => actions.Cast(creature, spell, answers));
+
+    private IEnumerable<bool> RunCast(
+        RoundCreature creature, ManualActions actions, byte aimSpell, Func<IReadOnlyList<ManualActions.CastAnswer>, ManualActions.CastStep> attempt)
     {
         var answers = new List<ManualActions.CastAnswer>();
         while (true)
         {
-            var step = actions.Cast(creature, spell, answers);
+            var step = attempt(answers);
             if (step.Status == ManualActions.CastStatus.Done)
             {
                 break;
@@ -486,7 +574,7 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
             if (step.Status == ManualActions.CastStatus.NeedAim)
             {
                 AimResult? aim = null;
-                foreach (var wait in SpellAim(creature, actions, spell == 0 ? creature.SpellCast : spell, result => aim = result))
+                foreach (var wait in SpellAim(creature, actions, aimSpell, result => aim = result))
                 {
                     yield return wait;
                 }
