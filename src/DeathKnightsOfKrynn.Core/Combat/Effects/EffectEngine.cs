@@ -84,6 +84,12 @@ public sealed class EffectState
     /// <summary>GDVars.yellTarget: the kender whose yell taunted the others.</summary>
     public RoundCreature? YellTarget { get; set; }
 
+    /// <summary>GDVars.spellCost: what the last spell charged for a target, or an effect's strength (Dispel Magic); CloudDispelled reads what is left in it.</summary>
+    public byte SpellCost { get; set; }
+
+    /// <summary>GDVars.spellBudget: the pool Sleep and Death Spell spend, and the chance Dispel Magic ends an effect or cloud.</summary>
+    public byte SpellBudget { get; set; }
+
     /// <summary>GDVars.moraleValue.</summary>
     public byte MoraleValue { get; set; }
 }

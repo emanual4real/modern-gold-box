@@ -172,6 +172,7 @@ public sealed partial class SpellCaster
     {
         State.AreaSpellActive = 1;
         var budget = (int)engine.Roll(4, 4);
+        State.SpellBudget = (byte)budget;
         for (var index = 0; index < State.SpellTargets.Count; index++)
         {
             if (State.SpellTargets[index] is not { } target)
@@ -188,9 +189,11 @@ public sealed partial class SpellCaster
                 5 => target.Character.Identity.Race == Race.Monster ? 10 : 20,
                 _ => 20,
             };
+            State.SpellCost = (byte)cost;
             if (target.Character.Status != CreatureStatus.Animated && CharacterRules.HasEffect(target.Character, Sleep) is null && budget >= cost)
             {
                 budget -= cost;
+                State.SpellBudget = (byte)budget;
             }
             else
             {

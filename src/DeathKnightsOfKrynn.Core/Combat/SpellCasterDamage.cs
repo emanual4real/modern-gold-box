@@ -222,6 +222,7 @@ public sealed partial class SpellCaster
         State.AreaSpellActive = 1;
         State.ElementMask = Elemental;
         var budget = (int)unchecked((byte)(engine.Roll(4, 20) * 2));
+        State.SpellBudget = (byte)budget;
         for (var index = 0; index < State.SpellTargets.Count; index++)
         {
             if (State.SpellTargets[index] is not { } target)
@@ -240,9 +241,11 @@ public sealed partial class SpellCaster
                 7 or 8 => 20,
                 _ => 162,
             };
+            State.SpellCost = unchecked((byte)cost);
             if ((character.Identity.ImmunityFlags & 0x08) == 0 && budget >= cost)
             {
                 budget -= cost;
+                State.SpellBudget = (byte)budget;
                 engine.KillCreature(target, CreatureStatus.Dead);
             }
             else
