@@ -1,15 +1,19 @@
 using DeathKnightsOfKrynn.Core.Characters;
+using DeathKnightsOfKrynn.Core.Magic;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 /// <summary>The handlers of spell and item effects that protect, dispel or disrupt (effhndlr.pas, DKK).</summary>
 // Unimplemented: Spiritual hammer (effhndlr.pas:874-913: it adds the hammer item and readies it); the fireball icon and sound of
-// Immolate (CharHlp.ScatterCombatIcon); Mirror image (935-945), Minor and Major globe (1199-1203,
-// 1180-1184) and Reflect spell (1404-1422), which read the spell table (level, targeting) and the spell being cast, not ported;
-// Dancing; the messages and pauses.
+// Immolate (CharHlp.ScatterCombatIcon); Dancing; the messages and pauses; the reflected spell's moving icon (CharHlp.
+// BuildIconFacings and CombatAnimateMovingIcon).
 internal static class SpellEffectHandlers
 {
     private const byte Snakes = 3;
+    private const byte MirrorImage = 28;
+    private const byte MajorGlobe = 59;
+    private const byte MinorGlobe = 63;
+    private const byte ReflectSpell = 71;
     private const byte DispellingEvil = 4;
     private const byte Charm = 11;
     private const byte DispelEvil = 34;
@@ -34,6 +38,10 @@ internal static class SpellEffectHandlers
         engine.Register(FireHealsShockSlows, IronGolem);
         engine.Register(Disruption, DisruptionHandler);
         engine.Register(BurstAroundSelf, Immolate);
+        engine.Register(MirrorImage, MirrorImageHandler);
+        engine.Register(MajorGlobe, (e, _) => GlobeCancels(e, 5));
+        engine.Register(MinorGlobe, (e, _) => GlobeCancels(e, 4));
+        engine.Register(ReflectSpell, ReflectSpellHandler);
     }
 
     // EffSticksToSnakes (711-724): the snakes fight in place of the creature's attacks: each round they use up its attacks left
@@ -147,6 +155,79 @@ internal static class SpellEffectHandlers
         else if (target.Character.Combat.LevelUndead != 0)
         {
             engine.KillCreature(target, CreatureStatus.Gone);
+        }
+    }
+
+    // EffMirrorImage (935-945): an attack that rolls above 1 on d(strength div 16 + 1) strikes an image: it is cancelled and the
+    // effect loses 1 strength, and at 0 the effect ends. A spell aimed at an area never strikes an image.
+    // SOURCE DEFECT: effhndlr.pas:936,940-942 the images are strength div 16 (the interface comment, 150-153) but each image
+    // struck takes only 1 off the strength, and below 16 the die is d1, so no further image is ever struck and the effect
+    // never reaches 0 by this path. Kept as written.
+    // Unimplemented: the "lost an image" message (CharHlp.PrintCreatureMessage).
+    private static void MirrorImageHandler(EffectEngine engine, EffectCall call)
+    {
+        if (call.Node is not { } node)
+        {
+            return;
+        }
+
+        if (engine.Roll(1, (byte)(node.Strength / 0x10 + 1)) > 1
+            && (engine.State.CurrentSpellIndex == 0 || engine.State.AreaSpellActive == 0))
+        {
+            engine.NullifyAttack(0);
+            var strength = unchecked((byte)(node.Strength - 1));
+            EffectEngine.ReplaceNode(call.Creature, node, node with { Strength = strength });
+            if (strength == 0)
+            {
+                engine.RemoveEffect(call.Creature, MirrorImage);
+            }
+        }
+    }
+
+    // EffMajorGlobe (1180-1184) and EffMinorGlobe (1199-1203): while a spell is being cast, one below the globe's level (5 for
+    // the major globe, 4 for the minor) is cancelled.
+    // SOURCE DEFECT (C# requirement): effhndlr.pas:1181,1200 index the spell table by currentSpellIndex, which can be a value
+    // past the table's 114 rows; the Pascal reads whatever follows the table. A spell with no row cancels nothing here.
+    private static void GlobeCancels(EffectEngine engine, int below)
+    {
+        if (engine.State.CurrentSpellIndex > 0 && SpellTable.Get(engine.State.CurrentSpellIndex) is { } spell
+            && spell.Level < below)
+        {
+            engine.NullifyAttack(0);
+        }
+    }
+
+    // EffReflectSpell (1404-1422): a spell whose targeting is above 14 is always turned back on its caster, and one below 8
+    // one time in ten. The spell's targets that were the creature become the caster, the spell is aimed at the caster's cell,
+    // and the creature the remaining effects (and the caller) act on is the caster.
+    // SOURCE DEFECT (C# requirement): effhndlr.pas:1405-1406 index the spell table by currentSpellIndex, which is 0 when no spell
+    // is being cast (outside the table). The Pascal reads the memory before the table; no spell is reflected here. The d10 is
+    // still rolled first, as the Pascal does.
+    // Unimplemented: the "reflects the spell" message and the moving icon (CharHlp.PrintCreatureMessage, BuildIconFacings,
+    // CombatAnimateMovingIcon).
+    private static void ReflectSpellHandler(EffectEngine engine, EffectCall call)
+    {
+        var row = SpellTable.Get(engine.State.CurrentSpellIndex);
+        var roll = engine.Roll(1, 10);
+        if (row is not { } spell || engine.State.CurrentCreature is not { } caster)
+        {
+            return;
+        }
+
+        if ((roll == 1 && spell.Targeting < 8) || spell.Targeting > 14)
+        {
+            engine.State.TargetX = caster.X;
+            engine.State.TargetY = caster.Y;
+            var targets = engine.State.SpellTargets;
+            for (var index = 0; index < targets.Count; index++)
+            {
+                if (ReferenceEquals(targets[index], call.Creature))
+                {
+                    targets[index] = caster;
+                }
+            }
+
+            engine.State.Redirect = caster;
         }
     }
 }

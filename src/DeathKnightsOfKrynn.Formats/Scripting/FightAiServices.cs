@@ -2,6 +2,7 @@ using ModernGoldBox.Engine;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Items;
+using DeathKnightsOfKrynn.Core.Magic;
 
 namespace DeathKnightsOfKrynn.Formats.Scripting;
 
@@ -123,7 +124,7 @@ internal sealed class FightAiServices(
 
     public byte PickCastableSpell(RoundCreature creature) => 0;
 
-    public byte SpellAiPriority(byte spell) => 0;
+    public byte SpellAiPriority(byte spell) => SpellTable.Get(spell)?.AiPriority ?? 0;
 
     public bool CastSpellCombat(RoundCreature creature, byte spell) => false;
 
@@ -552,8 +553,9 @@ internal sealed class FightAiServices(
     // ported, so the level is 6, which the source gives a character with no casting class.
     public byte CasterLevel(byte spell) => 6;
 
-    // PORT DEFECT: GDConsts.spellTable[spell].saveType is not ported; 0 stands in (it is not type 4).
-    public byte SpellSaveType(byte spell) => 0;
+    // SOURCE DEFECT (C# requirement): GDConsts.spellTable[spell].saveType for a spell outside the table (0 or past 114) reads
+    // memory outside it; 0 stands in (it is not type 4).
+    public byte SpellSaveType(byte spell) => SpellTable.Get(spell)?.SaveType ?? 0;
 
     public byte WeaponPlus(RoundCreature creature) =>
         table is not null && EquippedSlots.Of(creature.Character, table)[0] is { } weapon ? unchecked((byte)weapon.Plus) : (byte)0;

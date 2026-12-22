@@ -241,3 +241,10 @@ Done 2026-12-22 (the damaging handlers): Slow poison hit (15), Constitution rege
 `RestoreHitPoints`. Slow poison hit and Constitution regeneration put themselves back (10 and 60 minutes, unless the effect lock is set) and cost or heal 1 hit point (a creature on its last hit point is spared); Fire touch burns the
 target for 2d6, half on a made type 4 save; Immolate burns every creature next to the one with it, friend or foe, for 1d6 of fire; Shock attacker gives an adjacent attacker twice its own damage as magical damage, putting the
 damage and element in play back afterwards. Not ported: the messages, the roster redraw, the fireball icon and sound. Still without a handler: Drain one and two, Spiritual hammer, Mirror image, the globes, Reflect spell, Dancing and Grant item effect.
+
+Done 2026-12-22 (the spell table and the spell protections): `GDConsts.spellTable` (`gdconsts.pas:1656-`, 114 rows of `TSpell`) is now `SpellTable` in `DeathKnightsOfKrynn.Core/Magic`, generated from the Pascal by script and checked
+against the rows for Bless, Mirror Image, Snake Charm (targeting `$F0`) and the two globes. `FightAiServices.SpellSaveType` and `SpellAiPriority` read it (the first was a stub before). Mirror image (28), Major globe (59), Minor globe (63)
+and Reflect spell (71) now have handlers. `EffectState` gained `AreaSpellActive`, `SpellTargets`, `TargetX/TargetY` and `Redirect`: Reflect spell replaces the `var character` its caller holds, so `Trigger` swaps the creature for the
+effects after it. Source defect recorded: Mirror image takes 1 off the strength per image struck while the images are strength div 16, so below 16 no image is struck again. A spell outside the table (0 or past 114) cancels and
+reflects nothing here, where the Pascal reads past the table (a C# requirement). Not ported: the lost-image and reflect messages, and the reflected spell's moving icon. Still without a handler: Drain one and two, Spiritual hammer,
+Dancing and Grant item effect.

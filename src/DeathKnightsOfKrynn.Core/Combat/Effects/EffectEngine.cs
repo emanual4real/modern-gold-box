@@ -18,6 +18,24 @@ public sealed class EffectState
     /// <summary>GDVars.currentSpellIndex.</summary>
     public byte CurrentSpellIndex { get; set; }
 
+    /// <summary>GDVars.areaSpellActive: an area spell is being resolved (it never strikes a mirror image).</summary>
+    public byte AreaSpellActive { get; set; }
+
+    /// <summary>GDVars.spellTargetState.targets: the creatures the spell being cast is aimed at.</summary>
+    public List<RoundCreature> SpellTargets { get; } = [];
+
+    /// <summary>GDVars.targetX: the column of the cell a spell or attack is aimed at.</summary>
+    public int TargetX { get; set; }
+
+    /// <summary>GDVars.targetY: the row of the cell a spell or attack is aimed at.</summary>
+    public int TargetY { get; set; }
+
+    /// <summary>
+    /// What a handler's <c>var character</c> assignment becomes (Reflect spell, effhndlr.pas:1420): the creature the rest of the
+    /// condition's effects, and the caller, act on instead. Trigger takes it and clears it.
+    /// </summary>
+    public RoundCreature? Redirect { get; set; }
+
     /// <summary>GDVars.targetRefused: set by a veto effect.</summary>
     public bool TargetRefused { get; set; }
 
@@ -250,6 +268,14 @@ public sealed class EffectEngine
             foreach (var effect in effects)
             {
                 TriggerEffect(creature, effect);
+
+                // fxengine.pas:TriggerEffectsWithCondition takes character as a var parameter: a handler that replaces it
+                // (Reflect spell) changes the creature the effects after it act on.
+                if (State.Redirect is { } redirected)
+                {
+                    creature = redirected;
+                    State.Redirect = null;
+                }
             }
         }
     }
