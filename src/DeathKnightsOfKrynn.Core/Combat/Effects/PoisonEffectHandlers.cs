@@ -1,0 +1,81 @@
+using DeathKnightsOfKrynn.Core.Characters;
+
+namespace DeathKnightsOfKrynn.Core.Combat;
+
+/// <summary>The poison and regeneration handlers (effhndlr.pas, DKK).</summary>
+// Unimplemented: Slow poison hit (15), whose tick needs FxEngine.InflictNonWeaponDamage (fxengine.pas:139); Constitution
+// regeneration (62), which needs RestoreHitPoints and AnnounceHealStatus (fxengine.pas:163, charhlp.pas:192); Drain one (67) and
+// Drain two (68) with DrainLevels (effhndlr.pas:1253-1347), which need the class progression table, AdjustLevelHitPoints,
+// RecalcClassStats and the spell lists; the messages and pauses ("poisoned", "killed", the collapse text).
+internal static class PoisonEffectHandlers
+{
+    private const byte SlowPoisonHit = 15;
+    private const byte SlowPoisonEnd = 22;
+    private const byte Poisoned = 55;
+    private const byte PoisonAttack = 64;
+    private const byte RegenerateThree = 84;
+    private const byte StrongPoisonAttack = 86;
+    private const byte PoisonSaveBonus = 116;
+
+    public static void Register(EffectEngine engine)
+    {
+        engine.Register(SlowPoisonEnd, SlowPoisonEndHandler);
+        engine.Register(PoisonAttack, (engine, call) => PoisonTarget(engine, call.Creature, 0));
+        engine.Register(RegenerateThree, RegenerateThreeHandler);
+        engine.Register(StrongPoisonAttack, (engine, call) => PoisonTarget(engine, call.Creature, -2));
+    }
+
+    // EffPoisoned (1159-1160) is empty: the effect is only a mark that SlowPoisonEnd looks for, so it has no handler here.
+
+    // PoisonTarget (1209-1225): in combat, the target saves (type 0) or dies of the poison, unless it has immunity flag $08.
+    // A target with effect 116 saves with its strength added (a negative modifier becomes 0 first); without it the modifier is
+    // sent as it is, a ShortInt cast to a Byte.
+    // SOURCE DEFECT (C# requirement): the source dereferences a nil target (1213-1218); C# does nothing for a creature with none.
+    private static void PoisonTarget(EffectEngine engine, RoundCreature creature, sbyte saveModifier)
+    {
+        if (!engine.Combat.InCombat || creature.Target is not { } target)
+        {
+            return;
+        }
+
+        if (EffectEngine.Find(target, PoisonSaveBonus) is { } bonus)
+        {
+            saveModifier = saveModifier < 0 ? (sbyte)0 : unchecked((sbyte)(saveModifier + bonus.Strength));
+        }
+
+        if (!engine.Services.RollSavingThrow(target, 0, unchecked((byte)saveModifier)) &&
+            (target.Character.Identity.ImmunityFlags & 0x08) == 0)
+        {
+            EffectEngine.AddEffect(target, Poisoned, 0, 255, false);
+            engine.KillCreature(target, CreatureStatus.Dead);
+        }
+    }
+
+    // EffSlowPoisonEnd (864-872): a creature still poisoned collapses; the slow poison hit effect goes, with the lock set so that
+    // its removal does not add it again.
+    private static void SlowPoisonEndHandler(EffectEngine engine, EffectCall call)
+    {
+        if (EffectEngine.Find(call.Creature, Poisoned) is not null)
+        {
+            engine.KillCreature(call.Creature, CreatureStatus.Unconscious);
+        }
+
+        engine.State.EffectLock = 1;
+        engine.RemoveEffect(call.Creature, SlowPoisonHit);
+        engine.State.EffectLock = 0;
+    }
+
+    // EffRegenerateThree (1543-1550): 3 hit points a tick, up to the maximum.
+    private static void RegenerateThreeHandler(EffectEngine engine, EffectCall call)
+    {
+        var hitPoints = call.Creature.Character.HitPoints;
+        if (hitPoints.Current < hitPoints.Maximum)
+        {
+            var healed = unchecked((byte)(hitPoints.Current + 3));
+            call.Creature.Character = call.Creature.Character with
+            {
+                HitPoints = hitPoints with { Current = healed > hitPoints.Maximum ? hitPoints.Maximum : healed },
+            };
+        }
+    }
+}

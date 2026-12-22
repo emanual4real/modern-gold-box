@@ -36,6 +36,9 @@ public sealed class EffectState
     /// <summary>GDVars.recentlySaved: the game-saved flag, which Fire Shield (cold) tests where it means a saving throw.</summary>
     public bool RecentlySaved { get; set; }
 
+    /// <summary>GDVars.effectLock: while set, AddEffectIfNoLock adds nothing (a slow poison being ended removes its own hit effect).</summary>
+    public byte EffectLock { get; set; }
+
     /// <summary>GDVars.moraleValue.</summary>
     public byte MoraleValue { get; set; }
 }
@@ -75,8 +78,8 @@ public interface IEffectServices
     /// </summary>
     DamagingWeaponInfo? FindDamagingWeapon(RoundCreature creature);
 
-    /// <summary>FxEngine.RollSavingThrow(creature, saveType, 0): a saving throw of the given type, true when made.</summary>
-    bool RollSavingThrow(RoundCreature creature, byte saveType);
+    /// <summary>FxEngine.RollSavingThrow(creature, saveType, modifier): a saving throw of the given type, true when made.</summary>
+    bool RollSavingThrow(RoundCreature creature, byte saveType, byte modifier);
 
     /// <summary>CharHlp.CalcDistance(creature, target).</summary>
     byte Distance(RoundCreature creature, RoundCreature? target);
@@ -150,6 +153,7 @@ public sealed class EffectEngine
         RollEffectHandlers.Register(this);
         ResistanceEffectHandlers.Register(this);
         DamageEffectHandlers.Register(this);
+        PoisonEffectHandlers.Register(this);
     }
 
     public EffectState State { get; }
@@ -173,6 +177,21 @@ public sealed class EffectEngine
             State.CurrentDamage = 0;
             State.CurrentEffectId = 0;
         }
+    }
+
+    /// <summary>
+    /// EffHndlr.AddEffectIfNoLock (effhndlr.pas:660-667): adds an effect that runs its handler on removal, unless the effect lock
+    /// is set. True when it was added.
+    /// </summary>
+    public bool AddEffectIfNoLock(RoundCreature creature, byte effectId, byte strength, ushort minutes)
+    {
+        if (State.EffectLock != 0)
+        {
+            return false;
+        }
+
+        AddEffect(creature, effectId, minutes, strength, true);
+        return true;
     }
 
     /// <summary>GDVars.effectServices.handlers[effectId] := handler.</summary>

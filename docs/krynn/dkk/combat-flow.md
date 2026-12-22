@@ -207,3 +207,8 @@ Done 2026-12-22 (the damage handlers, effhndlr batch 2): `DamageEffectHandlers` 
 Damage equals hit points (114) and Bonus damage against a type (115); Frost giant strength (113) is an empty procedure (`effhndlr.pas:1784-1786`), so it has no handler. `ImproveRolls` is shared with Prayer.
 `IEffectServices.RollSavingThrow(creature, saveType)` makes the type-1 save of Stun on hit (the fight's save routine took only type 0). SOURCE DEFECT kept: Damage equals hit points sets the damage to the hit points of the
 creature that has the effect, not the target's. Not ported: Fire touch (74) and Shock attacker (112), which need `InflictNonWeaponDamage` and `RollDamageDice` (`fxengine.pas:84, 139`); the "stunned" and "paralyzed" texts.
+
+Done 2026-12-22 (the poison handlers, effhndlr batch 3): `PoisonEffectHandlers` ports Poison attack (64) and Strong poison attack (86) with `PoisonTarget` (`effhndlr.pas:1209-1225`: the target saves or dies, unless it
+has immunity flag $08; effect 116 adds its strength to the save; the strong poison sends -2 as a byte), Slow poison end (22), Regenerate three (84) and `AddEffectIfNoLock` with `EffectState.EffectLock`. Poisoned (55) is an empty
+procedure in the source, so it has no handler. `IEffectServices.RollSavingThrow` now takes the save modifier. Not ported (left for the slice that ports them): Slow poison hit (15) needs `InflictNonWeaponDamage`; Constitution
+regeneration (62) needs `RestoreHitPoints` and `AnnounceHealStatus`; Drain one and two (67, 68) with `DrainLevels` need the class progression table, `AdjustLevelHitPoints`, `RecalcClassStats` and the spell lists. The poison and killed messages.

@@ -37,7 +37,7 @@ internal static class DamageEffectHandlers
     private static void StunOnHitHandler(EffectEngine engine, EffectCall call)
     {
         if (engine.Combat.InCombat && !call.Removed && call.Creature.Target is { } target &&
-            !engine.Services.RollSavingThrow(target, 1))
+            !engine.Services.RollSavingThrow(target, 1, 0))
         {
             engine.AddEffectWithMessage(target, Entangled, 3, 0, false, false, false);
         }
@@ -46,7 +46,7 @@ internal static class DamageEffectHandlers
     // ParalyzeTarget (633-642), by EffParalyzingHit (1382-1385): in combat, the target is held for the minutes unless it saves.
     private static void ParalyzeTarget(EffectEngine engine, RoundCreature creature, ushort minutes)
     {
-        if (engine.Combat.InCombat && creature.Target is { } target && !engine.Services.RollSavingThrow(target, 0))
+        if (engine.Combat.InCombat && creature.Target is { } target && !engine.Services.RollSavingThrow(target, 0, 0))
         {
             EffectEngine.AddEffect(target, Held, minutes, 12, false);
         }
