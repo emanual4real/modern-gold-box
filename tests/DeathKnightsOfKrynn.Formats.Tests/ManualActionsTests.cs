@@ -370,4 +370,37 @@ public sealed class ManualActionsTests
 
         Assert.Same(yeller, finder.TargetIndices[0]);
     }
+
+    // cbtacts.pas:1517-1620 ManualAimCursor: a creature in a clear line within range may be chosen, and the creature under the cursor is found.
+    [Fact]
+    public void TheCursorFindsACreatureWithinRange()
+    {
+        var aimer = Creature(0, 5);
+        var foe = Creature(1, 8);
+        var actions = Actions(aimer, foe);
+
+        var cell = actions.CursorAt(aimer, 8, 5, 10, attackMode: true, emptyOk: false, creatureOk: true);
+
+        Assert.True(cell.InLine);
+        Assert.True(cell.TargetOk);
+        Assert.Same(foe, cell.Target);
+        Assert.Equal(3, cell.Distance);
+    }
+
+    // cbtacts.pas:1585-1606: out of range, the aimer itself in an attack, and open ground unless it is allowed are not valid cells.
+    [Fact]
+    public void TheCursorRefusesWhatTheAimCannotTake()
+    {
+        var aimer = Creature(0, 5);
+        var foe = Creature(1, 8);
+        var actions = Actions(aimer, foe);
+
+        Assert.False(actions.CursorAt(aimer, 8, 5, 2, true, false, true).TargetOk);
+        Assert.False(actions.CursorAt(aimer, 5, 5, 10, true, false, true).TargetOk);
+        Assert.False(actions.CursorAt(aimer, 8, 5, 10, false, false, false).TargetOk);
+        Assert.False(actions.CursorAt(aimer, 7, 7, 10, false, false, true).TargetOk);
+        var ground = actions.CursorAt(aimer, 7, 7, 10, false, true, true);
+        Assert.True(ground.TargetOk);
+        Assert.Null(ground.Target);
+    }
 }

@@ -105,6 +105,22 @@ public sealed class CombatMovement(CombatArena arena, IReadOnlyList<RoundCreatur
         return result.Reached;
     }
 
+    /// <summary>pathing.pas:WalkLine from the creature's cell to a cell: the same walk, for the aim cursor.</summary>
+    public bool WalkLine(RoundCreature creature, int x, int y, ref ushort distance)
+    {
+        ArgumentNullException.ThrowIfNull(creature);
+        var result = GridLineWalker.Walk(
+            new GridPoint(creature.X, creature.Y),
+            new GridPoint(x, y),
+            distance,
+            arena.Terrain(creature.X, creature.Y).Clearance,
+            point => point.X is < 0 or >= CombatArena.Width || point.Y is < 0 or >= CombatArena.Height
+                ? null
+                : arena.Terrain(point.X, point.Y).Blocking);
+        distance = (ushort)result.DoubledDistance;
+        return result.Reached;
+    }
+
     /// <summary>
     /// cbtacts.pas:CombatMoveCreature without its display and its guards: the step costs the new cell's movement cost (2 for
     /// a straight step, 3 for a diagonal one), which takes all that is left when more, and the creature stands on the cell

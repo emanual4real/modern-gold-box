@@ -543,6 +543,16 @@ internal sealed class FightAiServices(
 
     public bool CanTarget(RoundCreature creature, RoundCreature target) => Targets.CanTarget(creature, target, false);
 
+    /// <summary>pathing.pas:WalkLine to a cell (the aim cursor).</summary>
+    public bool WalkLine(RoundCreature creature, int x, int y, ref ushort distance) =>
+        movement.WalkLine(creature, x, y, ref distance);
+
+    /// <summary>cbtacts.pas:CanTarget(attacker, target, 1): allies may be targeted.</summary>
+    public bool CanTargetAllowingAllies(RoundCreature creature, RoundCreature target) => Targets.CanTarget(creature, target, true);
+
+    /// <summary>GDVars.downed: the creatures lying on the arena.</summary>
+    public IReadOnlyList<DownedBody> Downed => state.Downed;
+
     public bool WalkLine(RoundCreature creature, RoundCreature target, ref ushort distance) =>
         movement.WalkLine(creature, target, ref distance);
 

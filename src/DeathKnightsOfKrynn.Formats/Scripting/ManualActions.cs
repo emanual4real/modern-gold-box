@@ -524,4 +524,67 @@ public sealed class ManualActions
 
     /// <summary>combat.pas:ManualControl, View (#10, 333-336): after the character sheet, CbtActs.RecalcAttacksLeft(cr).</summary>
     public void AfterView(RoundCreature creature) => fight.RecalcAttacksLeft(creature);
+
+    /// <summary>What lies under the aim cursor (see <see cref="CursorAt"/>).</summary>
+    /// <param name="InLine">A clear line reaches the cell.</param>
+    /// <param name="TargetOk">The cell may be chosen.</param>
+    /// <param name="Target">The creature, or the one lying there, on the cell.</param>
+    /// <param name="Distance">The distance in squares.</param>
+    public readonly record struct CursorCell(bool InLine, bool TargetOk, RoundCreature? Target, int Distance);
+
+    /// <summary>
+    /// cbtacts.pas:ManualAimCursor (1517-1620), the rules for one cell: it is a valid target when a clear line reaches it, it is within
+    /// <paramref name="range"/>, it can be entered, and it holds a creature the aimer may target (or open ground, when
+    /// <paramref name="emptyOk"/>). For an attack the aimer itself, a corpse, and a creature its ranged weapon cannot fire at are not.
+    /// </summary>
+    public CursorCell CursorAt(RoundCreature creature, int x, int y, byte range, bool attackMode, bool emptyOk, bool creatureOk)
+    {
+        ushort walked = 255;
+        var inLine = fight.WalkLine(creature, x, y, ref walked);
+        var ok = inLine;
+        var (slot, terrain) = fight.Map.GetArenaContents(x, y);
+        RoundCreature? target = null;
+        if (inLine)
+        {
+            if (slot > 0)
+            {
+                target = creatures[slot - 1];
+            }
+            else if (terrain == CorpseTerrain)
+            {
+                target = fight.Downed.FirstOrDefault(body => body.X == x && body.Y == y)?.Creature;
+            }
+        }
+        var distance = walked / 2;
+        if (range < distance || !CombatTerrainTable.Get(terrain).IsPassable)
+        {
+            ok = false;
+        }
+        if (target is not null)
+        {
+            if (!fight.CanTargetAllowingAllies(creature, target) || !creatureOk)
+            {
+                ok = false;
+            }
+            if (attackMode)
+            {
+                if (ReferenceEquals(creature, target) || (slot == 0 && terrain == CorpseTerrain))
+                {
+                    ok = false;
+                }
+                else if (fight.HasRangedWeapon(creature)
+                    && (!fight.FindDamagingRangedWeapon(creature) || (fight.CountTargets(creature, 1) > 0 && !fight.HasThrowableWeapon(creature))))
+                {
+                    ok = false;
+                }
+            }
+        }
+        else if (!emptyOk)
+        {
+            ok = false;
+        }
+        return new CursorCell(inLine, ok, target, distance);
+    }
+
+    private const byte CorpseTerrain = 31;
 }

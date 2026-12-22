@@ -25,6 +25,8 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     public const string MoveQuery = "move/attack, move left = ";
     public const string AimWords = "Next Prev Manual Target Center Exit";
     public const string AimPrompt = "aim: ";
+    public const string CursorPrompt = "(use cursor keys) ";
+    public const string CursorWords = "Target Exit";
     public const string RangeLabel = "range = ";
     public const string FleePrompt = "flee ? ";
     public const string AttackAllyPrompt = "attack ally? ";
@@ -262,7 +264,7 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     public void Attach(IndexedCanvas canvas) => this.canvas = canvas;
 
     // MenuCore.EnableChoices / AppendChoice, then MenuHorizontal: the words of the choices offered, until one is answered.
-    private IEnumerable<bool> Ask(string label, string words, IReadOnlyList<int> choices, int selected = 1)
+    private IEnumerable<bool> Ask(string label, string words, IReadOnlyList<int> choices, int selected = 1, bool allowExit = false)
     {
         menu.Menu.EnableChoices(0);
         byte count = 0;
@@ -276,7 +278,7 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
         }
         menu.Menu.SelectedChoice = selected;
         answer = null;
-        menu.Open(canvas, label, words);
+        menu.Open(canvas, label, words, allowExit);
         while (answer is null)
         {
             yield return true;
@@ -430,7 +432,7 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
             view.DrawCursor(canvas, fight, target.X, target.Y);
             PrintInfo(target, actions);
             text.DisplayString(canvas, 0, 23, LightGreen, Black, RangeLabel + actions.Distance(creature, target) + "  ");
-            List<int> choices = [0, 1];
+            List<int> choices = [0, 1, 2];
             if (actions.CanAimAt(creature, target))
             {
                 choices.Add(3);
@@ -456,6 +458,28 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                 case 1:
                     index = (index + targets.Count - 1) % targets.Count;
                     break;
+                case 2:
+                    {
+                        CursorResult cursor = default;
+                        foreach (var wait in ManualCursor(creature, actions, actions.AimRange(creature), true, false, true, target.X, target.Y, found => cursor = found))
+                        {
+                            yield return wait;
+                        }
+                        if (cursor is { Accepted: true, Target: { } picked })
+                        {
+                            foreach (var wait in Attack(creature, picked, actions, melee: false))
+                            {
+                                yield return wait;
+                            }
+                            stop = attackMade;
+                            var found = targets.ToList().IndexOf(picked);
+                            if (!stop && found >= 0)
+                            {
+                                index = found;
+                            }
+                        }
+                        break;
+                    }
                 case 3:
                     foreach (var wait in Attack(creature, target, actions, melee: false))
                     {
@@ -698,7 +722,7 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
             if (step.Status == ManualActions.CastStatus.NeedAim)
             {
                 AimResult? aim = null;
-                foreach (var wait in SpellAim(creature, actions, aimSpell, result => aim = result))
+                foreach (var wait in SpellAim(creature, actions, aimSpell, step.GroundOk, result => aim = result))
                 {
                     yield return wait;
                 }
@@ -729,8 +753,7 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
 
     // cbtacts.pas:CombatAimMenu in spell mode (1665-1860): Next and Prev walk the creatures nearest first, Target takes the one in the cursor
     // when the spell reaches it, Center recentres the view and Exit gives the aim up.
-    // Unimplemented: the Manual cursor of the aim menu, so a spell that aims at an empty cell is aimed at a creature's cell.
-    private IEnumerable<bool> SpellAim(RoundCreature creature, ManualActions actions, byte spell, Action<AimResult?> result)
+    private IEnumerable<bool> SpellAim(RoundCreature creature, ManualActions actions, byte spell, bool ground, Action<AimResult?> result)
     {
         var (targets, index) = actions.AimTargets(creature);
         var range = actions.SpellRange(creature, spell);
@@ -747,13 +770,13 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
             PrintInfo(target, actions);
             var distance = actions.Distance(creature, target);
             text.DisplayString(canvas, 0, 23, LightGreen, Black, RangeLabel + distance + "  ");
-            List<int> choices = [0, 1];
+            List<int> choices = [0, 1, 2];
             if (range == 255 || distance <= range)
             {
                 choices.Add(3);
             }
             choices.AddRange([4, 5]);
-            foreach (var wait in Ask(AimPrompt, AimWords, choices, Math.Min(choices.Contains(3) ? 4 : 1, choices.Count)))
+            foreach (var wait in Ask(AimPrompt, AimWords, choices, choices.Contains(3) ? 4 : 1))
             {
                 yield return wait;
             }
@@ -770,6 +793,20 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                 case 1:
                     index = (index + targets.Count - 1) % targets.Count;
                     break;
+                case 2:
+                    {
+                        CursorResult cursor = default;
+                        foreach (var wait in ManualCursor(creature, actions, range, false, ground, true, target.X, target.Y, found => cursor = found))
+                        {
+                            yield return wait;
+                        }
+                        if (cursor.Accepted)
+                        {
+                            result(new AimResult(cursor.Target, cursor.X, cursor.Y));
+                            stop = true;
+                        }
+                        break;
+                    }
                 case 3:
                     result(new AimResult(target, target.X, target.Y));
                     stop = true;
@@ -783,6 +820,83 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
             }
         }
         CanvasText.ClearRect(canvas, 0, 23, 39, 23);
+    }
+
+    private readonly record struct CursorResult(bool Accepted, RoundCreature? Target, int X, int Y);
+
+    // cbtacts.pas:ManualAimCursor (1517-1620): the arrows move a cursor over the arena from the given cell; the cell's creature and the range
+    // show, Target takes the cell when it is valid, Exit or Escape gives it up, and the space bar recentres the view.
+    private IEnumerable<bool> ManualCursor(
+        RoundCreature creature, ManualActions actions, byte range, bool attackMode, bool emptyOk, bool creatureOk, int startX, int startY,
+        Action<CursorResult> result)
+    {
+        var x = startX;
+        var y = startY;
+        var dx = 0;
+        var dy = 0;
+        var accepted = false;
+        var stop = false;
+        while (!stop)
+        {
+            x = Math.Clamp(x + dx, 0, 49);
+            y = Math.Clamp(y + dy, 0, 24);
+            view.DrawCursor(canvas, fight, x, y);
+            var cell = actions.CursorAt(creature, x, y, range, attackMode, emptyOk, creatureOk);
+            if (attackMode && cell.InLine)
+            {
+                text.DisplayString(canvas, 0, 23, LightGreen, Black, RangeLabel + cell.Distance + "  ");
+            }
+            else if (attackMode)
+            {
+                CanvasText.ClearRect(canvas, 0, 23, 39, 23);
+            }
+            if (cell.Target is { } found)
+            {
+                PrintInfo(found, actions);
+            }
+            else
+            {
+                CanvasText.ClearRect(canvas, 23, 1, 38, 21);
+            }
+            foreach (var wait in Ask(CursorPrompt, CursorWords, cell.TargetOk ? [0] : [1], 1, allowExit: true))
+            {
+                yield return wait;
+            }
+            dx = 0;
+            dy = 0;
+            if (answerExtended)
+            {
+                switch (answer)
+                {
+                    case 72: dy = -1; break;
+                    case 73: dx = 1; dy = -1; break;
+                    case 77: dx = 1; break;
+                    case 81: dx = 1; dy = 1; break;
+                    case 80: dy = 1; break;
+                    case 79: dx = -1; dy = 1; break;
+                    case 75: dx = -1; break;
+                    case 71: dx = -1; dy = -1; break;
+                    case 27:
+                        stop = true;
+                        break;
+                }
+            }
+            else if (answer == 0)
+            {
+                accepted = true;
+                stop = true;
+                result(new CursorResult(true, cell.Target, x, y));
+            }
+            else if (answer == 1)
+            {
+                stop = true;
+            }
+        }
+        if (!accepted)
+        {
+            result(new CursorResult(false, null, startX, startY));
+        }
+        view.DrawCursor(canvas, fight, accepted ? x : startX, accepted ? y : startY);
     }
 
     // charhlp.pas:CombatPrintCreatureInfo (1620-1660): the creature's name, hit points, armor class, readied weapon and state in the panel.
