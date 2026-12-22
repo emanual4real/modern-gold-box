@@ -403,6 +403,41 @@ public sealed class CampMenuTests
         Assert.Equal(10, state.Machine.Party[1].Money.Steel);
     }
 
+    private sealed class FixedRandom : ModernGoldBox.Engine.IRandom
+    {
+        public int Next(int minimumInclusive, int maximumInclusive) => minimumInclusive;
+    }
+
+    // camp.pas:146-165: the first heading's first word is "WELCOME"; the right reply passes, after the interface is drawn again.
+    [Fact]
+    public void TheRuleBookCheckPassesOnTheRightWord()
+    {
+        var (menu, canvas) = Open();
+        bool? passed = null;
+        menu.StartRuleBook(canvas, new FixedRandom(), (_, result) => passed = result);
+        Assert.NotEqual(0, canvas[3 * 8, 6 * 8]); // the heading is on the screen
+        Type(menu, canvas, "welcome\r");
+        Assert.Null(passed);
+        Assert.True(menu.RedrawRequested);
+        menu.InterfaceRedrawn(canvas);
+        Assert.True(passed);
+    }
+
+    // camp.pas:165: three wrong replies end the check as failed, with no redraw.
+    [Fact]
+    public void TheRuleBookCheckFailsAfterThreeWrongReplies()
+    {
+        var (menu, canvas) = Open();
+        bool? passed = null;
+        menu.StartRuleBook(canvas, new FixedRandom(), (_, result) => passed = result);
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            Assert.Null(passed);
+            Type(menu, canvas, "no\r");
+        }
+        Assert.False(passed);
+    }
+
     private static State CampingTwo()
     {
         var state = Camping();

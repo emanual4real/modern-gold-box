@@ -39,8 +39,8 @@ camp,CampMainMenu,Partial,"CampMenu, CampRules.CountSave, DkkGame.ApplyCamp",Cam
 camp,NoncombatCastMenu,Partial,"CampMenu.CastFlow",CampMenuTests; SpellCasterTests,origin source/death-knights-of-krynn/src/camp.pas:17,"Works through CampMenu. Cast through items is Unimplemented."
 camp,Smaller,Implemented,CampRules.Smaller,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:42,"Tests derived from the Pascal. ok"
 camp,CampSpellPrepTime,Implemented,CampRules.SpellPrepTime,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:54,"Tests derived from the Pascal. ok"
-camp,RuleBookCheck,Not started,,,origin source/death-knights-of-krynn/src/camp.pas:98,
-camp,DecodeAnswer,Not started,,,origin source/death-knights-of-krynn/src/camp.pas:101,
+camp,RuleBookCheck,Implemented,"RuleBookSession;CampMenu.StartRuleBook","RuleBookSessionTests;CampMenuTests",origin source/death-knights-of-krynn/src/camp.pas:98,
+camp,DecodeAnswer,Implemented,RuleBookSession.Decode,RuleBookSessionTests,origin source/death-knights-of-krynn/src/camp.pas:101,
 camp,ResetMemorize,Implemented,CampRules.ResetMemorize,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:168,"Tests derived from the Pascal. ok"
 camp,ResetScribe,Implemented,CampRules.ResetScribe,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:180,"Tests derived from the Pascal. ok"
 camp,ResetPartySpellActivities,Implemented,CampRules.ResetPartySpellActivities,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:193,"Tests derived from the Pascal. ok"

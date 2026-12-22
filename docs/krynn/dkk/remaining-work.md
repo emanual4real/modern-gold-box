@@ -26,7 +26,7 @@ Almost none of it is called by the running game.
 
 | # | Decision | Notes |
 | --- | --- | --- |
-| D1 | Copy protection (`copyprot`, camp RuleBookCheck, DecodeAnswer) | TBD (2026-12-22). The port skips it. CA-9 in `camp.md`. |
+| D1 | Copy protection (`copyprot`, camp RuleBookCheck, DecodeAnswer) | Partly decided (2026-12-22): the camp rule-book check every tenth save is implemented, as in the source, and `developer.unlocked` with `developer.skipSaveRuleBookCheck` (or `--developer --skip-save-check`) turns it off, as in CoK. `copyprot` (the startup check) is still TBD. |
 | D2 | Slot-save scheme for DKK | Characters are `NAME.dkk-character.json`; the game save is one `dkk-quicksave.json` (F5/F7). Original had letters A to J. See `save-format.md`. |
 | D3 | **Decided 2026-12-22: yes.** CoK's 2026-12-20 list (mouse support, attract demo, message pacing, window icon, year wrap) and the CoK user overrides apply to DKK and to shared code. | Replaces DKK's source behavior wherever they differ; each difference gets a `PORT DEFECT` comment. Mouse clicks, pacing and the demo are not built yet. |
 | D4 | Where Krynn-only shared code goes (rules both Krynn games share but other Gold Box games would not) | PLAN.md open question. Blocks any further CoK-to-shared move. |
@@ -121,7 +121,7 @@ The combat core is ported in `DeathKnightsOfKrynn.Core.Combat` but the game uses
 2. **F2. Game initialization** (`gameinit`, 3): `InitializeGame`, `ResetGameState`, `LoadItems`; `gameboot` flow replacement (D8). S to M.
 3. **F3. Sound and music** (`sounddrv` 8, `musdrv` 4, `music` 2): run the original drivers in the 8086 host or replace with modern synthesis, behind
    `ISoundDrivers`; `LoadDriverCode`, `LoadMusicBank` from `MUSIC.DAX`; the sound effect scripts. L. Decide: reuse `ModernGoldBox.Emulation` as CoK does.
-4. **F4. Copy protection** only if D1 says so (`copyprot`, 2). S.
+4. **F4. Copy protection** (`copyprot`, 2) only if D1 says so for the startup check; the camp rule-book check is done. S.
 
 ### G. Verification and finish
 

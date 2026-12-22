@@ -1,3 +1,4 @@
+using ModernGoldBox.Engine;
 using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Formats.Scripting;
@@ -292,18 +293,30 @@ public sealed class DkkGame : GoldBoxHost
     }
 
     // camp.pas:CampMainMenu, 1327-1347.
-    // Unimplemented: View (viewchar.pas), the Magic menu's Cast and Display, Alter's Drop and Icon, and the rule-book question every tenth
-    // save.
-    // PORT DEFECT: camp.pas:1332-1336 ask the rule-book question (RuleBookCheck, camp.pas:98) every tenth save; copy protection is
-    // undecided (D1), so the port counts the save and goes on.
+    // PORT DEFECT: camp.pas:1332-1336 ask the rule-book question (RuleBookCheck, camp.pas:98) every tenth save; the developer setting
+    // skipSaveRuleBookCheck (as in Champions of Krynn, camp.pas:1161-1166 there) leaves it out, which the source has no way to do.
     private void ApplyCamp(CampMenu menu, CampAnswer answer)
     {
         switch (answer.Choice)
         {
             case CampChoice.Save:
-                session.CountSave();
-                Save();
-                menu.AskQuit(canvas);
+                // camp.pas:1332-1340: the tenth save asks the rule book question first; three wrong answers leave the game.
+                if (session.CountSave() && !options.SkipSaveRuleBookCheck)
+                {
+                    menu.StartRuleBook(canvas, new SystemRandom(), (_, passed) =>
+                    {
+                        if (passed)
+                        {
+                            SaveAndAskQuit(menu);
+                        }
+                        else
+                        {
+                            Exit();
+                        }
+                    });
+                    break;
+                }
+                SaveAndAskQuit(menu);
                 break;
             case CampChoice.QuitYes:
                 Exit();
@@ -315,6 +328,12 @@ public sealed class DkkGame : GoldBoxHost
                 menu.Reopen(canvas);
                 break;
         }
+    }
+
+    private void SaveAndAskQuit(CampMenu menu)
+    {
+        Save();
+        menu.AskQuit(canvas);
     }
 
     /// <summary>F5: writes the game to the save directory.</summary>

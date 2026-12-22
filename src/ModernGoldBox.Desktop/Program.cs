@@ -69,9 +69,35 @@ else if (game?.Id == GameCatalog.DeathKnightsOfKrynn.Id)
         new DkkOptions(
             Option("--party"),
             Option("--load"),
-            Option("--save-directory") ?? Path.Combine(Environment.CurrentDirectory, "saves")));
+            Option("--save-directory") ?? Path.Combine(Environment.CurrentDirectory, "saves"),
+            SkipSaveRuleBookCheck: DeveloperSkipsSaveRuleBookCheck()));
 }
 return 0;
+
+// The same switch as Champions of Krynn: developer mode (--developer, or developer.unlocked in the settings file) with
+// --skip-save-check, or developer.skipSaveRuleBookCheck in the settings file. Without developer mode the check is always asked.
+bool DeveloperSkipsSaveRuleBookCheck()
+{
+    var unlocked = args.Contains("--developer", StringComparer.OrdinalIgnoreCase);
+    var skip = args.Contains("--skip-save-check", StringComparer.OrdinalIgnoreCase);
+    if (settingsPath is not null && File.Exists(settingsPath))
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(
+            File.ReadAllText(settingsPath),
+            new System.Text.Json.JsonDocumentOptions
+            {
+                AllowTrailingCommas = true,
+                CommentHandling = System.Text.Json.JsonCommentHandling.Skip,
+            });
+        if (document.RootElement.TryGetProperty("developer", out var developer) &&
+            developer.ValueKind == System.Text.Json.JsonValueKind.Object)
+        {
+            unlocked |= developer.TryGetProperty("unlocked", out var u) && u.ValueKind == System.Text.Json.JsonValueKind.True;
+            skip |= developer.TryGetProperty("skipSaveRuleBookCheck", out var s) && s.ValueKind == System.Text.Json.JsonValueKind.True;
+        }
+    }
+    return unlocked && skip;
+}
 
 string? Option(string name)
 {

@@ -85,7 +85,6 @@ public interface ICampState
 /// horizontal menu Save View Magic Rest Alter Fix Exit, with the Quit to DOS question after a save, and Alter's Order, Speed and Level.
 /// The host acts on what it returns, so the update loop never blocks.
 /// </summary>
-// Unimplemented: the rule-book check (camp.pas:1334, D1).
 public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, PartyPanel panel, ICampState state, DkkFrames frames, DkkGraphics graphics)
 {
     /// <summary>GDVars.traceActive, which PrintMiscInfo marks with a star; the host keeps it current.</summary>
@@ -130,6 +129,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         Items,
         Coin,
         Amount,
+        RuleBook,
     }
 
     private Mode mode;
@@ -242,6 +242,11 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             }
             return null;
         }
+        if (mode == Mode.RuleBook)
+        {
+            RuleBookKey(canvas, key, extended);
+            return null;
+        }
         if (mode == Mode.Coin)
         {
             if (vertical.PressKey(canvas, key, extended) is { } coin)
@@ -316,7 +321,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             }
             return null;
         }
-        if (mode == Mode.Amount)
+        if (mode is Mode.Amount or Mode.RuleBook)
         {
             return null;
         }

@@ -13,7 +13,8 @@ namespace DeathKnightsOfKrynn.MonoGame;
 /// <param name="PartyPath">A party, character file or folder to import (Champions of Krynn's JSON works).</param>
 /// <param name="LoadPath">A saved game to continue.</param>
 /// <param name="SaveDirectory">Where F5 writes saves.</param>
-public sealed record DkkOptions(string? PartyPath, string? LoadPath, string SaveDirectory);
+/// <param name="SkipSaveRuleBookCheck">A testing aid, not source behavior, as in Champions of Krynn: camp saves never ask the every-tenth-save rule book question. The host sets it only in developer mode.</param>
+public sealed record DkkOptions(string? PartyPath, string? LoadPath, string SaveDirectory, bool SkipSaveRuleBookCheck = false);
 
 /// <summary>Starts Death Knights of Krynn from its content directory.</summary>
 public static class DeathKnightsOfKrynnApp
