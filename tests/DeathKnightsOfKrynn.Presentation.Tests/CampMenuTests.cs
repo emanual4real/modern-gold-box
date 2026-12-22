@@ -476,6 +476,31 @@ public sealed class CampMenuTests
         Assert.DoesNotContain(state.Machine.Party[0].Effects, effect => effect.Id == 43);
     }
 
+    // magic.pas:CastSpell with charhlp.pas:AnnounceHealStatus: after Cure Light Wounds the member is told how healed they are.
+    [Fact]
+    public void CastingCureLightWoundsShowsTheHealingMessage()
+    {
+        var state = Camping();
+        var cleric = state.Current!;
+        state.Machine!.Party =
+        [
+            cleric with
+            {
+                Spells = cleric.Spells! with { Memorized = [new MemorizedSpell(0, 3, false)] },
+                HitPoints = cleric.HitPoints with { Current = 5, Maximum = 12 },
+            },
+        ];
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'M', false); // Magic
+        menu.PressKey(canvas, 'C', false); // Cast
+        menu.PressKey(canvas, '\r', false); // the spell
+        menu.Advance(canvas, 5000); // "casts"
+        menu.InterfaceRedrawn(canvas); // the interface is drawn before the member is asked for
+        menu.PressKey(canvas, '\r', false); // Select the caster
+        Assert.True(state.Machine.Party[0].HitPoints.Current > 5);
+        Assert.NotEqual(0, canvas[1 * 8, 19 * 8]); // the message is on the screen
+    }
+
     private static State CampingPaladin()
     {
         var state = Camping();

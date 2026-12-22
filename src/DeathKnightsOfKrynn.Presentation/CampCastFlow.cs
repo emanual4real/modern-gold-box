@@ -12,9 +12,9 @@ namespace DeathKnightsOfKrynn.Presentation;
 /// (957-990) and charhlp.pas:SelectChar (1657-1720). The questions and the target choice wait on the player, so they are steps of a
 /// flow; the rules run in <see cref="SpellCaster.CastSpell"/> with the answers already known.
 /// </summary>
-// PORT DEFECT: magic.pas:CastSpell runs the handler while it still has the camp's screens open; here the handler's messages are not
-// shown (the effects print none yet, SpellCaster's note), so a cast shows only "casts" and the spell.
-// Unimplemented: the spells' own messages and the cast through an item (GDVars.usingItem, the item menus of D2).
+// PORT DEFECT: magic.pas:CastSpell runs the handler while it still has the camp's screens open and shows each message as it happens;
+// here the handler's messages are collected and shown one after another when it has finished.
+// Unimplemented: the spells' animations (the moving icon and sound).
 public sealed partial class CampMenu
 {
     public const string NoSpellsMessage = "has no spells memorized";
@@ -172,11 +172,33 @@ public sealed partial class CampMenu
                 {
                     caster.Engine.State.SpellTargets.Add(caster.Creatures[target]);
                 }
+                // The handler's messages (magic.pas: PrintCreatureMessage and PrintNameStringAnim outside a fight) are shown after the cast.
+                var shown = new List<(RoundCreature Who, string Text)>();
+                var previous = caster.Engine.Messages;
+                caster.Engine.Messages = new CollectedMessages(shown);
                 castDone = caster.Caster.CastSpell(spell, false, false, () => true, () => false, Lose, () => false);
+                caster.Engine.Messages = previous;
+                foreach (var (who, line) in shown)
+                {
+                    BeginMessage(canvas, who.Character, line);
+                    yield return true;
+                }
             }
         }
         caster.Commit();
         PartyPanel.ClearMessageWindow(canvas, InterfaceState.Camping);
+    }
+
+    // The engine's messages for the cast, in the order they were made; the combat-only spell line is not shown outside a fight.
+    private sealed class CollectedMessages(List<(RoundCreature Who, string Text)> messages) : ICombatMessages
+    {
+        public void CreatureMessage(RoundCreature creature, string text, bool pause) => messages.Add((creature, text));
+
+        public void NameAnimation(RoundCreature creature, bool effect, string text) => messages.Add((creature, text));
+
+        public void SpellLine(string text)
+        {
+        }
     }
 
     // charhlp.pas:1685-1713: Select ends the choice, Escape cancels, the down and up arrows move the cursor round the party.

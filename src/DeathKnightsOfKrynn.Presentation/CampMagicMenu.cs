@@ -308,10 +308,13 @@ public sealed partial class CampMenu
     }
 
     // charhlp.pas:PrintCreatureMessage(current, message, 10, True): the name and the message, a pause, and the window cleared.
-    private void BeginMessage(IndexedCanvas canvas, string message, bool wait = true)
+    private void BeginMessage(IndexedCanvas canvas, string message, bool wait = true) =>
+        BeginMessage(canvas, state.Current!, message, wait);
+
+    private void BeginMessage(IndexedCanvas canvas, DeathKnightsCharacter who, string message, bool wait = true)
     {
         CanvasText.ClearRect(canvas, 1, 17, 38, 22);
-        panel.DisplayCreatureName(canvas, state.Current!, 1, 18, false, InterfaceState.Camping);
+        panel.DisplayCreatureName(canvas, who, 1, 18, false, InterfaceState.Camping);
         var window = new MessageWindow(text);
         window.Print(canvas, 1, 19, 38, 22, LightGreen, 0, true, message);
         if (!wait)
