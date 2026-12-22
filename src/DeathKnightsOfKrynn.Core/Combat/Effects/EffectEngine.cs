@@ -39,6 +39,9 @@ public sealed class EffectState
     /// <summary>GDVars.effectLock: while set, AddEffectIfNoLock adds nothing (a slow poison being ended removes its own hit effect).</summary>
     public byte EffectLock { get; set; }
 
+    /// <summary>GDVars.currentDiceCount: the dice count of the last RollDamageDice (fxengine.pas:679), which Shock heals fire slows reads.</summary>
+    public byte CurrentDiceCount { get; set; }
+
     /// <summary>GDVars.adjustedAttackRate: the rate the MOVE_ATTACK_RATE effects (condition 18) change.</summary>
     public byte AdjustedAttackRate { get; set; }
 
@@ -174,6 +177,7 @@ public sealed class EffectEngine
         PoisonEffectHandlers.Register(this);
         StatusEffectHandlers.Register(this);
         SpellEffectHandlers.Register(this);
+        MiscEffectHandlers.Register(this);
     }
 
     public EffectState State { get; }

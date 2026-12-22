@@ -222,3 +222,10 @@ depends on `RecalcStats` putting it back; the messages; `CharHlp.RemoveSpell`.
 Done 2026-12-22 (the spell effect handlers, effhndlr batch 5): `SpellEffectHandlers` ports Sticks to snakes (3), Dispelling evil (4), Dispel evil touch (34), Mind blank (58), Iron skin (60), Fire heals shock slows (87, the iron golem)
 and Disruption (117). SOURCE DEFECT kept: no condition fires effect 58 (`fxengine.pas:331-514`), so Mind blank's handler (registered at `effhndlr.pas:1898`) never runs in play. Not ported: Spiritual hammer (63; it adds the hammer
 item and readies it), Immolate (needs `InflictNonWeaponDamage`), Mirror image, Minor and Major globe and Reflect spell (they read the spell table and the spell being cast), Dancing; the messages.
+
+Done 2026-12-22 (the remaining small handlers, effhndlr batch 6): `MiscEffectHandlers` ports Highlighted (13), Evil stench (79), Shock heals fire slows (101) and Paladin cure reset (110). The empty procedures (`EffNone`, `EffNoneB`,
+`EffNoneC`, `EffMagicalBoots`, `EffLayOnHandsUsed`, `EffWantsToKill`) have no handler: an effect with no handler does nothing. SOURCE DEFECTS kept: Evil stench adds its penalty (118) to the creature with the stench, not the
+affected target (`effhndlr.pas:1527`); Shock heals fire slows heals by `currentDiceCount` (the dice count of the last `RollDamageDice`, `fxengine.pas:679`) where the iron golem heals by the damage.
+Still without a handler (the effect handler queue is otherwise done): Slow poison hit (15), Constitution regeneration (62), Drain one and two (67, 68) with `DrainLevels`, Fire touch (74) and Shock attacker (112), Spiritual hammer,
+Immolate, Mirror image, Minor and Major globe, Reflect spell, Dancing and Grant item effect. Most wait on three unported routines: `FxEngine.InflictNonWeaponDamage` / `RollDamageDice` / `RestoreHitPoints`
+(`fxengine.pas:84, 139, 163`), the spell table (`GDConsts.spellTable`, `magic.pas`), and the item-handler override.
