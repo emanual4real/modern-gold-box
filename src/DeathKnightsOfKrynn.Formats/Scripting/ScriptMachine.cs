@@ -346,9 +346,10 @@ public sealed class ScriptMachine
     // eclvm.pas:EclCombat, lines 955-1001: with no monsters (and no duel) the
     // command opens the vault, shop or temple the zone asks for, or else settles
     // the encounter; with monsters it runs the fight and settles it.
-    // Unimplemented: the fight (Combat.CombatMain), so every monster counts as
-    // defeated and the party as the winner; the interface state, the picture
-    // redraws and the cursor, which the host owns.
+    // Unimplemented: the creatures' turns of the fight (see StandInCombatServices:
+    // a party member's turn defeats every monster, so the party wins in the first
+    // round); the interface state, the picture redraws and the cursor, which the
+    // host owns.
     // PORT DEFECT: the source also stops and restarts the sound driver around
     // each overlay (CoK only; DKK has none), which the port does not have.
     private void Combat()
@@ -384,19 +385,59 @@ public sealed class ScriptMachine
             }
             var start = BeginCombat();
             pending.Enqueue(new CombatEvent(monsters.ToArray(), start));
-            for (var index = 0; index < monsters.Count; index++)
+            if (start is null)
             {
-                monsters[index] = monsters[index] with
+                // No arena to fight on: the monsters are simply defeated.
+                for (var index = 0; index < monsters.Count; index++)
                 {
-                    Enabled = false,
-                    Status = CreatureStatus.Dead,
-                    HitPoints = monsters[index].HitPoints with { Current = 0 },
-                };
+                    monsters[index] = Defeated(monsters[index]);
+                }
+            }
+            else
+            {
+                RunFight(start);
             }
             PostCombat();
             DuelFlag = false;
         }
         Memory[PartyMovement.SearchFlagsAddress] &= 1;
+    }
+
+    private static DeathKnightsCharacter Defeated(DeathKnightsCharacter monster) => monster with
+    {
+        Enabled = false,
+        Status = CreatureStatus.Dead,
+        HitPoints = monster.HitPoints with { Current = 0 },
+    };
+
+    private const ushort SurpriseAddress = 0x7ECB;
+
+    // combat.pas:CombatMain (98-136) over the creatures CombatStart placed, in the order of the party's list: the party
+    // first, then the monsters. The party and the monsters take back what the fight changed.
+    // Unimplemented: the creatures' turns (StandInCombatServices) and everything the loop leaves to its services.
+    private void RunFight(CombatState start)
+    {
+        var fighters = start.Combatants.Select(c => new RoundCreature(c.Character)).ToList();
+        var loop = new CombatLoop(fighters, start, new StandInCombatServices(fighters), random)
+        {
+            SurpriseMask = Memory[SurpriseAddress],
+        };
+        loop.Run();
+        Memory[SurpriseAddress] = loop.SurpriseMask;
+
+        monsters.Clear();
+        for (var index = 0; index < fighters.Count; index++)
+        {
+            var combatant = start.Combatants[index];
+            if (combatant.Index < party.Count)
+            {
+                party[combatant.Index] = fighters[index].Character;
+            }
+            else
+            {
+                monsters.Add(fighters[index].Character);
+            }
+        }
     }
 
     private const ushort CombatDecorAddress = 0x4BF3;

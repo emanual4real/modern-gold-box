@@ -1,0 +1,251 @@
+using DeathKnightsOfKrynn.Core.Characters;
+using ModernGoldBox.Engine;
+using ModernGoldBox.Engine.Magic;
+
+namespace DeathKnightsOfKrynn.Core.Combat;
+
+/// <summary>
+/// What the fight loop needs from the rest of the game, each the source's call named beside it. The port does not hold
+/// these systems yet (effects, the clock, the view, the menus and the AI), so the host supplies them.
+/// </summary>
+// Unimplemented: every member. They are FxEngine.TriggerEffectsWithCondition and its callers, FxEngine.RemoveEffectsHp0,
+// FxEngine.CountDownAreaEffects, FxEngine.ConsiderTerrainEffects, GameTime.AdvanceTime, CharHlp.BandageDying,
+// CharHlp.RecalcStats, CbtActs.UseLeadership, CombatSt.CombatStart's screen, CombatAi.CombatAiControl,
+// Combat.ManualControl, the turn display (DisplayMapViewCentered, RecalcStats), CbtMap.ScrollView, MenuCore.YesNoMenu, the cloud and arena cleanup and Combat.AgingDeaths.
+public interface ICombatLoopServices : IRoundStartServices
+{
+    /// <summary>CbtActs.UseLeadership and CombatSt.CombatStart (combat.pas:99-100).</summary>
+    void PrepareFight();
+
+    /// <summary>FxEngine.TriggerEffectsWithCondition(condition, creature); the creature's character may change.</summary>
+    void TriggerEffects(RoundCreature creature, int condition);
+
+    /// <summary>
+    /// combat.pas:251-257: the creature becomes the current one, the view centers on it, CharHlp.RecalcStats runs and its
+    /// statistics are shown. RecalcStats may change <see cref="RoundCreature.Character"/>.
+    /// </summary>
+    void BeginTurn(RoundCreature creature);
+
+    /// <summary>combat.pas:239-266: a creature that has initiative acts: the AI when quick-fighting, else the player.</summary>
+    void Act(RoundCreature creature);
+
+    /// <summary>GameTime.AdvanceTime(1, 1): one round passes.</summary>
+    void AdvanceRound();
+
+    /// <summary>FxEngine.CountDownAreaEffects(False).</summary>
+    void CountDownAreaEffects();
+
+    /// <summary>CbtActs.UpdateHostileHpPercent.</summary>
+    void UpdateHostileHpPercent();
+
+    /// <summary>FxEngine.ConsiderTerrainEffects(creature, 0).</summary>
+    void ConsiderTerrainEffects(RoundCreature creature);
+
+    /// <summary>CharHlp.BandageDying(False): true when someone was bandaged, which prints the dying-teammate line.</summary>
+    bool BandageDying();
+
+    /// <summary>CbtMap.ScrollView back to the middle of the arena.</summary>
+    void CenterView();
+
+    /// <summary>The "continue the battle" yes/no menu; true for yes.</summary>
+    bool AskContinueBattle();
+
+    /// <summary>FxEngine.RemoveEffectsHp0(creature).</summary>
+    void RemoveEffectsAtZeroHitPoints(RoundCreature creature);
+
+    /// <summary>The rest of combat.pas:CombatDoneCleanup: frees the clouds and the arena, the icon and the palette.</summary>
+    void FinishCleanup();
+
+    /// <summary>Combat.AgingDeaths, run after the fight when GDVars.agePassFlag is set.</summary>
+    void AgingDeaths();
+}
+
+/// <summary>
+/// The fight loop of combat.pas (DKK): CombatMain (lines 98-136), CreatureAction (239-266), EndOfRound (417-449) and
+/// CombatDoneCleanup (43-70), over <see cref="RoundCreature"/>s given in party-list order.
+/// </summary>
+public sealed class CombatLoop(
+    IReadOnlyList<RoundCreature> creatures,
+    CombatState state,
+    ICombatLoopServices services,
+    IRandom random,
+    bool demoMode = false)
+{
+    private const int PlayerSide = 0;
+    private const int EnemySide = 1;
+
+    // c_cond.pas: the conditions the loop fires.
+    private const int TurnStart = 7;
+    private const int ActionStart = 15;
+    private const int RoundEnd = 19;
+    private const int NotCasting = 21;
+    private const int FightStart = 24;
+
+    private readonly DiceRoller dice = new(random);
+    private readonly int[] teamCount = new int[2];
+
+    /// <summary>GDVars.zone1^.surprise: bit 0 the party, bit 1 the monsters; cleared after the first round's setup.</summary>
+    public byte SurpriseMask { get; set; }
+
+    /// <summary>GDVars.agePassFlag.</summary>
+    public bool AgePassPending { get; set; }
+
+    /// <summary>GDVars.turnIndex, 1-based, of the creature acting.</summary>
+    public int TurnIndex { get; private set; }
+
+    /// <summary>GDVars.teamCount of the party and the monsters.</summary>
+    public (int Party, int Enemy) TeamCount => (teamCount[PlayerSide], teamCount[EnemySide]);
+
+    /// <summary>charhlp.pas:1373-1384. Counts the enabled creatures of each side.</summary>
+    public void CountTeams()
+    {
+        teamCount[PlayerSide] = 0;
+        teamCount[EnemySide] = 0;
+        foreach (var creature in creatures)
+        {
+            if (creature.Character.Enabled)
+            {
+                // The source indexes teamCount by side; the sides are 0 and 1.
+                teamCount[creature.Character.Combat.Side]++;
+            }
+        }
+    }
+
+    /// <summary>combat.pas:CombatMain, lines 98-136.</summary>
+    public void Run()
+    {
+        var finished = false;
+        state.InCombat = true;
+        services.PrepareFight();
+        CountTeams();
+        var done = teamCount[PlayerSide] == 0 || teamCount[EnemySide] == 0;
+        foreach (var creature in creatures)
+        {
+            services.TriggerEffects(creature, FightStart);
+        }
+
+        while (!done)
+        {
+            CountTeams();
+            foreach (var creature in creatures)
+            {
+                RoundStart.BeginRound(creature, SurpriseMask, state.RoundNumber, dice, services);
+            }
+
+            SurpriseMask = 0;
+            var order = CombatOrder.Order(creatures, c => c.Initiative, random);
+            TurnIndex = 1;
+            var index = 0;
+            while (index < order.Count && !done)
+            {
+                CreatureAction(order[index]);
+                TurnIndex++;
+                index++;
+                CountTeams();
+                if ((teamCount[PlayerSide] == 0 || teamCount[EnemySide] == 0 || state.RoundNumber >= state.RoundLimit)
+                    && !finished)
+                {
+                    done = true;
+                    finished = true;
+                }
+            }
+
+            EndOfRound(ref done);
+        }
+
+        if (AgePassPending)
+        {
+            services.AgingDeaths();
+        }
+
+        DoneCleanup();
+    }
+
+    /// <summary>combat.pas:CreatureAction, lines 239-266.</summary>
+    private void CreatureAction(RoundCreature creature)
+    {
+        creature.AttacksTaken = 0;
+        creature.AttackAngles = 0;
+        creature.Guarding = false;
+        services.TriggerEffects(creature, TurnStart);
+        if (creature.Initiative <= 0)
+        {
+            return;
+        }
+
+        // A finished turn's marker: 20 becomes 19 (line 249).
+        if (creature.Initiative == 20)
+        {
+            creature.Initiative = 19;
+        }
+
+        services.BeginTurn(creature);
+        services.TriggerEffects(creature, ActionStart);
+        if (creature.SpellCast == 0)
+        {
+            services.TriggerEffects(creature, NotCasting);
+        }
+
+        if (creature.Initiative > 0)
+        {
+            services.Act(creature);
+        }
+    }
+
+    /// <summary>combat.pas:EndOfRound, lines 417-449.</summary>
+    private void EndOfRound(ref bool done)
+    {
+        services.AdvanceRound();
+        services.CountDownAreaEffects();
+        state.RoundNumber++;
+        services.UpdateHostileHpPercent();
+        foreach (var creature in creatures)
+        {
+            services.TriggerEffects(creature, RoundEnd);
+            services.ConsiderTerrainEffects(creature);
+            if (creature.Character.Status == CreatureStatus.Dying)
+            {
+                creature.DyingTurns++;
+                if (creature.DyingTurns > 9)
+                {
+                    creature.Character = creature.Character with { Status = CreatureStatus.Dead };
+                }
+            }
+        }
+
+        // The source prints the dying-teammate line when someone was bandaged; the host's call does that.
+        services.BandageDying();
+        CountTeams();
+        services.CenterView();
+        if (teamCount[PlayerSide] == 0 || teamCount[EnemySide] == 0 || state.RoundNumber >= state.RoundLimit)
+        {
+            done = true;
+        }
+
+        if (teamCount[PlayerSide] > 0 && teamCount[EnemySide] == 0 && !demoMode && services.AskContinueBattle())
+        {
+            done = false;
+        }
+    }
+
+    /// <summary>combat.pas:CombatDoneCleanup, lines 43-70 (the clouds, arena and palette are the host's).</summary>
+    private void DoneCleanup()
+    {
+        foreach (var creature in creatures)
+        {
+            if (creature.Character.Effects.Any(e => e.Id == (byte)EffectKind.Charm) &&
+                creature.Character.Status == CreatureStatus.Okay)
+            {
+                // A charmed member that is okay runs while more than one monster stands.
+                creature.Character = creature.Character with
+                {
+                    Status = teamCount[EnemySide] > 1 ? CreatureStatus.Running : CreatureStatus.Okay,
+                };
+            }
+
+            services.RemoveEffectsAtZeroHitPoints(creature);
+        }
+
+        services.FinishCleanup();
+    }
+}

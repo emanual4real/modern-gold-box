@@ -646,6 +646,47 @@ public sealed class ScriptMachineTests
         Assert.All(start.Combatants, c => Assert.True(c.Placed));
     }
 
+    // combat.pas:CombatMain with the stand-in turn (StandInCombatServices): the party's first turn ends the fight.
+    [Fact]
+    public void AFightPlaysARoundAndTheMonstersFall()
+    {
+        var machine = Machine((16, Main([
+            0x09, .. Byte(0), .. At(ScriptMachine.InDungeonAddress),
+            0x0B, .. Byte(5), .. Byte(3), .. Byte(20),
+            0x24,
+            0x00])));
+        machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10);
+        machine.Party = [Member(true)];
+
+        var start = machine.StartNewGame().OfType<CombatEvent>().Single().Start;
+
+        Assert.NotNull(start);
+        Assert.Equal(1, start.RoundNumber);
+        Assert.Equal(3, machine.Memory[0x7EC8]);
+        Assert.Equal(0, machine.CombatResult);
+        Assert.True(machine.Party[0].Enabled);
+    }
+
+    // combat.pas:111 and cbtacts.pas:288-290: a surprised party loses its first round, and the surprise is then spent.
+    [Fact]
+    public void ASurprisedPartyActsInTheSecondRound()
+    {
+        var machine = Machine((16, Main([
+            0x09, .. Byte(0), .. At(ScriptMachine.InDungeonAddress),
+            0x09, .. Byte(1), .. At(0x7ECB),
+            0x0B, .. Byte(5), .. Byte(1), .. Byte(20),
+            0x24,
+            0x00])));
+        machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10);
+        machine.Party = [Member(true)];
+
+        var start = machine.StartNewGame().OfType<CombatEvent>().Single().Start;
+
+        Assert.Equal(2, start!.RoundNumber);
+        Assert.Equal(0, machine.Memory[0x7ECB]);
+        Assert.Equal(1, machine.Memory[0x7EC8]);
+    }
+
     [Fact]
     public void ADuelRunsTheFightWithNoMonstersAndIsOverAfterwards()
     {
