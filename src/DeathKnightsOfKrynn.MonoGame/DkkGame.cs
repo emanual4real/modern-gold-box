@@ -200,6 +200,7 @@ public sealed class DkkGame : GoldBoxHost
         control = new CombatControl(text!, campPanel!, new HorizontalMenuView(text!, new HorizontalMenu()), combatView, played, session.Camp.TextDelay);
         control.Attach(canvas);
         control.ViewSheet = ViewSheet;
+        control.TextDelayChanged = delay => session.Camp.TextDelay = delay;
         played.Manual = control;
         player!.Hold();
     }

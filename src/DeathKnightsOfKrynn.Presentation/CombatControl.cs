@@ -38,6 +38,8 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     public const string ItemWords = "Next Prev Use Exit";
     public const string UsesAnItem = "uses an item: ";
     public const string Oops = "oops!";
+    public const string SpeedLabel = "game speed: ";
+    public const string SpeedWords = "Faster Slower Exit";
     public const string WantsToKill = "wants to kill ";
     public const string TurnsUndeadText = "turns undead...";
     public const string TurnedText = "is turned";
@@ -93,6 +95,16 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
 
     /// <summary>The player's turn is under way: the control draws the arena itself.</summary>
     public bool InTurn { get; private set; }
+
+    /// <summary>GDVars.textDelay, 0 fastest to 9 slowest (the Speed command changes it).</summary>
+    public byte TextDelay
+    {
+        get => pause.TextDelay;
+        set => pause.TextDelay = value;
+    }
+
+    /// <summary>Told the new text delay when the Speed command changes it, so the host can keep it.</summary>
+    public Action<byte>? TextDelayChanged { get; set; }
 
     /// <summary>
     /// ViewChar.ViewCharMenu for the creature (combat.pas:333-336): the host shows the character sheet and yields while it is open; with none
@@ -223,6 +235,12 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                             yield return wait;
                         }
                         actions.AfterView(creature);
+                    }
+                    break;
+                case 11:
+                    foreach (var wait in SpeedMenu())
+                    {
+                        yield return wait;
                     }
                     break;
                 case 12:
@@ -495,6 +513,49 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                     break;
             }
         }
+    }
+
+    // combat.pas:SpeedMenu (567-587): Faster and Slower change the text delay until Exit.
+    private IEnumerable<bool> SpeedMenu()
+    {
+        var stop = false;
+        while (!stop)
+        {
+            var delay = TextDelay;
+            List<int> choices = [];
+            if (delay > 0)
+            {
+                choices.Add(0);
+            }
+            if (delay < 9)
+            {
+                choices.Add(1);
+            }
+            choices.Add(2);
+            foreach (var wait in Ask(SpeedLabel + "(" + delay + ") ", SpeedWords, choices))
+            {
+                yield return wait;
+            }
+            if (answerExtended)
+            {
+                stop = answer == 27;
+                continue;
+            }
+            switch (answer)
+            {
+                case 0:
+                    TextDelay = (byte)(delay - 1);
+                    break;
+                case 1:
+                    TextDelay = (byte)(delay + 1);
+                    break;
+                case 2:
+                    stop = true;
+                    break;
+            }
+        }
+        TextDelayChanged?.Invoke(TextDelay);
+        CanvasText.ClearRect(canvas, 0, 23, 39, 24);
     }
 
     // combat.pas:ManualControl, Turn (312-319) over cbtacts.pas:CombatTurnUndead (681-745): the creature turns undead, and what happened is told.
