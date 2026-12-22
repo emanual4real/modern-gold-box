@@ -11,8 +11,7 @@ public readonly record struct PartyPanelBounds(int Left, int Right, int Top, int
 /// The party list and the status line of the exploration screens (charhlp.pas, DKK): DisplayParty, DisplayRoster, PrintHitPoints,
 /// PrintArmorClass, DisplayCreatureName, PrintMiscInfo, PrintBottomLine and ClearMessageWindow.
 /// </summary>
-// Unimplemented: PrintCreatureMessage and CombatPrintCreatureInfo, which belong to the message and combat screens; the DisplayParty exit
-// for the big picture (GDVars.bigPictureShown, charhlp.pas:521-523), which the picture screens will set.
+// Unimplemented: PrintCreatureMessage and CombatPrintCreatureInfo, which belong to the message and combat screens.
 public sealed class PartyPanel(CanvasText text)
 {
     // The colors of the original's palette (C_Color): black, light green, light cyan, light red, light magenta, yellow, white.
@@ -35,6 +34,9 @@ public sealed class PartyPanel(CanvasText text)
     /// <summary>The panel as the last DisplayParty or DisplayRoster put it.</summary>
     public PartyPanelBounds Bounds { get; private set; }
 
+    /// <summary>GDVars.bigPictureShown: a big picture (not the overland map) covers the screen, and DisplayParty and DisplayRoster draw nothing (charhlp.pas:521-523, 572-574).</summary>
+    public bool BigPictureShown { get; set; }
+
     /// <summary>
     /// charhlp.pas:DisplayParty (517-563): the headers and a line for each member; <paramref name="highlight"/> (an index, or -1) is shown
     /// in white. Does nothing on the live overland map.
@@ -43,7 +45,7 @@ public sealed class PartyPanel(CanvasText text)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(party);
-        if (state == InterfaceState.Overland && wildernessOn)
+        if (BigPictureShown || state == InterfaceState.Overland && wildernessOn)
         {
             return;
         }
@@ -80,7 +82,7 @@ public sealed class PartyPanel(CanvasText text)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(party);
-        if (state == InterfaceState.Overland && wildernessOn)
+        if (BigPictureShown || state == InterfaceState.Overland && wildernessOn)
         {
             return;
         }

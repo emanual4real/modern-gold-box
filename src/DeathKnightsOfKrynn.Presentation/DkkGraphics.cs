@@ -41,6 +41,27 @@ public sealed class DkkGraphics
     /// <summary>GDVars.diskNumber: the PIC archive for a picture the source does not pin to a disk.</summary>
     public int Disk { get; set; } = 1;
 
+    /// <summary>
+    /// portrait.pas:LoadBigPic (146-159): BIGPIC (disk 5 uses BIGPIC1) entry <paramref name="id"/>, 112 and up; the picture of the overland
+    /// map is 112. Null when the archive has no such entry. Loading the same id again keeps the picture (GDVars.bigId).
+    /// </summary>
+    // PORT DEFECT: blit.pas:LoadPic (213-246) leaves the picture empty when the entry is missing; this returns null and nothing is drawn.
+    public DaxPicture? LoadBigPicture(byte id)
+    {
+        if (bigPictureId == id)
+        {
+            return bigPicture;
+        }
+        var archive = readArchive($"BIGPIC{(Disk == 5 ? 1 : Disk)}.DAX");
+        var codec = new DaxArchiveCodec();
+        bigPicture = codec.TryGetEntry(codec.Read(archive), id) is null ? null : pictures.Read(archive, id);
+        bigPictureId = id;
+        return bigPicture;
+    }
+
+    private DaxPicture? bigPicture;
+    private int bigPictureId = -1;
+
     public DaxPicture? Backdrop { get; private set; }
     public DaxPicture? SkyGround { get; private set; }
     public DaxPicture? EveningSky { get; private set; }

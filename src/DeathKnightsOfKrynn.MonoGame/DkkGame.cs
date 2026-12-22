@@ -94,11 +94,22 @@ public sealed class DkkGame : GoldBoxHost
                 break;
             case PictureEvent picture:
                 // eclvm.pas:EclPicture (502-533): a PIC (below 112) stays loaded in portraitAnimation for the shop, temple and vault screens.
-                // A big picture (112 and up) frees it (portrait.pas:LoadBigPic).
-                // Unimplemented: showing the picture itself while the script runs (A5 covers the town screens).
-                lastPicture = picture.Id < 112 ? session.Graphics.LoadPicture(picture.Id) : null;
+                // A big picture (112 and up) frees it (portrait.pas:LoadBigPic) and covers the screen below the row divider; the party panel
+                // then draws nothing (bigPictureShown), except for 112, the overland map.
+                // Unimplemented: showing a PIC while the script runs; MapCurs.DrawCursor on picture 112 (the overland party marker, B3).
+                if (picture.Id < 112)
+                {
+                    lastPicture = session.Graphics.LoadPicture(picture.Id);
+                }
+                else
+                {
+                    lastPicture = null;
+                    ShowBigPicture(picture.Id);
+                }
                 break;
             case CommandEvent { Opcode: 0x3D }:
+                // eclvm.pas:EclClearBox (1272-1284) clears bigPictureShown.
+                campPanel!.BigPictureShown = false;
                 DrawInterface();
                 break;
             case ShopEvent shop:
@@ -119,8 +130,21 @@ public sealed class DkkGame : GoldBoxHost
 
     // eclvm.pas:EclCombat (no monsters): Shop.ShopMainMenu, Temple.TempleMainMenu or Vault.PoolVault runs, and the script goes on after it.
     // Unimplemented: the picture behind the screens (A5); the exploration view stands in for it.
+    // portrait.pas:LoadBigPic and DisplayBigPic (146-163): the row divider frame and the picture at cell (1, 1).
+    private void ShowBigPicture(byte id)
+    {
+        if (session.Graphics.LoadBigPicture(id) is { } big)
+        {
+            new DkkFrames(session.Graphics).DrawRowDivider(canvas, session.Scene?.MoonPhases ?? [0, 0, 0]);
+            canvas.Draw(big.Frames[0], big.PixelWidth, big.Height, 8, 8);
+        }
+        campPanel!.BigPictureShown = id != 112;
+    }
+
     private void StartTown(TownKind kind, IEnumerable<Item>? stock = null)
     {
+        // eclvm.pas:EclCombat (960) clears bigPictureShown.
+        campPanel!.BigPictureShown = false;
         DrawInterface(kind == TownKind.Vault ? InterfaceState.InVault : InterfaceState.ShopTemple);
         camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
         camp.TownClosed = TownClosed;
@@ -131,6 +155,7 @@ public sealed class DkkGame : GoldBoxHost
 
     private void StartLoot(PostCombatEvent settled)
     {
+        campPanel!.BigPictureShown = false;
         DrawInterface(InterfaceState.Loot);
         camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
         camp.TownClosed = TownClosed;

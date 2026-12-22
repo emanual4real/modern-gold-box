@@ -70,6 +70,19 @@ public sealed class PartyPanelTests
         Assert.All(empty.Pixels, pixel => Assert.Equal(0, pixel));
     }
 
+    // charhlp.pas:521-524 and 572-574: while a big picture is shown, neither DisplayParty nor DisplayRoster draws.
+    [Fact]
+    public void ABigPictureHidesThePartyList()
+    {
+        var canvas = new IndexedCanvas(320, 200);
+        var panel = new PartyPanel(Text()) { BigPictureShown = true };
+
+        panel.DisplayParty(canvas, [Member("Tas")], -1, InterfaceState.View3D, false);
+        panel.DisplayRoster(canvas, [Member("Tas")], 0, true, InterfaceState.View3D, false);
+
+        Assert.All(canvas.Pixels, pixel => Assert.Equal(0, pixel));
+    }
+
     // charhlp.pas:535-536 and DisplayCreatureName 1040-1053: the highlighted member is white; disabled light red; a ready level light magenta.
     [Fact]
     public void NamesAreColoredByState()
