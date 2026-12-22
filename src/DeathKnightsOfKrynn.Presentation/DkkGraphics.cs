@@ -93,6 +93,22 @@ public sealed class DkkGraphics
         return poses;
     }
 
+    /// <summary>
+    /// maptiles.pas:LoadIconAnim('COMSPR', id) (85-94) as gameinit.pas:225-226 loads it: the overlay a cloud or a fallen body is drawn with
+    /// over the terrain beneath, COMSPR entry <paramref name="id"/> (a terrain's tile code), its first pose, colour 8 turned to black. Null when
+    /// the archive has no such entry.
+    /// </summary>
+    public IconImage? LoadCombatOverlay(byte id)
+    {
+        var archive = readArchive("COMSPR.DAX");
+        if (new DaxArchiveCodec().TryGetEntry(new DaxArchiveCodec().Read(archive), id) is null)
+        {
+            return null;
+        }
+        var picture = pictures.Read(archive, id);
+        return new IconImage(picture.PixelWidth, picture.Height, Recolor(picture.Frames[0], null));
+    }
+
     private DaxPicture? bigPicture;
     private int bigPictureId = -1;
 

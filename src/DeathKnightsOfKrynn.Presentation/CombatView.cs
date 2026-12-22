@@ -25,6 +25,7 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
     private const byte OutsideTerrain = 21;
 
     private readonly Dictionary<RoundCreature, IconImage[]> icons = [];
+    private readonly Dictionary<byte, IconImage?> overlays = [];
     private IReadOnlyList<byte[]> tiles = [];
 
     /// <summary>
@@ -35,6 +36,7 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
     {
         tiles = graphics.LoadCombatTiles(dungeon);
         icons.Clear();
+        overlays.Clear();
         for (var slot = 0; slot < fight.Creatures.Count; slot++)
         {
             icons[fight.Creatures[slot]] = LoadIcon(fight.Creatures[slot], fight.State.Combatants[slot].IsPartyMember);
@@ -114,6 +116,30 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
             return;
         }
         canvas.Draw(tiles[code], TilePixels, TilePixels, Left + viewColumn * TilePixels, Top + viewRow * TilePixels);
+        // cbtmap.pas:193-216: under a cloud or a body the beneath terrain is drawn first, then the cloud's or the body's own picture over it.
+        var raw = fight.State.Arena.TerrainId(arenaColumn, arenaRow);
+        if (raw is >= 28 and <= 31 && Overlay(CombatTerrainTable.Get(raw).Code) is { } overlay)
+        {
+            canvas.Draw(overlay.Pixels, overlay.Width, overlay.Height, Left + viewColumn * TilePixels, Top + viewRow * TilePixels, IconImage.Transparent);
+        }
+    }
+
+    private IconImage? Overlay(byte code)
+    {
+        if (!overlays.TryGetValue(code, out var overlay))
+        {
+            try
+            {
+                overlay = graphics.LoadCombatOverlay(code);
+            }
+            catch (Exception exception) when (exception is InvalidDataException or KeyNotFoundException or EndOfStreamException or IOException)
+            {
+                // A missing or damaged picture is left out; the terrain beneath still shows.
+                overlay = null;
+            }
+            overlays[code] = overlay;
+        }
+        return overlay;
     }
 
     // MapTiles.DrawIconAnimSprite (95-108): the icon, mirrored for the facings past southeast, clipped to the view.
