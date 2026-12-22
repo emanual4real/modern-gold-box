@@ -1404,8 +1404,45 @@ public sealed class CampMenuTests
         var state = Camping();
         state.TrainMask = 0x08;
         var (menu, canvas, _, _) = OpenParty(state);
-        Down(menu, canvas, 8); // Begin: the train mask puts Train in the list
+        Down(menu, canvas, 9); // Begin: the train mask puts Train and Knight in the list
         menu.PressKey(canvas, '\r', false);
         Assert.Equal(0, state.TrainMask);
+    }
+
+    // chargen.pas:1990-2000: Change moves a knight of the Crown to the Sword.
+    [Fact]
+    public void PartyMenuKnightChangeOrderAdvancesTheKnight()
+    {
+        var state = ModifiableParty(c => c with
+        {
+            Identity = c.Identity with { KnightOrder = 1, CharacterClass = CharacterClass.Knight },
+            Progression = c.Progression with { ClassLevels = [0, 0, 0, 0, 0, 0, 0, 3], Experience = 9000000 },
+            Abilities = [.. Enumerable.Repeat(new AbilityScore(18, 18), 6)],
+            HitPoints = new HitPoints(20, 20, 20, 20, 0),
+        });
+        state.TrainMask = 0x10;
+        var (menu, canvas, _, _) = OpenParty(state);
+        Down(menu, canvas, 4); // Knight Change Order
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, '\r', false); // Pick
+        menu.PressKey(canvas, 'C', false); // Change
+        Assert.Equal(2, state.Current!.Identity.KnightOrder);
+    }
+
+    [Fact]
+    public void PartyMenuKnightChangeOrderDoesNothingForAKnightOfTheRose()
+    {
+        var state = ModifiableParty(c => c with
+        {
+            Identity = c.Identity with { KnightOrder = 3 },
+            Progression = c.Progression with { ClassLevels = [0, 0, 0, 0, 0, 0, 0, 5] },
+        });
+        state.TrainMask = 0x10;
+        var (menu, canvas, _, _) = OpenParty(state);
+        Down(menu, canvas, 4);
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, '\r', false);
+        Assert.Equal(3, state.Current!.Identity.KnightOrder);
+        Assert.True(menu.IsOpen);
     }
 }
