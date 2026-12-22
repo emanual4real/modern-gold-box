@@ -27,6 +27,9 @@ public sealed class ScriptMachine
     public const ushort TargetGateBAddress = 0x4BE8;
     public const ushort ScriptIdAddress = 0x4BF2;
     public const ushort DifficultyAddress = 0x4CF4;
+
+    /// <summary>zone0^.moonPhase (types.pas:370): three bytes from $4CF9.</summary>
+    public const ushort MoonPhaseAddress = 0x4CF9;
     private const ushort PreviousXAddress = 0x4BF0;
     private const ushort PreviousYAddress = 0x4BF1;
     private const ushort MoveLockedAddress = 0x7EC9;
@@ -59,6 +62,11 @@ public sealed class ScriptMachine
         window = new CharacterWindow(this);
         rolls = new CombatRolls(random);
         Memory.Character = window;
+        // gameinit.pas:133-135 (and 268-270): the three moons start at phase 2, full, before any game is loaded; the main menu draws them so.
+        for (var moon = 0; moon < 3; moon++)
+        {
+            Memory[(ushort)(MoonPhaseAddress + moon)] = 2;
+        }
     }
 
     public ScriptMemory Memory { get; } = new();

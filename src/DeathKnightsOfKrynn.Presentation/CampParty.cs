@@ -103,11 +103,11 @@ public sealed partial class CampMenu
     // The enabled choices (chargen.pas:133-165), as indexes into the original's list of thirteen.
     private List<int> PartyChoices()
     {
-        // The joystick (11) is not offered; Create (0), View (5), Add (6) and Exit (12)
-        // are always on (chargen.pas:134-165).
+        // The joystick (11) is not offered; Create (0), Add (6) and Exit (12) are always on, and View (5) needs a current
+        // member (chargen.pas:134-165).
         if (state.Current is null)
         {
-            return [0, 5, 6, 8, 12];
+            return [0, 6, 8, 12];
         }
         // chargen.pas:139-140: Train (3) and Knight (4) are on while the zone's train mask is set (or testTrainMode, which is always 0 here).
         return state.TrainMask > 0 ? [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 12] : [0, 1, 2, 5, 6, 7, 9, 10, 12];
@@ -348,7 +348,7 @@ public sealed partial class CampMenu
             coinResult = -1;
             menu.Menu.EnableChoices(0);
             mode = Mode.Coin;
-            if (vertical.Open(canvas, AddCharacterQuery, AddWord, rows, 1, 2, 38, 22, true, 1, 0, index, true) is null)
+            if (vertical.Open(canvas, AddCharacterQuery, AddWord, rows, 1, 2, 38, 22, true, 0, 0, index, true) is null)
             {
                 yield return true;
             }

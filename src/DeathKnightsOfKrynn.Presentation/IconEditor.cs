@@ -13,7 +13,7 @@ public sealed record IconEditorResult(byte Head, byte Body, byte Size, IReadOnly
 /// step; at the end "is this icon ok?" repeats the editor on No. Each key is fed in, so the update loop never blocks.
 /// </summary>
 // PORT DEFECT: chargen.pas:1371-1373 draw the old and new icons over a tile of the combat map (slot 28) in the colors of the combat palette;
-// this draws them over black.
+// this draws slot 28 (COMSPR entry 15, gameinit.pas:225-226) but in the port's own palette, not the combat palette's.
 // PORT DEFECT: chargen.pas:1423-1433 refuse the colors and the second color on a CGA display; there is no CGA mode here.
 public sealed class IconEditor(CanvasText text, HorizontalMenuView menu, DkkGraphics graphics, DkkFrames frames)
 {
@@ -29,10 +29,15 @@ public sealed class IconEditor(CanvasText text, HorizontalMenuView menu, DkkGrap
     public const byte MaximumHead = 13;
     public const byte MaximumBody = 31;
     private const byte White = 15;
-    private const int OldRow = 48;
-    private const int NewRow = 96;
-    private const int FirstPoseColumn = 24;
-    private const int SecondPoseColumn = 96;
+    private const byte HighlightEntry = 15;
+    // The icons go through the view buffer, which blit.pas:FlushView (120-123) shows one character column in and eight scanlines
+    // down, so the sprite cells of chargen.pas:1378-1389 (column 1 and 4, rows 2 and 4 of 24 pixels) land eight pixels further
+    // right and down than the text cells beside them.
+    private const int ViewOffset = 8;
+    private const int OldRow = 48 + ViewOffset;
+    private const int NewRow = 96 + ViewOffset;
+    private const int FirstPoseColumn = 24 + ViewOffset;
+    private const int SecondPoseColumn = 96 + ViewOffset;
 
     private static readonly byte[] ModeChoices = [0, 4, 2, 7, 3, 3];
 
@@ -89,6 +94,12 @@ public sealed class IconEditor(CanvasText text, HorizontalMenuView menu, DkkGrap
     private void DrawIcon(IndexedCanvas canvas, int top)
     {
         canvas.Fill(FirstPoseColumn, top, SecondPoseColumn + 24 - FirstPoseColumn, 24, 0);
+        // chargen.pas:1383-1385 ShowIconFrames: the highlight square (animation slot 28) behind each pose.
+        if (TryLoadHighlight() is { } highlight)
+        {
+            canvas.Draw(highlight.Pixels, highlight.Width, highlight.Height, FirstPoseColumn, top, IconImage.Transparent);
+            canvas.Draw(highlight.Pixels, highlight.Width, highlight.Height, SecondPoseColumn, top, IconImage.Transparent);
+        }
         IconImage[] icon;
         try
         {
@@ -101,6 +112,19 @@ public sealed class IconEditor(CanvasText text, HorizontalMenuView menu, DkkGrap
         }
         canvas.Draw(icon[0].Pixels, icon[0].Width, icon[0].Height, FirstPoseColumn, top, IconImage.Transparent);
         canvas.Draw(icon[1].Pixels, icon[1].Width, icon[1].Height, SecondPoseColumn, top, IconImage.Transparent);
+    }
+
+    private IconImage? TryLoadHighlight()
+    {
+        try
+        {
+            return graphics.LoadCombatOverlay(HighlightEntry);
+        }
+        catch (Exception exception) when (exception is KeyNotFoundException or InvalidDataException or IndexOutOfRangeException)
+        {
+            // Unimplemented: a COMSPR archive that is missing leaves the icons without their highlight.
+            return null;
+        }
     }
 
     // chargen.pas:1344-1369 SetIconMenu, then MenuHorizontal over the menu of the state.

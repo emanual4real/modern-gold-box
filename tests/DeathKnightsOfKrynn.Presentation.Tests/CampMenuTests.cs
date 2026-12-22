@@ -1191,14 +1191,14 @@ public sealed class CampMenuTests
         Assert.Equal(InterfaceState.Camping, state.Interface);
     }
 
-    // chargen.pas:133-165: with no party the menu offers View, Add, Load and Exit, so the third choice is Load.
+    // chargen.pas:133-165: with no party the menu offers Create, Add, Load and Exit (View needs a current member, chargen.pas:138), so the third choice is Load.
     [Fact]
     public void PartyMenuWithoutAPartyOffersLoad()
     {
         var state = Camping();
         state.Machine!.Party = [];
         var (menu, canvas, _, calls) = OpenParty(state);
-        Down(menu, canvas, 3);
+        Down(menu, canvas, 2);
         menu.PressKey(canvas, '\r', false);
         Assert.Equal(["load"], calls);
     }
@@ -1211,7 +1211,7 @@ public sealed class CampMenuTests
         state.Machine!.Party = [];
         state.Roster = new FakeRoster(PartyPanelTests.Member("Caramon"));
         var (menu, canvas, _, _) = OpenParty(state);
-        Down(menu, canvas, 2); // Add
+        Down(menu, canvas, 1); // Add
         menu.PressKey(canvas, '\r', false);
         menu.PressKey(canvas, '\r', false); // Death
         menu.PressKey(canvas, '\r', false); // the first character
@@ -1220,6 +1220,23 @@ public sealed class CampMenuTests
         menu.PressKey(canvas, '\r', false);
         menu.PressKey(canvas, (char)27, true);
         Assert.Single(state.Machine.Party);
+    }
+
+    // chargen.pas:1239-1240: the list of characters offers Add and Exit (addExit 1, choiceCount 0); Exit leaves it with no one added.
+    [Fact]
+    public void PartyMenuAddListOffersExit()
+    {
+        var state = Camping();
+        state.Machine!.Party = [];
+        state.Roster = new FakeRoster(PartyPanelTests.Member("Caramon"));
+        var (menu, canvas, _, _) = OpenParty(state);
+        Down(menu, canvas, 1); // Add
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, '\r', false); // Death
+        menu.PressKey(canvas, 'E', false); // Exit
+        Assert.Empty(state.Machine.Party);
+        // Back at the party menu: Enter on Create does not add Caramon.
+        Assert.True(menu.IsOpen);
     }
 
     // chargen.pas:195-210: Remove saves the member to the roster and takes them out of the party.
