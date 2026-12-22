@@ -553,6 +553,20 @@ internal sealed class FightAiServices(
     public byte WeaponPlus(RoundCreature creature) =>
         table is not null && EquippedSlots.Of(creature.Character, table)[0] is { } weapon ? unchecked((byte)weapon.Plus) : (byte)0;
 
+    public DamagingWeaponInfo? FindDamagingWeapon(RoundCreature creature)
+    {
+        if (table is null || EquippedSlots.Of(creature.Character, table)[0] is not { } held)
+        {
+            return null;
+        }
+
+        // effhndlr.pas:1087-1100: the ranged item when FindDamagingRangedWeapon finds one, else the readied weapon.
+        var item = RangedWeapons.FindDamagingRangedWeapon(creature.Character, table, out var selected) && selected is not null
+            ? selected
+            : held;
+        return new DamagingWeaponInfo(item.Plus, table[item.Type].WeaponClass);
+    }
+
     byte IEffectServices.Distance(RoundCreature creature, RoundCreature? target) => Targets.Distance(creature, target);
 
     public bool InRange(RoundCreature carrier, byte range, RoundCreature creature) =>

@@ -398,7 +398,7 @@ effhndlr,EffCharm,Implemented,BasicEffectHandlers.CharmHandler,EffectEngineTests
 effhndlr,EffMagicallyHighlighted,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:88,
 effhndlr,EffSlowPoisonHit,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:95,
 effhndlr,EffShield,Partial,RollEffectHandlers.ShieldHandler,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:102,"Tests derived from effhndlr.pas EffShield. Armor class 3 at best, save +1, Magic Missile stopped. The armor class condition (11) is not wired, so the armor class changes only through the saving throw."
-effhndlr,EffHalfElfResistance,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:108,
+effhndlr,EffHalfElfResistance,Implemented,ResistanceEffectHandlers.HalfElfResistanceHandler,ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:108,"Tests derived from effhndlr.pas."
 effhndlr,EffResistFire,Partial,RollEffectHandlers.ResistFireHandler,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:114,"Tests derived from effhndlr.pas EffResistFire. As EffResistCold; not on removal."
 effhndlr,EffSilence,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:120,
 effhndlr,EffSlowPoisonEnd,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:127,
@@ -416,7 +416,7 @@ effhndlr,EffCursed,Implemented,RollEffectHandlers.CursedHandler,EffectEngineTest
 effhndlr,EffBlinking,Implemented,BasicEffectHandlers.BlinkingHandler,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:208,"Tests derived from effhndlr.pas:1042-1048."
 effhndlr,EffHasted,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:215,
 effhndlr,EffNoneB,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:221,
-effhndlr,EffProtNormalMissiles,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:227,
+effhndlr,EffProtNormalMissiles,Implemented,ResistanceEffectHandlers.ProtNormalMissiles,ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:227,"Tests derived from effhndlr.pas."
 effhndlr,EffSlowed,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:233,
 effhndlr,EffDwarfDefenseBonus,Implemented,RollEffectHandlers.DwarfDefenseBonus,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:239,"Tests derived from effhndlr.pas EffDwarfDefenseBonus. An attacker with flag $04 loses 4."
 effhndlr,EffBarkskin,Partial,RollEffectHandlers.BarkskinHandler,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:246,"Tests derived from effhndlr.pas EffBarkskin. PORT DEFECT: the spell table's save type is not ported (taken as not 4). The armor class condition (11) is not wired."
@@ -432,7 +432,7 @@ effhndlr,EffIronSkin,Not started,,,origin source/death-knights-of-krynn/src/effh
 effhndlr,EffConRegeneration,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:309,
 effhndlr,EffMinorGlobe,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:315,
 effhndlr,EffPoisonAttack,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:321,
-effhndlr,EffImmuneElectricity,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:327,
+effhndlr,EffImmuneElectricity,Implemented,ResistanceEffectHandlers.ImmuneElectricityHandler,ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:327,"Tests derived from effhndlr.pas. Spell damage (condition 6) has no caller until magic is ported."
 effhndlr,EffRequirePlusThreeWeapon,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:333,
 effhndlr,EffDrainOne,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:339,
 effhndlr,EffDrainTwo,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:345,
@@ -440,30 +440,30 @@ effhndlr,EffParalyzingHit,Not started,,,origin source/death-knights-of-krynn/src
 effhndlr,EffImmolate,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:357,
 effhndlr,EffReflectSpell,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:364,
 effhndlr,EffDragonFear,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:370,
-effhndlr,EffImmuneBreath,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:376,
+effhndlr,EffImmuneBreath,Implemented,ResistanceEffectHandlers.ImmuneBreathHandler,ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:376,"Tests derived from effhndlr.pas. The creature message (and hitsMade) is not ported. Spell damage (condition 6) has no caller until magic is ported."
 effhndlr,EffFireTouch,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:382,
-effhndlr,EffColdVulnerable,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:388,
-effhndlr,EffHealedByFire,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:394,
+effhndlr,EffColdVulnerable,Implemented,ResistanceEffectHandlers.ColdVulnerableHandler,ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:388,"Tests derived from effhndlr.pas. Spell damage (condition 6) has no caller until magic is ported."
+effhndlr,EffHealedByFire,Implemented,ResistanceEffectHandlers.HealedByFireHandler,ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:394,"Tests derived from effhndlr.pas. The creature message (and hitsMade) is not ported. Spell damage (condition 6) has no caller until magic is ported."
 effhndlr,EffBerserk,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:403,
 effhndlr,EffEvilStench,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:410,
-effhndlr,EffImmuneConfusion,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:416,
-effhndlr,EffResistColdAndElectricity,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:422,
+effhndlr,EffImmuneConfusion,Implemented,ResistanceEffectHandlers.Register (NullifyAttack 35),ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:416,"Tests derived from effhndlr.pas."
+effhndlr,EffResistColdAndElectricity,Implemented,ResistanceEffectHandlers.ResistColdAndElectricityHandler,ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:422,"Tests derived from effhndlr.pas. Spell damage (condition 6) has no caller until magic is ported."
 effhndlr,EffRegenerateThree,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:428,
 effhndlr,EffStrongPoisonAttack,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:434,
 effhndlr,EffIronGolem,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:441,
 effhndlr,EffGhoulPara,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:448,
 effhndlr,EffDisplaced,Implemented,RollEffectHandlers.Displaced,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:455,"Tests derived from effhndlr.pas EffDisplaced. Magic Cloak; the node's strength is replaced in the creature's list."
 effhndlr,EffWantsToKill,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:461,
-effhndlr,EffImmuneFear,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:467,
-effhndlr,EffHalfDamageFromWeaponClass,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:473,
+effhndlr,EffImmuneFear,Implemented,ResistanceEffectHandlers.Register (NullifyAttack 111),ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:467,"Tests derived from effhndlr.pas."
+effhndlr,EffHalfDamageFromWeaponClass,Implemented,ResistanceEffectHandlers.HalfDamageFromWeaponClassHandler,ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:473,"Tests derived from effhndlr.pas."
 effhndlr,EffConSpellSave,Implemented,RollEffectHandlers.ConSpellSave,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:480,"Tests derived from effhndlr.pas EffConSpellSave. SOURCE DEFECT: the bonus is unset outside Constitution 4 to 20 (port: 0)."
-effhndlr,EffElfResistance,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:486,
-effhndlr,EffImmuneSleepCharm,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:492,
-effhndlr,EffImmuneParalysis,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:498,
-effhndlr,EffImmuneCold,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:504,
+effhndlr,EffElfResistance,Implemented,ResistanceEffectHandlers.ElfResistanceHandler,ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:486,"Tests derived from effhndlr.pas."
+effhndlr,EffImmuneSleepCharm,Implemented,ResistanceEffectHandlers.ImmuneSleepCharmHandler,ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:492,"Tests derived from effhndlr.pas."
+effhndlr,EffImmuneParalysis,Implemented,ResistanceEffectHandlers.Register (NullifyAttack 52),ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:498,"Tests derived from effhndlr.pas."
+effhndlr,EffImmuneCold,Implemented,ResistanceEffectHandlers.ImmuneColdHandler,ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:504,"Tests derived from effhndlr.pas. Spell damage (condition 6) has no caller until magic is ported."
 effhndlr,EffImmuneParalysisPoison,Implemented,RollEffectHandlers.ImmuneParalysisPoison,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:510,"Tests derived from effhndlr.pas EffImmuneParalysisPoison. Nullifies poison and hold; a save of type 0 is 100."
 effhndlr,EffShockHealsFireSlows,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:517,
-effhndlr,EffWeaponResistance,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:523,
+effhndlr,EffWeaponResistance,Implemented,ResistanceEffectHandlers.WeaponResistance,ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:523,"Tests derived from effhndlr.pas."
 effhndlr,EffRangerDamageBonus,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:529,
 effhndlr,EffSmokeBlinds,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:536,
 effhndlr,EffConfusedBerserk,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:543,
@@ -480,11 +480,11 @@ effhndlr,EffEvilStenchPenalty,Implemented,RollEffectHandlers.EvilStenchPenaltyHa
 effhndlr,EffNone,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:609,
 effhndlr,EffGrantItemEffect,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:616,
 effhndlr,ParalyzeTarget,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:633,
-effhndlr,NullifyAttack,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:646,
+effhndlr,NullifyAttack,Implemented,EffectEngine.NullifyAttack,ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:646,"Tests derived from effhndlr.pas:646-652."
 effhndlr,AddEffectIfNoLock,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:660,
 effhndlr,ImproveRolls,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:689,
-effhndlr,AvoidMissile,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:1071,
-effhndlr,FindDamagingWeapon,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:1087,
+effhndlr,AvoidMissile,Implemented,ResistanceEffectHandlers.AvoidMissile,ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:1071,"Tests derived from effhndlr.pas. The creature message (and hitsMade) is not ported."
+effhndlr,FindDamagingWeapon,Implemented,FightAiServices.FindDamagingWeapon (IEffectServices),ResistanceEffectTests,origin source/death-knights-of-krynn/src/effhndlr.pas:1087,"Tests derived from effhndlr.pas:1087-1100; the ranged item comes from RangedWeapons."
 effhndlr,PoisonTarget,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:1209,
 effhndlr,DrainLevels,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:1253,
 effhndlr,ForgetExcessSpells,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:1256,

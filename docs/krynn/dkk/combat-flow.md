@@ -195,3 +195,10 @@ kept: Fire Shield (cold) tests `recentlySaved`; Con save bonus and the Fixed dic
 PORT DEFECT: Barkskin's spell save type is not known (the spell table is not ported). Not ported: Dancing (57), whose handler only makes armor class 4 worse on every condition it
 answers; the armor class condition (11), so Shield, Barkskin and Blind change armor class only when a saving throw runs, until the next `RecalcStats`; the damage side of
 conditions 6 and 20 (the spell damage that would consume `CurrentDamage`).
+
+Done 2026-12-22 (the immunity and resistance handlers, effhndlr batch 1): `ResistanceEffectHandlers` ports Protection from Missiles (41), Immune to electricity (65), dragon breath (73), Cold vulnerable (75),
+Healed by fire (76), Immune to confusion (80), Resist cold and electricity (83), Immune to fear (92), Half damage from weapon class (93), Elf resistance (95, 90%), Immune to charm and sleep (96), Immune to hold (97),
+Immune to cold (98), Needs magic weapon (103) and Half-elf resistance (18, 30%), with `EffectEngine.NullifyAttack` (`effhndlr.pas:646-652`), `AvoidMissile` (1071-1084) and `FindDamagingWeapon` (1087-1100; the
+ranged item through `RangedWeapons`, `IEffectServices.FindDamagingWeapon`). The condition-9 handlers (the immunities, Elf and Half-elf) and the weapon damage ones (41, 93, 103) already fire from `AddEffectWithMessage`
+and the attack resolver; the elemental ones (65, 73, 75, 76, 83, 98, and Resist cold and fire from the last slice) wait on condition 6, which has no caller until the spell code (magic.pas) is ported. Not ported: the
+creature messages ("unaffected", "healed", "avoids it") and `Dec(hitsMade[1])` in `AvoidMissile`, which nothing reads after `RollAttacks` resets it. The hit point sum of Healed by fire and the doubled cold damage are Bytes and wrap as in the source.

@@ -48,6 +48,9 @@ public sealed record EffectCall(RoundCreature Creature, Effect? Node, bool Remov
 
 public delegate void EffectHandler(EffectEngine engine, EffectCall call);
 
+/// <summary>The item FindDamagingWeapon returns: its magical plus and its weapon class (0 slashing, 1 piercing, $80 bashing).</summary>
+public readonly record struct DamagingWeaponInfo(int Plus, byte WeaponClass);
+
 /// <summary>What the effect engine asks of the rest of the game.</summary>
 public interface IEffectServices
 {
@@ -65,6 +68,12 @@ public interface IEffectServices
 
     /// <summary>The magical plus of the creature's readied weapon (equipped[0]^.plus); 0 with none.</summary>
     byte WeaponPlus(RoundCreature creature);
+
+    /// <summary>
+    /// EffHndlr.FindDamagingWeapon(creature) (effhndlr.pas:1087-1100): the missile the readied weapon fires or throws, else the
+    /// readied weapon; null with nothing readied (equipped[0] = nil), which is also how a caller tests for a readied weapon.
+    /// </summary>
+    DamagingWeaponInfo? FindDamagingWeapon(RoundCreature creature);
 
     /// <summary>CharHlp.CalcDistance(creature, target).</summary>
     byte Distance(RoundCreature creature, RoundCreature? target);
@@ -136,6 +145,7 @@ public sealed class EffectEngine
         State = state ?? new EffectState();
         BasicEffectHandlers.Register(this);
         RollEffectHandlers.Register(this);
+        ResistanceEffectHandlers.Register(this);
     }
 
     public EffectState State { get; }
@@ -147,6 +157,19 @@ public sealed class EffectEngine
 
     /// <summary>fxengine.pas:RollDice, for the handlers that roll.</summary>
     public byte Roll(byte count, byte sides) => dice.Roll(count, sides);
+
+    /// <summary>
+    /// EffHndlr.NullifyAttack (effhndlr.pas:646-652): when the effect is 0 or is the effect being added, the damage and the
+    /// pending effect are cancelled.
+    /// </summary>
+    public void NullifyAttack(byte effectId)
+    {
+        if (effectId == 0 || State.CurrentEffectId == effectId)
+        {
+            State.CurrentDamage = 0;
+            State.CurrentEffectId = 0;
+        }
+    }
 
     /// <summary>GDVars.effectServices.handlers[effectId] := handler.</summary>
     public void Register(byte effectId, EffectHandler handler) => handlers[effectId] = handler;
