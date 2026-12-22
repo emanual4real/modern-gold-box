@@ -1,3 +1,5 @@
+using DeathKnightsOfKrynn.Core.Characters;
+
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 /// <summary>
@@ -220,5 +222,30 @@ public sealed class CombatMap(
         creature.Initiative = 0;
         creature.Movement = 0;
         creature.Guarding = false;
+    }
+
+    /// <summary>
+    /// CharHlp.BandageDying (charhlp.pas:1635-): whether a party creature of the player's side lies dying; with <paramref name="apply"/>
+    /// the first of them is bandaged: it becomes unconscious and stops dying.
+    /// </summary>
+    // Unimplemented: the bandage message (CharHlp.PrintCreatureMessage).
+    public bool BandageDying(bool apply)
+    {
+        var found = false;
+        foreach (var creature in creatures)
+        {
+            if (!isNotPcNpc(creature) && creature.Character.Combat.Side == 0 && creature.Character.Status == CreatureStatus.Dying)
+            {
+                found = true;
+                if (apply)
+                {
+                    creature.Character = creature.Character with { Status = CreatureStatus.Unconscious };
+                    creature.DyingTurns = 0;
+                    apply = false;
+                }
+            }
+        }
+
+        return found;
     }
 }

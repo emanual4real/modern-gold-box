@@ -14,7 +14,7 @@ Order: rules without a screen first (they are testable), then the spells that si
 - [x] A3 charhlp rules: HasEffect, EnemyTeam, CountTeams, GetCasterLevel, CanLevelUp, PercentileRoll, AddItemCopy, RemoveSpell
 - [x] A4 cbtmap geometry: CombatCellX, CombatCellY, GetIconSize, CombatSlot, IsValidCreatureLoc, ViewCoordsValid, CalcGridDeltas, GetIconTileDelta, ClampIconPosition, CreatureDowned, ResolveTerrain
 - [x] A5 viewchar item rules: ToggleItemEffect (calls `EffectEngine.CallItemHandler`), JoinItem, HalveItem, CheckItemAvail, CannotCarryItem
-- [ ] A6 viewchar healing rules: CanHeal, CanCure, PaladinLayOnHands, PaladinCureDisease, BandageDying
+- [x] A6 viewchar healing rules: CanHeal, CanCure, PaladinLayOnHands, PaladinCureDisease, BandageDying
 
 ## B. Spell machinery (magic.pas)
 

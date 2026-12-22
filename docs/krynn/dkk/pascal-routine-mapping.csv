@@ -202,7 +202,7 @@ charhlp,HasThrowableWeapon,Implemented,RangedWeapons.HasThrowableWeapon,RangedWe
 charhlp,FindDamagingRangedWeapon,Implemented,RangedWeapons.FindDamagingRangedWeapon,RangedWeaponTests,origin source/death-knights-of-krynn/src/charhlp.pas:268,Tests derived from charhlp.pas:1612-1633.
 charhlp,HasReadiedHoopak,Implemented,AttackResolver (readied slot-0 item of type 67),AttackResolverTests,origin source/death-knights-of-krynn/src/charhlp.pas:273,Tests derived from charhlp.pas:1590-1600; used inline when a thrown weapon is spent.
 charhlp,RecalcMovement,Partial,CharacterMovement.Recalculate,CharacterMovementTests,origin source/death-knights-of-krynn/src/charhlp.pas:280,"Tests derived from charhlp.pas:786-809. Uses the stored encumbrance, which CharacterStats.Recalculate works out; nothing calls either yet."
-charhlp,BandageDying,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:286,
+charhlp,BandageDying,Implemented,CombatMap.BandageDying,PaladinAbilitiesTests,origin source/death-knights-of-krynn/src/charhlp.pas:286,"Tests derived from the Pascal. Messages not ported."
 charhlp,ClassSuborderIndex,Implemented,ClassCalculator.ClassSuborderIndex,DrainEffectTests,origin source/death-knights-of-krynn/src/charhlp.pas:292,"Tests derived from the Pascal. A knight order outside 1..3 gives 0 where the source leaves it unset (SOURCE DEFECT, C# requirement)."
 charhlp,DirTowardTarget,Implemented,CombatGeometry.DirTowardTarget,AttackResolverTests,origin source/death-knights-of-krynn/src/charhlp.pas:299,"Tests derived from charhlp.pas:1720-1756. SOURCE DEFECT: no bound on the direction; C# throws past 7."
 charhlp,CanLevelUp,Implemented,CharacterRules.CanLevelUp,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:304,"Tests derived from the Pascal. A monster race counts as capped where the source reads past the table (C# requirement)."
@@ -888,11 +888,11 @@ viewchar,AdjustLevelHitPoints,Implemented,ClassCalculator.AdjustLevelHitPoints,D
 viewchar,DropMoneyMenu,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:92,
 viewchar,HitPointCap,Implemented,ClassCalculator.HitPointCap,DrainEffectTests,origin source/death-knights-of-krynn/src/viewchar.pas:97,"Tests derived from the Pascal."
 viewchar,JoinItem,Implemented,ItemRules.JoinItem,ItemRulesTests,origin source/death-knights-of-krynn/src/viewchar.pas:104,"Tests derived from the Pascal. SOURCE DEFECT recorded: the charges, effect and special tests compare an item with itself."
-viewchar,CanHeal,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:106,
-viewchar,CanCure,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:108,
+viewchar,CanHeal,Implemented,PaladinAbilities.CanHeal,PaladinAbilitiesTests,origin source/death-knights-of-krynn/src/viewchar.pas:106,"Tests derived from the Pascal."
+viewchar,CanCure,Implemented,PaladinAbilities.CanCure,PaladinAbilitiesTests,origin source/death-knights-of-krynn/src/viewchar.pas:108,"Tests derived from the Pascal."
 viewchar,TradeTreasureMenu,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:110,
-viewchar,PaladinLayOnHands,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:112,
-viewchar,PaladinCureDisease,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:114,
+viewchar,PaladinLayOnHands,Implemented,PaladinAbilities.LayOnHands,PaladinAbilitiesTests,origin source/death-knights-of-krynn/src/viewchar.pas:112,"Tests derived from the Pascal. Heal whom question and messages not ported."
+viewchar,PaladinCureDisease,Implemented,PaladinAbilities.CureDisease,PaladinAbilitiesTests,origin source/death-knights-of-krynn/src/viewchar.pas:114,"Tests derived from the Pascal. SOURCE DEFECT: the source does nothing with the answer."
 viewchar,CheckItemAvail,Partial,ItemRules.CheckItemAvail,ItemRulesTests,origin source/death-knights-of-krynn/src/viewchar.pas:116,"Tests derived from the Pascal. The must-be-unreadied message and the question screen are not shown; the answer is a callback."
 viewchar,ItemTradeMenu,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:118,
 viewchar,HalveItem,Implemented,ItemRules.HalveItem,ItemRulesTests,origin source/death-knights-of-krynn/src/viewchar.pas:120,"Tests derived from the Pascal. The cannot-halve message is not shown."

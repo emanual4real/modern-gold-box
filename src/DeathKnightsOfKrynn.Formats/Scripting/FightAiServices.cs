@@ -460,7 +460,8 @@ internal sealed class FightAiServices(
     // combatai.pas:410 FxEngine.TriggerEffectsWithCondition(MONSTER_SPECIAL, creature).
     public void TriggerMonsterSpecial(RoundCreature creature) => Effects.Trigger(MonsterSpecial, creature);
 
-    public bool BandageDyingForAi() => false;
+    // combatai.pas:411: CharHlp.BandageDying(True).
+    public bool BandageDyingForAi() => Map.BandageDying(true);
 
     public byte WeaponRange(RoundCreature creature)
     {
