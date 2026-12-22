@@ -36,6 +36,7 @@ public enum RestMenuKey
     Down,
     Left,
     Right,
+    Escape,
     Other,
 }
 
@@ -49,6 +50,14 @@ public sealed class MoonCalendar
     public byte[] Counter { get; } = new byte[3];
 
     public byte[] Phase { get; } = new byte[3];
+
+    /// <summary>zone0^.ecl[robeOrder + $4CF8] (camp.pas:355): the phases at $4CF9..$4CFB, then the day counters at $4CFC; 0 beyond.</summary>
+    public byte RobeMoon(int robeOrder) => robeOrder switch
+    {
+        >= 1 and <= 3 => Phase[robeOrder - 1],
+        >= 4 and <= 6 => Counter[robeOrder - 4],
+        _ => 0,
+    };
 
     /// <summary>Steps each moon: at its limit the counter restarts and the phase steps through 0..3, and the symbol is drawn in the top border.</summary>
     /// <param name="drawSymbol">Put8x8Sym(column, 0, symbol + 256): the border redraw.</param>

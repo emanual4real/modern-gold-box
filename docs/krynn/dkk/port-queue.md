@@ -43,7 +43,7 @@ Order: rules without a screen first (they are testable), then the spells that si
 
 - [x] D1 money: all 16 routines in `money`
 - [x] D2 time: the 12 `gametime` routines
-- [ ] D3 camp: the 36 `camp` routines (rest, memorize, heal)
+- [x] D3 camp: the 36 `camp` routines (rest, memorize, heal)
 - [ ] D4 save and load: `saveload` (11), `gameio` (11), `daxio` (20)
 - [ ] D5 shop and temple: `shop` (5), `temple` (11), `vault`
 - [ ] D6 character creation: `chargen` (20), wiring `ClassCalculator.RecalcClassStats` into the CoK import
