@@ -498,6 +498,13 @@ internal sealed class FightAiServices(
     // IAttackServices: the effects engine, the zone's modifiers and the displays are not ported.
     void IAttackServices.TriggerEffects(RoundCreature creature, int condition) => Effects.Trigger(condition, creature);
 
+    RoundCreature? IAttackServices.SetCurrentCreature(RoundCreature? creature)
+    {
+        var previous = Effects.State.CurrentCreature;
+        Effects.State.CurrentCreature = creature;
+        return previous;
+    }
+
     void IAttackServices.RemoveInvisibility(RoundCreature creature)
     {
     }

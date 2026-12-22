@@ -373,4 +373,137 @@ public sealed class EffectEngineTests
         Assert.Equal(CreatureStatus.Dead, creature.Character.Status);
         Assert.Equal([(byte)40], creature.Character.Effects.Select(effect => effect.Id).ToArray());
     }
+
+    // effhndlr.pas EffInvisible 915-923, EffInvisibleByFlag 966-974, EffBlinking 1042-1048.
+    private static RoundCreature WithIdentity(RoundCreature creature, byte typeFlags)
+    {
+        creature.Character = creature.Character with { Identity = creature.Character.Identity with { TypeFlags = typeFlags } };
+        return creature;
+    }
+
+    [Fact]
+    public void AnInvisibleTargetCannotBeTargetedAndCostsFourOnTheAttackRoll()
+    {
+        var attacker = Creature(1, 10);
+        var target = Creature(0, 11, new Effect(25, 3, 0, 0));
+        var services = Services(true, attacker, target);
+        services.Effects.Combat.CurrentAttackRoll = 10;
+
+        Assert.False(services.CanTarget(attacker, target));
+        Assert.Equal(6, services.Effects.Combat.CurrentAttackRoll);
+    }
+
+    [Fact]
+    public void AnAttackerThatSeesInvisibleCanTargetAnInvisibleCreature()
+    {
+        var attacker = Creature(1, 10, new Effect(24, 3, 0, 0));
+        var target = Creature(0, 11, new Effect(25, 3, 0, 0));
+        var services = Services(true, attacker, target);
+        services.Effects.Combat.CurrentAttackRoll = 10;
+
+        Assert.True(services.CanTarget(attacker, target));
+        Assert.Equal(10, services.Effects.Combat.CurrentAttackRoll);
+    }
+
+    [Fact]
+    public void InvisibilityAsksTheCurrentCharacterWhoIsTheAttackerWhileItAttacks()
+    {
+        var attacker = Creature(1, 10, new Effect(24, 3, 0, 0));
+        var other = Creature(1, 12);
+        var target = Creature(0, 11, new Effect(25, 3, 0, 0));
+        var services = Services(true, attacker, other, target);
+        var attack = (IAttackServices)services;
+
+        var saved = attack.SetCurrentCreature(attacker);
+        services.Effects.State.TargetRefused = false;
+        services.Effects.Trigger(16, target);
+        var refusedWhileAttacking = services.Effects.State.TargetRefused;
+        attack.SetCurrentCreature(saved);
+
+        Assert.False(refusedWhileAttacking);
+        Assert.Null(services.Effects.State.CurrentCreature);
+        attack.SetCurrentCreature(other);
+        services.Effects.Trigger(16, target);
+        Assert.True(services.Effects.State.TargetRefused);
+    }
+
+    [Fact]
+    public void InvisibilityDoesNothingWhenItIsRemovedOrNobodyIsActing()
+    {
+        var target = Creature(0, 11, new Effect(25, 3, 0, 1));
+        var services = Services(true, target);
+        services.Effects.Combat.CurrentAttackRoll = 10;
+
+        services.Effects.RemoveEffect(target, 25);
+
+        Assert.False(services.Effects.State.TargetRefused);
+        Assert.Equal(10, services.Effects.Combat.CurrentAttackRoll);
+    }
+
+    [Fact]
+    public void ACreatureWithTheInvisibleFlagCannotBeTargeted()
+    {
+        var attacker = Creature(1, 10);
+        var flagged = WithIdentity(Creature(0, 11, new Effect(32, 3, 0, 0)), 0x40);
+        var plain = WithIdentity(Creature(0, 12, new Effect(32, 3, 0, 0)), 0x3F);
+        var services = Services(true, attacker, flagged, plain);
+        services.Effects.Combat.CurrentAttackRoll = 10;
+
+        Assert.False(services.CanTarget(attacker, flagged));
+        Assert.Equal(6, services.Effects.Combat.CurrentAttackRoll);
+        Assert.True(services.CanTarget(attacker, plain));
+    }
+
+    [Fact]
+    public void TheInvisibleFlagAsksTheTargetNotTheAttackerWhetherItSeesInvisible()
+    {
+        // SOURCE DEFECT kept (effhndlr.pas:970): the target's own SEE_INVISIBLE lifts it; the attacker's does not.
+        var seeingAttacker = Creature(1, 10, new Effect(24, 3, 0, 0));
+        var target = WithIdentity(Creature(0, 11, new Effect(32, 3, 0, 0)), 0x40);
+        var seeingTarget = WithIdentity(Creature(0, 12, new Effect(32, 3, 0, 0), new Effect(24, 3, 0, 0)), 0x40);
+        var services = Services(true, seeingAttacker, target, seeingTarget);
+
+        Assert.False(services.CanTarget(seeingAttacker, target));
+        Assert.True(services.CanTarget(seeingAttacker, seeingTarget));
+    }
+
+    [Fact]
+    public void ABlinkingCreatureThatHasActedCannotBeTargetedAndAnyAttackRollsMinusOne()
+    {
+        var attacker = Creature(1, 10);
+        var target = Creature(0, 11, new Effect(37, 3, 0, 0));
+        var services = Services(true, attacker, target);
+        services.Effects.Combat.CurrentAttackRoll = 10;
+        target.Initiative = 0;
+
+        Assert.False(services.CanTarget(attacker, target));
+        Assert.Equal(-1, services.Effects.Combat.CurrentAttackRoll);
+    }
+
+    [Fact]
+    public void ABlinkingCreatureWithInitiativeLeftOrOutsideCombatCanBeTargeted()
+    {
+        var attacker = Creature(1, 10);
+        var target = Creature(0, 11, new Effect(37, 3, 0, 0));
+        target.Initiative = 3;
+        Assert.True(Services(true, attacker, target).CanTarget(attacker, target));
+
+        target.Initiative = 0;
+        var outside = Services(false, attacker, target);
+        outside.Effects.Combat.CurrentAttackRoll = 10;
+        Assert.True(outside.CanTarget(attacker, target));
+        Assert.Equal(10, outside.Effects.Combat.CurrentAttackRoll);
+    }
+
+    [Fact]
+    public void TheLoopMakesTheActingCreatureTheCurrentCharacter()
+    {
+        var creature = Creature(1, 10);
+        RoundCreature? current = null;
+        var loop = new StandInCombatServices([creature], null, null, c => current = c);
+
+        loop.BeginTurn(creature);
+
+        Assert.Same(creature, current);
+    }
 }

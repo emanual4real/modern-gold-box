@@ -14,7 +14,8 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 internal sealed class StandInCombatServices(
     IReadOnlyList<RoundCreature> creatures,
     Action<RoundCreature>? monsterTurn = null,
-    Action<RoundCreature, int>? triggerEffects = null) : ICombatLoopServices
+    Action<RoundCreature, int>? triggerEffects = null,
+    Action<RoundCreature>? beginTurn = null) : ICombatLoopServices
 {
     private const int PlayerSide = 0;
 
@@ -37,9 +38,8 @@ internal sealed class StandInCombatServices(
     // The effects of the condition run when the machine supplies the engine (turn start, action start, round end and the rest).
     public void TriggerEffects(RoundCreature creature, int condition) => triggerEffects?.Invoke(creature, condition);
 
-    public void BeginTurn(RoundCreature creature)
-    {
-    }
+    // combat.pas:251: GDVars.currentCharacter := the creature whose turn it is.
+    public void BeginTurn(RoundCreature creature) => beginTurn?.Invoke(creature);
 
     public void Act(RoundCreature creature)
     {

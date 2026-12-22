@@ -93,7 +93,22 @@ public sealed class AttackResolverTests
         public bool Visible { get; set; } = true;
         public sbyte PartyThac0Modifier { get; set; }
         public sbyte MonsterThac0Modifier { get; set; }
-        public void TriggerEffects(RoundCreature creature, int condition) => Log.Add($"trigger {condition}");
+        public List<RoundCreature?> CurrentAtTrigger { get; } = [];
+
+        public void TriggerEffects(RoundCreature creature, int condition)
+        {
+            Log.Add($"trigger {condition}");
+            CurrentAtTrigger.Add(Current);
+        }
+        public RoundCreature? Current { get; private set; }
+
+        public RoundCreature? SetCurrentCreature(RoundCreature? creature)
+        {
+            var previous = Current;
+            Current = creature;
+            return previous;
+        }
+
         public void RemoveInvisibility(RoundCreature creature) => Log.Add("invisible");
         public void RemoveEffectsAtZeroHitPoints(RoundCreature creature) => Log.Add("hp0 effects");
         public void RemoveSpell(RoundCreature creature, byte spell) => Log.Add($"spell {spell}");
@@ -536,5 +551,21 @@ public sealed class AttackResolverTests
 
         Assert.Equal([first, second, third], pile.Items);
         Assert.Same(third, pile.Previous);
+    }
+
+    [Fact]
+    public void TheAttackerIsTheCurrentCharacterOnlyWhileItsAttacksAreRolled()
+    {
+        // cbtacts.pas:923, 951.
+        var attacker = At(0, 10);
+        var defender = At(1, 11);
+        attacker.AttacksLeft1 = 1;
+        var (resolver, services, _) = Resolver([attacker, defender], rolls: [15, 5]);
+
+        resolver.MakeAttack(attacker, defender, false, null);
+
+        Assert.Null(services.Current);
+        Assert.Contains("trigger 10", services.Log);
+        Assert.All(services.CurrentAtTrigger, current => Assert.Same(attacker, current));
     }
 }

@@ -441,7 +441,8 @@ public sealed class ScriptMachine
         var ai = new CombatAi(services, random);
         services.Ai = ai;
         var loop = new CombatLoop(fighters, start, new StandInCombatServices(fighters, ai.Control,
-            (creature, condition) => services.Effects.Trigger(condition, creature)), random)
+            (creature, condition) => services.Effects.Trigger(condition, creature),
+            creature => services.Effects.State.CurrentCreature = creature), random)
         {
             SurpriseMask = Memory[SurpriseAddress],
         };

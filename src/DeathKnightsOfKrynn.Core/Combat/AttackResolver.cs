@@ -14,6 +14,12 @@ public interface IAttackServices
     /// <summary>FxEngine.TriggerEffectsWithCondition(condition, creature); the effects may change the attack state and the creature.</summary>
     void TriggerEffects(RoundCreature creature, int condition);
 
+    /// <summary>
+    /// GDVars.currentCharacter := creature, whom the effects consult (Invisible asks whether it sees invisible); returns the
+    /// one it replaced, for the caller to put back.
+    /// </summary>
+    RoundCreature? SetCurrentCreature(RoundCreature? creature);
+
     /// <summary>FxEngine.RemoveInvisibility.</summary>
     void RemoveInvisibility(RoundCreature creature);
 
@@ -440,6 +446,8 @@ public sealed class AttackResolver(
         var done = true;
         if (attacker.AttacksLeft1 > 0 || attacker.AttacksLeft2 > 0)
         {
+            // cbtacts.pas:923, 951: the attacker is the current character while its attacks are rolled.
+            var savedCurrent = services.SetCurrentCreature(attacker);
             done = RollAttacks(attacker, defender, fromBehind);
             if (weapon is not null)
             {
@@ -447,6 +455,7 @@ public sealed class AttackResolver(
             }
 
             RecalcStats(attacker);
+            services.SetCurrentCreature(savedCurrent);
         }
 
         return done && CombatAi.EndActions(attacker);

@@ -6,7 +6,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// <see cref="ITargetVeto"/> over the effect engine: cbtacts.pas:654-680 CanTarget fires TARGET_VETO (1) on the target and
 /// ATTACKER_VETO (0) on the attacker, and an effect that refuses sets GDVars.targetRefused.
 /// </summary>
-// Unimplemented: the handlers of the effects that veto (Invisible 25, Invisible-by-flag 32, Blinking 37), so none refuses yet.
+// The effects that veto are Invisible 25, Invisible-by-flag 32 and Blinking 37 (BasicEffectHandlers).
 // ATTACKER_VETO fires no effect in DKK (fxengine.pas:337).
 public sealed class EffectVeto(EffectEngine engine) : ITargetVeto
 {

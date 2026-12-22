@@ -176,5 +176,11 @@ zero the effect), `RemoveEffectsHp0` and `KillCreature`. The handlers are a regi
 Wired in: the attack resolver's conditions (`IAttackServices.TriggerEffects`), `MONSTER_SPECIAL` in `AiMoveAttack`, the morale check (`AdjustMorale`: Bless +5,
 Charm 100), the two vetoes of `CanTarget` (`EffectVeto`), and the combat loop's turn start, action start, not-casting and round end (the stand-in loop services
 take the engine's `Trigger`). `TerrainEffects` now runs over the engine. PORT DEFECT: the caster level of spell resistance is 6 (`GetCasterLevel` needs the spell table).
-Not ported: `RecalcAbility` after Friends, Enlarge and Strength end, the item-handler override, and all other handlers (the next slice; Invisible, Invisible-by-flag
-and Blinking would make the target veto real).
+Not ported: `RecalcAbility` after Friends, Enlarge and Strength end, the item-handler override, and all other handlers.
+
+Done 2026-12-22 (the veto handlers): Invisible (25), Invisible-by-flag (32) and Blinking (37) (`effhndlr.pas:915-923, 966-974, 1042-1048`). Invisible refuses the target and takes
+4 off the attack roll unless the current character has See Invisible (24); Blinking refuses a creature in combat with no initiative left and makes the roll -1; the flag
+effect does the first for a creature whose type flags hold $40. `GDVars.currentCharacter` is now tracked: it is the creature whose turn it is (`BeginTurn`,
+`combat.pas:251`) and, while `MakeAttack` rolls its attacks, the attacker (`cbtacts.pas:923, 951`; `IAttackServices.SetCurrentCreature`); `CanTarget` already made the attacker current.
+SOURCE DEFECT kept: `EffInvisibleByFlag` asks the target for See Invisible (`effhndlr.pas:970`), though its comment says the attacker, so an attacker that sees invisible does
+not lift the flag. With the vetoes real, a monster no longer picks an invisible or blinking party member as a target.

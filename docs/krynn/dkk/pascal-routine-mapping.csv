@@ -77,7 +77,7 @@ cbtacts,AttacksOfOpportunity,Partial,FightAiServices.AttacksOfOpportunity,Combat
 cbtacts,AttemptFlee,Implemented,FightAiServices.AttemptFlee,CombatMovementTests,origin source/death-knights-of-krynn/src/cbtacts.pas:35,"Tests derived from cbtacts.pas:541-562. The escape-blocked bottom line is not printed; the fled creature leaves the arena (IconSize 0) as PutOutOfPlayWithStatus does."
 cbtacts,RecalcAttacksLeft,Partial,AttackRates.RecalcAttacksLeft,RangedWeaponTests,origin source/death-knights-of-krynn/src/cbtacts.pas:42,Tests derived from cbtacts.pas:565-598. The MOVE_ATTACK_RATE effects are a callback; nothing calls it yet.
 cbtacts,SweepAttack,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:50,
-cbtacts,CanTarget,Partial,TargetFinder.CanTarget,TargetFinderTests,origin source/death-knights-of-krynn/src/cbtacts.pas:58,"Tests derived from cbtacts.pas:654-680. The veto effects are fired through EffectVeto (TARGET_VETO sets currentCharacter to the attacker); their handlers (Invisible, Invisible-by-flag, Blinking) are not ported, so none refuses yet."
+cbtacts,CanTarget,Partial,TargetFinder.CanTarget,TargetFinderTests,origin source/death-knights-of-krynn/src/cbtacts.pas:58,"Tests derived from cbtacts.pas:654-680. The veto effects are fired through EffectVeto (TARGET_VETO sets currentCharacter to the attacker); Invisible, Invisible-by-flag and Blinking now refuse."
 cbtacts,CombatTurnUndead,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:65,
 cbtacts,FindTurnUndeadTarget,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:73,
 cbtacts,NoteAttackDirection,Implemented,AttackResolver.NoteAttackDirection,AttackResolverTests,origin source/death-knights-of-krynn/src/cbtacts.pas:79,"Tests derived from cbtacts.pas:872-883."
@@ -403,17 +403,17 @@ effhndlr,EffResistFire,Not started,,,origin source/death-knights-of-krynn/src/ef
 effhndlr,EffSilence,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:120,
 effhndlr,EffSlowPoisonEnd,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:127,
 effhndlr,EffSpiritualHammer,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:135,
-effhndlr,EffInvisible,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:142,
+effhndlr,EffInvisible,Implemented,BasicEffectHandlers.InvisibleHandler,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:142,"Tests derived from effhndlr.pas:915-923. The current character is the creature whose turn it is, or the attacker while its attacks are rolled."
 effhndlr,EffDwarfHitBonus,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:148,
 effhndlr,EffMirrorImage,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:156,
 effhndlr,EffWeakened,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:162,
 effhndlr,EffCoughing,Partial,BasicEffectHandlers.Cough,CombatMovementTests,origin source/death-knights-of-krynn/src/effhndlr.pas:169,"Tests derived from effhndlr.pas:952-964 in combat. Without the ITEMS table no RecalcStats; no message or info redraw."
-effhndlr,EffInvisibleByFlag,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:176,
+effhndlr,EffInvisibleByFlag,Implemented,BasicEffectHandlers.InvisibleByFlagHandler,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:176,"Tests derived from effhndlr.pas:966-974. SOURCE DEFECT kept: it asks the target, not the attacker, whether it sees invisible (the header comment says the attacker)."
 effhndlr,EffBlind,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:182,
 effhndlr,EffDispelEvilTouch,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:189,
 effhndlr,EffConfusion,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:196,
 effhndlr,EffCursed,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:202,
-effhndlr,EffBlinking,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:208,
+effhndlr,EffBlinking,Implemented,BasicEffectHandlers.BlinkingHandler,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:208,"Tests derived from effhndlr.pas:1042-1048."
 effhndlr,EffHasted,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:215,
 effhndlr,EffNoneB,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:221,
 effhndlr,EffProtNormalMissiles,Not started,,,origin source/death-knights-of-krynn/src/effhndlr.pas:227,

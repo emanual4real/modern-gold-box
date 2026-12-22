@@ -3,12 +3,17 @@ using DeathKnightsOfKrynn.Core.Characters;
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 /// <summary>
-/// The effect handlers ported so far (effhndlr.pas, DKK): EffHelpless 669-675, EffEndActions 677-683, EffBless 695-699,
+/// The effect handlers ported so far (effhndlr.pas, DKK): EffInvisible 915, EffInvisibleByFlag 966, EffBlinking 1042, EffHelpless 669-675, EffEndActions 677-683, EffBless 695-699,
 /// EffCharm 782-803 and EffCoughing 952-964. The rest of the 119 are not.
 /// </summary>
 internal static class BasicEffectHandlers
 {
     private const byte Bless = 1;
+    private const byte Invisible = 25;
+    private const byte InvisibleByFlag = 32;
+    private const byte Blinking = 37;
+    private const byte SeeInvisible = 24;
+    private const byte InvisibleFlag = 0x40;
     private const byte Charm = 11;
     private const byte Befuddled = 27;
     private const byte StinkingCough = 30;
@@ -22,6 +27,9 @@ internal static class BasicEffectHandlers
         engine.Register(Bless, BlessHandler);
         engine.Register(Charm, CharmHandler);
         engine.Register(Befuddled, EndActions);
+        engine.Register(Invisible, InvisibleHandler);
+        engine.Register(InvisibleByFlag, InvisibleByFlagHandler);
+        engine.Register(Blinking, BlinkingHandler);
         engine.Register(StinkingCough, Cough);
         engine.Register(Helpless, EndActions);
         engine.Register(Held, EndActions);
@@ -33,6 +41,43 @@ internal static class BasicEffectHandlers
     {
         engine.State.MoraleValue = unchecked((byte)(engine.State.MoraleValue + 5));
         engine.Combat.CurrentAttackRoll++;
+    }
+
+    // EffInvisible (915-923): unless the current character (the attacker) sees invisible, the creature may not be targeted and
+    // the attack roll loses 4. Not on removal.
+    private static void InvisibleHandler(EffectEngine engine, EffectCall call)
+    {
+        if (!call.Removed && !(engine.State.CurrentCreature is { } viewer && EffectEngine.Find(viewer, SeeInvisible) is not null))
+        {
+            engine.State.TargetRefused = true;
+            engine.Combat.CurrentAttackRoll -= 4;
+        }
+    }
+
+    // EffInvisibleByFlag (966-974): a creature whose type flags hold the invisible bit ($40).
+    // SOURCE DEFECT: the header comment (effhndlr.pas:172-176) says an attacker that does not see invisible cannot target it,
+    // but the code asks whether the creature itself (the target) has SEE_INVISIBLE (line 970), not the current character as
+    // EffInvisible does. The port keeps the code.
+    private static void InvisibleByFlagHandler(EffectEngine engine, EffectCall call)
+    {
+        var creature = call.Creature;
+        if (!call.Removed && (creature.Character.Identity.TypeFlags & InvisibleFlag) != 0 &&
+            EffectEngine.Find(creature, SeeInvisible) is null)
+        {
+            engine.State.TargetRefused = true;
+            engine.Combat.CurrentAttackRoll -= 4;
+        }
+    }
+
+    // EffBlinking (1042-1048): in combat, a creature that has used its initiative cannot be targeted, and any attack on it
+    // rolls -1.
+    private static void BlinkingHandler(EffectEngine engine, EffectCall call)
+    {
+        if (engine.Combat.InCombat && call.Creature.Initiative == 0)
+        {
+            engine.State.TargetRefused = true;
+            engine.Combat.CurrentAttackRoll = -1;
+        }
     }
 
     // EffHelpless, EffEndActions: the creature's actions for the round end.
