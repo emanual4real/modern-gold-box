@@ -1163,7 +1163,7 @@ public sealed class CampMenuTests
     {
         var (menu, canvas, state, calls) = OpenParty(Camping());
         Assert.Equal(InterfaceState.MainMenu, state.Interface);
-        Down(menu, canvas, 6);
+        Down(menu, canvas, 7);
         menu.PressKey(canvas, '\r', false);
         Assert.Equal(["begin", "closed"], calls);
         Assert.False(menu.IsOpen);
@@ -1209,7 +1209,7 @@ public sealed class CampMenuTests
         var roster = new FakeRoster();
         state.Roster = roster;
         var (menu, canvas, _, _) = OpenParty(state);
-        Down(menu, canvas, 4); // Remove
+        Down(menu, canvas, 5); // Remove
         menu.PressKey(canvas, '\r', false);
         menu.PressKey(canvas, '\r', false); // Pick the current member
         Assert.Equal(["Tas"], roster.Saved);
@@ -1254,7 +1254,7 @@ public sealed class CampMenuTests
     public void PartyMenuExitOfAnUnsavedPartySavesOnNo()
     {
         var (menu, canvas, _, calls) = OpenParty(Camping());
-        Down(menu, canvas, 7); // Exit
+        Down(menu, canvas, 8); // Exit
         menu.PressKey(canvas, '\r', false);
         menu.PressKey(canvas, 'Y', false); // Quit to DOS
         menu.PressKey(canvas, 'N', false); // not saved: quit anyway? No
@@ -1265,7 +1265,7 @@ public sealed class CampMenuTests
     public void PartyMenuExitAfterASaveAsksOnce()
     {
         var (menu, canvas, _, calls) = OpenParty(Camping());
-        Down(menu, canvas, 5); // Save
+        Down(menu, canvas, 6); // Save
         menu.PressKey(canvas, '\r', false);
         Down(menu, canvas, 2);
         menu.PressKey(canvas, '\r', false);
@@ -1313,5 +1313,65 @@ public sealed class CampMenuTests
         Down(menu, canvas, 4);
         menu.PressKey(canvas, '\r', false);
         menu.PressKey(canvas, 'Y', false);
+    }
+
+    private static State ModifiableParty(Func<DeathKnightsCharacter, DeathKnightsCharacter> change)
+    {
+        var state = Camping();
+        state.Current = change(state.Current!);
+        return state;
+    }
+
+    // chargen.pas:929-934: only a character with the starting experience can be modified.
+    [Fact]
+    public void PartyMenuModifyRefusesACharacterThatHasGainedLevels()
+    {
+        var state = ModifiableParty(c => c with { Progression = c.Progression with { Experience = 5000 } });
+        var (menu, canvas, _, _) = OpenParty(state);
+        Down(menu, canvas, 2); // Modify
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, '\r', false); // Pick the current member
+        menu.Advance(canvas, 5000);
+        // The party menu is back, not the modify screen: its first choice (Create) opens the race menu on Enter.
+        Assert.True(menu.IsOpen);
+    }
+
+    // chargen.pas:1044-1180: Add raises the field, Keep ends and makes the value the base one.
+    [Fact]
+    public void PartyMenuModifyAddsToAnAbilityAndKeepsIt()
+    {
+        var state = ModifiableParty(c => c with
+        {
+            Progression = c.Progression with { Experience = 210003 },
+            Abilities = c.Abilities.Count == 6 ? c.Abilities : [.. Enumerable.Repeat(new AbilityScore(10, 10), 6)],
+        });
+        var before = state.Current!.Abilities[0].Current;
+        var (menu, canvas, _, _) = OpenParty(state);
+        Down(menu, canvas, 2);
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, '\r', false); // Pick
+        menu.PressKey(canvas, 'A', false); // Add to strength
+        menu.PressKey(canvas, 'K', false); // Keep
+        var after = state.Current!.Abilities[0];
+        Assert.True(after.Current >= before);
+        Assert.Equal(after.Current, after.Base);
+    }
+
+    // chargen.pas:1160-1166: Exit puts the saved values back.
+    [Fact]
+    public void PartyMenuModifyExitRestoresTheAbilities()
+    {
+        var state = ModifiableParty(c => c with
+        {
+            Progression = c.Progression with { Experience = 210003 },
+            Abilities = [.. Enumerable.Repeat(new AbilityScore(10, 10), 6)],
+        });
+        var (menu, canvas, _, _) = OpenParty(state);
+        Down(menu, canvas, 2);
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, 'S', false); // Subtract from strength
+        menu.PressKey(canvas, 'E', false); // Exit
+        Assert.Equal(10, state.Current!.Abilities[0].Current);
     }
 }

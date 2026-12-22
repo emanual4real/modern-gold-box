@@ -163,6 +163,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         Town,
         Choice,
         Name,
+        ModifyKey,
     }
 
     private Mode mode;
@@ -303,6 +304,13 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             }
             return null;
         }
+        if (mode == Mode.ModifyKey)
+        {
+            modifyKey = key;
+            modifyExtended = extended;
+            Resume(canvas);
+            return null;
+        }
         if (mode == Mode.Name)
         {
             if (nameLine.PressKey(canvas, key, extended) is { } typed)
@@ -378,7 +386,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             }
             return null;
         }
-        if (mode is Mode.Amount or Mode.RuleBook or Mode.Name)
+        if (mode is Mode.Amount or Mode.RuleBook or Mode.Name or Mode.ModifyKey)
         {
             return null;
         }

@@ -119,6 +119,17 @@ public static class CharacterCreation
         new([3, 3], [18, 18], [100, 50], [[3, 18], [3, 18], [3, 18], [3, 18], [3, 18]]),
     ];
 
+    /// <summary>gdconsts.pas:raceStatLimits: the lowest and highest strength of a race and gender.</summary>
+    public static (byte Minimum, byte Maximum) StrengthRange(Race race, int gender) =>
+        (RaceLimits[(int)race].StrengthMinimum[gender], RaceLimits[(int)race].StrengthMaximum[gender]);
+
+    /// <summary>gdconsts.pas:raceStatLimits.exceptionalMaximum of a race and gender.</summary>
+    public static byte ExceptionalMaximum(Race race, int gender) => RaceLimits[(int)race].ExceptionalMaximum[gender];
+
+    /// <summary>gdconsts.pas:raceStatLimits.range: the lowest and highest of an ability from intelligence (1) to charisma (5).</summary>
+    public static (byte Minimum, byte Maximum) AbilityRange(Race race, int stat) =>
+        (RaceLimits[(int)race].Range[stat - 1][0], RaceLimits[(int)race].Range[stat - 1][1]);
+
     private static AgeRoll[] Ages(params int[] values)
     {
         var rolls = new AgeRoll[values.Length / 3];
