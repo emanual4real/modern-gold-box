@@ -523,7 +523,7 @@ fxengine,StrengthEffectToStrength,Implemented,StrengthEffects.ToStrength,Ability
 fxengine,StrClamp,Implemented,AbilityRecalculator.Recalc (local),AbilityRecalcTests,origin source/death-knights-of-krynn/src/fxengine.pas:823,"Tests derived from the Pascal."
 fxengine,StatBonus,Implemented,AbilityRecalculator.StatBonus,AbilityRecalcTests,origin source/death-knights-of-krynn/src/fxengine.pas:832,"Tests derived from the Pascal."
 fxengine,RefreshExplosionMap,Implemented,AreaEffects.RefreshExplosionMap,AreaAndYellTests,origin source/death-knights-of-krynn/src/fxengine.pas:1113,"Tests derived from the Pascal."
-gameboot,ReadMenuChoice,Not started,,,origin source/death-knights-of-krynn/src/gameboot.pas:32,
+gameboot,ReadMenuChoice,Implemented,GameConfig.MenuChoice,GameConfigTests,origin source/death-knights-of-krynn/src/gameboot.pas:32,"Tests derived from the Pascal. key test only; the wait loop is the host"
 gameinit,InitializeGame,Not started,,,origin source/death-knights-of-krynn/src/gameinit.pas:17,
 gameinit,ResetGameState,Not started,,,origin source/death-knights-of-krynn/src/gameinit.pas:21,
 gameinit,LoadItems,Not started,,,origin source/death-knights-of-krynn/src/gameinit.pas:28,
@@ -554,7 +554,7 @@ gametime,CheckMemorizeDone,Partial,GameTime.CheckMemorizeDone,GameTimeTests,orig
 gametime,CheckScribeDone,Partial,GameTime.CheckScribeDone,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:366,"Tests derived from the Pascal. announcement is the host"
 gametime,AdvanceSpellPrep,Implemented,GameTime.AdvanceSpellPrep,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:407,"Tests derived from the Pascal. ok"
 gametime,AdvanceSpellPrepBase,Implemented,GameTime.AdvanceSpellPrepBase,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:432,"Tests derived from the Pascal. ok"
-heaperr,HeapErrorHandler,Not started,,,origin source/death-knights-of-krynn/src/heaperr.pas:16,
+heaperr,HeapErrorHandler,Not applicable,,,origin source/death-knights-of-krynn/src/heaperr.pas:16,"Tests derived from the Pascal. Turbo Pascal heap error hook; .NET manages memory"
 intro,Introduction,Not started,,,origin source/death-knights-of-krynn/src/intro.pas:10,
 intro,DelayOrKey,Not started,,,origin source/death-knights-of-krynn/src/intro.pas:18,
 intro,FinishIntroduction,Not started,,,origin source/death-knights-of-krynn/src/intro.pas:32,

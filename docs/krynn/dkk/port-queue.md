@@ -60,4 +60,4 @@ Order: rules without a screen first (they are testable), then the spells that si
 - [x] F3 graphics and portraits: `blit` (28), `portrait` (6), `sym8x8`
 - [x] F4 input: `mouse` (8), `joystick` (6)
 - [x] F5 sound: `sounddrv` (8), `musdrv` (4), `music` (6)
-- [ ] F6 start-up: `intro` (4), `gameboot`, `gameinit` (3), `copyprot` (2), `heaperr`
+- [x] F6 start-up: `intro` (4), `gameboot`, `gameinit` (3), `copyprot` (2), `heaperr`
