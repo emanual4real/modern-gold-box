@@ -96,6 +96,36 @@ public sealed class CombatLoopTests
         Assert.Equal(4, services.Log.Count(l => l == "act")); // two creatures, two rounds
     }
 
+    // cbtacts.pas:CastSpellCombat (1223-1235): a slow spell moves the caster behind everyone with a higher initiative, and the creature that
+    // moves up acts next, so the caster acts again later in the same round.
+    [Fact]
+    public void ASlowSpellMovesTheCasterLaterInTheRound()
+    {
+        var services = new Services();
+        var first = Creature(0, dexterity: 18);
+        var second = Creature(1, dexterity: 14);
+        var third = Creature(0, dexterity: 10);
+        var acted = new List<RoundCreature>();
+        var delayed = false;
+        var loop = Loop([first, second, third], services, State(roundLimit: 1));
+        services.OnAct = creature =>
+        {
+            acted.Add(creature);
+            if (!delayed && ReferenceEquals(creature, first))
+            {
+                delayed = true;
+                first.Initiative = 1;
+                loop.DelayTurn(first);
+            }
+        };
+        loop.Run();
+
+        Assert.Equal(4, acted.Count);
+        Assert.Same(first, acted[0]);
+        Assert.Same(first, acted[3]);
+        Assert.Equal([second, third], acted.Skip(1).Take(2).ToArray());
+    }
+
     // Lines 120-127: the turn ends the fight when a side is empty; the remaining creatures do not act.
     [Fact]
     public void ASideEmptiedMidRoundStopsTheTurns()

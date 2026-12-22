@@ -93,6 +93,29 @@ public sealed class CombatLoop(
     /// <summary>GDVars.turnIndex, 1-based, of the creature acting.</summary>
     public int TurnIndex { get; private set; }
 
+    private List<RoundCreature> order = [];
+
+    /// <summary>
+    /// cbtacts.pas:CastSpellCombat (1223-1235): a spell that takes time moves the caster later in this round's order: past each creature
+    /// after it with a higher initiative, or an equal one on a coin flip, and the turn index steps back so the creature that moves up
+    /// acts next.
+    /// </summary>
+    public void DelayTurn(RoundCreature current)
+    {
+        ArgumentNullException.ThrowIfNull(current);
+        var position = TurnIndex - 1;
+        while (position + 1 < order.Count
+            && (order[position + 1].Initiative > current.Initiative
+                || (order[position + 1].Initiative == current.Initiative && dice.Roll(1, 2) == 1)))
+        {
+            order[position] = order[position + 1];
+            position++;
+        }
+
+        order[position] = current;
+        TurnIndex--;
+    }
+
     /// <summary>GDVars.teamCount of the party and the monsters.</summary>
     public (int Party, int Enemy) TeamCount => (teamCount[PlayerSide], teamCount[EnemySide]);
 
@@ -133,14 +156,12 @@ public sealed class CombatLoop(
             }
 
             SurpriseMask = 0;
-            var order = CombatOrder.Order(creatures, c => c.Initiative, random);
+            order = [.. CombatOrder.Order(creatures, c => c.Initiative, random)];
             TurnIndex = 1;
-            var index = 0;
-            while (index < order.Count && !done)
+            while (TurnIndex - 1 < order.Count && !done)
             {
-                CreatureAction(order[index]);
+                CreatureAction(order[TurnIndex - 1]);
                 TurnIndex++;
-                index++;
                 CountTeams();
                 if ((teamCount[PlayerSide] == 0 || teamCount[EnemySide] == 0 || state.RoundNumber >= state.RoundLimit)
                     && !finished)

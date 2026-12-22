@@ -82,9 +82,9 @@ cbtacts,CombatTurnUndead,Not started,,,origin source/death-knights-of-krynn/src/
 cbtacts,FindTurnUndeadTarget,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:73,
 cbtacts,NoteAttackDirection,Implemented,AttackResolver.NoteAttackDirection,AttackResolverTests,origin source/death-knights-of-krynn/src/cbtacts.pas:79,"Tests derived from cbtacts.pas:872-883."
 cbtacts,MakeAttack,Partial,AttackResolver.MakeAttack,AttackResolverTests,origin source/death-knights-of-krynn/src/cbtacts.pas:93,"Tests derived from cbtacts.pas:888-966. The effects; the view and the sounds are IAttackServices. SOURCE DEFECT: an unarmed attacker reads its weapon through nil. Wired to FightAiServices but AiMoveAttack is not, so no AI turn reaches it yet."
-cbtacts,SelectCombatTargets,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:105,
-cbtacts,CastSpellCombat,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:116,
-cbtacts,CheckAttackAlly,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:123,
+cbtacts,SelectCombatTargets,Partial,CombatSpellActions.SelectCombatTargets,CombatSpellActionsTests,origin source/death-knights-of-krynn/src/cbtacts.pas:105,"Tests derived from the Pascal. messages and redraws not ported"
+cbtacts,CastSpellCombat,Partial,CombatSpellActions.CastSpellCombat,CombatSpellActionsTests,origin source/death-knights-of-krynn/src/cbtacts.pas:116,"Tests derived from the Pascal. interface and messages not ported; CombatLoop.DelayTurn"
+cbtacts,CheckAttackAlly,Partial,CombatSpellActions.CheckAttackAlly,CombatSpellActionsTests,origin source/death-knights-of-krynn/src/cbtacts.pas:123,"Tests derived from the Pascal. zone flag not ported"
 cbtacts,CombatAimMenu,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:135,
 cbtacts,UpdateHostileHpPercent,Implemented,CombatStart.HostileHpPercent,CombatStartTests,origin source/death-knights-of-krynn/src/cbtacts.pas:140,
 cbtacts,HighestEnemyMovement,Implemented,FightAiServices.HighestEnemyMovement,FightAiServicesTests,origin source/death-knights-of-krynn/src/cbtacts.pas:145,Tests derived from cbtacts.pas:1363-1380.
@@ -93,9 +93,9 @@ cbtacts,VictoryCheat,Not started,,,origin source/death-knights-of-krynn/src/cbta
 cbtacts,RateSpell,Implemented,SpellRating.RateSpell,SpellRatingTests,origin source/death-knights-of-krynn/src/cbtacts.pas:169,"Tests derived from the Pascal. Byte wrap of -10 kept as source defect"
 cbtacts,UseLeadership,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:174,
 cbtacts,ManualAimCursor,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:244,
-cbtacts,AimAreaSpell,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:247,
+cbtacts,AimAreaSpell,Implemented,CombatSpellActions.AimAreaSpell,CombatSpellActionsTests,origin source/death-knights-of-krynn/src/cbtacts.pas:247,"Tests derived from the Pascal. table over-read kept"
 cbtacts,RateSpellTarget,Implemented,SpellRating.RateSpellTarget,SpellRatingTests,origin source/death-knights-of-krynn/src/cbtacts.pas:249,"Tests derived from the Pascal. yell target not ported"
-cbtacts,SelectSpellTarget,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:251,
+cbtacts,SelectSpellTarget,Partial,CombatSpellActions.SelectSpellTarget,CombatSpellActionsTests,origin source/death-knights-of-krynn/src/cbtacts.pas:251,"Tests derived from the Pascal. aim menu is a callback"
 cbtacts,AimTargetMenu,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:253,
 cbtacts,ConfirmAttackTarget,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:256,
 cbtacts,AnimateMissile,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:258,

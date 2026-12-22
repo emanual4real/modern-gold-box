@@ -56,6 +56,10 @@ public sealed class CombatState
 
     public int RoundLimit { get; set; } = DefaultRoundLimit;
 
+    /// <summary>GDVars.attackedAlly: the party attacked one of its own this fight (cbtacts.pas:CheckAttackAlly).</summary>
+    // Unimplemented: the matching zone1^.attackedAllies flag of the saved zone record.
+    public bool AttackedAlly { get; set; }
+
     public int CurrentAttackRoll { get; set; }
 
     /// <summary>zone1^.attackedAllies.</summary>
