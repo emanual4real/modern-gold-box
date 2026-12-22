@@ -90,11 +90,11 @@ cbtacts,UpdateHostileHpPercent,Implemented,CombatStart.HostileHpPercent,CombatSt
 cbtacts,HighestEnemyMovement,Implemented,FightAiServices.HighestEnemyMovement,FightAiServicesTests,origin source/death-knights-of-krynn/src/cbtacts.pas:145,Tests derived from cbtacts.pas:1363-1380.
 cbtacts,AcquireTarget,Partial,TargetFinder.AcquireTarget,TargetFinderTests,origin source/death-knights-of-krynn/src/cbtacts.pas:156,"Tests derived from cbtacts.pas:1836-1887. Unimplemented: effect 91 (the yell target)."
 cbtacts,VictoryCheat,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:161,
-cbtacts,RateSpell,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:169,
+cbtacts,RateSpell,Implemented,SpellRating.RateSpell,SpellRatingTests,origin source/death-knights-of-krynn/src/cbtacts.pas:169,"Tests derived from the Pascal. Byte wrap of -10 kept as source defect"
 cbtacts,UseLeadership,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:174,
 cbtacts,ManualAimCursor,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:244,
 cbtacts,AimAreaSpell,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:247,
-cbtacts,RateSpellTarget,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:249,
+cbtacts,RateSpellTarget,Implemented,SpellRating.RateSpellTarget,SpellRatingTests,origin source/death-knights-of-krynn/src/cbtacts.pas:249,"Tests derived from the Pascal. yell target not ported"
 cbtacts,SelectSpellTarget,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:251,
 cbtacts,AimTargetMenu,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:253,
 cbtacts,ConfirmAttackTarget,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:256,
@@ -106,9 +106,9 @@ cbtacts,ApplyRangePenalty,Implemented,AttackResolver.ApplyRangePenalty,AttackRes
 cbtacts,CalcWeaponDamage,Partial,AttackResolver.CalcWeaponDamage,AttackResolverTests,origin source/death-knights-of-krynn/src/cbtacts.pas:307,"Tests derived from cbtacts.pas:307-321. The two weapon-damage conditions are IAttackServices."
 cbtacts,ProcessAttackResult,Partial,AttackResolver.ProcessAttackResult,AttackResolverTests,origin source/death-knights-of-krynn/src/cbtacts.pas:330,"Tests derived from cbtacts.pas:330-400. The text; the hit-point effects and CreatureDowned are IAttackServices."
 cbtacts,GuardersAttack,Implemented,FightAiServices.GuardersAttack,CombatMovementTests,origin source/death-knights-of-krynn/src/cbtacts.pas:403,"Tests derived from cbtacts.pas:402-423, over TargetFinder and AttackResolver. The scroll of the view is not ported."
-cbtacts,PickSpellTarget,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:1005,
-cbtacts,AdvanceAimTarget,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:1689,
-cbtacts,BuildAimTargets,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:1718,
+cbtacts,PickSpellTarget,Implemented,SpellRating.PickSpellTarget,SpellRatingTests,origin source/death-knights-of-krynn/src/cbtacts.pas:1005,"Tests derived from the Pascal. nested in SelectSpellTarget"
+cbtacts,AdvanceAimTarget,Partial,AimTargetList.Advance,SpellRatingTests,origin source/death-knights-of-krynn/src/cbtacts.pas:1689,"Tests derived from the Pascal. no moving icon"
+cbtacts,BuildAimTargets,Partial,AimTargetList.Build,SpellRatingTests,origin source/death-knights-of-krynn/src/cbtacts.pas:1718,"Tests derived from the Pascal. menu preset not ported"
 cbtacts,LeadershipRoll,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:2188,
 cbtmap,DirectionToward,Implemented,FightAiServices.DirectionToward; CombatGeometry.DirTowardTarget,CombatMovementTests,origin source/death-knights-of-krynn/src/cbtmap.pas:13,"SOURCE DEFECT: a nil target reads arenaLoc[0]; the port uses cell (0,0)."
 cbtmap,ResolveTerrain,Implemented,CombatMap.ResolveTerrain,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:19,"Tests derived from the Pascal."
