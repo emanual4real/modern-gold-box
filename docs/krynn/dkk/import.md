@@ -42,8 +42,14 @@ The 409-byte CoK record becomes a 216-byte DKK record (lines 440-460).
 - `RecalcStats`, `RecalcAbility` (Strength) and `RecalcClassStats` run after
   the load (lines 551-553). Until then the derived values (armor class, THAC0,
   saves, spell slots, thief skills, encumbrance, item count) are CoK's.
-- The party limits, the rest of `LoadGame` (options, clearing the party) and a
-  screen or command that runs the import.
+- The rest of `LoadGame` (options, clearing the party) and a screen or command
+  that runs the import.
+
+## Party limits (done 2026-12-22)
+
+`PartyLimits` (chargen.pas 1206-1270) runs in file order over what `PartyFileLoader` reads: no duplicate (same name and creature id),
+at most six player characters, eight members (checked for NPCs only, so a ninth member can be a sixth player: a source defect, kept)
+and three rangers. Refused characters are listed in `ImportedParty.Refused` with the reason.
 
 ## Differences between the games that the conversion ignores
 

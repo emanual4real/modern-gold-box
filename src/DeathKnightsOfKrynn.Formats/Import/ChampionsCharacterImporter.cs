@@ -19,7 +19,11 @@ public sealed record ImportedCharacter(
 public sealed record ImportedParty(
     IReadOnlyList<ImportedCharacter> Members,
     IReadOnlyList<string> LeftBehind,
-    ushort VaultFunds);
+    ushort VaultFunds)
+{
+    /// <summary>Characters the party limits refused (see <see cref="PartyLimits"/>), with the reason.</summary>
+    public IReadOnlyList<(string Name, AddToPartyResult Reason)> Refused { get; init; } = [];
+}
 
 /// <summary>
 /// Converts Champions of Krynn's JSON characters to Death Knights of Krynn

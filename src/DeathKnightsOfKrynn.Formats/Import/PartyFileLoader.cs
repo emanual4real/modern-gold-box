@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Characters;
 using System.Text.Json;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Formats.Saves;
@@ -11,9 +12,9 @@ namespace DeathKnightsOfKrynn.Formats.Import;
 /// Champions of Krynn or Death Knights of Krynn character file, or a folder of
 /// character files. Champions of Krynn's records are converted.
 /// </summary>
-// Unimplemented: the party limits of chargen.pas (DKK) add character (six
-// player characters, eight members, three rangers, no duplicate); the party
-// takes every file it is given. See import.md.
+// The party limits of chargen.pas (DKK) add character (six player
+// characters, eight members, three rangers, no duplicate) apply in file order;
+// the characters they refuse are listed in ImportedParty.Refused.
 public sealed class PartyFileLoader
 {
     private const long MaximumFileBytes = 4 * 1024 * 1024;
@@ -78,9 +79,16 @@ public sealed class PartyFileLoader
     private static ImportedParty Combine(IEnumerable<ImportedParty> parts)
     {
         var all = parts.ToArray();
+        var members = all.SelectMany(part => part.Members).ToArray();
+        // chargen.pas (DKK) AddCharacterMenu 1206-1270: the party takes at most six player characters, eight members and three rangers.
+        var (party, refused) = PartyLimits.Fill(members.Select(member => member.Character));
+        var kept = new HashSet<DeathKnightsCharacter>(party, ReferenceEqualityComparer.Instance);
         return new(
-            all.SelectMany(part => part.Members).ToArray(),
+            members.Where(member => kept.Contains(member.Character)).ToArray(),
             all.SelectMany(part => part.LeftBehind).ToArray(),
-            all.Select(part => part.VaultFunds).FirstOrDefault(funds => funds != 0));
+            all.Select(part => part.VaultFunds).FirstOrDefault(funds => funds != 0))
+        {
+            Refused = refused.Select(entry => (entry.Character.Identity.Name, entry.Reason)).ToArray(),
+        };
     }
 }
