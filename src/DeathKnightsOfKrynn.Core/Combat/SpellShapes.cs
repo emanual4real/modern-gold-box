@@ -38,6 +38,9 @@ public sealed class SpellShapes(CombatArena arena, Func<int, int, byte> creature
         return x < CombatArena.Width && y < CombatArena.Height ? (creatureAt(x, y), arena.TerrainId(x, y)) : ((byte)0, (byte)0);
     }
 
+    /// <summary>Pathing.BuildTargetList(x, y, range, any direction, icon size 1): the slots of the creatures within range of a cell, nearest first.</summary>
+    public IReadOnlyList<byte> CreaturesNear(int x, int y, int range) => creaturesNear(x, y, range);
+
     /// <summary>magic.pas:ClampCell (1128-): keeps a cell on the arena, columns 0..49 and rows 0..24.</summary>
     public static (int X, int Y) ClampCell(int x, int y) => (Math.Clamp(x, 0, MaxColumn), Math.Clamp(y, 0, MaxRow));
 
