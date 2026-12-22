@@ -274,26 +274,26 @@ combatst,PlaceAllCreatures,Implemented,CombatPlacement,CombatPlacementTests,orig
 combatst,PrepareCombatOccupancy,Implemented,CombatPlacement,CombatPlacementTests,origin source/death-knights-of-krynn/src/combatst.pas:695,Tests derived from combatst.pas:510-819. Search shared (PlacementSearch). Monster directions and duel handling follow DKK (CS-4 CS-5). Not done: dropping a removed monster from the party list and the arena redraw.
 copyprot,CopyProtection,Not started,,,origin source/death-knights-of-krynn/src/copyprot.pas:11,
 copyprot,Decode,Not started,,,origin source/death-knights-of-krynn/src/copyprot.pas:36,
-daxio,WriteChar,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:19,
-daxio,WriteString,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:26,
-daxio,WriteBlock,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:33,
-daxio,PromptBox,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:38,
-daxio,DeleteIfPresent,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:42,
-daxio,RenameIfExists,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:47,
-daxio,OverlayPrompt,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:50,
-daxio,GetVolumeLabel,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:56,
-daxio,OpenWithRetry,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:67,
-daxio,FileExists,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:72,
-daxio,SanitizeString,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:80,
-daxio,SanitizeFileName,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:86,
-daxio,DecompressDax,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:94,
-daxio,OpenDax,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:104,
-daxio,CloseDax,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:109,
-daxio,LoadDax,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:119,
-daxio,PushState,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:123,
-daxio,PopState,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:126,
-daxio,PushSoundState,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:128,
-daxio,PopSoundState,Not started,,,origin source/death-knights-of-krynn/src/daxio.pas:130,
+daxio,WriteChar,Not applicable,,,origin source/death-knights-of-krynn/src/daxio.pas:19,"Tests derived from the Pascal. Not applicable: BIOS text write for the disk prompt; no floppy disks"
+daxio,WriteString,Not applicable,,,origin source/death-knights-of-krynn/src/daxio.pas:26,"Tests derived from the Pascal. Not applicable: BIOS text write for the disk prompt"
+daxio,WriteBlock,Not applicable,,,origin source/death-knights-of-krynn/src/daxio.pas:33,"Tests derived from the Pascal. Not applicable: BIOS text write for the disk prompt"
+daxio,PromptBox,Not applicable,,,origin source/death-knights-of-krynn/src/daxio.pas:38,"Tests derived from the Pascal. Not applicable: insert-disk prompt"
+daxio,DeleteIfPresent,Not applicable,System.IO.File.Delete,,origin source/death-knights-of-krynn/src/daxio.pas:42,"Tests derived from the Pascal. Not applicable: the host file system"
+daxio,RenameIfExists,Not applicable,System.IO.File.Move,,origin source/death-knights-of-krynn/src/daxio.pas:47,"Tests derived from the Pascal. Not applicable: the host file system"
+daxio,OverlayPrompt,Not applicable,,,origin source/death-knights-of-krynn/src/daxio.pas:50,"Tests derived from the Pascal. Not applicable: DOS overlay file GAME.OVR"
+daxio,GetVolumeLabel,Not applicable,,,origin source/death-knights-of-krynn/src/daxio.pas:56,"Tests derived from the Pascal. Not applicable: floppy disk labels"
+daxio,OpenWithRetry,Not applicable,,,origin source/death-knights-of-krynn/src/daxio.pas:67,"Tests derived from the Pascal. Not applicable: disk swapping and the install check; data is read from folders"
+daxio,FileExists,Not applicable,System.IO.File.Exists,,origin source/death-knights-of-krynn/src/daxio.pas:72,"Tests derived from the Pascal. Not applicable: the host file system; an empty name never exists"
+daxio,SanitizeString,Implemented,FileNames.SanitizeString,SaveRulesTests,origin source/death-knights-of-krynn/src/daxio.pas:80,"Tests derived from the Pascal. ok"
+daxio,SanitizeFileName,Implemented,FileNames.SanitizeFileName,SaveRulesTests,origin source/death-knights-of-krynn/src/daxio.pas:86,"Tests derived from the Pascal. ok"
+daxio,DecompressDax,Partial,ModernGoldBox.Formats.DaxArchiveCodec,DaxPictureCodecTests,origin source/death-knights-of-krynn/src/daxio.pas:94,"Tests derived from the Pascal. Shared bounded reader; it rejects control $7F and overruns, and reads $80 as a run of 128, where the source makes no progress on $7F and $80 and can overrun by one run."
+daxio,OpenDax,Partial,ModernGoldBox.Formats.DaxArchiveCodec.Read,DaxPictureCodecTests,origin source/death-knights-of-krynn/src/daxio.pas:104,"Tests derived from the Pascal. archives are read whole from bytes"
+daxio,CloseDax,Partial,ModernGoldBox.Formats.DaxArchiveCodec,DaxPictureCodecTests,origin source/death-knights-of-krynn/src/daxio.pas:109,"Tests derived from the Pascal. no handles to close"
+daxio,LoadDax,Partial,ModernGoldBox.Formats.DaxArchiveCodec.GetEntry,DaxPictureCodecTests,origin source/death-knights-of-krynn/src/daxio.pas:119,"Tests derived from the Pascal. a missing block throws instead of giving size 0 and nil"
+daxio,PushState,Not applicable,,,origin source/death-knights-of-krynn/src/daxio.pas:123,"Tests derived from the Pascal. Not applicable: disk numbers; no floppy disks"
+daxio,PopState,Not applicable,,,origin source/death-knights-of-krynn/src/daxio.pas:126,"Tests derived from the Pascal. Not applicable: disk numbers"
+daxio,PushSoundState,Not applicable,,,origin source/death-knights-of-krynn/src/daxio.pas:128,"Tests derived from the Pascal. Not applicable: the sound is not stopped for disk access"
+daxio,PopSoundState,Not applicable,,,origin source/death-knights-of-krynn/src/daxio.pas:130,"Tests derived from the Pascal. Not applicable: see PushSoundState"
 eclmenu,GetEclVar,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:14,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclmenu,LoadEclVars,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:20,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclmenu,EclInit,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:25,Only the entry points and the script memory it clears.
@@ -527,17 +527,17 @@ gameboot,ReadMenuChoice,Not started,,,origin source/death-knights-of-krynn/src/g
 gameinit,InitializeGame,Not started,,,origin source/death-knights-of-krynn/src/gameinit.pas:17,
 gameinit,ResetGameState,Not started,,,origin source/death-knights-of-krynn/src/gameinit.pas:21,
 gameinit,LoadItems,Not started,,,origin source/death-knights-of-krynn/src/gameinit.pas:28,
-gameio,ExitGame,Not started,,,origin source/death-knights-of-krynn/src/gameio.pas:10,
-gameio,ReadGameKey,Not started,,,origin source/death-knights-of-krynn/src/gameio.pas:18,
-gameio,InputPending,Not started,,,origin source/death-knights-of-krynn/src/gameio.pas:23,
-gameio,FlushKeys,Not started,,,origin source/death-knights-of-krynn/src/gameio.pas:26,
-gameio,DiscardPendingKeys,Not started,,,origin source/death-knights-of-krynn/src/gameio.pas:29,
-gameio,OverlayReadWithBeep,Not started,,,origin source/death-knights-of-krynn/src/gameio.pas:35,
-gameio,AllocSlot,Not started,,,origin source/death-knights-of-krynn/src/gameio.pas:39,
-gameio,FreeSlot,Not started,,,origin source/death-knights-of-krynn/src/gameio.pas:44,
-gameio,WalkChildren,Not started,,,origin source/death-knights-of-krynn/src/gameio.pas:65,
-gameio,TranslateJoystick,Not started,,,origin source/death-knights-of-krynn/src/gameio.pas:82,
-gameio,TranslateMouse,Not started,,,origin source/death-knights-of-krynn/src/gameio.pas:102,
+gameio,ExitGame,Partial,GameKeyState.ExitGame,SaveRulesTests,origin source/death-knights-of-krynn/src/gameio.pas:10,"Tests derived from the Pascal. the host restores the video mode and ends the program"
+gameio,ReadGameKey,Partial,GameKeyRules.Apply,SaveRulesTests,origin source/death-knights-of-krynn/src/gameio.pas:18,"Tests derived from the Pascal. control keys only; devices are read by the screens"
+gameio,InputPending,Implemented,GameKeyRules.InputPending,SaveRulesTests,origin source/death-knights-of-krynn/src/gameio.pas:23,"Tests derived from the Pascal. ok"
+gameio,FlushKeys,Not applicable,,,origin source/death-knights-of-krynn/src/gameio.pas:26,"Tests derived from the Pascal. Not applicable: the host input queue; callers pass a screen"
+gameio,DiscardPendingKeys,Not applicable,,,origin source/death-knights-of-krynn/src/gameio.pas:29,"Tests derived from the Pascal. Not applicable: the host input queue"
+gameio,OverlayReadWithBeep,Not applicable,,,origin source/death-knights-of-krynn/src/gameio.pas:35,"Tests derived from the Pascal. Not applicable: DOS overlay manager"
+gameio,AllocSlot,Not applicable,,,origin source/death-knights-of-krynn/src/gameio.pas:39,"Tests derived from the Pascal. Not applicable: the fixed item pool; items are records in lists"
+gameio,FreeSlot,Not applicable,,,origin source/death-knights-of-krynn/src/gameio.pas:44,"Tests derived from the Pascal. Not applicable: the fixed item pool"
+gameio,WalkChildren,Not applicable,,,origin source/death-knights-of-krynn/src/gameio.pas:65,"Tests derived from the Pascal. Not applicable: walks the effect list and does nothing"
+gameio,TranslateJoystick,Implemented,GameKeyRules.TranslateJoystick,SaveRulesTests,origin source/death-knights-of-krynn/src/gameio.pas:82,"Tests derived from the Pascal. ok"
+gameio,TranslateMouse,Implemented,GameKeyRules.TranslateMouse,SaveRulesTests,origin source/death-knights-of-krynn/src/gameio.pas:102,"Tests derived from the Pascal. ok"
 gametime,AdvanceTime,Implemented,GameTime.AdvanceTime,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:14,"Tests derived from the Pascal. Core port; PartyMovement keeps its own copy for scripts"
 gametime,CampRest,Partial,GameTime.CampRest,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:22,"Tests derived from the Pascal. drawing, noBorder and the clears are the host"
 gametime,ClockDisplay,Partial,MoonCalendar.Step,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:28,"Tests derived from the Pascal. border redraw is a callback"
@@ -794,21 +794,21 @@ postcbt,LootTakeItemMenu,Not started,,,origin source/death-knights-of-krynn/src/
 postcbt,LootMenu,Not started,,,origin source/death-knights-of-krynn/src/postcbt.pas:33,
 postcbt,PostCombatCreatureCleanup,Partial,ScriptMachine.CleanUpMonsters,ScriptMachineTests,origin source/death-knights-of-krynn/src/postcbt.pas:35,"Tests derived from postcbt.pas:486-518 for the monsters. Unimplemented: the party members' combat blocks (no combat yet)."
 saveload,LoadCharlist,Partial,ChampionsCharacterImporter.ImportCharacter,ChampionsCharacterImporterTests,origin source/death-knights-of-krynn/src/saveload.pas:17,Only the refusal of CoK NPCs. File listing and duplicate filtering are unported.
-saveload,CheckSaveDir,Not started,,,origin source/death-knights-of-krynn/src/saveload.pas:22,
+saveload,CheckSaveDir,Not applicable,,,origin source/death-knights-of-krynn/src/saveload.pas:22,"Tests derived from the Pascal. Not applicable: floppy save disk; the host creates the save folder"
 saveload,LoadCharIconAnim,Not started,,,origin source/death-knights-of-krynn/src/saveload.pas:28,
 saveload,DeleteCharacterFiles,Not started,,,origin source/death-knights-of-krynn/src/saveload.pas:32,
 saveload,SaveChar,Not started,,,origin source/death-knights-of-krynn/src/saveload.pas:38,
 saveload,LoadChar,Partial,ChampionsCharacterImporter,ChampionsCharacterImporterTests,origin source/death-knights-of-krynn/src/saveload.pas:46,"Only the CoK conversion, from JSON. DKK character, spell, item and effect file loading and the recalculations are unported."
 saveload,LoadCreatureData,Implemented,MonsterLibrary.Load,DeathKnightsRecordReaderTests,origin source/death-knights-of-krynn/src/saveload.pas:53,"Tests derived from saveload.pas:556-632 and types.pas. Read on all 64 real monsters. DKK always reads archive 1."
-saveload,AddCreatureToParty,Not started,,,origin source/death-knights-of-krynn/src/saveload.pas:57,
+saveload,AddCreatureToParty,Partial,SaveRules.AddCreatureToParty,SaveRulesTests,origin source/death-knights-of-krynn/src/saveload.pas:57,"Tests derived from the Pascal. the CPIC icon is a screen"
 saveload,LoadGame,Partial,"ChampionsCharacterImporter.ImportParty, DkkGameSaveCodec","ChampionsCharacterImporterTests, DkkGameSaveTests",origin source/death-knights-of-krynn/src/saveload.pas:61,"The port's own JSON save, with the party and script zones, and the CoK members and vault funds. Options, party reset and icons are unported."
 saveload,SaveGame,Partial,"DkkGameSaveCodec, DkkSession.ToSave",DkkGameSaveTests,origin source/death-knights-of-krynn/src/saveload.pas:66,"Position, script zones, wall sets, party and vault funds. No monsters, options or other GDVars; F5 quick save only."
-saveload,AddCharToParty,Not started,,,origin source/death-knights-of-krynn/src/saveload.pas:72,
-saveload,LoadVault,Not started,,,origin source/death-knights-of-krynn/src/saveload.pas:78,
-saveload,WriteVaultFile,Not started,,,origin source/death-knights-of-krynn/src/saveload.pas:83,
-saveload,ScanSaveFiles,Not started,,,origin source/death-knights-of-krynn/src/saveload.pas:94,
-saveload,MergeIcon,Not started,,,origin source/death-knights-of-krynn/src/saveload.pas:229,
-saveload,SaveSize,Not started,,,origin source/death-knights-of-krynn/src/saveload.pas:855,
+saveload,AddCharToParty,Implemented,SaveRules.AddCharToParty,SaveRulesTests,origin source/death-knights-of-krynn/src/saveload.pas:72,"Tests derived from the Pascal. ok"
+saveload,LoadVault,Partial,SaveRules.VaultFromFunds,SaveRulesTests,origin source/death-knights-of-krynn/src/saveload.pas:78,"Tests derived from the Pascal. only the no-file case; the vault file is not ported"
+saveload,WriteVaultFile,Partial,SaveRules.VaultFileSize,SaveRulesTests,origin source/death-knights-of-krynn/src/saveload.pas:83,"Tests derived from the Pascal. size only; the port saves the vault in its own save"
+saveload,ScanSaveFiles,Partial,SaveRules.ScanSaveFiles,SaveRulesTests,origin source/death-knights-of-krynn/src/saveload.pas:94,"Tests derived from the Pascal. file listing and reading the name and NPC byte are the host"
+saveload,MergeIcon,Implemented,SaveRules.MergeIcon,SaveRulesTests,origin source/death-knights-of-krynn/src/saveload.pas:229,"Tests derived from the Pascal. ok"
+saveload,SaveSize,Implemented,SaveRules.SaveSize,SaveRulesTests,origin source/death-knights-of-krynn/src/saveload.pas:855,"Tests derived from the Pascal. ok"
 shop,ShopMainMenu,Not started,,,origin source/death-knights-of-krynn/src/shop.pas:13,
 shop,GiveItemCopyToCreature,Not started,,,origin source/death-knights-of-krynn/src/shop.pas:20,
 shop,DisplayShopMoney,Not started,,,origin source/death-knights-of-krynn/src/shop.pas:24,
