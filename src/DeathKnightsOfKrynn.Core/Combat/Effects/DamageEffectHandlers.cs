@@ -6,8 +6,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// The handlers that add to, or set, the damage of a weapon hit or that act on the creature hit (effhndlr.pas, DKK): they run on
 /// the weapon damage conditions (4 for the attacker's effects, 5 for the defender's) and the hit conditions (2 and 3).
 /// </summary>
-// Unimplemented: Fire touch (74) and Shock attacker (112), which need FxEngine.InflictNonWeaponDamage and RollDamageDice (fxengine.pas:84,
-// 139), not ported; the "paralyzed" and "stunned" texts (PrintNameStringAnim). Frost giant strength (113) is an empty procedure in the
+// Unimplemented: the "paralyzed", "stunned" and "zapped" texts (PrintNameStringAnim, PrintCreatureMessage). Frost giant strength (113) is an empty procedure in the
 // source (effhndlr.pas:1784-1786), so it has no handler here.
 // SOURCE DEFECT (C# requirement): where a handler reads combat^.target and the creature has none, the source dereferences nil
 // (undefined behavior); C# does nothing instead (effhndlr.pas:1680-1682, 1792-1794, 1802-1803, 705-707, 635-636).
@@ -18,6 +17,8 @@ internal static class DamageEffectHandlers
     private const byte NeedsPlusThreeWeapon = 66;
     private const byte ParalyzingTouch = 69;
     private const byte Held = 52;
+    private const byte FireTouch = 74;
+    private const byte ShockAttacker = 112;
     private const byte RangerBonusDamage = 105;
     private const byte DamageEqualsHitPoints = 114;
     private const byte BonusDamageVsType = 115;
@@ -28,6 +29,8 @@ internal static class DamageEffectHandlers
         engine.Register(StunOnHit, StunOnHitHandler);
         engine.Register(NeedsPlusThreeWeapon, RequirePlusThreeWeapon);
         engine.Register(ParalyzingTouch, (engine, call) => ParalyzeTarget(engine, call.Creature, 100));
+        engine.Register(FireTouch, FireTouchHandler);
+        engine.Register(ShockAttacker, ZapAttacker);
         engine.Register(RangerBonusDamage, RangerDamageBonus);
         engine.Register(DamageEqualsHitPoints, DamageEqualsHitPointsHandler);
         engine.Register(BonusDamageVsType, TypeDamageBonus);
@@ -50,6 +53,35 @@ internal static class DamageEffectHandlers
         {
             EffectEngine.AddEffect(target, Held, minutes, 12, false);
         }
+    }
+
+    // EffFireTouch (1456-1466): in combat, a hit burns the target for 2d6 of no element; a made type 4 save takes half.
+    private static void FireTouchHandler(EffectEngine engine, EffectCall call)
+    {
+        if (engine.Combat.InCombat && call.Creature.Target is { } target)
+        {
+            engine.State.ElementMask = 0;
+            var damage = engine.RollDamageDice(2, 6);
+            engine.InflictNonWeaponDamage(target, damage, 2, engine.Services.RollSavingThrow(target, 4, 0));
+        }
+    }
+
+    // EffZapAttacker (1767-1782): a creature that hits the one with the effect from an adjacent cell takes twice its own damage as
+    // magical damage (no save); the damage and element in play are put back afterwards. The current character is the attacker.
+    private static void ZapAttacker(EffectEngine engine, EffectCall call)
+    {
+        if (engine.State.CurrentCreature is not { } attacker || engine.Services.Distance(attacker, call.Creature) >= 2)
+        {
+            return;
+        }
+
+        var savedDamage = engine.State.CurrentDamage;
+        var savedMask = engine.State.ElementMask;
+        engine.State.CurrentDamage = unchecked((byte)(savedDamage * 2));
+        engine.State.ElementMask = 0x08;
+        engine.InflictNonWeaponDamage(attacker, engine.State.CurrentDamage, 0, false);
+        engine.State.CurrentDamage = savedDamage;
+        engine.State.ElementMask = savedMask;
     }
 
     // EffRangerDamageBonus (1677-1684): against a target of the kind flag $08, the ranger levels are added to the damage.

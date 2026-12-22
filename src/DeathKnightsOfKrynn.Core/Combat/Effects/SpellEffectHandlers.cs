@@ -3,8 +3,8 @@ using DeathKnightsOfKrynn.Core.Characters;
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 /// <summary>The handlers of spell and item effects that protect, dispel or disrupt (effhndlr.pas, DKK).</summary>
-// Unimplemented: Spiritual hammer (effhndlr.pas:874-913: it adds the hammer item and readies it), Immolate (1387-1402), which needs
-// FxEngine.InflictNonWeaponDamage; Mirror image (935-945), Minor and Major globe (1199-1203,
+// Unimplemented: Spiritual hammer (effhndlr.pas:874-913: it adds the hammer item and readies it); the fireball icon and sound of
+// Immolate (CharHlp.ScatterCombatIcon); Mirror image (935-945), Minor and Major globe (1199-1203,
 // 1180-1184) and Reflect spell (1404-1422), which read the spell table (level, targeting) and the spell being cast, not ported;
 // Dancing; the messages and pauses.
 internal static class SpellEffectHandlers
@@ -17,6 +17,7 @@ internal static class SpellEffectHandlers
     private const byte Slowed = 42;
     private const byte Held = 52;
     private const byte MindBlank = 58;
+    private const byte BurstAroundSelf = 70;
     private const byte IronSkin = 60;
     private const byte Feebleminded = 61;
     private const byte FireHealsShockSlows = 87;
@@ -32,6 +33,7 @@ internal static class SpellEffectHandlers
         engine.Register(IronSkin, IronSkinHandler);
         engine.Register(FireHealsShockSlows, IronGolem);
         engine.Register(Disruption, DisruptionHandler);
+        engine.Register(BurstAroundSelf, Immolate);
     }
 
     // EffSticksToSnakes (711-724): the snakes fight in place of the creature's attacks: each round they use up its attacks left
@@ -115,6 +117,17 @@ internal static class SpellEffectHandlers
         }
 
         engine.NullifyAttack(0);
+    }
+
+    // EffImmolate (1387-1402): a burst of fire around the creature: everything in the cells next to it, friend or foe, takes 1d6
+    // of fire (no save).
+    private static void Immolate(EffectEngine engine, EffectCall call)
+    {
+        foreach (var target in engine.Services.BuildTargetList(call.Creature, 1).Skip(1).ToList())
+        {
+            engine.State.ElementMask = 0x01;
+            engine.InflictNonWeaponDamage(target, engine.RollDamageDice(1, 6), 0, false);
+        }
     }
 
     // EffDisruption (1807-1817): in combat, double damage against a target of kind $02, else a target that is undead (any undead

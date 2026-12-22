@@ -236,3 +236,8 @@ goes down in a fight has its hit point effects ended, condition 13 run and `Crea
 `IEffectServices` gained `InflictDamage` (`charhlp.pas:1323-1351`, shared with the attack resolver through `AttackResolver.InflictDamage`) and `CreatureDowned`. Not ported: the damage, "goes down" and "killed" messages (with the element
 suffixes) and the pauses; `CharHlp.RemoveSpell` and `CbtMap.CreatureDowned` do nothing yet. These unblock Slow poison hit (15), Constitution regeneration (62), Fire touch (74), Shock attacker (112) and Immolate, whose
 handlers are not ported yet.
+
+Done 2026-12-22 (the damaging handlers): Slow poison hit (15), Constitution regeneration (62), Fire touch (74), Immolate (70) and Shock attacker (112) now have handlers, on `InflictNonWeaponDamage`, `RollDamageDice` and
+`RestoreHitPoints`. Slow poison hit and Constitution regeneration put themselves back (10 and 60 minutes, unless the effect lock is set) and cost or heal 1 hit point (a creature on its last hit point is spared); Fire touch burns the
+target for 2d6, half on a made type 4 save; Immolate burns every creature next to the one with it, friend or foe, for 1d6 of fire; Shock attacker gives an adjacent attacker twice its own damage as magical damage, putting the
+damage and element in play back afterwards. Not ported: the messages, the roster redraw, the fireball icon and sound. Still without a handler: Drain one and two, Spiritual hammer, Mirror image, the globes, Reflect spell, Dancing and Grant item effect.

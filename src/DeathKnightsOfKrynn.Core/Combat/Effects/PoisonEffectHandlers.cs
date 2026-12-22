@@ -3,14 +3,14 @@ using DeathKnightsOfKrynn.Core.Characters;
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 /// <summary>The poison and regeneration handlers (effhndlr.pas, DKK).</summary>
-// Unimplemented: Slow poison hit (15), whose tick needs FxEngine.InflictNonWeaponDamage (fxengine.pas:139); Constitution
-// regeneration (62), which needs RestoreHitPoints and AnnounceHealStatus (fxengine.pas:163, charhlp.pas:192); Drain one (67) and
-// Drain two (68) with DrainLevels (effhndlr.pas:1253-1347), which need the class progression table, AdjustLevelHitPoints,
+// Unimplemented: the "healed" announcement of Constitution regeneration (CharHlp.AnnounceHealStatus, charhlp.pas:1353-1363) and the
+// roster redraw of Slow poison hit outside a fight; Drain one (67) and Drain two (68) with DrainLevels (effhndlr.pas:1253-1347), which need the class progression table, AdjustLevelHitPoints,
 // RecalcClassStats and the spell lists; the messages and pauses ("poisoned", "killed", the collapse text).
 internal static class PoisonEffectHandlers
 {
     private const byte SlowPoisonHit = 15;
     private const byte SlowPoisonEnd = 22;
+    private const byte ConstitutionRegeneration = 62;
     private const byte Poisoned = 55;
     private const byte PoisonAttack = 64;
     private const byte RegenerateThree = 84;
@@ -19,7 +19,9 @@ internal static class PoisonEffectHandlers
 
     public static void Register(EffectEngine engine)
     {
+        engine.Register(SlowPoisonHit, SlowPoisonHitHandler);
         engine.Register(SlowPoisonEnd, SlowPoisonEndHandler);
+        engine.Register(ConstitutionRegeneration, ConstitutionRegenerationHandler);
         engine.Register(PoisonAttack, (engine, call) => PoisonTarget(engine, call.Creature, 0));
         engine.Register(RegenerateThree, RegenerateThreeHandler);
         engine.Register(StrongPoisonAttack, (engine, call) => PoisonTarget(engine, call.Creature, -2));
@@ -48,6 +50,27 @@ internal static class PoisonEffectHandlers
         {
             EffectEngine.AddEffect(target, Poisoned, 0, 255, false);
             engine.KillCreature(target, CreatureStatus.Dead);
+        }
+    }
+
+    // EffSlowPoisonHit (811-820): each tick puts the effect back for 10 minutes (the lock is set while a slow poison ends) and costs
+    // the creature 1 hit point, unless it has only 1 left; the damage is of no element and is not saved against.
+    private static void SlowPoisonHitHandler(EffectEngine engine, EffectCall call)
+    {
+        if (engine.AddEffectIfNoLock(call.Creature, SlowPoisonHit, call.Node?.Strength ?? 0, 10) &&
+            call.Creature.Character.HitPoints.Current > 1)
+        {
+            engine.State.ElementMask = 0;
+            engine.InflictNonWeaponDamage(call.Creature, 1, 0, false);
+        }
+    }
+
+    // EffConRegeneration (1192-1197): each tick puts the effect back for 60 minutes and heals 1 hit point.
+    private static void ConstitutionRegenerationHandler(EffectEngine engine, EffectCall call)
+    {
+        if (engine.AddEffectIfNoLock(call.Creature, ConstitutionRegeneration, call.Node?.Strength ?? 0, 60))
+        {
+            engine.RestoreHitPoints(call.Creature, 1, true);
         }
     }
 
