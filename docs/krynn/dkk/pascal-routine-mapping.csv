@@ -661,10 +661,10 @@ magic,SpellPowerWordStun,Implemented,SpellCaster.SpellPowerWordStun,SpellDisabli
 magic,SpellMassCharm,Implemented,SpellCaster.SpellMassCharm,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:363,"Tests derived from the Pascal. Messages not ported."
 magic,SpellIrresistibleDance,Implemented,SpellCaster.SpellIrresistibleDance,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:366,"Tests derived from the Pascal. Messages not ported."
 magic,SpellPowerWordBlind,Implemented,SpellCaster.SpellPowerWordBlind,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:369,"Tests derived from the Pascal. SOURCE DEFECT: the threshold it rolls is never used. Messages not ported."
-magic,EffStoredFireball,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:375,
-magic,EffGazeCharm,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:381,
-magic,EffBreatheLightning,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:390,
-magic,EffDragonBreath,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:396,
+magic,EffStoredFireball,Partial,SpellCasterMonster.EffStoredFireball,SpellMonsterAttackTests,origin source/death-knights-of-krynn/src/magic.pas:375,"Tests derived from the Pascal. no messages"
+magic,EffGazeCharm,Partial,SpellCasterMonster.EffGazeCharm,SpellMonsterAttackTests,origin source/death-knights-of-krynn/src/magic.pas:381,"Tests derived from the Pascal. no messages or animation"
+magic,EffBreatheLightning,Partial,SpellCasterMonster.EffBreatheLightning,SpellMonsterAttackTests,origin source/death-knights-of-krynn/src/magic.pas:390,"Tests derived from the Pascal. no messages or animation"
+magic,EffDragonBreath,Partial,SpellCasterMonster.EffDragonBreath,SpellMonsterAttackTests,origin source/death-knights-of-krynn/src/magic.pas:396,"Tests derived from the Pascal. no messages or animation"
 magic,SpellKnown,Implemented,SpellRules.SpellKnown,SpellRulesTests,origin source/death-knights-of-krynn/src/magic.pas:403,"Tests derived from the Pascal. SOURCE DEFECT: slot 0 is never searched."
 magic,ClassCanCastSpell,Implemented,SpellRules.ClassCanCastSpell,SpellRulesTests,origin source/death-knights-of-krynn/src/magic.pas:412,"Tests derived from the Pascal."
 magic,HasteSlowLogic,Implemented,SpellCaster.HasteSlowLogic,SpellCasterTests,origin source/death-knights-of-krynn/src/magic.pas:420,"Tests derived from the Pascal."

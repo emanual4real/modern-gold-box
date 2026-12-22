@@ -54,6 +54,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
         RegisterDisabling();
         RegisterArea();
         RegisterChanging();
+        RegisterMonsterAttacks();
     }
 
     /// <summary>magic.pas:SpellNoEffect (181, 1721): does nothing.</summary>
