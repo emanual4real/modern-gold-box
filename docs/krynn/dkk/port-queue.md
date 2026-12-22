@@ -46,7 +46,7 @@ Order: rules without a screen first (they are testable), then the spells that si
 - [x] D3 camp: the 36 `camp` routines (rest, memorize, heal)
 - [x] D4 save and load: `saveload` (11), `gameio` (11), `daxio` (20)
 - [x] D5 shop and temple: `shop` (5), `temple` (11), `vault`
-- [ ] D6 character creation: `chargen` (20), wiring `ClassCalculator.RecalcClassStats` into the CoK import
+- [x] D6 character creation: `chargen` (20), wiring `ClassCalculator.RecalcClassStats` into the CoK import
 
 ## E. Map and exploration
 

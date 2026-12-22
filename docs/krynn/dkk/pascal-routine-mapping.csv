@@ -137,25 +137,25 @@ cbtmap,DrawCursorCell,Not started,,,origin source/death-knights-of-krynn/src/cbt
 cbtmap,BuildViewBuffer,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:368,
 cbtmap,DirectionBetween,Implemented,CombatGeometry.DirTowardTarget,CombatRollsTests,origin source/death-knights-of-krynn/src/cbtmap.pas:676,"Same cones as charhlp.pas DirTowardTarget."
 chargen,MainMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:10,
-chargen,RemoveCreature,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:16,
+chargen,RemoveCreature,Partial,CharGenRules.RemoveCreature,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:16,"Tests derived from the Pascal. icon and record freeing are memory"
 chargen,CustomizeIcon,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:19,
 chargen,CreateCharacterMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:47,
 chargen,DropCharacterMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:49,
 chargen,ModifyCharacterMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:51,
 chargen,TrainingMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:53,
-chargen,KnightPromotionMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:55,
+chargen,KnightPromotionMenu,Partial,CharGenRules.Petition, AdvanceKnightOrder,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:55,"Tests derived from the Pascal. menu drawing is a screen"
 chargen,AddCharacterMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:57,
-chargen,InitMouseJoystick,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:59,
-chargen,CalibrateJoystickInWindow,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:61,
-chargen,CreateStartingItems,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:63,
-chargen,SetDefaultIcon,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:65,
-chargen,HpMinimum,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:67,
-chargen,FreeCreature,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:72,
+chargen,InitMouseJoystick,Not applicable,,,origin source/death-knights-of-krynn/src/chargen.pas:59,"Tests derived from the Pascal. Not applicable: mouse and joystick setup and the krynn.cfg file; the host handles devices"
+chargen,CalibrateJoystickInWindow,Not applicable,,,origin source/death-knights-of-krynn/src/chargen.pas:61,"Tests derived from the Pascal. Not applicable: joystick calibration"
+chargen,CreateStartingItems,Partial,CharGenRules.CreateStartingItems,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:63,"Tests derived from the Pascal. needs the item templates (ITEM0.DAX) as a lookup"
+chargen,SetDefaultIcon,Implemented,CharGenRules.SetDefaultIcon,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:65,"Tests derived from the Pascal. ok"
+chargen,HpMinimum,Implemented,CharGenRules.HpMinimum,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:67,"Tests derived from the Pascal. ok"
+chargen,FreeCreature,Not applicable,,,origin source/death-knights-of-krynn/src/chargen.pas:72,"Tests derived from the Pascal. Not applicable: frees memory"
 chargen,DisplayModifyField,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:914,
 chargen,SetIconMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:1353,
 chargen,ShowIconFrames,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:1378,
 chargen,CopyIconPics,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:1393,
-chargen,AdvanceKnightOrder,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:1882,
+chargen,AdvanceKnightOrder,Implemented,CharGenRules.AdvanceKnightOrder,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:1882,"Tests derived from the Pascal. ok"
 charhlp,PercentileRoll,Implemented,CharacterRules.PercentileRoll,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:13,"Tests derived from the Pascal."
 charhlp,PrintItemString,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:24,
 charhlp,DisplayParty,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:29,

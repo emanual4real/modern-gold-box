@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Core.Characters;
+using DeathKnightsOfKrynn.Core.Items;
 using ModernGoldBox.Engine.Magic;
 
 namespace DeathKnightsOfKrynn.Formats.Import;
@@ -30,10 +31,12 @@ public sealed record ImportedParty(
 /// (saveload.pas, DKK, lines 440-460 and 763-771); the port reads CoK's JSON
 /// files only (user decision, 2026-12-21).
 ///
-/// Unimplemented: after loading, saveload.pas (DKK), lines 551-553, calls
-/// RecalcStats (charhlp.pas:693-784), RecalcAbility for Strength
-/// (fxengine.pas) and RecalcClassStats (classcal.pas:145-191). Until those
-/// are ported, the derived values are CoK's.
+/// With a base item table, the load ends as saveload.pas (DKK), lines 551-553,
+/// does: RecalcStats (charhlp.pas:693-784), then RecalcClassStats
+/// (classcal.pas:145-191). Without one the derived values are CoK's.
+///
+/// Unimplemented: RecalcAbility for Strength (fxengine.pas, saveload.pas line
+/// 552), which needs the effect engine.
 ///
 /// Unimplemented: the party limits of chargen.pas (DKK), add character
 /// (six player characters, eight members, three rangers, no duplicate).
@@ -51,6 +54,10 @@ public sealed class ChampionsCharacterImporter
     private const int HighestEffect = 120;
 
     private readonly KrynnCharacterSaveMapper championsMapper = new();
+    private readonly BaseItemTable? itemTable;
+
+    /// <param name="itemTable">GDVars.baseItems: when given, an imported character's derived values are worked out again.</param>
+    public ChampionsCharacterImporter(BaseItemTable? itemTable = null) => this.itemTable = itemTable;
 
     /// <summary>Imports one CoK roster character.</summary>
     /// <exception cref="InvalidDataException">
@@ -227,6 +234,13 @@ public sealed class ChampionsCharacterImporter
             // (docs/krynn/dkk/unified-ids.md). An effect DKK does not have is
             // dropped and reported.
             ConvertEffects(source, changes));
+        if (itemTable is not null)
+        {
+            // saveload.pas (DKK), lines 551-553: RecalcStats, then RecalcClassStats (RecalcAbility is unimplemented).
+            character = CharacterStats.Recalculate(character, itemTable, 0).Character;
+            character = ClassCalculator.RecalcClassStats(character, itemTable);
+        }
+
         return new(character, changes);
     }
 
