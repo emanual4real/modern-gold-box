@@ -95,6 +95,41 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
         }
     }
 
+    // The state of the menu a click lands on (menucore.pas:270-291): moving a creature, or the aim cursor and where it stands.
+    private bool inMoveMenu;
+    private bool cursorActive;
+    private (int X, int Y) cursorCell;
+    private RoundCreature? mover;
+
+    /// <summary>
+    /// A mouse click for the open menu (menucore.pas:MenuHorizontal's click rules): a word of the menu, a cell of the arena while moving or
+    /// aiming (the arrow toward it from the creature or the cursor), a click in the arena on the aim menu (Manual) and so on. A click on
+    /// a message that waits for a key is that key.
+    /// </summary>
+    public void PressClick(IndexedCanvas canvas, int column, int row)
+    {
+        if (menu.IsOpen)
+        {
+            var origin = cursorActive ? cursorCell : mover is { } moving ? (moving.X, moving.Y) : (0, 0);
+            var context = new MenuClickContext
+            {
+                Interface = InterfaceState.InCombat,
+                InMoveMenu = inMoveMenu,
+                CursorActive = cursorActive,
+                ArenaOrigin = (origin.Item1 - fight.Map.ViewOriginX + 1, origin.Item2 - fight.Map.ViewOriginY + 1),
+            };
+            if (menu.PressClick(canvas, column, row, context) is { } chosen)
+            {
+                answer = chosen.Value;
+                answerExtended = chosen.Extended;
+            }
+        }
+        else if (pause.IsWaiting)
+        {
+            pause.PressKey();
+        }
+    }
+
     /// <summary>The player's turn is under way: the control draws the arena itself.</summary>
     public bool InTurn { get; private set; }
 
@@ -180,6 +215,7 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                     {
                         yield return wait;
                     }
+                    inMoveMenu = false;
                     break;
                 case 1:
                     foreach (var wait in AimMenu(creature, actions))
@@ -312,6 +348,8 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     {
         var start = actions.BeginMove(creature);
         var finished = false;
+        mover = creature;
+        inMoveMenu = true;
         while (!finished)
         {
             CanvasText.ClearRect(canvas, 24, 24, 39, 24);
@@ -836,10 +874,12 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
         var dy = 0;
         var accepted = false;
         var stop = false;
+        cursorActive = true;
         while (!stop)
         {
             x = Math.Clamp(x + dx, 0, 49);
             y = Math.Clamp(y + dy, 0, 24);
+            cursorCell = (x, y);
             view.DrawCursor(canvas, fight, x, y);
             var cell = actions.CursorAt(creature, x, y, range, attackMode, emptyOk, creatureOk);
             if (attackMode && cell.InLine)
@@ -892,6 +932,7 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                 stop = true;
             }
         }
+        cursorActive = false;
         if (!accepted)
         {
             result(new CursorResult(false, null, startX, startY));

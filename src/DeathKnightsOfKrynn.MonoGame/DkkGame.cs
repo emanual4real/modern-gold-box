@@ -189,7 +189,7 @@ public sealed class DkkGame : GoldBoxHost
     }
 
     // eclvm.pas:EclCombat (955-1001) with monsters: charhlp.pas:DisplayCombatInterface, then combat.pas:CombatMain a turn at a time.
-    // Unimplemented: the clicks on the combat menu, and the commands Use, Cast, Turn, Yell, View and Speed (CombatControl).
+    // The combat menu is CombatControl's.
     private void StartFight(FightSession played)
     {
         fight = played;
@@ -501,9 +501,16 @@ public sealed class DkkGame : GoldBoxHost
                 if (fight is not null)
                 {
                     // The player's keys go to the combat menu; the next frame plays on from the answer. A click does nothing yet.
-                    if (!fightEnding && control is { Waiting: true } && !press.IsClick)
+                    if (!fightEnding && control is { Waiting: true })
                     {
-                        control.PressKey(canvas, press.Key, press.Extended);
+                        if (press.IsClick)
+                        {
+                            control.PressClick(canvas, press.ClickColumn!.Value, press.ClickRow!.Value);
+                        }
+                        else
+                        {
+                            control.PressKey(canvas, press.Key, press.Extended);
+                        }
                         fightTimer = FightStepMilliseconds;
                     }
                     continue;
