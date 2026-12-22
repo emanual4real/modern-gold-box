@@ -745,7 +745,7 @@ money,InputNumberMax,Partial,NumberInput,MoneyRulesTests,origin source/death-kni
 money,TradeMoney,Partial,MoneyRules.TradeMoney,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:53,"Tests derived from the Pascal. overload message is a screen"
 money,DropMoney,Implemented,MoneyRules.DropMoney,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:60,"Tests derived from the Pascal. ok"
 money,DetermineTreasure,Implemented,MoneyRules.DetermineTreasure,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:65,"Tests derived from the Pascal. ok"
-money,AppraiseMenu,Partial,MoneyRules.GemValue, JewelValue, ResolveAppraised,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:72,"Tests derived from the Pascal. menus and RecalcStats are screens"
+money,AppraiseMenu,Partial,MoneyRules.GemValue, JewelValue, ResolveAppraised,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:72,"Tests derived from the Pascal. screen in CampAppraise.cs; stone kept as an item; tested"
 money,CarryingCapacity,Implemented,MoneyRules.CarryingCapacity,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:78,"Tests derived from the Pascal. ok"
 money,RemoveWeight,Implemented,MoneyRules.RemoveWeight,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:86,"Tests derived from the Pascal. ok"
 money,AddWeight,Implemented,MoneyRules.AddWeight,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:94,"Tests derived from the Pascal. ok"
@@ -824,7 +824,7 @@ sounddrv,SetVoiceByte,Not started,,,origin source/death-knights-of-krynn/src/sou
 sounddrv,DriverData,Not started,,,origin source/death-knights-of-krynn/src/sounddrv.pas:44,
 sym8x8,Load8x8Set,Partial,DkkGraphics,DkkViewRendererTests,origin source/death-knights-of-krynn/src/sym8x8.pas:14,Sets 0 and 4; sets 1-3 are never drawn from.
 sym8x8,Put8x8Sym,Partial,DkkViewRenderer,DkkViewRendererTests,origin source/death-knights-of-krynn/src/sym8x8.pas:24,"Frame symbols and wall slices; no mask for frame symbols, as in the source."
-temple,TempleMainMenu,Partial,ShopRules.MenuChoices, LeaveNeedsQuestion,TownRulesTests,origin source/death-knights-of-krynn/src/temple.pas:10,"Tests derived from the Pascal. menu, Take, Pool, Share, Exit and View in CampTownMenu.cs; Heal in CampTempleHeal.cs; Appraise not yet"
+temple,TempleMainMenu,Partial,ShopRules.MenuChoices, LeaveNeedsQuestion,TownRulesTests,origin source/death-knights-of-krynn/src/temple.pas:10,"Tests derived from the Pascal. menu, Take, Pool, Share, Exit and View in CampTownMenu.cs; Heal in CampTempleHeal.cs"
 temple,ConfirmCureAnyway,Partial,ITempleHost.ConfirmCureAnyway,TownRulesTests,origin source/death-knights-of-krynn/src/temple.pas:18,"Tests derived from the Pascal. the question is the host"
 temple,CureBlindness,Implemented,TempleServices.CureBlindness,TownRulesTests,origin source/death-knights-of-krynn/src/temple.pas:26,"Tests derived from the Pascal. ok"
 temple,CureDisease,Implemented,TempleServices.CureDisease,TownRulesTests,origin source/death-knights-of-krynn/src/temple.pas:40,"Tests derived from the Pascal. ok"

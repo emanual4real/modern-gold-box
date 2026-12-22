@@ -18,7 +18,7 @@ public enum TownKind
 /// money choices (Take, Pool, Share, the vault's Money) and the question on leaving with money left. The view, items and spells of a
 /// character are the camp's flows, which read <see cref="ICampState.Interface"/> for the words that apply.
 /// </summary>
-// Unimplemented: Buy (shop.pas:ShopBuyMenu), Appraise (money.pas:AppraiseMenu) and the vault's Take
+// Unimplemented: Buy (shop.pas:ShopBuyMenu) and the vault's Take
 // (postcbt.pas:LootTakeMenu) and its file (saveload.pas:LoadVault, WriteVaultFile); each of them returns to the menu at once.
 // Unimplemented: the picture behind the screens (charhlp.pas:DisplayNoncombatInterface for SHOP_TEMPLE and IN_VAULT draw a portrait,
 // which needs the picture formats, A5); the host draws the exploration view instead.
@@ -170,6 +170,8 @@ public sealed partial class CampMenu
                 StartFlow(canvas, TakeMoneyFlow(canvas));
                 return;
             case 3:
+                // SOURCE DEFECT: shop.pas:219-220 redraw the interface after Pool when the last Appraise found something, a flag Pool
+                // leaves alone (shop.md, SH-D6); Pool does not redraw it here.
                 PoolParty();
                 RedisplayParty(canvas);
                 ReopenTown(canvas);
@@ -178,6 +180,12 @@ public sealed partial class CampMenu
                 SharePool();
                 RedisplayParty(canvas);
                 ReopenTown(canvas);
+                return;
+            case 5:
+                // shop.pas:219 redraws the interface after every Appraise; temple.pas:309-311 only when something was appraised.
+                appraiseOk = true;
+                flowEnd = town == TownKind.Shop ? AfterMoneyRedraw : c => { if (appraiseOk) { AfterMoneyRedraw(c); } else { ReopenTown(c); } };
+                StartFlow(canvas, AppraiseFlow(canvas));
                 return;
             case 6:
                 flowEnd = ReopenTown;
@@ -188,7 +196,7 @@ public sealed partial class CampMenu
                 StartFlow(canvas, HealFlow(canvas));
                 return;
             default:
-                // Unimplemented: Buy (0 in the shop) and Appraise (5).
+                // Unimplemented: Buy (0 in the shop).
                 ReopenTown(canvas);
                 return;
         }

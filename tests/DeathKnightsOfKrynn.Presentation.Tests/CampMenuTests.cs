@@ -507,6 +507,32 @@ public sealed class CampMenuTests
         Assert.Equal(1, state.Machine.Party[0].HitPoints.Current);
     }
 
+    // money.pas:438-: a gem is valued by a d100 (5 to 2500 steel), the default is to sell it, and the gem count goes down.
+    [Fact]
+    public void AppraisingAGemSellsItForSteel()
+    {
+        var (menu, canvas, state, _) = OpenTownMenu(TownKind.Shop, 0);
+        state.Current = state.Current! with { Money = new Money(0, 2, 0) };
+        menu.PressKey(canvas, 'A', false); // Appraise
+        menu.PressKey(canvas, '\r', false); // Gems
+        menu.PressKey(canvas, '\r', false); // Sell
+        Assert.Equal(1, state.Machine!.Party[0].Money.Gems);
+        Assert.Contains(state.Machine.Party[0].Money.Steel, new ushort[] { 5, 25, 50, 250, 500, 2500 });
+        menu.PressKey(canvas, 'E', false); // Exit
+        Finish(menu, canvas);
+    }
+
+    // money.pas:456-459: with no gems or jewelry the bottom line says so and the menu returns.
+    [Fact]
+    public void AppraisingWithNothingToAppraiseReturnsToTheMenu()
+    {
+        var (menu, canvas, state, _) = OpenTownMenu(TownKind.Temple, 20);
+        menu.PressKey(canvas, 'A', false);
+        Finish(menu, canvas); // the temple does not redraw when nothing was appraised
+        menu.PressKey(canvas, 'P', false);
+        Assert.Equal(20, state.PooledMoney.Steel);
+    }
+
     // viewchar.pas:705-727: Halve splits a stack of 4 into 2 and 2.
     [Fact]
     public void HalvingSplitsAStack()

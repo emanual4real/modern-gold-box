@@ -140,6 +140,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         Amount,
         RuleBook,
         Town,
+        Choice,
     }
 
     private Mode mode;
@@ -374,6 +375,11 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
                 return new CampAnswer(answer == 0 ? CampChoice.QuitYes : CampChoice.QuitNo, answer);
             case Mode.View:
                 ViewAnswer(canvas, answer, extended);
+                return null;
+            case Mode.Choice:
+                choiceAnswer = answer;
+                choiceExtended = extended;
+                Resume(canvas);
                 return null;
             case Mode.Town:
                 TownAnswer(canvas, answer, extended);
