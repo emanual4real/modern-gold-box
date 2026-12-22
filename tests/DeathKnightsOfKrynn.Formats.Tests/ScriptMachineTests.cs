@@ -149,7 +149,7 @@ public sealed class ScriptMachineTests
     [Fact]
     public void ACommandThatIsNotImplementedStopsTheScript() =>
         Assert.Throws<NotSupportedException>(
-            () => Machine((16, Main(0x3C, 0, 1))).StartNewGame().ToArray());
+            () => Machine((16, Main([0x36, .. Byte(1), .. Byte(1)]))).StartNewGame().ToArray());
 
     // eclvm.pas:EclLoadFiles, lines 658-682: with both gate bytes set, ids 1 and 3
     // fill slots 0 and 3; 127 and 255 leave a slot unloaded.
@@ -275,6 +275,123 @@ public sealed class ScriptMachineTests
         Assert.Equal(hitPoints, machine.Memory[Scratch]);
         Assert.Equal(7, machine.Party[1].HitPoints.Current);
         Assert.Contains(new MemorizedSpell(4, 3, true), machine.Party[1].Spells!.Memorized);
+    }
+
+    // eclvm.pas:1029-1060 (EclTreasure): the three amounts join the pool and
+    // the listed items go on the treasure, the newest first.
+    [Fact]
+    public void TreasureAddsMoneyToThePoolAndItemsToTheList()
+    {
+        var machine = Machine((16, Main([
+            0x27, .. Byte(10), .. Byte(2), .. Byte(0), .. Byte(2), .. Byte(7), .. Byte(9),
+            0x27, .. Byte(5), .. Byte(0), .. Byte(1), .. Byte(0),
+            0x00])));
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal((15, 2, 1), machine.PooledMoney);
+        Assert.Equal(new byte[] { 9, 7 }, machine.TreasureItems);
+    }
+
+    // eclvm.pas:1445-1451 (EclDump) and chargen.pas:1284-1311: the member
+    // before the removed one becomes current.
+    [Fact]
+    public void DumpRemovesTheCurrentCharacter()
+    {
+        var machine = Machine((16, Main([0x0A, .. Byte(2), 0x3E, 0x00])));
+        machine.Party = [Member(true), Member(true, (0, 1, false)), Member(true)];
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(2, machine.Party.Count);
+        Assert.Equal(1, machine.CurrentIndex);
+        Assert.Single(machine.Party[1].Spells!.Memorized);
+    }
+
+    [Fact]
+    public void DumpOfTheFirstMemberMakesTheNextCurrent()
+    {
+        var machine = Machine((16, Main([0x0A, .. Byte(0), 0x3E, 0x00])));
+        machine.Party = [Member(true), Member(true)];
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Single(machine.Party);
+        Assert.Equal(0, machine.CurrentIndex);
+    }
+
+    // eclvm.pas:547-558: an empty reply is stored as a space.
+    [Fact]
+    public void InputStringStoresTheReply()
+    {
+        var machine = Machine((16, Main([0x10, .. Byte(0), .. At(Scratch), 0x00])));
+
+        foreach (var raised in machine.StartNewGame())
+        {
+            if (raised is InputStringEvent input)
+            {
+                input.Reply = "HI";
+            }
+        }
+
+        Assert.Equal("HI", machine.Memory.ReadString(Scratch));
+    }
+
+    [Fact]
+    public void JournalEntryAsksTheHostToShowTheEntry()
+    {
+        var machine = Machine((16, Main([0x1F, .. Byte(12), 0x00])));
+
+        var journal = machine.StartNewGame().OfType<JournalEntryEvent>().Single();
+
+        Assert.Equal("This is recorded as journal entry 12.", journal.Text);
+    }
+
+    // eclvm.pas:362-382 (EclSetupMonster) and eclmenu.pas:296-320
+    // (MaxMonsterDist): the monster stands as far as the open cells ahead (two
+    // at most) or the script's greatest distance, whichever is nearer.
+    [Theory]
+    [InlineData(5, 2)]
+    [InlineData(1, 1)]
+    public void SetupMonsterPlacesTheMonsterAtTheNearerDistance(byte greatest, int expected)
+    {
+        var machine = Machine((16, Main([0x21, .. Byte(36), .. Byte(127), .. Byte(255), 0x0C, .. Byte(7), .. Byte(greatest), .. Byte(9), .. Byte(3), 0x00])));
+
+        var shown = machine.StartNewGame().OfType<MonsterEvent>().Single();
+
+        Assert.Equal(new MonsterEvent(7, 9, (byte)expected), shown);
+        Assert.Equal(expected, machine.Memory[0x7EC1]);
+        Assert.Equal(greatest, machine.Memory[0x7EC0]);
+        Assert.Equal(3, machine.CombatDirectionFlags);
+    }
+
+    // eclvm.pas:489-500 (EclApproach): one cell nearer each time, none once adjacent.
+    [Fact]
+    public void ApproachBringsTheMonsterNearerUntilItIsAdjacent()
+    {
+        var machine = Machine((16, Main([
+            0x21, .. Byte(36), .. Byte(127), .. Byte(255),
+            0x0C, .. Byte(7), .. Byte(5), .. Byte(9), .. Byte(0),
+            0x0D, 0x0D, 0x0D, 0x00])));
+
+        var shown = machine.StartNewGame().OfType<MonsterEvent>().Select(e => e.Distance).ToArray();
+
+        Assert.Equal(new byte[] { 2, 1, 0 }, shown);
+    }
+
+    // eclvm.pas:846-863 (EclClearMonsters).
+    [Fact]
+    public void ClearMonstersEmptiesThePool()
+    {
+        var machine = Machine((16, Main([
+            0x27, .. Byte(10), .. Byte(2), .. Byte(0), .. Byte(1), .. Byte(7),
+            0x1C, 0x00])));
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal((0, 0, 0), machine.PooledMoney);
+        Assert.Empty(machine.TreasureItems);
+        Assert.Equal(8, machine.IconAnimation);
     }
 
     private static DeathKnightsCharacter Member(bool enabled, params (int Slot, byte Spell, bool Pending)[] memorized)

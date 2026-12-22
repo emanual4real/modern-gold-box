@@ -42,3 +42,25 @@ public sealed record CombatEvent : ScriptEvent;
 
 /// <summary>A command the machine passes on without acting on it.</summary>
 public sealed record CommandEvent(byte Opcode, IReadOnlyList<ushort> Values) : ScriptEvent;
+
+/// <summary>
+/// JOURNAL ENTRY (eclvm.pas:1541-1555): "This is recorded as journal entry N."
+/// in the message window, then a wait for a key.
+/// </summary>
+public sealed record JournalEntryEvent(ushort Entry) : ScriptEvent
+{
+    public string Text => $"This is recorded as journal entry {Entry}.";
+}
+
+/// <summary>INPUT STRING (eclvm.pas:547-558): up to 40 characters, typed by the player.</summary>
+public sealed record InputStringEvent : ScriptEvent
+{
+    public string Reply { get; set; } = "";
+}
+
+/// <summary>
+/// SETUP MONSTER and APPROACH (eclmenu.pas:DisplayMonster, lines 322-370): show
+/// the monster's sprite in the 3D view, or its picture up close, at a distance
+/// of 0 to 2 cells.
+/// </summary>
+public sealed record MonsterEvent(byte SpriteId, byte PictureId, byte Distance) : ScriptEvent;

@@ -79,7 +79,139 @@ public sealed class ScriptMachine
     /// <summary>GDVars.characterNotFound: the last LOAD CHARACTER found no one.</summary>
     public bool CharacterNotFound { get; private set; }
 
-    internal bool NameCellWritten { get; set; }
+    /// <summary>GDVars.pooledMoney[4..6]: steel, gems and jewelry the party has found.</summary>
+    public (int Steel, int Gems, int Jewelry) PooledMoney { get; private set; }
+
+    /// <summary>The item template ids of GDVars.treasureItems, the newest first.</summary>
+    // Unimplemented: the item templates (itemTemplates), so a template of type
+    // 255, which the source skips (eclvm.pas:1049), is kept here.
+    public IReadOnlyList<byte> TreasureItems => treasure;
+
+    private readonly List<byte> treasure = [];
+
+    // eclvm.pas:EclTreasure, lines 1029-1060.
+    private void Treasure(IReadOnlyList<EclOperand> operands)
+    {
+        PooledMoney = (
+            PooledMoney.Steel + Value(operands[0]),
+            PooledMoney.Gems + Value(operands[1]),
+            PooledMoney.Jewelry + Value(operands[2]));
+        foreach (var item in operands.Skip(4).Take(Value(operands[3])))
+        {
+            treasure.Insert(0, (byte)Value(item));
+        }
+    }
+
+    // eclvm.pas:EclDump (1445-1451) with CharGen.RemoveCreature(False, True)
+    // (chargen.pas:1284-1311): the member before the removed one becomes
+    // current, or the one after when the first is removed.
+    // Unimplemented: redrawing the party and freeing its icon.
+    private void RemoveCurrent()
+    {
+        if (CurrentIndex < 0)
+        {
+            return;
+        }
+        party.RemoveAt(CurrentIndex);
+        CurrentIndex = party.Count == 0 ? -1 : Math.Max(CurrentIndex - 1, 0);
+        // The party size at $7F3E drops by one (chargen.pas:1298).
+        Memory[0x7F3E]--;
+    }
+
+    // gdconsts.pas:monsterMaxDistIndex and monsterDistIndex, lines 356-358,
+    // in zone 1 ($7C00 + $2C0 and $2C1).
+    private const ushort MonsterMaxDistanceAddress = 0x7EC0;
+    private const ushort MonsterDistanceAddress = 0x7EC1;
+
+    /// <summary>GDVars.loadedMonsterCount: the monsters of the encounter so far.</summary>
+    public int LoadedMonsterCount { get; private set; }
+
+    /// <summary>GDVars.undeadCount.</summary>
+    public int UndeadCount { get; private set; }
+
+    /// <summary>GDVars.monsterSpriteId (255 for none).</summary>
+    public byte MonsterSpriteId { get; private set; }
+
+    /// <summary>GDVars.monsterPictureId.</summary>
+    public byte MonsterPictureId { get; private set; }
+
+    /// <summary>GDVars.combatDirectionFlags.</summary>
+    public byte CombatDirectionFlags { get; private set; }
+
+    /// <summary>GDVars.iconAnimation: the next combat icon slot, 8 after a clear.</summary>
+    public int IconAnimation { get; private set; } = 8;
+
+    // eclvm.pas:EclSetupMonster, lines 362-382.
+    private MonsterEvent SetupMonster(IReadOnlyList<EclOperand> operands)
+    {
+        MonsterSpriteId = (byte)Value(operands[0]);
+        Memory[MonsterMaxDistanceAddress] = (byte)Value(operands[1]);
+        MonsterPictureId = (byte)Value(operands[2]);
+        CombatDirectionFlags = (byte)Value(operands[3]);
+        var distance = MaxMonsterDistance();
+        Memory[MonsterDistanceAddress] = Math.Min(distance, Memory[MonsterMaxDistanceAddress]);
+        return new MonsterEvent(MonsterSpriteId, MonsterPictureId, Memory[MonsterDistanceAddress]);
+    }
+
+    // eclvm.pas:EclApproach, lines 489-500: one step nearer, unless adjacent.
+    private MonsterEvent? Approach()
+    {
+        if (Memory[MonsterDistanceAddress] == 0)
+        {
+            return null;
+        }
+        Memory[MonsterDistanceAddress]--;
+        return new MonsterEvent(MonsterSpriteId, MonsterPictureId, Memory[MonsterDistanceAddress]);
+    }
+
+    // eclvm.pas:EclClearMonsters, lines 846-863.
+    private void ClearMonsters()
+    {
+        UndeadCount = 0;
+        LoadedMonsterCount = 0;
+        IconAnimation = 8;
+        PooledMoney = (0, 0, 0);
+        treasure.Clear();
+    }
+
+    // eclmenu.pas:MaxMonsterDist, lines 296-320: how many open cells lie ahead,
+    // at most two. Overland it is always two, and it sets the distance itself.
+    private byte MaxMonsterDistance()
+    {
+        if (Memory[InDungeonAddress] == 0)
+        {
+            Memory[MonsterDistanceAddress] = 2;
+            return 2;
+        }
+        if (Map is not { } map)
+        {
+            return 0;
+        }
+        byte distance = 0;
+        int x = Memory.X, y = Memory.Y;
+        while (distance < 2)
+        {
+            // View3D.GetWallType (view3d.pas:209-224) reads no wall off the map
+            // in scripts 0 and 80 and wraps the coordinates otherwise.
+            var offMap = x is < 0 or > 15 || y is < 0 or > 15;
+            var wall = offMap && ScriptId is 0 or 80
+                ? (byte)0
+                : map.WallType(x > 15 ? 0 : x < 0 ? 15 : x, y > 15 ? 0 : y < 0 ? 15 : y, Memory.Facing);
+            if (wall != 0)
+            {
+                break;
+            }
+            distance++;
+            switch (Memory.Facing)
+            {
+                case MapFacing.North: y--; break;
+                case MapFacing.East: x++; break;
+                case MapFacing.South: y++; break;
+                default: x--; break;
+            }
+        }
+        return distance;
+    }
 
     internal void ReplaceCurrent(DeathKnightsCharacter character) => party[CurrentIndex] = character;
 
@@ -409,11 +541,28 @@ public sealed class ScriptMachine
             case 0x0A:
                 LoadCharacter((byte)Value(operands[0]));
                 return null;
+            case 0x0C:
+                return SetupMonster(operands);
+            case 0x0D:
+                return Approach();
+            case 0x1C:
+                ClearMonsters();
+                return null;
+            case 0x10:
+                return new InputStringEvent();
+            case 0x1F:
+                return new JournalEntryEvent((ushort)Value(operands[0]));
+            case 0x27:
+                Treasure(operands);
+                return null;
+            case 0x3E:
+                RemoveCurrent();
+                return null;
             case 0x3B:
                 FindSpell((byte)Value(operands[0]), operands[1], operands[2]);
                 return null;
             // Unimplemented: what these do to the game. The host is told.
-            case 0x0B or 0x0C or 0x0D or 0x1C or 0x34 or 0x38 or 0x3A or 0x3D:
+            case 0x0B or 0x2E or 0x34 or 0x38 or 0x3A or 0x3C or 0x3D or 0x41:
                 return Command(instruction.Opcode, operands.Select(Value));
             default:
                 throw new NotSupportedException(
@@ -429,6 +578,10 @@ public sealed class ScriptMachine
                 Array.Clear(comparison);
                 comparison[answer.Yes ? 0 : 1] = true;
                 break;
+            case InputStringEvent input:
+                // A reply of nothing is a space (eclvm.pas:556).
+                Memory.WriteString(instruction.Operands[1].Value, input.Reply.Length == 0 ? " " : input.Reply);
+                break;
             case MenuEvent menu:
                 Store(instruction.Operands[0], (ushort)menu.Choice);
                 break;
@@ -439,10 +592,11 @@ public sealed class ScriptMachine
     /// eclvm.pas:EclLoadCharacter, lines 328-361. Makes the member at a position
     /// the current character, or notes that there is none.
     /// </summary>
-    // Unimplemented: bit 7, which removes the member and redraws the party
-    // (CharGen.RemoveCreature and CharHlp.DisplayParty, eclvm.pas:353-359);
-    // the cell flags it tests are cleared. Restoring the saved character when
-    // a script exits (eclvm.pas:230, 1420) is not done either.
+    // Bit 7 asks to remove the member and redraw the party, but only when
+    // statusCellWritten is set (eclvm.pas:353), and nothing in the game sets it
+    // (gdvars.pas:692, eclmenu.pas:229), so that branch never runs and is not
+    // ported. Unimplemented: restoring the saved character when a script exits
+    // (eclvm.pas:230, 1420).
     private void LoadCharacter(byte argument)
     {
         var steps = argument & 0x7F;
@@ -454,10 +608,6 @@ public sealed class ScriptMachine
         else
         {
             CharacterNotFound = true;
-        }
-        if ((argument & 0x80) != 0 && NameCellWritten)
-        {
-            NameCellWritten = false;
         }
     }
 

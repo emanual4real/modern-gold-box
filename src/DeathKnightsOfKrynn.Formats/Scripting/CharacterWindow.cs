@@ -93,9 +93,8 @@ internal sealed class CharacterWindow(ScriptMachine machine)
         var offset = address - Zone1;
         switch (offset)
         {
-            case 0:
-                machine.NameCellWritten = true;
-                break;
+            // A write to the name ($7C00) sets nameCellWritten, which only the
+            // dead bit-7 branch of LOAD CHARACTER reads (eclmenu.pas:487).
             case >= 0x1B and <= 0x64:
                 if (c.Spells is { } spells)
                 {
