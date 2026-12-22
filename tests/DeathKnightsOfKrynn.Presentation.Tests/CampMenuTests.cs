@@ -58,6 +58,8 @@ public sealed class CampMenuTests
         public byte Difficulty { get; set; } = 2;
 
         public byte TextDelay { get; set; } = 4;
+
+        public byte PartyMoveModifier => 0;
     }
 
     private static (CampMenu Menu, IndexedCanvas Canvas) Open() => Open(new State());
@@ -155,8 +157,10 @@ public sealed class CampMenuTests
         var member = PartyPanelTests.Member("Tas");
         var levels = new sbyte[8];
         levels[0] = 1;
+        var blows = new[] { new AttackProfile(1, 1, 2, 0), new AttackProfile(1, 1, 2, 0) };
         return member with
         {
+            Combat = member.Combat with { Unarmed = blows, Current = blows },
             Abilities = Enumerable.Repeat(new AbilityScore(12, 12), 6).ToArray(),
             Progression = member.Progression with { ClassLevels = levels },
             Spells = new SpellBlock([], known, slots),
@@ -192,6 +196,32 @@ public sealed class CampMenuTests
         Assert.False(menu.RedrawRequested);
         menu.PressKey(canvas, 'E', false); // Exit the magic menu
         Assert.Equal(CampChoice.Exit, menu.PressKey(canvas, 'E', false)?.Choice);
+    }
+
+    // viewchar.pas:129-210 DisplayChar: the sheet is drawn, with the heading words in white and the menu below; Exit redraws the interface.
+    [Fact]
+    public void ViewShowsTheSheetAndExitRedraws()
+    {
+        var state = new State { Current = Cleric() };
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'V', false);
+        Assert.Equal(15, canvas[20 * 8, 1 * 8]); // "Status:" in white at (20,1)
+        Assert.Equal(15, canvas[1 * 8, 17 * 8]); // "Armor Class" in white at (1,17)
+        Assert.Equal(10, canvas[1 * 8, 9 * 8]); // "STR " in light green at (1,9)
+        Assert.False(menu.RedrawRequested);
+        menu.PressKey(canvas, 'E', false); // Exit
+        Assert.True(menu.RedrawRequested);
+    }
+
+    // viewchar.pas:393-395 and camp.pas:1322-1326: Escape leaves the sheet too.
+    [Fact]
+    public void EscapeLeavesTheSheet()
+    {
+        var state = new State { Current = Cleric() };
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'V', false);
+        menu.PressKey(canvas, (char)27, true);
+        Assert.True(menu.RedrawRequested);
     }
 
     private static State Camping()

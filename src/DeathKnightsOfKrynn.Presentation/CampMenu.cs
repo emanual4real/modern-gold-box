@@ -69,6 +69,9 @@ public interface ICampState
 
     /// <summary>GDVars.textDelay, 0 fastest to 9 slowest.</summary>
     byte TextDelay { get; set; }
+
+    /// <summary>zone1^.modPartyMove (the byte at $7F72), for CharHlp.RecalcStats.</summary>
+    byte PartyMoveModifier { get; }
 }
 
 /// <summary>
@@ -76,7 +79,7 @@ public interface ICampState
 /// horizontal menu Save View Magic Rest Alter Fix Exit, with the Quit to DOS question after a save, and Alter's Order, Speed and Level.
 /// The host acts on what it returns, so the update loop never blocks.
 /// </summary>
-// Unimplemented: View (viewchar.pas), Alter's Drop (camp.pas:799, needs CharGen.RemoveCreature, D6) and the pause of
+// Unimplemented: the View sheet's sub-menus (viewchar.pas:380-390), Alter's Drop (camp.pas:799, needs CharGen.RemoveCreature, D6) and the pause of
 // PrintCreatureMessage (only Drop uses it).
 public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, PartyPanel panel, ICampState state, DkkFrames frames, DkkGraphics graphics)
 {
@@ -115,6 +118,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         Display,
         Target,
         Icon,
+        View,
     }
 
     private Mode mode;
@@ -293,6 +297,9 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
                 return null;
             case Mode.Quit:
                 return new CampAnswer(answer == 0 ? CampChoice.QuitYes : CampChoice.QuitNo, answer);
+            case Mode.View:
+                ViewAnswer(canvas, answer, extended);
+                return null;
             case Mode.Alter:
                 AlterAnswer(canvas, answer, extended);
                 return null;
@@ -317,6 +324,11 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             return null;
         }
         var choice = (CampChoice)Math.Min(answer, (byte)6);
+        if (choice == CampChoice.View)
+        {
+            StartView(canvas);
+            return null;
+        }
         if (choice == CampChoice.Alter)
         {
             OpenAlter(canvas);

@@ -157,7 +157,7 @@ chargen,ShowIconFrames,Not started,,,origin source/death-knights-of-krynn/src/ch
 chargen,CopyIconPics,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:1393,
 chargen,AdvanceKnightOrder,Implemented,CharGenRules.AdvanceKnightOrder,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:1882,"Tests derived from the Pascal. ok"
 charhlp,PercentileRoll,Implemented,CharacterRules.PercentileRoll,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:13,"Tests derived from the Pascal."
-charhlp,PrintItemString,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:24,
+charhlp,PrintItemString,Partial,ItemNames.Build,ItemNamesTests,origin source/death-knights-of-krynn/src/charhlp.pas:24,
 charhlp,DisplayParty,Implemented,PartyPanel.DisplayParty,PartyPanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:29,"Big-picture exit left to the picture screens"
 charhlp,DisplayRoster,Implemented,PartyPanel.DisplayRoster,PartyPanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:37,"Tests derived from charhlp.pas"
 charhlp,PrintHitPoints,Implemented,PartyPanel.PrintHitPoints,PartyPanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:46,"Tests derived from charhlp.pas"
@@ -871,11 +871,11 @@ view3d,DrawBackdrop,Partial,DkkViewRenderer,DkkViewRendererTests,origin source/d
 view3d,DrawWallSlice,Partial,DkkViewRenderer,,origin source/death-knights-of-krynn/src/view3d.pas:154,Checked against real data by hand only.
 view3d,Valid3DCoords,Implemented,ViewColorRules.Valid3DCoords,PathingRulesTests,origin source/death-knights-of-krynn/src/view3d.pas:179,"Tests derived from the Pascal. rule only"
 view3d,LoadBackdrop,Partial,DkkGraphics.LoadWallSet,,origin source/death-knights-of-krynn/src/view3d.pas:436,"The BACK picture is read opaque, so the sky colour used for its mask in the source is not needed."
-viewchar,DisplayChar,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:12,
-viewchar,PrintCombatStats,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:16,
-viewchar,PrintStat,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:23,
-viewchar,PrintMoney,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:26,
-viewchar,ViewCharMenu,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:31,
+viewchar,DisplayChar,Partial,CampMenu.DisplayChar,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:12,
+viewchar,PrintCombatStats,Partial,CampMenu.PrintCombatStats,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:16,
+viewchar,PrintStat,Partial,CampMenu.PrintStat,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:23,
+viewchar,PrintMoney,Partial,CampMenu.PrintMoney,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:26,
+viewchar,ViewCharMenu,Partial,CampMenu.OpenView,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:31,
 viewchar,UseItemMenu,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:36,
 viewchar,ToggleReadyItem,Partial,CreatureEquipment.ToggleReadyItem,CreatureEquipmentTests,origin source/death-knights-of-krynn/src/viewchar.pas:41,"Tests derived from viewchar.pas:610-678. ToggleItemEffect and the bottom-line messages are host services. SOURCE DEFECT: a nil item is ignored. PORT DEFECT: the creature given stands in for GDVars.currentCharacter."
 viewchar,UseItem,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:47,
