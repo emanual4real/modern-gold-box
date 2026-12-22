@@ -96,7 +96,6 @@ public sealed class DkkGame : GoldBoxHost
                 // eclvm.pas:EclPicture (502-533): a PIC (below 112) stays loaded in portraitAnimation for the shop, temple and vault screens.
                 // A big picture (112 and up) frees it (portrait.pas:LoadBigPic) and covers the screen below the row divider; the party panel
                 // then draws nothing (bigPictureShown), except for 112, the overland map.
-                // Unimplemented: MapCurs.DrawCursor on picture 112 (the overland party marker, B3).
                 if (picture.Id < 112)
                 {
                     lastPicture = session.Graphics.LoadPicture(picture.Id);
@@ -110,6 +109,10 @@ public sealed class DkkGame : GoldBoxHost
                 {
                     lastPicture = null;
                     ShowBigPicture(picture.Id);
+                    if (picture.Id == 112)
+                    {
+                        DrawCursor();
+                    }
                 }
                 break;
             case CommandEvent { Opcode: 0x3D }:
@@ -154,6 +157,26 @@ public sealed class DkkGame : GoldBoxHost
         {
             interfaces.DrawTown(canvas, session.Graphics, scene, session.Party, session.CurrentCharacter, InterfaceState.View3D, lastPicture, input.State.TraceActive);
         }
+    }
+
+    // mapcurs.pas:DrawCursor (17-27): the party marker, one cell, over the overland map at the party's cell (one in from the map's corner).
+    // PORT DEFECT: the source grabs the screen cell under the marker and puts it back to erase it (mapcurs.pas:29-32); the port draws the
+    // map picture again and then the marker, which gives the same screen.
+    private void DrawCursor()
+    {
+        if (session.Graphics.Cursor is { } marker)
+        {
+            var (x, y) = session.Movement.WildCell;
+            canvas.Draw(marker.Frames[0], marker.PixelWidth, marker.Height, (x + 1) * 8, (y + 1) * 8, DkkGraphics.CursorTransparent);
+        }
+    }
+
+    // mapview.pas:DisplayMapView, overland (72-87): the map picture (112) and the party marker.
+    private void DrawOverlandMap()
+    {
+        interfaceDrawn = true;
+        ShowBigPicture(112);
+        DrawCursor();
     }
 
     private void StartTown(TownKind kind, IEnumerable<Item>? stock = null)
@@ -227,6 +250,11 @@ public sealed class DkkGame : GoldBoxHost
             };
             interfaces.DrawTown(canvas, session.Graphics, town, session.Party, session.CurrentCharacter, state, picture, input.State.TraceActive);
         }
+        else if (state == InterfaceState.View3D && session.Movement.Overland && session.Movement.WildernessOn)
+        {
+            // charhlp.pas:DisplayNoncombatInterface, OVERLAND: the map, with the party marker, and no party panel.
+            DrawOverlandMap();
+        }
         else if (session.Scene is { } scene && interfaces is not null)
         {
             interfaces.DrawView3D(canvas, session.Graphics, scene, session.Party, session.CurrentCharacter, input.State.TraceActive);
@@ -249,6 +277,18 @@ public sealed class DkkGame : GoldBoxHost
     // The script has ended: the interface is there, and the map menu comes back under the last text.
     private void ScriptEnded()
     {
+        if (session.Movement.Overland && session.Movement.WildernessOn && !campPending)
+        {
+            // explore.pas:MovePartyWilderness (66-81) and eclvm.pas:EnterCamp (1406): the overland map with the marker.
+            lastPicture = null;
+            DrawOverlandMap();
+            if (menus is not null)
+            {
+                menus.Overland = true;
+                menus.Open(canvas);
+            }
+            return;
+        }
         // explore.pas:238: the map's main menu frees portraitAnimation.
         lastPicture = null;
         if (interfaceDrawn)

@@ -59,6 +59,9 @@ public sealed class PartyMovement(ScriptMachine machine)
     public bool Overland => Memory[InDungeonAddress] == 0;
 
     /// <summary>zone0^.wildOn = 1: overland travel is live (charhlp.pas:521, explore.pas:149).</summary>
+    /// <summary>zone0^.wildX and wildY: the party's cell on the overland map.</summary>
+    public (int X, int Y) WildCell => (Memory[WildXAddress], Memory[WildYAddress]);
+
     public bool WildernessOn => Memory[WildOnAddress] == 1;
 
     /// <summary>The first bit of the search flags: the party is searching, so a step takes ten minutes (explore.pas:59).</summary>

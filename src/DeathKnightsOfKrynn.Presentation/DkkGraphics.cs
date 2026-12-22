@@ -59,6 +59,13 @@ public sealed class DkkGraphics
         return bigPicture;
     }
 
+    /// <summary>gdconsts.pas:LightMagenta, the transparent colour of the party marker (gameinit.pas:227).</summary>
+    public const byte CursorTransparent = 13;
+
+    /// <summary>gameinit.pas:227: the party marker of the overland map, 8X8D1 entry 204 (one cell), loaded once.</summary>
+    public DaxPicture? Cursor => cursor ??= pictures.Read(readArchive("8X8D1.DAX"), 204);
+
+    private DaxPicture? cursor;
     private DaxPicture? bigPicture;
     private int bigPictureId = -1;
 
