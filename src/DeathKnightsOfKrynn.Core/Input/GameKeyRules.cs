@@ -55,7 +55,7 @@ public static class GameKeyRules
     public static readonly byte[] JoystickZoneKeys = [56, 57, 54, 51, 50, 49, 52, 55, 32, 0];
 
     /// <summary>
-    /// gameio.pas:ReadGameKey (18-): Ctrl-S (#19) turns sound effects off, or back to the saved Tandy or speaker mode; Ctrl-U (#21) toggles
+    /// gameio.pas:ReadGameKey (18-): Ctrl-S (#19) turns sound effects off, or back to the saved mode (every card, a user override); Ctrl-U (#21) toggles
     /// the music, shutting the driver down when off; Ctrl-D (#4) toggles the trace flag; Ctrl-Z (#26) walks each member's effect list while
     /// the trace is on (which does nothing); Ctrl-C (#3) exits the game. The key is returned as it was.
     /// </summary>
@@ -74,7 +74,11 @@ public static class GameKeyRules
 
                 state.SoundMode = SoundMode.Off;
             }
-            else if (state.SavedSoundMode is SoundMode.Tandy or SoundMode.Speaker)
+
+            // PORT DEFECT: gameio.pas:129-135 turn sound back on only from a saved Tandy or speaker mode, so a game on CMS or AdLib stays
+            // muted after one Ctrl-S. User decision 2026-12-23: Ctrl-S and Ctrl-U work for every sound card, so every saved mode but Off
+            // comes back.
+            else if (state.SavedSoundMode != SoundMode.Off)
             {
                 state.SoundMode = state.SavedSoundMode;
                 if (state.SoundActive)

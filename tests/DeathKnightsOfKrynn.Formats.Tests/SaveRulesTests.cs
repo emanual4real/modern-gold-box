@@ -60,9 +60,20 @@ public sealed class SaveRulesTests
     }
 
     [Fact]
-    public void SoundStaysOffWhenTheSavedModeIsNotTandyOrSpeaker()
+    public void SoundComesBackOnEveryCardNotOnlyTandyAndSpeaker()
     {
-        var state = new GameKeyState { SoundMode = SoundMode.Off, SavedSoundMode = SoundMode.Other };
+        // User decision 2026-12-23 over gameio.pas:129-135, which restore only a saved Tandy or speaker mode.
+        var state = new GameKeyState { SoundMode = SoundMode.Other };
+        GameKeyRules.Apply((char)19, state);
+        Assert.Equal(SoundMode.Off, state.SoundMode);
+        GameKeyRules.Apply((char)19, state);
+        Assert.Equal(SoundMode.Other, state.SoundMode);
+    }
+
+    [Fact]
+    public void SoundStaysOffWhenNothingWasSaved()
+    {
+        var state = new GameKeyState { SoundMode = SoundMode.Off, SavedSoundMode = SoundMode.Off };
         GameKeyRules.Apply((char)19, state);
         Assert.Equal(SoundMode.Off, state.SoundMode);
     }
