@@ -253,7 +253,7 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
   place; `part.With(edit)` is a copy-then-edit helper for values built from another part, and tests compare parts by value with
   `AssertValue.Equal` (the classes have no value equality). Slice 3 started: `AbilityScore` (CoK and DKK `TStatPair`, two bytes, base and current, identical) is now one
   mutable class in `Krynn.Core.Characters`; CoK's immutable record is gone. Slice 4: CLAUDE.md "Characters and shared rules" describes
-  the parts standard. Left of slice 3: the other pieces differ (CoK money has seven coin types, DKK three) or need a field comparison first.
+  the parts standard. Slice 3 compared every other part (effect, item, money, hit points, progression, spell block): see `docs/krynn/dkk/character-parts.md`. None other matches in both the Pascal record and the C# model, so they stay per game.
 - Done 2026-12-23: CoK's caster-level moon is passed as an `IRobeMoonSource`
   (no process-wide static). `CombatSession.RobeMoon` carries it in combat (the
   script handler reads the zone 0 moon words); the camp spell command gets it
