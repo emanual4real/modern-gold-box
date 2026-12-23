@@ -38,6 +38,8 @@ public static class CasterLevelRules
         var mage = who.ClassLevel(Mage);
         var knight = who.ClassLevel(Knight);
         var ranger = who.ClassLevel(Ranger);
+        // DECIDED (user, 2026-12-23, Keep for now; CH-D4): charhlp.pas:1472-1480 (DKK) test only Cleric, Mage, Knight and Ranger levels, so a
+        // character whose only casting class is Paladin casts at level 6 whatever the Paladin level. TODO: review Paladin casting levels.
         if (cleric == 0 && mage == 0 && knight < 9 && ranger < 8)
         {
             return 6;
