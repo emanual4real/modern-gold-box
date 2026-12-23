@@ -92,15 +92,23 @@ public static class MoneyRules
         unchecked((ushort)(CharacterMovement.WeightAllowance(character) + 1500));
 
     /// <summary>
-    /// Sets the coins of a type in place. The coin counts are replaced as a whole (<c>Money</c> is not changed in place) while characters
-    /// can still be copied with <c>with</c>, which shares the part.
+    /// Sets the coins of a type in place.
     /// </summary>
-    public static void SetCoins(DeathKnightsCharacter character, int type, ushort count) => character.Money = type switch
+    public static void SetCoins(DeathKnightsCharacter character, int type, ushort count)
     {
-        Steel => character.Money.With(_w => { _w.Steel = count; }),
-        Gems => character.Money.With(_w => { _w.Gems = count; }),
-        _ => character.Money.With(_w => { _w.Jewelry = count; }),
-    };
+        switch (type)
+        {
+            case Steel:
+                character.Money.Steel = count;
+                break;
+            case Gems:
+                character.Money.Gems = count;
+                break;
+            default:
+                character.Money.Jewelry = count;
+                break;
+        }
+    }
 
     /// <summary>The shared money rules (<see cref="PartyMoneyRules"/>) over a DKK character, changed in place.</summary>
     private sealed class Holder(DeathKnightsCharacter character) : IMoneyHolder

@@ -82,13 +82,8 @@ public static class CharacterModification
         character.Identity.Name = saved.Name;
     }
 
-    // The score is replaced as a whole while characters can still be copied with `with`, which shares the parts.
-    private static void SetScore(DeathKnightsCharacter character, int stat, int value)
-    {
-        var abilities = character.Abilities.ToArray();
-        abilities[stat] = abilities[stat].With(_w => { _w.Current = (byte)value; });
-        character.Abilities = abilities;
-    }
+    private static void SetScore(DeathKnightsCharacter character, int stat, int value) =>
+        character.Abilities[stat].Current = (byte)value;
 
     private static void SetHitPoints(DeathKnightsCharacter character, int maximum)
     {

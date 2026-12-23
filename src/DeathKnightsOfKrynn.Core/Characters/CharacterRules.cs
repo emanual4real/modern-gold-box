@@ -110,5 +110,5 @@ public static class CharacterRules
 
     /// <summary>charhlp.pas:AddItemCopy (122-): a copy of the item at the end of the creature's items.</summary>
     public static void AddItemCopy(DeathKnightsCharacter character, Item item) =>
-        character.Items = [.. character.Items, item.With(_w => {; })];
+        character.Items = [.. character.Items, item.Clone()];
 }

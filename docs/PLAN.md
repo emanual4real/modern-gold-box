@@ -246,13 +246,13 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
   (`ISavingThrower`, `ICasterLevelSubject`, `IMoneyHolder`), so they do not depend on a game's character type. Snapshots (save, undo,
   before/after) are copies made on request, not a reason for immutable types. CoK already follows this; DKK's immutable
   `DeathKnightsCharacter` records (changed with `with` and `ref`) are to be moved to mutable types. Migration in progress (user, 2026-12-23: full in-place
-  rewrite, nested parts as separate mutable classes). Method: (1) done: the records have settable properties, so `with` still copies;
-  (2) rules are converted file by file to change the character in place (no `ref`), replacing a part (`Money`, `Items`) as a whole
-  while `with` copies can still share parts; (3) when no `with` on a character remains, the parts become classes with `Clone()`.
-  Converted so far: character creation (`CharacterCreation` Set* builders, `CharGenRules`), `CharacterTraining`, `ClassCalculator`
-  (RecalcClassStats, AdjustLevelHitPoints), `CharacterModification`, `MoneyRules`, `CharacterStats.Recalculate`, `CharacterMovement.Recalculate`, `ItemRules` (JoinItem, HalveItem,
-  CannotCarryItem), `ShopRules.GiveItemCopy` and `Buy`, and their callers. CannotCarryItem now recalculates the real character in place, as
-  the source does (it called RecalcStats on it); the copy it worked on was discarded before.
+  rewrite, nested parts as separate mutable classes). Slices 1 and 2 done 2026-12-23: `DeathKnightsCharacter` and its parts
+  (`Identity`, `AbilityScore`, `Progression`, `HitPoints`, `Money`, `AttackProfile`, `CombatStats`, `Appearance`, `MemorizedSpell`,
+  `SpellBlock`, `ScrollSpell`, `Item`, `Effect`) are sealed classes with settable properties and a deep `Clone()`
+  (`ICharacterPart<T>`); there is no `with` on a character and no `ref DeathKnightsCharacter`. Rules change the creature's character in
+  place; `part.With(edit)` is a copy-then-edit helper for values built from another part, and tests compare parts by value with
+  `AssertValue.Equal` (the classes have no value equality). Left: slice 3 (compare the CoK and DKK character types and move identical
+  pieces such as `AbilityScore` into `Krynn.Core`) and slice 4 (document the standard for future games).
 - Done 2026-12-23: CoK's caster-level moon is passed as an `IRobeMoonSource`
   (no process-wide static). `CombatSession.RobeMoon` carries it in combat (the
   script handler reads the zone 0 moon words); the camp spell command gets it
