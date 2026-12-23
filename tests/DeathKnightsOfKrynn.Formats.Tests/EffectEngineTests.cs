@@ -17,7 +17,7 @@ public sealed class EffectEngineTests
         return new RoundCreature(character.With(_w => {
             _w.Enabled = true;
             _w.Effects = effects;
-            _w.Combat = character.Combat with { Side = side };
+            _w.Combat = character.Combat.With(_w => { _w.Side = side; });
          }))
         {
             X = x,
@@ -169,7 +169,7 @@ public sealed class EffectEngineTests
     public void SpellResistanceZeroesTheDamageAndTheEffectOfAMagicalAttack()
     {
         var creature = Creature(1, 10);
-        creature.Character = creature.Character.With(_w => { _w.Combat = creature.Character.Combat with { SpellResistance = 100 }; });
+        creature.Character = creature.Character.With(_w => { _w.Combat = creature.Character.Combat.With(_w => { _w.SpellResistance = 100; }); });
         var engine = Services(true, creature).Effects;
         engine.State.CurrentEffectId = 5;
         engine.State.ElementMask = 0x08;
@@ -187,7 +187,7 @@ public sealed class EffectEngineTests
     public void SpellResistanceKeepsEffects91And82(byte effect)
     {
         var creature = Creature(1, 10);
-        creature.Character = creature.Character.With(_w => { _w.Combat = creature.Character.Combat with { SpellResistance = 100 }; });
+        creature.Character = creature.Character.With(_w => { _w.Combat = creature.Character.Combat.With(_w => { _w.SpellResistance = 100; }); });
         var engine = Services(true, creature).Effects;
         engine.State.CurrentEffectId = effect;
         engine.State.CurrentDamage = 9;
@@ -203,7 +203,7 @@ public sealed class EffectEngineTests
     public void SpellResistanceSkipsADamagingAttackThatIsNotMagical()
     {
         var creature = Creature(1, 10);
-        creature.Character = creature.Character.With(_w => { _w.Combat = creature.Character.Combat with { SpellResistance = 100 }; });
+        creature.Character = creature.Character.With(_w => { _w.Combat = creature.Character.Combat.With(_w => { _w.SpellResistance = 100; }); });
         var engine = Services(true, creature).Effects;
         engine.State.CurrentEffectId = 5;
         engine.State.CurrentDamage = 9;
@@ -377,7 +377,7 @@ public sealed class EffectEngineTests
     // effhndlr.pas EffInvisible 915-923, EffInvisibleByFlag 966-974, EffBlinking 1042-1048.
     private static RoundCreature WithIdentity(RoundCreature creature, byte typeFlags)
     {
-        creature.Character = creature.Character.With(_w => { _w.Identity = creature.Character.Identity with { TypeFlags = typeFlags }; });
+        creature.Character = creature.Character.With(_w => { _w.Identity = creature.Character.Identity.With(_w => { _w.TypeFlags = typeFlags; }); });
         return creature;
     }
 
@@ -521,7 +521,7 @@ public sealed class EffectEngineTests
     {
         var party = Creature(0, 10);
         var enemy = Creature(1, 11);
-        enemy.Character = enemy.Character.With(_w => { _w.HitPoints = enemy.Character.HitPoints with { Current = 3, Maximum = 10 }; });
+        enemy.Character = enemy.Character.With(_w => { _w.HitPoints = enemy.Character.HitPoints.With(_w => { _w.Current = 3; _w.Maximum = 10; }); });
         var fight = Services(true, party, enemy);
         var loop = new FightServices([party, enemy], fight, fight.Effects.Combat, new CombatAi(fight, new CombatRollsTests.Scripted([1])),
             new ZoneClock(new ScriptMemory()), new ManualHook());
@@ -552,7 +552,7 @@ public sealed class EffectEngineTests
 
     private static RoundCreature WithAlignment(RoundCreature creature, sbyte alignment)
     {
-        creature.Character = creature.Character.With(_w => { _w.Identity = creature.Character.Identity with { Alignment = alignment }; });
+        creature.Character = creature.Character.With(_w => { _w.Identity = creature.Character.Identity.With(_w => { _w.Alignment = alignment; }); });
         return creature;
     }
 
@@ -678,7 +678,7 @@ public sealed class EffectEngineTests
     {
         var creature = Creature(1, 10, new Effect(17, 3, 0, 0));
         var (_, engine) = Rig(creature);
-        creature.Character = creature.Character.With(_w => { _w.Combat = creature.Character.Combat with { FrontArmorClass = 8 }; });
+        creature.Character = creature.Character.With(_w => { _w.Combat = creature.Character.Combat.With(_w => { _w.FrontArmorClass = 8; }); });
         engine.State.CurrentSaveRoll = 10;
         engine.State.CurrentDamage = 9;
         engine.State.CurrentSpellIndex = 15;
@@ -690,7 +690,7 @@ public sealed class EffectEngineTests
         Assert.Equal(0, engine.State.CurrentDamage);
 
         // A better armor class is left alone.
-        creature.Character = creature.Character.With(_w => { _w.Combat = creature.Character.Combat with { FrontArmorClass = 1 }; });
+        creature.Character = creature.Character.With(_w => { _w.Combat = creature.Character.Combat.With(_w => { _w.FrontArmorClass = 1; }); });
         engine.Trigger(12, creature);
         Assert.Equal(1, creature.Character.Combat.FrontArmorClass);
     }
@@ -701,7 +701,7 @@ public sealed class EffectEngineTests
         var creature = Creature(1, 10, new Effect(48, 3, 0, 0));
         var (_, engine) = Rig(creature);
         creature.Character = creature.Character.With(_w => {
-            _w.Combat = creature.Character.Combat with { FrontArmorClass = 5, RearArmorClass = 7 };
+            _w.Combat = creature.Character.Combat.With(_w => { _w.FrontArmorClass = 5; _w.RearArmorClass = 7; });
          });
         engine.State.CurrentSaveRoll = 10;
 
@@ -815,7 +815,7 @@ public sealed class EffectEngineTests
     {
         var creature = Creature(1, 10, new Effect(94, 3, 0, 0));
         var abilities = creature.Character.Abilities.ToArray();
-        abilities[4] = abilities[4] with { Current = constitution };
+        abilities[4] = abilities[4].With(_w => { _w.Current = constitution; });
         creature.Character = creature.Character.With(_w => { _w.Abilities = abilities; });
         var (_, engine) = Rig(creature);
         engine.State.CurrentSaveRoll = 10;
@@ -906,7 +906,7 @@ public sealed class EffectEngineTests
         var creature = Creature(1, 10, new Effect(7, 3, 0, 0));
         var target = Creature(0, 11);
         var far = Creature(0, 20);
-        creature.Character = creature.Character.With(_w => { _w.Combat = creature.Character.Combat with { BaseThac0 = 15, AdjustedThac0 = 99 }; });
+        creature.Character = creature.Character.With(_w => { _w.Combat = creature.Character.Combat.With(_w => { _w.BaseThac0 = 15; _w.AdjustedThac0 = 99; }); });
         var (_, engine) = Rig(creature, target, far);
 
         creature.Target = target;

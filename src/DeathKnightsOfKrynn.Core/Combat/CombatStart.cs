@@ -42,7 +42,7 @@ public static class CombatStart
             var morale = character.Identity.Npc & MoraleMask;
             if (character.Combat.Side == PlayerSide && !isPartyMember && (morale == 0 || morale > HighestMorale))
             {
-                character.Identity = character.Identity with { Npc = (byte)(moraleBase + NonPlayerFlag) };
+                character.Identity = character.Identity.With(_w => { _w.Npc = (byte)(moraleBase + NonPlayerFlag); });
             }
             creatures.Add(new PlacementCreature(character, isPartyMember, index));
         }

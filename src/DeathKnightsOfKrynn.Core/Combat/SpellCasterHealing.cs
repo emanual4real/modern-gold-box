@@ -157,7 +157,7 @@ public sealed partial class SpellCaster
             engine.RemoveEffect(target, Poisoned);
             target.Character.Status = CreatureStatus.Okay;
             target.Character.Enabled = true;
-            target.Character.HitPoints = target.Character.HitPoints with { Current = target.Character.HitPoints.Maximum };
+            target.Character.HitPoints = target.Character.HitPoints.With(_w => { _w.Current = target.Character.HitPoints.Maximum; });
         }
     }
 
@@ -181,12 +181,12 @@ public sealed partial class SpellCaster
             engine.RemoveEffect(target, Poisoned);
             State.EffectLock = 0;
             var abilities = target.Character.Abilities.ToArray();
-            abilities[Constitution] = abilities[Constitution] with { Base = (byte)(abilities[Constitution].Base - 1) };
+            abilities[Constitution] = abilities[Constitution].With(_w => { _w.Base = (byte)(abilities[Constitution].Base - 1); });
             target.Character.Status = CreatureStatus.Okay;
             target.Character.Enabled = true;
             target.Character.Abilities = abilities;
             engine.RecalcAbility(target, Constitution);
-            target.Character.HitPoints = target.Character.HitPoints with { Current = 1 };
+            target.Character.HitPoints = target.Character.HitPoints.With(_w => { _w.Current = 1; });
         }
     }
 
@@ -209,7 +209,7 @@ public sealed partial class SpellCaster
         {
             if (target.Character.HitPoints.Current == 0)
             {
-                target.Character.HitPoints = target.Character.HitPoints with { Current = 1 };
+                target.Character.HitPoints = target.Character.HitPoints.With(_w => { _w.Current = 1; });
             }
 
             State.EffectLock = 1;
@@ -271,25 +271,24 @@ public sealed partial class SpellCaster
                     var reduction = (byte)((levels[bestIndex] + 1 < ClassTables.FirstFixedHpLevel[bestIndex]
                         ? ClassCalculator.ClassConAdj(character, (byte)bestIndex) / active
                         : 0));
-                    hit = hit with
-                    {
-                        Current = (byte)(hit.Current + share),
-                        BaseMaximum = (byte)(hit.BaseMaximum + (byte)(share - reduction)),
-                        Maximum = (byte)(hit.Maximum + share),
-                    };
+                    hit = hit.With(_w => {
+                        _w.Current = (byte)(hit.Current + share);
+                        _w.BaseMaximum = (byte)(hit.BaseMaximum + (byte)(share - reduction));
+                        _w.Maximum = (byte)(hit.Maximum + share);
+                     });
                 }
             }
 
             levels[bestIndex]++;
             character.HitPoints = hit;
-            character.Progression = character.Progression with { ClassLevels = levels };
+            character.Progression = character.Progression.With(_w => { _w.ClassLevels = levels; });
             ClassCalculator.RecalcClassStats(character, engine.Services.ItemTable);
             var experience = anyModes == 1 && character.Progression.Experience < character.Progression.OldExperience
                 ? character.Progression.OldExperience
                 : (int)bestValue;
-            character.Progression = character.Progression with { Experience = experience };
+            character.Progression = character.Progression.With(_w => { _w.Experience = experience; });
         }
 
-        character.Progression = character.Progression with { LevelUpReady = CharacterRules.CanLevelUp(character) ? (byte)1 : (byte)0 };
+        character.Progression = character.Progression.With(_w => { _w.LevelUpReady = CharacterRules.CanLevelUp(character) ? (byte)1 : (byte)0; });
     }
 }

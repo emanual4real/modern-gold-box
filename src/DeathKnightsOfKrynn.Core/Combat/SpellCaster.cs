@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Characters;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Magic;
 
@@ -370,7 +371,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
             return false;
         }
 
-        items[at] = items[at] with { Equipped = false };
+        items[at] = items[at].With(_w => { _w.Equipped = false; });
         target.Character.Items = items;
         if (items[at].Special > 0x7F)
         {

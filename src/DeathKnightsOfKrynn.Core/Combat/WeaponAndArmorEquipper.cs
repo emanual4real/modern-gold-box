@@ -92,7 +92,7 @@ public static class WeaponAndArmorEquipper
             var classMask = character.Combat.ClassMask;
             // WeaponPriority reads the wielder's hands, which the routine has just changed.
             var wielder = character.Clone();
-            wielder.Combat = wielder.Combat with { HandsEquipped = services.HandsEquipped };
+            wielder.Combat = wielder.Combat.With(_w => { _w.HandsEquipped = services.HandsEquipped; });
             foreach (var item in character.Items)
             {
                 var info = table[item.Type];

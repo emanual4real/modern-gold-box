@@ -117,7 +117,7 @@ public sealed partial class CampMenu
             else
             {
                 var character = state.Current!;
-                var known = item with { UnidentifiedMask = (byte)(item.UnidentifiedMask & 0xF8) };
+                var known = item.With(_w => { _w.UnidentifiedMask = (byte)(item.UnidentifiedMask & 0xF8); });
                 character.Items = [.. character.Items.Select(other => ReferenceEquals(other, item) ? known : other)];
                 ShowYellow(canvas, IdentifyKindText + NameOf(known), true);
                 yield return true;
@@ -140,7 +140,7 @@ public sealed partial class CampMenu
         }
         ShowYellow(canvas, "Your " + NameOf(item) + "will be left in the vault", true);
         yield return true;
-        state.TreasureItems.Add(item with { Equipped = item.Equipped });
+        state.TreasureItems.Add(item.With(_w => { _w.Equipped = item.Equipped; }));
         var character = state.Current!;
         character.Items = [.. character.Items.Where(other => !ReferenceEquals(other, item))];
     }

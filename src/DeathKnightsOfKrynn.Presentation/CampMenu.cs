@@ -189,19 +189,18 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         if (sheet is { } made)
         {
             // chargen.pas:CreateCharacterMenu 765: the new character's icon, then the creation goes on.
-            made.Appearance = made.Appearance with { IconHead = result.Head, IconBody = result.Body, IconSize = result.Size, IconColors = result.Colors };
+            made.Appearance = made.Appearance.With(_w => { _w.IconHead = result.Head; _w.IconBody = result.Body; _w.IconSize = result.Size; _w.IconColors = result.Colors; });
             Resume(canvas);
             return;
         }
         if (state.Current is { } character)
         {
-            character.Appearance = character.Appearance with
-            {
-                IconHead = result.Head,
-                IconBody = result.Body,
-                IconSize = result.Size,
-                IconColors = result.Colors,
-            };
+            character.Appearance = character.Appearance.With(_w => {
+                _w.IconHead = result.Head;
+                _w.IconBody = result.Body;
+                _w.IconSize = result.Size;
+                _w.IconColors = result.Colors;
+             });
         }
         RedrawRequested = true;
         afterRedraw = OpenAlter;

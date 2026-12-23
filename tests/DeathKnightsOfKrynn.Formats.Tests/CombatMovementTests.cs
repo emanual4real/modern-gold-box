@@ -21,7 +21,7 @@ public sealed class CombatMovementTests
         var character = CombatRollsTests.Character(saves: 10);
         return new RoundCreature(character.With(_w => {
             _w.Enabled = true;
-            _w.Combat = character.Combat with { Side = side };
+            _w.Combat = character.Combat.With(_w => { _w.Side = side; });
          }))
         {
             X = x,
@@ -323,7 +323,7 @@ public sealed class CombatMovementTests
     {
         var mover = Creature(0, 10, 10);
         var foe = Creature(1, 11, 10);
-        foe.Character = foe.Character.With(_w => { _w.Combat = foe.Character.Combat with { AttackRate = 1 }; });
+        foe.Character = foe.Character.With(_w => { _w.Combat = foe.Character.Combat.With(_w => { _w.AttackRate = 1; }); });
         var (services, state) = Foes(mover, foe);
 
         services.BeginStep(mover, 6, false);
@@ -378,7 +378,7 @@ public sealed class CombatMovementTests
     {
         var mover = Creature(0, 10, 10);
         var foe = Creature(1, 11, 10);
-        foe.Character = foe.Character.With(_w => { _w.Combat = foe.Character.Combat with { AttackRate = 0 }; });
+        foe.Character = foe.Character.With(_w => { _w.Combat = foe.Character.Combat.With(_w => { _w.AttackRate = 0; }); });
         var (services, _) = Foes(mover, foe);
 
         services.BeginStep(mover, 6, false);
@@ -391,8 +391,8 @@ public sealed class CombatMovementTests
         var runner = Creature(1, 10, 10);
         var enemy = Creature(0, 12, 10);
         // With no ITEMS table the rate is twice the current movement (CharacterMovement), then halved.
-        runner.Character = runner.Character.With(_w => { _w.Combat = runner.Character.Combat with { CurrentMovement = 4 }; });
-        enemy.Character = enemy.Character.With(_w => { _w.Combat = enemy.Character.Combat with { CurrentMovement = (byte)enemyMovement }; });
+        runner.Character = runner.Character.With(_w => { _w.Combat = runner.Character.Combat.With(_w => { _w.CurrentMovement = 4; }); });
+        enemy.Character = enemy.Character.With(_w => { _w.Combat = enemy.Character.Combat.With(_w => { _w.CurrentMovement = (byte)enemyMovement; }); });
         runner.Initiative = 3;
         return (new FightAiServices([runner, enemy], new CombatState(Arena(), [], [], [], []), null, 0, 0, 0,
             new CombatRollsTests.Scripted(rolls)), runner);
@@ -450,7 +450,7 @@ public sealed class CombatMovementTests
     {
         var creature = Creature(1, 10, 10);
         creature.Character = creature.Character.With(_w => {
-            _w.Progression = creature.Character.Progression with { HighestLevel = level };
+            _w.Progression = creature.Character.Progression.With(_w => { _w.HighestLevel = level; });
          });
         creature.Initiative = 3;
         creature.CanCast = true;
@@ -517,7 +517,7 @@ public sealed class CombatMovementTests
     {
         var (services, creature) = InCloud(StinkingCloud, 3, 15, 3);
         creature.Character = creature.Character.With(_w => {
-            _w.Combat = creature.Character.Combat with { LevelUndead = 4 };
+            _w.Combat = creature.Character.Combat.With(_w => { _w.LevelUndead = 4; });
          });
 
         services.ConsiderTerrainEffectsAfterStep(creature);
@@ -588,8 +588,8 @@ public sealed class CombatMovementTests
             _w.Effects = [new Effect(3, 1, 0, 0), new Effect(3, 1, 0, 0), new Effect(40, 1, 0, 0), new Effect(77, 1, 0, 0)];
          });
         creature.Character = creature.Character.With(_w => {
-            _w.Identity = creature.Character.Identity with { Npc = 0xB3 };
-            _w.Combat = creature.Character.Combat with { Side = 1 };
+            _w.Identity = creature.Character.Identity.With(_w => { _w.Npc = 0xB3; });
+            _w.Combat = creature.Character.Combat.With(_w => { _w.Side = 1; });
          });
 
         services.Effects.RemoveEffectsAtZeroHitPoints(creature);

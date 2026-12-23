@@ -18,9 +18,9 @@ public sealed class SpellDisablingTests
         creature.Y = y;
         creature.Character = creature.Character.With(_w => {
             _w.HitPoints = new HitPoints(maxHp, maxHp, maxHp, maxHp, 0);
-            _w.Identity = creature.Character.Identity with { Race = race, TypeFlags = typeFlags };
-            _w.Progression = creature.Character.Progression with { HighestLevel = level };
-            _w.Appearance = creature.Character.Appearance with { IconDimensions = iconDimensions };
+            _w.Identity = creature.Character.Identity.With(_w => { _w.Race = race; _w.TypeFlags = typeFlags; });
+            _w.Progression = creature.Character.Progression.With(_w => { _w.HighestLevel = level; });
+            _w.Appearance = creature.Character.Appearance.With(_w => { _w.IconDimensions = iconDimensions; });
          });
         return creature;
     }
@@ -29,7 +29,7 @@ public sealed class SpellDisablingTests
         int roll = 3, bool dungeon = true, bool attackHits = true, sbyte side = 0, params RoundCreature[] others)
     {
         var self = Foe(5, 10, side: side);
-        self.Character = self.Character.With(_w => { _w.Combat = self.Character.Combat with { Side = side }; });
+        self.Character = self.Character.With(_w => { _w.Combat = self.Character.Combat.With(_w => { _w.Side = side; }); });
         var creatures = new[] { self }.Concat(others).ToArray();
         var engine = ResistanceEffectTests.Engine(true, roll, creatures);
         engine.State.CurrentCreature = self;
@@ -174,7 +174,7 @@ public sealed class SpellDisablingTests
     public void FearSendsRunningTheCreaturesOfItsConeThatFailTheirSave()
     {
         var near = Foe(7, 10);
-        near.Character = near.Character.With(_w => { _w.Identity = near.Character.Identity with { Npc = 0x10 }; });
+        near.Character = near.Character.With(_w => { _w.Identity = near.Character.Identity.With(_w => { _w.Npc = 0x10; }); });
         near.Target = Foe(0, 0);
         var (caster, engine, _) = Setup(others: near);
         engine.State.TargetX = 8;
@@ -209,7 +209,7 @@ public sealed class SpellDisablingTests
     public void FeeblemindWorsensTheTargetsSaveForTheCastOnly(CharacterClass cls, bool affected)
     {
         var target = Foe(8, 10);
-        target.Character = target.Character.With(_w => { _w.Identity = target.Character.Identity with { CharacterClass = cls }; });
+        target.Character = target.Character.With(_w => { _w.Identity = target.Character.Identity.With(_w => { _w.CharacterClass = cls; }); });
         var before = target.Character.Combat.SavingThrows.ToArray();
         var (caster, engine, _) = Setup(roll: 11, others: target);
         engine.State.CurrentSpellIndex = 93;

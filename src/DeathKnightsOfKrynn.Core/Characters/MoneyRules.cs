@@ -80,9 +80,9 @@ public static class MoneyRules
         var copy = character.Clone();
         copy.Money = type switch
         {
-            Steel => character.Money with { Steel = count },
-            Gems => character.Money with { Gems = count },
-            _ => character.Money with { Jewelry = count },
+            Steel => character.Money.With(_w => { _w.Steel = count; }),
+            Gems => character.Money.With(_w => { _w.Gems = count; }),
+            _ => character.Money.With(_w => { _w.Jewelry = count; }),
         };
         return copy;
     }
@@ -97,9 +97,9 @@ public static class MoneyRules
     /// </summary>
     public static void SetCoins(DeathKnightsCharacter character, int type, ushort count) => character.Money = type switch
     {
-        Steel => character.Money with { Steel = count },
-        Gems => character.Money with { Gems = count },
-        _ => character.Money with { Jewelry = count },
+        Steel => character.Money.With(_w => { _w.Steel = count; }),
+        Gems => character.Money.With(_w => { _w.Gems = count; }),
+        _ => character.Money.With(_w => { _w.Jewelry = count; }),
     };
 
     /// <summary>The shared money rules (<see cref="PartyMoneyRules"/>) over a DKK character, changed in place.</summary>
@@ -233,8 +233,8 @@ public static class MoneyRules
 
     /// <summary>One coin comes out of the character's gems or jewelry (the source decrements it before the value is rolled).</summary>
     public static void TakeAppraisedCoin(DeathKnightsCharacter character, bool gem) =>
-        character.Money = gem ? character.Money with { Gems = (ushort)(character.Money.Gems - 1) }
-            : character.Money with { Jewelry = (ushort)(character.Money.Jewelry - 1) };
+        character.Money = gem ? character.Money.With(_w => { _w.Gems = (ushort)(character.Money.Gems - 1); })
+            : character.Money.With(_w => { _w.Jewelry = (ushort)(character.Money.Jewelry - 1); });
 
     /// <summary>Whether the Keep choice is offered: the character can carry one more and has fewer than 16 items.</summary>
     public static bool MayKeepAppraised(DeathKnightsCharacter character) =>

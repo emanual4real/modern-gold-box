@@ -76,7 +76,7 @@ public static class ShopRules
         }
 
         var hadItems = character.Items.Count > 0;
-        var copy = item with { };
+        var copy = item.With(_w => {; });
         character.Items = [.. character.Items, copy];
         if (item.Quantity > 0 && hadItems)
         {
@@ -285,7 +285,7 @@ public sealed class TempleServices(EffectEngine engine, ITempleHost host)
 
         if (creature.Character.HitPoints.Current == 0)
         {
-            creature.Character.HitPoints = creature.Character.HitPoints with { Current = 1 };
+            creature.Character.HitPoints = creature.Character.HitPoints.With(_w => { _w.Current = 1; });
         }
 
         engine.State.EffectLock = 1;
@@ -315,7 +315,7 @@ public sealed class TempleServices(EffectEngine engine, ITempleHost host)
         {
             creature.Character.Status = CreatureStatus.Okay;
             creature.Character.Enabled = true;
-            creature.Character.HitPoints = creature.Character.HitPoints with { Current = 1 };
+            creature.Character.HitPoints = creature.Character.HitPoints.With(_w => { _w.Current = 1; });
         }
     }
 

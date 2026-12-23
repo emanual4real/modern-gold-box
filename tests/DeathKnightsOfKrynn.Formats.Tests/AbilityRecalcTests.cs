@@ -20,14 +20,14 @@ public sealed class AbilityRecalcTests
             _w.ExceptionalStrength = 1;
             _w.Items = items ?? [];
             _w.Effects = effects ?? [];
-            _w.Progression = creature.Character.Progression with { ClassLevels = levels ?? [0, 0, 5, 0, 0, 0, 0, 0] };
+            _w.Progression = creature.Character.Progression.With(_w => { _w.ClassLevels = levels ?? [0, 0, 5, 0, 0, 0, 0, 0]; });
             _w.HitPoints = new HitPoints(20, 20, 20, 0, 0);
          });
         return creature;
     }
 
     private static Item Special(byte special, byte effect = 0, bool equipped = true) =>
-        ResistanceEffectTests.Held(1) with { Special = special, Effect = effect, Equipped = equipped };
+        ResistanceEffectTests.Held(1).With(_w => { _w.Special = special; _w.Effect = effect; _w.Equipped = equipped; });
 
     [Theory]
     [InlineData(18, 0, 1)]
@@ -253,7 +253,7 @@ public sealed class AbilityRecalcTests
         var regeneration = Assert.Single(creature.Character.Effects);
         Assert.Equal((62, 60, 255, 1), ((int)regeneration.Id, (int)regeneration.Duration, (int)regeneration.Strength, (int)regeneration.OnRemove));
 
-        creature.Character = creature.Character.With(_w => { _w.Abilities = [.. creature.Character.Abilities.Select((a, i) => i == 4 ? a with { Base = 12 } : a)]; });
+        creature.Character = creature.Character.With(_w => { _w.Abilities = [.. creature.Character.Abilities.Select((a, i) => i == 4 ? a.With(_w => { _w.Base = 12; }) : a)]; });
         engine.State.EffectLock = 1; // else the handler, run on removal, puts the effect back (fxengine.pas:259, effhndlr.pas:1192)
         engine.RecalcAbility(creature, 4);
 

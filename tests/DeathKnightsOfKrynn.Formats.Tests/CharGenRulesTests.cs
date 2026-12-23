@@ -19,7 +19,7 @@ public sealed class CharGenRulesTests
             set[cls] = level;
         }
 
-        return c.With(_w => { _w.Identity = c.Identity with { Name = name }; _w.Progression = c.Progression with { ClassLevels = set }; });
+        return c.With(_w => { _w.Identity = c.Identity.With(_w => { _w.Name = name; }); _w.Progression = c.Progression.With(_w => { _w.ClassLevels = set; }); });
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public sealed class CharGenRulesTests
     public void DefaultIconHeadFollowsRaceGenderAndSize(Race race, int gender, int size, int head)
     {
         var c = Person();
-        c = c.With(_w => { _w.Identity = c.Identity with { Race = race, Gender = (sbyte)gender }; _w.Appearance = c.Appearance with { IconSize = (byte)size }; });
+        c = c.With(_w => { _w.Identity = c.Identity.With(_w => { _w.Race = race; _w.Gender = (sbyte)gender; }); _w.Appearance = c.Appearance.With(_w => { _w.IconSize = (byte)size; }); });
         CharGenRules.SetDefaultIcon(c);
         Assert.Equal(head, c.Appearance.IconHead);
     }
@@ -129,8 +129,8 @@ public sealed class CharGenRulesTests
     {
         var c = Person("K", (7, level));
         return c.With(_w => {
-            _w.Identity = c.Identity with { KnightOrder = order };
-            _w.Progression = c.Progression with { Experience = experience };
+            _w.Identity = c.Identity.With(_w => { _w.KnightOrder = order; });
+            _w.Progression = c.Progression.With(_w => { _w.Experience = experience; });
             _w.Abilities = [.. Enumerable.Repeat(new AbilityScore(stat, stat), 6)];
             _w.Spells = new SpellBlock([], new byte[114], [.. Enumerable.Range(0, 4).Select(_ => new byte[8])]);
          });
@@ -163,7 +163,7 @@ public sealed class CharGenRulesTests
     public void AdvancingTakesALevelAndItsHitPointsWhenTheExperienceFallsShort()
     {
         var knight = KnightOf(1, 4, 0);
-        knight = knight.With(_w => { _w.HitPoints = knight.HitPoints with { BaseMaximum = 50, Maximum = 50, Current = 50 }; });
+        knight = knight.With(_w => { _w.HitPoints = knight.HitPoints.With(_w => { _w.BaseMaximum = 50; _w.Maximum = 50; _w.Current = 50; }); });
         CharGenRules.AdvanceKnightOrder(knight, ResistanceEffectTests.Table());
         var advanced = knight;
         Assert.Equal(3, advanced.Progression.ClassLevels[7]);
@@ -176,7 +176,7 @@ public sealed class CharGenRulesTests
     public void ALevelAboveNineLosesTwoHitPoints()
     {
         var knight = KnightOf(1, 10, 0);
-        knight = knight.With(_w => { _w.HitPoints = knight.HitPoints with { BaseMaximum = 80, Maximum = 80, Current = 80 }; });
+        knight = knight.With(_w => { _w.HitPoints = knight.HitPoints.With(_w => { _w.BaseMaximum = 80; _w.Maximum = 80; _w.Current = 80; }); });
         CharGenRules.AdvanceKnightOrder(knight, ResistanceEffectTests.Table());
         var advanced = knight;
         Assert.Equal(78, advanced.HitPoints.BaseMaximum);

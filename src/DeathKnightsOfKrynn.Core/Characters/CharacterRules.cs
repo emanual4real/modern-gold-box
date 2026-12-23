@@ -104,11 +104,11 @@ public static class CharacterRules
             return;
         }
 
-        memorized[index] = memorized[index] with { Pending = true };
-        character.Spells = block with { Memorized = memorized };
+        memorized[index] = memorized[index].With(_w => { _w.Pending = true; });
+        character.Spells = block.With(_w => { _w.Memorized = memorized; });
     }
 
     /// <summary>charhlp.pas:AddItemCopy (122-): a copy of the item at the end of the creature's items.</summary>
     public static void AddItemCopy(DeathKnightsCharacter character, Item item) =>
-        character.Items = [.. character.Items, item with { }];
+        character.Items = [.. character.Items, item.With(_w => {; })];
 }

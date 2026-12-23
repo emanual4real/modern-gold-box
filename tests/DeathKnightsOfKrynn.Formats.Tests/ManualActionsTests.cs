@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Characters;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Formats.Scripting;
@@ -13,8 +14,8 @@ public sealed class ManualActionsTests
         var character = CombatRollsTests.Character(saves: 10);
         return new RoundCreature(character.With(_w => {
             _w.Enabled = true;
-            _w.Identity = character.Identity with { Race = Krynn.Core.Characters.Race.Human };
-            _w.Combat = character.Combat with { Side = side };
+            _w.Identity = character.Identity.With(_w => { _w.Race = Krynn.Core.Characters.Race.Human; });
+            _w.Combat = character.Combat.With(_w => { _w.Side = side; });
          }))
         {
             X = x,
@@ -297,7 +298,7 @@ public sealed class ManualActionsTests
     public void TurnIsOfferedToAClericWhileThereAreUndeadLeftToTry()
     {
         var cleric = Creature(0, 5);
-        cleric.Character = cleric.Character.With(_w => { _w.Progression = cleric.Character.Progression with { ClassLevels = [9, 0, 0, 0, 0, 0, 0, 0] }; });
+        cleric.Character = cleric.Character.With(_w => { _w.Progression = cleric.Character.Progression.With(_w => { _w.ClassLevels = [9, 0, 0, 0, 0, 0, 0, 0]; }); });
         var actions = Actions(1, cleric, Creature(1, 8));
         var plain = Creature(0, 6);
 
@@ -312,9 +313,9 @@ public sealed class ManualActionsTests
     public void ATurnDestroysAnUndeadOfLowLevelAndEndsTheTurn()
     {
         var cleric = Creature(0, 5);
-        cleric.Character = cleric.Character.With(_w => { _w.Progression = cleric.Character.Progression with { ClassLevels = [9, 0, 0, 0, 0, 0, 0, 0] }; });
+        cleric.Character = cleric.Character.With(_w => { _w.Progression = cleric.Character.Progression.With(_w => { _w.ClassLevels = [9, 0, 0, 0, 0, 0, 0, 0]; }); });
         var undead = Creature(1, 8);
-        undead.Character = undead.Character.With(_w => { _w.Combat = undead.Character.Combat with { LevelUndead = 1 }; });
+        undead.Character = undead.Character.With(_w => { _w.Combat = undead.Character.Combat.With(_w => { _w.LevelUndead = 1; }); });
         var actions = Actions(1, cleric, undead);
 
         var affected = actions.TurnUndead(cleric);
@@ -331,7 +332,7 @@ public sealed class ManualActionsTests
     public void ATurnWithNoUndeadChangesNothingButEndsTheTurn()
     {
         var cleric = Creature(0, 5);
-        cleric.Character = cleric.Character.With(_w => { _w.Progression = cleric.Character.Progression with { ClassLevels = [9, 0, 0, 0, 0, 0, 0, 0] }; });
+        cleric.Character = cleric.Character.With(_w => { _w.Progression = cleric.Character.Progression.With(_w => { _w.ClassLevels = [9, 0, 0, 0, 0, 0, 0, 0]; }); });
         var actions = Actions(1, cleric, Creature(1, 8));
 
         Assert.Empty(actions.TurnUndead(cleric));
@@ -343,7 +344,7 @@ public sealed class ManualActionsTests
     public void AYellTauntsTheEnemiesAndEndsTheTurn()
     {
         var yeller = Creature(0, 5);
-        yeller.Character = yeller.Character.With(_w => { _w.Identity = yeller.Character.Identity with { Race = Krynn.Core.Characters.Race.Kender }; });
+        yeller.Character = yeller.Character.With(_w => { _w.Identity = yeller.Character.Identity.With(_w => { _w.Race = Krynn.Core.Characters.Race.Kender; }); });
         var foe = Creature(1, 8);
         var actions = Actions(yeller, foe);
 

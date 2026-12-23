@@ -75,22 +75,22 @@ public static class CharacterModification
     /// <summary>chargen.pas:1032-1043 and 1156-1166: the saved values back, the hit points full.</summary>
     public static void Restore(DeathKnightsCharacter character, ModifySnapshot saved)
     {
-        character.Abilities = [.. character.Abilities.Select((score, index) => score with { Current = saved.Abilities[index] })];
+        character.Abilities = [.. character.Abilities.Select((score, index) => score.With(_w => { _w.Current = saved.Abilities[index]; }))];
         character.ExceptionalStrength = saved.ExceptionalStrength;
-        character.HitPoints = character.HitPoints with { Maximum = saved.MaximumHitPoints, Current = saved.MaximumHitPoints };
-        character.Identity = character.Identity with { Name = saved.Name };
+        character.HitPoints = character.HitPoints.With(_w => { _w.Maximum = saved.MaximumHitPoints; _w.Current = saved.MaximumHitPoints; });
+        character.Identity = character.Identity.With(_w => { _w.Name = saved.Name; });
     }
 
     // The score is replaced as a whole while characters can still be copied with `with`, which shares the parts.
     private static void SetScore(DeathKnightsCharacter character, int stat, int value)
     {
         var abilities = character.Abilities.ToArray();
-        abilities[stat] = abilities[stat] with { Current = (byte)value };
+        abilities[stat] = abilities[stat].With(_w => { _w.Current = (byte)value; });
         character.Abilities = abilities;
     }
 
     private static void SetHitPoints(DeathKnightsCharacter character, int maximum) =>
-        character.HitPoints = character.HitPoints with { Maximum = (byte)maximum, Current = (byte)maximum };
+        character.HitPoints = character.HitPoints.With(_w => { _w.Maximum = (byte)maximum; _w.Current = (byte)maximum; });
 
     private static int ClassMinimum(DeathKnightsCharacter character, int stat) =>
         CharacterCreation.ClassStatMinimums[(byte)character.Identity.CharacterClass][stat];
@@ -207,7 +207,7 @@ public static class CharacterModification
         var first = slots[0].ToArray();
         first[0] = 1;
         slots[0] = first;
-        character.Spells = block with { Slots = slots };
+        character.Spells = block.With(_w => { _w.Slots = slots; });
     }
 
     /// <summary>
@@ -246,9 +246,9 @@ public static class CharacterModification
                 classes++;
             }
             var average = classes == 0 ? (byte)0 : (byte)(total / classes);
-            var hit = result.HitPoints with { BaseMaximum = (byte)(result.HitPoints.Maximum - average) };
+            var hit = result.HitPoints.With(_w => { _w.BaseMaximum = (byte)(result.HitPoints.Maximum - average); });
             character.HitPoints = hit;
-            character.Abilities = result.Abilities.Select(score => score with { Base = score.Current }).ToArray();
+            character.Abilities = result.Abilities.Select(score => score.With(_w => { _w.Base = score.Current; })).ToArray();
             character.BaseExceptionalStrength = result.ExceptionalStrength;
         }
     }

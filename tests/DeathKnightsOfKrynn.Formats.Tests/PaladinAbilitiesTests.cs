@@ -17,8 +17,8 @@ public sealed class PaladinAbilitiesTests
         creature.Character = creature.Character.With(_w => {
             _w.Status = status;
             _w.Effects = effects;
-            _w.Identity = creature.Character.Identity with { CharacterClass = cls, CureAbility = cure };
-            _w.Progression = creature.Character.Progression with { ClassLevels = [0, 0, 0, 7, 0, 0, 0, 0] };
+            _w.Identity = creature.Character.Identity.With(_w => { _w.CharacterClass = cls; _w.CureAbility = cure; });
+            _w.Progression = creature.Character.Progression.With(_w => { _w.ClassLevels = [0, 0, 0, 7, 0, 0, 0, 0]; });
          });
         return creature;
     }
@@ -90,12 +90,12 @@ public sealed class PaladinAbilitiesTests
 
         PaladinAbilities.CureDisease(paladin, target);
 
-        Assert.Equal(before.Item1.HitPoints, paladin.Character.HitPoints);
+        AssertValue.Equal(before.Item1.HitPoints, paladin.Character.HitPoints);
         Assert.Equal(before.Item1.Status, paladin.Character.Status);
-        Assert.Equal(before.Item1.Effects, paladin.Character.Effects);
-        Assert.Equal(before.Item2.HitPoints, target.Character.HitPoints);
+        AssertValue.Equal(before.Item1.Effects, paladin.Character.Effects);
+        AssertValue.Equal(before.Item2.HitPoints, target.Character.HitPoints);
         Assert.Equal(before.Item2.Status, target.Character.Status);
-        Assert.Equal(before.Item2.Effects, target.Character.Effects);
+        AssertValue.Equal(before.Item2.Effects, target.Character.Effects);
     }
 
     private static (CombatMap Map, RoundCreature Dying, RoundCreature Monster) Fight()

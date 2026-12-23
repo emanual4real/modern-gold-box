@@ -19,9 +19,9 @@ public sealed class CombatAiMoveTests
         var character = CombatRollsTests.Character(saves: 10);
         return new(character.With(_w => {
             _w.Enabled = true;
-            _w.Identity = character.Identity with { Npc = npc, CharacterClass = characterClass };
-            _w.Progression = character.Progression with { HighestLevel = level };
-            _w.Combat = character.Combat with { Side = side };
+            _w.Identity = character.Identity.With(_w => { _w.Npc = npc; _w.CharacterClass = characterClass; });
+            _w.Progression = character.Progression.With(_w => { _w.HighestLevel = level; });
+            _w.Combat = character.Combat.With(_w => { _w.Side = side; });
          }))
         {
             Initiative = 5,

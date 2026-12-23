@@ -190,9 +190,9 @@ public sealed class CampMenuTests
         levels[0] = 1;
         var blows = new[] { new AttackProfile(1, 1, 2, 0), new AttackProfile(1, 1, 2, 0) };
         return member.With(_w => {
-            _w.Combat = member.Combat with { Unarmed = blows, Current = blows };
+            _w.Combat = member.Combat.With(_w => { _w.Unarmed = blows; _w.Current = blows; });
             _w.Abilities = Enumerable.Repeat(new AbilityScore(12, 12), 6).ToArray();
-            _w.Progression = member.Progression with { ClassLevels = levels };
+            _w.Progression = member.Progression.With(_w => { _w.ClassLevels = levels; });
             _w.Spells = new SpellBlock([], known, slots);
          });
     }
@@ -513,7 +513,7 @@ public sealed class CampMenuTests
     [Fact]
     public void TheTempleHealsWounds()
     {
-        var (menu, canvas, state) = OpenTemple(c => c.With(_w => { _w.HitPoints = c.HitPoints with { Current = 5, Maximum = 40 }; }));
+        var (menu, canvas, state) = OpenTemple(c => c.With(_w => { _w.HitPoints = c.HitPoints.With(_w => { _w.Current = 5; _w.Maximum = 40; }); }));
         menu.PressKey(canvas, (char)80, true);
         menu.PressKey(canvas, (char)80, true);
         menu.PressKey(canvas, '\r', false);
@@ -739,7 +739,7 @@ public sealed class CampMenuTests
     public void UsingAnItemWithAnEffectSpendsACharge()
     {
         var state = Camping();
-        var wand = Mace() with { Equipped = true, Effect = 3, Charges = 2 };
+        var wand = Mace().With(_w => { _w.Equipped = true; _w.Effect = 3; _w.Charges = 2; });
         state.Current = state.Current!.With(_w => { _w.Items = [wand]; });
         var (menu, canvas) = Open(state);
         menu.PressKey(canvas, 'V', false);
@@ -763,7 +763,7 @@ public sealed class CampMenuTests
     public void UsingAnItemThatIsNotReadiedIsRefused()
     {
         var state = Camping();
-        state.Current = state.Current!.With(_w => { _w.Items = [Mace() with { Effect = 3, Charges = 2 }]; });
+        state.Current = state.Current!.With(_w => { _w.Items = [Mace().With(_w => { _w.Effect = 3; _w.Charges = 2; })]; });
         var (menu, canvas) = Open(state);
         menu.PressKey(canvas, 'V', false);
         menu.PressKey(canvas, 'I', false);
@@ -777,7 +777,7 @@ public sealed class CampMenuTests
     public void ViewingSpellsListsThemAndEscapeReturnsToTheSheet()
     {
         var cleric = Cleric();
-        var state = new State { Current = cleric.With(_w => { _w.Spells = cleric.Spells! with { Memorized = [new MemorizedSpell(0, 3, false)] }; }) };
+        var state = new State { Current = cleric.With(_w => { _w.Spells = cleric.Spells!.With(_w => { _w.Memorized = [new MemorizedSpell(0, 3, false)]; }); }) };
         var (menu, canvas) = Open(state);
         menu.PressKey(canvas, 'V', false);
         menu.PressKey(canvas, 'S', false); // Spells
@@ -939,9 +939,9 @@ public sealed class CampMenuTests
         state.Machine!.Party =
         [
             cleric.With(_w => {
-                _w.Spells = cleric.Spells! with { Memorized = [new MemorizedSpell(0, 43, false)] };
+                _w.Spells = cleric.Spells!.With(_w => { _w.Memorized = [new MemorizedSpell(0, 43, false)]; });
                 _w.Effects = [new Effect(43, 100, 0, 0)];
-                _w.HitPoints = cleric.HitPoints with { Current = 5, Maximum = 12 };
+                _w.HitPoints = cleric.HitPoints.With(_w => { _w.Current = 5; _w.Maximum = 12; });
              }),
         ];
         var (menu, canvas) = Open(state);
@@ -962,8 +962,8 @@ public sealed class CampMenuTests
         state.Machine!.Party =
         [
             cleric.With(_w => {
-                _w.Spells = cleric.Spells! with { Memorized = [new MemorizedSpell(0, 3, false)] };
-                _w.HitPoints = cleric.HitPoints with { Current = 5, Maximum = 12 };
+                _w.Spells = cleric.Spells!.With(_w => { _w.Memorized = [new MemorizedSpell(0, 3, false)]; });
+                _w.HitPoints = cleric.HitPoints.With(_w => { _w.Current = 5; _w.Maximum = 12; });
              }),
         ];
         var (menu, canvas) = Open(state);
@@ -987,8 +987,8 @@ public sealed class CampMenuTests
         state.Machine!.Party =
         [
             cleric.With(_w => {
-                _w.Spells = cleric.Spells! with { Memorized = [new MemorizedSpell(0, 3, false)] };
-                _w.HitPoints = cleric.HitPoints with { Current = 5, Maximum = 12 };
+                _w.Spells = cleric.Spells!.With(_w => { _w.Memorized = [new MemorizedSpell(0, 3, false)]; });
+                _w.HitPoints = cleric.HitPoints.With(_w => { _w.Current = 5; _w.Maximum = 12; });
              }),
         ];
         var (menu, canvas) = Open(state);
@@ -1009,9 +1009,9 @@ public sealed class CampMenuTests
         state.Machine!.Party =
         [
             paladin.With(_w => {
-                _w.Identity = paladin.Identity with { CharacterClass = CharacterClass.Paladin, CureAbility = 1 };
-                _w.Progression = paladin.Progression with { ClassLevels = levels };
-                _w.HitPoints = paladin.HitPoints with { Current = 5, Maximum = 20 };
+                _w.Identity = paladin.Identity.With(_w => { _w.CharacterClass = CharacterClass.Paladin; _w.CureAbility = 1; });
+                _w.Progression = paladin.Progression.With(_w => { _w.ClassLevels = levels; });
+                _w.HitPoints = paladin.HitPoints.With(_w => { _w.Current = 5; _w.Maximum = 20; });
              }),
         ];
         return state;
@@ -1392,7 +1392,7 @@ public sealed class CampMenuTests
     [Fact]
     public void PartyMenuModifyRefusesACharacterThatHasGainedLevels()
     {
-        var state = ModifiableParty(c => c.With(_w => { _w.Progression = c.Progression with { Experience = 5000 }; }));
+        var state = ModifiableParty(c => c.With(_w => { _w.Progression = c.Progression.With(_w => { _w.Experience = 5000; }); }));
         var (menu, canvas, _, _) = OpenParty(state);
         Down(menu, canvas, 2); // Modify
         menu.PressKey(canvas, '\r', false);
@@ -1407,7 +1407,7 @@ public sealed class CampMenuTests
     public void PartyMenuModifyAddsToAnAbilityAndKeepsIt()
     {
         var state = ModifiableParty(c => c.With(_w => {
-            _w.Progression = c.Progression with { Experience = 210003 };
+            _w.Progression = c.Progression.With(_w => { _w.Experience = 210003; });
             _w.Abilities = c.Abilities.Count == 6 ? c.Abilities : [.. Enumerable.Repeat(new AbilityScore(10, 10), 6)];
          }));
         var before = state.Current!.Abilities[0].Current;
@@ -1427,7 +1427,7 @@ public sealed class CampMenuTests
     public void PartyMenuModifyExitRestoresTheAbilities()
     {
         var state = ModifiableParty(c => c.With(_w => {
-            _w.Progression = c.Progression with { Experience = 210003 };
+            _w.Progression = c.Progression.With(_w => { _w.Experience = 210003; });
             _w.Abilities = [.. Enumerable.Repeat(new AbilityScore(10, 10), 6)];
          }));
         var (menu, canvas, _, _) = OpenParty(state);
@@ -1444,9 +1444,9 @@ public sealed class CampMenuTests
     public void PartyMenuTrainsACharacterForTheClassesTheTrainerTeaches()
     {
         var state = ModifiableParty(c => c.With(_w => {
-            _w.Progression = c.Progression with { Experience = 5000, ClassLevels = [1, 0, 0, 0, 0, 0, 0, 0] };
+            _w.Progression = c.Progression.With(_w => { _w.Experience = 5000; _w.ClassLevels = [1, 0, 0, 0, 0, 0, 0, 0]; });
             _w.Abilities = [.. Enumerable.Repeat(new AbilityScore(10, 10), 6)];
-            _w.Identity = c.Identity with { Race = Race.Human, CharacterClass = CharacterClass.Cleric };
+            _w.Identity = c.Identity.With(_w => { _w.Race = Race.Human; _w.CharacterClass = CharacterClass.Cleric; });
             _w.Status = CreatureStatus.Okay;
          }));
         state.TrainMask = 0x02;
@@ -1475,8 +1475,8 @@ public sealed class CampMenuTests
     public void PartyMenuKnightChangeOrderAdvancesTheKnight()
     {
         var state = ModifiableParty(c => c.With(_w => {
-            _w.Identity = c.Identity with { KnightOrder = 1, CharacterClass = CharacterClass.Knight };
-            _w.Progression = c.Progression with { ClassLevels = [0, 0, 0, 0, 0, 0, 0, 3], Experience = 9000000 };
+            _w.Identity = c.Identity.With(_w => { _w.KnightOrder = 1; _w.CharacterClass = CharacterClass.Knight; });
+            _w.Progression = c.Progression.With(_w => { _w.ClassLevels = [0, 0, 0, 0, 0, 0, 0, 3]; _w.Experience = 9000000; });
             _w.Abilities = [.. Enumerable.Repeat(new AbilityScore(18, 18), 6)];
             _w.HitPoints = new HitPoints(20, 20, 20, 20, 0);
          }));
@@ -1493,8 +1493,8 @@ public sealed class CampMenuTests
     public void PartyMenuKnightChangeOrderDoesNothingForAKnightOfTheRose()
     {
         var state = ModifiableParty(c => c.With(_w => {
-            _w.Identity = c.Identity with { KnightOrder = 3 };
-            _w.Progression = c.Progression with { ClassLevels = [0, 0, 0, 0, 0, 0, 0, 5] };
+            _w.Identity = c.Identity.With(_w => { _w.KnightOrder = 3; });
+            _w.Progression = c.Progression.With(_w => { _w.ClassLevels = [0, 0, 0, 0, 0, 0, 0, 5]; });
          }));
         state.TrainMask = 0x10;
         var (menu, canvas, _, _) = OpenParty(state);

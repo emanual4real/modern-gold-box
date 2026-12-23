@@ -59,7 +59,7 @@ public sealed class RoundStartTests
         return new(character.With(_w => {
             _w.Enabled = enabled;
             _w.Abilities = abilities;
-            _w.Combat = character.Combat with { Side = side, SecondaryAttackRate = rate2 };
+            _w.Combat = character.Combat.With(_w => { _w.Side = side; _w.SecondaryAttackRate = rate2; });
          }));
     }
 

@@ -41,7 +41,7 @@ public sealed class DeathKnightsRecordReaderTests
         Assert.Equal(Race.Monster, character.Identity.Race);
         Assert.Equal(CharacterClass.FighterMage, character.Identity.CharacterClass);
         Assert.Equal(0x1234, character.Identity.Age);
-        Assert.Equal(new AbilityScore(12, 13), character.Abilities[0]);
+        AssertValue.Equal(new AbilityScore(12, 13), character.Abilities[0]);
         Assert.Equal(-2, character.SpellPreparation);
         Assert.Equal(57, character.Combat.BaseThac0);
         Assert.Equal(88, character.HitPoints.Maximum);
@@ -82,7 +82,7 @@ public sealed class DeathKnightsRecordReaderTests
 
         var spells = DeathKnightsRecordReader.ReadSpellBlock(block);
 
-        Assert.Equal([new MemorizedSpell(3, 12, false), new MemorizedSpell(9, 5, true)], spells.Memorized);
+        AssertValue.Equal([new MemorizedSpell(3, 12, false), new MemorizedSpell(9, 5, true)], spells.Memorized);
         Assert.Equal(114, spells.Known.Count);
         Assert.Equal([1, 114], spells.Known.Select((flag, index) => flag != 0 ? index + 1 : 0).Where(spell => spell != 0));
         Assert.Equal(4, spells.Slots[1][2]);
@@ -100,7 +100,7 @@ public sealed class DeathKnightsRecordReaderTests
 
         var character = DeathKnightsRecordReader.ReadCharacter(new byte[216], [], effects, []);
 
-        Assert.Equal([new Effect(9, 300, 3, 1), new Effect(20, 0, 1, 0)], character.Effects);
+        AssertValue.Equal([new Effect(9, 300, 3, 1), new Effect(20, 0, 1, 0)], character.Effects);
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public sealed class DeathKnightsRecordReaderTests
         Assert.Equal(5000, sword.Value);
         Assert.Equal((3, 4, 5), (sword.Charges, sword.Effect, sword.Special));
         Assert.Null(sword.ScrollSpells);
-        Assert.Equal(
+        AssertValue.Equal(
             [new ScrollSpell(7, false), new ScrollSpell(9, true), new ScrollSpell(0, false)],
             character.Items[1].ScrollSpells);
     }

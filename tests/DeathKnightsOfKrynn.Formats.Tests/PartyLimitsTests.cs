@@ -17,8 +17,8 @@ public sealed class PartyLimitsTests
         }
 
         return c.With(_w => {
-            _w.Identity = c.Identity with { Name = name, Npc = npc, CreatureId = id };
-            _w.Progression = c.Progression with { ClassLevels = levels };
+            _w.Identity = c.Identity.With(_w => { _w.Name = name; _w.Npc = npc; _w.CreatureId = id; });
+            _w.Progression = c.Progression.With(_w => { _w.ClassLevels = levels; });
          });
     }
 
@@ -89,7 +89,7 @@ public sealed class PartyLoaderLimitsTests : IDisposable
         for (var i = 1; i <= 8; i++)
         {
             var c = ResistanceEffectTests.Creature(0, 5).Character;
-            c = c.With(_w => { _w.Identity = c.Identity with { Name = $"Hero{i}", Npc = 0 }; });
+            c = c.With(_w => { _w.Identity = c.Identity.With(_w => { _w.Name = $"Hero{i}"; _w.Npc = 0; }); });
             File.WriteAllBytes(Path.Combine(directory, $"h{i}.json"), codec.Write(c));
         }
 

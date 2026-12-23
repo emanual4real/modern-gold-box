@@ -47,10 +47,10 @@ public sealed class ResistanceEffectTests
         return new RoundCreature(character.With(_w => {
             _w.Enabled = true;
             _w.Items = items;
-            _w.Identity = character.Identity with { Race = race };
-            _w.Progression = character.Progression with { HighestLevel = level };
-            _w.HitPoints = character.HitPoints with { Current = 10, Maximum = 20 };
-            _w.Combat = character.Combat with { Side = side };
+            _w.Identity = character.Identity.With(_w => { _w.Race = race; });
+            _w.Progression = character.Progression.With(_w => { _w.HighestLevel = level; });
+            _w.HitPoints = character.HitPoints.With(_w => { _w.Current = 10; _w.Maximum = 20; });
+            _w.Combat = character.Combat.With(_w => { _w.Side = side; });
          }))
         {
             X = x,

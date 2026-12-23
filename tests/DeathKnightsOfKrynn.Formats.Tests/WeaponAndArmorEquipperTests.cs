@@ -34,11 +34,10 @@ public sealed class WeaponAndArmorEquipperTests
     private static DeathKnightsCharacter With(params Item[] items) =>
         CombatRollsTests.Character(saves: 10).With(_w => {
             _w.Items = items;
-            _w.Combat = CombatRollsTests.Character(saves: 10).Combat with
-            {
-                Unarmed = [new AttackProfile(1, 1, 2, 0), new AttackProfile(0, 0, 0, 0)],
-                ClassMask = 0xFF,
-            };
+            _w.Combat = CombatRollsTests.Character(saves: 10).Combat.With(_w => {
+                _w.Unarmed = [new AttackProfile(1, 1, 2, 0), new AttackProfile(0, 0, 0, 0)];
+                _w.ClassMask = 0xFF;
+             });
          });
 
     // The services keep the equipped items, and RecalcStats totals their hands, as charhlp.pas:709-745 does.

@@ -43,7 +43,7 @@ public static class ScrollRules
         spells[found] = new ScrollSpell(0, false);
         var ids = scroll.NameIds.ToArray();
         ids[0] = unchecked((byte)(ids[0] - 1));
-        var updated = scroll with { ScrollSpells = spells, NameIds = ids };
+        var updated = scroll.With(_w => { _w.ScrollSpells = spells; _w.NameIds = ids; });
         var items = owner.Items.ToList();
         var at = items.FindIndex(item => ReferenceEquals(item, scroll));
         if (at < 0)
@@ -79,7 +79,7 @@ public static class ScrollRules
         if (CharacterRules.HasEffect(character, ReadMagic) is not null
             || (character.Progression.ClassLevels[Cleric] > 0 && table[scroll.Type].Slot == ScrollSlot))
         {
-            scroll = scroll with { UnidentifiedMask = (byte)(scroll.UnidentifiedMask & 0xF8) };
+            scroll = scroll.With(_w => { _w.UnidentifiedMask = (byte)(scroll.UnidentifiedMask & 0xF8); });
             var items = character.Items.ToList();
             items[scrollIndex] = scroll;
             character.Items = items;

@@ -96,7 +96,7 @@ internal static class PoisonEffectHandlers
         if (hitPoints.Current < hitPoints.Maximum)
         {
             var healed = unchecked((byte)(hitPoints.Current + 3));
-            call.Creature.Character.HitPoints = hitPoints with { Current = healed > hitPoints.Maximum ? hitPoints.Maximum : healed };
+            call.Creature.Character.HitPoints = hitPoints.With(_w => { _w.Current = healed > hitPoints.Maximum ? hitPoints.Maximum : healed; });
         }
     }
 }

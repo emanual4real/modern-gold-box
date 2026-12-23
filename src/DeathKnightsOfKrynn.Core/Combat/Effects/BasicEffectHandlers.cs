@@ -96,11 +96,10 @@ internal static class BasicEffectHandlers
         creature.CanUseItem = false;
         creature.CanCast = false;
         engine.Services.RecalcStats(creature);
-        creature.Character.Combat = creature.Character.Combat with
-            {
-                FrontArmorClass = creature.Character.Combat.FrontArmorClass + 2,
-                RearArmorClass = creature.Character.Combat.RearArmorClass + 2,
-            };
+        creature.Character.Combat = creature.Character.Combat.With(_w => {
+                _w.FrontArmorClass = creature.Character.Combat.FrontArmorClass + 2;
+                _w.RearArmorClass = creature.Character.Combat.RearArmorClass + 2;
+             });
     }
 
     // EffCharm: when it takes hold the creature changes sides (the old side is kept in bit $40 of the strength, the taken-hold
@@ -117,11 +116,11 @@ internal static class BasicEffectHandlers
         if (call.Removed)
         {
             var identity = creature.Character.Identity;
-            var combat = creature.Character.Combat with { Side = (sbyte)((node.Strength & 0x40) / 0x40) };
+            var combat = creature.Character.Combat.With(_w => { _w.Side = (sbyte)((node.Strength & 0x40) / 0x40); });
             if (identity.Npc == AnimatedPlayer)
             {
-                identity = identity with { Npc = 0 };
-                combat = combat with { QuickFight = 0 };
+                identity = identity.With(_w => { _w.Npc = 0; });
+                combat = combat.With(_w => { _w.QuickFight = 0; });
             }
 
             creature.Character.Identity = identity;
@@ -132,17 +131,17 @@ internal static class BasicEffectHandlers
         if ((node.Strength & 0x20) == 0)
         {
             var strength = unchecked((byte)(node.Strength + 0x20 + creature.Character.Combat.Side * 0x40));
-            var replaced = node with { Strength = strength };
+            var replaced = node.With(_w => { _w.Strength = strength; });
             var effects = creature.Character.Effects.Select(effect => ReferenceEquals(effect, node) ? replaced : effect).ToList();
             var identity = creature.Character.Identity;
             if (identity.Npc <= 0x7F)
             {
-                identity = identity with { Npc = AnimatedPlayer };
+                identity = identity.With(_w => { _w.Npc = AnimatedPlayer; });
             }
 
             creature.Character.Effects = effects;
             creature.Character.Identity = identity;
-            creature.Character.Combat = creature.Character.Combat with { Side = (sbyte)(strength / 0x80), QuickFight = 1 };
+            creature.Character.Combat = creature.Character.Combat.With(_w => { _w.Side = (sbyte)(strength / 0x80); _w.QuickFight = 1; });
             creature.Target = null;
         }
 

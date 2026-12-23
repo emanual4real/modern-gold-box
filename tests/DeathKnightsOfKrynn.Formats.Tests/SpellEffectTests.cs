@@ -23,8 +23,8 @@ public sealed class SpellEffectTests
     private static RoundCreature Kind(RoundCreature creature, byte typeFlags, sbyte levelUndead = 0)
     {
         creature.Character = creature.Character.With(_w => {
-            _w.Identity = creature.Character.Identity with { TypeFlags = typeFlags };
-            _w.Combat = creature.Character.Combat with { LevelUndead = levelUndead };
+            _w.Identity = creature.Character.Identity.With(_w => { _w.TypeFlags = typeFlags; });
+            _w.Combat = creature.Character.Combat.With(_w => { _w.LevelUndead = levelUndead; });
          });
         return creature;
     }

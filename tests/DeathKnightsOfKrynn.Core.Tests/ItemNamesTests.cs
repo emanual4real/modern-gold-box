@@ -17,14 +17,14 @@ public sealed class ItemNamesTests
     public void TheInventoryListStartsWithTheEquippedColumn()
     {
         Assert.Equal(" No  Mace ", ItemNames.Build(Thing(1, [0, 0, 8]), true, false));
-        Assert.Equal(" Yes Mace ", ItemNames.Build(Thing(1, [0, 0, 8]) with { Equipped = true }, true, false));
+        Assert.Equal(" Yes Mace ", ItemNames.Build(Thing(1, [0, 0, 8]).With(_w => { _w.Equipped = true; }), true, false));
     }
 
     // charhlp.pas:484-487: with Detect Magic a plus, a save bonus or a curse is starred.
     [Fact]
     public void DetectMagicStarsMagicalItems()
     {
-        Assert.Equal("* Mace ", ItemNames.Build(Thing(1, [0, 0, 8]) with { Plus = 1 }, false, true));
+        Assert.Equal("* Mace ", ItemNames.Build(Thing(1, [0, 0, 8]).With(_w => { _w.Plus = 1; }), false, true));
         Assert.Equal("Mace ", ItemNames.Build(Thing(1, [0, 0, 8]), false, true));
     }
 

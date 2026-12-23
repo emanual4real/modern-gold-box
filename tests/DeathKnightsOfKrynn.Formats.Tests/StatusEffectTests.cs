@@ -111,8 +111,8 @@ public sealed class StatusEffectTests
         var creature = ResistanceEffectTests.WithEffect(111);
         creature.Panicked = true;
         creature.Character = creature.Character.With(_w => {
-            _w.Identity = creature.Character.Identity with { Npc = 0xB3 };
-            _w.Combat = creature.Character.Combat with { QuickFight = 1 };
+            _w.Identity = creature.Character.Identity.With(_w => { _w.Npc = 0xB3; });
+            _w.Combat = creature.Character.Combat.With(_w => { _w.QuickFight = 1; });
          });
         var engine = Engine(true, [Failed], creature);
 
@@ -149,7 +149,7 @@ public sealed class StatusEffectTests
     public void BerserkInAMonstersHandsMakesItAnAnimatedNpc()
     {
         var berserk = With(ResistanceEffectTests.Creature(1, 10), new Effect(77, 1, 0, 1));
-        berserk.Character = berserk.Character.With(_w => { _w.Identity = berserk.Character.Identity with { Npc = 0x90 }; });
+        berserk.Character = berserk.Character.With(_w => { _w.Identity = berserk.Character.Identity.With(_w => { _w.Npc = 0x90; }); });
         var engine = Engine(true, [Failed], berserk, ResistanceEffectTests.Creature(0, 12));
 
         engine.TriggerEffect(berserk, 77);
@@ -163,8 +163,8 @@ public sealed class StatusEffectTests
     {
         var berserk = With(ResistanceEffectTests.Creature(1, 10), new Effect(77, 1, 0, 1));
         berserk.Character = berserk.Character.With(_w => {
-            _w.Identity = berserk.Character.Identity with { Npc = 0xB3 };
-            _w.Combat = berserk.Character.Combat with { QuickFight = 1 };
+            _w.Identity = berserk.Character.Identity.With(_w => { _w.Npc = 0xB3; });
+            _w.Combat = berserk.Character.Combat.With(_w => { _w.QuickFight = 1; });
          });
         var engine = Engine(true, [Failed], berserk);
 
@@ -321,7 +321,7 @@ public sealed class StatusEffectTests
         {
             creature.AttacksLeft1 = attacks;
             creature.Character = creature.Character.With(_w => {
-                _w.Combat = creature.Character.Combat with { Current = [new AttackProfile(attacks, 1, 8, 0)] };
+                _w.Combat = creature.Character.Combat.With(_w => { _w.Current = [new AttackProfile(attacks, 1, 8, 0)]; });
              });
         }
 
@@ -339,7 +339,7 @@ public sealed class StatusEffectTests
         var smoke = With(ResistanceEffectTests.Creature(1, 10), new Effect(106, 5, 0, 0));
         var target = ResistanceEffectTests.Creature(0, 11);
         target.AttacksLeft1 = 1;
-        target.Character = target.Character.With(_w => { _w.Combat = target.Character.Combat with { Current = [new AttackProfile(1, 1, 8, 0)] }; });
+        target.Character = target.Character.With(_w => { _w.Combat = target.Character.Combat.With(_w => { _w.Current = [new AttackProfile(1, 1, 8, 0)]; }); });
         var engine = Engine(true, [Made], smoke, target);
 
         engine.TriggerEffect(smoke, 106);

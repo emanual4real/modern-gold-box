@@ -33,8 +33,8 @@ public sealed class SpellRulesTests
         var slots = new IReadOnlyList<byte>[] { new byte[8], new byte[8], new byte[8], new byte[8] };
         return baseCharacter.With(_w => {
             _w.Abilities = abilities;
-            _w.Identity = baseCharacter.Identity with { Race = race };
-            _w.Progression = baseCharacter.Progression with { ClassLevels = levels };
+            _w.Identity = baseCharacter.Identity.With(_w => { _w.Race = race; });
+            _w.Progression = baseCharacter.Progression.With(_w => { _w.ClassLevels = levels; });
             _w.Spells = new SpellBlock(memorized, new byte[SpellBlock.SpellCount], slots);
             _w.Items = items;
          });
@@ -156,7 +156,7 @@ public sealed class SpellRulesTests
         var known = caster.Spells!.Known.ToArray();
         known[gift - 1] = 1;
         known[cleric - 1] = 1;
-        caster = caster.With(_w => { _w.Spells = caster.Spells with { Known = known }; });
+        caster = caster.With(_w => { _w.Spells = caster.Spells.With(_w => { _w.Known = known; }); });
 
         Assert.Equal([cleric], SpellRules.SelectSpells(caster, SpellRules.ListMode.Known, false, Table()));
     }
@@ -171,10 +171,10 @@ public sealed class SpellRulesTests
         var white = ClassTables.SpellsByLevel[1][0].TakeWhile(s => s != 0).ToArray();
         var other = ClassTables.SpellsByLevel[2][0].TakeWhile(s => s != 0).ToArray();
         known[white[0] - 1] = 1;
-        var robed = caster.With(_w => { _w.Spells = caster.Spells with { Slots = slots, Known = known }; _w.Identity = caster.Identity with { RobeOrder = 1 }; });
+        var robed = caster.With(_w => { _w.Spells = caster.Spells.With(_w => { _w.Slots = slots; _w.Known = known; }); _w.Identity = caster.Identity.With(_w => { _w.RobeOrder = 1; }); });
 
         Assert.Equal(white.Skip(1), SpellRules.SelectSpells(robed, SpellRules.ListMode.Learnable, false, Table()));
-        var plain = robed.With(_w => { _w.Identity = robed.Identity with { RobeOrder = 0 }; });
+        var plain = robed.With(_w => { _w.Identity = robed.Identity.With(_w => { _w.RobeOrder = 0; }); });
         Assert.Equal(other.Where(s => s != white[0] || true).Where(s => plain.Spells!.Known[s - 1] == 0),
             SpellRules.SelectSpells(plain, SpellRules.ListMode.Learnable, false, Table()));
     }

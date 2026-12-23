@@ -284,5 +284,5 @@ public sealed class CombatSpecialActions(TargetFinder finder, AttackResolver att
     }
 
     private static void SetQuickFight(RoundCreature creature, byte value) =>
-        creature.Character.Combat = creature.Character.Combat with { QuickFight = value };
+        creature.Character.Combat = creature.Character.Combat.With(_w => { _w.QuickFight = value; });
 }

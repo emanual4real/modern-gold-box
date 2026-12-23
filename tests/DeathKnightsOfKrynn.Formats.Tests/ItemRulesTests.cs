@@ -9,7 +9,7 @@ namespace DeathKnightsOfKrynn.Formats.Tests;
 public sealed class ItemRulesTests
 {
     private static Item Stack(int quantity, byte type = 1, byte[]? ids = null, byte charges = 0, bool equipped = false) =>
-        ResistanceEffectTests.Held(type) with { Quantity = (byte)quantity, NameIds = ids ?? [1, 2, 3], Charges = charges, Equipped = equipped, Weight = 10 };
+        ResistanceEffectTests.Held(type).With(_w => { _w.Quantity = (byte)quantity; _w.NameIds = ids ?? [1, 2, 3]; _w.Charges = charges; _w.Equipped = equipped; _w.Weight = 10; });
 
     private static DeathKnightsCharacter With(params Item[] items) =>
         ResistanceEffectTests.Creature(0, 5).Character.With(_w => { _w.Items = items; });
@@ -98,7 +98,7 @@ public sealed class ItemRulesTests
     {
         Assert.False(ItemRules.CheckItemAvail(Stack(1, equipped: true), () => true));
         Assert.True(ItemRules.CheckItemAvail(Stack(1), () => false)); // not readable: no question
-        var scroll = Stack(1, 39) with { Special = 0x85 };
+        var scroll = Stack(1, 39).With(_w => { _w.Special = 0x85; });
         Assert.False(ItemRules.CheckItemAvail(scroll, () => false));
         Assert.True(ItemRules.CheckItemAvail(scroll, () => true));
         Assert.True(ItemRules.CheckItemAvail(Stack(1, 39), () => false)); // a scroll with nothing on it
@@ -108,16 +108,16 @@ public sealed class ItemRulesTests
     public void ACharacterWithSixteenItemsCannotTakeAnotherUnlessItStacks()
     {
         var table = ResistanceEffectTests.Table();
-        var items = Enumerable.Range(0, 16).Select(i => Stack(0, ids: [(byte)(10 + i), 0, 0]) with { Weight = 0 }).ToArray();
+        var items = Enumerable.Range(0, 16).Select(i => Stack(0, ids: [(byte)(10 + i), 0, 0]).With(_w => { _w.Weight = 0; })).ToArray();
         var character = With(items);
-        var newItem = Stack(0, ids: [99, 0, 0]) with { Weight = 0 };
+        var newItem = Stack(0, ids: [99, 0, 0]).With(_w => { _w.Weight = 0; });
 
         Assert.True(ItemRules.CannotCarryItem(character, false, newItem, table, 0));
 
-        var stacking = Stack(3, ids: [10, 0, 0]) with { Weight = 0 };
-        var withStack = With([.. items.Select((item, i) => i == 0 ? item with { Quantity = 2 } : item)]);
+        var stacking = Stack(3, ids: [10, 0, 0]).With(_w => { _w.Weight = 0; });
+        var withStack = With([.. items.Select((item, i) => i == 0 ? item.With(_w => { _w.Quantity = 2; }) : item)]);
         Assert.False(ItemRules.CannotCarryItem(withStack, true, stacking, table, 0));
-        Assert.True(ItemRules.CannotCarryItem(withStack, false, stacking with { Quantity = 0 }, table, 0));
+        Assert.True(ItemRules.CannotCarryItem(withStack, false, stacking.With(_w => { _w.Quantity = 0; }), table, 0));
     }
 
     [Fact]
@@ -129,12 +129,12 @@ public sealed class ItemRulesTests
         CharacterStats.Recalculate(character, table, 0);
         var load = character.Encumbrance;
         var allowance = CharacterMovement.WeightAllowance(character) + 1500 - load;
-        var heavy = Stack(0) with { Weight = (ushort)(allowance + 1) };
-        var fits = Stack(0) with { Weight = (ushort)allowance };
+        var heavy = Stack(0).With(_w => { _w.Weight = (ushort)(allowance + 1); });
+        var fits = Stack(0).With(_w => { _w.Weight = (ushort)allowance; });
 
         Assert.True(ItemRules.CannotCarryItem(character, false, heavy, table, 0));
         Assert.False(ItemRules.CannotCarryItem(character, false, fits, table, 0));
-        Assert.True(ItemRules.CannotCarryItem(character, false, Stack(3) with { Weight = (ushort)(allowance / 2) }, table, 0)); // weight times quantity
+        Assert.True(ItemRules.CannotCarryItem(character, false, Stack(3).With(_w => { _w.Weight = (ushort)(allowance / 2); }), table, 0)); // weight times quantity
     }
 
     [Fact]
@@ -143,12 +143,12 @@ public sealed class ItemRulesTests
         var creature = ResistanceEffectTests.Creature(0, 5);
         creature.Character = creature.Character.With(_w => { _w.Effects = []; });
         var engine = ResistanceEffectTests.Engine(false, 1, creature);
-        var item = Stack(1) with { Special = 0, Effect = 60 };
+        var item = Stack(1).With(_w => { _w.Special = 0; _w.Effect = 60; });
 
         engine.ToggleItemEffect(creature, item, true);
         Assert.Equal(60, Assert.Single(creature.Character.Effects).Id);
 
-        engine.ToggleItemEffect(creature, item with { Special = 2 }, false);
+        engine.ToggleItemEffect(creature, item.With(_w => { _w.Special = 2; }), false);
         Assert.Empty(creature.Character.Effects);
     }
 
@@ -156,7 +156,7 @@ public sealed class ItemRulesTests
     public void AStrengthItemWorksStrengthOutAgain()
     {
         var creature = ResistanceEffectTests.Creature(0, 5);
-        creature.Character = creature.Character.With(_w => { _w.Items = [Stack(1, equipped: true) with { Special = 0x83 }]; _w.Effects = []; });
+        creature.Character = creature.Character.With(_w => { _w.Items = [Stack(1, equipped: true).With(_w => { _w.Special = 0x83; })]; _w.Effects = []; });
         var engine = ResistanceEffectTests.Engine(false, 1, creature);
 
         engine.ToggleItemEffect(creature, creature.Character.Items[0], true);
@@ -171,7 +171,7 @@ public sealed class ItemRulesTests
         var creature = ResistanceEffectTests.Creature(0, 5);
         creature.Character = creature.Character.With(_w => { _w.Effects = [new Effect(23, 0, 255, 0)]; });
         var engine = ResistanceEffectTests.Engine(false, 1, creature);
-        var item = Stack(1) with { Special = 9 };
+        var item = Stack(1).With(_w => { _w.Special = 9; });
 
         engine.ToggleItemEffect(creature, item, true);
         Assert.Single(creature.Character.Effects);

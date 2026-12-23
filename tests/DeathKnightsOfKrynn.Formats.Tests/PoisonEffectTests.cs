@@ -19,7 +19,7 @@ public sealed class PoisonEffectTests
         var target = ResistanceEffectTests.Creature(1, 12);
         target.Character = target.Character.With(_w => {
             _w.Effects = targetEffects;
-            _w.Identity = target.Character.Identity with { ImmunityFlags = targetImmunity };
+            _w.Identity = target.Character.Identity.With(_w => { _w.ImmunityFlags = targetImmunity; });
          });
         striker.Target = target;
         return (striker, target, ResistanceEffectTests.Engine(inCombat, roll, striker, target));
@@ -125,7 +125,7 @@ public sealed class PoisonEffectTests
     {
         var creature = ResistanceEffectTests.WithEffect(84);
         creature.Character = creature.Character.With(_w => {
-            _w.HitPoints = creature.Character.HitPoints with { Current = (byte)hitPoints, Maximum = 20 };
+            _w.HitPoints = creature.Character.HitPoints.With(_w => { _w.Current = (byte)hitPoints; _w.Maximum = 20; });
          });
         var engine = ResistanceEffectTests.Engine(true, 1, creature);
 

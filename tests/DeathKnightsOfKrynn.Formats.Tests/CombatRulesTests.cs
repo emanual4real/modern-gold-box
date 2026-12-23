@@ -14,7 +14,7 @@ public sealed class CombatRulesTests
     private static RoundCreature Member(Race race, ushort age, sbyte side = 0)
     {
         var member = ResistanceEffectTests.Creature(side, 5, race);
-        member.Character = member.Character.With(_w => { _w.Identity = member.Character.Identity with { Age = age }; _w.Status = CreatureStatus.Okay; });
+        member.Character = member.Character.With(_w => { _w.Identity = member.Character.Identity.With(_w => { _w.Age = age; }); _w.Status = CreatureStatus.Okay; });
         return member;
     }
 

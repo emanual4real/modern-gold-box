@@ -278,7 +278,7 @@ public sealed class ScriptMachineTests
 
         Assert.Equal(hitPoints, machine.Memory[Scratch]);
         Assert.Equal(7, machine.Party[1].HitPoints.Current);
-        Assert.Contains(new MemorizedSpell(4, 3, true), machine.Party[1].Spells!.Memorized);
+        Assert.Contains(machine.Party[1].Spells!.Memorized, m => m.Slot == 4 && m.Spell == 3 && m.Pending);
     }
 
     // eclvm.pas:1029-1060 (EclTreasure): the three amounts join the pool and
@@ -521,7 +521,7 @@ public sealed class ScriptMachineTests
             0x0B, .. Byte(5), .. Byte(1), .. Byte(20),
             0x00])));
         machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10).With(_w => {
-            _w.Combat = Monster(id, side: 1, hitPoints: 10).Combat with { LevelUndead = 3 };
+            _w.Combat = Monster(id, side: 1, hitPoints: 10).Combat.With(_w => { _w.LevelUndead = 3; });
          });
 
         _ = machine.StartNewGame().ToArray();
@@ -866,10 +866,10 @@ public sealed class ScriptMachineTests
                 var member = fight.Creatures[0];
                 Assert.Equal(0, fight.PartyIndexOf(member));
                 Assert.Equal(-1, fight.PartyIndexOf(fight.Creatures[^1]));
-                member.Character = member.Character.With(_w => { _w.Money = member.Character.Money with { Steel = 77 }; });
+                member.Character = member.Character.With(_w => { _w.Money = member.Character.Money.With(_w => { _w.Steel = 77; }); });
                 fight.PushParty();
                 Assert.Equal(77, machine.Party[0].Money.Steel);
-                machine.ReplaceMember(0, machine.Party[0].With(_w => { _w.Money = machine.Party[0].Money with { Steel = 5 }; }));
+                machine.ReplaceMember(0, machine.Party[0].With(_w => { _w.Money = machine.Party[0].Money.With(_w => { _w.Steel = 5; }); }));
                 fight.PullParty();
                 Assert.Equal(5, member.Character.Money.Steel);
                 checkedIt = true;
@@ -894,14 +894,14 @@ public sealed class ScriptMachineTests
         machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10);
         var knight = Member(true);
         knight = knight.With(_w => {
-            _w.Identity = knight.Identity with { Npc = 0, KnightOrder = 3 };
-            _w.Progression = knight.Progression with { ClassLevels = [0, 0, 0, 0, 0, 0, 0, 1] };
+            _w.Identity = knight.Identity.With(_w => { _w.Npc = 0; _w.KnightOrder = 3; });
+            _w.Progression = knight.Progression.With(_w => { _w.ClassLevels = [0, 0, 0, 0, 0, 0, 0, 1]; });
             _w.Status = CreatureStatus.Okay;
             _w.Abilities = [.. knight.Abilities.Select((score, index) => index == 5 ? new AbilityScore(25, 25) : score)];
          });
         var npc = Member(true);
         npc = npc.With(_w => {
-            _w.Identity = npc.Identity with { Npc = 130 };
+            _w.Identity = npc.Identity.With(_w => { _w.Npc = 130; });
             _w.Status = CreatureStatus.Okay;
             _w.Abilities = [.. npc.Abilities.Select((score, index) => index == 1 ? new AbilityScore(12, 12) : score)];
          });
@@ -1042,9 +1042,9 @@ public sealed class ScriptMachineTests
     {
         var monster = Member(true);
         return monster.With(_w => {
-            _w.Identity = monster.Identity with { Name = $"M{id}" };
-            _w.HitPoints = monster.HitPoints with { Current = hitPoints, Maximum = hitPoints };
-            _w.Combat = monster.Combat with { Side = side, LevelUndead = 0 };
+            _w.Identity = monster.Identity.With(_w => { _w.Name = $"M{id}"; });
+            _w.HitPoints = monster.HitPoints.With(_w => { _w.Current = hitPoints; _w.Maximum = hitPoints; });
+            _w.Combat = monster.Combat.With(_w => { _w.Side = side; _w.LevelUndead = 0; });
          });
     }
 
@@ -1054,10 +1054,9 @@ public sealed class ScriptMachineTests
             .ImportCharacter(ChampionsCharacterImporterTests.Source()).Character;
         return character.With(_w => {
             _w.Enabled = enabled;
-            _w.Spells = character.Spells! with
-            {
-                Memorized = memorized.Select(m => new MemorizedSpell(m.Slot, m.Spell, m.Pending)).ToArray(),
-            };
+            _w.Spells = character.Spells!.With(_w => {
+                _w.Memorized = memorized.Select(m => new MemorizedSpell(m.Slot, m.Spell, m.Pending)).ToArray();
+             });
          });
     }
 

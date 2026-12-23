@@ -174,7 +174,7 @@ public static class CharacterCreation
     public static DeathKnightsCharacter SetRace(DeathKnightsCharacter character, Race race)
     {
         var result = character;
-        result.Identity = result.Identity with { Race = race };
+        result.Identity = result.Identity.With(_w => { _w.Race = race; });
         byte size;
         switch (race)
         {
@@ -198,7 +198,7 @@ public static class CharacterCreation
                 size = 2;
                 break;
         }
-        result.Appearance = result.Appearance with { IconSize = size };
+        result.Appearance = result.Appearance.With(_w => { _w.IconSize = size; });
         return result;
     }
 
@@ -253,8 +253,8 @@ public static class CharacterCreation
             : new SpellBlock([], new byte[SpellBlock.SpellCount], Enumerable.Range(0, 4).Select(_ => (IReadOnlyList<byte>)new byte[8]).ToArray());
 
         var result = character;
-        result.Identity = result.Identity with { CharacterClass = id, KnightOrder = knightOrder };
-        result.Progression = result.Progression with { ClassLevels = levels, Experience = experience };
+        result.Identity = result.Identity.With(_w => { _w.CharacterClass = id; _w.KnightOrder = knightOrder; });
+        result.Progression = result.Progression.With(_w => { _w.ClassLevels = levels; _w.Experience = experience; });
         result.Spells = spells;
         foreach (var effect in effects)
         {
@@ -264,7 +264,7 @@ public static class CharacterCreation
         // chargen.pas:415-433: thief skills, then the best THAC0 and the class mask of the classes held, then the saves.
         if (levels[Thief] > 0)
         {
-            result.Combat = result.Combat with { ThiefSkills = ClassCalculator.RecalcThiefSkills(result) };
+            result.Combat = result.Combat.With(_w => { _w.ThiefSkills = ClassCalculator.RecalcThiefSkills(result); });
         }
         byte thac0 = 0;
         byte mask = 0;
@@ -276,8 +276,8 @@ public static class CharacterCreation
                 mask += ClassTables.ClassMaskBits[index];
             }
         }
-        result.Combat = result.Combat with { BaseThac0 = thac0, ClassMask = mask };
-        result.Combat = result.Combat with { SavingThrows = ClassCalculator.RecalcSaves(result) };
+        result.Combat = result.Combat.With(_w => { _w.BaseThac0 = thac0; _w.ClassMask = mask; });
+        result.Combat = result.Combat.With(_w => { _w.SavingThrows = ClassCalculator.RecalcSaves(result); });
         return result;
     }
 
@@ -296,7 +296,7 @@ public static class CharacterCreation
     {
         if (!NeedsDeity(character))
         {
-            character.Identity = character.Identity with { Deity = 0 };
+            character.Identity = character.Identity.With(_w => { _w.Deity = 0; });
             return 0xFF;
         }
 
@@ -321,9 +321,9 @@ public static class CharacterCreation
             default: known[CharmPersonGift - 1] = 1; break;
         }
         thac0 += (byte)DeityRules.Thac0Bonus((sbyte)chosen, IsDwarf(character.Identity.Race));
-        character.Identity = character.Identity with { Deity = (sbyte)chosen };
-        character.Spells = character.Spells with { Known = known };
-        character.Combat = character.Combat with { BaseThac0 = thac0 };
+        character.Identity = character.Identity.With(_w => { _w.Deity = (sbyte)chosen; });
+        character.Spells = character.Spells.With(_w => { _w.Known = known; });
+        character.Combat = character.Combat.With(_w => { _w.BaseThac0 = thac0; });
         return alignments;
     }
 
@@ -344,16 +344,16 @@ public static class CharacterCreation
     /// <summary>chargen.pas:538-549: the alignment, and a mage's robe order (white for 0, 3, 6; red for 1, 4, 7).</summary>
     public static DeathKnightsCharacter SetAlignment(DeathKnightsCharacter character, byte alignment)
     {
-        var identity = character.Identity with { Alignment = (sbyte)alignment };
+        var identity = character.Identity.With(_w => { _w.Alignment = (sbyte)alignment; });
         if (character.Progression.ClassLevels[Mage] > 0)
         {
             if (alignment is 0 or 3 or 6)
             {
-                identity = identity with { RobeOrder = 1 };
+                identity = identity.With(_w => { _w.RobeOrder = 1; });
             }
             else if (alignment is 1 or 4 or 7)
             {
-                identity = identity with { RobeOrder = 2 };
+                identity = identity.With(_w => { _w.RobeOrder = 2; });
             }
         }
         character.Identity = identity;
@@ -383,7 +383,7 @@ public static class CharacterCreation
             var row = StartingAges[race][source];
             age = row.Base + row.Sides * row.Dice;
         }
-        character.Identity = character.Identity with { Age = (ushort)age };
+        character.Identity = character.Identity.With(_w => { _w.Age = (ushort)age; });
         return character;
     }
 
@@ -471,14 +471,13 @@ public static class CharacterCreation
         result.Abilities = abilities;
         result.ExceptionalStrength = exceptional;
         result.BaseExceptionalStrength = exceptional;
-        result.Progression = result.Progression with { ClassLevels = levels };
-        result.Combat = result.Combat with
-        {
-            AttackRate = 2,
-            Unarmed = [new AttackProfile(0, 1, 2, 0), result.Combat.Unarmed[1]],
-            UsesStrength = true,
-            BaseMovement = 12,
-        };
+        result.Progression = result.Progression.With(_w => { _w.ClassLevels = levels; });
+        result.Combat = result.Combat.With(_w => {
+            _w.AttackRate = 2;
+            _w.Unarmed = [new AttackProfile(0, 1, 2, 0), result.Combat.Unarmed[1]];
+            _w.UsesStrength = true;
+            _w.BaseMovement = 12;
+         });
         result.Money = new Money(500, 0, 0);
         result.HitPoints = new HitPoints(0, 0, 0, 0, 0);
 
@@ -501,7 +500,7 @@ public static class CharacterCreation
                 {
                     known[spell - 1] = 1;
                 }
-                result.Spells = result.Spells with { Known = known };
+                result.Spells = result.Spells.With(_w => { _w.Known = known; });
             }
             else if (index == Mage)
             {
@@ -510,7 +509,7 @@ public static class CharacterCreation
                 {
                     known[spell - 1] = 1;
                 }
-                result.Spells = result.Spells with { Known = known };
+                result.Spells = result.Spells.With(_w => { _w.Known = known; });
             }
         }
 

@@ -174,7 +174,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
             {
                 foreach (var member in party)
                 {
-                    member.Character.Identity = member.Character.Identity with { Age = unchecked((ushort)(member.Character.Identity.Age + 1)) };
+                    member.Character.Identity = member.Character.Identity.With(_w => { _w.Age = unchecked((ushort)(member.Character.Identity.Age + 1)); });
                 }
 
                 AgePass = false;
@@ -301,7 +301,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
             }
             else if (step < node.Duration)
             {
-                var aged = node with { Duration = (ushort)(node.Duration - step) };
+                var aged = node.With(_w => { _w.Duration = (ushort)(node.Duration - step); });
                 EffectEngine.ReplaceNode(creature, node, aged);
                 if (ReferenceEquals(node, tail))
                 {
@@ -515,8 +515,8 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
                 }
                 else
                 {
-                    var fixedSpell = memorized[i] with { Pending = false };
-                    creature.Character.Spells = block with { Memorized = [.. block.Memorized.Select(m => m.Slot == fixedSpell.Slot ? fixedSpell : m)] };
+                    var fixedSpell = memorized[i].With(_w => { _w.Pending = false; });
+                    creature.Character.Spells = block.With(_w => { _w.Memorized = [.. block.Memorized.Select(m => m.Slot == fixedSpell.Slot ? fixedSpell : m)]; });
                     block = creature.Character.Spells!;
                     host.SpellPrepared(creature, false, fixedSpell.Spell);
                     done = true;
@@ -573,7 +573,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
                         var spell = (byte)(entry.Spell & 0x7F);
                         var known = creature.Character.Spells!.Known.ToArray();
                         known[spell - 1] = 1;
-                        creature.Character.Spells = creature.Character.Spells with { Known = known };
+                        creature.Character.Spells = creature.Character.Spells.With(_w => { _w.Known = known; });
                         var count = creature.Character.Items.Count;
                         ScrollRules.RemoveSpellFromScroll(creature.Character, scroll, spell);
                         host.SpellPrepared(creature, true, spell);

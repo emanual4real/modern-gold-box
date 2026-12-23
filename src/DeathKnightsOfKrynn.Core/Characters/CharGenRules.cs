@@ -96,7 +96,7 @@ public static class CharGenRules
             body = 5;
         }
 
-        character.Appearance = character.Appearance with { IconHead = head, IconBody = body };
+        character.Appearance = character.Appearance.With(_w => { _w.IconHead = head; _w.IconBody = body; });
     }
 
     /// <summary>
@@ -177,10 +177,10 @@ public static class CharGenRules
             var kind = itemClass == 3 && place == 1 && levels[Cleric] > 0 ? StartingItems[3][0] : StartingItems[itemClass - 1][place - 1];
             if (kind != 0 && templates(kind) is { } template)
             {
-                var item = template with { UnidentifiedMask = (byte)(template.UnidentifiedMask & 0xF8) };
+                var item = template.With(_w => { _w.UnidentifiedMask = (byte)(template.UnidentifiedMask & 0xF8); });
                 if (kind != 91)
                 {
-                    item = item with { Equipped = true };
+                    item = item.With(_w => { _w.Equipped = true; });
                 }
 
                 items.Insert(0, item);
@@ -246,22 +246,21 @@ public static class CharGenRules
                 adjustment = ClassCalculator.ClassConAdj(character, Knight);
             }
 
-            var hp = character.HitPoints with
-            {
-                BaseMaximum = unchecked((byte)(character.HitPoints.BaseMaximum - loss)),
-                Maximum = unchecked((byte)(character.HitPoints.Maximum - (loss + adjustment))),
-            };
+            var hp = character.HitPoints.With(_w => {
+                _w.BaseMaximum = unchecked((byte)(character.HitPoints.BaseMaximum - loss));
+                _w.Maximum = unchecked((byte)(character.HitPoints.Maximum - (loss + adjustment)));
+             });
             if (hp.Current >= hp.Maximum)
             {
-                hp = hp with { Current = hp.Maximum };
+                hp = hp.With(_w => { _w.Current = hp.Maximum; });
             }
 
-            character.Progression = character.Progression with { ClassLevels = levels };
+            character.Progression = character.Progression.With(_w => { _w.ClassLevels = levels; });
             character.HitPoints = hp;
         }
 
-        character.Identity = character.Identity with { KnightOrder = (byte)(character.Identity.KnightOrder + 1) };
+        character.Identity = character.Identity.With(_w => { _w.KnightOrder = (byte)(character.Identity.KnightOrder + 1); });
         ClassCalculator.RecalcClassStats(character, table);
-        character.Progression = character.Progression with { LevelUpReady = (byte)(CharacterRules.CanLevelUp(character) ? 1 : 0) };
+        character.Progression = character.Progression.With(_w => { _w.LevelUpReady = (byte)(CharacterRules.CanLevelUp(character) ? 1 : 0); });
     }
 }

@@ -19,7 +19,7 @@ public sealed class DamageEffectTests
         var striker = ResistanceEffectTests.WithEffect(effect);
         var target = ResistanceEffectTests.Creature(1, 12);
         target.Character = target.Character.With(_w => {
-            _w.Identity = target.Character.Identity with { TypeFlags = targetTypeFlags, ImmunityFlags = targetImmunity };
+            _w.Identity = target.Character.Identity.With(_w => { _w.TypeFlags = targetTypeFlags; _w.ImmunityFlags = targetImmunity; });
          });
         striker.Target = target;
         return (striker, target, ResistanceEffectTests.Engine(inCombat, roll, striker, target));
@@ -79,7 +79,7 @@ public sealed class DamageEffectTests
     {
         var (striker, _, engine) = Pair(105, FailedSave, targetTypeFlags: (byte)flags);
         striker.Character = striker.Character.With(_w => {
-            _w.Progression = striker.Character.Progression with { ClassLevels = [0, 0, 5, 0, 3, 0, 0, 0] };
+            _w.Progression = striker.Character.Progression.With(_w => { _w.ClassLevels = [0, 0, 5, 0, 3, 0, 0, 0]; });
          });
         engine.State.CurrentDamage = 5;
 

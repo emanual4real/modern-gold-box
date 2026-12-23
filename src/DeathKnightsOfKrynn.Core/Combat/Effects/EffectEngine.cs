@@ -746,7 +746,7 @@ public sealed class EffectEngine
 
         creature.Character.Status = status;
         creature.Character.Enabled = enabled;
-        creature.Character.HitPoints = character.HitPoints with { Current = restored > character.HitPoints.Maximum ? character.HitPoints.Maximum : restored };
+        creature.Character.HitPoints = character.HitPoints.With(_w => { _w.Current = restored > character.HitPoints.Maximum ? character.HitPoints.Maximum : restored; });
         return true;
     }
 
@@ -760,7 +760,7 @@ public sealed class EffectEngine
 
         if (Find(creature, Berserk) is not null && creature.Character.Identity.Npc == AnimatedPlayer)
         {
-            creature.Character.Combat = creature.Character.Combat with { Side = 0 };
+            creature.Character.Combat = creature.Character.Combat.With(_w => { _w.Side = 0; });
         }
     }
 
@@ -778,7 +778,7 @@ public sealed class EffectEngine
 
         creature.Character.Status = status;
         creature.Character.Enabled = false;
-        creature.Character.HitPoints = creature.Character.HitPoints with { Current = 0 };
+        creature.Character.HitPoints = creature.Character.HitPoints.With(_w => { _w.Current = 0; });
         RemoveEffectsAtZeroHitPoints(creature);
         // Condition 13 (HIT_POINTS_ZERO) fires no effect in DKK.
         Trigger(13, creature);

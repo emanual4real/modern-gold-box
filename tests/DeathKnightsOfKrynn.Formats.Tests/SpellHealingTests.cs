@@ -14,7 +14,7 @@ public sealed class SpellHealingTests
         sbyte deity = 0, Func<RoundCreature, RoundCreature>? prepare = null, bool noTarget = false)
     {
         var self = ResistanceEffectTests.Creature(0, 5);
-        self.Character = self.Character.With(_w => { _w.Identity = self.Character.Identity with { Deity = deity }; });
+        self.Character = self.Character.With(_w => { _w.Identity = self.Character.Identity.With(_w => { _w.Deity = deity; }); });
         var target = ResistanceEffectTests.Creature(0, 6);
         target.Character = target.Character.With(_w => { _w.HitPoints = new HitPoints(10, 40, 40, 40, 0); });
         target = prepare?.Invoke(target) ?? target;
@@ -132,7 +132,7 @@ public sealed class SpellHealingTests
             _w.Enabled = false;
             _w.Abilities = abilities;
             _w.HitPoints = new HitPoints(0, 30, 30, 30, 0);
-            _w.Identity = c.Identity with { Race = race };
+            _w.Identity = c.Identity.With(_w => { _w.Race = race; });
             _w.Effects = [new Effect(55, 5, 0, 0)];
          });
     }
@@ -230,7 +230,7 @@ public sealed class SpellHealingTests
 
     private static DeathKnightsCharacter Drained(DeathKnightsCharacter c, sbyte[] levels, sbyte[] oldLevels, int experience, int oldExperience) =>
         c.With(_w => {
-            _w.Progression = c.Progression with { ClassLevels = levels, OldClassLevels = oldLevels, Experience = experience, OldExperience = oldExperience };
+            _w.Progression = c.Progression.With(_w => { _w.ClassLevels = levels; _w.OldClassLevels = oldLevels; _w.Experience = experience; _w.OldExperience = oldExperience; });
             _w.HitPoints = new HitPoints(20, 30, 30, 40, 0);
          });
 
@@ -277,7 +277,7 @@ public sealed class SpellHealingTests
         caster.SpellRestoration();
 
         Assert.Equal(before.Progression.ClassLevels, target.Character.Progression.ClassLevels);
-        Assert.Equal(before.HitPoints, target.Character.HitPoints);
+        AssertValue.Equal(before.HitPoints, target.Character.HitPoints);
     }
 
     [Fact]

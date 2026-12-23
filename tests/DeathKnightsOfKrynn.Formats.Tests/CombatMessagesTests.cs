@@ -21,7 +21,7 @@ public sealed class CombatMessagesTests
     private static RoundCreature Hurt(int current, int maximum)
     {
         var c = ResistanceEffectTests.Creature(0, 5);
-        c.Character = c.Character.With(_w => { _w.HitPoints = c.Character.HitPoints with { Current = (byte)current, Maximum = (byte)maximum }; });
+        c.Character = c.Character.With(_w => { _w.HitPoints = c.Character.HitPoints.With(_w => { _w.Current = (byte)current; _w.Maximum = (byte)maximum; }); });
         return c;
     }
 

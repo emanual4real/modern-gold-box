@@ -197,11 +197,10 @@ public static class ClassCalculator
                 var missing = (byte)(hit.Maximum - hit.Current);
                 if (gaining)
                 {
-                    hit = hit with
-                    {
-                        BaseMaximum = (byte)(hit.BaseMaximum + total),
-                        Maximum = (byte)(hit.Maximum + total + secondary),
-                    };
+                    hit = hit.With(_w => {
+                        _w.BaseMaximum = (byte)(hit.BaseMaximum + total);
+                        _w.Maximum = (byte)(hit.Maximum + total + secondary);
+                     });
                 }
                 else
                 {
@@ -212,18 +211,17 @@ public static class ClassCalculator
                         amount = (byte)(hit.Maximum - cap);
                     }
 
-                    hit = hit with
-                    {
-                        BaseMaximum = hit.BaseMaximum > total ? (byte)(hit.BaseMaximum - total) : (byte)0,
-                        Maximum = amount > hit.Maximum ? (byte)0 : (byte)(hit.Maximum - amount),
-                    };
+                    hit = hit.With(_w => {
+                        _w.BaseMaximum = hit.BaseMaximum > total ? (byte)(hit.BaseMaximum - total) : (byte)0;
+                        _w.Maximum = amount > hit.Maximum ? (byte)0 : (byte)(hit.Maximum - amount);
+                     });
                 }
 
-                hit = hit with { Current = missing > hit.Maximum ? (byte)0 : (byte)(hit.Maximum - missing) };
+                hit = hit.With(_w => { _w.Current = missing > hit.Maximum ? (byte)0 : (byte)(hit.Maximum - missing); });
             }
             else
             {
-                hit = hit with { Current = 0, BaseMaximum = 0, Maximum = 0 };
+                hit = hit.With(_w => { _w.Current = 0; _w.BaseMaximum = 0; _w.Maximum = 0; });
             }
 
             character.HitPoints = hit;
@@ -268,11 +266,11 @@ public static class ClassCalculator
         }
 
         character.Spells = RecalcSpellSlots(character);
-        character.Combat = character.Combat with { BaseThac0 = thac0, AttackRate = attackRate };
-        character.Combat = character.Combat with { SavingThrows = RecalcSaves(character) };
+        character.Combat = character.Combat.With(_w => { _w.BaseThac0 = thac0; _w.AttackRate = attackRate; });
+        character.Combat = character.Combat.With(_w => { _w.SavingThrows = RecalcSaves(character); });
         if (levels[Thief] > 0)
         {
-            character.Combat = character.Combat with { ThiefSkills = RecalcThiefSkills(character) };
+            character.Combat = character.Combat.With(_w => { _w.ThiefSkills = RecalcThiefSkills(character); });
         }
 
         byte classMask = 0;
@@ -311,8 +309,8 @@ public static class ClassCalculator
             }
         }
 
-        character.Combat = character.Combat with { ClassMask = classMask };
-        character.Progression = character.Progression with { HighestLevel = highest };
+        character.Combat = character.Combat.With(_w => { _w.ClassMask = classMask; });
+        character.Progression = character.Progression.With(_w => { _w.HighestLevel = highest; });
     }
 
     /// <summary>classcal.pas:RecalcSaves: each of the five saves is the best of the classes' tables, plus Constitution's bonus to save 0.</summary>
@@ -461,7 +459,7 @@ public static class ClassCalculator
             rows.Add([.. Enumerable.Range(1, 8).Select(level => slots[castClass, level])]);
         }
 
-        return block with { Slots = rows, Known = known };
+        return block.With(_w => { _w.Slots = rows; _w.Known = known; });
     }
 
     private static void AddSlots(byte[,] slots, int row, int progression, int firstLevel, int level, int firstSlot, int lastSlot)

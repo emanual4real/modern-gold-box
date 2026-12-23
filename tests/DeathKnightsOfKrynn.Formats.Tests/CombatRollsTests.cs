@@ -47,8 +47,8 @@ public sealed class CombatRollsTests
     {
         var mage = Character(saves: 10);
         mage = mage.With(_w => {
-            _w.Identity = mage.Identity with { RobeOrder = 2 };
-            _w.Progression = mage.Progression with { ClassLevels = [0, 0, 0, 0, 0, 5, 0, 0] };
+            _w.Identity = mage.Identity.With(_w => { _w.RobeOrder = 2; });
+            _w.Progression = mage.Progression.With(_w => { _w.ClassLevels = [0, 0, 0, 0, 0, 5, 0, 0]; });
          });
 
         Assert.False(Rolls(10).RollSavingThrow(mage, 0, 0, _ => 0));
@@ -87,7 +87,7 @@ public sealed class CombatRollsTests
         int hitPoints, byte damage, int expectedHitPoints, CreatureStatus expected, bool enabled)
     {
         var character = Character(saves: 0).With(_w => {
-            _w.HitPoints = Character(saves: 0).HitPoints with { Current = (byte)hitPoints };
+            _w.HitPoints = Character(saves: 0).HitPoints.With(_w => { _w.Current = (byte)hitPoints; });
          });
 
         var hurt = character;
@@ -103,7 +103,7 @@ public sealed class CombatRollsTests
     public void AnAnimatedCreatureAtZeroIsDead()
     {
         var zombie = Character(saves: 0).With(_w => { _w.Status = CreatureStatus.Animated; });
-        zombie = zombie.With(_w => { _w.HitPoints = zombie.HitPoints with { Current = 5 }; });
+        zombie = zombie.With(_w => { _w.HitPoints = zombie.HitPoints.With(_w => { _w.Current = 5; }); });
 
         CombatRolls.InflictDamage(zombie, 5);
         Assert.Equal(CreatureStatus.Dead, zombie.Status);
@@ -119,14 +119,13 @@ public sealed class CombatRollsTests
             _w.Enabled = true;
             _w.Status = CreatureStatus.Okay;
             _w.Effects = [];
-            _w.Identity = character.Identity with { RobeOrder = 0 };
-            _w.Progression = character.Progression with { ClassLevels = [0, 0, 5, 0, 0, 0, 0, 0] };
-            _w.Combat = character.Combat with
-            {
-                SavingThrows = [saves, saves, saves, saves, saves],
-                SaveBonus = saveBonus,
-                FrontArmorClass = 0,
-            };
+            _w.Identity = character.Identity.With(_w => { _w.RobeOrder = 0; });
+            _w.Progression = character.Progression.With(_w => { _w.ClassLevels = [0, 0, 5, 0, 0, 0, 0, 0]; });
+            _w.Combat = character.Combat.With(_w => {
+                _w.SavingThrows = [saves, saves, saves, saves, saves];
+                _w.SaveBonus = saveBonus;
+                _w.FrontArmorClass = 0;
+             });
          });
     }
 

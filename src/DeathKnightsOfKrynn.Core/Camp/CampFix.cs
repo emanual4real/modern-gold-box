@@ -369,7 +369,7 @@ public sealed class CampFix(EffectEngine engine, GameTime time, IReadOnlyList<Ro
             {
                 member.Character.Status = CreatureStatus.Okay;
                 member.Character.Enabled = true;
-                member.Character.HitPoints = member.Character.HitPoints with { Current = 1 };
+                member.Character.HitPoints = member.Character.HitPoints.With(_w => { _w.Current = 1; });
                 host.Announce(member, FleshMessage);
                 StoneToFleshCount--;
             }
@@ -378,7 +378,7 @@ public sealed class CampFix(EffectEngine engine, GameTime time, IReadOnlyList<Ro
             {
                 if (member.Character.HitPoints.Current == 0)
                 {
-                    member.Character.HitPoints = member.Character.HitPoints with { Current = 1 };
+                    member.Character.HitPoints = member.Character.HitPoints.With(_w => { _w.Current = 1; });
                 }
 
                 RemoveLocked(member, Poisoned, SlowPoisonEnd, SlowPoisonHit);
@@ -419,11 +419,11 @@ public sealed class CampFix(EffectEngine engine, GameTime time, IReadOnlyList<Ro
         var constitution = abilities[(int)AbilityIndex.Constitution];
         if (constitution.Current > 0)
         {
-            abilities[(int)AbilityIndex.Constitution] = constitution with { Current = (byte)(constitution.Current - 1) };
+            abilities[(int)AbilityIndex.Constitution] = constitution.With(_w => { _w.Current = (byte)(constitution.Current - 1); });
         }
 
         var con = abilities[(int)AbilityIndex.Constitution].Current;
-        var hp = character.HitPoints with { Current = 1 };
+        var hp = character.HitPoints.With(_w => { _w.Current = 1; });
         var bonus = hp.Maximum > hp.BaseMaximum ? (byte)(hp.Maximum - hp.BaseMaximum) : (byte)0;
         var divisor = 0;
         var levels = character.Progression.ClassLevels;
@@ -455,7 +455,7 @@ public sealed class CampFix(EffectEngine engine, GameTime time, IReadOnlyList<Ro
 
             if (con < 17 || levels[Fighter] > 0 || levels[Knight] > 0 || levels[Paladin] > 0)
             {
-                hp = hp with { Maximum = unchecked((byte)(hp.Maximum - bonus)) };
+                hp = hp.With(_w => { _w.Maximum = unchecked((byte)(hp.Maximum - bonus)); });
             }
         }
 

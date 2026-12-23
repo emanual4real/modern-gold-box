@@ -30,15 +30,14 @@ public sealed class FightAiServicesTests
             _w.Items = items;
             _w.Money = new Money(0, 0, 0);
             _w.Enabled = true;
-            _w.Combat = character.Combat with
-            {
-                Side = side,
-                ClassMask = 0xFF,
-                BaseThac0 = 20,
-                BaseMovement = 12,
-                CurrentMovement = 6,
-                Unarmed = [new AttackProfile(1, 1, 2, 0), new AttackProfile(0, 0, 0, 0)],
-            };
+            _w.Combat = character.Combat.With(_w => {
+                _w.Side = side;
+                _w.ClassMask = 0xFF;
+                _w.BaseThac0 = 20;
+                _w.BaseMovement = 12;
+                _w.CurrentMovement = 6;
+                _w.Unarmed = [new AttackProfile(1, 1, 2, 0), new AttackProfile(0, 0, 0, 0)];
+             });
          }))
         {
             X = x,

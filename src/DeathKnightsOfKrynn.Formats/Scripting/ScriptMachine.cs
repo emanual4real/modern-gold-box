@@ -164,7 +164,7 @@ public sealed class ScriptMachine
         }
         // The shop's items are known to the buyer: the unidentified bits are cleared (eclvm.pas:1603).
         return new ShopEvent(treasure.Select(id => TemplateOf(id)).OfType<DeathKnightsOfKrynn.Core.Characters.Item>()
-            .Select(item => item with { UnidentifiedMask = (byte)(item.UnidentifiedMask & 0xF8) }).ToArray());
+            .Select(item => item.With(_w => { _w.UnidentifiedMask = (byte)(item.UnidentifiedMask & 0xF8); })).ToArray());
     }
 
     // eclvm.pas:EclDump (1445-1451) with CharGen.RemoveCreature(False, True)
@@ -199,8 +199,8 @@ public sealed class ScriptMachine
         {
             order++;
         }
-        creature.Identity = creature.Identity with { CreatureId = id, Npc = (byte)((morale >> 1) | 0x80) };
-        creature.Appearance = creature.Appearance with { PartyOrder = (byte)order };
+        creature.Identity = creature.Identity.With(_w => { _w.CreatureId = id; _w.Npc = (byte)((morale >> 1) | 0x80); });
+        creature.Appearance = creature.Appearance.With(_w => { _w.PartyOrder = (byte)order; });
         if (BaseItems is not null)
         {
             ClassCalculator.RecalcClassStats(creature, BaseItems);
@@ -288,7 +288,7 @@ public sealed class ScriptMachine
                 hitPoints = 1;
                 maximum = 1;
             }
-            creature.HitPoints = creature.HitPoints with { Current = hitPoints, Maximum = maximum };
+            creature.HitPoints = creature.HitPoints.With(_w => { _w.Current = hitPoints; _w.Maximum = maximum; });
         }
         if (creature.Combat.LevelUndead != 0)
         {
@@ -300,7 +300,7 @@ public sealed class ScriptMachine
         combatIcons[slot] = pictureId;
         DeathKnightsCharacter Placed(DeathKnightsCharacter monster)
         {
-            monster.Appearance = monster.Appearance with { PartyOrder = (byte)slot };
+            monster.Appearance = monster.Appearance.With(_w => { _w.PartyOrder = (byte)slot; });
             return monster;
         }
 
@@ -518,7 +518,7 @@ public sealed class ScriptMachine
     {
         monster.Enabled = false;
         monster.Status = CreatureStatus.Dead;
-        monster.HitPoints = monster.HitPoints with { Current = 0 };
+        monster.HitPoints = monster.HitPoints.With(_w => { _w.Current = 0; });
     }
 
     private const ushort SurpriseAddress = 0x7ECB;

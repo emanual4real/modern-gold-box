@@ -200,7 +200,7 @@ public sealed class SpellDamageTests
     public void SlayLivingHurtsAnImmuneOrSavingTargetInstead()
     {
         var immune = Target(1, 6, 10);
-        immune.Character = immune.Character.With(_w => { _w.Identity = immune.Character.Identity with { ImmunityFlags = 0x08 }; });
+        immune.Character = immune.Character.With(_w => { _w.Identity = immune.Character.Identity.With(_w => { _w.ImmunityFlags = 0x08; }); });
         var (caster, engine, _, _) = Setup(others: immune);
         engine.State.SpellTargets.Add(immune);
         caster.SpellSlayLiving();
@@ -238,8 +238,8 @@ public sealed class SpellDamageTests
         {
             var creature = Target(1, 6, 10, maxHp);
             creature.Character = creature.Character.With(_w => {
-                _w.Progression = creature.Character.Progression with { HighestLevel = level };
-                _w.Identity = creature.Character.Identity with { ImmunityFlags = immunity };
+                _w.Progression = creature.Character.Progression.With(_w => { _w.HighestLevel = level; });
+                _w.Identity = creature.Character.Identity.With(_w => { _w.ImmunityFlags = immunity; });
              });
             return creature;
         }

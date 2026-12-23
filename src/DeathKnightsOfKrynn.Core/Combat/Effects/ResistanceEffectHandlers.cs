@@ -145,7 +145,7 @@ internal static class ResistanceEffectHandlers
         {
             var character = call.Creature.Character;
             var healed = unchecked((byte)(character.HitPoints.Current + engine.State.CurrentDamage));
-            call.Creature.Character.HitPoints = character.HitPoints with { Current = healed > character.HitPoints.Maximum ? character.HitPoints.Maximum : healed };
+            call.Creature.Character.HitPoints = character.HitPoints.With(_w => { _w.Current = healed > character.HitPoints.Maximum ? character.HitPoints.Maximum : healed; });
         }
 
         engine.NullifyAttack(0);

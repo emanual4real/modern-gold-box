@@ -21,9 +21,9 @@ public sealed class CombatStartTests
             .ImportCharacter(ChampionsCharacterImporterTests.Source()).Character;
         return character.With(_w => {
             _w.Enabled = enabled;
-            _w.Identity = character.Identity with { Npc = morale };
-            _w.HitPoints = character.HitPoints with { Current = hitPoints, Maximum = 10 };
-            _w.Combat = character.Combat with { Side = side };
+            _w.Identity = character.Identity.With(_w => { _w.Npc = morale; });
+            _w.HitPoints = character.HitPoints.With(_w => { _w.Current = hitPoints; _w.Maximum = 10; });
+            _w.Combat = character.Combat.With(_w => { _w.Side = side; });
          });
     }
 

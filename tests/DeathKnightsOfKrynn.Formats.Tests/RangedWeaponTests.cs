@@ -182,7 +182,7 @@ public sealed class RangedWeaponTests
     private static RoundCreature Creature(byte attackRate, params Item[] items)
     {
         var character = With(items);
-        return new(character.With(_w => { _w.Combat = character.Combat with { AttackRate = attackRate }; }));
+        return new(character.With(_w => { _w.Combat = character.Combat.With(_w => { _w.AttackRate = attackRate; }); }));
     }
 
     private static byte Plain(RoundCreature creature, byte rate) => rate;

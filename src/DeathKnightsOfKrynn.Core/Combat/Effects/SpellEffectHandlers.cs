@@ -55,7 +55,7 @@ internal static class SpellEffectHandlers
         var amount = unchecked((byte)(creature.AttacksLeft1 + creature.AttacksLeft2));
         if (call.Node is { } node && node.Strength > amount)
         {
-            EffectEngine.ReplaceNode(creature, node, node with { Strength = (byte)(node.Strength - amount) });
+            EffectEngine.ReplaceNode(creature, node, node.With(_w => { _w.Strength = (byte)(node.Strength - amount); }));
         }
         else
         {
@@ -117,7 +117,7 @@ internal static class SpellEffectHandlers
         {
             var hitPoints = call.Creature.Character.HitPoints;
             var healed = unchecked((byte)(hitPoints.Current + engine.State.CurrentDamage));
-            call.Creature.Character.HitPoints = hitPoints with { Current = healed > hitPoints.Maximum ? hitPoints.Maximum : healed };
+            call.Creature.Character.HitPoints = hitPoints.With(_w => { _w.Current = healed > hitPoints.Maximum ? hitPoints.Maximum : healed; });
         }
         else if ((mask & 0x04) != 0)
         {
@@ -176,7 +176,7 @@ internal static class SpellEffectHandlers
         {
             engine.NullifyAttack(0);
             var strength = unchecked((byte)(node.Strength - 1));
-            EffectEngine.ReplaceNode(call.Creature, node, node with { Strength = strength });
+            EffectEngine.ReplaceNode(call.Creature, node, node.With(_w => { _w.Strength = strength; }));
             if (strength == 0)
             {
                 engine.RemoveEffect(call.Creature, MirrorImage);

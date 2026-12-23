@@ -103,7 +103,7 @@ public sealed partial class CampMenu
                 if (!extended)
                 {
                     edit = typed == '\b' ? edit.Backspace() : edit.Type(typed);
-                    state.Current!.Identity = state.Current.Identity with { Name = edit.Name };
+                    state.Current!.Identity = state.Current.Identity.With(_w => { _w.Name = edit.Name; });
                 }
             }
             else
@@ -130,7 +130,7 @@ public sealed partial class CampMenu
                 {
                     case DeleteKey when field == CharacterModification.NameField:
                         edit = edit.Delete();
-                        state.Current!.Identity = state.Current.Identity with { Name = edit.Name };
+                        state.Current!.Identity = state.Current.Identity.With(_w => { _w.Name = edit.Name; });
                         break;
                     case Down:
                         field = field + 1 > CharacterModification.HitPointsField ? 0 : field + 1;

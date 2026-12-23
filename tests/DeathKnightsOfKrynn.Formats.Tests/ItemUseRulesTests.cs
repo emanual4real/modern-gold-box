@@ -7,14 +7,14 @@ namespace DeathKnightsOfKrynn.Formats.Tests;
 public sealed class ItemUseRulesTests
 {
     private static Item Thing(byte type = 1, byte effect = 0, byte special = 0, byte charges = 0, byte quantity = 0) =>
-        ResistanceEffectTests.Held(type) with { Effect = effect, Special = special, Charges = charges, Quantity = quantity };
+        ResistanceEffectTests.Held(type).With(_w => { _w.Effect = effect; _w.Special = special; _w.Charges = charges; _w.Quantity = quantity; });
 
     private static DeathKnightsCharacter Character(int level = 0, sbyte value = 0, params Item[] items)
     {
         var member = ResistanceEffectTests.Creature(0, 5).Character;
         var levels = new sbyte[8];
         levels[level] = value;
-        return member.With(_w => { _w.Progression = member.Progression with { ClassLevels = levels }; _w.Items = items; });
+        return member.With(_w => { _w.Progression = member.Progression.With(_w => { _w.ClassLevels = levels; }); _w.Items = items; });
     }
 
     // viewchar.pas:792-797: an effect below $80 is cast as its low seven bits; one at $80 or more is not an effect to use.

@@ -44,18 +44,17 @@ public sealed class CharacterStatsTests
         return character.With(_w => {
             _w.Abilities = abilities;
             _w.ExceptionalStrength = 0;
-            _w.Identity = character.Identity with { Race = race };
+            _w.Identity = character.Identity.With(_w => { _w.Race = race; });
             _w.Items = items;
             _w.Money = new Money(0, 0, 0);
-            _w.Combat = character.Combat with
-            {
-                UsesStrength = usesStrength,
-                BaseArmorClass = armorClass,
-                BaseThac0 = 20,
-                BaseMovement = 12,
-                Side = 1,
-                Unarmed = [new AttackProfile(1, 1, 2, 0), new AttackProfile(0, 0, 0, 0)],
-            };
+            _w.Combat = character.Combat.With(_w => {
+                _w.UsesStrength = usesStrength;
+                _w.BaseArmorClass = armorClass;
+                _w.BaseThac0 = 20;
+                _w.BaseMovement = 12;
+                _w.Side = 1;
+                _w.Unarmed = [new AttackProfile(1, 1, 2, 0), new AttackProfile(0, 0, 0, 0)];
+             });
          });
     }
 

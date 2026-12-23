@@ -10,7 +10,7 @@ public sealed class MoneyRulesTests
     private static DeathKnightsCharacter Person(byte npc = 0, ushort steel = 0, ushort gems = 0, ushort jewelry = 0, ushort load = 0)
     {
         var c = ResistanceEffectTests.Creature(0, 5).Character;
-        return c.With(_w => { _w.Identity = c.Identity with { Npc = npc }; _w.Money = new Money(steel, gems, jewelry); _w.Encumbrance = load; });
+        return c.With(_w => { _w.Identity = c.Identity.With(_w => { _w.Npc = npc; }); _w.Money = new Money(steel, gems, jewelry); _w.Encumbrance = load; });
     }
 
     private static ushort Cap(DeathKnightsCharacter c) => MoneyRules.CarryingCapacity(c);
@@ -36,9 +36,9 @@ public sealed class MoneyRulesTests
         MoneyRules.PoolMoney(party, pool);
         Assert.Equal([15, 2, 1], pool.Coins);
         Assert.True(pool.TreasureActive);
-        Assert.Equal(new Money(0, 0, 0), party[0].Money);
+        AssertValue.Equal(new Money(0, 0, 0), party[0].Money);
         Assert.Equal(0, party[0].Encumbrance);
-        Assert.Equal(new Money(99, 0, 0), party[1].Money);
+        AssertValue.Equal(new Money(99, 0, 0), party[1].Money);
         Assert.Equal(0, party[2].Encumbrance);
     }
 

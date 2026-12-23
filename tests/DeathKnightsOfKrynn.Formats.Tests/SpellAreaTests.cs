@@ -15,7 +15,7 @@ public sealed class SpellAreaTests
     {
         var creature = ResistanceEffectTests.Creature(side, x);
         creature.Y = y;
-        creature.Character = creature.Character.With(_w => { _w.Progression = creature.Character.Progression with { HighestLevel = level }; });
+        creature.Character = creature.Character.With(_w => { _w.Progression = creature.Character.Progression.With(_w => { _w.HighestLevel = level; }); });
         return creature;
     }
 

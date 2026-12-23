@@ -147,7 +147,7 @@ public sealed class AreaAndYellTests
     public void AYellSkipsTheDullTheHelplessAndTheDown()
     {
         var (engine, yeller, enemy) = Yell(1, e => e.Character = e.Character.With(_w => {
-            _w.Abilities = [.. e.Character.Abilities.Select((a, i) => i == 1 ? a with { Current = 3 } : a)];
+            _w.Abilities = [.. e.Character.Abilities.Select((a, i) => i == 1 ? a.With(_w => { _w.Current = 3; }) : a)];
          }));
         engine.YellTaunt(yeller);
         Assert.Empty(enemy.Character.Effects);

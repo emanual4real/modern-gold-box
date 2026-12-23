@@ -95,15 +95,15 @@ public sealed class BaseItemTests
     {
         var character = CombatRollsTests.Character(saves: 10);
         return character.With(_w => {
-            _w.Identity = character.Identity with { Alignment = alignment };
-            _w.Combat = character.Combat with { HandsEquipped = handsEquipped };
+            _w.Identity = character.Identity.With(_w => { _w.Alignment = alignment; });
+            _w.Combat = character.Combat.With(_w => { _w.HandsEquipped = handsEquipped; });
          });
     }
 
     private static DeathKnightsCharacter Foe(sbyte levelUndead)
     {
         var character = CombatRollsTests.Character(saves: 10);
-        return character.With(_w => { _w.Combat = character.Combat with { LevelUndead = levelUndead }; });
+        return character.With(_w => { _w.Combat = character.Combat.With(_w => { _w.LevelUndead = levelUndead; }); });
     }
 
     private static BaseItem Sword(byte hands = 1, byte rolls = 1, byte dice = 8, byte modifier = 0, byte rate = 0, byte flags = 0) =>

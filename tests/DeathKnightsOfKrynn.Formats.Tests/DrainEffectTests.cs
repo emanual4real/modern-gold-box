@@ -21,11 +21,10 @@ public sealed class DrainEffectTests
         creature.Character = creature.Character.With(_w => {
             _w.Abilities = abilities;
             _w.Spells = spells;
-            _w.Identity = creature.Character.Identity with { Deity = (sbyte)deity, RobeOrder = robeOrder, KnightOrder = 1 };
-            _w.Progression = creature.Character.Progression with
-            {
-                ClassLevels = levels, OldClassLevels = new sbyte[8], Experience = experience, OldExperience = 0,
-            };
+            _w.Identity = creature.Character.Identity.With(_w => { _w.Deity = (sbyte)deity; _w.RobeOrder = robeOrder; _w.KnightOrder = 1; });
+            _w.Progression = creature.Character.Progression.With(_w => {
+                _w.ClassLevels = levels; _w.OldClassLevels = new sbyte[8]; _w.Experience = experience; _w.OldExperience = 0;
+             });
             _w.HitPoints = new HitPoints(maximum, maximum, maximum, 0, 0);
          });
         return creature;
@@ -70,12 +69,12 @@ public sealed class DrainEffectTests
     {
         var character = Victim([0, 0, 0, 0, 0, 0, 0, 0], 0).Character;
         Assert.Equal(0, ClassCalculator.ClassSuborderIndex(character, 0));
-        Assert.Equal(1, ClassCalculator.ClassSuborderIndex(character.With(_w => { _w.Identity = character.Identity with { Deity = 5 }; }), 0));
+        Assert.Equal(1, ClassCalculator.ClassSuborderIndex(character.With(_w => { _w.Identity = character.Identity.With(_w => { _w.Deity = 5; }); }), 0));
         Assert.Equal(2, ClassCalculator.ClassSuborderIndex(character, 2));
         Assert.Equal(3, ClassCalculator.ClassSuborderIndex(character, 7)); // knight order 1
         Assert.Equal(6, ClassCalculator.ClassSuborderIndex(character, 4));
         Assert.Equal(8, ClassCalculator.ClassSuborderIndex(character, 5));
-        Assert.Equal(7, ClassCalculator.ClassSuborderIndex(character.With(_w => { _w.Identity = character.Identity with { RobeOrder = 1 }; }), 5));
+        Assert.Equal(7, ClassCalculator.ClassSuborderIndex(character.With(_w => { _w.Identity = character.Identity.With(_w => { _w.RobeOrder = 1; }); }), 5));
         Assert.Equal(9, ClassCalculator.ClassSuborderIndex(character, 6));
         Assert.Equal(10, ClassCalculator.ClassSuborderIndex(character, 3));
     }

@@ -24,8 +24,8 @@ public sealed class CombatPlacementTests
         return new PlacementCreature(
             character.With(_w => {
                 _w.Enabled = enabled;
-                _w.Combat = character.Combat with { Side = side };
-                _w.Appearance = character.Appearance with { IconDimensions = icon };
+                _w.Combat = character.Combat.With(_w => { _w.Side = side; });
+                _w.Appearance = character.Appearance.With(_w => { _w.IconDimensions = icon; });
              }),
             party);
     }

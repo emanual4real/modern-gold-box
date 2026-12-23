@@ -24,7 +24,7 @@ public sealed class NonWeaponDamageTests
             _w.Status = status;
             _w.Enabled = enabled;
             _w.Effects = effects;
-            _w.HitPoints = creature.Character.HitPoints with { Current = (byte)hitPoints, Maximum = 20 };
+            _w.HitPoints = creature.Character.HitPoints.With(_w => { _w.Current = (byte)hitPoints; _w.Maximum = 20; });
          });
         return creature;
     }
@@ -247,7 +247,7 @@ public sealed class NonWeaponDamageTests
     public void TheHitPointSumWrapsAsAByteBeforeTheCap()
     {
         var creature = Target(200);
-        creature.Character = creature.Character.With(_w => { _w.HitPoints = creature.Character.HitPoints with { Maximum = 250 }; });
+        creature.Character = creature.Character.With(_w => { _w.HitPoints = creature.Character.HitPoints.With(_w => { _w.Maximum = 250; }); });
         var engine = Engine(false, 1, creature);
 
         engine.RestoreHitPoints(creature, 100, false);

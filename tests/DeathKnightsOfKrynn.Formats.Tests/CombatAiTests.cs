@@ -24,10 +24,10 @@ public sealed class CombatAiTests
         return new(character.With(_w => {
             _w.Enabled = true;
             _w.Abilities = abilities;
-            _w.Identity = character.Identity with { Npc = npc };
-            _w.HitPoints = character.HitPoints with { Current = hitPoints, Maximum = maximum };
-            _w.Progression = character.Progression with { ClassLevels = levels ?? [0, 0, 0, 0, 0, 0, 0, 0] };
-            _w.Combat = character.Combat with { Side = side };
+            _w.Identity = character.Identity.With(_w => { _w.Npc = npc; });
+            _w.HitPoints = character.HitPoints.With(_w => { _w.Current = hitPoints; _w.Maximum = maximum; });
+            _w.Progression = character.Progression.With(_w => { _w.ClassLevels = levels ?? [0, 0, 0, 0, 0, 0, 0, 0]; });
+            _w.Combat = character.Combat.With(_w => { _w.Side = side; });
             _w.Spells = character.Spells;
          }))
         {

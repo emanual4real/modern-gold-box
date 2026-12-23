@@ -118,12 +118,11 @@ public static class CharacterStats
             var current = combat.Current.ToArray();
             for (var index = 0; index < 2; index++)
             {
-                current[index] = current[index] with
-                {
-                    Rolls = combat.Unarmed[index].Rolls,
-                    Dice = combat.Unarmed[index].Dice,
-                    Modifier = combat.Unarmed[index].Modifier,
-                };
+                current[index] = current[index].With(_w => {
+                    _w.Rolls = combat.Unarmed[index].Rolls;
+                    _w.Dice = combat.Unarmed[index].Dice;
+                    _w.Modifier = combat.Unarmed[index].Modifier;
+                 });
             }
 
             var adjustments = new sbyte[5];
@@ -135,7 +134,7 @@ public static class CharacterStats
             if (weapon is null)
             {
                 thac0 = (byte)(StrToHitAdjust(character) + thac0);
-                current[0] = current[0] with { Modifier = (sbyte)(StrDamageAdjust(character) + current[0].Modifier) };
+                current[0] = current[0].With(_w => { _w.Modifier = (sbyte)(StrDamageAdjust(character) + current[0].Modifier); });
             }
             else
             {
@@ -168,17 +167,16 @@ public static class CharacterStats
             var rear = (byte)(adjustments[4] + adjustments[2] + adjustments[3] - 1 - 1);
             character.Encumbrance = encumbrance;
             character.ItemCount = (byte)character.Items.Count;
-            character.Combat = combat with
-            {
-                HandsEquipped = slots.HandsEquipped,
-                Current = current,
-                SaveBonus = saveBonus,
-                FrontArmorClass = ArmorClassOffset - armorClass,
-                RearArmorClass = ArmorClassOffset - rear,
-                AdjustedThac0 = thac0,
-            };
+            character.Combat = combat.With(_w => {
+                _w.HandsEquipped = slots.HandsEquipped;
+                _w.Current = current;
+                _w.SaveBonus = saveBonus;
+                _w.FrontArmorClass = ArmorClassOffset - armorClass;
+                _w.RearArmorClass = ArmorClassOffset - rear;
+                _w.AdjustedThac0 = thac0;
+             });
             var rate = CharacterMovement.Recalculate(character, table, partyMoveModifier);
-            character.Combat = character.Combat with { CurrentMovement = (byte)(rate / 2) };
+            character.Combat = character.Combat.With(_w => { _w.CurrentMovement = (byte)(rate / 2); });
             return equippedWeight;
         }
     }
@@ -232,7 +230,7 @@ public static class CharacterStats
             }
 
             thac0 = (byte)(thac0 + plus);
-            return (thac0, profile with { Rolls = info.DamageRolls, Dice = info.DamageDice, Modifier = modifier });
+            return (thac0, profile.With(_w => { _w.Rolls = info.DamageRolls; _w.Dice = info.DamageDice; _w.Modifier = modifier; }));
         }
     }
 

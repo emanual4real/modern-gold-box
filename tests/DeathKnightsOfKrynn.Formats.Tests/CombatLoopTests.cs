@@ -46,7 +46,7 @@ public sealed class CombatLoopTests
         return new(character.With(_w => {
             _w.Enabled = true;
             _w.Abilities = abilities;
-            _w.Combat = character.Combat with { Side = side };
+            _w.Combat = character.Combat.With(_w => { _w.Side = side; });
          }));
     }
 

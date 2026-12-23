@@ -83,7 +83,7 @@ internal static class DrainEffectHandlers
             var hit = character.HitPoints;
             if (hit.OldMaximum <= hit.Maximum)
             {
-                hit = hit with { OldMaximum = hit.Maximum };
+                hit = hit.With(_w => { _w.OldMaximum = hit.Maximum; });
             }
 
             var bestClass = ClassCalculator.ClassSuborderIndex(character, (byte)bestIndex);
@@ -95,13 +95,12 @@ internal static class DrainEffectHandlers
             };
             levels[bestIndex] = (sbyte)(levels[bestIndex] - 1);
             character.HitPoints = hit;
-            character.Progression = progression with
-            {
-                ClassLevels = levels,
-                OldClassLevels = old,
-                OldExperience = oldExperience,
-                Experience = lower + (upper - lower) / 2,
-            };
+            character.Progression = progression.With(_w => {
+                _w.ClassLevels = levels;
+                _w.OldClassLevels = old;
+                _w.OldExperience = oldExperience;
+                _w.Experience = lower + (upper - lower) / 2;
+             });
             ClassCalculator.AdjustLevelHitPoints(character, ClassTables.TrainingClassBits[bestIndex], activeCount, false, engine.Roll);
             ClassCalculator.RecalcClassStats(character, engine.Services.ItemTable);
             ForgetExcessSpells(character, engine.Services.RobeMoonPhase(character.Identity.RobeOrder));
@@ -186,6 +185,6 @@ internal static class DrainEffectHandlers
             }
         }
 
-        character.Spells = block with { Memorized = [.. block.Memorized.Where(spell => !forgotten.Contains(spell.Slot))] };
+        character.Spells = block.With(_w => { _w.Memorized = [.. block.Memorized.Where(spell => !forgotten.Contains(spell.Slot))]; });
     }
 }

@@ -286,7 +286,7 @@ internal sealed class FightAiServices(
         creature.Character.Status = status;
         creature.Character.HitPoints = status == CreatureStatus.Running
                 ? creature.Character.HitPoints
-                : creature.Character.HitPoints with { Current = 0 };
+                : creature.Character.HitPoints.With(_w => { _w.Current = 0; });
         CombatAi.EndActions(creature);
     }
 

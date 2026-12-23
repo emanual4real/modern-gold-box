@@ -25,7 +25,7 @@ public sealed class CampRulesTests
         var levels = c.Progression.ClassLevels.ToArray();
         levels[0] = clericLevel;
         return c.With(_w => {
-            _w.Progression = c.Progression with { ClassLevels = levels };
+            _w.Progression = c.Progression.With(_w => { _w.ClassLevels = levels; });
             _w.Spells = new SpellBlock([.. memorized ?? []], new byte[114], Slots(slots));
          });
     }
@@ -105,7 +105,7 @@ public sealed class CampRulesTests
     public void SpecialSlotsFollowTheDeity(int deity, int expected)
     {
         var c = Caster();
-        c = c.With(_w => { _w.Identity = c.Identity with { Deity = (sbyte)deity }; });
+        c = c.With(_w => { _w.Identity = c.Identity.With(_w => { _w.Deity = (sbyte)deity; }); });
         Assert.Equal(expected, CampRules.SpellSlotsRemaining(c, 0, 2, out _));
     }
 
@@ -113,7 +113,7 @@ public sealed class CampRulesTests
     public void SpecialSlotsLoseTheMemorizedGifts()
     {
         var c = Caster([new MemorizedSpell(0, 102, false)]);
-        c = c.With(_w => { _w.Identity = c.Identity with { Deity = 4 }; });
+        c = c.With(_w => { _w.Identity = c.Identity.With(_w => { _w.Deity = 4; }); });
         Assert.Equal(2, CampRules.SpellSlotsRemaining(c, 0, 2, out _));
     }
 
@@ -140,7 +140,7 @@ public sealed class CampRulesTests
         Assert.Equal(0, shown.BonusSlots);
         var levels = c.Progression.ClassLevels.ToArray();
         levels[5] = 3;
-        var mage = c.With(_w => { _w.Progression = c.Progression with { ClassLevels = levels }; _w.Identity = c.Identity with { RobeOrder = 1 }; });
+        var mage = c.With(_w => { _w.Progression = c.Progression.With(_w => { _w.ClassLevels = levels; }); _w.Identity = c.Identity.With(_w => { _w.RobeOrder = 1; }); });
         Assert.Equal(2, CampRules.DisplaySpellSlots(mage, 2).BonusSlots);
         Assert.Equal(1, CampRules.DisplaySpellSlots(mage, 1).BonusSlots);
         Assert.Equal(0, CampRules.DisplaySpellSlots(mage, 3).BonusSlots);
@@ -194,7 +194,7 @@ public sealed class CampRulesTests
         Assert.Equal(ScribeResult.AlreadyScribing, CampRules.TryMarkScribe(c, one));
         var known = c.Spells!.Known.ToArray();
         known[one - 1] = 1;
-        c = c.With(_w => { _w.Spells = c.Spells with { Known = known }; });
+        c = c.With(_w => { _w.Spells = c.Spells.With(_w => { _w.Known = known; }); });
         Assert.Equal(ScribeResult.AlreadyKnown, CampRules.TryMarkScribe(c, one));
         var empty = Caster(null, s => s[0][0] = 1);
         Assert.Equal(ScribeResult.NotOnAnItem, CampRules.TryMarkScribe(empty, one));
@@ -351,7 +351,7 @@ public sealed class CampRulesTests
         a.Character = a.Character.With(_w => { _w.Spells = new SpellBlock([new MemorizedSpell(0, 75, false)], new byte[114], Slots()); });
         var con = b.Character.Abilities.ToArray();
         con[4] = new AbilityScore(15, 15);
-        b.Character = b.Character.With(_w => { _w.Status = CreatureStatus.Dead; _w.Enabled = false; _w.Abilities = con; _w.Identity = b.Character.Identity with { Race = Race.Human }; });
+        b.Character = b.Character.With(_w => { _w.Status = CreatureStatus.Dead; _w.Enabled = false; _w.Abilities = con; _w.Identity = b.Character.Identity.With(_w => { _w.Race = Race.Human; }); });
         fix.RollMemorizedCures();
         fix.CureStatusEffects(host);
         Assert.Equal(CreatureStatus.Okay, b.Character.Status);
@@ -367,7 +367,7 @@ public sealed class CampRulesTests
         var (fix, a, b, _) = FixSetup(roll: 3);
         var host = new Host();
         a.Character = a.Character.With(_w => { _w.Spells = new SpellBlock([new MemorizedSpell(0, 75, false)], new byte[114], Slots()); });
-        b.Character = b.Character.With(_w => { _w.Status = CreatureStatus.Dead; _w.Identity = b.Character.Identity with { Race = Race.HalfElf }; });
+        b.Character = b.Character.With(_w => { _w.Status = CreatureStatus.Dead; _w.Identity = b.Character.Identity.With(_w => { _w.Race = Race.HalfElf; }); });
         fix.RollMemorizedCures();
         fix.CureStatusEffects(host);
         Assert.Equal(CreatureStatus.Dead, b.Character.Status);
@@ -414,8 +414,8 @@ public sealed class CampRulesTests
         var (fix, a, b, _) = FixSetup();
         var host = new Host();
         Assert.False(fix.Run(true, host));
-        a.Character = a.Character.With(_w => { _w.HitPoints = a.Character.HitPoints with { Current = 20 }; });
-        b.Character = b.Character.With(_w => { _w.HitPoints = b.Character.HitPoints with { Current = 20 }; });
+        a.Character = a.Character.With(_w => { _w.HitPoints = a.Character.HitPoints.With(_w => { _w.Current = 20; }); });
+        b.Character = b.Character.With(_w => { _w.HitPoints = b.Character.HitPoints.With(_w => { _w.Current = 20; }); });
         Assert.False(fix.Run(false, host));
         Assert.Empty(host.Log);
     }

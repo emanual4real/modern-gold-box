@@ -314,13 +314,12 @@ public sealed class AttackResolver(
             {
                 var weapon = table[held.Type];
                 var current = attacker.Character.Combat.Current.ToArray();
-                current[0] = current[0] with
-                {
-                    Rolls = weapon.DamageRollsLarge,
-                    Dice = weapon.DamageDiceLarge,
-                    Modifier = unchecked((sbyte)(current[0].Modifier - (sbyte)weapon.DamageModifier + (sbyte)weapon.DamageModifierLarge)),
-                };
-                attacker.Character.Combat = attacker.Character.Combat with { Current = current };
+                current[0] = current[0].With(_w => {
+                    _w.Rolls = weapon.DamageRollsLarge;
+                    _w.Dice = weapon.DamageDiceLarge;
+                    _w.Modifier = unchecked((sbyte)(current[0].Modifier - (sbyte)weapon.DamageModifier + (sbyte)weapon.DamageModifierLarge));
+                 });
+                attacker.Character.Combat = attacker.Character.Combat.With(_w => { _w.Current = current; });
             }
 
             RecalcStats(defender);
@@ -480,7 +479,7 @@ public sealed class AttackResolver(
         var current = character.Items[index];
         if (current.Quantity > 0)
         {
-            current = current with { Quantity = unchecked((byte)(current.Quantity - AttacksMade[1])) };
+            current = current.With(_w => { _w.Quantity = unchecked((byte)(current.Quantity - AttacksMade[1])); });
             var items = character.Items.ToArray();
             items[index] = current;
             attacker.Character.Items = items;
@@ -494,7 +493,7 @@ public sealed class AttackResolver(
 
         if (RangedWeapons.HasThrowableWeapon(character, table) && current.Effect != SpiritualHammer)
         {
-            state.Treasure.Drop(current with { Equipped = false });
+            state.Treasure.Drop(current.With(_w => { _w.Equipped = false; }));
         }
 
         attacker.Character.Items = character.Items.Where((_, position) => position != index).ToArray();

@@ -138,12 +138,12 @@ public sealed class CombatRolls(IRandom random)
         character.Status = status;
         if (status is CreatureStatus.Okay or CreatureStatus.Animated)
         {
-            character.HitPoints = character.HitPoints with { Current = (byte)remaining };
+            character.HitPoints = character.HitPoints.With(_w => { _w.Current = (byte)remaining; });
         }
         else
         {
             character.Enabled = false;
-            character.HitPoints = character.HitPoints with { Current = 0 };
+            character.HitPoints = character.HitPoints.With(_w => { _w.Current = 0; });
         }
     }
 

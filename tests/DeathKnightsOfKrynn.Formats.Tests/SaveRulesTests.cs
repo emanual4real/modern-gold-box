@@ -12,7 +12,7 @@ public sealed class SaveRulesTests
     private static DeathKnightsCharacter Person(string name = "Tarl", byte npc = 0, byte order = 255)
     {
         var c = ResistanceEffectTests.Creature(0, 5).Character;
-        return c.With(_w => { _w.Identity = c.Identity with { Name = name, Npc = npc }; _w.Appearance = c.Appearance with { PartyOrder = order }; });
+        return c.With(_w => { _w.Identity = c.Identity.With(_w => { _w.Name = name; _w.Npc = npc; }); _w.Appearance = c.Appearance.With(_w => { _w.PartyOrder = order; }); });
     }
 
     [Theory]

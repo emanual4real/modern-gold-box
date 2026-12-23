@@ -34,7 +34,7 @@ internal static class MiscEffectHandlers
         if (call.Removed)
         {
             var level = call.Creature.Character.Progression.ClassLevels[PaladinClass];
-            call.Creature.Character.Identity = call.Creature.Character.Identity with { CureAbility = unchecked((byte)((level / 5) + 1)) };
+            call.Creature.Character.Identity = call.Creature.Character.Identity.With(_w => { _w.CureAbility = unchecked((byte)((level / 5) + 1)); });
         }
     }
 
@@ -68,7 +68,7 @@ internal static class MiscEffectHandlers
         {
             var hitPoints = call.Creature.Character.HitPoints;
             var healed = unchecked((byte)(hitPoints.Current + engine.State.CurrentDiceCount));
-            call.Creature.Character.HitPoints = hitPoints with { Current = healed > hitPoints.Maximum ? hitPoints.Maximum : healed };
+            call.Creature.Character.HitPoints = hitPoints.With(_w => { _w.Current = healed > hitPoints.Maximum ? hitPoints.Maximum : healed; });
         }
         else if ((mask & 0x03) != 0 && (mask & 0x08) != 0)
         {

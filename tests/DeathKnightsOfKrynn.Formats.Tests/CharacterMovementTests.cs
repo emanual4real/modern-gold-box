@@ -38,7 +38,7 @@ public sealed class CharacterMovementTests
             _w.Encumbrance = encumbrance;
             _w.Items = items ?? [];
             _w.Effects = [.. effects.Select(kind => new Effect((byte)kind, 5, 0, 0))];
-            _w.Combat = character.Combat with { BaseMovement = movement, CurrentMovement = 0, Side = side };
+            _w.Combat = character.Combat.With(_w => { _w.BaseMovement = movement; _w.CurrentMovement = 0; _w.Side = side; });
          });
     }
 

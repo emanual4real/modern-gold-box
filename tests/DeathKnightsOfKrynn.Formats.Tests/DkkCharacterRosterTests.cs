@@ -20,7 +20,7 @@ public sealed class DkkCharacterRosterTests : IDisposable
     private static DeathKnightsCharacter Hero(string name)
     {
         var c = ResistanceEffectTests.Creature(0, 5).Character;
-        return c.With(_w => { _w.Identity = c.Identity with { Name = name }; });
+        return c.With(_w => { _w.Identity = c.Identity.With(_w => { _w.Name = name; }); });
     }
 
     [Theory]

@@ -68,10 +68,9 @@ public static class CampRules
     }
 
     /// <summary>The 74 bytes back as a block's memorized list (a zero byte is an empty slot).</summary>
-    public static SpellBlock WithMemorized(SpellBlock block, byte[] bytes) => block with
-    {
-        Memorized = [.. bytes.Select((value, slot) => new MemorizedSpell(slot, (byte)(value & 0x7F), value > 0x7F)).Where((_, slot) => bytes[slot] != 0)],
-    };
+    public static SpellBlock WithMemorized(SpellBlock block, byte[] bytes) => block.With(_w => {
+        _w.Memorized = [.. bytes.Select((value, slot) => new MemorizedSpell(slot, (byte)(value & 0x7F), value > 0x7F)).Where((_, slot) => bytes[slot] != 0)];
+     });
 
     private static int LevelOf(byte spell) => SpellTable.Get((byte)(spell & 0x7F))?.Level ?? 0;
 
@@ -138,14 +137,14 @@ public static class CampRules
     /// <summary>camp.pas:ResetMemorize (168-): drops the pending spells and the preparation time.</summary>
     public static void ResetMemorize(DeathKnightsCharacter character)
     {
-        character.Spells = character.Spells is { } block ? block with { Memorized = [.. block.Memorized.Where(m => !m.Pending)] } : null;
+        character.Spells = character.Spells is { } block ? block.With(_w => { _w.Memorized = [.. block.Memorized.Where(m => !m.Pending)]; }) : null;
         character.SpellPreparation = 0;
     }
 
     /// <summary>camp.pas:ResetScribe (180-): clears the pending flag of every scroll spell on the readable items.</summary>
     public static void ResetScribe(DeathKnightsCharacter character) =>
         character.Items = [.. character.Items.Select(item => ItemRules.ItemReadable(item) && item.ScrollSpells is { } list
-            ? item with { ScrollSpells = [.. list.Select(s => s with { Pending = false })] }
+            ? item.With(_w => { _w.ScrollSpells = [.. list.Select(s => s.With(_w => { _w.Pending = false; }))]; })
             : item)];
 
     /// <summary>camp.pas:ResetPartySpellActivities (193-): clears every member's scribing marks.</summary>
@@ -441,8 +440,8 @@ public static class CampRules
             if (index >= 0)
             {
                 var spells = list.ToArray();
-                spells[index] = spells[index] with { Pending = true };
-                items[at] = items[at] with { ScrollSpells = spells };
+                spells[index] = spells[index].With(_w => { _w.Pending = true; });
+                items[at] = items[at].With(_w => { _w.ScrollSpells = spells; });
                 character.Items = items;
                 return ScribeResult.Marked;
             }

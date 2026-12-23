@@ -103,7 +103,7 @@ internal sealed class CharacterWindow(ScriptMachine machine)
                 }
                 break;
             case 0xB8:
-                c.Identity = c.Identity with { Npc = (byte)value };
+                c.Identity = c.Identity.With(_w => { _w.Npc = (byte)value; });
                 break;
             case >= 0xC3 and <= 0xC8:
                 c.Money = WithCoin(c.Money, (offset - 0xC3) / 2, value);
@@ -120,15 +120,15 @@ internal sealed class CharacterWindow(ScriptMachine machine)
                 switch (value)
                 {
                     case 0 or 0x80:
-                        c.Combat = c.Combat with { Side = 0, QuickFight = (byte)(value == 0x80 ? 1 : 0) };
+                        c.Combat = c.Combat.With(_w => { _w.Side = 0; _w.QuickFight = (byte)(value == 0x80 ? 1 : 0); });
                         break;
                     case 0x81:
-                        c.Combat = c.Combat with { Side = 1, QuickFight = 1 };
+                        c.Combat = c.Combat.With(_w => { _w.Side = 1; _w.QuickFight = 1; });
                         break;
                 }
                 break;
             case 0x119:
-                c.HitPoints = c.HitPoints with { Current = (byte)value };
+                c.HitPoints = c.HitPoints.With(_w => { _w.Current = (byte)value; });
                 break;
             // Unimplemented: $7F12 (offset $312), which swaps to a disk
             // (DaxIo.PushState, eclmenu.pas:508).
@@ -170,7 +170,7 @@ internal sealed class CharacterWindow(ScriptMachine machine)
         {
             memorized.Add(new MemorizedSpell(slot, (byte)(raw & 0x7F), (raw & 0x80) != 0));
         }
-        return spells with { Memorized = memorized.OrderBy(m => m.Slot).ToList() };
+        return spells.With(_w => { _w.Memorized = memorized.OrderBy(m => m.Slot).ToList(); });
     }
 
     private static ushort Coin(Money money, int index) => index switch
@@ -182,9 +182,9 @@ internal sealed class CharacterWindow(ScriptMachine machine)
 
     private static Money WithCoin(Money money, int index, ushort value) => index switch
     {
-        0 => money with { Steel = value },
-        1 => money with { Gems = value },
-        _ => money with { Jewelry = value },
+        0 => money.With(_w => { _w.Steel = value; }),
+        1 => money.With(_w => { _w.Gems = value; }),
+        _ => money.With(_w => { _w.Jewelry = value; }),
     };
 
     private static ushort ClassMask(DeathKnightsCharacter c)

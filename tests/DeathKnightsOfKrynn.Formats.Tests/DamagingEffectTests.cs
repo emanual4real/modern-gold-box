@@ -21,7 +21,7 @@ public sealed class DamagingEffectTests
         var creature = ResistanceEffectTests.Creature(side, x);
         creature.Character = creature.Character.With(_w => {
             _w.Effects = effects;
-            _w.HitPoints = creature.Character.HitPoints with { Current = (byte)hitPoints, Maximum = 20 };
+            _w.HitPoints = creature.Character.HitPoints.With(_w => { _w.Current = (byte)hitPoints; _w.Maximum = 20; });
          });
         return creature;
     }

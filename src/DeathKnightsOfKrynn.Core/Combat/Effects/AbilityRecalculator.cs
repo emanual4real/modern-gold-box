@@ -192,14 +192,14 @@ internal static class AbilityRecalculator
                         }
                     }
 
-                    abilities[Strength] = abilities[Strength] with { Current = overrideValue != 255 ? overrideValue : bestBase };
+                    abilities[Strength] = abilities[Strength].With(_w => { _w.Current = overrideValue != 255 ? overrideValue : bestBase; });
                     creature.Character.Abilities = abilities;
                     creature.Character.ExceptionalStrength = overrideValue != 255 ? (byte)0 : bestExceptional;
                     break;
                 case Constitution:
                     byte factorCount = 0;
                     var oldMaximum = character.HitPoints.Maximum;
-                    var hit = character.HitPoints with { Maximum = character.HitPoints.BaseMaximum };
+                    var hit = character.HitPoints.With(_w => { _w.Maximum = character.HitPoints.BaseMaximum; });
                     for (var index = 0; index < 8; index++)
                     {
                         var factor = (byte)character.Progression.ClassLevels[index];
@@ -220,20 +220,19 @@ internal static class AbilityRecalculator
                     }
 
                     accumulated = factorCount == 0 ? (byte)0 : (byte)(accumulated / factorCount);
-                    hit = hit with { Maximum = (byte)(hit.Maximum + accumulated) };
+                    hit = hit.With(_w => { _w.Maximum = (byte)(hit.Maximum + accumulated); });
                     if (hit.Maximum > oldMaximum)
                     {
-                        hit = hit with { Current = (byte)(hit.Current + hit.Maximum - oldMaximum) };
+                        hit = hit.With(_w => { _w.Current = (byte)(hit.Current + hit.Maximum - oldMaximum); });
                     }
                     else if (hit.Maximum < oldMaximum)
                     {
-                        hit = hit with
-                        {
-                            Current = hit.Current > oldMaximum - hit.Maximum ? (byte)(hit.Current - (oldMaximum - hit.Maximum)) : (byte)0,
-                        };
+                        hit = hit.With(_w => {
+                            _w.Current = hit.Current > oldMaximum - hit.Maximum ? (byte)(hit.Current - (oldMaximum - hit.Maximum)) : (byte)0;
+                         });
                     }
 
-                    abilities[Constitution] = abilities[Constitution] with { Current = bestBase };
+                    abilities[Constitution] = abilities[Constitution].With(_w => { _w.Current = bestBase; });
                     creature.Character.Abilities = abilities;
                     creature.Character.HitPoints = hit;
                     if (bestBase >= 20)
@@ -250,7 +249,7 @@ internal static class AbilityRecalculator
 
                     break;
                 case Dexterity:
-                    abilities[Dexterity] = abilities[Dexterity] with { Current = overrideValue != 255 ? overrideValue : bestBase };
+                    abilities[Dexterity] = abilities[Dexterity].With(_w => { _w.Current = overrideValue != 255 ? overrideValue : bestBase; });
                     creature.Character.Abilities = abilities;
                     break;
                 case Charisma:
@@ -259,7 +258,7 @@ internal static class AbilityRecalculator
                         bestBase += friends.Strength;
                     }
 
-                    abilities[Charisma] = abilities[Charisma] with { Current = bestBase };
+                    abilities[Charisma] = abilities[Charisma].With(_w => { _w.Current = bestBase; });
                     creature.Character.Abilities = abilities;
                     break;
             }

@@ -43,7 +43,7 @@ public sealed class TreasurePile
     public void AddAtHead(Item item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        items.Insert(0, item with { Equipped = false });
+        items.Insert(0, item.With(_w => { _w.Equipped = false; }));
     }
 
     /// <summary>

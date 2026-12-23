@@ -25,7 +25,7 @@ public sealed class CombatSpecialActionsTests
     private static RoundCreature Undead(int x, sbyte level, sbyte side = 1)
     {
         var undead = AttackResolverTests.At(side, x, 10);
-        undead.Character = undead.Character.With(_w => { _w.Combat = undead.Character.Combat with { LevelUndead = level }; });
+        undead.Character = undead.Character.With(_w => { _w.Combat = undead.Character.Combat.With(_w => { _w.LevelUndead = level; }); });
         return undead;
     }
 
@@ -34,8 +34,8 @@ public sealed class CombatSpecialActionsTests
         var cleric = AttackResolverTests.At(0, 5, 10);
         var levels = new sbyte[] { (sbyte)level, 0, 0, 0, 0, 0, 0, 0 };
         cleric.Character = cleric.Character.With(_w => {
-            _w.Progression = cleric.Character.Progression with { ClassLevels = levels };
-            _w.Identity = cleric.Character.Identity with { Deity = deity };
+            _w.Progression = cleric.Character.Progression.With(_w => { _w.ClassLevels = levels; });
+            _w.Identity = cleric.Character.Identity.With(_w => { _w.Deity = deity; });
          });
         return cleric;
     }
@@ -182,8 +182,8 @@ public sealed class CombatSpecialActionsTests
         var abilities = knight.Character.Abilities.ToArray();
         abilities[5] = new AbilityScore(charisma, charisma);
         knight.Character = knight.Character.With(_w => {
-            _w.Progression = knight.Character.Progression with { ClassLevels = levels };
-            _w.Identity = knight.Character.Identity with { KnightOrder = (byte)order, Npc = npc };
+            _w.Progression = knight.Character.Progression.With(_w => { _w.ClassLevels = levels; });
+            _w.Identity = knight.Character.Identity.With(_w => { _w.KnightOrder = (byte)order; _w.Npc = npc; });
             _w.Abilities = abilities;
          });
         return knight;
@@ -209,7 +209,7 @@ public sealed class CombatSpecialActionsTests
     {
         var knight = Knight(3, 10);
         var npc = AttackResolverTests.At(0, 6, 10);
-        npc.Character = npc.Character.With(_w => { _w.Identity = npc.Character.Identity with { Npc = 0x90 }; });
+        npc.Character = npc.Character.With(_w => { _w.Identity = npc.Character.Identity.With(_w => { _w.Npc = 0x90; }); });
         var monster = AttackResolverTests.At(1, 7, 10);
         var (actions, creatures) = Setup(1, [knight, npc, monster]);
         var led = actions.UseLeadership(creatures);
@@ -224,7 +224,7 @@ public sealed class CombatSpecialActionsTests
     {
         var knight = Knight(1, 10);
         var npc = AttackResolverTests.At(0, 6, 10);
-        npc.Character = npc.Character.With(_w => { _w.Identity = npc.Character.Identity with { Npc = 0x90 }; });
+        npc.Character = npc.Character.With(_w => { _w.Identity = npc.Character.Identity.With(_w => { _w.Npc = 0x90; }); });
         var (actions, creatures) = Setup(100, [knight, npc]);
         Assert.Empty(actions.UseLeadership(creatures));
         Assert.Equal(1, npc.Character.Combat.QuickFight);
@@ -235,7 +235,7 @@ public sealed class CombatSpecialActionsTests
     {
         var fighter = AttackResolverTests.At(0, 5, 10);
         var foe = AttackResolverTests.At(1, 6, 10);
-        foe.Character = foe.Character.With(_w => { _w.Progression = foe.Character.Progression with { HighestLevel = 0 }; });
+        foe.Character = foe.Character.With(_w => { _w.Progression = foe.Character.Progression.With(_w => { _w.HighestLevel = 0; }); });
         var (actions, _) = Setup(10, [fighter, foe]);
         Assert.False(actions.SweepAttack(fighter, foe)); // sweepTargets is 0
     }
@@ -249,7 +249,7 @@ public sealed class CombatSpecialActionsTests
         var foeC = AttackResolverTests.At(1, 5, 11);
         foreach (var foe in new[] { foeA, foeB, foeC })
         {
-            foe.Character = foe.Character.With(_w => { _w.Progression = foe.Character.Progression with { HighestLevel = 0 }; });
+            foe.Character = foe.Character.With(_w => { _w.Progression = foe.Character.Progression.With(_w => { _w.HighestLevel = 0; }); });
         }
 
         fighter.SweepTargets = 3;

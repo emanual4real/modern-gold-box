@@ -90,7 +90,7 @@ public static class ItemRules
         }
 
         var items = character.Items.ToList();
-        items.Insert(index + 1, item with { Quantity = half, Equipped = false });
+        items.Insert(index + 1, item.With(_w => { _w.Quantity = half; _w.Equipped = false; }));
         item.Quantity = (byte)(item.Quantity - half);
         character.Items = items;
         return true;

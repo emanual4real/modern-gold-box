@@ -22,11 +22,11 @@ public sealed class ChampionsCharacterImporterTests
         Assert.Equal(3, imported.Identity.CureAbility);
         Assert.Equal(31, imported.HitPoints.BaseMaximum);
         Assert.Equal(9, imported.HitPoints.Rolled);
-        Assert.Equal(new Money(5, 6, 7), imported.Money);
-        Assert.Equal(new MemorizedSpell(57, 3, true), Assert.Single(imported.Spells!.Memorized));
+        AssertValue.Equal(new Money(5, 6, 7), imported.Money);
+        AssertValue.Equal(new MemorizedSpell(57, 3, true), Assert.Single(imported.Spells!.Memorized));
         Assert.Equal([3, 107], KnownSpells(imported.Spells));
         Assert.Equal([1, 2, 3, 4, 5, 0, 0, 0], imported.Spells.Slots[0]);
-        Assert.Equal(new Effect(1, 10, 2, 1), Assert.Single(imported.Effects));
+        AssertValue.Equal(new Effect(1, 10, 2, 1), Assert.Single(imported.Effects));
     }
 
     // PORT DEFECT (user decision, 2026-12-22): saveload.pas (DKK), lines
@@ -50,7 +50,7 @@ public sealed class ChampionsCharacterImporterTests
         // Death Spell; CoK's Curse (2) has no DKK number (DKK's 2 is
         // Barkskin).
         Assert.Equal([3, 17], KnownSpells(result.Character.Spells!));
-        Assert.Equal(
+        AssertValue.Equal(
             [new MemorizedSpell(0, 17, false), new MemorizedSpell(1, 3, true)],
             result.Character.Spells.Memorized);
         Assert.Contains("Spell dropped: Curse is not in the new game.", result.Changes);
@@ -75,7 +75,7 @@ public sealed class ChampionsCharacterImporterTests
         // CoK's Curse is effect 2 there; DKK's 2 is stun on hit, so it is
         // not copied. CoK's Feeblemind (68) is the shared Feebleminded,
         // which is DKK's 61.
-        Assert.Equal(
+        AssertValue.Equal(
             [new Effect(1, 5, 1, 0), new Effect(61, 8, 1, 0)],
             result.Character.Effects);
         Assert.Contains("Effect dropped: Curse is not in the new game.", result.Changes);
@@ -91,7 +91,7 @@ public sealed class ChampionsCharacterImporterTests
 
         var result = importer.ImportCharacter(Source(items: [scroll]));
 
-        Assert.Equal(
+        AssertValue.Equal(
             [new ScrollSpell(0, false), new ScrollSpell(17, true), new ScrollSpell(3, false)],
             Assert.Single(result.Character.Items).ScrollSpells);
         Assert.Contains("Spell dropped: Curse is not in the new game.", result.Changes);

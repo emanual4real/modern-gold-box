@@ -8,7 +8,7 @@ namespace DeathKnightsOfKrynn.Formats.Tests;
 public sealed class GrantItemEffectTests
 {
     private static Item Granting(byte effect, byte special = 0x80) =>
-        ResistanceEffectTests.Held(1) with { Effect = effect, Special = special };
+        ResistanceEffectTests.Held(1).With(_w => { _w.Effect = effect; _w.Special = special; });
 
     [Fact]
     public void ReadyingAnItemAddsItsEffectUntilItIsUnreadied()

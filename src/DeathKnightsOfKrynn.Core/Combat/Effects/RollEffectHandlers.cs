@@ -74,11 +74,10 @@ internal static class RollEffectHandlers
     internal static void ChangeArmorClass(RoundCreature creature, int shownChange, int rearShownChange)
     {
         var combat = creature.Character.Combat;
-        creature.Character.Combat = combat with
-            {
-                FrontArmorClass = combat.FrontArmorClass + shownChange,
-                RearArmorClass = combat.RearArmorClass + rearShownChange,
-            };
+        creature.Character.Combat = combat.With(_w => {
+                _w.FrontArmorClass = combat.FrontArmorClass + shownChange;
+                _w.RearArmorClass = combat.RearArmorClass + rearShownChange;
+             });
     }
 
     // EffSetAttackDamage (fixed dice attack), in combat: the damage is a d6 and the strength damage adjustment plus 2 plus the
@@ -109,7 +108,7 @@ internal static class RollEffectHandlers
             thac0 = unchecked((byte)(character.Combat.BaseThac0 + RoundStart.DexMissileAdjust(dexterity)));
         }
 
-        creature.Character.Combat = character.Combat with { AdjustedThac0 = thac0 };
+        creature.Character.Combat = character.Combat.With(_w => { _w.AdjustedThac0 = thac0; });
     }
 
     // EffProtEvil: against an evil current character (alignments 2, 5, 8) the save is 2 better and the attack roll 2 worse.
@@ -256,12 +255,12 @@ internal static class RollEffectHandlers
 
         if (engine.Combat.RoundNumber == 0 && engine.Combat.CurrentAttackRoll == 0)
         {
-            EffectEngine.ReplaceNode(call.Creature, node, node with { Strength = (byte)(node.Strength & 0x0F) });
+            EffectEngine.ReplaceNode(call.Creature, node, node.With(_w => { _w.Strength = (byte)(node.Strength & 0x0F); }));
         }
         else if ((node.Strength & 0x10) == 0)
         {
             engine.Combat.CurrentAttackRoll = -1;
-            EffectEngine.ReplaceNode(call.Creature, node, node with { Strength = (byte)(node.Strength | 0x10) });
+            EffectEngine.ReplaceNode(call.Creature, node, node.With(_w => { _w.Strength = (byte)(node.Strength | 0x10); }));
         }
     }
 

@@ -105,7 +105,7 @@ public sealed class CreatureEquipment : IEquipmentServices
         set
         {
             handsEquipped = value;
-            creature.Character.Combat = creature.Character.Combat with { HandsEquipped = value };
+            creature.Character.Combat = creature.Character.Combat.With(_w => { _w.HandsEquipped = value; });
         }
     }
 
@@ -263,7 +263,7 @@ public sealed class CreatureEquipment : IEquipmentServices
         creature.Character.Items = Rebuilt();
 
     private Item[] Rebuilt() =>
-        [.. items.Select((item, index) => item.Equipped == readied[index] ? item : item with { Equipped = readied[index] })];
+        [.. items.Select((item, index) => item.Equipped == readied[index] ? item : item.With(_w => { _w.Equipped = readied[index]; }))];
 
     // equipped[] as RecalcStats fills it, mapped back to the items the run started with.
     private void Refresh(DeathKnightsCharacter character)

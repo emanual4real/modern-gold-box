@@ -222,7 +222,7 @@ public sealed partial class SpellCaster
 
     private static Effect SetStrength(RoundCreature creature, Effect node, byte strength)
     {
-        var replacement = node with { Strength = strength };
+        var replacement = node.With(_w => { _w.Strength = strength; });
         EffectEngine.ReplaceNode(creature, node, replacement);
         return replacement;
     }

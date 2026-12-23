@@ -14,8 +14,8 @@ public sealed class CharacterRulesTests
     {
         var character = ResistanceEffectTests.Creature(0, 5).Character;
         return character.With(_w => {
-            _w.Identity = character.Identity with { Race = race, RobeOrder = robeOrder, KnightOrder = 1, Deity = 0 };
-            _w.Progression = character.Progression with { ClassLevels = levels, Experience = experience };
+            _w.Identity = character.Identity.With(_w => { _w.Race = race; _w.RobeOrder = robeOrder; _w.KnightOrder = 1; _w.Deity = 0; });
+            _w.Progression = character.Progression.With(_w => { _w.ClassLevels = levels; _w.Experience = experience; });
          });
     }
 
@@ -46,7 +46,7 @@ public sealed class CharacterRulesTests
     {
         var party = Character([0, 0, 5, 0, 0, 0, 0, 0]);
         Assert.Equal(1, CharacterRules.EnemyTeam(party));
-        Assert.Equal(0, CharacterRules.EnemyTeam(party.With(_w => { _w.Combat = party.Combat with { Side = 1 }; })));
+        Assert.Equal(0, CharacterRules.EnemyTeam(party.With(_w => { _w.Combat = party.Combat.With(_w => { _w.Side = 1; }); })));
     }
 
     [Fact]
@@ -64,8 +64,8 @@ public sealed class CharacterRulesTests
         Assert.Equal(7, CharacterRules.GetCasterLevel(mage, spell, 0, false));
         Assert.Equal(9, CharacterRules.GetCasterLevel(mage, spell, 2, false));
         // moon 2 adds a level only above mage level 5
-        Assert.Equal(5, CharacterRules.GetCasterLevel(mage.With(_w => { _w.Progression = mage.Progression with { ClassLevels = [0, 0, 0, 0, 0, 5, 0, 0] }; }), spell, 2, false));
-        Assert.Equal(8, CharacterRules.GetCasterLevel(mage.With(_w => { _w.Identity = mage.Identity with { RobeOrder = 0 }; }), spell, 0, false));
+        Assert.Equal(5, CharacterRules.GetCasterLevel(mage.With(_w => { _w.Progression = mage.Progression.With(_w => { _w.ClassLevels = [0, 0, 0, 0, 0, 5, 0, 0]; }); }), spell, 2, false));
+        Assert.Equal(8, CharacterRules.GetCasterLevel(mage.With(_w => { _w.Identity = mage.Identity.With(_w => { _w.RobeOrder = 0; }); }), spell, 0, false));
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public sealed class CharacterRulesTests
         var needed = ClassTables.ClassProgression[2].Experience[4];
         var fighter = Character([0, 0, 5, 0, 0, 0, 0, 0], needed);
         Assert.True(CharacterRules.CanLevelUp(fighter));
-        Assert.False(CharacterRules.CanLevelUp(fighter.With(_w => { _w.Progression = fighter.Progression with { Experience = needed - 1 }; })));
+        Assert.False(CharacterRules.CanLevelUp(fighter.With(_w => { _w.Progression = fighter.Progression.With(_w => { _w.Experience = needed - 1; }); })));
         var capped = Character([0, 0, 14, 0, 0, 0, 0, 0], 100_000_000);
         Assert.False(CharacterRules.CanLevelUp(capped));
         var dwarfMage = Character([0, 0, 0, 0, 0, 14, 0, 0], 100_000_000, Race.Kender);
@@ -141,7 +141,7 @@ public sealed class CharacterRulesTests
         CharacterRules.AddItemCopy(character, item);
 
         Assert.Equal([1, 2], character.Items.Select(i => i.Type));
-        Assert.Equal(item, character.Items[1]);
+        AssertValue.Equal(item, character.Items[1]);
         Assert.NotSame(item, character.Items[1]);
     }
 

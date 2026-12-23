@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using Xunit;
 
@@ -26,7 +27,7 @@ public sealed class TargetFinderTests
         var character = CombatRollsTests.Character(saves: 10);
         return new RoundCreature(character.With(_w => {
             _w.Enabled = enabled;
-            _w.Combat = character.Combat with { Side = side };
+            _w.Combat = character.Combat.With(_w => { _w.Side = side; });
          }))
         {
             X = x,

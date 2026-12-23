@@ -55,7 +55,7 @@ public static class ItemUseRules
         var items = character.Items.ToList();
         if (used.Quantity > 1)
         {
-            items[itemIndex] = used with { Quantity = (byte)(used.Quantity - 1) };
+            items[itemIndex] = used.With(_w => { _w.Quantity = (byte)(used.Quantity - 1); });
         }
         else if (used.Charges - 1 == 0)
         {
@@ -63,7 +63,7 @@ public static class ItemUseRules
         }
         else
         {
-            items[itemIndex] = used with { Charges = (byte)(used.Charges - 1) };
+            items[itemIndex] = used.With(_w => { _w.Charges = (byte)(used.Charges - 1); });
         }
         character.Items = items;
     }

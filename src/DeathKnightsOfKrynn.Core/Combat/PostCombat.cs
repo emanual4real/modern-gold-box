@@ -179,8 +179,8 @@ public sealed class PostCombat(
                 CharacterClass.ClericFighterMage or CharacterClass.FighterMageThief => xp / 3,
                 _ => xp,
             };
-            character.Progression = character.Progression with { Experience = (int)(character.Progression.Experience + share) };
-            character.Progression = character.Progression with { LevelUpReady = CharacterRules.CanLevelUp(character) ? (byte)1 : (byte)0 };
+            character.Progression = character.Progression.With(_w => { _w.Experience = (int)(character.Progression.Experience + share); });
+            character.Progression = character.Progression.With(_w => { _w.LevelUpReady = CharacterRules.CanLevelUp(character) ? (byte)1 : (byte)0; });
         }
     }
 
@@ -317,7 +317,7 @@ public sealed class PostCombat(
             case CreatureStatus.Dying when state.Revive:
                 member.Character.Status = CreatureStatus.Okay;
                 member.Character.Enabled = true;
-                member.Character.HitPoints = character.HitPoints with { Current = 1 };
+                member.Character.HitPoints = character.HitPoints.With(_w => { _w.Current = 1; });
                 break;
             case CreatureStatus.Dying:
                 member.Character.Status = CreatureStatus.Unconscious;
@@ -329,7 +329,7 @@ public sealed class PostCombat(
             case CreatureStatus.Unconscious when state.Revive:
                 member.Character.Status = CreatureStatus.Okay;
                 member.Character.Enabled = true;
-                member.Character.HitPoints = character.HitPoints with { Current = 1 };
+                member.Character.HitPoints = character.HitPoints.With(_w => { _w.Current = 1; });
                 break;
         }
     }
