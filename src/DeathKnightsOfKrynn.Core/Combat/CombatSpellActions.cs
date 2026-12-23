@@ -50,6 +50,9 @@ public sealed class CombatSpellActions(
     /// <summary>The combat loop's DelayTurn: moves the caster later in the round.</summary>
     public Action<RoundCreature>? DelayTurn { get; set; }
 
+    /// <summary>How the computer judges targets (cbtacts.pas:RateSpell).</summary>
+    public SpellRating Rating => rating;
+
     private RoundCreature Current => engine.State.CurrentCreature ?? throw new InvalidOperationException("No creature is acting.");
 
     private RoundCreature? CreatureOfSlot(byte slot) => engine.Services.Creatures.ElementAtOrDefault(slot - 1);

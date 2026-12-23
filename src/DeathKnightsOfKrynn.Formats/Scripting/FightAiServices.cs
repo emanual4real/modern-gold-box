@@ -200,11 +200,15 @@ internal sealed class FightAiServices(
 
     public void TurnUndead(RoundCreature creature) => Special.CombatTurnUndead(creature);
 
-    public byte PickCastableSpell(RoundCreature creature) => 0;
+    // combatai.pas:PickCastableSpell: RateSpell above 0 as a ShortInt (cbtacts.pas:2054, see SpellRating.RateSpell).
+    public byte PickCastableSpell(RoundCreature creature) =>
+        creature.Character.Spells is { } block
+            ? SpellPicker.Pick(block, spell => unchecked((sbyte)Spells.Rating.RateSpell(creature, spell)) > 0)
+            : (byte)0;
 
     public byte SpellAiPriority(byte spell) => SpellTable.Get(spell)?.AiPriority ?? 0;
 
-    public bool CastSpellCombat(RoundCreature creature, byte spell) => false;
+    public bool CastSpellCombat(RoundCreature creature, byte spell) => Spells.CastSpellCombat(spell, true);
 
     public void EquipWeaponAndArmor(RoundCreature creature)
     {
