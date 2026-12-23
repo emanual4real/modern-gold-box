@@ -7,7 +7,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 
 /// <summary>The handlers of spell and item effects that protect, dispel or disrupt (effhndlr.pas, DKK).</summary>
 // Unimplemented: the fireball icon and sound of
-// Immolate (CharHlp.ScatterCombatIcon); the "gains an item" message; the messages and pauses; the reflected spell's moving icon (CharHlp.
+// Immolate (CharHlp.ScatterCombatIcon); the pauses; the reflected spell's moving icon (CharHlp.
 // BuildIconFacings and CombatAnimateMovingIcon).
 internal static class SpellEffectHandlers
 {
@@ -164,7 +164,6 @@ internal static class SpellEffectHandlers
     // SOURCE DEFECT: effhndlr.pas:936,940-942 the images are strength div 16 (the interface comment, 150-153) but each image
     // struck takes only 1 off the strength, and below 16 the die is d1, so no further image is ever struck and the effect
     // never reaches 0 by this path. Kept as written.
-    // Unimplemented: the "lost an image" message (CharHlp.PrintCreatureMessage).
     private static void MirrorImageHandler(EffectEngine engine, EffectCall call)
     {
         if (call.Node is not { } node)
@@ -176,6 +175,7 @@ internal static class SpellEffectHandlers
             && (engine.State.CurrentSpellIndex == 0 || engine.State.AreaSpellActive == 0))
         {
             engine.NullifyAttack(0);
+            engine.Messages.CreatureMessage(call.Creature, CombatMessageText.LostImage, true);
             var strength = unchecked((byte)(node.Strength - 1));
             EffectEngine.ReplaceNode(call.Creature, node, node.With(_w => { _w.Strength = strength; }));
             if (strength == 0)
@@ -204,8 +204,7 @@ internal static class SpellEffectHandlers
     // SOURCE DEFECT (C# requirement): effhndlr.pas:1405-1406 index the spell table by currentSpellIndex, which is 0 when no spell
     // is being cast (outside the table). The Pascal reads the memory before the table; no spell is reflected here. The d10 is
     // still rolled first, as the Pascal does.
-    // Unimplemented: the "reflects the spell" message and the moving icon (CharHlp.PrintCreatureMessage, BuildIconFacings,
-    // CombatAnimateMovingIcon).
+    // The "reflects the spell" message is printed. Unimplemented: the moving icon (CharHlp.BuildIconFacings, CombatAnimateMovingIcon).
     private static void ReflectSpellHandler(EffectEngine engine, EffectCall call)
     {
         var row = SpellTable.Get(engine.State.CurrentSpellIndex);
@@ -217,6 +216,7 @@ internal static class SpellEffectHandlers
 
         if ((roll == 1 && spell.Targeting < 8) || spell.Targeting > 14)
         {
+            engine.Messages.CreatureMessage(call.Creature, CombatMessageText.ReflectsSpell, false);
             engine.State.TargetX = caster.X;
             engine.State.TargetY = caster.Y;
             var targets = engine.State.SpellTargets;
@@ -238,7 +238,7 @@ internal static class SpellEffectHandlers
     // SOURCE DEFECT: effhndlr.pas:896-905 look for the new hammer in the item list, but the loop steps on to the next item after
     // the match before it ends; the new hammer is appended last, so the search ends on nothing and the hammer is never readied,
     // although the source means to ready it when the weapon hand is empty (and would ready the item after it otherwise).
-    // Kept as written. Unimplemented: the "gains an item" message (CharHlp.PrintCreatureMessage).
+    // Kept as written. The "gains an item" message is printed.
     private static void SpiritualHammerHandler(EffectEngine engine, EffectCall call)
     {
         var creature = call.Creature;
@@ -252,6 +252,7 @@ internal static class SpellEffectHandlers
         {
             var added = new Item("", 6, [0, 6, 121], 1, 0, false, 0, false, 0, 0, 0, 0, SpiritualHammer, 0x80, null);
             creature.Character.Items = [.. items, added];
+            engine.Messages.CreatureMessage(creature, CombatMessageText.GainsItem, true);
         }
 
         engine.Services.RecalcStats(creature);

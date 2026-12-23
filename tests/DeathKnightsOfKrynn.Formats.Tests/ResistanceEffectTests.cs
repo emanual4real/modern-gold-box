@@ -110,6 +110,22 @@ public sealed class ResistanceEffectTests
         Assert.Equal(pending, engine.State.CurrentEffectId);
     }
 
+    // effhndlr.pas:1448-1454 (EffImmuneBreath) and 1473-1484 (EffHealedByFire): the creature says so.
+    [Theory]
+    [InlineData(73, Breath, "is unaffected")]
+    [InlineData(76, Fire | Magical, "is healed")]
+    public void ImmunityAndHealingByFireAreAnnounced(byte effect, int mask, string expected)
+    {
+        var creature = WithEffect(effect);
+        var engine = Engine(true, 1, creature);
+        engine.State.ElementMask = (byte)mask;
+        engine.State.CurrentDamage = 3;
+
+        engine.Trigger(6, creature);
+
+        Assert.Equal([expected], ((CombatCueLog)engine.Messages).Cues.Select(cue => cue.Text));
+    }
+
     [Theory]
     [InlineData(80, 35)] // confusion
     [InlineData(92, 111)] // fear

@@ -34,6 +34,12 @@ public static class CombatMessageText
     public const string Terrified = "is terrified";
     public const string BlindedBySmoke = "is blinded by smoke";
     public const string Ages = "ages";
+    public const string Healed = "is healed";
+    public const string AvoidsIt = "avoids it";
+    public const string Coughing = "is coughing";
+    public const string LostImage = "lost an image";
+    public const string ReflectsSpell = "reflects the spell";
+    public const string GainsItem = "gains an item";
 }
 
 /// <summary>

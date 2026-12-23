@@ -9,8 +9,8 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// (<see cref="EffectState.CurrentDamage"/>) or the effect being added (<see cref="EffectState.CurrentEffectId"/>) by the
 /// element of the attack (<see cref="EffectState.ElementMask"/>: $01 fire, $02 cold, $04 electricity, $08 magical, $20 breath).
 /// </summary>
-// Unimplemented: the creature messages the source prints (PrintCreatureMessage: "unaffected" for EffImmuneBreath 1450-1453,
-// "healed" for EffHealedByFire 1477) and AvoidMissile's "avoids it" (1071-1084). The spell damage conditions (6 and 20) have no
+// The creature messages the source prints are sent through engine.Messages ("unaffected" for EffImmuneBreath 1450-1453,
+// "healed" for EffHealedByFire 1477, "avoids it" for AvoidMissile 1071-1084). The spell damage conditions (6 and 20) have no
 // caller yet because the spell code (magic.pas) is not ported, so the elemental handlers run today only through the effect
 // engine's own tests; the weapon damage conditions (4, 5) and the effect-added condition (9) are wired.
 internal static class ResistanceEffectHandlers
@@ -76,6 +76,7 @@ internal static class ResistanceEffectHandlers
         if ((engine.State.ElementMask & Breath) != 0)
         {
             engine.NullifyAttack(0);
+            engine.Messages.CreatureMessage(call.Creature, CombatMessageText.Unaffected, true);
         }
     }
 
@@ -144,6 +145,7 @@ internal static class ResistanceEffectHandlers
 
         if ((engine.State.ElementMask & Magical) != 0)
         {
+            engine.Messages.CreatureMessage(call.Creature, CombatMessageText.Healed, true);
             var character = call.Creature.Character;
             var healed = unchecked((byte)(character.HitPoints.Current + engine.State.CurrentDamage));
             call.Creature.Character.HitPoints = character.HitPoints.With(_w => { _w.Current = healed > character.HitPoints.Maximum ? character.HitPoints.Maximum : healed; });
@@ -191,7 +193,7 @@ internal static class ResistanceEffectHandlers
 
     // AvoidMissile (1071-1084): in combat, an attack by a creature with a readied weapon from beyond an adjacent cell misses
     // on d100 within the threshold.
-    // Unimplemented: the "avoids it" message and Dec(GDVars.hitsMade[1]); the resolver does not keep hitsMade, and in the
+    // The "avoids it" message is printed. Unimplemented: Dec(GDVars.hitsMade[1]); the resolver does not keep hitsMade, and in the
     // source nothing reads it after RollAttacks resets it.
     private static void AvoidMissile(EffectEngine engine, RoundCreature target, byte threshold)
     {
@@ -201,6 +203,7 @@ internal static class ResistanceEffectHandlers
             engine.Services.Distance(attacker, target) > 1 &&
             engine.Roll(1, 100) <= threshold)
         {
+            engine.Messages.CreatureMessage(target, CombatMessageText.AvoidsIt, true);
             engine.State.CurrentDamage = 0;
             engine.Combat.CurrentAttackRoll = -1;
         }

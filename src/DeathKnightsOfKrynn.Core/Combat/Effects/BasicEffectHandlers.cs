@@ -86,7 +86,7 @@ internal static class BasicEffectHandlers
     private static void EndActions(EffectEngine engine, EffectCall call) => CombatAi.EndActions(call.Creature);
 
     // EffCoughing, in combat: no items and no casting, the statistics worked out again, 2 worse armor class front and rear.
-    // Unimplemented: the message and the redraw of the creature's information.
+    // The "is coughing" message is printed (effhndlr.pas:956). Unimplemented: the redraw of the creature's information.
     private static void Cough(EffectEngine engine, EffectCall call)
     {
         if (!engine.Combat.InCombat)
@@ -95,6 +95,10 @@ internal static class BasicEffectHandlers
         }
 
         var creature = call.Creature;
+        if (creature.CanUseItem)
+        {
+            engine.Messages.CreatureMessage(creature, CombatMessageText.Coughing, true);
+        }
         creature.CanUseItem = false;
         creature.CanCast = false;
         engine.Services.RecalcStats(creature);
