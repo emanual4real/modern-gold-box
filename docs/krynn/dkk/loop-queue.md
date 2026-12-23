@@ -55,7 +55,7 @@ Known: the CSV lags the code (it lists the combat menus as Not started, but `Com
 - [x] Decided 2026-12-23 (user): VGA-style indexed canvas only; the per-adapter routines are Not applicable. Was: which video adapters to support (CGA, EGA, Tandy; `blit` 18 routines, `textrend` CGA/EGA/Tandy renderers). Suggested: none, VGA-style indexed canvas only, mark them Not applicable.
 - [x] Decided 2026-12-23 (user): quick save is a separate file (F5 saves, F7 loads, `dkk-quicksave.json`), and the party menu's Load offers "Quick" after the slot letters when that file exists. Built (CampMenu.QuickSaveExists, QuickLoadRequested).
 - Common effect id type so `Effect` can be shared (`character-parts.md`), and whether CoK's item model becomes the flat part.
-- Sound: reuse the original drivers in the 8086 host or modern synthesis for music.
+- [x] Decided 2026-12-23 (user): keep the original drivers in the 8086 host (`ModernGoldBox.Emulation`) for both games. Modern synthesis (and the Roland MT-32 title music) is a future TODO, see `docs/PLAN.md`.
 - [x] Decided 2026-12-23 (user): draw the cursor icon as the source does (COMSPR entry 15, slot 28), the creature on the cell over it. Built in CombatView.DrawCursor; look at it in a window (B).
 - G6: what counts as Verified without the real game running.
 

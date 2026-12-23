@@ -229,6 +229,7 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
   (1464-1509). The rule is `Krynn.Core.Magic.CasterLevelRules` over `ICasterLevelSubject`. Per game: DKK's Stored
   Fireball (level 15). CoK's earlier-class levels are no longer counted (user, 2026-12-23): no CoK code ever writes
   `classLevels2` or `dualClassThreshold`, so dual classing never occurs; the fields are only read from files.
+- Decided 2026-12-23 (user): sound and music keep the original drivers, run in the 8086 host of `ModernGoldBox.Emulation`, for CoK and DKK (both games' Audio projects reference it). TODO (future): modern synthesis as a second option, such as the Roland MT-32 title music (`MIDI.DAX`, now refused by `SoundCard.Parse`) or General MIDI output.
 - Decided 2026-12-23 (user): quick save is a separate file outside the slots A to J; the Load menu offers "Quick" when it exists (a port addition, no Pascal counterpart).
 - Decided 2026-12-23 (user: "video adapters, we'll do VGA-style indexed canvas only"): no CGA, EGA or Tandy rendering; one VGA-style indexed canvas. The per-adapter routines of `blit` (BlitCell/BlitClipped for Cga, Ega, Tandy) and `textrend` (RenderChar for each adapter, the EGA graphics-controller setup and FillRectEga) are Not applicable in the DKK routine mapping; CoK follows the same rule.
 - Decided 2026-12-23 (user): CoK's dual-class machinery is removed. No CoK code ever writes `classLevels2` (the earlier
