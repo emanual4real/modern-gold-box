@@ -697,7 +697,7 @@ mapview,FloorColorOf,Implemented,ViewColorRules.WallColor,PathingRulesTests,orig
 menucore,MenuRowAt,Implemented,VerticalMenuList.RowAt,VerticalMenuListTests,origin source/death-knights-of-krynn/src/menucore.pas:19,"List rows are a managed list"
 menucore,AppendChoice,Implemented,HorizontalMenu.AppendChoice,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:24,"Tests derived from the Pascal. rule only"
 menucore,EnableChoices,Implemented,HorizontalMenu.EnableChoices,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:28,"Tests derived from the Pascal. rule only"
-menucore,MenuHorizontal,Partial,HorizontalMenu,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:40,"Tests derived from the Pascal. keyboard rules only; mouse, timeout, animation and drawing unimplemented"
+menucore,MenuHorizontal,Partial,HorizontalMenu,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:40,"Tests derived from the Pascal. keyboard rules in HorizontalMenu; HorizontalMenuView draws, takes clicks and the timeout (TitleMenuTests); the portrait animation is unimplemented"
 menucore,ClearBottomLine,Implemented,ExplorationMenus,HorizontalMenuViewTests,origin source/death-knights-of-krynn/src/menucore.pas:43,"Row 24, 40 cells"
 menucore,MenuVertical,Implemented,VerticalMenuView,MenuClickAndVerticalTests,origin source/death-knights-of-krynn/src/menucore.pas:61,"A key or click at a time; menuIndex, page top and redraw are passed in and read back"
 menucore,YesNoMenu,Implemented,HorizontalMenuView.OpenYesNo,HorizontalMenuViewTests,origin source/death-knights-of-krynn/src/menucore.pas:69,"Tests derived from menucore.pas"
