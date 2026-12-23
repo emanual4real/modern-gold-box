@@ -88,6 +88,51 @@ public sealed class DkkGame : GoldBoxHost
 
     private DkkAudio? sound;
     private IntroSequence? intro;
+    private HorizontalMenuView? titleMenu;
+
+    // fixmain.pas:62-68: the title menu is answered by a word, Escape, a click or the timeout; the music stops, and the game goes on.
+    private void UpdateTitleMenu(KeyboardState keyboard, double elapsedMilliseconds)
+    {
+        var menu = titleMenu!;
+        byte? answer = menu.Advance(elapsedMilliseconds);
+        var extended = false;
+        if (answer is null)
+        {
+            foreach (var press in input.Poll(keyboard, Mouse.GetState(), FrameBounds()))
+            {
+                if (press.IsClick)
+                {
+                    if (menu.PressClick(canvas, press.ClickColumn!.Value, press.ClickRow!.Value, new MenuClickContext()) is { } click)
+                    {
+                        answer = click.Value;
+                        extended = click.Extended;
+                    }
+                }
+                else
+                {
+                    answer = menu.PressKey(canvas, press.Key, press.Extended);
+                    extended = menu.Menu.ExtendedKey;
+                }
+                if (answer is not null)
+                {
+                    break;
+                }
+            }
+        }
+        if (answer is not { } chosen)
+        {
+            return;
+        }
+        if (TitleMenu.ChoseDemo(chosen, extended))
+        {
+            // Unimplemented: demo mode (fixmain.pas:64, 69-72); choosing Demo, or the timeout, goes on to the game.
+            Console.Error.WriteLine("Demo mode is not implemented: starting the game.");
+        }
+        titleMenu = null;
+        canvas.Clear(0);
+        // fixmain.pas:68: Music.StopMusic at the head of the game loop, after the menu.
+        sound?.Switch.StopMusic();
+    }
 
     // fixmain.pas:57-59: the introduction comes first, with the opening music (intro.pas:70).
     private void StartIntro()
@@ -616,10 +661,17 @@ public sealed class DkkGame : GoldBoxHost
             var pressed = input.Poll(keyboard, Mouse.GetState(), FrameBounds()).Any();
             if (intro.Advance(canvas, gameTime.ElapsedGameTime.TotalMilliseconds, pressed))
             {
-                // fixmain.pas:68: Music.StopMusic at the head of the game loop, after the introduction.
+                // fixmain.pas:58-63: the play-demo menu follows the introduction, with the music still playing.
                 intro = null;
-                sound?.Switch.StopMusic();
+                canvas.Clear(0);
+                titleMenu = TitleMenu.Open(canvas, text!);
             }
+            base.Update(gameTime);
+            return;
+        }
+        if (titleMenu is not null)
+        {
+            UpdateTitleMenu(keyboard, gameTime.ElapsedGameTime.TotalMilliseconds);
             base.Update(gameTime);
             return;
         }
