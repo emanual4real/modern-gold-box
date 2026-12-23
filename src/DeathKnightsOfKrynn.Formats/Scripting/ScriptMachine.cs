@@ -1391,6 +1391,9 @@ public sealed class ScriptMachine
             case 0x3C:
                 pending.Enqueue(Shop((ushort)Value(operands[0])));
                 return null;
+            case 0x1E:
+                CheckParty(operands);
+                return null;
             case 0x28:
                 Rob((byte)Value(operands[0]), (byte)Value(operands[1]), (byte)Value(operands[2]));
                 return null;
@@ -1465,6 +1468,61 @@ public sealed class ScriptMachine
     // matches only a spellId that has that bit (eclvm.pas:1337).
     // When no one has the spell the count is the number of members less one
     // (eclvm.pas:1343-1346), and a member with no spell block still adds to it.
+    /// <summary>
+    /// CHECK PARTY ($1E, eclvm.pas:EclCheckParty 864-960): the first operand names the quantity to read (a word that is 0x7C00 plus a
+    /// code: 0 = whether any member has the effect, 0x19 = Charisma, 0xA5 to 0xAC = a thief skill, 0x9F = movement); the lowest,
+    /// highest and average value across the party and whether the effect was found go to the four addresses after the effect id.
+    /// </summary>
+    // SOURCE DEFECT (C# requirement): eclvm.pas:925-928 and the other averages divide by the number of members, which is 0 for an empty
+    // party (a run-time error 200). Here an empty party stores the starting minimum 255, maximum 0 and average 0.
+    // SOURCE DEFECT: eclvm.pas:914 (FillChar(minValue, 3, 0)) zeroes three bytes from minValue; the port zeroes the lowest, highest and
+    // average, which is what the next lines store. A code that is none of the four reads nothing and stores nothing.
+    private void CheckParty(IReadOnlyList<EclOperand> operands)
+    {
+        var attribute = Value(operands[0]) - 0x7C00;
+        var effectId = (byte)Value(operands[1]);
+        byte min = 255;
+        byte max = 0;
+        var sum = 0;
+        var found = 0;
+        IEnumerable<byte>? values = null;
+        switch (attribute)
+        {
+            case -0x7C00:
+                found = Party.Any(member => CharacterRules.HasEffect(member, effectId) is not null) ? 1 : 0;
+                min = 0;
+                break;
+            case 0x19:
+                values = Party.Select(member => member.Abilities[(int)Ability.Charisma].Current);
+                break;
+            case >= 0xA5 and <= 0xAC:
+                values = Party.Select(member => member.Combat.ThiefSkills[attribute - 0xA5]);
+                break;
+            case 0x9F:
+                values = Party.Select(member => member.Combat.CurrentMovement);
+                break;
+            default:
+                return;
+        }
+
+        byte average = 0;
+        if (values is not null)
+        {
+            foreach (var value in values)
+            {
+                min = Math.Min(min, value);
+                max = Math.Max(max, value);
+                sum += value;
+            }
+            average = Party.Count == 0 ? (byte)0 : (byte)(sum / Party.Count);
+        }
+
+        Store(operands[2], min);
+        Store(operands[3], max);
+        Store(operands[4], average);
+        Store(operands[5], (ushort)found);
+    }
+
     /// <summary>
     /// FIND ITEM ($32, eclvm.pas:EclFindItem 1115-1143): the comparison is "equal" when any member carries an item of the type, else "not equal".
     /// </summary>

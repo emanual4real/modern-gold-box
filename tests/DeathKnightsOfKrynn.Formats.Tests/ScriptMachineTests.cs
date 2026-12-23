@@ -1060,6 +1060,38 @@ public sealed class ScriptMachineTests
          });
     }
 
+    // eclvm.pas:864-960 (EclCheckParty): $7C19 reads Charisma; the lowest, highest and average go to the three addresses, then found.
+    [Fact]
+    public void CheckPartyReportsTheLowestHighestAndAverageCharisma()
+    {
+        var machine = Machine((16, Main([0x1E, .. Word(0x7C19), .. Byte(0), .. At(Scratch), .. At(Scratch + 1), .. At(Scratch + 2), .. At(Scratch + 3), 0x00])));
+        machine.Party = [WithCharisma(Member(true), 9), WithCharisma(Member(true), 15), WithCharisma(Member(true), 12)];
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal([9, 15, 12, 0], Enumerable.Range(0, 4).Select(i => (int)machine.Memory[(ushort)(Scratch + i)]));
+    }
+
+    // eclvm.pas:906-914: attribute 0 asks whether any member has the effect; the three values are 0.
+    [Fact]
+    public void CheckPartyWithAttributeZeroLooksForTheEffect()
+    {
+        var machine = Machine((16, Main([0x1E, .. Word(0), .. Byte(32), .. At(Scratch), .. At(Scratch + 1), .. At(Scratch + 2), .. At(Scratch + 3), 0x00])));
+        var carrier = Member(true);
+        carrier.Effects = [new Effect(32, 3, 0, 0)];
+        machine.Party = [Member(true), carrier];
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal([0, 0, 0, 1], Enumerable.Range(0, 4).Select(i => (int)machine.Memory[(ushort)(Scratch + i)]));
+    }
+
+    private static DeathKnightsCharacter WithCharisma(DeathKnightsCharacter character, byte value)
+    {
+        character.Abilities[(int)Ability.Charisma].Current = value;
+        return character;
+    }
+
     private static DeathKnightsCharacter WithItems(DeathKnightsCharacter character, params (byte Type, bool Equipped)[] items) =>
         character.With(_w => _w.Items = items
             .Select(i => new Item("", i.Type, [0, 0, 0], 0, 0, i.Equipped, 0, false, 1, 1, 0, 0, 0, 0, null)).ToArray());
