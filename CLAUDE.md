@@ -76,6 +76,23 @@ Each game is built from layers, lowest first: `ModernGoldBox.Core`,
   "Multiple games and overrides"); where the games differ, `Krynn.Core` holds
   the interface and a default and each game registers its override.
 
+## Characters and shared rules
+
+- Character state is mutable in every game, as it is in the Pascal and C
+  sources, which change characters in place through pointers. A game's
+  character type is a class whose parts (identity, abilities, progression,
+  money, items, effects) are changed in place; do not use immutable records
+  changed with `with` or `ref`.
+- Rules that two or more games share live in `Krynn.Core` (or
+  `ModernGoldBox.Core`) and reach a character through a small interface the
+  game's character type implements, such as `ISavingThrower`,
+  `ICasterLevelSubject` and `IMoneyHolder`. A shared rule never names a game's
+  character type.
+- A snapshot (save, undo, before and after) is a copy made on request, such as
+  `Clone()`. It is not a reason to make a type immutable.
+- A new game follows this standard from the start. DKK's immutable
+  `DeathKnightsCharacter` records are being moved to it; see `docs/PLAN.md`.
+
 ## Repository boundaries
 
 - `origin source/` is read-only source code, one folder per game
