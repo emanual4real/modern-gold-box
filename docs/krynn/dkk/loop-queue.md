@@ -43,7 +43,7 @@ Known: the CSV lags the code (it lists the combat menus as Not started, but `Com
 ## B. Needs a window or the user's eyes (do not loop)
 
 - Run `--game dkk` and look at: exploration, camp, shop, temple, vault, loot, combat, copy protection prompt, slot menu. Nothing has been seen in a window.
-- Real-window checks: monster icon ids and tile code mapping in combat, the COMSPR cursor icon (grey square, kept as white outline), 3D monster sprites (SPRIT), cloud and body overlays.
+- Real-window checks: monster icon ids and tile code mapping in combat, the COMSPR cursor icon (now drawn as the source does; check it shows and is not a grey square), 3D monster sprites (SPRIT), cloud and body overlays.
 - Acceptance per system (D9), combat last.
 - Demo combat gaps (message timing, dying suffix, map centring on turn undead, fall animation).
 
@@ -56,7 +56,7 @@ Known: the CSV lags the code (it lists the combat menus as Not started, but `Com
 - [x] Decided 2026-12-23 (user): quick save is a separate file (F5 saves, F7 loads, `dkk-quicksave.json`), and the party menu's Load offers "Quick" after the slot letters when that file exists. Built (CampMenu.QuickSaveExists, QuickLoadRequested).
 - Common effect id type so `Effect` can be shared (`character-parts.md`), and whether CoK's item model becomes the flat part.
 - Sound: reuse the original drivers in the 8086 host or modern synthesis for music.
-- Cursor icon: draw COMSPR 15 as the source does or keep the outline.
+- [x] Decided 2026-12-23 (user): draw the cursor icon as the source does (COMSPR entry 15, slot 28), the creature on the cell over it. Built in CombatView.DrawCursor; look at it in a window (B).
 - G6: what counts as Verified without the real game running.
 
 ## D. Not applicable or already covered (skip)

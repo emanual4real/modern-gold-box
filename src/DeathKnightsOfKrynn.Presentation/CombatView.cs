@@ -399,7 +399,11 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
     /// cbtmap.pas:DrawCursorCell (226-250) at an arena cell: the view recentres on it when it is more than 3 cells from the middle, and the
     /// cell is marked.
     /// </summary>
-    // PORT DEFECT: the source draws the cursor icon (iconAnimations[28], cbtmap.pas:240); the port outlines the cell in white.
+    // User decision 2026-12-23: the cursor is drawn as the source does, the icon of animation slot 28 (COMSPR entry 15, cbtmap.pas:242)
+    // over the cell, then the creature on the cell over it (cbtmap.pas:245-249). The cursor is one cell (cursorSize 1, cbtacts.pas:1542,
+    // 1810). A missing COMSPR entry leaves the cell without the cursor.
+    // PORT DEFECT: cbtmap.pas:239-243 also draws the cursor over each cell of a larger cursorSize (cbtmap.pas:637, the cursor of a big
+    // creature); the port's cursor is always one cell.
     public void DrawCursor(IndexedCanvas canvas, FightSession fight, int x, int y)
     {
         fight.Map.ScrollViewTo(x, y, 3);
@@ -410,13 +414,23 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
         {
             return;
         }
-        var left = Left + column * TilePixels;
-        var top = Top + row * TilePixels;
-        canvas.Fill(left, top, TilePixels, 1, 15);
-        canvas.Fill(left, top + TilePixels - 1, TilePixels, 1, 15);
-        canvas.Fill(left, top, 1, TilePixels, 15);
-        canvas.Fill(left + TilePixels - 1, top, 1, TilePixels, 15);
+        if (FlashPose(new MissileFrame(CursorSlot, 0, false)) is { } cursor)
+        {
+            DrawClipped(canvas, cursor.Pixels, cursor.Width, cursor.Height, Left + column * TilePixels, Top + row * TilePixels);
+        }
+        for (var slot = 0; slot < fight.Creatures.Count; slot++)
+        {
+            var creature = fight.Creatures[slot];
+            if (creature.X == x && creature.Y == y && creature.Character.Enabled && creature.IconSize > 0
+                && fight.Map.CombatIconVisible(creature, false))
+            {
+                DrawIcon(canvas, creature, fight.Map.GridX[slot], fight.Map.GridY[slot]);
+            }
+        }
     }
+
+    /// <summary>The animation slot of the cursor icon (cbtmap.pas:242: iconAnimations[28]; COMSPR entry 28 - 13).</summary>
+    public const byte CursorSlot = 28;
 
     // cbtmap.pas:DrawTerrainCell: a cloud or a fallen body is drawn as the terrain beneath it.
     private void DrawTerrainCell(IndexedCanvas canvas, FightSession fight, int viewColumn, int viewRow, int arenaColumn, int arenaRow)
