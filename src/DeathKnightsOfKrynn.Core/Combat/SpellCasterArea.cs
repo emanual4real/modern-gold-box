@@ -180,6 +180,8 @@ public sealed partial class SpellCaster
     /// </summary>
     // SOURCE DEFECT (C# requirement): magic.pas searches the downed for the target in a loop that never ends when it is not there; with
     // no record the cell is left as it is here.
+    // DECIDED (user, 2026-12-23, Keep; CM-D4): the saved terrain is written back even when a cloud has since covered the cell, which may clear the
+    // cloud there (magic.pas SpellStoneToFlesh). Not reproduced; the port matches the source.
     public void SpellStoneToFlesh()
     {
         if (First is { } target && target.Character.Status == CreatureStatus.Stoned)
