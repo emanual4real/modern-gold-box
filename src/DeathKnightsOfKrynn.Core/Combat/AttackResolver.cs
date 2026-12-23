@@ -7,8 +7,8 @@ using ModernGoldBox.Core;
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 /// <summary>What an attack needs from the rest of the game, each the source's call named beside it.</summary>
-// Unimplemented: every member. The effects engine (FxEngine.TriggerEffectsWithCondition, RemoveInvisibility,
-// RemoveEffectsHp0), CharHlp.RemoveSpell, the zone's attack modifiers (zone1^.modPartyThac0 and modMonThac0), and the
+// FightAiServices answers the effects (TriggerEffectsWithCondition, RemoveInvisibility, RemoveEffectsHp0).
+// Unimplemented: CharHlp.RemoveSpell, the zone's attack modifiers (zone1^.modPartyThac0 and modMonThac0), and the
 // displays and sounds of CbtActs.ProcessAttackResult, CbtMap.CombatIconVisible, CbtMap.CreatureDowned and
 // CbtActs.AnimateMissile.
 public interface IAttackServices

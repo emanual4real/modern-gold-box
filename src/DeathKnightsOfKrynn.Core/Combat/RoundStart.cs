@@ -6,10 +6,8 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// The parts of a creature's round start that need game state the port does not hold yet
 /// (the arena positions of the creatures, the effects engine, the item tables).
 /// </summary>
-// Unimplemented: a real implementation of each member. They are the source's CbtMap.ProbeDirection (cbtmap.pas:495-534,
-// the stinking-cloud flag at the creature's own cell), CbtActs.RecalcAttacksLeft (cbtacts.pas:565-598), the effects
-// the MOVE_ATTACK_RATE condition triggers (FxEngine.TriggerEffectsWithCondition) and CharHlp.RecalcMovement
-// (charhlp.pas:786-809). Until they are ported the host supplies them.
+// The fight host (FightServices over FightAiServices) answers each member: CbtMap.ProbeDirection (cbtmap.pas:495-534), RecalcAttacksLeft
+// (cbtacts.pas:565-598), the MOVE_ATTACK_RATE effects and CharHlp.RecalcMovement (charhlp.pas:786-809).
 public interface IRoundStartServices
 {
     /// <summary>ProbeDirection(creature, CENTER, ...): true when the creature stands in a stinking cloud.</summary>

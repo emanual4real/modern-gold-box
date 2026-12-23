@@ -6,10 +6,8 @@ using DeathKnightsOfKrynn.Core.Items;
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 /// <summary>What readying and recalculating a creature's equipment needs from the rest of the game.</summary>
-// Unimplemented: every member. They are CharHlp.CountTargets (charhlp.pas:1386-1412), ViewChar.ToggleItemEffect
-// (viewchar.pas:569-608, which calls the effects engine), CharHlp.PrintBottomLine, GDVars.interfaceState,
-// CbtActs.RecalcAttacksLeft (ported as AttackRates, which needs the round number and the effects) and
-// CharHlp.CombatPrintCreatureInfo.
+// FightAiServices answers CountTargets, ToggleItemEffect (the effect engine's), interfaceState and RecalcAttacksLeft.
+// Unimplemented: CharHlp.PrintBottomLine and CharHlp.CombatPrintCreatureInfo (the screen's).
 public interface ICreatureEquipmentHost
 {
     /// <summary>CharHlp.CountTargets(creature, 1, False).</summary>

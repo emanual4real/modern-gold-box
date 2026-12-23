@@ -609,12 +609,11 @@ internal sealed class FightAiServices(
     /// <summary>The creatures that took their second pose (an attack or a spell) since the screen last asked.</summary>
     public List<RoundCreature> Posed { get; } = [];
 
-    // ICreatureEquipmentHost: CharHlp.CountTargets, the item effects, the messages and the redraw are not ported.
+    // ICreatureEquipmentHost: the bottom line and the redraw are not ported.
     int ICreatureEquipmentHost.CountAdjacentTargets(RoundCreature creature) => Targets.CountTargets(creature, 1, false);
 
-    void ICreatureEquipmentHost.ToggleItemEffect(RoundCreature creature, Item item, bool equipping)
-    {
-    }
+    void ICreatureEquipmentHost.ToggleItemEffect(RoundCreature creature, Item item, bool equipping) =>
+        Effects.ToggleItemEffect(creature, item, equipping);
 
     void ICreatureEquipmentHost.PrintBottomLine(string message)
     {
@@ -668,9 +667,7 @@ internal sealed class FightAiServices(
         return previous;
     }
 
-    void IAttackServices.RemoveInvisibility(RoundCreature creature)
-    {
-    }
+    void IAttackServices.RemoveInvisibility(RoundCreature creature) => Effects.RemoveInvisibility(creature);
 
     void IAttackServices.RemoveEffectsAtZeroHitPoints(RoundCreature creature) => Effects.RemoveEffectsAtZeroHitPoints(creature);
 

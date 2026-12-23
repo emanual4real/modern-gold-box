@@ -6,7 +6,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// The two effect checks of CbtActs.CanTarget (cbtacts.pas:654-680). Each returns true when an effect refuses the
 /// target, as an effect handler does by setting GDVars.targetRefused.
 /// </summary>
-// Unimplemented: FxEngine.TriggerEffectsWithCondition for TARGET_VETO and ATTACKER_VETO; the effects engine is not ported.
+// The veto is answered by EffectVeto over the effect engine (FightAiServices sets it); NoTargetVeto is for a fight without effects.
 public interface ITargetVeto
 {
     /// <summary>TARGET_VETO on the target, with the attacker as the current character.</summary>
@@ -33,8 +33,8 @@ public sealed class NoTargetVeto : ITargetVeto
 // PORT DEFECT: pathing.pas:WalkLine (169-181) takes the clearance of the cell each walk starts from; the engine's builder
 // takes one clearance for the whole icon, and the port gives it the clearance of the icon's upper-left cell. The two
 // differ only for an icon of more than one cell standing on cells of different clearance.
-// Unimplemented: effect 91 (the yell target) swaps a target to the front of the list in CountTargets and makes
-// AcquireTarget pick it first (charhlp.pas:1403-1411, cbtacts.pas:1865-1868); no effect sets it yet.
+// Effect 91 (the yell target) swaps a target to the front of the list in CountTargets and makes AcquireTarget pick it first
+// (charhlp.pas:1403-1411, cbtacts.pas:1865-1868); EffectEngine.YellTaunt sets the yeller, which FightAiServices passes in.
 public sealed class TargetFinder(
     CombatArena arena,
     IReadOnlyList<RoundCreature> creatures,
