@@ -52,7 +52,7 @@ Known: the CSV lags the code (it lists the combat menus as Not started, but `Com
 - A16 (done 2026-12-23, go-ahead given): `Krynn.Core.Time.RestTimeRules` (carry, fold, borrow, TwoDigitStr) and `Krynn.Core.Characters.KrynnClassTables` (THAC0, thief tables) now serve both games; ValidateClock stays per game (flags and the byte year differ), and the class calculators stay per game (CC-1 to CC-18 differ). Was: share the clock and rest-time rules and the class calculators in `Krynn.Core`? The comparison docs (gametime.md, classcal.md) list them as the same in both games; moving them touches CoK, so it needs your go-ahead and a full CoK test run.
 
 - G5: Keep or Fix for each documented `SOURCE DEFECT` (default Keep).
-- Which video adapters to support (CGA, EGA, Tandy; `blit` 18 routines, `textrend` CGA/EGA/Tandy renderers). Suggested: none, VGA-style indexed canvas only, mark them Not applicable.
+- [x] Decided 2026-12-23 (user): VGA-style indexed canvas only; the per-adapter routines are Not applicable. Was: which video adapters to support (CGA, EGA, Tandy; `blit` 18 routines, `textrend` CGA/EGA/Tandy renderers). Suggested: none, VGA-style indexed canvas only, mark them Not applicable.
 - Quick save and quick load (user wants it; design: separate file or a slot).
 - Common effect id type so `Effect` can be shared (`character-parts.md`), and whether CoK's item model becomes the flat part.
 - Sound: reuse the original drivers in the 8086 host or modern synthesis for music.
