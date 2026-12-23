@@ -10,6 +10,7 @@
     <Project Path="src/ModernGoldBox.Desktop/ModernGoldBox.Desktop.csproj" />
     <Project Path="src/ModernGoldBox.Emulation/ModernGoldBox.Emulation.csproj" />
     <Project Path="src/ModernGoldBox.Core/ModernGoldBox.Core.csproj" />
+    <Project Path="src/Krynn.Core/Krynn.Core.csproj" />
     <Project Path="src/ModernGoldBox.Formats/ModernGoldBox.Formats.csproj" />
     <Project Path="src/ModernGoldBox.MonoGame/ModernGoldBox.MonoGame.csproj" />
     <Project Path="src/ModernGoldBox.Presentation/ModernGoldBox.Presentation.csproj" />
@@ -27,6 +28,7 @@
     <Project Path="tests/ModernGoldBox.Desktop.Tests/ModernGoldBox.Desktop.Tests.csproj" />
     <Project Path="tests/ModernGoldBox.Emulation.Tests/ModernGoldBox.Emulation.Tests.csproj" />
     <Project Path="tests/ModernGoldBox.Core.Tests/ModernGoldBox.Core.Tests.csproj" />
+    <Project Path="tests/Krynn.Core.Tests/Krynn.Core.Tests.csproj" />
     <Project Path="tests/ModernGoldBox.Formats.Tests/ModernGoldBox.Formats.Tests.csproj" />
     <Project Path="tests/ModernGoldBox.Presentation.Tests/ModernGoldBox.Presentation.Tests.csproj" />
     <Project Path="tests/DeathKnightsOfKrynn.Core.Tests/DeathKnightsOfKrynn.Core.Tests.csproj" />

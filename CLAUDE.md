@@ -31,12 +31,38 @@ use `docs/PLAN.md` as the authoritative source for current project direction.
 - Record each decision in the affected status document, or in the Decisions
   list of the matching `docs/krynn/dkk/` comparison: which games it applies to, and
   what behavior it replaces.
-- Put shared code in `ModernGoldBox.*` and code for one game in that game's own
-  projects (`ChampionsOfKrynn.*`, `DeathKnightsOfKrynn.*`). Shared projects
-  must not depend on a game project or assume CoK's rules, limits, or formats.
-  The one exception is `ModernGoldBox.Desktop`, the application that starts the
-  games, which may depend on game projects.
-  Move code into a shared project when both games are shown to need it.
+- Put code any game could use in `ModernGoldBox.*`, code the Krynn games share
+  in `Krynn.*`, and code for one game in that game's own projects
+  (`ChampionsOfKrynn.*`, `DeathKnightsOfKrynn.*`). `ModernGoldBox.*` must not
+  depend on a Krynn or game project or assume any one game's rules, limits, or
+  formats. `Krynn.*` must not depend on a game project or assume one game's
+  rules. The one exception is `ModernGoldBox.Desktop`, the application that
+  starts the games, which may depend on game projects.
+  Move code down a layer when the games above it are shown to need it: into
+  `Krynn.*` when two Krynn games need it, into `ModernGoldBox.*` when it has no
+  Krynn assumption.
+- Existing exception, to be removed: `DeathKnightsOfKrynn.Formats` still
+  references `ChampionsOfKrynn.Formats` (the CoK character import). Do not add
+  new game-to-game references.
+
+## Layers and overrides
+
+Each game is built from layers, lowest first: `ModernGoldBox.Core`,
+`Krynn.Core`, then the game's own core (`ChampionsOfKrynn.Core`,
+`DeathKnightsOfKrynn.Core`, later `DarkQueenOfKrynn.Core`).
+
+- A layer overrides the one below it by registering a replacement service in
+  `GameServices` (an interface plus default implementation; the last layer
+  registered wins). A layer may reference only layers below it. A game never
+  references another game; behavior two games share moves to `Krynn.Core`, and
+  a difference becomes an override in one game's core.
+- A game's module (`IGameModule`) names its base and registers its services:
+  `KrynnModule`, `ChampionsGameModule`, `DeathKnightsGameModule`. Tests of the
+  registry and layer order live in `ModernGoldBox.Core.Tests` and
+  `Krynn.Core.Tests`.
+- Before moving code into `Krynn.Core`, compare both Pascal sources (see
+  "Multiple games and overrides"); where the games differ, `Krynn.Core` holds
+  the interface and a default and each game registers its override.
 
 ## Repository boundaries
 
@@ -51,8 +77,13 @@ clearly calls for another language.
 
 Keep the projects independent:
 
-- `src/ModernGoldBox.Core/`: reusable deterministic rules and services, with
-  no graphics, audio, file-system, DOS, or UI dependencies.
+- `src/ModernGoldBox.Core/`: the base of every game: reusable deterministic
+  rules and services, the module contract (`IGameModule`) and the service
+  registry (`GameServices`, `GameComposer`), with no graphics, audio,
+  file-system, DOS, or UI dependencies. A new game module should need only
+  Core plus its own projects.
+- `src/Krynn.Core/`: rules and data shared by the Krynn games (CoK, DKK, DQK).
+  Depends only on `ModernGoldBox.Core`; overrides Core services.
 - `src/ModernGoldBox.Formats/`: reusable bounded archive and format
   primitives.
 - `src/ModernGoldBox.Emulation/`: optional DOS-compatible I/O and behavior,

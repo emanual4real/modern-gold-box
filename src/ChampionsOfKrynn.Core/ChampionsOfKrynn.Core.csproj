@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ModernGoldBox.Core\ModernGoldBox.Core.csproj" />
+    <ProjectReference Include="..\Krynn.Core\Krynn.Core.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -51,6 +51,7 @@ is new.
 | 2026-12-21 | The approach and phase order below are approved, including an early playable slice |
 | 2026-12-22 | The DKK import translates CoK spells and effects through the shared list instead of copying the numbers; CoK-only ones are dropped and reported (a deliberate override of DKK's `LoadChar`) |
 | 2026-12-22 | The shared spell and effect list keeps DKK's numbers as its base. *The Dark Queen of Krynn* is ignored for now; its spells (Meteor Swarm, Power Word Kill and others) can be added later, see [unified-ids.md](./krynn/dkk/unified-ids.md) |
+| 2026-12-23 | Direction change: `ModernGoldBox.Core` (renamed from Engine) is the complete base for any game; `Krynn.Core` is the layer shared by CoK, DKK and DQK; each game core overrides the layers below it through interfaces and the `GameServices` registry. Migration is incremental and changes no CoK behavior. Plan: Core and Krynn.Core skeletons done; shared code moves slice by slice |
 
 Where DKK differs from CoK, DKK's behavior is the proposed default and the user
 decides. Record each answer in the Decisions list of the matching
