@@ -271,6 +271,13 @@ public sealed class DkkGame : GoldBoxHost
                     }
                 }
                 break;
+            case CommandEvent { Opcode: 0x36 }:
+                // eclvm.pas:EclAddNpc (1315): CharHlp.DisplayParty.
+                if (interfaceDrawn)
+                {
+                    campPanel!.DisplayParty(canvas, session.Party, session.CurrentCharacter, InterfaceState.View3D, false);
+                }
+                break;
             case MonsterEvent monster:
                 ShowMonster(monster);
                 break;

@@ -448,7 +448,8 @@ public sealed class ScriptMachineTests
 
         Assert.True(machine.DemoMode);
         Assert.Equal(ScriptMachine.DemoScript, machine.ScriptId);
-        Assert.Equal("DEMO", Assert.IsType<TextEvent>(Assert.Single(events)).Text);
+        Assert.Equal("DEMO", Assert.Single(events.OfType<TextEvent>()).Text);
+        Assert.Single(events.OfType<CommandEvent>(), item => item.Opcode == 0x36);
         Assert.Empty(machine.Party);
     }
 

@@ -1357,8 +1357,9 @@ public sealed class ScriptMachine
                 Treasure(operands);
                 return null;
             case 0x36:
+                // eclvm.pas:1315: the host redraws the party panel.
                 AddNpc((byte)Value(operands[0]), (byte)Value(operands[1]));
-                return null;
+                return new CommandEvent(0x36, []);
             case 0x3E:
                 RemoveCurrent();
                 return null;
