@@ -83,6 +83,20 @@ public sealed class TownRulesTests
         Assert.Empty(c.Items);
     }
 
+    // DECIDED (user, 2026-12-23, Fix; SH-D5): shop.pas:95,98 never test for a full item pool; the port refuses the 17th item and keeps the money.
+    [Fact]
+    public void ABuyerWithAFullItemPoolKeepsItsMoney()
+    {
+        var c = Buyer(100);
+        var full = Enumerable.Range(0, 16).Select(_ => Thing(1)).ToList();
+        c.Items = full;
+        c.ItemCount = 16;
+        var pool = new MoneyPool();
+        Assert.Equal(BuyResult.Overloaded, ShopRules.Buy(c, pool, Thing(30), 0x10, ResistanceEffectTests.Table(), 0));
+        Assert.Equal(100, c.Money.Steel);
+        Assert.Equal(16, c.Items.Count);
+    }
+
     [Fact]
     public void MenuChoicesHideTakeAndShareWithoutPoolMoney()
     {

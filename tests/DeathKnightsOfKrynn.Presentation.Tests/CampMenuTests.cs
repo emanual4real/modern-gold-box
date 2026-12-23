@@ -694,6 +694,26 @@ public sealed class CampMenuTests
         Assert.Equal(InterfaceState.Camping, state.Interface);
     }
 
+    // User decision 2026-12-23 (G5, T-D4): leaving the temple with money in the pool shows the priest's notice and the question together;
+    // temple.pas clears the notice before the question is read.
+    [Fact]
+    public void TheTempleKeepsTheNoticeOnScreenWhileItAsks()
+    {
+        var (menu, canvas, _, _) = OpenTownMenu(TownKind.Temple, 20);
+        menu.PressKey(canvas, 'P', false); // pool the coins
+        menu.PressKey(canvas, (char)27, true); // leave with money in the pool
+        Finish(menu, canvas); // the notice is written a few letters at a time
+        var third = false;
+        for (var y = 19 * 8; y < 20 * 8; y++)
+        {
+            for (var x = 8; x < 38 * 8; x++)
+            {
+                third |= canvas[x, y] != 0;
+            }
+        }
+        Assert.True(third); // the notice runs on into a third row under the question
+    }
+
     // postcbt.pas:476-481: leaving with treasure still there asks, and No leaves it; what is left is freed.
     [Fact]
     public void LeavingTheLootWithTreasureLeftAsksFirst()

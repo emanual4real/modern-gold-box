@@ -204,8 +204,8 @@ public sealed partial class CampMenu
                 StartFlow(canvas, TakeMoneyFlow(canvas));
                 return;
             case 3:
-                // SOURCE DEFECT: shop.pas:219-220 redraw the interface after Pool when the last Appraise found something, a flag Pool
-                // leaves alone (shop.md, SH-D6); Pool does not redraw it here.
+                // DECIDED (user, 2026-12-23, Fix; SH-D6): shop.pas:219-220 redraw the interface after Pool when the last Appraise found something,
+                // a flag Pool leaves alone; Pool does not redraw it here.
                 PoolParty();
                 RedisplayParty(canvas);
                 ReopenTown(canvas);
@@ -396,8 +396,9 @@ public sealed partial class CampMenu
             yield break;
         }
         window.Print(canvas, 1, 17, 38, 22, LightGreen, 0, true, LeftMoney1);
-        // The temple clears the window for the second line, so the first is gone; the shop adds to it.
-        window.Print(canvas, 1, 17, 38, 22, shop ? White : LightGreen, 0, !shop, LeftMoney2);
+        // DECIDED (user, 2026-12-23, Fix; T-D4): temple.pas clears the window for the second line, so the notice is gone before the question can be
+        // read; the shop adds to it (shop.pas), and the temple does the same here.
+        window.Print(canvas, 1, 17, 38, 22, shop ? White : LightGreen, 0, false, LeftMoney2);
         menu.OpenYesNo(canvas, "", shop ? 0 : 1);
         mode = Mode.Question;
         yield return true;

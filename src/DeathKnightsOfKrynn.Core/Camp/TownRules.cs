@@ -190,7 +190,9 @@ public sealed class TempleServices(EffectEngine engine, ITempleHost host)
     public const string NotCursed = "is not cursed.";
     public const string NotStoned = "is not stoned.";
     public const string NoLostLevels = "has no lost levels.";
-    public const string HowCanWeHelp = ", how can we help yo";
+    // DECIDED (user, 2026-12-23, Fix; T-D3): gdconsts.pas:703 declares howCanWeHelp as String[20], which cuts the greeting to ", how can we help yo";
+    // the port shows the whole greeting, as Champions of Krynn does (temple.pas:384 there).
+    public const string HowCanWeHelp = ", how can we help you?";
 
     /// <summary>gdconsts.pas:templeMenuSpells (131): the spell whose name each service shows.</summary>
     public static readonly byte[] MenuSpells = [37, 39, 3, 58, 71, 53, 67, 75, 43, 66, 17];

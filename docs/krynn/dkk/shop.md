@@ -126,8 +126,8 @@ Fill in **Decision** with Keep or Fix. Line numbers are in `shop.pas` unless ano
 | SH-D2 | The buyer's funds are cut to 16 bits, and so is the pool left after a purchase, so steel above 65,535 is lost (`137`, `164`, `181`, `money.pas:187`) | CoK | |
 | SH-D3 | Price times quantity wraps at 16 bits (`66`, `138`) | DKK | |
 | SH-D4 | A stack bought by a character with no items is joined through a pointer that was never set (`93-100`) | DKK | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
-| SH-D5 | A full item pool is not checked for (`95`, `98`) | DKK | |
-| SH-D6 | The redraw tied to Appraise's result is on choice 3, which is Pool (`217-220`) | DKK | |
+| SH-D5 | A full item pool is not checked for (`95`, `98`) | DKK | Fix (user, 2026-12-23): a buyer with 16 items is refused (Overloaded) and keeps the money |
+| SH-D6 | The redraw tied to Appraise's result is on choice 3, which is Pool (`217-220`) | DKK | Fix (user, 2026-12-23): already so; Pool does not redraw |
 | SH-D7 | Joining stacks compares a stack's charges, effect and special value with themselves, so stacks that differ in effect or special value can merge (`viewchar.pas:745-746`; CoK's copy is at `743-744`) | DKK shop; the routine is in both | |
 | SH-D8 | Stock list 8 runs 30 entries from position 40 of a 56-entry table, 13 past its end (`gdconsts.pas:16-26`) | DKK | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
 
