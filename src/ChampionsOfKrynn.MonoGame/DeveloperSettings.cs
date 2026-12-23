@@ -29,4 +29,11 @@ public sealed class DeveloperSettings
     /// timings. 1 keeps the source timing; allowed 1 to 20.
     /// </summary>
     public double CombatPresentationSlowdown { get; init; } = 1;
+
+    /// <summary>
+    /// Read by Death Knights of Krynn only (the startup journal question).
+    /// The shared appsettings.json carries it, and this loader rejects unknown
+    /// keys, so it is declared here; Champions of Krynn ignores it.
+    /// </summary>
+    public bool SkipCopyProtection { get; init; }
 }
