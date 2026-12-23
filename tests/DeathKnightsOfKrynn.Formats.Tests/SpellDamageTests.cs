@@ -216,6 +216,23 @@ public sealed class SpellDamageTests
         Assert.Equal(83, Hp(saver)); // every die rolls its highest here (20 is kept inside the die): 16 + 1
     }
 
+    // magic.pas:2296, 2129: KillCreature's text is the spell's own.
+    [Fact]
+    public void SlayLivingAndDisintegrateSayHowTheTargetDied()
+    {
+        var foe = Target(1, 6, 10);
+        var (caster, engine, _, _) = Setup(others: foe);
+        engine.State.SpellTargets.Add(foe);
+        caster.SpellSlayLiving();
+        Assert.Equal(["is slain"], ((CombatCueLog)engine.Messages).Cues.Select(cue => cue.Text));
+
+        var other = Target(1, 6, 10);
+        var (caster2, engine2, _, _) = Setup(others: other);
+        engine2.State.SpellTargets.Add(other);
+        caster2.SpellDisintegrate();
+        Assert.Equal(["disentegrates"], ((CombatCueLog)engine2.Messages).Cues.Select(cue => cue.Text));
+    }
+
     [Fact]
     public void DisintegrateKillsOnlyATargetThatFailsItsSave()
     {

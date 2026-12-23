@@ -769,9 +769,11 @@ public sealed class EffectEngine
     /// fxengine.pas:KillCreature: a creature that is not already stoned, dead or gone goes out of play with the status; it
     /// leaves the arena as CbtMap.CreatureDowned makes it.
     /// </summary>
-    // Unimplemented: the message, and CreatureDowned's record of a party member's body (GDVars.downed, the corpse terrain).
-    public void KillCreature(RoundCreature creature, CreatureStatus status)
+    // Unimplemented: CreatureDowned's record of a party member's body (GDVars.downed, the corpse terrain).
+    public void KillCreature(RoundCreature creature, CreatureStatus status, string message = CombatMessageText.Killed)
     {
+        // The message is printed even for a creature already out of play (fxengine.pas:210).
+        Messages.CreatureMessage(creature, message, false);
         if (creature.Character.Status is CreatureStatus.Stoned or CreatureStatus.Dead or CreatureStatus.Gone)
         {
             return;

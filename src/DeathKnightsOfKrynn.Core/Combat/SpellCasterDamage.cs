@@ -187,7 +187,7 @@ public sealed partial class SpellCaster
 
         if (!engine.Services.RollSavingThrow(target, 4, 0) && (target.Character.Identity.ImmunityFlags & 0x08) == 0)
         {
-            engine.KillCreature(target, CreatureStatus.Dead);
+            engine.KillCreature(target, CreatureStatus.Dead, CombatMessageText.Slain);
         }
         else
         {
@@ -209,7 +209,7 @@ public sealed partial class SpellCaster
         engine.Trigger(EffectAdded, target);
         if (State.CurrentDamage != 0 && !engine.Services.RollSavingThrow(target, 4, 0))
         {
-            engine.KillCreature(target, CreatureStatus.Dead);
+            engine.KillCreature(target, CreatureStatus.Dead, CombatMessageText.Disintegrates);
         }
     }
 
@@ -247,7 +247,7 @@ public sealed partial class SpellCaster
             {
                 budget -= cost;
                 State.SpellBudget = (byte)budget;
-                engine.KillCreature(target, CreatureStatus.Dead);
+                engine.KillCreature(target, CreatureStatus.Dead, CombatMessageText.DropsDead);
             }
             else
             {

@@ -84,7 +84,7 @@ internal static class PoisonEffectHandlers
     {
         if (EffectEngine.Find(call.Creature, Poisoned) is not null)
         {
-            engine.KillCreature(call.Creature, CreatureStatus.Unconscious);
+            engine.KillCreature(call.Creature, CreatureStatus.Unconscious, CombatMessageText.PoisonCollapse);
         }
 
         engine.State.EffectLock = 1;

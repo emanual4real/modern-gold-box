@@ -89,7 +89,7 @@ internal static class SpellEffectHandlers
 
         if ((target.Character.Identity.TypeFlags & 0x01) != 0 && !engine.Services.RollSavingThrow(target, 4, 0))
         {
-            engine.KillCreature(target, CreatureStatus.Gone);
+            engine.KillCreature(target, CreatureStatus.Gone, CombatMessageText.Dispelled);
             engine.RemoveEffect(call.Creature, DispellingEvil);
             engine.RemoveEffect(call.Creature, DispelEvil);
         }
@@ -163,7 +163,7 @@ internal static class SpellEffectHandlers
         }
         else if (target.Character.Combat.LevelUndead != 0)
         {
-            engine.KillCreature(target, CreatureStatus.Gone);
+            engine.KillCreature(target, CreatureStatus.Gone, CombatMessageText.Disrupted);
         }
     }
 

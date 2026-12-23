@@ -113,11 +113,11 @@ internal static class DrainEffectHandlers
         var anyLevels = final.Progression.ClassLevels.Any(level => level > 0);
         if (!anyLevels || final.HitPoints.Maximum == 0)
         {
-            engine.KillCreature(target, CreatureStatus.Gone);
+            engine.KillCreature(target, CreatureStatus.Gone, CombatMessageText.DrainDeath);
         }
         else if (final.HitPoints.Current == 0)
         {
-            engine.KillCreature(target, CreatureStatus.Unconscious);
+            engine.KillCreature(target, CreatureStatus.Unconscious, CombatMessageText.DrainCollapse);
         }
     }
 

@@ -5,7 +5,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 
 // magic.pas (DKK): the area and summoning spells: the clouds, Snake Charm, Sticks to Snakes, Spiritual Hammer, Dimension Door, Knock, and the
 // stoning spells.
-// Unimplemented: the messages "turned to stone" and "no longer stone", the view scroll (CbtMap.ScrollView), the redraw of the
+// Unimplemented: the message "no longer stone", the view scroll (CbtMap.ScrollView), the redraw of the
 // cell a teleporting caster leaves (CbtMap.UpdateCombatMapTile) and the Camping branch of Stone to Flesh, which is empty in the source.
 public sealed partial class SpellCaster
 {
@@ -170,7 +170,7 @@ public sealed partial class SpellCaster
         engine.Trigger(EffectAdded, target);
         if (State.CurrentDamage != 0 && !engine.Services.RollSavingThrow(target, 4, 0))
         {
-            engine.KillCreature(target, CreatureStatus.Stoned);
+            engine.KillCreature(target, CreatureStatus.Stoned, CombatMessageText.TurnedToStone);
         }
     }
 

@@ -21,6 +21,16 @@ public static class CombatMessageText
     public const string FromAcid = "from acid";
     public const string FromMagic = "from magic";
     public const string Killed = "is killed";
+    public const string PoisonCollapse = "collapses from poison";
+    public const string Dispelled = "is dispelled";
+    public const string DrainDeath = "dies from drainning";
+    public const string DrainCollapse = "collapses from drainning";
+    public const string Disrupted = "is disrupted";
+    public const string TurnedToStone = "is turned to stone";
+    public const string DropsDead = "drops dead";
+    public const string Disintegrates = "disentegrates";
+    public const string Slain = "is slain";
+    public const string AgeDeath = "dies from age";
     public const string DyingSuffix = ", and is dying";
     public const string GoesDown = "goes down";
 
