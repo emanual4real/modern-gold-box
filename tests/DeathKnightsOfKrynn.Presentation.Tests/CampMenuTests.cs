@@ -554,11 +554,12 @@ public sealed class CampMenuTests
     {
         var (menu, canvas, state, _) = OpenTownMenu(TownKind.Shop, 0);
         state.Current = state.Current!.With(_w => { _w.Money = new Money(0, 2, 0); });
+        menu.Random = new FixedRandom(); // the d100 is fixed, so the value does not depend on the carrying limit
         menu.PressKey(canvas, 'A', false); // Appraise
         menu.PressKey(canvas, '\r', false); // Gems
         menu.PressKey(canvas, '\r', false); // Sell
         Assert.Equal(1, state.Machine!.Party[0].Money.Gems);
-        Assert.Contains(state.Machine.Party[0].Money.Steel, new ushort[] { 5, 25, 50, 250, 500, 2500 });
+        Assert.Equal(MoneyRules.GemValue(1), state.Machine.Party[0].Money.Steel);
         menu.PressKey(canvas, 'E', false); // Exit
         Finish(menu, canvas);
     }

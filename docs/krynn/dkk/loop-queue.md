@@ -65,4 +65,4 @@ Joystick routines (D7), `copyprot` `Decode` (done as `CopyProtectionSession`; ma
 
 ## E. Found by the loop
 
-- [ ] E1 `CampMenuTests.AppraisingAGemSellsItForSteel` failed once in four runs (2026-12-23) with no related change; it likely uses an unseeded random. Make it deterministic.
+- [x] E1 `CampMenuTests.AppraisingAGemSellsItForSteel` failed once in four runs (2026-12-23) with no related change; it likely uses an unseeded random. Make it deterministic. Done: the test injects a fixed IRandom.
