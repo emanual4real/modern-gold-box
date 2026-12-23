@@ -83,9 +83,9 @@ Both return 6 when the character has no Cleric or Mage level, is below Knight 9 
 
 | Spell class | CoK | DKK |
 | --- | --- | --- |
-| Cleric | Higher of Cleric and Knight − 8, counting earlier dual classes | Higher of Cleric and Knight |
+| Cleric | Higher of Cleric and Knight − 8, not counting earlier dual classes (removed 2026-12-23) | Higher of Cleric and Knight |
 | Druid | Ranger − 7, at least 0 | Same, without dual classes |
-| Mage | Higher of Mage (moon adjusted) and Ranger − 8, counting earlier dual classes | Higher of Mage (moon adjusted) and Ranger |
+| Mage | Higher of Mage (moon adjusted) and Ranger − 8, not counting earlier dual classes (removed 2026-12-23) | Higher of Mage (moon adjusted) and Ranger |
 | Class 4 | 12 | 12 |
 | Fireball with a stored fireball effect | No such rule | 15 |
 
@@ -157,7 +157,7 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | CH-5 | Sweeps | Limited by melee level | None happen (see CH-D2) | |
 | CH-6 | Knight casting cleric spells | Level − 8 | Level | |
 | CH-7 | Ranger casting mage spells | Level − 8 | Level | |
-| CH-8 | Dual classes in caster level | Counted | No dual classes | |
+| CH-8 | Dual classes in caster level | Counted | No dual classes | Both: not counted, dual classing removed (user, 2026-12-23) |
 | CH-9 | Stored fireball | None | Caster level 15 | |
 | CH-10 | A cast spell's slot | Cleared | Queued to memorize again | Both (2026-12-21): CoK replaces clearing the slot |
 | CH-11 | Effect 51 | Makes helpless | Does not | |
@@ -170,7 +170,7 @@ Fill in **Decision** with Keep or Fix.
 
 | ID | Defect | Game | Decision |
 | --- | --- | --- | --- |
-| CH-D1 | A dual-class character whose earlier class was Fighter passes the melee test through `classLevels2`, but `attackLevel` is read only from `classLevels`, giving 0: worse than the 1 a non-fighter gets (`charhlp.pas:751-763`) | CoK | |
+| CH-D1 | A dual-class character whose earlier class was Fighter passes the melee test through `classLevels2`, but `attackLevel` is read only from `classLevels`, giving 0: worse than the 1 a non-fighter gets (`charhlp.pas:751-763`) | CoK | Moot: dual classing is removed (2026-12-23) |
 | CH-D2 | `sweepTargets` is only ever set to 0, so sweeps cannot happen (`cbtacts.pas:620`, `870`) | DKK | |
 | CH-D3 | The "6" test looks only at current classes, so a character whose only casting class is an earlier one gets 6, though the code below counts it (`charhlp.pas:1463-1467`) | CoK | |
 | CH-D4 | A character who is only a Paladin casts at level 6 whatever the Paladin level (`charhlp.pas:1472-1480`) | DKK | |

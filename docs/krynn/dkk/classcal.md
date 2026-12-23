@@ -25,7 +25,7 @@ Findings come from reading the two units and comparing the values of the tables 
 No routine exists only in DKK. The signatures of the five shared routines match apart from the record type
 name (`PCharRecord` in CoK, `PCharacter` in DKK).
 
-The four dual-class routines have no DKK counterpart. DKK's character record has no earlier-class levels
+The four dual-class routines have no DKK counterpart, and the port no longer has them either (dual classing was removed 2026-12-23, user; docs/PLAN.md). DKK's character record has no earlier-class levels
 (`classLevels2`) or `dualClassThreshold`; its `oldLevels` field holds levels from before a level drain.
 
 ## Shared routines
@@ -129,7 +129,7 @@ for skills 1 to 5. The base table matches for levels 1 to 12, and both adjustmen
   the maximum spell level and the earlier-class rule are supplied per game.
 - `RecalcClassStats`, `RecalcSpellSlots` and `RecalcThiefSkills` need per-game rules as well as per-game
   tables.
-- Dual classing stays in `ChampionsOfKrynn.Core`.
+- Dual classing is removed from the port (user, 2026-12-23); no CoK code ever writes `classLevels2` or `dualClassThreshold`.
 
 ## Open questions
 
@@ -152,7 +152,7 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | CC-8 | Mage progression, row 8 (levels 4, 5 and 7) | Differs from DKK | Same as DKK row 7 | |
 | CC-9 | Paladin saving throws | CoK table | 1 to 3 higher values | |
 | CC-10 | Table level range | 1 to 12 | Saves to 18 | |
-| CC-11 | Dual classing (saves, THAC0, attacks, class mask, thief skills) | Earlier class levels count once active | No such concept | |
+| CC-11 | Dual classing (saves, THAC0, attacks, class mask, thief skills) | Earlier class levels count once active | No such concept | Both: removed, no earlier class levels (user, 2026-12-23) |
 | CC-12 | Paladin attack rate 3 | No | Above level 6 | |
 | CC-13 | Attack rate 4 | Never | Fighter, knight or paladin above 12 | |
 | CC-14 | `levelHighest` | Only rises | Recomputed each time | |
@@ -169,6 +169,6 @@ Fill in **Decision** with Keep or Fix.
 
 | ID | Defect | Game | Decision |
 | --- | --- | --- | --- |
-| CC-D1 | Earlier-class saving throw block examines only class 7 | CoK | |
+| CC-D1 | Earlier-class saving throw block examines only class 7 | CoK | Moot: the earlier-class block is removed (2026-12-23) |
 | CC-D2 | `skillBonus` used without being set | CoK | |
 | CC-D3 | Negative thief skill wraps to a high value (possible defect) | DKK | |
