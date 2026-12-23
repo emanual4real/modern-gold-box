@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Items.Shop;
@@ -55,9 +56,11 @@ public sealed class CombatSession
         ReadiedItemQuery? readiedItemQuery = null,
         CombatTerrainState? terrain = null,
         GameClock? clock = null,
-        bool view3D = false)
+        bool view3D = false,
+        IRobeMoonSource? robeMoon = null)
     {
         this.clock = clock;
+        RobeMoon = robeMoon;
         View3D = view3D;
         ArgumentNullException.ThrowIfNull(combatants);
         this.random = random ?? throw new ArgumentNullException(nameof(random));
@@ -178,6 +181,12 @@ public sealed class CombatSession
     /// its target list only when it is 0.
     /// </summary>
     public bool View3D { get; }
+
+    /// <summary>
+    /// Where the moon phases of the robe orders are kept, for a robed mage's
+    /// caster level (charhlp.pas:1501-1508); null applies no moon.
+    /// </summary>
+    public IRobeMoonSource? RobeMoon { get; }
 
     /// <summary>
     /// GDVars.inRange (gdvars.pas:625): the value the last pass of

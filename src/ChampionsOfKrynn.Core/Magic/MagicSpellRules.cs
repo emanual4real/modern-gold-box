@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using ChampionsOfKrynn.Core.Characters;
 using ModernGoldBox.Core;
 
@@ -74,7 +75,7 @@ public static class MagicSpellRules
         Character character,
         SpellId spell,
         bool castByItem = false,
-        sbyte mageRobeAdjustment = 0)
+        IRobeMoonSource? moon = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         var definition = KnownSpellDefinitions.Find(spell);
@@ -96,7 +97,7 @@ public static class MagicSpellRules
         var casterLevel = CasterLevelRules.Calculate(
             character,
             definition,
-            mageRobeAdjustment);
+            moon);
         var range = unchecked((byte)(
             definition.RangePerLevel * casterLevel +
             definition.RangeBase));
@@ -107,7 +108,7 @@ public static class MagicSpellRules
         Character character,
         SpellDefinition definition,
         bool castByItem = false,
-        sbyte mageRobeAdjustment = 0)
+        IRobeMoonSource? moon = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(definition);
@@ -122,7 +123,7 @@ public static class MagicSpellRules
         var casterLevel = CasterLevelRules.Calculate(
             character,
             definition,
-            mageRobeAdjustment);
+            moon);
         var range = unchecked((byte)(
             definition.RangePerLevel * casterLevel +
             definition.RangeBase));
@@ -132,7 +133,7 @@ public static class MagicSpellRules
     public static ushort CalculateSpellDuration(
         Character character,
         SpellId spell,
-        sbyte mageRobeAdjustment = 0,
+        IRobeMoonSource? moon = null,
         bool usedItem = false)
     {
         ArgumentNullException.ThrowIfNull(character);
@@ -158,7 +159,7 @@ public static class MagicSpellRules
         var casterLevel = CasterLevelRules.Calculate(
             character,
             definition,
-            mageRobeAdjustment,
+            moon,
             usedItem);
         return checked((ushort)(
             definition.DurationBase +
@@ -168,7 +169,7 @@ public static class MagicSpellRules
     public static ushort CalculateSpellDuration(
         Character character,
         SpellDefinition definition,
-        sbyte mageRobeAdjustment = 0,
+        IRobeMoonSource? moon = null,
         bool usedItem = false)
     {
         ArgumentNullException.ThrowIfNull(character);
@@ -185,7 +186,7 @@ public static class MagicSpellRules
         var casterLevel = CasterLevelRules.Calculate(
             character,
             definition,
-            mageRobeAdjustment,
+            moon,
             usedItem);
         return checked((ushort)(
             definition.DurationBase +
@@ -197,7 +198,7 @@ public static class MagicSpellRules
         SpellDefinition definition,
         IRandom random,
         bool inCombat = false,
-        sbyte mageRobeAdjustment = 0,
+        IRobeMoonSource? moon = null,
         bool usedItem = false)
     {
         ArgumentNullException.ThrowIfNull(character);
@@ -239,7 +240,7 @@ public static class MagicSpellRules
         return CalculateSpellDuration(
             character,
             definition,
-            mageRobeAdjustment,
+            moon,
             usedItem);
     }
 
@@ -248,7 +249,7 @@ public static class MagicSpellRules
         SpellId spell,
         IRandom random,
         bool inCombat = false,
-        sbyte mageRobeAdjustment = 0,
+        IRobeMoonSource? moon = null,
         bool usedItem = false)
     {
         ArgumentNullException.ThrowIfNull(character);
@@ -262,7 +263,7 @@ public static class MagicSpellRules
             definition,
             random,
             inCombat,
-            mageRobeAdjustment,
+            moon,
             usedItem);
     }
 

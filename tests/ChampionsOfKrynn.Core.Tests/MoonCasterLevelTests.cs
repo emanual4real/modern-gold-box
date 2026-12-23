@@ -5,18 +5,11 @@ using ModernGoldBox.Core.Magic;
 namespace ChampionsOfKrynn.Core.Tests;
 
 /// <summary>
-/// charhlp.pas:1501-1508: a robed mage's caster level follows its order's moon. The world is
-/// process-wide, as GDVars.zone0 is, so these tests run alone.
+/// charhlp.pas:1501-1508: a robed mage's caster level follows its order's moon.
 /// </summary>
-[CollectionDefinition(nameof(MoonCasterLevelTests), DisableParallelization = true)]
-public sealed class MoonCollection;
-
-[Collection(nameof(MoonCasterLevelTests))]
-public sealed class MoonCasterLevelTests : IDisposable
+public sealed class MoonCasterLevelTests
 {
     private static readonly SpellDefinition MageSpell = new(new(SpellKind.BlessCleric), 1, 3);
-
-    public void Dispose() => CasterLevelRules.MoonSource = null;
 
     [Theory]
     [InlineData(0, 6, 5)]
@@ -26,18 +19,18 @@ public sealed class MoonCasterLevelTests : IDisposable
     [InlineData(3, 6, 6)]
     public void RobedMageCastsAtTheMoonsLevel(byte phase, sbyte mageLevel, int expected)
     {
-        CasterLevelRules.MoonSource = new InMemoryKrynnWorld { MoonPhase = phase };
+        var moon = new InMemoryKrynnWorld { MoonPhase = phase };
 
-        Assert.Equal(expected, CasterLevelRules.Calculate(RobedMage(1, mageLevel), MageSpell));
+        Assert.Equal(expected, CasterLevelRules.Calculate(RobedMage(1, mageLevel), MageSpell, moon));
     }
 
     [Fact]
-    public void NoWorldOrNoRobeOrderLeavesTheLevelAlone()
+    public void NoMoonOrNoRobeOrderLeavesTheLevelAlone()
     {
         Assert.Equal(6, CasterLevelRules.Calculate(RobedMage(1, 6), MageSpell));
 
-        CasterLevelRules.MoonSource = new InMemoryKrynnWorld { MoonPhase = 0 };
-        Assert.Equal(6, CasterLevelRules.Calculate(RobedMage(0, 6), MageSpell));
+        var moon = new InMemoryKrynnWorld { MoonPhase = 0 };
+        Assert.Equal(6, CasterLevelRules.Calculate(RobedMage(0, 6), MageSpell, moon));
     }
 
     private static Character RobedMage(byte robeOrder, sbyte mageLevel)

@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -37,7 +38,7 @@ public sealed class CombatSpellEffectApplicationService
         SpellId spell,
         IReadOnlyList<CombatantState> targets,
         sbyte saveModifier = 0,
-        sbyte mageRobeAdjustment = 0,
+        IRobeMoonSource? moon = null,
         string? targetMessage = null,
         bool usedItem = false,
         bool callHandlerOnAdd = true)
@@ -49,7 +50,7 @@ public sealed class CombatSpellEffectApplicationService
         var strength = checked((byte)CasterLevelRules.Calculate(
             caster.Character,
             definition,
-            mageRobeAdjustment,
+            moon ?? session?.RobeMoon,
             usedItem));
         var applications = new List<CombatSpellEffectApplication>();
         for (var index = targets.Count - 1; index >= 0; index--)
@@ -98,7 +99,7 @@ public sealed class CombatSpellEffectApplicationService
                 definition,
                 random,
                 inCombat: true,
-                mageRobeAdjustment,
+                moon ?? session?.RobeMoon,
                 usedItem);
             applications.Add(AddEffectWithMessage(
                 caster,
@@ -148,7 +149,8 @@ public sealed class CombatSpellEffectApplicationService
         var casterLevel = checked((byte)CasterLevelRules.Calculate(
             caster.Character,
             definition,
-            usedItem: usedItem));
+            usedItem: usedItem,
+            moon: session?.RobeMoon));
         var applications = new List<CombatSpellEffectApplication>();
         foreach (var picked in targets)
         {
@@ -218,7 +220,8 @@ public sealed class CombatSpellEffectApplicationService
         var casterLevel = checked((byte)CasterLevelRules.Calculate(
             caster.Character,
             definition,
-            usedItem: usedItem));
+            usedItem: usedItem,
+            moon: session?.RobeMoon));
         var applications = new List<CombatSpellEffectApplication>();
         foreach (var picked in targets)
         {
@@ -332,7 +335,8 @@ public sealed class CombatSpellEffectApplicationService
         var casterLevel = checked((byte)CasterLevelRules.Calculate(
             caster.Character,
             definition,
-            usedItem: usedItem));
+            usedItem: usedItem,
+            moon: session?.RobeMoon));
         // magic.pas:2211: RollSavingThrow(tgt, 4, 0).
         var saved = savingThrows.Roll(
             target.Character,
@@ -412,7 +416,8 @@ public sealed class CombatSpellEffectApplicationService
         var casterLevel = checked((byte)CasterLevelRules.Calculate(
             caster.Character,
             definition,
-            usedItem: usedItem));
+            usedItem: usedItem,
+            moon: session?.RobeMoon));
         (EffectId Effect, string? Message)[] steps = hot
             ? [(KnownEffectIds.FireVulnerable, "is protected"),
                (KnownEffectIds.ZapAttacker, null)]

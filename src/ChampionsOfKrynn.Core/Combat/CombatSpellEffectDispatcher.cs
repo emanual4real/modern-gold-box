@@ -412,7 +412,7 @@ public sealed class CombatSpellEffectDispatcher
         if (profile.TargetMode == CombatSpellTargetMode.AbilityEffect)
         {
             var usedItem = IsItemCast(cast);
-            var service = new AbilityEffectSpellService(random);
+            var service = new AbilityEffectSpellService(random, session.RobeMoon);
             SavingThrowResult? abilitySave = null;
             var applied = false;
             switch (cast.Spell.ChampionsNumber)
@@ -513,7 +513,8 @@ public sealed class CombatSpellEffectDispatcher
             var casterLevel = CasterLevelRules.Calculate(
                 session.GetCombatant(cast.Caster).Character,
                 spell!,
-                usedItem: usedItem);
+                usedItem: usedItem,
+            moon: session.RobeMoon);
             var damage = RollResolvedDamage(
                 session.GetCombatant(cast.Caster).Character,
                 profile,
@@ -682,11 +683,13 @@ public sealed class CombatSpellEffectDispatcher
     private static int CasterLevel(
         Character caster,
         SpellDefinition spell,
-        CombatSpellCastOutcome cast) =>
+        CombatSpellCastOutcome cast,
+        CombatSession session) =>
         CasterLevelRules.Calculate(
             caster,
             spell,
-            usedItem: IsItemCast(cast));
+            usedItem: IsItemCast(cast),
+            moon: session.RobeMoon);
 
     private static SpellPresentationEvent TargetMessage(
         CombatSpellCastOutcome cast,
@@ -714,7 +717,8 @@ public sealed class CombatSpellEffectDispatcher
             caster.Character,
             spell ?? throw new InvalidOperationException(
                 "The area spell has no source definition."),
-            usedItem: usedItem);
+            usedItem: usedItem,
+            moon: session.RobeMoon);
         var damage = RollResolvedDamage(
             caster.Character,
             profile,
@@ -762,7 +766,7 @@ public sealed class CombatSpellEffectDispatcher
         SpellDefinition spell)
     {
         var caster = session.GetCombatant(cast.Caster);
-        var casterLevel = CasterLevel(caster.Character, spell, cast);
+        var casterLevel = CasterLevel(caster.Character, spell, cast, session);
         // magic.pas:1749-1752: range is a Byte.
         var diceCount = profile.DamageMode ==
             CombatSpellDamageMode.ItemFireballDice
@@ -831,7 +835,7 @@ public sealed class CombatSpellEffectDispatcher
         var caster = session.GetCombatant(cast.Caster);
         var casterId = caster.Character.Identity.Id;
         // magic.pas:1453: lvl is a Byte.
-        var level = unchecked((byte)CasterLevel(caster.Character, spell, cast));
+        var level = unchecked((byte)CasterLevel(caster.Character, spell, cast, session));
         // SOURCE DEFECT (magic.pas:1460-1463): the loop tests node^.next
         // before counting node, so the list's last node is never counted.
         // A caster's second cloud while its first is the last node gets
@@ -957,7 +961,7 @@ public sealed class CombatSpellEffectDispatcher
     {
         var caster = session.GetCombatant(cast.Caster);
         // magic.pas:1635: casterLevel is a Byte.
-        var casterLevel = unchecked((byte)CasterLevel(caster.Character, spell, cast));
+        var casterLevel = unchecked((byte)CasterLevel(caster.Character, spell, cast, session));
         var targets = cast.AreaTargets ?? [cast.Target];
         var dispelled = new List<EffectId>();
         var presentation = new List<SpellPresentationEvent>();
@@ -1160,7 +1164,8 @@ public sealed class CombatSpellEffectDispatcher
         var budget = unchecked((byte)CasterLevelRules.Calculate(
             caster.Character,
             definition,
-            usedItem: usedItem));
+            usedItem: usedItem,
+            moon: session.RobeMoon));
         var picks = cast.AreaTargets ?? [cast.Target];
         var kept = new CombatantState?[picks.Count];
         var cured = 0;
@@ -1333,7 +1338,7 @@ public sealed class CombatSpellEffectDispatcher
         // (line 1959); neither the answer nor the message draws a random
         // number, so applying first and recording the message after keeps
         // the dice and the event order.
-        var stronger = new AbilityEffectSpellService(random)
+        var stronger = new AbilityEffectSpellService(random, session.RobeMoon)
             .ApplyGiantStrength(target.Character);
         if (!stronger)
         {
@@ -1379,7 +1384,7 @@ public sealed class CombatSpellEffectDispatcher
         SpellDefinition spell)
     {
         var caster = session.GetCombatant(cast.Caster);
-        var casterLevel = CasterLevel(caster.Character, spell, cast);
+        var casterLevel = CasterLevel(caster.Character, spell, cast, session);
         // RollDice(a, b: Byte) wraps its Byte total (fxengine.pas:619-628).
         var damage = unchecked((byte)Roll(
             checked((byte)casterLevel),
@@ -1426,7 +1431,7 @@ public sealed class CombatSpellEffectDispatcher
         SpellDefinition spell)
     {
         var caster = session.GetCombatant(cast.Caster);
-        var casterLevel = CasterLevel(caster.Character, spell, cast);
+        var casterLevel = CasterLevel(caster.Character, spell, cast, session);
         var damage = checked((byte)(
             Roll(profile.DiceCount, profile.DiceSides) + profile.Modifier));
         return DispatchLightning(
@@ -1673,7 +1678,8 @@ public sealed class CombatSpellEffectDispatcher
         var casterLevel = CasterLevelRules.Calculate(
             caster.Character,
             spell,
-            usedItem: usedItem);
+            usedItem: usedItem,
+            moon: session.RobeMoon);
         var strength = ResolveStrength(
             caster.Character,
             profile,
@@ -2030,7 +2036,7 @@ public sealed class CombatSpellEffectDispatcher
         {
             return new(cast, null, 0, 0, null);
         }
-        var applied = new AbilityEffectSpellService(random)
+        var applied = new AbilityEffectSpellService(random, session.RobeMoon)
             .ApplyStrength(
                 session.GetCombatant(cast.Caster).Character,
                 session.GetCombatant(id).Character,
@@ -2395,7 +2401,8 @@ public sealed class CombatSpellEffectDispatcher
                 CasterLevelRules.Calculate(
                     caster.Character,
                     definition,
-                    usedItem: usedItem),
+                    usedItem: usedItem,
+            moon: session.RobeMoon),
                 DamageElement.None,
                 session);
         // magic.pas:2036: the handler runs only when condition 9 left
@@ -3067,7 +3074,7 @@ public sealed class CombatSpellEffectDispatcher
                 profile.DiceCount,
                 profile.ElementMask,
                 null,
-                CasterLevel(session.GetCombatant(cast.Caster).Character, spell, cast),
+                CasterLevel(session.GetCombatant(cast.Caster).Character, spell, cast, session),
                 save is { Saved: true },
                 multiTarget: multiTarget,
                 session: session);
@@ -3112,7 +3119,7 @@ public sealed class CombatSpellEffectDispatcher
                     caster,
                     definition,
                     effect,
-                    CasterLevel(caster.Character, definition, cast),
+                    CasterLevel(caster.Character, definition, cast, session),
                     profile.Element,
                     session);
             if (application.PendingEffect is null)
@@ -3335,7 +3342,8 @@ public sealed class CombatSpellEffectDispatcher
             definition => definition.Id == new SpellId(SpellKind.DispelMagic));
         var casterLevel = CasterLevelRules.Calculate(
             caster.Character,
-            spell);
+            spell,
+            moon: session.RobeMoon);
         var removed = new List<EffectId>();
         foreach (var effect in target.Character.Effects.ToArray())
         {

@@ -84,7 +84,8 @@ public sealed class CombatAddEffectWithMessageService
                 CasterLevelRules.Calculate(
                     standIn.Character,
                     spell,
-                    usedItem: usingItem),
+                    usedItem: usingItem,
+            moon: session.RobeMoon),
                 DamageElement.None,
                 session);
         var recipient = condition.Target;

@@ -204,13 +204,11 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
   the CoK user overrides apply to DKK and to shared code, and the UI (text, frames, menus, party panel, message window) is shared code.
 - Answered 2026-12-23: code both Krynn games share but other Gold Box games would
   not goes in `Krynn.Core` (see CLAUDE.md, "Layers and overrides").
-- Later cleanup (noted 2026-12-23, not scheduled): CoK's caster-level moon is
-  read through a process-wide static, `CasterLevelRules.MoonSource`, set by
-  `CampSession` when it takes a world. The cleaner design passes an
-  `IRobeMoonSource` into each spell and combat service instead; that changes
-  about 35 `CasterLevelRules.Calculate` call sites in `ChampionsOfKrynn.Core`
-  (Magic and Combat). The static is shared by every camp session in a process,
-  so two sessions at once (a tool or test) would see the last world attached.
+- Done 2026-12-23: CoK's caster-level moon is passed as an `IRobeMoonSource`
+  (no process-wide static). `CombatSession.RobeMoon` carries it in combat (the
+  script handler reads the zone 0 moon words); the camp spell command gets it
+  from the camp session's world. Post-combat loot casts (cure and detect
+  spells) and monster dispels pass none, so no moon applies there.
 - No source is available here for most later games, so how to port them, and in
   what order after DKK, is not decided.
 

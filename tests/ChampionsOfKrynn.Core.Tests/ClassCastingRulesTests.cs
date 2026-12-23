@@ -102,16 +102,17 @@ public sealed class ClassCastingRulesTests
             character.Spells);
         character.Progression.SetClassLevel(5, 6);
         var spell = new SpellDefinition(new(SpellKind.BlessCleric), 1, 3);
+        var moon = new InMemoryKrynnWorld { MoonPhase = 2 };
 
         Assert.Equal(
             7,
-            CasterLevelRules.Calculate(character, spell, 1));
+            CasterLevelRules.Calculate(character, spell, moon));
         Assert.Equal(
             6,
             CasterLevelRules.Calculate(
                 character,
                 spell,
-                1,
+                moon,
                 usedItem: true));
     }
 

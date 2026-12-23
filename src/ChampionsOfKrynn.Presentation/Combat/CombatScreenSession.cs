@@ -2029,7 +2029,8 @@ public sealed class CombatScreenSession
                 definition,
                 castByItem:
                     selection.Source.Kind ==
-                    SpellCastSourceKind.Item);
+                    SpellCastSourceKind.Item,
+                moon: combat?.RobeMoon);
         return AimRange(current, range);
     }
 
@@ -3274,6 +3275,7 @@ public sealed class CombatScreenSession
                 ? CasterLevelRules.Calculate(
                     current.Character,
                     definition,
+                    combat?.RobeMoon,
                     usedItem: usedItem)
                 : 0);
     }

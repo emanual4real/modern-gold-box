@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using Krynn.Core.Spells;
 using Krynn.Core.Deities;
 using ModernGoldBox.Core.Magic;
@@ -12,6 +13,7 @@ public sealed class CampSpellHandlerDispatcher
 {
     private readonly IRandom random;
     private readonly Action<Character>? statsRecalculation;
+    private readonly IRobeMoonSource? moon;
     private readonly IReadOnlyDictionary<SpellId, Func<Character, IReadOnlyList<Character>, SpellId, CampCastResult>> handlers;
 
     /// <param name="statsRecalculation">
@@ -20,8 +22,10 @@ public sealed class CampSpellHandlerDispatcher
     /// </param>
     public CampSpellHandlerDispatcher(
         IRandom random,
-        Action<Character>? statsRecalculation = null)
+        Action<Character>? statsRecalculation = null,
+        IRobeMoonSource? moon = null)
     {
+        this.moon = moon;
         this.random = random ?? throw new ArgumentNullException(nameof(random));
         this.statsRecalculation = statsRecalculation;
         handlers = new Dictionary<SpellId, Func<Character, IReadOnlyList<Character>, SpellId, CampCastResult>>
@@ -238,7 +242,8 @@ public sealed class CampSpellHandlerDispatcher
             candidate => candidate.Id == spell);
         var strength = unchecked((byte)(
             random.Next(1, 4) << 4 |
-            CasterLevelRules.Calculate(caster, definition)));
+            CasterLevelRules.Calculate(caster, definition,
+            moon: moon)));
         return ResolveSpell(
             caster,
             spell,
@@ -297,7 +302,8 @@ public sealed class CampSpellHandlerDispatcher
                 spell,
                 (byte)caster.Runtime.Hostile);
         var strength = checked((byte)(
-            CasterLevelRules.Calculate(caster, definition) +
+            CasterLevelRules.Calculate(caster, definition,
+            moon: moon) +
             caster.Runtime.Hostile * 16));
         return ResolveSpell(
             caster,
@@ -351,7 +357,8 @@ public sealed class CampSpellHandlerDispatcher
             candidate => candidate.Id == spell);
         var casterLevel = checked((byte)CasterLevelRules.Calculate(
             caster,
-            definition));
+            definition,
+            moon: moon));
         // magic.pas:1779: the budget is a Byte copy of the caster level.
         var budget = casterLevel;
         var team = unchecked((byte)caster.Runtime.Hostile);
@@ -458,7 +465,7 @@ public sealed class CampSpellHandlerDispatcher
         Character caster,
         IReadOnlyList<Character> targets,
         SpellId spell) =>
-        new AbilityEffectSpellService(random).ApplyStrength(
+        new AbilityEffectSpellService(random, moon).ApplyStrength(
                 caster,
                 targets[0],
                 inCombat: false) switch
@@ -484,7 +491,7 @@ public sealed class CampSpellHandlerDispatcher
         SpellId spell)
     {
         var target = targets[0];
-        var stronger = new AbilityEffectSpellService(random)
+        var stronger = new AbilityEffectSpellService(random, moon)
             .ApplyGiantStrength(target);
         var result = CampCastResult.Success(spell, 1);
         return stronger
@@ -505,7 +512,8 @@ public sealed class CampSpellHandlerDispatcher
         var casterLevel = CasterLevelRules.Calculate(
             caster,
             KnownSpellDefinitions.All.Single(
-                candidate => candidate.Id == spell));
+                candidate => candidate.Id == spell),
+            moon: moon);
         var removed = 0;
         foreach (var effect in target.Effects
                      .Where(effect =>
@@ -574,7 +582,8 @@ public sealed class CampSpellHandlerDispatcher
             candidate => candidate.Id == spell);
         var casterLevel = checked((byte)CasterLevelRules.Calculate(
             caster,
-            definition));
+            definition,
+            moon: moon));
         var messages = new List<SpellPresentationEvent>();
         var applied = 0;
         foreach (var (effect, message) in hot.Value
@@ -585,7 +594,8 @@ public sealed class CampSpellHandlerDispatcher
                 caster,
                 definition,
                 random,
-                inCombat: false);
+                inCombat: false,
+            moon: moon);
             if (AddEffectWithMessage(
                     caster,
                     caster,
@@ -636,7 +646,7 @@ public sealed class CampSpellHandlerDispatcher
         bool usedItem)
     {
         var target = targets[0];
-        var applied = new AbilityEffectSpellService(random).ApplyEnlarge(
+        var applied = new AbilityEffectSpellService(random, moon).ApplyEnlarge(
             caster,
             target,
             inCombat: false,
@@ -660,7 +670,7 @@ public sealed class CampSpellHandlerDispatcher
         SpellId spell)
     {
         var target = targets[0];
-        if (!new AbilityEffectSpellService(random).ApplyReduce(target, caster))
+        if (!new AbilityEffectSpellService(random, moon).ApplyReduce(target, caster))
         {
             return CampCastResult.Success(spell, 0);
         }
@@ -962,7 +972,8 @@ public sealed class CampSpellHandlerDispatcher
         var casterLevel = checked((byte)CasterLevelRules.Calculate(
             caster,
             definition,
-            usedItem: usedItem));
+            usedItem: usedItem,
+            moon: moon));
         var strength = effectStrength == 0 ? casterLevel : effectStrength;
         var messages = new List<SpellPresentationEvent>();
         var applied = 0;
@@ -982,7 +993,8 @@ public sealed class CampSpellHandlerDispatcher
                 definition,
                 random,
                 inCombat: false,
-                usedItem: usedItem);
+                usedItem: usedItem,
+            moon: moon);
             if (AddEffectWithMessage(
                     caster,
                     target,

@@ -50,7 +50,8 @@ public sealed class CombatAiSpellDecisionService
                 MagicSpellRules.CalculateSpellRange(
                     caster.Character,
                     definition,
-                    castByItem))
+                    castByItem,
+            moon: session.RobeMoon))
             .Select(entry => entry.Target)
             .Where(target =>
                 target.IsInPlay &&

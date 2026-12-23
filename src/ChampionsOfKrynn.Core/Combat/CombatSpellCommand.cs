@@ -611,7 +611,8 @@ public sealed class CombatSpellCommand
                 caster.Character,
                 definition,
                 castByItem:
-                    source.Kind == SpellCastSourceKind.Item);
+                    source.Kind == SpellCastSourceKind.Item,
+            moon: session.RobeMoon);
         var line = session.WalkLine(
             caster.Character.Identity.Id,
             target.Position,
@@ -752,7 +753,8 @@ public sealed class CombatSpellCommand
             caster.Character,
             definition,
             castByItem:
-                source.Kind == SpellCastSourceKind.Item);
+                source.Kind == SpellCastSourceKind.Item,
+            moon: session.RobeMoon);
         if (!session.WalkLine(
                 caster.Character.Identity.Id,
                 targetPosition,

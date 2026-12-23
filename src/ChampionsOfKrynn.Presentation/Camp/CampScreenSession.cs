@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
@@ -95,7 +96,11 @@ public sealed class CampScreenSession
                         new CharacterInventoryCalculator(baseItems))),
             baseItems is null
                 ? null
-                : new EquipmentRecalculationService(baseItems));
+                : new EquipmentRecalculationService(baseItems),
+            // The world is adopted after the screen is built, so the moon is
+            // read through the session when a spell is cast.
+            new FuncRobeMoonSource(order =>
+                Session.WorldState?.RobeMoonPhase(order) ?? 1));
         if (baseItems is not null)
         {
             var recalculation =

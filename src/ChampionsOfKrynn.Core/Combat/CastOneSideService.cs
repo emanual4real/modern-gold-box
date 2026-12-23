@@ -34,7 +34,8 @@ public sealed class CastOneSideService
             caster.Character,
             definition,
             castByItem:
-                sourceValue.Kind == SpellCastSourceKind.Item);
+                sourceValue.Kind == SpellCastSourceKind.Item,
+            moon: session.RobeMoon);
         var collected = session.Combatants
             .Where(target =>
                 target.IsInPlay &&

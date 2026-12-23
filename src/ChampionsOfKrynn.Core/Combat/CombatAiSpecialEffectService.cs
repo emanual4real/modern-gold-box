@@ -222,7 +222,8 @@ public sealed class CombatAiSpecialEffectService
         // magic.pas:794-805 CalcSpellRange(47) for curChar, the creature.
         var range = MagicSpellRules.CalculateSpellRange(
             creature.Character,
-            spell);
+            spell,
+            moon: session.RobeMoon);
         // cbtacts.pas:1087: AcquireTarget(curChar, range, 0, 1): relaxed
         // 0, forceNew 1. It also sets the creature's combat target.
         if (!new CombatTargetAcquisitionService(random).Acquire(

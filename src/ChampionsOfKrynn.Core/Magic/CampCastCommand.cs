@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ModernGoldBox.Core;
@@ -13,7 +14,8 @@ public sealed class CampCastCommand
     public CampCastCommand(
         IRandom random,
         ItemUseService? itemUse = null,
-        EquipmentRecalculationService? statsRecalculation = null)
+        EquipmentRecalculationService? statsRecalculation = null,
+        IRobeMoonSource? moon = null)
     {
         this.random = random ?? throw new ArgumentNullException(nameof(random));
         this.itemUse = itemUse;
@@ -21,7 +23,8 @@ public sealed class CampCastCommand
             random,
             statsRecalculation is null
                 ? null
-                : character => statsRecalculation.Recalculate(character));
+                : character => statsRecalculation.Recalculate(character),
+            moon);
     }
 
     public CampCastResult Execute(Character caster, Character target, SpellId spell)

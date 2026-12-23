@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ModernGoldBox.Core;
@@ -8,8 +9,11 @@ public sealed class AbilityEffectSpellService
 {
     private readonly IRandom random;
 
-    public AbilityEffectSpellService(IRandom random)
+    private readonly IRobeMoonSource? moon;
+
+    public AbilityEffectSpellService(IRandom random, IRobeMoonSource? moon = null)
     {
+        this.moon = moon;
         this.random = random ?? throw new ArgumentNullException(nameof(random));
     }
 
@@ -25,7 +29,8 @@ public sealed class AbilityEffectSpellService
         var (strength, exceptional) = CasterLevelRules.Calculate(
             caster,
             definition,
-            usedItem: usedItem) switch
+            usedItem: usedItem,
+            moon: moon) switch
         {
             1 => ((byte)18, (byte)0),
             2 => ((byte)18, (byte)1),
@@ -60,7 +65,8 @@ public sealed class AbilityEffectSpellService
                 definition,
                 random,
                 inCombat,
-                usedItem: usedItem),
+                usedItem: usedItem,
+            moon: moon),
             EncodeStrength(strength, exceptional),
             1));
         new AbilityRecalculationService()
@@ -149,7 +155,8 @@ public sealed class AbilityEffectSpellService
                 definition,
                 random,
                 inCombat,
-                usedItem: usedItem),
+                usedItem: usedItem,
+            moon: moon),
             strength,
             1));
         new AbilityRecalculationService()
@@ -238,7 +245,8 @@ public sealed class AbilityEffectSpellService
                 Definition(new(SpellKind.Strength)),
                 random,
                 inCombat,
-                usedItem: usedItem),
+                usedItem: usedItem,
+            moon: moon),
             checked((byte)(dice + 100)),
             1));
         new StrengthRecalculationService().Recalculate(target);

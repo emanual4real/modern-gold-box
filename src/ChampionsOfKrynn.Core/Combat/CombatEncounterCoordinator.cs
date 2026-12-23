@@ -1023,12 +1023,14 @@ public sealed class CombatEncounterCoordinator
                 ? CasterLevelRules.Calculate(
                     actor.Character,
                     definition,
-                    usedItem: usedItem)
+                    usedItem: usedItem,
+            moon: session.RobeMoon)
                 : 0);
         var range = MagicSpellRules.CalculateSpellRange(
             actor.Character,
             definition,
-            castByItem: usedItem);
+            castByItem: usedItem,
+            moon: session.RobeMoon);
         var acquisition = new CombatTargetAcquisitionService(attack.Random);
         var pick = firstPick;
         while (!selection.Complete)
@@ -1147,7 +1149,8 @@ public sealed class CombatEncounterCoordinator
             MagicSpellRules.CalculateSpellRange(
                 actor.Character,
                 definition,
-                castByItem: source?.Kind == SpellCastSourceKind.Item),
+                castByItem: source?.Kind == SpellCastSourceKind.Item,
+            moon: session.RobeMoon),
             new CombatTargetAcquisitionService(attack.Random));
     }
 

@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -40,7 +41,7 @@ public sealed class ResolveSpellService
         byte elementMask = 0,
         string? targetMessage = null,
         bool usedItem = false,
-        sbyte mageRobeAdjustment = 0,
+        IRobeMoonSource? moon = null,
         byte diceCount = 0,
         bool? multiTarget = null,
         bool callHandlerOnAdd = true)
@@ -61,7 +62,7 @@ public sealed class ResolveSpellService
             ? checked((byte)CasterLevelRules.Calculate(
                 caster.Character,
                 definition,
-                mageRobeAdjustment,
+                moon ?? session?.RobeMoon,
                 usedItem))
             : effectStrength;
         var effect = new EffectId(definition.Effect);
@@ -96,7 +97,7 @@ public sealed class ResolveSpellService
             var casterLevel = CasterLevelRules.Calculate(
                 caster.Character,
                 definition,
-                mageRobeAdjustment,
+                moon ?? session?.RobeMoon,
                 usedItem);
             // magic.pas:866-867: InflictNonWeaponDamage, and with it
             // condition 6 (fxengine.pas:978-986: magic resistance,
@@ -176,7 +177,7 @@ public sealed class ResolveSpellService
                     definition,
                     random,
                     inCombat: true,
-                    mageRobeAdjustment,
+                    moon ?? session?.RobeMoon,
                     usedItem);
             var effectApplied = pendingEffect is not null &&
                 !(saved && definition.SaveEffect != 0);

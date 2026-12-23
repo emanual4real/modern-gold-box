@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
@@ -147,7 +148,22 @@ public sealed class EclCombatEventHandler : IEclEventHandler
             // zone0^.view3dFlag (byte offset $1CC), read by
             // magic.pas:1755 SpellFireball.
             view3D: session.Memory.ReadWord(
-                KrynnZone0Registers.View3D) != 0);
+                KrynnZone0Registers.View3D) != 0,
+            // The robe orders' moon phases are the zone 0 words from
+            // BankFlag (zone0^.ecl[robeOrder + $4CF8], charhlp.pas:1501-1508),
+            // the same words KrynnWorldState.RobeMoonPhase reads.
+            robeMoon: new FuncRobeMoonSource(order =>
+            {
+                if (order == 0)
+                {
+                    return 0;
+                }
+
+                var phase = session.Memory.ReadWord(
+                    (ushort)(KrynnZone0Registers.BankFlag +
+                        order * sizeof(ushort)));
+                return phase <= byte.MaxValue ? (byte)phase : (byte)0;
+            }));
         LastTerrain = combat.Terrain;
         var coordinator = new CombatEncounterCoordinator(
             new CombatAttackCommand(random),
