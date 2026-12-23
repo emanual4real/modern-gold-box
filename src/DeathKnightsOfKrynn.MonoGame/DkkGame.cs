@@ -452,7 +452,7 @@ public sealed class DkkGame : GoldBoxHost
         control.AnnouncementClosed = () => combatView!.Open(canvas, played, !session.Movement.Overland, session.Scene?.MoonPhases ?? [0, 0, 0]);
         if (played.Leadership.Count > 0)
         {
-            control.Announce(canvas, played.Leadership[0]);
+            control.Announce(canvas, played.Leadership[0], new DkkFrames(session.Graphics), session.Scene?.MoonPhases ?? [0, 0, 0]);
         }
         cuePlayer = new CombatCuePlayer(text!, campPanel!, combatView) { TextDelay = session.Camp.TextDelay };
         control.TextDelayChanged = delay =>

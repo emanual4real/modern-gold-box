@@ -165,10 +165,12 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     /// <summary>
     /// cbtacts.pas:UseLeadership (2229-2245): the window "Using leadership ability" with the first knight's "leads" line, until a key.
     /// </summary>
-    // PORT DEFECT: cbtacts.pas:2231 draws a window frame (Border.DrawWindowFrame) and DisplayMessageWindow's wrapping; here the two lines are
-    // written on the cleared screen inside the combat frame.
-    public void Announce(IndexedCanvas canvas, (RoundCreature Leader, RoundCreature Led) first)
+    // DECIDED (user, 2026-12-23): DOS goes straight into the fight (user observation) and the source draws this
+    // window only from cbtacts.pas:UseLeadership (2229-2245) during the round; the port shows it first and the user prefers that. The window
+    // frame is Border.DrawWindowFrame(0) as in cbtacts.pas:2231; the text is written with DisplayString, not DisplayMessageWindow's wrapping.
+    public void Announce(IndexedCanvas canvas, (RoundCreature Leader, RoundCreature Led) first, DkkFrames frames, IReadOnlyList<int> moonPhases)
     {
+        frames.DrawWindowFrame(canvas, DkkFrames.WindowLayout.Full, moonPhases);
         CanvasText.ClearRect(canvas, 1, 1, 38, 22);
         text.DisplayString(canvas, 1, 1, LightMagenta, Black, LeadershipTitle);
         text.DisplayString(canvas, 1, 3, White, Black, first.Leader.Character.Identity.Name + " leads " + first.Led.Character.Identity.Name + ".");
