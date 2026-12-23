@@ -31,8 +31,6 @@ public interface IPartyRoster
 /// chargen.pas:MainMenu (99-251), the party menu: View, Drop, Add, Remove, Load, Save, Begin Adventuring and Exit over the party list.
 /// The original builds its list from the enabled choices only (chargen.pas:133-165), and so does this.
 /// </summary>
-// PORT DEFECT: chargen.pas:133-165 and 237-240 list Initialize Mouse/Joystick when no one is current; the port has no joystick (D7), so
-// the choice is not offered.
 // PORT DEFECT: saveload.pas:LoadGame and SaveGame ask for a save slot; the port has the one quicksave (D2), so Load Saved Game and Save
 // Current Game ask the host for it.
 public sealed partial class CampMenu
@@ -51,6 +49,10 @@ public sealed partial class CampMenu
     public const string AddWord = "Add";
     public const string TooManyRangers = "too many rangers in your party";
     public const string QuitUnsavedQuery = "game not saved. quit anyway? ";
+    public const string InitInputQuery = "Init mouse/joystick: ";
+    public const string MouseOnText = "mouse on";
+    public const string MouseOffText = "mouse off";
+    public const string DisableBothText = "disable both";
 
     private const int PartyCreate = 0;
     private static readonly string[] PartyCaptions =
@@ -76,6 +78,12 @@ public sealed partial class CampMenu
 
     /// <summary>gameio.pas:ExitGame, after the questions.</summary>
     public Action? ExitRequested { get; set; }
+
+    /// <summary>GDVars.mousePresent: whether the mouse is on, as Initialize Mouse/Joystick shows it.</summary>
+    public Func<bool> MouseOn { get; set; } = () => true;
+
+    /// <summary>Initialize Mouse/Joystick turned the mouse on (true) or off (false).</summary>
+    public Action<bool>? MouseSwitched { get; set; }
 
     /// <summary>Opens the party menu (chargen.pas:MainMenu).</summary>
     public void BeginParty(IndexedCanvas canvas)
@@ -106,11 +114,11 @@ public sealed partial class CampMenu
     // The enabled choices (chargen.pas:133-165), as indexes into the original's list of thirteen.
     private List<int> PartyChoices()
     {
-        // The joystick (11) is not offered; Create (0), Add (6) and Exit (12) are always on, and View (5) needs a current
-        // member (chargen.pas:134-165).
+        // Create (0), Add (6) and Exit (12) are always on, and View (5) needs a current member; Load (8) and Initialize
+        // Mouse/Joystick (11) are on only while no one is current (chargen.pas:134-165).
         if (state.Current is null)
         {
-            return [0, 6, 8, 12];
+            return [0, 6, 8, 11, 12];
         }
         // chargen.pas:139-140: Train (3) and Knight (4) are on while the zone's train mask is set (or testTrainMode, which is always 0 here).
         return state.TrainMask > 0 ? [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 12] : [0, 1, 2, 5, 6, 7, 9, 10, 12];
@@ -229,6 +237,12 @@ public sealed partial class CampMenu
                         yield break;
                     }
                     break;
+                case 11:
+                    foreach (var step in MouseJoystickFlow(canvas))
+                    {
+                        yield return step;
+                    }
+                    break;
                 case 12:
                     menu.OpenYesNo(canvas, QuitToDos, 1);
                     mode = Mode.Question;
@@ -251,6 +265,37 @@ public sealed partial class CampMenu
                     ExitRequested?.Invoke();
                     yield break;
             }
+        }
+    }
+
+    // chargen.pas:2005-2147 InitMouseJoystick: "mouse on" or "mouse off" (the mouse's state now) and "disable both"; Select on the mouse
+    // turns it over, "disable both" turns it off, and the menu comes back with the new word until Exit or Escape.
+    // DECIDED (user, 2026-12-22; D7): the source's second row, "joystick on" or "joystick off" (chargen.pas:2043-2046, 2105-2133), is
+    // left out, since the port has no joystick; "disable both" turns the mouse off.
+    // PORT DEFECT: chargen.pas:2056-2102 and 2135-2145 rewrite the configuration file's input line (M or N) on every change, so the choice
+    // lasts into the next run; the port keeps it for this run only, and every run starts with the mouse on.
+    // PORT DEFECT: chargen.pas:2072 puts the pointer at 639,100 (the right edge) when the mouse is turned on; the port leaves the
+    // pointer where the player's mouse is.
+    private IEnumerable<bool> MouseJoystickFlow(IndexedCanvas canvas)
+    {
+        var index = 0;
+        while (true)
+        {
+            var mouseOn = MouseOn();
+            List<VerticalMenuRow> rows = [new(mouseOn ? MouseOnText : MouseOffText, false), new(DisableBothText, false)];
+            coinResult = -1;
+            menu.Menu.EnableChoices(0);
+            mode = Mode.Coin;
+            if (vertical.Open(canvas, InitInputQuery, PartyKeyText, rows, 9, 12, 38, 22, true, 0, 0, index, true) is null)
+            {
+                yield return true;
+            }
+            if (coinResult < 0 || coinResult >= rows.Count)
+            {
+                yield break;
+            }
+            index = coinResult;
+            MouseSwitched?.Invoke(coinResult == 0 && !mouseOn);
         }
     }
 

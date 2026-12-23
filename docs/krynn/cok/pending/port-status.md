@@ -51,5 +51,8 @@ temple menus (`temple.md` notes it), the map menu (`pending/ecl-map.md`) and com
   `DeathKnightsOfKrynn.Core.Input.MenuClickRules`, used by its shared menu views.
 - Plan: compare CoK's `menucore.pas` with DKK's; where the rules match, move `MenuClickRules` into `Krynn.Core` and wire each CoK menu
   session to it, one menu at a time.
+- Initialize Mouse/Joystick (TODO, user, 2026-12-23): the party menu's choice to turn the mouse on and off, as DKK now has it
+  (`CampMenu.MouseJoystickFlow`, from DKK `chargen.pas:2005-2147`). CoK's routine is `chargen.pas:104` `InitMouseJoystick`, deferred
+  2026-12-20 in the mapping CSV; compare it with DKK's before sharing anything. The joystick stays out, as in DKK (D7).
 - The window side is done: `ModernGoldBox.MonoGame.WindowPointer` reads the pointer relative to the window, which fixed clicks on
   Wayland for every game (2026-12-23).

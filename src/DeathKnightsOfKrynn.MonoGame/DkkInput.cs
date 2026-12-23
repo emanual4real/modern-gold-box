@@ -96,6 +96,11 @@ public sealed class DkkInput(GameKeyState keyState)
             : 0;
         previousLeft = left;
         previousRight = right;
+        // gameio.pas:122-123: ReadGameKey reads the mouse only while GDVars.mousePresent is set; Initialize Mouse/Joystick can turn it off.
+        if (!keyState.MousePresent)
+        {
+            yield break;
+        }
         if (special != 0 && frame.Width > 0 && frame.Height > 0)
         {
             var (click, key) = GameKeyRules.TranslateMouse(special);

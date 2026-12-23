@@ -636,6 +636,8 @@ public sealed class DkkGame : GoldBoxHost
         camp.SaveRequested = SaveParty;
         camp.BeginRequested = () => session.BeginNewGame();
         camp.ExitRequested = Exit;
+        camp.MouseOn = () => input.State.MousePresent;
+        camp.MouseSwitched = on => input.State.MousePresent = on;
         townActive = true;
         camp.BeginParty(canvas);
     }
@@ -1222,6 +1224,8 @@ public sealed class DkkGame : GoldBoxHost
     // is over the game's frame and shown again outside it, in the border around a scaled frame.
     // PORT DEFECT: the source hides the pointer while it redraws (Mouse.HideMouse in blit.pas and border.pas) and the driver redraws it
     // when it moves; here it is drawn on top of every frame, so it never flickers or leaves a trace.
+    // chargen.pas:2097-2101 and 2136-2137: with the mouse turned off (Initialize Mouse/Joystick) the arrow is hidden (Mouse.HideMouse),
+    // and the system pointer stays hidden over the frame, so no pointer shows over the game.
     private void DrawMouseCursor()
     {
         var (frameX, frameY, frameWidth, frameHeight) = FrameBounds();
@@ -1229,7 +1233,7 @@ public sealed class DkkGame : GoldBoxHost
         var inside = frameWidth > 0 && frameHeight > 0
             && mouse.X >= frameX && mouse.X < frameX + frameWidth && mouse.Y >= frameY && mouse.Y < frameY + frameHeight;
         IsMouseVisible = !inside;
-        if (!inside)
+        if (!inside || !input.State.MousePresent)
         {
             return;
         }

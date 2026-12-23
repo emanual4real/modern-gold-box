@@ -1243,6 +1243,34 @@ public sealed class CampMenuTests
         Assert.Equal(["load C"], calls);
     }
 
+    // chargen.pas:2005-2147 InitMouseJoystick: with no one current the fourth choice is Initialize Mouse/Joystick (chargen.pas:165). Select
+    // on the mouse row turns the mouse over (2061) and the menu comes back; "disable both" turns it off (2134-2137); Escape leaves.
+    [Fact]
+    public void PartyMenuInitializeMouseTurnsTheMouseOffAndOn()
+    {
+        var state = Camping();
+        state.Machine!.Party = [];
+        var (menu, canvas, _, _) = OpenParty(state);
+        var mouseOn = true;
+        var switched = new List<bool>();
+        menu.MouseOn = () => mouseOn;
+        menu.MouseSwitched = on =>
+        {
+            mouseOn = on;
+            switched.Add(on);
+        };
+        Down(menu, canvas, 3);
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, '\r', false);
+        Down(menu, canvas, 1);
+        menu.PressKey(canvas, '\r', false);
+        Assert.Equal([false, true, false], switched);
+        menu.PressKey(canvas, '\u001b', false);
+        Assert.True(menu.IsOpen);
+        Assert.False(mouseOn);
+    }
+
     // saveload.pas:727: with no saved game the load menu is not shown and nothing is loaded.
     [Fact]
     public void PartyMenuLoadWithNoSavedGameDoesNothing()
