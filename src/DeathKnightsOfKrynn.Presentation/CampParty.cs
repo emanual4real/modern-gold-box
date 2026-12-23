@@ -31,8 +31,8 @@ public interface IPartyRoster
 /// chargen.pas:MainMenu (99-251), the party menu: View, Drop, Add, Remove, Load, Save, Begin Adventuring and Exit over the party list.
 /// The original builds its list from the enabled choices only (chargen.pas:133-165), and so does this.
 /// </summary>
-// PORT DEFECT: saveload.pas:LoadGame and SaveGame ask for a save slot; the port has the one quicksave (D2), so Load Saved Game and Save
-// Current Game ask the host for it.
+// Load Saved Game and Save Current Game ask for a slot (saveload.pas:LoadGame, SaveGame) and hand it to the host; the quick save is
+// offered by Load as "Quick" (see CampSlots.cs).
 public sealed partial class CampMenu
 {
     public const string PartyKeyText = "Select";
@@ -70,8 +70,8 @@ public sealed partial class CampMenu
     /// <summary>The player chose "Quick" in the load menu: load the quick save.</summary>
     public Action? QuickLoadRequested { get; set; }
 
-    /// <summary>saveload.pas:SaveGame: the host saves the game.</summary>
-    public Action? SaveRequested { get; set; }
+    /// <summary>saveload.pas:SaveGame: the host saves the game to the slot the player picked.</summary>
+    public Action<char>? SaveSlotRequested { get; set; }
 
     /// <summary>The Begin Adventuring choice with a party (chargen.pas:211-235): the host starts the game.</summary>
     public Action? BeginRequested { get; set; }
@@ -225,8 +225,16 @@ public sealed partial class CampMenu
                     }
                     break;
                 case 9:
-                    SaveRequested?.Invoke();
-                    partyUnsaved = false;
+                    // chargen.pas:205: SaveGame asks for the slot; Escape leaves without saving.
+                    foreach (var step in SlotFlow(canvas, saving: true))
+                    {
+                        yield return step;
+                    }
+                    if (slotLetter is { } saveLetter)
+                    {
+                        SaveSlotRequested?.Invoke(saveLetter);
+                        partyUnsaved = false;
+                    }
                     break;
                 case 10:
                     if (state.Party.Count > 0)
@@ -259,7 +267,14 @@ public sealed partial class CampMenu
                         if (!questionYes)
                         {
                             // chargen.pas:241-246: No saves the game, and the game ends after it either way.
-                            SaveRequested?.Invoke();
+                            foreach (var step in SlotFlow(canvas, saving: true))
+                            {
+                                yield return step;
+                            }
+                            if (slotLetter is { } quitLetter)
+                            {
+                                SaveSlotRequested?.Invoke(quitLetter);
+                            }
                         }
                     }
                     ExitRequested?.Invoke();
@@ -272,8 +287,8 @@ public sealed partial class CampMenu
     // turns it over, "disable both" turns it off, and the menu comes back with the new word until Exit or Escape.
     // DECIDED (user, 2026-12-22; D7): the source's second row, "joystick on" or "joystick off" (chargen.pas:2043-2046, 2105-2133), is
     // left out, since the port has no joystick; "disable both" turns the mouse off.
-    // PORT DEFECT: chargen.pas:2056-2102 and 2135-2145 rewrite the configuration file's input line (M or N) on every change, so the choice
-    // lasts into the next run; the port keeps it for this run only, and every run starts with the mouse on.
+    // PORT DEFECT: chargen.pas:2056-2102 and 2135-2145 rewrite the configuration file's input line (M or N) on every change; the host
+    // keeps the choice in dkk-settings.json beside the saves (user decision, 2026-12-23), see DkkSettings.
     // PORT DEFECT: chargen.pas:2072 puts the pointer at 639,100 (the right edge) when the mouse is turned on; the port leaves the
     // pointer where the player's mouse is.
     private IEnumerable<bool> MouseJoystickFlow(IndexedCanvas canvas)
@@ -399,7 +414,10 @@ public sealed partial class CampMenu
         {
             yield break;
         }
-        var added = new bool[entries.Count];
+        // PORT DEFECT: chargen.pas:1206-1270 (DKK) marks with '*' only the characters picked in this menu; one already in the party from
+        // earlier is listed unmarked and refused when picked. The port (user request, 2026-12-23) marks those too, so they cannot be picked.
+        var added = entries.Select(entry => state.Party.Any(member => member.Identity.Name == entry.Character.Identity.Name
+            && member.Identity.CreatureId == entry.Character.Identity.CreatureId)).ToArray();
         var index = 0;
         while (true)
         {

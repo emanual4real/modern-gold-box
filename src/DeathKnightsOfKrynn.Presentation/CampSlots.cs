@@ -12,6 +12,7 @@ public sealed partial class CampMenu
 {
     public const string SaveWhichGame = "save which game: ";
     public const string LoadWhichGame = "load which game: ";
+    public const string SavingMessage = "Saving...Please Wait";
     public const string SlotMenu = "A B C D E F G H I J";
     public const string LoadMenu = SlotMenu + " Quick";
     private const byte QuickOrdinal = 10;
@@ -97,6 +98,12 @@ public sealed partial class CampMenu
             if (choiceAnswer <= 9)
             {
                 slotLetter = (char)('A' + choiceAnswer);
+                if (saving)
+                {
+                    // saveload.pas:914-918: the bottom line says "Saving...Please Wait" in light green while the game is written.
+                    BeginBottomLine(canvas, SavingMessage);
+                    yield return true;
+                }
                 yield break;
             }
         }

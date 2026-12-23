@@ -97,6 +97,20 @@ public static class DeathKnightsOfKrynnApp
             };
         }
 
+        if (saved is { AtPartyMenu: true })
+        {
+            // Saved from the party menu: back to the party menu with the saved party.
+            machine.Party = saved.Party;
+            return new DkkSession(graphics, machine, disk, saved.VaultFunds)
+            {
+                TextDelay = saved.TextDelay,
+                VaultStore = new DkkVaultStore(options.SaveDirectory) { Key = DeathKnightsOfKrynn.Formats.Saves.DkkSaveSlots.KeyOf(options.LoadPath!) },
+                Roster = new DkkPartyRoster(options.SaveDirectory, options.ForeignImporters),
+                PartyMenu = true,
+                AtPartyMenu = true,
+            };
+        }
+
         if (saved is not null)
         {
             machine.Party = saved.Party;
@@ -123,6 +137,7 @@ public static class DeathKnightsOfKrynnApp
         {
             // chargen.pas:MainMenu: with no party given the game starts at the party menu.
             session.PartyMenu = true;
+            session.AtPartyMenu = true;
         }
         else
         {

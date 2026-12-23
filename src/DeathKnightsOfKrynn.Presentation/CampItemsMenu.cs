@@ -34,6 +34,7 @@ public sealed partial class CampMenu
     private int itemsTop;
     private int itemsChoice = 1;
     private bool itemsRedraw;
+    private bool listRedraw;
     private bool itemAvailable;
     private int chosenMember;
     private string targetQuery = TargetPrompt;
@@ -89,6 +90,8 @@ public sealed partial class CampMenu
         {
             table.AppendChoice(8, ref count);
         }
+        // viewchar.pas:470: Exit is always offered.
+        table.AppendChoice(9, ref count);
         if (itemsRedraw)
         {
             frames.DrawTitleInset(canvas, state.MoonPhases);
@@ -100,8 +103,9 @@ public sealed partial class CampMenu
         var rows = character.Items.Select(item => new VerticalMenuRow(ItemNames.Build(item, true, detect), false)).ToArray();
         itemsIndex = Math.Min(itemsIndex, rows.Length - 1);
         table.SelectedChoice = itemsChoice;
-        vertical.Open(canvas, "", ItemsWords, rows, 1, 5, 38, 22, true, 8, itemsTop, itemsIndex, itemsRedraw);
+        vertical.Open(canvas, "", ItemsWords, rows, 1, 5, 38, 22, true, 8, itemsTop, itemsIndex, itemsRedraw || listRedraw);
         itemsRedraw = false;
+        listRedraw = false;
     }
 
     // The vault opens the list itself (vault.pas:77-79), and the interface is drawn again when it ends; elsewhere the sheet is.
@@ -132,9 +136,12 @@ public sealed partial class CampMenu
             LeaveItems(canvas);
             return;
         }
+        var countBefore = character.Items.Count;
         flowEnd = c =>
         {
             RecalcCurrent();
+            // viewchar.pas:563-565: when the number of items changed (Halve, Join, Drop, Trade), the list is drawn again.
+            listRedraw = state.Current is { } current && current.Items.Count != countBefore;
             OpenItems(c);
         };
         StartFlow(canvas, ItemFlow(canvas, result.Key, character.Items[row]));
@@ -391,7 +398,7 @@ public sealed partial class CampMenu
         mode = Mode.Pause;
         yield return true;
         targetQuery = TradeQuery;
-        foreach (var step in ChooseMemberFlow(canvas, Math.Max(state.CurrentIndex, 0)))
+        foreach (var step in ChooseMemberFlow(canvas, tradeIndex))
         {
             yield return step;
         }
@@ -399,6 +406,9 @@ public sealed partial class CampMenu
         {
             yield break;
         }
+        // viewchar.pas:685-692: the cursor starts on the member last traded to (GDVars.tradeCharacter, set to the viewed member on entering
+        // the sheet, viewchar.pas:333), and a chosen member is remembered for the next trade, here and for money.
+        tradeIndex = chosenMember;
         var target = state.Party[chosenMember];
         if (ItemRules.CannotCarryItem(target, false, item, state.BaseItems!, state.PartyMoveModifier))
         {

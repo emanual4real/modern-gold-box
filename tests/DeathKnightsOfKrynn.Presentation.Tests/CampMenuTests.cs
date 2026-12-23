@@ -1200,7 +1200,7 @@ public sealed class CampMenuTests
         var calls = new List<string>();
         menu.LoadRequested = letter => calls.Add("load " + letter);
         menu.ExistingSlots = () => ['C', 'E'];
-        menu.SaveRequested = () => calls.Add("save");
+        menu.SaveSlotRequested = letter => calls.Add("save " + letter);
         menu.BeginRequested = () => calls.Add("begin");
         menu.ExitRequested = () => calls.Add("exit");
         menu.TownClosed = () => calls.Add("closed");
@@ -1342,6 +1342,8 @@ public sealed class CampMenuTests
         char? chosen = 'X';
         menu.BeginSlotSave(canvas, letter => chosen = letter);
         menu.PressKey(canvas, 'D', false);
+        Assert.Equal('X', chosen); // the save waits for "Saving...Please Wait" to finish
+        menu.Advance(canvas, 5000);
         Assert.Equal('D', chosen);
 
         menu.BeginSlotSave(canvas, letter => chosen = letter);
@@ -1442,7 +1444,9 @@ public sealed class CampMenuTests
         menu.PressKey(canvas, '\r', false);
         menu.PressKey(canvas, 'Y', false); // Quit to DOS
         menu.PressKey(canvas, 'N', false); // not saved: quit anyway? No
-        Assert.Equal(["save", "exit", "closed"], calls);
+        menu.PressKey(canvas, 'B', false); // the slot
+        menu.Advance(canvas, 5000); // "Saving...Please Wait"
+        Assert.Equal(["save B", "exit", "closed"], calls);
     }
 
     [Fact]
@@ -1451,10 +1455,12 @@ public sealed class CampMenuTests
         var (menu, canvas, _, calls) = OpenParty(Camping());
         Down(menu, canvas, 6); // Save
         menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, 'D', false); // the slot
+        menu.Advance(canvas, 5000); // "Saving...Please Wait"
         Down(menu, canvas, 2);
         menu.PressKey(canvas, '\r', false);
         menu.PressKey(canvas, 'Y', false);
-        Assert.Equal(["save", "exit", "closed"], calls);
+        Assert.Equal(["save D", "exit", "closed"], calls);
     }
 
     // chargen.pas:259-: race, gender, class, alignment, the rolled sheet kept with No, the name, the icon, and the save.

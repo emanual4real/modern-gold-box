@@ -31,7 +31,8 @@ public sealed record DkkGameSave(
     IReadOnlyList<DeathKnightsCharacter> Party,
     ushort VaultFunds,
     int CurrentIndex = 0,
-    byte TextDelay = 4);
+    byte TextDelay = 4,
+    bool AtPartyMenu = false);
 
 public sealed class DkkGameSaveCodec
 {

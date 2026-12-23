@@ -72,8 +72,16 @@ public sealed class DkkSession(
             Party,
             VaultFunds,
             machine.CurrentIndex,
-            TextDelay);
+            TextDelay,
+            AtPartyMenu);
     }
+
+    /// <summary>
+    /// The game has not begun: the party menu is still open, so a save made now loads back to the party menu with this party.
+    /// </summary>
+    // PORT DEFECT: saveload.pas:SaveGame from chargen.pas:205 saves the unstarted game's memory, and LoadGame resumes it. The port records
+    // that the party menu was open (the game's script has not run) and loads back to the party menu, so Begin Adventuring starts the game.
+    public bool AtPartyMenu { get; set; }
 
     /// <summary>The up arrow: the before-move script, a step, the after-move script.</summary>
     public void Step() => Play(Movement.StepWithScripts());
@@ -94,7 +102,11 @@ public sealed class DkkSession(
     public bool IsDemo { get; init; }
 
     /// <summary>Begin Adventuring: the new game's script is ready to play.</summary>
-    public void BeginNewGame() => Opening = machine.StartNewGame();
+    public void BeginNewGame()
+    {
+        AtPartyMenu = false;
+        Opening = machine.StartNewGame();
+    }
 
     /// <summary>Where a script's events go to be shown; the window sets it. With none, <see cref="Play"/> answers by itself.</summary>
     public Action<IEnumerable<ScriptEvent>>? Host { get; set; }

@@ -73,7 +73,7 @@ public sealed class DkkGame : GoldBoxHost
         }
         input = new DkkInput(new GameKeyState
         {
-            MousePresent = true,
+            MousePresent = new DkkSettings(options.SaveDirectory).MouseOn(),
             ExitGame = Exit,
             SoundMode = KeySoundMode(options),
             // gameio.pas:129-139: Ctrl-S sends soundOff (command 0) and, turning sound back on, soundOn (command 1) to the effects driver
@@ -622,8 +622,8 @@ public sealed class DkkGame : GoldBoxHost
     }
 
     // chargen.pas:MainMenu: the party menu, until the player begins adventuring or leaves.
-    // PORT DEFECT: saveload.pas:SaveGame saves the game to a slot; before the game starts there is no place to resume, so Save Current Game
-    // writes each party member to the roster (the characters are what a game has at that point).
+    // PORT DEFECT: saveload.pas:SaveGame also writes each party member to the roster (user addition, as the characters are what the party
+    // menu has to show); the slot save records that the party menu was open, so it loads back to the party menu.
     private void StartParty()
     {
         DrawInterface();
@@ -633,11 +633,19 @@ public sealed class DkkGame : GoldBoxHost
         camp.QuickLoadRequested = QuickLoad;
         camp.QuickSaveExists = () => File.Exists(Path.Combine(options.SaveDirectory, DkkSaveSlots.QuickName));
         camp.ExistingSlots = () => DkkSaveSlots.Existing(options.SaveDirectory);
-        camp.SaveRequested = SaveParty;
+        camp.SaveSlotRequested = letter =>
+        {
+            SaveParty();
+            Save(DkkSaveSlots.FileName(letter), letter.ToString());
+        };
         camp.BeginRequested = () => session.BeginNewGame();
         camp.ExitRequested = Exit;
         camp.MouseOn = () => input.State.MousePresent;
-        camp.MouseSwitched = on => input.State.MousePresent = on;
+        camp.MouseSwitched = on =>
+        {
+            input.State.MousePresent = on;
+            new DkkSettings(options.SaveDirectory).SaveMouse(on);
+        };
         townActive = true;
         camp.BeginParty(canvas);
     }
@@ -684,6 +692,13 @@ public sealed class DkkGame : GoldBoxHost
     {
         interfaceDrawn = true;
         var state = screen ?? (camp is { IsOpen: true } open ? open.Interface : InterfaceState.View3D);
+        if (state == InterfaceState.MainMenu)
+        {
+            // charhlp.pas:DisplayNoncombatInterface, MAIN_MENU (1510-1511): only the window frame (layout 0), which clears what the
+            // party menu's sheet and lists left; the party list is drawn by the caller.
+            new DkkFrames(session.Graphics).DrawWindowFrame(canvas, DkkFrames.WindowLayout.Full, session.Camp.MoonPhases);
+            return;
+        }
         if (state is InterfaceState.ShopTemple or InterfaceState.InVault or InterfaceState.Loot or InterfaceState.Camping && session.Scene is { } town && interfaces is not null)
         {
             // charhlp.pas:DisplayNoncombatInterface, SHOP_TEMPLE, IN_VAULT, CAMPING and LOOT (1511-1545): the picture of the last PICTURE command,
