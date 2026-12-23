@@ -72,7 +72,8 @@ else if (game?.Id == GameCatalog.DeathKnightsOfKrynn.Id)
             Option("--save-directory") ?? Path.Combine(Environment.CurrentDirectory, "saves"),
             SkipSaveRuleBookCheck: DeveloperSkipsSaveRuleBookCheck(),
             Sound: DkkSoundMode(),
-            Music: DkkMusicCard()));
+            Music: DkkMusicCard(),
+            SkipIntro: args.Contains("--skip-intro")));
 }
 return 0;
 

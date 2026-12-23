@@ -83,9 +83,23 @@ public sealed class DkkGame : GoldBoxHost
         Window.TextInput += (_, e) => input.Type(e.Character);
         Attach(session);
         StartSound();
+        StartIntro();
     }
 
     private DkkAudio? sound;
+    private IntroSequence? intro;
+
+    // fixmain.pas:57-59: the introduction comes first, with the opening music (intro.pas:70).
+    private void StartIntro()
+    {
+        if (options.SkipIntro || text is null || session.Graphics is not { } graphics)
+        {
+            return;
+        }
+        intro = new IntroSequence(graphics.LoadTitlePicture, text, new DkkFrames(graphics));
+        intro.Start(canvas);
+        sound?.Switch.StartMusic(intro.MusicBlock);
+    }
 
     /// <summary>
     /// GDVars.soundMode as gameboot.pas:187-194 leaves it, for the key that toggles it: Off, Tandy, Speaker, or one of the cards whose
@@ -596,6 +610,19 @@ public sealed class DkkGame : GoldBoxHost
         var keyboard = Keyboard.GetState();
         UpdateKeys(keyboard);
         SyncSoundKeys();
+        if (intro is not null)
+        {
+            // intro.pas:DelayOrKey (31-37): a key or a mouse button ends the wait.
+            var pressed = input.Poll(keyboard, Mouse.GetState(), FrameBounds()).Any();
+            if (intro.Advance(canvas, gameTime.ElapsedGameTime.TotalMilliseconds, pressed))
+            {
+                // fixmain.pas:68: Music.StopMusic at the head of the game loop, after the introduction.
+                intro = null;
+                sound?.Switch.StopMusic();
+            }
+            base.Update(gameTime);
+            return;
+        }
         if (KeyPresses.IsPressed(Keys.F5))
         {
             Save();
