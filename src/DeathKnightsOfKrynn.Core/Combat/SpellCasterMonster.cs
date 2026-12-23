@@ -5,7 +5,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 
 // magic.pas (DKK): the effect handlers of monster attacks that cast spells: Stored Fireball (78), Gaze Charm (81), the lightning breath
 // (85) and the dragon breaths (90 acid, 100 death, 104 fire).
-// Unimplemented: the messages ("gazes", "breathes"), CharHlp.CombatPrintCreatureInfo, BuildIconFacings and CombatAnimateMovingIcon.
+// Unimplemented: the messages ("gazes", "breathes") and CharHlp.CombatPrintCreatureInfo.
 public sealed partial class SpellCaster
 {
     private const byte StoredFireballEffect = 78;
@@ -62,6 +62,14 @@ public sealed partial class SpellCaster
         }
     }
 
+    private void Show(MissileFlight? flight)
+    {
+        if (flight is not null)
+        {
+            Flew?.Invoke(flight);
+        }
+    }
+
     /// <summary>magic.pas:EffGazeCharm (2662): picks a target for Charm Person and, if there is one, the creature turns and charms it.</summary>
     public void EffGazeCharm(EffectCall call)
     {
@@ -71,6 +79,7 @@ public sealed partial class SpellCaster
         }
 
         FaceTarget(call.Creature);
+        Show(MissileFlight.PlanAimed(18, 4, 50, call.Creature.X, call.Creature.Y, State.TargetX, State.TargetY));
         State.CurrentSpellIndex = CharmPersonMageSpell;
         if (handlers.TryGetValue(CharmPersonMageSpell, out var handler))
         {
@@ -108,6 +117,7 @@ public sealed partial class SpellCaster
         }
 
         FaceTarget(character);
+        Show(MissileFlight.PlanAimed(19, 4, 50, character.X, character.Y, State.TargetX, State.TargetY));
         var damage = character.Character.HitPoints.Maximum;
         void Strike(byte slot)
         {
@@ -193,6 +203,10 @@ public sealed partial class SpellCaster
         }
 
         FaceTarget(character);
+        if (State.SpellTargets[0] is { } first)
+        {
+            Show(MissileFlight.PlanAimed(18, 1, 30, character.X, character.Y, first.X, first.Y));
+        }
         var damage = character.Character.HitPoints.Maximum;
         foreach (var target in State.SpellTargets.ToList())
         {

@@ -611,8 +611,8 @@ public sealed class EffectEngine
     /// that takes hit points breaks a spell being cast; a creature that goes down has its hit point effects run and leaves the
     /// arena.
     /// </summary>
-    // Unimplemented: the damage and "goes down" messages (with the element suffixes) and the pauses; CharHlp.RemoveSpell (the spell
-    // lists are not ported) and CbtMap.CreatureDowned's record of a body are services that do nothing yet.
+    // Unimplemented: CharHlp.RemoveSpell (the spell lists are not ported) and CbtMap.CreatureDowned's record of a body are services that
+    // do nothing yet.
     public void InflictNonWeaponDamage(RoundCreature creature, byte damage, byte reduction, bool saved)
     {
         State.CurrentDamage = damage;
@@ -638,14 +638,25 @@ public sealed class EffectEngine
             return;
         }
 
+        Messages.NameAnimation(creature, false, DamageMessage(State.CurrentDamage, State.ElementMask));
         services.InflictDamage(creature, State.CurrentDamage);
         if (combat.InCombat)
         {
             creature.CanCast = false;
             if (creature.SpellCast > 0)
             {
+                Messages.CreatureMessage(creature, CombatMessageText.LostSpell, true);
                 services.RemoveSpell(creature, creature.SpellCast);
                 CombatAi.EndActions(creature);
+            }
+        }
+
+        if (!creature.Character.Enabled)
+        {
+            Messages.CreatureMessage(creature, DownMessage(creature), false);
+            if (!combat.InCombat)
+            {
+                Messages.Pause();
             }
         }
 
@@ -657,7 +668,54 @@ public sealed class EffectEngine
             {
                 services.CreatureDowned(creature);
             }
+            else
+            {
+                Messages.Pause();
+            }
         }
+    }
+
+    /// <summary>
+    /// fxengine.pas:1017-1029: "takes N points of damage" (or "takes 1 point of damage "), then the element: fire, cold, electricity or
+    /// acid by the mask without its magic bit, and "from magic" when the mask is only the magic bit.
+    /// </summary>
+    // SOURCE DEFECT: gdconsts.pas:733-747 give the element texts no leading space, so the line reads "damagefrom fire" (and "damage from fire"
+    // only for one point, whose text ends in a space); the port keeps the texts as they are.
+    public static string DamageMessage(byte damage, byte elementMask)
+    {
+        var message = damage != 1 ? CombatMessageText.TakesPrefix + damage + CombatMessageText.PointsDamage : CombatMessageText.OnePointDamage;
+        message += (elementMask & 0xF7) switch
+        {
+            0x01 => CombatMessageText.FromFire,
+            0x02 => CombatMessageText.FromCold,
+            0x04 => CombatMessageText.FromElectricity,
+            0x10 => CombatMessageText.FromAcid,
+            _ => string.Empty,
+        };
+        if ((elementMask & 0x08) == elementMask)
+        {
+            message += CombatMessageText.FromMagic;
+        }
+        return message;
+    }
+
+    // fxengine.pas:1048-1062: "goes down", with ", and is dying" for a dying creature, or "is killed" for a dead, stoned or gone one, unless
+    // it is immune to that (immunity flag 8).
+    private static string DownMessage(RoundCreature creature)
+    {
+        var message = CombatMessageText.GoesDown;
+        if ((creature.Character.Identity.ImmunityFlags & 0x08) == 0)
+        {
+            if (creature.Character.Status == CreatureStatus.Dying)
+            {
+                message += CombatMessageText.DyingSuffix;
+            }
+            if (creature.Character.Status is CreatureStatus.Dead or CreatureStatus.Stoned or CreatureStatus.Gone)
+            {
+                message = CombatMessageText.Killed;
+            }
+        }
+        return message;
     }
 
     /// <summary>

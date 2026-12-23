@@ -9,6 +9,20 @@ public static class CombatMessageText
     public const string FullyHealed = "is fully healed";
     public const string PartiallyHealed = "is partially healed";
     public const string SpellLabel = "Spell:";
+
+    // gdconsts.pas:729-755.
+    public const string LostSpell = "lost a spell";
+    public const string TakesPrefix = "takes ";
+    public const string PointsDamage = " points of damage";
+    public const string OnePointDamage = "takes 1 point of damage ";
+    public const string FromFire = "from fire";
+    public const string FromCold = "from cold";
+    public const string FromElectricity = "from electricity";
+    public const string FromAcid = "from acid";
+    public const string FromMagic = "from magic";
+    public const string Killed = "is killed";
+    public const string DyingSuffix = ", and is dying";
+    public const string GoesDown = "goes down";
 }
 
 /// <summary>
@@ -25,6 +39,33 @@ public interface ICombatMessages
 
     /// <summary>The bottom line of a cast in combat ("Spell:" and the spell name).</summary>
     void SpellLine(string text);
+
+    /// <summary>TextRend.PauseOnly: the screen waits the text delay.</summary>
+    void Pause()
+    {
+    }
+}
+
+/// <summary>What a screen is to show of a message, in order: a creature's message, its flash, or the pause after them.</summary>
+/// <param name="Creature">The creature named, or null for a pause.</param>
+/// <param name="Text">The message.</param>
+/// <param name="Flash">Whether the creature's icon flashes (charhlp.pas:PrintNameStringAnim) as the message shows.</param>
+/// <param name="Effect">For a flash: the spell-effect flash (animation slot 22, repeated) or the damage flash (24, once).</param>
+/// <param name="Pause">The screen waits the text delay after it.</param>
+public sealed record CombatCue(RoundCreature? Creature, string Text, bool Flash, bool Effect, bool Pause);
+
+/// <summary>The messages of a fight kept as <see cref="CombatCue"/>s for the screen, which shows them after the turn that made them.</summary>
+public sealed class CombatCueLog : ICombatMessages
+{
+    public List<CombatCue> Cues { get; } = [];
+
+    public void CreatureMessage(RoundCreature creature, string text, bool pause) => Cues.Add(new CombatCue(creature, text, false, false, pause));
+
+    public void NameAnimation(RoundCreature creature, bool effect, string text) => Cues.Add(new CombatCue(creature, text, true, effect, false));
+
+    public void SpellLine(string text) => Cues.Add(new CombatCue(null, text, false, false, false));
+
+    public void Pause() => Cues.Add(new CombatCue(null, string.Empty, false, false, true));
 }
 
 /// <summary>The messages with nobody to read them (tests, and the rules before a screen is attached).</summary>

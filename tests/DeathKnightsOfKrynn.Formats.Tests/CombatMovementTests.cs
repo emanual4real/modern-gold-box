@@ -222,6 +222,40 @@ public sealed class CombatMovementTests
     }
 
     [Fact]
+    public void AStepIsKeptForTheScreenWhenTheTurnIsShown()
+    {
+        // combatai.pas:367-369: showTurn is movementOption, an icon in view, or the party's side; cbtacts.pas:425-472 then draws the step.
+        var monster = Creature(1, 10, 10);
+        monster.Movement = 6;
+        var services = new FightAiServices([monster, Creature(0, 20, 10)], new CombatState(Arena(), [], [], [], []), null, 0, 0, 0,
+            new CombatRollsTests.Scripted([1]));
+
+        services.BeginStep(monster, 2, true);
+        services.MoveCreature(monster);
+
+        var step = Assert.Single(services.MoveSteps);
+        Assert.Equal((10, 10, 11, 10), (step.FromX, step.FromY, step.ToX, step.ToY));
+        Assert.False(step.Quick);
+    }
+
+    [Fact]
+    public void AStepOutOfSightIsNotKept()
+    {
+        var monster = Creature(1, 10, 10);
+        monster.Movement = 6;
+        var services = new FightAiServices([monster, Creature(0, 20, 10)], new CombatState(Arena(), [], [], [], []), null, 0, 0, 0,
+            new CombatRollsTests.Scripted([1]));
+        services.Map.ViewOriginX = 30;
+        services.Map.ViewOriginY = 0;
+
+        services.BeginStep(monster, 2, false);
+        services.MoveCreature(monster);
+
+        Assert.Empty(services.MoveSteps);
+        Assert.Equal(11, monster.X);
+    }
+
+    [Fact]
     public void ADirectionTowardAMissingTargetLooksToTheOrigin()
     {
         var monster = Creature(1, 10, 10);

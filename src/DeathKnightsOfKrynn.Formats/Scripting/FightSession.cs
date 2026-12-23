@@ -53,6 +53,15 @@ public sealed class FightSession
     /// <summary>The creatures that took their second pose (attacked or cast) since the last call; the host shows it for a moment.</summary>
     public Func<IReadOnlyList<RoundCreature>> TakePoses { get; internal init; } = () => [];
 
+    /// <summary>The steps creatures made, and the screen shows (cbtacts.pas:CombatMoveCreature), since this was last called, in order.</summary>
+    public Func<IReadOnlyList<MoveStep>> TakeMoves { get; internal init; } = () => [];
+
+    /// <summary>The messages and flashes of the turn's effects since this was last called, in order.</summary>
+    public Func<IReadOnlyList<CombatCue>> TakeCues { get; internal init; } = () => [];
+
+    /// <summary>The missiles that flew (cbtacts.pas:AnimateMissile) since this was last called, in order.</summary>
+    public Func<IReadOnlyList<MissileFlight>> TakeFlights { get; internal init; } = () => [];
+
     /// <summary>Writes the party members of the fight into the party's own list.</summary>
     public Action PushParty { get; internal init; } = () => { };
 

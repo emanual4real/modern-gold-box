@@ -38,6 +38,9 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
     /// </summary>
     public Action<RoundCreature>? Posed { get; set; }
 
+    /// <summary>The bolt of a spell going from the caster to its target (magic.pas:1033-1062, 1253-1262), for the screen to show.</summary>
+    public Action<MissileFlight>? Flew { get; set; }
+
     private EffectState State => engine.State;
 
     private RoundCreature Caster => State.CurrentCreature ?? throw new InvalidOperationException("No creature is casting.");
@@ -135,7 +138,20 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
     // SOURCE DEFECT: magic.pas:1253-1257 give Faerie Fire's and Charm Monsters' last target `result` 1 and `predicate` 1, which
     // AddEffectWithMessage reads as "saved" and "a save negates" (fxengine.pas:1065-1085), so that target is unaffected; the header
     // (magic.pas:429-431) says it never saves. Ported as written.
-    // Unimplemented: the moving icon and sound drawn to each target after the first (BuildIconFacings, CombatAnimateMovingIcon).
+    // magic.pas:1033-1062: the bolt to the aimed cell, then the burst of an area spell. The caster keeps the pose of the cast.
+    // PORT DEFECT: magic.pas:1033-1034 (and 1262-1264) show the bolt before the spell's rules run; it is shown after the turn.
+    private void ShowBolt(byte spellId)
+    {
+        if (Flew is null)
+        {
+            return;
+        }
+        if (MissileFlight.PlanSpell(spellId, Caster.X, Caster.Y, State.TargetX, State.TargetY, InDungeon) is { } flight)
+        {
+            Flew(flight);
+        }
+    }
+
     public void ApplyEffectToTargets(byte saveModifier)
     {
         var spell = State.CurrentSpellIndex;
@@ -165,6 +181,13 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
             if (target.Character.Identity.Race == Characters.Race.Monster && (spell == HoldPersonCleric || spell == HoldPersonMage))
             {
                 result = true;
+            }
+
+            if (index < count && Flew is not null
+                && MissileFlight.PlanSpell(spell, caster.X, caster.Y, target.X, target.Y, InDungeon, withBurst: false) is { } flight)
+            {
+                // magic.pas:1259-1264: each target after the first gets a bolt of its own.
+                Flew(flight);
             }
 
             var level = engine.Services.CasterLevel(spell);
@@ -245,7 +268,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
     /// <param name="itemCastOutside">With an item outside combat: the answer to "use the item anyway?"; with a spell, whether to lose it.</param>
     /// <returns>The source's `cast` flag: true when targets were chosen, or an item was used anyway.</returns>
     // PORT DEFECT: magic.pas:992-1085 draw and ask throughout (the "casts a spell" announcement, the question about losing the spell
-    // or using the item, the facing, sound, moving icon and scatter, ClearMessageWindow and ClearBox); only the rules are ported, with
+    // or using the item, the facing, ClearMessageWindow and ClearBox; the bolt and the burst are queued for the screen); only the rules are ported, with
     // the questions as the callbacks.
     // SOURCE DEFECT (C# requirement): magic.pas:1016-1020 search for the direction from 0 upward until Pathing.IsDirToward holds, which
     // never ends when none does; the facing is the caller's.
@@ -289,6 +312,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
                 {
                     CombatMessageRules.PrintCastSpellMessage(engine.Messages, Caster, Magic.SpellNames.Get(spellId));
                     Posed?.Invoke(Caster);
+                    ShowBolt(spellId);
                 }
 
                 if (handlers.TryGetValue(spellId, out var handler))

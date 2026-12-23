@@ -39,7 +39,7 @@ internal sealed class FightAiServices(
         {
             if (effects is null)
             {
-                effects = new EffectEngine(this, state, random);
+                effects = new EffectEngine(this, state, random) { Messages = Cues };
                 targetFinder.Veto = new EffectVeto(effects);
                 targetFinder.YellTarget = () => effects.State.YellTarget;
             }
@@ -115,6 +115,7 @@ internal sealed class FightAiServices(
             Shapes = Shapes,
             InDungeon = InDungeon,
             Posed = Posed.Add,
+            Flew = Flights.Add,
         };
         created.InitSpellFns();
         return created;
@@ -126,7 +127,10 @@ internal sealed class FightAiServices(
         state.Arena,
         (x, y) => Map.GetArenaContents(x, y).CreatureSlot,
         (x, y, range) => [.. Targets.BuildTargetList(x, y, 1, range)
-            .Select(entry => (byte)(creatures.ToList().IndexOf(entry.Target) + 1))]);
+            .Select(entry => (byte)(creatures.ToList().IndexOf(entry.Target) + 1))])
+    {
+        Flew = Flights.Add,
+    };
 
     /// <summary>cbtacts.pas:CastSpellCombat and its target selection (SelectCombatTargets), for the player or the computer.</summary>
     public CombatSpellActions Spells => spells ??= BuildSpells();
@@ -355,9 +359,10 @@ internal sealed class FightAiServices(
 
     // combatai.pas:367-372: GDVars.showTurn, CbtMap.SetCreatureFacing (which always writes combat.direction) and
     // CbtActs.AttacksOfOpportunity in the new facing.
-    // Unimplemented: showTurn and the scroll of the view.
     public void BeginStep(RoundCreature creature, int direction, bool movementOption)
     {
+        // combatai.pas:367-369: GDVars.showTurn, which decides whether the move is drawn.
+        ShowTurn = movementOption || Map.CombatIconVisible(creature, false) || Team(creature) == 0;
         creature.Facing = (ModernGoldBox.Engine.GridDirection)direction;
         AttacksOfOpportunity(creature, direction);
     }
@@ -465,7 +470,12 @@ internal sealed class FightAiServices(
     // cbtacts.pas:425-472 CombatMoveCreature in its facing: the step, then GuardersAttack, then the helpless end the move.
     public void MoveCreature(RoundCreature creature)
     {
+        var (fromX, fromY) = (creature.X, creature.Y);
         movement.Step(creature, (int)creature.Facing);
+        if (ShowTurn)
+        {
+            MoveSteps.Add(new MoveStep(creature, fromX, fromY, creature.X, creature.Y, creature.Character.Combat.QuickFight != 0));
+        }
         GuardersAttack(creature);
         if (!creature.Character.Enabled || IsHelpless(creature))
         {
@@ -724,9 +734,26 @@ internal sealed class FightAiServices(
 
     void IAttackServices.CreatureDowned(RoundCreature creature) => Map.CreatureDowned(creature);
 
+    // cbtacts.pas:AnimateMissile: the flight is planned here and played by the screen, which asks for it with the poses.
     void IAttackServices.AnimateMissile(RoundCreature attacker, RoundCreature defender, Item weapon)
     {
+        if (MissileFlight.Plan(weapon.Type, attacker, defender) is { } flight)
+        {
+            Flights.Add(flight);
+        }
     }
+
+    /// <summary>GDVars.showTurn; a move the player makes is drawn by its own menu, so the manual actions clear it.</summary>
+    public bool ShowTurn { get; set; }
+
+    /// <summary>The steps made, and to be shown (GDVars.showTurn), since the screen last asked.</summary>
+    public List<MoveStep> MoveSteps { get; } = [];
+
+    /// <summary>The messages and flashes of the effects, to be shown (charhlp.pas:PrintCreatureMessage, PrintNameStringAnim).</summary>
+    public CombatCueLog Cues { get; } = new();
+
+    /// <summary>The missile flights made since the screen last asked.</summary>
+    public List<MissileFlight> Flights { get; } = [];
 
     void IAttackServices.ShowAttack(RoundCreature attacker, RoundCreature defender, int manner, byte shownDamage, bool hit)
     {

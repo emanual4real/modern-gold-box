@@ -11,7 +11,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// <param name="creatureAt">The slot (from 1) of the creature on a cell, 0 for none: the creature half of CbtMap.GetArenaContents.</param>
 /// <param name="creaturesNear">Pathing.BuildTargetList(x, y, range, any direction, icon size 1): the slots of the creatures within
 /// range of a cell, nearest first.</param>
-// Unimplemented: the missile animations and sounds (CharHlp.BuildIconFacings, CharHlp.CombatAnimateMovingIcon) and the dungeon
+// Unimplemented: the sounds of the bolts and the dungeon
 // gate GDVars.zone0^.inDungeon, which the caller passes in.
 public sealed class SpellShapes(CombatArena arena, Func<int, int, byte> creatureAt, Func<int, int, int, IReadOnlyList<byte>> creaturesNear)
 {
@@ -237,6 +237,9 @@ public sealed class SpellShapes(CombatArena arena, Func<int, int, byte> creature
         }
     }
 
+    /// <summary>The stretches of a lightning bolt, for the screen to show (magic.pas:1990).</summary>
+    public Action<MissileFlight>? Flew { get; set; }
+
     /// <summary>
     /// magic.pas:LightningPath (505, 1954-): the bolt runs from the target cell away from the caster for its range (doubled), rebounding
     /// off walls and striking each creature it passes. The target cell (GDVars.targetX and targetY) moves to each rebound.
@@ -248,7 +251,6 @@ public sealed class SpellShapes(CombatArena arena, Func<int, int, byte> creature
     /// <param name="doubleOnRebound">Non-zero doubles the length once after a rebound within 8 of the caster (4 cells).</param>
     /// <param name="strike">Strikes the creature of a slot.</param>
     /// <param name="areaSpellActive">GDVars.areaSpellActive, 1 for the length of the bolt.</param>
-    // Unimplemented: the animation of each stretch (CharHlp.CombatAnimateMovingIcon) and of the first (BuildIconFacings).
     // SOURCE DEFECT (C# requirement): magic.pas:1962-1980 leave `neighbor` unset until the first step is taken; it is 0 here.
     public void LightningPath(
         ref byte targetX, ref byte targetY, sbyte originX, sbyte originY, byte range, byte doubleOnRebound, bool inDungeon,
@@ -295,6 +297,11 @@ public sealed class SpellShapes(CombatArena arena, Func<int, int, byte> creature
                 if (cell == 0)
                 {
                     remaining = 0;
+                }
+
+                if (Flew is not null && MissileFlight.PlanStretch(savedAt.X, savedAt.Y, path.Current.X, path.Current.Y) is { } stretch)
+                {
+                    Flew(stretch);
                 }
 
                 LightningAttackAt(path.Current.X, path.Current.Y, prior, inDungeon, ref accepted, strike);

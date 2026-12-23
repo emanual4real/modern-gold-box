@@ -562,6 +562,24 @@ public sealed class ScriptMachine
                 services.Posed.Clear();
                 return posed;
             },
+            TakeMoves = () =>
+            {
+                var moves = services.MoveSteps.ToList();
+                services.MoveSteps.Clear();
+                return moves;
+            },
+            TakeCues = () =>
+            {
+                var cues = services.Cues.Cues.ToList();
+                services.Cues.Cues.Clear();
+                return cues;
+            },
+            TakeFlights = () =>
+            {
+                var flights = services.Flights.ToList();
+                services.Flights.Clear();
+                return flights;
+            },
             PushParty = () =>
             {
                 foreach (var (combatant, slot) in members)

@@ -29,6 +29,50 @@ public sealed class NonWeaponDamageTests
         return creature;
     }
 
+    [Theory]
+    [InlineData(5, 0x01, "takes 5 points of damagefrom fire")]
+    [InlineData(5, 0x02, "takes 5 points of damagefrom cold")]
+    [InlineData(5, 0x04, "takes 5 points of damagefrom electricity")]
+    [InlineData(5, 0x10, "takes 5 points of damagefrom acid")]
+    [InlineData(5, 0x08, "takes 5 points of damagefrom magic")]
+    [InlineData(1, 0x01, "takes 1 point of damage from fire")]
+    [InlineData(5, 0x05, "takes 5 points of damage")]
+    public void TheDamageLineNamesTheElement(byte damage, byte mask, string expected)
+    {
+        // fxengine.pas:1017-1029; the texts have no space before the element (gdconsts.pas:733-747).
+        Assert.Equal(expected, EffectEngine.DamageMessage(damage, mask));
+    }
+
+    [Fact]
+    public void TheDamageIsShownAsAFlashWithItsLine()
+    {
+        var creature = Target();
+        var engine = Engine(true, 1, creature);
+        engine.State.ElementMask = 0x01;
+
+        engine.InflictNonWeaponDamage(creature, 4, 0, false);
+
+        var cue = Assert.Single(((CombatCueLog)engine.Messages).Cues);
+        Assert.Equal(new CombatCue(creature, "takes 4 points of damagefrom fire", true, false, false), cue);
+    }
+
+    [Theory]
+    [InlineData(3, "goes down")] // exactly its hit points: unconscious
+    [InlineData(7, "goes down, and is dying")] // an overkill of 4: dying
+    [InlineData(20, "is killed")] // an overkill past 9: dead
+    public void ACreatureThatGoesDownSaysSo(byte damage, string expected)
+    {
+        // fxengine.pas:1044-1062 with charhlp.pas:InflictDamage 1323-1351.
+        var creature = Target(hitPoints: 3);
+        var engine = Engine(false, 1, creature);
+
+        engine.InflictNonWeaponDamage(creature, damage, 0, false);
+
+        var cues = ((CombatCueLog)engine.Messages).Cues;
+        Assert.Equal(expected, cues.Single(cue => !cue.Flash && cue.Text.Length > 0).Text);
+        Assert.True(cues[^1].Pause); // outside a fight the line is followed by PauseOnly
+    }
+
     [Fact]
     public void RollDamageDiceRollsTheDiceAndKeepsTheirCount()
     {

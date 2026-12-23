@@ -157,6 +157,8 @@ public sealed class ManualActions
         }
         if (creature.Movement > 0)
         {
+            // The move menu draws the player's own step and scrolls the view itself.
+            fight.ShowTurn = false;
             fight.MoveCreature(creature);
         }
         if (!creature.Character.Enabled)
