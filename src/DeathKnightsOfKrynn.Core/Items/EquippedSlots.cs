@@ -6,7 +6,7 @@ namespace DeathKnightsOfKrynn.Core.Items;
 /// What a character has equipped, by slot: the source's <c>equipped[0..12]</c> and <c>handsEquipped</c>, which
 /// <c>CharHlp.RecalcStats</c> fills from the character's items (charhlp.pas, DKK, lines 709-745).
 /// </summary>
-// PORT DEFECT: the source keeps equipped[] as state that is refreshed only when RecalcStats runs, so after an item is
+// PORT DEFECT: charhlp.pas:709-745 (RecalcStats) keeps equipped[] as state that is refreshed only when RecalcStats runs, so after an item is
 // readied or removed it can be stale until then. The port builds it from the items when it is asked, as if RecalcStats
 // had just run. The two differ only in the moments between a change and the next RecalcStats.
 public sealed class EquippedSlots
