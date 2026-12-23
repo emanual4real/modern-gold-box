@@ -49,7 +49,18 @@ internal sealed class FightServices(
     public void BeginTurn(RoundCreature creature)
     {
         fight.Effects.State.CurrentCreature = creature;
+        CentreView(creature);
         fight.RecalcStats(creature);
+    }
+
+    // combat.pas:253-254: showTurn (the party's creatures, or one whose icon is in view) and CbtMap.DisplayMapViewCentered(cr, 2, True): the view
+    // moves to the creature whose turn begins when it is more than 2 cells from the middle. Done before the effects of the turn's start.
+    private void CentreView(RoundCreature creature)
+    {
+        if (creature.Character.Combat.Side == 0 || fight.Map.CombatIconVisible(creature, false))
+        {
+            fight.Map.ScrollViewTo(creature.X, creature.Y, 2);
+        }
     }
 
     public void Act(RoundCreature creature) => ai.Control(creature);
