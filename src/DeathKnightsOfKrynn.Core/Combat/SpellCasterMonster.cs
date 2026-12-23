@@ -7,7 +7,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 
 // magic.pas (DKK): the effect handlers of monster attacks that cast spells: Stored Fireball (78), Gaze Charm (81), the lightning breath
 // (85) and the dragon breaths (90 acid, 100 death, 104 fire).
-// Unimplemented: the messages ("gazes", "breathes") and CharHlp.CombatPrintCreatureInfo.
+// Unimplemented: CharHlp.CombatPrintCreatureInfo.
 public sealed partial class SpellCaster
 {
     private const byte StoredFireballEffect = 78;
@@ -80,6 +80,7 @@ public sealed partial class SpellCaster
             return;
         }
 
+        engine.Messages.CreatureMessage(call.Creature, CombatMessageText.Gazes, true);
         FaceTarget(call.Creature);
         Show(MissileFlight.PlanAimed(18, 4, 50, call.Creature.X, call.Creature.Y, State.TargetX, State.TargetY));
         State.CurrentSpellIndex = CharmPersonMageSpell;
@@ -118,6 +119,7 @@ public sealed partial class SpellCaster
             return;
         }
 
+        engine.Messages.CreatureMessage(character, CombatMessageText.Breathes, true);
         FaceTarget(character);
         Show(MissileFlight.PlanAimed(19, 4, 50, character.X, character.Y, State.TargetX, State.TargetY));
         var damage = character.Character.HitPoints.Maximum;
@@ -171,11 +173,12 @@ public sealed partial class SpellCaster
 
         byte kind;
         byte range;
+        string breathName;
         switch (node.Id)
         {
-            case AcidBreathEffect: State.ElementMask = 0x30; kind = 1; range = 6; break;
-            case DeathBreathEffect: State.ElementMask = 0x60; kind = 1; range = 8; break;
-            case FireBreathEffect: State.ElementMask = 0x21; kind = 3; range = 9; break;
+            case AcidBreathEffect: State.ElementMask = 0x30; kind = 1; range = 6; breathName = "acid"; break;
+            case DeathBreathEffect: State.ElementMask = 0x60; kind = 1; range = 8; breathName = "death"; break;
+            case FireBreathEffect: State.ElementMask = 0x21; kind = 3; range = 9; breathName = "fire"; break;
             default: return;
         }
 
@@ -204,6 +207,7 @@ public sealed partial class SpellCaster
             return;
         }
 
+        engine.Messages.CreatureMessage(character, CombatMessageText.Breathes + breathName, true);
         FaceTarget(character);
         if (State.SpellTargets[0] is { } first)
         {

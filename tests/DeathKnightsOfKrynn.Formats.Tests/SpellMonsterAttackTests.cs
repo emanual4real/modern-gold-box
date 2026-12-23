@@ -133,6 +133,35 @@ public sealed class SpellMonsterAttackTests
         Assert.Equal(2, breather.Character.Effects.First(e => e.Id == effect).Strength);
     }
 
+    // magic.pas:2694, 2758: "breathes " plus the breath's name (acid, death, fire).
+    [Theory]
+    [InlineData(90, "breathes acid")]
+    [InlineData(100, "breathes death")]
+    [InlineData(104, "breathes fire")]
+    public void DragonBreathSaysWhatItBreathes(byte effect, string said)
+    {
+        var (caster, engine, breather, _) = Setup(effect);
+        caster.SelectTargets = _ =>
+        {
+            engine.State.TargetX = 7;
+            engine.State.TargetY = 10;
+            return true;
+        };
+        Call(engine, breather, effect);
+        Assert.Equal(said, ((CombatCueLog)engine.Messages).Cues.First().Text);
+    }
+
+    // magic.pas:2668: the gaze is announced before the charm.
+    [Fact]
+    public void GazeCharmSaysItGazes()
+    {
+        var (caster, engine, breather, _) = Setup(81);
+        caster.SelectTargets = _ => true;
+        caster.Register(10, () => { });
+        Call(engine, breather, 81);
+        Assert.Equal("gazes!", ((CombatCueLog)engine.Messages).Cues.First().Text);
+    }
+
     [Fact]
     public void DragonBreathHoldsBackWhenAFriendIsInTheWay()
     {
