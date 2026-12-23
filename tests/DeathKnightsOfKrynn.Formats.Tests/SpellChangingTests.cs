@@ -71,6 +71,36 @@ public sealed class SpellChangingTests
         Assert.Equal(18, self.Character.Identity.Age);
     }
 
+    private static string[] Said(EffectEngine engine) => [.. ((CombatCueLog)engine.Messages).Cues.Select(cue => cue.Text)];
+
+    // magic.pas:1422-1426, 1439, 2524-2526.
+    [Fact]
+    public void EnlargeReduceAndYouthSayWhatHappened()
+    {
+        var (caster, engine, _, _) = Setup(3, 12);
+        caster.SpellEnlarge();
+        Assert.Equal(["is stronger"], Said(engine));
+
+        var (reducer, reduceEngine, _, target) = Setup(3, 13);
+        EffectEngine.AddEffect(target, 12, 60, 50, true);
+        reducer.SpellReduce();
+        Assert.Equal(["has been reduced"], Said(reduceEngine));
+
+        var (youth, youthEngine, self, _) = Setup(3, 96);
+        self.Character = self.Character.With(_w => { _w.Identity = self.Character.Identity.With(_w => { _w.Age = 19; }); });
+        youth.SpellYouth();
+        Assert.Equal(["is now 18 years old"], Said(youthEngine));
+    }
+
+    [Fact]
+    public void EnlargeOfSomeoneAlreadyStrongerIsUnaffected()
+    {
+        var (caster, engine, _, target) = Setup(3, 12, strength: 18);
+        target.Character = target.Character.With(_w => { _w.BaseExceptionalStrength = 100; });
+        caster.SpellEnlarge();
+        Assert.Equal(["is unaffected"], Said(engine));
+    }
+
     [Fact]
     public void SlowPoisonMakesAPoisonedTargetOkayAndAddsTheHitEffect()
     {

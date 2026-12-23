@@ -54,6 +54,13 @@ public static class CombatMessageText
     public const string Unpoisoned = "is unpoisoned";
     public const string Raised = "is raised";
     public const string Resurrected = "is ressurected";
+    public const string Stronger = "is stronger";
+    public const string Reduced = "has been reduced";
+    public const string EighteenYearsOld = "is now 18 years old";
+    public const string Younger = "becomes younger";
+    public const string IsAffected = "is affected";
+    public const string SmashesFlat = "smashes them flat";
+    public const string Teleports = "teleports";
 }
 
 /// <summary>

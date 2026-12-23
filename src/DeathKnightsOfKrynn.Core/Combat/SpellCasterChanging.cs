@@ -7,7 +7,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 
 // magic.pas (DKK): the spells that change a creature: Enlarge, Reduce, Strength, Giant Strength, Friends, Youth, the invisibility
 // spells, Ray of Enfeeblement, Poison, Slow Poison, Bestow Curse, Dispel Magic, Dispel Evil, Fumble and the detection spells.
-// Unimplemented: the messages they print (PrintCreatureMessage, PrintNameStringAnim) and CbtMap.ScrollView in Dispel Magic.
+// The messages of Enlarge, Reduce, Giant Strength, Youth and Dispel Magic are printed through engine.Messages. Unimplemented: the messages of the other spells here (their effects pass none to AddEffectWithMessage) and CbtMap.ScrollView in Dispel Magic.
 public sealed partial class SpellCaster
 {
     private const byte EnlargeEffect = 12;
@@ -107,9 +107,14 @@ public sealed partial class SpellCaster
         State.SpellCost = cost;
         if (StrengthEffects.AdjustForNewStrength(target.Character, budget, cost) is { } result)
         {
+            engine.Messages.CreatureMessage(target, CombatMessageText.Stronger, true);
             EffectEngine.AddEffect(
                 target, EnlargeEffect, SpellRules.CalcSpellDuration(State.CurrentSpellIndex, Level, engine.Roll), result, true);
             engine.RecalcAbility(target, StrengthAbility);
+        }
+        else
+        {
+            engine.Messages.CreatureMessage(target, CombatMessageText.Unaffected, true);
         }
     }
 
@@ -121,6 +126,7 @@ public sealed partial class SpellCaster
         {
             engine.RemoveEffect(target, EnlargeEffect);
             engine.RecalcAbility(target, StrengthAbility);
+            engine.Messages.CreatureMessage(target, CombatMessageText.Reduced, true);
         }
     }
 
@@ -227,7 +233,12 @@ public sealed partial class SpellCaster
             return;
         }
 
-        var result = StrengthEffects.AdjustForNewStrength(target.Character, 21, 0) ?? 0;
+        var adjusted = StrengthEffects.AdjustForNewStrength(target.Character, 21, 0);
+        if (adjusted is not null)
+        {
+            engine.Messages.CreatureMessage(target, CombatMessageText.Stronger, true);
+        }
+        var result = adjusted ?? 0;
         EffectEngine.AddEffect(target, FrostGiantStrengthEffect, unchecked((ushort)(engine.Roll(1, 4) * 10 + 40)), result, true);
         engine.RecalcAbility(target, StrengthAbility);
     }
@@ -291,6 +302,8 @@ public sealed partial class SpellCaster
         var identity = Caster.Character.Identity;
         var age = identity.Age - (engine.Roll(1, 4) + 1);
         Caster.Character.Identity = identity.With(_w => { _w.Age = (ushort)Math.Max(age, 18); });
+        engine.Messages.CreatureMessage(
+            Caster, age < 18 ? CombatMessageText.EighteenYearsOld : CombatMessageText.Younger, true);
     }
 
     /// <summary>
@@ -312,6 +325,7 @@ public sealed partial class SpellCaster
                 continue;
             }
 
+            var removed = false;
             foreach (var link in character.Character.Effects.ToList())
             {
                 if (link.Strength >= 255)
@@ -328,7 +342,13 @@ public sealed partial class SpellCaster
                 if (engine.Roll(1, 100) <= State.SpellBudget)
                 {
                     engine.RemoveEffect(character, link.Id, link);
+                    removed = true;
                 }
+            }
+
+            if (removed)
+            {
+                engine.Messages.NameAnimation(character, true, CombatMessageText.IsAffected);
             }
         }
 
