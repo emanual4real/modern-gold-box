@@ -5,18 +5,18 @@ blit,SetVideoMode,Not applicable,,,origin source/death-knights-of-krynn/src/blit
 blit,RestoreVideoMode,Not applicable,,,origin source/death-knights-of-krynn/src/blit.pas:33,"Tests derived from the Pascal. BIOS video mode; the host window replaces it"
 blit,LoadPic,Partial,DaxPictureCodec,DaxPictureCodecTests,origin source/death-knights-of-krynn/src/blit.pas:43,Reads the picture; the mask is the transparent colour at draw time.
 blit,ExpandPicFrames,Partial,DaxPictureCodec,DaxPictureCodecTests,origin source/death-knights-of-krynn/src/blit.pas:56,256 frames for a count of 255 (blit.md B-D1).
-blit,BlitTileCell,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:70,
-blit,BlitTileClipped,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:82,
+blit,BlitTileCell,Partial,IndexedCanvas.Draw,IndexedCanvasTests,origin source/death-knights-of-krynn/src/blit.pas:70,"A tile is drawn as a canvas operation; no per-cell routine."
+blit,BlitTileClipped,Partial,IndexedCanvas.Draw; CombatView.DrawClipped,IndexedCanvasTests,origin source/death-knights-of-krynn/src/blit.pas:82,"The clipping is the canvas's; see DrawClipped."
 blit,MirrorBits,Implemented,PictureBits.MirrorBits,PictureBitsTests,origin source/death-knights-of-krynn/src/blit.pas:87,"Tests derived from the Pascal. rule only"
 blit,MirrorPairs,Implemented,PictureBits.MirrorPairs,PictureBitsTests,origin source/death-knights-of-krynn/src/blit.pas:92,"Tests derived from the Pascal. rule only"
 blit,MirrorNibbles,Implemented,PictureBits.MirrorNibbles,PictureBitsTests,origin source/death-knights-of-krynn/src/blit.pas:97,"Tests derived from the Pascal. rule only"
-blit,MirrorPic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:103,
-blit,GrabPic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:110,
+blit,MirrorPic,Partial,CombatView.Mirror,,origin source/death-knights-of-krynn/src/blit.pas:103,"Mirrors an icon image for the facings past southeast; not the general routine over a picture with a mask."
+blit,GrabPic,Not applicable,,,origin source/death-knights-of-krynn/src/blit.pas:110,"Reads video memory back into a picture; the canvas holds the pixels (VGA-style indexed canvas only)."
 blit,ShowPic,Partial,"DkkGame; IndexedCanvas",,origin source/death-knights-of-krynn/src/blit.pas:118,"Draws are canvas operations."
 blit,FlushView,Partial,"DkkViewRenderer; IndexedCanvas",,origin source/death-knights-of-krynn/src/blit.pas:124,"The canvas is presented every frame."
-blit,RemapPic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:136,
-blit,AllocPic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:146,
-blit,FreePic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:151,
+blit,RemapPic,Partial,DkkGraphics.Recolor,DkkGraphicsTests,origin source/death-knights-of-krynn/src/blit.pas:136,"Colour 8 turned to black and the icon colours; not the general from-to table over a frame."
+blit,AllocPic,Not applicable,,,origin source/death-knights-of-krynn/src/blit.pas:146,"Allocates or frees a picture buffer in a display mode's layout; pictures are managed arrays (VGA-style indexed canvas only, user 2026-12-23)."
+blit,FreePic,Not applicable,,,origin source/death-knights-of-krynn/src/blit.pas:151,"Allocates or frees a picture buffer in a display mode's layout; pictures are managed arrays (VGA-style indexed canvas only, user 2026-12-23)."
 blit,FillPicRect,Implemented,IndexedCanvas.Fill,IndexedCanvasTests,origin source/death-knights-of-krynn/src/blit.pas:163,"Tests derived from the Pascal. rule only: the EGA path (clip left, right, top and bottom). The CGA colour-map and Tandy paths and the span bookkeeping are Not applicable (VGA-style indexed canvas only, user 2026-12-23); a nil buffer cannot occur."
 blit,BlitCellCga,Not applicable,,,origin source/death-knights-of-krynn/src/blit.pas:367,"Not applicable: per-adapter drawing; the port has one VGA-style indexed canvas (user, 2026-12-23)"
 blit,BlitCellCgaMasked,Not applicable,,,origin source/death-knights-of-krynn/src/blit.pas:377,"Not applicable: per-adapter drawing; the port has one VGA-style indexed canvas (user, 2026-12-23)"
@@ -113,8 +113,8 @@ cbtacts,LeadershipRoll,Implemented,CombatSpecialActions.LeadershipRoll,CombatSpe
 cbtmap,DirectionToward,Implemented,FightAiServices.DirectionToward; CombatGeometry.DirTowardTarget,CombatMovementTests,origin source/death-knights-of-krynn/src/cbtmap.pas:13,"SOURCE DEFECT: a nil target reads arenaLoc[0]; the port uses cell (0,0)."
 cbtmap,ResolveTerrain,Implemented,CombatMap.ResolveTerrain,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:19,"Tests derived from the Pascal."
 cbtmap,GetIconTileDelta,Implemented,CombatMap.GetIconTileDelta,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:27,"Tests derived from the Pascal. A size outside 1..4 has no tile (C# requirement)."
-cbtmap,SetCombatPalette,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:30,
-cbtmap,SetNoncombatPalette,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:33,
+cbtmap,SetCombatPalette,Not applicable,,,origin source/death-knights-of-krynn/src/cbtmap.pas:30,"Empty routine in the source (cbtmap.pas:28-33)."
+cbtmap,SetNoncombatPalette,Not applicable,,,origin source/death-knights-of-krynn/src/cbtmap.pas:33,"Empty routine in the source (cbtmap.pas:28-33)."
 cbtmap,RedrawArenaCell,Partial,"CombatView (full redraw)",,origin source/death-knights-of-krynn/src/cbtmap.pas:39,"The view draws every cell of its frame, so a single cell's redraw is not a separate step; not seen in a window."
 cbtmap,BuildArenaArrays,Partial,CombatMap.GetArenaContents / CalcGridDeltas,CombatViewTests,origin source/death-knights-of-krynn/src/cbtmap.pas:43,"Tests derived from the Pascal. no stored arenaIndex; the grid is derived on demand"
 cbtmap,GetArenaContents,Implemented,CombatMap.GetArenaContents,CombatViewTests,origin source/death-knights-of-krynn/src/cbtmap.pas:50,"Tests derived from the Pascal. computed from the creatures rather than a stored grid"
@@ -154,7 +154,7 @@ chargen,FreeCreature,Not applicable,,,origin source/death-knights-of-krynn/src/c
 chargen,DisplayModifyField,Partial,"CampModify",,origin source/death-knights-of-krynn/src/chargen.pas:914,"Not unit-tested."
 chargen,SetIconMenu,Partial,"IconEditor",IconEditorTests,origin source/death-knights-of-krynn/src/chargen.pas:1353,"Menu flow and stepping tested from chargen.pas:1473-1530; the drawing is not seen in a window."
 chargen,ShowIconFrames,Partial,"IconEditor",,origin source/death-knights-of-krynn/src/chargen.pas:1378,"Drawing only; not seen in a window."
-chargen,CopyIconPics,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:1393,
+chargen,CopyIconPics,Not applicable,,,origin source/death-knights-of-krynn/src/chargen.pas:1393,"The icon editor draws the old and new icon directly (IconEditor); no copy of picture buffers."
 chargen,AdvanceKnightOrder,Implemented,CharGenRules.AdvanceKnightOrder,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:1882,"Tests derived from the Pascal. ok"
 charhlp,PercentileRoll,Implemented,CharacterRules.PercentileRoll,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:13,"Tests derived from the Pascal."
 charhlp,PrintItemString,Partial,ItemNames.Build,ItemNamesTests,origin source/death-knights-of-krynn/src/charhlp.pas:24,"Item names built; the identification messages printed with it are not shown."
@@ -193,7 +193,7 @@ charhlp,CalcDistance,Implemented,TargetFinder.Distance,TargetFinderTests,origin 
 charhlp,EndActions,Implemented,CombatAi.EndActions,CombatAiTests,origin source/death-knights-of-krynn/src/charhlp.pas:221,Tests derived from charhlp.pas:1446-1453.
 charhlp,Guard,Partial,CombatAi.Guard,CombatAiTests,origin source/death-knights-of-krynn/src/charhlp.pas:226,Tests derived from charhlp.pas:1455-1462. The guarding message is a service.
 charhlp,GetCasterLevel,Implemented,CharacterRules.GetCasterLevel,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:234,"Tests derived from the Pascal. A spell outside the table gives 0 where the source leaves the result unset (C# requirement)."
-charhlp,SelectChar,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:241,
+charhlp,SelectChar,Partial,CampItemsMenu; ScriptMachine.SelectCharacter,,origin source/death-knights-of-krynn/src/charhlp.pas:241,"Camp prompts that choose a member work (charhlp.pas:1657-1720 as CampItemsMenu does it); the combat Heal whom and Cure whom prompts are not built."
 charhlp,DisplayNoncombatInterface,Partial,NoncombatInterface.DrawView3D,,origin source/death-knights-of-krynn/src/charhlp.pas:244,"VIEW_3D branch only; the others need portraits and the overland map; host-drawn, not unit tested"
 charhlp,PrintMiscInfo,Implemented,PartyPanel.PrintMiscInfo,PartyPanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:247,"Tests derived from charhlp.pas"
 charhlp,DisplayCombatInterface,Partial,"CombatView",,origin source/death-knights-of-krynn/src/charhlp.pas:250,"Frame, tiles, icons and view; not seen in a window."
@@ -242,7 +242,7 @@ combatai,AiMoveAttack,Partial,CombatAi.AiMoveAttack,CombatAiMoveTests; CombatMov
 combatai,AiMoveStep,Partial,CombatAi.AiMoveStep,CombatAiMoveTests,origin source/death-knights-of-krynn/src/combatai.pas:26,"Tests derived from combatai.pas:311-382. Facing, attacks of opportunity, the move, terrain effects, flight and the prompt are services."
 combatai,AiCanStep,Partial,CombatAi.AiCanStep,CombatAiMoveTests,origin source/death-knights-of-krynn/src/combatai.pas:28,Tests derived from combatai.pas:261-304. SOURCE DEFECT: attempt 5 reads past the aiDirOffsets row (kept as the flat table). ProbeDirection and the saving throw are services.
 combatai,FinishRound,Partial,CombatAi.FinishRound,CombatAiTests,origin source/death-knights-of-krynn/src/combatai.pas:30,Tests derived from combatai.pas:487-493. IsHelpless and HasRangedWeapon are services.
-combatai,CheckKeystroke,Not started,,,origin source/death-knights-of-krynn/src/combatai.pas:32,
+combatai,CheckKeystroke,Partial,FightAiServices,,origin source/death-knights-of-krynn/src/combatai.pas:32,"Always false: no key is read during a computer fight."
 combatai,CheckMorale,Partial,CombatAi.CheckMorale,CombatAiTests,origin source/death-knights-of-krynn/src/combatai.pas:34,"Tests derived from combatai.pas:542-575. The MORALE_CHECK effects, RemoveAiEffects, HighestEnemyMovement, RecalcMovement and PutOutOfPlayWithStatus are services."
 combatai,CalcWeaponPriority,Implemented,WeaponPriority.Calculate,BaseItemTests,origin source/death-knights-of-krynn/src/combatai.pas:36,Tests derived from combatai.pas:583-601. The score wraps as a Byte; a kind past 128 is an error (SOURCE DEFECT: the source reads past the array).
 combatai,EquipWeaponAndArmor,Partial,WeaponAndArmorEquipper.Equip; CreatureEquipment.Equip,WeaponAndArmorEquipperTests; CreatureEquipmentTests,origin source/death-knights-of-krynn/src/combatai.pas:38,"Tests derived from combatai.pas:608-722. Runs on a real RoundCreature through CreatureEquipment (RecalcStats and ToggleReadyItem). The host supplies CountTargets; ToggleItemEffect; messages; RecalcAttacksLeft and the info redraw. The nil ToggleReadyItem at 700-703 is a SOURCE DEFECT."
@@ -273,7 +273,7 @@ combatst,FindPlacement,Implemented,ModernGoldBox.Core.PlacementSearch,PlacementS
 combatst,PlaceAllCreatures,Implemented,CombatPlacement,CombatPlacementTests,origin source/death-knights-of-krynn/src/combatst.pas:677,Tests derived from combatst.pas:510-819. Search shared (PlacementSearch). Monster directions and duel handling follow DKK (CS-4 CS-5). Not done: dropping a removed monster from the party list and the arena redraw.
 combatst,PrepareCombatOccupancy,Implemented,CombatPlacement,CombatPlacementTests,origin source/death-knights-of-krynn/src/combatst.pas:695,Tests derived from combatst.pas:510-819. Search shared (PlacementSearch). Monster directions and duel handling follow DKK (CS-4 CS-5). Not done: dropping a removed monster from the party list and the arena redraw.
 copyprot,CopyProtection,Implemented,"CopyProtectionSession;CampMenu.StartJournal","CopyProtectionSessionTests",origin source/death-knights-of-krynn/src/copyprot.pas:11,
-copyprot,Decode,Not started,,,origin source/death-knights-of-krynn/src/copyprot.pas:36,
+copyprot,Decode,Implemented,CopyProtectionSession.Decode,CopyProtectionSessionTests,origin source/death-knights-of-krynn/src/copyprot.pas:36,"Tests derived from the Pascal. Letter byte plus 40 plus the word length."
 daxio,WriteChar,Not applicable,,,origin source/death-knights-of-krynn/src/daxio.pas:19,"Tests derived from the Pascal. Not applicable: BIOS text write for the disk prompt; no floppy disks"
 daxio,WriteString,Not applicable,,,origin source/death-knights-of-krynn/src/daxio.pas:26,"Tests derived from the Pascal. Not applicable: BIOS text write for the disk prompt"
 daxio,WriteBlock,Not applicable,,,origin source/death-knights-of-krynn/src/daxio.pas:33,"Tests derived from the Pascal. Not applicable: BIOS text write for the disk prompt"
@@ -685,9 +685,9 @@ magic,CollectAlong,Implemented,SpellShapes.CollectConeTargets,SpellShapesTests,o
 magic,CuredDisease,Implemented,SpellCaster.CuredDisease,SpellHealingTests,origin source/death-knights-of-krynn/src/magic.pas:1738,"Tests derived from the Pascal. Always 0 in the source."
 magic,CloudDispelled,Implemented,SpellCasterArea.CloudDispelled,SpellAreaTests,origin source/death-knights-of-krynn/src/magic.pas:1775,"Tests derived from the Pascal. stale spellCost read kept as source defect"
 mapcurs,DrawCursor,Partial,"DkkGame.DrawCursor",,origin source/death-knights-of-krynn/src/mapcurs.pas:12,"Overland party marker (8X8D1 entry 204); RestoreCursorBackground is not needed with a redraw per frame."
-mapcurs,RestoreCursorBackground,Not started,,,origin source/death-knights-of-krynn/src/mapcurs.pas:15,
+mapcurs,RestoreCursorBackground,Not applicable,,,origin source/death-knights-of-krynn/src/mapcurs.pas:15,"Puts back the map cell DrawCursor saved; the view is redrawn from the map instead."
 maptiles,Load24x24Set,Partial,"DkkGraphics",DkkGraphicsTests,origin source/death-knights-of-krynn/src/maptiles.pas:13,"Terrain tiles, overland entry 1 (38 tiles)."
-maptiles,FreeIconAnim,Not started,,,origin source/death-knights-of-krynn/src/maptiles.pas:17,
+maptiles,FreeIconAnim,Not applicable,,,origin source/death-knights-of-krynn/src/maptiles.pas:17,"Frees icon frames (memory); the images are managed arrays."
 maptiles,LoadIconAnim,Partial,"DkkGraphics (CPIC)",DkkGraphicsTests,origin source/death-knights-of-krynn/src/maptiles.pas:26,"Combat icon with second pose."
 maptiles,DrawIconAnimSprite,Partial,DkkGraphics; CombatView,,origin source/death-knights-of-krynn/src/maptiles.pas:35,"Drawn by the views; no direct test."
 mapview,DisplayMapView,Partial,,,origin source/death-knights-of-krynn/src/mapview.pas:13,"Tests derived from the Pascal. screen flow; deferred to F"
@@ -779,7 +779,7 @@ pathing,BuildTargetList,Implemented,TargetFinder.BuildTargetList (GridTargetList
 pathing,SortTargets,Implemented,GridTargetListBuilder,TargetFinderTests,origin source/death-knights-of-krynn/src/pathing.pas:76,"Shared with CoK."
 portrait,DisplayImageBuf,Partial,"DkkGame; NoncombatInterface",,origin source/death-knights-of-krynn/src/portrait.pas:15,"Frame 1 only (no animation); not seen in a window."
 portrait,LoadAnimation,Partial,PicAnimationCodec; DkkGraphics,,origin source/death-knights-of-krynn/src/portrait.pas:27,"Frame 1 only; SPRIT animation not loaded."
-portrait,FreeAnimation,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:31,
+portrait,FreeAnimation,Not applicable,,,origin source/death-knights-of-krynn/src/portrait.pas:31,"Frees animation frames (memory)."
 portrait,Show3DSprite,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:37,
 portrait,LoadBigPic,Partial,"DkkGraphics.LoadBigPicture",DkkGraphicsTests,origin source/death-knights-of-krynn/src/portrait.pas:42,"BIGPIC/BIGPIC1 entries 112 and up."
 portrait,DisplayBigPic,Partial,"DkkGame",,origin source/death-knights-of-krynn/src/portrait.pas:45,"Row divider frame and picture at cell (1,1); not seen in a window."
@@ -839,7 +839,7 @@ textrend,ResetEgaGc,Not applicable,,,origin source/death-knights-of-krynn/src/te
 textrend,SetupEgaCurrentPage,Not applicable,,,origin source/death-knights-of-krynn/src/textrend.pas:15,"Not applicable: per-adapter drawing; the port has one VGA-style indexed canvas (user, 2026-12-23)"
 textrend,SetupEgaOtherPage,Not applicable,,,origin source/death-knights-of-krynn/src/textrend.pas:19,"Not applicable: per-adapter drawing; the port has one VGA-style indexed canvas (user, 2026-12-23)"
 textrend,FillRectEga,Not applicable,,,origin source/death-knights-of-krynn/src/textrend.pas:29,"Not applicable: per-adapter drawing; the port has one VGA-style indexed canvas (user, 2026-12-23)"
-textrend,LoadGameFont,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:32,
+textrend,LoadGameFont,Implemented,DkkGame.LoadFont; GameFontCodec,GameFontCodecTests,origin source/death-knights-of-krynn/src/textrend.pas:32,"Block 201 of 8X8D1.DAX read at start-up; a missing file leaves the default font."
 textrend,RenderChar,Implemented,CanvasText.RenderChar,CanvasTextTests,origin source/death-knights-of-krynn/src/textrend.pas:43,"EGA-style canvas; CGA and Tandy cell drawing is the host's"
 textrend,PrintSpaces,Implemented,CanvasText.PrintSpaces,CanvasTextTests,origin source/death-knights-of-krynn/src/textrend.pas:51,"Tests derived from textrend.pas"
 textrend,DisplayString,Implemented,CanvasText.DisplayString,CanvasTextTests,origin source/death-knights-of-krynn/src/textrend.pas:60,"Tests derived from textrend.pas"
@@ -847,8 +847,8 @@ textrend,DisplayMessageWindow,Partial,MessageWindow.Print,MessageWindowTests,ori
 textrend,ReadString,Implemented,StringPrompt,MessagePromptTests,origin source/death-knights-of-krynn/src/textrend.pas:86,"SOURCE DEFECTs kept: Escape does not cancel; a gap after the query"
 textrend,ReadNumber,Implemented,NumberPrompt,MessagePromptTests,origin source/death-knights-of-krynn/src/textrend.pas:94,"SOURCE DEFECT kept: 65536 is accepted and wraps to 0"
 textrend,DisplayAndPause,Implemented,MessagePause.DisplayAndPause,MessagePromptTests,origin source/death-knights-of-krynn/src/textrend.pas:100,"The key wait is PressKey"
-textrend,GetTicks,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:104,
-textrend,ClearScreen,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:107,
+textrend,GetTicks,Not applicable,,,origin source/death-knights-of-krynn/src/textrend.pas:104,"Reads the time of day; the host clock is used where a delay is timed."
+textrend,ClearScreen,Not applicable,,,origin source/death-knights-of-krynn/src/textrend.pas:107,"Clears both EGA pages or the CGA banks; IndexedCanvas.Clear."
 textrend,PrintAndPause,Implemented,MessagePause.PrintAndPause,MessagePromptTests,origin source/death-knights-of-krynn/src/textrend.pas:113,"The delay is Advance"
 textrend,PauseOnly,Implemented,MessagePause.PauseOnly,MessagePromptTests,origin source/death-knights-of-krynn/src/textrend.pas:116,"The delay is Advance"
 textrend,ClearRect,Implemented,CanvasText.ClearRect,CanvasTextTests,origin source/death-knights-of-krynn/src/textrend.pas:123,"Tests derived from textrend.pas"
