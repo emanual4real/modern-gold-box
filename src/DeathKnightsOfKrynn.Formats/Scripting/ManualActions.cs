@@ -496,7 +496,11 @@ public sealed class ManualActions
     {
         fight.Effects.State.CurrentCreature = creature;
         var before = creatures.Select(c => c.Character.Status).ToList();
+        // The caller shows the manual Turn's messages (above), so the cues of the computer's are held back.
+        var cues = fight.Special.Message;
+        fight.Special.Message = null;
         fight.Special.CombatTurnUndead(creature);
+        fight.Special.Message = cues;
         TurnOver = fight.Special.AttackDone;
         var affected = new List<TurnedCreature>();
         for (var index = 0; index < creatures.Count; index++)

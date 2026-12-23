@@ -41,6 +41,9 @@ public sealed class CombatSpecialActions(TargetFinder finder, AttackResolver att
     /// <summary>CbtMap.CreatureDowned: a destroyed creature falls.</summary>
     public Action<RoundCreature>? CreatureDowned { get; set; }
 
+    /// <summary>CharHlp.PrintCreatureMessage (creature and text, with the pause after it) or, with no creature, PrintBottomLine.</summary>
+    public Action<RoundCreature?, string, bool>? Message { get; set; }
+
     /// <summary>CharHlp.CountTeams.</summary>
     public Action? CountTeams { get; set; }
 
@@ -80,6 +83,8 @@ public sealed class CombatSpecialActions(TargetFinder finder, AttackResolver att
     public bool CombatTurnUndead(RoundCreature creature)
     {
         ArgumentNullException.ThrowIfNull(creature);
+        // cbtacts.pas:693-695: "turns undead..." and the text delay.
+        Message?.Invoke(creature, "turns undead...", true);
         creature.TurnAttempts++;
         var levels = creature.Character.Progression.ClassLevels;
         var turnedAny = false;
@@ -123,10 +128,16 @@ public sealed class CombatSpecialActions(TargetFinder finder, AttackResolver att
                 turnedAny = true;
                 if (needed > 0)
                 {
+                    // fxengine.pas:710: PutOutOfPlayWithStatus prints the message and pauses.
+                    if (target.Character.Enabled)
+                    {
+                        Message?.Invoke(target, "is turned", true);
+                    }
                     PutOutOfPlay?.Invoke(target, CreatureStatus.Running);
                 }
                 else
                 {
+                    Message?.Invoke(target, "is destroyed", false);
                     CreatureDowned?.Invoke(target);
                     target.Character = target.Character with { Status = CreatureStatus.Gone, Enabled = false };
                 }
@@ -148,6 +159,10 @@ public sealed class CombatSpecialActions(TargetFinder finder, AttackResolver att
             }
         }
 
+        if (!turnedAny)
+        {
+            Message?.Invoke(null, "nothing happens", false);
+        }
         CountTeams?.Invoke();
         AttackDone = CombatAi.EndActions(creature);
         return turnedAny;

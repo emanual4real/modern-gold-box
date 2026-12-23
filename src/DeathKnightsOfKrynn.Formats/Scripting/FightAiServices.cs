@@ -97,6 +97,7 @@ internal sealed class FightAiServices(
         ColumnOffset = ColumnOffset,
         PutOutOfPlay = Surrender,
         CreatureDowned = Map.CreatureDowned,
+        Message = (creature, text, pause) => Cues.Cues.Add(new CombatCue(creature, text, false, false, pause)),
     };
 
     private SpellCaster? spellCaster;

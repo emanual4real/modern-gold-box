@@ -86,6 +86,37 @@ public sealed class CombatSpecialActionsTests
         Assert.Equal(0, cleric.Initiative); // EndActions
     }
 
+    // cbtacts.pas:693-695, 710, 729 and 740: the turner's name and "turns undead...", "is turned" for each that runs, "is destroyed" for each
+    // that falls, and "nothing happens" on the bottom line when none is affected.
+    [Fact]
+    public void TurningSaysWhatItDoes()
+    {
+        var cleric = Cleric(5);
+        var skeleton = Undead(7, 1);
+        var (actions, _) = Setup(3, [cleric, skeleton]);
+        var said = new List<(RoundCreature?, string, bool)>();
+        actions.Message = (creature, text, pause) => said.Add((creature, text, pause));
+        actions.PutOutOfPlay = (creature, _) => creature.IconSize = 0;
+
+        actions.CombatTurnUndead(cleric);
+
+        Assert.Equal([(cleric, "turns undead...", true), (skeleton, "is turned", true)], said);
+    }
+
+    [Fact]
+    public void TurningSaysWhenNothingHappens()
+    {
+        var cleric = Cleric(1);
+        var wight = Undead(7, 5);
+        var (actions, _) = Setup(3, [cleric, wight]);
+        var said = new List<string>();
+        actions.Message = (_, text, _) => said.Add(text);
+
+        actions.CombatTurnUndead(cleric);
+
+        Assert.Equal(["turns undead...", "nothing happens"], said);
+    }
+
     [Fact]
     public void TurningDoesNothingWhenTheTableSaysNever()
     {
