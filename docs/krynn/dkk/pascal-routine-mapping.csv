@@ -814,14 +814,14 @@ shop,GiveItemCopyToCreature,Implemented,ShopRules.GiveItemCopy,TownRulesTests,or
 shop,DisplayShopMoney,Partial,ShopRules.GoldLabel, PoolLabel,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:24,"Tests derived from the Pascal. drawn in CampShopBuy.cs"
 shop,ShopBuyItemSelection,Partial,ShopRules.Price,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:42,"Tests derived from the Pascal. list rows in CampShopBuy.cs"
 shop,ShopBuyMenu,Partial,ShopRules.Buy,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:108,"Tests derived from the Pascal. list and messages in CampShopBuy.cs"
-sounddrv,SoundCommand,Not started,,,origin source/death-knights-of-krynn/src/sounddrv.pas:12,
-sounddrv,StartSound,Not started,,,origin source/death-knights-of-krynn/src/sounddrv.pas:17,
-sounddrv,InstallSoundTimer,Not started,,,origin source/death-knights-of-krynn/src/sounddrv.pas:26,
-sounddrv,UninstallSoundTimer,Not started,,,origin source/death-knights-of-krynn/src/sounddrv.pas:29,
-sounddrv,VoiceWriteA,Not started,,,origin source/death-knights-of-krynn/src/sounddrv.pas:33,
-sounddrv,VoiceWriteB,Not started,,,origin source/death-knights-of-krynn/src/sounddrv.pas:37,
-sounddrv,SetVoiceByte,Not started,,,origin source/death-knights-of-krynn/src/sounddrv.pas:41,
-sounddrv,DriverData,Not started,,,origin source/death-knights-of-krynn/src/sounddrv.pas:44,
+sounddrv,SoundCommand,Partial,DkkSoundEffects.Send; DeathKnightsSoundDriver,DeathKnightsSoundDriverTests,origin source/death-knights-of-krynn/src/sounddrv.pas:12,Commands 0, 1, 2-14 and 255; 15 (the forced-exit countdown) does nothing
+sounddrv,StartSound,Partial,DkkGame.StartSound,,origin source/death-knights-of-krynn/src/sounddrv.pas:17,Sound off installs no driver; the timer is the player's
+sounddrv,InstallSoundTimer,Not applicable,,,origin source/death-knights-of-krynn/src/sounddrv.pas:26,INT 8 hook and PIT reprogramming: the shared SoundDriverPlayer is the timer
+sounddrv,UninstallSoundTimer,Not applicable,,,origin source/death-knights-of-krynn/src/sounddrv.pas:29,INT 8 hook and PIT reprogramming: the shared SoundDriverPlayer is the timer
+sounddrv,VoiceWriteA,Partial,SoundDriverPlayer.Program (PcSpeaker),DeathKnightsSoundDriverTests,origin source/death-knights-of-krynn/src/sounddrv.pas:33,The driver's data, scripts and voices run in the shared player
+sounddrv,VoiceWriteB,Partial,SoundDriverPlayer.Program (Tandy),DeathKnightsSoundDriverTests,origin source/death-knights-of-krynn/src/sounddrv.pas:37,
+sounddrv,SetVoiceByte,Partial,SoundDriverPlayer.SetOutputEnabled,,origin source/death-knights-of-krynn/src/sounddrv.pas:41,
+sounddrv,DriverData,Not applicable,,,origin source/death-knights-of-krynn/src/sounddrv.pas:44,The forced-exit countdown word of the copy protection of the DOS driver
 sym8x8,Load8x8Set,Partial,DkkGraphics,DkkViewRendererTests,origin source/death-knights-of-krynn/src/sym8x8.pas:14,Sets 0 and 4; sets 1-3 are never drawn from.
 sym8x8,Put8x8Sym,Partial,DkkViewRenderer,DkkViewRendererTests,origin source/death-knights-of-krynn/src/sym8x8.pas:24,"Frame symbols and wall slices; no mask for frame symbols, as in the source."
 temple,TempleMainMenu,Partial,ShopRules.MenuChoices, LeaveNeedsQuestion,TownRulesTests,origin source/death-knights-of-krynn/src/temple.pas:10,"Tests derived from the Pascal. menu, Take, Pool, Share, Exit and View in CampTownMenu.cs; Heal in CampTempleHeal.cs"
