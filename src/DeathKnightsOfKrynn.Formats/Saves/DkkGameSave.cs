@@ -12,9 +12,10 @@ namespace DeathKnightsOfKrynn.Formats.Saves;
 /// are not read (CLAUDE.md).
 /// </summary>
 // saveload.pas:SaveGame also keeps GDVars.currentCharacter (the member the menus act on) and textDelay; both are saved here.
-// Unimplemented: the rest of saveload.pas:SaveGame (the monsters of a fight in
-// progress, the clock-driven spell preparation and the other GDVars the game
-// keeps outside the script zones). Nothing of those exists yet.
+// saveload.pas:SaveGame (836-) writes the disk, the three zones (which hold the clock that drives the spell preparation, the moons and the
+// script variables), the map state, the two interface states, the wall sets, the member count and names, and the vault. It is reached only
+// from the camp (interfaceState CAMPING), so there is no fight in progress to save. Unimplemented: the two interface states (the port
+// loads into the exploration view) and the loading of Champions of Krynn saves (saveload.pas:690-702).
 public sealed record DkkGameSave(
     int Disk,
     byte ScriptId,

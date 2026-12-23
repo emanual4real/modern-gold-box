@@ -175,7 +175,7 @@ public static class SaveRules
     /// saveload.pas:LoadVault (78-), with no vault file yet: the steel the game's vaultFunds word carries times 100.
     /// </summary>
     /// <returns>Whether the vault holds money.</returns>
-    // Unimplemented: the vault file itself (tmpVault.dat or vaultX.dat); the port's save format keeps the vault funds.
+    // The vault file itself (tmpVault.dat or vaultX.dat) is DkkVaultStore's (Formats/Saves); the game save keeps the vault funds.
     public static bool VaultFromFunds(ushort vaultFunds, MoneyPool pool)
     {
         Array.Clear(pool.Coins);
