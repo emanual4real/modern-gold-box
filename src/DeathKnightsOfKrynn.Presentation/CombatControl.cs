@@ -916,11 +916,11 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
             var target = targets[index];
             view.DrawCursor(canvas, fight, target.X, target.Y);
             PrintInfo(target, actions);
+            // magic.pas:PrintCastSpellMsg (2812-2815) put "Spell:" and the spell's name on row 23 before the aim, and AimTargetMenu prints no range for a
+            // spell (cbtacts.pas:1431-1432), so the row keeps the name. (The port printed the range for a spell and no name.)
             var distance = actions.Distance(creature, target);
-            // PORT DEFECT: cbtacts.pas:1431-1432 print the range only for a weapon aim (aimMode <> spellAimMode) and name no spell; the port names the
-            // spell being aimed and keeps the range (user request, 2026-12-23: the aim did not say which spell it was for).
             CanvasText.ClearRect(canvas, 0, 23, 39, 23);
-            text.DisplayString(canvas, 0, 23, LightGreen, Black, SpellNames.Get(spell) + "  " + RangeLabel + distance + "  ");
+            text.DisplayString(canvas, 0, 23, LightGreen, Black, CombatMessageText.SpellLabel + " " + SpellNames.Get(spell));
             List<int> choices = [0, 1, 2];
             if (range == 255 || distance <= range)
             {
