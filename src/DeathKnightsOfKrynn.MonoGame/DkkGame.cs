@@ -1,3 +1,6 @@
+using ModernGoldBox.Emulation.Audio.Effects;
+using Microsoft.Xna.Framework.Audio;
+using DeathKnightsOfKrynn.Core.Audio;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Characters;
 using ModernGoldBox.Engine;
@@ -69,7 +72,32 @@ public sealed class DkkGame : GoldBoxHost
         input = new DkkInput(new GameKeyState { MousePresent = true, ExitGame = Exit });
         Window.TextInput += (_, e) => input.Type(e.Character);
         Attach(session);
+        StartSound();
     }
+
+    private DkkSoundEffects? sound;
+
+    // sounddrv.pas:StartSound (76-84): with the sound mode OFF there are no effects.
+    private void StartSound()
+    {
+        if (options.Sound == ModernGoldBox.Emulation.Audio.Effects.SoundMode.Off)
+        {
+            return;
+        }
+        try
+        {
+            sound = new DkkSoundEffects(options.Sound);
+            sound.Send(SoundCommands.Silence);
+        }
+        catch (NoAudioHardwareException exception)
+        {
+            Console.Error.WriteLine($"Native audio is unavailable: {exception.Message}");
+            sound = null;
+        }
+    }
+
+    /// <summary>Music.SendSoundCommand.</summary>
+    private void PlaySound(ushort command) => sound?.Send(command);
 
     // The session's scripts play through the player, so the story's text and questions are shown and answered.
     private void Attach(DkkSession attached)
@@ -94,6 +122,10 @@ public sealed class DkkGame : GoldBoxHost
         {
             case WallSetsEvent wallSets:
                 session.Graphics.Apply(wallSets);
+                break;
+            case SoundEvent { Cue: > 0 and < 7 } cue:
+                // eclvm.pas:EclPlaySound (1566-1575): the cue's sound; a cue past $7F starts music, which is not ported.
+                PlaySound(SoundCommands.ForCue(cue.Cue));
                 break;
             case PictureEvent { Id: 255 }:
                 RedrawView();
@@ -194,7 +226,7 @@ public sealed class DkkGame : GoldBoxHost
     {
         fight = played;
         fightTimer = 0;
-        combatView = new CombatView(session.Graphics, new DkkFrames(session.Graphics));
+        combatView = new CombatView(session.Graphics, new DkkFrames(session.Graphics)) { Sound = PlaySound };
         combatView.Open(canvas, played, !session.Movement.Overland, session.Scene?.MoonPhases ?? [0, 0, 0]);
         // combat.pas:CreatureAction (239-266): a party member who is not quick-fighting is played by the player.
         control = new CombatControl(text!, campPanel!, new HorizontalMenuView(text!, new HorizontalMenu()), combatView, played, session.Camp.TextDelay);
@@ -665,18 +697,30 @@ public sealed class DkkGame : GoldBoxHost
         base.Update(gameTime);
     }
 
+    // Where the party stands: its cell on the overland map, else on the 3D map.
+    private (int, int) Position() =>
+        session.Movement.Overland ? session.Movement.WildCell : session.Scene is { } scene ? (scene.X, scene.Y) : (-1, -1);
+
     private void Apply(ExplorationCommand command)
     {
         switch (command)
         {
             case ExplorationCommand.MoveForward:
+                var before = Position();
                 session.Step();
+                if (Position() != before)
+                {
+                    // explore.pas:48 and 152 and 160: a step sounds as the party moves.
+                    PlaySound(SoundCommands.Step);
+                }
                 break;
             case ExplorationCommand.TurnLeft:
                 session.Movement.TurnLeft();
+                PlaySound(SoundCommands.Step);
                 break;
             case ExplorationCommand.TurnRight:
                 session.Movement.TurnRight();
+                PlaySound(SoundCommands.Step);
                 break;
             case ExplorationCommand.TurnAround:
                 session.Movement.TurnAround();
@@ -688,7 +732,13 @@ public sealed class DkkGame : GoldBoxHost
                 session.Look();
                 break;
             case ExplorationCommand.StepOverland:
+                var from = Position();
                 session.StepOverland(menus!.OverlandDirection);
+                if (Position() != from)
+                {
+                    // explore.pas:152-153 (the overland step): a move sounds once the party's cell changed.
+                    PlaySound(SoundCommands.Step);
+                }
                 break;
             case ExplorationCommand.Encamp:
                 // eclvm.pas:EnterCamp (1389-1405): the before-camp script, then the camp menu.
@@ -807,6 +857,8 @@ public sealed class DkkGame : GoldBoxHost
 
     protected override void UnloadContent()
     {
+        sound?.Dispose();
+        sound = null;
         texture?.Dispose();
         base.UnloadContent();
     }

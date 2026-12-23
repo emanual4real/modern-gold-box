@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Audio;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Presentation;
@@ -11,7 +12,6 @@ namespace DeathKnightsOfKrynn.Presentation;
 /// </summary>
 // PORT DEFECT: the source shows each message as the effect happens, in the middle of the turn; they are shown once the turn is done, after its
 // moves, attack pose and missile.
-// Unimplemented: the effect and damage sounds (gdconsts.pas:effectSound, damageSound; no DKK sound is wired).
 public sealed class CombatCuePlayer(CanvasText text, PartyPanel panel, CombatView view)
 {
     private const byte LightGreen = 10;
@@ -120,6 +120,15 @@ public sealed class CombatCuePlayer(CanvasText text, PartyPanel panel, CombatVie
     private void Begin(IndexedCanvas canvas, FightSession fight, CombatCue cue)
     {
         current = cue;
+        if (cue.Sound != 0)
+        {
+            view.Sound?.Invoke(cue.Sound);
+        }
+        if (cue.Creature is null && cue.Text.Length == 0 && !cue.Pause)
+        {
+            // A sound alone.
+            return;
+        }
         if (cue.Creature is { } creature)
         {
             // charhlp.pas:1009-1027: the name on the first row, the message under it.
@@ -134,6 +143,8 @@ public sealed class CombatCuePlayer(CanvasText text, PartyPanel panel, CombatVie
         }
         if (cue.Flash && cue.Creature is not null)
         {
+            // charhlp.pas:1283-1286: the effect sound for an effect, the damage sound for damage.
+            view.Sound?.Invoke(cue.Effect ? SoundCommands.Effect : SoundCommands.Damage);
             phase = Phase.Flash;
             elapsed = 0;
             drawnFrame = 0;

@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Audio;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Input;
@@ -432,6 +433,11 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                 continue;
             }
             var outcome = actions.Move(creature, direction);
+            if (outcome == MoveOutcome.Stepped)
+            {
+                // cbtacts.pas:458: the step sounds.
+                view.Sound?.Invoke(SoundCommands.Step);
+            }
             switch (outcome)
             {
                 case MoveOutcome.Foe:

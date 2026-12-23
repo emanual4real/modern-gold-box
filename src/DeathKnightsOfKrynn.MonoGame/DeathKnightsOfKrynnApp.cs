@@ -14,7 +14,12 @@ namespace DeathKnightsOfKrynn.MonoGame;
 /// <param name="LoadPath">A saved game to continue.</param>
 /// <param name="SaveDirectory">Where F5 writes saves.</param>
 /// <param name="SkipSaveRuleBookCheck">A testing aid, not source behavior, as in Champions of Krynn: camp saves never ask the every-tenth-save rule book question. The host sets it only in developer mode.</param>
-public sealed record DkkOptions(string? PartyPath, string? LoadPath, string SaveDirectory, bool SkipSaveRuleBookCheck = false);
+public sealed record DkkOptions(
+    string? PartyPath,
+    string? LoadPath,
+    string SaveDirectory,
+    bool SkipSaveRuleBookCheck = false,
+    ModernGoldBox.Emulation.Audio.Effects.SoundMode Sound = ModernGoldBox.Emulation.Audio.Effects.SoundMode.PcSpeaker);
 
 /// <summary>Starts Death Knights of Krynn from its content directory.</summary>
 public static class DeathKnightsOfKrynnApp

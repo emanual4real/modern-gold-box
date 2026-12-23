@@ -70,9 +70,30 @@ else if (game?.Id == GameCatalog.DeathKnightsOfKrynn.Id)
             Option("--party"),
             Option("--load"),
             Option("--save-directory") ?? Path.Combine(Environment.CurrentDirectory, "saves"),
-            SkipSaveRuleBookCheck: DeveloperSkipsSaveRuleBookCheck()));
+            SkipSaveRuleBookCheck: DeveloperSkipsSaveRuleBookCheck(),
+            Sound: DkkSoundMode()));
 }
 return 0;
+
+// sound.device in the settings file, or --sound-device: Off, Tandy, or any other card for the PC speaker (the effects' devices).
+ModernGoldBox.Emulation.Audio.Effects.SoundMode DkkSoundMode()
+{
+    var device = Option("--sound-device");
+    if (device is null && settingsPath is not null && File.Exists(settingsPath))
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(
+            File.ReadAllText(settingsPath),
+            new System.Text.Json.JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = System.Text.Json.JsonCommentHandling.Skip });
+        if (document.RootElement.TryGetProperty("sound", out var sound) && sound.ValueKind == System.Text.Json.JsonValueKind.Object &&
+            sound.TryGetProperty("device", out var value) && value.ValueKind == System.Text.Json.JsonValueKind.String)
+        {
+            device = value.GetString();
+        }
+    }
+    return device is null
+        ? ModernGoldBox.Emulation.Audio.Effects.SoundMode.PcSpeaker
+        : DeathKnightsOfKrynn.Audio.DeathKnightsSoundDevice.Parse(device);
+}
 
 // The same switch as Champions of Krynn: developer mode (--developer, or developer.unlocked in the settings file) with
 // --skip-save-check, or developer.skipSaveRuleBookCheck in the settings file. Without developer mode the check is always asked.

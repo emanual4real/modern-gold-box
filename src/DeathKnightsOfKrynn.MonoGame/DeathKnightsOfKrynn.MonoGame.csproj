@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DeathKnightsOfKrynn.Presentation\DeathKnightsOfKrynn.Presentation.csproj" />
+    <ProjectReference Include="..\DeathKnightsOfKrynn.Audio\DeathKnightsOfKrynn.Audio.csproj" />
     <ProjectReference Include="..\ModernGoldBox.MonoGame\ModernGoldBox.MonoGame.csproj" />
   </ItemGroup>
 

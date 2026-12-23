@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Audio;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Presentation;
@@ -8,7 +9,6 @@ namespace DeathKnightsOfKrynn.Presentation;
 /// The arena of a fight (cbtmap.pas, DKK): the combat frame, and the 7 by 7 cells of the view, each a 24 by 24 tile, with the creatures' icons
 /// on them (DrawTerrainCell 180-224, ScrollView 418-444, MapTiles.DrawIconAnimSprite).
 /// </summary>
-// Unimplemented: the move animation, and the sounds of a missile (no sound is wired for DKK).
 // PORT DEFECT: cbtacts.pas:914-918 fly the missile before the attack is rolled; the flight is shown once the turn's step is done.
 public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
 {
@@ -48,6 +48,9 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
         Draw(canvas, fight);
     }
 
+    /// <summary>Music.SendSoundCommand: told each sound as its picture shows (a missile, a burst, a step); none when null.</summary>
+    public Action<ushort>? Sound { get; set; }
+
     private MissileFlight? flight;
     private int flightStep;
     private double flightClock;
@@ -66,6 +69,10 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
         flightStep = 0;
         flightClock = 0;
         ring = 0;
+        foreach (var sound in missile.Sounds)
+        {
+            Sound?.Invoke(sound);
+        }
         bursting = false;
         if (missile.Positions.Count == 0)
         {
@@ -192,6 +199,7 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
         bursting = true;
         ring = 0;
         flightClock = RingMilliseconds;
+        Sound?.Invoke(burst.Sound);
         fight.Map.ScrollViewTo(burst.X, burst.Y, 255);
         Draw(canvas, fight);
     }
@@ -287,7 +295,7 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
 
     /// <summary>The pause between the steps of a creature shown crossing the arena.</summary>
     // PORT DEFECT: cbtacts.pas:CombatMoveCreature (425-472) draws a step and goes on at once, the step sound and the drawing being its time;
-    // there is no sound here, so each step is held a moment.
+    // the sound is played in the background here, so each step is held a moment.
     public const double StepMilliseconds = 120;
 
     /// <summary>True while steps wait to be shown.</summary>
@@ -332,6 +340,7 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
         map.ScrollViewTo(step.ToX, step.ToY, (byte)(step.Quick ? 3 : 1));
         stepping = step;
         stepClock = 0;
+        Sound?.Invoke(SoundCommands.Step);
         moverAt = (step.Creature, step.ToX, step.ToY);
         Draw(canvas, fight);
     }
