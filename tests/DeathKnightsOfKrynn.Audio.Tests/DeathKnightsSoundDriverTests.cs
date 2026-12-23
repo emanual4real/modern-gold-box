@@ -44,6 +44,18 @@ public sealed class DeathKnightsSoundDeviceTests
     public void TheEffectsDeviceFollowsTheSoundCard(string value, SoundMode expected) =>
         Assert.Equal(expected, DeathKnightsSoundDevice.Parse(value));
 
+    [Theory]
+    [InlineData("AdLib", DeathKnightsMusicCard.AdLib)]
+    [InlineData("cms", DeathKnightsMusicCard.Cms)]
+    [InlineData("Tandy", DeathKnightsMusicCard.Tandy)]
+    [InlineData("PcSpeaker", DeathKnightsMusicCard.PcSpeaker)]
+    [InlineData("Roland", DeathKnightsMusicCard.PcSpeaker)] // MUSIC.DAX has no Roland driver: only the speaker would answer
+    public void TheMusicCardFollowsTheSetting(string value, DeathKnightsMusicCard expected) =>
+        Assert.Equal(expected, DeathKnightsSoundDevice.ParseMusic(value));
+
+    [Fact]
+    public void OffPlaysNoMusic() => Assert.Null(DeathKnightsSoundDevice.ParseMusic("off"));
+
     [Fact]
     public void AnUnknownCardIsRefused() =>
         Assert.Throws<ArgumentException>(() => DeathKnightsSoundDevice.Parse("Gravis"));

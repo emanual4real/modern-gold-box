@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\DeathKnightsOfKrynn.Audio\DeathKnightsOfKrynn.Audio.csproj" />
+    <ProjectReference Include="..\..\src\ModernGoldBox.Formats\ModernGoldBox.Formats.csproj" />
   </ItemGroup>
 
 </Project>
