@@ -56,7 +56,7 @@ public static class CharGenRules
     }
 
     /// <summary>chargen.pas:SetDefaultIcon (1314-): the icon head by race, gender and size, and the body by class.</summary>
-    public static DeathKnightsCharacter SetDefaultIcon(DeathKnightsCharacter character)
+    public static void SetDefaultIcon(DeathKnightsCharacter character)
     {
         var levels = character.Progression.ClassLevels;
         var size = character.Appearance.IconSize;
@@ -96,7 +96,7 @@ public static class CharGenRules
             body = 5;
         }
 
-        return character with { Appearance = character.Appearance with { IconHead = head, IconBody = body } };
+        character.Appearance = character.Appearance with { IconHead = head, IconBody = body };
     }
 
     /// <summary>
@@ -145,7 +145,7 @@ public static class CharGenRules
     /// then the statistics are worked out and the item count is set to 3.
     /// </summary>
     /// <param name="templates">GDVars.itemTemplates by kind: null where the kind is 255 (none).</param>
-    public static DeathKnightsCharacter CreateStartingItems(
+    public static void CreateStartingItems(
         DeathKnightsCharacter character, Func<int, Item?> templates, BaseItemTable table, byte partyMoveModifier)
     {
         var levels = character.Progression.ClassLevels;
@@ -187,10 +187,9 @@ public static class CharGenRules
             }
         }
 
-        character = character with { Items = items };
+        character.Items = items;
         CharacterStats.Recalculate(character, table, partyMoveModifier);
         character.ItemCount = 3;
-        return character;
     }
 
     /// <summary>chargen.pas:KnightPromotionMenu (1914-): what the petition for the next order finds for a knight of the Crown (1) or the Sword (2).</summary>
@@ -226,7 +225,7 @@ public static class CharGenRules
     /// </summary>
     // SOURCE DEFECT: chargen.pas:1899 takes the Constitution adjustment from the current character, not the knight given; the same character
     // when the menu calls it, so the knight's own here.
-    public static DeathKnightsCharacter AdvanceKnightOrder(DeathKnightsCharacter character, BaseItemTable? table)
+    public static void AdvanceKnightOrder(DeathKnightsCharacter character, BaseItemTable? table)
     {
         var oldLevel = character.Progression.ClassLevels[Knight];
         var thresholdClass = KnightRules.PromotionExperienceRow(character.Identity.KnightOrder);
@@ -257,11 +256,12 @@ public static class CharGenRules
                 hp = hp with { Current = hp.Maximum };
             }
 
-            character = character with { Progression = character.Progression with { ClassLevels = levels }, HitPoints = hp };
+            character.Progression = character.Progression with { ClassLevels = levels };
+            character.HitPoints = hp;
         }
 
-        character = character with { Identity = character.Identity with { KnightOrder = (byte)(character.Identity.KnightOrder + 1) } };
+        character.Identity = character.Identity with { KnightOrder = (byte)(character.Identity.KnightOrder + 1) };
         ClassCalculator.RecalcClassStats(character, table);
-        return character with { Progression = character.Progression with { LevelUpReady = (byte)(CharacterRules.CanLevelUp(character) ? 1 : 0) } };
+        character.Progression = character.Progression with { LevelUpReady = (byte)(CharacterRules.CanLevelUp(character) ? 1 : 0) };
     }
 }

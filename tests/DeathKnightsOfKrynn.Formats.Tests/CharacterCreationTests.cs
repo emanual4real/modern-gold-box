@@ -23,10 +23,10 @@ public sealed class CharacterCreationTests
 
     private static DeathKnightsCharacter Made(Race race, byte classId, byte deity = 1, byte alignment = 0)
     {
-        var character = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), race), classId);
-        var (withDeity, allowed) = CharacterCreation.WithDeity(character, deity);
-        Assert.Contains(alignment, CharacterCreation.AlignmentsOf(withDeity, allowed));
-        return CharacterCreation.WithAge(CharacterCreation.WithAlignment(withDeity, alignment), Low);
+        var character = CharacterCreation.SetClass(CharacterCreation.SetRace(CharacterCreation.Blank(Low), race), classId);
+        var allowed = CharacterCreation.SetDeity(character, deity);
+        Assert.Contains(alignment, CharacterCreation.AlignmentsOf(character, allowed));
+        return CharacterCreation.SetAge(CharacterCreation.SetAlignment(character, alignment), Low);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class CharacterCreationTests
     [InlineData(Race.Human, 2, new byte[] { })]
     public void ARaceBringsItsIconSizeAndEffects(Race race, int size, byte[] effects)
     {
-        var character = CharacterCreation.WithRace(CharacterCreation.Blank(Low), race);
+        var character = CharacterCreation.SetRace(CharacterCreation.Blank(Low), race);
         Assert.Equal(size, character.Appearance.IconSize);
         Assert.Equal(effects, character.Effects.Select(effect => effect.Id));
         Assert.All(character.Effects, effect => Assert.Equal((0, 255), (effect.Duration, effect.Strength)));
@@ -69,7 +69,7 @@ public sealed class CharacterCreationTests
     [Fact]
     public void ARangerStartsAtLevelTwoWithItsBonus()
     {
-        var ranger = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.Human), 4);
+        var ranger = CharacterCreation.SetClass(CharacterCreation.SetRace(CharacterCreation.Blank(Low), Race.Human), 4);
         Assert.Equal(2, ranger.Progression.ClassLevels[4]);
         Assert.Equal(210003, ranger.Progression.Experience);
         Assert.Contains(ranger.Effects, effect => effect.Id == 105);
@@ -79,11 +79,11 @@ public sealed class CharacterCreationTests
     [Fact]
     public void MultiClassCharactersShareTheLowerExperience()
     {
-        var triple = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.HalfElf), 9);
+        var triple = CharacterCreation.SetClass(CharacterCreation.SetRace(CharacterCreation.Blank(Low), Race.HalfElf), 9);
         Assert.Equal(70001, triple.Progression.Experience);
         Assert.Equal([1, 1, 0], [triple.Progression.ClassLevels[0], triple.Progression.ClassLevels[2], triple.Progression.ClassLevels[6]]);
         Assert.Equal(1, triple.Progression.ClassLevels[5]);
-        var pair = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.HalfElf), 14);
+        var pair = CharacterCreation.SetClass(CharacterCreation.SetRace(CharacterCreation.Blank(Low), Race.HalfElf), 14);
         Assert.Equal(105002, pair.Progression.Experience);
         Assert.Null(pair.Spells);
     }
@@ -91,17 +91,18 @@ public sealed class CharacterCreationTests
     [Fact]
     public void AKnightStartsInTheOrderOfTheCrown()
     {
-        var knight = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.Human), 7);
+        var knight = CharacterCreation.SetClass(CharacterCreation.SetRace(CharacterCreation.Blank(Low), Race.Human), 7);
         Assert.Equal(1, knight.Identity.KnightOrder);
     }
 
     [Fact]
     public void ADwarfClericHasOnlyReorxAndAPointOfThac0()
     {
-        var cleric = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.HillDwarf), 0);
+        var cleric = CharacterCreation.SetClass(CharacterCreation.SetRace(CharacterCreation.Blank(Low), Race.HillDwarf), 0);
         Assert.Equal<byte>([6], CharacterCreation.DeitiesOf(cleric));
         var before = cleric.Combat.BaseThac0;
-        var (done, allowed) = CharacterCreation.WithDeity(cleric, 3);
+        var allowed = CharacterCreation.SetDeity(cleric, 3);
+        var done = cleric;
         Assert.Equal(6, done.Identity.Deity);
         Assert.Equal(0x2E, allowed);
         Assert.Equal(before + 1, done.Combat.BaseThac0);
@@ -110,22 +111,26 @@ public sealed class CharacterCreationTests
     [Fact]
     public void ADeityGivesItsGiftSpells()
     {
-        var cleric = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.Human), 0);
+        var cleric = CharacterCreation.SetClass(CharacterCreation.SetRace(CharacterCreation.Blank(Low), Race.Human), 0);
         Assert.Equal(7, CharacterCreation.DeitiesOf(cleric).Count);
-        var (mishakal, allowed) = CharacterCreation.WithDeity(cleric, 4);
+        var kiri = CharacterCreation.SetClass(CharacterCreation.SetRace(CharacterCreation.Blank(Low), Race.Human), 0);
+        var thac0 = kiri.Combat.BaseThac0;
+        var allowed = CharacterCreation.SetDeity(cleric, 4);
+        var mishakal = cleric;
         Assert.Equal(0x15, allowed);
         Assert.All(new[] { 104, 105, 106 }, spell => Assert.Equal(1, mishakal.Spells!.Known[spell - 1]));
-        var (kiri, _) = CharacterCreation.WithDeity(cleric, 3);
+        CharacterCreation.SetDeity(kiri, 3);
         Assert.Equal(1, kiri.Spells!.Known[102]);
-        Assert.Equal(cleric.Combat.BaseThac0 + 1, kiri.Combat.BaseThac0);
+        Assert.Equal(thac0 + 1, kiri.Combat.BaseThac0);
     }
 
     [Fact]
     public void ACharacterWithNoClericLevelsHasNoDeityAndAnyAlignment()
     {
-        var fighter = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.Human), 2);
+        var fighter = CharacterCreation.SetClass(CharacterCreation.SetRace(CharacterCreation.Blank(Low), Race.Human), 2);
         Assert.False(CharacterCreation.NeedsDeity(fighter));
-        var (done, allowed) = CharacterCreation.WithDeity(fighter, 5);
+        var allowed = CharacterCreation.SetDeity(fighter, 5);
+        var done = fighter;
         Assert.Equal(0, done.Identity.Deity);
         Assert.Equal(0xFF, allowed);
         Assert.Equal<byte>([0, 1, 3, 4, 6, 7], CharacterCreation.AlignmentsOf(done, allowed));
@@ -134,9 +139,9 @@ public sealed class CharacterCreationTests
     [Fact]
     public void AlignmentsFollowTheClassAndTheDeity()
     {
-        var paladin = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.Human), 3);
+        var paladin = CharacterCreation.SetClass(CharacterCreation.SetRace(CharacterCreation.Blank(Low), Race.Human), 3);
         Assert.Equal<byte>([0], CharacterCreation.AlignmentsOf(paladin, 0xFF));
-        var cleric = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.Human), 0);
+        var cleric = CharacterCreation.SetClass(CharacterCreation.SetRace(CharacterCreation.Blank(Low), Race.Human), 0);
         Assert.Equal<byte>([0, 3, 6], CharacterCreation.AlignmentsOf(cleric, 0x15));
         Assert.Equal<byte>([1, 3, 4, 7], CharacterCreation.AlignmentsOf(cleric, 0x2E));
     }
@@ -150,20 +155,20 @@ public sealed class CharacterCreationTests
     [InlineData(7, 2)]
     public void AMagesRobeFollowsTheAlignment(byte alignment, int robe)
     {
-        var mage = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.Human), 5);
-        Assert.Equal(robe, CharacterCreation.WithAlignment(mage, alignment).Identity.RobeOrder);
+        var mage = CharacterCreation.SetClass(CharacterCreation.SetRace(CharacterCreation.Blank(Low), Race.Human), 5);
+        Assert.Equal(robe, CharacterCreation.SetAlignment(mage, alignment).Identity.RobeOrder);
     }
 
     [Fact]
     public void AgeIsRolledForOneClassAndTopOfTheRollForSeveral()
     {
-        var human = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.Human), 2);
+        var human = CharacterCreation.SetClass(CharacterCreation.SetRace(CharacterCreation.Blank(Low), Race.Human), 2);
         // Fighter: 15 + 1d4, lowest 1.
-        Assert.Equal(16, CharacterCreation.WithAge(human, Low).Identity.Age);
-        Assert.Equal(19, CharacterCreation.WithAge(human, High).Identity.Age);
+        Assert.Equal(16, CharacterCreation.SetAge(human, Low).Identity.Age);
+        Assert.Equal(19, CharacterCreation.SetAge(human, High).Identity.Age);
         // Cleric/Fighter takes the cleric's base plus sides * dice: 18 + 4.
-        var multi = CharacterCreation.WithClass(CharacterCreation.WithRace(CharacterCreation.Blank(Low), Race.Human), 8);
-        Assert.Equal(22, CharacterCreation.WithAge(multi, Low).Identity.Age);
+        var multi = CharacterCreation.SetClass(CharacterCreation.SetRace(CharacterCreation.Blank(Low), Race.Human), 8);
+        Assert.Equal(22, CharacterCreation.SetAge(multi, Low).Identity.Age);
     }
 
     [Fact]
@@ -210,16 +215,18 @@ public sealed class CharacterCreationTests
         Assert.Equal(rolled.HitPoints.Maximum, rolled.HitPoints.Current);
         Assert.Equal(12, rolled.Combat.BaseMovement);
         // Training again finds nothing more to do.
-        var again = CharacterCreation.AutoTrain(rolled, Low, null);
-        Assert.Equal(rolled.Progression.ClassLevels, again.Progression.ClassLevels);
+        var levels = rolled.Progression.ClassLevels.ToArray();
+        CharacterCreation.AutoTrain(rolled, Low, null);
+        Assert.Equal(levels, rolled.Progression.ClassLevels);
     }
 
     [Fact]
     public void ARerollStartsFromLevelOneAgain()
     {
-        var first = CharacterCreation.RollAbilities(Made(Race.Human, 2), High, null);
-        var second = CharacterCreation.RollAbilities(first, Low, null);
-        Assert.Equal(first.Progression.ClassLevels, second.Progression.ClassLevels);
+        var character = CharacterCreation.RollAbilities(Made(Race.Human, 2), High, null);
+        var firstLevels = character.Progression.ClassLevels.ToArray();
+        CharacterCreation.RollAbilities(character, Low, null);
+        Assert.Equal(firstLevels, character.Progression.ClassLevels);
     }
 
     [Fact]
@@ -362,10 +369,12 @@ public sealed class CharacterCreationTests
     public void ALevelGainedAddsHitPointsAndLevelsTheClass()
     {
         var plan = CharacterTraining.Plan(Recruit(10000), 0x08);
-        var raised = CharacterTraining.LevelUp(plan.Character, plan.Allowed, new DeathKnightsOfKrynn.Core.Combat.CombatRolls(Low), null, false);
+        var before = plan.Character.HitPoints.Maximum;
+        var choosesASpell = CharacterTraining.LevelUp(plan.Character, plan.Allowed, new DeathKnightsOfKrynn.Core.Combat.CombatRolls(Low), null, false);
+        var raised = plan.Character;
         Assert.Equal(2, raised.Progression.ClassLevels[2]);
-        Assert.True(raised.HitPoints.Maximum > plan.Character.HitPoints.Maximum);
-        Assert.False(CharacterTraining.ChoosesASpell(plan.Character, raised));
+        Assert.True(raised.HitPoints.Maximum > before);
+        Assert.False(choosesASpell);
     }
 
     [Fact]
@@ -373,7 +382,7 @@ public sealed class CharacterCreationTests
     {
         var mage = Made(Race.Human, 5);
         var next = mage with { Progression = mage.Progression with { ClassLevels = [.. mage.Progression.ClassLevels.Select((l, i) => i == 5 ? (sbyte)2 : l)] } };
-        Assert.True(CharacterTraining.ChoosesASpell(mage, next));
-        Assert.False(CharacterTraining.ChoosesASpell(next, next));
+        Assert.True(CharacterTraining.ChoosesASpell(1, 0, next));
+        Assert.False(CharacterTraining.ChoosesASpell(2, 0, next));
     }
 }

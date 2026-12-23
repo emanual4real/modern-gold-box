@@ -58,7 +58,8 @@ public sealed class CharGenRulesTests
     {
         var c = Person();
         c = c with { Identity = c.Identity with { Race = race, Gender = (sbyte)gender }, Appearance = c.Appearance with { IconSize = (byte)size } };
-        Assert.Equal(head, CharGenRules.SetDefaultIcon(c).Appearance.IconHead);
+        CharGenRules.SetDefaultIcon(c);
+        Assert.Equal(head, c.Appearance.IconHead);
     }
 
     [Theory]
@@ -69,8 +70,12 @@ public sealed class CharGenRulesTests
     [InlineData(2, 24)]
     [InlineData(5, 29)]
     [InlineData(6, 5)]
-    public void DefaultIconBodyFollowsClass(int cls, int body) =>
-        Assert.Equal(body, CharGenRules.SetDefaultIcon(Person("A", (cls, 1))).Appearance.IconBody);
+    public void DefaultIconBodyFollowsClass(int cls, int body)
+    {
+        var c = Person("A", (cls, 1));
+        CharGenRules.SetDefaultIcon(c);
+        Assert.Equal(body, c.Appearance.IconBody);
+    }
 
     [Fact]
     public void HpMinimumAveragesLevelsOverClasses()
@@ -90,7 +95,7 @@ public sealed class CharGenRulesTests
     public void StartingItemsGoToTheFrontAndAreReadiedExceptKind91()
     {
         var c = Person("T", (6, 1));
-        c = CharGenRules.CreateStartingItems(c, Templates(85, 86, 91, 28), ResistanceEffectTests.Table(), 0);
+        CharGenRules.CreateStartingItems(c, Templates(85, 86, 91, 28), ResistanceEffectTests.Table(), 0);
         // Thief: 85, 86, 91, 28, each in front of the earlier ones.
         Assert.Equal([28, 91, 86, 85], c.Items.Select(i => (int)i.Type));
         Assert.True(c.Items.Where(i => i.Type != 91).All(i => i.Equipped));
@@ -103,7 +108,7 @@ public sealed class CharGenRulesTests
     public void AClericThiefTakesTheClericsFirstItemAndMissingTemplatesAreSkipped()
     {
         var c = Person("T", (6, 1), (0, 1));
-        c = CharGenRules.CreateStartingItems(c, Templates(44, 86), ResistanceEffectTests.Table(), 0);
+        CharGenRules.CreateStartingItems(c, Templates(44, 86), ResistanceEffectTests.Table(), 0);
         Assert.Equal([86, 44], c.Items.Select(i => (int)i.Type));
     }
 
@@ -149,7 +154,8 @@ public sealed class CharGenRulesTests
     public void AdvancingMovesTheOrderAndKeepsTheLevelWhenTheExperienceReachesIt()
     {
         var knight = KnightOf(1, 4, 9999999);
-        var advanced = CharGenRules.AdvanceKnightOrder(knight, ResistanceEffectTests.Table());
+        CharGenRules.AdvanceKnightOrder(knight, ResistanceEffectTests.Table());
+        var advanced = knight;
         Assert.Equal(2, advanced.Identity.KnightOrder);
         Assert.Equal(4, advanced.Progression.ClassLevels[7]);
     }
@@ -159,7 +165,8 @@ public sealed class CharGenRulesTests
     {
         var knight = KnightOf(1, 4, 0);
         knight = knight with { HitPoints = knight.HitPoints with { BaseMaximum = 50, Maximum = 50, Current = 50 } };
-        var advanced = CharGenRules.AdvanceKnightOrder(knight, ResistanceEffectTests.Table());
+        CharGenRules.AdvanceKnightOrder(knight, ResistanceEffectTests.Table());
+        var advanced = knight;
         Assert.Equal(3, advanced.Progression.ClassLevels[7]);
         Assert.Equal(50 - 50 / 5, advanced.HitPoints.BaseMaximum);
         Assert.True(advanced.HitPoints.Current <= advanced.HitPoints.Maximum);
@@ -171,7 +178,8 @@ public sealed class CharGenRulesTests
     {
         var knight = KnightOf(1, 10, 0);
         knight = knight with { HitPoints = knight.HitPoints with { BaseMaximum = 80, Maximum = 80, Current = 80 } };
-        var advanced = CharGenRules.AdvanceKnightOrder(knight, ResistanceEffectTests.Table());
+        CharGenRules.AdvanceKnightOrder(knight, ResistanceEffectTests.Table());
+        var advanced = knight;
         Assert.Equal(78, advanced.HitPoints.BaseMaximum);
         Assert.Equal(78, advanced.HitPoints.Maximum);
     }

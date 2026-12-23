@@ -66,9 +66,7 @@ public sealed partial class CampMenu
         BeginBottomLine(canvas, Congratulations);
         yield return true;
 
-        var raised = CharacterTraining.LevelUp(trained, plan.Allowed, new CombatRolls(Random), state.BaseItems, false);
-        state.Current = raised;
-        if (CharacterTraining.ChoosesASpell(trained, raised))
+        if (CharacterTraining.LevelUp(trained, plan.Allowed, new CombatRolls(Random), state.BaseItems, false))
         {
             // chargen.pas:1766-1778: the spells to choose from, until one is picked or there are none.
             spellIndex = -1;

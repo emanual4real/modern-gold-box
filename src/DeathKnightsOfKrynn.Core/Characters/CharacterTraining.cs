@@ -104,7 +104,7 @@ public static class CharacterTraining
         }
         if (words > 0)
         {
-            character = character with { Progression = character.Progression with { Experience = (int)words } };
+            character.Progression = character.Progression with { Experience = (int)words };
         }
         if ((held & mask) == 0)
         {
@@ -127,8 +127,11 @@ public static class CharacterTraining
     /// chargen.pas:1741-1816: each class in <paramref name="allowed"/> gains a level, the class values are worked out again and the hit points
     /// of the levels are added. An automatic training also teaches a mage the spells of its new level.
     /// </summary>
-    public static DeathKnightsCharacter LevelUp(DeathKnightsCharacter character, byte allowed, CombatRolls rolls, BaseItemTable? table, bool automatic)
+    /// <returns>True when the player is to choose a spell to learn (<see cref="ChoosesASpell"/>). The character is changed in place.</returns>
+    public static bool LevelUp(DeathKnightsCharacter character, byte allowed, CombatRolls rolls, BaseItemTable? table, bool automatic)
     {
+        var mageBefore = character.Progression.ClassLevels[CharacterCreation.Mage];
+        var rangerBefore = character.Progression.ClassLevels[CharacterCreation.Ranger];
         var levels = character.Progression.ClassLevels.ToArray();
         byte classCount = 0;
         for (var index = 0; index < 8; index++)
@@ -142,7 +145,8 @@ public static class CharacterTraining
                 }
             }
         }
-        var result = character with { Progression = character.Progression with { ClassLevels = levels } };
+        var result = character;
+        result.Progression = result.Progression with { ClassLevels = levels };
         ClassCalculator.RecalcClassStats(result, table);
         if (automatic && result.Spells is { } block)
         {
@@ -162,15 +166,16 @@ public static class CharacterTraining
             {
                 known[spell - 1] = 1;
             }
-            result = result with { Spells = block with { Known = known } };
+            result.Spells = block with { Known = known };
         }
         ClassCalculator.AdjustLevelHitPoints(result, allowed, classCount, true, rolls.Roll);
-        return result with { Progression = result.Progression with { LevelUpReady = CharacterRules.CanLevelUp(result) ? (byte)1 : (byte)0 } };
+        result.Progression = result.Progression with { LevelUpReady = CharacterRules.CanLevelUp(result) ? (byte)1 : (byte)0 };
+        return ChoosesASpell(mageBefore, rangerBefore, result);
     }
 
     /// <summary>chargen.pas:1766-1771: a mage's new level, or a ranger's above 8, lets the player choose a spell to learn.</summary>
-    public static bool ChoosesASpell(DeathKnightsCharacter before, DeathKnightsCharacter after) =>
-        after.Progression.ClassLevels[CharacterCreation.Mage] > before.Progression.ClassLevels[CharacterCreation.Mage]
+    public static bool ChoosesASpell(sbyte mageBefore, sbyte rangerBefore, DeathKnightsCharacter after) =>
+        after.Progression.ClassLevels[CharacterCreation.Mage] > mageBefore
         || (after.Progression.ClassLevels[CharacterCreation.Ranger] > 8
-            && after.Progression.ClassLevels[CharacterCreation.Ranger] > before.Progression.ClassLevels[CharacterCreation.Ranger]);
+            && after.Progression.ClassLevels[CharacterCreation.Ranger] > rangerBefore);
 }

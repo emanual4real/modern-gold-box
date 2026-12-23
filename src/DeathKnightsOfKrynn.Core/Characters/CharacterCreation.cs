@@ -164,13 +164,17 @@ public static class CharacterCreation
             []);
     }
 
-    private static DeathKnightsCharacter AddEffect(DeathKnightsCharacter character, byte id) =>
-        character with { Effects = [.. character.Effects, new Effect(id, 0, 255, 0)] };
+    private static DeathKnightsCharacter AddEffect(DeathKnightsCharacter character, byte id)
+    {
+        character.Effects = [.. character.Effects, new Effect(id, 0, 255, 0)];
+        return character;
+    }
 
     /// <summary>chargen.pas:299-326: the race, its icon size and the effects it brings.</summary>
-    public static DeathKnightsCharacter WithRace(DeathKnightsCharacter character, Race race)
+    public static DeathKnightsCharacter SetRace(DeathKnightsCharacter character, Race race)
     {
-        var result = character with { Identity = character.Identity with { Race = race } };
+        var result = character;
+        result.Identity = result.Identity with { Race = race };
         byte size;
         switch (race)
         {
@@ -194,14 +198,15 @@ public static class CharacterCreation
                 size = 2;
                 break;
         }
-        return result with { Appearance = result.Appearance with { IconSize = size } };
+        result.Appearance = result.Appearance with { IconSize = size };
+        return result;
     }
 
     /// <summary>chargen.pas:355-: the class ids the race may take, in the order of the menu.</summary>
     public static IReadOnlyList<byte> ClassesOf(Race race) => RaceClasses[(int)race];
 
     /// <summary>chargen.pas:333-: the class, its levels, experience, spell book, effects and starting values.</summary>
-    public static DeathKnightsCharacter WithClass(DeathKnightsCharacter character, byte classId)
+    public static DeathKnightsCharacter SetClass(DeathKnightsCharacter character, byte classId)
     {
         var id = (CharacterClass)classId;
         var levels = new sbyte[8];
@@ -247,12 +252,10 @@ public static class CharacterCreation
             ? null
             : new SpellBlock([], new byte[SpellBlock.SpellCount], Enumerable.Range(0, 4).Select(_ => (IReadOnlyList<byte>)new byte[8]).ToArray());
 
-        var result = character with
-        {
-            Identity = character.Identity with { CharacterClass = id, KnightOrder = knightOrder },
-            Progression = character.Progression with { ClassLevels = levels, Experience = experience },
-            Spells = spells,
-        };
+        var result = character;
+        result.Identity = result.Identity with { CharacterClass = id, KnightOrder = knightOrder };
+        result.Progression = result.Progression with { ClassLevels = levels, Experience = experience };
+        result.Spells = spells;
         foreach (var effect in effects)
         {
             result = AddEffect(result, effect);
@@ -261,7 +264,7 @@ public static class CharacterCreation
         // chargen.pas:415-433: thief skills, then the best THAC0 and the class mask of the classes held, then the saves.
         if (levels[Thief] > 0)
         {
-            result = result with { Combat = result.Combat with { ThiefSkills = ClassCalculator.RecalcThiefSkills(result) } };
+            result.Combat = result.Combat with { ThiefSkills = ClassCalculator.RecalcThiefSkills(result) };
         }
         byte thac0 = 0;
         byte mask = 0;
@@ -273,8 +276,9 @@ public static class CharacterCreation
                 mask += ClassTables.ClassMaskBits[index];
             }
         }
-        result = result with { Combat = result.Combat with { BaseThac0 = thac0, ClassMask = mask } };
-        return result with { Combat = result.Combat with { SavingThrows = ClassCalculator.RecalcSaves(result) } };
+        result.Combat = result.Combat with { BaseThac0 = thac0, ClassMask = mask };
+        result.Combat = result.Combat with { SavingThrows = ClassCalculator.RecalcSaves(result) };
+        return result;
     }
 
     /// <summary>True when the class has cleric levels, so a deity is asked for.</summary>
@@ -287,12 +291,13 @@ public static class CharacterCreation
         [.. DeityRules.Choices(IsDwarf(character.Identity.Race)).Select(id => (byte)id)];
 
     /// <summary>chargen.pas:453-503: the deity (none for a character with no cleric levels), its gift spell and what it adds to THAC0.</summary>
-    /// <returns>The character and the alignments the deity allows (a bit per alignment choice).</returns>
-    public static (DeathKnightsCharacter Character, byte DeityAlignments) WithDeity(DeathKnightsCharacter character, byte deity)
+    /// <returns>The alignments the deity allows (a bit per alignment choice). The character is changed in place.</returns>
+    public static byte SetDeity(DeathKnightsCharacter character, byte deity)
     {
         if (!NeedsDeity(character))
         {
-            return (character with { Identity = character.Identity with { Deity = 0 } }, 0xFF);
+            character.Identity = character.Identity with { Deity = 0 };
+            return 0xFF;
         }
 
         var chosen = IsDwarf(character.Identity.Race) ? (byte)6 : deity;
@@ -316,12 +321,10 @@ public static class CharacterCreation
             default: known[CharmPersonGift - 1] = 1; break;
         }
         thac0 += (byte)DeityRules.Thac0Bonus((sbyte)chosen, IsDwarf(character.Identity.Race));
-        return (character with
-        {
-            Identity = character.Identity with { Deity = (sbyte)chosen },
-            Spells = character.Spells with { Known = known },
-            Combat = character.Combat with { BaseThac0 = thac0 },
-        }, alignments);
+        character.Identity = character.Identity with { Deity = (sbyte)chosen };
+        character.Spells = character.Spells with { Known = known };
+        character.Combat = character.Combat with { BaseThac0 = thac0 };
+        return alignments;
     }
 
     /// <summary>chargen.pas:504-525: the alignments the class and the deity both allow, in the menu's order.</summary>
@@ -339,7 +342,7 @@ public static class CharacterCreation
     }
 
     /// <summary>chargen.pas:538-549: the alignment, and a mage's robe order (white for 0, 3, 6; red for 1, 4, 7).</summary>
-    public static DeathKnightsCharacter WithAlignment(DeathKnightsCharacter character, byte alignment)
+    public static DeathKnightsCharacter SetAlignment(DeathKnightsCharacter character, byte alignment)
     {
         var identity = character.Identity with { Alignment = (sbyte)alignment };
         if (character.Progression.ClassLevels[Mage] > 0)
@@ -353,11 +356,12 @@ public static class CharacterCreation
                 identity = identity with { RobeOrder = 2 };
             }
         }
-        return character with { Identity = identity };
+        character.Identity = identity;
+        return character;
     }
 
     /// <summary>chargen.pas:550-575: a single class rolls its age; a multi-class character takes the top of the roll of its main class.</summary>
-    public static DeathKnightsCharacter WithAge(DeathKnightsCharacter character, IRandom random)
+    public static DeathKnightsCharacter SetAge(DeathKnightsCharacter character, IRandom random)
     {
         var race = (int)character.Identity.Race;
         var classId = (byte)character.Identity.CharacterClass;
@@ -379,7 +383,8 @@ public static class CharacterCreation
             var row = StartingAges[race][source];
             age = row.Base + row.Sides * row.Dice;
         }
-        return character with { Identity = character.Identity with { Age = (ushort)age } };
+        character.Identity = character.Identity with { Age = (ushort)age };
+        return character;
     }
 
     private static int Clamp(int value, int low, int high) => value < low ? low : value > high ? high : value;
@@ -462,22 +467,20 @@ public static class CharacterCreation
             abilities[stat] = new AbilityScore((byte)value, (byte)value);
         }
 
-        var result = character with
+        var result = character;
+        result.Abilities = abilities;
+        result.ExceptionalStrength = exceptional;
+        result.BaseExceptionalStrength = exceptional;
+        result.Progression = result.Progression with { ClassLevels = levels };
+        result.Combat = result.Combat with
         {
-            Abilities = abilities,
-            ExceptionalStrength = exceptional,
-            BaseExceptionalStrength = exceptional,
-            Progression = character.Progression with { ClassLevels = levels },
-            Combat = character.Combat with
-            {
-                AttackRate = 2,
-                Unarmed = [new AttackProfile(0, 1, 2, 0), character.Combat.Unarmed[1]],
-                UsesStrength = true,
-                BaseMovement = 12,
-            },
-            Money = new Money(500, 0, 0),
-            HitPoints = new HitPoints(0, 0, 0, 0, 0),
+            AttackRate = 2,
+            Unarmed = [new AttackProfile(0, 1, 2, 0), result.Combat.Unarmed[1]],
+            UsesStrength = true,
+            BaseMovement = 12,
         };
+        result.Money = new Money(500, 0, 0);
+        result.HitPoints = new HitPoints(0, 0, 0, 0, 0);
 
         // chargen.pas:629-668: each class held adds what the first level knows.
         byte classCount = 0;
@@ -498,7 +501,7 @@ public static class CharacterCreation
                 {
                     known[spell - 1] = 1;
                 }
-                result = result with { Spells = result.Spells with { Known = known } };
+                result.Spells = result.Spells with { Known = known };
             }
             else if (index == Mage)
             {
@@ -507,7 +510,7 @@ public static class CharacterCreation
                 {
                     known[spell - 1] = 1;
                 }
-                result = result with { Spells = result.Spells with { Known = known } };
+                result.Spells = result.Spells with { Known = known };
             }
         }
 
@@ -556,6 +559,7 @@ public static class CharacterCreation
             return (character, true);
         }
 
-        return (CharacterTraining.LevelUp(character, ready, rolls, table, true), false);
+        CharacterTraining.LevelUp(character, ready, rolls, table, true);
+        return (character, false);
     }
 }

@@ -249,7 +249,8 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
   rewrite, nested parts as separate mutable classes). Method: (1) done: the records have settable properties, so `with` still copies;
   (2) rules are converted file by file to change the character in place (no `ref`), replacing a part (`Money`, `Items`) as a whole
   while `with` copies can still share parts; (3) when no `with` on a character remains, the parts become classes with `Clone()`.
-  Converted so far: `MoneyRules`, `CharacterStats.Recalculate`, `CharacterMovement.Recalculate`, `ItemRules` (JoinItem, HalveItem,
+  Converted so far: character creation (`CharacterCreation` Set* builders, `CharGenRules`), `CharacterTraining`, `ClassCalculator`
+  (RecalcClassStats, AdjustLevelHitPoints), `CharacterModification`, `MoneyRules`, `CharacterStats.Recalculate`, `CharacterMovement.Recalculate`, `ItemRules` (JoinItem, HalveItem,
   CannotCarryItem), `ShopRules.GiveItemCopy` and `Buy`, and their callers. CannotCarryItem now recalculates the real character in place, as
   the source does (it called RecalcStats on it); the copy it worked on was discarded before.
 - Done 2026-12-23: CoK's caster-level moon is passed as an `IRobeMoonSource`

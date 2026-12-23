@@ -63,7 +63,7 @@ public sealed partial class CampMenu
             yield return true;
             if (!choiceExtended && choiceAnswer == 0)
             {
-                state.Current = CharGenRules.AdvanceKnightOrder(state.Current!, state.BaseItems);
+                CharGenRules.AdvanceKnightOrder(state.Current!, state.BaseItems);
                 yield break;
             }
             if ((!choiceExtended && choiceAnswer == 1) || (choiceExtended && choiceAnswer == Escape))

@@ -54,7 +54,7 @@ public sealed partial class CampMenu
         {
             yield break;
         }
-        made = CharacterCreation.WithRace(made, (Race)pickedRow);
+        CharacterCreation.SetRace(made, (Race)pickedRow);
 
         foreach (var step in PickFromList(canvas, PickGender, CharacterCreation.GenderNames))
         {
@@ -75,7 +75,7 @@ public sealed partial class CampMenu
         {
             yield break;
         }
-        made = CharacterCreation.WithClass(made, classes[pickedRow]);
+        CharacterCreation.SetClass(made, classes[pickedRow]);
 
         byte deityAlignments = 0xFF;
         if (CharacterCreation.NeedsDeity(made))
@@ -89,11 +89,11 @@ public sealed partial class CampMenu
             {
                 yield break;
             }
-            (made, deityAlignments) = CharacterCreation.WithDeity(made, deities[pickedRow]);
+            deityAlignments = CharacterCreation.SetDeity(made, deities[pickedRow]);
         }
         else
         {
-            (made, deityAlignments) = CharacterCreation.WithDeity(made, 0);
+            deityAlignments = CharacterCreation.SetDeity(made, 0);
         }
 
         var alignments = CharacterCreation.AlignmentsOf(made, deityAlignments);
@@ -105,7 +105,7 @@ public sealed partial class CampMenu
         {
             yield break;
         }
-        made = CharacterCreation.WithAge(CharacterCreation.WithAlignment(made, alignments[pickedRow]), random);
+        CharacterCreation.SetAge(CharacterCreation.SetAlignment(made, alignments[pickedRow]), random);
 
         // chargen.pas:577-: the abilities are rolled and the sheet shown until the player keeps them.
         var rolled = made;
@@ -130,7 +130,8 @@ public sealed partial class CampMenu
             yield return true;
         }
         while (nameResult.Length == 0);
-        rolled = CharGenRules.SetDefaultIcon(rolled with { Identity = rolled.Identity with { Name = nameResult } });
+        rolled.Identity = rolled.Identity with { Name = nameResult };
+        CharGenRules.SetDefaultIcon(rolled);
         sheet = rolled;
 
         // chargen.pas:CustomizeIcon: the icon editor; its result lands in the sheet.
@@ -146,7 +147,7 @@ public sealed partial class CampMenu
         {
             if (state.BaseItems is { } table)
             {
-                rolled = CharGenRules.CreateStartingItems(rolled, kind => state.ItemTemplate(kind), table, state.PartyMoveModifier);
+                CharGenRules.CreateStartingItems(rolled, kind => state.ItemTemplate(kind), table, state.PartyMoveModifier);
             }
             state.Roster?.Save(rolled);
         }
