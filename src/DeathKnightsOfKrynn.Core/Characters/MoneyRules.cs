@@ -89,24 +89,33 @@ public static class MoneyRules
     public static ushort CarryingCapacity(DeathKnightsCharacter character) =>
         unchecked((ushort)(CharacterMovement.WeightAllowance(character) + 1500));
 
-    /// <summary>The shared money rules (<see cref="PartyMoneyRules"/>) over a DKK character record, written back by <see cref="Commit"/>.</summary>
+    /// <summary>
+    /// Sets the coins of a type in place. The coin counts are replaced as a whole (<c>Money</c> is not changed in place) while characters
+    /// can still be copied with <c>with</c>, which shares the part.
+    /// </summary>
+    public static void SetCoins(DeathKnightsCharacter character, int type, ushort count) => character.Money = type switch
+    {
+        Steel => character.Money with { Steel = count },
+        Gems => character.Money with { Gems = count },
+        _ => character.Money with { Jewelry = count },
+    };
+
+    /// <summary>The shared money rules (<see cref="PartyMoneyRules"/>) over a DKK character, changed in place.</summary>
     private sealed class Holder(DeathKnightsCharacter character) : IMoneyHolder
     {
-        public DeathKnightsCharacter Value { get; private set; } = character;
+        public byte Npc => character.Identity.Npc;
 
-        public byte Npc => Value.Identity.Npc;
-
-        public long CarryingCapacity => MoneyRules.CarryingCapacity(Value);
+        public long CarryingCapacity => MoneyRules.CarryingCapacity(character);
 
         public long Encumbrance
         {
-            get => Value.Encumbrance;
-            set => Value = Value with { Encumbrance = unchecked((ushort)value) };
+            get => character.Encumbrance;
+            set => character.Encumbrance = unchecked((ushort)value);
         }
 
-        public long Coins(int type) => CoinsOf(Value, type);
+        public long Coins(int type) => CoinsOf(character, type);
 
-        public void SetCoins(int type, long count) => Value = WithCoins(Value, type, unchecked((ushort)count));
+        public void SetCoins(int type, long count) => MoneyRules.SetCoins(character, type, unchecked((ushort)count));
     }
 
     private static readonly int[] Types = [Steel, Gems, Jewelry];
@@ -121,41 +130,23 @@ public static class MoneyRules
 
     /// <summary>money.pas:GiveSteel (118-): steel for a character; what it cannot carry goes into the pool. True when some did.</summary>
     // Unimplemented: the overload message, the pause and the key flush (a screen does them when this returns true).
-    public static bool GiveSteel(ref DeathKnightsCharacter character, MoneyPool pool, ushort amount)
+    public static bool GiveSteel(DeathKnightsCharacter character, MoneyPool pool, ushort amount)
     {
-        var who = new Holder(character);
-        var overflowed = PartyMoneyRules.GiveSteel(who, pool.Coins, Steel, amount);
-        character = who.Value;
-        return overflowed;
+        return PartyMoneyRules.GiveSteel(new Holder(character), pool.Coins, Steel, amount);
     }
 
     /// <summary>money.pas:TradeMoney (183-): coins and their weight from one character to another if the receiver can carry them; false (overloaded) if not.</summary>
     // Unimplemented: the "Overloaded" message, the pause and the key flush when this returns false.
-    public static bool TradeMoney(ref DeathKnightsCharacter giver, ref DeathKnightsCharacter receiver, ushort amount, int type)
+    public static bool TradeMoney(DeathKnightsCharacter giver, DeathKnightsCharacter receiver, ushort amount, int type)
     {
-        var from = new Holder(giver);
-        var to = new Holder(receiver);
-        var traded = PartyMoneyRules.Trade(from, to, type, amount);
-        giver = from.Value;
-        receiver = to.Value;
-        return traded;
-    }
-
-    private static void Run(IList<DeathKnightsCharacter> party, Action<IReadOnlyList<Holder>> action)
-    {
-        var holders = party.Select(c => new Holder(c)).ToList();
-        action(holders);
-        for (var i = 0; i < holders.Count; i++)
-        {
-            party[i] = holders[i].Value;
-        }
+        return PartyMoneyRules.Trade(new Holder(giver), new Holder(receiver), type, amount);
     }
 
     /// <summary>money.pas:PoolMoney (197-): the party's money (and the animated's) goes into the pool, its weight off.</summary>
     public static void PoolMoney(IList<DeathKnightsCharacter> party, MoneyPool pool)
     {
         pool.TreasureActive = true;
-        Run(party, holders => PartyMoneyRules.Pool(holders, pool.Coins, Types));
+        PartyMoneyRules.Pool(party.Select(c => new Holder(c)), pool.Coins, Types);
     }
 
     /// <summary>money.pas:CountPoolers (220-): party members and animated creatures (NPC 0 or $B3).</summary>
@@ -168,29 +159,22 @@ public static class MoneyRules
     // SOURCE DEFECT (C# requirement): money.pas:255-258 divide by zero when nobody is paid; the pool is then left as it is.
     public static void ShareMoney(IList<DeathKnightsCharacter> party, MoneyPool pool)
     {
-        var left = false;
-        Run(party, holders => left = PartyMoneyRules.Share(holders, pool.Coins, Types));
-        pool.TreasureActive = left;
+        pool.TreasureActive = PartyMoneyRules.Share([.. party.Select(c => new Holder(c))], pool.Coins, Types);
     }
 
     /// <summary>money.pas:DropMoney (306-): coins off a character; in the loot screen, a shop or temple and the vault they go into the pool, elsewhere they are lost.</summary>
-    public static void DropMoney(ref DeathKnightsCharacter character, MoneyPool pool, ushort amount, int type, bool intoPool)
+    public static void DropMoney(DeathKnightsCharacter character, MoneyPool pool, ushort amount, int type, bool intoPool)
     {
-        var who = new Holder(character);
-        PartyMoneyRules.Drop(who, pool.Coins, type, amount, intoPool);
-        character = who.Value;
+        PartyMoneyRules.Drop(new Holder(character), pool.Coins, type, amount, intoPool);
     }
 
     /// <summary>money.pas:TakeMoney (321-): pool money to a character, at most what the pool holds; false (overloaded) when that would overload it.</summary>
     // Unimplemented: the "Overloaded" message, the pause and the key flush when this returns false.
     // PORT DEFECT (fix): money.pas:324-333 test the overload with the amount asked for, before it is cut down to what the pool holds, and
     // read only the low word of the pool; the amount is cut first and the pool is read whole. User decision 2026-12-23.
-    public static bool TakeMoney(ref DeathKnightsCharacter character, MoneyPool pool, ushort amount, int type)
+    public static bool TakeMoney(DeathKnightsCharacter character, MoneyPool pool, ushort amount, int type)
     {
-        var who = new Holder(character);
-        var taken = PartyMoneyRules.Take(who, pool.Coins, type, amount, out _);
-        character = who.Value;
-        return taken;
+        return PartyMoneyRules.Take(new Holder(character), pool.Coins, type, amount, out _);
     }
 
     /// <summary>The loop at the end of money.pas:TakeMoneyMenu (359-): treasureActive from what the pool still holds; true when the menu is done.</summary>
@@ -246,9 +230,9 @@ public static class MoneyRules
     public static bool CanAppraise(DeathKnightsCharacter character) => character.Money.Gems != 0 || character.Money.Jewelry != 0;
 
     /// <summary>One coin comes out of the character's gems or jewelry (the source decrements it before the value is rolled).</summary>
-    public static DeathKnightsCharacter TakeAppraisedCoin(DeathKnightsCharacter character, bool gem) =>
-        gem ? character with { Money = character.Money with { Gems = (ushort)(character.Money.Gems - 1) } }
-            : character with { Money = character.Money with { Jewelry = (ushort)(character.Money.Jewelry - 1) } };
+    public static void TakeAppraisedCoin(DeathKnightsCharacter character, bool gem) =>
+        character.Money = gem ? character.Money with { Gems = (ushort)(character.Money.Gems - 1) }
+            : character.Money with { Jewelry = (ushort)(character.Money.Jewelry - 1) };
 
     /// <summary>Whether the Keep choice is offered: the character can carry one more and has fewer than 16 items.</summary>
     public static bool MayKeepAppraised(DeathKnightsCharacter character) =>
@@ -263,16 +247,16 @@ public static class MoneyRules
     // PORT DEFECT (fix): the same lines lose the stone when the character has no items (the source assigns the local `item`); the stone is
     // kept. User decision 2026-12-23. The full-pool check (M-D5) is MayKeepAppraised.
     // Unimplemented: the menus (Sell or Keep, and Appraise's own), the screen text and CharHlp.RecalcStats afterwards.
-    public static bool ResolveAppraised(ref DeathKnightsCharacter character, MoneyPool pool, bool gem, ushort value, bool keep)
+    public static bool ResolveAppraised(DeathKnightsCharacter character, MoneyPool pool, bool gem, ushort value, bool keep)
     {
         if (keep && MayKeepAppraised(character))
         {
             var stone = new Item("", 47, [0, 0, (byte)(gem ? 122 : 123)], 0, 0, false, 0, false, 1, 0, value, 0, 0, 0, null);
-            character = character with { Items = [.. character.Items, stone] };
+            character.Items = [.. character.Items, stone];
 
             return false;
         }
 
-        return GiveSteel(ref character, pool, value);
+        return GiveSteel(character, pool, value);
     }
 }

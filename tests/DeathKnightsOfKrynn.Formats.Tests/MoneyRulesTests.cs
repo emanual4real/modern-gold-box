@@ -103,13 +103,13 @@ public sealed class MoneyRulesTests
     {
         var giver = Person(steel: 50, load: 50);
         var receiver = Person();
-        Assert.True(MoneyRules.TradeMoney(ref giver, ref receiver, 20, MoneyRules.Steel));
+        Assert.True(MoneyRules.TradeMoney(giver, receiver, 20, MoneyRules.Steel));
         Assert.Equal(30, giver.Money.Steel);
         Assert.Equal(30, giver.Encumbrance);
         Assert.Equal(20, receiver.Money.Steel);
         Assert.Equal(20, receiver.Encumbrance);
         var heavy = Person(load: Cap(receiver));
-        Assert.False(MoneyRules.TradeMoney(ref giver, ref heavy, 1, MoneyRules.Steel));
+        Assert.False(MoneyRules.TradeMoney(giver, heavy, 1, MoneyRules.Steel));
         Assert.Equal(30, giver.Money.Steel);
     }
 
@@ -118,10 +118,10 @@ public sealed class MoneyRulesTests
     {
         var c = Person(steel: 10, load: 10);
         var pool = new MoneyPool();
-        MoneyRules.DropMoney(ref c, pool, 4, MoneyRules.Steel, false);
+        MoneyRules.DropMoney(c, pool, 4, MoneyRules.Steel, false);
         Assert.Equal(6, c.Money.Steel);
         Assert.Equal(0, pool.Coins[0]);
-        MoneyRules.DropMoney(ref c, pool, 6, MoneyRules.Steel, true);
+        MoneyRules.DropMoney(c, pool, 6, MoneyRules.Steel, true);
         Assert.Equal(6, pool.Coins[0]);
         Assert.Equal(0, c.Encumbrance);
     }
@@ -132,18 +132,18 @@ public sealed class MoneyRulesTests
         var c = Person();
         var pool = new MoneyPool();
         pool.Coins[1] = 3;
-        Assert.True(MoneyRules.TakeMoney(ref c, pool, 10, MoneyRules.Gems));
+        Assert.True(MoneyRules.TakeMoney(c, pool, 10, MoneyRules.Gems));
         Assert.Equal(3, c.Money.Gems);
         Assert.Equal(3, c.Encumbrance);
         Assert.Equal(0, pool.Coins[1]);
         pool.Coins[1] = 3;
         var near = Person(load: (ushort)(Cap(c) - 5));
         // money.pas:324-333 tested the 10 asked for and refused; fixed by user decision 2026-12-23: the 3 the pool holds fit.
-        Assert.True(MoneyRules.TakeMoney(ref near, pool, 10, MoneyRules.Gems));
+        Assert.True(MoneyRules.TakeMoney(near, pool, 10, MoneyRules.Gems));
         Assert.Equal(0, pool.Coins[1]);
         var full = Person(load: Cap(c));
         pool.Coins[1] = 3;
-        Assert.False(MoneyRules.TakeMoney(ref full, pool, 10, MoneyRules.Gems));
+        Assert.False(MoneyRules.TakeMoney(full, pool, 10, MoneyRules.Gems));
         Assert.Equal(3, pool.Coins[1]);
     }
 
@@ -153,11 +153,11 @@ public sealed class MoneyRulesTests
         var c = Person();
         c = c with { Encumbrance = (ushort)(Cap(c) - 5) };
         var pool = new MoneyPool();
-        Assert.True(MoneyRules.GiveSteel(ref c, pool, 20));
+        Assert.True(MoneyRules.GiveSteel(c, pool, 20));
         Assert.Equal(5, c.Money.Steel);
         Assert.Equal(15, pool.Coins[0]);
         var d = Person();
-        Assert.False(MoneyRules.GiveSteel(ref d, pool, 20));
+        Assert.False(MoneyRules.GiveSteel(d, pool, 20));
         Assert.Equal(20, d.Money.Steel);
     }
 
@@ -240,15 +240,15 @@ public sealed class MoneyRulesTests
         c = c with { ItemCount = 1, Items = [new Item("", 1, [0, 0, 1], 0, 0, false, 0, false, 1, 0, 0, 0, 0, 0, null)] };
         var pool = new MoneyPool();
         Assert.True(MoneyRules.CanAppraise(c));
-        c = MoneyRules.TakeAppraisedCoin(c, true);
+        MoneyRules.TakeAppraisedCoin(c, true);
         Assert.Equal(1, c.Money.Gems);
-        MoneyRules.ResolveAppraised(ref c, pool, true, 250, true);
+        MoneyRules.ResolveAppraised(c, pool, true, 250, true);
         Assert.Equal(2, c.Items.Count);
         Assert.Equal(47, c.Items[1].Type);
         Assert.Equal(122, c.Items[1].NameIds[2]);
         Assert.Equal(250, c.Items[1].Value);
         Assert.Equal(1, c.ItemCount); // not counted: money.pas:520-535
-        MoneyRules.ResolveAppraised(ref c, pool, true, 25, false);
+        MoneyRules.ResolveAppraised(c, pool, true, 25, false);
         Assert.Equal(25, c.Money.Steel);
         Assert.Equal(2, c.Items.Count);
     }
@@ -258,7 +258,7 @@ public sealed class MoneyRulesTests
     {
         var c = Person(gems: 1);
         var pool = new MoneyPool();
-        MoneyRules.ResolveAppraised(ref c, pool, true, 5, true);
+        MoneyRules.ResolveAppraised(c, pool, true, 5, true);
         // money.pas:517-536 lost the stone when the character had no items; fixed by user decision 2026-12-23.
         Assert.Single(c.Items);
         Assert.False(MoneyRules.CanAppraise(Person()));

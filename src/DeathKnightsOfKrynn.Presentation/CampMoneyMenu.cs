@@ -131,7 +131,7 @@ public sealed partial class CampMenu
             pool.Coins[MoneyRules.Steel] = pooled.Steel;
             pool.Coins[MoneyRules.Gems] = pooled.Gems;
             pool.Coins[MoneyRules.Jewelry] = pooled.Jewelry;
-            MoneyRules.DropMoney(ref character, pool, amountResult, type, vault);
+            MoneyRules.DropMoney(character, pool, amountResult, type, vault);
             state.Current = character;
             if (vault)
             {
@@ -185,7 +185,7 @@ public sealed partial class CampMenu
                 if (tradeIndex != state.CurrentIndex)
                 {
                     var receiver = state.Party[tradeIndex];
-                    if (MoneyRules.TradeMoney(ref giver, ref receiver, amountResult, type))
+                    if (MoneyRules.TradeMoney(giver, receiver, amountResult, type))
                     {
                         state.Current = giver;
                         state.ReplaceMember(tradeIndex, receiver);

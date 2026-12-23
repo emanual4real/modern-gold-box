@@ -82,7 +82,7 @@ public sealed partial class CampMenu
         {
             yield break;
         }
-        character = MoneyRules.TakeAppraisedCoin(character, gem);
+        MoneyRules.TakeAppraisedCoin(character, gem);
         var roll = Random.Next(1, 100);
         var value = gem ? MoneyRules.GemValue(roll) : MoneyRules.JewelValue(roll, Random);
         text.DisplayString(canvas, 1, 12, White, 0, (gem ? GemValuePrefix : JewelValuePrefix) + value + GoldValueSuffix);
@@ -100,7 +100,7 @@ public sealed partial class CampMenu
         yield return true;
         var keep = !choiceExtended && choiceAnswer == 1 && !mustSell;
         var pool = Pool();
-        var overflowed = MoneyRules.ResolveAppraised(ref character, pool, gem, value, keep);
+        var overflowed = MoneyRules.ResolveAppraised(character, pool, gem, value, keep);
         state.Current = character;
         StorePool(pool);
         if (overflowed)

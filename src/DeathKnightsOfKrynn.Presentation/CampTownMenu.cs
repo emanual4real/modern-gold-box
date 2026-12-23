@@ -353,7 +353,7 @@ public sealed partial class CampMenu
             }
             var character = state.Current!;
             // money.pas:TakeMoney: an amount that would overload the character is refused whole.
-            if (!MoneyRules.TakeMoney(ref character, pool, amountResult, chosen))
+            if (!MoneyRules.TakeMoney(character, pool, amountResult, chosen))
             {
                 BeginBottomLine(canvas, Overloaded);
                 yield return true;

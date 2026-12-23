@@ -245,7 +245,11 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
   and C sources, which change characters in place through pointers. Shared rules reach a character through small interfaces
   (`ISavingThrower`, `ICasterLevelSubject`, `IMoneyHolder`), so they do not depend on a game's character type. Snapshots (save, undo,
   before/after) are copies made on request, not a reason for immutable types. CoK already follows this; DKK's immutable
-  `DeathKnightsCharacter` records (changed with `with` and `ref`) are to be moved to mutable types. Not started.
+  `DeathKnightsCharacter` records (changed with `with` and `ref`) are to be moved to mutable types. Migration in progress (user, 2026-12-23: full in-place
+  rewrite, nested parts as separate mutable classes). Method: (1) done: the records have settable properties, so `with` still copies;
+  (2) rules are converted file by file to change the character in place (no `ref`), replacing a part (`Money`, `Items`) as a whole
+  while `with` copies can still share parts; (3) when no `with` on a character remains, the parts become classes with `Clone()`.
+  Converted so far: `MoneyRules` and its camp callers.
 - Done 2026-12-23: CoK's caster-level moon is passed as an `IRobeMoonSource`
   (no process-wide static). `CombatSession.RobeMoon` carries it in combat (the
   script handler reads the zone 0 moon words); the camp spell command gets it

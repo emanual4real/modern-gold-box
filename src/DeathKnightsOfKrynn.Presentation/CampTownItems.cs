@@ -55,24 +55,24 @@ public sealed partial class CampMenu
             BeginBottomLine(canvas, SoldText);
             yield return true;
             var character = state.Current!;
-            character = character with { Items = [.. character.Items.Where(other => !ReferenceEquals(other, item))] };
+            character.Items = [.. character.Items.Where(other => !ReferenceEquals(other, item))];
             if (MoneyRules.CheckOverload(character, price, out var takable))
             {
                 BeginBottomLine(canvas, OverloadPoolText);
                 yield return true;
                 if (takable > price)
                 {
-                    character = MoneyRules.WithCoins(character, MoneyRules.Steel, unchecked((ushort)(character.Money.Steel + price)));
+                    MoneyRules.SetCoins(character, MoneyRules.Steel, unchecked((ushort)(character.Money.Steel + price)));
                 }
                 else
                 {
-                    character = MoneyRules.WithCoins(character, MoneyRules.Steel, unchecked((ushort)(character.Money.Steel + takable)));
+                    MoneyRules.SetCoins(character, MoneyRules.Steel, unchecked((ushort)(character.Money.Steel + takable)));
                     state.PooledMoney = (state.PooledMoney.Steel + price - takable, state.PooledMoney.Gems, state.PooledMoney.Jewelry);
                 }
             }
             else
             {
-                character = MoneyRules.WithCoins(character, MoneyRules.Steel, unchecked((ushort)(character.Money.Steel + price)));
+                MoneyRules.SetCoins(character, MoneyRules.Steel, unchecked((ushort)(character.Money.Steel + price)));
             }
             state.Current = character;
         }
@@ -94,13 +94,13 @@ public sealed partial class CampMenu
             if (held >= IdentifyPrice)
             {
                 paid = true;
-                state.Current = MoneyRules.WithCoins(character, MoneyRules.Steel, (ushort)(held - IdentifyPrice));
+                MoneyRules.SetCoins(character, MoneyRules.Steel, (ushort)(held - IdentifyPrice));
             }
             else if (state.PooledMoney.Steel + held >= IdentifyPrice)
             {
                 paid = true;
                 state.PooledMoney = (state.PooledMoney.Steel - (IdentifyPrice - held), state.PooledMoney.Gems, state.PooledMoney.Jewelry);
-                state.Current = MoneyRules.WithCoins(character, MoneyRules.Steel, 0);
+                MoneyRules.SetCoins(character, MoneyRules.Steel, 0);
             }
             else
             {
