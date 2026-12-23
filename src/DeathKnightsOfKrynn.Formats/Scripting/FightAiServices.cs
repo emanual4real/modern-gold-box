@@ -118,6 +118,9 @@ internal sealed class FightAiServices(
             creature => Targets.CountTargets(creature, 1, false) > 0)
         {
             Shapes = Shapes,
+            Map = Map,
+            // magic.pas:SpellStinkingCloud: FxEngine.ConsiderTerrainEffects(creature, 1) for each creature the cloud catches.
+            ConsiderTerrainEffects = ConsiderTerrainEffectsAfterStep,
             InDungeon = InDungeon,
             Posed = Posed.Add,
             Flew = Flights.Add,
