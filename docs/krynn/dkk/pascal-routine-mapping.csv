@@ -72,7 +72,7 @@ camp,HealParty,Implemented,CampFix.HealParty,CampRulesTests,origin source/death-
 camp,CureStatusEffects,Partial,CampFix.CureStatusEffects,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:1137,"Tests derived from the Pascal. messages are the host"
 camp,CountCureNeeds,Implemented,CampFix.CountCureNeeds,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:1229,"Tests derived from the Pascal. ok"
 cbtacts,BeginRound,Partial,RoundStart.BeginRound,RoundStartTests,origin source/death-knights-of-krynn/src/cbtacts.pas:14,"Tests derived from cbtacts.pas:269-300. The cloud check, RecalcAttacksLeft, the MOVE_ATTACK_RATE effects and RecalcMovement are behind IRoundStartServices and not ported; nothing calls it yet."
-cbtacts,CombatMoveCreature,Partial,CombatMovement.Step; FightAiServices.MoveCreature,CombatMovementTests,origin source/death-knights-of-krynn/src/cbtacts.pas:21,"Tests derived from cbtacts.pas:425-472. The cost, the new cell, the attack counters and GuardersAttack. The view, the scroll and the step sound are not ported."; the step is shown (CombatView.AdvanceSteps), no sound
+cbtacts,CombatMoveCreature,Partial,CombatMovement.Step; FightAiServices.MoveCreature,CombatMovementTests,origin source/death-knights-of-krynn/src/cbtacts.pas:21,"Tests derived from cbtacts.pas:425-472. The cost, the new cell, the attack counters and GuardersAttack. The view, the scroll and the step sound are not ported.; the step is shown (CombatView.AdvanceSteps), no sound"
 cbtacts,AttacksOfOpportunity,Partial,FightAiServices.AttacksOfOpportunity,CombatMovementTests,origin source/death-knights-of-krynn/src/cbtacts.pas:28,"Tests derived from cbtacts.pas:474-558. The display is not ported; without the ITEMS table no free attack is made."
 cbtacts,AttemptFlee,Implemented,FightAiServices.AttemptFlee,CombatMovementTests,origin source/death-knights-of-krynn/src/cbtacts.pas:35,"Tests derived from cbtacts.pas:541-562. The escape-blocked bottom line is not printed; the fled creature leaves the arena (IconSize 0) as PutOutOfPlayWithStatus does."
 cbtacts,RecalcAttacksLeft,Partial,AttackRates.RecalcAttacksLeft,RangedWeaponTests,origin source/death-knights-of-krynn/src/cbtacts.pas:42,Tests derived from cbtacts.pas:565-598. The MOVE_ATTACK_RATE effects are a callback; nothing calls it yet.
@@ -739,13 +739,13 @@ menucore,SelectLine,Implemented,VerticalMenuView.Done,MenuClickAndVerticalTests,
 money,CheckOverload,Implemented,MoneyRules.CheckOverload,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:13,"Tests derived from the Pascal. ok"
 money,PoolMoney,Implemented,MoneyRules.PoolMoney,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:17,"Tests derived from the Pascal. ok"
 money,ShareMoney,Implemented,MoneyRules.ShareMoney,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:25,"Tests derived from the Pascal. ok"
-money,TakeMoneyMenu,Partial,MoneyRules.TakeMoney, RefreshTreasureActive,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:29,"Tests derived from the Pascal. menu and amount prompt in CampMenu (CampTownMenu.cs); Take tested"
+money,TakeMoneyMenu,Partial,"MoneyRules.TakeMoney, RefreshTreasureActive",MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:29,Tests derived from the Pascal. menu and amount prompt in CampMenu (CampTownMenu.cs); Take tested
 money,ParseMoneyType,Implemented,MoneyRules.ParseMoneyType,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:36,"Tests derived from the Pascal. ok"
 money,InputNumberMax,Partial,NumberInput,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:45,"Tests derived from the Pascal. keys only; drawing is a screen"
 money,TradeMoney,Partial,MoneyRules.TradeMoney,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:53,"Tests derived from the Pascal. overload message is a screen"
 money,DropMoney,Implemented,MoneyRules.DropMoney,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:60,"Tests derived from the Pascal. ok"
 money,DetermineTreasure,Implemented,MoneyRules.DetermineTreasure,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:65,"Tests derived from the Pascal. ok"
-money,AppraiseMenu,Partial,MoneyRules.GemValue, JewelValue, ResolveAppraised,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:72,"Tests derived from the Pascal. screen in CampAppraise.cs; stone kept as an item; tested"
+money,AppraiseMenu,Partial,"MoneyRules.GemValue, JewelValue, ResolveAppraised",MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:72,Tests derived from the Pascal. screen in CampAppraise.cs; stone kept as an item; tested
 money,CarryingCapacity,Implemented,MoneyRules.CarryingCapacity,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:78,"Tests derived from the Pascal. ok"
 money,RemoveWeight,Implemented,MoneyRules.RemoveWeight,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:86,"Tests derived from the Pascal. ok"
 money,AddWeight,Implemented,MoneyRules.AddWeight,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:94,"Tests derived from the Pascal. ok"
@@ -760,16 +760,16 @@ mouse,SetMouse,Not applicable,,,origin source/death-knights-of-krynn/src/mouse.p
 mouse,SetMouseCursor,Not applicable,,,origin source/death-knights-of-krynn/src/mouse.pas:34,"Tests derived from the Pascal. INT 33h driver; the host window supplies the pointer"
 mouse,ResetMouse,Not applicable,,,origin source/death-knights-of-krynn/src/mouse.pas:37,"Tests derived from the Pascal. INT 33h driver; the host window supplies the pointer"
 mouse,MouseDirection,Implemented,PointerRules.MouseDirection,PointerRulesTests,origin source/death-knights-of-krynn/src/mouse.pas:48,"Tests derived from the Pascal. rule only"
-musdrv,DriverCall,Not started,,,origin source/death-knights-of-krynn/src/musdrv.pas:15,
-musdrv,StartDriver,Not started,,,origin source/death-knights-of-krynn/src/musdrv.pas:22,
-musdrv,StartPlayback,Not started,,,origin source/death-knights-of-krynn/src/musdrv.pas:26,
-musdrv,StopHook,Not started,,,origin source/death-knights-of-krynn/src/musdrv.pas:29,
-music,SendSoundCommand,Implemented,MusicSwitch.SendSoundCommand,MusicSwitchTests,origin source/death-knights-of-krynn/src/music.pas:11,"Tests derived from the Pascal. driver calls are ISoundDrivers"
-music,RestoreSoundDriver,Implemented,MusicSwitch.RestoreSoundDriver,MusicSwitchTests,origin source/death-knights-of-krynn/src/music.pas:14,"Tests derived from the Pascal. driver calls are ISoundDrivers"
-music,StartMusic,Implemented,MusicSwitch.StartMusic,MusicSwitchTests,origin source/death-knights-of-krynn/src/music.pas:20,"Tests derived from the Pascal. driver calls are ISoundDrivers"
-music,StopMusic,Implemented,MusicSwitch.StopMusic,MusicSwitchTests,origin source/death-knights-of-krynn/src/music.pas:23,"Tests derived from the Pascal. driver calls are ISoundDrivers"
-music,LoadDriverCode,Partial,,,origin source/death-knights-of-krynn/src/music.pas:27,"Tests derived from the Pascal. needs the 8086 host and MUSIC.DAX; behind ISoundDrivers"
-music,LoadMusicBank,Partial,,,origin source/death-knights-of-krynn/src/music.pas:32,"Tests derived from the Pascal. needs MUSIC.DAX; behind ISoundDrivers"
+musdrv,DriverCall,Partial,DeathKnightsMusicDriver.Call,DeathKnightsMusicDriverTests,origin source/death-knights-of-krynn/src/musdrv.pas:15,"Runs the real driver image in the 8086 host with the Pascal stack arguments (argSeg, argOfs, code); tested on a stub image and, when MUSIC.DAX is present, on the real one. Not heard in the running game"
+musdrv,StartDriver,Partial,"DeathKnightsMusicPlayer (constructor), DeathKnightsMusicDriver",DeathKnightsMusicDriverTests,origin source/death-knights-of-krynn/src/musdrv.pas:22,"Code 0 with the score as the parameter block; the driver finds its card by probing ports, which the host answers for the chosen card only (PORT DEFECT). Not heard in the running game"
+musdrv,StartPlayback,Partial,DeathKnightsMusicDriver.Start,DeathKnightsMusicHostTests,origin source/death-knights-of-krynn/src/musdrv.pas:26,"Code 1. Timer ticks are delivered every 5,000 instructions while the call runs (PORT DEFECT)"
+musdrv,StopHook,Partial,DeathKnightsMusicDriver.Stop,DeathKnightsMusicHostTests,origin source/death-knights-of-krynn/src/musdrv.pas:29,Code 3
+music,SendSoundCommand,Implemented,MusicSwitch.SendSoundCommand,MusicSwitchTests,origin source/death-knights-of-krynn/src/music.pas:11,Tests derived from the Pascal. driver calls are ISoundDrivers
+music,RestoreSoundDriver,Implemented,MusicSwitch.RestoreSoundDriver,MusicSwitchTests,origin source/death-knights-of-krynn/src/music.pas:14,Tests derived from the Pascal. driver calls are ISoundDrivers
+music,StartMusic,Implemented,MusicSwitch.StartMusic,MusicSwitchTests,origin source/death-knights-of-krynn/src/music.pas:20,Tests derived from the Pascal. driver calls are ISoundDrivers
+music,StopMusic,Implemented,MusicSwitch.StopMusic,MusicSwitchTests,origin source/death-knights-of-krynn/src/music.pas:23,Tests derived from the Pascal. driver calls are ISoundDrivers
+music,LoadDriverCode,Partial,DkkAudio.OpenMusic,,origin source/death-knights-of-krynn/src/music.pas:27,"MUSIC.DAX entry 0 read when the music opens; a missing file plays without music, where the source stops the game (PORT DEFECT). No unit test: it needs the audio device"
+music,LoadMusicBank,Partial,DkkMusic.StartDriver,,origin source/death-knights-of-krynn/src/music.pas:32,The block is read from MUSIC.DAX by entry; no unit test: it needs the audio device
 pathing,SignOf,Implemented,PathingRules.SignOf,PathingRulesTests,origin source/death-knights-of-krynn/src/pathing.pas:15,"Tests derived from the Pascal. Math.Sign"
 pathing,PathFind,Implemented,GridPathStepper ctor,GridPathStepperTests,origin source/death-knights-of-krynn/src/pathing.pas:20,"Tests derived from the Pascal. shared engine stepper"
 pathing,NextPathStep,Implemented,GridPathStepper.Next,GridPathStepperTests,origin source/death-knights-of-krynn/src/pathing.pas:26,"Tests derived from the Pascal. shared engine stepper"
@@ -809,22 +809,22 @@ saveload,WriteVaultFile,Partial,SaveRules.VaultFileSize; DkkVaultStore.WritePend
 saveload,ScanSaveFiles,Partial,SaveRules.ScanSaveFiles,SaveRulesTests,origin source/death-knights-of-krynn/src/saveload.pas:94,"Tests derived from the Pascal. file listing and reading the name and NPC byte are the host"
 saveload,MergeIcon,Implemented,SaveRules.MergeIcon,SaveRulesTests,origin source/death-knights-of-krynn/src/saveload.pas:229,"Tests derived from the Pascal. ok"
 saveload,SaveSize,Implemented,SaveRules.SaveSize,SaveRulesTests,origin source/death-knights-of-krynn/src/saveload.pas:855,"Tests derived from the Pascal. ok"
-shop,ShopMainMenu,Partial,ShopRules.MenuChoices, LeaveNeedsQuestion,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:13,"Tests derived from the Pascal. menu, Take, Pool, Share, Exit and View in CampTownMenu.cs; Buy in CampShopBuy.cs"
+shop,ShopMainMenu,Partial,"ShopRules.MenuChoices, LeaveNeedsQuestion",TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:13,"Tests derived from the Pascal. menu, Take, Pool, Share, Exit and View in CampTownMenu.cs; Buy in CampShopBuy.cs"
 shop,GiveItemCopyToCreature,Implemented,ShopRules.GiveItemCopy,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:20,"Tests derived from the Pascal. ok"
-shop,DisplayShopMoney,Partial,ShopRules.GoldLabel, PoolLabel,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:24,"Tests derived from the Pascal. drawn in CampShopBuy.cs"
+shop,DisplayShopMoney,Partial,"ShopRules.GoldLabel, PoolLabel",TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:24,Tests derived from the Pascal. drawn in CampShopBuy.cs
 shop,ShopBuyItemSelection,Partial,ShopRules.Price,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:42,"Tests derived from the Pascal. list rows in CampShopBuy.cs"
 shop,ShopBuyMenu,Partial,ShopRules.Buy,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:108,"Tests derived from the Pascal. list and messages in CampShopBuy.cs"
-sounddrv,SoundCommand,Partial,DkkSoundEffects.Send; DeathKnightsSoundDriver,DeathKnightsSoundDriverTests,origin source/death-knights-of-krynn/src/sounddrv.pas:12,Commands 0, 1, 2-14 and 255; 15 (the forced-exit countdown) does nothing
+sounddrv,SoundCommand,Partial,DkkSoundEffects.Send; DeathKnightsSoundDriver,DeathKnightsSoundDriverTests,origin source/death-knights-of-krynn/src/sounddrv.pas:12,"Commands 0, 1, 2-14 and 255; 15 (the forced-exit countdown) does nothing"
 sounddrv,StartSound,Partial,DkkGame.StartSound,,origin source/death-knights-of-krynn/src/sounddrv.pas:17,Sound off installs no driver; the timer is the player's
 sounddrv,InstallSoundTimer,Not applicable,,,origin source/death-knights-of-krynn/src/sounddrv.pas:26,INT 8 hook and PIT reprogramming: the shared SoundDriverPlayer is the timer
 sounddrv,UninstallSoundTimer,Not applicable,,,origin source/death-knights-of-krynn/src/sounddrv.pas:29,INT 8 hook and PIT reprogramming: the shared SoundDriverPlayer is the timer
-sounddrv,VoiceWriteA,Partial,SoundDriverPlayer.Program (PcSpeaker),DeathKnightsSoundDriverTests,origin source/death-knights-of-krynn/src/sounddrv.pas:33,The driver's data, scripts and voices run in the shared player
-sounddrv,VoiceWriteB,Partial,SoundDriverPlayer.Program (Tandy),DeathKnightsSoundDriverTests,origin source/death-knights-of-krynn/src/sounddrv.pas:37,
-sounddrv,SetVoiceByte,Partial,SoundDriverPlayer.SetOutputEnabled,,origin source/death-knights-of-krynn/src/sounddrv.pas:41,
+sounddrv,VoiceWriteA,Partial,SoundDriverPlayer.Program (PcSpeaker),DeathKnightsSoundDriverTests,origin source/death-knights-of-krynn/src/sounddrv.pas:33,"The driver's data, scripts and voices run in the shared player"
+sounddrv,VoiceWriteB,Partial,SoundDriverPlayer.Program (Tandy),DeathKnightsSoundDriverTests,origin source/death-knights-of-krynn/src/sounddrv.pas:37,Rendered to PCM by the shared player; not heard in the running game
+sounddrv,SetVoiceByte,Partial,SoundDriverPlayer.SetOutputEnabled,,origin source/death-knights-of-krynn/src/sounddrv.pas:41,Output enable only; not heard in the running game
 sounddrv,DriverData,Not applicable,,,origin source/death-knights-of-krynn/src/sounddrv.pas:44,The forced-exit countdown word of the copy protection of the DOS driver
 sym8x8,Load8x8Set,Partial,DkkGraphics,DkkViewRendererTests,origin source/death-knights-of-krynn/src/sym8x8.pas:14,Sets 0 and 4; sets 1-3 are never drawn from.
 sym8x8,Put8x8Sym,Partial,DkkViewRenderer,DkkViewRendererTests,origin source/death-knights-of-krynn/src/sym8x8.pas:24,"Frame symbols and wall slices; no mask for frame symbols, as in the source."
-temple,TempleMainMenu,Partial,ShopRules.MenuChoices, LeaveNeedsQuestion,TownRulesTests,origin source/death-knights-of-krynn/src/temple.pas:10,"Tests derived from the Pascal. menu, Take, Pool, Share, Exit and View in CampTownMenu.cs; Heal in CampTempleHeal.cs"
+temple,TempleMainMenu,Partial,"ShopRules.MenuChoices, LeaveNeedsQuestion",TownRulesTests,origin source/death-knights-of-krynn/src/temple.pas:10,"Tests derived from the Pascal. menu, Take, Pool, Share, Exit and View in CampTownMenu.cs; Heal in CampTempleHeal.cs"
 temple,ConfirmCureAnyway,Partial,ITempleHost.ConfirmCureAnyway,TownRulesTests,origin source/death-knights-of-krynn/src/temple.pas:18,"Tests derived from the Pascal. the question is the host"
 temple,CureBlindness,Implemented,TempleServices.CureBlindness,TownRulesTests,origin source/death-knights-of-krynn/src/temple.pas:26,"Tests derived from the Pascal. ok"
 temple,CureDisease,Implemented,TempleServices.CureDisease,TownRulesTests,origin source/death-knights-of-krynn/src/temple.pas:40,"Tests derived from the Pascal. ok"
@@ -834,7 +834,7 @@ temple,NeutralizePoison,Implemented,TempleServices.NeutralizePoison,TownRulesTes
 temple,RemoveCurse,Partial,TempleServices.RemoveCurse,TownRulesTests,origin source/death-knights-of-krynn/src/temple.pas:140,"Tests derived from the Pascal. the spell is the host call"
 temple,StoneToFlesh,Implemented,TempleServices.StoneToFlesh,TownRulesTests,origin source/death-knights-of-krynn/src/temple.pas:164,"Tests derived from the Pascal. ok"
 temple,Restoration,Partial,TempleServices.Restoration,TownRulesTests,origin source/death-knights-of-krynn/src/temple.pas:181,"Tests derived from the Pascal. the spell is the host call"
-temple,HealMenu,Partial,TempleServices.Choose, ServiceNames,TownRulesTests,origin source/death-knights-of-krynn/src/temple.pas:203,"Tests derived from the Pascal. menu, hit-point line and the questions in CampTempleHeal.cs; services tested through the screen"
+temple,HealMenu,Partial,"TempleServices.Choose, ServiceNames",TownRulesTests,origin source/death-knights-of-krynn/src/temple.pas:203,"Tests derived from the Pascal. menu, hit-point line and the questions in CampTempleHeal.cs; services tested through the screen"
 textrend,ResetEgaGc,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:11,
 textrend,SetupEgaCurrentPage,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:15,
 textrend,SetupEgaOtherPage,Not started,,,origin source/death-knights-of-krynn/src/textrend.pas:19,
