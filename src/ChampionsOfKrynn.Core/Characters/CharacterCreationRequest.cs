@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 
 namespace ChampionsOfKrynn.Core.Characters;

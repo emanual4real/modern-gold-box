@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using System.Buffers.Binary;
 
 namespace ChampionsOfKrynn.Formats.Characters;

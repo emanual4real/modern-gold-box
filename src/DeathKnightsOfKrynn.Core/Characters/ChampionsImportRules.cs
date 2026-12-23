@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 namespace DeathKnightsOfKrynn.Core.Characters;
 
 /// <summary>

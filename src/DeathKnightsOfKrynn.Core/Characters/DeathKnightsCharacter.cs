@@ -1,20 +1,9 @@
+using Krynn.Core.Characters;
 namespace DeathKnightsOfKrynn.Core.Characters;
 
 // types.pas (DKK), lines 132-210 (TCharacter). The values of Race,
 // CharacterClass and CreatureStatus are those of includes/c_race.pas,
 // c_class.pas and c_status.pas (DKK).
-
-public enum Race : sbyte
-{
-    SilvanestiElf = 0,
-    QualinestiElf = 1,
-    HalfElf = 2,
-    MountainDwarf = 3,
-    HillDwarf = 4,
-    Kender = 5,
-    Human = 6,
-    Monster = 7,
-}
 
 public enum CharacterClass : byte
 {

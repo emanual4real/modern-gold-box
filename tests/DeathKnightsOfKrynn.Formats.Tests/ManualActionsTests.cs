@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Formats.Scripting;
 using Xunit;
@@ -13,7 +14,7 @@ public sealed class ManualActionsTests
         return new RoundCreature(character with
         {
             Enabled = true,
-            Identity = character.Identity with { Race = DeathKnightsOfKrynn.Core.Characters.Race.Human },
+            Identity = character.Identity with { Race = Krynn.Core.Characters.Race.Human },
             Combat = character.Combat with { Side = side },
         })
         {
@@ -345,7 +346,7 @@ public sealed class ManualActionsTests
     public void AYellTauntsTheEnemiesAndEndsTheTurn()
     {
         var yeller = Creature(0, 5);
-        yeller.Character = yeller.Character with { Identity = yeller.Character.Identity with { Race = DeathKnightsOfKrynn.Core.Characters.Race.Kender } };
+        yeller.Character = yeller.Character with { Identity = yeller.Character.Identity with { Race = Krynn.Core.Characters.Race.Kender } };
         var foe = Creature(1, 8);
         var actions = Actions(yeller, foe);
 

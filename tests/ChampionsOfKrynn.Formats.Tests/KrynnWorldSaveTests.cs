@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Formats.Maps;
 using System.Text;
 using System.Text.Json;
@@ -17,7 +18,7 @@ public sealed class KrynnWorldSaveTests
     private static KrynnSaveFile Wrap(KrynnWorldSave world)
     {
         var character = new ChampionsOfKrynn.Core.Characters.Character(
-            new(new(1), "Tika", ChampionsOfKrynn.Core.Characters.Race.Human,
+            new(new(1), "Tika", Krynn.Core.Characters.Race.Human,
                 ChampionsOfKrynn.Core.Characters.CharacterClass.Fighter, 0, 0),
             new(), new()) { CurrentHitPoints = 8, MaximumHitPoints = 8 };
         return new(

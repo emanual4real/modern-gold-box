@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 namespace ChampionsOfKrynn.Presentation.MainMenu;
 
 public enum CharacterCreationStep

@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Magic;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
@@ -178,7 +179,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
                 predicate = row.SaveEffect;
             }
 
-            if (target.Character.Identity.Race == Characters.Race.Monster && (spell == HoldPersonCleric || spell == HoldPersonMage))
+            if (target.Character.Identity.Race == Krynn.Core.Characters.Race.Monster && (spell == HoldPersonCleric || spell == HoldPersonMage))
             {
                 result = true;
             }

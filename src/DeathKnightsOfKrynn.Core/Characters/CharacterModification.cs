@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 namespace DeathKnightsOfKrynn.Core.Characters;
 
 /// <summary>What Modify Character puts back on Escape or Exit (chargen.pas:935-940).</summary>

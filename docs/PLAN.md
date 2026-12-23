@@ -204,6 +204,9 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
   the CoK user overrides apply to DKK and to shared code, and the UI (text, frames, menus, party panel, message window) is shared code.
 - Answered 2026-12-23: code both Krynn games share but other Gold Box games would
   not goes in `Krynn.Core` (see CLAUDE.md, "Layers and overrides").
+- Decided 2026-12-23: the races Silvanesti Elf, Qualinesti Elf, Mountain Dwarf, Hill Dwarf and Kender are
+  `Krynn.Core` only. The `Race` enum (the same eight ids in CoK and DKK) is `Krynn.Core.Characters.Race`; both
+  games' own copies are removed, and `NoKrynnConceptsTests` bars the three race names from `ModernGoldBox.Core`.
 - Done 2026-12-23: CoK's caster-level moon is passed as an `IRobeMoonSource`
   (no process-wide static). `CombatSession.RobeMoon` carries it in combat (the
   script handler reads the zone 0 moon words); the camp spell command gets it

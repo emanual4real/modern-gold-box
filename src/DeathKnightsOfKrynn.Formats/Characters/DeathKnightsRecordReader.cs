@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using System.Text;
 using DeathKnightsOfKrynn.Core.Characters;
 

@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ModernGoldBox.Core;
 using DeathKnightsOfKrynn.Core.Combat;
 using System.Buffers.Binary;

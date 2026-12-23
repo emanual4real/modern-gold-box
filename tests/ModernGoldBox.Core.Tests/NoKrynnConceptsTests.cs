@@ -11,7 +11,7 @@ public sealed class NoKrynnConceptsTests
 {
     private static readonly string[] Forbidden =
     [
-        "Knight", "Knights", "Solamnic", "Robe", "Robes", "Solinari", "Lunitari", "Nuitari", "Moon", "Moons",
+        "Kender", "Silvanesti", "Qualinesti", "Knight", "Knights", "Solamnic", "Robe", "Robes", "Solinari", "Lunitari", "Nuitari", "Moon", "Moons",
         "Paladine", "Majere", "Kiri", "Jolith", "Mishakal", "Sirrion", "Reorx", "Shinare", "Deity", "Deities",
     ];
 
