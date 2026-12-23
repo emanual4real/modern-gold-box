@@ -156,6 +156,33 @@ public sealed class SpellAreaTests
         Assert.Empty(strong.Character.Effects);
     }
 
+    // magic.pas:2224: a target of level 6 or more is told the snakes smash them flat.
+    [Fact]
+    public void SticksToSnakesSaysSmashesFlatOnAHighLevelTarget()
+    {
+        var strong = Foe(8, 10, level: 6);
+        var (caster, engine, _, _) = Setup(others: strong);
+        engine.State.CurrentSpellIndex = 70;
+        engine.State.SpellTargets.Add(strong);
+
+        caster.SpellSticksToSnakes();
+
+        Assert.Equal(["smashes them flat"], ((CombatCueLog)engine.Messages).Cues.Select(cue => cue.Text));
+    }
+
+    // magic.pas:2376: the caster says it teleports.
+    [Fact]
+    public void DimensionDoorSaysTheCasterTeleports()
+    {
+        var (caster, engine, _, _) = Setup();
+        engine.State.TargetX = 12;
+        engine.State.TargetY = 12;
+
+        caster.SpellDimensionDoor();
+
+        Assert.Equal(["teleports"], ((CombatCueLog)engine.Messages).Cues.Select(cue => cue.Text));
+    }
+
     [Fact]
     public void SpiritualHammerGivesTheEffectAndRunsItsHandler()
     {

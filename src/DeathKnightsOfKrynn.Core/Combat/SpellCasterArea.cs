@@ -5,7 +5,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 
 // magic.pas (DKK): the area and summoning spells: the clouds, Snake Charm, Sticks to Snakes, Spiritual Hammer, Dimension Door, Knock, and the
 // stoning spells.
-// Unimplemented: the messages ("smashes flat", "teleports", "turned to stone", "no longer stone"), the view scroll (CbtMap.ScrollView), the redraw of the
+// Unimplemented: the messages "turned to stone" and "no longer stone", the view scroll (CbtMap.ScrollView), the redraw of the
 // cell a teleporting caster leaves (CbtMap.UpdateCombatMapTile) and the Camping branch of Stone to Flesh, which is empty in the source.
 public sealed partial class SpellCaster
 {
@@ -67,8 +67,14 @@ public sealed partial class SpellCaster
     /// </summary>
     public void SpellSticksToSnakes()
     {
-        if (First is not { } target || target.Character.Progression.HighestLevel >= 6)
+        if (First is not { } target)
         {
+            return;
+        }
+
+        if (target.Character.Progression.HighestLevel >= 6)
+        {
+            engine.Messages.CreatureMessage(target, CombatMessageText.SmashesFlat, true);
             return;
         }
 
@@ -146,6 +152,7 @@ public sealed partial class SpellCaster
     {
         var map = Map ?? throw new InvalidOperationException("Dimension Door needs the combat map.");
         _ = map.IsValidCreatureLoc(Caster, State.TargetX, State.TargetY, false);
+        engine.Messages.CreatureMessage(Caster, CombatMessageText.Teleports, true);
     }
 
     /// <summary>

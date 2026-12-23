@@ -6,7 +6,7 @@ using DeathKnightsOfKrynn.Core.Magic;
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 // magic.pas (DKK): the disabling spells: charm, hold, sleep, fear, confusion, blindness and the like.
-// Unimplemented: the messages ("is charmed", "is held", "falls asleep", "runs away", "is confused", "is blind", "is entangled", "is stunned", "is
+// Unimplemented: the remaining messages ("is charmed", "is held", "falls asleep", "runs away", "is confused", "is blind", "is entangled", "is stunned", "is
 // highlighted", "is unaffected", "is not charmed", "dancing") and the pauses.
 public sealed partial class SpellCaster
 {
@@ -133,6 +133,7 @@ public sealed partial class SpellCaster
 
             if ((current.Character.Identity.TypeFlags & 0x02) == 0 || current.Character.Appearance.IconDimensions > 1)
             {
+                engine.Messages.CreatureMessage(current, CombatMessageText.Unaffected, true);
                 continue;
             }
 
@@ -241,6 +242,7 @@ public sealed partial class SpellCaster
         {
             if (engine.Services.RollSavingThrow(current, 4, 0))
             {
+                engine.Messages.CreatureMessage(current, CombatMessageText.Unaffected, true);
                 continue;
             }
 
