@@ -555,10 +555,10 @@ gametime,CheckScribeDone,Partial,GameTime.CheckScribeDone,GameTimeTests,origin s
 gametime,AdvanceSpellPrep,Implemented,GameTime.AdvanceSpellPrep,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:407,"Tests derived from the Pascal. ok"
 gametime,AdvanceSpellPrepBase,Implemented,GameTime.AdvanceSpellPrepBase,GameTimeTests,origin source/death-knights-of-krynn/src/gametime.pas:432,"Tests derived from the Pascal. ok"
 heaperr,HeapErrorHandler,Not applicable,,,origin source/death-knights-of-krynn/src/heaperr.pas:16,"Tests derived from the Pascal. Turbo Pascal heap error hook; .NET manages memory"
-intro,Introduction,Not started,,,origin source/death-knights-of-krynn/src/intro.pas:10,
-intro,DelayOrKey,Not started,,,origin source/death-knights-of-krynn/src/intro.pas:18,
-intro,FinishIntroduction,Not started,,,origin source/death-knights-of-krynn/src/intro.pas:32,
-intro,Credits,Not started,,,origin source/death-knights-of-krynn/src/intro.pas:36,
+intro,Introduction,Partial,IntroSequence; DkkGame.StartIntro,IntroSequenceTests,origin source/death-knights-of-krynn/src/intro.pas:10,"Four TITLE pictures (5, 5, 5, 20 s), credits, and music block 1 from the first picture to the end of the introduction. The play-demo menu that follows (fixmain.pas:60-66) and the demo are not ported. Not seen or heard in the running game"
+intro,DelayOrKey,Implemented,IntroSequence.Advance,IntroSequenceTests,origin source/death-knights-of-krynn/src/intro.pas:18,"Tests derived from the Pascal. a key or mouse button ends the wait; the clock-runs-backwards case is Not applicable"
+intro,FinishIntroduction,Partial,IntroSequence.Advance,IntroSequenceTests,origin source/death-knights-of-krynn/src/intro.pas:32,"The introduction ends and the screen clears; ShowMouse and gameUp are the host's"
+intro,Credits,Implemented,IntroSequence.ShowCredits,IntroSequenceTests,origin source/death-knights-of-krynn/src/intro.pas:36,"Tests derived from the Pascal. the frame and the 20 credit lines"
 joystick,ProbeJoystick,Not applicable,,,origin source/death-knights-of-krynn/src/joystick.pas:10,"Tests derived from the Pascal. game port probe; no game port on the host"
 joystick,JoyZone,Not applicable,,,origin source/death-knights-of-krynn/src/joystick.pas:16,"No joystick (user decision 2026-12-22, D7); keyboard and mouse only"
 joystick,JoyButton,Not applicable,,,origin source/death-knights-of-krynn/src/joystick.pas:23,"No joystick (user decision 2026-12-22, D7); keyboard and mouse only"
