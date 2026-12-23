@@ -160,12 +160,9 @@ public sealed class CharacterSheetBuilder
         for (var index = 0; index < 8; index++)
         {
             var level = character.Progression.ClassLevels[index];
-            var earlier = character.Progression.EarlierClassLevels[index];
-            if (level > 0 ||
-                earlier > 0 &&
-                earlier < character.Progression.CurrentDualClassLevel)
+            if (level > 0)
             {
-                levels.Add(level + earlier);
+                levels.Add(level);
             }
         }
         return string.Join('/', levels);

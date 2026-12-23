@@ -1179,7 +1179,7 @@ public sealed class CombatAttackCommand
         CombatantState attacker,
         CombatantState defender)
     {
-        var thiefLevel = attacker.Character.Progression.EffectiveLevel(6);
+        var thiefLevel = attacker.Character.Progression.ClassLevels[6];
         var weapon = attacker.PrimaryWeapon;
         return thiefLevel > 0 &&
             (weapon is null || weapon.BackstabCapable) &&
@@ -1260,7 +1260,7 @@ public sealed class CombatAttackCommand
     }
 
     private static int BackstabMultiplier(CombatantState attacker) =>
-        (Math.Max(1, (int)attacker.Character.Progression.EffectiveLevel(6)) - 1) / 4 + 2;
+        (Math.Max(1, (int)attacker.Character.Progression.ClassLevels[6]) - 1) / 4 + 2;
 
     public bool TryParalyzeTarget(
         Character defender,

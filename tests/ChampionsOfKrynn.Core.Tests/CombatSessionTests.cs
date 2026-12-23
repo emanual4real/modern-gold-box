@@ -1279,10 +1279,6 @@ public sealed class CombatSessionTests
         combatant.Character.Progression.SetClassLevel(
             (int)CharacterClass.Knight,
             8);
-        combatant.Character.Progression.SetEarlierClassLevel(
-            (int)CharacterClass.Knight,
-            7);
-        combatant.Character.Progression.DualClassThreshold = -1;
         combatant.Character.AddEffect(new(
             KnownEffectIds.RecalcLevelBucket,
             1,
@@ -1297,7 +1293,7 @@ public sealed class CombatSessionTests
 
         var result = session.EndRound();
 
-        Assert.Equal(3, combatant.Character.Progression.LevelBucket);
+        Assert.Equal(2, combatant.Character.Progression.LevelBucket);
         Assert.Equal(
             KnownEffectIds.RecalcLevelBucket,
             Assert.Single(result.ExpiredEffects).Id);

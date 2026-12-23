@@ -22,8 +22,7 @@ public sealed class CharacterModificationService
     public bool CanModify(Character character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        return character.Progression.DualClassThreshold == 0 &&
-            StartingExperience.Contains(
+        return StartingExperience.Contains(
                 character.Progression.Experience);
     }
 

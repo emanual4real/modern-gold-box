@@ -282,8 +282,7 @@ public sealed class TempleService
         var fighterLevel = character.Progression.ClassLevels[
             (int)CharacterClass.Fighter];
         if (constitution.Current < 17 ||
-            fighterLevel > 0 ||
-            fighterLevel > character.Progression.DualClassThreshold)
+            fighterLevel > 0)
         {
             character.MaximumHitPoints = checked(
                 (byte)(character.MaximumHitPoints - hitPointLoss));

@@ -158,43 +158,7 @@ public sealed class CharacterDerivedStatCalculator
         RecalculateSpellSlots(character);
         RecalculateSaves(character);
 
-        if (progression.EarlierClassActive)
-        {
-            for (var classIndex = 0; classIndex < 8; classIndex++)
-            {
-                var level = progression.EarlierClassLevels[classIndex];
-                if (level <= 0)
-                {
-                    continue;
-                }
-
-                if (level > 12)
-                {
-                    throw new ArgumentOutOfRangeException(
-                        nameof(character),
-                        level,
-                        "Earlier class level must be between 0 and 12.");
-                }
-
-                if (classIndex is 2 or 7 && level > 6 ||
-                    classIndex == 4 && level > 7)
-                {
-                    character.Runtime.Attacks = 3;
-                }
-
-                progression.BaseThac0 = Math.Max(
-                    progression.BaseThac0,
-                    Thac0Table[classIndex, level]);
-                if (level < highestLevel)
-                {
-                    classMask += ClassMasks[classIndex];
-                }
-            }
-
-            character.Runtime.ClassMask = checked((byte)classMask);
-        }
-
-        if (progression.EffectiveLevel((int)CharacterClass.Thief) > 0)
+        if (progression.ClassLevels[(int)CharacterClass.Thief] > 0)
         {
             thiefSkills.Recalculate(character);
         }
@@ -219,13 +183,7 @@ public sealed class CharacterDerivedStatCalculator
     {
         ArgumentNullException.ThrowIfNull(character);
         var progression = character.Progression;
-        var earlierKnight = progression.EarlierClassLevels[(int)CharacterClass.Knight];
-        var earlierContribution = progression.EarlierClassActive
-            ? earlierKnight
-            : (sbyte)0;
-        var combined = earlierContribution +
-            progression.ClassLevels[(int)CharacterClass.Knight] -
-            1;
+        var combined = progression.ClassLevels[(int)CharacterClass.Knight] - 1;
         var bucket = checked((byte)((combined / 5) + 1));
         progression.LevelBucket = bucket;
     }
@@ -520,15 +478,6 @@ public sealed class CharacterDerivedStatCalculator
                         value,
                         SavingThrowTable[classIndex][level - 1][save]);
                 }
-            }
-
-            var earlierLevel = character.Progression.EarlierClassLevels[7];
-            if (character.Progression.ClassLevels[7] > earlierLevel &&
-                earlierLevel > 0)
-            {
-                value = Math.Min(
-                    value,
-                    SavingThrowTable[7][earlierLevel - 1][save]);
             }
 
             if (save == 0)

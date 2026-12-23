@@ -6,17 +6,13 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CharacterModificationServiceTests
 {
     [Fact]
-    public void RequiresStartingExperienceAndNoDualClassThreshold()
+    public void RequiresStartingExperience()
     {
         var character = CreateCharacter();
 
         var service = new CharacterModificationService();
         Assert.True(service.CanModify(character));
 
-        character.Progression.DualClassThreshold = 1;
-        Assert.False(service.CanModify(character));
-
-        character.Progression.DualClassThreshold = 0;
         character.Progression.Experience = 12345;
         Assert.False(service.CanModify(character));
     }

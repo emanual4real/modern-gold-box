@@ -98,10 +98,10 @@ public sealed class StrengthRecalculationServiceTests
     [InlineData(true, 100)]
     public void StrengthSpellUsesWarriorExceptionalStrengthBranch(bool warrior, byte expectedExceptional)
     {
-        // fxengine.pas:891-914: warrior levels include earlier inactive levels.
+        // fxengine.pas:891-914: a warrior (fighter, knight or ranger) level selects the exceptional branch.
         var character = CreateCharacter(16);
         character.Progression.ExceptionalStrength = 3;
-        if (warrior) character.Progression.SetEarlierClassLevel(2, 1);
+        if (warrior) character.Progression.SetClassLevel(2, 1);
         character.AddEffect(new(new(EffectKind.Strength), 0, 1, 0));
 
         new StrengthRecalculationService().Recalculate(character);

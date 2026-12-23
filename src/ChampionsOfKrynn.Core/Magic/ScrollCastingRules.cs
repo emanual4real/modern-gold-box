@@ -42,16 +42,13 @@ public static class ScrollCastingRules
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(random);
-        if (character.Progression.EffectiveLevel(
-                (int)CharacterClass.Cleric) > 0 ||
-            character.Progression.EffectiveLevel(
-                (int)CharacterClass.Mage) > 0)
+        if (character.Progression.ClassLevels[(int)CharacterClass.Cleric] > 0 ||
+            character.Progression.ClassLevels[(int)CharacterClass.Mage] > 0)
         {
             return true;
         }
 
-        return character.Progression.EffectiveLevel(
-                (int)CharacterClass.Thief) > 9 &&
+        return character.Progression.ClassLevels[(int)CharacterClass.Thief] > 9 &&
             random.Next(1, 100) <= 75;
     }
 }

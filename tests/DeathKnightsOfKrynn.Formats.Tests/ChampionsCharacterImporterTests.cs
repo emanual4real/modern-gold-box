@@ -197,7 +197,7 @@ public sealed class ChampionsCharacterImporterTests
             new(0, [new(57, "CureLightWounds", true)], ["CureLightWounds", "BurningHandsGift"]),
             Enumerable.Range(0, 4).Select(_ => (IReadOnlyList<byte>)new byte[] { 1, 2, 3, 4, 5 }).ToArray(),
             new(0, 0, 0, 0, 5, 6, 7),
-            new(0, 0, 3, 40, 3, 0, 0, 0, 12, 10, true, 31, 1000, 15, 9, new sbyte[8], new sbyte[8]),
+            new(0, 0, 3, 40, 3, 0, 0, 12, 10, true, 31, 1000, 15, 9, new sbyte[8]),
             new(1, 0, 0, 1, 0, new byte[6]),
             new(new byte[5], 0),
             new(

@@ -130,9 +130,7 @@ public sealed class CombatAiPolicy
         var progression = combatant.Character.Progression;
         var clericIndex = (int)CharacterClass.Cleric;
         var hasClericLevel =
-            progression.ClassLevels[clericIndex] > 0 ||
-            progression.EarlierClassLevels[clericIndex] >
-                progression.DualClassThreshold;
+            progression.ClassLevels[clericIndex] > 0;
         var undeadCount = session.Combatants.Count(candidate =>
             candidate.UndeadLevel > 0);
         var turnTarget = session.Combatants

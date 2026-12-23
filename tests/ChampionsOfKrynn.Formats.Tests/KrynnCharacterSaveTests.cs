@@ -321,7 +321,6 @@ public sealed class KrynnCharacterSaveTests
                 LevelBucket = 3,
                 BaseThac0 = 17,
                 HighestLevel = 9,
-                DualClassThreshold = 4,
                 DrainedLevels = 1,
                 DrainedHitPoints = 6,
                 MovementBase = 12,
@@ -344,7 +343,6 @@ public sealed class KrynnCharacterSaveTests
         for (var index = 0; index < 8; index++)
         {
             character.Progression.SetClassLevel(index, (sbyte)(index + 1));
-            character.Progression.SetEarlierClassLevel(index, (sbyte)(9 - index));
             character.Runtime.SetThiefSkill(index, (byte)(20 + index));
         }
 

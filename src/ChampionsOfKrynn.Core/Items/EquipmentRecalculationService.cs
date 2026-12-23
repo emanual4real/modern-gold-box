@@ -107,9 +107,7 @@ public sealed class EquipmentRecalculationService
         var fighter = character.Progression.ClassLevels[2];
         var knight = character.Progression.ClassLevels[7];
         var ranger = character.Progression.ClassLevels[4];
-        if (fighter <= 0 && knight <= 0 && ranger <= 0 &&
-            !(character.Progression.EarlierClassActive &&
-                character.Progression.EarlierClassLevels[2] > 0))
+        if (fighter <= 0 && knight <= 0 && ranger <= 0)
         {
             return 1;
         }

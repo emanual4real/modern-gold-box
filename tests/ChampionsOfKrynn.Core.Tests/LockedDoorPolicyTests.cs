@@ -27,24 +27,6 @@ public sealed class LockedDoorPolicyTests
     }
 
     [Fact]
-    public void ActiveFormerThiefUnlocksPickOption()
-    {
-        var character = CreateCharacter(1, CharacterClass.Fighter);
-        character.Progression.SetClassLevel(2, 5);
-        character.Progression.SetEarlierClassLevel(6, 2);
-        character.Progression.DualClassThreshold = 4;
-
-        var options = LockedDoorPolicy.GetOptions(
-            new([character]),
-            barrierType: 3,
-            bashAllowed: false,
-            pickAllowed: true,
-            knockAllowed: false);
-
-        Assert.True(options.Pick);
-    }
-
-    [Fact]
     public void PendingKnockDoesNotEnableOption()
     {
         var mage = CreateCharacter(1, CharacterClass.Mage);

@@ -53,22 +53,6 @@ public sealed class ScrollIdentificationServiceTests
     }
 
     [Fact]
-    public void EarlierClericUsesLevelAboveDualClassThreshold()
-    {
-        var character = CreateCharacter();
-        character.Progression.DualClassThreshold = 2;
-        character.Progression.SetEarlierClassLevel(
-            (int)CharacterClass.Cleric,
-            3);
-        var scroll = CreateScroll(0x07);
-
-        var readable = new ScrollIdentificationService(
-            Catalog(scroll.Type, 12)).CanRead(character, scroll);
-
-        Assert.True(readable);
-    }
-
-    [Fact]
     public void ClericDoesNotIdentifyOtherItemSlots()
     {
         var character = CreateCharacter();

@@ -245,7 +245,7 @@ public sealed class CharacterTrainingService
                 progression.ClassLevels[5]);
         }
 
-        if (progression.HighestLevel > progression.DualClassThreshold)
+        if (progression.HighestLevel > 0)
         {
             CharacterHitPointRules.RollLevelHitPoints(
                 character,

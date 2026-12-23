@@ -294,7 +294,6 @@ public sealed class KrynnCharacterSaveMapper
             progression.LevelBucket,
             progression.BaseThac0,
             progression.HighestLevel,
-            progression.DualClassThreshold,
             progression.DrainedLevels,
             progression.DrainedHitPoints,
             progression.MovementBase,
@@ -304,8 +303,7 @@ public sealed class KrynnCharacterSaveMapper
             progression.Experience,
             progression.ExperienceAward,
             progression.ExperienceBonusPerHitPoint,
-            progression.ClassLevels.ToArray(),
-            progression.EarlierClassLevels.ToArray());
+            progression.ClassLevels.ToArray());
 
     private static CharacterProgression BuildProgression(
         KrynnProgressionSave save)
@@ -317,7 +315,6 @@ public sealed class KrynnCharacterSaveMapper
             LevelBucket = save.LevelBucket,
             BaseThac0 = save.BaseThac0,
             HighestLevel = save.HighestLevel,
-            DualClassThreshold = save.DualClassThreshold,
             DrainedLevels = save.DrainedLevels,
             DrainedHitPoints = save.DrainedHitPoints,
             MovementBase = save.MovementBase,
@@ -329,11 +326,9 @@ public sealed class KrynnCharacterSaveMapper
             ExperienceBonusPerHitPoint = save.ExperienceBonusPerHitPoint,
         };
         RequireCount(save.ClassLevels, ClassLevelCount, "class levels");
-        RequireCount(save.EarlierClassLevels, ClassLevelCount, "earlier class levels");
         for (var index = 0; index < ClassLevelCount; index++)
         {
             progression.SetClassLevel(index, save.ClassLevels[index]);
-            progression.SetEarlierClassLevel(index, save.EarlierClassLevels[index]);
         }
 
         return progression;

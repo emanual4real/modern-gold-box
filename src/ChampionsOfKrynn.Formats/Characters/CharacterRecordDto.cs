@@ -31,7 +31,6 @@ public sealed class CharacterRecordDto
     public byte AttackLevel => data[206];
     public byte MovementBase => data[213];
     public sbyte HighestLevel => unchecked((sbyte)data[214]);
-    public sbyte DualClassThreshold => unchecked((sbyte)data[215]);
     public byte DrainedLevels => data[216];
     public byte DrainedHitPoints => data[217];
     public sbyte LevelUndead => unchecked((sbyte)data[218]);

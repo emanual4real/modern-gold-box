@@ -19,31 +19,6 @@ public sealed class ThiefSkillCalculatorTests
     }
 
     [Fact]
-    public void CountsActiveFormerThiefLevel()
-    {
-        var character = CreateHumanThief(0, 14);
-        character.Progression.DualClassThreshold = 4;
-        character.Progression.SetClassLevel(2, 5);
-        character.Progression.SetEarlierClassLevel(6, 4);
-
-        new ThiefSkillCalculator().Recalculate(character);
-
-        Assert.Equal(45, character.Runtime.ThiefSkills[0]);
-    }
-
-    [Fact]
-    public void EarlierThiefLevelRemainsInactiveAtThreshold()
-    {
-        var character = CreateHumanThief(0, 14);
-        character.Progression.DualClassThreshold = 5;
-        character.Progression.SetClassLevel(2, 5);
-        character.Progression.SetEarlierClassLevel(6, 4);
-
-        Assert.Throws<ArgumentOutOfRangeException>(
-            () => new ThiefSkillCalculator().Recalculate(character));
-    }
-
-    [Fact]
     public void EquippedSpecialElevenRaisesFirstTwoSkillBaselines()
     {
         var character = CreateHumanThief(1, 14);

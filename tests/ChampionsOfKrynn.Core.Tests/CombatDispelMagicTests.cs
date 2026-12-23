@@ -233,38 +233,6 @@ public sealed class CombatDispelMagicTests
     }
 
     /// <summary>
-    /// SOURCE DEFECT magic.pas:1620-1622: the owner's earlier-class mage
-    /// levels count when the caster's earlier class is active, not the
-    /// owner's. Owner mage 3 now, 4 earlier; the caster's earlier class
-    /// is active, so the owner level is 7 and the chance 50 - 8 = 42.
-    /// </summary>
-    [Fact]
-    public void CloudOwnerLevelUsesTheCastersEarlierClassState()
-    {
-        var (session, caster, enemy, _) = Arena();
-        enemy.Character.Progression.SetEarlierClassLevel(
-            (int)CharacterClass.Mage,
-            4);
-        enemy.Character.Progression.DualClassThreshold = 10;
-        caster.Character.Progression.DualClassThreshold = 0;
-        AddCloud(session, enemy, CloudCell);
-
-        Dispatch(session, new SequenceRandom(43), 46, [], CloudCell);
-        Assert.Single(session.Terrain.Clouds);
-
-        var (session2, caster2, enemy2, _) = Arena();
-        enemy2.Character.Progression.SetEarlierClassLevel(
-            (int)CharacterClass.Mage,
-            4);
-        enemy2.Character.Progression.DualClassThreshold = 10;
-        caster2.Character.Progression.DualClassThreshold = 0;
-        AddCloud(session2, enemy2, CloudCell);
-
-        Dispatch(session2, new SequenceRandom(42), 46, [], CloudCell);
-        Assert.Empty(session2.Terrain.Clouds);
-    }
-
-    /// <summary>
     /// Line 1650: RemoveEffect runs effect 40's handler, so dispelling a
     /// cloud caster's effect 40 as a target clears its cloud
     /// (effhndlr.pas:1138-1205) before the cloud pass, which then finds no

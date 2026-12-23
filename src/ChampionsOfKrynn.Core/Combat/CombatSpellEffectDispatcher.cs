@@ -1086,14 +1086,10 @@ public sealed class CombatSpellEffectDispatcher
         byte casterLevel)
     {
         var progression = owner.Character.Progression;
-        // SOURCE DEFECT (magic.pas:1620-1622): the earlier-class mage
-        // levels count when EarlierClassActive(curChar) is true, the
-        // caster's dual-class state rather than the cloud owner's.
-        // spellTemp2 is a Byte.
-        var ownerLevel = unchecked((byte)(
-            progression.ClassLevels[(int)CharacterClass.Mage] +
-            progression.EarlierClassLevels[(int)CharacterClass.Mage] *
-                (caster.Character.Progression.EarlierClassActive ? 1 : 0)));
+        // PORT DEFECT (user decision 2026-12-23): magic.pas:1620-1622 add the owner's earlier-class mage levels
+        // when EarlierClassActive(curChar) is true; no CoK code ever sets them (dual classing never occurs), so
+        // they are not counted. spellTemp2 is a Byte.
+        var ownerLevel = unchecked((byte)progression.ClassLevels[(int)CharacterClass.Mage]);
         return random.Next(1, 100) <=
             DispelMagicRules.Chance(casterLevel, ownerLevel);
     }

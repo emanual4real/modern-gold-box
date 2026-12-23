@@ -260,9 +260,7 @@ public sealed class AbilityEffectSpellService
         CharacterClass characterClass)
     {
         var index = (int)characterClass;
-        return character.Progression.ClassLevels[index] > 0 ||
-            character.Progression.EarlierClassLevels[index] >
-                character.Progression.DualClassThreshold;
+        return character.Progression.ClassLevels[index] > 0;
     }
 
     private int Roll(byte count, byte sides)

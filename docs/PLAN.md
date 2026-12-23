@@ -229,6 +229,14 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
   (1464-1509). The rule is `Krynn.Core.Magic.CasterLevelRules` over `ICasterLevelSubject`. Per game: DKK's Stored
   Fireball (level 15). CoK's earlier-class levels are no longer counted (user, 2026-12-23): no CoK code ever writes
   `classLevels2` or `dualClassThreshold`, so dual classing never occurs; the fields are only read from files.
+- Decided 2026-12-23 (user): CoK's dual-class machinery is removed. No CoK code ever writes `classLevels2` (the earlier
+  class levels) or `dualClassThreshold` (grep of `origin source/champions-of-krynn/src`), so dual classing never occurs;
+  the source only reads them. `CharacterProgression` no longer has `EarlierClassLevels`, `DualClassThreshold`,
+  `EarlierClassActive`, `CurrentDualClassLevel` or `EffectiveLevel`; each read site counts the plain class level. The
+  port's own save drops both fields, and original-format character files are written with zeros at offsets 215 and
+  257-264 (original DOS saves are not supported as a round trip). Differences from the source are `PORT DEFECT`
+  comments at the sites that changed: caster level, dispel cloud owner level (magic.pas:1620-1622), the ECL mage level
+  (eclmenu.pas:511-513), party strength, the Knight level bucket and the saving throws.
 - Done 2026-12-23: CoK's caster-level moon is passed as an `IRobeMoonSource`
   (no process-wide static). `CombatSession.RobeMoon` carries it in combat (the
   script handler reads the zone 0 moon words); the camp spell command gets it

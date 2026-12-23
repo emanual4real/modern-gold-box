@@ -172,7 +172,7 @@ public sealed class ChampionsCharacterImporter
                 Rolled: progression.ExperienceBonusPerHitPoint),
             new(
                 progression.ClassLevels.ToArray(),
-                progression.EarlierClassLevels.ToArray(),
+                new sbyte[8],
                 progression.HighestLevel,
                 progression.Experience,
                 OldExperience: 0,

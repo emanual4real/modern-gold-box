@@ -44,28 +44,16 @@ public static class MagicSpellRules
             case 0 or 2:
                 return character.Abilities[Ability.Wisdom].Current > 8 &&
                        (character.Progression.ClassLevels[0] > 0 ||
-                        CharacterProgressionEarlierClassActive(
-                            character,
-                            0) ||
-                        character.Progression.ClassLevels[7] > 5 ||
-                        (character.Progression.EarlierClassLevels[7] > 5 &&
-                         character.Progression.EarlierClassActive));
+                        character.Progression.ClassLevels[7] > 5);
             case 1:
                 return character.Abilities[Ability.Wisdom].Current > 8 &&
-                       (character.Progression.ClassLevels[4] > 6 ||
-                        (character.Progression.EarlierClassActive &&
-                         character.Progression.EarlierClassLevels[4] > 6));
+                       character.Progression.ClassLevels[4] > 6;
             case 3:
                 return character.Abilities[Ability.Intelligence].Current > 8 &&
                        (character.Identity.Race != Race.Human ||
                         character.Runtime.Equipped[2] is null ||
                         !inCombat ||
-                        character.Progression.ClassLevels[4] > 8 ||
-                        (character.Progression.EarlierClassActive &&
-                         character.Progression.EarlierClassLevels[4] > 8 &&
-                         (character.Progression.ClassLevels[5] > 0 ||
-                          (character.Progression.EarlierClassActive &&
-                           character.Progression.EarlierClassLevels[5] > 0))));
+                        character.Progression.ClassLevels[4] > 8);
             case 4:
             default:
                 return false;
@@ -267,12 +255,6 @@ public static class MagicSpellRules
             moon,
             usedItem);
     }
-
-    private static bool CharacterProgressionEarlierClassActive(
-        Character character,
-        int classIndex) =>
-        character.Progression.EarlierClassActive &&
-        character.Progression.EarlierClassLevels[classIndex] > 0;
 
     private static void EnsureDeterministicDuration(
         SpellDefinition definition)

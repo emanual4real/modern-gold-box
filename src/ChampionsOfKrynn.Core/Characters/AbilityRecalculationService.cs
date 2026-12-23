@@ -87,10 +87,7 @@ public sealed class AbilityRecalculationService
                 level = CharacterHitPointRules.HitDiceLimitForClass(classIndex) - 1;
             }
 
-            if (classIndex == 4 &&
-                (character.Progression.DualClassThreshold == 0 ||
-                 character.Progression.EarlierClassLevels[4] ==
-                 character.Progression.DualClassThreshold))
+            if (classIndex == 4)
             {
                 level++;
             }
@@ -118,8 +115,6 @@ public sealed class AbilityRecalculationService
 
         for (var classIndex = 0; classIndex < 8; classIndex++)
         {
-            StatBonus(classIndex, character.Progression.EarlierClassLevels[classIndex]);
-
             var level = character.Progression.ClassLevels[classIndex];
             if (level <= 0)
             {
@@ -132,11 +127,7 @@ public sealed class AbilityRecalculationService
                 level = (sbyte)CharacterHitPointRules.HitDiceLimitForClass(classIndex);
             }
 
-            if (level > character.Progression.DualClassThreshold)
-            {
-                level -= character.Progression.DualClassThreshold;
-                StatBonus(classIndex, level);
-            }
+            StatBonus(classIndex, level);
         }
 
         if (countedClasses > 0)

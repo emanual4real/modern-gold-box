@@ -321,28 +321,6 @@ public sealed class CombatAiPolicyTests
     }
 
     [Fact]
-    public void ActiveEarlierClericLevelsAllowTurnUndeadIntent()
-    {
-        var actor = CreateCombatant(1, new(1, 1), CombatSide.Player);
-        actor.Character.Progression.SetClassLevel((int)CharacterClass.Fighter, 5);
-        actor.Character.Progression.SetEarlierClassLevel(
-            (int)CharacterClass.Cleric,
-            3);
-        actor.Character.Progression.DualClassThreshold = 2;
-        var undead = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
-        undead.UndeadLevel = 1;
-        var session = CreateSession(actor, undead);
-
-        var decision = new CombatAiPolicy().Decide(
-            session,
-            actor,
-            100,
-            canTurnUndead: true);
-
-        Assert.Equal(CombatAiIntent.TurnUndead, decision.Intent);
-    }
-
-    [Fact]
     public void TurnUndeadIntentTargetsHighestLevelUndeadInsteadOfNearestEnemy()
     {
         var actor = CreateCombatant(1, new(1, 1), CombatSide.Player);

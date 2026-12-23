@@ -397,8 +397,8 @@ public sealed class Party : IEffectAuraScope
                 adjustedThac0 > 39
                 ? adjustedThac0 - 39
                 : 0;
-            var cleric = member.Progression.EffectiveLevel(0);
-            var mage = member.Progression.EffectiveLevel(5);
+            var cleric = member.Progression.ClassLevels[0];
+            var mage = member.Progression.ClassLevels[5];
             strength += checked(
                 (cleric * 4 +
                  member.CurrentHitPoints +
@@ -424,9 +424,7 @@ public sealed class Party : IEffectAuraScope
         }
 
         return members.Any(member =>
-            member.Progression.ClassLevels[classIndex] > 0 ||
-            member.Progression.EarlierClassLevels[classIndex] > 0 &&
-                member.Progression.EarlierClassActive);
+            member.Progression.ClassLevels[classIndex] > 0);
     }
 
     public void AwardExperience(

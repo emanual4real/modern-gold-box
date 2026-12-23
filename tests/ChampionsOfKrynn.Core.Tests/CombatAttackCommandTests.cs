@@ -1519,42 +1519,6 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
-    public void ActiveEarlierThiefLevelEnablesBackstabAndMultiplier()
-    {
-        var (session, attacker, defender) = CreateEncounter();
-        var progression = new CharacterProgression
-        {
-            BaseThac0 = 40,
-            BaseArmorClass = 7,
-            MovementBase = 12,
-            DualClassThreshold = 4,
-        };
-        progression.SetClassLevel(5, 5);
-        progression.SetEarlierClassLevel(6, 5);
-        attacker.Character.Progression = progression;
-        defender.Character.Progression = new()
-        {
-            BaseThac0 = 40,
-            BaseArmorClass = 7,
-            MovementBase = 12,
-        };
-        defender.RearArmorClass = 15;
-        defender.FlankCount = 2;
-        defender.Facing = CombatFacing.East;
-        attacker.SetPrimaryWeapon(new(2, 1, 4, 0, true));
-
-        var result = new CombatAttackCommand(new SequenceRandom(9, 3))
-            .Execute(
-                session,
-                attacker,
-                defender,
-                new CombatAttackProfile(1, 1, 4));
-
-        Assert.True(result.Backstab);
-        Assert.Equal(9, result.DamageRolled);
-    }
-
-    [Fact]
     public void BackstabMultipliesAfterDefenderHalvesDamage()
     {
         // cbtacts.pas:280-285 CalcWeaponDamage: the defender's condition-5

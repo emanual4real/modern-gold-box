@@ -103,7 +103,7 @@ public sealed class StrengthRecalculationService
     }
 
     private static bool HasWarriorLevel(CharacterProgression progression) =>
-        progression.ClassLevels[2] > 0 || progression.EarlierClassLevels[2] > 0 ||
-        progression.ClassLevels[7] > 0 || progression.EarlierClassLevels[7] > 0 ||
-        progression.ClassLevels[4] > 0 || progression.EarlierClassLevels[4] > 0;
+        progression.ClassLevels[2] > 0 ||
+        progression.ClassLevels[7] > 0 ||
+        progression.ClassLevels[4] > 0;
 }

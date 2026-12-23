@@ -83,19 +83,20 @@ public sealed class CharacterDerivedStatCalculatorTests
     }
 
     [Fact]
-    public void AppliesDeityThac0BonusAndActiveEarlierKnightClass()
+    public void AppliesDeityThac0Bonus()
     {
+        // classcal.pas:197-198 (CoK) and 169-170 (DKK): Kiri-Jolith adds 1 to the THAC0 base.
+        var baseline = CreateCharacter(CharacterClass.Mage, level: 2);
+        new CharacterDerivedStatCalculator().Recalculate(baseline);
         var character = CreateCharacter(
             CharacterClass.Mage,
             level: 2);
         character.Identity.Deity = 3;
-        character.Progression.DualClassThreshold = 1;
-        character.Progression.SetEarlierClassLevel(7, 7);
 
         new CharacterDerivedStatCalculator().Recalculate(character);
 
-        Assert.Equal(46, character.Progression.BaseThac0);
-        Assert.Equal<byte?>(3, character.Runtime.Attacks);
+        Assert.Equal(baseline.Progression.BaseThac0 + 1, character.Progression.BaseThac0);
+        Assert.Equal(baseline.Runtime.Attacks, character.Runtime.Attacks);
         Assert.Equal(0x01, character.Runtime.ClassMask);
     }
 
@@ -478,23 +479,6 @@ public sealed class CharacterDerivedStatCalculatorTests
     }
 
     [Fact]
-    public void RecalculatesThiefSkillsWhenEarlierThiefBecomesActive()
-    {
-        var character = CreateCharacter(
-            CharacterClass.Fighter,
-            level: 5);
-        character.Progression.DualClassThreshold = 4;
-        character.Progression.SetEarlierClassLevel(
-            (int)CharacterClass.Thief,
-            4);
-        character.Abilities[Ability.Dexterity] = new(14, 14);
-
-        new CharacterDerivedStatCalculator().Recalculate(character);
-
-        Assert.Equal(45, character.Runtime.ThiefSkills[0]);
-    }
-
-    [Fact]
     public void SourceHighestLevelOnlyRises()
     {
         var character = CreateCharacter(
@@ -508,33 +492,20 @@ public sealed class CharacterDerivedStatCalculatorTests
     }
 
     [Fact]
-    public void RecalculatesKnightLevelBucketAcrossCurrentAndEarlierLevels()
+    public void RecalculatesKnightLevelBucketFromTheCurrentKnightLevel()
     {
-        // effhndlr.pas:2028-2031 combines active earlier Knight level
-        // with current Knight level, subtracts one, divides by five, and adds one.
+        // effhndlr.pas:2028-2031 takes the Knight level, subtracts one, divides by five, and adds one. The earlier
+        // Knight level the source also adds is not counted (no CoK code sets it; user decision 2026-12-23).
         for (var current = 0; current <= 12; current++)
         {
-            for (var earlier = 0; earlier <= 12; earlier++)
-            {
-                foreach (var active in new[] { false, true })
-                {
-                    var character = CreateCharacter(
-                        CharacterClass.Knight,
-                        checked((sbyte)current));
-                    character.Progression.SetEarlierClassLevel(
-                        (int)CharacterClass.Knight,
-                        checked((sbyte)earlier));
-                    character.Progression.DualClassThreshold =
-                        active ? (sbyte)(-1) : (sbyte)127;
+            var character = CreateCharacter(
+                CharacterClass.Knight,
+                checked((sbyte)current));
 
-                    CharacterDerivedStatCalculator.RecalculateLevelBucket(character);
+            CharacterDerivedStatCalculator.RecalculateLevelBucket(character);
 
-                    var earlierContribution = active ? earlier : 0;
-                    var combined = earlierContribution + current - 1;
-                    var expected = checked((byte)((combined / 5) + 1));
-                    Assert.Equal(expected, character.Progression.LevelBucket);
-                }
-            }
+            var expected = checked((byte)(((current - 1) / 5) + 1));
+            Assert.Equal(expected, character.Progression.LevelBucket);
         }
     }
 

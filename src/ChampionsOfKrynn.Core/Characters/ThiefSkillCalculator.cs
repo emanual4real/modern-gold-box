@@ -68,8 +68,7 @@ public sealed class ThiefSkillCalculator
                 "Thief skill Dexterity adjustments require a score from 9 to 19.");
         }
 
-        var baseLevel = character.Progression.EffectiveLevel(
-            (int)CharacterClass.Thief);
+        var baseLevel = character.Progression.ClassLevels[(int)CharacterClass.Thief];
         var hasSkill1Boost = false;
         var hasAllSkillsBoost = false;
         foreach (var item in character.Inventory)

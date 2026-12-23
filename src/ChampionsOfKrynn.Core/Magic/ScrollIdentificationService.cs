@@ -40,8 +40,5 @@ public sealed class ScrollIdentificationService
 
     private static bool CanClericRead(Character character) =>
         character.Progression.ClassLevels[
-            (int)CharacterClass.Cleric] > 0 ||
-        character.Progression.EarlierClassLevels[
-            (int)CharacterClass.Cleric] >
-            character.Progression.DualClassThreshold;
+            (int)CharacterClass.Cleric] > 0;
 }

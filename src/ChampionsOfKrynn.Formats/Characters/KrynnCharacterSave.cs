@@ -75,7 +75,6 @@ public sealed record KrynnProgressionSave(
     byte LevelBucket,
     byte BaseThac0,
     sbyte HighestLevel,
-    sbyte DualClassThreshold,
     byte DrainedLevels,
     byte DrainedHitPoints,
     byte MovementBase,
@@ -85,8 +84,7 @@ public sealed record KrynnProgressionSave(
     int Experience,
     ushort ExperienceAward,
     byte ExperienceBonusPerHitPoint,
-    IReadOnlyList<sbyte> ClassLevels,
-    IReadOnlyList<sbyte> EarlierClassLevels);
+    IReadOnlyList<sbyte> ClassLevels);
 
 public sealed record KrynnAppearanceSave(
     byte IconDimensions,
