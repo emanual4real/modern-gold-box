@@ -52,7 +52,8 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
     /// magic.pas:InitSpellFns (75-, 2826-): installs the handler of a spell (GDVars.spellServices.handlers[spell]); the spells are
     /// registered as they are ported. <see cref="SpellNoEffect"/> is the handler of the unused slots.
     /// </summary>
-    // Unimplemented: the handlers of the spells not yet ported (queue B5 onward) and the camp target selector.
+    // Audited 2026-12-23: every spell id of magic.pas:InitSpellFns that does something has a handler (spell 36 is SpellNoEffect there);
+    // Remove Curse (43 and 89) was missing and is registered now. Unimplemented: the camp target selector.
     public void Register(byte spell, Action handler) => handlers[spell] = handler;
 
     /// <summary>magic.pas:InitSpellFns: the handlers this port has so far (the unused slot's, which does nothing).</summary>

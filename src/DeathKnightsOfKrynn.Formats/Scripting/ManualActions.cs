@@ -38,8 +38,8 @@ public enum AttackOutcome
 /// What the player's turn does to the fight, with no screen: the choices of the combat menu (combat.pas:CombatMenu, 330-372), the move menu's
 /// steps, the aim menu's targets and the attack itself, each from the source's routine of that name. The screen asks the player and calls these.
 /// </summary>
-// Unimplemented: Use, Cast, Turn, Yell, View and Speed of the combat menu; the aim menu's manual cursor (cbtacts.pas:1517-1663); the sweep
-// attack (FightAiServices.SweepAttack); the attack-of-opportunity and missile animations (E3).
+// Audited 2026-12-23: Use, Cast, Turn, Yell, View, Speed and the aim menu's manual cursor are built (CombatControl drives them).
+// Unimplemented: the sweep attack (FightAiServices.SweepAttack); the attack-of-opportunity and missile animations (E3).
 public sealed class ManualActions
 {
     private const int NorthEast = 1;

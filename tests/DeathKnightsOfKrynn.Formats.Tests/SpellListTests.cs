@@ -328,6 +328,20 @@ public sealed class SpellListTests
         Assert.Equal(["has an item un-cursed"], recorded.Texts);
     }
 
+    // magic.pas:2875 and 2936: spells 43 and 89 both run SpellRemoveCurse when cast.
+    [Theory]
+    [InlineData(43)]
+    [InlineData(89)]
+    public void CastingRemoveCurseRunsItsHandler(byte spell)
+    {
+        var (caster, target) = Curse(t => { t.Character = t.Character.With(_w => { _w.Effects = [new Effect(43, 5, 0, 0)]; }); return t; });
+        caster.InitSpellFns();
+
+        caster.CastSpell(spell, false, true, () => true, () => false, () => { }, () => false);
+
+        Assert.Empty(target.Character.Effects);
+    }
+
     [Fact]
     public void RemoveCurseLiftsBestowCurseFirst()
     {

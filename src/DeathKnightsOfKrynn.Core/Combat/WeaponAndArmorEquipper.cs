@@ -8,9 +8,8 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// equipment state is the source's <c>equipped[]</c> and <c>handsEquipped</c>, which the routine reads while
 /// <c>RecalcStats</c> and <c>ToggleReadyItem</c> change them, so the implementation owns it.
 /// </summary>
-// Unimplemented: every member. ViewChar.ToggleReadyItem (readying or unreadying an item), CharHlp.RecalcStats (which
-// refreshes equipped[] and handsEquipped; DKK charhlp.pas:709-745), CharHlp.CountTargets (charhlp.pas:1386-1412),
-// CbtActs.RecalcAttacksLeft (ported as AttackRates) and CharHlp.CombatPrintCreatureInfo.
+// Audited 2026-12-23: ToggleReadyItem, RecalcStats, CountTargets and RecalcAttacksLeft are ported (CreatureEquipment, CharacterStats,
+// AttackRates) and wired in FightAiServices. Unimplemented: CharHlp.CombatPrintCreatureInfo, the screen's.
 public interface IEquipmentServices
 {
     /// <summary>cr^.equipped[slot].</summary>

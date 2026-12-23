@@ -9,10 +9,9 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// What the fight loop needs from the rest of the game, each the source's call named beside it. The port does not hold
 /// these systems yet (effects, the clock, the view, the menus and the AI), so the host supplies them.
 /// </summary>
-// Unimplemented: every member. They are FxEngine.TriggerEffectsWithCondition and its callers, FxEngine.RemoveEffectsHp0,
-// FxEngine.CountDownAreaEffects, FxEngine.ConsiderTerrainEffects, GameTime.AdvanceTime, CharHlp.BandageDying,
-// CharHlp.RecalcStats, CbtActs.UseLeadership, CombatSt.CombatStart's screen, CombatAi.CombatAiControl,
-// Combat.ManualControl, the turn display (DisplayMapViewCentered, RecalcStats), CbtMap.ScrollView, MenuCore.YesNoMenu, the cloud and arena cleanup and Combat.AgingDeaths.
+// Audited 2026-12-23: FightAiServices and FightServices implement these services (effects, area and terrain upkeep, bandaging, aging
+// deaths, leadership, the AI turn and the manual turn). What they leave out is display only: the turn display and scroll, the combat
+// start screen and the yes-no menu of the end of the round (see their headers).
 public interface ICombatLoopServices : IRoundStartServices
 {
     /// <summary>CbtActs.UseLeadership and CombatSt.CombatStart (combat.pas:99-100).</summary>

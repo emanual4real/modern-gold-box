@@ -8,9 +8,8 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 
 /// <summary>What an attack needs from the rest of the game, each the source's call named beside it.</summary>
 // FightAiServices answers the effects (TriggerEffectsWithCondition, RemoveInvisibility, RemoveEffectsHp0).
-// Unimplemented: CharHlp.RemoveSpell, the zone's attack modifiers (zone1^.modPartyThac0 and modMonThac0), and the
-// displays and sounds of CbtActs.ProcessAttackResult, CbtMap.CombatIconVisible, CbtMap.CreatureDowned and
-// CbtActs.AnimateMissile.
+// Audited 2026-12-23: RemoveSpell and the zone's attack modifiers are ported (FightAiServices). Unimplemented: the displays and sounds of
+// CbtActs.ProcessAttackResult, CbtMap.CombatIconVisible, CbtMap.CreatureDowned and CbtActs.AnimateMissile are the screen's (CombatView).
 public interface IAttackServices
 {
     /// <summary>FxEngine.TriggerEffectsWithCondition(condition, creature); the effects may change the attack state and the creature.</summary>

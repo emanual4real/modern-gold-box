@@ -169,9 +169,11 @@ public interface IEffectServices : IRobeMoonSource
 /// (229-235), AddEffect (683-702), RemoveEffect (237-270), AddEffectWithMessage (1065-1085), KillCreature (208-227) and
 /// RemoveEffectsHp0 (732-742). Which effects answer to a condition is a table; what each does is a handler, registered by id.
 /// </summary>
-// Unimplemented: every handler but the few <see cref="BasicEffectHandlers"/> registers; an effect with no handler does nothing
-// when it fires (the source calls a handler for each of the 119 ids). The callers of CallItemHandler (Magic's curse removal);
-// the messages and the pauses.
+// Audited 2026-12-23: the handlers are registered by BasicEffectHandlers, StatusEffectHandlers, DamageEffectHandlers and the other
+// *EffectHandlers. Of the 113 numbered slots of effhndlr.pas:InitEffectHandlers, 24 have no registration here: EffNone (5, 12, 14, 16, 19, 38, 43,
+// 44, 46, 51, 61, 82, 102, 116, 119, 120), EffNoneB (40), EffNoneC (56) or empty procedures (55 EffPoisoned, 91 EffWantsToKill, 109 EffLayOnHandsUsed,
+// 113 Frost Giant Strength, 9 EffMagicalBoots), so there is nothing to port; effect 6 (EffEndActions) was missing and is registered now.
+// Unimplemented: the callers of CallItemHandler (Magic's curse removal), the pauses.
 public sealed class EffectEngine
 {
     // gdconsts/fxengine.pas:331-514: the effects each condition fires, in order (conditions 0, 13 and 22-24 fire none).

@@ -14,9 +14,9 @@ namespace DeathKnightsOfKrynn.Presentation;
 /// menu on the bottom lines, the creature's panel on the right, and the commands carried out through <see cref="ManualActions"/>. It never
 /// blocks: <see cref="Turn"/> yields while it waits, and the host feeds it <see cref="PressKey"/> and <see cref="Advance"/>.
 /// </summary>
-// Unimplemented: the commands Use, Cast, Turn, Yell, View and Speed (they are not offered); the aim menu's Manual cursor; the extended keys
-// Alt-M (magic), Ctrl-P and Ctrl-^ (end the round), and the victory cheat; the second panel line of CombatPrintCreatureInfo for the readied
-// weapon's description (PrintItemString); the cursor icon and the move and missile animations (E3).
+// Audited 2026-12-23: every command of the menu (Move, Aim, Use, Cast, Turn, Guard, Quick, Delay, Bandage, Yell, View, Speed, End) and the aim
+// menu's Manual cursor are built. Unimplemented: the extended keys Alt-M (magic), Ctrl-P and Ctrl-^ (end the round), and the victory cheat;
+// the second panel line of CombatPrintCreatureInfo for the readied weapon's description (PrintItemString); the move and missile animations (E3).
 public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalMenuView menu, CombatView view, FightSession fight, byte textDelay = 4) : IManualControl
 {
     /// <summary>gdconsts.pas:commandChoices (1241).</summary>

@@ -13,13 +13,9 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// 587-675, and charhlp.pas:InflictDamage, lines 1323-1351). The dice are the
 /// shared <see cref="DiceRoller"/>: DKK's RollDice is CoK's.
 /// </summary>
-// Unimplemented: the effect handlers the source runs inside a saving throw
-// (condition 12: Protection from Evil, Shield, Resist Fire and Cold, Prayer,
-// Cursed, Bark Skin and others) and inside an attack roll (condition 16:
-// Invisible, Blinking, Magic Cloak and others), fxengine.pas:447-495. A throw
-// or attack here uses the plain roll, so those spells and items do nothing yet.
-// Also unimplemented: the combat state InflictDamage keeps while a fight is on
-// (dying turns, team counts, initiative).
+// Audited 2026-12-23: the effects of the saving-throw condition (12) run in FightAiServices.RollSavingThrow, and the attack-roll conditions
+// (10 and 16) in AttackResolver; RollEffectHandlers holds those handlers. Also unimplemented: the combat state InflictDamage keeps while a
+// fight is on (dying turns, team counts, initiative) is the caller's (FightAiServices).
 public sealed class CombatRolls(IRandom random)
 {
     // charhlp.pas:PrintArmorClass shows 60 minus the stored armor class.

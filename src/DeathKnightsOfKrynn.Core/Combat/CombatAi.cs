@@ -8,11 +8,9 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// <summary>
 /// What a turn under computer control needs from the rest of the game, each the source's call named beside it.
 /// </summary>
-// Unimplemented: every member. The ones that decide a turn are CombatAi.AiMoveAttack (combatai.pas:389-482, with AiMoveStep
-// and AiCanStep), CombatAi.EquipWeaponAndArmor (608-722) and CombatAi.CalcWeaponPriority (583-601), which need the item
-// tables and the arena; CombatAi.PickCastableSpell (148-217) and CbtActs.CastSpellCombat, which need the spell table;
-// CbtActs.AcquireTarget, FindTurnUndeadTarget and CombatTurnUndead; the effects engine (RemoveAiEffects, the
-// MORALE_CHECK condition, PutOutOfPlayWithStatus); and the keyboard (CheckKeystroke, 501-532).
+// Audited 2026-12-23: AiMoveAttack, EquipWeaponAndArmor, CalcWeaponPriority, PickCastableSpell (SpellPicker), target finding, turn undead
+// and the effects engine are ported and wired in FightAiServices. Unimplemented: the keyboard (CheckKeystroke, combatai.pas:501-532),
+// which is always false in a computer fight.
 public interface ICombatAiServices
 {
     /// <summary>GDVars.undeadCount.</summary>

@@ -58,6 +58,18 @@ public sealed class EffectEngineTests
         Assert.Equal(0, creature.Initiative);
     }
 
+    // effhndlr.pas:1846 and 677-683: ENTANGLED is registered with EffEndActions, so an entangled creature loses its actions at turn start.
+    [Fact]
+    public void AnEntangledCreatureLosesItsActionsAtTurnStart()
+    {
+        var creature = Creature(1, 10, new Effect(6, 3, 0, 0));
+        creature.Initiative = 4;
+
+        Services(true, creature).Effects.Trigger(7, creature);
+
+        Assert.Equal(0, creature.Initiative);
+    }
+
     [Fact]
     public void AConditionFiresOnlyItsOwnEffectsInOrder()
     {

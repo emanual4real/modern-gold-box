@@ -4,7 +4,7 @@ using DeathKnightsOfKrynn.Core.Characters;
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 // magic.pas (DKK): the damage spells.
-// Unimplemented: the messages ("is slain", "drops dead", "disintegrates", "is unaffected"), the scroll of the view to a fireball's cell
+// The messages are printed through engine.Messages (audited 2026-12-23). Unimplemented: the scroll of the view to a fireball's cell
 // (CbtMap.ScrollView) and the lightning bolt's animation (see SpellShapes).
 public sealed partial class SpellCaster
 {

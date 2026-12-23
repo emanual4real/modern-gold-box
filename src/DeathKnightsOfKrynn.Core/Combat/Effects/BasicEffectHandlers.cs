@@ -17,6 +17,7 @@ internal static class BasicEffectHandlers
     private const byte SeeInvisible = 24;
     private const byte InvisibleFlag = 0x40;
     private const byte Charm = 11;
+    private const byte Entangled = 6;
     private const byte Befuddled = 27;
     private const byte StinkingCough = 30;
     private const byte Helpless = 31;
@@ -28,6 +29,8 @@ internal static class BasicEffectHandlers
     {
         engine.Register(Bless, BlessHandler);
         engine.Register(Charm, CharmHandler);
+        // effhndlr.pas:1846: ENTANGLED has EffEndActions, as Befuddled, Helpless, Held and Sleep do.
+        engine.Register(Entangled, EndActions);
         engine.Register(Befuddled, EndActions);
         engine.Register(Invisible, InvisibleHandler);
         engine.Register(InvisibleByFlag, InvisibleByFlagHandler);

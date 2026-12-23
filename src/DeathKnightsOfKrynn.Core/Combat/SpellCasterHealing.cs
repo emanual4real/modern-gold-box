@@ -23,6 +23,9 @@ public sealed partial class SpellCaster
     private void RegisterHealing()
     {
         Register(3, SpellCureLightWounds);
+        // magic.pas:2875 and 2936: Remove Curse (cleric, 43) and its gift (89) are SpellRemoveCurse.
+        Register(43, () => SpellRemoveCurse());
+        Register(89, () => SpellRemoveCurse());
         Register(7, SpellResurrection);
         Register(17, SpellRestoration);
         Register(37, SpellCureBlindness);

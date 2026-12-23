@@ -1,9 +1,8 @@
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 // magic.pas (DKK): the protection spells. All but Bless, Fire Shield, Mirror Image and Prayer only resolve the spell on its targets.
-// Unimplemented: the messages they print ("is Protected", "is Shielded", "is Bless", "is cold resistant", "is blinking", "duplicated", "praying", the
-// Fire Shield's "is protected") and the Fire Shield menu (MenuCore.EnableChoices, MenuHorizontal, YesNoMenu), which are the callbacks
-// <see cref="FlameChoice"/> and <see cref="ConfirmFlameAbort"/>.
+// The messages they print are printed through engine.Messages (audited 2026-12-23). Unimplemented: the Fire Shield menu (MenuCore.EnableChoices,
+// MenuHorizontal, YesNoMenu), which are the callbacks <see cref="FlameChoice"/> and <see cref="ConfirmFlameAbort"/>, and Barkskin's effect-name text.
 public sealed partial class SpellCaster
 {
     private const byte FireShieldHot = 50;

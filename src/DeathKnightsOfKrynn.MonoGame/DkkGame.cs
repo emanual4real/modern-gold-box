@@ -235,7 +235,7 @@ public sealed class DkkGame : GoldBoxHost
     }
 
     // What the player does not show itself (eclvm.pas:EclPicture 502-533, EclClearBox 1272-1284, EclLoadFiles).
-    // Unimplemented: pictures other than 255 (the portraits, A5), the fight and the shops.
+    // The portraits (eclvm.pas:EclPicture), the fight and the shops are played below. Unimplemented: the 3D monster sprite (see ShowMonster).
     private void OnScriptEvent(ScriptEvent item)
     {
         switch (item)
