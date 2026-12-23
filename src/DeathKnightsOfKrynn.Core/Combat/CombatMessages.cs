@@ -49,6 +49,11 @@ public static class CombatMessageText
     public const string Zapped = "gets zapped";
     public const string Poisoned = "is poisoned";
     public const string Drained = "gets drained";
+    public const string CanSee = "can see";
+    public const string RegainsIntellect = "regains intellect";
+    public const string Unpoisoned = "is unpoisoned";
+    public const string Raised = "is raised";
+    public const string Resurrected = "is ressurected";
 }
 
 /// <summary>

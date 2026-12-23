@@ -6,9 +6,8 @@ using DeathKnightsOfKrynn.Core.Characters;
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 // magic.pas (DKK): the cures and healing spells.
-// Unimplemented: the messages they print through PrintNameStringAnim and PrintCreatureMessage ("can see", "is healed", "is un-poisoned",
-// "is raised", "is resurrected", "regains intellect") and the redraw of the party panel. AnnounceHealStatus (magic.pas:1321, 2105, 2235)
-// is ported in CombatMessageRules; the three cure spells that call it are not yet wired to it.
+// The messages ("can see", "is healed", "is unpoisoned", "is raised", "is ressurected", "regains intellect", and the cure spells' heal
+// status) are printed through engine.Messages. Unimplemented: the redraw of the party panel.
 public sealed partial class SpellCaster
 {
     private const byte Blind = 33;
@@ -43,8 +42,17 @@ public sealed partial class SpellCaster
 
     private bool PriestOfTheHealingGod => DeityRules.HealsBonus(Caster.Character.Identity.Deity);
 
-    private void Restore(RoundCreature target, int hitPoints) =>
+    private bool Restore(RoundCreature target, int hitPoints) =>
         engine.RestoreHitPoints(target, unchecked((byte)hitPoints), false);
+
+    // The three cure spells announce how well the target is healed (magic.pas:1321, 2105, 2235).
+    private void RestoreAndAnnounce(RoundCreature target, int hitPoints)
+    {
+        if (Restore(target, hitPoints))
+        {
+            CombatMessageRules.AnnounceHealStatus(engine.Messages, target);
+        }
+    }
 
     /// <summary>magic.pas:SpellCureLightWounds (1313-): the first target heals 1d8, and 1d8 more for deity 4.</summary>
     public void SpellCureLightWounds()
@@ -57,7 +65,7 @@ public sealed partial class SpellCaster
         var bonus = PriestOfTheHealingGod ? engine.Roll(1, 8) : 0;
         if (First is { } target)
         {
-            Restore(target, bonus + engine.Roll(1, 8));
+            RestoreAndAnnounce(target, bonus + engine.Roll(1, 8));
         }
     }
 
@@ -72,7 +80,7 @@ public sealed partial class SpellCaster
         var bonus = PriestOfTheHealingGod ? engine.Roll(1, 8) : 0;
         if (First is { } target)
         {
-            Restore(target, bonus + (engine.Roll(2, 8) + 1));
+            RestoreAndAnnounce(target, bonus + (engine.Roll(2, 8) + 1));
         }
     }
 
@@ -87,7 +95,7 @@ public sealed partial class SpellCaster
 
         if (First is { } target)
         {
-            Restore(target, bonus + engine.Roll(3, 8));
+            RestoreAndAnnounce(target, bonus + engine.Roll(3, 8));
         }
     }
 
@@ -101,9 +109,13 @@ public sealed partial class SpellCaster
             return;
         }
 
-        engine.RemoveEffectWithMessage(target, Blind);
+        if (engine.RemoveEffectWithMessage(target, Blind))
+        {
+            engine.Messages.CreatureMessage(target, CombatMessageText.CanSee, false);
+        }
         if (engine.RemoveEffectWithMessage(target, Feebleminded))
         {
+            engine.Messages.CreatureMessage(target, CombatMessageText.RegainsIntellect, false);
             engine.RecalcAbility(target, Intelligence);
             engine.RecalcAbility(target, Wisdom);
         }
@@ -111,7 +123,10 @@ public sealed partial class SpellCaster
         var value = (int)engine.Roll(1, 4);
         var hit = target.Character.HitPoints;
         value = hit.Current + value > hit.Maximum ? 0 : hit.Maximum - hit.Current - value;
-        Restore(target, value);
+        if (Restore(target, value))
+        {
+            engine.Messages.CreatureMessage(target, CombatMessageText.Healed, false);
+        }
     }
 
     /// <summary>magic.pas:SpellPotionOfHealing (2138-): 2d4 + 2.</summary>
@@ -119,7 +134,10 @@ public sealed partial class SpellCaster
     {
         if (First is { } target)
         {
-            Restore(target, engine.Roll(2, 4) + 2);
+            if (Restore(target, engine.Roll(2, 4) + 2))
+            {
+                engine.Messages.NameAnimation(target, true, CombatMessageText.Healed);
+            }
         }
     }
 
@@ -129,9 +147,9 @@ public sealed partial class SpellCaster
     /// <summary>magic.pas:SpellCureBlindness (1725-): ends the first target's blindness.</summary>
     public void SpellCureBlindness()
     {
-        if (First is { } target)
+        if (First is { } target && engine.RemoveEffectWithMessage(target, Blind))
         {
-            engine.RemoveEffectWithMessage(target, Blind);
+            engine.Messages.NameAnimation(target, true, CombatMessageText.CanSee);
         }
     }
 
@@ -159,6 +177,7 @@ public sealed partial class SpellCaster
             target.Character.Status = CreatureStatus.Okay;
             target.Character.Enabled = true;
             target.Character.HitPoints.Current = target.Character.HitPoints.Maximum;
+            engine.Messages.CreatureMessage(target, CombatMessageText.Resurrected, true);
         }
     }
 
@@ -188,6 +207,7 @@ public sealed partial class SpellCaster
             target.Character.Abilities = abilities;
             engine.RecalcAbility(target, Constitution);
             target.Character.HitPoints.Current = 1;
+            engine.Messages.CreatureMessage(target, CombatMessageText.Raised, true);
         }
     }
 
@@ -218,8 +238,13 @@ public sealed partial class SpellCaster
             engine.RemoveEffect(target, SlowPoisonEnd);
             engine.RemoveEffect(target, SlowPoisonHit);
             State.EffectLock = 0;
+            engine.Messages.CreatureMessage(target, CombatMessageText.Unpoisoned, true);
             target.Character.Enabled = true;
             target.Character.Status = CreatureStatus.Okay;
+        }
+        else
+        {
+            engine.Messages.CreatureMessage(target, CombatMessageText.Unaffected, true);
         }
     }
 

@@ -67,6 +67,31 @@ public sealed class SpellHealingTests
         Assert.Equal(expected, target.Character.HitPoints.Current);
     }
 
+    private static string[] Said(DeathKnightsOfKrynn.Core.Combat.EffectEngine engine) =>
+        [.. ((CombatCueLog)engine.Messages).Cues.Select(cue => cue.Text)];
+
+    // magic.pas:1321, 2038-2052: a cure spell announces how well the target is healed; Heal says "is healed" without the status.
+    [Fact]
+    public void ACureSpellAnnouncesTheHealStatusAndPotionOfHealingSaysHealed()
+    {
+        var (caster, engine, _) = Setup();
+        caster.SpellCureLightWounds();
+        Assert.Equal(["is partially healed"], Said(engine));
+
+        var (potion, potionEngine, _) = Setup();
+        potion.SpellPotionOfHealing();
+        Assert.Equal(["is healed"], Said(potionEngine));
+    }
+
+    // magic.pas:2282 and 2196-2200.
+    [Fact]
+    public void NeutralizePoisonSaysWhatItDid()
+    {
+        var (caster, engine, _) = Setup();
+        caster.SpellNeutralizePoison();
+        Assert.Equal(["is unaffected"], Said(engine));
+    }
+
     [Fact]
     public void TheCuresDoNothingWithNoTargets()
     {
