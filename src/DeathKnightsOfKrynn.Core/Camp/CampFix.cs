@@ -367,12 +367,9 @@ public sealed class CampFix(EffectEngine engine, GameTime time, IReadOnlyList<Ro
 
             if (StoneToFleshCount > 0 && member.Character.Status == CreatureStatus.Stoned)
             {
-                member.Character = member.Character with
-                {
-                    Status = CreatureStatus.Okay,
-                    Enabled = true,
-                    HitPoints = member.Character.HitPoints with { Current = 1 },
-                };
+                member.Character.Status = CreatureStatus.Okay;
+                member.Character.Enabled = true;
+                member.Character.HitPoints = member.Character.HitPoints with { Current = 1 };
                 host.Announce(member, FleshMessage);
                 StoneToFleshCount--;
             }
@@ -381,11 +378,12 @@ public sealed class CampFix(EffectEngine engine, GameTime time, IReadOnlyList<Ro
             {
                 if (member.Character.HitPoints.Current == 0)
                 {
-                    member.Character = member.Character with { HitPoints = member.Character.HitPoints with { Current = 1 } };
+                    member.Character.HitPoints = member.Character.HitPoints with { Current = 1 };
                 }
 
                 RemoveLocked(member, Poisoned, SlowPoisonEnd, SlowPoisonHit);
-                member.Character = member.Character with { Enabled = true, Status = CreatureStatus.Okay };
+                member.Character.Enabled = true;
+                member.Character.Status = CreatureStatus.Okay;
                 host.Announce(member, DetoxifiedMessage);
                 NeutralizePoisonCount--;
             }

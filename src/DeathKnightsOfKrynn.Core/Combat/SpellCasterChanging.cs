@@ -148,12 +148,9 @@ public sealed partial class SpellCaster
         else if (CharacterRules.HasEffect(target.Character, PoisonedEffect) is not null)
         {
             var hit = target.Character.HitPoints;
-            target.Character = target.Character with
-            {
-                HitPoints = hit.Current == 0 ? hit with { Current = 1 } : hit,
-                Status = CreatureStatus.Okay,
-                Enabled = true,
-            };
+            target.Character.HitPoints = hit.Current == 0 ? hit with { Current = 1 } : hit;
+            target.Character.Status = CreatureStatus.Okay;
+            target.Character.Enabled = true;
             ResolveSpell(State.CurrentSpellIndex, 255, true, 0, 0);
             EffectEngine.AddEffect(target, SlowPoisonHitEffect, 10, 255, true);
         }
@@ -292,7 +289,7 @@ public sealed partial class SpellCaster
     {
         var identity = Caster.Character.Identity;
         var age = identity.Age - (engine.Roll(1, 4) + 1);
-        Caster.Character = Caster.Character with { Identity = identity with { Age = (ushort)Math.Max(age, 18) } };
+        Caster.Character.Identity = identity with { Age = (ushort)Math.Max(age, 18) };
     }
 
     /// <summary>

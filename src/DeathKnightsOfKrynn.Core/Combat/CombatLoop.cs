@@ -275,7 +275,7 @@ public sealed class CombatLoop(
                 creature.DyingTurns++;
                 if (creature.DyingTurns > 9)
                 {
-                    creature.Character = creature.Character with { Status = CreatureStatus.Dead };
+                    creature.Character.Status = CreatureStatus.Dead;
                 }
             }
         }
@@ -304,10 +304,7 @@ public sealed class CombatLoop(
                 creature.Character.Status == CreatureStatus.Okay)
             {
                 // A charmed member that is okay runs while more than one monster stands.
-                creature.Character = creature.Character with
-                {
-                    Status = teamCount[EnemySide] > 1 ? CreatureStatus.Running : CreatureStatus.Okay,
-                };
+                creature.Character.Status = teamCount[EnemySide] > 1 ? CreatureStatus.Running : CreatureStatus.Okay;
             }
 
             services.RemoveEffectsAtZeroHitPoints(creature);

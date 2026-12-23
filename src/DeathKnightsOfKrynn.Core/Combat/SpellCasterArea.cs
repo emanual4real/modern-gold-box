@@ -177,12 +177,9 @@ public sealed partial class SpellCaster
     {
         if (First is { } target && target.Character.Status == CreatureStatus.Stoned)
         {
-            target.Character = target.Character with
-            {
-                Status = CreatureStatus.Okay,
-                Enabled = true,
-                HitPoints = target.Character.HitPoints with { Current = 1 },
-            };
+            target.Character.Status = CreatureStatus.Okay;
+            target.Character.Enabled = true;
+            target.Character.HitPoints = target.Character.HitPoints with { Current = 1 };
             if (engine.Combat.InCombat)
             {
                 var downed = engine.Combat.Downed;

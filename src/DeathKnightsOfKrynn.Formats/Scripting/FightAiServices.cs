@@ -282,14 +282,11 @@ internal sealed class FightAiServices(
 
         // fxengine.pas:717: arenaLoc[slot].size := 0, so the creature leaves the arena.
         creature.IconSize = 0;
-        creature.Character = creature.Character with
-        {
-            Enabled = false,
-            Status = status,
-            HitPoints = status == CreatureStatus.Running
+        creature.Character.Enabled = false;
+        creature.Character.Status = status;
+        creature.Character.HitPoints = status == CreatureStatus.Running
                 ? creature.Character.HitPoints
-                : creature.Character.HitPoints with { Current = 0 },
-        };
+                : creature.Character.HitPoints with { Current = 0 };
         CombatAi.EndActions(creature);
     }
 

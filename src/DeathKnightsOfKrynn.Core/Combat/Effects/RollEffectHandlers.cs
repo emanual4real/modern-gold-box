@@ -74,14 +74,11 @@ internal static class RollEffectHandlers
     internal static void ChangeArmorClass(RoundCreature creature, int shownChange, int rearShownChange)
     {
         var combat = creature.Character.Combat;
-        creature.Character = creature.Character with
-        {
-            Combat = combat with
+        creature.Character.Combat = combat with
             {
                 FrontArmorClass = combat.FrontArmorClass + shownChange,
                 RearArmorClass = combat.RearArmorClass + rearShownChange,
-            },
-        };
+            };
     }
 
     // EffSetAttackDamage (fixed dice attack), in combat: the damage is a d6 and the strength damage adjustment plus 2 plus the

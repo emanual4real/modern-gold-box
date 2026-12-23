@@ -120,7 +120,7 @@ public static class CombatRules
     public static void ClearTarget(RoundCreature creature)
     {
         ArgumentNullException.ThrowIfNull(creature);
-        creature.Character = creature.Character with { Combat = creature.Character.Combat with { QuickFight = 1 } };
+        creature.Character.Combat = creature.Character.Combat with { QuickFight = 1 };
         if (creature.Target is { } target && target.Character.Combat.Side == creature.Character.Combat.Side)
         {
             creature.Target = null;
@@ -170,7 +170,8 @@ public static class CombatRules
         {
             if (creature.Character.Combat.Side == 1)
             {
-                creature.Character = creature.Character with { Enabled = false, Status = CreatureStatus.Dead };
+                creature.Character.Enabled = false;
+                creature.Character.Status = CreatureStatus.Dead;
                 creature.IconSize = 0;
             }
 

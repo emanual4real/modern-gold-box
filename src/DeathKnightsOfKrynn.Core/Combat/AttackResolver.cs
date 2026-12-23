@@ -320,7 +320,7 @@ public sealed class AttackResolver(
                     Dice = weapon.DamageDiceLarge,
                     Modifier = unchecked((sbyte)(current[0].Modifier - (sbyte)weapon.DamageModifier + (sbyte)weapon.DamageModifierLarge)),
                 };
-                attacker.Character = attacker.Character with { Combat = attacker.Character.Combat with { Current = current } };
+                attacker.Character.Combat = attacker.Character.Combat with { Current = current };
             }
 
             RecalcStats(defender);

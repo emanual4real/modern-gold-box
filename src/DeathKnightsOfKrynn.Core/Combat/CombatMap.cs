@@ -372,7 +372,7 @@ public sealed class CombatMap(
                 found = true;
                 if (apply)
                 {
-                    creature.Character = creature.Character with { Status = CreatureStatus.Unconscious };
+                    creature.Character.Status = CreatureStatus.Unconscious;
                     creature.DyingTurns = 0;
                     apply = false;
                 }

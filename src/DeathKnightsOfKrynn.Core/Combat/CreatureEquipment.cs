@@ -105,10 +105,7 @@ public sealed class CreatureEquipment : IEquipmentServices
         set
         {
             handsEquipped = value;
-            creature.Character = creature.Character with
-            {
-                Combat = creature.Character.Combat with { HandsEquipped = value },
-            };
+            creature.Character.Combat = creature.Character.Combat with { HandsEquipped = value };
         }
     }
 
@@ -263,7 +260,7 @@ public sealed class CreatureEquipment : IEquipmentServices
 
     // Writes the readied flags into the creature's character, as the source sets item^.equipped.
     private void Store() =>
-        creature.Character = creature.Character with { Items = Rebuilt() };
+        creature.Character.Items = Rebuilt();
 
     private Item[] Rebuilt() =>
         [.. items.Select((item, index) => item.Equipped == readied[index] ? item : item with { Equipped = readied[index] })];

@@ -285,7 +285,7 @@ public sealed class TempleServices(EffectEngine engine, ITempleHost host)
 
         if (creature.Character.HitPoints.Current == 0)
         {
-            creature.Character = creature.Character with { HitPoints = creature.Character.HitPoints with { Current = 1 } };
+            creature.Character.HitPoints = creature.Character.HitPoints with { Current = 1 };
         }
 
         engine.State.EffectLock = 1;
@@ -293,7 +293,8 @@ public sealed class TempleServices(EffectEngine engine, ITempleHost host)
         engine.RemoveEffect(creature, SlowPoisonEnd);
         engine.RemoveEffect(creature, SlowPoisonHit);
         engine.State.EffectLock = 0;
-        creature.Character = creature.Character with { Enabled = true, Status = CreatureStatus.Okay };
+        creature.Character.Enabled = true;
+        creature.Character.Status = CreatureStatus.Okay;
     }
 
     /// <summary>temple.pas:RemoveCurse (140-): Remove Curse on the character, asking first when it has no cursed item and no curse effect.</summary>
@@ -312,12 +313,9 @@ public sealed class TempleServices(EffectEngine engine, ITempleHost host)
         var stoned = creature.Character.Status == CreatureStatus.Stoned;
         if ((stoned || host.ConfirmCureAnyway(creature, NotStoned)) && stoned)
         {
-            creature.Character = creature.Character with
-            {
-                Status = CreatureStatus.Okay,
-                Enabled = true,
-                HitPoints = creature.Character.HitPoints with { Current = 1 },
-            };
+            creature.Character.Status = CreatureStatus.Okay;
+            creature.Character.Enabled = true;
+            creature.Character.HitPoints = creature.Character.HitPoints with { Current = 1 };
         }
     }
 

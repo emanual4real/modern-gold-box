@@ -142,7 +142,8 @@ public sealed class CombatSpecialActions(TargetFinder finder, AttackResolver att
                 {
                     Message?.Invoke(target, "is destroyed", false);
                     CreatureDowned?.Invoke(target);
-                    target.Character = target.Character with { Status = CreatureStatus.Gone, Enabled = false };
+                    target.Character.Status = CreatureStatus.Gone;
+                    target.Character.Enabled = false;
                 }
 
                 if (minimumLeft > 0)
@@ -283,5 +284,5 @@ public sealed class CombatSpecialActions(TargetFinder finder, AttackResolver att
     }
 
     private static void SetQuickFight(RoundCreature creature, byte value) =>
-        creature.Character = creature.Character with { Combat = creature.Character.Combat with { QuickFight = value } };
+        creature.Character.Combat = creature.Character.Combat with { QuickFight = value };
 }

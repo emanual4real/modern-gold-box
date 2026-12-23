@@ -371,7 +371,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
         }
 
         items[at] = items[at] with { Equipped = false };
-        target.Character = target.Character with { Items = items };
+        target.Character.Items = items;
         if (items[at].Special > 0x7F)
         {
             engine.CallItemHandler(target, items[at], true);

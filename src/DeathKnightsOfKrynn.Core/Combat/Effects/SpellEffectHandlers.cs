@@ -117,10 +117,7 @@ internal static class SpellEffectHandlers
         {
             var hitPoints = call.Creature.Character.HitPoints;
             var healed = unchecked((byte)(hitPoints.Current + engine.State.CurrentDamage));
-            call.Creature.Character = call.Creature.Character with
-            {
-                HitPoints = hitPoints with { Current = healed > hitPoints.Maximum ? hitPoints.Maximum : healed },
-            };
+            call.Creature.Character.HitPoints = hitPoints with { Current = healed > hitPoints.Maximum ? hitPoints.Maximum : healed };
         }
         else if ((mask & 0x04) != 0)
         {
@@ -248,12 +245,12 @@ internal static class SpellEffectHandlers
         var hammer = items.FirstOrDefault(item => item.Type == 6 && item.NameIds[2] == 121);
         if (call.Removed && hammer is not null)
         {
-            creature.Character = creature.Character with { Items = [.. items.Where(item => !ReferenceEquals(item, hammer))] };
+            creature.Character.Items = [.. items.Where(item => !ReferenceEquals(item, hammer))];
         }
         else if (!call.Removed && hammer is null && items.Count < 16)
         {
             var added = new Item("", 6, [0, 6, 121], 1, 0, false, 0, false, 0, 0, 0, 0, SpiritualHammer, 0x80, null);
-            creature.Character = creature.Character with { Items = [.. items, added] };
+            creature.Character.Items = [.. items, added];
         }
 
         engine.Services.RecalcStats(creature);

@@ -155,12 +155,9 @@ public sealed partial class SpellCaster
         if (character.Status == CreatureStatus.Dead && character.Abilities[Constitution].Base > 0 && character.Identity.Race > Race.QualinestiElf)
         {
             engine.RemoveEffect(target, Poisoned);
-            target.Character = target.Character with
-            {
-                Status = CreatureStatus.Okay,
-                Enabled = true,
-                HitPoints = target.Character.HitPoints with { Current = target.Character.HitPoints.Maximum },
-            };
+            target.Character.Status = CreatureStatus.Okay;
+            target.Character.Enabled = true;
+            target.Character.HitPoints = target.Character.HitPoints with { Current = target.Character.HitPoints.Maximum };
         }
     }
 
@@ -185,9 +182,11 @@ public sealed partial class SpellCaster
             State.EffectLock = 0;
             var abilities = target.Character.Abilities.ToArray();
             abilities[Constitution] = abilities[Constitution] with { Base = (byte)(abilities[Constitution].Base - 1) };
-            target.Character = target.Character with { Status = CreatureStatus.Okay, Enabled = true, Abilities = abilities };
+            target.Character.Status = CreatureStatus.Okay;
+            target.Character.Enabled = true;
+            target.Character.Abilities = abilities;
             engine.RecalcAbility(target, Constitution);
-            target.Character = target.Character with { HitPoints = target.Character.HitPoints with { Current = 1 } };
+            target.Character.HitPoints = target.Character.HitPoints with { Current = 1 };
         }
     }
 
@@ -210,7 +209,7 @@ public sealed partial class SpellCaster
         {
             if (target.Character.HitPoints.Current == 0)
             {
-                target.Character = target.Character with { HitPoints = target.Character.HitPoints with { Current = 1 } };
+                target.Character.HitPoints = target.Character.HitPoints with { Current = 1 };
             }
 
             State.EffectLock = 1;
@@ -218,7 +217,8 @@ public sealed partial class SpellCaster
             engine.RemoveEffect(target, SlowPoisonEnd);
             engine.RemoveEffect(target, SlowPoisonHit);
             State.EffectLock = 0;
-            target.Character = target.Character with { Enabled = true, Status = CreatureStatus.Okay };
+            target.Character.Enabled = true;
+            target.Character.Status = CreatureStatus.Okay;
         }
     }
 

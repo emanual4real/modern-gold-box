@@ -262,7 +262,8 @@ public sealed class PostCombat(
                         state.CombatResult = 0x81;
                         if (member.Character.Status == CreatureStatus.Running)
                         {
-                            member.Character = member.Character with { Status = CreatureStatus.Okay, Enabled = true };
+                            member.Character.Status = CreatureStatus.Okay;
+                            member.Character.Enabled = true;
                         }
                         else
                         {
@@ -297,12 +298,12 @@ public sealed class PostCombat(
             {
                 if (member.Character.Status is CreatureStatus.Okay or CreatureStatus.Animated)
                 {
-                    member.Character = member.Character with { Enabled = true };
+                    member.Character.Enabled = true;
                 }
 
                 if (member.Character.Status == CreatureStatus.Dying)
                 {
-                    member.Character = member.Character with { Status = CreatureStatus.Unconscious };
+                    member.Character.Status = CreatureStatus.Unconscious;
                 }
             }
         }

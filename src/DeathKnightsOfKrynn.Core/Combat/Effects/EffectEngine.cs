@@ -455,17 +455,11 @@ public sealed class EffectEngine
 
     /// <summary>Puts a changed copy of an effect node in the place of the creature's node (a handler changed its strength).</summary>
     public static void ReplaceNode(RoundCreature creature, Effect node, Effect replacement) =>
-        creature.Character = creature.Character with
-        {
-            Effects = [.. creature.Character.Effects.Select(effect => ReferenceEquals(effect, node) ? replacement : effect)],
-        };
+        creature.Character.Effects = [.. creature.Character.Effects.Select(effect => ReferenceEquals(effect, node) ? replacement : effect)];
 
     /// <summary>fxengine.pas:AddEffect: a new node at the end of the creature's list.</summary>
     public static void AddEffect(RoundCreature creature, byte effectId, ushort minutes, byte strength, bool onRemove) =>
-        creature.Character = creature.Character with
-        {
-            Effects = [.. creature.Character.Effects, new Effect(effectId, minutes, strength, (byte)(onRemove ? 1 : 0))],
-        };
+        creature.Character.Effects = [.. creature.Character.Effects, new Effect(effectId, minutes, strength, (byte)(onRemove ? 1 : 0))];
 
     /// <summary>
     /// fxengine.pas:RemoveEffect: takes out the given node, or the creature's first of the effect; the node's handler runs first
@@ -489,7 +483,7 @@ public sealed class EffectEngine
         if (index >= 0)
         {
             effects.RemoveAt(index);
-            creature.Character = creature.Character with { Effects = effects };
+            creature.Character.Effects = effects;
         }
 
         // fxengine.pas:257-260.
@@ -769,10 +763,7 @@ public sealed class EffectEngine
 
         if (Find(creature, Berserk) is not null && creature.Character.Identity.Npc == AnimatedPlayer)
         {
-            creature.Character = creature.Character with
-            {
-                Combat = creature.Character.Combat with { Side = 0 },
-            };
+            creature.Character.Combat = creature.Character.Combat with { Side = 0 };
         }
     }
 
@@ -788,12 +779,9 @@ public sealed class EffectEngine
             return;
         }
 
-        creature.Character = creature.Character with
-        {
-            Status = status,
-            Enabled = false,
-            HitPoints = creature.Character.HitPoints with { Current = 0 },
-        };
+        creature.Character.Status = status;
+        creature.Character.Enabled = false;
+        creature.Character.HitPoints = creature.Character.HitPoints with { Current = 0 };
         RemoveEffectsAtZeroHitPoints(creature);
         // Condition 13 (HIT_POINTS_ZERO) fires no effect in DKK.
         Trigger(13, creature);

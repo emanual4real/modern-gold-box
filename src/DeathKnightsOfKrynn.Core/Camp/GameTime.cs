@@ -174,10 +174,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
             {
                 foreach (var member in party)
                 {
-                    member.Character = member.Character with
-                    {
-                        Identity = member.Character.Identity with { Age = unchecked((ushort)(member.Character.Identity.Age + 1)) },
-                    };
+                    member.Character.Identity = member.Character.Identity with { Age = unchecked((ushort)(member.Character.Identity.Age + 1)) };
                 }
 
                 AgePass = false;
@@ -519,10 +516,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
                 else
                 {
                     var fixedSpell = memorized[i] with { Pending = false };
-                    creature.Character = creature.Character with
-                    {
-                        Spells = block with { Memorized = [.. block.Memorized.Select(m => m.Slot == fixedSpell.Slot ? fixedSpell : m)] },
-                    };
+                    creature.Character.Spells = block with { Memorized = [.. block.Memorized.Select(m => m.Slot == fixedSpell.Slot ? fixedSpell : m)] };
                     block = creature.Character.Spells!;
                     host.SpellPrepared(creature, false, fixedSpell.Spell);
                     done = true;
@@ -579,7 +573,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
                         var spell = (byte)(entry.Spell & 0x7F);
                         var known = creature.Character.Spells!.Known.ToArray();
                         known[spell - 1] = 1;
-                        creature.Character = creature.Character with { Spells = creature.Character.Spells with { Known = known } };
+                        creature.Character.Spells = creature.Character.Spells with { Known = known };
                         var count = creature.Character.Items.Count;
                         creature.Character = ScrollRules.RemoveSpellFromScroll(creature.Character, scroll, spell);
                         host.SpellPrepared(creature, true, spell);
@@ -648,7 +642,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
             var member = party[i];
             if (member.Character.SpellPreparation > 0)
             {
-                member.Character = member.Character with { SpellPreparation = (short)(member.Character.SpellPreparation - 1) };
+                member.Character.SpellPreparation = (short)(member.Character.SpellPreparation - 1);
                 if (member.Character.SpellPreparation == 0)
                 {
                     var done = true;

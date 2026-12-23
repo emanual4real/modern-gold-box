@@ -249,11 +249,8 @@ public sealed partial class SpellCaster
             {
                 current.Panicked = true;
                 var identity = current.Character.Identity;
-                current.Character = current.Character with
-                {
-                    Combat = current.Character.Combat with { QuickFight = 1 },
-                    Identity = identity.Npc <= 0x7F ? identity with { Npc = AnimatedPlayer } : identity,
-                };
+                current.Character.Combat = current.Character.Combat with { QuickFight = 1 };
+                current.Character.Identity = identity.Npc <= 0x7F ? identity with { Npc = AnimatedPlayer } : identity;
                 current.Target = null;
             }
         }
@@ -283,7 +280,7 @@ public sealed partial class SpellCaster
             };
         }
 
-        target.Character = target.Character with { Combat = target.Character.Combat with { SavingThrows = saves } };
+        target.Character.Combat = target.Character.Combat with { SavingThrows = saves };
         ResolveSpell(State.CurrentSpellIndex, 0, false, 0, 0);
         if (CharacterRules.HasEffect(target.Character, DrainTwo) is not null)
         {
@@ -292,7 +289,7 @@ public sealed partial class SpellCaster
 
         var restored = target.Character.Combat.SavingThrows.ToArray();
         restored[4] = saved;
-        target.Character = target.Character with { Combat = target.Character.Combat with { SavingThrows = restored } };
+        target.Character.Combat = target.Character.Combat with { SavingThrows = restored };
     }
 
     /// <summary>
