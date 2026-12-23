@@ -318,11 +318,15 @@ public sealed class DkkGame : GoldBoxHost
     }
 
     // eclvm.pas:EclCall (1358-1385): the engine routines a script calls by address.
-    // Unimplemented: the step and fireball sounds ($3204).
+    // gdvars.pas:687 callSoundMode (what $3204 switches on) is never written, so it is 0 and the call plays the step (eclvm.pas:1367-1370); the 8 and 10
+    // branches (step, fireball) are unreachable.
     private void CallRoutine(ushort address)
     {
         switch ((ushort)(address - 0x7FFF))
         {
+            case 0x3204:
+                PlaySound(SoundCommands.Step);
+                break;
             case 0xADCC:
                 // eclmenu.pas:UpdateEclDisplay (927-944): the map view is drawn again.
                 // PORT DEFECT: the source redraws only when a picture, sprite, wall colors, a move or the sky changed; the port always does.
