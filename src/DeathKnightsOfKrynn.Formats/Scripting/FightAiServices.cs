@@ -738,6 +738,14 @@ internal sealed class FightAiServices(
     {
         Map.CreatureDowned(creature);
         Cues.Cues.Add(new CombatCue(null, string.Empty, false, false, false, SoundCommands.Downed));
+        // cbtacts.pas:378-388: "goes down" under the attack's message and, for one that is dead, stoned or gone, "is killed" two rows lower.
+        // Unimplemented: the dying suffix (cbtacts.pas:383-384).
+        Cues.Cues.Add(new CombatCue(creature, "goes down", false, false, false, 0, Row: (byte)Math.Min(attackMessageRow, 19)));
+        if ((creature.Character.Identity.ImmunityFlags & 0x08) == 0
+            && creature.Character.Status is CreatureStatus.Dead or CreatureStatus.Stoned or CreatureStatus.Gone)
+        {
+            Cues.Cues.Add(new CombatCue(creature, "is killed", false, false, false, 0, Row: (byte)Math.Min(attackMessageRow + 2, 20)));
+        }
     }
 
     // cbtacts.pas:AnimateMissile: the flight is planned here and played by the screen, which asks for it with the poses.
@@ -762,8 +770,49 @@ internal sealed class FightAiServices(
     public List<MissileFlight> Flights { get; } = [];
 
     // cbtacts.pas:803, 849 and 864: a hit sounds as it lands, and an attack that hit nothing sounds as damage.
-    void IAttackServices.ShowAttack(RoundCreature attacker, RoundCreature defender, int manner, byte shownDamage, bool hit) =>
+    // cbtacts.pas:ProcessAttackResult (330-370): the attacker's name and what it does, the defender's name, and how the attack went.
+    // PORT DEFECT: the source prints these as the attack resolves; they are shown with the turn's other messages once it is done.
+    void IAttackServices.ShowAttack(RoundCreature attacker, RoundCreature defender, int manner, byte shownDamage, bool hit)
+    {
         Cues.Cues.Add(new CombatCue(null, string.Empty, false, false, false, hit ? SoundCommands.Hit : SoundCommands.Damage));
+        Cues.Cues.Add(new CombatCue(attacker, manner switch { 2 => "-backstabs-", 3 => "slays helpless", _ => "attacks" }, false, false, false));
+        var message = manner == 1 ? "(from behind)" : string.Empty;
+        if (hit)
+        {
+            message = manner == 3
+                ? "with one cruel blow"
+                : $"{message}Hitting for {shownDamage}{(shownDamage == 1 ? " point " : " points ")} of damage";
+        }
+        else
+        {
+            message += "and misses";
+        }
+        // The defender's name is on row 12 and its message in the box under it, rows 13 to 16 (cbtacts.pas:350-362).
+        Cues.Cues.Add(new CombatCue(defender, message, false, false, true, 0, Row: 12, LastRow: 16, ClearFirst: false));
+        attackMessageRow = 13 + Math.Min(4, WrappedLines(message, 16));
+    }
+
+    // The row after the defender's message (GDVars.currentRow + 1, cbtacts.pas:365).
+    private int attackMessageRow = 14;
+
+    private static int WrappedLines(string message, int width)
+    {
+        var lines = 1;
+        var used = 0;
+        foreach (var word in message.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (used > 0 && used + 1 + word.Length > width)
+            {
+                lines++;
+                used = word.Length;
+            }
+            else
+            {
+                used += (used > 0 ? 1 : 0) + word.Length;
+            }
+        }
+        return lines;
+    }
 
     private static int Team(RoundCreature creature) => creature.Character.Combat.Side == PlayerSide ? 0 : 1;
 }

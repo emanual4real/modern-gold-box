@@ -132,9 +132,12 @@ public sealed class CombatCuePlayer(CanvasText text, PartyPanel panel, CombatVie
         if (cue.Creature is { } creature)
         {
             // charhlp.pas:1009-1027: the name on the first row, the message under it.
-            CanvasText.ClearRect(canvas, PanelColumn, FirstRow, LastColumn, LastRow);
-            panel.DisplayCreatureName(canvas, creature.Character, PanelColumn, FirstRow, false, DeathKnightsOfKrynn.Core.Input.InterfaceState.InCombat);
-            window.Print(canvas, PanelColumn, FirstRow + 1, LastColumn, LastRow, LightGreen, 0, true, cue.Text);
+            if (cue.ClearFirst)
+            {
+                CanvasText.ClearRect(canvas, PanelColumn, cue.Row, LastColumn, LastRow);
+            }
+            panel.DisplayCreatureName(canvas, creature.Character, PanelColumn, cue.Row, false, DeathKnightsOfKrynn.Core.Input.InterfaceState.InCombat);
+            window.Print(canvas, PanelColumn, cue.Row + 1, LastColumn, cue.LastRow, LightGreen, 0, true, cue.Text);
             messageUp = true;
         }
         else if (cue.Text.Length > 0)
