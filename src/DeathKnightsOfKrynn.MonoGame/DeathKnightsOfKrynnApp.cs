@@ -26,6 +26,7 @@ public sealed record DkkOptions(
     DeathKnightsOfKrynn.Audio.DeathKnightsMusicCard? Music = null,
     bool SkipIntro = false,
     bool SkipCopyProtection = false,
+    bool DeveloperUnlocked = false,
     IReadOnlyList<DeathKnightsOfKrynn.Formats.Import.IForeignPartyImporter>? ForeignImporters = null);
 
 /// <summary>Starts Death Knights of Krynn from its content directory.</summary>

@@ -15,7 +15,7 @@ namespace DeathKnightsOfKrynn.Presentation;
 /// blocks: <see cref="Turn"/> yields while it waits, and the host feeds it <see cref="PressKey"/> and <see cref="Advance"/>.
 /// </summary>
 // Audited 2026-12-23: every command of the menu (Move, Aim, Use, Cast, Turn, Guard, Quick, Delay, Bandage, Yell, View, Speed, End) and the aim
-// menu's Manual cursor are built. Unimplemented: the extended keys Alt-M (magic), Ctrl-P and Ctrl-^ (end the round), and the victory cheat;
+// menu's Manual cursor are built. Unimplemented: the extended keys Alt-M (magic), Ctrl-P and Ctrl-^ (end the round) (the victory cheat is built, in developer mode only);
 // the second panel line of CombatPrintCreatureInfo for the readied weapon's description (PrintItemString); the move and missile animations (E3).
 public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalMenuView menu, CombatView view, FightSession fight, byte textDelay = 4) : IManualControl
 {
@@ -71,6 +71,16 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     private const char End = (char)79;
     private const char Left = (char)75;
     private const char Home = (char)71;
+
+    private const char VictoryKey = (char)45;
+    private const string GodsIntervene = "The Gods intervene!";
+
+    /// <summary>
+    /// Alt-X, the victory cheat, works only here.
+    /// </summary>
+    // PORT DEFECT: cbtacts.pas:1893-1894 enable the cheat when the second command-line argument is GDVars.debugPassword; the port enables it
+    // in developer mode (user override, 2026-12-23). The AI turn's hyphen key (combatai.pas:528) is not read: the port reads no keys then.
+    public bool DeveloperUnlocked { get; set; }
 
     private readonly MessagePause pause = new(text) { TextDelay = textDelay };
     private byte? answer;
@@ -245,6 +255,16 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                     if (answer == ' ')
                     {
                         actions.StopQuickFighting();
+                    }
+                    else if (answer == VictoryKey && DeveloperUnlocked)
+                    {
+                        // combat.pas:358-360: Alt-X tries cbtacts.pas:VictoryCheat, which ends every creature's actions; the turn is over.
+                        actions.VictoryCheat();
+                        foreach (var wait in Message(GodsIntervene))
+                        {
+                            yield return wait;
+                        }
+                        yield break;
                     }
                     continue;
                 }

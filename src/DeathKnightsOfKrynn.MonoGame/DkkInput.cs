@@ -59,6 +59,11 @@ public sealed class DkkInput(GameKeyState keyState)
                 yield return new GameInput((char)code, true);
             }
         }
+        if (keys.IsPressed(Keys.X) && (keyboard.IsKeyDown(Keys.LeftAlt) || keyboard.IsKeyDown(Keys.RightAlt)))
+        {
+            // c_keys.pas: Alt-X is extended scan code 45, the victory cheat (combat.pas:358); the control gates it by developer mode.
+            yield return new GameInput((char)45, true);
+        }
         if (keys.IsPressed(Keys.Enter))
         {
             yield return new GameInput('\r', false);

@@ -78,6 +78,7 @@ else if (game?.Id == GameCatalog.DeathKnightsOfKrynn.Id)
             Music: DkkMusicCard(),
             SkipIntro: args.Contains("--skip-intro"),
             SkipCopyProtection: SkipsCopyProtection(),
+            DeveloperUnlocked: DeveloperIsUnlocked(),
             ForeignImporters: [new ModernGoldBox.Import.ChampionsPartyImporter()]));
 }
 return 0;
@@ -125,6 +126,20 @@ bool DeveloperSkipsSaveRuleBookCheck()
         }
     }
     return unlocked && skip;
+}
+
+// Developer mode: --developer, or developer.unlocked in the settings file.
+bool DeveloperIsUnlocked()
+{
+    var unlocked = args.Contains("--developer", StringComparer.OrdinalIgnoreCase);
+    if (settingsPath is not null && File.Exists(settingsPath))
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(ModernGoldBox.Formats.AppSettingsLayers.ReadMergedJson(settingsPath, args));
+        unlocked |= document.RootElement.TryGetProperty("developer", out var developer) &&
+            developer.ValueKind == System.Text.Json.JsonValueKind.Object &&
+            developer.TryGetProperty("unlocked", out var u) && u.ValueKind == System.Text.Json.JsonValueKind.True;
+    }
+    return unlocked;
 }
 
 // DECIDED: user override. developer.skipCopyProtection (true) in appsettings.json, or --skip-copy-protection, leaves out the

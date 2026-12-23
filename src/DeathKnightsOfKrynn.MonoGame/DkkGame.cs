@@ -449,6 +449,7 @@ public sealed class DkkGame : GoldBoxHost
         control = new CombatControl(text!, campPanel!, new HorizontalMenuView(text!, new HorizontalMenu()), combatView, played, session.Camp.TextDelay);
         control.Attach(canvas);
         control.ViewSheet = ViewSheet;
+        control.DeveloperUnlocked = options.DeveloperUnlocked;
         control.AnnouncementClosed = () => combatView!.Open(canvas, played, !session.Movement.Overland, session.Scene?.MoonPhases ?? [0, 0, 0]);
         if (played.Leadership.Count > 0)
         {
