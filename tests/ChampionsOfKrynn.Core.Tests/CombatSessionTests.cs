@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
@@ -1147,10 +1148,9 @@ public sealed class CombatSessionTests
             7,
             1));
         combatant.Character.Abilities[Ability.Strength] =
-            combatant.Character.Abilities[Ability.Strength] with
-            {
-                Current = 10,
-            };
+            combatant.Character.Abilities[Ability.Strength].With(_w => {
+                _w.Current = 10;
+             });
         combatant.Character.MaximumHitPoints = 20;
         combatant.Character.CurrentHitPoints = 20;
         var strength = combatant.Character.Abilities[Ability.Strength].Current;

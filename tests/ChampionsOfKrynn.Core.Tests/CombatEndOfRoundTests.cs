@@ -112,7 +112,7 @@ public sealed class CombatEndOfRoundTests
 
         PlayRound(session);
 
-        Assert.Equal(
+        Assert.Equivalent(
             new AbilityScore(10, 10),
             creature.Character.Abilities[Ability.Charisma]);
     }

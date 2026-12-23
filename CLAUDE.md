@@ -88,6 +88,12 @@ Each game is built from layers, lowest first: `ModernGoldBox.Core`,
   game's character type implements, such as `ISavingThrower`,
   `ICasterLevelSubject` and `IMoneyHolder`. A shared rule never names a game's
   character type.
+- Parts of a character (an ability score, hit points, an item) are mutable classes that
+  implement `ModernGoldBox.Core.Characters.ICharacterPart<T>`: a deep `Clone()` and,
+  through the `With(edit)` extension, a copy-then-edit for a value built from another.
+  Rules change the part in place. A part that both Krynn games keep the same way, once
+  both Pascal records are compared, lives in `Krynn.Core.Characters` (`AbilityScore`).
+  Tests compare parts by value with `Assert.Equivalent`; the classes have no value equality.
 - A snapshot (save, undo, before and after) is a copy made on request, such as
   `Clone()`. It is not a reason to make a type immutable.
 - A new game follows this standard from the start. DKK's immutable

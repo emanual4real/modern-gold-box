@@ -21,8 +21,6 @@ public sealed partial class Identity(
     byte TypeFlags,
     byte ImmunityFlags) { public string Name { get; set; } = Name; public Race Race { get; set; } = Race; public CharacterClass CharacterClass { get; set; } = CharacterClass; public sbyte Gender { get; set; } = Gender; public sbyte Alignment { get; set; } = Alignment; public byte KnightOrder { get; set; } = KnightOrder; public sbyte Deity { get; set; } = Deity; public byte RobeOrder { get; set; } = RobeOrder; public byte CureAbility { get; set; } = CureAbility; public ushort Age { get; set; } = Age; public byte Npc { get; set; } = Npc; public byte CreatureId { get; set; } = CreatureId; public byte TypeFlags { get; set; } = TypeFlags; public byte ImmunityFlags { get; set; } = ImmunityFlags; }
 
-public sealed partial class AbilityScore(byte Base, byte Current) { public byte Base { get; set; } = Base; public byte Current { get; set; } = Current; }
-
 public sealed partial class Progression(
     IReadOnlyList<sbyte> ClassLevels,
     IReadOnlyList<sbyte> OldClassLevels,

@@ -1,3 +1,5 @@
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Items;
 
 namespace DeathKnightsOfKrynn.Core.Characters;

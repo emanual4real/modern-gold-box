@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 
@@ -90,7 +91,7 @@ public sealed class StrengthRecalculationService
             Clamp();
         }
 
-        character.Abilities[Ability.Strength] = strength with { Current = overrideValue ?? value };
+        character.Abilities[Ability.Strength] = strength.With(_w => { _w.Current = overrideValue ?? value; });
         character.Progression.ExceptionalStrength = overrideValue.HasValue ? (byte)0 : exceptional;
     }
 

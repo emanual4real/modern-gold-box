@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Items;
@@ -153,7 +154,7 @@ public sealed class AbilityRecalculationService
         }
 
         character.Abilities[Ability.Constitution] =
-            character.Abilities[Ability.Constitution] with { Current = value };
+            character.Abilities[Ability.Constitution].With(_w => { _w.Current = value; });
 
         if (value >= 20)
         {
@@ -197,10 +198,9 @@ public sealed class AbilityRecalculationService
         }
 
         character.Abilities[Ability.Intelligence] =
-            character.Abilities[Ability.Intelligence] with
-            {
-                Current = overrideValue ?? value,
-            };
+            character.Abilities[Ability.Intelligence].With(_w => {
+                _w.Current = overrideValue ?? value;
+             });
     }
 
     private static void RecalculateWisdom(Character character)
@@ -224,7 +224,7 @@ public sealed class AbilityRecalculationService
         }
 
         character.Abilities[Ability.Wisdom] =
-            character.Abilities[Ability.Wisdom] with { Current = value };
+            character.Abilities[Ability.Wisdom].With(_w => { _w.Current = value; });
     }
 
     private static void RecalculateDexterity(Character character)
@@ -262,10 +262,9 @@ public sealed class AbilityRecalculationService
         }
 
         character.Abilities[Ability.Dexterity] =
-            character.Abilities[Ability.Dexterity] with
-            {
-                Current = overrideValue ?? value,
-            };
+            character.Abilities[Ability.Dexterity].With(_w => {
+                _w.Current = overrideValue ?? value;
+             });
     }
 
     private static void RecalculateCharisma(Character character)
@@ -300,6 +299,6 @@ public sealed class AbilityRecalculationService
         }
 
         character.Abilities[Ability.Charisma] =
-            character.Abilities[Ability.Charisma] with { Current = value };
+            character.Abilities[Ability.Charisma].With(_w => { _w.Current = value; });
     }
 }

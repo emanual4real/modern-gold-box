@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 
@@ -48,10 +49,9 @@ internal static class DiseaseEffectHandler
                     character.Identity.Id,
                     "is weakened",
                     character.InPlay));
-                character.Abilities[Ability.Strength] = ability with
-                {
-                    Current = (byte)(ability.Current - 1),
-                };
+                character.Abilities[Ability.Strength] = ability.With(_w => {
+                    _w.Current = (byte)(ability.Current - 1);
+                 });
             }
             else
                 AddHelpless(character);

@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 // Developer tool: not present in the Pascal source (see DeveloperCommand.cs).
 // Commands here skip the source's rules on purpose: ability limits by race
@@ -235,7 +236,7 @@ public sealed class DeveloperCommandExecutor
     private (bool, string) SetAbility(Character member, DeveloperSetAbilityCommand command)
     {
         member.Abilities[command.Ability] =
-            member.Abilities[command.Ability] with { Base = command.Value };
+            member.Abilities[command.Ability].With(_w => { _w.Base = command.Value; });
         if (command.ExceptionalStrength is { } exceptional)
         {
             member.Progression.BaseExceptionalStrength = exceptional;

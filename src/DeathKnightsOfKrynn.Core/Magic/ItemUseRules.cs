@@ -1,3 +1,5 @@
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
 
 namespace DeathKnightsOfKrynn.Core.Magic;

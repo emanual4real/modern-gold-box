@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 
@@ -57,10 +58,9 @@ public sealed class CharacterModificationService
         for (var index = 0; index < snapshot.Abilities.Length; index++)
         {
             character.Abilities[(Ability)index] =
-                snapshot.Abilities[index] with
-                {
-                    Current = snapshot.Abilities[index].Current,
-                };
+                snapshot.Abilities[index].With(_w => {
+                    _w.Current = snapshot.Abilities[index].Current;
+                 });
         }
 
         character.Progression.ExceptionalStrength =
@@ -136,7 +136,7 @@ public sealed class CharacterModificationService
         }
 
         character.Abilities[ability] =
-            character.Abilities[ability] with { Current = current };
+            character.Abilities[ability].With(_w => { _w.Current = current; });
         derivedStats.Recalculate(character);
         RecalculateEquipment(character);
         if (ability == Ability.Constitution)

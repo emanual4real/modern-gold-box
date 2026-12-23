@@ -251,8 +251,9 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
   `SpellBlock`, `ScrollSpell`, `Item`, `Effect`) are sealed classes with settable properties and a deep `Clone()`
   (`ICharacterPart<T>`); there is no `with` on a character and no `ref DeathKnightsCharacter`. Rules change the creature's character in
   place; `part.With(edit)` is a copy-then-edit helper for values built from another part, and tests compare parts by value with
-  `AssertValue.Equal` (the classes have no value equality). Left: slice 3 (compare the CoK and DKK character types and move identical
-  pieces such as `AbilityScore` into `Krynn.Core`) and slice 4 (document the standard for future games).
+  `AssertValue.Equal` (the classes have no value equality). Slice 3 started: `AbilityScore` (CoK and DKK `TStatPair`, two bytes, base and current, identical) is now one
+  mutable class in `Krynn.Core.Characters`; CoK's immutable record is gone. Slice 4: CLAUDE.md "Characters and shared rules" describes
+  the parts standard. Left of slice 3: the other pieces differ (CoK money has seven coin types, DKK three) or need a field comparison first.
 - Done 2026-12-23: CoK's caster-level moon is passed as an `IRobeMoonSource`
   (no process-wide static). `CombatSession.RobeMoon` carries it in combat (the
   script handler reads the zone 0 moon words); the camp spell command gets it

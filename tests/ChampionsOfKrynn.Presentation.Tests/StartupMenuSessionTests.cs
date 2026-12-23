@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Camp;
@@ -813,11 +814,10 @@ public sealed class StartupMenuSessionTests
         foreach (var ability in Enum.GetValues<Ability>())
         {
             character.Abilities[ability] =
-                character.Abilities[ability] with
-                {
-                    Base = 18,
-                    Current = 18,
-                };
+                character.Abilities[ability].With(_w => {
+                    _w.Base = 18;
+                    _w.Current = 18;
+                 });
         }
         return character;
     }
@@ -838,11 +838,10 @@ public sealed class StartupMenuSessionTests
         foreach (var ability in Enum.GetValues<Ability>())
         {
             character.Abilities[ability] =
-                character.Abilities[ability] with
-                {
-                    Base = 18,
-                    Current = 18,
-                };
+                character.Abilities[ability].With(_w => {
+                    _w.Base = 18;
+                    _w.Current = 18;
+                 });
         }
         character.Progression.SetClassLevel(7, 3);
         character.Progression.Experience = 12_000;

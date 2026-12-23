@@ -151,7 +151,7 @@ public sealed class DeveloperCommandExecutorTests
         // fxengine.pas:792-812: a fighter gets (CON - 14) hit points per
         // level for CON 15..19, added to the rolled hit points.
         Assert.True(result.Succeeded);
-        Assert.Equal(new AbilityScore(17, 17), fighter.Abilities[Ability.Constitution]);
+        Assert.Equivalent(new AbilityScore(17, 17), fighter.Abilities[Ability.Constitution]);
         Assert.Equal(13, fighter.MaximumHitPoints);
         Assert.Equal(13, fighter.CurrentHitPoints);
     }
@@ -164,7 +164,7 @@ public sealed class DeveloperCommandExecutorTests
 
         executor.Execute(party, "set 1 str 18 76");
 
-        Assert.Equal(new AbilityScore(18, 18), fighter.Abilities[Ability.Strength]);
+        Assert.Equivalent(new AbilityScore(18, 18), fighter.Abilities[Ability.Strength]);
         Assert.Equal(76, fighter.Progression.BaseExceptionalStrength);
         Assert.Equal(76, fighter.Progression.ExceptionalStrength);
     }

@@ -141,7 +141,7 @@ public sealed class KrynnCharacterSaveTests
         Assert.False(loaded.InPlay);
         Assert.Equal(23, loaded.CurrentHitPoints);
         Assert.Equal(41, loaded.MaximumHitPoints);
-        Assert.Equal(new AbilityScore(12, 10), loaded.Abilities[Ability.Wisdom]);
+        Assert.Equivalent(new AbilityScore(12, 10), loaded.Abilities[Ability.Wisdom]);
         Assert.Equal(-4, loaded.Spells.SpellPreparation);
         Assert.Equal(new MemorizedSpell(new(SpellKind.BurningHands), true), loaded.Spells.Memorized[3]);
         Assert.Null(loaded.Spells.Memorized[4]);

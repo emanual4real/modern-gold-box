@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 namespace ChampionsOfKrynn.Core.Characters;
 
@@ -31,10 +32,9 @@ public sealed class AbilityScores
     {
         for (var index = 0; index < scores.Length; index++)
         {
-            scores[index] = scores[index] with
-            {
-                Base = scores[index].Current,
-            };
+            scores[index] = scores[index].With(_w => {
+                _w.Base = scores[index].Current;
+             });
         }
     }
 }

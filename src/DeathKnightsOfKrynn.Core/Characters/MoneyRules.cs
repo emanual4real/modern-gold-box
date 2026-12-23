@@ -1,3 +1,5 @@
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
 using Krynn.Core.Treasure;
 using ModernGoldBox.Core;
 

@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
@@ -239,10 +240,9 @@ public sealed class TempleService
         var constitution = character.Abilities[Ability.Constitution];
         if (constitution.Current > 0)
         {
-            constitution = constitution with
-            {
-                Current = checked((byte)(constitution.Current - 1)),
-            };
+            constitution = constitution.With(_w => {
+                _w.Current = checked((byte)(constitution.Current - 1));
+             });
             character.Abilities[Ability.Constitution] = constitution;
         }
 
