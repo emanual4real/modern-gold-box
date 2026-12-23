@@ -404,9 +404,9 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
     // 1810). A missing COMSPR entry leaves the cell without the cursor.
     // PORT DEFECT: cbtmap.pas:239-243 also draws the cursor over each cell of a larger cursorSize (cbtmap.pas:637, the cursor of a big
     // creature); the port's cursor is always one cell.
-    public void DrawCursor(IndexedCanvas canvas, FightSession fight, int x, int y)
+    public void DrawCursor(IndexedCanvas canvas, FightSession fight, int x, int y, byte delta = 3)
     {
-        fight.Map.ScrollViewTo(x, y, 3);
+        fight.Map.ScrollViewTo(x, y, delta);
         Draw(canvas, fight);
         var column = x - fight.Map.ViewOriginX;
         var row = y - fight.Map.ViewOriginY;

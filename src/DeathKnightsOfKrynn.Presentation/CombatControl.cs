@@ -228,9 +228,9 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
             actions.End(creature);
             yield break;
         }
-        // combat.pas:CreatureAction (254-257): the view is centred on the creature whose turn it is (DisplayMapViewCentered, delta 2) before its info
+        // combat.pas:CreatureAction (254-257): the view is centred on the creature whose turn it is, with the cursor on it (DisplayMapViewCentered, delta 2, cursor True) before its info
         // is printed; the party's turns are always shown (showTurn).
-        view.ScrollTo(canvas, fight, creature, 2);
+        view.DrawCursor(canvas, fight, creature.X, creature.Y, 2);
         PrintInfo(creature, actions);
         var done = false;
         if (creature.SpellCast > 0)
@@ -357,7 +357,8 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
             done = actions.TurnOver;
             if (!done)
             {
-                view.ScrollTo(canvas, fight, creature);
+                // combat.pas:ManualControl (365-367): DisplayMapViewCentered(cr, 2, True), with the cursor on the creature.
+                view.DrawCursor(canvas, fight, creature.X, creature.Y, 2);
                 PrintInfo(creature, actions);
             }
         }
