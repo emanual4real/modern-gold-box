@@ -233,7 +233,13 @@ public sealed class CampFix(EffectEngine engine, GameTime time, IReadOnlyList<Ro
         }
 
         var missing = PartyHitPointsMissing();
-        if (missing < score)
+        if (missing == 0)
+        {
+            // DECIDED (user, 2026-12-23, Fix; CA-D2): the source never gets here with nothing missing (camp.pas:1261, and :1075 would divide by 0);
+            // with no hit points to heal the healing stage takes no time.
+            maximum = 0;
+        }
+        else if (missing < score)
         {
             var divisor = unchecked((byte)(score / missing));
             if (divisor != 0)
@@ -346,8 +352,8 @@ public sealed class CampFix(EffectEngine engine, GameTime time, IReadOnlyList<Ro
     }
 
     /// <summary>camp.pas:CureStatusEffects (1137-): applies the counted cures to each member: heal, flesh, poison, raise dead, curse and sight.</summary>
-    // SOURCE DEFECT: camp.pas:1214-1219 cure blindness removes the current character's blindness and says it of the current character,
-    // not the blind member's, and never uses up a cure; ported as it is.
+    // DECIDED (user, 2026-12-23, Fix; CA-D3): camp.pas:1214-1219 cure blindness removes the current character's blindness and says it of the
+    // current character, not the blind member's, and never uses up a cure; the port cures the blind member and uses up a cure.
     public void CureStatusEffects(ICampFixHost host)
     {
         foreach (var member in party)
@@ -406,8 +412,9 @@ public sealed class CampFix(EffectEngine engine, GameTime time, IReadOnlyList<Ro
 
             if (!healed && CureBlindnessCount > 0 && Has(member, Blind))
             {
-                engine.RemoveEffect(current, Blind);
-                host.Announce(current, SightMessage);
+                engine.RemoveEffect(member, Blind);
+                host.Announce(member, SightMessage);
+                CureBlindnessCount--;
             }
         }
     }
@@ -428,9 +435,11 @@ public sealed class CampFix(EffectEngine engine, GameTime time, IReadOnlyList<Ro
         var bonus = hp.Maximum > hp.BaseMaximum ? (byte)(hp.Maximum - hp.BaseMaximum) : (byte)0;
         var divisor = 0;
         var levels = character.Progression.ClassLevels;
+        // DECIDED (user, 2026-12-23, Fix; CA-D5): camp.pas:1193 counts classes 0 to 6 and skips Knight (7), so a single-class Knight loses the
+        // whole Constitution bonus; CoK's temple.pas:241 counts 0 to 7. The port counts Knight.
         if (con >= 14)
         {
-            for (var index = 0; index <= 6; index++)
+            for (var index = 0; index <= Knight; index++)
             {
                 if (levels[index] > 0)
                 {
@@ -480,7 +489,11 @@ public sealed class CampFix(EffectEngine engine, GameTime time, IReadOnlyList<Ro
 
         RaiseDeadCount = RemoveCurseCount = CureBlindnessCount = HealCount = NeutralizePoisonCount = StoneToFleshCount = 0;
         HealPool = 0;
-        if (PartyHitPointsMissing() == 0)
+        // DECIDED (user, 2026-12-23, Fix; CA-D2): camp.pas:1261 runs the Fix only when hit points are missing, so a party at full hit points gets
+        // no condition cures (a petrified member, a poisoned one); the port also runs it when a member needs a condition cured.
+        CountCureNeeds();
+        var needsCure = ResurrectionCount + CursedCount + BlindCount + FeeblemindedCount + PoisonedCount + PetrifiedCount > 0;
+        if (PartyHitPointsMissing() == 0 && !needsCure)
         {
             return false;
         }

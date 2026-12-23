@@ -139,10 +139,10 @@ Fill in **Decision** with Keep or Fix. Line numbers are in `camp.pas` unless ano
 | ID | Defect | Game | Decision |
 | --- | --- | --- | --- |
 | CA-D1 | A memorized Cure Light Wounds heals 2d8 + 1 in Fix; the spell itself heals 1d8 (`camp.pas:965`, `magic.pas:1313`) | DKK | |
-| CA-D2 | A party at full hit points gets no condition cures, for example a petrified member at full hit points (`1261`) | DKK | |
-| CA-D3 | Curing blindness acts on the current character instead of the blind one, and does not use up a cure (`1219-1223`) | DKK | |
+| CA-D2 | A party at full hit points gets no condition cures, for example a petrified member at full hit points (`1261`) | DKK | Fix (user, 2026-12-23): the Fix also runs for a condition cure at full hit points; with nothing to heal, the healing stage takes no time |
+| CA-D3 | Curing blindness acts on the current character instead of the blind one, and does not use up a cure (`1219-1223`) | DKK | Fix (user, 2026-12-23): the blind member is cured and a cure is used up |
 | CA-D4 | Removing a curse calls `SpellRemoveCurse`, which removes effect 43 and leaves the cursed effect (36), yet reports success (`1213-1217`, `magic.pas:1845`) | DKK | |
-| CA-D5 | The raise-dead hit point loss counts classes 0 to 6 and skips Knight, so a single-class Knight loses the whole Constitution bonus; CoK's temple counts 0 to 7 (`1193`, CoK `temple.pas:241`) | DKK | |
+| CA-D5 | The raise-dead hit point loss counts classes 0 to 6 and skips Knight, so a single-class Knight loses the whole Constitution bonus; CoK's temple counts 0 to 7 (`1193`, CoK `temple.pas:241`) | DKK | Fix (user, 2026-12-23): Knight counts in the Constitution bonus, as in CoK |
 | CA-D6 | A dead half-elf is counted as needing Raise Dead, which adds rest time, but is never raised (`1180`, `1242`) | DKK | |
 | CA-D7 | The rest-shortening total is never set to 0 before adding to it (CoK `1065`, DKK `1057`) | Both | |
 | CA-D8 | A member who cannot cast reuses the previous member's cure minutes; the C# port resets them (CoK `1046-1077`, DKK `1040-1073`) | Both | |

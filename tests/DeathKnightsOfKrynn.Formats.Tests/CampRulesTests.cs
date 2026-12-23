@@ -374,19 +374,54 @@ public sealed class CampRulesTests
         Assert.Equal(CreatureStatus.Dead, b.Character.Status);
     }
 
+    // DECIDED (user, 2026-12-23, Fix; CA-D3): camp.pas:1214-1219 cure the current character and spend nothing; the port cures the blind member and spends a cure.
     [Fact]
-    public void CureBlindnessClearsTheCurrentCharactersSightNotTheBlindMembers()
+    public void CureBlindnessClearsTheBlindMembersSightAndSpendsACure()
     {
         var (fix, a, b, _) = FixSetup(roll: 3);
         var host = new Host();
-        a.Character = a.Character.With(_w => { _w.Effects = [new Effect(33, 10, 0, 0)]; _w.Spells = new SpellBlock([new MemorizedSpell(0, 37, false)], new byte[114], Slots()); });
+        a.Character = a.Character.With(_w => { _w.Spells = new SpellBlock([new MemorizedSpell(0, 37, false)], new byte[114], Slots()); });
         b.Character = b.Character.With(_w => { _w.Effects = [new Effect(33, 10, 0, 0)]; });
         fix.RollMemorizedCures();
+        Assert.Equal(1, fix.CureBlindnessCount);
         fix.CureStatusEffects(host);
-        // Member a is blind, so a's sight returns (as the current character); b, also blind, gets the current character's message too.
-        Assert.Empty(a.Character.Effects);
-        Assert.Single(b.Character.Effects);
-        Assert.Equal(1, fix.CureBlindnessCount); // never spent
+        Assert.Empty(b.Character.Effects);
+        Assert.Equal(0, fix.CureBlindnessCount);
+    }
+
+    // DECIDED (user, 2026-12-23, Fix; CA-D2): camp.pas:1261 runs Fix only with hit points missing; a stoned member at full hit points is still a cure need.
+    [Fact]
+    public void FixRunsForACureNeedEvenAtFullHitPoints()
+    {
+        var (fix, a, b, _) = FixSetup();
+        var host = new Host();
+        a.Character = a.Character.With(_w => { _w.HitPoints = a.Character.HitPoints.With(_w => { _w.Current = 20; }); });
+        b.Character = b.Character.With(_w => { _w.HitPoints = b.Character.HitPoints.With(_w => { _w.Current = 20; }); _w.Status = CreatureStatus.Stoned; });
+        Assert.False(fix.Run(false, host));
+        Assert.Contains("redraw", host.Log);
+    }
+
+    // DECIDED (user, 2026-12-23, Fix; CA-D5): camp.pas:1193 counts classes 0 to 6, so a Knight (7) lost the whole Constitution bonus.
+    [Fact]
+    public void RaiseDeadSharesAKnightsConstitutionBonusByLevel()
+    {
+        var (fix, a, b, _) = FixSetup(roll: 3);
+        var host = new Host();
+        a.Character = a.Character.With(_w => { _w.Spells = new SpellBlock([new MemorizedSpell(0, 75, false)], new byte[114], Slots()); });
+        var con = b.Character.Abilities.ToArray();
+        con[4] = new AbilityScore(18, 18);
+        var levels = new sbyte[8];
+        levels[7] = 5;
+        b.Character = b.Character.With(_w =>
+        {
+            _w.Status = CreatureStatus.Dead; _w.Enabled = false; _w.Abilities = con;
+            _w.Identity = b.Character.Identity.With(_w => { _w.Race = Race.Human; });
+            _w.Progression = b.Character.Progression.With(_w => { _w.ClassLevels = levels; });
+            _w.HitPoints = b.Character.HitPoints.With(_w => { _w.BaseMaximum = 20; _w.Maximum = 30; });
+        });
+        fix.RollMemorizedCures();
+        fix.CureStatusEffects(host);
+        Assert.Equal(29, b.Character.HitPoints.Maximum); // a bonus of 10 shared by Knight level 5 times 2, not all 10 lost
     }
 
     [Fact]
