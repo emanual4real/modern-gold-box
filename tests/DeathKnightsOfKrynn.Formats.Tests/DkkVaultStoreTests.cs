@@ -44,13 +44,13 @@ public sealed class DkkVaultStoreTests : IDisposable
     {
         var store = new DkkVaultStore(directory);
         store.WritePending(new DkkVault(1, 0, 0, []));
-        store.CommitPending();
+        store.Commit("A");
         Assert.False(store.Pending);
         Assert.Equal(1, store.Load()!.Steel);
 
         store.WritePending(new DkkVault(2, 0, 0, []));
         Assert.Equal(2, store.Load()!.Steel);
-        store.CommitPending();
+        store.Commit("A");
         Assert.Equal(2, store.Load()!.Steel);
         Assert.Single(Directory.GetFiles(directory));
     }
@@ -59,7 +59,33 @@ public sealed class DkkVaultStoreTests : IDisposable
     public void ABrokenFileIsRefused()
     {
         Directory.CreateDirectory(directory);
-        File.WriteAllText(Path.Combine(directory, DkkVaultStore.MainName), "not json");
-        Assert.Throws<InvalidDataException>(() => new DkkVaultStore(directory).Load());
+        File.WriteAllText(Path.Combine(directory, DkkVaultStore.NameFor("A")), "not json");
+        Assert.Throws<InvalidDataException>(() => new DkkVaultStore(directory) { Key = "A" }.Load());
+    }
+
+    // saveload.pas:959-962: saving under another letter copies the vault the game had, so each slot keeps its own.
+    [Fact]
+    public void SavingUnderAnotherLetterCopiesTheVault()
+    {
+        var store = new DkkVaultStore(directory);
+        store.WritePending(new DkkVault(7, 0, 0, []));
+        store.Commit("A");
+        store.Commit("B");
+        Assert.Equal("B", store.Key);
+        store.WritePending(new DkkVault(9, 0, 0, []));
+        store.Commit("B");
+
+        Assert.Equal(9, new DkkVaultStore(directory) { Key = "B" }.Load()!.Steel);
+        Assert.Equal(7, new DkkVaultStore(directory) { Key = "A" }.Load()!.Steel);
+    }
+
+    // A new game has no slot, so no vault file is read.
+    [Fact]
+    public void ANewGameReadsNoSlotVault()
+    {
+        var store = new DkkVaultStore(directory);
+        store.WritePending(new DkkVault(7, 0, 0, []));
+        store.Commit("A");
+        Assert.Null(new DkkVaultStore(directory).Load());
     }
 }

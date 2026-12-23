@@ -13,11 +13,12 @@ public sealed record DkkVault(long Steel, long Gems, long Jewelry, IReadOnlyList
 /// <c>dkk-vault.pending.json</c> (the original's tmpvault.dat), the next game save puts it over <c>dkk-vault.json</c> (the original's
 /// vault&lt;letter&gt;.dat, saveload.pas:955-958), and a load reads the pending file when there is one.
 /// </summary>
-// PORT DEFECT: the original keeps one vault file per save letter (vaultA.dat to vaultJ.dat) and copies the vault when a game is saved
-// under another letter (saveload.pas:959-962); the port has one save slot (D2), so one vault file.
+// Per slot as in the original (D2, decided 2026-12-23): one vault file per save letter (vaultA.dat to vaultJ.dat) and the vault is
+// copied when a game is saved under another letter (saveload.pas:959-962). The quick save (F5) has its own key, "quick".
+// PORT DEFECT: the files are the port's JSON, dkk-vault-A.json and so on (the original's vault<letter>.dat).
 public sealed class DkkVaultStore(string directory)
 {
-    public const string MainName = "dkk-vault.json";
+    public const string QuickKey = "quick";
     public const string PendingName = "dkk-vault.pending.json";
     public const string VaultFormat = "modern-gold-box.vault";
     public const int CurrentVersion = 1;
@@ -33,7 +34,13 @@ public sealed class DkkVaultStore(string directory)
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
     };
 
-    private string MainPath => Path.Combine(directory, MainName);
+    /// <summary>GDVars.vaultLetter: the slot (a letter A to J, or <see cref="QuickKey"/>) the loaded or last saved game belongs to; null for a new game.</summary>
+    public string? Key { get; set; }
+
+    /// <summary>The vault file of a slot.</summary>
+    public static string NameFor(string key) => $"dkk-vault-{key}.json";
+
+    private string PathFor(string key) => Path.Combine(directory, NameFor(key));
 
     private string PendingPath => Path.Combine(directory, PendingName);
 
@@ -44,8 +51,8 @@ public sealed class DkkVaultStore(string directory)
     /// <exception cref="InvalidDataException">The file is not a valid vault.</exception>
     public DkkVault? Load()
     {
-        var path = Pending ? PendingPath : MainPath;
-        if (!File.Exists(path))
+        var path = Pending ? PendingPath : Key is null ? null : PathFor(Key);
+        if (path is null || !File.Exists(path))
         {
             return null;
         }
@@ -77,12 +84,21 @@ public sealed class DkkVaultStore(string directory)
         File.Move(temporary, PendingPath, overwrite: true);
     }
 
-    /// <summary>A game was saved: the pending vault replaces the saved one.</summary>
-    public void CommitPending()
+    /// <summary>
+    /// A game was saved under <paramref name="key"/> (saveload.pas:955-965): a pending vault becomes that slot's vault; otherwise, when
+    /// the game was loaded from or last saved under another slot, that slot's vault is copied to this one.
+    /// </summary>
+    public void Commit(string key)
     {
+        ArgumentException.ThrowIfNullOrEmpty(key);
         if (Pending)
         {
-            File.Move(PendingPath, MainPath, overwrite: true);
+            File.Move(PendingPath, PathFor(key), overwrite: true);
         }
+        else if (Key is not null && Key != key && File.Exists(PathFor(Key)))
+        {
+            File.Copy(PathFor(Key), PathFor(key), overwrite: true);
+        }
+        Key = key;
     }
 }

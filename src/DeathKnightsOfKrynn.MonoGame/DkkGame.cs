@@ -43,6 +43,8 @@ public sealed class DkkGame : GoldBoxHost
     private readonly ScriptPlayer? player;
     private IEnumerable<ScriptEvent>? pendingOpening;
     private bool pendingPartyMenu;
+    private bool copyChecked;
+    private bool copyPending;
     private bool interfaceDrawn;
     private bool wasActive;
     private CampMenu? camp;
@@ -621,12 +623,35 @@ public sealed class DkkGame : GoldBoxHost
         DrawInterface();
         camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
         camp.TownClosed = () => townActive = false;
-        camp.LoadRequested = Load;
+        camp.LoadRequested = LoadSlot;
+        camp.ExistingSlots = () => DkkSaveSlots.Existing(options.SaveDirectory);
         camp.SaveRequested = SaveParty;
         camp.BeginRequested = () => session.BeginNewGame();
         camp.ExitRequested = Exit;
         townActive = true;
         camp.BeginParty(canvas);
+    }
+
+    // fixmain.pas:73-78: after the party menu, CopyProt.CopyProtection; a miss three times leaves the game (GameIo.ExitGame).
+    // PORT DEFECT: user override, developer.skipCopyProtection in appsettings.json (or --skip-copy-protection) leaves the question out.
+    // The question is also asked when --party starts the game with no party menu; the source always asks after MainMenu.
+    private void StartCopyProtection()
+    {
+        copyPending = true;
+        camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
+        camp.StartJournal(canvas, new SystemRandom(), (_, passed) =>
+        {
+            camp = null;
+            copyPending = false;
+            if (passed)
+            {
+                DrawInterface();
+            }
+            else
+            {
+                Exit();
+            }
+        });
     }
 
     private void SaveParty()
@@ -786,11 +811,11 @@ public sealed class DkkGame : GoldBoxHost
         }
         if (KeyPresses.IsPressed(Keys.F5))
         {
-            Save();
+            QuickSave();
         }
         else if (KeyPresses.IsPressed(Keys.F7))
         {
-            Load();
+            QuickLoad();
         }
         if (menus is not null && text is not null && player is not null)
         {
@@ -801,7 +826,21 @@ public sealed class DkkGame : GoldBoxHost
                 pendingPartyMenu = false;
                 StartParty();
             }
-            if (pendingOpening is { } opening)
+            if (session.Opening is { } begun)
+            {
+                // Begin Adventuring (chargen.pas:211-235) made the new game's script.
+                pendingOpening = begun;
+                session.Opening = null;
+            }
+            if (pendingOpening is not null && !copyChecked && !session.IsDemo)
+            {
+                copyChecked = true;
+                if (!options.SkipCopyProtection)
+                {
+                    StartCopyProtection();
+                }
+            }
+            if (pendingOpening is { } opening && !copyPending)
             {
                 pendingOpening = null;
                 wasActive = true;
@@ -1023,7 +1062,7 @@ public sealed class DkkGame : GoldBoxHost
                     {
                         if (passed)
                         {
-                            SaveAndAskQuit(menu);
+                            AskSlotAndSave(menu);
                         }
                         else
                         {
@@ -1032,7 +1071,7 @@ public sealed class DkkGame : GoldBoxHost
                     });
                     break;
                 }
-                SaveAndAskQuit(menu);
+                AskSlotAndSave(menu);
                 break;
             case CampChoice.QuitYes:
                 Exit();
@@ -1046,21 +1085,39 @@ public sealed class DkkGame : GoldBoxHost
         }
     }
 
-    private void SaveAndAskQuit(CampMenu menu)
+    // saveload.pas:SaveGame: the slot menu, then the save; Escape goes back to the camp menu.
+    private void AskSlotAndSave(CampMenu menu)
     {
-        Save();
-        menu.AskQuit(canvas);
+        menu.ExistingSlots = () => DkkSaveSlots.Existing(options.SaveDirectory);
+        menu.BeginSlotSave(canvas, letter =>
+        {
+            if (letter is not { } slot)
+            {
+                menu.Reopen(canvas);
+                return;
+            }
+            Save(DkkSaveSlots.FileName(slot), slot.ToString());
+            menu.AskQuit(canvas);
+        });
     }
 
-    /// <summary>F5: writes the game to the save directory.</summary>
-    private void Save()
+    /// <summary>F5: the quick save, outside the slots.</summary>
+    private void QuickSave() => Save(DkkSaveSlots.QuickName, DkkVaultStore.QuickKey);
+
+    /// <summary>F7: continues from the quick save.</summary>
+    private void QuickLoad() => Load(DkkSaveSlots.QuickName);
+
+    private void LoadSlot(char letter) => Load(DkkSaveSlots.FileName(letter));
+
+    // saveload.pas:SaveGame (836-967): the game under the slot's letter, and the vault that goes with it.
+    private void Save(string fileName, string vaultKey)
     {
         try
         {
             Directory.CreateDirectory(options.SaveDirectory);
-            var path = Path.Combine(options.SaveDirectory, DeathKnightsOfKrynnApp.QuickSaveName);
+            var path = Path.Combine(options.SaveDirectory, fileName);
             File.WriteAllBytes(path, new DkkGameSaveCodec().Write(session.ToSave()));
-            session.CommitVault();
+            session.CommitVault(vaultKey);
             Console.WriteLine($"Saved the game to {path}.");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -1069,10 +1126,9 @@ public sealed class DkkGame : GoldBoxHost
         }
     }
 
-    /// <summary>F7: continues from the last F5 save.</summary>
-    private void Load()
+    private void Load(string fileName)
     {
-        var path = Path.Combine(options.SaveDirectory, DeathKnightsOfKrynnApp.QuickSaveName);
+        var path = Path.Combine(options.SaveDirectory, fileName);
         try
         {
             player?.Cancel();

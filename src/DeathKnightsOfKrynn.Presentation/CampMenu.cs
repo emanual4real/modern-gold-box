@@ -142,6 +142,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     private enum Mode
     {
         Main,
+        Journal,
         Quit,
         Alter,
         Order,
@@ -313,6 +314,11 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             RuleBookKey(canvas, key, extended);
             return null;
         }
+        if (mode == Mode.Journal)
+        {
+            JournalKey(canvas, key, extended);
+            return null;
+        }
         if (mode == Mode.Coin)
         {
             if (vertical.PressKey(canvas, key, extended) is { } coin)
@@ -403,7 +409,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             }
             return null;
         }
-        if (mode is Mode.Amount or Mode.RuleBook or Mode.Name or Mode.ModifyKey)
+        if (mode is Mode.Amount or Mode.RuleBook or Mode.Journal or Mode.Name or Mode.ModifyKey)
         {
             return null;
         }

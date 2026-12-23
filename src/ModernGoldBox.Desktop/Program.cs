@@ -74,7 +74,8 @@ else if (game?.Id == GameCatalog.DeathKnightsOfKrynn.Id)
             SkipSaveRuleBookCheck: DeveloperSkipsSaveRuleBookCheck(),
             Sound: DkkSoundMode(),
             Music: DkkMusicCard(),
-            SkipIntro: args.Contains("--skip-intro")));
+            SkipIntro: args.Contains("--skip-intro"),
+            SkipCopyProtection: SkipsCopyProtection()));
 }
 return 0;
 
@@ -121,6 +122,23 @@ bool DeveloperSkipsSaveRuleBookCheck()
         }
     }
     return unlocked && skip;
+}
+
+// PORT DEFECT: user override. developer.skipCopyProtection (true) in appsettings.json, or --skip-copy-protection, leaves out the
+// startup journal question (copyprot.pas); it does not need developer mode. Not set, the question is asked as in the source.
+bool SkipsCopyProtection()
+{
+    var skip = args.Contains("--skip-copy-protection", StringComparer.OrdinalIgnoreCase);
+    if (settingsPath is not null && File.Exists(settingsPath))
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(ModernGoldBox.Formats.AppSettingsLayers.ReadMergedJson(settingsPath, args));
+        if (document.RootElement.TryGetProperty("developer", out var developer) &&
+            developer.ValueKind == System.Text.Json.JsonValueKind.Object)
+        {
+            skip |= developer.TryGetProperty("skipCopyProtection", out var s) && s.ValueKind == System.Text.Json.JsonValueKind.True;
+        }
+    }
+    return skip;
 }
 
 string? Option(string name)

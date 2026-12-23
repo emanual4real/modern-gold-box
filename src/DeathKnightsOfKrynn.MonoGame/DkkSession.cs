@@ -35,11 +35,11 @@ public sealed class DkkSession(
     public DkkVaultStore? VaultStore { get; set; }
 
     /// <summary>saveload.pas:SaveGame (955-958): a saved game makes the pending vault the vault.</summary>
-    public void CommitVault()
+    public void CommitVault(string key)
     {
         try
         {
-            VaultStore?.CommitPending();
+            VaultStore?.Commit(key);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

@@ -35,14 +35,18 @@ Each game's files carry its own suffix, so both can share one save directory and
 | File | CoK | DKK |
 | --- | --- | --- |
 | Roster character | `NAME.cok-character.json` | `NAME.dkk-character.json` |
-| Slot save | `slotA.cok-save.json` | (the game save is `dkk-quicksave.json` for now; a slot scheme is open) |
+| Slot save | `slotA.cok-save.json` | `slotA.dkk-save.json` (the quick save, F5/F7, is `dkk-quicksave.json`) |
 
 CoK's old `.character.json` and `.save.json` files are no longer found; old port saves need not be read (CLAUDE.md).
 
 ## Vault file (2026-12-22)
 
-`DkkVaultStore` (Formats/Saves): `dkk-vault.json` is the vault; leaving the vault writes `dkk-vault.pending.json` (the original's tmpvault.dat), the
-next game save moves it over `dkk-vault.json`, and a load reads the pending file first. It holds the steel, gems and jewelry and the items
+`DkkVaultStore` (Formats/Saves): the slot's vault file is the vault; leaving the vault writes `dkk-vault.pending.json` (the original's tmpvault.dat), the
+next game save moves it over the slot's vault file, and a load reads the pending file first. It holds the steel, gems and jewelry and the items
 (`modern-gold-box.vault` envelope). With no file the vault starts with the zone's vaultFunds times 100 steel (saveload.pas:1006-1015).
-One file, not one per save letter, until the slot scheme (D2) is decided. A new game still finds an older vault file; the main menu (D6)
+One vault per slot since 2026-12-23: `dkk-vault-A.json` and so on, and `dkk-vault-quick.json` for the quick save. A new game still finds an older vault file; the main menu (D6)
 will decide whether it clears it.
+
+## Decision 2026-12-23 (D2)
+
+Slot saves, letters A to J, as in the original and CoK: `slotA.dkk-save.json` and so on, one vault per slot, a slot list on Save and Load. Built the same day: `DkkSaveSlots` (`slotA.dkk-save.json` to `slotJ.dkk-save.json`, `Existing`, `KeyOf`), the slot menu `CampMenu.SlotFlow` ("save which game: " with all ten letters, "load which game: " with only the saved ones, Escape leaves; the camp's Save and the party menu's Load use it) and a vault per slot (`dkk-vault-A.json`, `dkk-vault-quick.json`; `DkkVaultStore.Commit(key)` moves the pending vault to the slot or copies the game's vault to a new letter, saveload.pas:955-965). Not ported: loading Champions of Krynn saves ("load from where?", saveload.pas:690-702) and the disk-space and retry prompts. The party menu's Save still writes the members to the roster (no game exists yet to resume). The user also wants a quick save and quick load option later; `dkk-quicksave.json` (F5/F7) stays outside the slots until then.

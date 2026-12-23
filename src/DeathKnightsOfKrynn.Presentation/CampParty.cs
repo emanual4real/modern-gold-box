@@ -62,8 +62,8 @@ public sealed partial class CampMenu
 
     private bool partyUnsaved;
 
-    /// <summary>saveload.pas:LoadGame: the host loads the saved game, and the menu is gone.</summary>
-    public Action? LoadRequested { get; set; }
+    /// <summary>saveload.pas:LoadGame: the host loads the saved game of the slot, and the menu is gone.</summary>
+    public Action<char>? LoadRequested { get; set; }
 
     /// <summary>saveload.pas:SaveGame: the host saves the game.</summary>
     public Action? SaveRequested { get; set; }
@@ -200,7 +200,14 @@ public sealed partial class CampMenu
                     }
                     break;
                 case 8:
-                    LoadRequested?.Invoke();
+                    foreach (var step in SlotFlow(canvas, saving: false))
+                    {
+                        yield return step;
+                    }
+                    if (slotLetter is { } loadLetter)
+                    {
+                        LoadRequested?.Invoke(loadLetter);
+                    }
                     break;
                 case 9:
                     SaveRequested?.Invoke();

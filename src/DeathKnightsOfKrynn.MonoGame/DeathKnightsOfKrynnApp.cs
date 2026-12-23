@@ -14,6 +14,7 @@ namespace DeathKnightsOfKrynn.MonoGame;
 /// <param name="LoadPath">A saved game to continue.</param>
 /// <param name="SaveDirectory">Where F5 writes saves.</param>
 /// <param name="SkipIntro">A testing aid, not source behavior: start in the game without the title pictures and credits (--skip-intro).</param>
+/// <param name="SkipCopyProtection">A user override, not source behavior: the startup journal question (copyprot.pas) is never asked. Set by developer.skipCopyProtection in appsettings.json or --skip-copy-protection.</param>
 /// <param name="SkipSaveRuleBookCheck">A testing aid, not source behavior, as in Champions of Krynn: camp saves never ask the every-tenth-save rule book question. The host sets it only in developer mode.</param>
 public sealed record DkkOptions(
     string? PartyPath,
@@ -22,12 +23,13 @@ public sealed record DkkOptions(
     bool SkipSaveRuleBookCheck = false,
     ModernGoldBox.Emulation.Audio.Effects.SoundMode Sound = ModernGoldBox.Emulation.Audio.Effects.SoundMode.PcSpeaker,
     DeathKnightsOfKrynn.Audio.DeathKnightsMusicCard? Music = null,
-    bool SkipIntro = false);
+    bool SkipIntro = false,
+    bool SkipCopyProtection = false);
 
 /// <summary>Starts Death Knights of Krynn from its content directory.</summary>
 public static class DeathKnightsOfKrynnApp
 {
-    public const string QuickSaveName = "dkk-quicksave.json";
+    public const string QuickSaveName = DeathKnightsOfKrynn.Formats.Saves.DkkSaveSlots.QuickName;
 
     private const long MaximumArchiveBytes = 4 * 1024 * 1024;
     private const int MaximumScriptLength = 0x1E00;
@@ -100,7 +102,7 @@ public static class DeathKnightsOfKrynnApp
             machine.Resume(saved.ScriptId, saved.X, saved.Y, saved.Facing, saved.Event, saved.WallAhead);
             graphics.Apply(new WallSetsEvent(saved.WallSets));
             machine.SelectCharacter(saved.CurrentIndex);
-            return new DkkSession(graphics, machine, disk, saved.VaultFunds) { TextDelay = saved.TextDelay, VaultStore = new DkkVaultStore(options.SaveDirectory), Roster = new DkkPartyRoster(options.SaveDirectory) };
+            return new DkkSession(graphics, machine, disk, saved.VaultFunds) { TextDelay = saved.TextDelay, VaultStore = new DkkVaultStore(options.SaveDirectory) { Key = DeathKnightsOfKrynn.Formats.Saves.DkkSaveSlots.KeyOf(options.LoadPath!) }, Roster = new DkkPartyRoster(options.SaveDirectory) };
         }
 
         var party = options.PartyPath is { } partyPath

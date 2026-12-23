@@ -1161,7 +1161,8 @@ public sealed class CampMenuTests
     {
         var (menu, canvas) = Open(state);
         var calls = new List<string>();
-        menu.LoadRequested = () => calls.Add("load");
+        menu.LoadRequested = letter => calls.Add("load " + letter);
+        menu.ExistingSlots = () => ['C', 'E'];
         menu.SaveRequested = () => calls.Add("save");
         menu.BeginRequested = () => calls.Add("begin");
         menu.ExitRequested = () => calls.Add("exit");
@@ -1200,7 +1201,38 @@ public sealed class CampMenuTests
         var (menu, canvas, _, calls) = OpenParty(state);
         Down(menu, canvas, 2);
         menu.PressKey(canvas, '\r', false);
-        Assert.Equal(["load"], calls);
+        // saveload.pas:716-735: the slot menu offers only the saved letters; Enter takes the first.
+        menu.PressKey(canvas, '\r', false);
+        Assert.Equal(["load C"], calls);
+    }
+
+    // saveload.pas:727: with no saved game the load menu is not shown and nothing is loaded.
+    [Fact]
+    public void PartyMenuLoadWithNoSavedGameDoesNothing()
+    {
+        var state = Camping();
+        state.Machine!.Party = [];
+        var (menu, canvas, _, calls) = OpenParty(state);
+        menu.ExistingSlots = () => [];
+        Down(menu, canvas, 2);
+        menu.PressKey(canvas, '\r', false);
+        Assert.Empty(calls);
+        Assert.True(menu.IsOpen);
+    }
+
+    // saveload.pas:855-860: the camp's Save offers every letter A to J; the chosen one is handed on, and Escape gives null.
+    [Fact]
+    public void CampSaveAsksForASlot()
+    {
+        var (menu, canvas) = Open();
+        char? chosen = 'X';
+        menu.BeginSlotSave(canvas, letter => chosen = letter);
+        menu.PressKey(canvas, 'D', false);
+        Assert.Equal('D', chosen);
+
+        menu.BeginSlotSave(canvas, letter => chosen = letter);
+        menu.PressKey(canvas, (char)27, true);
+        Assert.Null(chosen);
     }
 
     // chargen.pas:1206-1270: Add from the Death roster joins the party; the list marks the character with a star.
