@@ -26,7 +26,7 @@ public sealed class CombatRollsTests
     [Fact]
     public void DancingMakesTheRollAOne()
     {
-        var dancer = Character(saves: 2) with { Effects = [new Effect((byte)EffectKind.Dancing, 10, 0, 0)] };
+        var dancer = Character(saves: 2).With(_w => { _w.Effects = [new Effect((byte)EffectKind.Dancing, 10, 0, 0)]; });
 
         Assert.False(Rolls(20).RollSavingThrow(dancer, 0, 0, _ => 1));
     }
@@ -46,11 +46,10 @@ public sealed class CombatRollsTests
     public void AMageOfARobeOrderFollowsTheMoon()
     {
         var mage = Character(saves: 10);
-        mage = mage with
-        {
-            Identity = mage.Identity with { RobeOrder = 2 },
-            Progression = mage.Progression with { ClassLevels = [0, 0, 0, 0, 0, 5, 0, 0] },
-        };
+        mage = mage.With(_w => {
+            _w.Identity = mage.Identity with { RobeOrder = 2 };
+            _w.Progression = mage.Progression with { ClassLevels = [0, 0, 0, 0, 0, 5, 0, 0] };
+         });
 
         Assert.False(Rolls(10).RollSavingThrow(mage, 0, 0, _ => 0));
         Assert.True(Rolls(10).RollSavingThrow(mage, 0, 0, _ => 1));
@@ -87,10 +86,9 @@ public sealed class CombatRollsTests
     public void DamageLeavesTheCharacterUpUnconsciousDyingOrDead(
         int hitPoints, byte damage, int expectedHitPoints, CreatureStatus expected, bool enabled)
     {
-        var character = Character(saves: 0) with
-        {
-            HitPoints = Character(saves: 0).HitPoints with { Current = (byte)hitPoints },
-        };
+        var character = Character(saves: 0).With(_w => {
+            _w.HitPoints = Character(saves: 0).HitPoints with { Current = (byte)hitPoints };
+         });
 
         var hurt = character;
         CombatRolls.InflictDamage(hurt, damage);
@@ -104,8 +102,8 @@ public sealed class CombatRollsTests
     [Fact]
     public void AnAnimatedCreatureAtZeroIsDead()
     {
-        var zombie = Character(saves: 0) with { Status = CreatureStatus.Animated };
-        zombie = zombie with { HitPoints = zombie.HitPoints with { Current = 5 } };
+        var zombie = Character(saves: 0).With(_w => { _w.Status = CreatureStatus.Animated; });
+        zombie = zombie.With(_w => { _w.HitPoints = zombie.HitPoints with { Current = 5 }; });
 
         CombatRolls.InflictDamage(zombie, 5);
         Assert.Equal(CreatureStatus.Dead, zombie.Status);
@@ -117,20 +115,19 @@ public sealed class CombatRollsTests
     {
         var character = new ChampionsCharacterImporter()
             .ImportCharacter(ChampionsCharacterImporterTests.Source()).Character;
-        return character with
-        {
-            Enabled = true,
-            Status = CreatureStatus.Okay,
-            Effects = [],
-            Identity = character.Identity with { RobeOrder = 0 },
-            Progression = character.Progression with { ClassLevels = [0, 0, 5, 0, 0, 0, 0, 0] },
-            Combat = character.Combat with
+        return character.With(_w => {
+            _w.Enabled = true;
+            _w.Status = CreatureStatus.Okay;
+            _w.Effects = [];
+            _w.Identity = character.Identity with { RobeOrder = 0 };
+            _w.Progression = character.Progression with { ClassLevels = [0, 0, 5, 0, 0, 0, 0, 0] };
+            _w.Combat = character.Combat with
             {
                 SavingThrows = [saves, saves, saves, saves, saves],
                 SaveBonus = saveBonus,
                 FrontArmorClass = 0,
-            },
-        };
+            };
+         });
     }
 
     /// <summary>Returns the listed numbers in turn, the last one for ever, kept inside the asked range.</summary>

@@ -78,7 +78,7 @@ public sealed class GameTimeTests
     public void AdvanceTimeAddsUnitsAndAgesEffects()
     {
         var (time, member, _) = Setup();
-        member.Character = member.Character with { Effects = [new Effect(1, 25, 0, 0), new Effect(2, 0, 0, 0)] };
+        member.Character = member.Character.With(_w => { _w.Effects = [new Effect(1, 25, 0, 0), new Effect(2, 0, 0, 0)]; });
         time.AdvanceTime(5, 1);
         Assert.Equal(5, time.Clock[1]);
         Assert.Equal<ushort>(20, member.Character.Effects[0].Duration);
@@ -89,7 +89,7 @@ public sealed class GameTimeTests
     public void TimeOutRemovesAnEffectWhoseTimeRunsOut()
     {
         var (time, member, _) = Setup();
-        member.Character = member.Character with { Effects = [new Effect(1, 3, 0, 0), new Effect(2, 12, 0, 0)] };
+        member.Character = member.Character.With(_w => { _w.Effects = [new Effect(1, 3, 0, 0), new Effect(2, 12, 0, 0)]; });
         time.TimeOutEffects(5, 1);
         Assert.Single(member.Character.Effects);
         Assert.Equal(2, member.Character.Effects[0].Id);
@@ -100,7 +100,7 @@ public sealed class GameTimeTests
     public void TimeOutInTensOfMinutesCountsTenRoundsEach()
     {
         var (time, member, _) = Setup();
-        member.Character = member.Character with { Effects = [new Effect(2, 35, 0, 0)] };
+        member.Character = member.Character.With(_w => { _w.Effects = [new Effect(2, 35, 0, 0)]; });
         time.TimeOutEffects(2, 2);
         Assert.Equal<ushort>(15, member.Character.Effects[0].Duration);
     }
@@ -109,7 +109,7 @@ public sealed class GameTimeTests
     public void WhileCampingOnlyMembersWithRunningEffectsAreAged()
     {
         var (time, member, _) = Setup();
-        member.Character = member.Character with { Effects = [new Effect(2, 35, 0, 0)] };
+        member.Character = member.Character.With(_w => { _w.Effects = [new Effect(2, 35, 0, 0)]; });
         time.Camping = true;
         time.TimeOutEffects(5, 1); // nothing runs yet
         Assert.Equal<ushort>(35, member.Character.Effects[0].Duration);
@@ -192,10 +192,9 @@ public sealed class GameTimeTests
 
     private static RoundCreature WithSpells(RoundCreature member, bool pending)
     {
-        member.Character = member.Character with
-        {
-            Spells = new SpellBlock([new MemorizedSpell(3, 1, pending), new MemorizedSpell(5, 2, false)], new byte[114], []),
-        };
+        member.Character = member.Character.With(_w => {
+            _w.Spells = new SpellBlock([new MemorizedSpell(3, 1, pending), new MemorizedSpell(5, 2, false)], new byte[114], []);
+         });
         return member;
     }
 
@@ -233,7 +232,7 @@ public sealed class GameTimeTests
         var (time, member, host) = Setup();
         WithSpells(member, false);
         var scroll = new Item("", 39, [101, 0, 0], 0, 0, false, 0, false, 1, 0, 0, 0, 0, 0, [new ScrollSpell(4, true), new ScrollSpell(0, false), new ScrollSpell(0, false)]);
-        member.Character = member.Character with { Items = [scroll] };
+        member.Character = member.Character.With(_w => { _w.Items = [scroll]; });
         var done = false;
         time.CheckScribeDone(member, ref done, host);
         Assert.True(done);

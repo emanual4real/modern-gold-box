@@ -31,14 +31,13 @@ public sealed class SpellRulesTests
         abilities[2] = new AbilityScore(wisdom, wisdom);
         var memorized = (memorizedSlots ?? []).Select((spell, slot) => new MemorizedSpell(slot, (byte)(spell & 0x7F), spell > 0x7F)).ToArray();
         var slots = new IReadOnlyList<byte>[] { new byte[8], new byte[8], new byte[8], new byte[8] };
-        return baseCharacter with
-        {
-            Abilities = abilities,
-            Identity = baseCharacter.Identity with { Race = race },
-            Progression = baseCharacter.Progression with { ClassLevels = levels },
-            Spells = new SpellBlock(memorized, new byte[SpellBlock.SpellCount], slots),
-            Items = items,
-        };
+        return baseCharacter.With(_w => {
+            _w.Abilities = abilities;
+            _w.Identity = baseCharacter.Identity with { Race = race };
+            _w.Progression = baseCharacter.Progression with { ClassLevels = levels };
+            _w.Spells = new SpellBlock(memorized, new byte[SpellBlock.SpellCount], slots);
+            _w.Items = items;
+         });
     }
 
     private static readonly sbyte[] Cleric = [3, 0, 0, 0, 0, 0, 0, 0];
@@ -100,7 +99,7 @@ public sealed class SpellRulesTests
         Assert.True(SpellRules.SpellKnown(Caster(Cleric, memorizedSlots: [0, (byte)(gift | 0x80)]), (byte)(gift | 0x80)));
         Assert.False(SpellRules.SpellKnown(Caster(Cleric, memorizedSlots: [gift]), gift)); // slot 0 is not searched
         Assert.False(SpellRules.SpellKnown(Caster(Cleric, memorizedSlots: [0, plain]), plain)); // not a gift
-        Assert.False(SpellRules.SpellKnown(Caster(Cleric) with { Spells = null }, gift));
+        Assert.False(SpellRules.SpellKnown(Caster(Cleric).With(_w => { _w.Spells = null; }), gift));
     }
 
     [Fact]
@@ -157,7 +156,7 @@ public sealed class SpellRulesTests
         var known = caster.Spells!.Known.ToArray();
         known[gift - 1] = 1;
         known[cleric - 1] = 1;
-        caster = caster with { Spells = caster.Spells with { Known = known } };
+        caster = caster.With(_w => { _w.Spells = caster.Spells with { Known = known }; });
 
         Assert.Equal([cleric], SpellRules.SelectSpells(caster, SpellRules.ListMode.Known, false, Table()));
     }
@@ -172,15 +171,15 @@ public sealed class SpellRulesTests
         var white = ClassTables.SpellsByLevel[1][0].TakeWhile(s => s != 0).ToArray();
         var other = ClassTables.SpellsByLevel[2][0].TakeWhile(s => s != 0).ToArray();
         known[white[0] - 1] = 1;
-        var robed = caster with { Spells = caster.Spells with { Slots = slots, Known = known }, Identity = caster.Identity with { RobeOrder = 1 } };
+        var robed = caster.With(_w => { _w.Spells = caster.Spells with { Slots = slots, Known = known }; _w.Identity = caster.Identity with { RobeOrder = 1 }; });
 
         Assert.Equal(white.Skip(1), SpellRules.SelectSpells(robed, SpellRules.ListMode.Learnable, false, Table()));
-        var plain = robed with { Identity = robed.Identity with { RobeOrder = 0 } };
+        var plain = robed.With(_w => { _w.Identity = robed.Identity with { RobeOrder = 0 }; });
         Assert.Equal(other.Where(s => s != white[0] || true).Where(s => plain.Spells!.Known[s - 1] == 0),
             SpellRules.SelectSpells(plain, SpellRules.ListMode.Learnable, false, Table()));
     }
 
     [Fact]
     public void NoSpellBlockGivesNoList() =>
-        Assert.Empty(SpellRules.SelectSpells(Caster(Cleric) with { Spells = null }, SpellRules.ListMode.Memorized, false, Table()));
+        Assert.Empty(SpellRules.SelectSpells(Caster(Cleric).With(_w => { _w.Spells = null; }), SpellRules.ListMode.Memorized, false, Table()));
 }

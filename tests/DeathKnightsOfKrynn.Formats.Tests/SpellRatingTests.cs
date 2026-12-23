@@ -15,7 +15,7 @@ public sealed class SpellRatingTests
         caster.Y = 10;
         var foe = ResistanceEffectTests.Creature(1, foeX);
         foe.Y = 10;
-        foe.Character = foe.Character with { Progression = foe.Character.Progression with { HighestLevel = 3 } };
+        foe.Character = foe.Character.With(_w => { _w.Progression = foe.Character.Progression with { HighestLevel = 3 }; });
         var friend = ResistanceEffectTests.Creature(0, 5);
         friend.Y = 14;
         var creatures = new[] { caster, foe, friend };
@@ -50,9 +50,9 @@ public sealed class SpellRatingTests
     public void CureWoundsRatesOnlyAWoundedCreature()
     {
         var (rating, _, _, friend, _) = Setup();
-        friend.Character = friend.Character with { HitPoints = friend.Character.HitPoints with { Maximum = 30, Current = 30 } };
+        friend.Character = friend.Character.With(_w => { _w.HitPoints = friend.Character.HitPoints with { Maximum = 30, Current = 30 }; });
         Assert.Equal(0, rating.RateSpellTarget(friend, 3, 0));
-        friend.Character = friend.Character with { HitPoints = friend.Character.HitPoints with { Current = 12 } };
+        friend.Character = friend.Character.With(_w => { _w.HitPoints = friend.Character.HitPoints with { Current = 12 }; });
         Assert.Equal(1, rating.RateSpellTarget(friend, 3, 0));
     }
 
@@ -60,12 +60,12 @@ public sealed class SpellRatingTests
     public void SleepRatesOnlyLowLevelCreaturesWithoutTheImmunityOrTheSpell()
     {
         var (rating, _, foe, _, _) = Setup();
-        foe.Character = foe.Character with { Progression = foe.Character.Progression with { HighestLevel = 4 } };
+        foe.Character = foe.Character.With(_w => { _w.Progression = foe.Character.Progression with { HighestLevel = 4 }; });
         Assert.Equal(1, rating.RateSpellTarget(foe, 21, 1));
         Give(foe, 53);
         Assert.Equal(0, rating.RateSpellTarget(foe, 21, 1));
-        foe.Character = foe.Character with { Effects = [] };
-        foe.Character = foe.Character with { Progression = foe.Character.Progression with { HighestLevel = 5 } };
+        foe.Character = foe.Character.With(_w => { _w.Effects = []; });
+        foe.Character = foe.Character.With(_w => { _w.Progression = foe.Character.Progression with { HighestLevel = 5 }; });
         Assert.Equal(0, rating.RateSpellTarget(foe, 21, 1));
     }
 
@@ -91,10 +91,10 @@ public sealed class SpellRatingTests
     public void AMinorGlobeStopsLowSpellsAndAMajorGlobeStopsLevelFourAndBelow()
     {
         var (rating, _, foe, _, _) = Setup();
-        foe.Character = foe.Character with { Progression = foe.Character.Progression with { HighestLevel = 1 } };
+        foe.Character = foe.Character.With(_w => { _w.Progression = foe.Character.Progression with { HighestLevel = 1 }; });
         Give(foe, 63);
         Assert.Equal(0, rating.RateSpellTarget(foe, 21, 1)); // Sleep, level 1
-        foe.Character = foe.Character with { Effects = [] };
+        foe.Character = foe.Character.With(_w => { _w.Effects = []; });
         Give(foe, 59);
         Assert.Equal(0, rating.RateSpellTarget(foe, 21, 1));
     }
@@ -104,7 +104,7 @@ public sealed class SpellRatingTests
     {
         var (rating, _, foe, _, _) = Setup();
         Assert.Equal(1, rating.RateSpellTarget(foe, 21, 1));
-        foe.Character = foe.Character with { Combat = foe.Character.Combat with { SpellResistance = 51 } };
+        foe.Character = foe.Character.With(_w => { _w.Combat = foe.Character.Combat with { SpellResistance = 51 }; });
         Assert.Equal(0, rating.RateSpellTarget(foe, 21, 1));
     }
 
@@ -128,7 +128,7 @@ public sealed class SpellRatingTests
     {
         var (rating, caster, foe, _, _) = Setup();
         Assert.Same(foe, rating.PickSpellTarget(caster, 21));
-        foe.Character = foe.Character with { Combat = foe.Character.Combat with { SpellResistance = 90 } };
+        foe.Character = foe.Character.With(_w => { _w.Combat = foe.Character.Combat with { SpellResistance = 90 }; });
         caster.Target = null;
         Assert.Null(rating.PickSpellTarget(caster, 21));
     }

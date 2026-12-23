@@ -94,17 +94,16 @@ public sealed class BaseItemTests
     private static DeathKnightsCharacter Wielder(byte handsEquipped = 0, sbyte alignment = 0)
     {
         var character = CombatRollsTests.Character(saves: 10);
-        return character with
-        {
-            Identity = character.Identity with { Alignment = alignment },
-            Combat = character.Combat with { HandsEquipped = handsEquipped },
-        };
+        return character.With(_w => {
+            _w.Identity = character.Identity with { Alignment = alignment };
+            _w.Combat = character.Combat with { HandsEquipped = handsEquipped };
+         });
     }
 
     private static DeathKnightsCharacter Foe(sbyte levelUndead)
     {
         var character = CombatRollsTests.Character(saves: 10);
-        return character with { Combat = character.Combat with { LevelUndead = levelUndead } };
+        return character.With(_w => { _w.Combat = character.Combat with { LevelUndead = levelUndead }; });
     }
 
     private static BaseItem Sword(byte hands = 1, byte rolls = 1, byte dice = 8, byte modifier = 0, byte rate = 0, byte flags = 0) =>

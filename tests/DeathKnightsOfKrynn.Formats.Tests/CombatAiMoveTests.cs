@@ -17,13 +17,12 @@ public sealed class CombatAiMoveTests
         CharacterClass characterClass = CharacterClass.Fighter, sbyte level = 3)
     {
         var character = CombatRollsTests.Character(saves: 10);
-        return new(character with
-        {
-            Enabled = true,
-            Identity = character.Identity with { Npc = npc, CharacterClass = characterClass },
-            Progression = character.Progression with { HighestLevel = level },
-            Combat = character.Combat with { Side = side },
-        })
+        return new(character.With(_w => {
+            _w.Enabled = true;
+            _w.Identity = character.Identity with { Npc = npc, CharacterClass = characterClass };
+            _w.Progression = character.Progression with { HighestLevel = level };
+            _w.Combat = character.Combat with { Side = side };
+         }))
         {
             Initiative = 5,
             AiStance = stance,
@@ -121,7 +120,7 @@ public sealed class CombatAiMoveTests
         creature.Panicked = panicked;
         if (globe)
         {
-            creature.Character = creature.Character with { Effects = [new Effect((byte)EffectKind.MinorGlobe, 5, 0, 0)] };
+            creature.Character = creature.Character.With(_w => { _w.Effects = [new Effect((byte)EffectKind.MinorGlobe, 5, 0, 0)]; });
         }
 
         Assert.Equal(expected, Ai(services).AiCanStep(creature, 1, 0, out _));
@@ -137,7 +136,7 @@ public sealed class CombatAiMoveTests
         var services = Ground();
         services.ProbeFunc = (_, _) => new AiProbe(0, OpenGround, true, false);
         var creature = Creature(stance: 1);
-        creature.Character = creature.Character with { Effects = [new Effect((byte)kind, 5, 0, 0)] };
+        creature.Character = creature.Character.With(_w => { _w.Effects = [new Effect((byte)kind, 5, 0, 0)]; });
 
         Assert.True(Ai(services).AiCanStep(creature, 1, 0, out _));
     }
@@ -561,7 +560,7 @@ public sealed class CombatAiMoveTests
     {
         var services = Ground();
         var (attacker, target) = Pair();
-        services.Attack = (_, t, _) => { t.Character = t.Character with { Enabled = false }; return false; };
+        services.Attack = (_, t, _) => { t.Character = t.Character.With(_w => { _w.Enabled = false; }); return false; };
 
         // The turn is not over: the source returns canAct = False, which is False here.
         Assert.False(Ai(services).AiMoveAttack(attacker));

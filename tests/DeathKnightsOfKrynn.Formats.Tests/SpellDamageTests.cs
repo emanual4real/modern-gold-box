@@ -15,7 +15,7 @@ public sealed class SpellDamageTests
     {
         var creature = ResistanceEffectTests.Creature(side, x);
         creature.Y = y;
-        creature.Character = creature.Character with { HitPoints = new HitPoints(hp, hp, hp, hp, 0) };
+        creature.Character = creature.Character.With(_w => { _w.HitPoints = new HitPoints(hp, hp, hp, hp, 0); });
         return creature;
     }
 
@@ -200,7 +200,7 @@ public sealed class SpellDamageTests
     public void SlayLivingHurtsAnImmuneOrSavingTargetInstead()
     {
         var immune = Target(1, 6, 10);
-        immune.Character = immune.Character with { Identity = immune.Character.Identity with { ImmunityFlags = 0x08 } };
+        immune.Character = immune.Character.With(_w => { _w.Identity = immune.Character.Identity with { ImmunityFlags = 0x08 }; });
         var (caster, engine, _, _) = Setup(others: immune);
         engine.State.SpellTargets.Add(immune);
         caster.SpellSlayLiving();
@@ -237,11 +237,10 @@ public sealed class SpellDamageTests
         RoundCreature Of(sbyte level, byte maxHp = 30, byte immunity = 0)
         {
             var creature = Target(1, 6, 10, maxHp);
-            creature.Character = creature.Character with
-            {
-                Progression = creature.Character.Progression with { HighestLevel = level },
-                Identity = creature.Character.Identity with { ImmunityFlags = immunity },
-            };
+            creature.Character = creature.Character.With(_w => {
+                _w.Progression = creature.Character.Progression with { HighestLevel = level };
+                _w.Identity = creature.Character.Identity with { ImmunityFlags = immunity };
+             });
             return creature;
         }
 

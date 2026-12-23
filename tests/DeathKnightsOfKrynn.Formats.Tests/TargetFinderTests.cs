@@ -24,11 +24,10 @@ public sealed class TargetFinderTests
     private static RoundCreature At(sbyte side, int x, int y = 5, bool enabled = true)
     {
         var character = CombatRollsTests.Character(saves: 10);
-        return new RoundCreature(character with
-        {
-            Enabled = enabled,
-            Combat = character.Combat with { Side = side },
-        })
+        return new RoundCreature(character.With(_w => {
+            _w.Enabled = enabled;
+            _w.Combat = character.Combat with { Side = side };
+         }))
         {
             X = x,
             Y = y,

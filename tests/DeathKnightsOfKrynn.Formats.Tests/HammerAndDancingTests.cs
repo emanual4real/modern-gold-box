@@ -62,7 +62,7 @@ public sealed class HammerAndDancingTests
     {
         var creature = ResistanceEffectTests.WithEffect(23, Enumerable.Range(0, 16).Select(_ => ResistanceEffectTests.Held(1)).ToArray());
         var engine = Engine(creature);
-        creature.Character = creature.Character with { Items = creature.Character.Items.Select(item => item with { Equipped = false }).ToArray() };
+        creature.Character = creature.Character.With(_w => { _w.Items = creature.Character.Items.Select(item => item with { Equipped = false }).ToArray(); });
 
         engine.CallHandler(23, creature, creature.Character.Effects[0], false);
 

@@ -44,16 +44,15 @@ public sealed class AttackResolverTests
     {
         var character = CombatRollsTests.Character(saves: 10);
         var levels = character.Progression.ClassLevels.ToArray();
-        return new RoundCreature(character with
-        {
-            Enabled = true,
-            Status = CreatureStatus.Okay,
-            Items = items,
-            Money = new Money(0, 0, 0),
-            HitPoints = character.HitPoints with { Current = (byte)hitPoints, Maximum = (byte)Math.Max(hitPoints, 20) },
-            Appearance = character.Appearance with { IconDimensions = iconDimensions },
-            Progression = character.Progression with { ClassLevels = levels },
-            Combat = character.Combat with
+        return new RoundCreature(character.With(_w => {
+            _w.Enabled = true;
+            _w.Status = CreatureStatus.Okay;
+            _w.Items = items;
+            _w.Money = new Money(0, 0, 0);
+            _w.HitPoints = character.HitPoints with { Current = (byte)hitPoints, Maximum = (byte)Math.Max(hitPoints, 20) };
+            _w.Appearance = character.Appearance with { IconDimensions = iconDimensions };
+            _w.Progression = character.Progression with { ClassLevels = levels };
+            _w.Combat = character.Combat with
             {
                 Side = side,
                 ClassMask = 0xFF,
@@ -65,8 +64,8 @@ public sealed class AttackResolverTests
                 BaseMovement = 12,
                 Unarmed = [new AttackProfile(1, 1, 2, 0), new AttackProfile(0, 0, 0, 0)],
                 Current = [new AttackProfile(1, 1, 8, 2), new AttackProfile(0, 1, 6, 0)],
-            },
-        })
+            };
+         }))
         {
             X = x,
             Y = y,
@@ -81,10 +80,9 @@ public sealed class AttackResolverTests
     {
         var levels = creature.Character.Progression.ClassLevels.ToArray();
         levels[Thief] = 5;
-        creature.Character = creature.Character with
-        {
-            Progression = creature.Character.Progression with { ClassLevels = levels },
-        };
+        creature.Character = creature.Character.With(_w => {
+            _w.Progression = creature.Character.Progression with { ClassLevels = levels };
+         });
         return creature;
     }
 
@@ -268,7 +266,7 @@ public sealed class AttackResolverTests
         var attacker = At(0, 10);
         attacker.AttackForm = 1;
         var defender = At(1, 11);
-        defender.Character = defender.Character with { Effects = [new Effect(31, 5, 0, 0)] };
+        defender.Character = defender.Character.With(_w => { _w.Effects = [new Effect(31, 5, 0, 0)]; });
         var (resolver, services, _) = Resolver([attacker, defender]);
 
         var done = resolver.RollAttacks(attacker, defender, false);
@@ -366,10 +364,9 @@ public sealed class AttackResolverTests
     public void ABackstabMultipliesTheDamage()
     {
         var attacker = Thief5(At(0, 10));
-        attacker.Character = attacker.Character with
-        {
-            Combat = attacker.Character.Combat with { Current = [new AttackProfile(1, 1, 8, 0), new AttackProfile(0, 1, 6, 0)] },
-        };
+        attacker.Character = attacker.Character.With(_w => {
+            _w.Combat = attacker.Character.Combat with { Current = [new AttackProfile(1, 1, 8, 0), new AttackProfile(0, 1, 6, 0)] };
+         });
         var defender = At(1, 11);
         defender.AttacksTaken = 2;
         defender.Facing = GridDirection.East;
@@ -387,10 +384,9 @@ public sealed class AttackResolverTests
     public void DamageIsNeverBelowZero()
     {
         var attacker = At(0, 10);
-        attacker.Character = attacker.Character with
-        {
-            Combat = attacker.Character.Combat with { Current = [new AttackProfile(1, 1, 4, -9), new AttackProfile(0, 1, 6, 0)] },
-        };
+        attacker.Character = attacker.Character.With(_w => {
+            _w.Combat = attacker.Character.Combat with { Current = [new AttackProfile(1, 1, 4, -9), new AttackProfile(0, 1, 6, 0)] };
+         });
         var (resolver, _, _) = Resolver([attacker, At(1, 11)], rolls: [2]);
 
         resolver.CalcWeaponDamage(attacker, At(1, 11), 1);

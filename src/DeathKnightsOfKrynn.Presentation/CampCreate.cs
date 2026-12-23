@@ -64,7 +64,7 @@ public sealed partial class CampMenu
         {
             yield break;
         }
-        made = made with { Identity = made.Identity with { Gender = (sbyte)pickedRow } };
+        made.Identity = made.Identity with { Gender = (sbyte)pickedRow };
 
         var classes = CharacterCreation.ClassesOf(made.Identity.Race);
         foreach (var step in PickFromList(canvas, PickClass, classes.Select(id => CharacterCreation.ClassNames[id]).ToArray()))

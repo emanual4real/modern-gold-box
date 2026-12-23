@@ -43,12 +43,11 @@ public sealed class CombatLoopTests
         var character = CombatRollsTests.Character(saves: 10);
         var abilities = character.Abilities.ToArray();
         abilities[(int)AbilityIndex.Dexterity] = new(dexterity, dexterity);
-        return new(character with
-        {
-            Enabled = true,
-            Abilities = abilities,
-            Combat = character.Combat with { Side = side },
-        });
+        return new(character.With(_w => {
+            _w.Enabled = true;
+            _w.Abilities = abilities;
+            _w.Combat = character.Combat with { Side = side };
+         }));
     }
 
     private static CombatState State(int roundLimit = 15) =>
@@ -61,7 +60,7 @@ public sealed class CombatLoopTests
         new(creatures, state ?? State(), services, new CombatRollsTests.Scripted([3]), demo);
 
     private static void Disable(RoundCreature creature) =>
-        creature.Character = creature.Character with { Enabled = false };
+        creature.Character = creature.Character.With(_w => { _w.Enabled = false; });
 
     // Lines 105-106: a side that starts empty ends the fight before any round.
     [Fact]
@@ -177,7 +176,7 @@ public sealed class CombatLoopTests
     {
         var services = new Services();
         var dying = Creature(0);
-        dying.Character = dying.Character with { Status = CreatureStatus.Dying };
+        dying.Character = dying.Character.With(_w => { _w.Status = CreatureStatus.Dying; });
         Loop([dying, Creature(0), Creature(1)], services, State(roundLimit: 15)).Run();
 
         Assert.Equal(CreatureStatus.Dead, dying.Character.Status);
@@ -190,7 +189,7 @@ public sealed class CombatLoopTests
     {
         var services = new Services();
         var idle = Creature(0);
-        idle.Character = idle.Character with { Enabled = false };
+        idle.Character = idle.Character.With(_w => { _w.Enabled = false; });
         Loop([idle, Creature(0), Creature(1)], services, State(roundLimit: 1)).Run();
 
         Assert.Equal(2, services.Log.Count(l => l == "act"));
@@ -215,7 +214,7 @@ public sealed class CombatLoopTests
     public void ACharmedMemberRunsFromManyMonsters(int monsters, CreatureStatus expected)
     {
         var charmed = Creature(0);
-        charmed.Character = charmed.Character with { Effects = [new Effect((byte)EffectKind.Charm, 10, 0, 0)] };
+        charmed.Character = charmed.Character.With(_w => { _w.Effects = [new Effect((byte)EffectKind.Charm, 10, 0, 0)]; });
         var foes = Enumerable.Range(0, monsters).Select(_ => Creature(1)).ToArray();
         Loop([charmed, .. foes], new Services(), State(roundLimit: 1)).Run();
 

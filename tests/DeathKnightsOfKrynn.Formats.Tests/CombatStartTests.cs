@@ -19,13 +19,12 @@ public sealed class CombatStartTests
     {
         var character = new ChampionsCharacterImporter()
             .ImportCharacter(ChampionsCharacterImporterTests.Source()).Character;
-        return character with
-        {
-            Enabled = enabled,
-            Identity = character.Identity with { Npc = morale },
-            HitPoints = character.HitPoints with { Current = hitPoints, Maximum = 10 },
-            Combat = character.Combat with { Side = side },
-        };
+        return character.With(_w => {
+            _w.Enabled = enabled;
+            _w.Identity = character.Identity with { Npc = morale };
+            _w.HitPoints = character.HitPoints with { Current = hitPoints, Maximum = 10 };
+            _w.Combat = character.Combat with { Side = side };
+         });
     }
 
     [Fact]

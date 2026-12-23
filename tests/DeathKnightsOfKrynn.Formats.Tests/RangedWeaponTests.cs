@@ -43,7 +43,7 @@ public sealed class RangedWeaponTests
         new("Item", type, [0, 0, 0], 0, 0, equipped, 0, false, 0, quantity, 0, 0, 0, 0, null);
 
     private static DeathKnightsCharacter With(params Item[] items) =>
-        CombatRollsTests.Character(saves: 10) with { Items = items };
+        CombatRollsTests.Character(saves: 10).With(_w => { _w.Items = items; });
 
     [Fact]
     public void EachItemTakesTheSlotOfItsKind()
@@ -182,7 +182,7 @@ public sealed class RangedWeaponTests
     private static RoundCreature Creature(byte attackRate, params Item[] items)
     {
         var character = With(items);
-        return new(character with { Combat = character.Combat with { AttackRate = attackRate } });
+        return new(character.With(_w => { _w.Combat = character.Combat with { AttackRate = attackRate }; }));
     }
 
     private static byte Plain(RoundCreature creature, byte rate) => rate;

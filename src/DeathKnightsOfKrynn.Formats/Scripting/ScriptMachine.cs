@@ -199,11 +199,8 @@ public sealed class ScriptMachine
         {
             order++;
         }
-        creature = creature with
-        {
-            Identity = creature.Identity with { CreatureId = id, Npc = (byte)((morale >> 1) | 0x80) },
-            Appearance = creature.Appearance with { PartyOrder = (byte)order },
-        };
+        creature.Identity = creature.Identity with { CreatureId = id, Npc = (byte)((morale >> 1) | 0x80) };
+        creature.Appearance = creature.Appearance with { PartyOrder = (byte)order };
         if (BaseItems is not null)
         {
             ClassCalculator.RecalcClassStats(creature, BaseItems);
@@ -291,7 +288,7 @@ public sealed class ScriptMachine
                 hitPoints = 1;
                 maximum = 1;
             }
-            creature = creature with { HitPoints = creature.HitPoints with { Current = hitPoints, Maximum = maximum } };
+            creature.HitPoints = creature.HitPoints with { Current = hitPoints, Maximum = maximum };
         }
         if (creature.Combat.LevelUndead != 0)
         {
@@ -301,8 +298,11 @@ public sealed class ScriptMachine
         count = count == 0 ? (byte)1 : count;
         var slot = IconAnimation;
         combatIcons[slot] = pictureId;
-        DeathKnightsCharacter Placed(DeathKnightsCharacter monster) =>
-            monster with { Appearance = monster.Appearance with { PartyOrder = (byte)slot } };
+        DeathKnightsCharacter Placed(DeathKnightsCharacter monster)
+        {
+            monster.Appearance = monster.Appearance with { PartyOrder = (byte)slot };
+            return monster;
+        }
 
         monsters.Add(Placed(creature));
         LoadedMonsterCount++;
@@ -310,11 +310,10 @@ public sealed class ScriptMachine
         {
             // The copy's items and effects are linked newest first, so they
             // come out in reverse order (eclvm.pas:446-472).
-            monsters.Add(Placed(creature with
-            {
-                Items = creature.Items.Reverse().ToArray(),
-                Effects = creature.Effects.Reverse().ToArray(),
-            }));
+            var copy = creature.Clone();
+            copy.Items = copy.Items.Reverse().ToArray();
+            copy.Effects = copy.Effects.Reverse().ToArray();
+            monsters.Add(Placed(copy));
             LoadedMonsterCount++;
         }
         IconAnimation++;
@@ -926,8 +925,6 @@ public sealed class ScriptMachine
         }
         return distance;
     }
-
-    internal void ReplaceCurrent(DeathKnightsCharacter character) => party[CurrentIndex] = character;
 
     public byte ScriptId { get; private set; }
 

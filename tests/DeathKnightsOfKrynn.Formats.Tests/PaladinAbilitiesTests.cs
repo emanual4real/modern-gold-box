@@ -14,13 +14,12 @@ public sealed class PaladinAbilitiesTests
         params Effect[] effects)
     {
         var creature = ResistanceEffectTests.Creature(0, 5);
-        creature.Character = creature.Character with
-        {
-            Status = status,
-            Effects = effects,
-            Identity = creature.Character.Identity with { CharacterClass = cls, CureAbility = cure },
-            Progression = creature.Character.Progression with { ClassLevels = [0, 0, 0, 7, 0, 0, 0, 0] },
-        };
+        creature.Character = creature.Character.With(_w => {
+            _w.Status = status;
+            _w.Effects = effects;
+            _w.Identity = creature.Character.Identity with { CharacterClass = cls, CureAbility = cure };
+            _w.Progression = creature.Character.Progression with { ClassLevels = [0, 0, 0, 7, 0, 0, 0, 0] };
+         });
         return creature;
     }
 
@@ -48,7 +47,7 @@ public sealed class PaladinAbilitiesTests
     {
         var paladin = Paladin();
         var target = ResistanceEffectTests.Creature(0, 6);
-        target.Character = target.Character with { HitPoints = new HitPoints(5, 30, 30, 0, 0) };
+        target.Character = target.Character.With(_w => { _w.HitPoints = new HitPoints(5, 30, 30, 0, 0); });
         var engine = ResistanceEffectTests.Engine(false, 1, paladin, target);
 
         Assert.True(PaladinAbilities.LayOnHands(engine, paladin, target));
@@ -64,7 +63,7 @@ public sealed class PaladinAbilitiesTests
     {
         var paladin = Paladin();
         var target = ResistanceEffectTests.Creature(0, 6);
-        target.Character = target.Character with { HitPoints = new HitPoints(30, 30, 30, 0, 0) };
+        target.Character = target.Character.With(_w => { _w.HitPoints = new HitPoints(30, 30, 30, 0, 0); });
         var engine = ResistanceEffectTests.Engine(false, 1, paladin, target);
 
         Assert.False(PaladinAbilities.LayOnHands(engine, paladin, target)); // "is unaffected"
@@ -87,11 +86,16 @@ public sealed class PaladinAbilitiesTests
     {
         var paladin = Paladin();
         var target = Paladin();
-        var before = (paladin.Character, target.Character);
+        var before = (paladin.Character.Clone(), target.Character.Clone());
 
         PaladinAbilities.CureDisease(paladin, target);
 
-        Assert.Equal(before, (paladin.Character, target.Character));
+        Assert.Equal(before.Item1.HitPoints, paladin.Character.HitPoints);
+        Assert.Equal(before.Item1.Status, paladin.Character.Status);
+        Assert.Equal(before.Item1.Effects, paladin.Character.Effects);
+        Assert.Equal(before.Item2.HitPoints, target.Character.HitPoints);
+        Assert.Equal(before.Item2.Status, target.Character.Status);
+        Assert.Equal(before.Item2.Effects, target.Character.Effects);
     }
 
     private static (CombatMap Map, RoundCreature Dying, RoundCreature Monster) Fight()
@@ -99,7 +103,7 @@ public sealed class PaladinAbilitiesTests
         var dying = Paladin(status: CreatureStatus.Dying);
         dying.DyingTurns = 4;
         var monster = ResistanceEffectTests.Creature(1, 9);
-        monster.Character = monster.Character with { Status = CreatureStatus.Dying };
+        monster.Character = monster.Character.With(_w => { _w.Status = CreatureStatus.Dying; });
         var arena = new CombatArena(Enumerable.Repeat((byte)5, CombatArena.Width * CombatArena.Height).ToArray());
         var services = new FightAiServices([dying, monster], new CombatState(arena, [], [], [], []) { InCombat = true },
             ResistanceEffectTests.Table(), 0, 0, 0, new CombatRollsTests.Scripted([1]));

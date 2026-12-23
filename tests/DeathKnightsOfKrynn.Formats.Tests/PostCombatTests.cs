@@ -12,26 +12,24 @@ public sealed class PostCombatTests
     private static RoundCreature Member(CharacterClass cls = CharacterClass.Fighter, int strength = 10)
     {
         var member = ResistanceEffectTests.Creature(0, 5);
-        member.Character = member.Character with
-        {
-            Status = CreatureStatus.Okay,
-            Enabled = true,
-            Progression = member.Character.Progression with { Experience = 0 },
-        };
+        member.Character = member.Character.With(_w => {
+            _w.Status = CreatureStatus.Okay;
+            _w.Enabled = true;
+            _w.Progression = member.Character.Progression with { Experience = 0 };
+         });
         return member;
     }
 
     private static RoundCreature Monster(CreatureStatus status, ushort award = 0, byte rolled = 0, byte baseMax = 0, params Item[] items)
     {
         var monster = ResistanceEffectTests.Creature(1, 9, Race.Monster, 3, items);
-        monster.Character = monster.Character with
-        {
-            Status = status,
-            Enabled = status == CreatureStatus.Okay,
-            Money = new Money(0, 0, 0),
-            Progression = monster.Character.Progression with { ExperienceAward = award },
-            HitPoints = monster.Character.HitPoints with { Rolled = rolled, BaseMaximum = baseMax },
-        };
+        monster.Character = monster.Character.With(_w => {
+            _w.Status = status;
+            _w.Enabled = status == CreatureStatus.Okay;
+            _w.Money = new Money(0, 0, 0);
+            _w.Progression = monster.Character.Progression with { ExperienceAward = award };
+            _w.HitPoints = monster.Character.HitPoints with { Rolled = rolled, BaseMaximum = baseMax };
+         });
         return monster;
     }
 
@@ -51,11 +49,10 @@ public sealed class PostCombatTests
             scores[ability] = new AbilityScore(value, value);
         }
 
-        creature.Character = creature.Character with
-        {
-            Identity = creature.Character.Identity with { CharacterClass = cls },
-            Abilities = scores,
-        };
+        creature.Character = creature.Character.With(_w => {
+            _w.Identity = creature.Character.Identity with { CharacterClass = cls };
+            _w.Abilities = scores;
+         });
         return creature;
     }
 
@@ -63,7 +60,7 @@ public sealed class PostCombatTests
     public void ADuelGivesTheCurrentCharactersHighestLevelTimesOneHundred()
     {
         var duelist = Member();
-        duelist.Character = duelist.Character with { Progression = duelist.Character.Progression with { HighestLevel = 6 } };
+        duelist.Character = duelist.Character.With(_w => { _w.Progression = duelist.Character.Progression with { HighestLevel = 6 }; });
         var (post, state, _) = Setup(duelist);
         state.Duel = true;
         Assert.Equal(600, post.DetermineLootExp(duelist));
@@ -89,7 +86,7 @@ public sealed class PostCombatTests
         var party = Member();
         var sword = ResistanceEffectTests.Held(3, plus: 2);
         var dead = Monster(CreatureStatus.Dead, 0, 0, 0, sword);
-        dead.Character = dead.Character with { Money = new Money(10, 2, 1) };
+        dead.Character = dead.Character.With(_w => { _w.Money = new Money(10, 2, 1); });
         var (post, state, _) = Setup(party, dead);
         // steel 10 x 2, gems 2 x 250, jewelry 1 x 2200, one +2 item x 400 each plus; one party member.
         Assert.Equal(20 + 500 + 2200 + 800, post.DetermineLootExp(party));
@@ -124,7 +121,7 @@ public sealed class PostCombatTests
     public void NobodyLeftToShareWithGivesNothing()
     {
         var party = Member();
-        party.Character = party.Character with { Enabled = false };
+        party.Character = party.Character.With(_w => { _w.Enabled = false; });
         var dead = Monster(CreatureStatus.Dead, 100, 0, 0);
         var (post, state, _) = Setup(party, dead);
         state.NonAnimCount = 1;
@@ -175,9 +172,9 @@ public sealed class PostCombatTests
     public void AnAnimatedOrDownedMemberAndAMirrorDuelGetNothing()
     {
         var animated = WithClass(Member(), CharacterClass.Fighter);
-        animated.Character = animated.Character with { Status = CreatureStatus.Animated };
+        animated.Character = animated.Character.With(_w => { _w.Status = CreatureStatus.Animated; });
         var down = WithClass(Member(), CharacterClass.Fighter);
-        down.Character = down.Character with { Enabled = false };
+        down.Character = down.Character.With(_w => { _w.Enabled = false; });
         var (post, state, _) = Setup(animated, down);
         post.AwardExperience(100);
         Assert.Equal(0, animated.Character.Progression.Experience);
@@ -194,9 +191,9 @@ public sealed class PostCombatTests
     {
         var standing = WithClass(Member(), CharacterClass.Fighter);
         var hurt = Member();
-        hurt.Character = hurt.Character with { Status = CreatureStatus.Unconscious, Enabled = false, HitPoints = hurt.Character.HitPoints with { Current = 4 } };
+        hurt.Character = hurt.Character.With(_w => { _w.Status = CreatureStatus.Unconscious; _w.Enabled = false; _w.HitPoints = hurt.Character.HitPoints with { Current = 4 }; });
         var dying = Member();
-        dying.Character = dying.Character with { Status = CreatureStatus.Dying, Enabled = false, HitPoints = dying.Character.HitPoints with { Current = 0 } };
+        dying.Character = dying.Character.With(_w => { _w.Status = CreatureStatus.Dying; _w.Enabled = false; _w.HitPoints = dying.Character.HitPoints with { Current = 0 }; });
         var dead = Monster(CreatureStatus.Dead, award: 90);
         var (post, state, removed) = Setup(standing, hurt, dying, dead);
         EffectEngine.AddEffect(standing, 3, 60, 0, false); // a cleared effect
@@ -220,9 +217,9 @@ public sealed class PostCombatTests
     {
         var standing = Member();
         var dying = Member();
-        dying.Character = dying.Character with { Status = CreatureStatus.Dying, Enabled = false, HitPoints = dying.Character.HitPoints with { Current = 0 } };
+        dying.Character = dying.Character.With(_w => { _w.Status = CreatureStatus.Dying; _w.Enabled = false; _w.HitPoints = dying.Character.HitPoints with { Current = 0 }; });
         var out0 = Member();
-        out0.Character = out0.Character with { Status = CreatureStatus.Unconscious, Enabled = false, HitPoints = out0.Character.HitPoints with { Current = 0 } };
+        out0.Character = out0.Character.With(_w => { _w.Status = CreatureStatus.Unconscious; _w.Enabled = false; _w.HitPoints = out0.Character.HitPoints with { Current = 0 }; });
         var (post, state, _) = Setup(standing, dying, out0, Monster(CreatureStatus.Dead));
         state.Revive = true;
         post.DetermineCombatResults(standing);
@@ -238,9 +235,9 @@ public sealed class PostCombatTests
     public void ADefeatedPartyIsRemovedWholeAndThePartySizeZeroed()
     {
         var a = Member();
-        a.Character = a.Character with { Status = CreatureStatus.Dead, Enabled = false };
+        a.Character = a.Character.With(_w => { _w.Status = CreatureStatus.Dead; _w.Enabled = false; });
         var b = Member();
-        b.Character = b.Character with { Status = CreatureStatus.Dead, Enabled = false };
+        b.Character = b.Character.With(_w => { _w.Status = CreatureStatus.Dead; _w.Enabled = false; });
         var foe = Monster(CreatureStatus.Okay);
         var (post, state, removed) = Setup(a, b, foe);
         post.DetermineCombatResults(a);
@@ -254,9 +251,9 @@ public sealed class PostCombatTests
     public void AFledPartyKeepsOnlyTheRunnersAndRemovesTheRest()
     {
         var runner = Member();
-        runner.Character = runner.Character with { Status = CreatureStatus.Running, Enabled = false };
+        runner.Character = runner.Character.With(_w => { _w.Status = CreatureStatus.Running; _w.Enabled = false; });
         var left = Member();
-        left.Character = left.Character with { Status = CreatureStatus.Dead, Enabled = false };
+        left.Character = left.Character.With(_w => { _w.Status = CreatureStatus.Dead; _w.Enabled = false; });
         var foe = Monster(CreatureStatus.Okay);
         var (post, state, removed) = Setup(runner, left, foe);
         post.DetermineCombatResults(runner);
@@ -272,12 +269,12 @@ public sealed class PostCombatTests
     {
         var winner = WithClass(Member(), CharacterClass.Fighter);
         var dying = Member();
-        dying.Character = dying.Character with { Status = CreatureStatus.Dying, Enabled = false };
+        dying.Character = dying.Character.With(_w => { _w.Status = CreatureStatus.Dying; _w.Enabled = false; });
         var foe = Monster(CreatureStatus.Dead);
         var (post, state, removed) = Setup(winner, dying, foe);
         state.Duel = true;
         state.DemoMode = true;
-        winner.Character = winner.Character with { Progression = winner.Character.Progression with { HighestLevel = 2 } };
+        winner.Character = winner.Character.With(_w => { _w.Progression = winner.Character.Progression with { HighestLevel = 2 }; });
         post.DetermineCombatResults(winner);
         Assert.True(state.CombatWon);
         Assert.Equal(200, winner.Character.Progression.Experience);

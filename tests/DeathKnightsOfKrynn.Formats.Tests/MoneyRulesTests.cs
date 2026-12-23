@@ -10,7 +10,7 @@ public sealed class MoneyRulesTests
     private static DeathKnightsCharacter Person(byte npc = 0, ushort steel = 0, ushort gems = 0, ushort jewelry = 0, ushort load = 0)
     {
         var c = ResistanceEffectTests.Creature(0, 5).Character;
-        return c with { Identity = c.Identity with { Npc = npc }, Money = new Money(steel, gems, jewelry), Encumbrance = load };
+        return c.With(_w => { _w.Identity = c.Identity with { Npc = npc }; _w.Money = new Money(steel, gems, jewelry); _w.Encumbrance = load; });
     }
 
     private static ushort Cap(DeathKnightsCharacter c) => MoneyRules.CarryingCapacity(c);
@@ -88,7 +88,7 @@ public sealed class MoneyRulesTests
     public void FullMemberLeavesItsShareInThePool()
     {
         var full = Person();
-        full = full with { Encumbrance = Cap(full) };
+        full = full.With(_w => { _w.Encumbrance = Cap(full); });
         var party = new List<DeathKnightsCharacter> { full };
         var pool = new MoneyPool();
         pool.Coins[0] = 4;
@@ -151,7 +151,7 @@ public sealed class MoneyRulesTests
     public void GiveSteelSendsWhatDoesNotFitToThePool()
     {
         var c = Person();
-        c = c with { Encumbrance = (ushort)(Cap(c) - 5) };
+        c = c.With(_w => { _w.Encumbrance = (ushort)(Cap(c) - 5); });
         var pool = new MoneyPool();
         Assert.True(MoneyRules.GiveSteel(c, pool, 20));
         Assert.Equal(5, c.Money.Steel);
@@ -237,7 +237,7 @@ public sealed class MoneyRulesTests
     public void AppraisedStoneIsKeptOrSold()
     {
         var c = Person(gems: 2, load: 0);
-        c = c with { ItemCount = 1, Items = [new Item("", 1, [0, 0, 1], 0, 0, false, 0, false, 1, 0, 0, 0, 0, 0, null)] };
+        c = c.With(_w => { _w.ItemCount = 1; _w.Items = [new Item("", 1, [0, 0, 1], 0, 0, false, 0, false, 1, 0, 0, 0, 0, 0, null)]; });
         var pool = new MoneyPool();
         Assert.True(MoneyRules.CanAppraise(c));
         MoneyRules.TakeAppraisedCoin(c, true);

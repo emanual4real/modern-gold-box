@@ -21,16 +21,15 @@ public sealed class CombatAiTests
         var character = CombatRollsTests.Character(saves: 10);
         var abilities = character.Abilities.ToArray();
         abilities[1] = new(intelligence, intelligence);
-        return new(character with
-        {
-            Enabled = true,
-            Abilities = abilities,
-            Identity = character.Identity with { Npc = npc },
-            HitPoints = character.HitPoints with { Current = hitPoints, Maximum = maximum },
-            Progression = character.Progression with { ClassLevels = levels ?? [0, 0, 0, 0, 0, 0, 0, 0] },
-            Combat = character.Combat with { Side = side },
-            Spells = character.Spells,
-        })
+        return new(character.With(_w => {
+            _w.Enabled = true;
+            _w.Abilities = abilities;
+            _w.Identity = character.Identity with { Npc = npc };
+            _w.HitPoints = character.HitPoints with { Current = hitPoints, Maximum = maximum };
+            _w.Progression = character.Progression with { ClassLevels = levels ?? [0, 0, 0, 0, 0, 0, 0, 0] };
+            _w.Combat = character.Combat with { Side = side };
+            _w.Spells = character.Spells;
+         }))
         {
             Initiative = 5,
             CanCast = true,
@@ -118,7 +117,7 @@ public sealed class CombatAiTests
     {
         var services = new AiTestServices();
         var creature = Creature();
-        creature.Character = creature.Character with { Enabled = false };
+        creature.Character = creature.Character.With(_w => { _w.Enabled = false; });
         creature.AiStance = 2;
 
         Ai(services, 4).Control(creature);

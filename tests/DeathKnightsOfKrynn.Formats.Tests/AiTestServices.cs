@@ -63,7 +63,7 @@ internal sealed class AiTestServices : ICombatAiServices
     public void Surrender(RoundCreature creature, CreatureStatus status)
     {
         Log.Add("surrender");
-        creature.Character = creature.Character with { Status = status, Enabled = false };
+        creature.Character = creature.Character.With(_w => { _w.Status = status; _w.Enabled = false; });
     }
 
     // The move and attack members.

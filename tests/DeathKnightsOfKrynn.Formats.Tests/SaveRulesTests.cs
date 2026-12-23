@@ -12,7 +12,7 @@ public sealed class SaveRulesTests
     private static DeathKnightsCharacter Person(string name = "Tarl", byte npc = 0, byte order = 255)
     {
         var c = ResistanceEffectTests.Creature(0, 5).Character;
-        return c with { Identity = c.Identity with { Name = name, Npc = npc }, Appearance = c.Appearance with { PartyOrder = order } };
+        return c.With(_w => { _w.Identity = c.Identity with { Name = name, Npc = npc }; _w.Appearance = c.Appearance with { PartyOrder = order }; });
     }
 
     [Theory]
@@ -156,13 +156,12 @@ public sealed class SaveRulesTests
     public void SaveSizeCountsCharactersSpellsItemsAndEffects()
     {
         var plain = Person();
-        Assert.Equal(216, SaveRules.SaveSize([plain with { Spells = null, Items = [], Effects = [] }]));
-        var full = plain with
-        {
-            Spells = new SpellBlock([], new byte[114], []),
-            Items = [new Item("", 1, [0, 0, 0], 0, 0, false, 0, false, 0, 0, 0, 0, 0, 0, null)],
-            Effects = [new Effect(1, 1, 0, 0), new Effect(2, 1, 0, 0)],
-        };
+        Assert.Equal(216, SaveRules.SaveSize([plain.With(_w => { _w.Spells = null; _w.Items = []; _w.Effects = []; })]));
+        var full = plain.With(_w => {
+            _w.Spells = new SpellBlock([], new byte[114], []);
+            _w.Items = [new Item("", 1, [0, 0, 0], 0, 0, false, 0, false, 0, 0, 0, 0, 0, 0, null)];
+            _w.Effects = [new Effect(1, 1, 0, 0), new Effect(2, 1, 0, 0)];
+         });
         Assert.Equal(216 + 220 + 63 + 18, SaveRules.SaveSize([full]));
         Assert.Equal(12 + 63 * 2, SaveRules.VaultFileSize(2));
     }

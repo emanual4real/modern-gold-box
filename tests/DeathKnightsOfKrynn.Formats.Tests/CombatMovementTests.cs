@@ -19,11 +19,10 @@ public sealed class CombatMovementTests
     private static RoundCreature Creature(sbyte side, int x, int y, byte size = 1)
     {
         var character = CombatRollsTests.Character(saves: 10);
-        return new RoundCreature(character with
-        {
-            Enabled = true,
-            Combat = character.Combat with { Side = side },
-        })
+        return new RoundCreature(character.With(_w => {
+            _w.Enabled = true;
+            _w.Combat = character.Combat with { Side = side };
+         }))
         {
             X = x,
             Y = y,
@@ -324,7 +323,7 @@ public sealed class CombatMovementTests
     {
         var mover = Creature(0, 10, 10);
         var foe = Creature(1, 11, 10);
-        foe.Character = foe.Character with { Combat = foe.Character.Combat with { AttackRate = 1 } };
+        foe.Character = foe.Character.With(_w => { _w.Combat = foe.Character.Combat with { AttackRate = 1 }; });
         var (services, state) = Foes(mover, foe);
 
         services.BeginStep(mover, 6, false);
@@ -354,12 +353,12 @@ public sealed class CombatMovementTests
                      foe => { foe.Panicked = true; return foe; },
                      foe =>
                      {
-                         foe.Character = foe.Character with { Effects = [new Effect(6, 5, 0, 0)] };
+                         foe.Character = foe.Character.With(_w => { _w.Effects = [new Effect(6, 5, 0, 0)]; });
                          return foe;
                      },
                      foe =>
                      {
-                         foe.Character = foe.Character with { Effects = [new Effect(31, 5, 0, 0)] };
+                         foe.Character = foe.Character.With(_w => { _w.Effects = [new Effect(31, 5, 0, 0)]; });
                          return foe;
                      },
                  })
@@ -379,7 +378,7 @@ public sealed class CombatMovementTests
     {
         var mover = Creature(0, 10, 10);
         var foe = Creature(1, 11, 10);
-        foe.Character = foe.Character with { Combat = foe.Character.Combat with { AttackRate = 0 } };
+        foe.Character = foe.Character.With(_w => { _w.Combat = foe.Character.Combat with { AttackRate = 0 }; });
         var (services, _) = Foes(mover, foe);
 
         services.BeginStep(mover, 6, false);
@@ -392,8 +391,8 @@ public sealed class CombatMovementTests
         var runner = Creature(1, 10, 10);
         var enemy = Creature(0, 12, 10);
         // With no ITEMS table the rate is twice the current movement (CharacterMovement), then halved.
-        runner.Character = runner.Character with { Combat = runner.Character.Combat with { CurrentMovement = 4 } };
-        enemy.Character = enemy.Character with { Combat = enemy.Character.Combat with { CurrentMovement = (byte)enemyMovement } };
+        runner.Character = runner.Character.With(_w => { _w.Combat = runner.Character.Combat with { CurrentMovement = 4 }; });
+        enemy.Character = enemy.Character.With(_w => { _w.Combat = enemy.Character.Combat with { CurrentMovement = (byte)enemyMovement }; });
         runner.Initiative = 3;
         return (new FightAiServices([runner, enemy], new CombatState(Arena(), [], [], [], []), null, 0, 0, 0,
             new CombatRollsTests.Scripted(rolls)), runner);
@@ -450,10 +449,9 @@ public sealed class CombatMovementTests
     private static (FightAiServices Services, RoundCreature Creature) InCloud(byte terrain, sbyte level, params int[] rolls)
     {
         var creature = Creature(1, 10, 10);
-        creature.Character = creature.Character with
-        {
-            Progression = creature.Character.Progression with { HighestLevel = level },
-        };
+        creature.Character = creature.Character.With(_w => {
+            _w.Progression = creature.Character.Progression with { HighestLevel = level };
+         });
         creature.Initiative = 3;
         creature.CanCast = true;
         creature.CanUseItem = true;
@@ -505,7 +503,7 @@ public sealed class CombatMovementTests
     public void ACreatureAlreadyHelplessOrImmuneIsNotAffected(byte effect)
     {
         var (services, creature) = InCloud(StinkingCloud, 3, 15, 3);
-        creature.Character = creature.Character with { Effects = [new Effect(effect, 5, 0, 0)] };
+        creature.Character = creature.Character.With(_w => { _w.Effects = [new Effect(effect, 5, 0, 0)]; });
         var before = creature.Character.Effects.Count;
 
         services.ConsiderTerrainEffectsAfterStep(creature);
@@ -518,10 +516,9 @@ public sealed class CombatMovementTests
     public void AnUndeadCreatureIgnoresAStinkingCloud()
     {
         var (services, creature) = InCloud(StinkingCloud, 3, 15, 3);
-        creature.Character = creature.Character with
-        {
-            Combat = creature.Character.Combat with { LevelUndead = 4 },
-        };
+        creature.Character = creature.Character.With(_w => {
+            _w.Combat = creature.Character.Combat with { LevelUndead = 4 };
+         });
 
         services.ConsiderTerrainEffectsAfterStep(creature);
 
@@ -578,7 +575,7 @@ public sealed class CombatMovementTests
         Assert.True(creature.Character.Enabled);
 
         var (services2, dead) = InCloud(Cloudkill, 0, 2);
-        dead.Character = dead.Character with { Enabled = false };
+        dead.Character = dead.Character.With(_w => { _w.Enabled = false; });
         services2.ConsiderTerrainEffectsAfterStep(dead);
         Assert.Empty(dead.Character.Effects);
     }
@@ -587,15 +584,13 @@ public sealed class CombatMovementTests
     public void TheEffectsThatEndAtZeroHitPointsGoOneCopyEach()
     {
         var (services, creature) = InCloud(Open, 0, 1);
-        creature.Character = creature.Character with
-        {
-            Effects = [new Effect(3, 1, 0, 0), new Effect(3, 1, 0, 0), new Effect(40, 1, 0, 0), new Effect(77, 1, 0, 0)],
-        };
-        creature.Character = creature.Character with
-        {
-            Identity = creature.Character.Identity with { Npc = 0xB3 },
-            Combat = creature.Character.Combat with { Side = 1 },
-        };
+        creature.Character = creature.Character.With(_w => {
+            _w.Effects = [new Effect(3, 1, 0, 0), new Effect(3, 1, 0, 0), new Effect(40, 1, 0, 0), new Effect(77, 1, 0, 0)];
+         });
+        creature.Character = creature.Character.With(_w => {
+            _w.Identity = creature.Character.Identity with { Npc = 0xB3 };
+            _w.Combat = creature.Character.Combat with { Side = 1 };
+         });
 
         services.Effects.RemoveEffectsAtZeroHitPoints(creature);
 

@@ -248,25 +248,25 @@ public sealed class CharacterCreationTests
     public void OnlyAStartingExperienceCanBeModified()
     {
         var made = CharacterCreation.RollAbilities(Made(Race.Human, 2), Low, null);
-        Assert.False(CharacterModification.IsModifiable(made with { Progression = made.Progression with { Experience = 5000 } }));
+        Assert.False(CharacterModification.IsModifiable(made.With(_w => { _w.Progression = made.Progression with { Experience = 5000 }; })));
         Assert.True(CharacterModification.IsModifiable(made));
         foreach (var experience in new[] { 210003, 105002, 70001 })
         {
-            Assert.True(CharacterModification.IsModifiable(made with { Progression = made.Progression with { Experience = experience } }));
+            Assert.True(CharacterModification.IsModifiable(made.With(_w => { _w.Progression = made.Progression with { Experience = experience }; })));
         }
     }
 
     private static DeathKnightsCharacter Modifiable(Race race = Race.Human, byte classId = 2)
     {
         var made = CharacterCreation.RollAbilities(Made(race, classId), Low, null);
-        return made with { Progression = made.Progression with { Experience = 210003 } };
+        return made.With(_w => { _w.Progression = made.Progression with { Experience = 210003 }; });
     }
 
     [Fact]
     public void StrengthStopsAtTheRaceMaximumThenAddsExceptionalStrength()
     {
         var fighter = Modifiable();
-        var top = fighter with { Abilities = fighter.Abilities.Select((score, i) => i == 0 ? new AbilityScore(18, 18) : score).ToArray() };
+        var top = fighter.With(_w => { _w.Abilities = fighter.Abilities.Select((score, i) => i == 0 ? new AbilityScore(18, 18) : score).ToArray(); });
         CharacterModification.Add(top, 0);
         Assert.Equal(18, top.Abilities[0].Current);
         Assert.Equal(1, top.ExceptionalStrength);
@@ -279,7 +279,7 @@ public sealed class CharacterCreationTests
     public void AbilitiesStopAtTheClassMinimum()
     {
         var fighter = Modifiable();
-        var low = fighter with { Abilities = fighter.Abilities.Select((score, i) => i == 0 ? new AbilityScore(9, 9) : score).ToArray() };
+        var low = fighter.With(_w => { _w.Abilities = fighter.Abilities.Select((score, i) => i == 0 ? new AbilityScore(9, 9) : score).ToArray(); });
         CharacterModification.Subtract(low, 0);
         Assert.Equal(9, low.Abilities[0].Current);
     }
@@ -289,12 +289,12 @@ public sealed class CharacterCreationTests
     {
         var fighter = Modifiable();
         var floor = CharGenRules.HpMinimum(fighter);
-        var down = fighter with { HitPoints = fighter.HitPoints with { Maximum = floor, Current = 1 } };
+        var down = fighter.With(_w => { _w.HitPoints = fighter.HitPoints with { Maximum = floor, Current = 1 }; });
         CharacterModification.Subtract(down, CharacterModification.HitPointsField);
         Assert.Equal(floor, down.HitPoints.Maximum);
         Assert.Equal(floor, down.HitPoints.Current);
         var cap = ClassCalculator.HitPointCap(fighter);
-        var up = fighter with { HitPoints = fighter.HitPoints with { Maximum = cap } };
+        var up = fighter.With(_w => { _w.HitPoints = fighter.HitPoints with { Maximum = cap }; });
         CharacterModification.Add(up, CharacterModification.HitPointsField);
         Assert.Equal(cap, up.HitPoints.Maximum);
     }
@@ -340,7 +340,7 @@ public sealed class CharacterCreationTests
     }
 
     private static DeathKnightsCharacter Recruit(int experience) =>
-        Made(Race.Human, 2) with { Progression = Made(Race.Human, 2).Progression with { Experience = experience } };
+        Made(Race.Human, 2).With(_w => { _w.Progression = Made(Race.Human, 2).Progression with { Experience = experience }; });
 
     // chargen.pas:1646-1739 TrainingMenu: a level at a time, so the experience goes down to just under the level after next.
     [Fact]
@@ -360,7 +360,7 @@ public sealed class CharacterCreationTests
         Assert.Equal(1000, CharacterTraining.Plan(Recruit(1000), 0x08).Character.Progression.Experience);
         Assert.Equal(TrainingOutcome.ClassNotTrained, CharacterTraining.Plan(Recruit(10000), 0x01).Outcome);
         var down = Recruit(10000);
-        Assert.Equal(TrainingOutcome.Unconscious, CharacterTraining.Plan(down with { Status = CreatureStatus.Unconscious }, 0x08).Outcome);
+        Assert.Equal(TrainingOutcome.Unconscious, CharacterTraining.Plan(down.With(_w => { _w.Status = CreatureStatus.Unconscious; }), 0x08).Outcome);
         // SOURCE DEFECT: the experience is lowered before the trainer is asked, so a trainer who does not train the class still costs it.
         Assert.Equal(4000, CharacterTraining.Plan(Recruit(10000), 0x01).Character.Progression.Experience);
     }
@@ -381,7 +381,7 @@ public sealed class CharacterCreationTests
     public void AMagesNewLevelChoosesASpell()
     {
         var mage = Made(Race.Human, 5);
-        var next = mage with { Progression = mage.Progression with { ClassLevels = [.. mage.Progression.ClassLevels.Select((l, i) => i == 5 ? (sbyte)2 : l)] } };
+        var next = mage.With(_w => { _w.Progression = mage.Progression with { ClassLevels = [.. mage.Progression.ClassLevels.Select((l, i) => i == 5 ? (sbyte)2 : l)] }; });
         Assert.True(CharacterTraining.ChoosesASpell(1, 0, next));
         Assert.False(CharacterTraining.ChoosesASpell(2, 0, next));
     }

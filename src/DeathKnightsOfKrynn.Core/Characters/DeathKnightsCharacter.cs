@@ -120,7 +120,7 @@ public sealed record Item(
 /// <summary>types.pas (DKK), lines 121-129 (TEffect).</summary>
 public sealed record Effect(byte Id, ushort Duration, byte Strength, byte OnRemove) { public byte Id { get; set; } = Id; public ushort Duration { get; set; } = Duration; public byte Strength { get; set; } = Strength; public byte OnRemove { get; set; } = OnRemove; }
 
-public sealed record DeathKnightsCharacter(
+public sealed class DeathKnightsCharacter(
     Identity Identity,
     CreatureStatus Status,
     bool Enabled,
@@ -156,6 +156,26 @@ public sealed record DeathKnightsCharacter(
     public byte ItemCount { get; set; } = ItemCount;
     public IReadOnlyList<Item> Items { get; set; } = Items;
     public IReadOnlyList<Effect> Effects { get; set; } = Effects;
+
+    /// <summary>A copy for a save, undo or before/after comparison; every part is copied, so editing one copy leaves the other as it was.</summary>
+    public DeathKnightsCharacter Clone() => new(
+        Identity with { },
+        Status,
+        Enabled,
+        [.. Abilities.Select(a => a with { })],
+        ExceptionalStrength,
+        BaseExceptionalStrength,
+        HitPoints with { },
+        Progression with { },
+        Money with { },
+        SpellPreparation,
+        Spells is null ? null : Spells with { },
+        Combat with { },
+        Appearance with { },
+        Encumbrance,
+        ItemCount,
+        [.. Items.Select(i => i with { ScrollSpells = i.ScrollSpells is null ? null : [.. i.ScrollSpells.Select(x => x with { })] })],
+        [.. Effects.Select(e => e with { })]);
 
     int Krynn.Core.Magic.ICasterLevelSubject.ClassLevel(int classId) => Progression.ClassLevels[classId];
 

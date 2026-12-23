@@ -17,11 +17,10 @@ public sealed class PoisonEffectTests
     {
         var striker = ResistanceEffectTests.WithEffect(effect);
         var target = ResistanceEffectTests.Creature(1, 12);
-        target.Character = target.Character with
-        {
-            Effects = targetEffects,
-            Identity = target.Character.Identity with { ImmunityFlags = targetImmunity },
-        };
+        target.Character = target.Character.With(_w => {
+            _w.Effects = targetEffects;
+            _w.Identity = target.Character.Identity with { ImmunityFlags = targetImmunity };
+         });
         striker.Target = target;
         return (striker, target, ResistanceEffectTests.Engine(inCombat, roll, striker, target));
     }
@@ -95,10 +94,9 @@ public sealed class PoisonEffectTests
     public void TheEndOfASlowPoisonCollapsesAPoisonedCreatureAndRemovesTheHitEffect()
     {
         var creature = ResistanceEffectTests.WithEffect(22);
-        creature.Character = creature.Character with
-        {
-            Effects = [new Effect(22, 1, 0, 0), new Effect(55, 0, 255, 0), new Effect(15, 10, 0, 1)],
-        };
+        creature.Character = creature.Character.With(_w => {
+            _w.Effects = [new Effect(22, 1, 0, 0), new Effect(55, 0, 255, 0), new Effect(15, 10, 0, 1)];
+         });
         var engine = ResistanceEffectTests.Engine(true, 1, creature);
 
         engine.TriggerEffect(creature, 22);
@@ -126,10 +124,9 @@ public sealed class PoisonEffectTests
     public void RegenerateThreeHealsThreeUpToTheMaximum(int hitPoints, int expected)
     {
         var creature = ResistanceEffectTests.WithEffect(84);
-        creature.Character = creature.Character with
-        {
-            HitPoints = creature.Character.HitPoints with { Current = (byte)hitPoints, Maximum = 20 },
-        };
+        creature.Character = creature.Character.With(_w => {
+            _w.HitPoints = creature.Character.HitPoints with { Current = (byte)hitPoints, Maximum = 20 };
+         });
         var engine = ResistanceEffectTests.Engine(true, 1, creature);
 
         engine.TriggerEffect(creature, 84);

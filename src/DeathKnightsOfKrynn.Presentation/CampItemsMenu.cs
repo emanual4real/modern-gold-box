@@ -449,7 +449,7 @@ public sealed partial class CampMenu
         if (questionYes)
         {
             var character = state.Current!;
-            state.Current = character with { Items = [.. character.Items.Where(other => !ReferenceEquals(other, item))] };
+            character.Items = [.. character.Items.Where(other => !ReferenceEquals(other, item))];
         }
         DkkFrames.ClearBox(canvas, 1, 21, 38, 22);
     }

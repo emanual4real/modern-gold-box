@@ -11,12 +11,11 @@ public sealed class ManualActionsTests
     private static RoundCreature Creature(sbyte side, int x, int y = 5, byte movement = 12)
     {
         var character = CombatRollsTests.Character(saves: 10);
-        return new RoundCreature(character with
-        {
-            Enabled = true,
-            Identity = character.Identity with { Race = Krynn.Core.Characters.Race.Human },
-            Combat = character.Combat with { Side = side },
-        })
+        return new RoundCreature(character.With(_w => {
+            _w.Enabled = true;
+            _w.Identity = character.Identity with { Race = Krynn.Core.Characters.Race.Human };
+            _w.Combat = character.Combat with { Side = side };
+         }))
         {
             X = x,
             Y = y,
@@ -174,11 +173,10 @@ public sealed class ManualActionsTests
             .First(id => match(DeathKnightsOfKrynn.Core.Magic.SpellTable.Get((byte)id)!.Value));
 
     private static void Memorize(RoundCreature creature, params byte[] spells) =>
-        creature.Character = creature.Character with
-        {
-            Spells = new DeathKnightsOfKrynn.Core.Characters.SpellBlock(
-                [.. spells.Select((spell, slot) => new DeathKnightsOfKrynn.Core.Characters.MemorizedSpell(slot, spell, false))], [], []),
-        };
+        creature.Character = creature.Character.With(_w => {
+            _w.Spells = new DeathKnightsOfKrynn.Core.Characters.SpellBlock(
+                [.. spells.Select((spell, slot) => new DeathKnightsOfKrynn.Core.Characters.MemorizedSpell(slot, spell, false))], [], []);
+         });
 
     // ViewChar.SpellMenu lists each memorized spell once; cbtacts.pas:1203-1206 refuses a camp-only one after it is picked.
     [Fact]
@@ -245,10 +243,9 @@ public sealed class ManualActionsTests
     }
 
     private static void Hold(RoundCreature creature, byte effect, byte charges = 2) =>
-        creature.Character = creature.Character with
-        {
-            Items = [new DeathKnightsOfKrynn.Core.Characters.Item("Wand", 10, [0, 0, 0], 0, 0, false, 0, false, 0, 0, 0, charges, effect, 0, null)],
-        };
+        creature.Character = creature.Character.With(_w => {
+            _w.Items = [new DeathKnightsOfKrynn.Core.Characters.Item("Wand", 10, [0, 0, 0], 0, 0, false, 0, false, 0, 0, 0, charges, effect, 0, null)];
+         });
 
     // viewchar.pas:762-830: an item's own spell is cast with the item (not the memorized spell lost), a combat spell ends the turn, and a charge is spent.
     [Fact]
@@ -300,7 +297,7 @@ public sealed class ManualActionsTests
     public void TurnIsOfferedToAClericWhileThereAreUndeadLeftToTry()
     {
         var cleric = Creature(0, 5);
-        cleric.Character = cleric.Character with { Progression = cleric.Character.Progression with { ClassLevels = [9, 0, 0, 0, 0, 0, 0, 0] } };
+        cleric.Character = cleric.Character.With(_w => { _w.Progression = cleric.Character.Progression with { ClassLevels = [9, 0, 0, 0, 0, 0, 0, 0] }; });
         var actions = Actions(1, cleric, Creature(1, 8));
         var plain = Creature(0, 6);
 
@@ -315,9 +312,9 @@ public sealed class ManualActionsTests
     public void ATurnDestroysAnUndeadOfLowLevelAndEndsTheTurn()
     {
         var cleric = Creature(0, 5);
-        cleric.Character = cleric.Character with { Progression = cleric.Character.Progression with { ClassLevels = [9, 0, 0, 0, 0, 0, 0, 0] } };
+        cleric.Character = cleric.Character.With(_w => { _w.Progression = cleric.Character.Progression with { ClassLevels = [9, 0, 0, 0, 0, 0, 0, 0] }; });
         var undead = Creature(1, 8);
-        undead.Character = undead.Character with { Combat = undead.Character.Combat with { LevelUndead = 1 } };
+        undead.Character = undead.Character.With(_w => { _w.Combat = undead.Character.Combat with { LevelUndead = 1 }; });
         var actions = Actions(1, cleric, undead);
 
         var affected = actions.TurnUndead(cleric);
@@ -334,7 +331,7 @@ public sealed class ManualActionsTests
     public void ATurnWithNoUndeadChangesNothingButEndsTheTurn()
     {
         var cleric = Creature(0, 5);
-        cleric.Character = cleric.Character with { Progression = cleric.Character.Progression with { ClassLevels = [9, 0, 0, 0, 0, 0, 0, 0] } };
+        cleric.Character = cleric.Character.With(_w => { _w.Progression = cleric.Character.Progression with { ClassLevels = [9, 0, 0, 0, 0, 0, 0, 0] }; });
         var actions = Actions(1, cleric, Creature(1, 8));
 
         Assert.Empty(actions.TurnUndead(cleric));
@@ -346,7 +343,7 @@ public sealed class ManualActionsTests
     public void AYellTauntsTheEnemiesAndEndsTheTurn()
     {
         var yeller = Creature(0, 5);
-        yeller.Character = yeller.Character with { Identity = yeller.Character.Identity with { Race = Krynn.Core.Characters.Race.Kender } };
+        yeller.Character = yeller.Character.With(_w => { _w.Identity = yeller.Character.Identity with { Race = Krynn.Core.Characters.Race.Kender }; });
         var foe = Creature(1, 8);
         var actions = Actions(yeller, foe);
 
@@ -368,7 +365,7 @@ public sealed class ManualActionsTests
         var creatures = new[] { yeller, near, foe };
         var arena = new CombatArena(Enumerable.Repeat((byte)5, CombatArena.Width * CombatArena.Height).ToArray());
         var finder = new TargetFinder(arena, creatures, new CombatRollsTests.Scripted([1]), new NoTargetVeto()) { YellTarget = () => yeller };
-        foe.Character = foe.Character with { Effects = [new DeathKnightsOfKrynn.Core.Characters.Effect(91, 0, 255, 0)] };
+        foe.Character = foe.Character.With(_w => { _w.Effects = [new DeathKnightsOfKrynn.Core.Characters.Effect(91, 0, 255, 0)]; });
 
         finder.CountTargets(foe, 255, false);
 

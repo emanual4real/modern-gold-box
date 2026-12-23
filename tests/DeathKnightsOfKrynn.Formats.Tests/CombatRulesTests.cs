@@ -14,7 +14,7 @@ public sealed class CombatRulesTests
     private static RoundCreature Member(Race race, ushort age, sbyte side = 0)
     {
         var member = ResistanceEffectTests.Creature(side, 5, race);
-        member.Character = member.Character with { Identity = member.Character.Identity with { Age = age }, Status = CreatureStatus.Okay };
+        member.Character = member.Character.With(_w => { _w.Identity = member.Character.Identity with { Age = age }; _w.Status = CreatureStatus.Okay; });
         return member;
     }
 
@@ -26,7 +26,7 @@ public sealed class CombatRulesTests
         {
             Assert.Equal(CreatureStatus.Gone, status);
             dead.Add(creature);
-            creature.Character = creature.Character with { Status = status, Enabled = false };
+            creature.Character = creature.Character.With(_w => { _w.Status = status; _w.Enabled = false; });
         });
     }
 
@@ -81,7 +81,7 @@ public sealed class CombatRulesTests
     public void ADeadOrNotOnTheRosterMemberIsSkipped()
     {
         var dead = Member(Race.Human, 130);
-        dead.Character = dead.Character with { Status = CreatureStatus.Dead };
+        dead.Character = dead.Character.With(_w => { _w.Status = CreatureStatus.Dead; });
         var ally = Member(Race.Human, 130);
         var events = CombatRules.AgingDeaths([dead, ally], creature => ReferenceEquals(creature, ally), (_, _) => Assert.Fail("killed"));
         Assert.Empty(events);

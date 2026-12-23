@@ -281,18 +281,15 @@ public sealed partial class SpellCaster
             }
 
             levels[bestIndex]++;
-            character = character with { HitPoints = hit, Progression = character.Progression with { ClassLevels = levels } };
+            character.HitPoints = hit;
+            character.Progression = character.Progression with { ClassLevels = levels };
             ClassCalculator.RecalcClassStats(character, engine.Services.ItemTable);
             var experience = anyModes == 1 && character.Progression.Experience < character.Progression.OldExperience
                 ? character.Progression.OldExperience
                 : (int)bestValue;
-            character = character with { Progression = character.Progression with { Experience = experience } };
+            character.Progression = character.Progression with { Experience = experience };
         }
 
-        character = character with
-        {
-            Progression = character.Progression with { LevelUpReady = CharacterRules.CanLevelUp(character) ? (byte)1 : (byte)0 },
-        };
-        target.Character = character;
+        character.Progression = character.Progression with { LevelUpReady = CharacterRules.CanLevelUp(character) ? (byte)1 : (byte)0 };
     }
 }

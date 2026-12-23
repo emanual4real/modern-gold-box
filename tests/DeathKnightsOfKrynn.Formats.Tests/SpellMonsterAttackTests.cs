@@ -136,7 +136,7 @@ public sealed class SpellMonsterAttackTests
     public void DragonBreathHoldsBackWhenAFriendIsInTheWay()
     {
         var (caster, engine, breather, victim) = Setup(104);
-        victim.Character = victim.Character with { Combat = victim.Character.Combat with { Side = 1 } };
+        victim.Character = victim.Character.With(_w => { _w.Combat = victim.Character.Combat with { Side = 1 }; });
         var before = victim.Character.HitPoints.Current;
         caster.SelectTargets = _ =>
         {

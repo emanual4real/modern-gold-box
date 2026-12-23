@@ -16,10 +16,9 @@ public sealed class CombatSpellActionsTests
     {
         var self = ResistanceEffectTests.Creature(0, 5);
         self.Y = 10;
-        self.Character = self.Character with
-        {
-            Progression = self.Character.Progression with { ClassLevels = [5, 0, 0, 0, 0, 5, 0, 0] },
-        };
+        self.Character = self.Character.With(_w => {
+            _w.Progression = self.Character.Progression with { ClassLevels = [5, 0, 0, 0, 0, 5, 0, 0] };
+         });
         var foe1 = ResistanceEffectTests.Creature(1, 7);
         foe1.Y = 10;
         var foe2 = ResistanceEffectTests.Creature(1, 8);
@@ -28,7 +27,7 @@ public sealed class CombatSpellActionsTests
         friend.Y = 14;
         foreach (var foe in new[] { foe1, foe2 })
         {
-            foe.Character = foe.Character with { Progression = foe.Character.Progression with { HighestLevel = 2 } };
+            foe.Character = foe.Character.With(_w => { _w.Progression = foe.Character.Progression with { HighestLevel = 2 }; });
         }
 
         var creatures = new[] { self, foe1, foe2, friend };
@@ -113,8 +112,8 @@ public sealed class CombatSpellActionsTests
     public void AnAreaSpellWithNoGoodCellIsRefused()
     {
         var rig = Setup();
-        rig.Foe1.Character = rig.Foe1.Character with { Enabled = false };
-        rig.Foe2.Character = rig.Foe2.Character with { Enabled = false };
+        rig.Foe1.Character = rig.Foe1.Character.With(_w => { _w.Enabled = false; });
+        rig.Foe2.Character = rig.Foe2.Character.With(_w => { _w.Enabled = false; });
         Assert.False(rig.Actions.AimAreaSpell(21).HasValue);
         Assert.False(rig.Actions.SelectCombatTargets(21, true));
     }
@@ -196,7 +195,7 @@ public sealed class CombatSpellActionsTests
         var rig = Setup();
         rig.Actions.ConfirmAttackAlly = () => throw new InvalidOperationException("asked");
         Assert.True(rig.Actions.CheckAttackAlly(rig.Self, rig.Foe1));
-        rig.Self.Character = rig.Self.Character with { Combat = rig.Self.Character.Combat with { QuickFight = 1 } };
+        rig.Self.Character = rig.Self.Character.With(_w => { _w.Combat = rig.Self.Character.Combat with { QuickFight = 1 }; });
         Assert.True(rig.Actions.CheckAttackAlly(rig.Self, rig.Friend));
     }
 

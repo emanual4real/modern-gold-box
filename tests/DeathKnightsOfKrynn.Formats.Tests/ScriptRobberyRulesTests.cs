@@ -11,7 +11,7 @@ public sealed class ScriptRobberyRulesTests
         new(name, 1, [0, 0, 1], 0, 0, equipped, 0, false, weight, 0, 1, 0, 0, 0, null);
 
     private static DeathKnightsCharacter Hero(params Item[] items) =>
-        ResistanceEffectTests.Creature(0, 5).Character with { Items = items, ItemCount = (byte)items.Length, Money = new Money(101, 7, 3) };
+        ResistanceEffectTests.Creature(0, 5).Character.With(_w => { _w.Items = items; _w.ItemCount = (byte)items.Length; _w.Money = new Money(101, 7, 3); });
 
     private static Func<int> Rolls(params int[] values)
     {

@@ -16,13 +16,12 @@ public sealed class SpellDisablingTests
     {
         var creature = ResistanceEffectTests.Creature(side, x);
         creature.Y = y;
-        creature.Character = creature.Character with
-        {
-            HitPoints = new HitPoints(maxHp, maxHp, maxHp, maxHp, 0),
-            Identity = creature.Character.Identity with { Race = race, TypeFlags = typeFlags },
-            Progression = creature.Character.Progression with { HighestLevel = level },
-            Appearance = creature.Character.Appearance with { IconDimensions = iconDimensions },
-        };
+        creature.Character = creature.Character.With(_w => {
+            _w.HitPoints = new HitPoints(maxHp, maxHp, maxHp, maxHp, 0);
+            _w.Identity = creature.Character.Identity with { Race = race, TypeFlags = typeFlags };
+            _w.Progression = creature.Character.Progression with { HighestLevel = level };
+            _w.Appearance = creature.Character.Appearance with { IconDimensions = iconDimensions };
+         });
         return creature;
     }
 
@@ -30,7 +29,7 @@ public sealed class SpellDisablingTests
         int roll = 3, bool dungeon = true, bool attackHits = true, sbyte side = 0, params RoundCreature[] others)
     {
         var self = Foe(5, 10, side: side);
-        self.Character = self.Character with { Combat = self.Character.Combat with { Side = side } };
+        self.Character = self.Character.With(_w => { _w.Combat = self.Character.Combat with { Side = side }; });
         var creatures = new[] { self }.Concat(others).ToArray();
         var engine = ResistanceEffectTests.Engine(true, roll, creatures);
         engine.State.CurrentCreature = self;
@@ -141,9 +140,9 @@ public sealed class SpellDisablingTests
         var three = Foe(10, 10, level: 3);    // 4: -> 5
         var four = Foe(11, 10, level: 4);     // 6: no
         var animated = Foe(12, 10, level: 0);
-        animated.Character = animated.Character with { Status = CreatureStatus.Animated };
+        animated.Character = animated.Character.With(_w => { _w.Status = CreatureStatus.Animated; });
         var sleeping = Foe(13, 10, level: 0);
-        sleeping.Character = sleeping.Character with { Effects = [new Effect(53, 5, 0, 0)] };
+        sleeping.Character = sleeping.Character.With(_w => { _w.Effects = [new Effect(53, 5, 0, 0)]; });
         var (caster, engine, _) = Setup(others: [low, two, three, four, animated, sleeping]);
         engine.State.CurrentSpellIndex = 21;
         engine.State.SpellTargets.AddRange([low, two, three, four, animated, sleeping]);
@@ -175,7 +174,7 @@ public sealed class SpellDisablingTests
     public void FearSendsRunningTheCreaturesOfItsConeThatFailTheirSave()
     {
         var near = Foe(7, 10);
-        near.Character = near.Character with { Identity = near.Character.Identity with { Npc = 0x10 } };
+        near.Character = near.Character.With(_w => { _w.Identity = near.Character.Identity with { Npc = 0x10 }; });
         near.Target = Foe(0, 0);
         var (caster, engine, _) = Setup(others: near);
         engine.State.TargetX = 8;
@@ -210,7 +209,7 @@ public sealed class SpellDisablingTests
     public void FeeblemindWorsensTheTargetsSaveForTheCastOnly(CharacterClass cls, bool affected)
     {
         var target = Foe(8, 10);
-        target.Character = target.Character with { Identity = target.Character.Identity with { CharacterClass = cls } };
+        target.Character = target.Character.With(_w => { _w.Identity = target.Character.Identity with { CharacterClass = cls }; });
         var before = target.Character.Combat.SavingThrows.ToArray();
         var (caster, engine, _) = Setup(roll: 11, others: target);
         engine.State.CurrentSpellIndex = 93;
@@ -319,7 +318,7 @@ public sealed class SpellDisablingTests
     public void PotionOfSpeedOnlyLiftsSlowFromASlowedTarget()
     {
         var slowed = Foe(8, 10);
-        slowed.Character = slowed.Character with { Effects = [new Effect(42, 5, 0, 0)] };
+        slowed.Character = slowed.Character.With(_w => { _w.Effects = [new Effect(42, 5, 0, 0)]; });
         var (caster, engine, _) = Setup(others: slowed);
         engine.State.CurrentSpellIndex = 57;
         engine.State.SpellTargets.Add(slowed);

@@ -13,11 +13,10 @@ public sealed class CharacterRulesTests
     private static DeathKnightsCharacter Character(sbyte[] levels, int experience = 0, Race race = Race.Human, byte robeOrder = 0)
     {
         var character = ResistanceEffectTests.Creature(0, 5).Character;
-        return character with
-        {
-            Identity = character.Identity with { Race = race, RobeOrder = robeOrder, KnightOrder = 1, Deity = 0 },
-            Progression = character.Progression with { ClassLevels = levels, Experience = experience },
-        };
+        return character.With(_w => {
+            _w.Identity = character.Identity with { Race = race, RobeOrder = robeOrder, KnightOrder = 1, Deity = 0 };
+            _w.Progression = character.Progression with { ClassLevels = levels, Experience = experience };
+         });
     }
 
     private static byte FirstSpell(sbyte castClass) =>
@@ -36,7 +35,7 @@ public sealed class CharacterRulesTests
     [Fact]
     public void HasEffectFindsTheFirstNode()
     {
-        var character = Character([0, 0, 5, 0, 0, 0, 0, 0]) with { Effects = [new Effect(5, 1, 1, 0), new Effect(9, 2, 2, 0), new Effect(9, 3, 3, 0)] };
+        var character = Character([0, 0, 5, 0, 0, 0, 0, 0]).With(_w => { _w.Effects = [new Effect(5, 1, 1, 0), new Effect(9, 2, 2, 0), new Effect(9, 3, 3, 0)]; });
 
         Assert.Equal(2, CharacterRules.HasEffect(character, 9)!.Duration);
         Assert.Null(CharacterRules.HasEffect(character, 10));
@@ -47,7 +46,7 @@ public sealed class CharacterRulesTests
     {
         var party = Character([0, 0, 5, 0, 0, 0, 0, 0]);
         Assert.Equal(1, CharacterRules.EnemyTeam(party));
-        Assert.Equal(0, CharacterRules.EnemyTeam(party with { Combat = party.Combat with { Side = 1 } }));
+        Assert.Equal(0, CharacterRules.EnemyTeam(party.With(_w => { _w.Combat = party.Combat with { Side = 1 }; })));
     }
 
     [Fact]
@@ -65,8 +64,8 @@ public sealed class CharacterRulesTests
         Assert.Equal(7, CharacterRules.GetCasterLevel(mage, spell, 0, false));
         Assert.Equal(9, CharacterRules.GetCasterLevel(mage, spell, 2, false));
         // moon 2 adds a level only above mage level 5
-        Assert.Equal(5, CharacterRules.GetCasterLevel(mage with { Progression = mage.Progression with { ClassLevels = [0, 0, 0, 0, 0, 5, 0, 0] } }, spell, 2, false));
-        Assert.Equal(8, CharacterRules.GetCasterLevel(mage with { Identity = mage.Identity with { RobeOrder = 0 } }, spell, 0, false));
+        Assert.Equal(5, CharacterRules.GetCasterLevel(mage.With(_w => { _w.Progression = mage.Progression with { ClassLevels = [0, 0, 0, 0, 0, 5, 0, 0] }; }), spell, 2, false));
+        Assert.Equal(8, CharacterRules.GetCasterLevel(mage.With(_w => { _w.Identity = mage.Identity with { RobeOrder = 0 }; }), spell, 0, false));
     }
 
     [Fact]
@@ -88,7 +87,7 @@ public sealed class CharacterRulesTests
     [Fact]
     public void AStoredFireballAndAnItemChangeTheLevel()
     {
-        var mage = Character([0, 0, 0, 0, 0, 8, 0, 0]) with { Effects = [new Effect(78, 5, 0, 0)] };
+        var mage = Character([0, 0, 0, 0, 0, 8, 0, 0]).With(_w => { _w.Effects = [new Effect(78, 5, 0, 0)]; });
         Assert.Equal(15, CharacterRules.GetCasterLevel(mage, 47, 1, false));
         Assert.Equal(0, CharacterRules.GetCasterLevel(mage, FirstSpell(0), 1, false)); // a cleric spell: cleric and knight levels are 0
         Assert.Equal(6, CharacterRules.GetCasterLevel(mage, 47, 1, true)); // an item: 6, even over the fireball
@@ -106,7 +105,7 @@ public sealed class CharacterRulesTests
         var needed = ClassTables.ClassProgression[2].Experience[4];
         var fighter = Character([0, 0, 5, 0, 0, 0, 0, 0], needed);
         Assert.True(CharacterRules.CanLevelUp(fighter));
-        Assert.False(CharacterRules.CanLevelUp(fighter with { Progression = fighter.Progression with { Experience = needed - 1 } }));
+        Assert.False(CharacterRules.CanLevelUp(fighter.With(_w => { _w.Progression = fighter.Progression with { Experience = needed - 1 }; })));
         var capped = Character([0, 0, 14, 0, 0, 0, 0, 0], 100_000_000);
         Assert.False(CharacterRules.CanLevelUp(capped));
         var dwarfMage = Character([0, 0, 0, 0, 0, 14, 0, 0], 100_000_000, Race.Kender);
@@ -120,7 +119,7 @@ public sealed class CharacterRulesTests
         var block = new SpellBlock(
             [new MemorizedSpell(0, 3, true), new MemorizedSpell(1, 3, false), new MemorizedSpell(2, 3, false), new MemorizedSpell(3, 5, false)],
             new byte[SpellBlock.SpellCount], [.. Enumerable.Range(0, 4).Select(_ => (IReadOnlyList<byte>)new byte[8])]);
-        var character = Character([0, 0, 0, 0, 0, 3, 0, 0]) with { Spells = block };
+        var character = Character([0, 0, 0, 0, 0, 3, 0, 0]).With(_w => { _w.Spells = block; });
 
         CharacterRules.RemoveSpell(character, 3);
 
@@ -128,7 +127,7 @@ public sealed class CharacterRulesTests
         var before = character.Spells;
         CharacterRules.RemoveSpell(character, 9);
         Assert.Equal(before.Memorized.Select(entry => entry.Pending), character.Spells!.Memorized.Select(entry => entry.Pending));
-        var none = character with { Spells = null };
+        var none = character.With(_w => { _w.Spells = null; });
         CharacterRules.RemoveSpell(none, 3);
         Assert.Null(none.Spells);
     }
@@ -136,7 +135,7 @@ public sealed class CharacterRulesTests
     [Fact]
     public void AddItemCopyAppendsACopy()
     {
-        var character = Character([0, 0, 5, 0, 0, 0, 0, 0]) with { Items = [ResistanceEffectTests.Held(1)] };
+        var character = Character([0, 0, 5, 0, 0, 0, 0, 0]).With(_w => { _w.Items = [ResistanceEffectTests.Held(1)]; });
         var item = ResistanceEffectTests.Held(2);
 
         CharacterRules.AddItemCopy(character, item);

@@ -98,7 +98,7 @@ public sealed class SpellCasterTests
     {
         var spell = Spell(s => s.SaveEffect == 0 && s.EffectId == 0 && s.CastClass == 3);
         var target = ResistanceEffectTests.Creature(1, 9);
-        target.Character = target.Character with { HitPoints = new HitPoints(40, 40, 40, 0, 0) };
+        target.Character = target.Character.With(_w => { _w.HitPoints = new HitPoints(40, 40, 40, 0, 0); });
         var (caster, engine, _) = Setup(Fail, true, target);
         engine.State.SpellTargets.Add(target);
 
@@ -149,7 +149,7 @@ public sealed class SpellCasterTests
     {
         var spell = Spell(s => s.EffectId == SpellCaster.HastedEffect);
         var slowed = ResistanceEffectTests.Creature(0, 6);
-        slowed.Character = slowed.Character with { Effects = [new Effect(SpellCaster.SlowedEffect, 5, 0, 0)] };
+        slowed.Character = slowed.Character.With(_w => { _w.Effects = [new Effect(SpellCaster.SlowedEffect, 5, 0, 0)]; });
         var plain = ResistanceEffectTests.Creature(0, 7);
         var foe = ResistanceEffectTests.Creature(1, 9);
         var (caster, engine, _) = Setup(Fail, true, slowed, plain, foe);
@@ -218,7 +218,7 @@ public sealed class SpellCasterTests
         byte area = 255;
         caster.Register(5, () => { seen = engine.State.CurrentSpellIndex; area = 9; });
         engine.State.AreaSpellActive = 1;
-        self.Character = self.Character with { Effects = [new Effect(25, 5, 0, 0)] }; // invisible
+        self.Character = self.Character.With(_w => { _w.Effects = [new Effect(25, 5, 0, 0)]; }); // invisible
         var lost = 0;
 
         var cast = caster.CastSpell(5, true, false, () => true, () => false, () => lost++, () => false);

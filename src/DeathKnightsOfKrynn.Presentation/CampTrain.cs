@@ -82,7 +82,7 @@ public sealed partial class CampMenu
             {
                 var known = block.Known.ToArray();
                 known[pickedSpell - 1] = 1;
-                state.Current = state.Current with { Spells = block with { Known = known } };
+                state.Current.Spells = block with { Known = known };
             }
             spellIndex = -1;
         }

@@ -40,11 +40,10 @@ public sealed class MiscEffectTests
     public void PaladinCureResetRestoresOneCureAndOneMoreForEveryFiveLevels(int level)
     {
         var creature = ResistanceEffectTests.WithEffect(110);
-        creature.Character = creature.Character with
-        {
-            Progression = creature.Character.Progression with { ClassLevels = [0, 0, 0, (sbyte)level, 0, 0, 0, 0] },
-            Effects = [new Effect(110, 5, 0, 1)],
-        };
+        creature.Character = creature.Character.With(_w => {
+            _w.Progression = creature.Character.Progression with { ClassLevels = [0, 0, 0, (sbyte)level, 0, 0, 0, 0] };
+            _w.Effects = [new Effect(110, 5, 0, 1)];
+         });
         var engine = Engine(Failed, creature);
 
         engine.RemoveEffect(creature, 110);

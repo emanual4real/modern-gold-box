@@ -99,19 +99,20 @@ internal sealed class CharacterWindow(ScriptMachine machine)
             case >= 0x1B and <= 0x64:
                 if (c.Spells is { } spells)
                 {
-                    machine.ReplaceCurrent(c with { Spells = WithSlot(spells, offset - 0x1B, (byte)value) });
+                    c.Spells = WithSlot(spells, offset - 0x1B, (byte)value);
                 }
                 break;
             case 0xB8:
-                machine.ReplaceCurrent(c with { Identity = c.Identity with { Npc = (byte)value } });
+                c.Identity = c.Identity with { Npc = (byte)value };
                 break;
             case >= 0xC3 and <= 0xC8:
-                machine.ReplaceCurrent(c with { Money = WithCoin(c.Money, (offset - 0xC3) / 2, value) });
+                c.Money = WithCoin(c.Money, (offset - 0xC3) / 2, value);
                 break;
             case 0x100:
                 if (value == 1)
                 {
-                    machine.ReplaceCurrent(c with { Status = CreatureStatus.Okay, Enabled = true });
+                    c.Status = CreatureStatus.Okay;
+                    c.Enabled = true;
                 }
                 break;
             case 0x10C:
@@ -119,18 +120,15 @@ internal sealed class CharacterWindow(ScriptMachine machine)
                 switch (value)
                 {
                     case 0 or 0x80:
-                        machine.ReplaceCurrent(c with
-                        {
-                            Combat = c.Combat with { Side = 0, QuickFight = (byte)(value == 0x80 ? 1 : 0) },
-                        });
+                        c.Combat = c.Combat with { Side = 0, QuickFight = (byte)(value == 0x80 ? 1 : 0) };
                         break;
                     case 0x81:
-                        machine.ReplaceCurrent(c with { Combat = c.Combat with { Side = 1, QuickFight = 1 } });
+                        c.Combat = c.Combat with { Side = 1, QuickFight = 1 };
                         break;
                 }
                 break;
             case 0x119:
-                machine.ReplaceCurrent(c with { HitPoints = c.HitPoints with { Current = (byte)value } });
+                c.HitPoints = c.HitPoints with { Current = (byte)value };
                 break;
             // Unimplemented: $7F12 (offset $312), which swaps to a disk
             // (DaxIo.PushState, eclmenu.pas:508).

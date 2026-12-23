@@ -14,7 +14,7 @@ public sealed class GrantItemEffectTests
     public void ReadyingAnItemAddsItsEffectUntilItIsUnreadied()
     {
         var creature = ResistanceEffectTests.WithEffect(0);
-        creature.Character = creature.Character with { Effects = [] };
+        creature.Character = creature.Character.With(_w => { _w.Effects = []; });
         var engine = ResistanceEffectTests.Engine(false, 1, creature);
         var item = Granting(60);
 
@@ -33,7 +33,7 @@ public sealed class GrantItemEffectTests
     public void TheOverrideSendsTheNextCallToTheItemHandlerOnlyOnce()
     {
         var creature = ResistanceEffectTests.WithEffect(0);
-        creature.Character = creature.Character with { Effects = [] };
+        creature.Character = creature.Character.With(_w => { _w.Effects = []; });
         var engine = ResistanceEffectTests.Engine(false, 1, creature);
         engine.State.HandlerOverrideActive = true;
         engine.State.OverrideItem = Granting(60);
@@ -50,7 +50,7 @@ public sealed class GrantItemEffectTests
     public void RemovingAGrantedEffectRunsItsHandler()
     {
         var creature = ResistanceEffectTests.WithEffect(0);
-        creature.Character = creature.Character with { Effects = [] };
+        creature.Character = creature.Character.With(_w => { _w.Effects = []; });
         var engine = ResistanceEffectTests.Engine(false, 1, creature);
         var item = Granting(60); // Iron skin: its handler runs on removal (onRemove 1)
 

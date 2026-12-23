@@ -179,12 +179,8 @@ public sealed class PostCombat(
                 CharacterClass.ClericFighterMage or CharacterClass.FighterMageThief => xp / 3,
                 _ => xp,
             };
-            character = character with { Progression = character.Progression with { Experience = (int)(character.Progression.Experience + share) } };
-            character = character with
-            {
-                Progression = character.Progression with { LevelUpReady = CharacterRules.CanLevelUp(character) ? (byte)1 : (byte)0 },
-            };
-            member.Character = character;
+            character.Progression = character.Progression with { Experience = (int)(character.Progression.Experience + share) };
+            character.Progression = character.Progression with { LevelUpReady = CharacterRules.CanLevelUp(character) ? (byte)1 : (byte)0 };
         }
     }
 

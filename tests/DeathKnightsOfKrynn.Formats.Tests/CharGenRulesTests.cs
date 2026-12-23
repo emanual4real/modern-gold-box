@@ -19,7 +19,7 @@ public sealed class CharGenRulesTests
             set[cls] = level;
         }
 
-        return c with { Identity = c.Identity with { Name = name }, Progression = c.Progression with { ClassLevels = set } };
+        return c.With(_w => { _w.Identity = c.Identity with { Name = name }; _w.Progression = c.Progression with { ClassLevels = set }; });
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public sealed class CharGenRulesTests
     public void DefaultIconHeadFollowsRaceGenderAndSize(Race race, int gender, int size, int head)
     {
         var c = Person();
-        c = c with { Identity = c.Identity with { Race = race, Gender = (sbyte)gender }, Appearance = c.Appearance with { IconSize = (byte)size } };
+        c = c.With(_w => { _w.Identity = c.Identity with { Race = race, Gender = (sbyte)gender }; _w.Appearance = c.Appearance with { IconSize = (byte)size }; });
         CharGenRules.SetDefaultIcon(c);
         Assert.Equal(head, c.Appearance.IconHead);
     }
@@ -128,13 +128,12 @@ public sealed class CharGenRulesTests
     private static DeathKnightsCharacter KnightOf(byte order, sbyte level, int experience, byte stat = 18)
     {
         var c = Person("K", (7, level));
-        return c with
-        {
-            Identity = c.Identity with { KnightOrder = order },
-            Progression = c.Progression with { Experience = experience },
-            Abilities = [.. Enumerable.Repeat(new AbilityScore(stat, stat), 6)],
-            Spells = new SpellBlock([], new byte[114], [.. Enumerable.Range(0, 4).Select(_ => new byte[8])]),
-        };
+        return c.With(_w => {
+            _w.Identity = c.Identity with { KnightOrder = order };
+            _w.Progression = c.Progression with { Experience = experience };
+            _w.Abilities = [.. Enumerable.Repeat(new AbilityScore(stat, stat), 6)];
+            _w.Spells = new SpellBlock([], new byte[114], [.. Enumerable.Range(0, 4).Select(_ => new byte[8])]);
+         });
     }
 
     [Fact]
@@ -164,7 +163,7 @@ public sealed class CharGenRulesTests
     public void AdvancingTakesALevelAndItsHitPointsWhenTheExperienceFallsShort()
     {
         var knight = KnightOf(1, 4, 0);
-        knight = knight with { HitPoints = knight.HitPoints with { BaseMaximum = 50, Maximum = 50, Current = 50 } };
+        knight = knight.With(_w => { _w.HitPoints = knight.HitPoints with { BaseMaximum = 50, Maximum = 50, Current = 50 }; });
         CharGenRules.AdvanceKnightOrder(knight, ResistanceEffectTests.Table());
         var advanced = knight;
         Assert.Equal(3, advanced.Progression.ClassLevels[7]);
@@ -177,7 +176,7 @@ public sealed class CharGenRulesTests
     public void ALevelAboveNineLosesTwoHitPoints()
     {
         var knight = KnightOf(1, 10, 0);
-        knight = knight with { HitPoints = knight.HitPoints with { BaseMaximum = 80, Maximum = 80, Current = 80 } };
+        knight = knight.With(_w => { _w.HitPoints = knight.HitPoints with { BaseMaximum = 80, Maximum = 80, Current = 80 }; });
         CharGenRules.AdvanceKnightOrder(knight, ResistanceEffectTests.Table());
         var advanced = knight;
         Assert.Equal(78, advanced.HitPoints.BaseMaximum);

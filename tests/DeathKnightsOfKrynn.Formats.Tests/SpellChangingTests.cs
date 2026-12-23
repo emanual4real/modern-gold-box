@@ -13,8 +13,8 @@ public sealed class SpellChangingTests
     {
         var self = ResistanceEffectTests.Creature(0, 5);
         var target = ResistanceEffectTests.Creature(0, 6);
-        target.Character = target.Character with { Abilities = [.. target.Character.Abilities.Select((a, i) => i == 0 ? new AbilityScore(strength, strength) : a)] };
-        self.Character = self.Character with { Progression = self.Character.Progression with { ClassLevels = [(sbyte)level, 0, 0, 0, 0, (sbyte)level, 0, 0] } };
+        target.Character = target.Character.With(_w => { _w.Abilities = [.. target.Character.Abilities.Select((a, i) => i == 0 ? new AbilityScore(strength, strength) : a)]; });
+        self.Character = self.Character.With(_w => { _w.Progression = self.Character.Progression with { ClassLevels = [(sbyte)level, 0, 0, 0, 0, (sbyte)level, 0, 0] }; });
         var engine = ResistanceEffectTests.Engine(true, roll, self, target);
         engine.State.CurrentCreature = self;
         engine.State.CurrentSpellIndex = spell;
@@ -35,7 +35,7 @@ public sealed class SpellChangingTests
     public void EnlargeDoesNothingToSomeoneAlreadyStronger()
     {
         var (caster, _, _, target) = Setup(3, 12, strength: 18);
-        target.Character = target.Character with { BaseExceptionalStrength = 100 };
+        target.Character = target.Character.With(_w => { _w.BaseExceptionalStrength = 100; });
         caster.SpellEnlarge();
         Assert.Empty(target.Character.Effects);
     }
@@ -62,10 +62,10 @@ public sealed class SpellChangingTests
     public void YouthTakesTwoToFiveYearsButNeverBelowEighteen()
     {
         var (caster, _, self, _) = Setup(3, 96);
-        self.Character = self.Character with { Identity = self.Character.Identity with { Age = 30 } };
+        self.Character = self.Character.With(_w => { _w.Identity = self.Character.Identity with { Age = 30 }; });
         caster.SpellYouth(); // 1d4 rolls 3, plus 1
         Assert.Equal(26, self.Character.Identity.Age);
-        self.Character = self.Character with { Identity = self.Character.Identity with { Age = 19 } };
+        self.Character = self.Character.With(_w => { _w.Identity = self.Character.Identity with { Age = 19 }; });
         caster.SpellYouth();
         Assert.Equal(18, self.Character.Identity.Age);
     }
@@ -75,7 +75,7 @@ public sealed class SpellChangingTests
     {
         var (caster, _, _, target) = Setup(3, 26);
         EffectEngine.AddEffect(target, 55, 60, 0, false);
-        target.Character = target.Character with { Status = CreatureStatus.Dying, Enabled = false, HitPoints = target.Character.HitPoints with { Current = 0 } };
+        target.Character = target.Character.With(_w => { _w.Status = CreatureStatus.Dying; _w.Enabled = false; _w.HitPoints = target.Character.HitPoints with { Current = 0 }; });
         caster.SpellSlowPoison();
         Assert.Equal(CreatureStatus.Okay, target.Character.Status);
         Assert.Equal(1, target.Character.HitPoints.Current);
@@ -86,7 +86,7 @@ public sealed class SpellChangingTests
     public void SlowPoisonDropsAnAnimatedTarget()
     {
         var (caster, engine, _, target) = Setup(3, 26);
-        target.Character = target.Character with { Status = CreatureStatus.Animated };
+        target.Character = target.Character.With(_w => { _w.Status = CreatureStatus.Animated; });
         caster.SpellSlowPoison();
         Assert.Null(engine.State.SpellTargets[0]);
     }
@@ -114,7 +114,7 @@ public sealed class SpellChangingTests
     public void StrengthAddsABonusForAFighterAndStoresItPlusOneHundred()
     {
         var (caster, _, _, target) = Setup(3, 35, strength: 14);
-        target.Character = target.Character with { Progression = target.Character.Progression with { ClassLevels = [0, 0, 3, 0, 0, 0, 0, 0] } };
+        target.Character = target.Character.With(_w => { _w.Progression = target.Character.Progression with { ClassLevels = [0, 0, 3, 0, 0, 0, 0, 0] }; });
         caster.SpellStrength();
         var effect = Assert.Single(target.Character.Effects, e => e.Id == 38);
         Assert.Equal(103, effect.Strength); // the bonus (1d8 rolled 3) + 100
@@ -124,7 +124,7 @@ public sealed class SpellChangingTests
     public void StrengthDoesNothingWhenItWouldNotBeAnImprovement()
     {
         var (caster, _, _, target) = Setup(3, 35, strength: 18);
-        target.Character = target.Character with { Progression = target.Character.Progression with { ClassLevels = [0, 0, 0, 0, 0, 1, 0, 0] } };
+        target.Character = target.Character.With(_w => { _w.Progression = target.Character.Progression with { ClassLevels = [0, 0, 0, 0, 0, 1, 0, 0] }; });
         caster.SpellStrength();
         Assert.Empty(target.Character.Effects);
     }

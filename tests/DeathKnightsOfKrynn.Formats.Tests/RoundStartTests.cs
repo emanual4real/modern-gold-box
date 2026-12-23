@@ -56,12 +56,11 @@ public sealed class RoundStartTests
         var character = CombatRollsTests.Character(saves: 10);
         var abilities = character.Abilities.ToArray();
         abilities[(int)AbilityIndex.Dexterity] = new(dexterity, dexterity);
-        return new(character with
-        {
-            Enabled = enabled,
-            Abilities = abilities,
-            Combat = character.Combat with { Side = side, SecondaryAttackRate = rate2 },
-        });
+        return new(character.With(_w => {
+            _w.Enabled = enabled;
+            _w.Abilities = abilities;
+            _w.Combat = character.Combat with { Side = side, SecondaryAttackRate = rate2 };
+         }));
     }
 
     private static RoundCreature Begin(RoundCreature creature, int roll, byte surprise = 0, int round = 0, bool cloud = false)

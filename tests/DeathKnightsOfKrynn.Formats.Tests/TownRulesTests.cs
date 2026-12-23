@@ -37,7 +37,7 @@ public sealed class TownRulesTests
     private static DeathKnightsCharacter Buyer(ushort steel)
     {
         var c = ResistanceEffectTests.Creature(0, 5).Character;
-        return c with { Items = [], Money = new Money(steel, 0, 0), Encumbrance = 0, ItemCount = 0 };
+        return c.With(_w => { _w.Items = []; _w.Money = new Money(steel, 0, 0); _w.Encumbrance = 0; _w.ItemCount = 0; });
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class TownRulesTests
         var c = Buyer(0);
         Assert.Equal([0, 2, 5], VaultRules.MenuChoices(c, false, false));
         Assert.Equal([0, 1, 2, 5], VaultRules.MenuChoices(c, true, false));
-        var rich = c with { Money = new Money(0, 1, 0), Items = [Thing(1)] };
+        var rich = c.With(_w => { _w.Money = new Money(0, 1, 0); _w.Items = [Thing(1)]; });
         Assert.Equal([0, 2, 3, 4, 5], VaultRules.MenuChoices(rich, false, false));
     }
 
@@ -139,7 +139,7 @@ public sealed class TownRulesTests
     public void CureBlindnessRemovesBlindnessAndAsksWhenNotBlind()
     {
         var (temple, who, host) = Setup();
-        who.Character = who.Character with { Effects = [new Effect(33, 10, 0, 0)] };
+        who.Character = who.Character.With(_w => { _w.Effects = [new Effect(33, 10, 0, 0)]; });
         temple.CureBlindness(who);
         Assert.Empty(who.Character.Effects);
         Assert.Empty(host.Log);
@@ -154,7 +154,7 @@ public sealed class TownRulesTests
     public void CureWoundsRestoresDiceByKind(int kind, int restored)
     {
         var (temple, who, _) = Setup(roll: 3);
-        who.Character = who.Character with { HitPoints = who.Character.HitPoints with { Current = 1, Maximum = 100 } };
+        who.Character = who.Character.With(_w => { _w.HitPoints = who.Character.HitPoints with { Current = 1, Maximum = 100 }; });
         temple.CureWounds(who, kind);
         Assert.Equal(1 + restored, who.Character.HitPoints.Current);
     }
@@ -163,7 +163,7 @@ public sealed class TownRulesTests
     public void HealRestoresAllButOneToFourAndCuresBlindness()
     {
         var (temple, who, _) = Setup(roll: 3);
-        who.Character = who.Character with { Effects = [new Effect(33, 10, 0, 0)], HitPoints = who.Character.HitPoints with { Current = 2, Maximum = 20 } };
+        who.Character = who.Character.With(_w => { _w.Effects = [new Effect(33, 10, 0, 0)]; _w.HitPoints = who.Character.HitPoints with { Current = 2, Maximum = 20 }; });
         temple.CureWounds(who, 4);
         Assert.Equal(17, who.Character.HitPoints.Current); // 2 + (20 - 2 - 3)
         Assert.Empty(who.Character.Effects);
@@ -173,7 +173,7 @@ public sealed class TownRulesTests
     public void HealDoesNothingWhenTheRollWouldPassTheMaximum()
     {
         var (temple, who, _) = Setup(roll: 3);
-        who.Character = who.Character with { HitPoints = who.Character.HitPoints with { Current = 19, Maximum = 20 } };
+        who.Character = who.Character.With(_w => { _w.HitPoints = who.Character.HitPoints with { Current = 19, Maximum = 20 }; });
         temple.CureWounds(who, 4);
         Assert.Equal(19, who.Character.HitPoints.Current);
     }
@@ -182,16 +182,16 @@ public sealed class TownRulesTests
     public void RaiseDeadWorksOnlyOnTheDeadAndNotOnSilvanestiOrQualinestiElves()
     {
         var (temple, who, host) = Setup();
-        who.Character = who.Character with { Status = CreatureStatus.Dead, Identity = who.Character.Identity with { Race = Race.Human } };
+        who.Character = who.Character.With(_w => { _w.Status = CreatureStatus.Dead; _w.Identity = who.Character.Identity with { Race = Race.Human }; });
         temple.RaiseDead(who);
         Assert.Equal(["raise"], host.Log);
         host.Log.Clear();
         host.Answer = true;
-        who.Character = who.Character with { Identity = who.Character.Identity with { Race = Race.QualinestiElf } };
+        who.Character = who.Character.With(_w => { _w.Identity = who.Character.Identity with { Race = Race.QualinestiElf }; });
         temple.RaiseDead(who);
         Assert.Equal(["ask:cannot be raised."], host.Log);
         host.Log.Clear();
-        who.Character = who.Character with { Status = CreatureStatus.Okay, Identity = who.Character.Identity with { Race = Race.Human } };
+        who.Character = who.Character.With(_w => { _w.Status = CreatureStatus.Okay; _w.Identity = who.Character.Identity with { Race = Race.Human }; });
         temple.RaiseDead(who);
         Assert.Equal(["ask:is not dead."], host.Log);
     }
@@ -200,13 +200,12 @@ public sealed class TownRulesTests
     public void NeutralizePoisonClearsPoisonAndRestoresPlay()
     {
         var (temple, who, host) = Setup();
-        who.Character = who.Character with
-        {
-            Status = CreatureStatus.Dying,
-            Enabled = false,
-            Effects = [new Effect(55, 10, 0, 0), new Effect(22, 10, 0, 0), new Effect(15, 10, 0, 0)],
-            HitPoints = who.Character.HitPoints with { Current = 0 },
-        };
+        who.Character = who.Character.With(_w => {
+            _w.Status = CreatureStatus.Dying;
+            _w.Enabled = false;
+            _w.Effects = [new Effect(55, 10, 0, 0), new Effect(22, 10, 0, 0), new Effect(15, 10, 0, 0)];
+            _w.HitPoints = who.Character.HitPoints with { Current = 0 };
+         });
         temple.NeutralizePoison(who);
         Assert.Empty(who.Character.Effects);
         Assert.Equal(1, who.Character.HitPoints.Current);
@@ -220,7 +219,7 @@ public sealed class TownRulesTests
     {
         var (temple, who, host) = Setup();
         host.Answer = true;
-        who.Character = who.Character with { Status = CreatureStatus.Dying };
+        who.Character = who.Character.With(_w => { _w.Status = CreatureStatus.Dying; });
         temple.NeutralizePoison(who);
         Assert.Equal(["ask:is not poisoned."], host.Log);
         Assert.Equal(CreatureStatus.Dying, who.Character.Status);
@@ -233,11 +232,11 @@ public sealed class TownRulesTests
         temple.RemoveCurse(who);
         Assert.Equal(["ask:is not cursed."], host.Log);
         host.Log.Clear();
-        who.Character = who.Character with { Effects = [new Effect(43, 10, 0, 0)] };
+        who.Character = who.Character.With(_w => { _w.Effects = [new Effect(43, 10, 0, 0)]; });
         temple.RemoveCurse(who);
         Assert.Equal(["uncurse"], host.Log);
         host.Log.Clear();
-        who.Character = who.Character with { Effects = [], Items = [Thing(1) with { Cursed = true }] };
+        who.Character = who.Character.With(_w => { _w.Effects = []; _w.Items = [Thing(1) with { Cursed = true }]; });
         temple.RemoveCurse(who);
         Assert.Equal(["uncurse"], host.Log);
     }
@@ -246,7 +245,7 @@ public sealed class TownRulesTests
     public void StoneToFleshReturnsAStonedCharacterAtOneHitPoint()
     {
         var (temple, who, host) = Setup();
-        who.Character = who.Character with { Status = CreatureStatus.Stoned, Enabled = false };
+        who.Character = who.Character.With(_w => { _w.Status = CreatureStatus.Stoned; _w.Enabled = false; });
         temple.StoneToFlesh(who);
         Assert.Equal(CreatureStatus.Okay, who.Character.Status);
         Assert.True(who.Character.Enabled);
@@ -267,7 +266,7 @@ public sealed class TownRulesTests
         host.Log.Clear();
         var old = who.Character.Progression.OldClassLevels.ToArray();
         old[2] = 9;
-        who.Character = who.Character with { Progression = who.Character.Progression with { OldClassLevels = old } };
+        who.Character = who.Character.With(_w => { _w.Progression = who.Character.Progression with { OldClassLevels = old }; });
         temple.Restoration(who);
         Assert.Equal(["restore"], host.Log);
     }

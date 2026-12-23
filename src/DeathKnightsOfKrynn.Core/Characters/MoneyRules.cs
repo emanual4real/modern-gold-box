@@ -75,15 +75,17 @@ public static class MoneyRules
         _ => character.Money.Jewelry,
     };
 
-    public static DeathKnightsCharacter WithCoins(DeathKnightsCharacter character, int type, ushort count) => character with
+    public static DeathKnightsCharacter WithCoins(DeathKnightsCharacter character, int type, ushort count)
     {
-        Money = type switch
+        var copy = character.Clone();
+        copy.Money = type switch
         {
             Steel => character.Money with { Steel = count },
             Gems => character.Money with { Gems = count },
             _ => character.Money with { Jewelry = count },
-        },
-    };
+        };
+        return copy;
+    }
 
     /// <summary>money.pas:CarryingCapacity (78): the weight allowance plus 1500.</summary>
     public static ushort CarryingCapacity(DeathKnightsCharacter character) =>

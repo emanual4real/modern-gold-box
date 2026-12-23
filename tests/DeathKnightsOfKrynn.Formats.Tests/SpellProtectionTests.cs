@@ -14,7 +14,7 @@ public sealed class SpellProtectionTests
         sbyte side = 0, bool quickFight = false)
     {
         var self = ResistanceEffectTests.Creature(side, 5);
-        self.Character = self.Character with { Combat = self.Character.Combat with { QuickFight = (byte)(quickFight ? 1 : 0) } };
+        self.Character = self.Character.With(_w => { _w.Combat = self.Character.Combat with { QuickFight = (byte)(quickFight ? 1 : 0) }; });
         var friend = ResistanceEffectTests.Creature(side, 6);
         var foe = ResistanceEffectTests.Creature((sbyte)(1 - side), 9);
         var engine = ResistanceEffectTests.Engine(true, 3, self, friend, foe);

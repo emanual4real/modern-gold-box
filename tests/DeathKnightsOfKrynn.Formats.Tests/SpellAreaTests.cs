@@ -15,7 +15,7 @@ public sealed class SpellAreaTests
     {
         var creature = ResistanceEffectTests.Creature(side, x);
         creature.Y = y;
-        creature.Character = creature.Character with { Progression = creature.Character.Progression with { HighestLevel = level } };
+        creature.Character = creature.Character.With(_w => { _w.Progression = creature.Character.Progression with { HighestLevel = level }; });
         return creature;
     }
 
@@ -223,7 +223,7 @@ public sealed class SpellAreaTests
     public void StoneToFleshRestoresAStonedTargetAndItsCell()
     {
         var target = Foe(8, 10);
-        target.Character = target.Character with { Status = CreatureStatus.Stoned, Enabled = false, HitPoints = new HitPoints(0, 20, 20, 20, 0) };
+        target.Character = target.Character.With(_w => { _w.Status = CreatureStatus.Stoned; _w.Enabled = false; _w.HitPoints = new HitPoints(0, 20, 20, 20, 0); });
         var (caster, engine, _, _) = Setup(others: target);
         engine.Combat.Arena.SetTerrain(8, 10, 31);
         engine.Combat.Downed.Add(new DownedBody(target, 8, 10, 5));

@@ -32,15 +32,14 @@ public sealed class WeaponAndArmorEquipperTests
         new("Item", type, [0, 0, 0], plus, 0, equipped, 0, cursed, 0, 1, 0, 0, 0, 0, null);
 
     private static DeathKnightsCharacter With(params Item[] items) =>
-        CombatRollsTests.Character(saves: 10) with
-        {
-            Items = items,
-            Combat = CombatRollsTests.Character(saves: 10).Combat with
+        CombatRollsTests.Character(saves: 10).With(_w => {
+            _w.Items = items;
+            _w.Combat = CombatRollsTests.Character(saves: 10).Combat with
             {
                 Unarmed = [new AttackProfile(1, 1, 2, 0), new AttackProfile(0, 0, 0, 0)],
                 ClassMask = 0xFF,
-            },
-        };
+            };
+         });
 
     // The services keep the equipped items, and RecalcStats totals their hands, as charhlp.pas:709-745 does.
     private sealed class FakeEquipment(BaseItemTable table, IEnumerable<Item> worn, int adjacent = 0) : IEquipmentServices

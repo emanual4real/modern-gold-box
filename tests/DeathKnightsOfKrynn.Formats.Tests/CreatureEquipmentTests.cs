@@ -42,13 +42,12 @@ public sealed class CreatureEquipmentTests
         var abilities = character.Abilities.ToArray();
         abilities[0] = new(10, 10);
         abilities[3] = new(10, 10);
-        character = character with
-        {
-            Abilities = abilities,
-            Identity = character.Identity with { Race = race },
-            Items = items,
-            Money = new Money(0, 0, 0),
-            Combat = character.Combat with
+        character = character.With(_w => {
+            _w.Abilities = abilities;
+            _w.Identity = character.Identity with { Race = race };
+            _w.Items = items;
+            _w.Money = new Money(0, 0, 0);
+            _w.Combat = character.Combat with
             {
                 ClassMask = 0xFF,
                 BaseThac0 = 20,
@@ -57,8 +56,8 @@ public sealed class CreatureEquipmentTests
                 Side = 1,
                 HandsEquipped = 0,
                 Unarmed = [new AttackProfile(1, 1, 2, 0), new AttackProfile(0, 0, 0, 0)],
-            },
-        };
+            };
+         });
         return new RoundCreature(character);
     }
 
@@ -109,10 +108,9 @@ public sealed class CreatureEquipmentTests
     public void ABowPutsTheShieldAway()
     {
         var creature = Creature(items: [It(Shield, equipped: true), It(Bow), It(Arrows, equipped: true)]);
-        creature.Character = creature.Character with
-        {
-            Combat = creature.Character.Combat with { HandsEquipped = 1 },
-        };
+        creature.Character = creature.Character.With(_w => {
+            _w.Combat = creature.Character.Combat with { HandsEquipped = 1 };
+         });
 
         CreatureEquipment.Equip(creature, Table(), 0, new Host { Adjacent = 0 });
 
@@ -162,10 +160,9 @@ public sealed class CreatureEquipmentTests
     public void AnItemThatNeedsTooManyHandsIsRefused()
     {
         var creature = Creature(items: [It(Sword, equipped: true), It(Shield, equipped: true), It(Helm)]);
-        creature.Character = creature.Character with
-        {
-            Combat = creature.Character.Combat with { HandsEquipped = 2 },
-        };
+        creature.Character = creature.Character.With(_w => {
+            _w.Combat = creature.Character.Combat with { HandsEquipped = 2 };
+         });
         var host = new Host { InCombat = false };
         var equipment = new CreatureEquipment(creature, Table(), 0, host);
 

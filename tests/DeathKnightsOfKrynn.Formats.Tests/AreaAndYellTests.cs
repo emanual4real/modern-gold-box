@@ -146,18 +146,17 @@ public sealed class AreaAndYellTests
     [Fact]
     public void AYellSkipsTheDullTheHelplessAndTheDown()
     {
-        var (engine, yeller, enemy) = Yell(1, e => e.Character = e.Character with
-        {
-            Abilities = [.. e.Character.Abilities.Select((a, i) => i == 1 ? a with { Current = 3 } : a)],
-        });
+        var (engine, yeller, enemy) = Yell(1, e => e.Character = e.Character.With(_w => {
+            _w.Abilities = [.. e.Character.Abilities.Select((a, i) => i == 1 ? a with { Current = 3 } : a)];
+         }));
         engine.YellTaunt(yeller);
         Assert.Empty(enemy.Character.Effects);
 
-        var (engine2, yeller2, helpless) = Yell(1, e => e.Character = e.Character with { Effects = [new Effect(52, 5, 0, 0)] });
+        var (engine2, yeller2, helpless) = Yell(1, e => e.Character = e.Character.With(_w => { _w.Effects = [new Effect(52, 5, 0, 0)]; }));
         engine2.YellTaunt(yeller2);
         Assert.DoesNotContain(helpless.Character.Effects, effect => effect.Id == 91);
 
-        var (engine3, yeller3, down) = Yell(1, e => e.Character = e.Character with { Status = CreatureStatus.Unconscious });
+        var (engine3, yeller3, down) = Yell(1, e => e.Character = e.Character.With(_w => { _w.Status = CreatureStatus.Unconscious; }));
         engine3.YellTaunt(yeller3);
         Assert.Empty(down.Character.Effects);
     }
@@ -166,7 +165,7 @@ public sealed class AreaAndYellTests
     public void RemoveInvisibilityTakesEveryNode()
     {
         var creature = ResistanceEffectTests.Creature(0, 5);
-        creature.Character = creature.Character with { Effects = [new Effect(25, 5, 0, 0), new Effect(52, 5, 0, 0), new Effect(25, 5, 0, 0)] };
+        creature.Character = creature.Character.With(_w => { _w.Effects = [new Effect(25, 5, 0, 0), new Effect(52, 5, 0, 0), new Effect(25, 5, 0, 0)]; });
         var engine = ResistanceEffectTests.Engine(false, 1, creature);
 
         engine.RemoveInvisibility(creature);
@@ -178,7 +177,7 @@ public sealed class AreaAndYellTests
     public void RemoveEffectWithMessageCuresAndReportsWhetherItHadTheEffect()
     {
         var creature = ResistanceEffectTests.Creature(0, 5);
-        creature.Character = creature.Character with { Effects = [new Effect(52, 5, 0, 0)] };
+        creature.Character = creature.Character.With(_w => { _w.Effects = [new Effect(52, 5, 0, 0)]; });
         var engine = ResistanceEffectTests.Engine(false, 1, creature);
 
         Assert.True(engine.RemoveEffectWithMessage(creature, 52));

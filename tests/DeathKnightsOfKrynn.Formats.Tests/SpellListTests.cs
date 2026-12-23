@@ -132,14 +132,13 @@ public sealed class SpellListTests
     private static DeathKnightsCharacter Reader(sbyte[] levels, byte robe, IReadOnlyList<Effect>? effects = null, params Item[] items)
     {
         var character = CombatRollsTests.Character(saves: 10);
-        return character with
-        {
-            Identity = character.Identity with { RobeOrder = robe },
-            Progression = character.Progression with { ClassLevels = levels },
-            Items = items,
-            Effects = effects ?? [],
-            Spells = null,
-        };
+        return character.With(_w => {
+            _w.Identity = character.Identity with { RobeOrder = robe };
+            _w.Progression = character.Progression with { ClassLevels = levels };
+            _w.Items = items;
+            _w.Effects = effects ?? [];
+            _w.Spells = null;
+         });
     }
 
     private static readonly sbyte[] Mage = [0, 0, 0, 0, 0, 3, 0, 0];
@@ -248,10 +247,9 @@ public sealed class SpellListTests
     {
         var character = Reader([3, 0, 0, 0, 0, 0, 0, 0], 0);
         var slots = new IReadOnlyList<byte>[] { new byte[8], new byte[8], new byte[8], new byte[8] };
-        return character with
-        {
-            Spells = new SpellBlock(memorized.Select((s, i) => new MemorizedSpell(i, (byte)(s & 0x7F), s > 0x7F)).ToArray(), new byte[SpellBlock.SpellCount], slots),
-        };
+        return character.With(_w => {
+            _w.Spells = new SpellBlock(memorized.Select((s, i) => new MemorizedSpell(i, (byte)(s & 0x7F), s > 0x7F)).ToArray(), new byte[SpellBlock.SpellCount], slots);
+         });
     }
 
     [Fact]
@@ -320,7 +318,7 @@ public sealed class SpellListTests
     {
         var self = ResistanceEffectTests.Creature(0, 5);
         var cursedItem = ResistanceEffectTests.Creature(0, 6);
-        cursedItem.Character = cursedItem.Character with { Items = [ResistanceEffectTests.Held(1) with { Cursed = true }] };
+        cursedItem.Character = cursedItem.Character.With(_w => { _w.Items = [ResistanceEffectTests.Held(1) with { Cursed = true }]; });
         var engine = ResistanceEffectTests.Engine(false, 1, self, cursedItem);
         var recorded = new Recorded();
         engine.Messages = recorded;
@@ -332,7 +330,7 @@ public sealed class SpellListTests
     [Fact]
     public void RemoveCurseLiftsBestowCurseFirst()
     {
-        var (caster, target) = Curse(t => { t.Character = t.Character with { Effects = [new Effect(43, 5, 0, 0)] }; return t; });
+        var (caster, target) = Curse(t => { t.Character = t.Character.With(_w => { _w.Effects = [new Effect(43, 5, 0, 0)]; }); return t; });
 
         Assert.True(caster.SpellRemoveCurse());
         Assert.Empty(target.Character.Effects);
@@ -343,10 +341,9 @@ public sealed class SpellListTests
     {
         var (caster, target) = Curse(t =>
         {
-            t.Character = t.Character with
-            {
-                Items = [ResistanceEffectTests.Held(1), ResistanceEffectTests.Held(2) with { Cursed = true }, ResistanceEffectTests.Held(3) with { Cursed = true }],
-            };
+            t.Character = t.Character.With(_w => {
+                _w.Items = [ResistanceEffectTests.Held(1), ResistanceEffectTests.Held(2) with { Cursed = true }, ResistanceEffectTests.Held(3) with { Cursed = true }];
+             });
             return t;
         });
 

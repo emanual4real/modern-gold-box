@@ -14,9 +14,9 @@ public sealed class SpellHealingTests
         sbyte deity = 0, Func<RoundCreature, RoundCreature>? prepare = null, bool noTarget = false)
     {
         var self = ResistanceEffectTests.Creature(0, 5);
-        self.Character = self.Character with { Identity = self.Character.Identity with { Deity = deity } };
+        self.Character = self.Character.With(_w => { _w.Identity = self.Character.Identity with { Deity = deity }; });
         var target = ResistanceEffectTests.Creature(0, 6);
-        target.Character = target.Character with { HitPoints = new HitPoints(10, 40, 40, 40, 0) };
+        target.Character = target.Character.With(_w => { _w.HitPoints = new HitPoints(10, 40, 40, 40, 0); });
         target = prepare?.Invoke(target) ?? target;
         var engine = ResistanceEffectTests.Engine(false, 3, self, target);
         engine.State.CurrentCreature = self;
@@ -81,7 +81,7 @@ public sealed class SpellHealingTests
     [Fact]
     public void HealRestoresAllButOneDieAndCuresBlindnessAndFeeblemindedness()
     {
-        var (caster, _, target) = Setup(prepare: t => With(t, c => c with { Effects = [new Effect(33, 5, 0, 0), new Effect(61, 5, 0, 0)] }));
+        var (caster, _, target) = Setup(prepare: t => With(t, c => c.With(_w => { _w.Effects = [new Effect(33, 5, 0, 0), new Effect(61, 5, 0, 0)]; })));
 
         caster.SpellHeal();
 
@@ -93,7 +93,7 @@ public sealed class SpellHealingTests
     [Fact]
     public void HealLeavesATargetWithinTheDieOfFullAlone()
     {
-        var (caster, _, target) = Setup(prepare: t => With(t, c => c with { HitPoints = new HitPoints(38, 40, 40, 40, 0) }));
+        var (caster, _, target) = Setup(prepare: t => With(t, c => c.With(_w => { _w.HitPoints = new HitPoints(38, 40, 40, 40, 0); })));
         caster.SpellHeal();
         Assert.Equal(38, target.Character.HitPoints.Current);
     }
@@ -111,7 +111,7 @@ public sealed class SpellHealingTests
     [Fact]
     public void CureBlindnessEndsBlindness()
     {
-        var (caster, _, target) = Setup(prepare: t => With(t, c => c with { Effects = [new Effect(33, 5, 0, 0)] }));
+        var (caster, _, target) = Setup(prepare: t => With(t, c => c.With(_w => { _w.Effects = [new Effect(33, 5, 0, 0)]; })));
         caster.SpellCureBlindness();
         Assert.Empty(target.Character.Effects);
     }
@@ -127,15 +127,14 @@ public sealed class SpellHealingTests
     {
         var abilities = c.Abilities.ToArray();
         abilities[4] = new AbilityScore(con, con);
-        return c with
-        {
-            Status = status,
-            Enabled = false,
-            Abilities = abilities,
-            HitPoints = new HitPoints(0, 30, 30, 30, 0),
-            Identity = c.Identity with { Race = race },
-            Effects = [new Effect(55, 5, 0, 0)],
-        };
+        return c.With(_w => {
+            _w.Status = status;
+            _w.Enabled = false;
+            _w.Abilities = abilities;
+            _w.HitPoints = new HitPoints(0, 30, 30, 30, 0);
+            _w.Identity = c.Identity with { Race = race };
+            _w.Effects = [new Effect(55, 5, 0, 0)];
+         });
     }
 
     [Fact]
@@ -201,13 +200,12 @@ public sealed class SpellHealingTests
     [Fact]
     public void NeutralizePoisonRemovesPoisonAndPutsTheTargetOnItsFeet()
     {
-        var (caster, _, target) = Setup(prepare: t => With(t, c => c with
-        {
-            Status = CreatureStatus.Unconscious,
-            Enabled = false,
-            HitPoints = new HitPoints(0, 30, 30, 30, 0),
-            Effects = [new Effect(55, 5, 0, 0), new Effect(22, 5, 0, 0), new Effect(15, 5, 0, 0)],
-        }));
+        var (caster, _, target) = Setup(prepare: t => With(t, c => c.With(_w => {
+            _w.Status = CreatureStatus.Unconscious;
+            _w.Enabled = false;
+            _w.HitPoints = new HitPoints(0, 30, 30, 30, 0);
+            _w.Effects = [new Effect(55, 5, 0, 0), new Effect(22, 5, 0, 0), new Effect(15, 5, 0, 0)];
+         })));
 
         caster.SpellNeutralizePoison();
 
@@ -220,28 +218,27 @@ public sealed class SpellHealingTests
     [Fact]
     public void NeutralizePoisonDropsAnAnimatedTargetAndLeavesTheUnpoisonedAlone()
     {
-        var (caster, engine, animated) = Setup(prepare: t => With(t, c => c with { Status = CreatureStatus.Animated, Effects = [new Effect(55, 5, 0, 0)] }));
+        var (caster, engine, animated) = Setup(prepare: t => With(t, c => c.With(_w => { _w.Status = CreatureStatus.Animated; _w.Effects = [new Effect(55, 5, 0, 0)]; })));
         caster.SpellNeutralizePoison();
         Assert.Null(engine.State.SpellTargets[0]);
         Assert.True(Has(animated, 55));
 
-        var (caster2, _, healthy) = Setup(prepare: t => With(t, c => c with { Status = CreatureStatus.Unconscious }));
+        var (caster2, _, healthy) = Setup(prepare: t => With(t, c => c.With(_w => { _w.Status = CreatureStatus.Unconscious; })));
         caster2.SpellNeutralizePoison();
         Assert.Equal(CreatureStatus.Unconscious, healthy.Character.Status);
     }
 
     private static DeathKnightsCharacter Drained(DeathKnightsCharacter c, sbyte[] levels, sbyte[] oldLevels, int experience, int oldExperience) =>
-        c with
-        {
-            Progression = c.Progression with { ClassLevels = levels, OldClassLevels = oldLevels, Experience = experience, OldExperience = oldExperience },
-            HitPoints = new HitPoints(20, 30, 30, 40, 0),
-        };
+        c.With(_w => {
+            _w.Progression = c.Progression with { ClassLevels = levels, OldClassLevels = oldLevels, Experience = experience, OldExperience = oldExperience };
+            _w.HitPoints = new HitPoints(20, 30, 30, 40, 0);
+         });
 
     [Fact]
     public void RestorationGivesBackTheLostLevelAndTheSharedHitPoints()
     {
         var (caster, _, target) = Setup(prepare: t => With(t, c => Drained(c, [0, 0, 3, 0, 0, 0, 0, 0], [0, 0, 4, 0, 0, 0, 0, 0], 5000, 15000)));
-        var before = target.Character;
+        var before = target.Character.Clone();
 
         caster.SpellRestoration();
 
@@ -258,7 +255,7 @@ public sealed class SpellHealingTests
     public void RestorationRestoresTheLevelThatNeedsTheLeastExperienceFirst()
     {
         var (caster, _, target) = Setup(prepare: t => With(t, c => Drained(c, [0, 0, 3, 0, 0, 1, 0, 0], [0, 0, 4, 0, 0, 2, 0, 0], 100, 99999)));
-        var character = target.Character;
+        var character = target.Character.Clone();
         long Needed(int index) =>
             ClassTables.ClassProgression[ClassCalculator.ClassSuborderIndex(character, (byte)index)].Experience[character.Progression.ClassLevels[index] - 1];
         var best = Needed(2) <= Needed(5) ? 2 : 5;
@@ -275,7 +272,7 @@ public sealed class SpellHealingTests
     public void RestorationWithNothingLostChangesNothingButTheLevelUpFlag()
     {
         var (caster, _, target) = Setup(prepare: t => With(t, c => Drained(c, [0, 0, 4, 0, 0, 0, 0, 0], [0, 0, 4, 0, 0, 0, 0, 0], 5000, 5000)));
-        var before = target.Character;
+        var before = target.Character.Clone();
 
         caster.SpellRestoration();
 

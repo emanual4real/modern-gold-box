@@ -44,15 +44,14 @@ public sealed class ResistanceEffectTests
     internal static RoundCreature Creature(sbyte side, int x, Race race = Race.Human, sbyte level = 5, params Item[] items)
     {
         var character = CombatRollsTests.Character(saves: 10);
-        return new RoundCreature(character with
-        {
-            Enabled = true,
-            Items = items,
-            Identity = character.Identity with { Race = race },
-            Progression = character.Progression with { HighestLevel = level },
-            HitPoints = character.HitPoints with { Current = 10, Maximum = 20 },
-            Combat = character.Combat with { Side = side },
-        })
+        return new RoundCreature(character.With(_w => {
+            _w.Enabled = true;
+            _w.Items = items;
+            _w.Identity = character.Identity with { Race = race };
+            _w.Progression = character.Progression with { HighestLevel = level };
+            _w.HitPoints = character.HitPoints with { Current = 10, Maximum = 20 };
+            _w.Combat = character.Combat with { Side = side };
+         }))
         {
             X = x,
             Y = 5,
@@ -70,7 +69,7 @@ public sealed class ResistanceEffectTests
     internal static RoundCreature WithEffect(byte id, params Item[] items)
     {
         var creature = Creature(1, 15, items: items);
-        creature.Character = creature.Character with { Effects = [new Effect(id, 3, 0, 0)] };
+        creature.Character = creature.Character.With(_w => { _w.Effects = [new Effect(id, 3, 0, 0)]; });
         return creature;
     }
 
@@ -261,7 +260,7 @@ public sealed class ResistanceEffectTests
     public void ProtectionFromNormalMissilesAvoidsAPlainWeaponFromBeyondOneCell(byte weapon, int plus, int distance, bool avoided)
     {
         var target = Creature(1, 10 + distance);
-        target.Character = target.Character with { Effects = [new Effect(41, 3, 0, 0)] };
+        target.Character = target.Character.With(_w => { _w.Effects = [new Effect(41, 3, 0, 0)]; });
         var attacker = Creature(0, 10, items: Held(weapon, (sbyte)plus));
         var engine = Engine(true, 1, attacker, target);
         engine.State.CurrentCreature = attacker;
@@ -281,7 +280,7 @@ public sealed class ResistanceEffectTests
         foreach (var (plus, avoided) in new[] { ((sbyte)1, false), ((sbyte)0, true) })
         {
             var target = Creature(1, 15);
-            target.Character = target.Character with { Effects = [new Effect(41, 3, 0, 0)] };
+            target.Character = target.Character.With(_w => { _w.Effects = [new Effect(41, 3, 0, 0)]; });
             var attacker = Creature(0, 10, items: [Held(Bow), Held(Arrows, plus)]);
             var engine = Engine(true, 1, attacker, target);
             engine.State.CurrentCreature = attacker;
@@ -297,7 +296,7 @@ public sealed class ResistanceEffectTests
     public void AMissileIsAvoidedOnlyInCombat()
     {
         var target = Creature(1, 15);
-        target.Character = target.Character with { Effects = [new Effect(41, 3, 0, 0)] };
+        target.Character = target.Character.With(_w => { _w.Effects = [new Effect(41, 3, 0, 0)]; });
         var attacker = Creature(0, 10, items: Held(Sword));
         var engine = Engine(false, 1, attacker, target);
         engine.State.CurrentCreature = attacker;

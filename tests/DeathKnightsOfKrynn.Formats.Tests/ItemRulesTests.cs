@@ -12,7 +12,7 @@ public sealed class ItemRulesTests
         ResistanceEffectTests.Held(type) with { Quantity = (byte)quantity, NameIds = ids ?? [1, 2, 3], Charges = charges, Equipped = equipped, Weight = 10 };
 
     private static DeathKnightsCharacter With(params Item[] items) =>
-        ResistanceEffectTests.Creature(0, 5).Character with { Items = items };
+        ResistanceEffectTests.Creature(0, 5).Character.With(_w => { _w.Items = items; });
 
     [Theory]
     [InlineData(39, true)]
@@ -141,7 +141,7 @@ public sealed class ItemRulesTests
     public void ReadyingAnItemOfSpecialZeroGrantsItsEffectAndUnreadyingTakesItAway()
     {
         var creature = ResistanceEffectTests.Creature(0, 5);
-        creature.Character = creature.Character with { Effects = [] };
+        creature.Character = creature.Character.With(_w => { _w.Effects = []; });
         var engine = ResistanceEffectTests.Engine(false, 1, creature);
         var item = Stack(1) with { Special = 0, Effect = 60 };
 
@@ -156,7 +156,7 @@ public sealed class ItemRulesTests
     public void AStrengthItemWorksStrengthOutAgain()
     {
         var creature = ResistanceEffectTests.Creature(0, 5);
-        creature.Character = creature.Character with { Items = [Stack(1, equipped: true) with { Special = 0x83 }], Effects = [] };
+        creature.Character = creature.Character.With(_w => { _w.Items = [Stack(1, equipped: true) with { Special = 0x83 }]; _w.Effects = []; });
         var engine = ResistanceEffectTests.Engine(false, 1, creature);
 
         engine.ToggleItemEffect(creature, creature.Character.Items[0], true);
@@ -169,7 +169,7 @@ public sealed class ItemRulesTests
     public void UnreadyingAnItemOfSpecialNineEndsTheSpiritualHammer()
     {
         var creature = ResistanceEffectTests.Creature(0, 5);
-        creature.Character = creature.Character with { Effects = [new Effect(23, 0, 255, 0)] };
+        creature.Character = creature.Character.With(_w => { _w.Effects = [new Effect(23, 0, 255, 0)]; });
         var engine = ResistanceEffectTests.Engine(false, 1, creature);
         var item = Stack(1) with { Special = 9 };
 

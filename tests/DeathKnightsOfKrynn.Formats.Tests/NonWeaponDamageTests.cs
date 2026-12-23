@@ -20,13 +20,12 @@ public sealed class NonWeaponDamageTests
     private static RoundCreature Target(int hitPoints = 10, CreatureStatus status = CreatureStatus.Okay, bool enabled = true, params Effect[] effects)
     {
         var creature = ResistanceEffectTests.Creature(1, 12);
-        creature.Character = creature.Character with
-        {
-            Status = status,
-            Enabled = enabled,
-            Effects = effects,
-            HitPoints = creature.Character.HitPoints with { Current = (byte)hitPoints, Maximum = 20 },
-        };
+        creature.Character = creature.Character.With(_w => {
+            _w.Status = status;
+            _w.Enabled = enabled;
+            _w.Effects = effects;
+            _w.HitPoints = creature.Character.HitPoints with { Current = (byte)hitPoints, Maximum = 20 };
+         });
         return creature;
     }
 
@@ -248,7 +247,7 @@ public sealed class NonWeaponDamageTests
     public void TheHitPointSumWrapsAsAByteBeforeTheCap()
     {
         var creature = Target(200);
-        creature.Character = creature.Character with { HitPoints = creature.Character.HitPoints with { Maximum = 250 } };
+        creature.Character = creature.Character.With(_w => { _w.HitPoints = creature.Character.HitPoints with { Maximum = 250 }; });
         var engine = Engine(false, 1, creature);
 
         engine.RestoreHitPoints(creature, 100, false);

@@ -19,11 +19,10 @@ public sealed class DamagingEffectTests
     private static RoundCreature Creature(sbyte side, int x, int hitPoints = 10, params Effect[] effects)
     {
         var creature = ResistanceEffectTests.Creature(side, x);
-        creature.Character = creature.Character with
-        {
-            Effects = effects,
-            HitPoints = creature.Character.HitPoints with { Current = (byte)hitPoints, Maximum = 20 },
-        };
+        creature.Character = creature.Character.With(_w => {
+            _w.Effects = effects;
+            _w.HitPoints = creature.Character.HitPoints with { Current = (byte)hitPoints, Maximum = 20 };
+         });
         return creature;
     }
 

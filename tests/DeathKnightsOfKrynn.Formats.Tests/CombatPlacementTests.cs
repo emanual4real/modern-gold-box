@@ -22,12 +22,11 @@ public sealed class CombatPlacementTests
         var character = new ChampionsCharacterImporter()
             .ImportCharacter(ChampionsCharacterImporterTests.Source()).Character;
         return new PlacementCreature(
-            character with
-            {
-                Enabled = enabled,
-                Combat = character.Combat with { Side = side },
-                Appearance = character.Appearance with { IconDimensions = icon },
-            },
+            character.With(_w => {
+                _w.Enabled = enabled;
+                _w.Combat = character.Combat with { Side = side };
+                _w.Appearance = character.Appearance with { IconDimensions = icon };
+             }),
             party);
     }
 

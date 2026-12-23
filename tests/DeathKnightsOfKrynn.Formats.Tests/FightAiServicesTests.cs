@@ -26,12 +26,11 @@ public sealed class FightAiServicesTests
     private static RoundCreature Fighter(sbyte side, int x, params Item[] items)
     {
         var character = CombatRollsTests.Character(saves: 10);
-        return new RoundCreature(character with
-        {
-            Items = items,
-            Money = new Money(0, 0, 0),
-            Enabled = true,
-            Combat = character.Combat with
+        return new RoundCreature(character.With(_w => {
+            _w.Items = items;
+            _w.Money = new Money(0, 0, 0);
+            _w.Enabled = true;
+            _w.Combat = character.Combat with
             {
                 Side = side,
                 ClassMask = 0xFF,
@@ -39,8 +38,8 @@ public sealed class FightAiServicesTests
                 BaseMovement = 12,
                 CurrentMovement = 6,
                 Unarmed = [new AttackProfile(1, 1, 2, 0), new AttackProfile(0, 0, 0, 0)],
-            },
-        })
+            };
+         }))
         {
             X = x,
             Y = 5,
@@ -88,7 +87,7 @@ public sealed class FightAiServicesTests
     {
         var party = Fighter(0);
         var dead = Fighter(1);
-        dead.Character = dead.Character with { Enabled = false };
+        dead.Character = dead.Character.With(_w => { _w.Enabled = false; });
         var services = Services([party, Fighter(1), Fighter(1), dead]);
 
         Assert.Equal(2, services.EnemyTeamCount(party));
@@ -102,7 +101,7 @@ public sealed class FightAiServicesTests
     public void HelplessnessIsTheThreeEffects(byte effect, bool helpless)
     {
         var creature = Fighter(1);
-        creature.Character = creature.Character with { Effects = [new Effect(effect, 5, 0, 0)] };
+        creature.Character = creature.Character.With(_w => { _w.Effects = [new Effect(effect, 5, 0, 0)]; });
 
         Assert.Equal(helpless, Services([creature]).IsHelpless(creature));
     }

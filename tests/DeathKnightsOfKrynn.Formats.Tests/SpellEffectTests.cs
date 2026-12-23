@@ -22,11 +22,10 @@ public sealed class SpellEffectTests
 
     private static RoundCreature Kind(RoundCreature creature, byte typeFlags, sbyte levelUndead = 0)
     {
-        creature.Character = creature.Character with
-        {
-            Identity = creature.Character.Identity with { TypeFlags = typeFlags },
-            Combat = creature.Character.Combat with { LevelUndead = levelUndead },
-        };
+        creature.Character = creature.Character.With(_w => {
+            _w.Identity = creature.Character.Identity with { TypeFlags = typeFlags };
+            _w.Combat = creature.Character.Combat with { LevelUndead = levelUndead };
+         });
         return creature;
     }
 
@@ -104,7 +103,7 @@ public sealed class SpellEffectTests
     public void ADispellingTouchSendsAwayAnEvilTargetThatFailsItsSave(int flags, int roll, bool sentAway)
     {
         var toucher = ResistanceEffectTests.WithEffect(34);
-        toucher.Character = toucher.Character with { Effects = [new Effect(34, 3, 0, 0), new Effect(4, 3, 0, 0)] };
+        toucher.Character = toucher.Character.With(_w => { _w.Effects = [new Effect(34, 3, 0, 0), new Effect(4, 3, 0, 0)]; });
         var target = Kind(ResistanceEffectTests.Creature(1, 12), (byte)flags);
         toucher.Target = target;
         var engine = Engine(roll, toucher, target);
@@ -165,7 +164,7 @@ public sealed class SpellEffectTests
     public void SnakesUseUpTheCreaturesAttacksFromTheirNumber()
     {
         var creature = ResistanceEffectTests.WithEffect(3);
-        creature.Character = creature.Character with { Effects = [new Effect(3, 5, 5, 0)] };
+        creature.Character = creature.Character.With(_w => { _w.Effects = [new Effect(3, 5, 5, 0)]; });
         creature.AttacksLeft1 = 1;
         creature.AttacksLeft2 = 1;
         creature.Initiative = 4;
@@ -181,7 +180,7 @@ public sealed class SpellEffectTests
     public void TheSnakesEndWhenTheirNumberIsSpent()
     {
         var creature = ResistanceEffectTests.WithEffect(3);
-        creature.Character = creature.Character with { Effects = [new Effect(3, 5, 2, 0)] };
+        creature.Character = creature.Character.With(_w => { _w.Effects = [new Effect(3, 5, 2, 0)]; });
         creature.AttacksLeft1 = 1;
         creature.AttacksLeft2 = 1;
         var engine = Engine(Failed, creature);

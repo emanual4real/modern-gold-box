@@ -41,14 +41,13 @@ public sealed class CharacterStatsTests
         var abilities = character.Abilities.ToArray();
         abilities[0] = new(strength, strength);
         abilities[3] = new(dexterity, dexterity);
-        return character with
-        {
-            Abilities = abilities,
-            ExceptionalStrength = 0,
-            Identity = character.Identity with { Race = race },
-            Items = items,
-            Money = new Money(0, 0, 0),
-            Combat = character.Combat with
+        return character.With(_w => {
+            _w.Abilities = abilities;
+            _w.ExceptionalStrength = 0;
+            _w.Identity = character.Identity with { Race = race };
+            _w.Items = items;
+            _w.Money = new Money(0, 0, 0);
+            _w.Combat = character.Combat with
             {
                 UsesStrength = usesStrength,
                 BaseArmorClass = armorClass,
@@ -56,8 +55,8 @@ public sealed class CharacterStatsTests
                 BaseMovement = 12,
                 Side = 1,
                 Unarmed = [new AttackProfile(1, 1, 2, 0), new AttackProfile(0, 0, 0, 0)],
-            },
-        };
+            };
+         });
     }
 
     [Theory]
@@ -109,10 +108,9 @@ public sealed class CharacterStatsTests
     [Fact]
     public void ItemsAreCountedAndWeighedWithTheirQuantityAndTheMoney()
     {
-        var hero = Hero(items: [It(Sword, weight: 30), It(Mail, equipped: false, weight: 10, quantity: 3)]) with
-        {
-            Money = new Money(5, 6, 7),
-        };
+        var hero = Hero(items: [It(Sword, weight: 30), It(Mail, equipped: false, weight: 10, quantity: 3)]).With(_w => {
+            _w.Money = new Money(5, 6, 7);
+         });
 
         var equippedWeight = CharacterStats.Recalculate(hero, Table(), 0);
 

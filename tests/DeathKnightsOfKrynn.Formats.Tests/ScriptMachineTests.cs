@@ -520,10 +520,9 @@ public sealed class ScriptMachineTests
             0x0B, .. Byte(5), .. Byte(40), .. Byte(20),
             0x0B, .. Byte(5), .. Byte(1), .. Byte(20),
             0x00])));
-        machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10) with
-        {
-            Combat = Monster(id, side: 1, hitPoints: 10).Combat with { LevelUndead = 3 },
-        };
+        machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10).With(_w => {
+            _w.Combat = Monster(id, side: 1, hitPoints: 10).Combat with { LevelUndead = 3 };
+         });
 
         _ = machine.StartNewGame().ToArray();
 
@@ -867,10 +866,10 @@ public sealed class ScriptMachineTests
                 var member = fight.Creatures[0];
                 Assert.Equal(0, fight.PartyIndexOf(member));
                 Assert.Equal(-1, fight.PartyIndexOf(fight.Creatures[^1]));
-                member.Character = member.Character with { Money = member.Character.Money with { Steel = 77 } };
+                member.Character = member.Character.With(_w => { _w.Money = member.Character.Money with { Steel = 77 }; });
                 fight.PushParty();
                 Assert.Equal(77, machine.Party[0].Money.Steel);
-                machine.ReplaceMember(0, machine.Party[0] with { Money = machine.Party[0].Money with { Steel = 5 } });
+                machine.ReplaceMember(0, machine.Party[0].With(_w => { _w.Money = machine.Party[0].Money with { Steel = 5 }; }));
                 fight.PullParty();
                 Assert.Equal(5, member.Character.Money.Steel);
                 checkedIt = true;
@@ -894,20 +893,18 @@ public sealed class ScriptMachineTests
             0x00])));
         machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10);
         var knight = Member(true);
-        knight = knight with
-        {
-            Identity = knight.Identity with { Npc = 0, KnightOrder = 3 },
-            Progression = knight.Progression with { ClassLevels = [0, 0, 0, 0, 0, 0, 0, 1] },
-            Status = CreatureStatus.Okay,
-            Abilities = [.. knight.Abilities.Select((score, index) => index == 5 ? new AbilityScore(25, 25) : score)],
-        };
+        knight = knight.With(_w => {
+            _w.Identity = knight.Identity with { Npc = 0, KnightOrder = 3 };
+            _w.Progression = knight.Progression with { ClassLevels = [0, 0, 0, 0, 0, 0, 0, 1] };
+            _w.Status = CreatureStatus.Okay;
+            _w.Abilities = [.. knight.Abilities.Select((score, index) => index == 5 ? new AbilityScore(25, 25) : score)];
+         });
         var npc = Member(true);
-        npc = npc with
-        {
-            Identity = npc.Identity with { Npc = 130 },
-            Status = CreatureStatus.Okay,
-            Abilities = [.. npc.Abilities.Select((score, index) => index == 1 ? new AbilityScore(12, 12) : score)],
-        };
+        npc = npc.With(_w => {
+            _w.Identity = npc.Identity with { Npc = 130 };
+            _w.Status = CreatureStatus.Okay;
+            _w.Abilities = [.. npc.Abilities.Select((score, index) => index == 1 ? new AbilityScore(12, 12) : score)];
+         });
         machine.Party = withKnight ? [knight, npc] : [Member(true), npc];
         FightSession? fight = null;
 
@@ -1044,26 +1041,24 @@ public sealed class ScriptMachineTests
     private static DeathKnightsCharacter Monster(byte id, sbyte side, byte hitPoints)
     {
         var monster = Member(true);
-        return monster with
-        {
-            Identity = monster.Identity with { Name = $"M{id}" },
-            HitPoints = monster.HitPoints with { Current = hitPoints, Maximum = hitPoints },
-            Combat = monster.Combat with { Side = side, LevelUndead = 0 },
-        };
+        return monster.With(_w => {
+            _w.Identity = monster.Identity with { Name = $"M{id}" };
+            _w.HitPoints = monster.HitPoints with { Current = hitPoints, Maximum = hitPoints };
+            _w.Combat = monster.Combat with { Side = side, LevelUndead = 0 };
+         });
     }
 
     private static DeathKnightsCharacter Member(bool enabled, params (int Slot, byte Spell, bool Pending)[] memorized)
     {
         var character = new ChampionsCharacterImporter()
             .ImportCharacter(ChampionsCharacterImporterTests.Source()).Character;
-        return character with
-        {
-            Enabled = enabled,
-            Spells = character.Spells! with
+        return character.With(_w => {
+            _w.Enabled = enabled;
+            _w.Spells = character.Spells! with
             {
                 Memorized = memorized.Select(m => new MemorizedSpell(m.Slot, m.Spell, m.Pending)).ToArray(),
-            },
-        };
+            };
+         });
     }
 
     private static ScriptMachine Machine(params (byte Id, byte[] Block)[] scripts) =>

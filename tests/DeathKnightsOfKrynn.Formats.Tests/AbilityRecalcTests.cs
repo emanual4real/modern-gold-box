@@ -14,16 +14,15 @@ public sealed class AbilityRecalcTests
         var creature = ResistanceEffectTests.Creature(0, 5);
         var abilities = creature.Character.Abilities.ToArray();
         abilities[ability] = new AbilityScore(baseValue, 3);
-        creature.Character = creature.Character with
-        {
-            Abilities = abilities,
-            BaseExceptionalStrength = exceptionalBase,
-            ExceptionalStrength = 1,
-            Items = items ?? [],
-            Effects = effects ?? [],
-            Progression = creature.Character.Progression with { ClassLevels = levels ?? [0, 0, 5, 0, 0, 0, 0, 0] },
-            HitPoints = new HitPoints(20, 20, 20, 0, 0),
-        };
+        creature.Character = creature.Character.With(_w => {
+            _w.Abilities = abilities;
+            _w.BaseExceptionalStrength = exceptionalBase;
+            _w.ExceptionalStrength = 1;
+            _w.Items = items ?? [];
+            _w.Effects = effects ?? [];
+            _w.Progression = creature.Character.Progression with { ClassLevels = levels ?? [0, 0, 5, 0, 0, 0, 0, 0] };
+            _w.HitPoints = new HitPoints(20, 20, 20, 0, 0);
+         });
         return creature;
     }
 
@@ -234,7 +233,7 @@ public sealed class AbilityRecalcTests
     public void ALowerConstitutionLowersTheHitPointsButNotBelowZero()
     {
         var creature = Creature(4, 10);
-        creature.Character = creature.Character with { HitPoints = new HitPoints(3, 30, 20, 0, 0) };
+        creature.Character = creature.Character.With(_w => { _w.HitPoints = new HitPoints(3, 30, 20, 0, 0); });
 
         Recalc(creature, 4);
 
@@ -254,7 +253,7 @@ public sealed class AbilityRecalcTests
         var regeneration = Assert.Single(creature.Character.Effects);
         Assert.Equal((62, 60, 255, 1), ((int)regeneration.Id, (int)regeneration.Duration, (int)regeneration.Strength, (int)regeneration.OnRemove));
 
-        creature.Character = creature.Character with { Abilities = [.. creature.Character.Abilities.Select((a, i) => i == 4 ? a with { Base = 12 } : a)] };
+        creature.Character = creature.Character.With(_w => { _w.Abilities = [.. creature.Character.Abilities.Select((a, i) => i == 4 ? a with { Base = 12 } : a)]; });
         engine.State.EffectLock = 1; // else the handler, run on removal, puts the effect back (fxengine.pas:259, effhndlr.pas:1192)
         engine.RecalcAbility(creature, 4);
 

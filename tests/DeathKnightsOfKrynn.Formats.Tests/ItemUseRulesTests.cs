@@ -14,7 +14,7 @@ public sealed class ItemUseRulesTests
         var member = ResistanceEffectTests.Creature(0, 5).Character;
         var levels = new sbyte[8];
         levels[level] = value;
-        return member with { Progression = member.Progression with { ClassLevels = levels }, Items = items };
+        return member.With(_w => { _w.Progression = member.Progression with { ClassLevels = levels }; _w.Items = items; });
     }
 
     // viewchar.pas:792-797: an effect below $80 is cast as its low seven bits; one at $80 or more is not an effect to use.

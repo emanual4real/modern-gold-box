@@ -32,15 +32,14 @@ public sealed class CharacterMovementTests
         var character = CombatRollsTests.Character(saves: 10);
         var abilities = character.Abilities.ToArray();
         abilities[0] = new(strength, strength);
-        return character with
-        {
-            Abilities = abilities,
-            ExceptionalStrength = exceptional,
-            Encumbrance = encumbrance,
-            Items = items ?? [],
-            Effects = [.. effects.Select(kind => new Effect((byte)kind, 5, 0, 0))],
-            Combat = character.Combat with { BaseMovement = movement, CurrentMovement = 0, Side = side },
-        };
+        return character.With(_w => {
+            _w.Abilities = abilities;
+            _w.ExceptionalStrength = exceptional;
+            _w.Encumbrance = encumbrance;
+            _w.Items = items ?? [];
+            _w.Effects = [.. effects.Select(kind => new Effect((byte)kind, 5, 0, 0))];
+            _w.Combat = character.Combat with { BaseMovement = movement, CurrentMovement = 0, Side = side };
+         });
     }
 
     private static Item Worn(byte type, ushort weight = 0, sbyte plus = 0, bool equipped = true) =>
