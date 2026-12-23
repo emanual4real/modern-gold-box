@@ -368,10 +368,23 @@ public sealed class CampRulesTests
         var (fix, a, b, _) = FixSetup(roll: 3);
         var host = new Host();
         a.Character = a.Character.With(_w => { _w.Spells = new SpellBlock([new MemorizedSpell(0, 75, false)], new byte[114], Slots()); });
-        b.Character = b.Character.With(_w => { _w.Status = CreatureStatus.Dead; _w.Identity = b.Character.Identity.With(_w => { _w.Race = Race.HalfElf; }); });
+        b.Character = b.Character.With(_w => { _w.Status = CreatureStatus.Dead; _w.Identity = b.Character.Identity.With(_w => { _w.Race = Race.QualinestiElf; }); });
         fix.RollMemorizedCures();
         fix.CureStatusEffects(host);
         Assert.Equal(CreatureStatus.Dead, b.Character.Status);
+    }
+
+    // DECIDED (user, 2026-12-23, Fix; CA-D6): camp.pas:1179-1180 never raise a half-elf, though 1242 counts one as needing it; the port raises it.
+    [Fact]
+    public void AHalfElfIsRaised()
+    {
+        var (fix, a, b, _) = FixSetup(roll: 3);
+        var host = new Host();
+        a.Character = a.Character.With(_w => { _w.Spells = new SpellBlock([new MemorizedSpell(0, 75, false)], new byte[114], Slots()); });
+        b.Character = b.Character.With(_w => { _w.Status = CreatureStatus.Dead; _w.Identity = b.Character.Identity.With(_w => { _w.Race = Race.HalfElf; }); });
+        fix.RollMemorizedCures();
+        fix.CureStatusEffects(host);
+        Assert.Equal(CreatureStatus.Okay, b.Character.Status);
     }
 
     // DECIDED (user, 2026-12-23, Fix; CA-D3): camp.pas:1214-1219 cure the current character and spend nothing; the port cures the blind member and spends a cure.

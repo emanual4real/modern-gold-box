@@ -395,8 +395,10 @@ public sealed class CampFix(EffectEngine engine, GameTime time, IReadOnlyList<Ro
                 NeutralizePoisonCount--;
             }
 
+            // DECIDED (user, 2026-12-23, Fix; CA-D6): camp.pas:1179-1180 skip a half-elf here although CountCureNeeds (1242) counts it, so Fix charged
+            // rest time for a raising it never did; a half-elf is raised.
             if (RaiseDeadCount > 0 && member.Character.Status == CreatureStatus.Dead
-                && member.Character.Identity.Race != Race.HalfElf && (int)member.Character.Identity.Race > (int)Race.QualinestiElf)
+                && (int)member.Character.Identity.Race > (int)Race.QualinestiElf)
             {
                 Raise(member);
                 host.Announce(member, RaisedMessage);
