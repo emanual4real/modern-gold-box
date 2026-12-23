@@ -72,67 +72,20 @@ public sealed class CampScribeCommand
             return CampScribeResult.Success();
         }
 
-        // camp.pas:575-586 marks the first item of any kind whose three overlaid spell-slot bytes hold this ID
-        // (types.pas:30-39: charges/effect/special share storage with spells[1..3]); every variant is searched.
-        // SOURCE DEFECT: camp.pas:575-586 does not check the item type, so a non-scroll whose charges, effect or
-        // special byte equals the spell ID gets its $80 bit set. Preserved as in the source.
+        // DECIDED (user, 2026-12-23, Fix; CA-D9): camp.pas:575-586 marks the first item of any kind whose three overlaid spell-slot bytes hold this ID
+        // (types.pas:30-39: charges/effect/special share storage with spells[1..3]), so a non-scroll whose charges, effect or special byte equalled the
+        // spell ID got its $80 bit set and the real scroll stayed unmarked. Only readable scrolls are marked here, as the "already scribing" check
+        // above already considers only them.
         foreach (var item in character.Inventory)
         {
-            if (TryMarkAnyVariant(item.Variant, spellId, out var updated))
+            if (ScrollCastingRules.IsReadable(item) && item.Variant is ScrollData scroll && TryMarkPending(scroll, spellId, null, out var marked))
             {
-                item.ReplaceVariant(updated);
+                item.ReplaceVariant(marked);
                 return CampScribeResult.Success();
             }
         }
 
         return CampScribeResult.Failure("The selected scroll spell was not found.");
-    }
-
-    private static bool TryMarkAnyVariant(
-        ItemVariant variant,
-        SpellId spellId,
-        out ItemVariant updated)
-    {
-        const byte PendingFlag = 0x80;
-        updated = variant;
-        switch (variant)
-        {
-            case ScrollData scroll when TryMarkPending(scroll, spellId, null, out var marked):
-                updated = marked;
-                return true;
-            case StandardItemData standard:
-                if (standard.Charges == spellId.ChampionsNumber)
-                {
-                    updated = standard with { Charges = (byte)(standard.Charges | PendingFlag) };
-                }
-                else if (standard.Effect == spellId.ChampionsNumber)
-                {
-                    updated = standard with { Effect = (byte)(standard.Effect | PendingFlag) };
-                }
-                else if (standard.Special == spellId.ChampionsNumber)
-                {
-                    updated = standard with { Special = (byte)(standard.Special | PendingFlag) };
-                }
-
-                return !ReferenceEquals(updated, variant);
-            case RandomItemData random:
-                if (random.First.Spell == spellId)
-                {
-                    updated = random with { First = random.First with { Pending = true } };
-                }
-                else if (random.Second.Spell == spellId)
-                {
-                    updated = random with { Second = random.Second with { Pending = true } };
-                }
-                else if (random.Third.Spell == spellId)
-                {
-                    updated = random with { Third = random.Third with { Pending = true } };
-                }
-
-                return !ReferenceEquals(updated, variant);
-            default:
-                return false;
-        }
     }
 
     private static bool HasPending(ScrollData scroll, SpellId spellId) =>

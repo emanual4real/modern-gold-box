@@ -400,7 +400,7 @@ public static class CampRules
 
     /// <summary>
     /// camp.pas:CampScribeMenu (489-): marks a scroll spell as pending for scribing: refused when known or already pending, or when the character has
-    /// no slot of its level and type. The marking does not check that the item is readable; it marks the first unmarked spell byte equal to the spell.
+    /// no slot of its level and type. It marks the first unmarked spell byte equal to the spell on a readable scroll (CA-D9).
     /// </summary>
     public static ScribeResult TryMarkScribe(DeathKnightsCharacter character, byte spellId)
     {
@@ -432,7 +432,9 @@ public static class CampRules
         var items = character.Items.ToList();
         for (var at = 0; at < items.Count; at++)
         {
-            if (items[at].ScrollSpells is not { } list)
+            // DECIDED (user, 2026-12-23, Fix; CA-D9): camp.pas:536-546 mark the first item of any kind whose overlaid spell bytes match, though the
+            // "already scribing" check above looks only at readable scrolls; only a readable scroll is marked here.
+            if (!ItemRules.ItemReadable(items[at]) || items[at].ScrollSpells is not { } list)
             {
                 continue;
             }

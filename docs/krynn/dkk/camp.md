@@ -146,7 +146,7 @@ Fill in **Decision** with Keep or Fix. Line numbers are in `camp.pas` unless ano
 | CA-D6 | A dead half-elf is counted as needing Raise Dead, which adds rest time, but is never raised (`1180`, `1242`) | DKK | Fix (user, 2026-12-23): a half-elf is raised |
 | CA-D7 | The rest-shortening total is never set to 0 before adding to it (CoK `1065`, DKK `1057`) | Both | |
 | CA-D8 | A member who cannot cast reuses the previous caster's cure minutes and score, so the rest is cut more than it should be (CoK `1046-1077`, DKK `1040-1073`) | Both | Fix (user, 2026-12-23): both games count only real casters |
-| CA-D9 | Scribing marks the first matching spell on any item, without checking that it is a readable scroll (CoK `575-586`, DKK `540-550`) | Both | |
+| CA-D9 | Scribing marks the first matching spell on any item, without checking that it is a readable scroll (CoK `575-586`, DKK `540-550`) | Both | Fix (user, 2026-12-23): both games mark only a readable scroll |
 | CA-D10 | The special spell count is unset for a character with no Cleric level (CoK `227-238`, DKK `218-229`) | Both | |
 
 CoK also tests for no missing hit points right after rolling the memorized cures (`1114`), before anyone is healed, so

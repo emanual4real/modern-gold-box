@@ -24,23 +24,25 @@ public sealed class CampScribeCommandTests
         Assert.True(scroll.Second.Pending);
     }
 
+    // DECIDED (user, 2026-12-23, Fix; CA-D9): camp.pas:575-586 marked a non-scroll whose overlaid byte matched; only the readable scroll is marked now.
     [Fact]
-    public void MarksNonScrollItemWhoseSpellSlotByteMatches()
+    public void LeavesANonScrollItemWhoseSpellSlotByteMatchesAlone()
     {
-        // camp.pas:575-586 checks every item's overlaid spells[1..3] bytes.
         var character = CreateCharacter();
         character.SpellSlots.Set(0, 2, 1);
         character.AddItem(new(
-            new(1),
+            new(2),
             "Wand",
             new(5),
             new StandardItemData(9, 0, 2)));
+        character.AddItem(CreateScroll());
 
         var result = command.Execute(character, new(SpellKind.Curse));
 
         Assert.True(result.Succeeded);
         var data = Assert.IsType<StandardItemData>(character.Inventory[0].Variant);
-        Assert.Equal(0x82, data.Special);
+        Assert.Equal(2, data.Special);
+        Assert.True(Assert.IsType<ScrollData>(character.Inventory[1].Variant).Second.Pending);
     }
 
     [Fact]

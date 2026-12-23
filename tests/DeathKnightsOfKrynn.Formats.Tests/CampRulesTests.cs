@@ -182,6 +182,20 @@ public sealed class CampRulesTests
         Assert.True(CampRules.TryMemorize(m, mage, 1, out _));
     }
 
+    // DECIDED (user, 2026-12-23, Fix; CA-D9): camp.pas:536-546 marked any item whose overlaid bytes matched; only the readable scroll is marked.
+    [Fact]
+    public void ScribingMarksOnlyAReadableScroll()
+    {
+        var one = SpellOfLevel(1, 0);
+        var spells = new ScrollSpell[] { new(one, false), new(0, false), new(0, false) };
+        var wand = new Item("", 20, [101, 0, 0], 0, 0, false, 0, false, 1, 0, 0, 0, 0, 0, spells);
+        var scroll = new Item("", 39, [101, 0, 0], 0, 0, false, 0, false, 1, 0, 0, 0, 0, 0, [new ScrollSpell(one, false), new ScrollSpell(0, false), new ScrollSpell(0, false)]);
+        var c = Caster(null, s => s[0][0] = 1).With(_w => { _w.Items = [wand, scroll]; });
+        Assert.Equal(ScribeResult.Marked, CampRules.TryMarkScribe(c, one));
+        Assert.False(c.Items[0].ScrollSpells![0].Pending);
+        Assert.True(c.Items[1].ScrollSpells![0].Pending);
+    }
+
     [Fact]
     public void ScribingIsRefusedWhenKnownPendingOrWithoutSlots()
     {
