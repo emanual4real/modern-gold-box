@@ -19,7 +19,8 @@ public sealed record DkkOptions(
     string? LoadPath,
     string SaveDirectory,
     bool SkipSaveRuleBookCheck = false,
-    ModernGoldBox.Emulation.Audio.Effects.SoundMode Sound = ModernGoldBox.Emulation.Audio.Effects.SoundMode.PcSpeaker);
+    ModernGoldBox.Emulation.Audio.Effects.SoundMode Sound = ModernGoldBox.Emulation.Audio.Effects.SoundMode.PcSpeaker,
+    DeathKnightsOfKrynn.Audio.DeathKnightsMusicCard? Music = null);
 
 /// <summary>Starts Death Knights of Krynn from its content directory.</summary>
 public static class DeathKnightsOfKrynnApp

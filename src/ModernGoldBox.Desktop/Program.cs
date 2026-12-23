@@ -71,12 +71,23 @@ else if (game?.Id == GameCatalog.DeathKnightsOfKrynn.Id)
             Option("--load"),
             Option("--save-directory") ?? Path.Combine(Environment.CurrentDirectory, "saves"),
             SkipSaveRuleBookCheck: DeveloperSkipsSaveRuleBookCheck(),
-            Sound: DkkSoundMode()));
+            Sound: DkkSoundMode(),
+            Music: DkkMusicCard()));
 }
 return 0;
 
 // sound.device in the settings file, or --sound-device: Off, Tandy, or any other card for the PC speaker (the effects' devices).
-ModernGoldBox.Emulation.Audio.Effects.SoundMode DkkSoundMode()
+ModernGoldBox.Emulation.Audio.Effects.SoundMode DkkSoundMode() =>
+    DeathKnightsOfKrynn.Audio.DeathKnightsSoundDevice.Parse(DkkSoundDevice());
+
+// The same setting names the card the music plays on: AdLib (the default), Cms, Tandy, PcSpeaker or Roland (the PC speaker), or Off.
+DeathKnightsOfKrynn.Audio.DeathKnightsMusicCard? DkkMusicCard() =>
+    DeathKnightsOfKrynn.Audio.DeathKnightsSoundDevice.ParseMusic(DkkSoundDevice());
+
+// PORT DEFECT: the original asks nothing and finds its music card by probing the machine (music.pas, MUSIC.DAX driver);
+// the card is a setting here, and defaults to AdLib, which a DOSBox machine with a Sound Blaster would have found. The
+// effects stay on the PC speaker for it, as in the source (sounddrv.pas:46-74).
+string DkkSoundDevice()
 {
     var device = Option("--sound-device");
     if (device is null && settingsPath is not null && File.Exists(settingsPath))
@@ -90,9 +101,7 @@ ModernGoldBox.Emulation.Audio.Effects.SoundMode DkkSoundMode()
             device = value.GetString();
         }
     }
-    return device is null
-        ? ModernGoldBox.Emulation.Audio.Effects.SoundMode.PcSpeaker
-        : DeathKnightsOfKrynn.Audio.DeathKnightsSoundDevice.Parse(device);
+    return device ?? "AdLib";
 }
 
 // The same switch as Champions of Krynn: developer mode (--developer, or developer.unlocked in the settings file) with

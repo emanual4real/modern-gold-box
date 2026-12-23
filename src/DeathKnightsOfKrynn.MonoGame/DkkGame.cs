@@ -75,19 +75,20 @@ public sealed class DkkGame : GoldBoxHost
         StartSound();
     }
 
-    private DkkSoundEffects? sound;
+    private DkkAudio? sound;
 
     // sounddrv.pas:StartSound (76-84): with the sound mode OFF there are no effects.
     private void StartSound()
     {
-        if (options.Sound == ModernGoldBox.Emulation.Audio.Effects.SoundMode.Off)
+        if (options.Sound == ModernGoldBox.Emulation.Audio.Effects.SoundMode.Off && options.Music is null)
         {
             return;
         }
         try
         {
-            sound = new DkkSoundEffects(options.Sound);
-            sound.Send(SoundCommands.Silence);
+            var effects = new DkkSoundEffects(options.Sound);
+            effects.Send(SoundCommands.Silence);
+            sound = new DkkAudio(effects, DkkAudio.OpenMusic(contentDirectory, options.Music));
         }
         catch (NoAudioHardwareException exception)
         {
@@ -97,7 +98,7 @@ public sealed class DkkGame : GoldBoxHost
     }
 
     /// <summary>Music.SendSoundCommand.</summary>
-    private void PlaySound(ushort command) => sound?.Send(command);
+    private void PlaySound(ushort command) => sound?.Switch.SendSoundCommand(command);
 
     // The session's scripts play through the player, so the story's text and questions are shown and answered.
     private void Attach(DkkSession attached)
@@ -124,8 +125,12 @@ public sealed class DkkGame : GoldBoxHost
                 session.Graphics.Apply(wallSets);
                 break;
             case SoundEvent { Cue: > 0 and < 7 } cue:
-                // eclvm.pas:EclPlaySound (1566-1575): the cue's sound; a cue past $7F starts music, which is not ported.
+                // eclvm.pas:EclPlaySound (1566-1575): the cue's sound.
                 PlaySound(SoundCommands.ForCue(cue.Cue));
+                break;
+            case SoundEvent { Cue: > 0x7F } music:
+                // eclvm.pas:EclPlaySound (1570-1572): a cue past $7F starts the music block of its low seven bits.
+                sound?.Switch.StartMusic((ushort)(music.Cue & 0x7F));
                 break;
             case PictureEvent { Id: 255 }:
                 RedrawView();
