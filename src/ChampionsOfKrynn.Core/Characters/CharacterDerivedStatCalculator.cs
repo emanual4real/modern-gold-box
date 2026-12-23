@@ -1,3 +1,4 @@
+using Krynn.Core.Knights;
 using Krynn.Core.Deities;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Core.Items;
@@ -356,7 +357,7 @@ public sealed class CharacterDerivedStatCalculator
     private static void AddKnightSpellSlots(Character character, int level)
     {
         var order = character.Identity.KnightOrder;
-        if (level <= 5 || order == 1)
+        if (level <= 5 || KnightRules.SpellProgressionRow(order) is not { } row)
         {
             return;
         }
@@ -366,7 +367,7 @@ public sealed class CharacterDerivedStatCalculator
             0,
             level,
             6,
-            SpellProgressions[order == 2 ? 4 : 5]);
+            SpellProgressions[row]);
         AddClericKnownSpells(character);
     }
 

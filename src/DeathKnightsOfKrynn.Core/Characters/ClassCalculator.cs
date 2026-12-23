@@ -1,3 +1,4 @@
+using Krynn.Core.Knights;
 using Krynn.Core.Deities;
 using Krynn.Core.Moons;
 using DeathKnightsOfKrynn.Core.Combat;
@@ -31,7 +32,7 @@ public static class ClassCalculator
     public static byte ClassSuborderIndex(DeathKnightsCharacter character, byte classId) => classId switch
     {
         0 => DeityRules.ProgressionIndex(character.Identity.Deity),
-        Knight => character.Identity.KnightOrder switch { 1 => 3, 2 => 4, 3 => 5, _ => 0 },
+        Knight => KnightRules.SubOrderIndex(character.Identity.KnightOrder) ?? 0,
         Fighter => 2,
         Ranger => 6,
         Mage => RobeRules.MageProgressionRow(character.Identity.RobeOrder),
@@ -422,8 +423,8 @@ public static class ClassCalculator
                         AddSlots(slots, 0, 10, 9, level, 1, 4);
                         LearnFirstList(slots, known, 4);
                         break;
-                    case Knight when level > 5 && character.Identity.KnightOrder != 1:
-                        AddSlots(slots, 0, character.Identity.KnightOrder == 2 ? 4 : 5, 6, level, 1, 7);
+                    case Knight when level > 5 && KnightRules.SpellProgressionRow(character.Identity.KnightOrder) is { } knightRow:
+                        AddSlots(slots, 0, knightRow, 6, level, 1, 7);
                         LearnFirstList(slots, known, 7);
                         break;
                     case Ranger when level > 7:

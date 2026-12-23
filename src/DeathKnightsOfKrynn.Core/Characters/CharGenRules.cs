@@ -1,3 +1,4 @@
+using Krynn.Core.Knights;
 using DeathKnightsOfKrynn.Core.Items;
 
 namespace DeathKnightsOfKrynn.Core.Characters;
@@ -32,9 +33,6 @@ public static class CharGenRules
     [
         [83, 48, 10, 0], [44, 48, 10, 0], [85, 86, 91, 28], [44, 48, 84, 0], [82, 87, 0, 0],
     ];
-
-    /// <summary>gdconsts.pas:knightRequirements (237): the stat floors to petition for the Sword (row 0) or the Rose (row 1).</summary>
-    public static readonly byte[][] KnightRequirements = [[12, 9, 13, 9, 10, 3], [15, 10, 13, 12, 15, 3]];
 
     /// <summary>
     /// chargen.pas:RemoveCreature (1284-): unlinks the member at <paramref name="current"/> from the party. Its predecessor, or else the new head,
@@ -202,21 +200,21 @@ public static class CharGenRules
             return KnightPromotion.None;
         }
 
-        var (minimumLevel, row, experienceRow, experienceIndex) = order == 1 ? (3, 0, 4, 2) : (4, 1, 5, 3);
+        var minimumLevel = KnightRules.PetitionMinimumLevel(order);
+        var experienceRow = KnightRules.PromotionExperienceRow(order);
+        var experienceIndex = order == 1 ? 2 : 3;
         if (level < minimumLevel || character.Progression.Experience < ClassTables.ClassProgression[experienceRow].Experience[experienceIndex])
         {
             return KnightPromotion.TooInexperienced;
         }
 
+        var baseScores = new int[6];
         for (var stat = 0; stat < 6; stat++)
         {
-            if (character.Abilities[stat].Base < KnightRequirements[row][stat])
-            {
-                return KnightPromotion.DoesNotQualify;
-            }
+            baseScores[stat] = character.Abilities[stat].Base;
         }
 
-        return KnightPromotion.MayBecome;
+        return KnightRules.MeetsPromotionRequirements(order, baseScores) ? KnightPromotion.MayBecome : KnightPromotion.DoesNotQualify;
     }
 
     /// <summary>
@@ -228,7 +226,7 @@ public static class CharGenRules
     public static DeathKnightsCharacter AdvanceKnightOrder(DeathKnightsCharacter character, BaseItemTable? table)
     {
         var oldLevel = character.Progression.ClassLevels[Knight];
-        var thresholdClass = character.Identity.KnightOrder == 1 ? 4 : 5;
+        var thresholdClass = KnightRules.PromotionExperienceRow(character.Identity.KnightOrder);
         if (oldLevel is >= 1 and <= 17 && ClassTables.ClassProgression[thresholdClass].Experience[oldLevel - 1] > character.Progression.Experience)
         {
             var levels = character.Progression.ClassLevels.ToArray();

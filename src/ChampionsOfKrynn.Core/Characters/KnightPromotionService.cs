@@ -1,3 +1,4 @@
+using Krynn.Core.Knights;
 namespace ChampionsOfKrynn.Core.Characters;
 
 public sealed class KnightPromotionService
@@ -29,7 +30,7 @@ public sealed class KnightPromotionService
         }
 
         var order = character.Identity.KnightOrder - 1;
-        var minimumLevel = order == 0 ? 3 : 4;
+        var minimumLevel = KnightRules.PetitionMinimumLevel(character.Identity.KnightOrder);
         var experience = ExperienceForLevel(order, minimumLevel);
         if (level < minimumLevel ||
             character.Progression.Experience < experience)
@@ -37,19 +38,17 @@ public sealed class KnightPromotionService
             return KnightPromotionEligibility.Inexperienced;
         }
 
-        ReadOnlySpan<byte> requirements = order == 0
-            ? [12, 9, 13, 9, 10, 3]
-            : [15, 10, 13, 12, 15, 3];
+        var baseScores = new int[6];
         for (var ability = 0; ability < 6; ability++)
         {
-            if (character.Abilities[(Ability)ability].Base <
-                requirements[ability])
-            {
-                return KnightPromotionEligibility.Unqualified;
-            }
+            baseScores[ability] = character.Abilities[(Ability)ability].Base;
         }
 
-        return KnightPromotionEligibility.Qualified;
+        return KnightRules.MeetsPromotionRequirements(
+            character.Identity.KnightOrder,
+            baseScores)
+            ? KnightPromotionEligibility.Qualified
+            : KnightPromotionEligibility.Unqualified;
     }
 
     public bool Advance(Character character)

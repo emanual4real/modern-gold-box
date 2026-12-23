@@ -1,3 +1,4 @@
+using Krynn.Core.Knights;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
@@ -1748,9 +1749,10 @@ public sealed class StartupMenuSession
 
     private string KnightPromotionQuestion()
     {
-        var next = selectedCharacter?.Identity.KnightOrder == 1
-            ? "Sword"
-            : "Rose";
+        var next = KnightRules.Names[
+            selectedCharacter?.Identity.KnightOrder == 1
+                ? (int)KnightOrder.Sword
+                : (int)KnightOrder.Rose];
         return $"{selectedCharacter?.Identity.Name}: become Knight of the {next}?";
     }
 

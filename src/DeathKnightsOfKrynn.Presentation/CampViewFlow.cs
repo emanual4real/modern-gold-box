@@ -1,3 +1,4 @@
+using Krynn.Core.Knights;
 using Krynn.Core.Deities;
 using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Core.Camp;
@@ -240,13 +241,7 @@ public sealed partial class CampMenu
         }
         if (levels[7] > 0)
         {
-            heading += c.Identity.KnightOrder switch
-            {
-                1 => " of the Crown",
-                2 => " of the Sword",
-                3 => " of the Rose",
-                _ => "",
-            };
+            heading += KnightRules.Title(c.Identity.KnightOrder);
         }
         text.DisplayString(canvas, 1, 5, White, 0, heading);
         text.DisplayString(canvas, 1, 7, White, 0, "Level");

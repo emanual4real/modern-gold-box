@@ -1,3 +1,4 @@
+using Krynn.Core.Knights;
 using Krynn.Core.Deities;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
@@ -163,13 +164,7 @@ public sealed class CharacterSheetBuilder
         }
         if (character.Progression.ClassLevels[7] > 0)
         {
-            result += character.Identity.KnightOrder switch
-            {
-                1 => " of the Crown",
-                2 => " of the Sword",
-                3 => " of the Rose",
-                _ => string.Empty,
-            };
+            result += KnightRules.Title(character.Identity.KnightOrder);
         }
         return result;
     }

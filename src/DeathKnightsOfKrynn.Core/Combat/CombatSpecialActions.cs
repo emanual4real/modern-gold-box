@@ -1,3 +1,4 @@
+using Krynn.Core.Knights;
 using Krynn.Core.Deities;
 using DeathKnightsOfKrynn.Core.Characters;
 using ModernGoldBox.Core;
@@ -237,7 +238,7 @@ public sealed class CombatSpecialActions(TargetFinder finder, AttackResolver att
     public bool LeadershipRoll(RoundCreature knight)
     {
         ArgumentNullException.ThrowIfNull(knight);
-        var baseValue = knight.Character.Identity.KnightOrder switch { 1 => 20, 2 => 40, 3 => 80, _ => 0 };
+        var baseValue = KnightRules.LeadershipBase(knight.Character.Identity.KnightOrder);
         var charisma = knight.Character.Abilities[Charisma].Current;
         var bonus = charisma > 13 ? (charisma - 13) * 5 : 0;
         return baseValue + bonus > dice.Roll(1, 100);
