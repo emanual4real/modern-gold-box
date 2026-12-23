@@ -290,7 +290,7 @@ public sealed class ManualActions
     /// <summary>combat.pas:ClearTarget (437-446): quick-fight on, and a target of its own side dropped.</summary>
     public static void SetQuickFight(RoundCreature creature)
     {
-        creature.Character.Combat = creature.Character.Combat.With(_w => { _w.QuickFight = 1; });
+        creature.Character.Combat.QuickFight = 1;
         if (creature.Target is { } target && target.Character.Combat.Side == creature.Character.Combat.Side)
         {
             creature.Target = null;
@@ -309,7 +309,7 @@ public sealed class ManualActions
     {
         foreach (var creature in creatures.Where(c => c.Character.Identity.Npc < 128))
         {
-            creature.Character.Combat = creature.Character.Combat.With(_w => { _w.QuickFight = 0; });
+            creature.Character.Combat.QuickFight = 0;
         }
     }
 

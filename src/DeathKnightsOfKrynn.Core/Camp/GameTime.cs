@@ -174,7 +174,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
             {
                 foreach (var member in party)
                 {
-                    member.Character.Identity = member.Character.Identity.With(_w => { _w.Age = unchecked((ushort)(member.Character.Identity.Age + 1)); });
+                    member.Character.Identity.Age = unchecked((ushort)(member.Character.Identity.Age + 1));
                 }
 
                 AgePass = false;
@@ -573,7 +573,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
                         var spell = (byte)(entry.Spell & 0x7F);
                         var known = creature.Character.Spells!.Known.ToArray();
                         known[spell - 1] = 1;
-                        creature.Character.Spells = creature.Character.Spells.With(_w => { _w.Known = known; });
+                        creature.Character.Spells.Known = known;
                         var count = creature.Character.Items.Count;
                         ScrollRules.RemoveSpellFromScroll(creature.Character, scroll, spell);
                         host.SpellPrepared(creature, true, spell);

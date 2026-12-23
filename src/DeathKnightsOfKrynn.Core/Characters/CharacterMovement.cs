@@ -93,7 +93,7 @@ public static class CharacterMovement
             }
 
             rate = (byte)(rate * 2);
-            character.Combat = character.Combat.With(_w => { _w.CurrentMovement = current; });
+            character.Combat.CurrentMovement = current;
             return rate;
         }
     }

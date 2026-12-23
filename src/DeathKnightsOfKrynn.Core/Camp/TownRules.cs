@@ -285,7 +285,7 @@ public sealed class TempleServices(EffectEngine engine, ITempleHost host)
 
         if (creature.Character.HitPoints.Current == 0)
         {
-            creature.Character.HitPoints = creature.Character.HitPoints.With(_w => { _w.Current = 1; });
+            creature.Character.HitPoints.Current = 1;
         }
 
         engine.State.EffectLock = 1;
@@ -315,7 +315,7 @@ public sealed class TempleServices(EffectEngine engine, ITempleHost host)
         {
             creature.Character.Status = CreatureStatus.Okay;
             creature.Character.Enabled = true;
-            creature.Character.HitPoints = creature.Character.HitPoints.With(_w => { _w.Current = 1; });
+            creature.Character.HitPoints.Current = 1;
         }
     }
 

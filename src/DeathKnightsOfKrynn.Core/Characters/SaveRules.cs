@@ -120,7 +120,7 @@ public static class SaveRules
             order++;
         }
 
-        character.Appearance = character.Appearance.With(_w => { _w.PartyOrder = order; });
+        character.Appearance.PartyOrder = order;
         if (character.Identity.Npc > 0x7F)
         {
             ClassCalculator.RecalcClassStats(character, table);
@@ -142,7 +142,7 @@ public static class SaveRules
         }
 
         var creature = loadCreature(id);
-        creature.Identity = creature.Identity.With(_w => { _w.CreatureId = id; });
+        creature.Identity.CreatureId = id;
         var size = AddCharToParty(party, creature, partySize, table);
         return (size, party[^1].Appearance.PartyOrder);
     }

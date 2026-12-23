@@ -64,7 +64,7 @@ public sealed partial class CampMenu
         {
             yield break;
         }
-        made.Identity = made.Identity.With(_w => { _w.Gender = (sbyte)pickedRow; });
+        made.Identity.Gender = (sbyte)pickedRow;
 
         var classes = CharacterCreation.ClassesOf(made.Identity.Race);
         foreach (var step in PickFromList(canvas, PickClass, classes.Select(id => CharacterCreation.ClassNames[id]).ToArray()))
@@ -130,7 +130,7 @@ public sealed partial class CampMenu
             yield return true;
         }
         while (nameResult.Length == 0);
-        rolled.Identity = rolled.Identity.With(_w => { _w.Name = nameResult; });
+        rolled.Identity.Name = nameResult;
         CharGenRules.SetDefaultIcon(rolled);
         sheet = rolled;
 

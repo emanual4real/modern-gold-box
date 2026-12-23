@@ -319,7 +319,7 @@ public sealed class AttackResolver(
                     _w.Dice = weapon.DamageDiceLarge;
                     _w.Modifier = unchecked((sbyte)(current[0].Modifier - (sbyte)weapon.DamageModifier + (sbyte)weapon.DamageModifierLarge));
                  });
-                attacker.Character.Combat = attacker.Character.Combat.With(_w => { _w.Current = current; });
+                attacker.Character.Combat.Current = current;
             }
 
             RecalcStats(defender);

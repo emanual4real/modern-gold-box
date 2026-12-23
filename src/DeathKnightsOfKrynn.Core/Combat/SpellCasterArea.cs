@@ -179,7 +179,7 @@ public sealed partial class SpellCaster
         {
             target.Character.Status = CreatureStatus.Okay;
             target.Character.Enabled = true;
-            target.Character.HitPoints = target.Character.HitPoints.With(_w => { _w.Current = 1; });
+            target.Character.HitPoints.Current = 1;
             if (engine.Combat.InCombat)
             {
                 var downed = engine.Combat.Downed;

@@ -103,7 +103,7 @@ internal sealed class CharacterWindow(ScriptMachine machine)
                 }
                 break;
             case 0xB8:
-                c.Identity = c.Identity.With(_w => { _w.Npc = (byte)value; });
+                c.Identity.Npc = (byte)value;
                 break;
             case >= 0xC3 and <= 0xC8:
                 c.Money = WithCoin(c.Money, (offset - 0xC3) / 2, value);
@@ -120,15 +120,17 @@ internal sealed class CharacterWindow(ScriptMachine machine)
                 switch (value)
                 {
                     case 0 or 0x80:
-                        c.Combat = c.Combat.With(_w => { _w.Side = 0; _w.QuickFight = (byte)(value == 0x80 ? 1 : 0); });
+                        c.Combat.Side = 0;
+                        c.Combat.QuickFight = (byte)(value == 0x80 ? 1 : 0);
                         break;
                     case 0x81:
-                        c.Combat = c.Combat.With(_w => { _w.Side = 1; _w.QuickFight = 1; });
+                        c.Combat.Side = 1;
+                        c.Combat.QuickFight = 1;
                         break;
                 }
                 break;
             case 0x119:
-                c.HitPoints = c.HitPoints.With(_w => { _w.Current = (byte)value; });
+                c.HitPoints.Current = (byte)value;
                 break;
             // Unimplemented: $7F12 (offset $312), which swaps to a disk
             // (DaxIo.PushState, eclmenu.pas:508).

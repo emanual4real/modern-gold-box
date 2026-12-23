@@ -369,7 +369,7 @@ public sealed class CampFix(EffectEngine engine, GameTime time, IReadOnlyList<Ro
             {
                 member.Character.Status = CreatureStatus.Okay;
                 member.Character.Enabled = true;
-                member.Character.HitPoints = member.Character.HitPoints.With(_w => { _w.Current = 1; });
+                member.Character.HitPoints.Current = 1;
                 host.Announce(member, FleshMessage);
                 StoneToFleshCount--;
             }
@@ -378,7 +378,7 @@ public sealed class CampFix(EffectEngine engine, GameTime time, IReadOnlyList<Ro
             {
                 if (member.Character.HitPoints.Current == 0)
                 {
-                    member.Character.HitPoints = member.Character.HitPoints.With(_w => { _w.Current = 1; });
+                    member.Character.HitPoints.Current = 1;
                 }
 
                 RemoveLocked(member, Poisoned, SlowPoisonEnd, SlowPoisonHit);

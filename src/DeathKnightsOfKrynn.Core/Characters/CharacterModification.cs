@@ -77,8 +77,9 @@ public static class CharacterModification
     {
         character.Abilities = [.. character.Abilities.Select((score, index) => score.With(_w => { _w.Current = saved.Abilities[index]; }))];
         character.ExceptionalStrength = saved.ExceptionalStrength;
-        character.HitPoints = character.HitPoints.With(_w => { _w.Maximum = saved.MaximumHitPoints; _w.Current = saved.MaximumHitPoints; });
-        character.Identity = character.Identity.With(_w => { _w.Name = saved.Name; });
+        character.HitPoints.Maximum = saved.MaximumHitPoints;
+        character.HitPoints.Current = saved.MaximumHitPoints;
+        character.Identity.Name = saved.Name;
     }
 
     // The score is replaced as a whole while characters can still be copied with `with`, which shares the parts.
@@ -89,8 +90,11 @@ public static class CharacterModification
         character.Abilities = abilities;
     }
 
-    private static void SetHitPoints(DeathKnightsCharacter character, int maximum) =>
-        character.HitPoints = character.HitPoints.With(_w => { _w.Maximum = (byte)maximum; _w.Current = (byte)maximum; });
+    private static void SetHitPoints(DeathKnightsCharacter character, int maximum)
+    {
+        character.HitPoints.Maximum = (byte)maximum;
+        character.HitPoints.Current = (byte)maximum;
+    }
 
     private static int ClassMinimum(DeathKnightsCharacter character, int stat) =>
         CharacterCreation.ClassStatMinimums[(byte)character.Identity.CharacterClass][stat];

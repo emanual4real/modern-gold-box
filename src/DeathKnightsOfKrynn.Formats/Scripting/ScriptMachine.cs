@@ -199,8 +199,9 @@ public sealed class ScriptMachine
         {
             order++;
         }
-        creature.Identity = creature.Identity.With(_w => { _w.CreatureId = id; _w.Npc = (byte)((morale >> 1) | 0x80); });
-        creature.Appearance = creature.Appearance.With(_w => { _w.PartyOrder = (byte)order; });
+        creature.Identity.CreatureId = id;
+        creature.Identity.Npc = (byte)((morale >> 1) | 0x80);
+        creature.Appearance.PartyOrder = (byte)order;
         if (BaseItems is not null)
         {
             ClassCalculator.RecalcClassStats(creature, BaseItems);
@@ -288,7 +289,8 @@ public sealed class ScriptMachine
                 hitPoints = 1;
                 maximum = 1;
             }
-            creature.HitPoints = creature.HitPoints.With(_w => { _w.Current = hitPoints; _w.Maximum = maximum; });
+            creature.HitPoints.Current = hitPoints;
+            creature.HitPoints.Maximum = maximum;
         }
         if (creature.Combat.LevelUndead != 0)
         {
@@ -300,7 +302,7 @@ public sealed class ScriptMachine
         combatIcons[slot] = pictureId;
         DeathKnightsCharacter Placed(DeathKnightsCharacter monster)
         {
-            monster.Appearance = monster.Appearance.With(_w => { _w.PartyOrder = (byte)slot; });
+            monster.Appearance.PartyOrder = (byte)slot;
             return monster;
         }
 
@@ -518,7 +520,7 @@ public sealed class ScriptMachine
     {
         monster.Enabled = false;
         monster.Status = CreatureStatus.Dead;
-        monster.HitPoints = monster.HitPoints.With(_w => { _w.Current = 0; });
+        monster.HitPoints.Current = 0;
     }
 
     private const ushort SurpriseAddress = 0x7ECB;

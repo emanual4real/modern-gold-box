@@ -105,7 +105,7 @@ public sealed class CreatureEquipment : IEquipmentServices
         set
         {
             handsEquipped = value;
-            creature.Character.Combat = creature.Character.Combat.With(_w => { _w.HandsEquipped = value; });
+            creature.Character.Combat.HandsEquipped = value;
         }
     }
 

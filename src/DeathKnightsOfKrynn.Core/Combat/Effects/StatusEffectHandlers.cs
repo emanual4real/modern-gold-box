@@ -116,8 +116,8 @@ internal static class StatusEffectHandlers
         var creature = call.Creature;
         if (creature.Character.Identity.Npc == AnimatedPlayer)
         {
-            creature.Character.Identity = creature.Character.Identity.With(_w => { _w.Npc = 0; });
-            creature.Character.Combat = creature.Character.Combat.With(_w => { _w.QuickFight = 0; });
+            creature.Character.Identity.Npc = 0;
+            creature.Character.Combat.QuickFight = 0;
         }
 
         creature.Panicked = false;
@@ -135,7 +135,7 @@ internal static class StatusEffectHandlers
         var identity = creature.Character.Identity;
         var npc = identity.Npc <= 0x7F || identity.Npc == AnimatedPlayer ? AnimatedPlayer : AnimatedNpc;
         creature.Character.Identity = identity.With(_w => { _w.Npc = npc; });
-        creature.Character.Combat = creature.Character.Combat.With(_w => { _w.QuickFight = 1; });
+        creature.Character.Combat.QuickFight = 1;
     }
 
     private static void FightTheNearest(EffectEngine engine, RoundCreature creature)
@@ -144,7 +144,7 @@ internal static class StatusEffectHandlers
         if (Nearest(engine, creature) is { } other)
         {
             creature.Target = other;
-            creature.Character.Combat = creature.Character.Combat.With(_w => { _w.Side = (sbyte)(other.Character.Combat.Side ^ 1); });
+            creature.Character.Combat.Side = (sbyte)(other.Character.Combat.Side ^ 1);
         }
     }
 
@@ -196,7 +196,7 @@ internal static class StatusEffectHandlers
         }
 
         creature.Character.Identity = identity;
-        creature.Character.Combat = creature.Character.Combat.With(_w => { _w.Side = (sbyte)(call.Node?.Strength ?? 0); });
+        creature.Character.Combat.Side = (sbyte)(call.Node?.Strength ?? 0);
     }
 
     // EffConfusion (1000-1034): in combat, d100: 1-10 the creature panics and flees (the confusion ends and fear, 10 minutes, takes
@@ -217,7 +217,7 @@ internal static class StatusEffectHandlers
             creature.Panicked = true;
             var identity = creature.Character.Identity;
             creature.Character.Identity = identity.Npc <= 0x7F ? identity.With(_w => { _w.Npc = AnimatedPlayer; }) : identity;
-            creature.Character.Combat = creature.Character.Combat.With(_w => { _w.QuickFight = 1; });
+            creature.Character.Combat.QuickFight = 1;
             creature.Target = null;
             engine.AddEffectWithMessage(creature, Fear, 10, 0, true, true, false);
         }
@@ -256,7 +256,7 @@ internal static class StatusEffectHandlers
             {
                 var identity = target.Character.Identity;
                 target.Character.Identity = identity.Npc <= 0x7F ? identity.With(_w => { _w.Npc = AnimatedPlayer; }) : identity;
-                target.Character.Combat = target.Character.Combat.With(_w => { _w.QuickFight = 1; });
+                target.Character.Combat.QuickFight = 1;
                 target.Target = null;
                 target.Panicked = true;
             }

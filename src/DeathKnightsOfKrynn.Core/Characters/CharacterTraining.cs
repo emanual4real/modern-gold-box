@@ -104,7 +104,7 @@ public static class CharacterTraining
         }
         if (words > 0)
         {
-            character.Progression = character.Progression.With(_w => { _w.Experience = (int)words; });
+            character.Progression.Experience = (int)words;
         }
         if ((held & mask) == 0)
         {
@@ -146,7 +146,7 @@ public static class CharacterTraining
             }
         }
         var result = character;
-        result.Progression = result.Progression.With(_w => { _w.ClassLevels = levels; });
+        result.Progression.ClassLevels = levels;
         ClassCalculator.RecalcClassStats(result, table);
         if (automatic && result.Spells is { } block)
         {
@@ -169,7 +169,7 @@ public static class CharacterTraining
             result.Spells = block.With(_w => { _w.Known = known; });
         }
         ClassCalculator.AdjustLevelHitPoints(result, allowed, classCount, true, rolls.Roll);
-        result.Progression = result.Progression.With(_w => { _w.LevelUpReady = CharacterRules.CanLevelUp(result) ? (byte)1 : (byte)0; });
+        result.Progression.LevelUpReady = CharacterRules.CanLevelUp(result) ? (byte)1 : (byte)0;
         return ChoosesASpell(mageBefore, rangerBefore, result);
     }
 

@@ -176,7 +176,7 @@ public static class CharacterStats
                 _w.AdjustedThac0 = thac0;
              });
             var rate = CharacterMovement.Recalculate(character, table, partyMoveModifier);
-            character.Combat = character.Combat.With(_w => { _w.CurrentMovement = (byte)(rate / 2); });
+            character.Combat.CurrentMovement = (byte)(rate / 2);
             return equippedWeight;
         }
     }

@@ -96,7 +96,8 @@ public static class CharGenRules
             body = 5;
         }
 
-        character.Appearance = character.Appearance.With(_w => { _w.IconHead = head; _w.IconBody = body; });
+        character.Appearance.IconHead = head;
+        character.Appearance.IconBody = body;
     }
 
     /// <summary>
@@ -255,12 +256,12 @@ public static class CharGenRules
                 hp = hp.With(_w => { _w.Current = hp.Maximum; });
             }
 
-            character.Progression = character.Progression.With(_w => { _w.ClassLevels = levels; });
+            character.Progression.ClassLevels = levels;
             character.HitPoints = hp;
         }
 
-        character.Identity = character.Identity.With(_w => { _w.KnightOrder = (byte)(character.Identity.KnightOrder + 1); });
+        character.Identity.KnightOrder = (byte)(character.Identity.KnightOrder + 1);
         ClassCalculator.RecalcClassStats(character, table);
-        character.Progression = character.Progression.With(_w => { _w.LevelUpReady = (byte)(CharacterRules.CanLevelUp(character) ? 1 : 0); });
+        character.Progression.LevelUpReady = (byte)(CharacterRules.CanLevelUp(character) ? 1 : 0);
     }
 }

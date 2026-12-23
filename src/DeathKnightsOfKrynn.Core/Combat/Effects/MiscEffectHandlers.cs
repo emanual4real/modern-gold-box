@@ -34,7 +34,7 @@ internal static class MiscEffectHandlers
         if (call.Removed)
         {
             var level = call.Creature.Character.Progression.ClassLevels[PaladinClass];
-            call.Creature.Character.Identity = call.Creature.Character.Identity.With(_w => { _w.CureAbility = unchecked((byte)((level / 5) + 1)); });
+            call.Creature.Character.Identity.CureAbility = unchecked((byte)((level / 5) + 1));
         }
     }
 

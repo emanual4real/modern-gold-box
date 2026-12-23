@@ -96,10 +96,8 @@ internal static class BasicEffectHandlers
         creature.CanUseItem = false;
         creature.CanCast = false;
         engine.Services.RecalcStats(creature);
-        creature.Character.Combat = creature.Character.Combat.With(_w => {
-                _w.FrontArmorClass = creature.Character.Combat.FrontArmorClass + 2;
-                _w.RearArmorClass = creature.Character.Combat.RearArmorClass + 2;
-             });
+        creature.Character.Combat.FrontArmorClass = creature.Character.Combat.FrontArmorClass + 2;
+        creature.Character.Combat.RearArmorClass = creature.Character.Combat.RearArmorClass + 2;
     }
 
     // EffCharm: when it takes hold the creature changes sides (the old side is kept in bit $40 of the strength, the taken-hold
@@ -141,7 +139,8 @@ internal static class BasicEffectHandlers
 
             creature.Character.Effects = effects;
             creature.Character.Identity = identity;
-            creature.Character.Combat = creature.Character.Combat.With(_w => { _w.Side = (sbyte)(strength / 0x80); _w.QuickFight = 1; });
+            creature.Character.Combat.Side = (sbyte)(strength / 0x80);
+            creature.Character.Combat.QuickFight = 1;
             creature.Target = null;
         }
 
