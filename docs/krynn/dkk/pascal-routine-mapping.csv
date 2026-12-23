@@ -36,7 +36,7 @@ border,DrawCharSheetFrame,Implemented,DkkFrames.DrawCharSheetFrame,DkkFramesTest
 border,DrawTitleInset,Implemented,DkkFrames.DrawTitleInset,DkkFramesTests,origin source/death-knights-of-krynn/src/border.pas:36,"Tests derived from border.pas"
 border,ClearBox,Implemented,DkkFrames.ClearBox,DkkFramesTests,origin source/death-knights-of-krynn/src/border.pas:45,"EGA-style canvas; CGA and Tandy memory is the host's"
 camp,CampMainMenu,Partial,"CampMenu, CampRules.CountSave, DkkGame.ApplyCamp",CampMenuTests,origin source/death-knights-of-krynn/src/camp.pas:12,"Menu, Save with the quit question and Exit work. View, Magic, Rest, Alter, Fix and member selection are Unimplemented; rule-book check skipped (D1 decision)."
-camp,NoncombatCastMenu,Partial,"CampMenu.CastFlow",CampMenuTests; SpellCasterTests,origin source/death-knights-of-krynn/src/camp.pas:17,"Works through CampMenu. Cast through items is Unimplemented."
+camp,NoncombatCastMenu,Partial,"CampMenu.CastFlow",CampMenuTests; SpellCasterTests,origin source/death-knights-of-krynn/src/camp.pas:17,"Works through CampMenu and CampCastFlow, including casting from an item (castingFromItem); the spell animations are not shown; not seen in a window."
 camp,Smaller,Implemented,CampRules.Smaller,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:42,"Tests derived from the Pascal. ok"
 camp,CampSpellPrepTime,Implemented,CampRules.SpellPrepTime,CampRulesTests,origin source/death-knights-of-krynn/src/camp.pas:54,"Tests derived from the Pascal. ok"
 camp,RuleBookCheck,Implemented,"RuleBookSession;CampMenu.StartRuleBook","RuleBookSessionTests;CampMenuTests",origin source/death-knights-of-krynn/src/camp.pas:98,
