@@ -152,8 +152,8 @@ chargen,SetDefaultIcon,Implemented,CharGenRules.SetDefaultIcon,CharGenRulesTests
 chargen,HpMinimum,Implemented,CharGenRules.HpMinimum,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:67,"Tests derived from the Pascal. ok"
 chargen,FreeCreature,Not applicable,,,origin source/death-knights-of-krynn/src/chargen.pas:72,"Tests derived from the Pascal. Not applicable: frees memory"
 chargen,DisplayModifyField,Partial,"CampModify",,origin source/death-knights-of-krynn/src/chargen.pas:914,"Not unit-tested."
-chargen,SetIconMenu,Partial,"IconEditor",,origin source/death-knights-of-krynn/src/chargen.pas:1353,"Editor not unit-tested."
-chargen,ShowIconFrames,Partial,"IconEditor",,origin source/death-knights-of-krynn/src/chargen.pas:1378,"Editor not unit-tested."
+chargen,SetIconMenu,Partial,"IconEditor",IconEditorTests,origin source/death-knights-of-krynn/src/chargen.pas:1353,"Menu flow and stepping tested from chargen.pas:1473-1530; the drawing is not seen in a window."
+chargen,ShowIconFrames,Partial,"IconEditor",,origin source/death-knights-of-krynn/src/chargen.pas:1378,"Drawing only; not seen in a window."
 chargen,CopyIconPics,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:1393,
 chargen,AdvanceKnightOrder,Implemented,CharGenRules.AdvanceKnightOrder,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:1882,"Tests derived from the Pascal. ok"
 charhlp,PercentileRoll,Implemented,CharacterRules.PercentileRoll,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:13,"Tests derived from the Pascal."
