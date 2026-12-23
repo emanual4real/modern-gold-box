@@ -1,3 +1,4 @@
+using Krynn.Core.Deities;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Core.Items;
 
@@ -143,9 +144,9 @@ public sealed class CharacterDerivedStatCalculator
             }
         }
 
-        if (character.Identity.Deity == 3 ||
-            character.Identity.Deity == 6 &&
-            character.Identity.Race is Race.MountainDwarf or Race.HillDwarf)
+        if (DeityRules.Thac0Bonus(
+                character.Identity.Deity,
+                character.Identity.Race is Race.MountainDwarf or Race.HillDwarf) > 0)
         {
             progression.BaseThac0 = checked(
                 (byte)(progression.BaseThac0 + 1));
@@ -319,7 +320,7 @@ public sealed class CharacterDerivedStatCalculator
             return;
         }
 
-        var progressionIndex = character.Identity.Deity <= 4 ? 0 : 1;
+        var progressionIndex = DeityRules.ProgressionIndex(character.Identity.Deity);
         for (byte spellLevel = 2; spellLevel <= 5; spellLevel++)
         {
             character.SpellSlots.Set(0, spellLevel, 0);

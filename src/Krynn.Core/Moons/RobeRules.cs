@@ -8,6 +8,9 @@ namespace Krynn.Core.Moons;
 /// </summary>
 public static class RobeRules
 {
+    /// <summary>Names by robe order, none first (CoK and DKK gdconsts.pas robeOrderNames).</summary>
+    public static readonly IReadOnlyList<string> Names = ["", "White", "Red", "Black"];
+
     /// <summary>Scroll identification-mask bit of the White Robe order's scrolls (magic.pas, both games).</summary>
     public const byte WhiteScrollBit = 0x20;
 

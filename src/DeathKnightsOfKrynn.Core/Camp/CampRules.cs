@@ -1,3 +1,4 @@
+using Krynn.Core.Deities;
 using Krynn.Core.Moons;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Magic;
@@ -178,12 +179,7 @@ public static class CampRules
             byte count = 0;
             if (character.Progression.ClassLevels[Cleric] > 0)
             {
-                count = character.Identity.Deity switch
-                {
-                    4 => 3,
-                    6 => 0,
-                    _ => 1,
-                };
+                count = (byte)DeityRules.SpecialListAllowance(character.Identity.Deity);
             }
 
             foreach (var value in memorized)

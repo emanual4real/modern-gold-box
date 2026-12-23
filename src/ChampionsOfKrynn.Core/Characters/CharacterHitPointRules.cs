@@ -1,3 +1,4 @@
+using Krynn.Core.Deities;
 using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Characters;
@@ -150,7 +151,7 @@ public static class CharacterHitPointRules
                 total += checked(classIndex switch
                 {
                     0 => (bonus + 8) *
-                        (level + (character.Identity.Deity <= 4 ? 1 : 0)),
+                        (level + (DeityRules.FollowsGoodGod(character.Identity.Deity) ? 1 : 0)),
                     1 => (bonus + 8) * level,
                     2 or 3 => (bonus + 10) * level,
                     4 => (bonus + 8) * (level + 1),
@@ -203,7 +204,7 @@ public static class CharacterHitPointRules
             {
                 var diceCount =
                     level > 1 ||
-                    classIndex == 0 && character.Identity.Deity > 4
+                    classIndex == 0 && !DeityRules.FollowsGoodGod(character.Identity.Deity)
                         ? 1
                         : HitDice[classIndex];
                 var first = Roll(

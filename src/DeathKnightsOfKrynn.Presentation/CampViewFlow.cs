@@ -1,3 +1,4 @@
+using Krynn.Core.Deities;
 using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;
@@ -29,8 +30,8 @@ public sealed partial class CampMenu
         "Chaotic Neutral", "Chaotic Evil",
     ];
 
-    private static readonly string[] DeityNames = ["None", "Paladine", "Majere", "Kiri-Jolith", "Mishakal", "Sirrion", "Reorx", "Shinare"];
-    private static readonly string[] RobeNames = ["", "White", "Red", "Black"];
+    private static readonly string[] DeityNames = [.. DeityRules.Names];
+    private static readonly string[] RobeNames = [.. Krynn.Core.Moons.RobeRules.Names];
     private static readonly string[] GenderNames = ["Male", "Female"];
     private static readonly string[] MoneyNames = ["Silver", "Copper", "Bronze", "Platinum", "Steel", "Gems", "Jewelry"];
     private static readonly string[] StatusNames = ["Okay", "Animated", "tempgone", "Running", "Unconscious", "Dying", "Dead", "Stoned", "Gone"];

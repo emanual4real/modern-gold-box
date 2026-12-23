@@ -1,3 +1,4 @@
+using Krynn.Core.Deities;
 using DeathKnightsOfKrynn.Core.Characters;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
@@ -16,7 +17,6 @@ public sealed partial class SpellCaster
     private const int Intelligence = 1;
     private const int Wisdom = 2;
     private const int Constitution = 4;
-    private const sbyte Cleric = 4;
 
     /// <summary>The spell ids magic.pas:InitSpellFns gives each healing handler.</summary>
     private void RegisterHealing()
@@ -39,7 +39,7 @@ public sealed partial class SpellCaster
     // dereferences nil when a spell is cast on no one, or when the first target was dropped); with no first target they do nothing here.
     private RoundCreature? First => State.SpellTargets.Count > 0 ? State.SpellTargets[0] : null;
 
-    private bool PriestOfTheHealingGod => Caster.Character.Identity.Deity == Cleric;
+    private bool PriestOfTheHealingGod => DeityRules.HealsBonus(Caster.Character.Identity.Deity);
 
     private void Restore(RoundCreature target, int hitPoints) =>
         engine.RestoreHitPoints(target, unchecked((byte)hitPoints), false);

@@ -1,3 +1,4 @@
+using Krynn.Core.Deities;
 using DeathKnightsOfKrynn.Core.Characters;
 using ModernGoldBox.Core;
 
@@ -97,7 +98,7 @@ public sealed class CombatSpecialActions(TargetFinder finder, AttackResolver att
             column = levels[Paladin] - 2;
         }
 
-        if (creature.Character.Identity.Deity == 2)
+        if (DeityRules.TurnsUndeadBetter(creature.Character.Identity.Deity))
         {
             column += 2;
         }

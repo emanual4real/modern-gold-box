@@ -1,3 +1,4 @@
+using Krynn.Core.Deities;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -25,11 +26,7 @@ public sealed class CharacterSheetBuilder
         "True Neutral", "Neutral Evil", "Chaotic Good",
         "Chaotic Neutral", "Chaotic Evil",
     ];
-    private static readonly string[] Deities =
-    [
-        "None", "Paladine", "Majere", "Kiri-Jolith", "Mishakal",
-        "Sirrion", "Reorx", "Shinare",
-    ];
+    private static readonly string[] Deities = [.. DeityRules.Names];
     private static readonly string[] RobeOrders =
         ["", "White", "Red", "Black"];
     private static readonly string[] Statuses =

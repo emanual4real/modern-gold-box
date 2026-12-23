@@ -1,3 +1,4 @@
+using Krynn.Core.Deities;
 using Krynn.Core.Moons;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Items;
@@ -29,7 +30,7 @@ public static class ClassCalculator
     // SOURCE DEFECT (C# requirement): charhlp.pas:1763-1768 leave the index unset for a knight order outside 1..3; it is 0 here.
     public static byte ClassSuborderIndex(DeathKnightsCharacter character, byte classId) => classId switch
     {
-        0 => (byte)(character.Identity.Deity <= 4 ? 0 : 1),
+        0 => DeityRules.ProgressionIndex(character.Identity.Deity),
         Knight => character.Identity.KnightOrder switch { 1 => 3, 2 => 4, 3 => 5, _ => 0 },
         Fighter => 2,
         Ranger => 6,
@@ -155,7 +156,7 @@ public static class ClassCalculator
                 if ((byte)levels[index] < ClassTables.FirstFixedHpLevel[index])
                 {
                     byte dice;
-                    if (levels[index] > 1 || (index == 0 && character.Identity.Deity > 4))
+                    if (levels[index] > 1 || (index == 0 && !DeityRules.FollowsGoodGod(character.Identity.Deity)))
                     {
                         dice = 1;
                     }
@@ -259,7 +260,7 @@ public static class ClassCalculator
 
         var race = character.Identity.Race;
         var deity = character.Identity.Deity;
-        if ((deity == 6 && race is Race.MountainDwarf or Race.HillDwarf) || deity == 3)
+        if (DeityRules.Thac0Bonus(deity, race is Race.MountainDwarf or Race.HillDwarf) > 0)
         {
             thac0++;
         }
@@ -411,7 +412,7 @@ public static class ClassCalculator
                 switch (index)
                 {
                     case 0:
-                        var cleric = character.Identity.Deity <= 4 ? 0 : 1;
+                        var cleric = (int)DeityRules.ProgressionIndex(character.Identity.Deity);
                         slots[0, 1]++;
                         AddSlots(slots, 0, cleric, 2, level, 1, 7);
                         ClericSlots(character, slots);
@@ -486,7 +487,7 @@ public static class ClassCalculator
             return;
         }
 
-        var progression = character.Identity.Deity <= 4 ? 0 : 1;
+        var progression = (int)DeityRules.ProgressionIndex(character.Identity.Deity);
         for (var j = 2; j <= 7; j++)
         {
             slots[0, j] = 0;

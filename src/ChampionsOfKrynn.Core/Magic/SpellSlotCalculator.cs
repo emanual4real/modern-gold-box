@@ -1,3 +1,4 @@
+using Krynn.Core.Deities;
 using ChampionsOfKrynn.Core.Characters;
 
 namespace ChampionsOfKrynn.Core.Magic;
@@ -82,12 +83,7 @@ public sealed class SpellSlotCalculator
             throw new InvalidOperationException("The special list requires positive cleric levels.");
         }
 
-        var allowance = character.Identity.Deity switch
-        {
-            4 => 3,
-            6 => 0,
-            _ => 1,
-        };
+        var allowance = DeityRules.SpecialListAllowance(character.Identity.Deity);
         foreach (var slot in character.Spells.Memorized)
         {
             if (slot?.Spell.ChampionsNumber is >= 101 and <= 107)

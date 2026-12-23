@@ -1,3 +1,4 @@
+using Krynn.Core.Deities;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
@@ -144,7 +145,7 @@ public sealed class CampSpellHandlerDispatcher
             caster,
             targets[0],
             spell,
-            Roll(caster.Identity.Deity == 4 ? 2 : 1, 8));
+            Roll(DeityRules.HealsBonus(caster.Identity.Deity) ? 2 : 1, 8));
 
     /// <summary>
     /// magic.pas:1189-1192 SpellBless: CastOneSide(curChar^.hostile,
@@ -711,7 +712,7 @@ public sealed class CampSpellHandlerDispatcher
             caster,
             targets[0],
             spell,
-            Roll(2, 8) + 1 + (caster.Identity.Deity == 4 ? Roll(1, 8) : 0));
+            Roll(2, 8) + 1 + (DeityRules.HealsBonus(caster.Identity.Deity) ? Roll(1, 8) : 0));
 
     private static CampCastResult CastCureCriticalWounds(
         Character caster,

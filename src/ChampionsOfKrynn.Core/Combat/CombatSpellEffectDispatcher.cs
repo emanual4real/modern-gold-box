@@ -1,3 +1,4 @@
+using Krynn.Core.Deities;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -604,8 +605,8 @@ public sealed class CombatSpellEffectDispatcher
         // magic.pas:1205-1207, 1944-1948: the deity-4 bonus die is
         // rolled before the spell's own dice.
         var bonus = profile.DeityBonus &&
-            session.GetCombatant(cast.Caster)
-                .Character.Identity.Deity == 4
+            DeityRules.HealsBonus(session.GetCombatant(cast.Caster)
+                .Character.Identity.Deity)
             ? Roll(1, 8)
             : 0;
         var rolled = Roll(profile.DiceCount, profile.DiceSides) +
@@ -2902,7 +2903,7 @@ public sealed class CombatSpellEffectDispatcher
             CombatSpellDamageMode.DeityFourBonus =>
                 checked((byte)(
                     Roll(profile.DiceCount, profile.DiceSides) +
-                    (caster.Identity.Deity == 4 ? 3 : 1))),
+                    (DeityRules.HealsBonus(caster.Identity.Deity) ? 3 : 1))),
             _ => checked((byte)Math.Max(
                 0,
                 Roll(profile.DiceCount, profile.DiceSides) +

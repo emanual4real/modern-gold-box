@@ -1,3 +1,4 @@
+using Krynn.Core.Deities;
 namespace ChampionsOfKrynn.Core.Characters;
 
 public static class CharacterCreationAlignmentRules
@@ -25,12 +26,7 @@ public static class CharacterCreationAlignmentRules
             throw new ArgumentOutOfRangeException(nameof(deity));
         }
 
-        var deityMask = deity switch
-        {
-            0 => 0xFF,
-            <= 4 => 0x15,
-            _ => 0x2E,
-        };
+        var deityMask = (int)DeityRules.AlignmentMask(deity);
         var mask = ClassMasks[index] & deityMask;
         return Choices.Where((_, slot) => (mask & (1 << slot)) != 0).ToArray();
     }

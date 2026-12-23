@@ -1,3 +1,4 @@
+using Krynn.Core.Deities;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Items;
 using ModernGoldBox.Core;
@@ -48,7 +49,7 @@ public static class CharacterCreation
 
     public static readonly string[] GenderNames = ["Male", "Female"];
 
-    public static readonly string[] DeityNames = ["None", "Paladine", "Majere", "Kiri-Jolith", "Mishakal", "Sirrion", "Reorx", "Shinare"];
+    public static readonly string[] DeityNames = [.. DeityRules.Names];
 
     public static readonly string[] AlignmentNames =
     [
@@ -289,7 +290,7 @@ public static class CharacterCreation
 
     /// <summary>chargen.pas:437-452: the deities offered: a dwarf has only Reorx (6), the others the seven.</summary>
     public static IReadOnlyList<byte> DeitiesOf(DeathKnightsCharacter character) =>
-        IsDwarf(character.Identity.Race) ? [6] : [1, 2, 3, 4, 5, 6, 7];
+        [.. DeityRules.Choices(IsDwarf(character.Identity.Race)).Select(id => (byte)id)];
 
     /// <summary>chargen.pas:453-503: the deity (none for a character with no cleric levels), its gift spell and what it adds to THAC0.</summary>
     /// <returns>The character and the alignments the deity allows (a bit per alignment choice).</returns>
@@ -302,29 +303,25 @@ public static class CharacterCreation
 
         var chosen = IsDwarf(character.Identity.Race) ? (byte)6 : deity;
         var known = character.Spells!.Known.ToArray();
-        byte alignments;
+        var alignments = DeityRules.AlignmentMask((sbyte)chosen);
         var thac0 = character.Combat.BaseThac0;
         switch (chosen)
         {
-            case 1: alignments = 0x15; known[ProtectionFromEvilRadiusGift - 1] = 1; break;
-            case 2: alignments = 0x15; known[SilenceRadiusGift - 1] = 1; break;
-            case 3: alignments = 0x15; known[DetectMagicGift - 1] = 1; thac0++; break;
+            case 1: known[ProtectionFromEvilRadiusGift - 1] = 1; break;
+            case 2: known[SilenceRadiusGift - 1] = 1; break;
+            case 3: known[DetectMagicGift - 1] = 1; break;
             case 4:
                 alignments = 0x15;
                 known[RemoveCurseGift - 1] = 1;
                 known[BlessGift - 1] = 1;
                 known[CharmPersonGift - 1] = 1;
                 break;
-            case 5: alignments = 0x2E; known[BurningHandsGift - 1] = 1; break;
+            case 5: known[BurningHandsGift - 1] = 1; break;
             case 6:
-                alignments = 0x2E;
-                if (IsDwarf(character.Identity.Race))
-                {
-                    thac0++;
-                }
                 break;
-            default: alignments = 0x2E; known[CharmPersonGift - 1] = 1; break;
+            default: known[CharmPersonGift - 1] = 1; break;
         }
+        thac0 += (byte)DeityRules.Thac0Bonus((sbyte)chosen, IsDwarf(character.Identity.Race));
         return (character with
         {
             Identity = character.Identity with { Deity = (sbyte)chosen },

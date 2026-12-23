@@ -1,3 +1,4 @@
+using Krynn.Core.Deities;
 using Krynn.Core.Moons;
 namespace ChampionsOfKrynn.Core.Characters;
 
@@ -10,7 +11,7 @@ public static class ClassSuborderRules
         ArgumentNullException.ThrowIfNull(character);
         return classCode switch
         {
-            0 => character.Identity.Deity <= 4 ? (byte)0 : (byte)1,
+            0 => DeityRules.ProgressionIndex(character.Identity.Deity),
             2 => 2,
             4 => 6,
             5 => RobeRules.MageProgressionRow((byte)character.Identity.RobeOrder),

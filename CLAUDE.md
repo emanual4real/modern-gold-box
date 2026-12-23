@@ -57,8 +57,8 @@ Each game is built from layers, lowest first: `ModernGoldBox.Core`,
   references another game; behavior two games share moves to `Krynn.Core`, and
   a difference becomes an override in one game's core.
 - Krynn-world concepts live in `Krynn.Core` only: the moons (Solinari,
-  Lunitari, Nuitari), the White, Red and Black Robe orders, and the scrolls
-  specific to them. `ModernGoldBox.Core` never names them; a game core holds
+  Lunitari, Nuitari), the White, Red and Black Robe orders, the scrolls
+  specific to them, and the cleric deities. `ModernGoldBox.Core` never names them; a game core holds
   only its own data (such as border symbols) and overrides. Where a game keeps
   the moon phases is behind `IRobeMoonSource` (CoK's world, DKK's script
   memory); the rules that read it are shared.

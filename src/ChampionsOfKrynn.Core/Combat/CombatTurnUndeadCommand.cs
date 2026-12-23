@@ -1,3 +1,4 @@
+using Krynn.Core.Deities;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Characters;
 using ModernGoldBox.Core;
@@ -30,7 +31,7 @@ public sealed class CombatTurnUndeadCommand
 
         var turningLevel = (int)cleric.Character.Progression.EffectiveLevel(
             (int)CharacterClass.Cleric);
-        if (cleric.Character.Identity.Deity == 2)
+        if (DeityRules.TurnsUndeadBetter(cleric.Character.Identity.Deity))
         {
             turningLevel += 2;
         }

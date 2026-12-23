@@ -1,3 +1,4 @@
+using Krynn.Core.Deities;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Characters;
@@ -51,17 +52,7 @@ public sealed class CharacterCreationSession
         "Mage/Thief",
     ];
 
-    private static readonly string[] DeityNames =
-    [
-        "None",
-        "Paladine",
-        "Majere",
-        "Kiri-Jolith",
-        "Mishakal",
-        "Sirrion",
-        "Reorx",
-        "Shinare",
-    ];
+    private static readonly string[] DeityNames = [.. DeityRules.Names];
 
     private static readonly string[] AlignmentNames =
     [
@@ -279,9 +270,7 @@ public sealed class CharacterCreationSession
                 characterClass = classes[Selection];
                 if (IsCleric(characterClass))
                 {
-                    deities = race is Race.MountainDwarf or Race.HillDwarf
-                        ? [6]
-                        : [1, 2, 3, 4, 5, 6, 7];
+                    deities = [.. DeityRules.Choices(race is Race.MountainDwarf or Race.HillDwarf)];
                     Advance(CharacterCreationStep.Deity);
                 }
                 else
