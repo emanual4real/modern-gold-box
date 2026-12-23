@@ -243,12 +243,14 @@ public sealed class DkkGame : GoldBoxHost
                 sound?.Switch.StartMusic((ushort)(music.Cue & 0x7F));
                 break;
             case PictureEvent { Id: 255 }:
+                monsterPictureShown = false;
                 RedrawView();
                 break;
             case PictureEvent picture:
                 // eclvm.pas:EclPicture (502-533): a PIC (below 112) stays loaded in portraitAnimation for the shop, temple and vault screens.
                 // A big picture (112 and up) frees it (portrait.pas:LoadBigPic) and covers the screen below the row divider; the party panel
                 // then draws nothing (bigPictureShown), except for 112, the overland map.
+                monsterPictureShown = true;
                 if (picture.Id < 112)
                 {
                     lastPicture = session.Graphics.LoadPicture(picture.Id);
@@ -268,6 +270,9 @@ public sealed class DkkGame : GoldBoxHost
                         DrawCursor();
                     }
                 }
+                break;
+            case MonsterEvent monster:
+                ShowMonster(monster);
                 break;
             case CommandEvent { Opcode: 0x2D, Values: [var address, ..] }:
                 CallRoutine(address);
@@ -307,6 +312,7 @@ public sealed class DkkGame : GoldBoxHost
                 // PORT DEFECT: the source redraws only when a picture, sprite, wall colors, a move or the sky changed; the port always does.
                 if (interfaceDrawn)
                 {
+                    monsterPictureShown = false;
                     RedrawView();
                 }
                 break;
@@ -324,6 +330,28 @@ public sealed class DkkGame : GoldBoxHost
     }
 
     private int pictureFrame;
+
+    // GDVars.monsterFlags[1]: a picture is up (eclvm.pas:EclPicture 514, eclmenu.pas:DisplayMonster 351-360); cleared by PICTURE 255 and by
+    // UpdateEclDisplay's redraw.
+    private bool monsterPictureShown;
+
+    // eclmenu.pas:DisplayMonster (322-362): the monster's picture, in the picture box, when it is next to the party or has no sprite.
+    // Unimplemented: the monster's sprite in the 3D view (LoadAnimation 'SPRIT', Show3DSprite; spriteId below 255), the encounter menu's
+    // monsterPictures option (GDVars.inEncounterMenu, treated as 0) and the automap switch-off.
+    private void ShowMonster(MonsterEvent monster)
+    {
+        if (monsterPictureShown || monster.PictureId == 255 || (monster.Distance != 0 && monster.SpriteId != 255))
+        {
+            return;
+        }
+        if (session.Graphics.LoadPicture(monster.PictureId) is { } picture)
+        {
+            lastPicture = picture;
+            pictureFrame = 1;
+            monsterPictureShown = true;
+            canvas.Draw(picture.Frames[0], picture.PixelWidth, picture.Height, 24, 24);
+        }
+    }
 
     // eclvm.pas:EclCombat (no monsters): Shop.ShopMainMenu, Temple.TempleMainMenu or Vault.PoolVault runs, and the script goes on after it.
     // Unimplemented: the picture behind the screens (A5); the exploration view stands in for it.
