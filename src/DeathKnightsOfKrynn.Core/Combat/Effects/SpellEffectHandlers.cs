@@ -63,6 +63,7 @@ internal static class SpellEffectHandlers
             engine.RemoveEffect(creature, Snakes);
         }
 
+        engine.Messages.NameAnimation(creature, true, CombatMessageText.FightingSnakes);
         CombatAi.EndActions(creature);
     }
 
@@ -92,6 +93,11 @@ internal static class SpellEffectHandlers
             engine.RemoveEffect(call.Creature, DispellingEvil);
             engine.RemoveEffect(call.Creature, DispelEvil);
         }
+        else
+        {
+            engine.Messages.CreatureMessage(target, CombatMessageText.ResistsDispelEvil, true);
+            engine.Messages.Pause();
+        }
     }
 
     // EffMindBlank (1171-1178): charm, confusion, hold, feeblemind and fear are refused.
@@ -117,12 +123,14 @@ internal static class SpellEffectHandlers
         if ((mask & 0x01) != 0 && (mask & 0x08) != 0)
         {
             var hitPoints = call.Creature.Character.HitPoints;
+            engine.Messages.CreatureMessage(call.Creature, CombatMessageText.Healed, true);
             var healed = unchecked((byte)(hitPoints.Current + engine.State.CurrentDamage));
             call.Creature.Character.HitPoints = hitPoints.With(_w => { _w.Current = healed > hitPoints.Maximum ? hitPoints.Maximum : healed; });
         }
         else if ((mask & 0x04) != 0)
         {
             EffectEngine.AddEffect(call.Creature, Slowed, 3, 255, false);
+            engine.Messages.CreatureMessage(call.Creature, CombatMessageText.IsSlowed, true);
         }
 
         engine.NullifyAttack(0);

@@ -9,7 +9,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 // (1824-1826, registered for 20 ids), EffNoneB (1064), EffNoneC (1162), EffMagicalBoots (766-772), EffLayOnHandsUsed (1744-1746) and
 // EffWantsToKill (1588-1590).
 // EffGrantItemEffect (1828-1837) is the engine's item handler (EffectEngine.CallItemHandler), not a registered effect handler.
-// Unimplemented: the messages.
+// The messages are printed through engine.Messages (effhndlr.pas:1518, 1526, 1654, 1662).
 internal static class MiscEffectHandlers
 {
     private const byte Highlighted = 13;
@@ -48,12 +48,14 @@ internal static class MiscEffectHandlers
     private static void EvilStenchHandler(EffectEngine engine, EffectCall call)
     {
         var creature = call.Creature;
+        engine.Messages.CreatureMessage(creature, CombatMessageText.EvilStench, false);
         foreach (var target in engine.Services.BuildTargetList(creature, 1).Skip(1))
         {
             if (target.Character.Combat.Side != creature.Character.Combat.Side &&
                 !engine.Services.RollSavingThrow(target, 4, 0) &&
                 EffectEngine.Find(target, EvilStenchPenalty) is null)
             {
+                engine.Messages.NameAnimation(target, true, CombatMessageText.AffectedName);
                 EffectEngine.AddEffect(creature, EvilStenchPenalty, 0, 255, false);
             }
         }
@@ -69,12 +71,14 @@ internal static class MiscEffectHandlers
         if ((mask & 0x04) != 0 && (mask & 0x08) != 0)
         {
             var hitPoints = call.Creature.Character.HitPoints;
+            engine.Messages.CreatureMessage(call.Creature, CombatMessageText.Healed, true);
             var healed = unchecked((byte)(hitPoints.Current + engine.State.CurrentDiceCount));
             call.Creature.Character.HitPoints = hitPoints.With(_w => { _w.Current = healed > hitPoints.Maximum ? hitPoints.Maximum : healed; });
         }
         else if ((mask & 0x03) != 0 && (mask & 0x08) != 0)
         {
             EffectEngine.AddEffect(call.Creature, Slowed, engine.Roll(2, 6), 255, false);
+            engine.Messages.CreatureMessage(call.Creature, CombatMessageText.IsSlowed, true);
         }
 
         engine.NullifyAttack(0);

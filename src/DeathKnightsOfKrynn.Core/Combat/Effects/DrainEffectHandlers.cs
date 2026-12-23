@@ -36,6 +36,8 @@ internal static class DrainEffectHandlers
             return;
         }
 
+        engine.Messages.CreatureMessage(target, CombatMessageText.Drained, false);
+        engine.Messages.Pause();
         var bestIndex = 0;
         for (var pass = 1; pass <= count; pass++)
         {

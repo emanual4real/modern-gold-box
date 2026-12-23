@@ -28,6 +28,22 @@ public sealed class DamagingEffectTests
         return creature;
     }
 
+    // effhndlr.pas:1557-1570 (EffIronGolem): magical fire heals it and says so; electricity slows it and says so.
+    [Theory]
+    [InlineData(0x09, "is healed")]
+    [InlineData(0x04, "is Slowed")]
+    public void AnIronGolemSaysWhatFireAndElectricityDoToIt(int mask, string expected)
+    {
+        var golem = Creature(0, 5, 10, new Effect(87, 0, 0, 0));
+        var engine = Engine(true, [1], golem);
+        engine.State.ElementMask = (byte)mask;
+        engine.State.CurrentDamage = 3;
+
+        engine.TriggerEffect(golem, 87);
+
+        Assert.Equal([expected], ((CombatCueLog)engine.Messages).Cues.Select(cue => cue.Text));
+    }
+
     [Theory]
     [InlineData(10, 9)]
     [InlineData(2, 1)]

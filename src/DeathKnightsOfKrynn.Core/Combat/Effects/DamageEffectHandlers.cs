@@ -52,6 +52,7 @@ internal static class DamageEffectHandlers
     {
         if (engine.Combat.InCombat && creature.Target is { } target && !engine.Services.RollSavingThrow(target, 0, 0))
         {
+            engine.Messages.NameAnimation(target, true, CombatMessageText.Paralyzed);
             EffectEngine.AddEffect(target, Held, minutes, 12, false);
         }
     }
@@ -80,6 +81,7 @@ internal static class DamageEffectHandlers
         var savedMask = engine.State.ElementMask;
         engine.State.CurrentDamage = unchecked((byte)(savedDamage * 2));
         engine.State.ElementMask = 0x08;
+        engine.Messages.CreatureMessage(attacker, CombatMessageText.Zapped, true);
         engine.InflictNonWeaponDamage(attacker, engine.State.CurrentDamage, 0, false);
         engine.State.CurrentDamage = savedDamage;
         engine.State.ElementMask = savedMask;

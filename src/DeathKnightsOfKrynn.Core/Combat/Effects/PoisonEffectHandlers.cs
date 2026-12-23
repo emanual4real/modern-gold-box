@@ -50,6 +50,8 @@ internal static class PoisonEffectHandlers
         if (!engine.Services.RollSavingThrow(target, 0, unchecked((byte)saveModifier)) &&
             (target.Character.Identity.ImmunityFlags & 0x08) == 0)
         {
+            engine.Messages.CreatureMessage(target, CombatMessageText.Poisoned, false);
+            engine.Messages.Pause();
             EffectEngine.AddEffect(target, Poisoned, 0, 255, false);
             engine.KillCreature(target, CreatureStatus.Dead);
         }
