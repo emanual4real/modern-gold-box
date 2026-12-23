@@ -6,8 +6,8 @@ namespace ModernGoldBox.Presentation;
 /// cleared, and the text goes on from its top. The source blocks on the key; here <see cref="Print"/> returns while
 /// <see cref="IsWaiting"/> and <see cref="Continue"/> is the key.
 /// </summary>
-// PORT DEFECT: the slow text delay (textrend.pas:318-319, GDVars.slowText, textDelay * 3) is not applied; whether and how to pace
-// text is a presentation decision that the host's message pacing option will take.
+// The slow text delay (textrend.pas:318-319, GDVars.slowText, textDelay * 3) is CharacterDelayMilliseconds: with it above zero a page is
+// revealed a character at a time by Advance, and IsRevealing is true meanwhile. The default of zero draws a page at once.
 public sealed class MessageWindow(CanvasText text)
 {
     /// <summary>gdconsts.pas:pressAnyKey (953).</summary>
@@ -30,6 +30,37 @@ public sealed class MessageWindow(CanvasText text)
 
     /// <summary>GDVars.currentRow.</summary>
     public int Row { get; set; }
+
+    /// <summary>The pause after each character (textrend.pas:323, textDelay * 3 milliseconds); zero shows a page at once.</summary>
+    public double CharacterDelayMilliseconds { get; set; }
+
+    /// <summary>True while a page is being written a character at a time.</summary>
+    public bool IsRevealing => revealing is not null;
+
+    private List<Placed>? revealing;
+    private int revealed;
+    private double revealClock;
+
+    /// <summary>Time passes: the characters of the page whose delay has run out are drawn.</summary>
+    public void Advance(IndexedCanvas canvas, double elapsedMilliseconds)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        if (revealing is null)
+        {
+            return;
+        }
+        revealClock += elapsedMilliseconds;
+        while (revealed < revealing.Count && revealClock >= CharacterDelayMilliseconds)
+        {
+            Draw(canvas, revealing[revealed++]);
+            revealClock -= CharacterDelayMilliseconds;
+        }
+        if (revealed >= revealing.Count)
+        {
+            revealing = null;
+            Prompt(canvas);
+        }
+    }
 
     /// <summary>True while a page is waiting for a key.</summary>
     public bool IsWaiting => pending.Count > 0;
@@ -54,6 +85,11 @@ public sealed class MessageWindow(CanvasText text)
         if (upperLeftColumn > 39 || upperLeftRow > 24 || lowerRightColumn > 39 || lowerRightRow > 39)
         {
             return;
+        }
+        while (revealing is not null)
+        {
+            // A new text while one is still being written: the rest of it is drawn at once.
+            Advance(canvas, double.MaxValue / 4);
         }
         pending.Clear();
         window = (upperLeftColumn, upperLeftRow, lowerRightColumn, lowerRightRow, foreground, background);
@@ -85,7 +121,7 @@ public sealed class MessageWindow(CanvasText text)
     // Draws pages from the queue up to the next break; a page that follows a break clears the window first.
     private void Show(IndexedCanvas canvas)
     {
-        var (ulc, ulr, lrc, lrr, foreground, background) = window;
+        var (ulc, ulr, lrc, lrr, _, _) = window;
         if (pending.Count == 0)
         {
             return;
@@ -95,10 +131,25 @@ public sealed class MessageWindow(CanvasText text)
         {
             CanvasText.ClearRect(canvas, ulc, ulr, lrc, lrr);
         }
+        if (CharacterDelayMilliseconds > 0 && page.Cells.Count > 0)
+        {
+            revealing = page.Cells;
+            revealed = 0;
+            revealClock = 0;
+            return;
+        }
         foreach (var cell in page.Cells)
         {
-            text.RenderChar(canvas, cell.Column, cell.Row, foreground, background, 1, cell.Character, true);
+            Draw(canvas, cell);
         }
+        Prompt(canvas);
+    }
+
+    private void Draw(IndexedCanvas canvas, Placed cell) =>
+        text.RenderChar(canvas, cell.Column, cell.Row, window.Foreground, window.Background, 1, cell.Character, true);
+
+    private void Prompt(IndexedCanvas canvas)
+    {
         if (pending.Count > 0)
         {
             // DisplayAndPause(LightMagenta, Black, pressAnyKey) (textrend.pas:439-447).

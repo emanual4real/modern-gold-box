@@ -9,6 +9,25 @@ public sealed class MessageWindowTests
 
     private static bool Filled(IndexedCanvas canvas, int column, int row) => canvas[column * 8, row * 8] != 0;
 
+    // textrend.pas:323: a character, then a pause; the page grows as the time passes.
+    [Fact]
+    public void ADelayRevealsAPageACharacterAtATime()
+    {
+        var canvas = new IndexedCanvas(320, 200);
+        var window = new MessageWindow(Text()) { CharacterDelayMilliseconds = 10 };
+
+        window.Print(canvas, 0, 0, 9, 3, 15, 0, true, "abc");
+
+        Assert.True(window.IsRevealing);
+        Assert.False(Filled(canvas, 0, 0));
+        window.Advance(canvas, 25);
+        Assert.True(Filled(canvas, 1, 0));
+        Assert.False(Filled(canvas, 2, 0));
+        window.Advance(canvas, 5);
+        Assert.True(Filled(canvas, 2, 0));
+        Assert.False(window.IsRevealing);
+    }
+
     // textrend.pas:DisplayMessageWindow (308-387): a word that does not fit the line starts the next one.
     [Fact]
     public void AWordThatDoesNotFitWrapsToTheNextRow()

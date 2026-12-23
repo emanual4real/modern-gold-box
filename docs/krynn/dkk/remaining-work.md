@@ -48,7 +48,7 @@ Each item names what it needs first. Sizes: S under a day, M a few days, L about
 
 Nothing visible can be built before this. It is shared by every screen. A1 to A4 are done for the exploration screen (2026-12-22); what each leaves is named below.
 
-1. **A1. Text rendering — done (2026-12-22)**, `StringPrompt`, `NumberPrompt` and `MessagePause` take the key and timer waits a step at a time; only the slow-text pacing is left (D3's message pacing). (`textrend`, 23 routines): the 8x8 font on the indexed canvas, colors, `DisplayString`, `PrintSpaces`, `ClearRect`,
+1. **A1. Text rendering — done (2026-12-22)**, `StringPrompt`, `NumberPrompt` and `MessagePause` take the key and timer waits a step at a time; the slow-text pacing is done for script text (2026-12-23, `MessageWindow.CharacterDelayMilliseconds`). (`textrend`, 23 routines): the 8x8 font on the indexed canvas, colors, `DisplayString`, `PrintSpaces`, `ClearRect`,
    `RightAlignString`, `ReadString`, `ReadNumber`, the message window and `DisplayAndPause`/`PrintAndPause`/`PauseOnly`. M. Much already
    exists in CoK and `ModernGoldBox.MonoGame` (text grid, font reader); decide D5 first.
 2. **A2. Borders and frames — done** (`DkkFrames`: all eight routines).

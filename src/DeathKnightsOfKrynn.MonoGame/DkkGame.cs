@@ -787,6 +787,8 @@ public sealed class DkkGame : GoldBoxHost
         }
         if (menus is not null && text is not null && player is not null)
         {
+            // eclvm.pas:564-574 and textrend.pas:323: a story text is written a character at a time, textDelay x 3 milliseconds apart.
+            player.TextDelay = session.TextDelay;
             if (pendingPartyMenu)
             {
                 pendingPartyMenu = false;

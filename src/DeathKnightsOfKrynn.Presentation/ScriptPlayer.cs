@@ -10,7 +10,6 @@ namespace DeathKnightsOfKrynn.Presentation;
 /// menus, a typed string or number, the journal entry and the delay. The machine's events are pulled one at a time; the player stops at
 /// each one that waits for the player and goes on when the key, click or time it waits for comes.
 /// </summary>
-// PORT DEFECT: the slow text delay (eclvm.pas:564-575, GDVars.slowText) is not applied; see MessageWindow.
 // Unimplemented: the portrait animation of the continue prompt and the menus (the animate flag of MenuHorizontalCharacterSelect, eclmenu.pas:
 // 762-785), and the selection of another party member by an arrow key while the wilderness is on (eclmenu.pas:777-782), which need the
 // portraits (A5) and the character screens (D2). Events that are not text or prompts go to the host's handler.
@@ -36,6 +35,7 @@ public sealed class ScriptPlayer
         InputString,
         InputNumber,
         Delay,
+        Reveal,
         Host,
     }
 
@@ -171,6 +171,13 @@ public sealed class ScriptPlayer
         }
     }
 
+    /// <summary>GDVars.textDelay: each character of a story text is followed by a pause of this x 3 milliseconds (textrend.pas:323).</summary>
+    public byte TextDelay
+    {
+        get => (byte)(window.CharacterDelayMilliseconds / 3);
+        set => window.CharacterDelayMilliseconds = value * 3;
+    }
+
     /// <summary>The script waits the given time (textrend.pas:PauseOnly).</summary>
     public void Pause(double milliseconds)
     {
@@ -181,6 +188,15 @@ public sealed class ScriptPlayer
     /// <summary>Time passes: the delay of a script runs out.</summary>
     public void Advance(IndexedCanvas canvas, double elapsedMilliseconds)
     {
+        if (wait == Wait.Reveal)
+        {
+            window.Advance(canvas, elapsedMilliseconds);
+            if (!window.IsRevealing)
+            {
+                AfterWrite(canvas);
+            }
+            return;
+        }
         if (wait == Wait.Delay)
         {
             delayRemaining -= elapsedMilliseconds;
@@ -287,7 +303,11 @@ public sealed class ScriptPlayer
     private void PrintText(IndexedCanvas canvas, string message, bool clearFirst)
     {
         window.Print(canvas, WindowLeft, WindowTop, WindowRight, WindowBottom, LightGreen, Black, clearFirst, message);
-        if (window.IsWaiting)
+        if (window.IsRevealing)
+        {
+            wait = Wait.Reveal;
+        }
+        else if (window.IsWaiting)
         {
             wait = Wait.Page;
         }
@@ -298,9 +318,32 @@ public sealed class ScriptPlayer
         }
     }
 
+    // The page has been written: wait for a key if more follows, or go on.
+    private void AfterWrite(IndexedCanvas canvas)
+    {
+        if (window.IsWaiting)
+        {
+            wait = Wait.Page;
+            return;
+        }
+        wait = Wait.None;
+        if (afterPageIsContinue)
+        {
+            afterPageIsContinue = false;
+            StartContinue(canvas);
+            return;
+        }
+        Run(canvas);
+    }
+
     private void PageKey(IndexedCanvas canvas)
     {
         window.Continue(canvas);
+        if (window.IsRevealing)
+        {
+            wait = Wait.Reveal;
+            return;
+        }
         if (window.IsWaiting)
         {
             return;

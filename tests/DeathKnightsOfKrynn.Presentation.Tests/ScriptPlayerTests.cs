@@ -25,6 +25,23 @@ public sealed class ScriptPlayerTests
         Assert.False(player.Active);
     }
 
+    // textrend.pas:323: with the slow text on, each character is followed by textDelay x 3 milliseconds, and the script waits for it.
+    [Fact]
+    public void TextIsWrittenACharacterAtATime()
+    {
+        var player = new ScriptPlayer(Text()) { TextDelay = 4 };
+        var canvas = new IndexedCanvas(320, 200);
+        player.Start(canvas, Run(_ => { }, new TextEvent("Hello", true), new TextEvent("Bye", false)));
+
+        Assert.True(player.Active);
+        player.Advance(canvas, 12 * 4);
+        Assert.True(player.Active);
+        player.Advance(canvas, 12);
+        Assert.True(player.Active);
+        player.Advance(canvas, 12 * 3);
+        Assert.False(player.Active);
+    }
+
     [Fact]
     public void ContinueWaitsForAKey()
     {
