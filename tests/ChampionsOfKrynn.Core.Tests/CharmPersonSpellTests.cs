@@ -1,3 +1,4 @@
+using Krynn.Core.Spells;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
@@ -340,7 +341,7 @@ public sealed class CharmPersonSpellTests
         target.Target = new CharacterId(1);
         var random = new SequenceRandom(Saves);
 
-        Dispatch(session, caster, new(SpellKind.CharmPersonGift), target, random);
+        Dispatch(session, caster, new(KrynnSpells.CharmPersonGift), target, random);
 
         var effect = Assert.Single(
             target.Character.Effects,
@@ -367,7 +368,7 @@ public sealed class CharmPersonSpellTests
         var (session, caster) = CreateEncounter(member, level: 2);
         var random = new SequenceRandom(Fails);
 
-        Dispatch(session, caster, new(SpellKind.CharmPersonGift), member, random);
+        Dispatch(session, caster, new(KrynnSpells.CharmPersonGift), member, random);
 
         Assert.Equal(
             [0x80 + 0x20 + 1, 2],

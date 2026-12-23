@@ -1,3 +1,4 @@
+using Krynn.Core.Spells;
 using ModernGoldBox.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Magic;
@@ -106,13 +107,13 @@ public static class KnownSpellDefinitions
         new(new(SpellKind.ItemSpell98), 6, 4, RangeBase: 3, RangePerLevel: 0, DurationBase: 0, DurationPerLevel: 0, Area: 11, Targeting: 0, SaveEffect: 1, SaveType: 4, Effect: EffectKind.None, CombatOk: 1, CastTime: 0, AiPriority: 1, Offensive: 1, AiRadius: 0),
         new(new(SpellKind.Spell99), 6, 4, RangeBase: 0, RangePerLevel: 0, DurationBase: 0, DurationPerLevel: 0, Area: 0, Targeting: 1, SaveEffect: 0, SaveType: 4, Effect: EffectKind.None, CombatOk: 2, CastTime: 0, AiPriority: 1, Offensive: 0, AiRadius: 0),
         new(new(SpellKind.BestowCurse2), 4, 3, "Bestow Curse", RangeBase: 0, RangePerLevel: 0, DurationBase: 0, DurationPerLevel: 10, Area: 4, Targeting: 0, SaveEffect: 1, SaveType: 4, Effect: EffectKind.None, CombatOk: 1, CastTime: 4, AiPriority: 4, Offensive: 1, AiRadius: 0),
-        new(new(SpellKind.ProtectionFromEvilRadiusGift), 0, 2, "Protection From Evil 10' Radius", RangeBase: 0, RangePerLevel: 0, DurationBase: 0, DurationPerLevel: 2, Area: 4, Targeting: 2, SaveEffect: 0, SaveType: 4, Effect: EffectKind.ProtectionFromEvilRadius, CombatOk: 2, CastTime: 3, AiPriority: 1, Offensive: 0, AiRadius: 0),
-        new(new(SpellKind.SilenceRadiusGift), 0, 2, "Silence 15' radius", RangeBase: 12, RangePerLevel: 0, DurationBase: 0, DurationPerLevel: 2, Area: 31, Targeting: 0, SaveEffect: 1, SaveType: 4, Effect: EffectKind.Silence, CombatOk: 1, CastTime: 5, AiPriority: 2, Offensive: 1, AiRadius: 1),
-        new(new(SpellKind.DetectMagicGift), 0, 2, "Detect Magic", RangeBase: 0, RangePerLevel: 0, DurationBase: 10, DurationPerLevel: 0, Area: 0, Targeting: 1, SaveEffect: 0, SaveType: 4, Effect: EffectKind.DetectMagic, CombatOk: 2, CastTime: 0, AiPriority: 1, Offensive: 0, AiRadius: 0),
-        new(new(SpellKind.RemoveCurseGift), 0, 2, "Remove Curse", RangeBase: 0, RangePerLevel: 0, DurationBase: 0, DurationPerLevel: 0, Area: 4, Targeting: 2, SaveEffect: 0, SaveType: 4, Effect: EffectKind.Curse, CombatOk: 2, CastTime: 6, AiPriority: 0, Offensive: 0, AiRadius: 0),
-        new(new(SpellKind.BlessGift), 0, 2, "Bless", RangeBase: 6, RangePerLevel: 0, DurationBase: 6, DurationPerLevel: 0, Area: 10, Targeting: 4, SaveEffect: 0, SaveType: 4, Effect: EffectKind.Bless, CombatOk: 2, CastTime: 10, AiPriority: 1, Offensive: 0, AiRadius: 0),
-        new(new(SpellKind.CharmPersonGift), 0, 2, "Charm Person", RangeBase: 12, RangePerLevel: 0, DurationBase: 0, DurationPerLevel: 0, Area: 4, Targeting: 0, SaveEffect: 1, SaveType: 4, Effect: EffectKind.Charm, CombatOk: 1, CastTime: 1, AiPriority: 4, Offensive: 1, AiRadius: 0),
-        new(new(SpellKind.BurningHandsGift), 0, 2, "Burning Hands", RangeBase: 0, RangePerLevel: 0, DurationBase: 0, DurationPerLevel: 0, Area: 4, Targeting: 1, SaveEffect: 0, SaveType: 4, Effect: EffectKind.None, CombatOk: 1, CastTime: 1, AiPriority: 3, Offensive: 1, AiRadius: 0),
+        new(new(KrynnSpells.ProtectionFromEvilRadiusGift), 0, 2, "Protection From Evil 10' Radius", RangeBase: 0, RangePerLevel: 0, DurationBase: 0, DurationPerLevel: 2, Area: 4, Targeting: 2, SaveEffect: 0, SaveType: 4, Effect: EffectKind.ProtectionFromEvilRadius, CombatOk: 2, CastTime: 3, AiPriority: 1, Offensive: 0, AiRadius: 0),
+        new(new(KrynnSpells.SilenceRadiusGift), 0, 2, "Silence 15' radius", RangeBase: 12, RangePerLevel: 0, DurationBase: 0, DurationPerLevel: 2, Area: 31, Targeting: 0, SaveEffect: 1, SaveType: 4, Effect: EffectKind.Silence, CombatOk: 1, CastTime: 5, AiPriority: 2, Offensive: 1, AiRadius: 1),
+        new(new(KrynnSpells.DetectMagicGift), 0, 2, "Detect Magic", RangeBase: 0, RangePerLevel: 0, DurationBase: 10, DurationPerLevel: 0, Area: 0, Targeting: 1, SaveEffect: 0, SaveType: 4, Effect: EffectKind.DetectMagic, CombatOk: 2, CastTime: 0, AiPriority: 1, Offensive: 0, AiRadius: 0),
+        new(new(KrynnSpells.RemoveCurseGift), 0, 2, "Remove Curse", RangeBase: 0, RangePerLevel: 0, DurationBase: 0, DurationPerLevel: 0, Area: 4, Targeting: 2, SaveEffect: 0, SaveType: 4, Effect: EffectKind.Curse, CombatOk: 2, CastTime: 6, AiPriority: 0, Offensive: 0, AiRadius: 0),
+        new(new(KrynnSpells.BlessGift), 0, 2, "Bless", RangeBase: 6, RangePerLevel: 0, DurationBase: 6, DurationPerLevel: 0, Area: 10, Targeting: 4, SaveEffect: 0, SaveType: 4, Effect: EffectKind.Bless, CombatOk: 2, CastTime: 10, AiPriority: 1, Offensive: 0, AiRadius: 0),
+        new(new(KrynnSpells.CharmPersonGift), 0, 2, "Charm Person", RangeBase: 12, RangePerLevel: 0, DurationBase: 0, DurationPerLevel: 0, Area: 4, Targeting: 0, SaveEffect: 1, SaveType: 4, Effect: EffectKind.Charm, CombatOk: 1, CastTime: 1, AiPriority: 4, Offensive: 1, AiRadius: 0),
+        new(new(KrynnSpells.BurningHandsGift), 0, 2, "Burning Hands", RangeBase: 0, RangePerLevel: 0, DurationBase: 0, DurationPerLevel: 0, Area: 4, Targeting: 1, SaveEffect: 0, SaveType: 4, Effect: EffectKind.None, CombatOk: 1, CastTime: 1, AiPriority: 3, Offensive: 1, AiRadius: 0),
     ];
 
     /// <summary>The source definition of <paramref name="spell"/>, if any.</summary>

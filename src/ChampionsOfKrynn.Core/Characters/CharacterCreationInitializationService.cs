@@ -1,3 +1,4 @@
+using Krynn.Core.Spells;
 using Krynn.Core.Deities;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Magic;
@@ -138,29 +139,29 @@ public static class CharacterCreationInitializationService
         switch (deity)
         {
             case 1:
-                character.Spells.SetKnown(new(SpellKind.ProtectionFromEvilRadiusGift), true);
+                character.Spells.SetKnown(new(KrynnSpells.ProtectionFromEvilRadiusGift), true);
                 break;
             case 2:
-                character.Spells.SetKnown(new(SpellKind.SilenceRadiusGift), true);
+                character.Spells.SetKnown(new(KrynnSpells.SilenceRadiusGift), true);
                 break;
             case 3:
-                character.Spells.SetKnown(new(SpellKind.DetectMagicGift), true);
+                character.Spells.SetKnown(new(KrynnSpells.DetectMagicGift), true);
                 character.Progression.BaseThac0++;
                 break;
             case 4:
-                character.Spells.SetKnown(new(SpellKind.RemoveCurseGift), true);
-                character.Spells.SetKnown(new(SpellKind.BlessGift), true);
-                character.Spells.SetKnown(new(SpellKind.CharmPersonGift), true);
+                character.Spells.SetKnown(new(KrynnSpells.RemoveCurseGift), true);
+                character.Spells.SetKnown(new(KrynnSpells.BlessGift), true);
+                character.Spells.SetKnown(new(KrynnSpells.CharmPersonGift), true);
                 break;
             case 5:
-                character.Spells.SetKnown(new(SpellKind.BurningHandsGift), true);
+                character.Spells.SetKnown(new(KrynnSpells.BurningHandsGift), true);
                 break;
             case 6 when character.Identity.Race is
                 Race.MountainDwarf or Race.HillDwarf:
                 character.Progression.BaseThac0++;
                 break;
             case 7:
-                character.Spells.SetKnown(new(SpellKind.CharmPersonGift), true);
+                character.Spells.SetKnown(new(KrynnSpells.CharmPersonGift), true);
                 break;
         }
     }

@@ -1,3 +1,4 @@
+using Krynn.Core.Spells;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
@@ -81,13 +82,13 @@ public sealed class MagicSpellRulesTests
         var character = CreateCharacter();
         character.Spells.SetMemorized(
             57,
-            new(SpellKind.SilenceRadiusGift),
+            new(KrynnSpells.SilenceRadiusGift),
             pending: true);
 
         Assert.True(
             MagicSpellRules.SpellKnown(
                 character,
-                new(SpellKind.SilenceRadiusGift)));
+                new(KrynnSpells.SilenceRadiusGift)));
     }
 
     [Theory]

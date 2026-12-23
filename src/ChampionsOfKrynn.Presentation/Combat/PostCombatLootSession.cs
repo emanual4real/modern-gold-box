@@ -1,3 +1,4 @@
+using Krynn.Core.Spells;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
@@ -18,7 +19,7 @@ public sealed class PostCombatLootSession
         new(SpellKind.DetectMagicCleric),
         new(SpellKind.DetectMagicMage),
         new(SpellKind.DetectMagicDruid),
-        new(SpellKind.DetectMagicGift),
+        new(KrynnSpells.DetectMagicGift),
     ];
 
     private readonly Party party;

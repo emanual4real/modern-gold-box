@@ -1,3 +1,4 @@
+using Krynn.Core.Spells;
 using ModernGoldBox.Core.Magic;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -70,14 +71,14 @@ public sealed class KrynnCharacterSaveTests
         var spells = version1["spells"]!.AsObject();
         foreach (var memorized in spells["memorized"]!.AsArray())
         {
-            var spell = (SpellKind)Enum.Parse(typeof(SpellKind), memorized!["spell"]!.GetValue<string>());
+            var spell = KrynnMagicNames.Spell(memorized!["spell"]!.GetValue<string>()).Kind;
             memorized["spell"] = ChampionsNumber(new SpellId(spell));
         }
 
         var known = spells["known"]!.AsArray();
         for (var index = 0; index < known.Count; index++)
         {
-            var spell = (SpellKind)Enum.Parse(typeof(SpellKind), known[index]!.GetValue<string>());
+            var spell = KrynnMagicNames.Spell(known[index]!.GetValue<string>()).Kind;
             known[index] = ChampionsNumber(new SpellId(spell));
         }
 
@@ -93,7 +94,7 @@ public sealed class KrynnCharacterSaveTests
             {
                 foreach (var entry in scroll)
                 {
-                    var spell = (SpellKind)Enum.Parse(typeof(SpellKind), entry!["spell"]!.GetValue<string>());
+                    var spell = KrynnMagicNames.Spell(entry!["spell"]!.GetValue<string>()).Kind;
                     entry!["spell"] = ChampionsNumber(new SpellId(spell));
                 }
             }
@@ -304,7 +305,7 @@ public sealed class KrynnCharacterSaveTests
         spells.SetMemorized(0, new(SpellKind.Curse));
         spells.SetMemorized(3, new(SpellKind.BurningHands), pending: true);
         spells.SetKnown(new(SpellKind.BlessCleric), true);
-        spells.SetKnown(new(SpellKind.BurningHandsGift), true);
+        spells.SetKnown(new(KrynnSpells.BurningHandsGift), true);
         var character = new Character(identity, abilities, spells)
         {
             Money = new(11, 22, 33, 44, 55, 66, 77),

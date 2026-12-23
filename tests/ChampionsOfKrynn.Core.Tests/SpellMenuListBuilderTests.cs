@@ -1,3 +1,4 @@
+using Krynn.Core.Spells;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
@@ -73,17 +74,17 @@ public sealed class SpellMenuListBuilderTests
         character.Abilities[Ability.Wisdom] = new(9, 9);
         character.Progression.SetClassLevel(0, 1);
         character.Spells.SetKnown(new(SpellKind.BlessCleric), true);
-        character.Spells.SetKnown(new(SpellKind.ProtectionFromEvilRadiusGift), true);
-        character.Spells.SetKnown(new(SpellKind.SilenceRadiusGift), true);
+        character.Spells.SetKnown(new(KrynnSpells.ProtectionFromEvilRadiusGift), true);
+        character.Spells.SetKnown(new(KrynnSpells.SilenceRadiusGift), true);
         character.Spells.SetMemorized(0, new(SpellKind.BlessCleric));
-        character.Spells.SetMemorized(1, new(SpellKind.ProtectionFromEvilRadiusGift), pending: true);
+        character.Spells.SetMemorized(1, new(KrynnSpells.ProtectionFromEvilRadiusGift), pending: true);
 
         var selection = new SpellMenuListBuilder()
             .Build(character, SpellMenuMode.KnownNotMemorized, false);
 
         Assert.Contains(new(SpellKind.BlessCleric), selection.Spells);
-        Assert.DoesNotContain(new(SpellKind.ProtectionFromEvilRadiusGift), selection.Spells);
-        Assert.Contains(new(SpellKind.SilenceRadiusGift), selection.Spells);
+        Assert.DoesNotContain(new(KrynnSpells.ProtectionFromEvilRadiusGift), selection.Spells);
+        Assert.Contains(new(KrynnSpells.SilenceRadiusGift), selection.Spells);
     }
 
     [Fact]

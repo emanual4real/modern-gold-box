@@ -1,3 +1,4 @@
+using Krynn.Core.Spells;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Core.Magic;
 
@@ -7,12 +8,14 @@ namespace ChampionsOfKrynn.Formats.Characters;
 public static class KrynnMagicNames
 {
     private static readonly IReadOnlyDictionary<string, SpellKind> Spells =
-        Enum.GetValues<SpellKind>().ToDictionary(kind => kind.ToString());
+        Enum.GetValues<SpellKind>().Concat(KrynnSpells.All).ToDictionary(Name);
 
     private static readonly IReadOnlyDictionary<string, EffectKind> Effects =
         Enum.GetValues<EffectKind>().ToDictionary(kind => kind.ToString());
 
-    public static string Name(SpellId spell) => spell.Kind.ToString();
+    public static string Name(SpellId spell) => Name(spell.Kind);
+
+    private static string Name(SpellKind kind) => KrynnSpells.NameOf(kind) ?? kind.ToString();
 
     public static string Name(EffectId effect) => effect.Kind.ToString();
 

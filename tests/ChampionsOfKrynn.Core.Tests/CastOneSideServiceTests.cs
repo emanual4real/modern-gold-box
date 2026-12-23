@@ -1,3 +1,4 @@
+using Krynn.Core.Spells;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
@@ -71,7 +72,7 @@ public sealed class CastOneSideServiceTests
 
         Assert.Equal(new SpellId(SpellKind.BlessCleric), catalog.Get(new(SpellKind.BlessCleric)).Spell);
         Assert.Equal(new SpellId(SpellKind.Curse), catalog.Get(new(SpellKind.Curse)).Spell);
-        Assert.Equal(KnownEffectIds.Bless, catalog.Get(new(SpellKind.BlessGift)).Effect);
+        Assert.Equal(KnownEffectIds.Bless, catalog.Get(new(KrynnSpells.BlessGift)).Effect);
         Assert.Equal(
             CombatSpellTargetMode.OneSide,
             catalog.Get(new(SpellKind.BlessCleric)).TargetMode);

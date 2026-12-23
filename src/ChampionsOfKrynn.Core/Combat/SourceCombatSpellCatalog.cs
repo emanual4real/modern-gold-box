@@ -1,3 +1,4 @@
+using Krynn.Core.Spells;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -25,7 +26,7 @@ public static class SourceCombatSpellCatalog
                 EffectDuration: 6,
                 TargetMode: CombatSpellTargetMode.OneSide),
             new(
-                new(SpellKind.BlessGift),
+                new(KrynnSpells.BlessGift),
                 10,
                 6,
                 EffectKind: CombatSpellEffectKind.AddEffect,
@@ -59,7 +60,7 @@ public static class SourceCombatSpellCatalog
                 EffectMessage: "is affected",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
             new(
-                new(SpellKind.DetectMagicGift),
+                new(KrynnSpells.DetectMagicGift),
                 0,
                 0,
                 EffectMessage: "is affected",
@@ -87,7 +88,7 @@ public static class SourceCombatSpellCatalog
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
             new(new(SpellKind.ProtectionEvil10Radius), 7, 3, EffectMessage: "is protected",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
-            new(new(SpellKind.ProtectionFromEvilRadiusGift), 3, 0, EffectMessage: "is protected",
+            new(new(KrynnSpells.ProtectionFromEvilRadiusGift), 3, 0, EffectMessage: "is protected",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
             // magic.pas:1227-1230 SpellResistCold (spellDispatch 8):
             // ResolveSpell(currentSpell, 0, False, 0, 0,
@@ -203,7 +204,7 @@ public static class SourceCombatSpellCatalog
                 0,
                 TargetMode: CombatSpellTargetMode.RemoveCurse),
             new(
-                new(SpellKind.RemoveCurseGift),
+                new(KrynnSpells.RemoveCurseGift),
                 6,
                 0,
                 TargetMode: CombatSpellTargetMode.RemoveCurse),

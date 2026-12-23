@@ -1,3 +1,4 @@
+using Krynn.Core.Spells;
 using Krynn.Core.Deities;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Items;
@@ -35,8 +36,8 @@ public static class CharacterCreation
 
     // c_spell.pas
     private const int CharmPersonMage = 10, DetectMagicMage = 11, Enlarge = 12, MagicMissile = 15, ProtectionFromEvilMage = 16,
-        ReadMagic = 18, Shield = 19, ProtectionFromEvilRadiusGift = 101, SilenceRadiusGift = 102, DetectMagicGift = 103,
-        RemoveCurseGift = 104, BlessGift = 105, CharmPersonGift = 106, BurningHandsGift = 107;
+        ReadMagic = 18, Shield = 19, ProtectionFromEvilRadiusGift = (byte)KrynnSpells.ProtectionFromEvilRadiusGift, SilenceRadiusGift = (byte)KrynnSpells.SilenceRadiusGift, DetectMagicGift = (byte)KrynnSpells.DetectMagicGift,
+        RemoveCurseGift = (byte)KrynnSpells.RemoveCurseGift, BlessGift = (byte)KrynnSpells.BlessGift, CharmPersonGift = (byte)KrynnSpells.CharmPersonGift, BurningHandsGift = (byte)KrynnSpells.BurningHandsGift;
 
     public static readonly string[] RaceNames =
         ["Silvanesti Elf", "Qualinesti Elf", "Half-elf", "Mountain Dwarf", "Hill Dwarf", "Kender", "Human", "Monster"];

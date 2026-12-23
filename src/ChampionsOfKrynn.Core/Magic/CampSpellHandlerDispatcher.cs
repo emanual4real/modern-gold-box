@@ -1,3 +1,4 @@
+using Krynn.Core.Spells;
 using Krynn.Core.Deities;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
@@ -27,10 +28,10 @@ public sealed class CampSpellHandlerDispatcher
         {
             [new(SpellKind.CureLightWounds)] = CastCureLightWounds,
             [new(SpellKind.BlessCleric)] = CastBless,
-            [new(SpellKind.BlessGift)] = CastBless,
+            [new(KrynnSpells.BlessGift)] = CastBless,
             [new(SpellKind.DetectMagicCleric)] = CastDetection,
             [new(SpellKind.DetectMagicMage)] = CastDetection,
-            [new(SpellKind.DetectMagicGift)] = CastDetection,
+            [new(KrynnSpells.DetectMagicGift)] = CastDetection,
             [new(SpellKind.ProtectionFromEvil)] = CastProtection,
             [new(SpellKind.ProtectionFromGoodCleric)] = CastProtection,
             [new(SpellKind.ProtectionFromEvilMage)] = CastProtection,
@@ -40,7 +41,7 @@ public sealed class CampSpellHandlerDispatcher
             [new(SpellKind.ProtectionFromEvil10Radius)] = CastProtection,
             [new(SpellKind.ProtectionFromGoodRadius)] = CastProtection,
             [new(SpellKind.ProtectionEvil10Radius)] = CastProtection,
-            [new(SpellKind.ProtectionFromEvilRadiusGift)] = CastProtection,
+            [new(KrynnSpells.ProtectionFromEvilRadiusGift)] = CastProtection,
             [new(SpellKind.ResistCold)] = CastResistCold,
             [new(SpellKind.Shield)] = CastProtection,
             [new(SpellKind.ResistFire)] = CastProtection,
@@ -82,7 +83,7 @@ public sealed class CampSpellHandlerDispatcher
             [new(SpellKind.Spell97)] = CastProtection,
             [new(SpellKind.Spell99)] = CastPotionOfHealing,
             [new(SpellKind.AnimateDeadDruid)] = CastNoOp,
-            [new(SpellKind.RemoveCurseGift)] = CastRemoveCurse,
+            [new(KrynnSpells.RemoveCurseGift)] = CastRemoveCurse,
         };
     }
 

@@ -169,6 +169,12 @@ above and the Pascal constants and `spellNames`. DKK's numbers are the
 shared numbers. `ChampionsOfKrynn.Core.Magic.ChampionsMagicIds` translates
 CoK's numbers both ways. DKK numbers need no translation.
 
+Since 2026-12-23 the list is the Gold Box spell list, which other games
+share. Numbers 101 to 107 are the cleric deity gifts, which only the Krynn
+games have. They are not in `SpellKind`; `Krynn.Core.Spells.KrynnSpells`
+defines them as `SpellKind` constants with the same numbers, and the saves
+still write them by name (`KrynnMagicNames`).
+
 Names: spells come from DKK's `c_spell.pas` and `spellNames`, effects from
 `c_effect.pas`; effects with no name there are `EffectN` until someone reads
 their handler.

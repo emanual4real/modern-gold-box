@@ -1,3 +1,4 @@
+using Krynn.Core.Spells;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -21,7 +22,7 @@ public sealed class KnownSpellDefinitionsTests
         Assert.Equal(EffectId.FromChampions(1).Kind, bless.Effect);
 
         var spell107 = KnownSpellDefinitions.All[^1];
-        Assert.Equal(new(SpellKind.BurningHandsGift), spell107.Id);
+        Assert.Equal(new(KrynnSpells.BurningHandsGift), spell107.Id);
         Assert.Equal("Burning Hands", spell107.Name);
         Assert.Equal((byte)0, spell107.Level);
         Assert.Equal((byte)2, spell107.CastClass);

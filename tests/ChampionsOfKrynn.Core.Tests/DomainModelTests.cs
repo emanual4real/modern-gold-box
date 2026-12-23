@@ -1,3 +1,4 @@
+using Krynn.Core.Spells;
 using ModernGoldBox.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Tests;
@@ -25,7 +26,7 @@ public sealed class DomainModelTests
     {
         var spellbook = new SpellbookState();
         spellbook.SetMemorized(57, new(SpellKind.Enlarge), pending: true);
-        spellbook.SetKnown(new(SpellKind.BurningHandsGift), true);
+        spellbook.SetKnown(new(KrynnSpells.BurningHandsGift), true);
 
         Assert.Equal(new MemorizedSpell(new(SpellKind.Enlarge), true), spellbook.Memorized[57]);
         Assert.True(spellbook.Known[106]);

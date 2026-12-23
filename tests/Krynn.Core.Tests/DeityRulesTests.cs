@@ -62,3 +62,24 @@ public sealed class DeityRulesTests
         Assert.False(DeityRules.TurnsUndeadBetter(4));
     }
 }
+
+public sealed class KrynnSpellsTests
+{
+    [Fact]
+    public void GiftSpellsKeepTheirNumbersOutsideTheSharedList()
+    {
+        Assert.Equal(101, (int)Krynn.Core.Spells.KrynnSpells.ProtectionFromEvilRadiusGift);
+        Assert.Equal(107, (int)Krynn.Core.Spells.KrynnSpells.BurningHandsGift);
+        foreach (var gift in Krynn.Core.Spells.KrynnSpells.All)
+        {
+            Assert.False(Enum.IsDefined(gift), gift.ToString());
+            Assert.NotNull(Krynn.Core.Spells.KrynnSpells.NameOf(gift));
+        }
+    }
+
+    [Fact]
+    public void OrdinarySpellsAreNotKrynnOnly()
+    {
+        Assert.Null(Krynn.Core.Spells.KrynnSpells.NameOf(ModernGoldBox.Core.Magic.SpellKind.BlessCleric));
+    }
+}

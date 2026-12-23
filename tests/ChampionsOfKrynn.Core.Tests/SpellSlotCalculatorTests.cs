@@ -1,3 +1,4 @@
+using Krynn.Core.Spells;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
@@ -10,8 +11,8 @@ public sealed class SpellSlotCalculatorTests
     [
         new(new(SpellKind.BlessCleric), 1, 0),
         new(new(SpellKind.Curse), 2, 0),
-        new(new(SpellKind.ProtectionFromEvilRadiusGift), 1, 2),
-        new(new(SpellKind.SilenceRadiusGift), 1, 2),
+        new(new(KrynnSpells.ProtectionFromEvilRadiusGift), 1, 2),
+        new(new(KrynnSpells.SilenceRadiusGift), 1, 2),
     ]);
 
     [Fact]
@@ -55,12 +56,12 @@ public sealed class SpellSlotCalculatorTests
         character.Progression.SetClassLevel((int)CharacterClass.Cleric, 1);
         if (usedSpecialSpells >= 1)
         {
-            character.Spells.SetMemorized(0, new(SpellKind.ProtectionFromEvilRadiusGift));
+            character.Spells.SetMemorized(0, new(KrynnSpells.ProtectionFromEvilRadiusGift));
         }
 
         if (usedSpecialSpells == 2)
         {
-            character.Spells.SetMemorized(1, new(SpellKind.SilenceRadiusGift));
+            character.Spells.SetMemorized(1, new(KrynnSpells.SilenceRadiusGift));
         }
 
         var availability = calculator.Calculate(character, 1, 2, 7);
