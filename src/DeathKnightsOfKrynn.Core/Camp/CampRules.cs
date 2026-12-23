@@ -80,8 +80,8 @@ public static class CampRules
     /// when anything is pending, 6 when any of those spells is above level 2, plus 15 minutes a spell level (a level 0 spell being memorized
     /// counts as level 1). Pending spells count only while the character is enabled. The base hours are stored in its spellPrep.
     /// </summary>
-    /// <returns>The character with its spellPrep set, and the time in minutes.</returns>
-    public static (DeathKnightsCharacter Character, ushort Minutes) SpellPrepTime(DeathKnightsCharacter character)
+    /// <returns>The time in minutes; the character's spellPrep is set in place.</returns>
+    public static ushort SpellPrepTime(DeathKnightsCharacter character)
     {
         byte maxMem = 0, maxScroll = 0, countMem = 0, countScroll = 0;
         if (character.Spells is { } block)
@@ -131,30 +131,29 @@ public static class CampRules
             baseHours = 6;
         }
 
-        return (character with { SpellPreparation = baseHours }, unchecked((ushort)(baseHours * 60 + countMem * 15 + countScroll * 15)));
+        character.SpellPreparation = baseHours;
+        return unchecked((ushort)(baseHours * 60 + countMem * 15 + countScroll * 15));
     }
 
     /// <summary>camp.pas:ResetMemorize (168-): drops the pending spells and the preparation time.</summary>
-    public static DeathKnightsCharacter ResetMemorize(DeathKnightsCharacter character) => character with
+    public static void ResetMemorize(DeathKnightsCharacter character)
     {
-        Spells = character.Spells is { } block ? block with { Memorized = [.. block.Memorized.Where(m => !m.Pending)] } : null,
-        SpellPreparation = 0,
-    };
+        character.Spells = character.Spells is { } block ? block with { Memorized = [.. block.Memorized.Where(m => !m.Pending)] } : null;
+        character.SpellPreparation = 0;
+    }
 
     /// <summary>camp.pas:ResetScribe (180-): clears the pending flag of every scroll spell on the readable items.</summary>
-    public static DeathKnightsCharacter ResetScribe(DeathKnightsCharacter character) => character with
-    {
-        Items = [.. character.Items.Select(item => ItemRules.ItemReadable(item) && item.ScrollSpells is { } list
+    public static void ResetScribe(DeathKnightsCharacter character) =>
+        character.Items = [.. character.Items.Select(item => ItemRules.ItemReadable(item) && item.ScrollSpells is { } list
             ? item with { ScrollSpells = [.. list.Select(s => s with { Pending = false })] }
-            : item)],
-    };
+            : item)];
 
     /// <summary>camp.pas:ResetPartySpellActivities (193-): clears every member's scribing marks.</summary>
     public static void ResetPartySpellActivities(IList<DeathKnightsCharacter> party)
     {
         for (var i = 0; i < party.Count; i++)
         {
-            party[i] = ResetScribe(party[i]);
+            ResetScribe(party[i]);
         }
     }
 
@@ -328,8 +327,7 @@ public static class CampRules
         ushort longest = 0;
         for (var i = 0; i < party.Count; i++)
         {
-            var (updated, minutes) = SpellPrepTime(party[i]);
-            party[i] = updated;
+            var minutes = SpellPrepTime(party[i]);
             if (longest < minutes)
             {
                 longest = minutes;
@@ -348,11 +346,11 @@ public static class CampRules
     }
 
     /// <summary>camp.pas:SortMemorizedSpells (413-): the memorized spells in order of id (bit 7 ignored), as the source's selection sort.</summary>
-    public static DeathKnightsCharacter SortMemorizedSpells(DeathKnightsCharacter character)
+    public static void SortMemorizedSpells(DeathKnightsCharacter character)
     {
         if (character.Spells is not { } block)
         {
-            return character;
+            return;
         }
 
         var bytes = MemorizedBytes(block);
@@ -367,7 +365,7 @@ public static class CampRules
             }
         }
 
-        return character with { Spells = WithMemorized(block, bytes) };
+        character.Spells = WithMemorized(block, bytes);
     }
 
     /// <summary>
@@ -376,7 +374,7 @@ public static class CampRules
     /// </summary>
     /// <returns>Whether the spell was added.</returns>
     // SOURCE DEFECT (C# requirement): camp.pas:466-470 search for a free slot with no limit; with all 74 taken it runs off the table. Nothing is added.
-    public static bool TryMemorize(ref DeathKnightsCharacter character, byte spellId, int bonusSpellSlots, out bool special)
+    public static bool TryMemorize(DeathKnightsCharacter character, byte spellId, int bonusSpellSlots, out bool special)
     {
         special = false;
         var row = SpellTable.Get(spellId) ?? default;
@@ -395,7 +393,8 @@ public static class CampRules
         }
 
         bytes[free] = unchecked((byte)(spellId + 0x80));
-        character = SortMemorizedSpells(character with { Spells = WithMemorized(block, bytes) });
+        character.Spells = WithMemorized(block, bytes);
+        SortMemorizedSpells(character);
         return true;
     }
 
@@ -403,7 +402,7 @@ public static class CampRules
     /// camp.pas:CampScribeMenu (489-): marks a scroll spell as pending for scribing: refused when known or already pending, or when the character has
     /// no slot of its level and type. The marking does not check that the item is readable; it marks the first unmarked spell byte equal to the spell.
     /// </summary>
-    public static ScribeResult TryMarkScribe(ref DeathKnightsCharacter character, byte spellId)
+    public static ScribeResult TryMarkScribe(DeathKnightsCharacter character, byte spellId)
     {
         if (character.Spells is not { } block)
         {
@@ -444,7 +443,7 @@ public static class CampRules
                 var spells = list.ToArray();
                 spells[index] = spells[index] with { Pending = true };
                 items[at] = items[at] with { ScrollSpells = spells };
-                character = character with { Items = items };
+                character.Items = items;
                 return ScribeResult.Marked;
             }
         }

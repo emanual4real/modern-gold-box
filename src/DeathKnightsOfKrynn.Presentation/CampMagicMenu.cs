@@ -408,7 +408,7 @@ public sealed partial class CampMenu
         {
             if (pickedSpell == 0)
             {
-                state.Current = CampRules.ResetMemorize(state.Current!);
+                CampRules.ResetMemorize(state.Current!);
             }
             else
             {
@@ -442,10 +442,9 @@ public sealed partial class CampMenu
             else
             {
                 var current = state.Current!;
-                if (CampRules.TryMemorize(ref current, pickedSpell, bonusSlots, out var special))
+                if (CampRules.TryMemorize(current, pickedSpell, bonusSlots, out var special))
                 {
                     specialSelection = special;
-                    state.Current = current;
                 }
             }
         }
@@ -458,7 +457,7 @@ public sealed partial class CampMenu
             }
             if (listNotEmpty && pickedSpell == 0)
             {
-                state.Current = CampRules.ResetMemorize(state.Current!);
+                CampRules.ResetMemorize(state.Current!);
             }
         }
         RedrawRequested = redraw;
@@ -492,7 +491,7 @@ public sealed partial class CampMenu
             yield return true;
             if (!questionYes)
             {
-                state.Current = CampRules.ResetScribe(state.Current!);
+                CampRules.ResetScribe(state.Current!);
             }
             else
             {
@@ -526,8 +525,7 @@ public sealed partial class CampMenu
             }
             redraw = true;
             var current = state.Current!;
-            var result = CampRules.TryMarkScribe(ref current, pickedSpell);
-            state.Current = current;
+            var result = CampRules.TryMarkScribe(current, pickedSpell);
             string? message = result switch
             {
                 ScribeResult.AlreadyKnown => AlreadyKnows,
@@ -555,7 +553,7 @@ public sealed partial class CampMenu
                 yield return true;
                 if (!questionYes)
                 {
-                    state.Current = CampRules.ResetScribe(state.Current!);
+                    CampRules.ResetScribe(state.Current!);
                 }
             }
         }

@@ -48,7 +48,8 @@ public sealed class CampRulesTests
     public void PrepTimeIsFourHoursPlusFifteenMinutesALevel()
     {
         var one = SpellOfLevel(1, 0);
-        var (c, minutes) = CampRules.SpellPrepTime(Caster([new MemorizedSpell(0, one, true), new MemorizedSpell(1, one, false)]));
+        var c = Caster([new MemorizedSpell(0, one, true), new MemorizedSpell(1, one, false)]);
+        var minutes = CampRules.SpellPrepTime(c);
         Assert.Equal(4 * 60 + 15, minutes);
         Assert.Equal(4, c.SpellPreparation);
     }
@@ -57,12 +58,13 @@ public sealed class CampRulesTests
     public void PrepTimeIsSixHoursForAHighLevelSpellAndNothingForNothing()
     {
         var three = SpellOfLevel(3, 0);
-        var (c, minutes) = CampRules.SpellPrepTime(Caster([new MemorizedSpell(0, three, true)]));
+        var c = Caster([new MemorizedSpell(0, three, true)]);
+        var minutes = CampRules.SpellPrepTime(c);
         Assert.Equal(6 * 60 + 45, minutes);
         Assert.Equal(6, c.SpellPreparation);
-        Assert.Equal(0, CampRules.SpellPrepTime(Caster()).Minutes);
+        Assert.Equal(0, CampRules.SpellPrepTime(Caster()));
         var disabled = Caster([new MemorizedSpell(0, three, true)]);
-        Assert.Equal(0, CampRules.SpellPrepTime(disabled with { Enabled = false }).Minutes);
+        Assert.Equal(0, CampRules.SpellPrepTime(disabled with { Enabled = false }));
     }
 
     [Fact]
@@ -70,7 +72,7 @@ public sealed class CampRulesTests
     {
         var one = SpellOfLevel(1, 0);
         var scroll = new Item("", 39, [101, 0, 0], 0, 0, false, 0, false, 1, 0, 0, 0, 0, 0, [new ScrollSpell(one, true), new ScrollSpell(0, false), new ScrollSpell(0, false)]);
-        var (_, minutes) = CampRules.SpellPrepTime(Caster() with { Items = [scroll] });
+        var minutes = CampRules.SpellPrepTime(Caster() with { Items = [scroll] });
         Assert.Equal(4 * 60 + 15, minutes);
     }
 
@@ -79,7 +81,7 @@ public sealed class CampRulesTests
     {
         var one = SpellOfLevel(1, 0);
         var c = Caster([new MemorizedSpell(0, one, true), new MemorizedSpell(1, one, false)]) with { SpellPreparation = 4 };
-        c = CampRules.ResetMemorize(c);
+        CampRules.ResetMemorize(c);
         Assert.Single(c.Spells!.Memorized);
         Assert.Equal(0, c.SpellPreparation);
         var scroll = new Item("", 39, [101, 0, 0], 0, 0, false, 0, false, 1, 0, 0, 0, 0, 0, [new ScrollSpell(one, true), new ScrollSpell(0, false), new ScrollSpell(0, false)]);
@@ -160,7 +162,7 @@ public sealed class CampRulesTests
     public void MemorizedSpellsAreSortedByIdIgnoringTheirPendingBit()
     {
         var c = Caster([new MemorizedSpell(0, 9, true), new MemorizedSpell(1, 3, false), new MemorizedSpell(2, 6, false)]);
-        c = CampRules.SortMemorizedSpells(c);
+        CampRules.SortMemorizedSpells(c);
         Assert.Equal([3, 6, 9], c.Spells!.Memorized.OrderBy(m => m.Slot).Select(m => (int)m.Spell));
         Assert.True(c.Spells.Memorized.Single(m => m.Spell == 9).Pending);
     }
@@ -170,14 +172,14 @@ public sealed class CampRulesTests
     {
         var one = SpellOfLevel(1, 0);
         var c = Caster(null, s => s[0][0] = 1);
-        Assert.True(CampRules.TryMemorize(ref c, one, 0, out _));
+        Assert.True(CampRules.TryMemorize(c, one, 0, out _));
         Assert.Single(c.Spells!.Memorized);
         Assert.True(c.Spells.Memorized[0].Pending);
-        Assert.False(CampRules.TryMemorize(ref c, one, 0, out _));
+        Assert.False(CampRules.TryMemorize(c, one, 0, out _));
         var mage = SpellOfLevel(1, 3);
         var m = Caster();
-        Assert.False(CampRules.TryMemorize(ref m, mage, 0, out _));
-        Assert.True(CampRules.TryMemorize(ref m, mage, 1, out _));
+        Assert.False(CampRules.TryMemorize(m, mage, 0, out _));
+        Assert.True(CampRules.TryMemorize(m, mage, 1, out _));
     }
 
     [Fact]
@@ -187,16 +189,16 @@ public sealed class CampRulesTests
         var scroll = new Item("", 39, [101, 0, 0], 0, 0, false, 0, false, 1, 0, 0, 0, 0, 0, [new ScrollSpell(one, false), new ScrollSpell(0, false), new ScrollSpell(0, false)]);
         var c = Caster(null, s => s[0][0] = 1) with { Items = [scroll] };
         var noSlots = Caster() with { Items = [scroll] };
-        Assert.Equal(ScribeResult.CannotScribe, CampRules.TryMarkScribe(ref noSlots, one));
-        Assert.Equal(ScribeResult.Marked, CampRules.TryMarkScribe(ref c, one));
+        Assert.Equal(ScribeResult.CannotScribe, CampRules.TryMarkScribe(noSlots, one));
+        Assert.Equal(ScribeResult.Marked, CampRules.TryMarkScribe(c, one));
         Assert.True(c.Items[0].ScrollSpells![0].Pending);
-        Assert.Equal(ScribeResult.AlreadyScribing, CampRules.TryMarkScribe(ref c, one));
+        Assert.Equal(ScribeResult.AlreadyScribing, CampRules.TryMarkScribe(c, one));
         var known = c.Spells!.Known.ToArray();
         known[one - 1] = 1;
         c = c with { Spells = c.Spells with { Known = known } };
-        Assert.Equal(ScribeResult.AlreadyKnown, CampRules.TryMarkScribe(ref c, one));
+        Assert.Equal(ScribeResult.AlreadyKnown, CampRules.TryMarkScribe(c, one));
         var empty = Caster(null, s => s[0][0] = 1);
-        Assert.Equal(ScribeResult.NotOnAnItem, CampRules.TryMarkScribe(ref empty, one));
+        Assert.Equal(ScribeResult.NotOnAnItem, CampRules.TryMarkScribe(empty, one));
     }
 
     [Fact]
