@@ -459,7 +459,8 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                     }
                     break;
             }
-            view.ScrollTo(canvas, fight, creature);
+            // cbtacts.pas:425-472: the view follows a creature the player moves when it is more than one cell from the middle.
+            view.ScrollTo(canvas, fight, creature, 1);
             PrintInfo(creature, actions);
             finished = actions.TurnOver;
         }

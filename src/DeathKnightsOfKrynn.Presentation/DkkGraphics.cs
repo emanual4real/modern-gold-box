@@ -109,6 +109,22 @@ public sealed class DkkGraphics
         return new IconImage(picture.PixelWidth, picture.Height, Recolor(picture.Frames[0], null));
     }
 
+    /// <summary>
+    /// maptiles.pas:LoadIconAnim('COMSPR', entry) (85-94) as gameinit.pas:225-226 loads the animation slot <paramref name="cell"/> (13 to 34, COMSPR
+    /// entry <c>cell - 13</c>): its pose <paramref name="half"/>, 0 or 1 (entry plus 128). Null when the archive has no such entry.
+    /// </summary>
+    public IconImage? LoadCombatPose(byte cell, byte half)
+    {
+        var archive = readArchive("COMSPR.DAX");
+        var entry = (byte)(cell - 13 + half * 128);
+        if (new DaxArchiveCodec().TryGetEntry(new DaxArchiveCodec().Read(archive), entry) is null)
+        {
+            return null;
+        }
+        var picture = pictures.Read(archive, entry);
+        return new IconImage(picture.PixelWidth, picture.Height, Recolor(picture.Frames[0], null));
+    }
+
     private DaxPicture? bigPicture;
     private int bigPictureId = -1;
 

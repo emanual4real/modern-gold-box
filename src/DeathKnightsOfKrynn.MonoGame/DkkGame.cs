@@ -205,7 +205,12 @@ public sealed class DkkGame : GoldBoxHost
         {
             control.Announce(canvas, played.Leadership[0]);
         }
-        control.TextDelayChanged = delay => session.Camp.TextDelay = delay;
+        cuePlayer = new CombatCuePlayer(text!, campPanel!, combatView) { TextDelay = session.Camp.TextDelay };
+        control.TextDelayChanged = delay =>
+        {
+            session.Camp.TextDelay = delay;
+            cuePlayer.TextDelay = delay;
+        };
         played.Manual = control;
         player!.Hold();
     }
@@ -241,20 +246,59 @@ public sealed class DkkGame : GoldBoxHost
     private const double FightStepMilliseconds = 250;
     private const double PoseMilliseconds = 100;
     private double poseTimer;
+    private CombatCuePlayer? cuePlayer;
+    private readonly List<DeathKnightsOfKrynn.Core.Combat.RoundCreature> pendingPoses = [];
+    private readonly Queue<DeathKnightsOfKrynn.Core.Combat.MissileFlight> flightsToPlay = new();
     private const double FightEndMilliseconds = 1000;
 
     private void AdvanceFight(double elapsed)
     {
         control?.Advance(canvas, elapsed);
+        // cbtacts.pas:CombatMoveCreature: the steps of the turn are shown first, the view following the creature.
+        if (combatView!.Stepping)
+        {
+            combatView.AdvanceSteps(canvas, fight!, elapsed);
+            if (combatView.Stepping)
+            {
+                return;
+            }
+            if (pendingPoses.Count > 0)
+            {
+                combatView.Posed = pendingPoses.ToList();
+                pendingPoses.Clear();
+                combatView.Draw(canvas, fight!);
+                poseTimer = PoseMilliseconds;
+            }
+            return;
+        }
         if (poseTimer > 0)
         {
             // cbtacts.pas:912, Delay(100): the attacker holds its second pose, then takes the first again (cbtacts.pas:956-957).
             poseTimer -= elapsed;
-            if (poseTimer <= 0)
+            if (poseTimer > 0)
             {
-                combatView!.Posed = [];
+                return;
+            }
+            combatView!.Posed = [];
+            combatView.Draw(canvas, fight!);
+        }
+        // cbtacts.pas:914-918: after the pose, the missile flies from the attacker to the defender, one after another.
+        if (combatView!.Flying || flightsToPlay.Count > 0)
+        {
+            if (!combatView.Flying)
+            {
+                combatView.BeginFlight(canvas, fight!, flightsToPlay.Dequeue());
+            }
+            if (!combatView.AdvanceFlight(canvas, fight!, elapsed) && flightsToPlay.Count == 0)
+            {
                 combatView.Draw(canvas, fight!);
             }
+            return;
+        }
+        // charhlp.pas:PrintCreatureMessage and PrintNameStringAnim: what the turn's effects said, and the flashes over the creatures.
+        if (cuePlayer!.Busy)
+        {
+            cuePlayer.Advance(canvas, fight!, elapsed);
             return;
         }
         if (control is { Announcing: true })
@@ -276,14 +320,27 @@ public sealed class DkkGame : GoldBoxHost
         }
         fightTimer = 0;
         var more = fight!.Step();
+        cuePlayer!.Queue(fight.TakeCues());
+        foreach (var missile in fight.TakeFlights())
+        {
+            flightsToPlay.Enqueue(missile);
+        }
         // PORT DEFECT: cbtacts.pas:911-912 draw the pose as the attack starts, before its rolls; it is shown here once the turn's step is done.
+        combatView!.QueueSteps(fight.TakeMoves());
         if (fight.TakePoses() is { Count: > 0 } posed)
         {
-            combatView!.Posed = posed.ToList();
-            combatView.Draw(canvas, fight);
-            poseTimer = PoseMilliseconds;
+            if (combatView.Stepping)
+            {
+                pendingPoses.AddRange(posed);
+            }
+            else
+            {
+                combatView.Posed = posed.ToList();
+                combatView.Draw(canvas, fight);
+                poseTimer = PoseMilliseconds;
+            }
         }
-        else if (control is not { InTurn: true })
+        else if (control is not { InTurn: true } && !combatView.Stepping)
         {
             combatView!.Draw(canvas, fight);
         }
@@ -298,6 +355,7 @@ public sealed class DkkGame : GoldBoxHost
         fight = null;
         fightEnding = false;
         combatView = null;
+        cuePlayer = null;
         control = null;
         DrawInterface();
         player!.Release(canvas);

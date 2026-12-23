@@ -1,0 +1,148 @@
+using DeathKnightsOfKrynn.Core.Combat;
+using DeathKnightsOfKrynn.Formats.Scripting;
+using ModernGoldBox.Presentation;
+
+namespace DeathKnightsOfKrynn.Presentation;
+
+/// <summary>
+/// Shows the messages and flashes the effects of a turn made (charhlp.pas:PrintCreatureMessage 1009-1027 and PrintNameStringAnim 1266-1305): the
+/// creature's name and its message in the panel on the right, an icon flashing over the creature as it shows, and the text delay after it.
+/// It never blocks: <see cref="Advance"/> is the clock.
+/// </summary>
+// PORT DEFECT: the source shows each message as the effect happens, in the middle of the turn; they are shown once the turn is done, after its
+// moves, attack pose and missile.
+// Unimplemented: the effect and damage sounds (gdconsts.pas:effectSound, damageSound; no DKK sound is wired).
+public sealed class CombatCuePlayer(CanvasText text, PartyPanel panel, CombatView view)
+{
+    private const byte LightGreen = 10;
+    private const byte White = 15;
+    private const int PanelColumn = 23;
+    private const int FirstRow = 10;
+    private const int LastColumn = 38;
+    private const int LastRow = 21;
+    private const double FlashFrameMilliseconds = 70;
+    private const byte EffectCell = 22;
+    private const byte DamageCell = 24;
+
+    private enum Phase
+    {
+        Idle,
+        Flash,
+        Wait,
+    }
+
+    private readonly Queue<CombatCue> queue = new();
+    private readonly MessageWindow window = new(text);
+    private Phase phase;
+    private CombatCue? current;
+    private double elapsed;
+    private double waitRemaining;
+    private int drawnFrame;
+    private bool messageUp;
+
+    /// <summary>GDVars.textDelay: a pause is this times 100 milliseconds, and an effect flash goes round this many times more than once.</summary>
+    public byte TextDelay { get; set; } = 4;
+
+    /// <summary>True while a cue is being shown or waits to be.</summary>
+    public bool Busy => queue.Count > 0 || phase != Phase.Idle;
+
+    public void Queue(IEnumerable<CombatCue> cues)
+    {
+        foreach (var cue in cues)
+        {
+            queue.Enqueue(cue);
+        }
+    }
+
+    public void Advance(IndexedCanvas canvas, FightSession fight, double milliseconds)
+    {
+        var budget = milliseconds;
+        while (true)
+        {
+            switch (phase)
+            {
+                case Phase.Idle:
+                    if (!queue.TryDequeue(out var cue))
+                    {
+                        if (messageUp)
+                        {
+                            // charhlp.pas:ClearMessageWindow (1029-1035).
+                            CanvasText.ClearRect(canvas, PanelColumn, FirstRow, LastColumn, LastRow);
+                            messageUp = false;
+                        }
+                        return;
+                    }
+                    Begin(canvas, fight, cue);
+                    break;
+                case Phase.Flash:
+                    elapsed += budget;
+                    budget = 0;
+                    var total = FlashFrames(current!) * FlashFrameMilliseconds;
+                    if (elapsed < total)
+                    {
+                        var frame = (int)(elapsed / FlashFrameMilliseconds);
+                        if (frame != drawnFrame)
+                        {
+                            drawnFrame = frame;
+                            view.DrawFlash(canvas, fight, current!.Creature!, current.Effect ? EffectCell : DamageCell, frame);
+                        }
+                        return;
+                    }
+                    // charhlp.pas:1301-1304: the view is drawn plain again; a damage flash (no repeats) then waits the text delay.
+                    view.Draw(canvas, fight);
+                    budget = elapsed - total;
+                    if (current!.Effect)
+                    {
+                        phase = Phase.Idle;
+                    }
+                    else
+                    {
+                        phase = Phase.Wait;
+                        waitRemaining = TextDelay * 100;
+                    }
+                    break;
+                default:
+                    if (budget < waitRemaining)
+                    {
+                        waitRemaining -= budget;
+                        return;
+                    }
+                    budget -= waitRemaining;
+                    phase = Phase.Idle;
+                    break;
+            }
+        }
+    }
+
+    // charhlp.pas:1283-1300: an effect flash goes round textDelay + 1 times, a damage flash once.
+    private int FlashFrames(CombatCue cue) => 4 * (cue.Effect ? TextDelay + 1 : 1);
+
+    private void Begin(IndexedCanvas canvas, FightSession fight, CombatCue cue)
+    {
+        current = cue;
+        if (cue.Creature is { } creature)
+        {
+            // charhlp.pas:1009-1027: the name on the first row, the message under it.
+            CanvasText.ClearRect(canvas, PanelColumn, FirstRow, LastColumn, LastRow);
+            panel.DisplayCreatureName(canvas, creature.Character, PanelColumn, FirstRow, false, DeathKnightsOfKrynn.Core.Input.InterfaceState.InCombat);
+            window.Print(canvas, PanelColumn, FirstRow + 1, LastColumn, LastRow, LightGreen, 0, true, cue.Text);
+            messageUp = true;
+        }
+        else if (cue.Text.Length > 0)
+        {
+            text.DisplayString(canvas, 0, MessageWindow.MessageRow, White, 0, cue.Text);
+        }
+        if (cue.Flash && cue.Creature is not null)
+        {
+            phase = Phase.Flash;
+            elapsed = 0;
+            drawnFrame = 0;
+            view.DrawFlash(canvas, fight, cue.Creature, cue.Effect ? EffectCell : DamageCell, 0);
+        }
+        else if (cue.Pause)
+        {
+            phase = Phase.Wait;
+            waitRemaining = TextDelay * 100;
+        }
+    }
+}
