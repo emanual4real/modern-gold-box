@@ -263,8 +263,8 @@ public sealed class ManualActions
         return fight.FindDamagingRangedWeapon(creature) && (fight.CountTargets(creature, 1) == 0 || fight.HasThrowableWeapon(creature));
     }
 
-    /// <summary>The name of the readied weapon (equipped[0]), or null when there is none (charhlp.pas:CombatPrintCreatureInfo, 1633-).</summary>
-    public string? WeaponName(RoundCreature creature) => fight.ReadiedWeapon(creature)?.Name;
+    /// <summary>The name of the readied weapon (equipped[0]), or null when there is none (charhlp.pas:CombatPrintCreatureInfo, 665-671), as PrintItemString builds it from the name ids (the stored Name field is not kept current).</summary>
+    public string? WeaponName(RoundCreature creature) => fight.ReadiedWeapon(creature) is { } weapon ? Core.Items.ItemNames.Build(weapon, false, false) : null;
 
     /// <summary>charhlp.pas:Guard (1455-1462): the creature's actions end and it guards.</summary>
     public bool Guard(RoundCreature creature) => TurnOver = CombatAi.Guard(creature, fight);
