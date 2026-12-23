@@ -97,7 +97,7 @@ public sealed class AttackResolver(
         unchecked
         {
             defender.AttacksTaken++;
-            var direction = CombatGeometry.DirTowardTarget(defender, attacker);
+            var direction = CombatDirections.DirTowardTarget(defender, attacker);
             var angle = (direction - (byte)defender.Facing + 8) % 8;
             if (angle > 4)
             {
@@ -121,7 +121,7 @@ public sealed class AttackResolver(
             defender.AttacksTaken > 1 &&
             finder.Distance(attacker, defender) < 2 &&
             (defender.Character.Appearance.IconDimensions & 0x7F) <= 1 &&
-            CombatGeometry.DirTowardTarget(attacker, defender) == (byte)defender.Facing;
+            CombatDirections.DirTowardTarget(attacker, defender) == (byte)defender.Facing;
     }
 
     /// <summary>
@@ -334,7 +334,7 @@ public sealed class AttackResolver(
             else
             {
                 if (defender.AttacksTaken > 1 &&
-                    CombatGeometry.DirTowardTarget(attacker, defender) == (byte)defender.Facing &&
+                    CombatDirections.DirTowardTarget(attacker, defender) == (byte)defender.Facing &&
                     defender.AttackAngles > 4)
                 {
                     modeCopy = true;
@@ -418,7 +418,7 @@ public sealed class AttackResolver(
         byte direction = 0;
         if (defender.AttacksTaken < 2 && !fromBehind)
         {
-            direction = CombatGeometry.DirTowardTarget(defender, attacker);
+            direction = CombatDirections.DirTowardTarget(defender, attacker);
             defender.Facing = (GridDirection)((direction + 4) % 8);
         }
         else if (services.IconVisible(defender))
@@ -435,7 +435,7 @@ public sealed class AttackResolver(
             defender.Facing = (GridDirection)direction;
         }
 
-        direction = CombatGeometry.DirTowardTarget(attacker, defender);
+        direction = CombatDirections.DirTowardTarget(attacker, defender);
         attacker.Facing = (GridDirection)direction;
         attacker.Target = defender;
         if (weapon is not null)

@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
@@ -43,7 +44,7 @@ public static class CombatDamageService
         ArgumentNullException.ThrowIfNull(defender);
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
         if (!defender.Character.HasEffect(KnownEffectIds.ZapAttacker) ||
-            CombatGeometry.ChebyshevDistance(attacker.Position, defender.Position) >= 2)
+            CombatPositionGeometry.ChebyshevDistance(attacker.Position, defender.Position) >= 2)
         {
             return null;
         }

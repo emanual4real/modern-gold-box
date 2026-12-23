@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
@@ -949,7 +950,7 @@ public sealed class CombatSpellCommand
         CombatantState target,
         SpellId spell)
     {
-        var facing = (byte)CombatGeometry.DirectionToward(
+        var facing = (byte)CombatPositionGeometry.DirectionToward(
             caster.Position,
             target.Position);
         return
@@ -984,7 +985,7 @@ public sealed class CombatSpellCommand
         CombatPosition targetPosition,
         SpellId spell)
     {
-        var facing = (byte)CombatGeometry.DirectionToward(
+        var facing = (byte)CombatPositionGeometry.DirectionToward(
             caster.Position,
             targetPosition);
         return

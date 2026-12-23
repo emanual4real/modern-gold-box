@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
@@ -79,7 +80,7 @@ public sealed class CombatAiPolicy
             .Where(candidate =>
                 candidate.IsInPlay &&
                 candidate.Side != combatant.Side)
-            .OrderBy(candidate => CombatGeometry.ChebyshevDistance(
+            .OrderBy(candidate => CombatPositionGeometry.ChebyshevDistance(
                 combatant.Position,
                 candidate.Position))
             .FirstOrDefault();
@@ -197,7 +198,7 @@ public sealed class CombatAiPolicy
         }
 
         if (CombatActionPolicy.CanAttack(combatant) &&
-            CombatGeometry.ChebyshevDistance(
+            CombatPositionGeometry.ChebyshevDistance(
                 combatant.Position,
                 target.Position) == 1)
         {

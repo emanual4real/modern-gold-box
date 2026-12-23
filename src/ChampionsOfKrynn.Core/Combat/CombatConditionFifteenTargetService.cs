@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
@@ -33,7 +34,7 @@ public sealed class CombatConditionFifteenTargetService
                 .Where(candidate =>
                     candidate.IsInPlay &&
                     candidate.Side != emitter.Side &&
-                    CombatGeometry.ChebyshevDistance(
+                    CombatPositionGeometry.ChebyshevDistance(
                         emitter.Position,
                         candidate.Position) <= 1)
                 .ToList();

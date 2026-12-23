@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
@@ -2344,7 +2345,7 @@ public sealed class CombatScreenSession
         var current = Current!;
         CombatAttackResult outcome;
         var distance =
-            CombatGeometry.ChebyshevDistance(
+            CombatPositionGeometry.ChebyshevDistance(
                 current.Position,
                 target.Position);
         var usedRangedAttack = current.PrimaryWeapon is

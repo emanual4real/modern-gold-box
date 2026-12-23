@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using Krynn.Core.Moons;
 using ChampionsOfKrynn.Core.Characters;
@@ -1279,14 +1280,14 @@ public sealed class CombatSession
     {
         var attackerState = Find(attacker);
         var defenderState = Find(defender);
-        var attackDirection = CombatGeometry.DirectionToward(
+        var attackDirection = CombatPositionGeometry.DirectionToward(
             defenderState.Position,
             attackerState.Position);
         defenderState.FlankCount = checked((byte)(defenderState.FlankCount + 1));
         defenderState.FlankSpread = checked((byte)(
             (defenderState.FlankSpread +
                 CombatGeometry.FacingAngle(defenderState.Facing, attackDirection)) & 7));
-        attackerState.Facing = CombatGeometry.DirectionToward(
+        attackerState.Facing = CombatPositionGeometry.DirectionToward(
             attackerState.Position,
             defenderState.Position);
     }
@@ -1958,7 +1959,7 @@ public sealed class CombatSession
                 candidate.IsInPlay &&
                 !ReferenceEquals(candidate, exploded) &&
                 candidate.Character.Status != CreatureStatus.Exploded &&
-                CombatGeometry.ChebyshevDistance(
+                CombatPositionGeometry.ChebyshevDistance(
                     exploded.Position,
                     candidate.Position) <= 1))
             {
@@ -2249,7 +2250,7 @@ public sealed class CombatSession
         var neighbours = combatants.Where(candidate =>
             candidate.IsInPlay &&
             !ReferenceEquals(candidate, owner) &&
-            CombatGeometry.ChebyshevDistance(owner.Position, candidate.Position) <= 1)
+            CombatPositionGeometry.ChebyshevDistance(owner.Position, candidate.Position) <= 1)
             .ToArray();
         KillCreature(owner, CreatureStatus.Gone, "explodes!");
         owner.Target = null;
@@ -2832,7 +2833,7 @@ public sealed class CombatSession
         CombatPosition from,
         CombatPosition to)
     {
-        var direction = CombatGeometry.DirectionToward(from, to);
+        var direction = CombatPositionGeometry.DirectionToward(from, to);
         var difference = ((byte)direction - (byte)facing + 8) & 7;
         return difference <= 2 || difference >= 6;
     }

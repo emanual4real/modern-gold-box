@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -1128,7 +1129,7 @@ public sealed class CombatAttackCommand
         fromBehind ||
         defender.FlankCount > 1 &&
         defender.FlankSpread > 4 &&
-        CombatGeometry.DirectionToward(
+        CombatPositionGeometry.DirectionToward(
             attacker.Position,
             defender.Position) == defender.Facing;
 
@@ -1154,12 +1155,12 @@ public sealed class CombatAttackCommand
         CombatantState defender,
         bool fromBehind)
     {
-        attacker.Facing = CombatGeometry.DirectionToward(
+        attacker.Facing = CombatPositionGeometry.DirectionToward(
             attacker.Position,
             defender.Position);
         if (!fromBehind && defender.FlankCount < 2)
         {
-            defender.Facing = CombatGeometry.DirectionToward(
+            defender.Facing = CombatPositionGeometry.DirectionToward(
                 defender.Position,
                 attacker.Position);
         }
@@ -1185,7 +1186,7 @@ public sealed class CombatAttackCommand
             defender.FlankCount > 1 &&
             IsAdjacent(attacker.Position, defender.Position) &&
             (defender.Character.Appearance.IconDimensions & 0x7f) <= 1 &&
-            CombatGeometry.DirectionToward(
+            CombatPositionGeometry.DirectionToward(
                 attacker.Position,
                 defender.Position) == defender.Facing;
     }
@@ -1392,7 +1393,7 @@ public sealed class CombatAttackCommand
         // local itemPlus is never set and holds whatever the stack held.
         // C# has no uninitialized locals, so the port reads 0.
         var itemPlus = unchecked((byte)(attacker.PrimaryWeapon?.Plus ?? 0));
-        var melee = CombatGeometry.ChebyshevDistance(
+        var melee = CombatPositionGeometry.ChebyshevDistance(
             attacker.Position,
             target.Position) < 2;
         var character = attacker.Character;

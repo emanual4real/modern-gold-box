@@ -333,8 +333,8 @@ internal sealed class FightAiServices(
     // leaves arenaLoc[0], never set. C# has no such read; a missing target is taken to stand on cell (0, 0).
     public byte DirectionToward(RoundCreature creature, RoundCreature? target) =>
         target is null
-            ? CombatGeometry.DirTowardTarget(creature.X, creature.Y, 0, 0)
-            : CombatGeometry.DirTowardTarget(creature, target);
+            ? CombatDirections.DirTowardTarget(creature.X, creature.Y, 0, 0)
+            : CombatDirections.DirTowardTarget(creature, target);
 
     // cbtacts.pas:541-562 AttemptFlee: with no enemy in reach the creature gets away; otherwise when the fastest enemy is slower
     // than it, or as fast and a die of two comes up 1. Getting away puts it out of play as Running; either way its actions end.

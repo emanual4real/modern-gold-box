@@ -144,7 +144,7 @@ public sealed class AttackResolverTests
     [InlineData(-1, -1, 7)]
     [InlineData(0, 0, 0)]
     public void DirTowardTargetFindsTheCone(int dx, int dy, int expected) =>
-        Assert.Equal(expected, CombatGeometry.DirTowardTarget(10, 10, 10 + dx, 10 + dy));
+        Assert.Equal(expected, CombatDirections.DirTowardTarget(10, 10, 10 + dx, 10 + dy));
 
     [Fact]
     public void NoteAttackDirectionCountsTheAttackAndItsAngle()

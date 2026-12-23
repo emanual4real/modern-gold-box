@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
@@ -112,7 +113,7 @@ public sealed class ShockingGraspSpellTests
         var (session, cast, caster, target) = CreateCast(3);
         target.FlankCount = 2;
         target.FlankSpread = 5;
-        target.Facing = CombatGeometry.DirectionToward(
+        target.Facing = CombatPositionGeometry.DirectionToward(
             caster.Position,
             target.Position);
         target.RearArmorClass = 30;

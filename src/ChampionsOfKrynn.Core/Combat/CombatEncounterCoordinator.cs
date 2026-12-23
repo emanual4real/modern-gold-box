@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -693,7 +694,7 @@ public sealed class CombatEncounterCoordinator
                 session.Combatants.Any(candidate =>
                     candidate.IsInPlay &&
                     candidate.Side != actor.Side &&
-                    CombatGeometry.ChebyshevDistance(
+                    CombatPositionGeometry.ChebyshevDistance(
                         actor.Position,
                         candidate.Position) == 1);
             var swap = equipment.Apply(
@@ -1288,7 +1289,7 @@ public sealed class CombatEncounterCoordinator
     {
         var target = session.GetCombatant(RequireTarget(decision));
         var direction =
-            (byte)CombatGeometry.DirectionToward(
+            (byte)CombatPositionGeometry.DirectionToward(
                 actor.Position,
                 target.Position);
         CombatAiStepResult? step = null;

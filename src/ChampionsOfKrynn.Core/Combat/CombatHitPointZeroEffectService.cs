@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
@@ -201,7 +202,7 @@ public sealed class CombatHitPointZeroEffectService
         if (session.IsExplosionBusy ||
             attacker.QueuedSpell is not null ||
             attacker.PrimaryWeapon is { Ranged: true } ||
-            CombatGeometry.ChebyshevDistance(
+            CombatPositionGeometry.ChebyshevDistance(
                 attacker.Position,
                 defender.Position) != 1)
         {

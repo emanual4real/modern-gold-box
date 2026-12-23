@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
@@ -133,7 +134,7 @@ public sealed class CauseSeriousWoundsSpellTests
             presentation => presentation.Kind ==
                 SpellPresentationEventKind.CasterFacesTarget);
         Assert.Equal(
-            (byte)CombatGeometry.DirectionToward(
+            (byte)CombatPositionGeometry.DirectionToward(
                 caster.Position,
                 target.Position),
             facing.IconFacing);

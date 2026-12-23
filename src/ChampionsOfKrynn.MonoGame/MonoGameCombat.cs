@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -2337,7 +2338,7 @@ public sealed class MonoGameCombat
             : null;
         var direction = target is null
             ? (byte)0
-            : (byte)CombatGeometry.DirectionToward(
+            : (byte)CombatPositionGeometry.DirectionToward(
                 actorCombatant.Position,
                 target.Position);
         var cue = presentationCues.Create(

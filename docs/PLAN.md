@@ -214,6 +214,9 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
   assembled data image plus its `SoundCommandMap`), and `ModernGoldBox.MonoGame` holds `SoundEffectsOutput`, which
   plays the commands. A game supplies only its data and command numbers (CoK and DKK number the silence and enable
   commands differently). `tools/emit_sound_driver.py` generates a game's data class from its `sounddrv.asm`.
+- Done 2026-12-23: `CombatFacing` and the direction math (`CombatGeometry`: direction toward a target, opposite,
+  facing angle, distance) are in `Krynn.Core.Combat`; charhlp.pas DirTowardTarget is the same cone test in CoK and
+  DKK. CoK's `CombatPositionGeometry` and DKK's `CombatDirections` only adapt their own position types.
 - Done 2026-12-23: CoK's caster-level moon is passed as an `IRobeMoonSource`
   (no process-wide static). `CombatSession.RobeMoon` carries it in combat (the
   script handler reads the zone 0 moon words); the camp spell command gets it

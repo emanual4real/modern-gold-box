@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
@@ -1394,7 +1395,7 @@ public sealed class CombatSessionTests
     {
         Assert.Equal(
             expected,
-            CombatGeometry.DirectionToward(new(fromX, fromY), new(toX, toY)));
+            CombatPositionGeometry.DirectionToward(new(fromX, fromY), new(toX, toY)));
     }
 
     [Fact]

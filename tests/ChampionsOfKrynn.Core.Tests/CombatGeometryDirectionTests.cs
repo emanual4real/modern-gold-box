@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat;
 
 namespace ChampionsOfKrynn.Core.Tests;
@@ -20,7 +21,7 @@ public sealed class CombatGeometryDirectionTests
     {
         Assert.Equal(
             expected,
-            CombatGeometry.DirectionToward(
+            CombatPositionGeometry.DirectionToward(
                 new(20, 12),
                 new(targetX, targetY)));
     }
@@ -37,7 +38,7 @@ public sealed class CombatGeometryDirectionTests
                 {
                     Assert.Equal(
                         CombatFacing.North,
-                        CombatGeometry.DirectionToward(
+                        CombatPositionGeometry.DirectionToward(
                             origin,
                             new(20, 12)));
                     continue;
@@ -46,7 +47,7 @@ public sealed class CombatGeometryDirectionTests
                 var expected = ReferenceDirection(dx, dy);
                 Assert.Equal(
                     expected,
-                    CombatGeometry.DirectionToward(
+                    CombatPositionGeometry.DirectionToward(
                         origin,
                         new(20 + dx, 12 + dy)));
             }

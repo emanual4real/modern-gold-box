@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -116,7 +117,7 @@ public sealed class CombatDefenderDamageEffectService
                 damage = ApplyHolyWater(attacker, defender, damage);
             }
             else if (effectId == KnownEffectIds.ZapAttacker &&
-                CombatGeometry.ChebyshevDistance(
+                CombatPositionGeometry.ChebyshevDistance(
                     attacker.Position,
                     defender.Position) < 2)
             {
@@ -154,7 +155,7 @@ public sealed class CombatDefenderDamageEffectService
         ArgumentNullException.ThrowIfNull(defender);
         ArgumentNullException.ThrowIfNull(events);
         if (attacker.PrimaryWeapon is null ||
-            CombatGeometry.ChebyshevDistance(
+            CombatPositionGeometry.ChebyshevDistance(
                 attacker.Position,
                 defender.Position) <= 1 ||
             random.Next(1, 100) > chance)

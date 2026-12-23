@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
@@ -114,7 +115,7 @@ public static class CombatComputerViewRules
         CombatPosition target)
     {
         ArgumentNullException.ThrowIfNull(viewport);
-        var (stepX, stepY) = CombatGeometry.DirectionToward(
+        var (stepX, stepY) = CombatPositionGeometry.DirectionToward(
                 attacker,
                 target) switch
             {

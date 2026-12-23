@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -38,7 +39,7 @@ public sealed class CastOneSideTargetSelector
                  !targets.Any(enemy =>
                      enemy.Side != target.Side &&
                      enemy.IsInPlay &&
-                     CombatGeometry.ChebyshevDistance(
+                     CombatPositionGeometry.ChebyshevDistance(
                          enemy.Position,
                          target.Position) <= 1))
                     ? target

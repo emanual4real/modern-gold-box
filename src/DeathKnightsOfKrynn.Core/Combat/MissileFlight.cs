@@ -79,7 +79,7 @@ public sealed record MissileFlight(
     // line in the view as it stands (CombatView centres the view on a shot that is out of it).
     public static MissileFlight? Plan(byte itemType, RoundCreature attacker, RoundCreature defender)
     {
-        var direction = CombatGeometry.DirTowardTarget(attacker.X, attacker.Y, defender.X, defender.Y);
+        var direction = CombatDirections.DirTowardTarget(attacker.X, attacker.Y, defender.X, defender.Y);
         var (frames, pace, sounds) = Describe(itemType, direction);
         return PlanPath(frames, pace, sounds, attacker.X, attacker.Y, defender.X, defender.Y, null);
     }

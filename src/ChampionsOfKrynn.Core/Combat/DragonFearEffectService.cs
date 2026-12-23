@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Core;
@@ -51,7 +52,7 @@ public sealed class DragonFearEffectService
                 .Where(candidate =>
                     candidate.IsInPlay &&
                     candidate.Side != dragon.Side &&
-                    CombatGeometry.ChebyshevDistance(
+                    CombatPositionGeometry.ChebyshevDistance(
                         dragon.Position,
                         candidate.Position) <= 1)
                 .ToList();

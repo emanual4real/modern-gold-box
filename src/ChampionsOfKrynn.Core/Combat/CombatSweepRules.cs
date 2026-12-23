@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -15,7 +16,7 @@ public static class CombatSweepRules
         var attacks = attacker.GetAttacksRemaining(1);
         if (attacks >= attacker.SweepBudget ||
             defender.Character.Progression.HighestLevel != 0 ||
-            CombatGeometry.ChebyshevDistance(
+            CombatPositionGeometry.ChebyshevDistance(
                 attacker.Position,
                 defender.Position) != 1)
         {

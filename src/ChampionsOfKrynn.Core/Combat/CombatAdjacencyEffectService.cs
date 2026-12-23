@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ModernGoldBox.Core;
@@ -29,7 +30,7 @@ public sealed class CombatAdjacencyEffectService
             candidate.IsInPlay &&
             !ReferenceEquals(candidate, emitter) &&
             candidate.Side != emitter.Side &&
-            CombatGeometry.ChebyshevDistance(
+            CombatPositionGeometry.ChebyshevDistance(
                 emitter.Position,
                 candidate.Position) <= 1);
         if (target is null)
@@ -80,7 +81,7 @@ public sealed class CombatAdjacencyEffectService
         var neighbours = session.Combatants.Where(candidate =>
                 candidate.IsInPlay &&
                 !ReferenceEquals(candidate, emitter) &&
-                CombatGeometry.ChebyshevDistance(
+                CombatPositionGeometry.ChebyshevDistance(
                     emitter.Position,
                     candidate.Position) <= 1)
             .ToArray();

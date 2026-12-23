@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Core;
@@ -39,7 +40,7 @@ public sealed class CastOneSideService
         var collected = session.Combatants
             .Where(target =>
                 target.IsInPlay &&
-                CombatGeometry.ChebyshevDistance(
+                CombatPositionGeometry.ChebyshevDistance(
                     caster.Position,
                     target.Position) <= range)
             .ToArray();

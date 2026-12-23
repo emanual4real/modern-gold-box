@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
@@ -122,7 +123,7 @@ public static class CombatAttackMessageBuilder
         byte FlightDirection(CombatAttackFrameEvent frame) =>
             positionOf?.Invoke(frame.Attacker) is { } from &&
             positionOf(frame.Defender) is { } to
-                ? (byte)CombatGeometry.DirectionToward(from, to)
+                ? (byte)CombatPositionGeometry.DirectionToward(from, to)
                 : (byte)0;
         void Fly(CombatAttackFrameEvent frame, CombatMissilePresentation flight)
         {

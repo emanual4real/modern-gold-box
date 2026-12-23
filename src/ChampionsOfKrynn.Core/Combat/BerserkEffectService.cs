@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 namespace ChampionsOfKrynn.Core.Combat;
 
 public static class BerserkEffectService
@@ -29,7 +30,7 @@ public static class BerserkEffectService
         selected ??= session.Combatants.FirstOrDefault(candidate =>
             candidate.IsInPlay &&
             candidate.Side != target.Side &&
-            CombatGeometry.ChebyshevDistance(
+            CombatPositionGeometry.ChebyshevDistance(
                 target.Position,
                 candidate.Position) <= 1);
         if (selected is not null)
