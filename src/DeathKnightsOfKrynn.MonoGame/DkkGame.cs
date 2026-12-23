@@ -91,8 +91,8 @@ public sealed class DkkGame : GoldBoxHost
     /// GDVars.soundMode as gameboot.pas:187-194 leaves it, for the key that toggles it: Off, Tandy, Speaker, or one of the cards whose
     /// mode the key cannot turn back on (CMS and AdLib).
     /// </summary>
-    // SOURCE DEFECT: gameio.pas:129-135 turn sound back on only from a saved Tandy or speaker mode, so a game on CMS or AdLib (the default
-    // card here is AdLib) is muted for good by one Ctrl-S; kept, as the source does it.
+    // PORT DEFECT: gameio.pas:129-135 turn sound back on only from a saved Tandy or speaker mode, so a game on CMS or AdLib is muted for good
+    // by one Ctrl-S; user decision 2026-12-23: Ctrl-S works for every card (see GameKeyRules.Apply).
     // SOURCE DEFECT: gameio.pas:136-141 flip musicOn, which nothing else reads (gameinit.pas:208): Ctrl-U only shuts the music driver
     // down, and the music that follows plays as before; kept.
     // SOURCE DEFECT: gameio.pas:131-132 and 135 name the commands soundOff (0) and soundOn (1), but sounddrv.pas:57-58 and 51-53 make 0 the
