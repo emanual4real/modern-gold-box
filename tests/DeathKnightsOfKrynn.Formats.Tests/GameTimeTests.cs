@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
@@ -60,13 +61,13 @@ public sealed class GameTimeTests
     [Fact]
     public void MoonAtItsLimitStepsItsPhaseAndDrawsTheSymbol()
     {
-        var moons = new MoonCalendar();
+        var moons = new MoonCalendar([277, 269, 273]);
         moons.Counter[1] = 1;
         var drawn = new List<(int, int)>();
         moons.Step((column, symbol) => drawn.Add((column, symbol)));
         Assert.Equal(1, moons.Phase[1]);
         Assert.Equal(0, moons.Counter[1]);
-        Assert.Equal([(19, 1 + 13 + 256)], drawn);
+        Assert.Equal([(19, 1 + 269)], drawn);
         moons.Phase[1] = 3;
         moons.Counter[1] = 1;
         moons.Step();

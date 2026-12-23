@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Magic;
@@ -49,46 +50,6 @@ public interface IClockBacking
     byte Read(int slot);
 
     void Write(int slot, byte value);
-}
-
-/// <summary>The three moons: GDVars.zone0^.ecl day counters and the phases (gametime.pas:ClockDisplay).</summary>
-public sealed class MoonCalendar
-{
-    private static readonly byte[] Limit = [8, 1, 6];
-    private static readonly byte[] SymbolBase = [21, 13, 17];
-    private static readonly byte[] Column = [8, 19, 30];
-
-    public byte[] Counter { get; } = new byte[3];
-
-    public byte[] Phase { get; } = new byte[3];
-
-    /// <summary>zone0^.ecl[robeOrder + $4CF8] (camp.pas:355): the phases at $4CF9..$4CFB, then the day counters at $4CFC; 0 beyond.</summary>
-    public byte RobeMoon(int robeOrder) => robeOrder switch
-    {
-        >= 1 and <= 3 => Phase[robeOrder - 1],
-        >= 4 and <= 6 => Counter[robeOrder - 4],
-        _ => 0,
-    };
-
-    /// <summary>Steps each moon: at its limit the counter restarts and the phase steps through 0..3, and the symbol is drawn in the top border.</summary>
-    /// <param name="drawSymbol">Put8x8Sym(column, 0, symbol + 256): the border redraw.</param>
-    // Unimplemented: the border redraw is the callback; none is made without one.
-    public void Step(Action<int, int>? drawSymbol = null)
-    {
-        for (var moon = 0; moon < 3; moon++)
-        {
-            if (Counter[moon] >= Limit[moon])
-            {
-                Phase[moon] = Phase[moon] >= 3 ? (byte)0 : (byte)(Phase[moon] + 1);
-                drawSymbol?.Invoke(Column[moon], Phase[moon] + SymbolBase[moon] + 256);
-                Counter[moon] = 0;
-            }
-            else
-            {
-                Counter[moon]++;
-            }
-        }
-    }
 }
 
 /// <summary>
@@ -152,7 +113,8 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     /// <summary>GDVars.restTime.</summary>
     public ushort[] RestTime { get; } = new ushort[7];
 
-    public MoonCalendar Moons { get; } = new();
+    /// <summary>The three moons (Krynn.Core); DKK's border symbols are 277, 269 and 273 (gametime.pas ClockDisplay: base + 256).</summary>
+    public MoonCalendar Moons { get; } = new([277, 269, 273]);
 
     /// <summary>GDVars.effectsRunning[1..]: whether a member has an effect that is still running (1 per member).</summary>
     public bool[] EffectsRunning { get; } = new bool[32];

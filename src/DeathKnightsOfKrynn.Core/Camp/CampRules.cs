@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Magic;
 
@@ -294,12 +295,7 @@ public static class CampRules
         var bonus = 0;
         if (character.Progression.ClassLevels[Mage] > 0 && character.Identity.RobeOrder > 0)
         {
-            bonus = robeMoonPhase switch
-            {
-                1 => 1,
-                2 => 2,
-                _ => 0,
-            };
+            bonus = MoonCalendar.BonusSpells(robeMoonPhase);
             if (bonus > 0)
             {
                 for (var level = 1; level <= 8; level++)
