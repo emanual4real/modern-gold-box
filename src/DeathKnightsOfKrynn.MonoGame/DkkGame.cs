@@ -252,6 +252,7 @@ public sealed class DkkGame : GoldBoxHost
                 if (picture.Id < 112)
                 {
                     lastPicture = session.Graphics.LoadPicture(picture.Id);
+                    pictureFrame = 1;
                     if (lastPicture is not null)
                     {
                         // Portrait.DisplayImageBuf(3, 3, True, frames[1]): cell (3, 3), counted from 1 like ShowPic (1, 1) at pixel (8, 8), is pixel (24, 24): the inside of the frame. Only frame 1 is drawn.
@@ -267,6 +268,9 @@ public sealed class DkkGame : GoldBoxHost
                         DrawCursor();
                     }
                 }
+                break;
+            case CommandEvent { Opcode: 0x2D, Values: [var address, ..] }:
+                CallRoutine(address);
                 break;
             case CommandEvent { Opcode: 0x3D }:
                 // eclvm.pas:EclClearBox (1272-1284) clears bigPictureShown.
@@ -291,6 +295,35 @@ public sealed class DkkGame : GoldBoxHost
                 break;
         }
     }
+
+    // eclvm.pas:EclCall (1358-1385): the engine routines a script calls by address.
+    // Unimplemented: the step and fireball sounds ($3204).
+    private void CallRoutine(ushort address)
+    {
+        switch ((ushort)(address - 0x7FFF))
+        {
+            case 0xADCC:
+                // eclmenu.pas:UpdateEclDisplay (927-944): the map view is drawn again.
+                // PORT DEFECT: the source redraws only when a picture, sprite, wall colors, a move or the sky changed; the port always does.
+                if (interfaceDrawn)
+                {
+                    RedrawView();
+                }
+                break;
+            case 0xE804:
+                // The next frame of the picture box's animation, then PauseOnly (a text delay of tenths of a second).
+                if (lastPicture is { } picture)
+                {
+                    pictureFrame %= picture.Frames.Count;
+                    canvas.Draw(picture.Frames[pictureFrame], picture.PixelWidth, picture.Height, 24, 24);
+                    pictureFrame++;
+                }
+                player?.Pause(session.TextDelay * 100);
+                break;
+        }
+    }
+
+    private int pictureFrame;
 
     // eclvm.pas:EclCombat (no monsters): Shop.ShopMainMenu, Temple.TempleMainMenu or Vault.PoolVault runs, and the script goes on after it.
     // Unimplemented: the picture behind the screens (A5); the exploration view stands in for it.

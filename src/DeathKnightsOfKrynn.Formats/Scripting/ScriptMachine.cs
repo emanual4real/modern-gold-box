@@ -1489,8 +1489,9 @@ public sealed class ScriptMachine
         switch ((ushort)(address - 0x7FFF))
         {
             case 0xADCC:
+                // eclmenu.pas:UpdateEclDisplay: the host redraws the view.
                 RefreshView();
-                return null;
+                return Command(0x2D, [address]);
             case 0x401F:
                 MoveForward();
                 return null;

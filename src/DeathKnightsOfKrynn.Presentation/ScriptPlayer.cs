@@ -171,6 +171,13 @@ public sealed class ScriptPlayer
         }
     }
 
+    /// <summary>The script waits the given time (textrend.pas:PauseOnly).</summary>
+    public void Pause(double milliseconds)
+    {
+        delayRemaining = milliseconds;
+        wait = Wait.Delay;
+    }
+
     /// <summary>Time passes: the delay of a script runs out.</summary>
     public void Advance(IndexedCanvas canvas, double elapsedMilliseconds)
     {
