@@ -1213,8 +1213,47 @@ public sealed class DkkGame : GoldBoxHost
         {
             colors[index] = EgaPalette.Color(canvas.Pixels[index]);
         }
+        DrawMouseCursor();
         texture.SetData(colors);
         spriteBatch.Draw(texture, Vector2.Zero, Color.White);
+    }
+
+    // gameinit.pas:64-78: with a mouse the game shows its own arrow (DkkMouseCursor) over the screen; the system pointer is hidden while it
+    // is over the game's frame and shown again outside it, in the border around a scaled frame.
+    // PORT DEFECT: the source hides the pointer while it redraws (Mouse.HideMouse in blit.pas and border.pas) and the driver redraws it
+    // when it moves; here it is drawn on top of every frame, so it never flickers or leaves a trace.
+    private void DrawMouseCursor()
+    {
+        var (frameX, frameY, frameWidth, frameHeight) = FrameBounds();
+        var mouse = WindowPointer.GetState();
+        var inside = frameWidth > 0 && frameHeight > 0
+            && mouse.X >= frameX && mouse.X < frameX + frameWidth && mouse.Y >= frameY && mouse.Y < frameY + frameHeight;
+        IsMouseVisible = !inside;
+        if (!inside)
+        {
+            return;
+        }
+        var cursor = DkkMouseCursor.Arrow;
+        var left = ((mouse.X - frameX) * canvas.Width / frameWidth) - cursor.HotX;
+        var top = ((mouse.Y - frameY) * canvas.Height / frameHeight) - cursor.HotY;
+        for (var row = 0; row < MouseCursorMask.Size; row++)
+        {
+            var y = top + row;
+            if (y < 0 || y >= canvas.Height)
+            {
+                continue;
+            }
+            for (var column = 0; column < MouseCursorMask.Size; column++)
+            {
+                var x = left + column;
+                if (x < 0 || x >= canvas.Width || !cursor.Covers(column, row))
+                {
+                    continue;
+                }
+                var at = (y * canvas.Width) + x;
+                colors[at] = EgaPalette.Color(cursor.Apply(column, row, canvas.Pixels[at], 15));
+            }
+        }
     }
 
     protected override void UnloadContent()

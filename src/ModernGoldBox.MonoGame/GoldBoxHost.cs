@@ -81,14 +81,16 @@ public abstract class GoldBoxHost : Game
     }
 
     /// <summary>Where the frame is in the window, for drawing and for the mouse.</summary>
-    protected (int X, int Y, int Width, int Height) FrameBounds() =>
-        displayOptions.IntegerScaling
-            ? displayLayout.Fit(
-                MonoGameTextScreen.Width,
-                MonoGameTextScreen.Height,
-                GraphicsDevice.Viewport.Width,
-                GraphicsDevice.Viewport.Height)
-            : (0, 0, GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
+    // The window's backbuffer, not GraphicsDevice.Viewport: while DrawFrame runs, the 320x200 frame is the render target, so the viewport
+    // is the frame's own size and anything placed by the pointer there (the mouse arrow) landed in the wrong spot.
+    protected (int X, int Y, int Width, int Height) FrameBounds()
+    {
+        var width = GraphicsDevice.PresentationParameters.BackBufferWidth;
+        var height = GraphicsDevice.PresentationParameters.BackBufferHeight;
+        return displayOptions.IntegerScaling
+            ? displayLayout.Fit(MonoGameTextScreen.Width, MonoGameTextScreen.Height, width, height)
+            : (0, 0, width, height);
+    }
 
     private ButtonState debugPreviousLeft;
 
