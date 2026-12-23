@@ -12,24 +12,16 @@ public sealed class MusicDriverPlayer
     public const byte ScoreSlot = 2;
 
     private readonly object gate = new();
-    private readonly IMusicDevice device;
     private readonly ResidentSoundDriver driver;
-    private readonly double deviceSamplesPerTick;
-    private readonly double deviceSamplesPerOutputSample;
-    private double tickAccumulator;
-    private double sourcePosition = 1.0;
-    private short previous;
-    private short current;
+    private readonly MusicRenderer renderer;
 
     public MusicDriverPlayer(ReadOnlySpan<byte> driverImage, IMusicDevice device, int outputSampleRate)
     {
         ArgumentNullException.ThrowIfNull(device);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(outputSampleRate);
-        this.device = device;
         driver = new ResidentSoundDriver(driverImage, device);
+        renderer = new MusicRenderer(device, ResidentSoundDriver.TicksPerSecond, driver.Tick, outputSampleRate);
         OutputSampleRate = outputSampleRate;
-        deviceSamplesPerTick = device.SampleRate / ResidentSoundDriver.TicksPerSecond;
-        deviceSamplesPerOutputSample = device.SampleRate / outputSampleRate;
     }
 
     public int OutputSampleRate { get; }
@@ -59,30 +51,7 @@ public sealed class MusicDriverPlayer
     {
         lock (gate)
         {
-            for (var index = 0; index < destination.Length; index++)
-            {
-                while (sourcePosition >= 1.0)
-                {
-                    previous = current;
-                    current = NextDeviceSample();
-                    sourcePosition -= 1.0;
-                }
-
-                destination[index] = (short)Math.Round(previous + ((current - previous) * sourcePosition));
-                sourcePosition += deviceSamplesPerOutputSample;
-            }
+            renderer.Render(destination);
         }
-    }
-
-    private short NextDeviceSample()
-    {
-        tickAccumulator += 1.0;
-        if (tickAccumulator >= deviceSamplesPerTick)
-        {
-            tickAccumulator -= deviceSamplesPerTick;
-            driver.Tick();
-        }
-
-        return device.Generate();
     }
 }

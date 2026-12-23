@@ -44,6 +44,18 @@ public sealed class Cpu8086
         this.ports = ports ?? throw new ArgumentNullException(nameof(ports));
     }
 
+    /// <summary>
+    /// Handles software interrupts the host answers itself, such as BIOS services. Return true when the interrupt was
+    /// handled; otherwise the interrupt is taken through the vector table, as on the real CPU.
+    /// </summary>
+    public Func<byte, Cpu8086, bool>? InterruptHook { get; set; }
+
+    /// <summary>
+    /// Polled between instructions of <see cref="CallFar"/> while interrupts are enabled: a vector to take, such as a
+    /// timer tick the program is waiting for, or null.
+    /// </summary>
+    public Func<byte?>? InterruptSource { get; set; }
+
     public ushort IP { get; set; }
 
     public bool CarryFlag { get; set; }
@@ -139,6 +151,11 @@ public sealed class Cpu8086
                     $"Step budget of {stepBudget} exhausted",
                     segments[CS],
                     IP);
+            }
+
+            if (InterruptFlag && InterruptSource?.Invoke() is { } vector)
+            {
+                Interrupt(vector);
             }
 
             Step();
@@ -332,6 +349,12 @@ public sealed class Cpu8086
             case 0xCB:
                 IP = Pop();
                 segments[CS] = Pop();
+                return;
+            case 0xCD: Interrupt(Fetch8()); return;
+            case 0xCF:
+                IP = Pop();
+                segments[CS] = Pop();
+                Flags = Pop();
                 return;
             case 0xD0: Group2(false, 1); return;
             case 0xD1: Group2(true, 1); return;
@@ -1049,6 +1072,26 @@ public sealed class Cpu8086
         var value = memory.Read16(segments[CS], IP);
         IP += 2;
         return value;
+    }
+
+    /// <summary>
+    /// Takes interrupt <paramref name="vector"/>: the host's <see cref="InterruptHook"/> first, otherwise the real-mode
+    /// sequence of pushing the flags, CS and IP, clearing IF and TF, and jumping through the vector table at 0000:n*4.
+    /// </summary>
+    public void Interrupt(byte vector)
+    {
+        if (InterruptHook?.Invoke(vector, this) == true)
+        {
+            return;
+        }
+
+        Push(Flags);
+        Push(segments[CS]);
+        Push(IP);
+        InterruptFlag = false;
+        TrapFlag = false;
+        IP = memory.Read16(0, (ushort)(vector * 4));
+        segments[CS] = memory.Read16(0, (ushort)((vector * 4) + 2));
     }
 
     private void Push(ushort value)
