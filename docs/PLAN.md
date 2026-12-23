@@ -210,6 +210,10 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
 - Done 2026-12-23: `CharacterClass`, `Ability` and `CreatureStatus` are `Krynn.Core.Characters` types.
   c_class.pas and c_stat.pas are identical in CoK and DKK. CoK's c_status.pas adds Removed (9) and Exploded (10) to
   DKK's list; the shared enum is CoK's superset (user: Dark Queen of Krynn is expected to use Exploded).
+- Done 2026-12-23: sound effects drivers are shared. `ModernGoldBox.Emulation` holds `SoundEffectsDriver` (a game's
+  assembled data image plus its `SoundCommandMap`), and `ModernGoldBox.MonoGame` holds `SoundEffectsOutput`, which
+  plays the commands. A game supplies only its data and command numbers (CoK and DKK number the silence and enable
+  commands differently). `tools/emit_sound_driver.py` generates a game's data class from its `sounddrv.asm`.
 - Done 2026-12-23: CoK's caster-level moon is passed as an `IRobeMoonSource`
   (no process-wide static). `CombatSession.RobeMoon` carries it in combat (the
   script handler reads the zone 0 moon words); the camp spell command gets it

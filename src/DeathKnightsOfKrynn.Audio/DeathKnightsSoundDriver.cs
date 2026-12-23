@@ -16,15 +16,18 @@ public static class DeathKnightsSoundDriver
 
     public const ushort LastSoundCommand = 14;
 
-    public static SoundDriverPlayer CreatePlayer(SoundMode mode, int sampleRate = 44_100) =>
+    /// <summary>The commands the game sends (gdconsts.pas:1422-1448): 1 or 255 silence the voices, 0 lets the driver sound.</summary>
+    public static readonly SoundCommandMap Commands = new([1, Stop], [0], FirstSoundCommand, LastSoundCommand);
+
+    public static readonly SoundEffectsDriver Driver = new(
         new(
-            new SoundDriverImage(
-                DeathKnightsSoundDriverData.Image,
-                DeathKnightsSoundDriverData.SpeakerTableOffset,
-                DeathKnightsSoundDriverData.TandyTableOffset,
-                DeathKnightsSoundDriverData.SpeakerFrequencyTableOffset,
-                DeathKnightsSoundDriverData.TandyFrequencyTableOffset,
-                DeathKnightsSoundDriverData.LinkedBase),
-            mode,
-            sampleRate);
+            DeathKnightsSoundDriverData.Image,
+            DeathKnightsSoundDriverData.SpeakerTableOffset,
+            DeathKnightsSoundDriverData.TandyTableOffset,
+            DeathKnightsSoundDriverData.SpeakerFrequencyTableOffset,
+            DeathKnightsSoundDriverData.TandyFrequencyTableOffset,
+            DeathKnightsSoundDriverData.LinkedBase),
+        Commands);
+
+    public static SoundDriverPlayer CreatePlayer(SoundMode mode, int sampleRate = 44_100) => Driver.CreatePlayer(mode, sampleRate);
 }

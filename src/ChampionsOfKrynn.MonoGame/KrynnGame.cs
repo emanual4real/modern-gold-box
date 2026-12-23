@@ -5,6 +5,7 @@ using ChampionsOfKrynn.Core.Combat;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using ModernGoldBox.MonoGame;
 using ModernGoldBox.Presentation;
 using ChampionsOfKrynn.Audio;
 using ChampionsOfKrynn.Core.Characters;
@@ -29,7 +30,7 @@ public sealed class KrynnGame : GoldBoxHost
     private readonly MonoGameExplorationStart? explorationStart;
     private readonly MonoGameExplorationStart? demoExplorationStart;
     private readonly MonoGameTitleSequence titleSequence;
-    private MonoGameSoundCommandSink? soundSink;
+    private SoundEffectsOutput? soundSink;
     private SoundCommandSession? soundSession;
     private readonly TitleMusicData? titleMusicData;
     private readonly SoundCard soundCard;
@@ -772,7 +773,8 @@ public sealed class KrynnGame : GoldBoxHost
         {
             soundSink = new(
                 KrynnSoundDriver.CreatePlayer(
-                    effectsMode));
+                    effectsMode),
+                KrynnSoundDriver.Commands);
             soundSession = new(
                 effectsMode,
                 soundSink);
