@@ -45,8 +45,8 @@ public sealed class NoncombatInterface(DkkViewRenderer renderer, PartyPanel pane
         new DkkFrames(graphics).DrawViewFrame(canvas, scene.MoonPhases);
         if (picture is not null)
         {
-            // Portrait.DisplayImageBuf(3, 3, True, ...): cell (3, 3) is pixel (16, 16).
-            canvas.Draw(picture.Frames[0], picture.PixelWidth, picture.Height, 16, 16);
+            // Portrait.DisplayImageBuf(3, 3, True, ...): cell (3, 3) is pixel (24, 24), inside the frame.
+            canvas.Draw(picture.Frames[0], picture.PixelWidth, picture.Height, 24, 24);
         }
         if (state == InterfaceState.InVault)
         {

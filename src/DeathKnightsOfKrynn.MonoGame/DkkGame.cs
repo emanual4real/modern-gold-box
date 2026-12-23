@@ -254,8 +254,8 @@ public sealed class DkkGame : GoldBoxHost
                     lastPicture = session.Graphics.LoadPicture(picture.Id);
                     if (lastPicture is not null)
                     {
-                        // Portrait.DisplayImageBuf(3, 3, True, frames[1]): cell (3, 3) is pixel (16, 16). Only frame 1 is drawn.
-                        canvas.Draw(lastPicture.Frames[0], lastPicture.PixelWidth, lastPicture.Height, 16, 16);
+                        // Portrait.DisplayImageBuf(3, 3, True, frames[1]): cell (3, 3), counted from 1 like ShowPic (1, 1) at pixel (8, 8), is pixel (24, 24): the inside of the frame. Only frame 1 is drawn.
+                        canvas.Draw(lastPicture.Frames[0], lastPicture.PixelWidth, lastPicture.Height, 24, 24);
                     }
                 }
                 else
