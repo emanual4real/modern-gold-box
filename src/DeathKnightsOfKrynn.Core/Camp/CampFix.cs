@@ -112,7 +112,12 @@ public sealed class CampFix(EffectEngine engine, GameTime time, IReadOnlyList<Ro
             {
                 switch (spell)
                 {
-                    case 3 or 58:
+                    // DECIDED (user, 2026-12-23, Fix; CA-D1, copying CoK camp.pas:984-1002): DKK camp.pas:965 rolls 2d8+1 for Cure Light Wounds (3) as for
+                    // Cure Serious (58), though the spell heals 1d8 (magic.pas:1313); CoK rolls 1d8 for it in Fix, and so does the port.
+                    case 3:
+                        rolled = unchecked((ushort)(rolled + engine.Roll(1, 8)));
+                        break;
+                    case 58:
                         rolled = unchecked((ushort)(rolled + engine.Roll(2, 8) + 1));
                         break;
                     case 71:

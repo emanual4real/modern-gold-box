@@ -138,7 +138,7 @@ Fill in **Decision** with Keep or Fix. Line numbers are in `camp.pas` unless ano
 
 | ID | Defect | Game | Decision |
 | --- | --- | --- | --- |
-| CA-D1 | A memorized Cure Light Wounds heals 2d8 + 1 in Fix; the spell itself heals 1d8 (`camp.pas:965`, `magic.pas:1313`) | DKK | |
+| CA-D1 | A memorized Cure Light Wounds heals 2d8 + 1 in Fix; the spell itself heals 1d8 (`camp.pas:965`, `magic.pas:1313`) | DKK | Fix (user, 2026-12-23): copies CoK; Cure Light Wounds rolls 1d8 in Fix |
 | CA-D2 | A party at full hit points gets no condition cures, for example a petrified member at full hit points (`1261`) | DKK | Fix (user, 2026-12-23): the Fix also runs for a condition cure at full hit points; with nothing to heal, the healing stage takes no time |
 | CA-D3 | Curing blindness acts on the current character instead of the blind one, and does not use up a cure (`1219-1223`) | DKK | Fix (user, 2026-12-23): the blind member is cured and a cure is used up |
 | CA-D4 | Removing a curse calls `SpellRemoveCurse`, which removes effect 43 and leaves the cursed effect (36), yet reports success (`1213-1217`, `magic.pas:1845`) | DKK | |

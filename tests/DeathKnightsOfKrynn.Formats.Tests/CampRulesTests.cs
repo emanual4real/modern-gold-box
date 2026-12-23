@@ -300,11 +300,11 @@ public sealed class CampRulesTests
     {
         var (fix, a, _, _) = FixSetup(roll: 3);
         a.Character = a.Character.With(_w => {
-            _w.Spells = new SpellBlock([new MemorizedSpell(0, 3, false), new MemorizedSpell(1, 53, false), new MemorizedSpell(2, 67, false), new MemorizedSpell(3, 75, false), new MemorizedSpell(4, 43, false), new MemorizedSpell(5, 66, false), new MemorizedSpell(6, 37, false), new MemorizedSpell(7, 3, true)], new byte[114], Slots());
+            _w.Spells = new SpellBlock([new MemorizedSpell(0, 3, false), new MemorizedSpell(1, 53, false), new MemorizedSpell(2, 67, false), new MemorizedSpell(3, 75, false), new MemorizedSpell(4, 43, false), new MemorizedSpell(5, 66, false), new MemorizedSpell(6, 37, false), new MemorizedSpell(7, 3, true), new MemorizedSpell(8, 58, false)], new byte[114], Slots());
          });
         fix.RollMemorizedCures();
-        // 2d8+1 = 7 (each die clamped to 3 gives 6+1), 4d8+5 = 17.
-        Assert.Equal(7 + 17, fix.HealPool);
+        // Each die is clamped to 3: Cure Light 1d8 = 3 (CA-D1, user 2026-12-23, copying CoK; DKK's source rolled 2d8+1), Cure Serious 2d8+1 = 7, 4d8+5 = 17.
+        Assert.Equal(3 + 7 + 17, fix.HealPool);
         Assert.Equal(1, fix.HealCount);
         Assert.Equal(1, fix.NeutralizePoisonCount);
         Assert.Equal(1, fix.RaiseDeadCount);
