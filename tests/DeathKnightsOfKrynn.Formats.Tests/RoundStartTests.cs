@@ -81,6 +81,9 @@ public sealed class RoundStartTests
         levels[4] = 3;
         fighter.Character = fighter.Character.With(_w => { _w.Progression = fighter.Character.Progression.With(_w => { _w.ClassLevels = levels; }); });
         Assert.Equal(6, Begin(fighter, roll: 4).SweepTargets);
+        var paladin = Creature(10);
+        paladin.Character = paladin.Character.With(_w => { _w.Progression = paladin.Character.Progression.With(_w => { _w.ClassLevels = [0, 0, 0, 7, 0, 0, 0, 0]; }); });
+        Assert.Equal(7, Begin(paladin, roll: 4).SweepTargets); // a Paladin sweeps too (user, 2026-12-23)
         var mage = Creature(10);
         mage.Character = mage.Character.With(_w => { _w.Progression = mage.Character.Progression.With(_w => { _w.ClassLevels = [0, 0, 0, 0, 0, 4, 0, 0]; }); });
         Assert.Equal(1, Begin(mage, roll: 4).SweepTargets); // a character without a fighting class gets 1

@@ -74,7 +74,7 @@ way.
 
 CoK copies `attackLevel` into the sweep limit every round (`cbtacts.pas:227`). DKK has a `sweepTargets` field and
 `SweepAttack` requires `attacksLeft[1] < sweepTargets`, but the only write to the field sets it to 0
-(`cbtacts.pas:870`). As far as the source shows, DKK characters never sweep. Decided 2026-12-23 (CH-D2, Fix): the port sets the budget to the attack level at the start of each turn, as CoK does (Fighter, Knight or Ranger level, else 1).
+(`cbtacts.pas:870`). As far as the source shows, DKK characters never sweep. Decided 2026-12-23 (CH-D2, Fix): the port sets the budget to the attack level at the start of each turn, as CoK does (Fighter, Paladin, Knight or Ranger level, else 1).
 
 ### `GetCasterLevel`
 

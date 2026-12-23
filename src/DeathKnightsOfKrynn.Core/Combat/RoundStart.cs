@@ -43,16 +43,18 @@ public static class RoundStart
     };
 
     /// <summary>
-    /// charhlp.pas:RecalcStats (CoK 750-765): the level used for sweeps: the highest Fighter, Knight or Ranger level of a character who is not a monster,
-    /// else 1. CoK's earlier-class test is not carried over (dual classing is removed).
+    /// charhlp.pas:RecalcStats (CoK 750-765): the level used for sweeps: the highest Fighter, Paladin, Knight or Ranger level of a character who is
+    /// not a monster, else 1. CoK's earlier-class test is not carried over (dual classing is removed).
     /// </summary>
+    // DECIDED (user, 2026-12-23, Fix; CH-D2): CoK's formula (charhlp.pas:750-765) names Fighter, Knight and Ranger only; the user added Paladin, which
+    // CoK is to get soon.
     public static byte AttackLevel(DeathKnightsCharacter character)
     {
         var levels = character.Progression.ClassLevels;
-        const int Fighter = 2, Ranger = 4, Knight = 7;
-        if ((levels[Fighter] > 0 || levels[Knight] > 0 || levels[Ranger] > 0) && character.Identity.Race < Krynn.Core.Characters.Race.Monster)
+        const int Fighter = 2, Paladin = 3, Ranger = 4, Knight = 7;
+        if ((levels[Fighter] > 0 || levels[Paladin] > 0 || levels[Knight] > 0 || levels[Ranger] > 0) && character.Identity.Race < Krynn.Core.Characters.Race.Monster)
         {
-            return (byte)Math.Max(Math.Max(levels[Fighter], levels[Knight]), levels[Ranger]);
+            return (byte)Math.Max(Math.Max(levels[Fighter], levels[Paladin]), Math.Max(levels[Knight], levels[Ranger]));
         }
 
         return 1;
