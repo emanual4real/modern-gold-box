@@ -69,13 +69,43 @@ public sealed class DkkGame : GoldBoxHost
                 Failed = message => Console.Error.WriteLine($"A script stopped: {message}"),
             };
         }
-        input = new DkkInput(new GameKeyState { MousePresent = true, ExitGame = Exit });
+        input = new DkkInput(new GameKeyState
+        {
+            MousePresent = true,
+            ExitGame = Exit,
+            SoundMode = KeySoundMode(options),
+            // gameio.pas:129-139: Ctrl-S sends soundOff (command 0) and, turning sound back on, soundOn (command 1) to the effects driver
+            // when it is resident; Ctrl-U shuts the music driver down.
+            SoundOff = () => sound?.EffectsCommand(SoundCommands.Enable),
+            SoundOn = () => sound?.EffectsCommand(SoundCommands.Silence),
+            StopMusic = () => sound?.Switch.StopMusic(),
+        });
         Window.TextInput += (_, e) => input.Type(e.Character);
         Attach(session);
         StartSound();
     }
 
     private DkkAudio? sound;
+
+    /// <summary>
+    /// GDVars.soundMode as gameboot.pas:187-194 leaves it, for the key that toggles it: Off, Tandy, Speaker, or one of the cards whose
+    /// mode the key cannot turn back on (CMS and AdLib).
+    /// </summary>
+    // SOURCE DEFECT: gameio.pas:129-135 turn sound back on only from a saved Tandy or speaker mode, so a game on CMS or AdLib (the default
+    // card here is AdLib) is muted for good by one Ctrl-S; kept, as the source does it.
+    // SOURCE DEFECT: gameio.pas:136-141 flip musicOn, which nothing else reads (gameinit.pas:208): Ctrl-U only shuts the music driver
+    // down, and the music that follows plays as before; kept.
+    // SOURCE DEFECT: gameio.pas:131-132 and 135 name the commands soundOff (0) and soundOn (1), but sounddrv.pas:57-58 and 51-53 make 0 the
+    // output-enable byte (sounddrv.asm:816-828, 436, 472) and 1 the silencing of both voices, so Ctrl-S off does not cut a sound that is
+    // playing and Ctrl-S on silences the voices; kept.
+    private static DeathKnightsOfKrynn.Core.Input.SoundMode KeySoundMode(DkkOptions options) =>
+        options.Sound == ModernGoldBox.Emulation.Audio.Effects.SoundMode.Off
+            ? DeathKnightsOfKrynn.Core.Input.SoundMode.Off
+            : options.Sound == ModernGoldBox.Emulation.Audio.Effects.SoundMode.Tandy
+                ? DeathKnightsOfKrynn.Core.Input.SoundMode.Tandy
+                : options.Music is DeathKnightsOfKrynn.Audio.DeathKnightsMusicCard.AdLib or DeathKnightsOfKrynn.Audio.DeathKnightsMusicCard.Cms
+                    ? DeathKnightsOfKrynn.Core.Input.SoundMode.Other
+                    : DeathKnightsOfKrynn.Core.Input.SoundMode.Speaker;
 
     // sounddrv.pas:StartSound (76-84): with the sound mode OFF there are no effects.
     private void StartSound()
@@ -548,10 +578,24 @@ public sealed class DkkGame : GoldBoxHost
         wasActive = active;
     }
 
+    // What ReadGameKey's Ctrl-S looks at (GDVars.soundActive = 1, the effects driver resident) and what it changes (soundMode).
+    private void SyncSoundKeys()
+    {
+        if (sound is null)
+        {
+            return;
+        }
+
+        var state = input.State;
+        state.SoundActive = sound.Switch.Active == ActiveSoundDriver.Effects;
+        sound.Muted = state.SoundMode == DeathKnightsOfKrynn.Core.Input.SoundMode.Off;
+    }
+
     protected override void Update(GameTime gameTime)
     {
         var keyboard = Keyboard.GetState();
         UpdateKeys(keyboard);
+        SyncSoundKeys();
         if (KeyPresses.IsPressed(Keys.F5))
         {
             Save();

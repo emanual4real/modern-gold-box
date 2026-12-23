@@ -21,6 +21,22 @@ public sealed class DkkAudio : ISoundDrivers, IDisposable
         Switch = new MusicSwitch(this, SoundCommands.Reset) { Muted = music is null };
     }
 
+    private bool muted;
+
+    /// <summary>
+    /// GDVars.soundMode = C_Sound.OFF, as Ctrl-S leaves it: SoundCommand and StartSound do nothing (sounddrv.pas:46-84) and StartMusic
+    /// returns (music.pas:50). Music already playing goes on, and a sound effect still stops it (music.pas:36-41).
+    /// </summary>
+    public bool Muted
+    {
+        get => muted;
+        set
+        {
+            muted = value;
+            Switch.Muted = value || music is null;
+        }
+    }
+
     /// <summary>music.pas: SendSoundCommand, StartMusic, StopMusic.</summary>
     public MusicSwitch Switch { get; }
 
@@ -57,9 +73,27 @@ public sealed class DkkAudio : ISoundDrivers, IDisposable
     }
 
     // SoundDrv.StartSound silences both voices (sounddrv.pas:76-84).
-    void ISoundDrivers.StartEffectsDriver() => effects?.Send(SoundCommands.Silence);
+    /// <summary>
+    /// SoundDrv.SoundCommand called directly, as gameio.pas:129-139 does for Ctrl-S: it neither stops the music nor installs the effects
+    /// driver. The caller has applied the sound mode, which is what gates the source's SoundCommand.
+    /// </summary>
+    public void EffectsCommand(ushort command) => effects?.Send(command);
 
-    void ISoundDrivers.EffectsCommand(ushort command) => effects?.Send(command);
+    void ISoundDrivers.StartEffectsDriver()
+    {
+        if (!muted)
+        {
+            effects?.Send(SoundCommands.Silence);
+        }
+    }
+
+    void ISoundDrivers.EffectsCommand(ushort command)
+    {
+        if (!muted)
+        {
+            effects?.Send(command);
+        }
+    }
 
     void ISoundDrivers.StopMusicDriver() => music?.StopHook();
 
