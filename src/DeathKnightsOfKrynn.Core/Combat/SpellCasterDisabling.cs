@@ -204,7 +204,7 @@ public sealed partial class SpellCaster
             }
         }
 
-        ResolveSpell(State.CurrentSpellIndex, 0, false, 0, 0);
+        ResolveSpell(State.CurrentSpellIndex, 0, false, 0, 0, CombatMessageText.FallsAsleep);
     }
 
     /// <summary>magic.pas:SpellConfusion: at most 2d8 targets, each confused unless it saves.</summary>
@@ -402,13 +402,13 @@ public sealed partial class SpellCaster
     }
 
     /// <summary>magic.pas:SpellSilence.</summary>
-    public void SpellSilence() => ResolveCurrent();
+    public void SpellSilence() => ResolveCurrent(0, CombatMessageText.Silenced);
 
     /// <summary>magic.pas:SpellCauseBlindness.</summary>
-    public void SpellCauseBlindness() => ResolveCurrent();
+    public void SpellCauseBlindness() => ResolveCurrent(0, CombatMessageText.BlindText);
 
     /// <summary>magic.pas:SpellWandOfParalyzation.</summary>
-    public void SpellWandOfParalyzation() => ResolveCurrent();
+    public void SpellWandOfParalyzation() => ResolveCurrent(0, CombatMessageText.Paralyzed);
 
     /// <summary>magic.pas:SpellHaste: the caster's own side, those slowed only lose the slowing.</summary>
     public void SpellHaste() => HasteSlowLogic(SlowedEffect, Caster.Character.Combat.Side);
@@ -421,7 +421,7 @@ public sealed partial class SpellCaster
     {
         if (First is { } target && !engine.RemoveEffectWithMessage(target, SlowedEffect))
         {
-            ResolveCurrent();
+            ResolveCurrent(0, CombatMessageText.HastedText);
         }
     }
 }

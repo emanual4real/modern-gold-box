@@ -82,8 +82,8 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
     /// <param name="onRemove">True to call the effect's handler when it is removed.</param>
     /// <param name="damage">The damage; 0 for none.</param>
     /// <param name="damageElement">The element mask of the damage.</param>
-    // PORT DEFECT: magic.pas:925-927 print the message after each target's name; the message is not shown.
-    public void ResolveSpell(byte spellId, byte strength, bool onRemove, byte damage, byte damageElement)
+    /// <param name="message">Shown after each target's name that takes the effect (magic.pas:1079-1080); none for "".</param>
+    public void ResolveSpell(byte spellId, byte strength, bool onRemove, byte damage, byte damageElement, string message = "")
     {
         State.ElementMask = damage == 0 ? (byte)0 : damageElement;
         if (State.SpellTargets.Count == 0)
@@ -125,7 +125,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
             {
                 engine.AddEffectWithMessage(
                     target, row.EffectId, SpellRules.CalcSpellDuration(spellId, engine.Services.CasterLevel(spellId), engine.Roll),
-                    value, onRemove, row.SaveEffect == 1, saved);
+                    value, onRemove, row.SaveEffect == 1, saved, message);
             }
         }
 

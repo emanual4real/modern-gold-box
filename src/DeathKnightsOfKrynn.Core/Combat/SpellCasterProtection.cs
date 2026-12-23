@@ -46,7 +46,7 @@ public sealed partial class SpellCaster
         Register(95, SpellImmuneBreath);
     }
 
-    private void ResolveCurrent(byte strength = 0) => ResolveSpell(State.CurrentSpellIndex, strength, false, 0, 0);
+    private void ResolveCurrent(byte strength = 0, string message = "") => ResolveSpell(State.CurrentSpellIndex, strength, false, 0, 0, message);
 
     /// <summary>magic.pas:SpellBless: the caster's own side only.</summary>
     public void SpellBless() => CastOneSide(Caster.Character.Combat.Side, engine.Combat.InCombat);
@@ -55,28 +55,28 @@ public sealed partial class SpellCaster
     public void SpellBarkskin() => ResolveCurrent();
 
     /// <summary>magic.pas:SpellProtection (the protection from evil, good and the like).</summary>
-    public void SpellProtection() => ResolveCurrent();
+    public void SpellProtection() => ResolveCurrent(0, CombatMessageText.IsProtected);
 
     /// <summary>magic.pas:SpellShield.</summary>
-    public void SpellShield() => ResolveCurrent();
+    public void SpellShield() => ResolveCurrent(0, CombatMessageText.Shielded);
 
     /// <summary>magic.pas:SpellIronSkin.</summary>
-    public void SpellIronSkin() => ResolveCurrent();
+    public void SpellIronSkin() => ResolveCurrent(0, CombatMessageText.IsProtected);
 
     /// <summary>magic.pas:SpellResistCold.</summary>
-    public void SpellResistCold() => ResolveCurrent();
+    public void SpellResistCold() => ResolveCurrent(0, CombatMessageText.ColdResistant);
 
     /// <summary>magic.pas:SpellResistFire.</summary>
-    public void SpellResistFire() => ResolveCurrent();
+    public void SpellResistFire() => ResolveCurrent(0, CombatMessageText.FireResistant);
 
     /// <summary>magic.pas:SpellGlobeOfInvulnerability.</summary>
-    public void SpellGlobeOfInvulnerability() => ResolveCurrent();
+    public void SpellGlobeOfInvulnerability() => ResolveCurrent(0, CombatMessageText.IsProtected);
 
     /// <summary>magic.pas:SpellMinorGlobeOfInvulnerability.</summary>
-    public void SpellMinorGlobeOfInvulnerability() => ResolveCurrent();
+    public void SpellMinorGlobeOfInvulnerability() => ResolveCurrent(0, CombatMessageText.IsProtected);
 
     /// <summary>magic.pas:SpellBlink.</summary>
-    public void SpellBlink() => ResolveCurrent();
+    public void SpellBlink() => ResolveCurrent(0, CombatMessageText.Blinking);
 
     /// <summary>magic.pas:SpellImmuneBreath: resolved with no message.</summary>
     public void SpellImmuneBreath() => ResolveCurrent();
@@ -86,7 +86,7 @@ public sealed partial class SpellCaster
     {
         var value = unchecked((byte)(engine.Roll(1, 4) << 4));
         value |= engine.Services.CasterLevel(State.CurrentSpellIndex);
-        ResolveCurrent(value);
+        ResolveCurrent(value, CombatMessageText.Duplicated);
     }
 
     /// <summary>magic.pas:SpellPrayer: the casting level plus 16 for the caster's side (bit 4).</summary>

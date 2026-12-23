@@ -58,6 +58,21 @@ public sealed class SpellProtectionTests
         Assert.Equal(6, effect!.Strength); // the casting level of a caster with no class
     }
 
+    // magic.pas:1576, 2531: ResolveSpell passes the spell's message to AddEffectWithMessage, which shows it after the target's name.
+    [Theory]
+    [InlineData(25, "is silenced")]
+    [InlineData(97, "is invisible")]
+    public void AResolvedSpellSaysItsMessageForEachTargetItTook(int spell, string said)
+    {
+        var (caster, engine, _, friend, _) = Setup();
+        caster.InitSpellFns();
+        engine.State.SpellTargets.Add(friend);
+
+        caster.CastSpell((byte)spell, true, false, () => true, () => false, () => { }, () => false);
+
+        Assert.Equal(said, ((CombatCueLog)engine.Messages).Cues.Last().Text);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(105)]

@@ -63,17 +63,17 @@ public sealed partial class SpellCaster
     }
 
     /// <summary>magic.pas:SpellDetection (1345) and the plain Invisibility, Ray of Enfeeblement, Bestow Curse, Invisibility to Animals and Turn Invisible: the spell's effect on its targets.</summary>
-    public void SpellDetection() => ResolveCurrent();
+    public void SpellDetection() => ResolveCurrent(0, CombatMessageText.IsAffected);
 
-    public void SpellInvisibility() => ResolveCurrent();
+    public void SpellInvisibility() => ResolveCurrent(0, CombatMessageText.Invisible);
 
-    public void SpellRayOfEnfeeblement() => ResolveCurrent();
+    public void SpellRayOfEnfeeblement() => ResolveCurrent(0, CombatMessageText.Weakened);
 
-    public void SpellBestowCurse() => ResolveCurrent();
+    public void SpellBestowCurse() => ResolveCurrent(0, CombatMessageText.Cursed);
 
-    public void SpellInvisibilityToAnimals() => ResolveCurrent();
+    public void SpellInvisibilityToAnimals() => ResolveCurrent(0, CombatMessageText.Invisible);
 
-    public void SpellTurnInvisible() => ResolveCurrent();
+    public void SpellTurnInvisible() => ResolveCurrent(0, CombatMessageText.Invisible);
 
     /// <summary>
     /// magic.pas:SpellEnlarge (1401): Strength 18 with exceptional Strength 0 to 100 by caster level (levels 1 to 6), then Strength 19 to
@@ -133,7 +133,7 @@ public sealed partial class SpellCaster
     /// <summary>magic.pas:SpellFriends (1443): 2d4 as the effect's strength, and the caster's Charisma is worked out again.</summary>
     public void SpellFriends()
     {
-        ResolveSpell(State.CurrentSpellIndex, engine.Roll(2, 4), true, 0, 0);
+        ResolveSpell(State.CurrentSpellIndex, engine.Roll(2, 4), true, 0, 0, CombatMessageText.Friendly);
         engine.RecalcAbility(Caster, CharismaAbility);
     }
 
@@ -158,7 +158,7 @@ public sealed partial class SpellCaster
             target.Character.HitPoints = hit.Current == 0 ? hit.With(_w => { _w.Current = 1; }) : hit;
             target.Character.Status = CreatureStatus.Okay;
             target.Character.Enabled = true;
-            ResolveSpell(State.CurrentSpellIndex, 255, true, 0, 0);
+            ResolveSpell(State.CurrentSpellIndex, 255, true, 0, 0, CombatMessageText.IsAffected);
             EffectEngine.AddEffect(target, SlowPoisonHitEffect, 10, 255, true);
         }
     }

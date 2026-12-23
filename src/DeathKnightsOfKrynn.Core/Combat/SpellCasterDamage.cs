@@ -78,7 +78,7 @@ public sealed partial class SpellCaster
     public void SpellIceStorm() => ResolveSpell(State.CurrentSpellIndex, 0, false, engine.RollDamageDice(3, 10), 0x08);
 
     /// <summary>magic.pas:SpellFireTouch: resolved with no damage.</summary>
-    public void SpellFireTouch() => ResolveSpell(State.CurrentSpellIndex, 0, false, 0, 0);
+    public void SpellFireTouch() => ResolveSpell(State.CurrentSpellIndex, 0, false, 0, 0, CombatMessageText.CoveredInFlame);
 
     /// <summary>
     /// magic.pas:SpellFireball: dice of 6 for the caster level (1d3 x 2 + 1 for spell 64), and the same again for Delay Blast Fireball. Outside
