@@ -30,6 +30,7 @@ public sealed class CombatTurnUndeadCommand
             throw new InvalidOperationException("Only a current or active former cleric can turn undead.");
         }
 
+        // PORT DEFECT (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
         var turningLevel = (int)cleric.Character.Progression.ClassLevels[(int)CharacterClass.Cleric];
         if (DeityRules.TurnsUndeadBetter(cleric.Character.Identity.Deity))
         {
@@ -171,6 +172,7 @@ public sealed class CombatTurnUndeadCommand
     {
         var progression = cleric.Character.Progression;
         var clericIndex = (int)CharacterClass.Cleric;
+        // PORT DEFECT (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
         return progression.ClassLevels[clericIndex] > 0;
     }
 }

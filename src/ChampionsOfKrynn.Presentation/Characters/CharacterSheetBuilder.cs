@@ -160,6 +160,8 @@ public sealed class CharacterSheetBuilder
         for (var index = 0; index < 8; index++)
         {
             var level = character.Progression.ClassLevels[index];
+            // PORT DEFECT (user decision 2026-12-23): the sheet also adds an earlier class level (classLevels2) to the shown level;
+            // none exist, so only the plain class level is shown.
             if (level > 0)
             {
                 levels.Add(level);

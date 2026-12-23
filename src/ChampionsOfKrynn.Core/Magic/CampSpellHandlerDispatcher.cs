@@ -623,6 +623,7 @@ public sealed class CampSpellHandlerDispatcher
         CharacterClass characterClass)
     {
         var index = (int)characterClass;
+        // PORT DEFECT (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
         return character.Progression.ClassLevels[index] > 0;
     }
 

@@ -38,6 +38,7 @@ public sealed class ScrollIdentificationService
         baseItems?.Require(scroll.Type).Slot == 12 ||
         baseItems is null && scroll.Type.Value is 39 or 40;
 
+    // PORT DEFECT (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
     private static bool CanClericRead(Character character) =>
         character.Progression.ClassLevels[
             (int)CharacterClass.Cleric] > 0;

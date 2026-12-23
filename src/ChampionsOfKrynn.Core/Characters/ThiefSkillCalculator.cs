@@ -68,6 +68,7 @@ public sealed class ThiefSkillCalculator
                 "Thief skill Dexterity adjustments require a score from 9 to 19.");
         }
 
+        // PORT DEFECT (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
         var baseLevel = character.Progression.ClassLevels[(int)CharacterClass.Thief];
         var hasSkill1Boost = false;
         var hasAllSkillsBoost = false;

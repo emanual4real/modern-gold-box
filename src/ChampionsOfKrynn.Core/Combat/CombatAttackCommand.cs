@@ -1179,6 +1179,7 @@ public sealed class CombatAttackCommand
         CombatantState attacker,
         CombatantState defender)
     {
+        // PORT DEFECT (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
         var thiefLevel = attacker.Character.Progression.ClassLevels[6];
         var weapon = attacker.PrimaryWeapon;
         return thiefLevel > 0 &&

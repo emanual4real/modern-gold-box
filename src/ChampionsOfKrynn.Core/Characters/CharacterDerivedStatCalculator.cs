@@ -158,6 +158,7 @@ public sealed class CharacterDerivedStatCalculator
         RecalculateSpellSlots(character);
         RecalculateSaves(character);
 
+        // PORT DEFECT (user decision 2026-12-23): classcal.pas:209-229 also applies the earlier classes' THAC0, attacks, class mask and saving throws; there are none.
         if (progression.ClassLevels[(int)CharacterClass.Thief] > 0)
         {
             thiefSkills.Recalculate(character);
@@ -183,6 +184,7 @@ public sealed class CharacterDerivedStatCalculator
     {
         ArgumentNullException.ThrowIfNull(character);
         var progression = character.Progression;
+        // PORT DEFECT (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
         var combined = progression.ClassLevels[(int)CharacterClass.Knight] - 1;
         var bucket = checked((byte)((combined / 5) + 1));
         progression.LevelBucket = bucket;

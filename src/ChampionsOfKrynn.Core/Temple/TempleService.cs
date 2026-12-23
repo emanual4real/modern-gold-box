@@ -282,6 +282,7 @@ public sealed class TempleService
         var fighterLevel = character.Progression.ClassLevels[
             (int)CharacterClass.Fighter];
         if (constitution.Current < 17 ||
+            // PORT DEFECT (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
             fighterLevel > 0)
         {
             character.MaximumHitPoints = checked(

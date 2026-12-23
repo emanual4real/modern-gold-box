@@ -397,6 +397,7 @@ public sealed class Party : IEffectAuraScope
                 adjustedThac0 > 39
                 ? adjustedThac0 - 39
                 : 0;
+            // PORT DEFECT (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
             var cleric = member.Progression.ClassLevels[0];
             var mage = member.Progression.ClassLevels[5];
             strength += checked(
@@ -424,6 +425,7 @@ public sealed class Party : IEffectAuraScope
         }
 
         return members.Any(member =>
+            // PORT DEFECT (user decision 2026-12-23): HasClass also counted an active earlier class (classLevels2); not counted.
             member.Progression.ClassLevels[classIndex] > 0);
     }
 

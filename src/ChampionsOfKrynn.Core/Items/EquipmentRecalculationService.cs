@@ -107,6 +107,7 @@ public sealed class EquipmentRecalculationService
         var fighter = character.Progression.ClassLevels[2];
         var knight = character.Progression.ClassLevels[7];
         var ranger = character.Progression.ClassLevels[4];
+        // PORT DEFECT (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
         if (fighter <= 0 && knight <= 0 && ranger <= 0)
         {
             return 1;

@@ -103,6 +103,7 @@ public sealed class StrengthRecalculationService
     }
 
     private static bool HasWarriorLevel(CharacterProgression progression) =>
+        // PORT DEFECT (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
         progression.ClassLevels[2] > 0 ||
         progression.ClassLevels[7] > 0 ||
         progression.ClassLevels[4] > 0;
