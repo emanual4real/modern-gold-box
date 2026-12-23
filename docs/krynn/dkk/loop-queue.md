@@ -60,3 +60,7 @@ Known: the CSV lags the code (it lists the combat menus as Not started, but `Com
 ## D. Not applicable or already covered (skip)
 
 Joystick routines (D7), `copyprot` `Decode` (done as `CopyProtectionSession`; mark in CSV in A0), per-adapter blit and render routines if C is answered as suggested.
+
+## E. Found by the loop
+
+- [ ] E1 `CampMenuTests.AppraisingAGemSellsItForSteel` failed once in four runs (2026-12-23) with no related change; it likely uses an unseeded random. Make it deterministic.
