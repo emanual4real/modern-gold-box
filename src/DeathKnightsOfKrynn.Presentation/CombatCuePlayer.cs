@@ -50,6 +50,11 @@ public sealed class CombatCuePlayer(CanvasText text, PartyPanel panel, CombatVie
     {
         foreach (var cue in cues)
         {
+            if (cue.Down && cue.Creature is { } falling)
+            {
+                // The icon stays on its cell until its fall is shown (cbtmap.pas:CreatureDowned).
+                view.Dying.Add(falling);
+            }
             queue.Enqueue(cue);
         }
     }
@@ -94,6 +99,11 @@ public sealed class CombatCuePlayer(CanvasText text, PartyPanel panel, CombatVie
                             }
                         }
                         return;
+                    }
+                    if (current!.Down && current.Creature is { } fallen)
+                    {
+                        // cbtmap.pas:583-587: the fall is shown; now the icon goes and the corpse comes.
+                        view.Dying.Remove(fallen);
                     }
                     // charhlp.pas:1301-1304: the view is drawn plain again; a damage flash (no repeats) then waits the text delay.
                     view.Draw(canvas, fight);

@@ -28,6 +28,12 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
 
     /// <summary>The creatures drawn in their second pose (maptiles.pas:DrawIconAnimSprite, frame 1): the attackers and casters of the moment.</summary>
     public IReadOnlyCollection<RoundCreature> Posed { get; set; } = [];
+
+    /// <summary>
+    /// Creatures that went down in the turn just worked out and whose falling picture has not been shown yet. cbtmap.pas:CreatureDowned (552-587) leaves the
+    /// icon on its cell, and the corpse off it, until the fall has been drawn; the port works a turn out first, so these are drawn as they stood.
+    /// </summary>
+    public HashSet<RoundCreature> Dying { get; } = [];
     private IReadOnlyList<byte[]> tiles = [];
 
     /// <summary>
@@ -392,6 +398,11 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
             {
                 DrawIcon(canvas, creature, map.GridX[slot], map.GridY[slot]);
             }
+            else if (Dying.Contains(creature)
+                && creature.X - map.ViewOriginX is >= 0 and < Cells && creature.Y - map.ViewOriginY is >= 0 and < Cells)
+            {
+                DrawIcon(canvas, creature, creature.X - map.ViewOriginX, creature.Y - map.ViewOriginY);
+            }
         }
     }
 
@@ -452,7 +463,8 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
         canvas.Draw(tiles[code], TilePixels, TilePixels, Left + viewColumn * TilePixels, Top + viewRow * TilePixels);
         // cbtmap.pas:193-216: under a cloud or a body the beneath terrain is drawn first, then the cloud's or the body's own picture over it.
         var raw = fight.State.Arena.TerrainId(arenaColumn, arenaRow);
-        if (raw is >= 28 and <= 31 && Overlay(CombatTerrainTable.Get(raw).Code) is { } overlay)
+        if (raw is >= 28 and <= 31 && !(raw == 31 && Dying.Any(creature => creature.X == arenaColumn && creature.Y == arenaRow))
+            && Overlay(CombatTerrainTable.Get(raw).Code) is { } overlay)
         {
             canvas.Draw(overlay.Pixels, overlay.Width, overlay.Height, Left + viewColumn * TilePixels, Top + viewRow * TilePixels, IconImage.Transparent);
         }
