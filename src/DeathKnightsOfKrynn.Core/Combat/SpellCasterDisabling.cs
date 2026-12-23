@@ -101,10 +101,11 @@ public sealed partial class SpellCaster
         var identity = target.Character.Identity;
         if ((identity.Race == Race.Monster && (identity.TypeFlags & 0x02) == 0) || target.Character.Appearance.IconDimensions > 1)
         {
+            engine.Messages.CreatureMessage(target, CombatMessageText.Unaffected, true);
             return;
         }
 
-        ResolveSpell(State.CurrentSpellIndex, CasterSideStrength(128), true, 0, 0);
+        ResolveSpell(State.CurrentSpellIndex, CasterSideStrength(128), true, 0, 0, CombatMessageText.CharmedText);
         RunHandlerIfAffected(target, Charm);
     }
 
@@ -112,7 +113,7 @@ public sealed partial class SpellCaster
     // SOURCE DEFECT (C# requirement): magic.pas:2330-2339 look for the effect on targets that may be nil (a dropped target); those are skipped.
     public void SpellCharmMonsters()
     {
-        ApplyEffectToTargets(0);
+        ApplyEffectToTargets(0, CombatMessageText.CharmedText);
         foreach (var target in State.SpellTargets.OfType<RoundCreature>())
         {
             RunHandlerIfAffected(target, Charm);
@@ -168,7 +169,7 @@ public sealed partial class SpellCaster
             2 => 255,
             _ => 0,
         };
-        ApplyEffectToTargets(value);
+        ApplyEffectToTargets(value, CombatMessageText.Held);
     }
 
     /// <summary>
@@ -362,7 +363,7 @@ public sealed partial class SpellCaster
     }
 
     /// <summary>magic.pas:SpellFaerieFire: the spell's effect on the targets, the last without a save.</summary>
-    public void SpellFaerieFire() => ApplyEffectToTargets(0);
+    public void SpellFaerieFire() => ApplyEffectToTargets(0, CombatMessageText.Highlighted);
 
     /// <summary>magic.pas:SpellEntangle: outside a dungeon only, each target is entangled unless it saves.</summary>
     public void SpellEntangle()
@@ -415,10 +416,10 @@ public sealed partial class SpellCaster
     public void SpellWandOfParalyzation() => ResolveCurrent(0, CombatMessageText.Paralyzed);
 
     /// <summary>magic.pas:SpellHaste: the caster's own side, those slowed only lose the slowing.</summary>
-    public void SpellHaste() => HasteSlowLogic(SlowedEffect, Caster.Character.Combat.Side);
+    public void SpellHaste() => HasteSlowLogic(SlowedEffect, Caster.Character.Combat.Side, CombatMessageText.HastedText);
 
     /// <summary>magic.pas:SpellSlow: the caster's enemies, those hasted only lose the haste.</summary>
-    public void SpellSlow() => HasteSlowLogic(HastedEffect, (sbyte)CharacterRules.EnemyTeam(Caster.Character));
+    public void SpellSlow() => HasteSlowLogic(HastedEffect, (sbyte)CharacterRules.EnemyTeam(Caster.Character), CombatMessageText.SlowedText);
 
     /// <summary>magic.pas:SpellPotionOfSpeed: removes Slow from the first target, or else gives it the potion's effect.</summary>
     public void SpellPotionOfSpeed()

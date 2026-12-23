@@ -155,7 +155,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
         }
     }
 
-    public void ApplyEffectToTargets(byte saveModifier)
+    public void ApplyEffectToTargets(byte saveModifier, string message = "")
     {
         var spell = State.CurrentSpellIndex;
         var row = SpellTable.Get(spell) ?? default;
@@ -196,7 +196,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
             var level = engine.Services.CasterLevel(spell);
             var action = spell == CharmMonsters ? unchecked((byte)(level + caster.Character.Combat.Side * 128)) : level;
             engine.AddEffectWithMessage(
-                target, row.EffectId, SpellRules.CalcSpellDuration(spell, level, engine.Roll), action, false, predicate == 1, result);
+                target, row.EffectId, SpellRules.CalcSpellDuration(spell, level, engine.Roll), action, false, predicate == 1, result, message);
         }
     }
 
@@ -228,7 +228,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
     /// </summary>
     /// <param name="counterEffect">The opposing effect, Slowed or Hasted.</param>
     /// <param name="side">The team to keep.</param>
-    public void HasteSlowLogic(byte counterEffect, sbyte side)
+    public void HasteSlowLogic(byte counterEffect, sbyte side, string message = "")
     {
         State.AreaSpellActive = 1;
         var left = engine.Services.CasterLevel(State.CurrentSpellIndex);
@@ -253,7 +253,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
             }
         }
 
-        ResolveSpell(State.CurrentSpellIndex, 0, false, 0, 0);
+        ResolveSpell(State.CurrentSpellIndex, 0, false, 0, 0, message);
         foreach (var target in State.SpellTargets.OfType<RoundCreature>())
         {
             engine.Trigger(MoveAttackRate, target);

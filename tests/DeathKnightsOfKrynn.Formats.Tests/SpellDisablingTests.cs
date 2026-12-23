@@ -82,6 +82,22 @@ public sealed class SpellDisablingTests
         Assert.Equal(said, ((CombatCueLog)engine.Messages).Cues.Last().Text);
     }
 
+    // magic.pas:1566, 2322: ApplyEffectToTargets shows the spell's message.
+    [Fact]
+    public void FaerieFireSaysTheTargetIsHighlighted()
+    {
+        var first = Foe(8, 10);
+        var last = Foe(9, 10);
+        var (caster, engine, _) = Setup(others: [first, last]);
+        engine.State.CurrentSpellIndex = 79;
+        engine.State.SpellTargets.AddRange([first, last]);
+
+        caster.SpellFaerieFire();
+
+        // The last target never saves, and a target that "saves" with a negating effect is unaffected (magic.pas:1269-1272, 1072).
+        Assert.Equal(["is unaffected", "is highlighted"], ((CombatCueLog)engine.Messages).Cues.Select(cue => cue.Text));
+    }
+
     [Fact]
     public void ACharmByASideOneCasterCarriesTheSideInBitSeven()
     {

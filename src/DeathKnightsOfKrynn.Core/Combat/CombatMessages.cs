@@ -41,6 +41,8 @@ public static class CombatMessageText
     public const string Charmed = "is Charmed"; // isText + effectNames[CHARM]
     public const string NotCharmed = "is not Charmed"; // isText + notText + effectNames[CHARM]
     public const string CharmedText = "is charmed";
+    public const string Held = "is held";
+    public const string Highlighted = "is highlighted";
     public const string Entangled = "is entangled";
     public const string Dancing = "begins to dance wildly";
     public const string SlowedText = "is slowed";
