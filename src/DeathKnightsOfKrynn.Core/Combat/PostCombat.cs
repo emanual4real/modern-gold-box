@@ -315,25 +315,25 @@ public sealed class PostCombat(
         switch (character.Status)
         {
             case CreatureStatus.Running:
-                member.Character = character with { Status = CreatureStatus.Okay, Enabled = true };
+                member.Character.Status = CreatureStatus.Okay;
+                member.Character.Enabled = true;
                 break;
             case CreatureStatus.Dying when state.Revive:
-                member.Character = character with
-                {
-                    Status = CreatureStatus.Okay, Enabled = true, HitPoints = character.HitPoints with { Current = 1 },
-                };
+                member.Character.Status = CreatureStatus.Okay;
+                member.Character.Enabled = true;
+                member.Character.HitPoints = character.HitPoints with { Current = 1 };
                 break;
             case CreatureStatus.Dying:
-                member.Character = character with { Status = CreatureStatus.Unconscious };
+                member.Character.Status = CreatureStatus.Unconscious;
                 break;
             case CreatureStatus.Unconscious when character.HitPoints.Current > 0:
-                member.Character = character with { Status = CreatureStatus.Okay, Enabled = true };
+                member.Character.Status = CreatureStatus.Okay;
+                member.Character.Enabled = true;
                 break;
             case CreatureStatus.Unconscious when state.Revive:
-                member.Character = character with
-                {
-                    Status = CreatureStatus.Okay, Enabled = true, HitPoints = character.HitPoints with { Current = 1 },
-                };
+                member.Character.Status = CreatureStatus.Okay;
+                member.Character.Enabled = true;
+                member.Character.HitPoints = character.HitPoints with { Current = 1 };
                 break;
         }
     }

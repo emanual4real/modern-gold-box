@@ -109,7 +109,7 @@ internal static class RollEffectHandlers
             thac0 = unchecked((byte)(character.Combat.BaseThac0 + RoundStart.DexMissileAdjust(dexterity)));
         }
 
-        creature.Character = character with { Combat = character.Combat with { AdjustedThac0 = thac0 } };
+        creature.Character.Combat = character.Combat with { AdjustedThac0 = thac0 };
     }
 
     // EffProtEvil: against an evil current character (alignments 2, 5, 8) the save is 2 better and the attack roll 2 worse.

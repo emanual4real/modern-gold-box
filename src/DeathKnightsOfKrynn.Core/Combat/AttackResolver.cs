@@ -483,7 +483,7 @@ public sealed class AttackResolver(
             current = current with { Quantity = unchecked((byte)(current.Quantity - AttacksMade[1])) };
             var items = character.Items.ToArray();
             items[index] = current;
-            attacker.Character = character with { Items = items };
+            attacker.Character.Items = items;
             character = attacker.Character;
         }
 
@@ -497,7 +497,7 @@ public sealed class AttackResolver(
             state.Treasure.Drop(current with { Equipped = false });
         }
 
-        attacker.Character = character with { Items = character.Items.Where((_, position) => position != index).ToArray() };
+        attacker.Character.Items = character.Items.Where((_, position) => position != index).ToArray();
     }
 
     private static int IndexOf(DeathKnightsCharacter character, Item item)

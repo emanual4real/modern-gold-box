@@ -193,11 +193,8 @@ internal static class AbilityRecalculator
                     }
 
                     abilities[Strength] = abilities[Strength] with { Current = overrideValue != 255 ? overrideValue : bestBase };
-                    creature.Character = character with
-                    {
-                        Abilities = abilities,
-                        ExceptionalStrength = overrideValue != 255 ? (byte)0 : bestExceptional,
-                    };
+                    creature.Character.Abilities = abilities;
+                    creature.Character.ExceptionalStrength = overrideValue != 255 ? (byte)0 : bestExceptional;
                     break;
                 case Constitution:
                     byte factorCount = 0;
@@ -237,7 +234,8 @@ internal static class AbilityRecalculator
                     }
 
                     abilities[Constitution] = abilities[Constitution] with { Current = bestBase };
-                    creature.Character = character with { Abilities = abilities, HitPoints = hit };
+                    creature.Character.Abilities = abilities;
+                    creature.Character.HitPoints = hit;
                     if (bestBase >= 20)
                     {
                         if (EffectEngine.Find(creature, ConstitutionRegeneration) is null)
@@ -253,7 +251,7 @@ internal static class AbilityRecalculator
                     break;
                 case Dexterity:
                     abilities[Dexterity] = abilities[Dexterity] with { Current = overrideValue != 255 ? overrideValue : bestBase };
-                    creature.Character = character with { Abilities = abilities };
+                    creature.Character.Abilities = abilities;
                     break;
                 case Charisma:
                     if (AbilityEffect(character, Friends) is { } friends)
@@ -262,7 +260,7 @@ internal static class AbilityRecalculator
                     }
 
                     abilities[Charisma] = abilities[Charisma] with { Current = bestBase };
-                    creature.Character = character with { Abilities = abilities };
+                    creature.Character.Abilities = abilities;
                     break;
             }
         }

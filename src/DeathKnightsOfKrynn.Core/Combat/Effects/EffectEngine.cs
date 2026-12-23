@@ -744,12 +744,9 @@ public sealed class EffectEngine
             }
         }
 
-        creature.Character = character with
-        {
-            Status = status,
-            Enabled = enabled,
-            HitPoints = character.HitPoints with { Current = restored > character.HitPoints.Maximum ? character.HitPoints.Maximum : restored },
-        };
+        creature.Character.Status = status;
+        creature.Character.Enabled = enabled;
+        creature.Character.HitPoints = character.HitPoints with { Current = restored > character.HitPoints.Maximum ? character.HitPoints.Maximum : restored };
         return true;
     }
 

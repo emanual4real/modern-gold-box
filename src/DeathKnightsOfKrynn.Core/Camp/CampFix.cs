@@ -459,7 +459,10 @@ public sealed class CampFix(EffectEngine engine, GameTime time, IReadOnlyList<Ro
             }
         }
 
-        member.Character = character with { Abilities = abilities, HitPoints = hp, Status = CreatureStatus.Okay, Enabled = true };
+        member.Character.Abilities = abilities;
+        member.Character.HitPoints = hp;
+        member.Character.Status = CreatureStatus.Okay;
+        member.Character.Enabled = true;
     }
 
     /// <summary>
