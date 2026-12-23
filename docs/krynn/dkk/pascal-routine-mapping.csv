@@ -528,7 +528,7 @@ gameinit,InitializeGame,Not started,,,origin source/death-knights-of-krynn/src/g
 gameinit,ResetGameState,Not started,,,origin source/death-knights-of-krynn/src/gameinit.pas:21,
 gameinit,LoadItems,Not started,,,origin source/death-knights-of-krynn/src/gameinit.pas:28,
 gameio,ExitGame,Partial,GameKeyState.ExitGame,SaveRulesTests,origin source/death-knights-of-krynn/src/gameio.pas:10,"Tests derived from the Pascal. the host restores the video mode and ends the program"
-gameio,ReadGameKey,Partial,GameKeyRules.Apply,SaveRulesTests,origin source/death-knights-of-krynn/src/gameio.pas:18,"Tests derived from the Pascal. control keys only; devices are read by the screens"
+gameio,ReadGameKey,Partial,GameKeyRules.Apply,SaveRulesTests,origin source/death-knights-of-krynn/src/gameio.pas:18,"Tests derived from the Pascal. control keys only; devices are read by the screens. Ctrl-S and Ctrl-U now drive the effects and music (DkkGame.SyncSoundKeys, DkkAudio.Muted); source defects kept, see combat-flow.md"
 gameio,InputPending,Implemented,GameKeyRules.InputPending,SaveRulesTests,origin source/death-knights-of-krynn/src/gameio.pas:23,"Tests derived from the Pascal. ok"
 gameio,FlushKeys,Not applicable,,,origin source/death-knights-of-krynn/src/gameio.pas:26,"Tests derived from the Pascal. Not applicable: the host input queue; callers pass a screen"
 gameio,DiscardPendingKeys,Not applicable,,,origin source/death-knights-of-krynn/src/gameio.pas:29,"Tests derived from the Pascal. Not applicable: the host input queue"
