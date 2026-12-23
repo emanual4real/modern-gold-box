@@ -222,6 +222,8 @@ public sealed class ScriptMachine
         }
         party.RemoveAt(CurrentIndex);
         CurrentIndex = party.Count == 0 ? -1 : Math.Max(CurrentIndex - 1, 0);
+        // eclvm.pas:1449 (EclDump): the saved character is the one now current.
+        savedIndex = CurrentIndex;
         // The party size at $7F3E drops by one (chargen.pas:1298).
         Memory[0x7F3E]--;
     }
@@ -549,6 +551,7 @@ public sealed class ScriptMachine
         services.Ai = ai;
         services.InDungeon = Memory[InDungeonAddress] != 0;
         services.ColumnOffset = Memory[ColumnOffsetAddress];
+        services.AntiMagic = Memory[AntiMagicAddress] > 0;
         var hook = new ManualHook();
         var fightServices = new FightServices(fighters, services, start, ai, new ZoneClock(Memory), hook);
         fightServices.PrepareFight();
@@ -648,6 +651,7 @@ public sealed class ScriptMachine
     }
 
     private const ushort ColumnOffsetAddress = 0x4CFF;
+    private const ushort AntiMagicAddress = 0x4BE5;
     private const ushort CombatDecorAddress = 0x4BF3;
     private const ushort MoraleBaseAddress = 0x7EC6;
 
@@ -1170,8 +1174,16 @@ public sealed class ScriptMachine
     }
 
     // eclvm.pas:CallEclScript, lines 1682-1696.
+    private bool restoreCharacter;
+    private int savedIndex = -1;
+
     private IEnumerable<ScriptEvent> Run(Entry entry)
     {
+        if (entry == Entry.Main)
+        {
+            // eclvm.pas:1707 (GameLoop): the character current as the script starts.
+            savedIndex = CurrentIndex;
+        }
         next = script.EntryPoints[(int)entry];
         stopped = false;
         // Scripts loop on their menus, so only a run with no event is bounded.
@@ -1447,10 +1459,10 @@ public sealed class ScriptMachine
     // Bit 7 asks to remove the member and redraw the party, but only when
     // statusCellWritten is set (eclvm.pas:353), and nothing in the game sets it
     // (gdvars.pas:692, eclmenu.pas:229), so that branch never runs and is not
-    // ported. Unimplemented: restoring the saved character when a script exits
-    // (eclvm.pas:230, 1420).
+    // ported. The saved character is restored when the script exits (Exit).
     private void LoadCharacter(byte argument)
     {
+        restoreCharacter = true;
         var steps = argument & 0x7F;
         if (steps < party.Count)
         {
@@ -1463,16 +1475,6 @@ public sealed class ScriptMachine
         }
     }
 
-    /// <summary>
-    /// eclvm.pas:EclSpell, lines 1318-1355. Looks for the first enabled member
-    /// with <paramref name="spellId"/> memorized and stores the slot in
-    /// <paramref name="indexTarget"/> (255 when no one has it) and the number of
-    /// members passed over in <paramref name="countTarget"/>.
-    /// </summary>
-    // A pending (not yet memorized) spell has bit 7 set in its slot byte, so it
-    // matches only a spellId that has that bit (eclvm.pas:1337).
-    // When no one has the spell the count is the number of members less one
-    // (eclvm.pas:1343-1346), and a member with no spell block still adds to it.
     /// <summary>
     /// AWARD EXPERIENCE ($41, eclvm.pas:EclAwardExperience 1497-1540): the amount, split over each member's classes, goes to every enabled
     /// member, or to the current character when <paramref name="wholeParty"/> is false, and the host shows the message.
@@ -1648,6 +1650,16 @@ public sealed class ScriptMachine
         }
     }
 
+    /// <summary>
+    /// eclvm.pas:EclSpell, lines 1318-1355. Looks for the first enabled member
+    /// with <paramref name="spellId"/> memorized and stores the slot in
+    /// <paramref name="indexTarget"/> (255 when no one has it) and the number of
+    /// members passed over in <paramref name="countTarget"/>.
+    /// </summary>
+    // A pending (not yet memorized) spell has bit 7 set in its slot byte, so it
+    // matches only a spellId that has that bit (eclvm.pas:1337).
+    // When no one has the spell the count is the number of members less one
+    // (eclvm.pas:1343-1346), and a member with no spell block still adds to it.
     private void FindSpell(byte spellId, EclOperand indexTarget, EclOperand countTarget)
     {
         var found = false;
@@ -1806,6 +1818,12 @@ public sealed class ScriptMachine
 
     private void Exit()
     {
+        // eclvm.pas:230-233: the character the script was started with is current again.
+        if (restoreCharacter)
+        {
+            CurrentIndex = Math.Min(savedIndex, party.Count - 1);
+            restoreCharacter = false;
+        }
         stopped = true;
         calls.Clear();
     }

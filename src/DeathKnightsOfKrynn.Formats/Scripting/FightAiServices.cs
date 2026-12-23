@@ -156,8 +156,8 @@ internal sealed class FightAiServices(
 
     public int UndeadCount => undeadCount;
 
-    // Unimplemented: zone0^.antiMagic.
-    public bool AntiMagic => false;
+    /// <summary>zone0^.antiMagic (types.pas:338, $4BE5): no casting, no item use; the machine reads it when the fight is made.</summary>
+    public bool AntiMagic { get; set; }
 
     // Unimplemented: GDVars.magicOn, which only the Alt-M key sets.
     public bool MagicOn => false;

@@ -247,17 +247,23 @@ public sealed class ScriptMachineTests
         Assert.Equal(2, machine.Memory[Scratch + 1]);
     }
 
-    // eclvm.pas:328-361 (EclLoadCharacter): the argument is a position in the party.
+    // eclvm.pas:328-361 (EclLoadCharacter): the argument is a position in the party. The member is current while the script runs;
+    // eclvm.pas:230-233 (EclExit) makes the character the script started with current again.
     [Fact]
-    public void LoadCharacterMakesTheMemberAtThePositionCurrent()
+    public void LoadCharacterMakesTheMemberAtThePositionCurrentUntilTheScriptExits()
     {
-        var machine = Machine((16, Main([0x0A, .. Byte(2), 0x00])));
+        var machine = Machine((16, Main([0x0A, .. Byte(2), 0x1D, 0x00])));
         machine.Party = [Member(true), Member(true), Member(true)];
+        var during = -1;
 
-        _ = machine.StartNewGame().ToArray();
+        foreach (var item in machine.StartNewGame())
+        {
+            during = machine.CurrentIndex;
+        }
 
-        Assert.Equal(2, machine.CurrentIndex);
+        Assert.Equal(2, during);
         Assert.False(machine.CharacterNotFound);
+        Assert.Equal(0, machine.CurrentIndex);
     }
 
     [Fact]
