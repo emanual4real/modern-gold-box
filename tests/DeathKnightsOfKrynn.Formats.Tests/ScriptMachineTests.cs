@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ModernGoldBox.Import;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Camp;

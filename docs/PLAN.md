@@ -207,9 +207,9 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
 - Decided 2026-12-23: the races Silvanesti Elf, Qualinesti Elf, Mountain Dwarf, Hill Dwarf and Kender are
   `Krynn.Core` only. The `Race` enum (the same eight ids in CoK and DKK) is `Krynn.Core.Characters.Race`; both
   games' own copies are removed, and `NoKrynnConceptsTests` bars the three race names from `ModernGoldBox.Core`.
-- Done 2026-12-23: `CharacterClass` and `Ability` are `Krynn.Core.Characters` types (c_class.pas and c_stat.pas are
-  identical in CoK and DKK). `CreatureStatus` stays per game: CoK's c_status.pas adds Removed (9) and Exploded (10),
-  which DKK's does not have.
+- Done 2026-12-23: `CharacterClass`, `Ability` and `CreatureStatus` are `Krynn.Core.Characters` types.
+  c_class.pas and c_stat.pas are identical in CoK and DKK. CoK's c_status.pas adds Removed (9) and Exploded (10) to
+  DKK's list; the shared enum is CoK's superset (user: Dark Queen of Krynn is expected to use Exploded).
 - Done 2026-12-23: CoK's caster-level moon is passed as an `IRobeMoonSource`
   (no process-wide static). `CombatSession.RobeMoon` carries it in combat (the
   script handler reads the zone 0 moon words); the camp spell command gets it

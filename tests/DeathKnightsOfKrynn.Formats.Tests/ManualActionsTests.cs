@@ -324,7 +324,7 @@ public sealed class ManualActionsTests
 
         var turned = Assert.Single(affected);
         Assert.True(turned.Destroyed);
-        Assert.Equal(DeathKnightsOfKrynn.Core.Characters.CreatureStatus.Gone, undead.Character.Status);
+        Assert.Equal(Krynn.Core.Characters.CreatureStatus.Gone, undead.Character.Status);
         Assert.Equal(1, cleric.TurnAttempts);
         Assert.True(actions.TurnOver);
     }

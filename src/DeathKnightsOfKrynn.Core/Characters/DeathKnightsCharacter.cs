@@ -5,18 +5,6 @@ namespace DeathKnightsOfKrynn.Core.Characters;
 // CharacterClass and CreatureStatus are those of includes/c_race.pas,
 // c_class.pas and c_status.pas (DKK).
 
-public enum CreatureStatus : byte
-{
-    Okay = 0,
-    Animated = 1,
-    Running = 3,
-    Unconscious = 4,
-    Dying = 5,
-    Dead = 6,
-    Stoned = 7,
-    Gone = 8,
-}
-
 public sealed record Identity(
     string Name,
     Race Race,
