@@ -1060,6 +1060,68 @@ public sealed class ScriptMachineTests
          });
     }
 
+    private static DeathKnightsCharacter WithItems(DeathKnightsCharacter character, params (byte Type, bool Equipped)[] items) =>
+        character.With(_w => _w.Items = items
+            .Select(i => new Item("", i.Type, [0, 0, 0], 0, 0, i.Equipped, 0, false, 1, 1, 0, 0, 0, 0, null)).ToArray());
+
+    // eclvm.pas:1115-1143 (EclFindItem): equal when any member has an item of the type; IF = ($16) runs the next command on equal.
+    [Theory]
+    [InlineData(7, 1)]
+    [InlineData(9, 0)]
+    public void FindItemSetsTheComparisonFromTheWholeParty(byte type, int expected)
+    {
+        var machine = Machine((16, Main([0x32, .. Byte(type), 0x16, 0x09, .. Byte(1), .. At(Scratch), 0x00])));
+        machine.Party = [WithItems(Member(true), (3, false)), WithItems(Member(true), (5, false), (7, false))];
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(expected, machine.Memory[Scratch]);
+    }
+
+    // eclvm.pas:1453-1464 (EclFindSpecial): the current character's effect.
+    [Fact]
+    public void FindSpecialLooksForTheEffectOnTheCurrentCharacter()
+    {
+        var machine = Machine((16, Main([0x3F, .. Byte(32), 0x16, 0x09, .. Byte(1), .. At(Scratch), 0x3F, .. Byte(33), 0x16, 0x09, .. Byte(1), .. At(Scratch + 1), 0x00])));
+        var current = Member(true);
+        current.Effects = [new Effect(32, 3, 0, 0)];
+        machine.Party = [current, Member(true)];
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(1, machine.Memory[Scratch]);
+        Assert.Equal(0, machine.Memory[Scratch + 1]);
+    }
+
+    // eclvm.pas:1466-1495 (EclDestroyItems): every item of the type leaves every member, equipped or not.
+    [Fact]
+    public void DestroyItemsTakesTheTypeFromEveryMember()
+    {
+        var machine = Machine((16, Main([0x40, .. Byte(7), 0x00])));
+        machine.Party = [WithItems(Member(true), (7, true), (3, false)), WithItems(Member(false), (7, false))];
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal([3], machine.Party[0].Items.Select(i => (int)i.Type));
+        Assert.Empty(machine.Party[1].Items);
+    }
+
+    // eclvm.pas:1062-1085 (EclRob) with eclmenu.pas:852 (RobMoney): 0 robs the current character only; chance 0 keeps the items.
+    [Fact]
+    public void RobTakesAPercentageOfTheCurrentCharactersMoney()
+    {
+        var machine = Machine((16, Main([0x28, .. Byte(0), .. Byte(50), .. Byte(0), 0x00])));
+        var first = Member(true);
+        first.Money.Steel = 100;
+        var current = Member(true);
+        current.Money.Steel = 100;
+        machine.Party = [current, first];
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal((50, 100), (machine.Party[0].Money.Steel, machine.Party[1].Money.Steel));
+    }
+
     private static DeathKnightsCharacter Member(bool enabled, params (int Slot, byte Spell, bool Pending)[] memorized)
     {
         var character = new ChampionsCharacterImporter()

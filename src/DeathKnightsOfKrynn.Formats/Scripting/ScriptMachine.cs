@@ -1391,6 +1391,18 @@ public sealed class ScriptMachine
             case 0x3C:
                 pending.Enqueue(Shop((ushort)Value(operands[0])));
                 return null;
+            case 0x28:
+                Rob((byte)Value(operands[0]), (byte)Value(operands[1]), (byte)Value(operands[2]));
+                return null;
+            case 0x32:
+                FindItem((byte)Value(operands[0]));
+                return null;
+            case 0x3F:
+                FindSpecial((byte)Value(operands[0]));
+                return null;
+            case 0x40:
+                DestroyItems((byte)Value(operands[0]));
+                return null;
             case 0x0B or 0x34 or 0x38 or 0x3A or 0x3D or 0x41:
                 return Command(instruction.Opcode, operands.Select(Value));
             default:
@@ -1453,6 +1465,66 @@ public sealed class ScriptMachine
     // matches only a spellId that has that bit (eclvm.pas:1337).
     // When no one has the spell the count is the number of members less one
     // (eclvm.pas:1343-1346), and a member with no spell block still adds to it.
+    /// <summary>
+    /// FIND ITEM ($32, eclvm.pas:EclFindItem 1115-1143): the comparison is "equal" when any member carries an item of the type, else "not equal".
+    /// </summary>
+    private void FindItem(byte itemType)
+    {
+        Array.Clear(comparison);
+        comparison[1] = true;
+        if (Party.Any(member => member.Items.Any(item => item.Type == itemType)))
+        {
+            comparison[0] = true;
+            comparison[1] = false;
+        }
+    }
+
+    /// <summary>FIND SPECIAL ($3F, eclvm.pas:EclFindSpecial 1453-1464): whether the current character has the effect.</summary>
+    private void FindSpecial(byte effectId)
+    {
+        Array.Clear(comparison);
+        var has = CurrentCharacter is { } current && CharacterRules.HasEffect(current, effectId) is not null;
+        comparison[has ? 0 : 1] = true;
+    }
+
+    /// <summary>
+    /// DESTROY ITEMS ($40, eclvm.pas:EclDestroyItems 1466-1495): every item of the type is taken from every member, an equipped one unreadied
+    /// first, then each member's statistics are recalculated.
+    /// </summary>
+    // Unimplemented: ViewChar.ToggleReadyItem's item effects (the item is only marked unreadied; RecalcStats follows as in the source).
+    private void DestroyItems(byte itemType)
+    {
+        foreach (var member in Party)
+        {
+            if (member.Items.Any(item => item.Type == itemType))
+            {
+                member.Items = member.Items.Where(item => item.Type != itemType).ToList();
+            }
+            if (BaseItems is not null)
+            {
+                CharacterStats.Recalculate(member, BaseItems, Memory[0x7F72]);
+            }
+        }
+    }
+
+    /// <summary>
+    /// ROB ($28, eclvm.pas:EclRob 1062-1085): the current character, or every member when <paramref name="wholeParty"/> is not 0, loses a
+    /// percentage of the steel, gems and jewelry and each item with the given chance.
+    /// </summary>
+    // Unimplemented: ViewChar.ToggleReadyItem's item effects for a robbed equipped item (it is only marked unreadied).
+    private void Rob(byte wholeParty, byte percentMoney, byte itemChance)
+    {
+        var keep = (100 - percentMoney) / 100.0;
+        var victims = wholeParty == 0
+            ? (CurrentCharacter is { } current ? [current] : [])
+            : Party.ToList();
+        foreach (var victim in victims)
+        {
+            ScriptRobberyRules.RobMoney(victim, keep);
+            ScriptRobberyRules.RobItems(victim, itemChance, () => random.Next(1, 100), (_, item) => item.Equipped = false);
+        }
+    }
+
     private void FindSpell(byte spellId, EclOperand indexTarget, EclOperand countTarget)
     {
         var found = false;
