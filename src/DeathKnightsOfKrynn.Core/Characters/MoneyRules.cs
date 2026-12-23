@@ -141,14 +141,14 @@ public static class MoneyRules
     }
 
     /// <summary>money.pas:GiveSteel (118-): steel for a character; what it cannot carry goes into the pool. True when some did.</summary>
-    // Unimplemented: the overload message, the pause and the key flush (a screen does them when this returns true).
+    // The overload message, the pause and the key flush are the screen's when this returns true (CampMoneyMenu, CampLootTake).
     public static bool GiveSteel(DeathKnightsCharacter character, MoneyPool pool, ushort amount)
     {
         return PartyMoneyRules.GiveSteel(new Holder(character), pool.Coins, Steel, amount);
     }
 
     /// <summary>money.pas:TradeMoney (183-): coins and their weight from one character to another if the receiver can carry them; false (overloaded) if not.</summary>
-    // Unimplemented: the "Overloaded" message, the pause and the key flush when this returns false.
+    // The "Overloaded" message, the pause and the key flush are the screen's when this returns false (CampMoneyMenu, CampLootTake).
     public static bool TradeMoney(DeathKnightsCharacter giver, DeathKnightsCharacter receiver, ushort amount, int type)
     {
         return PartyMoneyRules.Trade(new Holder(giver), new Holder(receiver), type, amount);
@@ -181,7 +181,7 @@ public static class MoneyRules
     }
 
     /// <summary>money.pas:TakeMoney (321-): pool money to a character, at most what the pool holds; false (overloaded) when that would overload it.</summary>
-    // Unimplemented: the "Overloaded" message, the pause and the key flush when this returns false.
+    // The "Overloaded" message, the pause and the key flush are the screen's when this returns false (CampMoneyMenu, CampLootTake).
     // PORT DEFECT (fix): money.pas:324-333 test the overload with the amount asked for, before it is cut down to what the pool holds, and
     // read only the low word of the pool; the amount is cut first and the pool is read whole. User decision 2026-12-23.
     public static bool TakeMoney(DeathKnightsCharacter character, MoneyPool pool, ushort amount, int type)
@@ -190,7 +190,7 @@ public static class MoneyRules
     }
 
     /// <summary>The loop at the end of money.pas:TakeMoneyMenu (359-): treasureActive from what the pool still holds; true when the menu is done.</summary>
-    // Unimplemented: the take menu itself (list of coin types, the "how many" prompt) is a screen over NumberInput.
+    // The take menu itself (the coin types and the "how many" prompt) is CampTownMenu's screen over NumberInput.
     public static bool RefreshTreasureActive(MoneyPool pool)
     {
         pool.TreasureActive = pool.Coins.Any(c => c > 0);
@@ -258,7 +258,7 @@ public static class MoneyRules
     // its weight; ported as it is.
     // PORT DEFECT (fix): the same lines lose the stone when the character has no items (the source assigns the local `item`); the stone is
     // kept. User decision 2026-12-23. The full-pool check (M-D5) is MayKeepAppraised.
-    // Unimplemented: the menus (Sell or Keep, and Appraise's own), the screen text and CharHlp.RecalcStats afterwards.
+    // The Sell or Keep menu and the screen text are CampAppraise's. Unimplemented: CharHlp.RecalcStats afterwards.
     public static bool ResolveAppraised(DeathKnightsCharacter character, MoneyPool pool, bool gem, ushort value, bool keep)
     {
         if (keep && MayKeepAppraised(character))

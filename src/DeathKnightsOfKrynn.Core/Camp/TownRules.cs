@@ -92,7 +92,7 @@ public static class ShopRules
     /// shop.pas:ShopBuyMenu (108-): buys the item, from the buyer's steel, or from all of it and the rest from the pool.
     /// </summary>
     /// <returns>What happened; the character and the pool are changed when it was bought.</returns>
-    // Unimplemented: the message "<name> buys a <item>" (BuysText when the item has a quantity) that the screen prints.
+    // The message "<name> buys a <item>" (BuysText when the item has a quantity) is CampShopBuy's.
     public static BuyResult Buy(
         DeathKnightsCharacter character, MoneyPool pool, Item item, byte priceLevel, BaseItemTable table, byte partyMoveModifier)
     {
@@ -333,7 +333,7 @@ public sealed class TempleServices(EffectEngine engine, ITempleHost host)
     }
 
     /// <summary>temple.pas:HealMenu (203-): the service chosen from the list (0..10); 11 is Exit. True when the menu is done.</summary>
-    // Unimplemented: the menu drawing and the character's hit-point line.
+    // The menu drawing and the character's hit-point line are CampTempleHeal's.
     public bool Choose(RoundCreature creature, int index)
     {
         switch (index)
@@ -363,7 +363,7 @@ public static class VaultRules
     /// vault.pas:PoolVault (11-): the choices the vault menu offers: 0 View, 1 Take (only while the vault holds money or items), 2 Pool, 3 Drop money
     /// (while the character has any coins), 4 Items (while it has items), 5 Exit.
     /// </summary>
-    // Unimplemented: the menu loop, the vault's load and write (SaveRules.VaultFromFunds is its no-file case) and the redraws.
+    // The menu loop is CampTownMenu's. Unimplemented: the vault's load and write to disk (SaveRules.VaultFromFunds is its no-file case).
     public static List<int> MenuChoices(DeathKnightsCharacter current, bool hasMoney, bool hasItems)
     {
         var choices = new List<int> { 0 };
