@@ -1,5 +1,10 @@
 # Champions of Krynn spells
 
+Some spells and rules below mention races. The Silvanesti Elf, Qualinesti Elf,
+Mountain Dwarf, Hill Dwarf and Kender races, like the moons and the deities,
+belong to the world of Krynn and exist only in the Krynn games. This changed
+nothing in how any spell works (2026-12-23).
+
 ## Mages and the moons
 
 A mage who belongs to a robe order (White, Red or Black) casts mage spells at

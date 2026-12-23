@@ -14,6 +14,10 @@ A Cleric's sheet shows the god's name before the class, for example
 Everyone may choose among all seven gods except dwarves. A Mountain Dwarf or
 Hill Dwarf Cleric follows Reorx and is not asked.
 
+The gods, and the Silvanesti Elf, Qualinesti Elf, Mountain Dwarf, Hill Dwarf and
+Kender races, belong to the world of Krynn. They exist only in the Krynn games
+(2026-12-23); the rules above are unchanged.
+
 ### Alignment
 
 The god limits the alignments you can pick afterwards.
