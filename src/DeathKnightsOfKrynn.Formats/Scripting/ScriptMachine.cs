@@ -184,8 +184,7 @@ public sealed class ScriptMachine
 
     // eclvm.pas:EclAddNpc (1300-1316), saveload.pas:AddCreatureToParty (632-646) and AddCharToParty (648-676): a monster joins the party
     // as a non-player character whose morale is half the argument, in the first free order slot, and becomes the current character.
-    // Unimplemented: the creature's combat icon from CPIC (MapTiles.LoadIconAnim), the party redraw, and the RecalcStats of the new NPC
-    // (the class values are recalculated, the item figures are not).
+    // Unimplemented: the creature's combat icon from CPIC (MapTiles.LoadIconAnim).
     // PORT DEFECT: saveload.pas:AddCreatureToParty reads MON1* files; a monster the source file lacks is a KeyNotFoundException here.
     private void AddNpc(byte id, byte morale)
     {
@@ -207,6 +206,8 @@ public sealed class ScriptMachine
         if (BaseItems is not null)
         {
             creature = ClassCalculator.RecalcClassStats(creature, BaseItems);
+            // eclvm.pas:1314: CharHlp.RecalcStats.
+            creature = CharacterStats.Recalculate(creature, BaseItems, Memory[0x7F72]).Character;
         }
         party.Add(creature);
         CurrentIndex = party.Count - 1;
