@@ -10,7 +10,7 @@ window itself (the shell has no display).
 | Piece | Where | Why shared |
 | --- | --- | --- |
 | Wall slice list (`Display3DMapView`) | `ModernGoldBox.Formats.ExplorationViewportBuilder` | Token comparison with `pascal_routine_compare.py`: only names and layout differ |
-| Picture reading | `ModernGoldBox.Formats.DaxPictureCodec` | `blit.md`; `countOf255IsFull` carries the one difference |
+| Picture reading | `ModernGoldBox.Formats.DaxPictureCodec` | `compare/blit.md`; `countOf255IsFull` carries the one difference |
 | Map, wall type lookup | `ModernGoldBox.Formats.GeoMap` | phase 3 slice 1 |
 
 ## What differs
@@ -40,7 +40,7 @@ window itself (the shell has no display).
 - The disk is fixed at 1.
 - Symbol sets 1-3 are not loaded: nothing can draw from them.
 - CGA and Tandy colours are not ported.
-- `blit.md` B-1 (frame count 255) is applied for DKK files only; CoK still
+- `compare/blit.md` B-1 (frame count 255) is applied for DKK files only; CoK still
   counts 255.
 
 ## Turning and moving (`explore.pas`)

@@ -4,7 +4,7 @@ namespace Krynn.Core.Moons;
 /// The three moons' day counters and phases, stepped once a day when the clock
 /// carries into days (gametime.pas:ClockDisplay in both games). Limits (8, 1,
 /// 6), the phase cycle 0 to 3 and the border columns 8, 19 and 30 are the same
-/// in CoK and DKK (docs/krynn/dkk/gametime.md); only the border symbols differ,
+/// in CoK and DKK (docs/krynn/dkk/compare/gametime.md); only the border symbols differ,
 /// so each game supplies its own symbol bases.
 /// </summary>
 /// <param name="symbolBases">Per moon, the border symbol drawn for phase 0 (CoK 286, 282, 290; DKK 277, 269, 273, as the sources write them).</param>

@@ -6,7 +6,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// Builds the arena of a fight on the overland map (combatst.pas:BuildWildernessArena,
 /// PlaceRiver, PlaceTrees, ScatterFeatures, lines 300-450). It is DKK's own: its
 /// tile numbers, river shape, tree chance and feature bands differ from Champions
-/// of Krynn's (docs/krynn/dkk/combatst.md, CS-1 to CS-3), so it is not shared.
+/// of Krynn's (docs/krynn/dkk/compare/combatst.md, CS-1 to CS-3), so it is not shared.
 /// </summary>
 internal sealed class WildernessArenaBuilder(IRandom random)
 {

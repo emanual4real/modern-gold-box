@@ -57,7 +57,7 @@ public sealed record PlacementResult(
 /// Places every creature on the arena (combatst.pas:PlaceAllCreatures with PrepareCombatOccupancy and TryPlaceAt,
 /// lines 510-819). The square search is shared with Champions of Krynn (<see cref="PlacementSearch"/>); the rest is
 /// DKK's: monsters come from the directions the script allows (CS-4), and a disabled member of a duel is not placed
-/// (CS-5), both decided to follow DKK (docs/krynn/dkk/combatst.md).
+/// (CS-5), both decided to follow DKK (docs/krynn/dkk/compare/combatst.md).
 /// </summary>
 public static class CombatPlacement
 {

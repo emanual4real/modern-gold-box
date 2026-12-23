@@ -1,7 +1,7 @@
 namespace Krynn.Core.Characters;
 
 /// <summary>
-/// The class tables that Champions of Krynn and Death Knights of Krynn keep the same (docs/krynn/dkk/classcal.md: "The THAC0 table
+/// The class tables that Champions of Krynn and Death Knights of Krynn keep the same (docs/krynn/dkk/compare/classcal.md: "The THAC0 table
 /// matches for levels 0 to 12", "The base table matches for levels 1 to 12, and both adjustment tables match"). Death Knights of
 /// Krynn's tables run to level 18; Champions of Krynn reads only the first 12 levels.
 /// </summary>

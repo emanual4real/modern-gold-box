@@ -260,7 +260,7 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
 - Decided and done 2026-12-23 (user: "build the shared money rules without the defects"): pool, share, take, give-steel, trade and
   drop live in `Krynn.Core.Treasure.PartyMoneyRules` over `IMoneyHolder`; both games adapt their characters. Fixed in both: 16-bit
   pool/share/take values, Take testing overload before cutting to the pool, Share dividing by members that are not paid, and (DKK)
-  a kept stone lost for a character with no items. Details: `docs/krynn/dkk/money.md` M-D1 to M-D5.
+  a kept stone lost for a character with no items. Details: `docs/krynn/dkk/compare/money.md` M-D1 to M-D5.
 - Decided 2026-12-23 (user: "make mutable the standard for all games"): character state is mutable in every game, as in the Pascal
   and C sources, which change characters in place through pointers. Shared rules reach a character through small interfaces
   (`ISavingThrower`, `ICasterLevelSubject`, `IMoneyHolder`), so they do not depend on a game's character type. Snapshots (save, undo,
@@ -273,7 +273,7 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
   place; `part.With(edit)` is a copy-then-edit helper for values built from another part, and tests compare parts by value with
   `AssertValue.Equal` (the classes have no value equality). Slice 3 started: `AbilityScore` (CoK and DKK `TStatPair`, two bytes, base and current, identical) is now one
   mutable class in `Krynn.Core.Characters`; CoK's immutable record is gone. Slice 4: CLAUDE.md "Characters and shared rules" describes
-  the parts standard. Slice 3 compared every other part (effect, item, money, hit points, progression, spell block): see `docs/krynn/dkk/character-parts.md`. None other matches in both the Pascal record and the C# model, so they stay per game.
+  the parts standard. Slice 3 compared every other part (effect, item, money, hit points, progression, spell block): see `docs/krynn/dkk/compare/character-parts.md`. None other matches in both the Pascal record and the C# model, so they stay per game.
 - Done 2026-12-23: CoK's caster-level moon is passed as an `IRobeMoonSource`
   (no process-wide static). `CombatSession.RobeMoon` carries it in combat (the
   script handler reads the zone 0 moon words); the camp spell command gets it

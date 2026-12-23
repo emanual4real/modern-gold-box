@@ -12,7 +12,7 @@ Combat comes last. Nothing has been seen in a window yet (2026-12-23); each box 
 | Scripts | [scripts.md](./scripts.md) |
 | Combat | [combat.md](./combat.md) |
 
-Seeded by the unattended loop of 2026-12-23 from `loop-queue.md` (sections A and B), `remaining-work.md` and `combat-flow.md`.
+Seeded by the unattended loop of 2026-12-23 from `loop-queue.md` (sections A and B), `remaining-work.md` and `compare/combat-flow.md`.
 
 When you accept a system (every box ticked, the document moved to `completed/`), its Implemented routines in `pascal-routine-mapping.csv` become
 Verified (decided 2026-12-23, G6; `PLAN.md` "Status values"). Partial rows stay Partial.

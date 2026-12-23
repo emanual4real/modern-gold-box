@@ -23,7 +23,7 @@ entries (`gdvars.pas:334`) and the source reads `SizeOf(baseItems)` = 2,064 byte
 | 11 | `dmgSmMod` (ShortInt) | `damageModifier` (Byte, cast to ShortInt where it is added) |
 | 12-15 | `range`, `classMask`, `props`, `propsTail` | `range`, `classMask`, `flags`, `flagsTail` |
 
-The two files differ in two bytes only, for types 39 and 45 (`import.md`).
+The two files differ in two bytes only, for types 39 and 45 (`../import.md`).
 
 ## Port state
 

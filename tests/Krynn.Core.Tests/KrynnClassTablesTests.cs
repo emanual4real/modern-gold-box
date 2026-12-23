@@ -2,7 +2,7 @@ using Krynn.Core.Characters;
 
 namespace Krynn.Core.Tests;
 
-// The tables of CoK charhlp/classcal and DKK GDConsts (docs/krynn/dkk/classcal.md): the same data, DKK to level 18.
+// The tables of CoK charhlp/classcal and DKK GDConsts (docs/krynn/dkk/compare/classcal.md): the same data, DKK to level 18.
 public sealed class KrynnClassTablesTests
 {
     [Fact]

@@ -35,7 +35,7 @@ Findings come from reading both units and the menu, spell and effect routines th
 | `PrimeTemple` | 20-31 | none | CoK only; loads overlays | none (not needed) |
 
 The C# classes are in `ChampionsOfKrynn.Core` and `ChampionsOfKrynn.Presentation`. Their status is in
-[temple.md](../cok/temple.md).
+[temple.md](../../cok/temple.md).
 
 ## Shared routines
 

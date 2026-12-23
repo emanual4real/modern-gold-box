@@ -27,7 +27,7 @@ public sealed class CombatMovement(CombatArena arena, IReadOnlyList<RoundCreatur
     /// or 8 for its own cells). Reports the last other creature standing on those cells (its slot, from 1), the terrain with
     /// the highest movement cost (0 when a cell is off the arena), and whether a cell holds a stinking cloud or a cloudkill.
     /// </summary>
-    // Unlike CoK, DKK keeps testing the cloud flags on the cells after an off-arena one (docs/krynn/dkk/cbtmap.md).
+    // Unlike CoK, DKK keeps testing the cloud flags on the cells after an off-arena one (docs/krynn/dkk/compare/cbtmap.md).
     public AiProbe Probe(RoundCreature creature, int direction)
     {
         ArgumentNullException.ThrowIfNull(creature);

@@ -63,5 +63,5 @@ and has no counterpart to port.
 
 ## Not compared
 
-`blit.asm` (the two files differ in layout throughout; see [README.md](README.md)) and the callers. A difference
+`blit.asm` (the two files differ in layout throughout; see [README.md](../README.md)) and the callers. A difference
 in the blitters would not show in this comparison.

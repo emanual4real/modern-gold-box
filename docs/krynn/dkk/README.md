@@ -8,6 +8,8 @@ Generated with `git diff --no-index --histogram`; comments and whitespace are in
 
 Release, source revision, rebuild and routine tracker: [baseline](baseline.md).
 
+Work lists: [remaining-work](remaining-work.md) (everything left), [loop-queue](loop-queue.md), [acceptance by system](pending/README.md). Other notes: [view](view.md), [monsters](monsters.md), [save-format](save-format.md). Per-unit comparisons are in `compare/`; finished one-off documents are in `docs/archived/dkk/`.
+
 Importing CoK characters: [import](import.md). One list of spell and effect ids:
 [unified-ids](unified-ids.md). Script status: [scripts](scripts.md).
 
@@ -25,19 +27,22 @@ python3 tools/pascal_routine_compare.py --show GetMapEvent
 Its output is a reading guide, not evidence that behavior matches: see the top
 of the tool for what it does not compare.
 
-- [classcal.pas](classcal.md)
-- [money.pas](money.md)
-- [gametime.pas](gametime.md)
-- [temple.pas](temple.md)
-- [pathing.pas](pathing.md)
-- [cbtmap.pas](cbtmap.md)
-- [postcbt.pas](postcbt.md)
-- [blit.pas](blit.md)
-- [charhlp.pas](charhlp.md)
-- [camp.pas](camp.md)
-- [combatst.pas](combatst.md)
-- [shop.pas](shop.md)
-- [the ITEMS base-item table](base-items.md)
+- [classcal.pas](compare/classcal.md)
+- [money.pas](compare/money.md)
+- [gametime.pas](compare/gametime.md)
+- [temple.pas](compare/temple.md)
+- [pathing.pas](compare/pathing.md)
+- [cbtmap.pas](compare/cbtmap.md)
+- [postcbt.pas](compare/postcbt.md)
+- [blit.pas](compare/blit.md)
+- [charhlp.pas](compare/charhlp.md)
+- [camp.pas](compare/camp.md)
+- [combatst.pas](compare/combatst.md)
+- [shop.pas](compare/shop.md)
+- [the ITEMS base-item table](compare/base-items.md)
+- [fxengine.pas rolls and DAMAGE](compare/fxengine.md)
+- [Character parts](compare/character-parts.md)
+- [The COMBAT command](compare/combat-flow.md)
 
 Each comparison ends with a **Decisions** list, to record which game's rule the port uses (CoK, DKK or both)
 and whether to keep or fix each source defect.

@@ -28,7 +28,7 @@ public sealed class NoTargetVeto : ITargetVeto
 /// Finding targets in the arena: pathing.pas:BuildTargetList (241-311), charhlp.pas:CountTargets (1386-1412) and
 /// CalcDistance (1414-1428), cbtacts.pas:CanTarget (654-680) and AcquireTarget (1836-1887). The line walk and the sorting
 /// are the engine's (<see cref="GridTargetListBuilder"/>), which Champions of Krynn shares; the comparison found them the
-/// same (docs/krynn/dkk/pathing.md).
+/// same (docs/krynn/dkk/compare/pathing.md).
 /// </summary>
 // PORT DEFECT: pathing.pas:WalkLine (169-181) takes the clearance of the cell each walk starts from; the engine's builder
 // takes one clearance for the whole icon, and the port gives it the clearance of the icon's upper-left cell. The two

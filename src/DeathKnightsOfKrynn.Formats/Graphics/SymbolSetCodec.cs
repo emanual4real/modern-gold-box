@@ -10,7 +10,7 @@ public sealed class SymbolSetCodec
 {
     public const int SymbolPixels = 64;
 
-    // Death Knights of Krynn counts the 256th frame of a picture (docs/krynn/dkk/blit.md).
+    // Death Knights of Krynn counts the 256th frame of a picture (docs/krynn/dkk/compare/blit.md).
     private readonly DaxPictureCodec pictures = new(countOf255IsFull: true);
 
     public IReadOnlyList<byte[]> Read(ReadOnlySpan<byte> archive, byte blockId)

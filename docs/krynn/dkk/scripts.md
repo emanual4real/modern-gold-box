@@ -40,8 +40,8 @@ With the user's DKK data and CoK slot A as the party, a scratch harness walked
 map 36 at random (turns and `PartyMovement.StepWithScripts`, answering yes/no
 and menus at random): eight seeds of 20,000 moves, with no unported command
 beyond those above. `$3C` (shops) and `$41` reach the host only as stubs, so the party gets
-no experience yet. `$24` runs its flow ([combat-flow.md](./combat-flow.md)) but no fight happens. `$2E` (the carrion snakes) runs, see
-[fxengine.md](./fxengine.md). Script 36 jumps to script 35 for the fight.
+no experience yet. `$24` runs its flow ([combat-flow.md](compare/combat-flow.md)) but no fight happens. `$2E` (the carrion snakes) runs, see
+[fxengine.md](compare/fxengine.md). Script 36 jumps to script 35 for the fight.
 
 ## Monsters
 

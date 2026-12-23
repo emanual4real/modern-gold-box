@@ -1,8 +1,8 @@
 # Death Knights of Krynn: what is left to do
 
-Written 2026-12-22, after the queue of ported rules (`port-queue.md`, all batches ticked) and before the user chooses what comes next.
-Companion documents: [../../PLAN.md](../../PLAN.md) (phases, milestone), [port-queue.md](./port-queue.md) (what was ported),
-[combat-flow.md](./combat-flow.md) (slice notes), `pascal-routine-mapping.csv` (per-routine status).
+Written 2026-12-22, after the queue of ported rules (`docs/archived/dkk/port-queue.md`, all batches ticked) and before the user chooses what comes next.
+Companion documents: [../../PLAN.md](../../PLAN.md) (phases, milestone), `docs/archived/dkk/port-queue.md` (what was ported),
+[combat-flow.md](compare/combat-flow.md) (slice notes), `pascal-routine-mapping.csv` (per-routine status).
 
 ## 1. Where things stand
 

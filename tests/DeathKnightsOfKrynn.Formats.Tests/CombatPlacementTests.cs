@@ -10,7 +10,7 @@ using Xunit;
 namespace DeathKnightsOfKrynn.Formats.Tests;
 
 // Expectations come from DKK combatst.pas:510-819 (QuadFullyOff, TryPlaceAt, FindPlacement, PlaceAllCreatures) and
-// cbtmap.pas:ProbeDirection; CS-4 and CS-5 follow DKK (docs/krynn/dkk/combatst.md).
+// cbtmap.pas:ProbeDirection; CS-4 and CS-5 follow DKK (docs/krynn/dkk/compare/combatst.md).
 public sealed class CombatPlacementTests
 {
     private const byte Floor = 23;

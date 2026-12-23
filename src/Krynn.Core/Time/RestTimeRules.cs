@@ -3,7 +3,7 @@ namespace Krynn.Core.Time;
 /// <summary>
 /// The rest time of the camp, shared by Champions of Krynn (gametime.pas:164-193, 216-251) and Death Knights of Krynn
 /// (gametime.pas:144-174, 197-232). Both games keep seven components (tenths of minutes up to years) in a table and use the same
-/// limits and the same carry, fold and borrow rules, compared line by line in docs/krynn/dkk/gametime.md. The year carry of
+/// limits and the same carry, fold and borrow rules, compared line by line in docs/krynn/dkk/compare/gametime.md. The year carry of
 /// ValidateClock (aging the party) cannot happen for a rest time, since months fold into days, so it is not here.
 /// </summary>
 public static class RestTimeRules

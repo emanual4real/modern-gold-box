@@ -37,7 +37,7 @@ public sealed class DaxPictureCodec
         var originY = header.ReadUInt16();
         int count = header.ReadByte();
         // Death Knights of Krynn blit.pas:AllocPic and ExpandPicFrames hold 256
-        // frames when the byte is 255 (docs/krynn/dkk/blit.md); Champions of
+        // frames when the byte is 255 (docs/krynn/dkk/compare/blit.md); Champions of
         // Krynn holds 255.
         if (countOf255IsFull && count == 255)
         {

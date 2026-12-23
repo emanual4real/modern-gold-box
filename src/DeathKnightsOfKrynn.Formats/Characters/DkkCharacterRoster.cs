@@ -31,7 +31,7 @@ public static class DkkSaveFileNames
 /// </summary>
 // PORT DEFECT: saveload.pas:297-370 (SaveChar), 285-295 (DeleteCharacterFiles) and LoadChar write and read the original's four binary files
 // (.CHR, spells, items, effects) with a disk-space check and prompts; the port writes one JSON file, atomically, and reports a conflict
-// as an exception. User decision 2026-12-22: the port does not use the DKK file format (port-queue.md).
+// as an exception. User decision 2026-12-22: the port does not use the DKK file format (docs/archived/dkk/port-queue.md).
 // Unimplemented: the overwrite question and the "disk full" menu (screens), and LoadCharIconAnim, which builds the combat icon from the
 // saved head, body and colors, a rendering step done when the character joins a fight.
 public sealed class DkkCharacterRoster(string directory)

@@ -5,7 +5,7 @@ namespace ModernGoldBox.Formats.Tests;
 public sealed class DaxPictureCodecTests
 {
     // Death Knights of Krynn blit.pas:AllocPic and ExpandPicFrames hold 256
-    // frames when the count byte is 255 (docs/krynn/dkk/blit.md).
+    // frames when the count byte is 255 (docs/krynn/dkk/compare/blit.md).
     [Fact]
     public void ACountOf255IsFullWhenAskedFor()
     {

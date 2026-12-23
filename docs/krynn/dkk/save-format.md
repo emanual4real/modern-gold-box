@@ -1,6 +1,6 @@
 # DKK roster character files (the port's own format)
 
-Decided 2026-12-22: the port does not write the original DKK file format (see [port-queue.md](./port-queue.md)).
+Decided 2026-12-22: the port does not write the original DKK file format (see `docs/archived/dkk/port-queue.md`).
 The game save (`DkkGameSave`) was already the port's own JSON; this adds the roster of single characters.
 
 ## Design
