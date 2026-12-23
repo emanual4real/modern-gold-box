@@ -72,7 +72,7 @@ else if (game?.Id == GameCatalog.DeathKnightsOfKrynn.Id)
         new DkkOptions(
             Option("--party"),
             Option("--load"),
-            Option("--save-directory") ?? Path.Combine(Environment.CurrentDirectory, "saves"),
+            SaveDirectory(),
             SkipSaveRuleBookCheck: DeveloperSkipsSaveRuleBookCheck(),
             Sound: DkkSoundMode(),
             Music: DkkMusicCard(),
@@ -163,6 +163,28 @@ void ApplyScreenshotDirectory()
     {
         ModernGoldBox.MonoGame.GoldBoxHost.ScreenshotDirectory = Path.GetFullPath(directory, baseDirectory);
     }
+}
+
+// --save-directory, or saves.directory in the settings file (relative to it, as CoK reads it), or saves under the current directory.
+// PORT DEFECT: the original keeps saves in the game's own directory; DKK ignored saves.directory until 2026-12-23, so a run started
+// from another folder wrote a second saves folder there.
+string SaveDirectory()
+{
+    if (Option("--save-directory") is { } given)
+    {
+        return given;
+    }
+    if (settingsPath is not null && File.Exists(settingsPath))
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(ModernGoldBox.Formats.AppSettingsLayers.ReadMergedJson(settingsPath, args));
+        if (document.RootElement.TryGetProperty("saves", out var saves) && saves.ValueKind == System.Text.Json.JsonValueKind.Object &&
+            saves.TryGetProperty("directory", out var value) && value.ValueKind == System.Text.Json.JsonValueKind.String &&
+            !string.IsNullOrWhiteSpace(value.GetString()))
+        {
+            return Path.GetFullPath(value.GetString()!, Path.GetDirectoryName(Path.GetFullPath(settingsPath))!);
+        }
+    }
+    return Path.Combine(Environment.CurrentDirectory, "saves");
 }
 
 string? Option(string name)
