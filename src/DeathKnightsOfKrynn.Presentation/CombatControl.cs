@@ -174,7 +174,9 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
         CanvasText.ClearRect(canvas, 1, 1, 38, 22);
         text.DisplayString(canvas, 1, 1, LightMagenta, Black, LeadershipTitle);
         text.DisplayString(canvas, 1, 3, White, Black, first.Leader.Character.Identity.Name + " leads " + first.Led.Character.Identity.Name + ".");
-        text.DisplayString(canvas, 1, 23, LightMagenta, Black, PressToContinue);
+        // textrend.pas:DisplayAndPause (439-447): the prompt goes on the status row (24, column 0) below the frame, whose bottom border is row 23.
+        text.PrintSpaces(canvas, 0, 24, Black, 40);
+        text.DisplayString(canvas, 0, 24, LightMagenta, Black, PressToContinue);
         announcing = true;
     }
 
