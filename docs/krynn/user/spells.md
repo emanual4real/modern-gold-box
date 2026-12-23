@@ -26,8 +26,16 @@ point worse, and under a full moon (phase 2) one point better. A natural 1
 still always fails and a natural 20 always succeeds.
 
 The moons step through their phases as game days pass, and a new game starts
-with all three at phase 2. Rangers casting mage spells, and spells cast from
-items (always level 6), are not changed.
+with all three at phase 2. Spells cast from items (always level 6) are not
+changed.
+
+## Caster level for Knights and Rangers
+
+A Knight casting a cleric spell now casts it at the Knight's own level, and a
+Ranger casting a mage spell casts it at the Ranger's own level (a change made
+2026-12-23 to follow *Death Knights of Krynn*). Before, this port took 8 levels
+off both, as the original *Champions of Krynn* does. Cleric and mage levels,
+Ranger druid spells (level minus 7), and item spells (level 6) are unchanged.
 
 ## Silence, 15' Radius
 

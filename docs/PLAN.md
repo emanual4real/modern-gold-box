@@ -224,6 +224,10 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
   with no combat session (a paralysis in `TryParalyzeTarget`) pass no moon. This is the first step of the
   interface approach for the shared character rules (option 3); the next candidates are the caster-level rules and
   the deity effects.
+- Decided 2026-12-23 (user): the caster level takes DKK's knight and ranger levels in both games. CoK took 8 off the
+  knight level for cleric spells and 8 off the ranger level for mage spells (charhlp.pas:1457-1508); DKK does not
+  (1464-1509). The rule is `Krynn.Core.Magic.CasterLevelRules` over `ICasterLevelSubject`. Per game: CoK's earlier
+  class level, and DKK's Stored Fireball (level 15).
 - Done 2026-12-23: CoK's caster-level moon is passed as an `IRobeMoonSource`
   (no process-wide static). `CombatSession.RobeMoon` carries it in combat (the
   script handler reads the zone 0 moon words); the camp spell command gets it

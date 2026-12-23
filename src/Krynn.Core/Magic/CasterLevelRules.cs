@@ -1,0 +1,66 @@
+using Krynn.Core.Moons;
+
+namespace Krynn.Core.Magic;
+
+/// <summary>What the caster level reads of a character; each game's character type implements it.</summary>
+public interface ICasterLevelSubject
+{
+    /// <summary>
+    /// The level in a class (C_Class: 0 cleric, 4 ranger, 5 mage, 7 knight) that counts for casting: CoK adds the earlier
+    /// class's level while it is active (charhlp.pas:1457-1508); DKK counts the current level only.
+    /// </summary>
+    int CastingLevel(int classId);
+
+    /// <summary>charRecord.classLevels[classId], with no earlier class.</summary>
+    int CurrentLevel(int classId);
+
+    /// <summary>The creature's robe order, 0 for none.</summary>
+    byte RobeOrder { get; }
+}
+
+/// <summary>
+/// charhlp.pas GetCasterLevel (CoK 1457-1508, DKK 1464-1509), the part the games share. User decision 2026-12-23: both
+/// games take DKK's knight and ranger levels as they are; CoK took 8 off the knight level for cleric spells and 8 off
+/// the ranger level for mage spells, DKK does not. What stays per game is the earlier class (<see cref="ICasterLevelSubject"/>)
+/// and DKK's Stored Fireball (level 15 for a Fireball), which its caller applies.
+/// </summary>
+public static class CasterLevelRules
+{
+    private const int Cleric = 0;
+    private const int Ranger = 4;
+    private const int Mage = 5;
+    private const int Knight = 7;
+
+    /// <summary>The level without the item rule: 6 for a character with no casting class, otherwise by the spell's cast class.</summary>
+    public static int Calculate(ICasterLevelSubject who, byte castClass, IRobeMoonSource? moon)
+    {
+        ArgumentNullException.ThrowIfNull(who);
+        var cleric = who.CastingLevel(Cleric);
+        var mage = who.CastingLevel(Mage);
+        var knight = who.CastingLevel(Knight);
+        var ranger = who.CastingLevel(Ranger);
+        if (cleric == 0 && mage == 0 && knight < 9 && ranger < 8)
+        {
+            return 6;
+        }
+
+        return castClass switch
+        {
+            0 or 2 => Math.Max(cleric, knight),
+            1 => Math.Max(0, ranger - 7),
+            3 => Math.Max(mage + MoonAdjustment(who, moon), ranger),
+            4 => 12,
+            // SOURCE DEFECT (C# requirement): charhlp.pas:1471-1496 (DKK) and 1469-1500 (CoK) leave the result unset for a
+            // cast class outside 0..4; it is 0 here.
+            _ => 0,
+        };
+    }
+
+    /// <summary>The item rule: a spell cast from an item is level 6, except a cast class 4 spell (charhlp.pas:1503-1505).</summary>
+    public static int ForItem(int level, byte castClass, bool usedItem) => usedItem && castClass != 4 ? 6 : level;
+
+    private static int MoonAdjustment(ICasterLevelSubject who, IRobeMoonSource? moon) =>
+        moon is not null && who.CurrentLevel(Mage) > 0 && who.RobeOrder > 0
+            ? RobeRules.CasterLevelAdjustment(moon.RobeMoonPhase(who.RobeOrder), who.CurrentLevel(Mage))
+            : 0;
+}

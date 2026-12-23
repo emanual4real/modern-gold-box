@@ -36,38 +36,13 @@ public static class CharacterRules
     // table; it is 0 here.
     public static byte GetCasterLevel(DeathKnightsCharacter character, byte spell, byte moonPhase, bool usingItem)
     {
-        var levels = character.Progression.ClassLevels;
         var row = SpellTable.Get(spell);
-        byte result = 0;
-        if (levels[Cleric] == 0 && levels[Mage] == 0 && levels[Knight] < 9 && levels[Ranger] < 8)
-        {
-            result = 6;
-        }
-        else if (row is { } info)
-        {
-            switch (info.CastClass)
-            {
-                case 0 or 2:
-                    result = (byte)Math.Max(levels[Cleric], levels[Knight]);
-                    break;
-                case 1:
-                    result = levels[Ranger] > 7 ? (byte)(levels[Ranger] - 7) : (byte)0;
-                    break;
-                case 3:
-                    var priest = (byte)levels[Mage];
-                    var ranger = (byte)levels[Ranger];
-                    if (levels[Mage] > 0 && character.Identity.RobeOrder > 0)
-                    {
-                        priest = unchecked((byte)(priest + RobeRules.CasterLevelAdjustment(moonPhase, levels[Mage])));
-                    }
-
-                    result = Math.Max(priest, ranger);
-                    break;
-                case 4:
-                    result = 12;
-                    break;
-            }
-        }
+        // The shared charhlp.pas rule (CoK 1457-1508, DKK 1464-1509); DKK's is the one both games follow. A spell outside the
+        // table has no cast class (255), so only the no-casting-class level 6 applies.
+        var result = (byte)Krynn.Core.Magic.CasterLevelRules.Calculate(
+            character,
+            (byte)(row?.CastClass ?? 255),
+            new FuncRobeMoonSource(_ => moonPhase));
 
         if (spell == FireballSpell && HasEffect(character, StoredFireball) is not null)
         {

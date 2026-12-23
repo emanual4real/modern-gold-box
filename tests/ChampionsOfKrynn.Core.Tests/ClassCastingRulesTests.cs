@@ -57,8 +57,10 @@ public sealed class ClassCastingRulesTests
     }
 
     [Theory]
-    [InlineData(0, 5, 9, 5)]
-    [InlineData(2, 5, 9, 5)]
+    // User override 2026-12-23: the knight level is not reduced by 8 (DKK charhlp.pas:1464-1480; CoK charhlp.pas:1471-1481
+    // gave 5 here).
+    [InlineData(0, 5, 9, 9)]
+    [InlineData(2, 5, 9, 9)]
     [InlineData(1, 0, 0, 0)]
     [InlineData(4, 0, 0, 12)]
     public void CalculatesCasterClassLevel(

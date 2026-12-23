@@ -5,7 +5,7 @@ using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Characters;
 
-public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower
+public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Core.Magic.ICasterLevelSubject
 {
     private static readonly byte[] HitPointZeroEffectIds =
     [
@@ -43,6 +43,12 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower
     public CharacterAppearance Appearance { get; set; } = new();
     public SpellSlotState SpellSlots { get; set; } = new();
     public SavingThrowState SavingThrows { get; } = new();
+
+    int Krynn.Core.Magic.ICasterLevelSubject.CastingLevel(int classId) => Progression.EffectiveLevel(classId);
+
+    int Krynn.Core.Magic.ICasterLevelSubject.CurrentLevel(int classId) => Progression.ClassLevels[classId];
+
+    byte Krynn.Core.Magic.ICasterLevelSubject.RobeOrder => Identity.RobeOrder;
 
     sbyte Krynn.Core.SavingThrows.ISavingThrower.SaveBonus => SavingThrows.Bonus;
 
