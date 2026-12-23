@@ -13,8 +13,18 @@ public sealed partial class CampMenu
     public const string SaveWhichGame = "save which game: ";
     public const string LoadWhichGame = "load which game: ";
     public const string SlotMenu = "A B C D E F G H I J";
+    public const string LoadMenu = SlotMenu + " Quick";
+    private const byte QuickOrdinal = 10;
 
     private char? slotLetter;
+    private bool slotQuick;
+
+    /// <summary>
+    /// Whether the quick save exists. The load menu then offers "Quick" after the slot letters.
+    /// </summary>
+    // PORT DEFECT: user addition (2026-12-23), not in saveload.pas:716-735: the quick save (F5, F7) is a separate file outside the slots,
+    // and the load menu lists it as "Quick" when it exists.
+    public Func<bool>? QuickSaveExists { get; set; }
 
     /// <summary>The letters that have a saved game (saveload.pas:716-725): the load menu offers only these.</summary>
     public Func<IReadOnlyList<char>>? ExistingSlots { get; set; }
@@ -36,8 +46,10 @@ public sealed partial class CampMenu
     private IEnumerable<bool> SlotFlow(IndexedCanvas canvas, bool saving)
     {
         slotLetter = null;
+        slotQuick = false;
         var existing = ExistingSlots?.Invoke() ?? [];
-        if (!saving && existing.Count == 0)
+        var quick = !saving && QuickSaveExists?.Invoke() == true;
+        if (!saving && existing.Count == 0 && !quick)
         {
             // saveload.pas:727: nothing saved, so the menu is not shown.
             yield break;
@@ -60,9 +72,13 @@ public sealed partial class CampMenu
                 {
                     menu.Menu.Ordinals[index] = (byte)(existing[index] - 'A');
                 }
+                if (quick)
+                {
+                    menu.Menu.Ordinals[existing.Count] = QuickOrdinal;
+                }
             }
             menu.Menu.SelectedChoice = 1;
-            menu.Open(canvas, saving ? SaveWhichGame : LoadWhichGame, SlotMenu);
+            menu.Open(canvas, saving ? SaveWhichGame : LoadWhichGame, saving ? SlotMenu : LoadMenu);
             mode = Mode.Choice;
             yield return true;
             if (choiceExtended)
@@ -72,6 +88,11 @@ public sealed partial class CampMenu
                     yield break;
                 }
                 continue;
+            }
+            if (choiceAnswer == QuickOrdinal && quick)
+            {
+                slotQuick = true;
+                yield break;
             }
             if (choiceAnswer <= 9)
             {

@@ -1218,6 +1218,55 @@ public sealed class CampMenuTests
         Assert.True(menu.IsOpen);
     }
 
+    // User addition (2026-12-23): with a quick save the load menu also offers "Quick", after the saved letters; Q takes it.
+    [Fact]
+    public void PartyMenuLoadOffersQuickWhenAQuickSaveExists()
+    {
+        var state = Camping();
+        state.Machine!.Party = [];
+        var (menu, canvas, _, calls) = OpenParty(state);
+        menu.QuickSaveExists = () => true;
+        menu.QuickLoadRequested = () => calls.Add("quick");
+        Down(menu, canvas, 2);
+        menu.PressKey(canvas, '\r', false);
+        Assert.EndsWith(" Quick", CampMenu.LoadMenu);
+        menu.PressKey(canvas, 'Q', false);
+        Assert.Equal(["quick"], calls);
+    }
+
+    // With a quick save and no slot, the load menu is shown with Quick alone.
+    [Fact]
+    public void PartyMenuLoadWithOnlyAQuickSaveStillShowsTheMenu()
+    {
+        var state = Camping();
+        state.Machine!.Party = [];
+        var (menu, canvas, _, calls) = OpenParty(state);
+        menu.ExistingSlots = () => [];
+        menu.QuickSaveExists = () => true;
+        menu.QuickLoadRequested = () => calls.Add("quick");
+        Down(menu, canvas, 2);
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, '\r', false);
+        Assert.Equal(["quick"], calls);
+    }
+
+    // Without a quick save the menu is as saveload.pas:716-735 has it, and the slot letters still load.
+    [Fact]
+    public void PartyMenuLoadHasNoQuickWithoutAQuickSave()
+    {
+        var state = Camping();
+        state.Machine!.Party = [];
+        var (menu, canvas, _, calls) = OpenParty(state);
+        menu.QuickSaveExists = () => false;
+        menu.QuickLoadRequested = () => calls.Add("quick");
+        Down(menu, canvas, 2);
+        menu.PressKey(canvas, '\r', false);
+        menu.PressKey(canvas, 'Q', false);
+        Assert.Empty(calls);
+        menu.PressKey(canvas, 'E', false);
+        Assert.Equal(["load E"], calls);
+    }
+
     // saveload.pas:855-860: the camp's Save offers every letter A to J; the chosen one is handed on, and Escape gives null.
     [Fact]
     public void CampSaveAsksForASlot()

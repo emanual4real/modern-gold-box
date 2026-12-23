@@ -65,6 +65,9 @@ public sealed partial class CampMenu
     /// <summary>saveload.pas:LoadGame: the host loads the saved game of the slot, and the menu is gone.</summary>
     public Action<char>? LoadRequested { get; set; }
 
+    /// <summary>The player chose "Quick" in the load menu: load the quick save.</summary>
+    public Action? QuickLoadRequested { get; set; }
+
     /// <summary>saveload.pas:SaveGame: the host saves the game.</summary>
     public Action? SaveRequested { get; set; }
 
@@ -204,7 +207,11 @@ public sealed partial class CampMenu
                     {
                         yield return step;
                     }
-                    if (slotLetter is { } loadLetter)
+                    if (slotQuick)
+                    {
+                        QuickLoadRequested?.Invoke();
+                    }
+                    else if (slotLetter is { } loadLetter)
                     {
                         LoadRequested?.Invoke(loadLetter);
                     }

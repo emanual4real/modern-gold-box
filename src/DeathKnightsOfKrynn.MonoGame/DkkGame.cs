@@ -628,6 +628,8 @@ public sealed class DkkGame : GoldBoxHost
         camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
         camp.TownClosed = () => townActive = false;
         camp.LoadRequested = LoadSlot;
+        camp.QuickLoadRequested = QuickLoad;
+        camp.QuickSaveExists = () => File.Exists(Path.Combine(options.SaveDirectory, DkkSaveSlots.QuickName));
         camp.ExistingSlots = () => DkkSaveSlots.Existing(options.SaveDirectory);
         camp.SaveRequested = SaveParty;
         camp.BeginRequested = () => session.BeginNewGame();
