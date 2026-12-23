@@ -132,7 +132,7 @@ The combat core is ported in `DeathKnightsOfKrynn.Core.Combat` but the game uses
 3. **G3. Player spell guide** entries for DKK spells (D10). M.
 4. **G4. Re-run the tracker** (`tools/pascal_source_inventory.py`) and bring `pascal-routine-mapping.csv` in line after each slice (rule in CLAUDE.md).
 5. **G5. Source-defect decisions**: ask the user Keep or Fix for each documented `SOURCE DEFECT`, and record it. S per batch.
-6. **G6. Review the `Verified` status**: no row is Verified yet. Verified needs a comparison against the real game or Pascal run (see `PLAN.md` "Status values"). M.
+6. **G6. Review the `Verified` status**: no row is Verified yet. Decided 2026-12-23 (user): Verified is given by system on the user's acceptance (see `PLAN.md` "Status values" and `pending/README.md`). M.
 
 ## 4. A sensible order
 

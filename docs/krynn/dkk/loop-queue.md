@@ -57,7 +57,7 @@ Known: the CSV lags the code (it lists the combat menus as Not started, but `Com
 - [x] Deferred 2026-12-23 (user): the common effect id type (`Effect` shared, `unified-ids.md`) and CoK's item model becoming the flat part. Future TODO, probably before Pools of Radiance; see `docs/PLAN.md`.
 - [x] Decided 2026-12-23 (user): keep the original drivers in the 8086 host (`ModernGoldBox.Emulation`) for both games. Modern synthesis (and the Roland MT-32 title music) is a future TODO, see `docs/PLAN.md`.
 - [x] Decided 2026-12-23 (user): draw the cursor icon as the source does (COMSPR entry 15, slot 28), the creature on the cell over it. Built in CombatView.DrawCursor; look at it in a window (B).
-- G6: what counts as Verified without the real game running.
+- [x] G6 decided 2026-12-23 (user): Verified is given by system when the user accepts it (`pending/` to `completed/`); its Implemented routines become Verified.
 
 ## D. Not applicable or already covered (skip)
 

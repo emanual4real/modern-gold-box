@@ -276,6 +276,11 @@ Use the same values in every status document and in the routine trackers:
 | Partial | Some of the behavior is ported. The missing or stubbed part is named. |
 | Implemented | The full behavior is ported and covered by tests whose expectations are derived from the cited Pascal lines. |
 | Verified | Implemented, and compared with a reproducible reference observation or accepted by the user. |
+
+Decided 2026-12-23 (user, G6): Verified is given by system. When the user accepts a system in its acceptance document
+(`docs/krynn/dkk/pending/`, moved to `completed/`), that system's Implemented routines become Verified in the routine mapping. A routine
+is never Verified from unit tests alone, and Partial rows stay Partial. A reproducible reference observation from the original game
+also counts, for the routines it covers.
 | Intentionally deferred / Not applicable | The reason is recorded. |
 
 Scaffolding, a matching name, and tests that only restate the C# do not justify
