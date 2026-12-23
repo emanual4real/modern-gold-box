@@ -59,7 +59,9 @@ Each game is built from layers, lowest first: `ModernGoldBox.Core`,
 - Krynn-world concepts live in `Krynn.Core` only: the moons (Solinari,
   Lunitari, Nuitari), the White, Red and Black Robe orders, the scrolls
   specific to them, the cleric deities, and the Knight class and its orders
-  (Crown, Sword, Rose). `ModernGoldBox.Core` never names them; a game core holds
+  (Crown, Sword, Rose). The Knight class is available only to Krynn games;
+  `ModernGoldBox.Core.Tests.NoKrynnConceptsTests` fails if Core names any of
+  these concepts. `ModernGoldBox.Core` never names them; a game core holds
   only its own data (such as border symbols) and overrides. Where a game keeps
   the moon phases is behind `IRobeMoonSource` (CoK's world, DKK's script
   memory); the rules that read it are shared.
