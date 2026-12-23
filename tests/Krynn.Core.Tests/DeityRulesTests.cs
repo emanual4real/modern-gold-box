@@ -82,4 +82,12 @@ public sealed class KrynnSpellsTests
     {
         Assert.Null(Krynn.Core.Spells.KrynnSpells.NameOf(ModernGoldBox.Core.Magic.SpellKind.BlessCleric));
     }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(5, true)]
+    [InlineData(6, false)]
+    [InlineData(7, true)]
+    public void OnlyReorxClericsHaveNoClericSpells(sbyte deity, bool grants) =>
+        Assert.Equal(grants, DeityRules.GrantsClericSpells(deity));
 }

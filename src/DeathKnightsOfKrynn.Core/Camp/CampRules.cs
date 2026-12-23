@@ -262,7 +262,7 @@ public static class CampRules
         {
             if (type == 2)
             {
-                if (character.Progression.ClassLevels[Cleric] > 0 && character.Identity.Deity != 6)
+                if (character.Progression.ClassLevels[Cleric] > 0 && DeityRules.GrantsClericSpells(character.Identity.Deity))
                 {
                     available[2] = true;
                     any = true;

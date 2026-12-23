@@ -8,6 +8,9 @@ namespace Krynn.Core.Deities;
 /// </summary>
 public static class DeityRules
 {
+    /// <summary>Whether a cleric of this god casts cleric spells: every god except Reorx (deity 6) grants them.</summary>
+    public static bool GrantsClericSpells(sbyte deity) => deity != (sbyte)Deity.Reorx;
+
     /// <summary>Names by deity id, None first (CoK gdconsts.pas:388, DKK gdconsts.pas:421).</summary>
     public static readonly IReadOnlyList<string> Names =
         ["None", "Paladine", "Majere", "Kiri-Jolith", "Mishakal", "Sirrion", "Reorx", "Shinare"];

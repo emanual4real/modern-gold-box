@@ -1,3 +1,4 @@
+using Krynn.Core.Deities;
 using Krynn.Core.Characters;
 using Krynn.Core.Moons;
 using ChampionsOfKrynn.Formats.World;
@@ -651,7 +652,7 @@ public sealed class CampScreenSession
                     {
                         continue;
                     }
-                    visible = character.Identity.Deity != 6;
+                    visible = DeityRules.GrantsClericSpells(character.Identity.Deity);
                     values.Add(
                         calculator.Calculate(
                                 character,
@@ -3414,7 +3415,7 @@ public sealed class CampScreenSession
         return MageBonusSpells(character) > 0 ||
             character.Progression.ClassLevels[
                 (int)CharacterClass.Cleric] > 0 &&
-            character.Identity.Deity != 6;
+            DeityRules.GrantsClericSpells(character.Identity.Deity);
     }
 
     private static IReadOnlyList<SpellMenuRow> BuildSpellRows(
