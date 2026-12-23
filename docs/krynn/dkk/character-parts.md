@@ -17,5 +17,5 @@ TCharacter, TItem, TEffect, TStatPair, TSpellBlock) and the C# types of both gam
 Decision (user, 2026-12-23): share what matches. Only the ability score matches in both records and both C# models. The rest stays per
 game; the shared rules reach them through interfaces (`IMoneyHolder`, `ISavingThrower`, `ICasterLevelSubject`).
 
-Open question for later, not decided: a common effect id type (so `Effect` could be shared) and whether CoK's item model should become the
+Deferred 2026-12-23 (user), a future TODO to do probably before Pools of Radiance: a common effect id type (so `Effect` could be shared) and whether CoK's item model should become the
 flat part. Neither is needed by a shared rule today.
