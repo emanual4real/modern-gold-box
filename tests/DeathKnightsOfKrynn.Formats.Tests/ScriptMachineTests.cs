@@ -1060,6 +1060,50 @@ public sealed class ScriptMachineTests
          });
     }
 
+    // eclvm.pas:1248-1257 (EclClock): three minutes on the clock, unit 1 (the clock starts all zero in a new game).
+    [Fact]
+    public void ClockAdvancesTheZoneClockByTheAmountOfTheUnit()
+    {
+        var machine = Machine((16, Main([0x34, .. Byte(3), .. Byte(1), 0x00])));
+        machine.Party = [Member(true)];
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(3, machine.Memory[0x4BC7]);
+    }
+
+    // eclvm.pas:1497-1540 (EclAwardExperience): the amount is split over the classes of each enabled member.
+    [Fact]
+    public void AwardExperienceGivesTheEnabledMembersAShareForEachClass()
+    {
+        var machine = Machine((16, Main([0x41, .. Byte(1), .. Word(600), 0x00])));
+        var first = Member(true);
+        first.Progression.ClassLevels = [3, 0, 2, 0, 0, 0, 0, 0];
+        var second = Member(false);
+        second.Progression.ClassLevels = [3, 0, 2, 0, 0, 0, 0, 0];
+        var before = (first.Progression.Experience, second.Progression.Experience);
+        const int classes = 2;
+        machine.Party = [first, second];
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal((before.Item1 + 600 / classes, before.Item2), (machine.Party[0].Progression.Experience, machine.Party[1].Progression.Experience));
+    }
+
+    [Fact]
+    public void AwardExperienceToOneNamesTheCurrentCharacter()
+    {
+        var machine = Machine((16, Main([0x41, .. Byte(0), .. Word(100), 0x00])));
+        machine.Party = [Member(true), Member(true)];
+        machine.Party[0].Progression.ClassLevels = [3, 0, 0, 0, 0, 0, 0, 0];
+        var before = machine.Party[1].Progression.Experience;
+
+        var events = machine.StartNewGame().ToArray();
+
+        Assert.Equal(before, machine.Party[1].Progression.Experience);
+        Assert.EndsWith(" gains experience!", Assert.IsType<TextEvent>(Assert.Single(events)).Text);
+    }
+
     // eclvm.pas:864-960 (EclCheckParty): $7C19 reads Charisma; the lowest, highest and average go to the three addresses, then found.
     [Fact]
     public void CheckPartyReportsTheLowestHighestAndAverageCharisma()

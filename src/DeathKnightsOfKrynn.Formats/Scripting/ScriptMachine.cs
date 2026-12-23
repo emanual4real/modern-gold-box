@@ -1391,6 +1391,11 @@ public sealed class ScriptMachine
             case 0x3C:
                 pending.Enqueue(Shop((ushort)Value(operands[0])));
                 return null;
+            case 0x41:
+                return AwardExperience(Value(operands[0]) != 0, Value(operands[1]));
+            case 0x34:
+                Clock((byte)Value(operands[0]), (sbyte)Value(operands[1]));
+                return null;
             case 0x1E:
                 CheckParty(operands);
                 return null;
@@ -1406,7 +1411,7 @@ public sealed class ScriptMachine
             case 0x40:
                 DestroyItems((byte)Value(operands[0]));
                 return null;
-            case 0x0B or 0x34 or 0x38 or 0x3A or 0x3D or 0x41:
+            case 0x0B or 0x38 or 0x3A or 0x3D:
                 return Command(instruction.Opcode, operands.Select(Value));
             default:
                 throw new NotSupportedException(
@@ -1468,6 +1473,66 @@ public sealed class ScriptMachine
     // matches only a spellId that has that bit (eclvm.pas:1337).
     // When no one has the spell the count is the number of members less one
     // (eclvm.pas:1343-1346), and a member with no spell block still adds to it.
+    /// <summary>
+    /// AWARD EXPERIENCE ($41, eclvm.pas:EclAwardExperience 1497-1540): the amount, split over each member's classes, goes to every enabled
+    /// member, or to the current character when <paramref name="wholeParty"/> is false, and the host shows the message.
+    /// </summary>
+    // SOURCE DEFECT: eclvm.pas:1526 tests cursor^.enabled before cursor is set to the current character, so the source reads whatever the
+    // pointer held (nil or the end of the party list). The port tests the current character, which the source meant.
+    // SOURCE DEFECT (C# requirement): eclvm.pas:1522 and 1534 divide by the number of classes with a level, which is 0 for a character with
+    // none (run-time error 200); such a character gets nothing here.
+    // SOURCE DEFECT: gdconsts.pas:1001 types partyGainsText as String[40], so the message is cut after "experien".
+    // Unimplemented: the pause after the message (TextRend.PauseOnly) and the window frame (DisplayMessageWindow 1, 17, 38, 22).
+    private TextEvent? AwardExperience(bool wholeParty, ushort amount)
+    {
+        void Give(DeathKnightsCharacter member)
+        {
+            var classes = member.Progression.ClassLevels.Count(level => level > 0);
+            if (classes == 0)
+            {
+                return;
+            }
+            member.Progression.Experience += amount / classes;
+            member.Progression.LevelUpReady = CharacterRules.CanLevelUp(member) ? (byte)1 : (byte)0;
+        }
+
+        if (wholeParty)
+        {
+            foreach (var member in Party.Where(member => member.Enabled))
+            {
+                Give(member);
+            }
+            return new TextEvent("Congratulations the party gains experien", false);
+        }
+
+        if (CurrentCharacter is { Enabled: true } current)
+        {
+            Give(current);
+            return new TextEvent("congratulations..." + current.Identity.Name + " gains experience!", false);
+        }
+        return null;
+    }
+
+    /// <summary>CLOCK ($34, eclvm.pas:EclClock 1248-1257): GameTime.AdvanceTime(amount, unit) on the zone's clock; the party's timed effects age with it.</summary>
+    // SOURCE DEFECT (C# requirement): eclvm.pas:1256 passes the unit unchecked to a clock of seven units; a unit outside 0 to 6 writes outside
+    // the clock in Pascal. Here such a command does nothing.
+    private void Clock(byte amount, sbyte unit)
+    {
+        if (unit is < 0 or > 6)
+        {
+            return;
+        }
+        var creatures = Party.Select(member => new RoundCreature(member)).ToArray();
+        new GameTime(null, creatures) { Backing = new ZoneClock(Memory) }.AdvanceTime(amount, unit);
+        for (var index = 0; index < creatures.Length; index++)
+        {
+            if (!ReferenceEquals(creatures[index].Character, Party[index]))
+            {
+                ReplaceMember(index, creatures[index].Character);
+            }
+        }
+    }
+
     /// <summary>
     /// CHECK PARTY ($1E, eclvm.pas:EclCheckParty 864-960): the first operand names the quantity to read (a word that is 0x7C00 plus a
     /// code: 0 = whether any member has the effect, 0x19 = Charisma, 0xA5 to 0xAC = a thief skill, 0x9F = movement); the lowest,

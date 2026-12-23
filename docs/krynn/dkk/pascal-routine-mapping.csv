@@ -355,7 +355,7 @@ eclvm,EclRob,Partial,"ScriptMachine.Rob; ScriptRobberyRules",ScriptMachineTests,
 eclvm,EclYesNo,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:125,Shown by ScriptPlayer in the message window.
 eclvm,EclFindItem,Implemented,ScriptMachine.FindItem,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:1115,"Opcode $32; whole-party search sets the comparison."
 eclvm,EclDelay,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:132,Shown by ScriptPlayer in the message window.
-eclvm,EclClock,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:135,
+eclvm,EclClock,Partial,"ScriptMachine.Clock; GameTime",ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:1248,"Opcode $34; the clock moves and effects time out through GameTime with no effect engine, as PartyMovement does."
 eclvm,EclPrintReturn,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:138,Shown by ScriptPlayer in the message window.
 eclvm,EclClearBox,Partial,"DkkGame",,origin source/death-knights-of-krynn/src/eclvm.pas:141,"Redraws frame, party, position line and picture; not seen in a window."
 eclvm,EclWho,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:145,
@@ -376,12 +376,12 @@ eclvm,GameLoop,Partial,"ScriptMachine.StartNewGame, MoveParty","ScriptMachineTes
 eclvm,EclPicture,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:502,Raises an event; no screen yet.
 eclvm,EclVMenu,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:745,Shown by ScriptPlayer in the message window.
 eclvm,EclHMenu,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:801,Shown by ScriptPlayer in the message window.
-eclvm,Write4Gbvm,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:882,
+eclvm,Write4Gbvm,Implemented,ScriptMachine.CheckParty,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:881,"Nested in EclCheckParty; the four stores at its end."
 eclvm,EclContinuePrompt,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:1091,Shown by ScriptPlayer in the message window.
 eclvm,EclDamage,Partial,ScriptMachine.Damage,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:1155,"Tests derived from eclvm.pas:1155-1246; differs from CoK (fxengine.md). Unimplemented: message paging."
 eclvm,EnterCamp,Partial,"DkkSession.EnterCamp; ScriptMachine.CampScript",,origin source/death-knights-of-krynn/src/eclvm.pas:1392,"Before-camp and interrupted-rest entries."
 eclvm,EclProgram,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1411,
-eclvm,EclAwardExperience,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1497,
+eclvm,EclAwardExperience,Partial,ScriptMachine.AwardExperience,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:1497,"Opcode $41; the experience is given and the message is a TextEvent; the window frame and pause are left to the host."
 eclvm,EclJournalEntry,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:1542,Shown by ScriptPlayer in the message window.
 effhndlr,InitEffectHandlers,Partial,"EffectEngine constructor; each handler class has a Register method",EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:9,"Handlers are registered by id by BasicEffectHandlers, RollEffectHandlers, ResistanceEffectHandlers, DamageEffectHandlers, PoisonEffectHandlers, StatusEffectHandlers, SpellEffectHandlers and MiscEffectHandlers. Every handler is registered."
 effhndlr,EffHelpless,Implemented,BasicEffectHandlers.EndActions,EffectEngineTests,origin source/death-knights-of-krynn/src/effhndlr.pas:15,"Tests derived from effhndlr.pas:669-675 (also Held and Sleep)."
