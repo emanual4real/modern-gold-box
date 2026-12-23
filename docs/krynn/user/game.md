@@ -94,3 +94,42 @@ affected if all of these are true:
   waste the kender's turn on a battle full of them.
 - A taunted crowd can quickly overwhelm a kender. Keep your taunter's armor
   class and hit points in mind.
+
+
+## Sound and Music Keys (Death Knights of Krynn)
+
+Two keys work on every screen, whatever sound card you chose.
+
+| Key | What it does |
+| --- | --- |
+| **Ctrl-S** | Turns sound effects off. Press it again to turn them back on. |
+| **Ctrl-U** | Stops the music that is playing. |
+
+### Ctrl-S: Sound Effects
+
+- Off means no effects at all: no footsteps, hits, spell sounds or script
+  sounds. Music cues in the story do not start while sound is off.
+- A sound that is already playing when you press Ctrl-S finishes. Nothing new
+  starts after it.
+- Pressing Ctrl-S again brings sound back on every card: AdLib, CMS, Tandy and
+  the PC speaker. The original game only brought it back on Tandy and the PC
+  speaker, so on the other cards one press muted the game for good.
+- Music that is already playing carries on when you press Ctrl-S. The next
+  sound effect, such as a footstep, still stops it, even though the effect
+  itself makes no sound.
+
+### Ctrl-U: Music
+
+- Ctrl-U stops the music at once. The next music cue in the story starts a new
+  piece as usual.
+- The key does not switch music off for the rest of the game, and pressing it
+  again does nothing, as in the original.
+
+### Choosing the Sound Card
+
+The card is the `sound.device` setting in `appsettings.json`, or
+`--sound-device` on the command line: `AdLib` (the default), `Cms`, `Tandy`,
+`PcSpeaker`, `Roland` or `Off`. Sound effects play on the Tandy sound chip when
+you choose Tandy and on the PC speaker for every other card. Music plays on the
+card you choose. Roland plays music on the PC speaker, because the game has no
+Roland music.
