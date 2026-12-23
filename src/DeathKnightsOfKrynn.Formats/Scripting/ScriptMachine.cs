@@ -1620,13 +1620,20 @@ public sealed class ScriptMachine
     /// DESTROY ITEMS ($40, eclvm.pas:EclDestroyItems 1466-1495): every item of the type is taken from every member, an equipped one unreadied
     /// first, then each member's statistics are recalculated.
     /// </summary>
-    // Unimplemented: ViewChar.ToggleReadyItem's item effects (the item is only marked unreadied; RecalcStats follows as in the source).
+    // PORT DEFECT: viewchar.pas:ToggleReadyItem refuses a cursed item ("It's Cursed") and the source removes it anyway (eclvm.pas:1485-1487);
+    // here the item's effect is taken away and the item removed, with no message.
     private void DestroyItems(byte itemType)
     {
+        var work = BeginCampWork();
+        work.Refresh();
         foreach (var member in Party)
         {
             if (member.Items.Any(item => item.Type == itemType))
             {
+                foreach (var item in member.Items.Where(item => item.Type == itemType && item.Equipped))
+                {
+                    UnreadyItem(work, member, item);
+                }
                 member.Items = member.Items.Where(item => item.Type != itemType).ToList();
             }
             if (BaseItems is not null)
@@ -1634,24 +1641,37 @@ public sealed class ScriptMachine
                 CharacterStats.Recalculate(member, BaseItems, Memory[0x7F72]);
             }
         }
+        work.Commit();
+    }
+
+    /// <summary>ViewChar.ToggleReadyItem for an equipped item put away: the item's effect (viewchar.pas:569-613) is taken from the creature.</summary>
+    private static void UnreadyItem(CampWork work, DeathKnightsCharacter member, Item item)
+    {
+        item.Equipped = false;
+        if (item.Special > 0x7F && work.Creatures.FirstOrDefault(c => ReferenceEquals(c.Character, member)) is { } creature)
+        {
+            work.Engine.ToggleItemEffect(creature, item, false);
+        }
     }
 
     /// <summary>
     /// ROB ($28, eclvm.pas:EclRob 1062-1085): the current character, or every member when <paramref name="wholeParty"/> is not 0, loses a
     /// percentage of the steel, gems and jewelry and each item with the given chance.
     /// </summary>
-    // Unimplemented: ViewChar.ToggleReadyItem's item effects for a robbed equipped item (it is only marked unreadied).
     private void Rob(byte wholeParty, byte percentMoney, byte itemChance)
     {
         var keep = (100 - percentMoney) / 100.0;
         var victims = wholeParty == 0
             ? (CurrentCharacter is { } current ? [current] : [])
             : Party.ToList();
+        var work = BeginCampWork();
+        work.Refresh();
         foreach (var victim in victims)
         {
             ScriptRobberyRules.RobMoney(victim, keep);
-            ScriptRobberyRules.RobItems(victim, itemChance, () => random.Next(1, 100), (_, item) => item.Equipped = false);
+            ScriptRobberyRules.RobItems(victim, itemChance, () => random.Next(1, 100), (member, item) => UnreadyItem(work, member, item));
         }
+        work.Commit();
     }
 
     /// <summary>

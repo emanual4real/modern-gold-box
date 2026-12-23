@@ -1202,6 +1202,20 @@ public sealed class ScriptMachineTests
         Assert.Empty(machine.Party[1].Items);
     }
 
+    // eclvm.pas:1478-1483: an equipped item with a special is put away (its effect taken off) before it is removed.
+    [Fact]
+    public void DestroyItemsPutsAwayAnEquippedItemWithASpecialFirst()
+    {
+        var machine = Machine((16, Main([0x40, .. Byte(7), 0x00])));
+        var member = WithItems(Member(true), (7, true));
+        member.Items[0].Special = 0x83; // 3: Strength is worked out again (viewchar.pas:ToggleItemEffect)
+        machine.Party = [member];
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Empty(machine.Party[0].Items);
+    }
+
     // eclvm.pas:1062-1085 (EclRob) with eclmenu.pas:852 (RobMoney): 0 robs the current character only; chance 0 keeps the items.
     [Fact]
     public void RobTakesAPercentageOfTheCurrentCharactersMoney()

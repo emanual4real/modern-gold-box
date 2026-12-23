@@ -727,7 +727,7 @@ internal sealed class FightAiServices(
     sbyte IAttackServices.MonsterThac0Modifier => monsterThac0Modifier;
 
     // GDVars.teamCount: the loop counts the teams again at the end of every round (CombatLoop.CountTeams).
-    // Unimplemented: the count that falls during a turn.
+    // The count that falls during a turn is not kept: every reader here (EnemyTeamCount) counts the enabled creatures when it asks.
     void IAttackServices.TeamMemberDown(int side)
     {
     }
