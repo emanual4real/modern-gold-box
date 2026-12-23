@@ -64,6 +64,18 @@ public sealed class DkkInput(GameKeyState keyState)
             // c_keys.pas: Alt-X is extended scan code 45, the victory cheat (combat.pas:358); the control gates it by developer mode.
             yield return new GameInput((char)45, true);
         }
+        if (!keyboard.NumLock)
+        {
+            // gameio.pas:ReadGameKey: the number pad with Num Lock off sends the extended codes of the arrows, Home, End, Page Up and Page Down
+            // (the diagonals 7, 9, 1 and 3). With Num Lock on it sends the digits, which the menus take as the same directions.
+            foreach (var (key, code) in NumberPad)
+            {
+                if (keys.IsPressed(key))
+                {
+                    yield return new GameInput((char)code, true);
+                }
+            }
+        }
         if (keys.IsPressed(Keys.Enter))
         {
             yield return new GameInput('\r', false);
@@ -131,6 +143,12 @@ public sealed class DkkInput(GameKeyState keyState)
     [
         (Keys.Up, 72), (Keys.Down, 80), (Keys.Left, 75), (Keys.Right, 77),
         (Keys.PageUp, 73), (Keys.PageDown, 81), (Keys.Home, 71), (Keys.End, 79),
+    ];
+
+    private static readonly (Keys Key, byte Code)[] NumberPad =
+    [
+        (Keys.NumPad8, 72), (Keys.NumPad2, 80), (Keys.NumPad4, 75), (Keys.NumPad6, 77),
+        (Keys.NumPad9, 73), (Keys.NumPad3, 81), (Keys.NumPad7, 71), (Keys.NumPad1, 79),
     ];
 
     private static readonly (Keys Key, char Code)[] ControlKeys =
