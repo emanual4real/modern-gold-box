@@ -17,11 +17,13 @@ public sealed class ExplorationMenusTests
         return (menus, canvas, text);
     }
 
-    // explore.pas:119-128: Search and Look are words 5 and 6 of the 3D menu; Encamp is word 4.
+    // explore.pas:114-128: Cast and View are words 3 and 4 of the 3D menu, Encamp 5, Search and Look 6 and 7 (Move is 1).
     [Theory]
     [InlineData('S', ExplorationCommand.ToggleSearch)]
     [InlineData('L', ExplorationCommand.Look)]
     [InlineData('E', ExplorationCommand.Encamp)]
+    [InlineData('C', ExplorationCommand.Cast)]
+    [InlineData('V', ExplorationCommand.View)]
     public void TheWordsThatDoNotMoveGiveTheirCommands(char key, ExplorationCommand expected)
     {
         var (menus, canvas, text) = Start();

@@ -17,6 +17,12 @@ public enum ExplorationCommand
     /// <summary>The Look word: a turn of time and the after-move script once (explore.pas:123-128, eclvm.pas:1821-1830).</summary>
     Look,
 
+    /// <summary>The Cast word (explore.pas:114): the current member's spells, when the member is Okay.</summary>
+    Cast,
+
+    /// <summary>The View word (explore.pas:115): the current member's character sheet.</summary>
+    View,
+
     /// <summary>The Encamp word (explore.pas:118, eclvm.pas:1822-1823).</summary>
     Encamp,
 
@@ -31,9 +37,8 @@ public enum ExplorationCommand
 /// Encamp Search Look"; Move switches to the arrow-key mode, whose menu is "Exit", where the arrows walk and turn and Escape (or Exit)
 /// goes back.
 /// </summary>
-// Unimplemented: the Area, Cast and View words (explore.pas:108-117: the automap, NoncombatCastMenu, ViewCharMenu), the camp that the Encamp
-// word starts (eclvm.pas:EnterCamp), the party selection by an extended key (explore.pas:130-134), and the overland map the overland
-// menu moves on (MapView.DisplayMapView, explore.pas:149-185); they wait for the automap, camp, character and party screens.
+// Cast and View are built (the host opens the spell menu and the character sheet). Unimplemented: the Area word (explore.pas:108-113: the
+// automap, with its "not here" message when locked) and the party selection by an extended key (explore.pas:130-134).
 public sealed class ExplorationMenus(HorizontalMenuView view)
 {
     /// <summary>gdconsts.pas:dungeonMenu (1237) and exitMenu (1239).</summary>
@@ -126,6 +131,12 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
                         // #0: Move. ClearBottomLine (menucore.pas:654-657), then the arrow keys' menu.
                         text.PrintSpaces(canvas, 0, 24, 0, 40);
                         extendedMode = true;
+                        break;
+                    case 2 when !Overland:
+                        command = ExplorationCommand.Cast;
+                        break;
+                    case 3 when !Overland:
+                        command = ExplorationCommand.View;
                         break;
                     case 4:
                         command = ExplorationCommand.Encamp;

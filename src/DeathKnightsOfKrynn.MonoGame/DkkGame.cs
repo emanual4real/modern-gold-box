@@ -923,6 +923,18 @@ public sealed class DkkGame : GoldBoxHost
                     }
                     continue;
                 }
+                if (explorationOverlay && camp is { IsOpen: true } overlay)
+                {
+                    if (press.IsClick)
+                    {
+                        overlay.PressClick(canvas, press.ClickColumn!.Value, press.ClickRow!.Value, new MenuClickContext { Interface = InterfaceState.View3D });
+                    }
+                    else
+                    {
+                        overlay.PressKey(canvas, press.Key, press.Extended);
+                    }
+                    continue;
+                }
                 if (townActive && camp is { IsOpen: true } town)
                 {
                     if (press.IsClick)
@@ -1029,11 +1041,51 @@ public sealed class DkkGame : GoldBoxHost
                     PlaySound(SoundCommands.Step);
                 }
                 break;
+            case ExplorationCommand.Cast:
+                // explore.pas:114: only a member who is Okay casts.
+                if (session.Party.Count > session.CurrentCharacter && session.CurrentCharacter >= 0
+                    && session.Party[session.CurrentCharacter].Status == Krynn.Core.Characters.CreatureStatus.Okay)
+                {
+                    OpenExplorationOverlay(cast: true);
+                }
+                break;
+            case ExplorationCommand.View:
+                OpenExplorationOverlay(cast: false);
+                break;
             case ExplorationCommand.Encamp:
                 // eclvm.pas:EnterCamp (1389-1405): the before-camp script, then the camp menu.
                 campPending = true;
                 session.EnterCamp();
                 break;
+        }
+    }
+
+    private bool explorationOverlay;
+
+    // explore.pas:114-115: Cast (camp.pas:NoncombatCastMenu) and View (viewchar.pas:ViewCharMenu) from the exploration menu, over the 3D view
+    // without the camp menu; the interface is drawn again and the menu comes back when they close.
+    private void OpenExplorationOverlay(bool cast)
+    {
+        var viewer = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
+        camp = viewer;
+        explorationOverlay = true;
+        session.Camp.Interface = InterfaceState.View3D;
+        void Closed()
+        {
+            camp = null;
+            explorationOverlay = false;
+            DrawInterface();
+            menus!.Open(canvas);
+        }
+        if (cast)
+        {
+            viewer.CastClosed = Closed;
+            viewer.BeginCast(canvas);
+        }
+        else
+        {
+            viewer.ViewClosed = Closed;
+            viewer.BeginView(canvas);
         }
     }
 

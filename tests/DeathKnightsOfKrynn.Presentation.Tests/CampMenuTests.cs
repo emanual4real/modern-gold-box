@@ -263,6 +263,25 @@ public sealed class CampMenuTests
         Assert.False(menu.RedrawRequested);
     }
 
+    // explore.pas:114: the exploration menu's Cast opens camp.pas:NoncombatCastMenu alone; with no spell memorized it says so, then tells the host.
+    [Fact]
+    public void TheExplorationCastWithNoSpellsSaysSoAndCloses()
+    {
+        var (menu, canvas) = Open(Camping());
+        var closed = false;
+        menu.CastClosed = () => closed = true;
+
+        menu.BeginCast(canvas);
+
+        Assert.True(menu.IsOpen);
+        Assert.False(closed);
+        Finish(menu, canvas);
+        menu.PressKey(canvas, '\r', false);
+        Finish(menu, canvas);
+        Assert.True(closed);
+        Assert.False(menu.IsOpen);
+    }
+
     // viewchar.pas:393-395 and camp.pas:1322-1326: Escape leaves the sheet too.
     [Fact]
     public void EscapeLeavesTheSheet()

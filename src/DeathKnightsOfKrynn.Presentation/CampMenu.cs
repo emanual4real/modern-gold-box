@@ -227,6 +227,25 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     /// <summary>Told when the character sheet opened by <see cref="BeginView"/> is left (the combat menu's View).</summary>
     public Action? ViewClosed { get; set; }
 
+    /// <summary>Told when the cast started by <see cref="BeginCast"/> is over (the exploration menu's Cast).</summary>
+    public Action? CastClosed { get; set; }
+
+    /// <summary>
+    /// explore.pas:114 (Cast): the spell menu of the current member outside a fight, camp.pas:NoncombatCastMenu, without the camp menu behind
+    /// it; the interface is drawn again afterwards when a spell was cast, and <see cref="CastClosed"/> follows.
+    /// </summary>
+    public void BeginCast(IndexedCanvas canvas)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        IsOpen = true;
+        flowEnd = _ =>
+        {
+            IsOpen = false;
+            CastClosed?.Invoke();
+        };
+        StartFlow(canvas, CastFlow(canvas));
+    }
+
     private bool viewOnly;
 
     /// <summary>combat.pas:ManualControl, View (#10): the current member's character sheet and its menu, without the camp menu behind it.</summary>
