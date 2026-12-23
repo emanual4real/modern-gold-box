@@ -61,6 +61,9 @@ public sealed class ManualActions
     /// <summary>The creature's turn is over after the last action (MoveMenu's done).</summary>
     public bool TurnOver { get; private set; }
 
+    /// <summary>combat.pas:ManualControl (293, 321-370): each command starts with done = False; a command that does not end the turn (Done, Exit, Speed) leaves it so.</summary>
+    public void BeginCommand() => TurnOver = false;
+
     /// <summary>
     /// combat.pas:CombatMenu (330-372): the indices of the commands the creature can use now, of "Move Aim Use Cast Turn Guard Quick Delay
     /// Bandage Yell View Speed End" (0 to 12).

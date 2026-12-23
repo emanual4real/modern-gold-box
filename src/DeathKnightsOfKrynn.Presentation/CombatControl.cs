@@ -283,6 +283,8 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                 }
             }
             CanvasText.ClearRect(canvas, 0, 23, 39, 24);
+            // The previous command's (or turn's) ending must not leak into this one: a Move closed with Done would lose the turn.
+            actions.BeginCommand();
             switch (chosen)
             {
                 case 0:
