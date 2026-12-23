@@ -59,6 +59,15 @@ public sealed class DkkGraphics
         return bigPicture;
     }
 
+    /// <summary>intro.pas:Introduction (68-82): TITLE.DAX entry <paramref name="id"/>, 1 to 4, loaded as the picture mode says (no mask). Null when missing.</summary>
+    // PORT DEFECT: blit.pas:LoadPic (213-246) leaves the picture empty when the entry is missing; this returns null and nothing is drawn.
+    public DaxPicture? LoadTitlePicture(byte id)
+    {
+        var archive = readArchive("TITLE.DAX");
+        var codec = new DaxArchiveCodec();
+        return codec.TryGetEntry(codec.Read(archive), id) is null ? null : pictures.Read(archive, id);
+    }
+
     /// <summary>gdconsts.pas:LightMagenta, the transparent colour of the party marker (gameinit.pas:227).</summary>
     public const byte CursorTransparent = 13;
 
