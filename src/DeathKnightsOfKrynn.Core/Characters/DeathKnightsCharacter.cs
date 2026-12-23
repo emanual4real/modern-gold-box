@@ -19,9 +19,9 @@ public sealed record Identity(
     byte Npc,
     byte CreatureId,
     byte TypeFlags,
-    byte ImmunityFlags);
+    byte ImmunityFlags) { public string Name { get; set; } = Name; public Race Race { get; set; } = Race; public CharacterClass CharacterClass { get; set; } = CharacterClass; public sbyte Gender { get; set; } = Gender; public sbyte Alignment { get; set; } = Alignment; public byte KnightOrder { get; set; } = KnightOrder; public sbyte Deity { get; set; } = Deity; public byte RobeOrder { get; set; } = RobeOrder; public byte CureAbility { get; set; } = CureAbility; public ushort Age { get; set; } = Age; public byte Npc { get; set; } = Npc; public byte CreatureId { get; set; } = CreatureId; public byte TypeFlags { get; set; } = TypeFlags; public byte ImmunityFlags { get; set; } = ImmunityFlags; }
 
-public sealed record AbilityScore(byte Base, byte Current);
+public sealed record AbilityScore(byte Base, byte Current) { public byte Base { get; set; } = Base; public byte Current { get; set; } = Current; }
 
 public sealed record Progression(
     IReadOnlyList<sbyte> ClassLevels,
@@ -30,19 +30,19 @@ public sealed record Progression(
     int Experience,
     int OldExperience,
     ushort ExperienceAward,
-    byte LevelUpReady);
+    byte LevelUpReady) { public IReadOnlyList<sbyte> ClassLevels { get; set; } = ClassLevels; public IReadOnlyList<sbyte> OldClassLevels { get; set; } = OldClassLevels; public sbyte HighestLevel { get; set; } = HighestLevel; public int Experience { get; set; } = Experience; public int OldExperience { get; set; } = OldExperience; public ushort ExperienceAward { get; set; } = ExperienceAward; public byte LevelUpReady { get; set; } = LevelUpReady; }
 
 public sealed record HitPoints(
     byte Current,
     byte Maximum,
     byte BaseMaximum,
     byte OldMaximum,
-    byte Rolled);
+    byte Rolled) { public byte Current { get; set; } = Current; public byte Maximum { get; set; } = Maximum; public byte BaseMaximum { get; set; } = BaseMaximum; public byte OldMaximum { get; set; } = OldMaximum; public byte Rolled { get; set; } = Rolled; }
 
 /// <summary>DKK keeps only these three coin words (types.pas, lines 156-157).</summary>
-public sealed record Money(ushort Steel, ushort Gems, ushort Jewelry);
+public sealed record Money(ushort Steel, ushort Gems, ushort Jewelry) { public ushort Steel { get; set; } = Steel; public ushort Gems { get; set; } = Gems; public ushort Jewelry { get; set; } = Jewelry; }
 
-public sealed record AttackProfile(byte Attacks, byte Rolls, byte Dice, sbyte Modifier);
+public sealed record AttackProfile(byte Attacks, byte Rolls, byte Dice, sbyte Modifier) { public byte Attacks { get; set; } = Attacks; public byte Rolls { get; set; } = Rolls; public byte Dice { get; set; } = Dice; public sbyte Modifier { get; set; } = Modifier; }
 
 public sealed record CombatStats(
     byte BaseThac0,
@@ -65,7 +65,7 @@ public sealed record CombatStats(
     bool UsesStrength,
     byte SpellResistance,
     sbyte Side,
-    byte QuickFight);
+    byte QuickFight) { public byte BaseThac0 { get; set; } = BaseThac0; public byte AdjustedThac0 { get; set; } = AdjustedThac0; public int BaseArmorClass { get; set; } = BaseArmorClass; public int FrontArmorClass { get; set; } = FrontArmorClass; public int RearArmorClass { get; set; } = RearArmorClass; public byte BaseMovement { get; set; } = BaseMovement; public byte CurrentMovement { get; set; } = CurrentMovement; public byte AttackRate { get; set; } = AttackRate; public byte SecondaryAttackRate { get; set; } = SecondaryAttackRate; public IReadOnlyList<AttackProfile> Unarmed { get; set; } = Unarmed; public IReadOnlyList<AttackProfile> Current { get; set; } = Current; public IReadOnlyList<byte> SavingThrows { get; set; } = SavingThrows; public sbyte SaveBonus { get; set; } = SaveBonus; public IReadOnlyList<byte> ThiefSkills { get; set; } = ThiefSkills; public sbyte LevelUndead { get; set; } = LevelUndead; public byte ClassMask { get; set; } = ClassMask; public byte HandsEquipped { get; set; } = HandsEquipped; public bool UsesStrength { get; set; } = UsesStrength; public byte SpellResistance { get; set; } = SpellResistance; public sbyte Side { get; set; } = Side; public byte QuickFight { get; set; } = QuickFight; }
 
 public sealed record Appearance(
     byte IconDimensions,
@@ -73,10 +73,10 @@ public sealed record Appearance(
     byte IconBody,
     byte IconSize,
     byte PartyOrder,
-    IReadOnlyList<byte> IconColors);
+    IReadOnlyList<byte> IconColors) { public byte IconDimensions { get; set; } = IconDimensions; public byte IconHead { get; set; } = IconHead; public byte IconBody { get; set; } = IconBody; public byte IconSize { get; set; } = IconSize; public byte PartyOrder { get; set; } = PartyOrder; public IReadOnlyList<byte> IconColors { get; set; } = IconColors; }
 
 /// <summary>A filled memorized slot; <see cref="Pending"/> is bit 7 of the source's byte.</summary>
-public sealed record MemorizedSpell(int Slot, byte Spell, bool Pending);
+public sealed record MemorizedSpell(int Slot, byte Spell, bool Pending) { public int Slot { get; set; } = Slot; public byte Spell { get; set; } = Spell; public bool Pending { get; set; } = Pending; }
 
 /// <summary>types.pas (DKK), lines 111-118 (TSpellBlock).</summary>
 public sealed record SpellBlock(
@@ -84,13 +84,17 @@ public sealed record SpellBlock(
     IReadOnlyList<byte> Known,
     IReadOnlyList<IReadOnlyList<byte>> Slots)
 {
+    public IReadOnlyList<MemorizedSpell> Memorized { get; set; } = Memorized;
+    public IReadOnlyList<byte> Known { get; set; } = Known;
+    public IReadOnlyList<IReadOnlyList<byte>> Slots { get; set; } = Slots;
+
     public const int MemorizedSlotCount = 74;
     public const int SpellCount = 114;
     public const int SpellClassCount = 4;
     public const int SpellLevelCount = 8;
 }
 
-public sealed record ScrollSpell(byte Spell, bool Pending);
+public sealed record ScrollSpell(byte Spell, bool Pending) { public byte Spell { get; set; } = Spell; public bool Pending { get; set; } = Pending; }
 
 /// <summary>
 /// types.pas (DKK), lines 88-106 (TItem). A scroll has
@@ -111,10 +115,10 @@ public sealed record Item(
     byte Charges,
     byte Effect,
     byte Special,
-    IReadOnlyList<ScrollSpell>? ScrollSpells);
+    IReadOnlyList<ScrollSpell>? ScrollSpells) { public string Name { get; set; } = Name; public byte Type { get; set; } = Type; public IReadOnlyList<byte> NameIds { get; set; } = NameIds; public sbyte Plus { get; set; } = Plus; public sbyte SaveBonus { get; set; } = SaveBonus; public bool Equipped { get; set; } = Equipped; public byte UnidentifiedMask { get; set; } = UnidentifiedMask; public bool Cursed { get; set; } = Cursed; public ushort Weight { get; set; } = Weight; public byte Quantity { get; set; } = Quantity; public ushort Value { get; set; } = Value; public byte Charges { get; set; } = Charges; public byte Effect { get; set; } = Effect; public byte Special { get; set; } = Special; public IReadOnlyList<ScrollSpell>? ScrollSpells { get; set; } = ScrollSpells; }
 
 /// <summary>types.pas (DKK), lines 121-129 (TEffect).</summary>
-public sealed record Effect(byte Id, ushort Duration, byte Strength, byte OnRemove);
+public sealed record Effect(byte Id, ushort Duration, byte Strength, byte OnRemove) { public byte Id { get; set; } = Id; public ushort Duration { get; set; } = Duration; public byte Strength { get; set; } = Strength; public byte OnRemove { get; set; } = OnRemove; }
 
 public sealed record DeathKnightsCharacter(
     Identity Identity,
@@ -135,6 +139,24 @@ public sealed record DeathKnightsCharacter(
     IReadOnlyList<Item> Items,
     IReadOnlyList<Effect> Effects) : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Core.Magic.ICasterLevelSubject
 {
+    public Identity Identity { get; set; } = Identity;
+    public CreatureStatus Status { get; set; } = Status;
+    public bool Enabled { get; set; } = Enabled;
+    public IReadOnlyList<AbilityScore> Abilities { get; set; } = Abilities;
+    public byte ExceptionalStrength { get; set; } = ExceptionalStrength;
+    public byte BaseExceptionalStrength { get; set; } = BaseExceptionalStrength;
+    public HitPoints HitPoints { get; set; } = HitPoints;
+    public Progression Progression { get; set; } = Progression;
+    public Money Money { get; set; } = Money;
+    public short SpellPreparation { get; set; } = SpellPreparation;
+    public SpellBlock? Spells { get; set; } = Spells;
+    public CombatStats Combat { get; set; } = Combat;
+    public Appearance Appearance { get; set; } = Appearance;
+    public ushort Encumbrance { get; set; } = Encumbrance;
+    public byte ItemCount { get; set; } = ItemCount;
+    public IReadOnlyList<Item> Items { get; set; } = Items;
+    public IReadOnlyList<Effect> Effects { get; set; } = Effects;
+
     int Krynn.Core.Magic.ICasterLevelSubject.ClassLevel(int classId) => Progression.ClassLevels[classId];
 
     byte Krynn.Core.Magic.ICasterLevelSubject.RobeOrder => Identity.RobeOrder;
