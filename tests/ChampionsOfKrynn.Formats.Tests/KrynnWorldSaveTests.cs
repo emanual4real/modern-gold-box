@@ -19,7 +19,7 @@ public sealed class KrynnWorldSaveTests
     {
         var character = new ChampionsOfKrynn.Core.Characters.Character(
             new(new(1), "Tika", Krynn.Core.Characters.Race.Human,
-                ChampionsOfKrynn.Core.Characters.CharacterClass.Fighter, 0, 0),
+                Krynn.Core.Characters.CharacterClass.Fighter, 0, 0),
             new(), new()) { CurrentHitPoints = 8, MaximumHitPoints = 8 };
         return new(
             world,

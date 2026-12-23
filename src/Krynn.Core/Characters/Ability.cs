@@ -1,4 +1,4 @@
-namespace ChampionsOfKrynn.Core.Characters;
+namespace Krynn.Core.Characters;
 
 public enum Ability : byte
 {

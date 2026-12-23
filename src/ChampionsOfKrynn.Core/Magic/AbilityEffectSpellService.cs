@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using Krynn.Core.Moons;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;

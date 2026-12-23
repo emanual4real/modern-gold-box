@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 
 namespace ChampionsOfKrynn.Core.Magic;

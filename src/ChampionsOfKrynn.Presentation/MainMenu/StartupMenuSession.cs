@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using Krynn.Core.Knights;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;

@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using Krynn.Core.Moons;
 using Krynn.Core.Spells;
 using Krynn.Core.Deities;

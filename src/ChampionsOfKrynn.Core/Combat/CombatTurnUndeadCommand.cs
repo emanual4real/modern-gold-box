@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using Krynn.Core.Deities;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Characters;

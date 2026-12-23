@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 // Developer tool: not present in the Pascal source. It is a port-only testing
 // aid, gated like the source's developer password (ParamStr(2) = cmpStr,
 // modeinit.pas:10).

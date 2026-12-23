@@ -1,5 +1,9 @@
-namespace ChampionsOfKrynn.Core.Characters;
+namespace Krynn.Core.Characters;
 
+/// <summary>
+/// Class ids in the classNames order: single classes 0 to 7 (which index the class level arrays), then the multi-classes
+/// 8 to 16 (c_class.pas is identical in CoK and DKK). Knight is a Krynn class.
+/// </summary>
 public enum CharacterClass : byte
 {
     Cleric = 0,
