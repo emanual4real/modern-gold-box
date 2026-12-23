@@ -196,8 +196,15 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
 
 - Decided 2026-12-22: the CoK decisions of 2026-12-20 (mouse support, attract demo, message pacing, window icon, fixed year wrap) and
   the CoK user overrides apply to DKK and to shared code, and the UI (text, frames, menus, party panel, message window) is shared code.
-- Where does code go that both Krynn games share but other Gold Box games would
-  not?
+- Answered 2026-12-23: code both Krynn games share but other Gold Box games would
+  not goes in `Krynn.Core` (see CLAUDE.md, "Layers and overrides").
+- Later cleanup (noted 2026-12-23, not scheduled): CoK's caster-level moon is
+  read through a process-wide static, `CasterLevelRules.MoonSource`, set by
+  `CampSession` when it takes a world. The cleaner design passes an
+  `IRobeMoonSource` into each spell and combat service instead; that changes
+  about 35 `CasterLevelRules.Calculate` call sites in `ChampionsOfKrynn.Core`
+  (Magic and Combat). The static is shared by every camp session in a process,
+  so two sessions at once (a tool or test) would see the last world attached.
 - No source is available here for most later games, so how to port them, and in
   what order after DKK, is not decided.
 
