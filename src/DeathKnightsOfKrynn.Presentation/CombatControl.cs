@@ -917,7 +917,10 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
             view.DrawCursor(canvas, fight, target.X, target.Y);
             PrintInfo(target, actions);
             var distance = actions.Distance(creature, target);
-            text.DisplayString(canvas, 0, 23, LightGreen, Black, RangeLabel + distance + "  ");
+            // PORT DEFECT: cbtacts.pas:1431-1432 print the range only for a weapon aim (aimMode <> spellAimMode) and name no spell; the port names the
+            // spell being aimed and keeps the range (user request, 2026-12-23: the aim did not say which spell it was for).
+            CanvasText.ClearRect(canvas, 0, 23, 39, 23);
+            text.DisplayString(canvas, 0, 23, LightGreen, Black, SpellNames.Get(spell) + "  " + RangeLabel + distance + "  ");
             List<int> choices = [0, 1, 2];
             if (range == 255 || distance <= range)
             {
