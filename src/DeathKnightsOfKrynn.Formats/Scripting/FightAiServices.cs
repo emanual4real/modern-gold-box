@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using DeathKnightsOfKrynn.Core.Audio;
 using ModernGoldBox.Core;
 using DeathKnightsOfKrynn.Core.Characters;
@@ -524,7 +525,7 @@ internal sealed class FightAiServices(
 
     IEnumerable<RoundCreature> IEffectServices.Creatures => creatures;
 
-    byte IEffectServices.RobeMoonPhase(byte robeOrder) => robeMoonPhase?.Invoke(robeOrder) ?? 0;
+    byte IRobeMoonSource.RobeMoonPhase(byte robeOrder) => robeMoonPhase?.Invoke(robeOrder) ?? 0;
 
     public void RecalcStats(RoundCreature creature)
     {

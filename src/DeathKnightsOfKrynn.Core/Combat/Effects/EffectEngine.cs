@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using DeathKnightsOfKrynn.Core.Characters;
 using ModernGoldBox.Core;
 
@@ -106,7 +107,8 @@ public delegate void EffectHandler(EffectEngine engine, EffectCall call);
 public readonly record struct DamagingWeaponInfo(int Plus, byte WeaponClass);
 
 /// <summary>What the effect engine asks of the rest of the game.</summary>
-public interface IEffectServices
+/// <remarks>As an <see cref="IRobeMoonSource"/> it gives the moon phase of a mage's robe order (GDVars.zone0^.ecl[robeOrder + $4CF8]).</remarks>
+public interface IEffectServices : IRobeMoonSource
 {
     /// <summary>The party's members (GDVars.partyHead and its chain); an aura may be carried by one of them.</summary>
     IEnumerable<RoundCreature> Party { get; }
@@ -122,9 +124,6 @@ public interface IEffectServices
 
     /// <summary>The ITEMS table (GDVars.baseItems), or null when it is not loaded; RecalcClassStats puts away items by it.</summary>
     DeathKnightsOfKrynn.Core.Items.BaseItemTable? ItemTable { get; }
-
-    /// <summary>The moon phase of a mage's robe order (GDVars.zone0^.ecl[robeOrder + $4CF8]): 1 and 2 give a bonus spell each.</summary>
-    byte RobeMoonPhase(byte robeOrder);
 
     /// <summary>GDConsts.spellTable[spell].saveType.</summary>
     byte SpellSaveType(byte spell);

@@ -16,7 +16,7 @@ public sealed class MoonCasterLevelTests : IDisposable
 {
     private static readonly SpellDefinition MageSpell = new(new(SpellKind.BlessCleric), 1, 3);
 
-    public void Dispose() => CasterLevelRules.MoonWorld = null;
+    public void Dispose() => CasterLevelRules.MoonSource = null;
 
     [Theory]
     [InlineData(0, 6, 5)]
@@ -26,7 +26,7 @@ public sealed class MoonCasterLevelTests : IDisposable
     [InlineData(3, 6, 6)]
     public void RobedMageCastsAtTheMoonsLevel(byte phase, sbyte mageLevel, int expected)
     {
-        CasterLevelRules.MoonWorld = new InMemoryKrynnWorld { MoonPhase = phase };
+        CasterLevelRules.MoonSource = new InMemoryKrynnWorld { MoonPhase = phase };
 
         Assert.Equal(expected, CasterLevelRules.Calculate(RobedMage(1, mageLevel), MageSpell));
     }
@@ -36,7 +36,7 @@ public sealed class MoonCasterLevelTests : IDisposable
     {
         Assert.Equal(6, CasterLevelRules.Calculate(RobedMage(1, 6), MageSpell));
 
-        CasterLevelRules.MoonWorld = new InMemoryKrynnWorld { MoonPhase = 0 };
+        CasterLevelRules.MoonSource = new InMemoryKrynnWorld { MoonPhase = 0 };
         Assert.Equal(6, CasterLevelRules.Calculate(RobedMage(0, 6), MageSpell));
     }
 

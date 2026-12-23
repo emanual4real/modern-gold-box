@@ -96,7 +96,7 @@ public sealed class CampSession : IGameTime
                 "The camp already has a world.");
         }
         WorldState = world;
-        CasterLevelRules.MoonWorld = world;
+        CasterLevelRules.MoonSource = world;
         clock.Bind(world.ClockStorage);
         return world;
     }
@@ -110,7 +110,7 @@ public sealed class CampSession : IGameTime
     {
         WorldState = worldState ??
             throw new ArgumentNullException(nameof(worldState));
-        CasterLevelRules.MoonWorld = WorldState;
+        CasterLevelRules.MoonSource = WorldState;
         clock.Bind(WorldState.ClockStorage);
         Options.SetGameDelay(WorldState.GameDelay);
         if (WorldState.Difficulty is >= 1 and <= 5)

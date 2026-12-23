@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 namespace ChampionsOfKrynn.Core.Game;
 
 /// <summary>
@@ -6,7 +7,8 @@ namespace ChampionsOfKrynn.Core.Game;
 /// storage (<c>KrynnWorldState</c> in the formats project) maps each name to
 /// the source's zone words (types.pas:441-512).
 /// </summary>
-public interface IKrynnWorld
+/// <remarks>Its <see cref="IRobeMoonSource"/> reads zone0^.vars[robeOrder + $4CF8] (charhlp.pas:1501-1508).</remarks>
+public interface IKrynnWorld : IRobeMoonSource
 {
     /// <summary>
     /// The storage of the seven clock words, tick to year
@@ -33,12 +35,6 @@ public interface IKrynnWorld
 
     /// <summary>The bonus spells of a mage robe order (camp.pas:360-365).</summary>
     byte MageRobeBonusSpells(byte robeOrder);
-
-    /// <summary>
-    /// The phase of a mage robe order's moon, zone0^.vars[robeOrder + $4CF8]
-    /// (charhlp.pas:1501-1508); 0 for no order.
-    /// </summary>
-    byte RobeMoonPhase(byte robeOrder);
 
     /// <summary>The ticks between rest-interruption checks.</summary>
     ushort RestPeriod { get; }

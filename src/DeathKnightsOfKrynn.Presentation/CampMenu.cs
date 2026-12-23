@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Items;
@@ -30,7 +31,8 @@ public enum CampChoice
 public sealed record CampAnswer(CampChoice Choice, byte Key);
 
 /// <summary>What the camp's menus change: the party, the member the menus act on, the difficulty and the text delay.</summary>
-public interface ICampState
+/// <remarks>As an <see cref="IRobeMoonSource"/> it gives zone0^.ecl[robeOrder + $4CF8], the phase of the moon of a robe order (camp.pas:355).</remarks>
+public interface ICampState : IRobeMoonSource
 {
     IReadOnlyList<DeathKnightsCharacter> Party { get; }
 
@@ -51,9 +53,6 @@ public interface ICampState
 
     /// <summary>zone0^.antiMagic (types.pas:337): no casting in the area.</summary>
     bool AntiMagic { get; }
-
-    /// <summary>zone0^.ecl[robeOrder + $4CF8]: the phase of the moon of a robe order (camp.pas:355).</summary>
-    byte RobeMoon(int robeOrder);
 
     /// <summary>Replaces a party member (camp.pas:RestForSpellPrep stores the preparation time in the member).</summary>
     void ReplaceMember(int index, DeathKnightsCharacter character);

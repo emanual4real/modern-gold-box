@@ -59,7 +59,9 @@ Each game is built from layers, lowest first: `ModernGoldBox.Core`,
 - Krynn-world concepts live in `Krynn.Core` only: the moons (Solinari,
   Lunitari, Nuitari), the White, Red and Black Robe orders, and the scrolls
   specific to them. `ModernGoldBox.Core` never names them; a game core holds
-  only its own data (such as border symbols) and overrides.
+  only its own data (such as border symbols) and overrides. Where a game keeps
+  the moon phases is behind `IRobeMoonSource` (CoK's world, DKK's script
+  memory); the rules that read it are shared.
 - A game's module (`IGameModule`) names its base and registers its services:
   `KrynnModule`, `ChampionsGameModule`, `DeathKnightsGameModule`. Tests of the
   registry and layer order live in `ModernGoldBox.Core.Tests` and

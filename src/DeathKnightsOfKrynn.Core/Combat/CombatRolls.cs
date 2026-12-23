@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using DeathKnightsOfKrynn.Core.Characters;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Magic;
@@ -46,8 +47,20 @@ public sealed class CombatRolls(IRandom random)
         Func<byte, byte> robeMoonPhase,
         Func<byte, byte, byte>? saveEffects = null)
     {
-        ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(robeMoonPhase);
+        return RollSavingThrow(character, saveType, modifier, new FuncRobeMoonSource(robeMoonPhase), saveEffects);
+    }
+
+    /// <inheritdoc cref="RollSavingThrow(DeathKnightsCharacter, byte, byte, Func{byte, byte}, Func{byte, byte, byte}?)"/>
+    public bool RollSavingThrow(
+        DeathKnightsCharacter character,
+        byte saveType,
+        byte modifier,
+        IRobeMoonSource robeMoon,
+        Func<byte, byte, byte>? saveEffects = null)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(robeMoon);
         var roll = (int)dice.Roll(1, 20);
         if (character.Effects.Any(e => e.Id == (byte)EffectKind.Dancing))
         {
@@ -67,7 +80,7 @@ public sealed class CombatRolls(IRandom random)
         {
             // The modifier is a byte, so lowering 0 gives 255, which the
             // ShortInt cast below reads as -1.
-            switch (robeMoonPhase(character.Identity.RobeOrder))
+            switch (robeMoon.RobeMoonPhase(character.Identity.RobeOrder))
             {
                 case 0:
                     modifier--;

@@ -243,7 +243,7 @@ public sealed class DkkSession(
 
         public bool AntiMagic => machine.Memory[AntiMagicAddress] > 0;
 
-        public byte RobeMoon(int robeOrder) => machine.Memory[(ushort)(robeOrder + 0x4CF8)];
+        public byte RobeMoonPhase(byte robeOrder) => machine.Memory[(ushort)(robeOrder + 0x4CF8)];
 
         public IReadOnlyList<int> MoonPhases => [machine.Memory[MoonPhaseAddress], machine.Memory[MoonPhaseAddress + 1], machine.Memory[MoonPhaseAddress + 2]];
 

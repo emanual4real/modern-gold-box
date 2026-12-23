@@ -50,3 +50,14 @@ public sealed class MoonCalendarTests
     public void OnlyPhasesOneAndTwoGiveBonusSpells(byte phase, byte bonus)
         => Assert.Equal(bonus, MoonCalendar.BonusSpells(phase));
 }
+
+public sealed class RobeMoonSourceTests
+{
+    [Fact]
+    public void FunctionSourceAnswersByRobeOrder()
+    {
+        IRobeMoonSource source = new FuncRobeMoonSource(order => (byte)(order + 1));
+
+        Assert.Equal(3, source.RobeMoonPhase(2));
+    }
+}

@@ -345,7 +345,7 @@ public sealed partial class CampMenu
         {
             return false;
         }
-        var phase = character.Identity.RobeOrder > 0 ? state.RobeMoon(character.Identity.RobeOrder) : (byte)0;
+        var phase = character.Identity.RobeOrder > 0 ? state.RobeMoonPhase(character.Identity.RobeOrder) : (byte)0;
         var slots = CampRules.DisplaySpellSlots(character, phase);
         bonusSlots = slots.BonusSlots;
         if (!slots.Any)

@@ -55,7 +55,7 @@ public sealed class CampMenuTests
 
         private DeathKnightsOfKrynn.Formats.Scripting.CampWork? work;
 
-        public byte RobeMoon(int robeOrder) => 0;
+        public byte RobeMoonPhase(byte robeOrder) => 0;
 
         public IReadOnlyList<int> MoonPhases => [0, 0, 0];
 
