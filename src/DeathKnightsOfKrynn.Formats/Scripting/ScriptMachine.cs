@@ -602,6 +602,12 @@ public sealed class ScriptMachine
                 services.Posed.Clear();
                 return posed;
             },
+            TakeTurnCursor = () =>
+            {
+                var shown = services.TurnCursor;
+                services.TurnCursor = null;
+                return shown;
+            },
             TakeMoves = () =>
             {
                 var moves = services.MoveSteps.ToList();

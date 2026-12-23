@@ -770,6 +770,9 @@ internal sealed class FightAiServices(
     /// <summary>GDVars.showTurn; a move the player makes is drawn by its own menu, so the manual actions clear it.</summary>
     public bool ShowTurn { get; set; }
 
+    /// <summary>The creature whose turn began and is shown (combat.pas:254, cursor True), until the screen takes it.</summary>
+    public RoundCreature? TurnCursor { get; set; }
+
     /// <summary>The steps made, and to be shown (GDVars.showTurn), since the screen last asked.</summary>
     public List<MoveStep> MoveSteps { get; } = [];
 

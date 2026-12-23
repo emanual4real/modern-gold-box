@@ -56,6 +56,9 @@ public sealed class FightSession
     /// <summary>The creatures that took their second pose (attacked or cast) since the last call; the host shows it for a moment.</summary>
     public Func<IReadOnlyList<RoundCreature>> TakePoses { get; internal init; } = () => [];
 
+    /// <summary>The creature whose shown turn began since this was last called (it wears the cursor), or null.</summary>
+    public Func<RoundCreature?> TakeTurnCursor { get; internal init; } = () => null;
+
     /// <summary>The steps creatures made, and the screen shows (cbtacts.pas:CombatMoveCreature), since this was last called, in order.</summary>
     public Func<IReadOnlyList<MoveStep>> TakeMoves { get; internal init; } = () => [];
 

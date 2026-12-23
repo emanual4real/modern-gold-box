@@ -576,6 +576,7 @@ public sealed class DkkGame : GoldBoxHost
             flightsToPlay.Enqueue(missile);
         }
         // PORT DEFECT: cbtacts.pas:911-912 draw the pose as the attack starts, before its rolls; it is shown here once the turn's step is done.
+        var turnCursor = fight.TakeTurnCursor();
         combatView!.QueueSteps(fight.TakeMoves());
         if (fight.TakePoses() is { Count: > 0 } posed)
         {
@@ -592,7 +593,15 @@ public sealed class DkkGame : GoldBoxHost
         }
         else if (control is not { InTurn: true } && !combatView.Stepping)
         {
-            combatView!.Draw(canvas, fight);
+            // combat.pas:CreatureAction (254): the turn's creature wears the cursor until the view is drawn again.
+            if (turnCursor is { } shown)
+            {
+                combatView!.DrawCursor(canvas, fight, shown.X, shown.Y, 2);
+            }
+            else
+            {
+                combatView!.Draw(canvas, fight);
+            }
         }
         if (!more)
         {

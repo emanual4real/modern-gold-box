@@ -60,6 +60,11 @@ internal sealed class FightServices(
         if (creature.Character.Combat.Side == 0 || fight.Map.CombatIconVisible(creature, false))
         {
             fight.Map.ScrollViewTo(creature.X, creature.Y, 2);
+            fight.TurnCursor = creature;
+        }
+        else
+        {
+            fight.TurnCursor = null;
         }
     }
 
