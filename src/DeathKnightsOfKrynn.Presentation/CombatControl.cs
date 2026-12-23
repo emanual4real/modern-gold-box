@@ -228,6 +228,9 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
             actions.End(creature);
             yield break;
         }
+        // combat.pas:CreatureAction (254-257): the view is centred on the creature whose turn it is (DisplayMapViewCentered, delta 2) before its info
+        // is printed; the party's turns are always shown (showTurn).
+        view.ScrollTo(canvas, fight, creature, 2);
         PrintInfo(creature, actions);
         var done = false;
         if (creature.SpellCast > 0)
