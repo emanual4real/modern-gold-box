@@ -535,7 +535,7 @@ internal sealed class FightAiServices(
 
     // CharHlp.RemoveSpell (charhlp.pas:111-): the spell is marked used in the creature's memory.
     public void RemoveSpell(RoundCreature creature, byte spell) =>
-        creature.Character = CharacterRules.RemoveSpell(creature.Character, spell);
+        CharacterRules.RemoveSpell(creature.Character, spell);
 
     // combatai.pas:410 FxEngine.TriggerEffectsWithCondition(MONSTER_SPECIAL, creature).
     public void TriggerMonsterSpecial(RoundCreature creature) => Effects.Trigger(MonsterSpecial, creature);

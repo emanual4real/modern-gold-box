@@ -427,7 +427,7 @@ public sealed class ScriptMachine
                 ? $"  {member.Identity.Name} dies. "
                 : $"  {member.Identity.Name} is hit FOR {amount} points of Damage.",
             NewPage: false));
-        party[index] = CombatRolls.InflictDamage(member, (byte)amount);
+        CombatRolls.InflictDamage(member, (byte)amount);
     }
 
     // Zone 0 and 1 bytes the COMBAT command reads and writes (types.pas:325-436).
@@ -498,7 +498,7 @@ public sealed class ScriptMachine
                 // No arena to fight on: the monsters are simply defeated.
                 for (var index = 0; index < monsters.Count; index++)
                 {
-                    monsters[index] = Defeated(monsters[index]);
+                    Defeated(monsters[index]);
                 }
                 PostCombat();
                 DuelFlag = false;
@@ -515,12 +515,12 @@ public sealed class ScriptMachine
         Memory[PartyMovement.SearchFlagsAddress] &= 1;
     }
 
-    private static DeathKnightsCharacter Defeated(DeathKnightsCharacter monster) => monster with
+    private static void Defeated(DeathKnightsCharacter monster)
     {
-        Enabled = false,
-        Status = CreatureStatus.Dead,
-        HitPoints = monster.HitPoints with { Current = 0 },
-    };
+        monster.Enabled = false;
+        monster.Status = CreatureStatus.Dead;
+        monster.HitPoints = monster.HitPoints with { Current = 0 };
+    }
 
     private const ushort SurpriseAddress = 0x7ECB;
 

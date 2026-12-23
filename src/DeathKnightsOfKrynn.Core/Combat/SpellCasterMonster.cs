@@ -55,7 +55,7 @@ public sealed partial class SpellCaster
     {
         var cast = CastSpell(
             FireballSpell, true, true, () => Select(FireballSpell), () => false,
-            () => Caster.Character = CharacterRules.RemoveSpell(Caster.Character, FireballSpell), () => false);
+            () => CharacterRules.RemoveSpell(Caster.Character, FireballSpell), () => false);
         if (cast)
         {
             engine.RemoveEffect(call.Creature, StoredFireballEffect);

@@ -13,16 +13,16 @@ public static class ScrollRules
 
     /// <summary>
     /// magic.pas:RemoveSpellFromScroll (2791-): clears the last scroll entry that holds the spell (bit 7 ignored) and counts one off the
-    /// scroll's first name id; the scroll goes when that falls below 100 (charhlp.pas:RemoveItem). The character is returned.
+    /// scroll's first name id; the scroll goes when that falls below 100 (charhlp.pas:RemoveItem). The character is changed in place.
     /// </summary>
     // SOURCE DEFECT (C# requirement): magic.pas:2800-2807 decrement a Byte name id that is 0 for a scroll with no count; it stays 0 here
     // where Pascal wraps to 255 (range checks are off, so the scroll then stays).
-    public static DeathKnightsCharacter RemoveSpellFromScroll(DeathKnightsCharacter owner, Item scroll, byte spell)
+    public static void RemoveSpellFromScroll(DeathKnightsCharacter owner, Item scroll, byte spell)
     {
         var entries = scroll.ScrollSpells;
         if (entries is null)
         {
-            return owner;
+            return;
         }
 
         var found = -1;
@@ -36,7 +36,7 @@ public static class ScrollRules
 
         if (found < 0)
         {
-            return owner;
+            return;
         }
 
         var spells = entries.ToArray();
@@ -48,7 +48,7 @@ public static class ScrollRules
         var at = items.FindIndex(item => ReferenceEquals(item, scroll));
         if (at < 0)
         {
-            return owner;
+            return;
         }
 
         if (ids[0] < 100)
@@ -60,7 +60,7 @@ public static class ScrollRules
             items[at] = updated;
         }
 
-        return owner with { Items = items };
+        owner.Items = items;
     }
 
     /// <summary>
@@ -69,10 +69,10 @@ public static class ScrollRules
     /// </summary>
     /// <param name="markedOnly">Only the spells marked for scribing (bit 7 set and more).</param>
     /// <param name="scrollIndex">The scroll's place in the character's items.</param>
-    /// <returns>The character, with the scroll identified when it became so.</returns>
+    /// <remarks>The scroll is identified in the character when it became so.</remarks>
     // SOURCE DEFECT (C# requirement): magic.pas:742-749 add a line for an entry of $80 (marked, spell 0) when not marked-only; the spell
     // table has no row 0, so its level is read as 0 and its name as empty here.
-    public static DeathKnightsCharacter AddScrollSpells(
+    public static void AddScrollSpells(
         DeathKnightsCharacter character, int scrollIndex, bool markedOnly, BaseItemTable table, SpellList list)
     {
         var scroll = character.Items[scrollIndex];
@@ -82,7 +82,7 @@ public static class ScrollRules
             scroll = scroll with { UnidentifiedMask = (byte)(scroll.UnidentifiedMask & 0xF8) };
             var items = character.Items.ToList();
             items[scrollIndex] = scroll;
-            character = character with { Items = items };
+            character.Items = items;
         }
 
         if ((scroll.UnidentifiedMask & 0x07) == 0 && scroll.ScrollSpells is { } entries)
@@ -97,15 +97,13 @@ public static class ScrollRules
                 }
             }
         }
-
-        return character;
     }
 
     /// <summary>
     /// magic.pas:AddAllScrollSpells (756-): the spells of each readable scroll that suits the character's robe order (bit $20 of the
     /// mask for order 1, $10 for order 2), in item order.
     /// </summary>
-    public static DeathKnightsCharacter AddAllScrollSpells(
+    public static void AddAllScrollSpells(
         DeathKnightsCharacter character, bool markedOnly, BaseItemTable table, SpellList list)
     {
         list.EntryScrolls.Clear();
@@ -116,10 +114,8 @@ public static class ScrollRules
             if (ItemRules.ItemReadable(item)
                 && RobeRules.ScrollSuits(robe, item.UnidentifiedMask))
             {
-                character = AddScrollSpells(character, index, markedOnly, table, list);
+                AddScrollSpells(character, index, markedOnly, table, list);
             }
         }
-
-        return character;
     }
 }

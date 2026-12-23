@@ -36,20 +36,21 @@ public static class ItemUseRules
     /// viewchar.pas:822-830: what the use spent once the spell was cast: a scroll loses the spell (and goes when empty); another item with
     /// charges loses one from its stack, or a charge, and goes with its last.
     /// </summary>
-    public static DeathKnightsCharacter Spend(DeathKnightsCharacter character, int itemIndex, byte spell)
+    public static void Spend(DeathKnightsCharacter character, int itemIndex, byte spell)
     {
         if (itemIndex < 0 || itemIndex >= character.Items.Count)
         {
-            return character;
+            return;
         }
         var used = character.Items[itemIndex];
         if (ItemRules.ItemReadable(used))
         {
-            return ScrollRules.RemoveSpellFromScroll(character, used, spell);
+            ScrollRules.RemoveSpellFromScroll(character, used, spell);
+            return;
         }
         if (used.Charges == 0)
         {
-            return character;
+            return;
         }
         var items = character.Items.ToList();
         if (used.Quantity > 1)
@@ -64,6 +65,6 @@ public static class ItemUseRules
         {
             items[itemIndex] = used with { Charges = (byte)(used.Charges - 1) };
         }
-        return character with { Items = items };
+        character.Items = items;
     }
 }

@@ -106,7 +106,7 @@ public sealed class CombatRolls(IRandom random)
     /// character dying, and exactly all of them leaves it unconscious. A
     /// character that is not up has no hit points and is out of play.
     /// </summary>
-    public static DeathKnightsCharacter InflictDamage(DeathKnightsCharacter character, byte damage)
+    public static void InflictDamage(DeathKnightsCharacter character, byte damage)
     {
         ArgumentNullException.ThrowIfNull(character);
         var hitPoints = character.HitPoints.Current;
@@ -135,14 +135,16 @@ public sealed class CombatRolls(IRandom random)
             status = CreatureStatus.Unconscious;
         }
 
-        return status is CreatureStatus.Okay or CreatureStatus.Animated
-            ? character with { Status = status, HitPoints = character.HitPoints with { Current = (byte)remaining } }
-            : character with
-            {
-                Status = status,
-                Enabled = false,
-                HitPoints = character.HitPoints with { Current = 0 },
-            };
+        character.Status = status;
+        if (status is CreatureStatus.Okay or CreatureStatus.Animated)
+        {
+            character.HitPoints = character.HitPoints with { Current = (byte)remaining };
+        }
+        else
+        {
+            character.Enabled = false;
+            character.HitPoints = character.HitPoints with { Current = 0 };
+        }
     }
 
     // saves is [0..4]; the source's index can reach 7, which reads the fields

@@ -315,7 +315,7 @@ public sealed partial class CampMenu
         castingFromItem = false;
         if (castDone && state.Current is { } after)
         {
-            state.Current = ItemUseRules.Spend(after, itemIndex, spell);
+            ItemUseRules.Spend(after, itemIndex, spell);
         }
     }
 
@@ -408,18 +408,17 @@ public sealed partial class CampMenu
         }
         var giver = state.Current!;
         var index = state.CurrentIndex;
-        var received = CharacterRules.AddItemCopy(target, item);
+        CharacterRules.AddItemCopy(target, item);
+        var received = target;
         if (chosenMember == index)
         {
             // Trading to oneself copies the item and then removes the original.
-            received = received with { Items = [.. received.Items.Where(other => !ReferenceEquals(other, item))] };
+            received.Items = [.. received.Items.Where(other => !ReferenceEquals(other, item))];
             CharacterStats.Recalculate(received, state.BaseItems!, state.PartyMoveModifier);
-            state.Current = received;
             yield break;
         }
-        state.Current = giver with { Items = [.. giver.Items.Where(other => !ReferenceEquals(other, item))] };
+        giver.Items = [.. giver.Items.Where(other => !ReferenceEquals(other, item))];
         CharacterStats.Recalculate(received, state.BaseItems!, state.PartyMoveModifier);
-        state.ReplaceMember(chosenMember, received);
     }
 
     // charhlp.pas:1657-1720 SelectChar for a prompt: Select chooses the member at the cursor, Escape none.

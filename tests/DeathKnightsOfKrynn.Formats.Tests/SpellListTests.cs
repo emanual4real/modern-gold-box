@@ -152,7 +152,8 @@ public sealed class SpellListTests
         var character = Reader(Mage, 1, [new Effect(16, 10, 0, 0)], Scroll(0x21, 102, (a, false), (b, true)));
 
         var list = new SpellList();
-        var result = ScrollRules.AddAllScrollSpells(character, false, Table(), list);
+        ScrollRules.AddAllScrollSpells(character, false, Table(), list);
+        var result = character;
 
         Assert.Equal(0x20, result.Items[0].UnidentifiedMask); // low bits cleared by Read Magic
         Assert.Equal(["1st Level", "  " + Name(a)], list.Rows.Take(2).Select(r => r.Name));
@@ -181,7 +182,8 @@ public sealed class SpellListTests
         var character = Reader([3, 0, 0, 0, 0, 0, 0, 0], 1, null, Scroll(0x27, 102, (a, false)));
 
         var list = new SpellList();
-        var result = ScrollRules.AddScrollSpells(character, 0, false, Table(), list);
+        ScrollRules.AddScrollSpells(character, 0, false, Table(), list);
+        var result = character;
 
         Assert.Equal(0x20, result.Items[0].UnidentifiedMask);
         Assert.Equal(2, list.Rows.Count);
@@ -208,7 +210,8 @@ public sealed class SpellListTests
         var scroll = Scroll(0, 102, (a, false), (b, false), ((byte)a, true));
         var owner = Reader(Mage, 0, null, scroll);
 
-        var result = ScrollRules.RemoveSpellFromScroll(owner, scroll, (byte)(a | 0x80));
+        ScrollRules.RemoveSpellFromScroll(owner, scroll, (byte)(a | 0x80));
+        var result = owner;
 
         var left = Assert.Single(result.Items);
         Assert.Equal(101, left.NameIds[0]);
@@ -224,7 +227,8 @@ public sealed class SpellListTests
         var other = ResistanceEffectTests.Held(3);
         var owner = Reader(Mage, 0, null, other, scroll);
 
-        var result = ScrollRules.RemoveSpellFromScroll(owner, scroll, a);
+        ScrollRules.RemoveSpellFromScroll(owner, scroll, a);
+        var result = owner;
 
         Assert.Equal([other], result.Items);
     }
@@ -236,7 +240,8 @@ public sealed class SpellListTests
         var scroll = Scroll(0, 102, (a, false));
         var owner = Reader(Mage, 0, null, scroll);
 
-        Assert.Same(owner, ScrollRules.RemoveSpellFromScroll(owner, scroll, Spell(2, 3)));
+        ScrollRules.RemoveSpellFromScroll(owner, scroll, Spell(2, 3));
+        Assert.Equal([scroll], owner.Items);
     }
 
     private static DeathKnightsCharacter Caster(params byte[] memorized)

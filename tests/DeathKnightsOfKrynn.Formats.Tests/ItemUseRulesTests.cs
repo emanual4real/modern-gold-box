@@ -30,16 +30,26 @@ public sealed class ItemUseRulesTests
     [Fact]
     public void UsingSpendsAStackThenChargesThenTheItem()
     {
-        var stacked = ItemUseRules.Spend(Character(items: Thing(effect: 3, charges: 2, quantity: 3)), 0, 3);
+        var stacked = Character(items: Thing(effect: 3, charges: 2, quantity: 3));
+        ItemUseRules.Spend(stacked, 0, 3);
         Assert.Equal(2, stacked.Items[0].Quantity);
-        var charged = ItemUseRules.Spend(Character(items: Thing(effect: 3, charges: 2)), 0, 3);
+        var charged = Character(items: Thing(effect: 3, charges: 2));
+        ItemUseRules.Spend(charged, 0, 3);
         Assert.Equal(1, charged.Items[0].Charges);
-        Assert.Empty(ItemUseRules.Spend(charged, 0, 3).Items);
+        ItemUseRules.Spend(charged, 0, 3);
+        Assert.Empty(charged.Items);
     }
 
     [Fact]
     public void AnItemWithNoChargesIsNotSpent() =>
-        Assert.Single(ItemUseRules.Spend(Character(items: Thing(effect: 3)), 0, 3).Items);
+        SpentSingle();
+
+    private static void SpentSingle()
+    {
+        var c = Character(items: Thing(effect: 3));
+        ItemUseRules.Spend(c, 0, 3);
+        Assert.Single(c.Items);
+    }
 
     // viewchar.pas:799-808: a mage or cleric reads a scroll; a thief above 9 does on a roll of 75 or less; others do not.
     [Fact]

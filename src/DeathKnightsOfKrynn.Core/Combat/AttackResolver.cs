@@ -259,8 +259,8 @@ public sealed class AttackResolver(
     {
         var hitPoints = creature.Character.HitPoints.Current;
         var overkill = hitPoints >= damage ? 0 : damage - hitPoints;
-        var updated = CombatRolls.InflictDamage(creature.Character, damage);
-        creature.Character = updated;
+        CombatRolls.InflictDamage(creature.Character, damage);
+        var updated = creature.Character;
         if (overkill > 0 && updated.Status == CreatureStatus.Dying && inCombat)
         {
             creature.DyingTurns = (byte)overkill;

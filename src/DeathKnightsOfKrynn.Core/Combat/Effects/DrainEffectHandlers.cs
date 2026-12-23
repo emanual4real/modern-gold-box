@@ -94,20 +94,17 @@ internal static class DrainEffectHandlers
                 _ => (Experience(bestClass, bestLevel - 1), Experience(bestClass, bestLevel)),
             };
             levels[bestIndex] = (sbyte)(levels[bestIndex] - 1);
-            character = character with
+            character.HitPoints = hit;
+            character.Progression = progression with
             {
-                HitPoints = hit,
-                Progression = progression with
-                {
-                    ClassLevels = levels,
-                    OldClassLevels = old,
-                    OldExperience = oldExperience,
-                    Experience = lower + (upper - lower) / 2,
-                },
+                ClassLevels = levels,
+                OldClassLevels = old,
+                OldExperience = oldExperience,
+                Experience = lower + (upper - lower) / 2,
             };
             ClassCalculator.AdjustLevelHitPoints(character, ClassTables.TrainingClassBits[bestIndex], activeCount, false, engine.Roll);
             ClassCalculator.RecalcClassStats(character, engine.Services.ItemTable);
-            target.Character = ForgetExcessSpells(character, engine.Services.RobeMoonPhase(character.Identity.RobeOrder));
+            ForgetExcessSpells(character, engine.Services.RobeMoonPhase(character.Identity.RobeOrder));
         }
 
         var final = target.Character;
@@ -130,11 +127,11 @@ internal static class DrainEffectHandlers
     // forgotten, a mage keeping its moon bonus's worth; spells awaiting a rest come after the others.
     // SOURCE DEFECT (C# requirement): effhndlr.pas:1275 leaves moonBonus unset for a character with no mage levels; it is 0 here.
     // A spell with a class outside 0..3 (the counts array has no row) or no table row is left alone.
-    private static DeathKnightsCharacter ForgetExcessSpells(DeathKnightsCharacter character, byte moonPhase)
+    private static void ForgetExcessSpells(DeathKnightsCharacter character, byte moonPhase)
     {
         if (character.Spells is not { } block)
         {
-            return character;
+            return;
         }
 
         var counts = new int[4, 9];
@@ -189,6 +186,6 @@ internal static class DrainEffectHandlers
             }
         }
 
-        return character with { Spells = block with { Memorized = [.. block.Memorized.Where(spell => !forgotten.Contains(spell.Slot))] } };
+        character.Spells = block with { Memorized = [.. block.Memorized.Where(spell => !forgotten.Contains(spell.Slot))] };
     }
 }

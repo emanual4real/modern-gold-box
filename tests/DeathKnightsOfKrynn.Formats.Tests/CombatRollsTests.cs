@@ -92,7 +92,8 @@ public sealed class CombatRollsTests
             HitPoints = Character(saves: 0).HitPoints with { Current = (byte)hitPoints },
         };
 
-        var hurt = CombatRolls.InflictDamage(character, damage);
+        var hurt = character;
+        CombatRolls.InflictDamage(hurt, damage);
 
         Assert.Equal(expected, hurt.Status);
         Assert.Equal(expectedHitPoints, hurt.HitPoints.Current);
@@ -106,7 +107,8 @@ public sealed class CombatRollsTests
         var zombie = Character(saves: 0) with { Status = CreatureStatus.Animated };
         zombie = zombie with { HitPoints = zombie.HitPoints with { Current = 5 } };
 
-        Assert.Equal(CreatureStatus.Dead, CombatRolls.InflictDamage(zombie, 5).Status);
+        CombatRolls.InflictDamage(zombie, 5);
+        Assert.Equal(CreatureStatus.Dead, zombie.Status);
     }
 
     internal static CombatRolls Rolls(params int[] rolls) => new(new Scripted(rolls));

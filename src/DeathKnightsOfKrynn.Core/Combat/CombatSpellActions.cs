@@ -271,7 +271,7 @@ public sealed class CombatSpellActions(
         {
             caster.CastSpell(
                 kind, true, aiMode, () => SelectCombatTargets(kind, aiMode), () => ConfirmAbort?.Invoke() ?? false,
-                () => current.Character = CharacterRules.RemoveSpell(current.Character, kind), () => false);
+                () => CharacterRules.RemoveSpell(current.Character, kind), () => false);
             return CombatAi.EndActions(current);
         }
 

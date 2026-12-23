@@ -122,12 +122,15 @@ public sealed class CharacterRulesTests
             new byte[SpellBlock.SpellCount], [.. Enumerable.Range(0, 4).Select(_ => (IReadOnlyList<byte>)new byte[8])]);
         var character = Character([0, 0, 0, 0, 0, 3, 0, 0]) with { Spells = block };
 
-        var result = CharacterRules.RemoveSpell(character, 3);
+        CharacterRules.RemoveSpell(character, 3);
 
-        Assert.Equal([true, true, false, false], result.Spells!.Memorized.Select(entry => entry.Pending));
-        Assert.Same(character, CharacterRules.RemoveSpell(character, 9));
+        Assert.Equal([true, true, false, false], character.Spells!.Memorized.Select(entry => entry.Pending));
+        var before = character.Spells;
+        CharacterRules.RemoveSpell(character, 9);
+        Assert.Equal(before.Memorized.Select(entry => entry.Pending), character.Spells!.Memorized.Select(entry => entry.Pending));
         var none = character with { Spells = null };
-        Assert.Same(none, CharacterRules.RemoveSpell(none, 3));
+        CharacterRules.RemoveSpell(none, 3);
+        Assert.Null(none.Spells);
     }
 
     [Fact]
@@ -136,11 +139,11 @@ public sealed class CharacterRulesTests
         var character = Character([0, 0, 5, 0, 0, 0, 0, 0]) with { Items = [ResistanceEffectTests.Held(1)] };
         var item = ResistanceEffectTests.Held(2);
 
-        var result = CharacterRules.AddItemCopy(character, item);
+        CharacterRules.AddItemCopy(character, item);
 
-        Assert.Equal([1, 2], result.Items.Select(i => i.Type));
-        Assert.Equal(item, result.Items[1]);
-        Assert.NotSame(item, result.Items[1]);
+        Assert.Equal([1, 2], character.Items.Select(i => i.Type));
+        Assert.Equal(item, character.Items[1]);
+        Assert.NotSame(item, character.Items[1]);
     }
 
     [Fact]

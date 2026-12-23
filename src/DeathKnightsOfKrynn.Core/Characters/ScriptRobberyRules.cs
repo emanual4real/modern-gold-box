@@ -4,24 +4,21 @@ namespace DeathKnightsOfKrynn.Core.Characters;
 public static class ScriptRobberyRules
 {
     /// <summary>eclmenu.pas:RobMoney (852): keeps a fraction of the steel, gems and jewelry, truncated.</summary>
-    public static DeathKnightsCharacter RobMoney(DeathKnightsCharacter character, double fraction) => character with
-    {
-        Money = new(
-            (ushort)Math.Truncate(character.Money.Steel * fraction),
-            (ushort)Math.Truncate(character.Money.Gems * fraction),
-            (ushort)Math.Truncate(character.Money.Jewelry * fraction)),
-    };
+    public static void RobMoney(DeathKnightsCharacter character, double fraction) => character.Money = new(
+        (ushort)Math.Truncate(character.Money.Steel * fraction),
+        (ushort)Math.Truncate(character.Money.Gems * fraction),
+        (ushort)Math.Truncate(character.Money.Jewelry * fraction));
 
     /// <summary>
     /// eclmenu.pas:RobItems (859): takes each item with a chance in percent, unreadying an equipped one first. An item heavier than 255
     /// lowers the chance by 90 and one heavier than 24 by 50, to no less than 0.
     /// </summary>
     /// <param name="roll">FxEngine.RollDice(1, 100).</param>
-    /// <param name="unready">ViewChar.ToggleReadyItem; returns the character with the item unreadied.</param>
+    /// <param name="unready">ViewChar.ToggleReadyItem; unreadies the item in place.</param>
     // SOURCE DEFECT: eclmenu.pas:867-873 lower `chance` itself, so the reduction carries over to every item after a heavy one.
     // PORT DEFECT: CharHlp.RemoveItem (charhlp.pas:957-977) only unlinks the item; the item count and the weight are left as the source
     // leaves them, so the caller's RecalcStats settles them.
-    public static DeathKnightsCharacter RobItems(DeathKnightsCharacter character, byte chance, Func<int> roll, Func<DeathKnightsCharacter, Item, DeathKnightsCharacter> unready)
+    public static void RobItems(DeathKnightsCharacter character, byte chance, Func<int> roll, Action<DeathKnightsCharacter, Item> unready)
     {
         var position = 0;
         var remaining = character.Items.Count;
@@ -40,18 +37,17 @@ public static class ScriptRobberyRules
             {
                 if (item.Equipped)
                 {
-                    character = unready(character, item);
+                    unready(character, item);
                 }
                 var items = character.Items.ToList();
                 items.RemoveAt(position);
-                character = character with { Items = items };
+                character.Items = items;
             }
             else
             {
                 position++;
             }
         }
-        return character;
     }
 
     /// <summary>eclmenu.pas:PartyIndexOf (393): the position in the party list, or the party's length when absent.</summary>

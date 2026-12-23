@@ -89,11 +89,11 @@ public static class CharacterRules
     /// charhlp.pas:RemoveSpell (111-): the first memorized copy of the spell (one not already used up) is marked used, as bit 7 does
     /// until a rest memorizes it again. Nothing without a spell block.
     /// </summary>
-    public static DeathKnightsCharacter RemoveSpell(DeathKnightsCharacter character, byte spell)
+    public static void RemoveSpell(DeathKnightsCharacter character, byte spell)
     {
         if (character.Spells is not { } block)
         {
-            return character;
+            return;
         }
 
         var memorized = block.Memorized.ToList();
@@ -101,14 +101,14 @@ public static class CharacterRules
         var index = first is null ? -1 : memorized.IndexOf(first);
         if (index < 0)
         {
-            return character;
+            return;
         }
 
         memorized[index] = memorized[index] with { Pending = true };
-        return character with { Spells = block with { Memorized = memorized } };
+        character.Spells = block with { Memorized = memorized };
     }
 
     /// <summary>charhlp.pas:AddItemCopy (122-): a copy of the item at the end of the creature's items.</summary>
-    public static DeathKnightsCharacter AddItemCopy(DeathKnightsCharacter character, Item item) =>
-        character with { Items = [.. character.Items, item with { }] };
+    public static void AddItemCopy(DeathKnightsCharacter character, Item item) =>
+        character.Items = [.. character.Items, item with { }];
 }

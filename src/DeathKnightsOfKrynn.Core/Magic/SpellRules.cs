@@ -195,15 +195,15 @@ public static class SpellRules
             case ListMode.CurrentScroll:
                 if (currentScroll is { } scroll && scroll >= 0 && scroll < character.Items.Count)
                 {
-                    character = ScrollRules.AddScrollSpells(character, scroll, false, table, list);
+                    ScrollRules.AddScrollSpells(character, scroll, false, table, list);
                 }
 
                 break;
             case ListMode.AllScrolls:
-                character = ScrollRules.AddAllScrollSpells(character, false, table, list);
+                ScrollRules.AddAllScrollSpells(character, false, table, list);
                 break;
             case ListMode.MarkedScrolls:
-                character = ScrollRules.AddAllScrollSpells(character, true, table, list);
+                ScrollRules.AddAllScrollSpells(character, true, table, list);
                 break;
             default:
                 foreach (var spell in SelectSpells(character, mode, inCombat, table))

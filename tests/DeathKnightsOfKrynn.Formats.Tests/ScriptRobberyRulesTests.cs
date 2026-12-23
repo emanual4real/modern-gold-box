@@ -22,14 +22,16 @@ public sealed class ScriptRobberyRulesTests
     [Fact]
     public void RobMoneyKeepsATruncatedFraction()
     {
-        var c = ScriptRobberyRules.RobMoney(Hero(), 0.5);
+        var c = Hero();
+        ScriptRobberyRules.RobMoney(c, 0.5);
         Assert.Equal((50, 3, 1), (c.Money.Steel, c.Money.Gems, c.Money.Jewelry));
     }
 
     [Fact]
     public void RobItemsTakesTheOnesRolledUnderTheChance()
     {
-        var c = ScriptRobberyRules.RobItems(Hero(Thing("a"), Thing("b"), Thing("c")), 50, Rolls(50, 51, 1), (ch, _) => ch);
+        var c = Hero(Thing("a"), Thing("b"), Thing("c"));
+        ScriptRobberyRules.RobItems(c, 50, Rolls(50, 51, 1), (ch, _) => { });
         Assert.Equal(["b"], c.Items.Select(i => i.Name));
     }
 
@@ -37,9 +39,11 @@ public sealed class ScriptRobberyRulesTests
     public void HeavyItemsLowerTheChanceForEveryLaterItem()
     {
         // 80: the 30-weight item lowers it to 30; the next light item still faces 30.
-        var c = ScriptRobberyRules.RobItems(Hero(Thing("heavy", 30), Thing("light")), 80, Rolls(31, 31), (ch, _) => ch);
+        var c = Hero(Thing("heavy", 30), Thing("light"));
+        ScriptRobberyRules.RobItems(c, 80, Rolls(31, 31), (ch, _) => { });
         Assert.Equal(2, c.Items.Count);
-        var d = ScriptRobberyRules.RobItems(Hero(Thing("huge", 300), Thing("x")), 80, Rolls(1, 1), (ch, _) => ch);
+        var d = Hero(Thing("huge", 300), Thing("x"));
+        ScriptRobberyRules.RobItems(d, 80, Rolls(1, 1), (ch, _) => { });
         Assert.Equal(["huge", "x"], d.Items.Select(i => i.Name)); // 80-90 -> 0, so a roll of 1 keeps both
     }
 
@@ -47,7 +51,8 @@ public sealed class ScriptRobberyRulesTests
     public void AnEquippedItemIsUnreadiedFirst()
     {
         var unreadied = new List<string>();
-        var c = ScriptRobberyRules.RobItems(Hero(Thing("sword", equipped: true)), 100, Rolls(1), (ch, i) => { unreadied.Add(i.Name); return ch; });
+        var c = Hero(Thing("sword", equipped: true));
+        ScriptRobberyRules.RobItems(c, 100, Rolls(1), (ch, i) => { unreadied.Add(i.Name); });
         Assert.Empty(c.Items);
         Assert.Equal(["sword"], unreadied);
     }

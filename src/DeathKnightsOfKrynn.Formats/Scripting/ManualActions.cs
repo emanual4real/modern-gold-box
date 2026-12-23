@@ -380,7 +380,7 @@ public sealed class ManualActions
                 creature.SpellCast = 0;
                 fight.Caster.CastSpell(
                     pending, true, false, () => spells.SelectCombatTargets(pending, false), () => spells.ConfirmAbort(),
-                    () => creature.Character = CharacterRules.RemoveSpell(creature.Character, pending), () => false);
+                    () => CharacterRules.RemoveSpell(creature.Character, pending), () => false);
                 TurnOver = CombatAi.EndActions(creature);
             }
             else
@@ -420,7 +420,7 @@ public sealed class ManualActions
             return [];
         }
         var list = new SpellList();
-        creature.Character = ScrollRules.AddScrollSpells(creature.Character, itemIndex, false, table, list);
+        ScrollRules.AddScrollSpells(creature.Character, itemIndex, false, table, list);
         return [.. list.EntrySpellIds.Take(list.EntryScrolls.Count)];
     }
 
@@ -461,7 +461,7 @@ public sealed class ManualActions
             TurnOver = done;
             if (done)
             {
-                creature.Character = ItemUseRules.Spend(creature.Character, itemIndex, spell);
+                ItemUseRules.Spend(creature.Character, itemIndex, spell);
             }
         }
         catch (NeedAnswer need)
