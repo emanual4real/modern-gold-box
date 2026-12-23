@@ -588,6 +588,7 @@ public sealed class ScriptMachine
 
                 return -1;
             },
+            MonsterIcons = new Dictionary<int, byte>(combatIcons),
             TakePoses = () =>
             {
                 var posed = services.Posed.Distinct().ToList();

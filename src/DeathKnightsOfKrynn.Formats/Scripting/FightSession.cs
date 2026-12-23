@@ -47,6 +47,9 @@ public sealed class FightSession
     /// <summary>The knights who led an NPC as the fight began (known once the first <see cref="Step"/> has run); the first pair is announced.</summary>
     public IReadOnlyList<(RoundCreature Leader, RoundCreature Led)> Leadership => manual.Leadership;
 
+    /// <summary>The CPIC picture each monster's combat icon is, by the creature's icon slot (Appearance.PartyOrder): the script's LOAD MONSTER picture (eclvm.pas:429).</summary>
+    public IReadOnlyDictionary<int, byte> MonsterIcons { get; internal init; } = new Dictionary<int, byte>();
+
     /// <summary>The party's index of a creature of the fight, or -1 for a monster.</summary>
     public Func<RoundCreature, int> PartyIndexOf { get; internal init; } = _ => -1;
 

@@ -41,7 +41,7 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
         overlays.Clear();
         for (var slot = 0; slot < fight.Creatures.Count; slot++)
         {
-            icons[fight.Creatures[slot]] = LoadIcon(fight.Creatures[slot], fight.State.Combatants[slot].IsPartyMember);
+            icons[fight.Creatures[slot]] = LoadIcon(fight.Creatures[slot], fight.State.Combatants[slot].IsPartyMember, fight.MonsterIcons);
         }
         frames.DrawCombatFrame(canvas, moonPhases);
         fight.Map.ScrollViewTo(fight.Map.ViewOriginX + 3, fight.Map.ViewOriginY + 3, 255);
@@ -456,7 +456,7 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
         DrawClipped(canvas, pixels, pose.Width, pose.Height, Left + viewColumn * TilePixels, Top + viewRow * TilePixels);
     }
 
-    private IconImage[] LoadIcon(RoundCreature creature, bool partyMember)
+    private IconImage[] LoadIcon(RoundCreature creature, bool partyMember, IReadOnlyDictionary<int, byte> monsterIcons)
     {
         try
         {
@@ -465,7 +465,9 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
             // character's head and body.
             return partyMember && character.Identity.Npc < 0x80
                 ? graphics.LoadCharIcon(character.Appearance.IconHead, character.Appearance.IconBody, character.Appearance.IconSize, character.Appearance.IconColors)
-                : graphics.LoadMonsterIcon(character.Identity.CreatureId);
+                : graphics.LoadMonsterIcon(monsterIcons.TryGetValue(character.Appearance.PartyOrder, out var picture) && !partyMember
+                    ? picture
+                    : character.Identity.CreatureId);
         }
         catch (Exception exception) when (exception is InvalidDataException or KeyNotFoundException or EndOfStreamException or IOException)
         {
