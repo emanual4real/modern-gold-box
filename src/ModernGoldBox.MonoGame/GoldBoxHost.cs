@@ -34,6 +34,12 @@ public abstract class GoldBoxHost : Game
         graphics.PreferredBackBufferHeight = MonoGameTextScreen.Height * 2;
     }
 
+    /// <summary>
+    /// Where F12 saves screenshots: <c>screenshots.directory</c> in appsettings.json, set by the application
+    /// before a window opens. Null means a <c>screenshots</c> folder in the working directory.
+    /// </summary>
+    public static string? ScreenshotDirectory { get; set; }
+
     public MonoGameTextScreen Screen { get; } = new();
 
     /// <summary>The keys that went down this update.</summary>
@@ -166,13 +172,13 @@ public abstract class GoldBoxHost : Game
         {
             return;
         }
-        var directory = Path.Combine(Environment.CurrentDirectory, "screenshots");
-        Directory.CreateDirectory(directory);
+        var directory = ScreenshotDirectory ?? Path.Combine(Environment.CurrentDirectory, "screenshots");
         var path = Path.Combine(
             directory,
             $"{screenshotPrefix}-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}.png");
         try
         {
+            Directory.CreateDirectory(directory);
             using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
             framebuffer.SaveAsPng(stream, framebuffer.Width, framebuffer.Height);
             Console.WriteLine($"Saved screenshot to {path}.");

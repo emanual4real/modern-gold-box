@@ -17,6 +17,8 @@ var settingsPath = Option("--config") ??
         .Select(directory => Path.Combine(directory, "appsettings.json"))
         .FirstOrDefault(File.Exists);
 
+ApplyScreenshotDirectory();
+
 GameEntry? game;
 var requested = Option("--game");
 if (requested is not null)
@@ -140,6 +142,27 @@ bool SkipsCopyProtection()
         }
     }
     return skip;
+}
+
+// screenshots.directory in the settings file (relative to it), or --screenshot-directory: where F12 saves screenshots.
+void ApplyScreenshotDirectory()
+{
+    var directory = Option("--screenshot-directory");
+    var baseDirectory = Environment.CurrentDirectory;
+    if (directory is null && settingsPath is not null && File.Exists(settingsPath))
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(ModernGoldBox.Formats.AppSettingsLayers.ReadMergedJson(settingsPath, args));
+        if (document.RootElement.TryGetProperty("screenshots", out var screenshots) && screenshots.ValueKind == System.Text.Json.JsonValueKind.Object &&
+            screenshots.TryGetProperty("directory", out var value) && value.ValueKind == System.Text.Json.JsonValueKind.String)
+        {
+            directory = value.GetString();
+            baseDirectory = Path.GetDirectoryName(Path.GetFullPath(settingsPath))!;
+        }
+    }
+    if (!string.IsNullOrWhiteSpace(directory))
+    {
+        ModernGoldBox.MonoGame.GoldBoxHost.ScreenshotDirectory = Path.GetFullPath(directory, baseDirectory);
+    }
 }
 
 string? Option(string name)

@@ -132,7 +132,7 @@ prompt with an isolated empty party.
 | F9 | Toggle high-contrast text |
 | F10 | Toggle integer-scaled versus full-window stretch |
 | F11 | Toggle fullscreen |
-| F12 | Save a PNG screenshot under the ignored `screenshots/` directory |
+| F12 | Save a PNG screenshot in `screenshots.directory` from appsettings.json (or `--screenshot-directory`); default the ignored `screenshots/` directory in the working directory |
 
 Exploration defaults (remappable through the exploration binding map):
 
