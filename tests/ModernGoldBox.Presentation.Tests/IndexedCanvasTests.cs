@@ -17,6 +17,28 @@ public sealed class IndexedCanvasTests
         Assert.Equal(0, canvas[0, 0]);
     }
 
+    // blit.pas:FillPicRect (986-1080): a rectangle of the buffer takes the colour; the part outside the buffer on the right and at the top
+    // is cut (clipRight, lastRow := height - Abs(y)), and the rows and columns outside it stay as they were.
+    [Fact]
+    public void FillCutsTheRightAndTopAndLeavesTheRestAlone()
+    {
+        var canvas = new IndexedCanvas(4, 3);
+
+        canvas.Fill(2, -1, 5, 3, 7); // columns 2 to 3, rows 0 to 1
+
+        Assert.Equal([0, 0, 7, 7, 0, 0, 7, 7, 0, 0, 0, 0], canvas.Pixels);
+    }
+
+    [Fact]
+    public void FillOfTheWholeBufferTakesEveryPixel()
+    {
+        var canvas = new IndexedCanvas(3, 2);
+
+        canvas.Fill(0, 0, 3, 2, 15);
+
+        Assert.All(canvas.Pixels, pixel => Assert.Equal(15, pixel));
+    }
+
     [Fact]
     public void DrawKeepsWhatLiesUnderTheTransparentColor()
     {

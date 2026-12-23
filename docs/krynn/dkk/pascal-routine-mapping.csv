@@ -17,7 +17,7 @@ blit,FlushView,Partial,"DkkViewRenderer; IndexedCanvas",,origin source/death-kni
 blit,RemapPic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:136,
 blit,AllocPic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:146,
 blit,FreePic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:151,
-blit,FillPicRect,Partial,IndexedCanvas.Fill,IndexedCanvasTests,origin source/death-knights-of-krynn/src/blit.pas:163,EGA only; CGA and Tandy not ported.
+blit,FillPicRect,Implemented,IndexedCanvas.Fill,IndexedCanvasTests,origin source/death-knights-of-krynn/src/blit.pas:163,"Tests derived from the Pascal. rule only: the EGA path (clip left, right, top and bottom). The CGA colour-map and Tandy paths and the span bookkeeping are Not applicable (VGA-style indexed canvas only, user 2026-12-23); a nil buffer cannot occur."
 blit,BlitCellCga,Not applicable,,,origin source/death-knights-of-krynn/src/blit.pas:367,"Not applicable: per-adapter drawing; the port has one VGA-style indexed canvas (user, 2026-12-23)"
 blit,BlitCellCgaMasked,Not applicable,,,origin source/death-knights-of-krynn/src/blit.pas:377,"Not applicable: per-adapter drawing; the port has one VGA-style indexed canvas (user, 2026-12-23)"
 blit,BlitClippedCga,Not applicable,,,origin source/death-knights-of-krynn/src/blit.pas:390,"Not applicable: per-adapter drawing; the port has one VGA-style indexed canvas (user, 2026-12-23)"
