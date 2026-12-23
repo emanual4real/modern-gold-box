@@ -111,6 +111,13 @@ public sealed class DkkGame : GoldBoxHost
                 }
                 else
                 {
+                    // PORT DEFECT: menucore.pas ends the menu on Escape and on any extended key (the menu answers with that key), and
+                    // fixmain.pas:64-66 then plays; user decision 2026-12-23: only Enter on Play (or its letter, or a click) plays, so
+                    // these keys do nothing. Left and Right still move the highlight.
+                    if ((press.Extended && press.Key is not ((char)75 or (char)77)) || (!press.Extended && press.Key == (char)27))
+                    {
+                        continue;
+                    }
                     answer = menu.PressKey(canvas, press.Key, press.Extended);
                     extended = menu.Menu.ExtendedKey;
                 }
