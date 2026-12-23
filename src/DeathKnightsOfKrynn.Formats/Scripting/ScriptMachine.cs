@@ -976,6 +976,9 @@ public sealed class ScriptMachine
     public IEnumerable<ScriptEvent> StartDemo()
     {
         DemoMode = true;
+        // gameinit.pas:131 and 251: ResetGameState starts in a dungeon, so the script's LOAD FILES loads its map.
+        Memory[DifficultyAddress] = 3;
+        Memory[InDungeonAddress] = 1;
         Memory[ScriptIdAddress] = 0;
         Load(DemoScript);
         foreach (var item in Run(Entry.Main))
