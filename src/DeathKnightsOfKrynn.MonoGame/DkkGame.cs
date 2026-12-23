@@ -403,6 +403,11 @@ public sealed class DkkGame : GoldBoxHost
         {
             interfaces.DrawTown(canvas, session.Graphics, scene, session.Party, session.CurrentCharacter, InterfaceState.View3D, lastPicture, input.State.TraceActive);
         }
+        else if (!session.IsDemo && interfaces is not null)
+        {
+            // eclvm.pas:1276-1281: with no map loaded (the party on the overland map) the clear still draws the frame and the party.
+            interfaces.DrawTown(canvas, session.Graphics, session.PlaceScene, session.Party, session.CurrentCharacter, InterfaceState.View3D, lastPicture, input.State.TraceActive);
+        }
         else if (session.IsDemo)
         {
             // eclvm.pas:1276-1278: the demo has no map, so no scene; the clear still draws the frame and the party, but not the portrait
