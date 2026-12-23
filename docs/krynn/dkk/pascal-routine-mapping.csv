@@ -12,8 +12,8 @@ blit,MirrorPairs,Implemented,PictureBits.MirrorPairs,PictureBitsTests,origin sou
 blit,MirrorNibbles,Implemented,PictureBits.MirrorNibbles,PictureBitsTests,origin source/death-knights-of-krynn/src/blit.pas:97,"Tests derived from the Pascal. rule only"
 blit,MirrorPic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:103,
 blit,GrabPic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:110,
-blit,ShowPic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:118,
-blit,FlushView,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:124,
+blit,ShowPic,Partial,"DkkGame; IndexedCanvas",,origin source/death-knights-of-krynn/src/blit.pas:118,"Draws are canvas operations."
+blit,FlushView,Partial,"DkkViewRenderer; IndexedCanvas",,origin source/death-knights-of-krynn/src/blit.pas:124,"The canvas is presented every frame."
 blit,RemapPic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:136,
 blit,AllocPic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:146,
 blit,FreePic,Not started,,,origin source/death-knights-of-krynn/src/blit.pas:151,
@@ -85,19 +85,19 @@ cbtacts,MakeAttack,Partial,AttackResolver.MakeAttack,AttackResolverTests,origin 
 cbtacts,SelectCombatTargets,Partial,CombatSpellActions.SelectCombatTargets,CombatSpellActionsTests,origin source/death-knights-of-krynn/src/cbtacts.pas:105,"Tests derived from the Pascal. messages and redraws not ported"
 cbtacts,CastSpellCombat,Partial,CombatSpellActions.CastSpellCombat,CombatSpellActionsTests,origin source/death-knights-of-krynn/src/cbtacts.pas:116,"Tests derived from the Pascal. interface and messages not ported; CombatLoop.DelayTurn"
 cbtacts,CheckAttackAlly,Partial,CombatSpellActions.CheckAttackAlly,CombatSpellActionsTests,origin source/death-knights-of-krynn/src/cbtacts.pas:123,"Tests derived from the Pascal. zone flag not ported"
-cbtacts,CombatAimMenu,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:135,
+cbtacts,CombatAimMenu,Partial,"CombatControl.AimMenu; ManualActions",,origin source/death-knights-of-krynn/src/cbtacts.pas:135,"Keys only, not seen in a window; no test rig for CombatControl."
 cbtacts,UpdateHostileHpPercent,Implemented,CombatStart.HostileHpPercent,CombatStartTests,origin source/death-knights-of-krynn/src/cbtacts.pas:140,
 cbtacts,HighestEnemyMovement,Implemented,FightAiServices.HighestEnemyMovement,FightAiServicesTests,origin source/death-knights-of-krynn/src/cbtacts.pas:145,Tests derived from cbtacts.pas:1363-1380.
 cbtacts,AcquireTarget,Partial,TargetFinder.AcquireTarget,TargetFinderTests,origin source/death-knights-of-krynn/src/cbtacts.pas:156,"Tests derived from cbtacts.pas:1836-1887. Unimplemented: effect 91 (the yell target)."
 cbtacts,VictoryCheat,Partial,CombatRules.VictoryCheat,CombatRulesTests,origin source/death-knights-of-krynn/src/cbtacts.pas:161,"Tests derived from the Pascal. password check is the caller s"
 cbtacts,RateSpell,Implemented,SpellRating.RateSpell,SpellRatingTests,origin source/death-knights-of-krynn/src/cbtacts.pas:169,"Tests derived from the Pascal. Byte wrap of -10 kept as source defect"
 cbtacts,UseLeadership,Partial,CombatSpecialActions.UseLeadership,CombatSpecialActionsTests,origin source/death-knights-of-krynn/src/cbtacts.pas:174,"Tests derived from the Pascal. announcement window left to the screen"
-cbtacts,ManualAimCursor,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:244,
+cbtacts,ManualAimCursor,Partial,"CombatControl.ManualCursor; ManualActions.CursorAt",,origin source/death-knights-of-krynn/src/cbtacts.pas:244,"Keys and mouse; not seen in a window."
 cbtacts,AimAreaSpell,Implemented,CombatSpellActions.AimAreaSpell,CombatSpellActionsTests,origin source/death-knights-of-krynn/src/cbtacts.pas:247,"Tests derived from the Pascal. table over-read kept"
 cbtacts,RateSpellTarget,Implemented,SpellRating.RateSpellTarget,SpellRatingTests,origin source/death-knights-of-krynn/src/cbtacts.pas:249,"Tests derived from the Pascal. yell target not ported"
 cbtacts,SelectSpellTarget,Partial,CombatSpellActions.SelectSpellTarget,CombatSpellActionsTests,origin source/death-knights-of-krynn/src/cbtacts.pas:251,"Tests derived from the Pascal. aim menu is a callback"
-cbtacts,AimTargetMenu,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:253,
-cbtacts,ConfirmAttackTarget,Not started,,,origin source/death-knights-of-krynn/src/cbtacts.pas:256,
+cbtacts,AimTargetMenu,Partial,"CombatControl; ManualActions",,origin source/death-knights-of-krynn/src/cbtacts.pas:253,"Target offered by range and weapon; not seen in a window."
+cbtacts,ConfirmAttackTarget,Partial,"CombatControl; ManualActions",,origin source/death-knights-of-krynn/src/cbtacts.pas:256,"Refusal, ally question, attack; not seen in a window."
 cbtacts,AnimateMissile,Partial,MissileFlight.Plan; FightAiServices.AnimateMissile; CombatView.BeginFlight,MissileFlightTests,origin source/death-knights-of-krynn/src/cbtacts.pas:258,Flight and pictures ported; no sound; the view does not follow a long shot
 cbtacts,RollAttacks,Partial,AttackResolver.RollAttacks,AttackResolverTests,origin source/death-knights-of-krynn/src/cbtacts.pas:260,"Tests derived from cbtacts.pas:781-870. Effect triggers are IAttackServices. SOURCE DEFECT: attackForm can step below the array; C# throws."
 cbtacts,AttacksFromRate,Implemented,RoundStart.AttacksFromRate,RoundStartTests,origin source/death-knights-of-krynn/src/cbtacts.pas:262,Tests derived from cbtacts.pas:603-609.
@@ -132,13 +132,13 @@ cbtmap,CreatureDowned,Partial,CombatMap.CreatureDowned,CombatMapTests,origin sou
 cbtmap,IsValidCreatureLoc,Partial,CombatMap.IsValidCreatureLoc,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:137,"Tests derived from the Pascal. BuildArenaArrays (the drawn arena arrays) is not ported."
 cbtmap,DisplayMapViewCentered,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:144,
 cbtmap,CalcGridDeltas,Implemented,CombatMap.CalcGridDeltas,CombatMapTests,origin source/death-knights-of-krynn/src/cbtmap.pas:157,"Tests derived from the Pascal."
-cbtmap,DrawTerrainCell,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:180,
-cbtmap,DrawCursorCell,Not started,,,origin source/death-knights-of-krynn/src/cbtmap.pas:226,
+cbtmap,DrawTerrainCell,Partial,"CombatView.DrawTerrainCell",,origin source/death-knights-of-krynn/src/cbtmap.pas:180,"Cloud and body overlays decoded from real files; not seen in a window."
+cbtmap,DrawCursorCell,Partial,"CombatView",,origin source/death-knights-of-krynn/src/cbtmap.pas:226,"Cursor icon drawn as outline instead of COMSPR 15 (open, see remaining-work.md)."
 cbtmap,BuildViewBuffer,Partial,CombatMap.ScrollViewTo,CombatViewTests,origin source/death-knights-of-krynn/src/cbtmap.pas:368,"Tests derived from the Pascal. view origin only; terrain drawing unimplemented"
 cbtmap,DirectionBetween,Implemented,CombatGeometry.DirTowardTarget,CombatRollsTests,origin source/death-knights-of-krynn/src/cbtmap.pas:676,"Same cones as charhlp.pas DirTowardTarget."
 chargen,MainMenu,Partial,"CampMenu.BeginParty (CampParty.cs), DkkGame.StartParty",CampMenuTests,origin source/death-knights-of-krynn/src/chargen.pas:10,"Menu list, View, Drop, Add, Remove, Load, Save, Begin and Exit. Create, Modify, Train and Knight are built; no joystick (D7); Load and Save use the quicksave and the roster (D2)."
 chargen,RemoveCreature,Partial,CharGenRules.RemoveCreature,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:16,"Tests derived from the Pascal. icon and record freeing are memory"
-chargen,CustomizeIcon,Partial,,,origin source/death-knights-of-krynn/src/chargen.pas:19,
+chargen,CustomizeIcon,Partial,IconEditor,,origin source/death-knights-of-krynn/src/chargen.pas:19,"Editor not unit-tested; not seen in a window."
 chargen,CreateCharacterMenu,Implemented,"CharacterCreation, CampMenu.CreateCharacterFlow (CampCreate.cs)",CharacterCreationTests; CampMenuTests,origin source/death-knights-of-krynn/src/chargen.pas:47,"Race, gender, class, deity, alignment, age, rolled abilities with reroll, auto training, name, icon, save to the roster. Source defects kept: no race adjusts the rolls. Not run in a real window."
 chargen,DropCharacterMenu,Implemented,CampMenu.DropCharacterFlow,CampMenuTests,origin source/death-knights-of-krynn/src/chargen.pas:49,"Two questions, the farewell line, roster file deleted. Unimplemented: freeing the icon."
 chargen,ModifyCharacterMenu,Implemented,"CharacterModification, CampMenu.ModifyCharacterFlow (CampModify.cs)",CharacterCreationTests; CampMenuTests,origin source/death-knights-of-krynn/src/chargen.pas:51,"Abilities, hit points and name; Keep, Exit and Escape. Unimplemented: the mouse row click. Not run in a real window."
@@ -151,18 +151,18 @@ chargen,CreateStartingItems,Partial,CharGenRules.CreateStartingItems,CharGenRule
 chargen,SetDefaultIcon,Implemented,CharGenRules.SetDefaultIcon,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:65,"Tests derived from the Pascal. ok"
 chargen,HpMinimum,Implemented,CharGenRules.HpMinimum,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:67,"Tests derived from the Pascal. ok"
 chargen,FreeCreature,Not applicable,,,origin source/death-knights-of-krynn/src/chargen.pas:72,"Tests derived from the Pascal. Not applicable: frees memory"
-chargen,DisplayModifyField,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:914,
-chargen,SetIconMenu,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:1353,
-chargen,ShowIconFrames,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:1378,
+chargen,DisplayModifyField,Partial,"CampModify",,origin source/death-knights-of-krynn/src/chargen.pas:914,"Not unit-tested."
+chargen,SetIconMenu,Partial,"IconEditor",,origin source/death-knights-of-krynn/src/chargen.pas:1353,"Editor not unit-tested."
+chargen,ShowIconFrames,Partial,"IconEditor",,origin source/death-knights-of-krynn/src/chargen.pas:1378,"Editor not unit-tested."
 chargen,CopyIconPics,Not started,,,origin source/death-knights-of-krynn/src/chargen.pas:1393,
 chargen,AdvanceKnightOrder,Implemented,CharGenRules.AdvanceKnightOrder,CharGenRulesTests,origin source/death-knights-of-krynn/src/chargen.pas:1882,"Tests derived from the Pascal. ok"
 charhlp,PercentileRoll,Implemented,CharacterRules.PercentileRoll,CharacterRulesTests,origin source/death-knights-of-krynn/src/charhlp.pas:13,"Tests derived from the Pascal."
-charhlp,PrintItemString,Partial,ItemNames.Build,ItemNamesTests,origin source/death-knights-of-krynn/src/charhlp.pas:24,
+charhlp,PrintItemString,Partial,ItemNames.Build,ItemNamesTests,origin source/death-knights-of-krynn/src/charhlp.pas:24,"Item names built; the identification messages printed with it are not shown."
 charhlp,DisplayParty,Implemented,PartyPanel.DisplayParty,PartyPanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:29,"Big-picture exit left to the picture screens"
 charhlp,DisplayRoster,Implemented,PartyPanel.DisplayRoster,PartyPanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:37,"Tests derived from charhlp.pas"
 charhlp,PrintHitPoints,Implemented,PartyPanel.PrintHitPoints,PartyPanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:46,"Tests derived from charhlp.pas"
 charhlp,PrintArmorClass,Implemented,PartyPanel.PrintArmorClass,PartyPanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:53,"Tests derived from charhlp.pas"
-charhlp,CombatPrintCreatureInfo,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:58,
+charhlp,CombatPrintCreatureInfo,Partial,"CombatControl; WeaponAndArmorEquipper",,origin source/death-knights-of-krynn/src/charhlp.pas:58,"Creature panel in the side panel."
 charhlp,IsHelpless,Implemented,FightAiServices.IsHelpless,FightAiServicesTests,origin source/death-knights-of-krynn/src/charhlp.pas:63,Tests derived from charhlp.pas:683-691 and gdconsts.pas:1550 (effects 31; 52; 53).
 charhlp,RecalcStats,Partial,CharacterStats.Recalculate,CharacterStatsTests,origin source/death-knights-of-krynn/src/charhlp.pas:67,"Tests derived from charhlp.pas:693-784. Equipped slots are derived from the items (PORT DEFECT: the source caches them); the party movement modifier is passed in. Not wired into combat yet."
 charhlp,LongIntToString,Not applicable,string.ToString,,origin source/death-knights-of-krynn/src/charhlp.pas:72,"Tests derived from the Pascal. Str() to decimal text; no routine needed"
@@ -196,7 +196,7 @@ charhlp,GetCasterLevel,Implemented,CharacterRules.GetCasterLevel,CharacterRulesT
 charhlp,SelectChar,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:241,
 charhlp,DisplayNoncombatInterface,Partial,NoncombatInterface.DrawView3D,,origin source/death-knights-of-krynn/src/charhlp.pas:244,"VIEW_3D branch only; the others need portraits and the overland map; host-drawn, not unit tested"
 charhlp,PrintMiscInfo,Implemented,PartyPanel.PrintMiscInfo,PartyPanelTests,origin source/death-knights-of-krynn/src/charhlp.pas:247,"Tests derived from charhlp.pas"
-charhlp,DisplayCombatInterface,Not started,,,origin source/death-knights-of-krynn/src/charhlp.pas:250,
+charhlp,DisplayCombatInterface,Partial,"CombatView",,origin source/death-knights-of-krynn/src/charhlp.pas:250,"Frame, tiles, icons and view; not seen in a window."
 charhlp,HasRangedWeapon,Implemented,RangedWeapons.HasRangedWeapon,RangedWeaponTests,origin source/death-knights-of-krynn/src/charhlp.pas:255,"Tests derived from charhlp.pas:1583-1590. PORT DEFECT: equipped[] is derived from the items when asked, not kept until RecalcStats."
 charhlp,HasThrowableWeapon,Implemented,RangedWeapons.HasThrowableWeapon,RangedWeaponTests,origin source/death-knights-of-krynn/src/charhlp.pas:260,Tests derived from charhlp.pas:1602-1610.
 charhlp,FindDamagingRangedWeapon,Implemented,RangedWeapons.FindDamagingRangedWeapon,RangedWeaponTests,origin source/death-knights-of-krynn/src/charhlp.pas:268,Tests derived from charhlp.pas:1612-1633.
@@ -225,12 +225,12 @@ combat,CombatMain,Partial,CombatLoop,CombatLoopTests,origin source/death-knights
 combat,AgingDeaths,Partial,CombatRules.AgingDeaths,CombatRulesTests,origin source/death-knights-of-krynn/src/combat.pas:22,"Tests derived from the Pascal. messages not ported; witness count source defect"
 combat,OrderCreatures,Implemented,CombatOrder.Order,CombatOrderTests,origin source/death-knights-of-krynn/src/combat.pas:24,Tests derived from combat.pas:191-231 (search stops at slot 65; shift runs to 72; an empty slot reads -1). Nothing calls it yet: the round loop and BeginRound (which sets initiative) are not ported.
 combat,CreatureAction,Partial,CombatLoop,CombatLoopTests,origin source/death-knights-of-krynn/src/combat.pas:26,"Tests derived from combat.pas:239-266. The turn display, RecalcStats, effects and the AI or manual turn are services."
-combat,ManualControl,Not started,,,origin source/death-knights-of-krynn/src/combat.pas:28,
-combat,CombatMenu,Not started,,,origin source/death-knights-of-krynn/src/combat.pas:30,
+combat,ManualControl,Partial,"CombatControl; IManualControl; ManualActions",,origin source/death-knights-of-krynn/src/combat.pas:28,"Every command of the combat menu is in; not seen in a window."
+combat,CombatMenu,Partial,"CombatControl; ManualActions",,origin source/death-knights-of-krynn/src/combat.pas:30,"Menu choices unit-tested in ManualActions; screen not seen."
 combat,EndOfRound,Partial,CombatLoop,CombatLoopTests,origin source/death-knights-of-krynn/src/combat.pas:32,"Tests derived from combat.pas:417-449. The clock, effects, terrain, bandaging, view and the continue prompt are services."
-combat,MoveMenu,Not started,,,origin source/death-knights-of-krynn/src/combat.pas:34,
+combat,MoveMenu,Partial,"CombatControl; ManualActions; CombatRules",,origin source/death-knights-of-krynn/src/combat.pas:34,"Move, attack, flee, undo; screen not seen."
 combat,MeleeAttack,Partial,CombatRules.MeleeAttack,CombatRulesTests,origin source/death-knights-of-krynn/src/combat.pas:36,"Tests derived from the Pascal. refusal message not ported"
-combat,SpeedMenu,Not started,,,origin source/death-knights-of-krynn/src/combat.pas:38,
+combat,SpeedMenu,Partial,"CombatControl.SpeedMenu",,origin source/death-knights-of-krynn/src/combat.pas:38,"Not unit-tested (no CombatControl rig)."
 combat,ClearTarget,Implemented,CombatRules.ClearTarget,CombatRulesTests,origin source/death-knights-of-krynn/src/combat.pas:40,"Tests derived from the Pascal."
 combat,UndoMove,Partial,CombatRules.UndoMove,CombatRulesTests,origin source/death-knights-of-krynn/src/combat.pas:474,"Tests derived from the Pascal. redraw not ported"
 combatai,CombatAiControl,Partial,CombatAi.Control,CombatAiTests,origin source/death-knights-of-krynn/src/combatai.pas:14,Tests derived from combatai.pas:41-82. The calls it makes that the port lacks are behind ICombatAiServices; a monster's turn in $24 runs it over FightAiServices (ScriptMachine.RunFight); the arena part is stubbed.
@@ -265,7 +265,7 @@ combatst,PlaceTrees,Implemented,WildernessArenaBuilder,WildernessArenaTests,orig
 combatst,ScatterFeatures,Implemented,WildernessArenaBuilder,WildernessArenaTests,origin source/death-knights-of-krynn/src/combatst.pas:390,Tests derived from combatst.pas:300-450. DKK keeps its own code (CS-1 to CS-3); the terrain class is fixed at 4 (CS-D4).
 combatst,ScatterOneCell,Implemented,WildernessArenaBuilder,WildernessArenaTests,origin source/death-knights-of-krynn/src/combatst.pas:397,Tests derived from combatst.pas:300-450. DKK keeps its own code (CS-1 to CS-3); the terrain class is fixed at 4 (CS-D4).
 combatst,BuildWildernessArena,Implemented,CombatArena.ForWilderness,WildernessArenaTests,origin source/death-knights-of-krynn/src/combatst.pas:434,Tests derived from combatst.pas:300-450. DKK keeps its own code (CS-1 to CS-3); the terrain class is fixed at 4 (CS-D4).
-combatst,LoadCombatTileSet,Not started,,,origin source/death-knights-of-krynn/src/combatst.pas:454,
+combatst,LoadCombatTileSet,Partial,"DkkGraphics",,origin source/death-knights-of-krynn/src/combatst.pas:454,"DUNGCOM and WILDCOM tiles."
 combatst,InitCreatureCombatData,Partial,CombatStart.Begin,CombatStartTests,origin source/death-knights-of-krynn/src/combatst.pas:481,"Party flag by the zone party size and the base morale. Not done: RecalcStats; the facing it sets is set again by placement."
 combatst,QuadFullyOff,Implemented,ModernGoldBox.Core.PlacementSearch,PlacementSearchTests,origin source/death-knights-of-krynn/src/combatst.pas:510,Shared with CoK (tables compared with gdconsts.pas of both games). The probe for one square (TryPlaceAt) stays with each game.
 combatst,TryPlaceAt,Implemented,CombatPlacement,CombatPlacementTests,origin source/death-knights-of-krynn/src/combatst.pas:527,Tests derived from combatst.pas:510-819. Search shared (PlacementSearch). Monster directions and duel handling follow DKK (CS-4 CS-5). Not done: dropping a removed monster from the party list and the arena redraw.
@@ -300,7 +300,7 @@ eclmenu,EclInit,Partial,ScriptMachine,ScriptMachineTests,origin source/death-kni
 eclmenu,LoadEclScript,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:30,No loading message or disk prompt.
 eclmenu,InitCreature,Partial,ScriptMachine.MonsterSource,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:38,"Tests derived from eclmenu.pas:285-294. The record comes from MonsterLibrary.Load."
 eclmenu,MaxMonsterDist,Implemented,ScriptMachine.MaxMonsterDistance,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:46,"Tests derived from eclmenu.pas:296-320 on an open map; a blocked cell is not yet tested."
-eclmenu,DisplayMonster,Not started,,,origin source/death-knights-of-krynn/src/eclmenu.pas:54,
+eclmenu,DisplayMonster,Partial,"DkkGame; ScriptEvent",,origin source/death-knights-of-krynn/src/eclmenu.pas:54,"Monster picture in the picture box; the 3D sprite (SPRIT) is not drawn."
 eclmenu,CombineBytesToWord,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:60,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclmenu,WriteGbvm,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:68,"No current character, wall colours or screen state."
 eclmenu,ReadGbvm,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:75,The current character is not behind zone 1.
@@ -357,7 +357,7 @@ eclvm,EclFindItem,Not started,,,origin source/death-knights-of-krynn/src/eclvm.p
 eclvm,EclDelay,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:132,Shown by ScriptPlayer in the message window.
 eclvm,EclClock,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:135,
 eclvm,EclPrintReturn,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:138,Shown by ScriptPlayer in the message window.
-eclvm,EclClearBox,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:141,
+eclvm,EclClearBox,Partial,"DkkGame",,origin source/death-knights-of-krynn/src/eclvm.pas:141,"Redraws frame, party, position line and picture; not seen in a window."
 eclvm,EclWho,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:145,
 eclvm,EclAddNpc,Partial,ScriptMachine.AddNpc,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:149,"The NPC joins the party with its morale and order slot, its class values and item figures recalculated; the host redraws the party. The combat icon is CombatView.LoadIcon (CPIC for an NPC)."
 eclvm,EclSpell,Implemented,ScriptMachine.FindSpell,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:153,"Tests derived from eclvm.pas:1318-1355. Reads the party from ScriptMachine.Party; the healing branch of script 36 that follows a found spell has not been run."
@@ -368,7 +368,7 @@ eclvm,EclDestroyItems,Not started,,,origin source/death-knights-of-krynn/src/ecl
 eclvm,EclRedrawExit,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:172,Refreshes the map registers; no drawing.
 eclvm,EclPlaySound,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:176,Raises an event; nothing plays.
 eclvm,EclNoOperation,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:179,Ported in ScriptMachine for the opening; not every path is tested yet.
-eclvm,EclShop,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:183,
+eclvm,EclShop,Partial,"ScriptMachine; TownRules",,origin source/death-knights-of-krynn/src/eclvm.pas:183,"Stock lists; shop screens not seen in a window."
 eclvm,DispatchEclCommand,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:186,See docs/krynn/dkk/scripts.md for the commands handled.
 eclvm,CallEclScript,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:190,Stops when nothing is raised for 100000 commands.
 eclvm,NewEclDone,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:198,Display work is missing.
@@ -379,7 +379,7 @@ eclvm,EclHMenu,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; Scrip
 eclvm,Write4Gbvm,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:882,
 eclvm,EclContinuePrompt,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:1091,Shown by ScriptPlayer in the message window.
 eclvm,EclDamage,Partial,ScriptMachine.Damage,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:1155,"Tests derived from eclvm.pas:1155-1246; differs from CoK (fxengine.md). Unimplemented: message paging."
-eclvm,EnterCamp,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1392,
+eclvm,EnterCamp,Partial,"DkkSession.EnterCamp; ScriptMachine.CampScript",,origin source/death-knights-of-krynn/src/eclvm.pas:1392,"Before-camp and interrupted-rest entries."
 eclvm,EclProgram,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1411,
 eclvm,EclAwardExperience,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:1497,
 eclvm,EclJournalEntry,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:1542,Shown by ScriptPlayer in the message window.
@@ -565,7 +565,7 @@ joystick,JoyButton,Not applicable,,,origin source/death-knights-of-krynn/src/joy
 joystick,GetJoystick,Not applicable,,,origin source/death-knights-of-krynn/src/joystick.pas:28,"No joystick (user decision 2026-12-22, D7); keyboard and mouse only"
 joystick,CalibrateJoystick,Not applicable,,,origin source/death-knights-of-krynn/src/joystick.pas:34,"No joystick (user decision 2026-12-22, D7); keyboard and mouse only"
 joystick,ReadJoystick,Not applicable,,,origin source/death-knights-of-krynn/src/joystick.pas:43,"Tests derived from the Pascal. game port read; no game port on the host"
-magic,SpellSelection,Not started,,,origin source/death-knights-of-krynn/src/magic.pas:16,"The menu is a screen (queue F)."
+magic,SpellSelection,Partial,"SpellList; CampMagicMenu",,origin source/death-knights-of-krynn/src/magic.pas:16,"Camp half; the combat spell list screen is not shown."
 magic,GenerateSpellList,Implemented,SpellRules.GenerateSpellList,SpellListTests,origin source/death-knights-of-krynn/src/magic.pas:24,"Tests derived from the Pascal. The menu itself (SpellSelection) is a screen."
 magic,CalcSpellRange,Implemented,SpellRules.CalcSpellRange,SpellRulesTests,origin source/death-knights-of-krynn/src/magic.pas:30,"Tests derived from the Pascal."
 magic,NoncombatCastTargetMenu,Implemented,"CampMenu.CastOne, TargetAnswer",CampMenuTests; SpellCasterTests,origin source/death-knights-of-krynn/src/magic.pas:37,"Targets 1, 2 and 3 through CampMenu."
@@ -684,12 +684,12 @@ magic,ClampCell,Implemented,SpellShapes.ClampCell,SpellShapesTests,origin source
 magic,CollectAlong,Implemented,SpellShapes.CollectConeTargets,SpellShapesTests,origin source/death-knights-of-krynn/src/magic.pas:1137,"Tests derived from the Pascal. Nested in CollectConeTargets."
 magic,CuredDisease,Implemented,SpellCaster.CuredDisease,SpellHealingTests,origin source/death-knights-of-krynn/src/magic.pas:1738,"Tests derived from the Pascal. Always 0 in the source."
 magic,CloudDispelled,Implemented,SpellCasterArea.CloudDispelled,SpellAreaTests,origin source/death-knights-of-krynn/src/magic.pas:1775,"Tests derived from the Pascal. stale spellCost read kept as source defect"
-mapcurs,DrawCursor,Not started,,,origin source/death-knights-of-krynn/src/mapcurs.pas:12,
+mapcurs,DrawCursor,Partial,"DkkGame.DrawCursor",,origin source/death-knights-of-krynn/src/mapcurs.pas:12,"Overland party marker (8X8D1 entry 204); RestoreCursorBackground is not needed with a redraw per frame."
 mapcurs,RestoreCursorBackground,Not started,,,origin source/death-knights-of-krynn/src/mapcurs.pas:15,
-maptiles,Load24x24Set,Not started,,,origin source/death-knights-of-krynn/src/maptiles.pas:13,
+maptiles,Load24x24Set,Partial,"DkkGraphics",,origin source/death-knights-of-krynn/src/maptiles.pas:13,"Terrain tiles, overland entry 1 (38 tiles)."
 maptiles,FreeIconAnim,Not started,,,origin source/death-knights-of-krynn/src/maptiles.pas:17,
-maptiles,LoadIconAnim,Not started,,,origin source/death-knights-of-krynn/src/maptiles.pas:26,
-maptiles,DrawIconAnimSprite,Partial,,,origin source/death-knights-of-krynn/src/maptiles.pas:35,
+maptiles,LoadIconAnim,Partial,"DkkGraphics (CPIC)",,origin source/death-knights-of-krynn/src/maptiles.pas:26,"Combat icon with second pose."
+maptiles,DrawIconAnimSprite,Partial,DkkGraphics; CombatView,,origin source/death-knights-of-krynn/src/maptiles.pas:35,"Drawn by the views; no direct test."
 mapview,DisplayMapView,Partial,,,origin source/death-knights-of-krynn/src/mapview.pas:13,"Tests derived from the Pascal. screen flow; deferred to F"
 mapview,HorizonUpperColorOf,Implemented,ViewColorRules.HorizonUpperColor,PathingRulesTests,origin source/death-knights-of-krynn/src/mapview.pas:25,"Tests derived from the Pascal. colors only"
 mapview,HorizonLowerColorOf,Implemented,ViewColorRules.HorizonLowerColor,PathingRulesTests,origin source/death-knights-of-krynn/src/mapview.pas:36,"Tests derived from the Pascal. colors only"
@@ -777,12 +777,12 @@ pathing,IsDirToward,Implemented,PathingRules.IsDirToward,PathingRulesTests,origi
 pathing,WalkLine,Implemented,GridLineWalker (via GridTargetListBuilder; CombatMovement.WalkLine),TargetFinderTests; CombatMovementTests,origin source/death-knights-of-krynn/src/pathing.pas:49,"The engine routine is shared with CoK. Called alone by AiMoveAttack through CombatMovement."
 pathing,BuildTargetList,Implemented,TargetFinder.BuildTargetList (GridTargetListBuilder),TargetFinderTests,origin source/death-knights-of-krynn/src/pathing.pas:61,"Tests derived from pathing.pas:241-311. PORT DEFECT: one start clearance for the whole icon."
 pathing,SortTargets,Implemented,GridTargetListBuilder,TargetFinderTests,origin source/death-knights-of-krynn/src/pathing.pas:76,"Shared with CoK."
-portrait,DisplayImageBuf,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:15,
-portrait,LoadAnimation,Partial,,,origin source/death-knights-of-krynn/src/portrait.pas:27,
+portrait,DisplayImageBuf,Partial,"DkkGame; NoncombatInterface",,origin source/death-knights-of-krynn/src/portrait.pas:15,"Frame 1 only (no animation); not seen in a window."
+portrait,LoadAnimation,Partial,PicAnimationCodec; DkkGraphics,,origin source/death-knights-of-krynn/src/portrait.pas:27,"Frame 1 only; SPRIT animation not loaded."
 portrait,FreeAnimation,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:31,
 portrait,Show3DSprite,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:37,
-portrait,LoadBigPic,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:42,
-portrait,DisplayBigPic,Not started,,,origin source/death-knights-of-krynn/src/portrait.pas:45,
+portrait,LoadBigPic,Partial,"DkkGraphics.LoadBigPicture",,origin source/death-knights-of-krynn/src/portrait.pas:42,"BIGPIC/BIGPIC1 entries 112 and up."
+portrait,DisplayBigPic,Partial,"DkkGame",,origin source/death-knights-of-krynn/src/portrait.pas:45,"Row divider frame and picture at cell (1,1); not seen in a window."
 postcbt,PostCombat,Partial,ScriptMachine.PostCombat; ScriptMachine.SettleFight,ScriptMachineTests,origin source/death-knights-of-krynn/src/postcbt.pas:13,"Tests derived from postcbt.pas:520-575. The machine settles the fight and the loot screen follows. Unimplemented: RecalcStats; a defeated party stays in the party for the host to end the game (PORT DEFECT)."
 postcbt,LootTakeMenu,Partial,CampMenu.LootTakeFlow,CampMenuTests,origin source/death-knights-of-krynn/src/postcbt.pas:19,"Tests through the vault and the loot menu"
 postcbt,DetermineLootExp,Partial,PostCombat.DetermineLootExp,PostCombatTests,origin source/death-knights-of-krynn/src/postcbt.pas:21,"Tests derived from the Pascal. PrintItemString side effect not ported"
@@ -871,32 +871,32 @@ view3d,DrawBackdrop,Partial,DkkViewRenderer,DkkViewRendererTests,origin source/d
 view3d,DrawWallSlice,Partial,DkkViewRenderer,,origin source/death-knights-of-krynn/src/view3d.pas:154,Checked against real data by hand only.
 view3d,Valid3DCoords,Implemented,ViewColorRules.Valid3DCoords,PathingRulesTests,origin source/death-knights-of-krynn/src/view3d.pas:179,"Tests derived from the Pascal. rule only"
 view3d,LoadBackdrop,Partial,DkkGraphics.LoadWallSet,,origin source/death-knights-of-krynn/src/view3d.pas:436,"The BACK picture is read opaque, so the sky colour used for its mask in the source is not needed."
-viewchar,DisplayChar,Partial,CampMenu.DisplayChar,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:12,
-viewchar,PrintCombatStats,Partial,CampMenu.PrintCombatStats,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:16,
-viewchar,PrintStat,Partial,CampMenu.PrintStat,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:23,
-viewchar,PrintMoney,Partial,CampMenu.PrintMoney,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:26,
-viewchar,ViewCharMenu,Partial,CampMenu.OpenView,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:31,
-viewchar,UseItemMenu,Partial,CampMenu.OpenItems,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:36,
+viewchar,DisplayChar,Partial,CampMenu.DisplayChar,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:12,"Camp screen built; not seen in a window; combat use of the sheet is partly left (see remaining-work.md D2)."
+viewchar,PrintCombatStats,Partial,CampMenu.PrintCombatStats,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:16,"Camp screen built; not seen in a window; combat use of the sheet is partly left (see remaining-work.md D2)."
+viewchar,PrintStat,Partial,CampMenu.PrintStat,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:23,"Camp screen built; not seen in a window; combat use of the sheet is partly left (see remaining-work.md D2)."
+viewchar,PrintMoney,Partial,CampMenu.PrintMoney,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:26,"Camp screen built; not seen in a window; combat use of the sheet is partly left (see remaining-work.md D2)."
+viewchar,ViewCharMenu,Partial,CampMenu.OpenView,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:31,"Camp screen built; not seen in a window; combat use of the sheet is partly left (see remaining-work.md D2)."
+viewchar,UseItemMenu,Partial,CampMenu.OpenItems,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:36,"Camp screen built; not seen in a window; combat use of the sheet is partly left (see remaining-work.md D2)."
 viewchar,ToggleReadyItem,Partial,CreatureEquipment.ToggleReadyItem,CreatureEquipmentTests,origin source/death-knights-of-krynn/src/viewchar.pas:41,"Tests derived from viewchar.pas:610-678. ToggleItemEffect and the bottom-line messages are host services. SOURCE DEFECT: a nil item is ignored. PORT DEFECT: the creature given stands in for GDVars.currentCharacter."
-viewchar,UseItem,Partial,ItemUseRules;CampMenu.UseFlow,ItemUseRulesTests;CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:47,
+viewchar,UseItem,Partial,ItemUseRules;CampMenu.UseFlow,ItemUseRulesTests;CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:47,"Camp screen built; not seen in a window; combat use of the sheet is partly left (see remaining-work.md D2)."
 viewchar,CannotCarryItem,Implemented,ItemRules.CannotCarryItem,ItemRulesTests,origin source/death-knights-of-krynn/src/viewchar.pas:55,"Tests derived from the Pascal."
-viewchar,SelectAdjacentCharacter,Not started,,,origin source/death-knights-of-krynn/src/viewchar.pas:59,
-viewchar,SpellMenu,Partial,CampMenu.BeginSpellMenu,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:68,
+viewchar,SelectAdjacentCharacter,Partial,"CampMenu; DkkSession",,origin source/death-knights-of-krynn/src/viewchar.pas:59,"Up and Down between members; not seen in a window."
+viewchar,SpellMenu,Partial,CampMenu.BeginSpellMenu,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:68,"Camp screen built; not seen in a window; combat use of the sheet is partly left (see remaining-work.md D2)."
 viewchar,PickCharacter,Implemented,CampMenu.PickCharacterFlow,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:72,"Up and Down move the current member, Escape leaves."
 viewchar,ClassConHpBonus,Implemented,ClassCalculator.ClassConHpBonus,DrainEffectTests,origin source/death-knights-of-krynn/src/viewchar.pas:79,"Tests derived from the Pascal."
 viewchar,AdjustLevelHitPoints,Implemented,ClassCalculator.AdjustLevelHitPoints,DrainEffectTests,origin source/death-knights-of-krynn/src/viewchar.pas:88,"Tests derived from the Pascal."
-viewchar,DropMoneyMenu,Partial,CampMenu.DropMoneyFlow,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:92,
+viewchar,DropMoneyMenu,Partial,CampMenu.DropMoneyFlow,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:92,"Camp screen built; not seen in a window; combat use of the sheet is partly left (see remaining-work.md D2)."
 viewchar,HitPointCap,Implemented,ClassCalculator.HitPointCap,DrainEffectTests,origin source/death-knights-of-krynn/src/viewchar.pas:97,"Tests derived from the Pascal."
 viewchar,JoinItem,Implemented,ItemRules.JoinItem,ItemRulesTests,origin source/death-knights-of-krynn/src/viewchar.pas:104,"Tests derived from the Pascal. SOURCE DEFECT recorded: the charges, effect and special tests compare an item with itself."
 viewchar,CanHeal,Implemented,PaladinAbilities.CanHeal,PaladinAbilitiesTests,origin source/death-knights-of-krynn/src/viewchar.pas:106,"Tests derived from the Pascal."
 viewchar,CanCure,Implemented,PaladinAbilities.CanCure,PaladinAbilitiesTests,origin source/death-knights-of-krynn/src/viewchar.pas:108,"Tests derived from the Pascal."
-viewchar,TradeTreasureMenu,Partial,CampMenu.TradeMoneyFlow,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:110,
+viewchar,TradeTreasureMenu,Partial,CampMenu.TradeMoneyFlow,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:110,"Camp screen built; not seen in a window; combat use of the sheet is partly left (see remaining-work.md D2)."
 viewchar,PaladinLayOnHands,Implemented,PaladinAbilities.LayOnHands;CampMenu.LayOnHandsFlow,PaladinAbilitiesTests;CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:112,"Tests derived from the Pascal. Heal whom question and messages not ported."
 viewchar,PaladinCureDisease,Implemented,PaladinAbilities.CureDisease;CampMenu.CureDiseaseFlow,PaladinAbilitiesTests;CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:114,"Tests derived from the Pascal. SOURCE DEFECT: the source does nothing with the answer."
 viewchar,CheckItemAvail,Partial,ItemRules.CheckItemAvail,ItemRulesTests,origin source/death-knights-of-krynn/src/viewchar.pas:116,"Tests derived from the Pascal. The must-be-unreadied message and the question screen are not shown; the answer is a callback."
-viewchar,ItemTradeMenu,Partial,CampMenu.TradeFlow,,origin source/death-knights-of-krynn/src/viewchar.pas:118,
+viewchar,ItemTradeMenu,Partial,CampMenu.TradeFlow,,origin source/death-knights-of-krynn/src/viewchar.pas:118,"Camp screen built; not seen in a window; combat use of the sheet is partly left (see remaining-work.md D2)."
 viewchar,HalveItem,Implemented,ItemRules.HalveItem,ItemRulesTests,origin source/death-knights-of-krynn/src/viewchar.pas:120,"Tests derived from the Pascal. The cannot-halve message is not shown."
-viewchar,SellItem,Partial,,,origin source/death-knights-of-krynn/src/viewchar.pas:122,
-viewchar,IdentifyItem,Partial,,,origin source/death-knights-of-krynn/src/viewchar.pas:124,
+viewchar,SellItem,Partial,CampTownItems,,origin source/death-knights-of-krynn/src/viewchar.pas:122,"Town half of the Items menu; no shop screen seen in a window."
+viewchar,IdentifyItem,Partial,CampTownItems,,origin source/death-knights-of-krynn/src/viewchar.pas:124,"Town half of the Items menu; no shop screen seen in a window."
 viewchar,ToggleItemEffect,Implemented,EffectEngine.ToggleItemEffect,ItemRulesTests,origin source/death-knights-of-krynn/src/viewchar.pas:126,"Tests derived from the Pascal. Acts on the creature given, where the source uses the current character."
 viewchar,RightAlignField,Not applicable,string.PadLeft,,origin source/death-knights-of-krynn/src/viewchar.pas:241,"Tests derived from the Pascal. left-pads with spaces; no routine needed"
