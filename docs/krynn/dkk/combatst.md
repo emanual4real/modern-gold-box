@@ -128,10 +128,10 @@ Fill in **Decision** with Keep or Fix.
 | ID | Defect | Game | Decision |
 | --- | --- | --- | --- |
 | CS-D1 | The loop that clears `arenaLoc` sizes runs to 255, past its 72 entries, and writes over whatever follows (`combatst.pas:736-737`) | CoK | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
-| CS-D2 | The wilderness terrain class is fixed, so the river and most class bits can never apply (`491`) | CoK | |
-| CS-D3 | The third feature band tests `+ 1` instead of the third chance, and the fourth band takes the rest (`405`) | DKK | |
-| CS-D4 | The terrain class is fixed here too (`446`); only the river has its own switch | DKK | |
-| CS-D5 | After loading the wilderness tiles, `wildernessCombatLoaded` is set to 0, so they load again every fight (`465`) | DKK | |
+| CS-D2 | The wilderness terrain class is fixed, so the river and most class bits can never apply (`491`) | CoK | Keep (user, 2026-12-23) |
+| CS-D3 | The third feature band tests `+ 1` instead of the third chance, and the fourth band takes the rest (`405`) | DKK | Keep (user, 2026-12-23) |
+| CS-D4 | The terrain class is fixed here too (`446`); only the river has its own switch | DKK | Keep (user, 2026-12-23) |
+| CS-D5 | After loading the wilderness tiles, `wildernessCombatLoaded` is set to 0, so they load again every fight (`465`) | DKK | Fix (user, 2026-12-23): the port loads no wilderness tiles per fight; nothing to reload |
 
 CS-D1 is a case where C# requires a difference: the port cannot write past an array, so it has to stop at 72.
 

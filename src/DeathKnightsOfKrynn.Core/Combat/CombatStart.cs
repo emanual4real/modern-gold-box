@@ -9,8 +9,8 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 // Unimplemented: the combat start effects, FxEngine.TriggerEffectsWithCondition(COMBAT_START and 22)
 // (combatst.pas:858-859), so no item or spell effect begins with the fight.
 // Unimplemented: the screen: the battle-begins text, the tile set, the portrait and the combat interface
-// (combatst.pas:823-851); the host owns them. DKK reloads the wilderness tiles every fight (CS-D5), which has no
-// effect without graphics.
+// (combatst.pas:823-851); the host owns them. The source reloads the wilderness tiles every fight (CS-D5, combatst.pas:465);
+// DECIDED (user, 2026-12-23, Fix): the port loads them when needed, which is a host matter.
 public static class CombatStart
 {
     private const int PlayerSide = 0;

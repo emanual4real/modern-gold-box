@@ -84,6 +84,17 @@ public sealed class TownRulesTests
     }
 
     // DECIDED (user, 2026-12-23, Fix; SH-D5): shop.pas:95,98 never test for a full item pool; the port refuses the 17th item and keeps the money.
+    // DECIDED (user, 2026-12-23, Fix; SH-D3): shop.pas:66,138 wrap the price at 16 bits; 10000 times 10 is 100000, not 34464.
+    [Fact]
+    public void ADearStackIsNotChargedAWrappedPrice()
+    {
+        Assert.Equal(100000, ShopRules.Price(10000, 10, 0x10));
+        Assert.Equal(80000, ShopRules.Price(10000, 0, 0x80));
+        var c = Buyer(60000);
+        var pool = new MoneyPool();
+        Assert.Equal(BuyResult.NotEnoughMoney, ShopRules.Buy(c, pool, Thing(10000, quantity: 10), 0x10, ResistanceEffectTests.Table(), 0));
+    }
+
     [Fact]
     public void ABuyerWithAFullItemPoolKeepsItsMoney()
     {

@@ -204,8 +204,8 @@ Fill in **Decision** with Keep or Fix.
 
 | ID | Defect | Game | Decision |
 | --- | --- | --- | --- |
-| T-D1 | Remove Curse removes effect 43, not Cursed (36); also affects the cleric and mage spells | DKK | |
-| T-D2 | Temple Heal does not remove Feebleminded (likely defect) | DKK | |
+| T-D1 | Remove Curse removes effect 43, not Cursed (36); also affects the cleric and mage spells | DKK | Keep (user, 2026-12-23) |
+| T-D2 | Temple Heal does not remove Feebleminded (likely defect) | DKK | Keep (user, 2026-12-23) |
 | T-D3 | Greeting is cut to "how can we help yo" (likely defect) | DKK | Fix (user, 2026-12-23) |
 | T-D4 | The priest's notice is cleared before it can be read | Both | Fix (user, 2026-12-23): DKK built; CoK unchanged |
 | T-D5 | `N` in the Heal list dereferences `nil` | CoK | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |

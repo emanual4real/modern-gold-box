@@ -41,26 +41,28 @@ public static class ShopRules
     /// </summary>
     // DECIDED (user, 2026-12-23, Keep; the source's unset or out-of-range read gets a defined result in C#): shop.pas:121-129 (ShopBuyMenu) leave the price unset for a price level other than the eight it lists, where
     // the list (shop.pas:56-66) shows the item's plain value; the plain value is the price here.
-    public static ushort Price(ushort itemValue, byte quantity, byte priceLevel)
+    // DECIDED (user, 2026-12-23, Fix; SH-D3): shop.pas:66 and 138 multiply the price and the quantity in 16 bits, so a dear stack wraps to a low
+    // price (and a value times 8 does too); the port works the price out in 32 bits and charges it whole.
+    public static int Price(ushort itemValue, byte quantity, byte priceLevel)
     {
-        var value = itemValue == 0 ? (ushort)1 : itemValue;
-        var price = unchecked(priceLevel switch
+        int value = itemValue == 0 ? 1 : itemValue;
+        var price = priceLevel switch
         {
-            1 => (ushort)(value / 16),
-            2 => (ushort)(value / 8),
-            4 => (ushort)(value / 4),
-            8 => (ushort)(value / 2),
-            0x20 => (ushort)(value * 2),
-            0x40 => (ushort)(value * 4),
-            0x80 => (ushort)(value * 8),
+            1 => value / 16,
+            2 => value / 8,
+            4 => value / 4,
+            8 => value / 2,
+            0x20 => value * 2,
+            0x40 => value * 4,
+            0x80 => value * 8,
             _ => value,
-        });
+        };
         if (quantity > 1)
         {
-            price = unchecked((ushort)(quantity * price));
+            price *= quantity;
         }
 
-        return price == 0 ? (ushort)1 : price;
+        return price == 0 ? 1 : price;
     }
 
     /// <summary>
