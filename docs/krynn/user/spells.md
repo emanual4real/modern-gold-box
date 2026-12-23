@@ -5,6 +5,10 @@ Mountain Dwarf, Hill Dwarf and Kender races, like the moons and the deities,
 belong to the world of Krynn and exist only in the Krynn games. This changed
 nothing in how any spell works (2026-12-23).
 
+The same is true of the class list (including the Knight class) and the six
+ability scores: the Krynn games share one copy, and no spell's use of a class
+or ability changed (2026-12-23).
+
 ## Mages and the moons
 
 A mage who belongs to a robe order (White, Red or Black) casts mage spells at

@@ -18,6 +18,10 @@ The gods, and the Silvanesti Elf, Qualinesti Elf, Mountain Dwarf, Hill Dwarf and
 Kender races, belong to the world of Krynn. They exist only in the Krynn games
 (2026-12-23); the rules above are unchanged.
 
+The class list (including the Knight class) and the six ability scores are also
+shared by the two Krynn games and kept in one place. Nothing about how a god
+affects a class or an ability changed (2026-12-23).
+
 ### Alignment
 
 The god limits the alignments you can pick afterwards.
