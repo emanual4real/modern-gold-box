@@ -516,7 +516,6 @@ public sealed class EffectEngine
     }
 
     /// <summary>FxEngine.RemoveEffectWithMessage (751-760): cures the creature of an effect it has; true when it had it.</summary>
-    // Unimplemented: the "is cured" message (CharHlp.PrintCreatureMessage).
     public bool RemoveEffectWithMessage(RoundCreature creature, byte effectId)
     {
         if (Find(creature, effectId) is not { } node)
@@ -524,6 +523,7 @@ public sealed class EffectEngine
             return false;
         }
 
+        Messages.CreatureMessage(creature, CombatMessageText.Cured, true);
         RemoveEffect(creature, effectId, node);
         return true;
     }
@@ -536,7 +536,7 @@ public sealed class EffectEngine
     /// FxEngine.YellTaunt (192-206): the yeller becomes the yell target, and every okay creature of Intelligence above 3 on another
     /// side that is not helpless and fails a type 4 saving throw "wants to kill" it (effect 91, no end, strength 255).
     /// </summary>
-    // Unimplemented: the "wants to kill" message (the name of the yeller after GDConsts.wantsToKill).
+    // The message is a TString40 (fxengine.pas:152): 'wants to kill ' plus the name, cut at 40 characters.
     public void YellTaunt(RoundCreature yeller)
     {
         State.YellTarget = yeller;
@@ -548,7 +548,13 @@ public sealed class EffectEngine
                 && !IsHelpless(candidate)
                 && !services.RollSavingThrow(candidate, 4, 0))
             {
-                AddEffectWithMessage(candidate, WantsToKill, 0, 255, false, false, false);
+                var text = CombatMessageText.WantsToKill + yeller.Character.Identity.Name;
+                if (text.Length > 40)
+                {
+                    text = text[..40];
+                }
+
+                AddEffectWithMessage(candidate, WantsToKill, 0, 255, false, false, false, text);
             }
         }
     }

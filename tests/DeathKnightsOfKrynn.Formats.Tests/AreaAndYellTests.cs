@@ -132,6 +132,7 @@ public sealed class AreaAndYellTests
         var taunt = Assert.Single(enemy.Character.Effects);
         Assert.Equal((91, 0, 255, 0), ((int)taunt.Id, (int)taunt.Duration, (int)taunt.Strength, (int)taunt.OnRemove));
         Assert.Empty(yeller.Character.Effects);
+        Assert.Equal(["wants to kill " + yeller.Character.Identity.Name], ((CombatCueLog)engine.Messages).Cues.Select(cue => cue.Text));
     }
 
     [Fact]
@@ -184,5 +185,6 @@ public sealed class AreaAndYellTests
         Assert.True(engine.RemoveEffectWithMessage(creature, 52));
         Assert.False(engine.RemoveEffectWithMessage(creature, 52));
         Assert.Empty(creature.Character.Effects);
+        Assert.Equal(["is cured."], ((CombatCueLog)engine.Messages).Cues.Select(cue => cue.Text));
     }
 }
