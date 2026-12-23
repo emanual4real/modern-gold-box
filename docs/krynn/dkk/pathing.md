@@ -66,7 +66,7 @@ Fill in **Decision** with Keep or Fix.
 
 | ID | Defect | Game | Decision |
 | --- | --- | --- | --- |
-| P-D1 | `IsDirToward` leaves its result unset for a direction from 9 to 254 | Both | |
+| P-D1 | `IsDirToward` leaves its result unset for a direction from 9 to 254 | Both | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
 
 The callers found by search pass 0 to 7 or 255 where the value is visible, so this may never happen.
 

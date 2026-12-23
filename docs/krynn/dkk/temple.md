@@ -208,5 +208,5 @@ Fill in **Decision** with Keep or Fix.
 | T-D2 | Temple Heal does not remove Feebleminded (likely defect) | DKK | |
 | T-D3 | Greeting is cut to "how can we help yo" (likely defect) | DKK | |
 | T-D4 | The priest's notice is cleared before it can be read | Both | |
-| T-D5 | `N` in the Heal list dereferences `nil` | CoK | |
-| T-D6 | The first highlight in the Heal list is uninitialized | CoK | |
+| T-D5 | `N` in the Heal list dereferences `nil` | CoK | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
+| T-D6 | The first highlight in the Heal list is uninitialized | CoK | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |

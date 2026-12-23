@@ -121,9 +121,9 @@ Fill in **Decision** with Keep or Fix.
 
 | ID | Defect | Game | Decision |
 | --- | --- | --- | --- |
-| CM-D1 | The recorded-body check indexes with an unset variable | CoK | |
-| CM-D2 | Revivals leave blank body entries, so `downedCount` can pass the 8-entry table after many downings in one fight | CoK | |
-| CM-D3 | `CombatSlot` runs past the table with no combatants or more than 72 | Both | |
+| CM-D1 | The recorded-body check indexes with an unset variable | CoK | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
+| CM-D2 | Revivals leave blank body entries, so `downedCount` can pass the 8-entry table after many downings in one fight | CoK | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
+| CM-D3 | `CombatSlot` runs past the table with no combatants or more than 72 | Both | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
 | CM-D4 | Stone to Flesh writes the ground beneath into a cell still under a cloud (possible defect) | DKK | |
 
 CM-D2 and CM-D4 come from reading the code paths; neither was reproduced.

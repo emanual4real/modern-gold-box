@@ -147,4 +147,4 @@ Fill in **Decision** with Keep or Fix.
 | GT-D1 | A clock year of 256 is never reduced, so each advance ages the party again | CoK | |
 | GT-D2 | The year is truncated to 0 when the clock is stored | DKK | |
 | GT-D3 | `CheckScribeDone` leaves its result unset during Fix | DKK | |
-| GT-D4 | `TimeOutEffects` reads through `nil` (value unused) | DKK | |
+| GT-D4 | `TimeOutEffects` reads through `nil` (value unused) | DKK | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |

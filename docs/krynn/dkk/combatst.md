@@ -127,7 +127,7 @@ Fill in **Decision** with Keep or Fix.
 
 | ID | Defect | Game | Decision |
 | --- | --- | --- | --- |
-| CS-D1 | The loop that clears `arenaLoc` sizes runs to 255, past its 72 entries, and writes over whatever follows (`combatst.pas:736-737`) | CoK | |
+| CS-D1 | The loop that clears `arenaLoc` sizes runs to 255, past its 72 entries, and writes over whatever follows (`combatst.pas:736-737`) | CoK | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
 | CS-D2 | The wilderness terrain class is fixed, so the river and most class bits can never apply (`491`) | CoK | |
 | CS-D3 | The third feature band tests `+ 1` instead of the third chance, and the fourth band takes the rest (`405`) | DKK | |
 | CS-D4 | The terrain class is fixed here too (`446`); only the river has its own switch | DKK | |

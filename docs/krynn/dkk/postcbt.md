@@ -121,7 +121,7 @@ Fill in **Decision** with Keep or Fix.
 
 | ID | Defect | Game | Decision |
 | --- | --- | --- | --- |
-| PC-D1 | The experience divisor can be 0 when the only winners are animated (possible defect) | Both | |
+| PC-D1 | The experience divisor can be 0 when the only winners are animated (possible defect) | Both | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
 
 `PC-D1` comes from reading the code: an animated member counts as a winner and also as out of the fight, so a
 party with no one else left divides by zero. It was not reproduced.

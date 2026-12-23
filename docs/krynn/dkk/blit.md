@@ -54,7 +54,7 @@ Fill in **Decision** with Keep or Fix.
 
 | ID | Defect | Game | Decision |
 | --- | --- | --- | --- |
-| B-D1 | `ExpandPicFrames` reads the frame count through `pic` before checking it for nil | DKK | |
+| B-D1 | `ExpandPicFrames` reads the frame count through `pic` before checking it for nil | DKK | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
 
 ## Implications for sharing
 

@@ -170,5 +170,5 @@ Fill in **Decision** with Keep or Fix.
 | ID | Defect | Game | Decision |
 | --- | --- | --- | --- |
 | CC-D1 | Earlier-class saving throw block examines only class 7 | CoK | Moot: the earlier-class block is removed (2026-12-23) |
-| CC-D2 | `skillBonus` used without being set | CoK | |
-| CC-D3 | Negative thief skill wraps to a high value (possible defect) | DKK | |
+| CC-D2 | `skillBonus` used without being set | CoK | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
+| CC-D3 | Negative thief skill wraps to a high value (possible defect) | DKK | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
