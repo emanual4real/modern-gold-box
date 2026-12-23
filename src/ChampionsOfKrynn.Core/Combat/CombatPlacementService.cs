@@ -1,5 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
@@ -117,7 +117,7 @@ public sealed class CombatPlacementService
         return unplaced;
     }
 
-    // The search is shared with Death Knights of Krynn (ModernGoldBox.Engine.PlacementSearch).
+    // The search is shared with Death Knights of Krynn (ModernGoldBox.Core.PlacementSearch).
     public static bool QuadFullyOff(int quadX, int quadY) =>
         PlacementSearch.QuadFullyOff(quadX, quadY);
 

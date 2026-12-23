@@ -1,7 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Presentation.Shop;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 

@@ -1,11 +1,11 @@
-using ModernGoldBox.Engine.Magic;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Presentation.Exploration;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 

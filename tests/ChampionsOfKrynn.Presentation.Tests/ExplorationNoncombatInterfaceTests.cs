@@ -7,7 +7,7 @@ using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Presentation.Exploration;
 using ChampionsOfKrynn.Presentation.Status;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 

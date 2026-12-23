@@ -1,4 +1,4 @@
-using ModernGoldBox.Engine.Magic;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
@@ -923,7 +923,7 @@ public sealed class PostCombatScreenSessionTests
             },
         };
 
-    private sealed class MinimumRandom : ModernGoldBox.Engine.IRandom
+    private sealed class MinimumRandom : ModernGoldBox.Core.IRandom
     {
         public int Next(
             int minimumInclusive,

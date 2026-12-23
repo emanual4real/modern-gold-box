@@ -12,7 +12,7 @@ public sealed record Combatant(
     int X,
     int Y,
     byte IconSize,
-    ModernGoldBox.Engine.GridDirection Facing,
+    ModernGoldBox.Core.GridDirection Facing,
     int Index,
     byte TurnAttempts = 0)
 {

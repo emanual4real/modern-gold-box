@@ -7,7 +7,7 @@ both: CoK `fxengine.pas:549-629`, `eclvm.pas:1484-1575`; DKK `fxengine.pas:587-6
 ## What is the same
 
 - `RollDice` (the tool calls it renamed): a sum of `count` dice, kept in a byte so
-  it wraps. DKK uses the shared `ModernGoldBox.Engine.DiceRoller`.
+  it wraps. DKK uses the shared `ModernGoldBox.Core.DiceRoller`.
 
 ## What differs
 

@@ -7,7 +7,7 @@ using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Formats.Maps;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 using ChampionsOfKrynn.Presentation.Characters;

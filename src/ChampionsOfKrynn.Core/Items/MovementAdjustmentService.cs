@@ -21,7 +21,7 @@ public sealed class MovementAdjustmentService
             return;
         }
 
-        var movement = ModernGoldBox.Engine.CarryingRules.ArmorMovement(
+        var movement = ModernGoldBox.Core.CarryingRules.ArmorMovement(
             character.Progression.MovementBase,
             item.Weight,
             item.Plus);
@@ -34,7 +34,7 @@ public sealed class MovementAdjustmentService
         var current = character.Runtime.CurrentMovement ??
             character.Progression.MovementBase;
         character.Runtime.CurrentMovement = current;
-        var movement = ModernGoldBox.Engine.CarryingRules.EncumbranceMovement(
+        var movement = ModernGoldBox.Core.CarryingRules.EncumbranceMovement(
             current,
             character.Runtime.Encumbrance,
             MoneyRules.WeightAllowance(character));

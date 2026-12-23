@@ -1,4 +1,4 @@
-namespace ModernGoldBox.Engine;
+namespace ModernGoldBox.Core;
 
 /// <summary>
 /// The rules by which armor and the load a character carries slow it down, the same in Champions of Krynn

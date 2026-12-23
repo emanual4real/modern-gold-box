@@ -844,7 +844,7 @@ public sealed class CampMenuTests
         Assert.Equal(10, state.Machine.Party[1].Money.Steel);
     }
 
-    private sealed class FixedRandom : ModernGoldBox.Engine.IRandom
+    private sealed class FixedRandom : ModernGoldBox.Core.IRandom
     {
         public int Next(int minimumInclusive, int maximumInclusive) => minimumInclusive;
     }
@@ -1052,7 +1052,7 @@ public sealed class CampMenuTests
     private static State Camping()
     {
         var machine = new DeathKnightsOfKrynn.Formats.Scripting.ScriptMachine(
-            _ => throw new NotSupportedException(), _ => throw new NotSupportedException(), new ModernGoldBox.Engine.SystemRandom());
+            _ => throw new NotSupportedException(), _ => throw new NotSupportedException(), new ModernGoldBox.Core.SystemRandom());
         machine.Party = [Cleric()];
         return new State { Machine = machine };
     }

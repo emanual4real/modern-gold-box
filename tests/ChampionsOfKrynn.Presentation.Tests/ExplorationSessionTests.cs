@@ -1,4 +1,4 @@
-using ModernGoldBox.Engine.Magic;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Formats.World;
 using System.Buffers.Binary;
 using ChampionsOfKrynn.Core.Characters;
@@ -14,7 +14,7 @@ using ChampionsOfKrynn.Presentation.Exploration;
 using ChampionsOfKrynn.Presentation.MainMenu;
 using ChampionsOfKrynn.Presentation.Status;
 using ChampionsOfKrynn.Presentation.Temple;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 

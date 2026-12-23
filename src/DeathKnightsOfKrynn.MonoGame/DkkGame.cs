@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework.Audio;
 using DeathKnightsOfKrynn.Core.Audio;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Characters;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Formats.Scripting;

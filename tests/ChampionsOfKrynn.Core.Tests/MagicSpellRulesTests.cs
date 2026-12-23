@@ -1,8 +1,8 @@
-using ModernGoldBox.Engine.Magic;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Core.Items;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Tests;
 

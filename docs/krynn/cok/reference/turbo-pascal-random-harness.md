@@ -19,8 +19,8 @@ evidence because it produced a different sequence. See
 [M0 toolchain probe](../../../../evidence/m0-toolchain-probe.md).
 
 The C# implementation and its sequence tests are in
-`src/ModernGoldBox.Engine/TurboPascalRandom.cs` and
-`tests/ModernGoldBox.Engine.Tests/TurboPascalRandomTests.cs`.
+`src/ModernGoldBox.Core/TurboPascalRandom.cs` and
+`tests/ModernGoldBox.Core.Tests/TurboPascalRandomTests.cs`.
 
 ## C# harness
 

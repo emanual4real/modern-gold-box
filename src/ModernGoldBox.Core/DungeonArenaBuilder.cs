@@ -1,4 +1,4 @@
-namespace ModernGoldBox.Engine;
+namespace ModernGoldBox.Core;
 
 /// <summary>
 /// The terrain ids and rules that differ between the games' dungeon arenas.

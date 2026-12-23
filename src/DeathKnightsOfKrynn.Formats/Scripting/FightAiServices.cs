@@ -1,5 +1,5 @@
 using DeathKnightsOfKrynn.Core.Audio;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Items;
@@ -21,7 +21,7 @@ internal sealed class FightAiServices(
     int undeadCount,
     byte moraleBase,
     byte partyMoveModifier,
-    ModernGoldBox.Engine.IRandom random,
+    ModernGoldBox.Core.IRandom random,
     sbyte partyThac0Modifier = 0,
     sbyte monsterThac0Modifier = 0,
     int mapFacing = 0,
@@ -365,7 +365,7 @@ internal sealed class FightAiServices(
     {
         // combatai.pas:367-369: GDVars.showTurn, which decides whether the move is drawn.
         ShowTurn = movementOption || Map.CombatIconVisible(creature, false) || Team(creature) == 0;
-        creature.Facing = (ModernGoldBox.Engine.GridDirection)direction;
+        creature.Facing = (ModernGoldBox.Core.GridDirection)direction;
         AttacksOfOpportunity(creature, direction);
     }
 
@@ -425,7 +425,7 @@ internal sealed class FightAiServices(
                     GridDirectionPolicy.IsToward(
                         new GridPoint(attacker.X, attacker.Y),
                         new GridPoint(creature.X, creature.Y),
-                        (ModernGoldBox.Engine.GridDirection)(scan % 8)))
+                        (ModernGoldBox.Core.GridDirection)(scan % 8)))
                 {
                     FreeAttack(attacker, creature);
                     break;

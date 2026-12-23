@@ -5,7 +5,7 @@ using ChampionsOfKrynn.Core.Temple;
 using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Presentation.Characters;
 using ChampionsOfKrynn.Presentation.Temple;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Shop;

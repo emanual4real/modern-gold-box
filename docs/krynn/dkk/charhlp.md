@@ -180,7 +180,7 @@ Fill in **Decision** with Keep or Fix.
 
 ## Port state
 
-Done 2026-12-22: the shared rules `ModernGoldBox.Engine.CarryingRules` (`ArmorMovement`, `EncumbranceMovement`,
+Done 2026-12-22: the shared rules `ModernGoldBox.Core.CarryingRules` (`ArmorMovement`, `EncumbranceMovement`,
 `WeightAllowance`), which both games use. The comparison found the three routines identical, so CoK's
 `MovementAdjustmentService` and `MoneyRules.WeightAllowance` now call them; the CoK tests pass unchanged. DKK's
 `CharacterMovement` adds `TranslatedStrength`, `WeightAllowance` and `RecalcMovement` (`charhlp.pas:786-809`) on top. The

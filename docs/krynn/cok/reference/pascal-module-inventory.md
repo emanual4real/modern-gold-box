@@ -45,7 +45,7 @@ do not have a one-to-one role in C#.
 
 | Pascal file | Responsibility and exported contracts | Dependencies / side effects | Proposed C# destination |
 |---|---|---|---|
-| `types.pas` | Shared records and named types for items, effects, characters, combat, terrain, maps, scripts, graphics, and input. No implementation code. | Depends on `C_Gbvm`; supplies the common Pascal type identity used by nearly every unit. | Split across `ChampionsOfKrynn.Core`, `ModernGoldBox.Engine`, and format DTOs. |
+| `types.pas` | Shared records and named types for items, effects, characters, combat, terrain, maps, scripts, graphics, and input. No implementation code. | Depends on `C_Gbvm`; supplies the common Pascal type identity used by nearly every unit. | Split across `ChampionsOfKrynn.Core`, `ModernGoldBox.Core`, and format DTOs. |
 | `gdvars.pas` | Mutable global state grouped by subsystem in data-segment order. | Owned state read and written across almost the entire program. | Replace with owned `GameSession` state and subsystem state objects in the engine/core projects. |
 | `gdconsts.pas` | Initialized tables for protection data, character rules, spells, text, graphics, combat, and game data. | Depends on `Types`, `C_Keys`, `C_Dir`; exposes tables globally. | Split into typed immutable rule sets, compatibility data, and presentation catalogs. |
 | `emptyc.pas` | Placeholder unit with no state or behavior. | None. | No C# equivalent unless overlay ordering needs a documented compatibility no-op. |
@@ -79,9 +79,9 @@ do not have a one-to-one role in C#.
 | `money.pas` | Currency values, pooling, sharing, trading, dropping, treasure generation, random items, and appraisal. | Rules mixed with menus, random generation, UI, and globals. | Pure economy/item rules in Core with generated random values injected. |
 | `magic.pas` | Spell menus, ranges/durations, casting, memorization, scribing, scroll use, spell dispatch, and spell/breath effects. | Randomness, effects, maps, combat, UI, sound, global state. | Spell definitions/resolution in Core; menu selection in Presentation; format-backed tables in Formats. |
 | `effhndlr.pas` | Effect callback dispatch, transformations, combat modifiers, and persistent effect cleanup. | Large global callback-style dependency graph; UI and combat/map effects. | Typed `EffectHandler` strategy/registry in `ChampionsOfKrynn.Core`. |
-| `fxengine.pas` | Effect-list lifecycle, triggers, attack rolls, saves, dice, damage, Strength encoding, healing/revival, and area effects. | Randomness, rendering, pathing, class rules, character state, globals. | `ModernGoldBox.Engine` generic mechanics plus `ChampionsOfKrynn.Core` effect registrations. |
+| `fxengine.pas` | Effect-list lifecycle, triggers, attack rolls, saves, dice, damage, Strength encoding, healing/revival, and area effects. | Randomness, rendering, pathing, class rules, character state, globals. | `ModernGoldBox.Core` generic mechanics plus `ChampionsOfKrynn.Core` effect registrations. |
 | `camp.pas` | Camp menus, noncombat preparation/casting, party order, rest, fixing, options, saving, and copy-protection cadence. | UI, save, character generation, view, time, magic, effects, protection, globals. | Camp commands/session reducer in `ChampionsOfKrynn.Core`; menus in Presentation. |
-| `gametime.pas` | Seven-component game clock, time advancement, camp rest, healing ticks, and clock repaint. | Character/magic/effects rules plus UI and globals. | `ModernGoldBox.Engine` clock service plus Core camp/rest rules. |
+| `gametime.pas` | Seven-component game clock, time advancement, camp rest, healing ticks, and clock repaint. | Character/magic/effects rules plus UI and globals. | `ModernGoldBox.Core` clock service plus Core camp/rest rules. |
 | `shop.pas` | Merchant and shop flow, purchase, character view, money, and appraisal. | Menus, ECL, money, character display, globals. | Shopping commands in Core; menu workflow in Presentation/App. |
 | `temple.pas` | Healing, cure, resurrection, and temple service menus. | UI, money, magic, effects, class/status rules. | Temple rules in Core; menu flow in Presentation. |
 
@@ -89,19 +89,19 @@ do not have a one-to-one role in C#.
 
 | Pascal file | Responsibility and exported contracts | Dependencies / side effects | Proposed C# destination |
 |---|---|---|---|
-| `explore.pas` | `ResolveMovement`, locked doors, map menu, dungeon/wilderness movement, and exploration flow. | UI, sound, maps, camp, save, view, ECL-facing state. | Exploration service in `ModernGoldBox.Engine`/Core with map adapters and input commands. |
+| `explore.pas` | `ResolveMovement`, locked doors, map menu, dungeon/wilderness movement, and exploration flow. | UI, sound, maps, camp, save, view, ECL-facing state. | Exploration service in `ModernGoldBox.Core`/Core with map adapters and input commands. |
 | `mapcurs.pas` | Draw/restore overland party cursor over saved map pixels. | Direct blitting and globals. | Presentation cursor layer. |
 | `maptiles.pas` | 2D tile/icon animation loading and rendering. | Graphics, DAX-derived data, UI, globals. | Format/model in Formats; renderer in Presentation. |
 | `mapview.pas` | Chooses and redraws the current 3D map view, sky colors, or picture. | 3D view, portraits, tiles, graphics state. | Presentation scene coordinator. |
 | `view3d.pas` | Perspective dungeon renderer, automap, GEO/WALLDEF loading, walls/barriers/events. | DAX, maps, graphics, globals. | `ModernGoldBox.Formats` for map data; Presentation for ray/grid rendering; Core for event semantics. |
-| `pathing.pas` | Combat path walking, direction checks, and target-list construction. | Combat map and globals. | Pure pathing algorithms in `ModernGoldBox.Engine`. |
+| `pathing.pas` | Combat path walking, direction checks, and target-list construction. | Combat map and globals. | Pure pathing algorithms in `ModernGoldBox.Core`. |
 
 ## ECL and game scripting
 
 | Pascal file | Responsibility and exported contracts | Dependencies / side effects | Proposed C# destination |
 |---|---|---|---|
 | `eclmenu.pas` | Script variable/GBVM access, ECL operand decoding, menus, movement, theft, damage, script and creature loading. | DAX, save, UI, maps, combat state, globals. | Bytecode IO/operand layer in Formats/Engine; callbacks in App/Core. |
-| `eclvm.pas` | `GameLoop`, ECL block loading, interpreter loop, control flow, opcode dispatch, encounter/parlay orchestration. | Nearly all game systems and UI. | `ModernGoldBox.Engine` VM plus `ChampionsOfKrynn.Core` command callbacks. |
+| `eclvm.pas` | `GameLoop`, ECL block loading, interpreter loop, control flow, opcode dispatch, encounter/parlay orchestration. | Nearly all game systems and UI. | `ModernGoldBox.Core` VM plus `ChampionsOfKrynn.Core` command callbacks. |
 | `debug.pas` | ECL opcode names and debug trace output. | UI and globals. | Logging/diagnostics in App or tools. |
 
 ## Combat and post-combat
@@ -109,7 +109,7 @@ do not have a one-to-one role in C#.
 | Pascal file | Responsibility and exported contracts | Dependencies / side effects | Proposed C# destination |
 |---|---|---|---|
 | `combatst.pas` | Combat setup, arena construction, record initialization, creature placement, and interface activation. | Save/character/effect/map/UI systems and globals. | Combat setup service in Core; scene commands in Presentation. |
-| `combat.pas` | Combat round and player-turn driver. | AI, actions, time, magic, effects, maps, UI, input, globals. | Combat coordinator in `ModernGoldBox.Engine`/Core. |
+| `combat.pas` | Combat round and player-turn driver. | AI, actions, time, magic, effects, maps, UI, input, globals. | Combat coordinator in `ModernGoldBox.Core`/Core. |
 | `cbtacts.pas` | Combat actions, targeting, movement, attacks, opportunity attacks, fleeing, special attacks, and combat spells. | Nearly all combat/rule/UI dependencies. | Explicit combat command handlers and queries in Engine/Core. |
 | `combatai.pas` | Automated combatant turns and equipment/spell/item selection. | Combat actions, magic, effects, pathing, UI, randomness, globals. | Injected AI policy in Core. |
 | `cbtmap.pas` | Combat arena viewport, placement, line/coordinate checks, icon visibility, and downed-creature bookkeeping. | Graphics, sound, map state, globals. | Split pure arena model into Engine and rendering into Presentation. |
@@ -140,23 +140,23 @@ enums and constants owned by the domain concept that consumes them.
 |---|---|---|
 | `includes/c_class.pas` | Single and multiclass IDs in table order. | `ChampionsOfKrynn.Core/Classes`. |
 | `includes/c_cond.pas` | Effect trigger conditions. | `ChampionsOfKrynn.Core/Effects`. |
-| `includes/c_dir.pas` | Compass directions and heading slopes. | `ModernGoldBox.Engine/Direction`. |
+| `includes/c_dir.pas` | Compass directions and heading slopes. | `ModernGoldBox.Core/Direction`. |
 | `includes/c_effect.pas` | Effect IDs and handler table indexes. | `ChampionsOfKrynn.Core/Effects`. |
 | `includes/c_ega.pas` | EGA ports and plane-mask values. | `ModernGoldBox.Emulation/Video`. |
 | `includes/c_gbvm.pas` | Script-visible memory addresses/zone indexes. | Format compatibility model plus ECL engine. |
 | `includes/c_ifc.pas` | Interface-state values. | App/Presentation state enum. |
-| `includes/c_init.pas` | Combat initiative constants. | `ModernGoldBox.Engine/Combat`. |
+| `includes/c_init.pas` | Combat initiative constants. | `ModernGoldBox.Core/Combat`. |
 | `includes/c_item.pas` | Item-type IDs and base-item table indexes. | `ChampionsOfKrynn.Core/Items`. |
 | `includes/c_keys.pas` | ASCII/BIOS extended menu-key values and no-selection value. | Presentation input mapping, with semantic commands above it. |
 | `includes/c_npc.pas` | NPC flag and morale bits. | `ChampionsOfKrynn.Core/Characters`. |
 | `includes/c_race.pas` | Race IDs and table order. | `ChampionsOfKrynn.Core/Characters`. |
 | `includes/c_screen.pas` | Text prompt row. | Presentation layout constant. |
-| `includes/c_side.pas` | Combat-side values. | `ModernGoldBox.Engine/Combat`. |
+| `includes/c_side.pas` | Combat-side values. | `ModernGoldBox.Core/Combat`. |
 | `includes/c_sound.pas` | Configured sound-driver modes. | App configuration/Presentation audio. |
 | `includes/c_spell.pas` | Named spell IDs. | `ChampionsOfKrynn.Core/Spells`. |
 | `includes/c_stat.pas` | Ability-score indexes. | `ChampionsOfKrynn.Core/Characters`. |
 | `includes/c_status.pas` | Creature status values. | `ChampionsOfKrynn.Core/Characters`/combat. |
-| `includes/c_terr.pas` | Arena terrain values. | `ModernGoldBox.Engine/Combat`. |
+| `includes/c_terr.pas` | Arena terrain values. | `ModernGoldBox.Core/Combat`. |
 | `includes/c_video.pas` | Video BIOS set-mode and EGA framebuffer constants. | `ModernGoldBox.Emulation/Video`. |
 
 ## Shared-global ownership map

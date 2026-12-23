@@ -1,4 +1,4 @@
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;

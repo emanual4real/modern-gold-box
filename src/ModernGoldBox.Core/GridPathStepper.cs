@@ -1,4 +1,4 @@
-namespace ModernGoldBox.Engine;
+namespace ModernGoldBox.Core;
 
 /// <summary>
 /// A Bresenham line walked one step at a time: pathing.pas:104-116

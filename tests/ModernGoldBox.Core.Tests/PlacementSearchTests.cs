@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace ModernGoldBox.Engine.Tests;
+namespace ModernGoldBox.Core.Tests;
 
 // Expectations come from combatst.pas:QuadFullyOff and FindPlacement of both games (CoK 549-715, DKK 510-672)
 // and their tables in gdconsts.pas.

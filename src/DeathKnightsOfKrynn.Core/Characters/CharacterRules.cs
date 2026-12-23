@@ -1,5 +1,5 @@
 using DeathKnightsOfKrynn.Core.Magic;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace DeathKnightsOfKrynn.Core.Characters;
 

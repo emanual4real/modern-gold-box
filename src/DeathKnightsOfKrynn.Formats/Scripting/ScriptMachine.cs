@@ -2,7 +2,7 @@ using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Items;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using ModernGoldBox.Formats;
 
 namespace DeathKnightsOfKrynn.Formats.Scripting;

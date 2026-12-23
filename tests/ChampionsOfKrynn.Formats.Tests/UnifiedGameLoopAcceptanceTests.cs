@@ -4,7 +4,7 @@ using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Formats.Maps;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Formats.Tests;
 

@@ -1,4 +1,4 @@
-namespace ModernGoldBox.Engine;
+namespace ModernGoldBox.Core;
 
 public static class GridTargetListBuilder
 {

@@ -1,4 +1,4 @@
-namespace ModernGoldBox.Engine;
+namespace ModernGoldBox.Core;
 
 public readonly record struct GridPoint(int X, int Y)
 {

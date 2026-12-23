@@ -1,4 +1,4 @@
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace DeathKnightsOfKrynn.Core.Camp;
 

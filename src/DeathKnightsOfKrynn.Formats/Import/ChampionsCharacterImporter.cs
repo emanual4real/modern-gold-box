@@ -1,11 +1,11 @@
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using DeathKnightsOfKrynn.Core.Combat;
 using System.Buffers.Binary;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Items;
-using ModernGoldBox.Engine.Magic;
+using ModernGoldBox.Core.Magic;
 
 namespace DeathKnightsOfKrynn.Formats.Import;
 

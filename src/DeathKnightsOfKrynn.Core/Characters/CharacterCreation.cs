@@ -1,6 +1,6 @@
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Items;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace DeathKnightsOfKrynn.Core.Characters;
 

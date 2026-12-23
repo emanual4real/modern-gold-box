@@ -5,7 +5,7 @@ using ChampionsOfKrynn.Formats.Magic;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Formats;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 if (args.Length is < 1 or > 3)
 {

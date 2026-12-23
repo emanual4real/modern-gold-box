@@ -1,7 +1,7 @@
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Formats.Import;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using Xunit;
 
 namespace DeathKnightsOfKrynn.Formats.Tests;

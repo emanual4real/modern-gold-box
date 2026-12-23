@@ -1,6 +1,6 @@
 using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Core.Game;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using ChampionsOfKrynn.Formats.Scripting;
 
 namespace ChampionsOfKrynn.Formats.Maps;

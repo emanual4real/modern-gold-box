@@ -8,7 +8,7 @@ using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
 using ChampionsOfKrynn.Core.Audio;
 using ChampionsOfKrynn.Presentation.MainMenu;

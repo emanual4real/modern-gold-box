@@ -1,5 +1,5 @@
 using ChampionsOfKrynn.Core.Combat;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using static ChampionsOfKrynn.Core.Tests.CombatSessionTestCreatures;
 
 namespace ChampionsOfKrynn.Core.Tests;

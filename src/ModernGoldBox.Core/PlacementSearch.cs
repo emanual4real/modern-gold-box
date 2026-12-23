@@ -1,4 +1,4 @@
-namespace ModernGoldBox.Engine;
+namespace ModernGoldBox.Core;
 
 /// <summary>
 /// One team's start for <see cref="PlacementSearch.Find"/>.

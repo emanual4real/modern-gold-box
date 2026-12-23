@@ -51,7 +51,7 @@ clearly calls for another language.
 
 Keep the projects independent:
 
-- `src/ModernGoldBox.Engine/`: reusable deterministic rules and services, with
+- `src/ModernGoldBox.Core/`: reusable deterministic rules and services, with
   no graphics, audio, file-system, DOS, or UI dependencies.
 - `src/ModernGoldBox.Formats/`: reusable bounded archive and format
   primitives.

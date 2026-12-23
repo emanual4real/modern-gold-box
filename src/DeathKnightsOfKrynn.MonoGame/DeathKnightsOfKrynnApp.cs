@@ -4,7 +4,7 @@ using DeathKnightsOfKrynn.Formats.Items;
 using DeathKnightsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Formats.Scripting;
 using DeathKnightsOfKrynn.Presentation;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using ModernGoldBox.Formats;
 
 namespace DeathKnightsOfKrynn.MonoGame;

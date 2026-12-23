@@ -135,15 +135,15 @@ directions:
 
 ```text
 ModernGoldBox.App             -> ChampionsOfKrynn.Core, .Formats
-                                 ModernGoldBox.Engine, .Formats, .Emulation
+                                 ModernGoldBox.Core, .Formats, .Emulation
 ChampionsOfKrynn.MonoGame     -> ChampionsOfKrynn.Presentation, .Audio, .Core,
                                  .Formats, ModernGoldBox.Emulation
 ChampionsOfKrynn.Presentation -> ChampionsOfKrynn.Core, .Formats
                                  ModernGoldBox.Presentation
 ChampionsOfKrynn.Audio        -> ModernGoldBox.Emulation
 ChampionsOfKrynn.Formats      -> ChampionsOfKrynn.Core, ModernGoldBox.Formats
-ChampionsOfKrynn.Core         -> ModernGoldBox.Engine
-ModernGoldBox.Formats, .Emulation, .Presentation -> ModernGoldBox.Engine
+ChampionsOfKrynn.Core         -> ModernGoldBox.Core
+ModernGoldBox.Formats, .Emulation, .Presentation -> ModernGoldBox.Core
 ```
 
 The projects and what each one owns are listed under "New Implementation" in

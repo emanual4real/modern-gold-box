@@ -1,7 +1,7 @@
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using Xunit;
 
-namespace ModernGoldBox.Engine.Tests;
+namespace ModernGoldBox.Core.Tests;
 
 // Expectations come from charhlp.pas of both games: ArmorMoveAdjust (CoK 378-390, DKK 380-395), EncumbranceAdjust (CoK
 // 436-455, DKK 440-459) and WeightAllowance (CoK 887-906, DKK 922-940).

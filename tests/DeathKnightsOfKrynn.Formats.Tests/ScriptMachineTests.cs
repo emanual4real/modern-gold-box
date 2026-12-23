@@ -3,7 +3,7 @@ using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Formats.Import;
 using DeathKnightsOfKrynn.Formats.Scripting;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using ModernGoldBox.Formats;
 
 namespace DeathKnightsOfKrynn.Formats.Tests;

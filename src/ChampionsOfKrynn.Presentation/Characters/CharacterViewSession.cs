@@ -4,7 +4,7 @@ using ChampionsOfKrynn.Core.Items.Shop;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Presentation.MainMenu;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Characters;

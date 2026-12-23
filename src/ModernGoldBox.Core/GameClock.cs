@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace ModernGoldBox.Engine;
+namespace ModernGoldBox.Core;
 
 public sealed class GameClock
 {

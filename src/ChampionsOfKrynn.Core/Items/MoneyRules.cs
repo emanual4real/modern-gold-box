@@ -1,5 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Items;
 
@@ -31,7 +31,7 @@ public static class MoneyRules
         var translated = TranslateStrength(
             strength.Current,
             exceptional);
-        return ModernGoldBox.Engine.CarryingRules.WeightAllowance(translated);
+        return ModernGoldBox.Core.CarryingRules.WeightAllowance(translated);
     }
 
     public static long CarryingCapacity(Character character) =>

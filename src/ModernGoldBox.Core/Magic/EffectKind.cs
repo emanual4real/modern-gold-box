@@ -1,4 +1,4 @@
-namespace ModernGoldBox.Engine.Magic;
+namespace ModernGoldBox.Core.Magic;
 
 /// <summary>
 /// One identity for each effect of the Krynn games: Death Knights of Krynn's numbers, then what only Champions of Krynn has.

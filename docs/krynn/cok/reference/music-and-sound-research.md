@@ -480,7 +480,7 @@ step if recorded as a `PORT DEFECT`.
 - Do not commit extracted drivers, scores, disassemblies or recordings. Tests
   use synthetic fixtures; optional validation reads the user's own files
   read-only.
-- `ModernGoldBox.Engine` and `ChampionsOfKrynn.Core` stay free of audio.
+- `ModernGoldBox.Core` and `ChampionsOfKrynn.Core` stay free of audio.
   Parsing goes in Formats, sequencing and synthesis in Presentation, device
   output in MonoGame.
 - *Death Knights of Krynn* uses a different design (`music.pas`,

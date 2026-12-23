@@ -1,6 +1,6 @@
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
-namespace ModernGoldBox.Engine.Tests;
+namespace ModernGoldBox.Core.Tests;
 
 public sealed class TurboPascalRandomTests
 {

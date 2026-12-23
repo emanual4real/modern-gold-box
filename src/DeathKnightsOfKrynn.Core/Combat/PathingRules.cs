@@ -1,6 +1,6 @@
 namespace DeathKnightsOfKrynn.Core.Combat;
 
-/// <summary>pathing.pas (DKK): the direction test and the sign helper. The stepper itself is ModernGoldBox.Engine.GridPathStepper.</summary>
+/// <summary>pathing.pas (DKK): the direction test and the sign helper. The stepper itself is ModernGoldBox.Core.GridPathStepper.</summary>
 public static class PathingRules
 {
     private const byte AnyDirection = 255;

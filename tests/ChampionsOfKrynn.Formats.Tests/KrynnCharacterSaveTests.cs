@@ -1,4 +1,4 @@
-using ModernGoldBox.Engine.Magic;
+using ModernGoldBox.Core.Magic;
 using System.Text;
 using System.Text.Json.Nodes;
 using ChampionsOfKrynn.Core.Characters;

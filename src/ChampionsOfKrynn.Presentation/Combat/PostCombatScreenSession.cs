@@ -6,7 +6,7 @@ using ChampionsOfKrynn.Presentation.Camp;
 using ChampionsOfKrynn.Presentation.Characters;
 using ChampionsOfKrynn.Presentation.MainMenu;
 using ChampionsOfKrynn.Presentation.Shop;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Combat;

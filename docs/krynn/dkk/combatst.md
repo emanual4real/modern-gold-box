@@ -137,14 +137,14 @@ CS-D1 is a case where C# requires a difference: the port cannot write past an ar
 
 ## Implications for sharing
 
-- Done 2026-12-22: dungeon arena generation is shared, `ModernGoldBox.Engine.DungeonArenaBuilder` with a
+- Done 2026-12-22: dungeon arena generation is shared, `ModernGoldBox.Core.DungeonArenaBuilder` with a
   `DungeonArenaProfile` (fill, the two corner tiles, which terrain is floor). CoK's `DungeonArenaGenerator` is a
   thin wrapper whose output is byte for byte what it was (checked on 60 generated maps, with the same dice drawn),
   and `GeoDungeonArenaSource` moved to `ModernGoldBox.Formats`. DKK's is `CombatArena.ForDungeon`.
 - Done 2026-12-22: DKK's wilderness arena is `CombatArena.ForWilderness` (`WildernessArenaBuilder`), written as DKK's
   own code and not shared: its tile numbers, river, tree chance and feature bands differ from CoK's (CS-1 to CS-3),
   and CoK's is left as it was. Nothing in the port calls it yet; the fight setup will, with the zone's `combatDecor`.
-- Done 2026-12-22: the square search is shared, `ModernGoldBox.Engine.PlacementSearch` (`QuadFullyOff`, `FindPlacement`
+- Done 2026-12-22: the square search is shared, `ModernGoldBox.Core.PlacementSearch` (`QuadFullyOff`, `FindPlacement`
   and the ring, quadrant and band tables, equal in both games' `gdconsts.pas`). It takes a probe for one square, so
   `TryPlaceAt` (arena cost and occupancy) and `PlaceAllCreatures` stay with each game. CoK's
   `CombatPlacementService` calls it; its tests are unchanged and pass. The monster distance (set by the encounter menu

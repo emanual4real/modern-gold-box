@@ -11,7 +11,7 @@ using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Presentation.Combat;
 using ChampionsOfKrynn.Presentation.Exploration;
 using ChampionsOfKrynn.Presentation.MainMenu;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 

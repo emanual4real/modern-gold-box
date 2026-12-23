@@ -1,5 +1,5 @@
 using DeathKnightsOfKrynn.Core.Combat;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using ModernGoldBox.Formats;
 using Xunit;
 

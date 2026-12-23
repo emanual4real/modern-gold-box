@@ -127,7 +127,7 @@ public static class CombatRules
     }
 
     /// <summary>The creature's place before a move: combat.pas:MoveMenu's startMove, startFace and its cell.</summary>
-    public readonly record struct MoveStart(byte Movement, ModernGoldBox.Engine.GridDirection Facing, int X, int Y);
+    public readonly record struct MoveStart(byte Movement, ModernGoldBox.Core.GridDirection Facing, int X, int Y);
 
     /// <summary>The state to go back to if a move is undone.</summary>
     public static MoveStart BeginMove(RoundCreature creature)

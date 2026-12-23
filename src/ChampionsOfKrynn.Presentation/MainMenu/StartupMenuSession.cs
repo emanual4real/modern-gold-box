@@ -7,7 +7,7 @@ using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Presentation.Characters;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.MainMenu;

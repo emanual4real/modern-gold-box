@@ -1,5 +1,5 @@
 using DeathKnightsOfKrynn.Core.Characters;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace DeathKnightsOfKrynn.Formats.Tests;
 

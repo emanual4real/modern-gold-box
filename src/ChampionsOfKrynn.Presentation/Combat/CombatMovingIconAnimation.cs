@@ -1,5 +1,5 @@
 using ChampionsOfKrynn.Core.Combat;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
 

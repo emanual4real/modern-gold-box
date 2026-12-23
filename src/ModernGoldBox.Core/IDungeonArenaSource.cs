@@ -1,4 +1,4 @@
-namespace ModernGoldBox.Engine;
+namespace ModernGoldBox.Core;
 
 /// <summary>The dungeon map as the arena builder reads it (View3D.GetBarrierType, GetWallType and GetMapEvent).</summary>
 public interface IDungeonArenaSource

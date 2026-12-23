@@ -13,7 +13,7 @@ they use. Nothing was run.
 **The line walking and targeting rules are the same.** The diff is renamed types, fields and constants, and
 reformatting. One terrain table entry that the unit reads differs.
 
-| Routine | CoK lines | DKK lines | Result | C# today (`ModernGoldBox.Engine`) |
+| Routine | CoK lines | DKK lines | Result | C# today (`ModernGoldBox.Core`) |
 | --- | --- | --- | --- | --- |
 | `SignOf` | 69-77 | 99-107 | Same | `GridLineWalker` |
 | `SortTargets` | 81-102 | 76-96 | Same | `GridTargetListBuilder` |

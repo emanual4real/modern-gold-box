@@ -78,5 +78,5 @@ public sealed class RoundCreature(DeathKnightsCharacter character)
     public byte IconSize { get; set; }
 
     /// <summary>combat.direction as a compass direction.</summary>
-    public ModernGoldBox.Engine.GridDirection Facing { get; set; }
+    public ModernGoldBox.Core.GridDirection Facing { get; set; }
 }

@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace ModernGoldBox.Engine.Tests;
+namespace ModernGoldBox.Core.Tests;
 
 // Expectations come from the corner tiles of CoK combatst.pas:193-333 and DKK
 // combatst.pas:153-278, which differ in two cases (comparison CS-7), and from

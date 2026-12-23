@@ -1,6 +1,6 @@
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
-namespace ModernGoldBox.Engine.Tests;
+namespace ModernGoldBox.Core.Tests;
 
 /// <summary>
 /// pathing.pas:104-116 PathFind and pathing.pas:118-166 NextPathStep.

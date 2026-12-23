@@ -1,5 +1,5 @@
 using DeathKnightsOfKrynn.Core.Characters;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
 
 namespace DeathKnightsOfKrynn.Presentation;

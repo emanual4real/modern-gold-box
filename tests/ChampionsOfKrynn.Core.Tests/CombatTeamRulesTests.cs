@@ -71,7 +71,7 @@ public sealed class CombatTeamRulesTests
             true);
     }
 
-    private sealed class FixedRandom : ModernGoldBox.Engine.IRandom
+    private sealed class FixedRandom : ModernGoldBox.Core.IRandom
     {
         public int Next(int minimumInclusive, int maximumInclusive) =>
             minimumInclusive;

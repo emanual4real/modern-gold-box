@@ -1,5 +1,5 @@
 using System.Globalization;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 if (args.Length != 3 ||
     !TryParseSeed(args[0], out var seed) ||

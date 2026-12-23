@@ -110,7 +110,7 @@ public sealed class ManualActions
     /// <summary>
     /// The creature's place when a move menu opens, for <see cref="Undo"/> (combat.pas:MoveMenu, 478-486): its movement, facing and cell.
     /// </summary>
-    public sealed record MoveStart(byte Movement, ModernGoldBox.Engine.GridDirection Facing, int X, int Y);
+    public sealed record MoveStart(byte Movement, ModernGoldBox.Core.GridDirection Facing, int X, int Y);
 
     public MoveStart BeginMove(RoundCreature creature) => new(creature.Movement, creature.Facing, creature.X, creature.Y);
 
@@ -132,7 +132,7 @@ public sealed class ManualActions
     {
         TurnOver = false;
         Foe = null;
-        creature.Facing = (ModernGoldBox.Engine.GridDirection)direction;
+        creature.Facing = (ModernGoldBox.Core.GridDirection)direction;
         var probe = fight.Probe(creature, direction);
         if (probe.CreatureIndex > 0)
         {

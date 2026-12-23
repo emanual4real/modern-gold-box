@@ -150,7 +150,7 @@ observed in the running game.
 
 ## Suggested design
 
-- One `SpellId` and one `EffectId` list, named, in `ModernGoldBox.Engine`.
+- One `SpellId` and one `EffectId` list, named, in `ModernGoldBox.Core`.
 - JSON saves store names rather than numbers, so a later game cannot shift them.
 - Each original-format reader translates its game's numbers to the list. Nothing
   past the reader sees an original number.
@@ -163,7 +163,7 @@ then need per-game numbers.
 
 ## Where the list is now
 
-`ModernGoldBox.Engine.Magic.SpellKind` and `EffectKind` hold the shared
+`ModernGoldBox.Core.Magic.SpellKind` and `EffectKind` hold the shared
 numbers and names, written by `tools/generate_unified_ids.py` from the tables
 above and the Pascal constants and `spellNames`. DKK's numbers are the
 shared numbers. `ChampionsOfKrynn.Core.Magic.ChampionsMagicIds` translates

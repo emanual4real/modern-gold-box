@@ -2,7 +2,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="DeathKnightsOfKrynn.Formats.Tests" />
-    <ProjectReference Include="..\ModernGoldBox.Engine\ModernGoldBox.Engine.csproj" />
+    <ProjectReference Include="..\ModernGoldBox.Core\ModernGoldBox.Core.csproj" />
     <ProjectReference Include="..\ModernGoldBox.Formats\ModernGoldBox.Formats.csproj" />
     <ProjectReference Include="..\ChampionsOfKrynn.Formats\ChampionsOfKrynn.Formats.csproj" />
     <ProjectReference Include="..\DeathKnightsOfKrynn.Core\DeathKnightsOfKrynn.Core.csproj" />

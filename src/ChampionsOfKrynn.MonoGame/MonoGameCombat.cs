@@ -7,7 +7,7 @@ using ChampionsOfKrynn.Presentation.Combat;
 using ChampionsOfKrynn.Presentation.MainMenu;
 using ChampionsOfKrynn.Presentation.Characters;
 using Microsoft.Xna.Framework.Input;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Formats.Presentation;

@@ -216,7 +216,7 @@ public sealed class CombatMovementTests
         services.BeginStep(monster, 2, true);
         services.MoveCreature(monster);
 
-        Assert.Equal(ModernGoldBox.Engine.GridDirection.East, monster.Facing);
+        Assert.Equal(ModernGoldBox.Core.GridDirection.East, monster.Facing);
         Assert.Equal(11, monster.X);
         Assert.Equal(4, monster.Movement);
     }

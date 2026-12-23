@@ -1,4 +1,4 @@
-using ModernGoldBox.Engine.Magic;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Formats.Items;
 using ModernGoldBox.Presentation;
 using ChampionsOfKrynn.Core.Characters;
