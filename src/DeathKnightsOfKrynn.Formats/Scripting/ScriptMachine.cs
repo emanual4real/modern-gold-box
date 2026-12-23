@@ -956,7 +956,10 @@ public sealed class ScriptMachine
         }
         Memory.X = 7;
         Memory.Y = 13;
-        Memory.Facing = MapFacing.East;
+        // PORT DEFECT: a game begun from the party menu keeps the state GameInit.InitializeGame made at start-up, which faces north
+        // (gameinit.pas:144-146); ResetGameState (gameinit.pas:257-259, east) runs only after a game ends or when the party menu is left
+        // with no party (chargen.pas:238-243), so it is not the usual start. Found by comparing the first fight with DOS (2026-12-23).
+        Memory.Facing = MapFacing.North;
 
         foreach (var item in RunNewGameScript())
         {

@@ -15,7 +15,7 @@ public sealed class ScriptMachineTests
 {
     private const ushort Scratch = 0x4C40;
 
-    // gameinit.pas:252-259 and eclvm.pas:1748-1756, 1791.
+    // gameinit.pas:144-146 (InitializeGame: the start-up state faces north, the usual start from the party menu), 252-259 and eclvm.pas:1748-1756, 1791.
     [Fact]
     public void ANewGameRunsScript16FromItsStartingPlace()
     {
@@ -24,7 +24,7 @@ public sealed class ScriptMachineTests
         var events = machine.StartNewGame().ToArray();
 
         Assert.IsType<ContinueEvent>(Assert.Single(events));
-        Assert.Equal((7, 13, MapFacing.East), (machine.Memory.X, machine.Memory.Y, machine.Memory.Facing));
+        Assert.Equal((7, 13, MapFacing.North), (machine.Memory.X, machine.Memory.Y, machine.Memory.Facing));
         Assert.Equal(3, machine.Memory[ScriptMachine.DifficultyAddress]);
         Assert.Equal(16, machine.Memory[ScriptMachine.ScriptIdAddress]);
     }
@@ -154,6 +154,7 @@ public sealed class ScriptMachineTests
     {
         var machine = Machine((16, Main([
             0x09, .. Byte(15), .. At(0xC04B),
+            0x09, .. Byte(1), .. At(0xC04D),
             0x2D, .. Word(0xC01E),
             0x00])));
 
