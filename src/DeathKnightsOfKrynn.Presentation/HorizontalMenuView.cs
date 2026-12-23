@@ -11,8 +11,8 @@ public sealed record ClickAnswer(byte Value, bool Extended, int? PartyIndex, int
 /// current one highlighted, and the keys. <see cref="HorizontalMenu"/> holds the rules; this draws them and feeds it the keys one at a
 /// time, so the host's update loop never blocks.
 /// </summary>
-// Unimplemented: the menu timeout (menucore.pas:546-549) and the portrait animation (menucore.pas:526-545), which belong to the
-// screens that have a portrait; the waiting for the mouse button's release (menucore.pas:632-640) is the host's edge-triggered click.
+// Unimplemented: the portrait animation (menucore.pas:526-545), which belongs to the screens that have a portrait; the waiting for the
+// mouse button's release (menucore.pas:632-640) is the host's edge-triggered click.
 public sealed class HorizontalMenuView(CanvasText text, HorizontalMenu menu)
 {
     /// <summary>gamestart: GDVars.menuItemColor, menuLabelColor, menuHighlightColor (gameinit.pas:58-60): light green, light magenta, white.</summary>
@@ -25,6 +25,9 @@ public sealed class HorizontalMenuView(CanvasText text, HorizontalMenu menu)
     /// <summary>gdconsts.pas:yesNoOptions (1185).</summary>
     public const string YesNoOptions = "Yes No";
 
+    private double timeoutMilliseconds;
+    private byte timeoutAnswer;
+    private double waitedMilliseconds;
     private string query = "";
     private int menuRow = 24;
     private bool yesNo;
@@ -37,6 +40,36 @@ public sealed class HorizontalMenuView(CanvasText text, HorizontalMenu menu)
 
     /// <summary>True from <see cref="Open"/> until a key answers the menu.</summary>
     public bool IsOpen { get; private set; }
+
+    /// <summary>
+    /// GDVars.menuTimeout and menuTimeoutKey (menucore.pas:545-549): after <paramref name="milliseconds"/> with no answer the menu
+    /// answers <paramref name="answer"/>, as if that word had been chosen. Set before <see cref="Open"/>; it lasts for one answer.
+    /// </summary>
+    public void SetTimeout(double milliseconds, byte answer)
+    {
+        timeoutMilliseconds = milliseconds;
+        timeoutAnswer = answer;
+        waitedMilliseconds = 0;
+    }
+
+    /// <summary>Time passes on an open menu; returns the timeout's answer once it has run out, otherwise null.</summary>
+    public byte? Advance(double elapsedMilliseconds)
+    {
+        if (!IsOpen || timeoutMilliseconds <= 0)
+        {
+            return null;
+        }
+        waitedMilliseconds += elapsedMilliseconds;
+        if (waitedMilliseconds < timeoutMilliseconds)
+        {
+            return null;
+        }
+        menu.SetExtendedKey(false);
+        IsOpen = false;
+        yesNo = false;
+        timeoutMilliseconds = 0;
+        return timeoutAnswer;
+    }
 
     /// <summary>menucore.pas:MenuHorizontal, up to its key loop (134-190, 346-355): normalizes the menu and draws it.</summary>
     public void Open(IndexedCanvas canvas, string label, string words, bool allowExitKeys = false)
@@ -91,6 +124,7 @@ public sealed class HorizontalMenuView(CanvasText text, HorizontalMenu menu)
         DisplayOption(canvas);
         IsOpen = false;
         yesNo = false;
+        timeoutMilliseconds = 0;
         return answer;
     }
 
@@ -200,6 +234,7 @@ public sealed class HorizontalMenuView(CanvasText text, HorizontalMenu menu)
         menu.SetExtendedKey(extended);
         IsOpen = false;
         yesNo = false;
+        timeoutMilliseconds = 0;
         return new ClickAnswer(value, extended, partyIndex, modifyRow);
     }
 
