@@ -15,7 +15,7 @@ and `$0B` LOAD MONSTER puts them in an encounter (`ScriptMachine.Monsters`).
 | `MON1SPC` | 52, 9 to 90 bytes | effects, 9 bytes each |
 | `MON1ITM` | 17, 126 to 378 bytes | items, 63 bytes each |
 
-A missing `MON1CHA` entry stops the game in the source; here it is a
+A missing `MON1CHA` entry stops the game in the source (Keep, user 2026-12-23); here it is a
 `KeyNotFoundException`. The other three are optional. Pascal packs its records,
 so each offset is the running sum of the field sizes (a pointer is 4 bytes, a
 `String[n]` is `n + 1`). The sum is 216, the size of every `MON1CHA` entry, which

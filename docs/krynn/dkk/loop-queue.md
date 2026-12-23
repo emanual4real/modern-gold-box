@@ -70,4 +70,4 @@ Joystick routines (D7), `copyprot` `Decode` (done as `CopyProtectionSession`; ma
 ## Moved from A2 and A3 (2026-12-23)
 
 - B: `$39` Who (character-select event), `$38` Program (main menu, camp), `$3A` Delay (600 ms pause) in DkkGame; the display, icon, pause, IconVisible, RemoveEffectsHp0 and CheckKeystroke stand-ins of ScriptMachine and FightAiServices.
-- C: the monster-file KeyNotFound port defects: keep or fix?
+- [x] C: the monster-file KeyNotFound port defects: Keep (user, 2026-12-23). A missing MON1CHA entry stops the game in the source and is a KeyNotFoundException here.

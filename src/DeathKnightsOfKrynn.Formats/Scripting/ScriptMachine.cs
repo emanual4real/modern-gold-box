@@ -187,7 +187,8 @@ public sealed class ScriptMachine
     // eclvm.pas:EclAddNpc (1300-1316), saveload.pas:AddCreatureToParty (632-646) and AddCharToParty (648-676): a monster joins the party
     // as a non-player character whose morale is half the argument, in the first free order slot, and becomes the current character.
     // Unimplemented: the creature's combat icon from CPIC (MapTiles.LoadIconAnim).
-    // PORT DEFECT: saveload.pas:AddCreatureToParty reads MON1* files; a monster the source file lacks is a KeyNotFoundException here.
+    // DECIDED (user, 2026-12-23, Keep): saveload.pas:AddCreatureToParty reads MON1* files; a monster the source file lacks stops the game there and is a
+    // KeyNotFoundException here.
     private void AddNpc(byte id, byte morale)
     {
         if (party.Count > 7 || MonsterSource is null)
@@ -272,7 +273,7 @@ public sealed class ScriptMachine
 
     // eclvm.pas:EclLoadMonster, lines 383-487.
     // Unimplemented: loading the icon's picture; only the picture id is kept.
-    // PORT DEFECT: a monster that is not in MON1CHA stops the game in the
+    // DECIDED (user, 2026-12-23, Keep): a monster that is not in MON1CHA stops the game in the
     // source (saveload.pas:570-573); here it is a KeyNotFoundException.
     private void LoadMonster(byte id, byte count, byte pictureId)
     {
