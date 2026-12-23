@@ -10,7 +10,8 @@ const string PickerFlag = "--show-game-picker";
 const int FirstChoiceExitCode = 10;
 
 // The same settings file the game reads: --config, else appsettings.json in the
-// working directory, else beside the executable.
+// working directory, else beside the executable. The environment's file beside it
+// (appsettings.Development.json) is laid over it; see AppSettingsLayers.Environment.
 var settingsPath = Option("--config") ??
     new[] { Environment.CurrentDirectory, AppContext.BaseDirectory }
         .Select(directory => Path.Combine(directory, "appsettings.json"))
@@ -30,7 +31,7 @@ if (requested is not null)
 else if (args.Contains(PickerFlag))
 {
     // The child process: show the startup screen and report the choice.
-    var games = GameCatalog.Configured(settingsPath);
+    var games = GameCatalog.Configured(settingsPath, args);
     using var picker = new GamePickerScreen(games, LoadFont(games));
     picker.Run();
     return picker.Chosen is { } chosen
@@ -56,7 +57,7 @@ if (game?.Id == GameCatalog.ChampionsOfKrynn.Id)
 else if (game?.Id == GameCatalog.DeathKnightsOfKrynn.Id)
 {
     var directory = Option("--content") ??
-        GameCatalog.Configured(settingsPath)
+        GameCatalog.Configured(settingsPath, args)
             .FirstOrDefault(entry => entry.Id == game.Id)?.ContentDirectory;
     if (directory is null)
     {
@@ -93,9 +94,7 @@ string DkkSoundDevice()
     var device = Option("--sound-device");
     if (device is null && settingsPath is not null && File.Exists(settingsPath))
     {
-        using var document = System.Text.Json.JsonDocument.Parse(
-            File.ReadAllText(settingsPath),
-            new System.Text.Json.JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = System.Text.Json.JsonCommentHandling.Skip });
+        using var document = System.Text.Json.JsonDocument.Parse(ModernGoldBox.Formats.AppSettingsLayers.ReadMergedJson(settingsPath, args));
         if (document.RootElement.TryGetProperty("sound", out var sound) && sound.ValueKind == System.Text.Json.JsonValueKind.Object &&
             sound.TryGetProperty("device", out var value) && value.ValueKind == System.Text.Json.JsonValueKind.String)
         {
@@ -113,13 +112,7 @@ bool DeveloperSkipsSaveRuleBookCheck()
     var skip = args.Contains("--skip-save-check", StringComparer.OrdinalIgnoreCase);
     if (settingsPath is not null && File.Exists(settingsPath))
     {
-        using var document = System.Text.Json.JsonDocument.Parse(
-            File.ReadAllText(settingsPath),
-            new System.Text.Json.JsonDocumentOptions
-            {
-                AllowTrailingCommas = true,
-                CommentHandling = System.Text.Json.JsonCommentHandling.Skip,
-            });
+        using var document = System.Text.Json.JsonDocument.Parse(ModernGoldBox.Formats.AppSettingsLayers.ReadMergedJson(settingsPath, args));
         if (document.RootElement.TryGetProperty("developer", out var developer) &&
             developer.ValueKind == System.Text.Json.JsonValueKind.Object)
         {

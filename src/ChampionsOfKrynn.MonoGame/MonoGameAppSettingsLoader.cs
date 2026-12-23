@@ -38,8 +38,9 @@ public sealed class MonoGameAppSettingsLoader
             return [];
         }
 
+        // The environment's file (appsettings.Development.json) is laid over the settings file.
         var settings = JsonSerializer.Deserialize<MonoGameAppSettings>(
-                File.ReadAllText(path),
+                ModernGoldBox.Formats.AppSettingsLayers.ReadMergedJson(path, commandLine),
                 JsonOptions) ??
             throw new InvalidDataException(
                 $"Configuration file is empty: {path}");

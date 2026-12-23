@@ -1,3 +1,4 @@
+using ModernGoldBox.Formats;
 using System.Text.Json;
 using ChampionsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Formats.Characters;
@@ -35,18 +36,13 @@ public static class GameCatalog
     /// The games whose content directory exists. Champions of Krynn is listed
     /// when none does, since it can run from command-line paths or without content.
     /// </summary>
-    public static IReadOnlyList<GameEntry> Configured(string? settingsPath)
+    public static IReadOnlyList<GameEntry> Configured(string? settingsPath, IReadOnlyList<string>? commandLine = null)
     {
         var configured = new List<GameEntry>();
         if (settingsPath is not null && File.Exists(settingsPath))
         {
-            using var document = JsonDocument.Parse(
-                File.ReadAllText(settingsPath),
-                new JsonDocumentOptions
-                {
-                    AllowTrailingCommas = true,
-                    CommentHandling = JsonCommentHandling.Skip,
-                });
+            // The environment's file (appsettings.Development.json) is laid over the settings file.
+            using var document = JsonDocument.Parse(AppSettingsLayers.ReadMergedJson(settingsPath, commandLine ?? []));
             var baseDirectory = Path.GetDirectoryName(Path.GetFullPath(settingsPath))!;
             if (document.RootElement.TryGetProperty("gameContent", out var content) &&
                 content.ValueKind == JsonValueKind.Object)
