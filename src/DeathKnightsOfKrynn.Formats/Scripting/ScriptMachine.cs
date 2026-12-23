@@ -958,6 +958,14 @@ public sealed class ScriptMachine
         Memory.Y = 13;
         Memory.Facing = MapFacing.East;
 
+        foreach (var item in RunNewGameScript())
+        {
+            yield return item;
+        }
+    }
+
+    private IEnumerable<ScriptEvent> RunNewGameScript()
+    {
         Load(NewGameScript);
         foreach (var item in Run(Entry.Main))
         {
@@ -1130,10 +1138,14 @@ public sealed class ScriptMachine
     /// </summary>
     // Unimplemented: gameinit.pas:LoadGame's other state (the saved text delay
     // and options bytes act on settings the port keeps elsewhere).
-    public void Resume(byte scriptId, int x, int y, MapFacing facing, byte mapEvent, byte wallAhead)
+    // eclvm.pas:GameLoop 1747-1760 takes the script from the saved zone (zone0.scriptId), and the first script (16) when it is 0: a game
+    // saved before the first script's main entry ended. saveload.pas:750 sets loadedSave, so EclInit keeps the script's variables
+    // (eclmenu.pas:253-256).
+    public void Resume(int x, int y, MapFacing facing, byte mapEvent, byte wallAhead)
     {
-        Load(scriptId);
-        Memory[ScriptIdAddress] = scriptId;
+        loadedSave = true;
+        var zoneScript = Memory[ScriptIdAddress];
+        Load(zoneScript != 0 ? zoneScript : NewGameScript);
         Memory.X = x;
         Memory.Y = y;
         Memory.Facing = facing;
@@ -1141,6 +1153,40 @@ public sealed class ScriptMachine
         Memory.WallAhead = wallAhead;
         Map = Memory[InDungeonAddress] != 0 ? loadMap(Memory[GeoMapAddress]) : null;
     }
+
+    /// <summary>
+    /// Begin Adventuring after a load (eclvm.pas:GameLoop 1762-1782): the saved script's main entry runs again with the saved variables,
+    /// so a script that had already asked a question goes past it; then, as after any main entry, the zone keeps the script id, or a
+    /// script it changed to runs (NewEclDone).
+    /// </summary>
+    public IEnumerable<ScriptEvent> ContinueSaved()
+    {
+        changedScript = false;
+        try
+        {
+            foreach (var item in Run(Entry.Main))
+            {
+                yield return item;
+            }
+            if (!changedScript)
+            {
+                Memory[ScriptIdAddress] = ScriptId;
+                yield break;
+            }
+            foreach (var item in NewScriptDone())
+            {
+                yield return item;
+            }
+        }
+        finally
+        {
+            // eclvm.pas:1782.
+            loadedSave = false;
+        }
+    }
+
+    // GDVars.loadedSave: from a load until the first main entry after it has run.
+    private bool loadedSave;
 
     // The order of a script's header (types.pas:TEclEntryPoints).
     private enum Entry
@@ -1164,6 +1210,11 @@ public sealed class ScriptMachine
         calls.Clear();
         Memory[RestPeriodAddress] = 0;
         Memory[InterruptChanceAddress] = 0;
+        if (loadedSave)
+        {
+            // eclmenu.pas:253-256: a loaded game keeps the script's variables.
+            return;
+        }
         for (var address = 0x4C00; address < 0x4C20; address++)
         {
             Memory[(ushort)address] = 0;

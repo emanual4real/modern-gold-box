@@ -115,10 +115,18 @@ public static class DeathKnightsOfKrynnApp
         {
             machine.Party = saved.Party;
             machine.Memory.LoadZones(saved.Zone0, saved.Zone1, saved.Zone2);
-            machine.Resume(saved.ScriptId, saved.X, saved.Y, saved.Facing, saved.Event, saved.WallAhead);
+            machine.Resume(saved.X, saved.Y, saved.Facing, saved.Event, saved.WallAhead);
             graphics.Apply(new WallSetsEvent(saved.WallSets));
             machine.SelectCharacter(saved.CurrentIndex);
-            return new DkkSession(graphics, machine, disk, saved.VaultFunds) { TextDelay = saved.TextDelay, VaultStore = new DkkVaultStore(options.SaveDirectory) { Key = DeathKnightsOfKrynn.Formats.Saves.DkkSaveSlots.KeyOf(options.LoadPath!) }, Roster = new DkkPartyRoster(options.SaveDirectory, options.ForeignImporters) };
+            // saveload.pas:LoadGame (833) ends at the party menu; Begin Adventuring runs the saved script again (eclvm.pas:GameLoop).
+            return new DkkSession(graphics, machine, disk, saved.VaultFunds)
+            {
+                TextDelay = saved.TextDelay,
+                VaultStore = new DkkVaultStore(options.SaveDirectory) { Key = DeathKnightsOfKrynn.Formats.Saves.DkkSaveSlots.KeyOf(options.LoadPath!) },
+                Roster = new DkkPartyRoster(options.SaveDirectory, options.ForeignImporters),
+                PartyMenu = true,
+                ContinueOnBegin = true,
+            };
         }
 
         var party = options.PartyPath is { } partyPath

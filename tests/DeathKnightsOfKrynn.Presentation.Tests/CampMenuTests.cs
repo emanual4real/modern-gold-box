@@ -1351,6 +1351,22 @@ public sealed class CampMenuTests
         Assert.Null(chosen);
     }
 
+    [Fact]
+    public void MagicOpensAfterASaveAndNoToQuit()
+    {
+        var (menu, canvas) = Open();
+        var answer = menu.PressKey(canvas, 'S', false);
+        Assert.Equal(CampChoice.Save, answer?.Choice);
+        menu.BeginSlotSave(canvas, letter => menu.AskQuit(canvas));
+        menu.PressKey(canvas, 'A', false);
+        menu.Advance(canvas, 5000);
+        var quit = menu.PressKey(canvas, 'N', false);
+        Assert.Equal(CampChoice.QuitNo, quit?.Choice);
+        menu.Reopen(canvas);
+        menu.PressKey(canvas, 'M', false);
+        menu.PressKey(canvas, 'C', false); // Cast
+    }
+
     // chargen.pas:1206-1270: Add from the Death roster joins the party; the list marks the character with a star.
     [Fact]
     public void PartyMenuAddsACharacterFromTheRoster()

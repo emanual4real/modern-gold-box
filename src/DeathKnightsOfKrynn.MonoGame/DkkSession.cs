@@ -101,11 +101,20 @@ public sealed class DkkSession(
     /// <summary>GDVars.demoMode: the session is the attract demo.</summary>
     public bool IsDemo { get; init; }
 
-    /// <summary>Begin Adventuring: the new game's script is ready to play.</summary>
+    /// <summary>
+    /// A saved game was loaded (saveload.pas:LoadGame ends at the party menu, 833): Begin Adventuring continues it rather than starting a
+    /// new game.
+    /// </summary>
+    public bool ContinueOnBegin { get; set; }
+
+    /// <summary>
+    /// Begin Adventuring: the new game's script, or after a load the saved script's main entry (eclvm.pas:GameLoop), is ready to play.
+    /// </summary>
     public void BeginNewGame()
     {
         AtPartyMenu = false;
-        Opening = machine.StartNewGame();
+        Opening = ContinueOnBegin ? machine.ContinueSaved() : machine.StartNewGame();
+        ContinueOnBegin = false;
     }
 
     /// <summary>Where a script's events go to be shown; the window sets it. With none, <see cref="Play"/> answers by itself.</summary>
