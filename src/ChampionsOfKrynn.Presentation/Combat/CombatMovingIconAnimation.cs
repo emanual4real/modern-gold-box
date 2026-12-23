@@ -115,7 +115,7 @@ public static class CombatMovingIconAnimation
                     startX, startY, accX, accY, stepIndex,
                     view.OriginX, view.OriginY)))
             {
-                // SOURCE DEFECT: the walk back (lines 1193-1226) stops on
+                // DECIDED (user, 2026-12-23, Keep; CH-D7): the walk back (lines 1193-1226) stops on
                 // step k without counting it, leaving the icon at path
                 // point k + 1, but the next pass applies step k again. The
                 // one-step slip can carry the icon out of view once more;

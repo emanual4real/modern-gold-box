@@ -176,7 +176,7 @@ Fill in **Decision** with Keep or Fix.
 | CH-D4 | A character who is only a Paladin casts at level 6 whatever the Paladin level (`charhlp.pas:1472-1480`) | DKK | |
 | CH-D5 | `ClassSuborderIndex` returns an unset value for a class it does not list (`charhlp.pas:1791-1809` CoK, `1761-1780` DKK) | Both | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
 | CH-D6 | The Constitution bonus is unset for Constitution below 3 or above 19 (`chargen.pas:837` CoK, `charhlp.pas:1863-1876` DKK) | Both | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
-| CH-D7 | The missile's walk back into view can leave the view again and repeat forever (`CombatAnimateMovingIcon`); the C# port already ends it | Both | |
+| CH-D7 | The missile's walk back into view can leave the view again and repeat forever (`CombatAnimateMovingIcon`); the C# port already ends it | Both | Keep (user, 2026-12-23): already ended in the port (CoK detects the repeat; DKK draws the flight as one line) |
 
 ## Port state
 
