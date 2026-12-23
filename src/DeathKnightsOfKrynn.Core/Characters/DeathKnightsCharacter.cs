@@ -135,9 +135,7 @@ public sealed record DeathKnightsCharacter(
     IReadOnlyList<Item> Items,
     IReadOnlyList<Effect> Effects) : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Core.Magic.ICasterLevelSubject
 {
-    int Krynn.Core.Magic.ICasterLevelSubject.CastingLevel(int classId) => Progression.ClassLevels[classId];
-
-    int Krynn.Core.Magic.ICasterLevelSubject.CurrentLevel(int classId) => Progression.ClassLevels[classId];
+    int Krynn.Core.Magic.ICasterLevelSubject.ClassLevel(int classId) => Progression.ClassLevels[classId];
 
     byte Krynn.Core.Magic.ICasterLevelSubject.RobeOrder => Identity.RobeOrder;
 

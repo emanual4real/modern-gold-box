@@ -5,16 +5,12 @@ namespace Krynn.Core.Tests;
 
 public sealed class CasterLevelRulesTests
 {
-    private sealed class Subject(int cleric = 0, int ranger = 0, int mage = 0, int knight = 0, byte robe = 0, int earlierMage = 0)
+    private sealed class Subject(int cleric = 0, int ranger = 0, int mage = 0, int knight = 0, byte robe = 0)
         : ICasterLevelSubject
     {
         public byte RobeOrder => robe;
 
-        public int CurrentLevel(int classId) => Level(classId);
-
-        public int CastingLevel(int classId) => classId == 5 ? Level(classId) + earlierMage : Level(classId);
-
-        private int Level(int classId) => classId switch { 0 => cleric, 4 => ranger, 5 => mage, 7 => knight, _ => 0 };
+        public int ClassLevel(int classId) => classId switch { 0 => cleric, 4 => ranger, 5 => mage, 7 => knight, _ => 0 };
     }
 
     private static IRobeMoonSource Moon(byte phase) => new FuncRobeMoonSource(_ => phase);
@@ -46,10 +42,6 @@ public sealed class CasterLevelRulesTests
     [InlineData(2, 7)]
     public void ARobedMagesLevelFollowsItsMoon(byte phase, int expected) =>
         Assert.Equal(expected, CasterLevelRules.Calculate(new Subject(mage: 6, robe: 1), 3, Moon(phase)));
-
-    [Fact]
-    public void TheEarlierClassCountsTowardTheLevelButNotTheMoonTest() =>
-        Assert.Equal(8, CasterLevelRules.Calculate(new Subject(mage: 6, earlierMage: 2, robe: 1), 3, Moon(1)));
 
     [Fact]
     public void ClassFourIsTwelveAndAnItemSpellIsSixExceptThat()
