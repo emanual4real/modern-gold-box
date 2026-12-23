@@ -1078,6 +1078,20 @@ public sealed class ScriptMachineTests
         Assert.Equal(3, machine.Memory[0x4BC7]);
     }
 
+    // eclvm.pas:1256 and gametime.pas:64-: the clock ages the party's timed effects, and one that runs out is removed.
+    [Fact]
+    public void ClockTimesOutTheEffectsOfTheParty()
+    {
+        var machine = Machine((16, Main([0x34, .. Byte(1), .. Byte(3), 0x00])));
+        var member = Member(true);
+        member.Effects = [new Effect(5, 1, 0, 0), new Effect(6, 0, 0, 0)];
+        machine.Party = [member];
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal([6], machine.Party[0].Effects.Select(effect => (int)effect.Id));
+    }
+
     // eclvm.pas:1497-1540 (EclAwardExperience): the amount is split over the classes of each enabled member.
     [Fact]
     public void AwardExperienceGivesTheEnabledMembersAShareForEachClass()

@@ -1524,15 +1524,19 @@ public sealed class ScriptMachine
         {
             return;
         }
-        var creatures = Party.Select(member => new RoundCreature(member)).ToArray();
-        new GameTime(null, creatures) { Backing = new ZoneClock(Memory) }.AdvanceTime(amount, unit);
-        for (var index = 0; index < creatures.Length; index++)
-        {
-            if (!ReferenceEquals(creatures[index].Character, Party[index]))
-            {
-                ReplaceMember(index, creatures[index].Character);
-            }
-        }
+        AdvanceZoneClock(amount, unit);
+    }
+
+    /// <summary>
+    /// gametime.pas:AdvanceTime(amount, unit) on the zone's clock, over the camp's effect engine so that the party's timed effects age with it
+    /// and run out (TimeOutEffects).
+    /// </summary>
+    internal void AdvanceZoneClock(byte amount, int unit)
+    {
+        var work = BeginCampWork();
+        work.Refresh();
+        work.Time.AdvanceTime(amount, unit);
+        work.Commit();
     }
 
     /// <summary>

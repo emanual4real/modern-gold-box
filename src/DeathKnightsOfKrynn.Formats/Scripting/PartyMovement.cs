@@ -194,15 +194,7 @@ public sealed class PartyMovement(ScriptMachine machine)
     /// <summary>gametime.pas:AdvanceTime, lines 176-191: <paramref name="amount"/> of one unit, on the one clock in the zone.</summary>
     private void AdvanceTime(int unit, int amount = 1)
     {
-        var creatures = machine.Party.Select(member => new RoundCreature(member)).ToArray();
-        new GameTime(null, creatures) { Backing = new ZoneClock(Memory) }.AdvanceTime((byte)amount, unit);
-        for (var index = 0; index < creatures.Length; index++)
-        {
-            if (!ReferenceEquals(creatures[index].Character, machine.Party[index]))
-            {
-                machine.ReplaceMember(index, creatures[index].Character);
-            }
-        }
+        machine.AdvanceZoneClock((byte)amount, unit);
     }
 
     // view3d.pas:GetMapEvent and GetWallType, lines 233-236: a coordinate off

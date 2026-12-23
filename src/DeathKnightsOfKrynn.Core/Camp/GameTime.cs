@@ -227,7 +227,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     // SOURCE DEFECT: gametime.pas:111-118 after removing the second effect the walk restarts at the first, which is then aged again
     // in the same step (as well as the ones after it); ported as it is.
     // SOURCE DEFECT (C# requirement): gametime.pas:93-95 read the next of the first effect of a member with no effects (nil); nothing is read.
-    // Unimplemented: with no effect engine (the exploration view has none yet) effects do not time out while the party walks.
+    // Without an engine (a host that has none) effects do not time out; the script machine now always gives it one.
     public void TimeOutEffects(byte count, int unit)
     {
         if (engine is null)
