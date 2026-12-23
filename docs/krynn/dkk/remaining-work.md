@@ -35,7 +35,7 @@ Almost none of it is called by the running game.
 | D7 | **Decided 2026-12-22: no joystick.** Keyboard and mouse only. | Joystick routines are Not applicable; `CalibrateJoystickInWindow` and `InitMouseJoystick` (D4) lose their joystick half. |
 | D8 | **Decided 2026-12-23: `appsettings.json` only.** No first-start questions; sound card, content paths and the like are settings (`sound.device`, `gameContent`, ...). | Replaces the DOS first-start questions (PORT DEFECT where the question was). |
 | D9 | **Decided 2026-12-23: staged by system.** As for CoK: a pending and a completed document per system (exploration, camp, town, scripts, combat), each accepted by the user after playing it in a window. Combat last. | G2 writes the documents; PLAN.md phase 8 and `User Acceptance.md`. |
-| D10 | **Decided 2026-12-23: one batch now.** Write entries for all DKK spells in `docs/krynn/user/spells.md` from the ported code, then correct them as spells are played. | Not written yet; entries describe the port as coded, unverified in play. |
+| D10 | **Decided 2026-12-23: one batch now.** Write entries for all DKK spells in `docs/krynn/user/spells.md` from the ported code, then correct them as spells are played. | **Written 2026-12-23**: 117 entries in `docs/krynn/user/spells.md`, ordered by class then level, from the spell table and caster code; unverified in play. |
 
 Source defects: each is documented in code as `SOURCE DEFECT`. The user has not been asked to decide Keep or Fix for most; the default
 is Keep. The Decisions tables in `docs/krynn/dkk/*.md` list which are open.
