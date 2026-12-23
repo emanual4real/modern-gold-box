@@ -18,6 +18,9 @@ public abstract class GoldBoxHost : Game
     private readonly byte[]? gameFont;
     private SpriteBatch? spriteBatch;
     private RenderTarget2D? framebuffer;
+    private int drawnFrames;
+    private int pressedDraws;
+    private readonly bool mouseDebug = Environment.GetEnvironmentVariable("GOLDBOX_MOUSE_DEBUG") == "1";
 
     protected GoldBoxHost(string title, string screenshotPrefix, byte[]? gameFont)
     {
@@ -87,6 +90,32 @@ public abstract class GoldBoxHost : Game
                 GraphicsDevice.Viewport.Height)
             : (0, 0, GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
 
+    private ButtonState debugPreviousLeft;
+
+    protected override void Update(GameTime gameTime)
+    {
+        if (mouseDebug)
+        {
+            // GOLDBOX_MOUSE_DEBUG=1: each left press prints what Update sees, after the game's own Update has run.
+            var mouse = WindowPointer.GetState();
+            if (mouse.LeftButton == ButtonState.Pressed && debugPreviousLeft == ButtonState.Released)
+            {
+                var viewport = GraphicsDevice.Viewport;
+                var backBuffer = GraphicsDevice.PresentationParameters;
+                var client = Window.ClientBounds;
+                var (x, y, width, height) = FrameBounds();
+                Console.WriteLine(
+                    $"[mouse] update: mouse {mouse.X},{mouse.Y} frame {x},{y} {width}x{height} viewport {viewport.X},{viewport.Y} {viewport.Width}x{viewport.Height} " +
+                    $"backbuffer {backBuffer.BackBufferWidth}x{backBuffer.BackBufferHeight} window {client.X},{client.Y} {client.Width}x{client.Height} | {DebugInfo}");
+            }
+            debugPreviousLeft = mouse.LeftButton;
+        }
+        base.Update(gameTime);
+    }
+
+    /// <summary>Extra text for the mouse debug title (GOLDBOX_MOUSE_DEBUG=1).</summary>
+    protected virtual string DebugInfo => string.Empty;
+
     /// <summary>Draws the game's frame, text grid included, at 320x200.</summary>
     protected abstract void DrawFrame(SpriteBatch spriteBatch);
 
@@ -109,6 +138,15 @@ public abstract class GoldBoxHost : Game
         var (x, y, width, height) = FrameBounds();
         spriteBatch.Draw(framebuffer, new Rectangle(x, y, width, height), Color.White);
         spriteBatch.End();
+        if (mouseDebug)
+        {
+            // GOLDBOX_MOUSE_DEBUG=1: the window title shows what the window reports for the mouse, to find out why a click does nothing.
+            var mouse = WindowPointer.GetState();
+            var viewport = GraphicsDevice.Viewport;
+            var client = Window.ClientBounds;
+            var cell = new ScreenPointerMapper().TryMap(mouse.X, mouse.Y, x, y, width, height, out var column, out var row) ? $"{column},{row}" : "outside";
+            Window.Title = $"mouse {mouse.X},{mouse.Y} L={mouse.LeftButton} R={mouse.RightButton} cell {cell} active={IsActive} viewport {viewport.Width}x{viewport.Height} window {client.Width}x{client.Height} frame {x},{y} {width}x{height} drawn={++drawnFrames} pressedDraws={(mouse.LeftButton == ButtonState.Pressed ? ++pressedDraws : pressedDraws)} | {DebugInfo}";
+        }
         base.Draw(gameTime);
     }
 

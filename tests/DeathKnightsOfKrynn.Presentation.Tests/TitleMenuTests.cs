@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Presentation;
 using ModernGoldBox.Presentation;
 
@@ -101,5 +102,19 @@ public sealed class TitleMenuTests
 
         Assert.Null(menu.Advance(9_999));
         Assert.Equal(TitleMenu.DemoAnswer, menu.Advance(1));
+    }
+
+    // menucore.pas:571-621: a click on the words of the title menu picks the word under the pointer.
+    [Theory]
+    [InlineData(28, 0)]
+    [InlineData(31, 0)]
+    [InlineData(33, 1)]
+    [InlineData(36, 1)]
+    public void AClickOnAWordOfTheTitleMenuAnswersWithIt(int column, int expected)
+    {
+        var (menu, canvas) = Open();
+        var click = menu.PressClick(canvas, column, 24, new MenuClickContext());
+        Assert.NotNull(click);
+        Assert.Equal(expected, (int)click!.Value);
     }
 }

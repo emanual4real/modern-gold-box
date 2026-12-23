@@ -101,11 +101,13 @@ public sealed class DkkGame : GoldBoxHost
         var extended = false;
         if (answer is null)
         {
-            foreach (var press in input.Poll(keyboard, Mouse.GetState(), FrameBounds()))
+            foreach (var press in input.Poll(keyboard, WindowPointer.GetState(), FrameBounds()))
             {
                 if (press.IsClick)
                 {
-                    if (menu.PressClick(canvas, press.ClickColumn!.Value, press.ClickRow!.Value, new MenuClickContext()) is { } click)
+                    var clicked = menu.PressClick(canvas, press.ClickColumn!.Value, press.ClickRow!.Value, new MenuClickContext());
+                    input.LastClick += clicked is null ? " -> none" : $" -> answer {clicked.Value}";
+                    if (clicked is { } click)
                     {
                         answer = click.Value;
                         extended = click.Extended;
@@ -790,6 +792,8 @@ public sealed class DkkGame : GoldBoxHost
         sound.Muted = state.SoundMode == DeathKnightsOfKrynn.Core.Input.SoundMode.Off;
     }
 
+    protected override string DebugInfo => $"{input.LastClick} {input.ClickTrace} title={titleMenu is not null} intro={intro is not null}";
+
     protected override void Update(GameTime gameTime)
     {
         var keyboard = Keyboard.GetState();
@@ -798,7 +802,7 @@ public sealed class DkkGame : GoldBoxHost
         if (intro is not null)
         {
             // intro.pas:DelayOrKey (31-37): a key or a mouse button ends the wait.
-            var pressed = input.Poll(keyboard, Mouse.GetState(), FrameBounds()).Any();
+            var pressed = input.Poll(keyboard, WindowPointer.GetState(), FrameBounds()).Any();
             if (intro.Advance(canvas, gameTime.ElapsedGameTime.TotalMilliseconds, pressed))
             {
                 // fixmain.pas:58-63: the play-demo menu follows the introduction, with the music still playing.
@@ -886,7 +890,7 @@ public sealed class DkkGame : GoldBoxHost
                 }
             }
             Settle();
-            foreach (var press in input.Poll(keyboard, Mouse.GetState(), FrameBounds()))
+            foreach (var press in input.Poll(keyboard, WindowPointer.GetState(), FrameBounds()))
             {
                 if (session.IsDemo)
                 {

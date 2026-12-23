@@ -152,7 +152,7 @@ public sealed class MonoGameMainMenu
     {
         input.Reset(keyboard.GetPressedKeys());
         pointer.Reset(
-            Mouse.GetState().LeftButton == ButtonState.Pressed
+            WindowPointer.GetState().LeftButton == ButtonState.Pressed
                 ? [true]
                 : []);
     }

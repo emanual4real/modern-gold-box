@@ -39,3 +39,17 @@ boxes under them.
 | `temple.pas` | Temple service rules and menus | Partial | `ChampionsOfKrynn.Core/Temple/TempleService`; see [temple.md](../temple.md) for implemented rules and missing effect integrations |
 | `fixmain.pas` | Program lifecycle | Partial | `ChampionsOfKrynn.MonoGame` starts at an empty main menu; `GameLoopSession` owns phase transitions |
 | UI/graphics/audio units | Presentation and emulation | Partial | `ModernGoldBox.Presentation` owns reusable screen, input, pacing, animation, and menu models; `ChampionsOfKrynn.Presentation` owns game-specific flows; MonoGame provides native PC-speaker PCM, original assets/font, 7x7 combat, ECL/combat targeting and animation, paging, remappable actions, scaling, fullscreen, screenshots, mute, and high contrast. The title music plays: the original AdLib driver from `MIDI.DAX` runs in `ModernGoldBox.Emulation` (`Cpu8086`, `ResidentSoundDriver`), matches a DOSBox-X OPL capture, and drives `Ym3812`, a port of ymfm, through `MonoGameTitleMusic` ([music-and-sound-research.md](../reference/music-and-sound-research.md)). The `sound.device` setting picks the CMS, AdLib, Tandy or PC-speaker music driver, whose real code runs on `CmsDevice`, `Ym3812`, `TandySoundDevice` or `PcSpeakerDevice`, or turns sound off; the Roland music driver is not implemented. In-game effects play on the Tandy chip in Tandy mode and on the speaker otherwise. Reference comparison of the in-game effects and DOS-only direct-video/device paths remain optional compatibility work, while production-area resource/palette composition remains game-specific. |
+
+## Mouse input on every menu (TODO, added 2026-12-23)
+
+The user asked for this to be recorded and left for when CoK work resumes. Today the CoK host takes a click in two places only: the
+Play / Demo prompt on row 24, and the main menu list (`MonoGameMainMenu.Update`, `StartupMenuMode.MainMenu`). Every other screen takes
+keys only: character creation (race, class, alignment and the rest), the party and save menus, the character sheet, the camp, shop and
+temple menus (`temple.md` notes it), the map menu (`pending/ecl-map.md`) and combat.
+
+- The original's click rules are `menucore.pas` (MenuHorizontal and MenuVertical's mouse branches). DKK has them ported as
+  `DeathKnightsOfKrynn.Core.Input.MenuClickRules`, used by its shared menu views.
+- Plan: compare CoK's `menucore.pas` with DKK's; where the rules match, move `MenuClickRules` into `Krynn.Core` and wire each CoK menu
+  session to it, one menu at a time.
+- The window side is done: `ModernGoldBox.MonoGame.WindowPointer` reads the pointer relative to the window, which fixed clicks on
+  Wayland for every game (2026-12-23).

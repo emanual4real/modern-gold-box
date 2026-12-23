@@ -24,7 +24,7 @@ public sealed class GamePickerScreen : GoldBoxHost
     protected override void Update(GameTime gameTime)
     {
         var keyboard = Keyboard.GetState();
-        var mouse = Mouse.GetState();
+        var mouse = WindowPointer.GetState();
         UpdateKeys(keyboard);
         if (pending is not null)
         {

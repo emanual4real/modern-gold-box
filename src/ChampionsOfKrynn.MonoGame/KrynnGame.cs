@@ -530,7 +530,7 @@ public sealed class KrynnGame : GoldBoxHost
         }
         else
         {
-            var mouse = Mouse.GetState();
+            var mouse = WindowPointer.GetState();
             var (displayX, displayY, displayWidth, displayHeight) =
                 FrameBounds();
             menu.Update(

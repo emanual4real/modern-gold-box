@@ -139,6 +139,18 @@ public sealed class MenuClickAndVerticalTests
         Assert.Equal(new VerticalMenuResult(0, 1), view.PressClick(canvas, 4, 3, context));
     }
 
+    // menucore.pas:376-395 and 968-989: the list's columns and hot rows are the menu's own; a click from a host that builds a fresh context
+    // (as the window does for each click) still lands on the line. Found 2026-12-23: the party menu ignored every click.
+    [Fact]
+    public void AClickOnALineWorksWithTheHostsOwnContext()
+    {
+        var (view, canvas, _) = Vertical();
+
+        Assert.Null(view.PressClick(canvas, 4, 3, new MenuClickContext()));
+        Assert.Equal(1, view.Index);
+        Assert.Equal(new VerticalMenuResult(0, 1), view.PressClick(canvas, 4, 3, new MenuClickContext()));
+    }
+
     // menucore.pas:659-670: with no rows the menu answers at once with 0 and no row.
     [Fact]
     public void AnEmptyListAnswersAtOnce()

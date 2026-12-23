@@ -155,6 +155,11 @@ public sealed class VerticalMenuView(CanvasText text, HorizontalMenuView bottom,
         {
             return null;
         }
+        // The list's own area (GDVars.verticalMenuLeft/Right and the hot rows, menucore.pas:376-395) is this view's; the caller's context
+        // carries the rest (interface, party panel). The source keeps both in one set of globals.
+        context.VerticalMenuLeft = click.VerticalMenuLeft;
+        context.VerticalMenuRight = click.VerticalMenuRight;
+        click.HotRows.AsSpan().CopyTo(context.HotRows);
         if (bottom.PressClick(canvas, column, row, context) is not { } answer)
         {
             return null;

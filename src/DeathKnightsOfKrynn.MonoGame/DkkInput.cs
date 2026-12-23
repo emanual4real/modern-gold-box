@@ -27,6 +27,14 @@ public sealed class DkkInput(GameKeyState keyState)
 
     public GameKeyState State => keyState;
 
+    /// <summary>The last click this input produced, for the mouse debug title.</summary>
+    public string LastClick { get; set; } = "none";
+    private int clickCount;
+
+    /// <summary>What the last fresh press turned into, for the mouse debug title.</summary>
+    public string ClickTrace { get; private set; } = "no press";
+
+
     /// <summary>A character typed in the window (the window's text input).</summary>
     public void Type(char character)
     {
@@ -92,9 +100,14 @@ public sealed class DkkInput(GameKeyState keyState)
         {
             var (click, key) = GameKeyRules.TranslateMouse(special);
             keyState.MouseClick = click;
+            var keyText = key is null ? "null" : ((int)key.Value).ToString();
+            var mapped = mapper.TryMap(mouse.X, mouse.Y, frame.X, frame.Y, frame.Width, frame.Height, out var c0, out var r0);
+            ClickTrace = $"special={special} key={keyText} map={mapped} cell={c0},{r0}";
             if (key == GameKeyRules.Enter
                 && mapper.TryMap(mouse.X, mouse.Y, frame.X, frame.Y, frame.Width, frame.Height, out var column, out var row))
             {
+                clickCount++;
+                LastClick = $"click#{clickCount} {column},{row}";
                 yield return new GameInput(GameKeyRules.Enter, false, column, row);
             }
             else if (key == GameKeyRules.Escape)
