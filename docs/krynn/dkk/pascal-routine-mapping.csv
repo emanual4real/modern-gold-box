@@ -524,9 +524,9 @@ fxengine,StrClamp,Implemented,AbilityRecalculator.Recalc (local),AbilityRecalcTe
 fxengine,StatBonus,Implemented,AbilityRecalculator.StatBonus,AbilityRecalcTests,origin source/death-knights-of-krynn/src/fxengine.pas:832,"Tests derived from the Pascal."
 fxengine,RefreshExplosionMap,Implemented,AreaEffects.RefreshExplosionMap,AreaAndYellTests,origin source/death-knights-of-krynn/src/fxengine.pas:1113,"Tests derived from the Pascal."
 gameboot,ReadMenuChoice,Implemented,GameConfig.MenuChoice,GameConfigTests,origin source/death-knights-of-krynn/src/gameboot.pas:32,"Tests derived from the Pascal. key test only; the wait loop is the host"
-gameinit,InitializeGame,Not started,,,origin source/death-knights-of-krynn/src/gameinit.pas:17,
-gameinit,ResetGameState,Not started,,,origin source/death-knights-of-krynn/src/gameinit.pas:21,
-gameinit,LoadItems,Not started,,,origin source/death-knights-of-krynn/src/gameinit.pas:28,
+gameinit,InitializeGame,Partial,"ScriptMachine.StartDemo; DkkSession",ScriptMachineTests,origin source/death-knights-of-krynn/src/gameinit.pas:100,"Game state only (moons at phase 2, difficulty, dungeon, start cell). Memory, video, mouse, joystick and Num-Lock setup are DOS and not applicable; font, symbols, sprites and items load in DkkGraphics."
+gameinit,ResetGameState,Partial,ScriptMachine.StartNewGame,ScriptMachineTests,origin source/death-knights-of-krynn/src/gameinit.pas:236,"Zones, difficulty 3, dungeon, start (7,13) facing east, moons at phase 2. Wall-set slots, disk and other GDVars are not modelled."
+gameinit,LoadItems,Partial,ItemTemplateReader,ItemTemplateReaderTests,origin source/death-knights-of-krynn/src/gameinit.pas:30,"Reads ITEM0 entry 1 templates; the missing-file exit message is a host matter."
 gameio,ExitGame,Partial,GameKeyState.ExitGame,SaveRulesTests,origin source/death-knights-of-krynn/src/gameio.pas:10,"Tests derived from the Pascal. the host restores the video mode and ends the program"
 gameio,ReadGameKey,Partial,GameKeyRules.Apply,SaveRulesTests,origin source/death-knights-of-krynn/src/gameio.pas:18,"Tests derived from the Pascal. control keys only; devices are read by the screens. Ctrl-S and Ctrl-U now drive the effects and music (DkkGame.SyncSoundKeys, DkkAudio.Muted); source defects kept, see combat-flow.md"
 gameio,InputPending,Implemented,GameKeyRules.InputPending,SaveRulesTests,origin source/death-knights-of-krynn/src/gameio.pas:23,"Tests derived from the Pascal. ok"

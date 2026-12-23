@@ -29,6 +29,17 @@ public sealed class ScriptMachineTests
         Assert.Equal(16, machine.Memory[ScriptMachine.ScriptIdAddress]);
     }
 
+    // gameinit.pas:246-248 (ResetGameState): every moon starts at phase 2.
+    [Fact]
+    public void ANewGameStartsEveryMoonAtPhaseTwo()
+    {
+        var machine = Machine((16, Main(0x1D, 0x00)));
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal([2, 2, 2], Enumerable.Range(0, 3).Select(m => (int)machine.Memory[(ushort)(ScriptMachine.MoonPhaseAddress + m)]));
+    }
+
     // eclvm.pas:1102-1113, 615-626.
     [Theory]
     [InlineData(true, "YES")]

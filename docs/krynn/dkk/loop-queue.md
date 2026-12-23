@@ -20,7 +20,7 @@ Known: the CSV lags the code (it lists the combat menus as Not started, but `Com
 ## A. Safe to do unattended (rules, formats, tests, wiring; no window needed)
 
 - [x] A0 (done 2026-12-23: 30 Not started rows that had code are now Partial with owners; 17 Partial rows got notes so the tracker runs again; the 62 Not started rows left have no C# owner. The Partial rows were not re-audited for Implemented; do that when a system is accepted.) Re-sync the CSV: for each Not started or Partial routine, grep the C# for it; mark Implemented or Partial with owner and test where true. Then re-run the tracker. (Makes every later pick accurate.)
-- [ ] A1 `gameinit`: `InitializeGame`, `ResetGameState`, `LoadItems` (item table load into the new game; settings replace the first-start questions, D8).
+- [x] A1 (done 2026-12-23: new game and demo now start every moon at phase 2, gameinit.pas:134-136, 246-248; the rest of gameinit is DOS allocation or already in DkkGraphics) `gameinit`: `InitializeGame`, `ResetGameState`, `LoadItems` (item table load into the new game; settings replace the first-start questions, D8).
 - [ ] A2 `eclvm` Not started commands, each with tests from the Pascal: `EclCheckParty`, `EclRob`, `EclFindItem`, `EclClock`, `EclClearBox`, `EclWho`, `EclFindSpecial`, `EclDestroyItems`, `EclShop`, `Write4Gbvm`, `EnterCamp`, `EclProgram`, `EclAwardExperience`. Check which already run in `ScriptMachine` first.
 - [ ] A3 `ScriptMachine.cs` and `FightAiServices.cs` stand-ins (26 `Unimplemented`): replace each with the real service where the rule is already ported.
 - [ ] A4 `combatai`: `PickCastableSpell`, `SortCastableSpells`, `NextDistinctSpell`, `CheckKeystroke`; wire the computer's spell casting (`CastSpellCombat`).

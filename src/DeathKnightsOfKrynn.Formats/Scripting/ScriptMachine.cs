@@ -944,6 +944,11 @@ public sealed class ScriptMachine
         Memory[DifficultyAddress] = 3;
         Memory[InDungeonAddress] = 1;
         Memory[ScriptIdAddress] = 0;
+        // gameinit.pas:246-248 ResetGameState: every moon at phase 2.
+        for (ushort moon = 0; moon < 3; moon++)
+        {
+            Memory[(ushort)(MoonPhaseAddress + moon)] = 2;
+        }
         Memory.X = 7;
         Memory.Y = 13;
         Memory.Facing = MapFacing.East;
@@ -983,6 +988,11 @@ public sealed class ScriptMachine
         Memory[DifficultyAddress] = 3;
         Memory[InDungeonAddress] = 1;
         Memory[ScriptIdAddress] = 0;
+        // gameinit.pas:134-136 InitializeGame: every moon at phase 2.
+        for (ushort moon = 0; moon < 3; moon++)
+        {
+            Memory[(ushort)(MoonPhaseAddress + moon)] = 2;
+        }
         Load(DemoScript);
         foreach (var item in Run(Entry.Main))
         {
