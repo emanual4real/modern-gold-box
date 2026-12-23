@@ -1,3 +1,4 @@
+using Krynn.Core.Treasure;
 using ModernGoldBox.Core;
 
 namespace DeathKnightsOfKrynn.Core.Characters;
@@ -65,8 +66,6 @@ public static class MoneyRules
     public const int Gems = 1;
     public const int Jewelry = 2;
 
-    private const byte AnimatedPlayer = 0xB3;
-    private const byte NonPlayer = 0x80;
 
     /// <summary>The coins of a type (0 steel, 1 gems, 2 jewelry; the source's 4, 5 and 6 less 4).</summary>
     public static ushort CoinsOf(DeathKnightsCharacter character, int type) => type switch
@@ -90,194 +89,108 @@ public static class MoneyRules
     public static ushort CarryingCapacity(DeathKnightsCharacter character) =>
         unchecked((ushort)(CharacterMovement.WeightAllowance(character) + 1500));
 
-    private static DeathKnightsCharacter AddWeight(DeathKnightsCharacter character, int weight) =>
-        character with { Encumbrance = unchecked((ushort)(character.Encumbrance + weight)) };
+    /// <summary>The shared money rules (<see cref="PartyMoneyRules"/>) over a DKK character record, written back by <see cref="Commit"/>.</summary>
+    private sealed class Holder(DeathKnightsCharacter character) : IMoneyHolder
+    {
+        public DeathKnightsCharacter Value { get; private set; } = character;
 
-    private static DeathKnightsCharacter RemoveWeight(DeathKnightsCharacter character, int weight) =>
-        character with { Encumbrance = unchecked((ushort)(character.Encumbrance - weight)) };
+        public byte Npc => Value.Identity.Npc;
+
+        public long CarryingCapacity => MoneyRules.CarryingCapacity(Value);
+
+        public long Encumbrance
+        {
+            get => Value.Encumbrance;
+            set => Value = Value with { Encumbrance = unchecked((ushort)value) };
+        }
+
+        public long Coins(int type) => CoinsOf(Value, type);
+
+        public void SetCoins(int type, long count) => Value = WithCoins(Value, type, unchecked((ushort)count));
+    }
+
+    private static readonly int[] Types = [Steel, Gems, Jewelry];
 
     /// <summary>money.pas:CheckOverload (99-): true when the weight would overload; <paramref name="takable"/> is what fits then.</summary>
     public static bool CheckOverload(DeathKnightsCharacter character, ushort weight, out ushort takable)
     {
-        var capacity = CarryingCapacity(character);
-        if (unchecked((ushort)(character.Encumbrance + weight)) > capacity)
-        {
-            takable = character.Encumbrance > capacity ? (ushort)0 : (ushort)(capacity - character.Encumbrance);
-            return true;
-        }
-
-        takable = 0;
-        return false;
+        var overloaded = PartyMoneyRules.CheckOverload(new Holder(character), weight, out var fits);
+        takable = (ushort)fits;
+        return overloaded;
     }
 
     /// <summary>money.pas:GiveSteel (118-): steel for a character; what it cannot carry goes into the pool. True when some did.</summary>
     // Unimplemented: the overload message, the pause and the key flush (a screen does them when this returns true).
     public static bool GiveSteel(ref DeathKnightsCharacter character, MoneyPool pool, ushort amount)
     {
-        if (CheckOverload(character, amount, out var takable))
-        {
-            character = AddWeight(WithCoins(character, Steel, unchecked((ushort)(character.Money.Steel + takable))), takable);
-            pool.Coins[Steel] = unchecked((ushort)(amount + pool.Coins[Steel] - takable));
-            return true;
-        }
-
-        character = AddWeight(WithCoins(character, Steel, unchecked((ushort)(character.Money.Steel + amount))), amount);
-        return false;
+        var who = new Holder(character);
+        var overflowed = PartyMoneyRules.GiveSteel(who, pool.Coins, Steel, amount);
+        character = who.Value;
+        return overflowed;
     }
 
     /// <summary>money.pas:TradeMoney (183-): coins and their weight from one character to another if the receiver can carry them; false (overloaded) if not.</summary>
     // Unimplemented: the "Overloaded" message, the pause and the key flush when this returns false.
     public static bool TradeMoney(ref DeathKnightsCharacter giver, ref DeathKnightsCharacter receiver, ushort amount, int type)
     {
-        if (unchecked((ushort)(receiver.Encumbrance + amount)) > CarryingCapacity(receiver))
-        {
-            return false;
-        }
-
-        giver = RemoveWeight(WithCoins(giver, type, unchecked((ushort)(CoinsOf(giver, type) - amount))), amount);
-        receiver = AddWeight(WithCoins(receiver, type, unchecked((ushort)(CoinsOf(receiver, type) + amount))), amount);
-        return true;
+        var from = new Holder(giver);
+        var to = new Holder(receiver);
+        var traded = PartyMoneyRules.Trade(from, to, type, amount);
+        giver = from.Value;
+        receiver = to.Value;
+        return traded;
     }
 
-    private static bool Pools(DeathKnightsCharacter character) => character.Identity.Npc == 0 || character.Identity.Npc == AnimatedPlayer;
+    private static void Run(IList<DeathKnightsCharacter> party, Action<IReadOnlyList<Holder>> action)
+    {
+        var holders = party.Select(c => new Holder(c)).ToList();
+        action(holders);
+        for (var i = 0; i < holders.Count; i++)
+        {
+            party[i] = holders[i].Value;
+        }
+    }
 
     /// <summary>money.pas:PoolMoney (197-): the party's money (and the animated's) goes into the pool, its weight off.</summary>
     public static void PoolMoney(IList<DeathKnightsCharacter> party, MoneyPool pool)
     {
         pool.TreasureActive = true;
-        for (var i = 0; i < party.Count; i++)
-        {
-            var character = party[i];
-            if (!Pools(character))
-            {
-                continue;
-            }
-
-            for (var type = Steel; type <= Jewelry; type++)
-            {
-                var coins = CoinsOf(character, type);
-                pool.Coins[type] = unchecked((ushort)(coins + pool.Coins[type]));
-                character = RemoveWeight(character, coins);
-            }
-
-            party[i] = character with { Money = new Money(0, 0, 0) };
-        }
+        Run(party, holders => PartyMoneyRules.Pool(holders, pool.Coins, Types));
     }
 
     /// <summary>money.pas:CountPoolers (220-): party members and animated creatures (NPC 0 or $B3).</summary>
-    public static byte CountPoolers(IEnumerable<DeathKnightsCharacter> party) => (byte)party.Count(Pools);
+    public static byte CountPoolers(IEnumerable<DeathKnightsCharacter> party) => (byte)PartyMoneyRules.CountPoolers(party.Select(c => new Holder(c)));
 
     /// <summary>money.pas:ShareMoney (235-): divides the pool, a share each and a coin of the remainder while they fit, then the rest in list order.</summary>
-    // SOURCE DEFECT: money.pas:235-304 divide by CountPoolers, which counts animated members ($B3) the first pass skips, and not NPC
-    // values 1 to $7F, which it pays; ported as it is.
-    // SOURCE DEFECT: money.pas:284-296 the second pass reads capacity - encumbrance as a Word, which wraps to a huge number for a
-    // character over capacity, so that character is given the whole remainder; ported as it is (Word arithmetic).
-    // SOURCE DEFECT (C# requirement): money.pas:255-258 divide by CountPoolers, which is 0 when no member has NPC value 0 or $B3 (a run-time
-    // error); here the shares are 0 and the pool is the remainder.
+    // PORT DEFECT (fix): money.pas:235-304 divide by CountPoolers, which counts animated members ($B3) the first pass skips; the divisor is
+    // the members paid (NPC below $80). The second pass (284-296) read capacity - encumbrance as a Word, which wrapped for a character over
+    // capacity; such a character takes nothing. User decision 2026-12-23; see PartyMoneyRules.Share.
+    // SOURCE DEFECT (C# requirement): money.pas:255-258 divide by zero when nobody is paid; the pool is then left as it is.
     public static void ShareMoney(IList<DeathKnightsCharacter> party, MoneyPool pool)
     {
-        var poolers = CountPoolers(party);
-        var share = new ushort[3];
-        var remainder = new ushort[3];
-        for (var type = Steel; type <= Jewelry; type++)
-        {
-            var held = (ushort)pool.Coins[type];
-            if (held > 0)
-            {
-                share[type] = poolers == 0 ? (ushort)0 : (ushort)(held / poolers);
-                remainder[type] = poolers == 0 ? held : (ushort)(held % poolers);
-            }
-        }
-
-        for (var i = 0; i < party.Count; i++)
-        {
-            var character = party[i];
-            if (character.Identity.Npc >= NonPlayer)
-            {
-                continue;
-            }
-
-            for (var type = Jewelry; type >= Steel; type--)
-            {
-                if (!CheckOverload(character, share[type], out var takable))
-                {
-                    character = AddWeight(WithCoins(character, type, unchecked((ushort)(share[type] + CoinsOf(character, type)))), share[type]);
-                    if (remainder[type] > 0 && !CheckOverload(character, 1, out _))
-                    {
-                        character = AddWeight(WithCoins(character, type, unchecked((ushort)(CoinsOf(character, type) + 1))), 1);
-                        remainder[type]--;
-                    }
-                }
-                else
-                {
-                    character = AddWeight(WithCoins(character, type, unchecked((ushort)(CoinsOf(character, type) + takable))), takable);
-                    remainder[type] = unchecked((ushort)(remainder[type] + share[type] - takable));
-                }
-            }
-
-            party[i] = character;
-        }
-
-        for (var type = Jewelry; type >= Steel; type--)
-        {
-            if (remainder[type] == 0)
-            {
-                continue;
-            }
-
-            for (var i = 0; i < party.Count; i++)
-            {
-                var character = party[i];
-                var takable = unchecked((ushort)(CarryingCapacity(character) - character.Encumbrance));
-                if (takable > 0)
-                {
-                    var given = remainder[type] > takable ? takable : remainder[type];
-                    character = AddWeight(WithCoins(character, type, unchecked((ushort)(CoinsOf(character, type) + given))), given);
-                    remainder[type] = (ushort)(remainder[type] - given);
-                    party[i] = character;
-                }
-            }
-        }
-
-        pool.TreasureActive = false;
-        for (var type = Steel; type <= Jewelry; type++)
-        {
-            pool.Coins[type] = remainder[type];
-            if (remainder[type] != 0)
-            {
-                pool.TreasureActive = true;
-            }
-        }
+        var left = false;
+        Run(party, holders => left = PartyMoneyRules.Share(holders, pool.Coins, Types));
+        pool.TreasureActive = left;
     }
 
     /// <summary>money.pas:DropMoney (306-): coins off a character; in the loot screen, a shop or temple and the vault they go into the pool, elsewhere they are lost.</summary>
     public static void DropMoney(ref DeathKnightsCharacter character, MoneyPool pool, ushort amount, int type, bool intoPool)
     {
-        character = RemoveWeight(WithCoins(character, type, unchecked((ushort)(CoinsOf(character, type) - amount))), amount);
-        if (intoPool)
-        {
-            pool.Coins[type] = unchecked((ushort)(pool.Coins[type] + amount));
-        }
+        var who = new Holder(character);
+        PartyMoneyRules.Drop(who, pool.Coins, type, amount, intoPool);
+        character = who.Value;
     }
 
-    /// <summary>money.pas:TakeMoney (321-): pool money to a character, at most what the pool holds; false (overloaded) when the amount asked for would overload it.</summary>
+    /// <summary>money.pas:TakeMoney (321-): pool money to a character, at most what the pool holds; false (overloaded) when that would overload it.</summary>
     // Unimplemented: the "Overloaded" message, the pause and the key flush when this returns false.
-    // SOURCE DEFECT: money.pas:324-333 test the overload with the amount asked for, before it is cut down to what the pool holds; ported as it is.
+    // PORT DEFECT (fix): money.pas:324-333 test the overload with the amount asked for, before it is cut down to what the pool holds, and
+    // read only the low word of the pool; the amount is cut first and the pool is read whole. User decision 2026-12-23.
     public static bool TakeMoney(ref DeathKnightsCharacter character, MoneyPool pool, ushort amount, int type)
     {
-        if (CheckOverload(character, amount, out _))
-        {
-            return false;
-        }
-
-        if (amount > pool.Coins[type])
-        {
-            amount = (ushort)pool.Coins[type];
-        }
-
-        pool.Coins[type] -= amount;
-        character = AddWeight(WithCoins(character, type, unchecked((ushort)(CoinsOf(character, type) + amount))), amount);
-        return true;
+        var who = new Holder(character);
+        var taken = PartyMoneyRules.Take(who, pool.Coins, type, amount, out _);
+        character = who.Value;
+        return taken;
     }
 
     /// <summary>The loop at the end of money.pas:TakeMoneyMenu (359-): treasureActive from what the pool still holds; true when the menu is done.</summary>
@@ -346,17 +259,16 @@ public static class MoneyRules
     /// <paramref name="keep"/> and the character may keep it, else sold for its value in steel (GiveSteel). True when steel overflowed to the pool.
     /// </summary>
     // SOURCE DEFECT: money.pas:517-536 and 566-585 link a kept stone to the end of the item list without counting it (ItemCount) or adding
-    // its weight; ported as it is. When the character has no items the stone is lost (the source assigns the local `item`).
+    // its weight; ported as it is.
+    // PORT DEFECT (fix): the same lines lose the stone when the character has no items (the source assigns the local `item`); the stone is
+    // kept. User decision 2026-12-23. The full-pool check (M-D5) is MayKeepAppraised.
     // Unimplemented: the menus (Sell or Keep, and Appraise's own), the screen text and CharHlp.RecalcStats afterwards.
     public static bool ResolveAppraised(ref DeathKnightsCharacter character, MoneyPool pool, bool gem, ushort value, bool keep)
     {
         if (keep && MayKeepAppraised(character))
         {
-            if (character.Items.Count > 0)
-            {
-                var stone = new Item("", 47, [0, 0, (byte)(gem ? 122 : 123)], 0, 0, false, 0, false, 1, 0, value, 0, 0, 0, null);
-                character = character with { Items = [.. character.Items, stone] };
-            }
+            var stone = new Item("", 47, [0, 0, (byte)(gem ? 122 : 123)], 0, 0, false, 0, false, 1, 0, value, 0, 0, 0, null);
+            character = character with { Items = [.. character.Items, stone] };
 
             return false;
         }

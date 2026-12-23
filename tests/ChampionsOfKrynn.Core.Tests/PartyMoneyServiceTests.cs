@@ -76,7 +76,7 @@ public sealed class PartyMoneyServiceTests
     }
 
     [Fact]
-    public void TakeChecksRequestedWeightBeforeClampingToPool()
+    public void TakeClampsToPoolBeforeCheckingWeight()
     {
         var member = CreateMember(1);
         var service = new PartyMoneyService(_ => 2);
@@ -89,12 +89,14 @@ public sealed class PartyMoneyServiceTests
         var taken = service.Take(
             member,
             CoinType.Silver,
-            2,
+            1,
             new(5, 0, 0, 0, 0, 0, 0));
 
-        Assert.False(overloaded.Succeeded);
+        // money.pas:401-416 tested the 5 asked for and refused; fixed by user decision 2026-12-23: the 1 the pool holds fits.
+        Assert.True(overloaded.Succeeded);
+        Assert.Equal(1, overloaded.Amount);
         Assert.True(taken.Succeeded);
-        Assert.Equal(2, taken.Amount);
+        Assert.Equal(1, taken.Amount);
         Assert.Equal(2, member.Money.Silver);
     }
 

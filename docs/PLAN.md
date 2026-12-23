@@ -237,6 +237,10 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
   257-264 (original DOS saves are not supported as a round trip). Differences from the source are `PORT DEFECT`
   comments at the sites that changed: caster level, dispel cloud owner level (magic.pas:1620-1622), the ECL mage level
   (eclmenu.pas:511-513), party strength, the Knight level bucket and the saving throws.
+- Decided and done 2026-12-23 (user: "build the shared money rules without the defects"): pool, share, take, give-steel, trade and
+  drop live in `Krynn.Core.Treasure.PartyMoneyRules` over `IMoneyHolder`; both games adapt their characters. Fixed in both: 16-bit
+  pool/share/take values, Take testing overload before cutting to the pool, Share dividing by members that are not paid, and (DKK)
+  a kept stone lost for a character with no items. Details: `docs/krynn/dkk/money.md` M-D1 to M-D5.
 - Done 2026-12-23: CoK's caster-level moon is passed as an `IRobeMoonSource`
   (no process-wide static). `CombatSession.RobeMoon` carries it in combat (the
   script handler reads the zone 0 moon words); the camp spell command gets it

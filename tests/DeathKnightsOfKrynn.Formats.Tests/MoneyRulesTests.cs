@@ -59,14 +59,15 @@ public sealed class MoneyRulesTests
     }
 
     [Fact]
-    public void ShareDividesByAnimatedMembersToo()
+    public void ShareDividesByTheMembersPaidNotTheAnimated()
     {
         var party = new List<DeathKnightsCharacter> { Person(), Person(0xB3) };
         var pool = new MoneyPool();
         pool.Coins[1] = 5;
         MoneyRules.ShareMoney(party, pool);
-        // Two poolers: share 2, remainder 1. The first pass pays the player (share and the coin) and skips the animated member ($B3 is above $80).
-        Assert.Equal(3, party[0].Money.Gems);
+        // money.pas:235-304 divides by CountPoolers (2) but pays only NPC < $80, leaving coins in the pool. Fixed by user decision 2026-12-23:
+        // the divisor is the one member paid, who takes all 5.
+        Assert.Equal(5, party[0].Money.Gems);
         Assert.Equal(0, party[1].Money.Gems);
         Assert.Equal(0, pool.Coins[1]);
     }
@@ -126,7 +127,7 @@ public sealed class MoneyRulesTests
     }
 
     [Fact]
-    public void TakeIsCutToThePoolButTestedAtTheAmountAsked()
+    public void TakeIsCutToThePoolBeforeTheOverloadTest()
     {
         var c = Person();
         var pool = new MoneyPool();
@@ -137,7 +138,12 @@ public sealed class MoneyRulesTests
         Assert.Equal(0, pool.Coins[1]);
         pool.Coins[1] = 3;
         var near = Person(load: (ushort)(Cap(c) - 5));
-        Assert.False(MoneyRules.TakeMoney(ref near, pool, 10, MoneyRules.Gems));
+        // money.pas:324-333 tested the 10 asked for and refused; fixed by user decision 2026-12-23: the 3 the pool holds fit.
+        Assert.True(MoneyRules.TakeMoney(ref near, pool, 10, MoneyRules.Gems));
+        Assert.Equal(0, pool.Coins[1]);
+        var full = Person(load: Cap(c));
+        pool.Coins[1] = 3;
+        Assert.False(MoneyRules.TakeMoney(ref full, pool, 10, MoneyRules.Gems));
         Assert.Equal(3, pool.Coins[1]);
     }
 
@@ -248,12 +254,13 @@ public sealed class MoneyRulesTests
     }
 
     [Fact]
-    public void AppraisedStoneIsLostWithoutItems()
+    public void AppraisedStoneIsKeptEvenWithoutItems()
     {
         var c = Person(gems: 1);
         var pool = new MoneyPool();
         MoneyRules.ResolveAppraised(ref c, pool, true, 5, true);
-        Assert.Empty(c.Items);
+        // money.pas:517-536 lost the stone when the character had no items; fixed by user decision 2026-12-23.
+        Assert.Single(c.Items);
         Assert.False(MoneyRules.CanAppraise(Person()));
     }
 }

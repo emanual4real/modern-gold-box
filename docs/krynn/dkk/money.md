@@ -150,8 +150,16 @@ Fill in **Decision** with Keep or Fix.
 
 | ID | Defect | Game | Decision |
 | --- | --- | --- | --- |
-| M-D1 | `TakeMoney`, its input maximum and shares use 16 bits | Both | |
-| M-D2 | `TakeMoney` tests overload before cutting the amount to the pool | Both | |
-| M-D3 | `ShareMoney` divides by a count that includes animated characters | Both | |
-| M-D4 | A kept gem or jewel is lost when the character carries no items | Both | |
-| M-D5 | `AppraiseMenu` does not check for a full item pool | DKK | |
+| M-D1 | `TakeMoney`, its input maximum and shares use 16 bits | Both | Fix (user, 2026-12-23) |
+| M-D2 | `TakeMoney` tests overload before cutting the amount to the pool | Both | Fix (user, 2026-12-23) |
+| M-D3 | `ShareMoney` divides by a count that includes animated characters | Both | Fix (user, 2026-12-23) |
+| M-D4 | A kept gem or jewel is lost when the character carries no items | Both | Fix (user, 2026-12-23) |
+| M-D5 | `AppraiseMenu` does not check for a full item pool | DKK | Fix (user, 2026-12-23) |
+
+Built 2026-12-23 on the user's instruction "build the shared money rules without the defects": `Krynn.Core.Treasure.PartyMoneyRules`
+holds CheckOverload, GiveSteel, Trade, Pool, Share, Drop and Take over `IMoneyHolder`; each game adapts its character. M-D1 to M-D4 are
+fixed there (pool and shares are 64-bit; Take cuts the amount before the overload test; Share divides by the members paid). The second
+pass of ShareMoney also no longer wraps for an over-capacity character (a Word read in the source). M-D4 (DKK) keeps the stone when the
+character has no items; M-D5 is the existing `MayKeepAppraised` item-count check. Stored character coins stay 16-bit in DKK's record.
+M-1 to M-6 are per-game differences the shared rule does not touch (coin types, vault drop, parse letters, appraise screens, coin
+conversion, random items stay in each game).
