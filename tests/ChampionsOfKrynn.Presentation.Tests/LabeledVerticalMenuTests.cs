@@ -37,6 +37,22 @@ public sealed class LabeledVerticalMenuTests
     }
 
     [Fact]
+    public void PrevShowsWhenOnlyTheLeadingLabelLiesAbovePage()
+    {
+        // DECIDED (user, 2026-12-23): menucore.pas:689 hides Prev at firstVisibleIndex = 1 under one label, stranding the label above
+        // the page. A list one row longer than the page, turned down, starts at 1; Prev must show and page back to 0.
+        var menu = new LabeledVerticalMenu(Members(1, 18), 18);
+
+        menu.MovePage(down: true);
+        Assert.Equal(1, menu.FirstVisible);
+        Assert.Contains("Prev", menu.CommandText);
+
+        menu.MovePage(down: false);
+        Assert.Equal(0, menu.FirstVisible);
+        Assert.DoesNotContain("Prev", menu.CommandText);
+    }
+
+    [Fact]
     public void PagesTurnKeepingTheRowAndOfferNextAndPrev()
     {
         // 20 members, 18 rows: [label, 9 spells, label, 9 spells].

@@ -9,7 +9,6 @@ namespace ChampionsOfKrynn.Presentation.MainMenu;
 public sealed class LabeledVerticalMenu
 {
     private readonly LabeledVerticalMenuMember[] members;
-    private readonly int leadingLabels;
     private readonly string commands;
     private readonly bool addExit;
 
@@ -45,7 +44,6 @@ public sealed class LabeledVerticalMenu
         Rows = rows;
         this.commands = commands;
         this.addExit = addExit;
-        leadingLabels = this.members.TakeWhile(member => member.IsLabel).Count();
 
         // Lines 652-667: the page top resets for a list that fits, and is
         // pulled back to idx, or to 0 when past the end.
@@ -84,8 +82,12 @@ public sealed class LabeledVerticalMenu
     /// <summary>Line 676: Next when a later page exists.</summary>
     public bool HasNextPage => members.Length - Rows > FirstVisible;
 
-    /// <summary>Line 680: Prev when the page top is past the leading labels.</summary>
-    public bool HasPreviousPage => FirstVisible > leadingLabels;
+    /// <summary>Prev when any member lies above the page.</summary>
+    // DECIDED (user, 2026-12-23): menucore.pas:689 (CoK) offers Prev only when firstVisibleIndex > labelCount, so a page that starts one
+    // row below a single heading (a list one row longer than the page, after Next clamps the top to count - rows) has no Prev and its
+    // heading can never be shown again. The port offers Prev whenever the page top is past the first member (a SOURCE DEFECT, fixed on
+    // the user's instruction, as in DKK); Prev then pages up to the start of the list.
+    public bool HasPreviousPage => FirstVisible > 0;
 
     /// <summary>Lines 674-684: the bottom-row command menu.</summary>
     public string CommandText =>
