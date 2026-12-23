@@ -89,10 +89,10 @@ public sealed class CampFixCommandTests
         Assert.Equal(5, member.CurrentHitPoints);
     }
 
-    // camp.pas:1046-1077: a member who cannot cast repeats the previous member's minutes, so the healing
-    // estimate is 34 + 34 = 68 and the 420 rest minutes are divided by 68 / 18 = 3.
+    // DECIDED (user, 2026-12-23, Fix; CA-D8): camp.pas:1046-1077 let a member who cannot cast repeat the previous member's minutes (the estimate would be
+    // 34 + 34 = 68 and the 420 rest minutes divided by 68 / 18 = 3, giving 140); the port counts only the caster: 34 / 18 = 1, so 420.
     [Fact]
-    public void UnconsciousMemberRepeatsPreviousMembersMinutes()
+    public void UnconsciousMemberAddsNothingToTheEstimate()
     {
         var caster = CreateCharacter(1, 10, 1);
         caster.SpellSlots.Set(0, 4, 1);
@@ -103,7 +103,7 @@ public sealed class CampFixCommandTests
             .Execute(new Party([caster, unconscious]));
 
         Assert.Equal(18, result.MissingHitPoints);
-        Assert.Equal(140, result.RestMinutes);
+        Assert.Equal(420, result.RestMinutes);
     }
 
     [Fact]

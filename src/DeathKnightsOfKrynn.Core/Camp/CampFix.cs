@@ -179,17 +179,17 @@ public sealed class CampFix(EffectEngine engine, GameTime time, IReadOnlyList<Ro
 
     /// <summary>camp.pas:ComputeFixTime (1015-): sets the rest time to the cure slots' time, cut when less is needed.</summary>
     // SOURCE DEFECT (C# requirement): camp.pas:1019-1031 never set `score` before adding to it (an uninitialized Word); it starts at 0.
-    // SOURCE DEFECT: camp.pas:1038-1066 keep the minutes of the previous caster for a member who cannot cast (they are set only inside the
-    // test) and add the druid's and cleric's light-cure time to the same member's; ported as it is.
+    // DECIDED (user, 2026-12-23, Fix; CA-D8): camp.pas:1038-1066 keep the minutes of the previous caster for a member who cannot cast (they are set
+    // only inside the test), so the score is added again; the minutes start at 0 for each member here, so only real casters count.
     // SOURCE DEFECT (C# requirement): camp.pas:1074-1077 divide by a Byte that wraps to 0 when the score is 256 times the missing hit points; the
     // time is then not cut.
     public void ComputeFixTime()
     {
         CureLightSlots = CureSeriousSlots = CureCriticalSlots = HealSlots = 0;
-        ushort score = 0, maximum = 0, clericLight = 0, druidLight = 0, serious = 0, critical = 0, heal = 0;
+        ushort score = 0, maximum = 0;
         foreach (var member in party)
         {
-            ushort characterMinutes = 0;
+            ushort characterMinutes = 0, clericLight = 0, druidLight = 0, serious = 0, critical = 0, heal = 0;
             if (CanCast(member) && member.Character.Abilities[(int)AbilityIndex.Wisdom].Current > 3)
             {
                 var block = member.Character.Spells!;

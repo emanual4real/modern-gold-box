@@ -84,13 +84,14 @@ public sealed class CampFixCommand
         var required = 0;
         // SOURCE DEFECT: camp.pas:1034-1077 never initializes healingMinutes; C# requires a defined start, so 0 is used.
         var healingEstimate = 0;
-        // camp.pas:1046-1077 declares the light, serious and critical minutes outside the member loop and only
-        // reassigns them for a member who can cast, so a member who cannot cast repeats the previous member's values.
-        var lightMinutes = 0;
-        var seriousMinutes = 0;
-        var criticalMinutes = 0;
+        // DECIDED (user, 2026-12-23, Fix; CA-D8): camp.pas:1046-1077 declares the light, serious and critical minutes outside the member loop and only
+        // reassigns them for a member who can cast, so a member who cannot cast repeats the previous member's values and adds the score again. The
+        // minutes start at 0 for each member here, so only real casters count.
         foreach (var member in party.Members)
         {
+            var lightMinutes = 0;
+            var seriousMinutes = 0;
+            var criticalMinutes = 0;
             var characterMinutes = 0;
             if (CanCast(member))
             {

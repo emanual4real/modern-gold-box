@@ -457,6 +457,21 @@ public sealed class CampRulesTests
         Assert.Equal<ushort>(0, time.RestTime[2]);
     }
 
+    // DECIDED (user, 2026-12-23, Fix; CA-D8): camp.pas:1038-1066 let a member who cannot cast repeat the previous caster's minutes and score (a score of
+    // 2 x 61, so 435 minutes would be cut by 122 div 61 = 2); the port counts only the caster: 61 is not under 61, so the rest is not cut.
+    [Fact]
+    public void AMemberWhoCannotCastAddsNothingToTheFixTime()
+    {
+        var (fix, a, b, time) = FixSetup();
+        a.Character = a.Character.With(_w => {
+            _w.Spells = new SpellBlock([], new byte[114], Slots(slots => slots[0][4] = 1));
+            _w.HitPoints = a.Character.HitPoints.With(_w => { _w.Current = 0; _w.Maximum = 61; });
+        });
+        b.Character = b.Character.With(_w => { _w.Status = CreatureStatus.Dead; _w.HitPoints = b.Character.HitPoints.With(_w => { _w.Current = 20; _w.Maximum = 20; }); });
+        fix.ComputeFixTime();
+        Assert.Equal<ushort>(7, time.RestTime[3]); // 435 minutes: the caster's alone, not cut
+    }
+
     [Fact]
     public void FixDoesNothingWithAntiMagicOrNothingMissing()
     {
