@@ -594,6 +594,9 @@ public sealed class DkkGame : GoldBoxHost
         else if (control is not { InTurn: true } && !combatView.Stepping)
         {
             // combat.pas:CreatureAction (254): the turn's creature wears the cursor until the view is drawn again.
+            // PORT DEFECT: combat.pas:254 puts the cursor on the creature where its turn begins, and the creature then walks off it; the port works
+            // out a computer-played turn in one step, so the cursor is drawn where the turn ended, and a turn with moves shows none (the walk
+            // redraws the view).
             if (turnCursor is { } shown)
             {
                 combatView!.DrawCursor(canvas, fight, shown.X, shown.Y, 2);
