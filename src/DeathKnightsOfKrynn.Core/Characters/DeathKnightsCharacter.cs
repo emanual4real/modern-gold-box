@@ -133,4 +133,14 @@ public sealed record DeathKnightsCharacter(
     ushort Encumbrance,
     byte ItemCount,
     IReadOnlyList<Item> Items,
-    IReadOnlyList<Effect> Effects);
+    IReadOnlyList<Effect> Effects) : Krynn.Core.SavingThrows.ISavingThrower
+{
+    sbyte Krynn.Core.SavingThrows.ISavingThrower.SaveBonus => Combat.SaveBonus;
+
+    byte Krynn.Core.SavingThrows.ISavingThrower.RobeOrder => Identity.RobeOrder;
+
+    bool Krynn.Core.SavingThrows.ISavingThrower.HasMageLevels => Progression.ClassLevels[(int)CharacterClass.Mage] > 0;
+
+    byte Krynn.Core.SavingThrows.ISavingThrower.SaveValue(int saveType) =>
+        DeathKnightsOfKrynn.Core.Combat.CombatRolls.SaveValue(this, (byte)saveType);
+}

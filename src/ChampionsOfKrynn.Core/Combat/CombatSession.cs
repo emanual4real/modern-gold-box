@@ -2279,7 +2279,7 @@ public sealed class CombatSession
             // (combat.pas:204) or whichever path removed effect 60. The port
             // keeps no such stale global, so no opposing character is
             // passed and those effects add nothing to this save.
-            var savingThrow = new SavingThrowService(random).Roll(
+            var savingThrow = new SavingThrowService(random, RobeMoon).Roll(
                 nearby.Character,
                 4);
             if (!savingThrow.Saved)
@@ -2423,7 +2423,7 @@ public sealed class CombatSession
             {
                 CombatPoisonTarget.Apply(
                     this,
-                    new SavingThrowService(random),
+                    new SavingThrowService(random, RobeMoon),
                     wielder,
                     Find(poisonTargetId),
                     -2);
@@ -2444,7 +2444,7 @@ public sealed class CombatSession
             {
                 CombatPoisonTarget.Apply(
                     this,
-                    new SavingThrowService(random),
+                    new SavingThrowService(random, RobeMoon),
                     wielder,
                     Find(slightPoisonTargetId),
                     1);

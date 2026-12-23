@@ -1,4 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
+using Krynn.Core.Moons;
+using Krynn.Core.SavingThrows;
 using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Magic;
@@ -6,11 +8,13 @@ namespace ChampionsOfKrynn.Core.Magic;
 public sealed class SavingThrowService
 {
     private readonly IRandom random;
+    private readonly IRobeMoonSource? moon;
     private readonly SavingThrowConditionService conditionEffects = new();
 
-    public SavingThrowService(IRandom random)
+    public SavingThrowService(IRandom random, IRobeMoonSource? moon = null)
     {
         this.random = random ?? throw new ArgumentNullException(nameof(random));
+        this.moon = moon;
     }
 
     public SavingThrowResult Roll(
@@ -21,19 +25,7 @@ public sealed class SavingThrowService
         DamageElement element = DamageElement.None)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var roll = random.Next(1, 20);
-        if (roll == 1)
-        {
-            return new(false, roll, roll);
-        }
-
-        if (roll == 20)
-        {
-            return new(true, roll, roll);
-        }
-
-        // Unimplemented: fxengine.pas:601-607 robe-order adjustment for
-        // magic-users (zone word 0 subtracts 1, 2 adds 1 to the modifier).
+        // The roll, the robe-order moon, the byte sum and the comparison are the shared fxengine.pas:589-616 rules.
         // Unimplemented: fxengine.pas:608-610 sets GDVars.saveType and
         // runs condition-12 handlers that also write GDVars.currentDamage
         // (EffResistCold/EffResistFire halving,
@@ -42,16 +34,19 @@ public sealed class SavingThrowService
         // PORT DEFECT: fxengine.pas:589-616 reads the element from a
         // single DamageElement argument instead of GDVars.elementMask, so
         // combined masks are not represented.
-        var adjusted = conditionEffects.Apply(
+        // PORT DEFECT (fix): the robe-order moon adjustment of fxengine.pas:601-607 was not ported; it is applied now
+        // that the rule is shared (same decision as the caster-level moon, 2026-12-23).
+        return SavingThrowRules.Resolve(
             character,
-            roll,
+            random.Next(1, 20),
             saveType,
             modifier,
-            opposingCharacter,
-            element);
-        return new(
-            adjusted >= character.SavingThrows.Get(saveType),
-            roll,
-            adjusted);
+            moon,
+            total => unchecked((byte)conditionEffects.ApplyEffects(
+                character,
+                total,
+                saveType,
+                opposingCharacter,
+                element)));
     }
 }

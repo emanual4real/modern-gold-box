@@ -1,3 +1,4 @@
+using Krynn.Core.SavingThrows;
 using Krynn.Core.Characters;
 using Krynn.Core.Moons;
 using DeathKnightsOfKrynn.Core.Characters;
@@ -67,42 +68,16 @@ public sealed class CombatRolls(IRandom random)
         {
             roll = 1;
         }
-        if (roll == 1)
-        {
-            return false;
-        }
-        if (roll == 20)
-        {
-            return true;
-        }
 
-        var mage = character.Progression.ClassLevels[(int)CharacterClass.Mage] > 0;
-        if (mage && character.Identity.RobeOrder > 0)
-        {
-            // The modifier is a byte, so lowering 0 gives 255, which the
-            // ShortInt cast below reads as -1.
-            switch (robeMoon.RobeMoonPhase(character.Identity.RobeOrder))
-            {
-                case 0:
-                    modifier--;
-                    break;
-                case 2:
-                    modifier++;
-                    break;
-            }
-        }
-
-        // SOURCE DEFECT: fxengine.pas:645 keeps the sum in a byte
-        // (GDVars.currentSaveRoll), so a bonus below zero that outweighs the
-        // roll wraps to a high number and passes. Kept.
-        var total = unchecked((byte)(roll + character.Combat.SaveBonus + (sbyte)modifier));
-        // fxengine.pas:654-655: GDVars.currentSaveType is set and the condition 12 effects change the total.
-        if (saveEffects is not null)
-        {
-            total = saveEffects(saveType, total);
-        }
-
-        return SaveValue(character, saveType) <= total;
+        // The rest is the rule CoK shares (fxengine.pas:631-663 and CoK 589-616): fxengine.pas:654-655 sets
+        // GDVars.currentSaveType and the condition 12 effects change the total.
+        return SavingThrowRules.Resolve(
+            character,
+            roll,
+            saveType,
+            modifier,
+            robeMoon,
+            saveEffects is null ? null : total => saveEffects(saveType, total)).Saved;
     }
 
     /// <summary>
@@ -175,7 +150,7 @@ public sealed class CombatRolls(IRandom random)
     // (types.pas:132-210, offsets 47-49).
     // SOURCE DEFECT: fxengine.pas:658 indexes past the array for a save type of
     // 5 to 7; C# has no overlay, so the neighbouring fields are named.
-    private static byte SaveValue(DeathKnightsCharacter character, byte saveType) => saveType switch
+    internal static byte SaveValue(DeathKnightsCharacter character, byte saveType) => saveType switch
     {
         < 5 => character.Combat.SavingThrows[saveType],
         5 => character.Combat.BaseMovement,

@@ -1,3 +1,4 @@
+using Krynn.Core.SavingThrows;
 using Krynn.Core.Characters;
 using Krynn.Core.Moons;
 using ModernGoldBox.Core.Magic;
@@ -120,7 +121,7 @@ public sealed class AbilityEffectSpellService
         ArgumentNullException.ThrowIfNull(target);
         // magic.pas:1290: curChar is the caster, the opposing creature for
         // effects 8/9/45/46.
-        var savingThrow = new SavingThrowService(random).Roll(
+        var savingThrow = new SavingThrowService(random, moon).Roll(
             target,
             4,
             0,

@@ -217,6 +217,13 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
 - Done 2026-12-23: `CombatFacing` and the direction math (`CombatGeometry`: direction toward a target, opposite,
   facing angle, distance) are in `Krynn.Core.Combat`; charhlp.pas DirTowardTarget is the same cone test in CoK and
   DKK. CoK's `CombatPositionGeometry` and DKK's `CombatDirections` only adapt their own position types.
+- Done 2026-12-23: saving throws are shared rules in `Krynn.Core.SavingThrows` (`SavingThrowRules`, over an
+  `ISavingThrower` that each game's character type implements). fxengine.pas RollSavingThrow is the same in CoK and
+  DKK except DKK's Dancing effect (the DKK caller passes a roll of 1). CoK now applies the robe-order moon to a
+  mage's throw (fxengine.pas:601-607, which the port had left unimplemented), the same fix as the caster level. Calls
+  with no combat session (a paralysis in `TryParalyzeTarget`) pass no moon. This is the first step of the
+  interface approach for the shared character rules (option 3); the next candidates are the caster-level rules and
+  the deity effects.
 - Done 2026-12-23: CoK's caster-level moon is passed as an `IRobeMoonSource`
   (no process-wide static). `CombatSession.RobeMoon` carries it in combat (the
   script handler reads the zone 0 moon words); the camp spell command gets it

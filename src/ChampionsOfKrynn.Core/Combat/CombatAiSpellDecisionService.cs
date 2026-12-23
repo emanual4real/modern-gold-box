@@ -82,7 +82,7 @@ public sealed class CombatAiSpellDecisionService
                              target.Side == caster.Side))
             {
                 if (definition.SaveEffect != 1 &&
-                    !new SavingThrowService(random).Roll(
+                    !new SavingThrowService(random, session.RobeMoon).Roll(
                         friendly.Character,
                         definition.SaveType,
                         friendlySaveModifier,

@@ -2325,7 +2325,7 @@ public sealed class CombatScreenSession
         // The "wants to kill" messages are session events, taken into the
         // action's trailing events by AddAction.
         var result = new CombatYellCommand(
-            new SavingThrowService(random))
+            new SavingThrowService(random, combat?.RobeMoon))
             .Execute(combat!, current);
         AddAction(new(
             combat!.Round,

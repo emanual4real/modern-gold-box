@@ -20,6 +20,11 @@ level" for such a mage is:
 - moon phase 1 or 3: unchanged;
 - moon phase 2: one level higher, only for a mage above level 5.
 
+The same moon also moves a robed mage's saving throws (a fix made 2026-12-23;
+earlier ports ignored it): under a new moon (phase 0) each saving throw is one
+point worse, and under a full moon (phase 2) one point better. A natural 1
+still always fails and a natural 20 always succeeds.
+
 The moons step through their phases as game days pass, and a new game starts
 with all three at phase 2. Rangers casting mage spells, and spells cast from
 items (always level 6), are not changed.

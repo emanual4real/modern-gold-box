@@ -37,10 +37,24 @@ public sealed class SavingThrowConditionService
         ArgumentOutOfRangeException.ThrowIfGreaterThan(
             roll,
             byte.MaxValue);
-        var adjusted = unchecked((byte)(
-            roll +
-            character.SavingThrows.Bonus +
-            modifier));
+        return ApplyEffects(
+            character,
+            unchecked((byte)(roll + character.SavingThrows.Bonus + modifier)),
+            saveType,
+            opposingCharacter,
+            element);
+    }
+
+    /// <summary>The condition 12 effects over a total already made of the roll, the save bonus and the modifier.</summary>
+    public int ApplyEffects(
+        Character character,
+        int total,
+        int saveType,
+        Character? opposingCharacter = null,
+        DamageElement element = DamageElement.None)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var adjusted = total;
         var effects = new EffectModifierService();
         foreach (var effectId in EffectIds)
         {

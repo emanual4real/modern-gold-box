@@ -985,7 +985,7 @@ public sealed class CampSpellHandlerDispatcher
                 continue;
             }
             var saved = definition.SaveEffect != 0 &&
-                new SavingThrowService(random).Roll(
+                new SavingThrowService(random, moon).Roll(
                     target,
                     definition.SaveType,
                     opposingCharacter: caster).Saved;

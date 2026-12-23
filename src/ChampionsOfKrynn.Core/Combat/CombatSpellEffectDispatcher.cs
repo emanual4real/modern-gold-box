@@ -1,3 +1,4 @@
+using Krynn.Core.SavingThrows;
 using Krynn.Core.Characters;
 using Krynn.Core.Deities;
 using ModernGoldBox.Core.Magic;

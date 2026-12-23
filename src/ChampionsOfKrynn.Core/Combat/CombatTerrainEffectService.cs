@@ -1,3 +1,4 @@
+using Krynn.Core.SavingThrows;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Core.Combat.Events;
