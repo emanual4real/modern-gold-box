@@ -8,8 +8,6 @@ namespace DeathKnightsOfKrynn.Presentation;
 /// bottom line. Play (ordinal 0, also Enter) goes on to the game; Demo (ordinal 1) starts demo mode, which is also what happens
 /// when thirty seconds pass with no key.
 /// </summary>
-// Unimplemented: demo mode (fixmain.pas:64, 69-72, 90-101: disk 5 script 2 played by the computer, no keyboard input, text delay 9, the
-// introduction and this menu again afterwards with a ten second timeout). Choosing Demo, or the timeout, goes on to the game.
 public static class TitleMenu
 {
     /// <summary>gdconsts.pas:gameTitle (1131), with its trailing space.</summary>
@@ -24,15 +22,18 @@ public static class TitleMenu
     /// <summary>fixmain.pas:60: menuTimeout 3000, in hundredths of a second (textrend.pas:GetTicks).</summary>
     public const double TimeoutMilliseconds = 30_000;
 
+    /// <summary>fixmain.pas:94: menuTimeout 1000 of the menu after the demo.</summary>
+    public const double AfterDemoTimeoutMilliseconds = 10_000;
+
     /// <summary>fixmain.pas:62-63: EnableChoices(1) and the menu with its timeout.</summary>
-    public static HorizontalMenuView Open(IndexedCanvas canvas, CanvasText text)
+    public static HorizontalMenuView Open(IndexedCanvas canvas, CanvasText text, double timeoutMilliseconds = TimeoutMilliseconds)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(text);
         var menu = new HorizontalMenu();
         menu.EnableChoices(1);
         var view = new HorizontalMenuView(text, menu);
-        view.SetTimeout(TimeoutMilliseconds, DemoAnswer);
+        view.SetTimeout(timeoutMilliseconds, DemoAnswer);
         view.Open(canvas, GameTitle, Words);
         return view;
     }

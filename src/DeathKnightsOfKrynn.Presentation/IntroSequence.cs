@@ -21,8 +21,6 @@ public enum IntroStep
 /// are drawn from row 11, held 5, 5, 5 and 20 seconds; a key during any of them skips to the credits, which wait for a key and
 /// end the introduction. The opening music, MUSIC.DAX block 1 (<see cref="MusicBlock"/>), starts with the first picture.
 /// </summary>
-// Unimplemented: the "play demo" menu that FixMain shows after the introduction (fixmain.pas:60-66, a horizontal menu with a three
-// second timeout) and the demo itself; the game goes on to the character start at once.
 public sealed class IntroSequence(Func<byte, DaxPicture?> loadTitle, CanvasText text, DkkFrames frames)
 {
     public const int PictureCount = 4;

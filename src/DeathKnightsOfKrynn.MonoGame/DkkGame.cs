@@ -89,6 +89,7 @@ public sealed class DkkGame : GoldBoxHost
     private DkkAudio? sound;
     private IntroSequence? intro;
     private HorizontalMenuView? titleMenu;
+    private double titleTimeout = TitleMenu.TimeoutMilliseconds;
 
     // fixmain.pas:62-68: the title menu is answered by a word, Escape, a click or the timeout; the music stops, and the game goes on.
     private void UpdateTitleMenu(KeyboardState keyboard, double elapsedMilliseconds)
@@ -123,15 +124,35 @@ public sealed class DkkGame : GoldBoxHost
         {
             return;
         }
-        if (TitleMenu.ChoseDemo(chosen, extended))
-        {
-            // Unimplemented: demo mode (fixmain.pas:64, 69-72); choosing Demo, or the timeout, goes on to the game.
-            Console.Error.WriteLine("Demo mode is not implemented: starting the game.");
-        }
         titleMenu = null;
         canvas.Clear(0);
         // fixmain.pas:68: Music.StopMusic at the head of the game loop, after the menu.
         sound?.Switch.StopMusic();
+        if (TitleMenu.ChoseDemo(chosen, extended))
+        {
+            // fixmain.pas:64, 69-72: demoMode, text delay 9, and the demo script in place of the party menu.
+            titleTimeout = TitleMenu.AfterDemoTimeoutMilliseconds;
+            Attach(DeathKnightsOfKrynnApp.Start(contentDirectory, options, demo: true));
+        }
+        else if (session.IsDemo)
+        {
+            // fixmain.pas:96-97: the menu after a demo answered Play; the game's own session replaces the demo's.
+            Attach(DeathKnightsOfKrynnApp.Start(contentDirectory, options));
+        }
+    }
+
+    // eclvm.pas:GameLoop (1764-1771) and fixmain.pas:90-101: the demo ended, so the introduction and the play-demo menu come again, the menu
+    // with a ten second timeout (menuTimeout 1000) that also answers Demo.
+    private void EndDemo()
+    {
+        canvas.Clear(0);
+        sound?.Switch.StopMusic();
+        StartIntro();
+        if (intro is null)
+        {
+            // --skip-intro: no introduction to show, so the menu comes at once.
+            titleMenu = TitleMenu.Open(canvas, text!, titleTimeout);
+        }
     }
 
     // fixmain.pas:57-59: the introduction comes first, with the opening music (intro.pas:70).
@@ -632,6 +653,12 @@ public sealed class DkkGame : GoldBoxHost
         var active = player?.Active ?? false;
         if (wasActive && !active)
         {
+            if (session.IsDemo)
+            {
+                wasActive = false;
+                EndDemo();
+                return;
+            }
             ScriptEnded();
         }
         wasActive = active;
@@ -664,7 +691,7 @@ public sealed class DkkGame : GoldBoxHost
                 // fixmain.pas:58-63: the play-demo menu follows the introduction, with the music still playing.
                 intro = null;
                 canvas.Clear(0);
-                titleMenu = TitleMenu.Open(canvas, text!);
+                titleMenu = TitleMenu.Open(canvas, text!, titleTimeout);
             }
             base.Update(gameTime);
             return;
@@ -732,6 +759,11 @@ public sealed class DkkGame : GoldBoxHost
             Settle();
             foreach (var press in input.Poll(keyboard, Mouse.GetState(), FrameBounds()))
             {
+                if (session.IsDemo)
+                {
+                    // gameio.pas:126: in the demo the computer plays, so no key reaches a menu.
+                    continue;
+                }
                 if (fight is not null && camp is { IsOpen: true } sheet)
                 {
                     // The character sheet of the combat menu's View.

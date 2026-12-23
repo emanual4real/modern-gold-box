@@ -151,7 +151,7 @@ public sealed class ScriptMachineTests
     [Fact]
     public void ACommandThatIsNotImplementedStopsTheScript() =>
         Assert.Throws<NotSupportedException>(
-            () => Machine((16, Main([0x36, .. Byte(1), .. Byte(1)]))).StartNewGame().ToArray());
+            () => Machine((16, Main([0x39, .. Byte(1)]))).StartNewGame().ToArray());
 
     // eclvm.pas:EclLoadFiles, lines 658-682: with both gate bytes set, ids 1 and 3
     // fill slots 0 and 3; 127 and 255 leave a slot unloaded.
@@ -411,6 +411,45 @@ public sealed class ScriptMachineTests
         Assert.Equal((0, 0, 0), machine.PooledMoney);
         Assert.Empty(machine.TreasureItems);
         Assert.Equal(8, machine.IconAnimation);
+    }
+
+    // eclvm.pas:1300-1316 (EclAddNpc) and saveload.pas:632-676: the monster joins as an NPC of half the morale with bit 7 set, in the first
+    // free order slot, and becomes the current character.
+    [Fact]
+    public void AddNpcJoinsTheMonsterAsANonPlayerCharacter()
+    {
+        var machine = Machine((16, Main([
+            0x36, .. Byte(5), .. Byte(100),
+            0x36, .. Byte(6), .. Byte(41),
+            0x00])));
+        machine.MonsterSource = id => Monster(id, side: 0, hitPoints: 40);
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.Equal(["M5", "M6"], machine.Party.Select(m => m.Identity.Name));
+        Assert.Equal(new byte[] { 0x80 | 50, 0x80 | 20 }, machine.Party.Select(m => m.Identity.Npc));
+        Assert.Equal(new byte[] { 5, 6 }, machine.Party.Select(m => m.Identity.CreatureId));
+        Assert.Equal(new byte[] { 0, 1 }, machine.Party.Select(m => m.Appearance.PartyOrder));
+        Assert.Equal(1, machine.CurrentIndex);
+        Assert.Equal(2, machine.Memory[0x7F3E]);
+    }
+
+    // eclvm.pas:1748-1771 and 1750-1752: the demo runs script 2 from its main entry, and the party it built is removed at its end.
+    [Fact]
+    public void TheDemoPlaysScriptTwoAndRemovesItsParty()
+    {
+        var machine = Machine((2, Main([
+            0x36, .. Byte(5), .. Byte(100),
+            .. Print("DEMO"),
+            0x00])));
+        machine.MonsterSource = id => Monster(id, side: 0, hitPoints: 40);
+
+        var events = machine.StartDemo().ToArray();
+
+        Assert.True(machine.DemoMode);
+        Assert.Equal(ScriptMachine.DemoScript, machine.ScriptId);
+        Assert.Equal("DEMO", Assert.IsType<TextEvent>(Assert.Single(events)).Text);
+        Assert.Empty(machine.Party);
     }
 
     // eclvm.pas:383-487 (EclLoadMonster): copies share a monster's record and

@@ -92,4 +92,14 @@ public sealed class TitleMenuTests
 
         Assert.Null(menu.Advance(60_000));
     }
+
+    // fixmain.pas:94: the menu after the demo waits ten seconds, and the timeout answers Demo again.
+    [Fact]
+    public void TheMenuAfterTheDemoWaitsTenSeconds()
+    {
+        var menu = TitleMenu.Open(new IndexedCanvas(320, 200), Text(), TitleMenu.AfterDemoTimeoutMilliseconds);
+
+        Assert.Null(menu.Advance(9_999));
+        Assert.Equal(TitleMenu.DemoAnswer, menu.Advance(1));
+    }
 }

@@ -182,6 +182,37 @@ public sealed class ScriptMachine
         Memory[0x7F3E] = (byte)party.Count;
     }
 
+    // eclvm.pas:EclAddNpc (1300-1316), saveload.pas:AddCreatureToParty (632-646) and AddCharToParty (648-676): a monster joins the party
+    // as a non-player character whose morale is half the argument, in the first free order slot, and becomes the current character.
+    // Unimplemented: the creature's combat icon from CPIC (MapTiles.LoadIconAnim), the party redraw, and the RecalcStats of the new NPC
+    // (the class values are recalculated, the item figures are not).
+    // PORT DEFECT: saveload.pas:AddCreatureToParty reads MON1* files; a monster the source file lacks is a KeyNotFoundException here.
+    private void AddNpc(byte id, byte morale)
+    {
+        if (party.Count > 7 || MonsterSource is null)
+        {
+            return;
+        }
+        var creature = MonsterSource(id);
+        var order = 0;
+        while (order < 8 && party.Any(member => member.Appearance.PartyOrder == order))
+        {
+            order++;
+        }
+        creature = creature with
+        {
+            Identity = creature.Identity with { CreatureId = id, Npc = (byte)((morale >> 1) | 0x80) },
+            Appearance = creature.Appearance with { PartyOrder = (byte)order },
+        };
+        if (BaseItems is not null)
+        {
+            creature = ClassCalculator.RecalcClassStats(creature, BaseItems);
+        }
+        party.Add(creature);
+        CurrentIndex = party.Count - 1;
+        Memory[0x7F3E] = (byte)party.Count;
+    }
+
     public void RemoveCurrent()
     {
         if (CurrentIndex < 0)
@@ -517,7 +548,7 @@ public sealed class ScriptMachine
         var hook = new ManualHook();
         var fightServices = new FightServices(fighters, services, start, ai, new ZoneClock(Memory), hook);
         fightServices.PrepareFight();
-        var loop = new CombatLoop(fighters, start, fightServices, random)
+        var loop = new CombatLoop(fighters, start, fightServices, random, DemoMode)
         {
             SurpriseMask = Memory[SurpriseAddress],
         };
@@ -641,7 +672,7 @@ public sealed class ScriptMachine
             Memory[MonsterDistanceAddress],
             CombatDirectionFlags,
             DuelFlag,
-            DemoMode: false,
+            DemoMode,
             overland,
             overland ? null : new GeoDungeonArenaSource(Map!),
             OntoMap(Memory.X),
@@ -673,6 +704,12 @@ public sealed class ScriptMachine
     private void PostCombat()
     {
         Memory[CombatResultAddress] = 0;
+        if (DemoMode)
+        {
+            // postcbt.pas:530-533: a demo fight settles nothing (no results, experience, summary or loot); only the monsters are cleaned up.
+            CleanUpMonsters();
+            return;
+        }
         var settled = SettleFight();
         CleanUpMonsters();
         if (!PartyDefeated || DuelFlag)
@@ -897,7 +934,7 @@ public sealed class ScriptMachine
     /// A new game (gameinit.pas:ResetGameState, lines 236-262, and
     /// eclvm.pas:GameLoop, lines 1748-1791), up to where the map menu opens.
     /// </summary>
-    // Unimplemented: the demo, loading a save, and the search and camp
+    // Unimplemented: loading a save, and the search and camp
     // handling of the rest of GameLoop.
     public IEnumerable<ScriptEvent> StartNewGame()
     {
@@ -923,6 +960,29 @@ public sealed class ScriptMachine
         {
             yield return item;
         }
+    }
+
+    /// <summary>GDVars.demoMode: the computer plays the attract demo (fixmain.pas:64, 69-72).</summary>
+    public bool DemoMode { get; set; }
+
+    /// <summary>The script of the demo on disk 5 (eclvm.pas:1750-1752), which the first disk's ECL archive holds (eclmenu.pas:274).</summary>
+    public const byte DemoScript = 2;
+
+    /// <summary>
+    /// The demo (eclvm.pas:GameLoop, lines 1748-1771): the demo script's main entry runs, then the party is removed and the loop ends.
+    /// </summary>
+    // PORT DEFECT: the party is removed through CharGen.RemoveCreature(True, True), which also frees the characters' items; the port only
+    // empties the party, as the demo session is thrown away.
+    public IEnumerable<ScriptEvent> StartDemo()
+    {
+        DemoMode = true;
+        Memory[ScriptIdAddress] = 0;
+        Load(DemoScript);
+        foreach (var item in Run(Entry.Main))
+        {
+            yield return item;
+        }
+        Party = [];
     }
 
     /// <summary>
@@ -1292,6 +1352,9 @@ public sealed class ScriptMachine
                 return new JournalEntryEvent((ushort)Value(operands[0]));
             case 0x27:
                 Treasure(operands);
+                return null;
+            case 0x36:
+                AddNpc((byte)Value(operands[0]), (byte)Value(operands[1]));
                 return null;
             case 0x3E:
                 RemoveCurrent();

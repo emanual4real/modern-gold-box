@@ -90,6 +90,9 @@ public sealed class DkkSession(
     /// <summary>The party menu comes first (chargen.pas:MainMenu): the game starts when the player begins adventuring.</summary>
     public bool PartyMenu { get; set; }
 
+    /// <summary>GDVars.demoMode: the session is the attract demo.</summary>
+    public bool IsDemo { get; init; }
+
     /// <summary>Begin Adventuring: the new game's script is ready to play.</summary>
     public void BeginNewGame() => Opening = machine.StartNewGame();
 

@@ -46,7 +46,8 @@ public static class DeathKnightsOfKrynnApp
     /// Continues a saved game when asked to, or readies the new game script,
     /// which the window plays.
     /// </summary>
-    public static DkkSession Start(string contentDirectory, DkkOptions options)
+    /// <param name="demo">The attract demo (fixmain.pas:69-72): a session of its own, with no party, that plays disk 5's script 2 at text delay 9.</param>
+    public static DkkSession Start(string contentDirectory, DkkOptions options, bool demo = false)
     {
         var archives = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         byte[] Read(string name)
@@ -79,6 +80,18 @@ public static class DeathKnightsOfKrynnApp
         machine.MonsterSource = new MonsterLibrary(Read).Load;
         machine.BaseItems = new BaseItemFileReader().Read(Read("ITEMS"));
         machine.ItemTemplates = ItemTemplateReader.Read(dax.ReadEntry(Read("ITEM0.DAX"), 1, 0x1000).Data);
+
+        if (demo)
+        {
+            // The demo script comes from ECL1.DAX, as disk 5's files do (eclmenu.pas:274), so the first disk's session plays it.
+            machine.DemoMode = true;
+            return new DkkSession(graphics, machine, NewGameDisk, 0)
+            {
+                TextDelay = 9,
+                Opening = machine.StartDemo(),
+                IsDemo = true,
+            };
+        }
 
         if (saved is not null)
         {
