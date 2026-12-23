@@ -449,6 +449,7 @@ public sealed class DkkGame : GoldBoxHost
         control = new CombatControl(text!, campPanel!, new HorizontalMenuView(text!, new HorizontalMenu()), combatView, played, session.Camp.TextDelay);
         control.Attach(canvas);
         control.ViewSheet = ViewSheet;
+        control.PickSpell = PickSpell;
         control.DeveloperUnlocked = options.DeveloperUnlocked;
         control.AnnouncementClosed = () => combatView!.Open(canvas, played, !session.Movement.Overland, session.Scene?.MoonPhases ?? [0, 0, 0]);
         if (played.Leadership.Count > 0)
@@ -491,6 +492,35 @@ public sealed class DkkGame : GoldBoxHost
         session.Camp.SelectMember(previous);
         fight.PullParty();
         combatView!.Open(canvas, fight, !session.Movement.Overland, session.Scene?.MoonPhases ?? [0, 0, 0]);
+    }
+
+    // cbtacts.pas:CastSpellCombat (1206-1207): the spell list of the creature whose turn it is, over the party's own list; the combat screen is drawn
+    // again afterwards (1214).
+    private IEnumerable<bool> PickSpell(DeathKnightsOfKrynn.Core.Combat.RoundCreature creature, Action<byte> picked)
+    {
+        var index = fight!.PartyIndexOf(creature);
+        if (index < 0)
+        {
+            yield break;
+        }
+        var previous = session.CurrentCharacter;
+        fight.PushParty();
+        session.Camp.SelectMember(index);
+        session.Camp.Interface = InterfaceState.InCombat;
+        var lister = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
+        camp = lister;
+        lister.BeginCombatSpell(canvas);
+        while (lister.IsOpen)
+        {
+            yield return true;
+        }
+        picked(lister.CombatPickedSpell);
+        camp = null;
+        session.Camp.Interface = InterfaceState.Camping;
+        session.Camp.SelectMember(previous);
+        fight.PullParty();
+        combatView!.Open(canvas, fight, !session.Movement.Overland, session.Scene?.MoonPhases ?? [0, 0, 0]);
+        combatView.DrawCursor(canvas, fight, creature.X, creature.Y, 3);
     }
 
     private const double FightStepMilliseconds = 250;

@@ -205,6 +205,12 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     /// </summary>
     public Func<RoundCreature, IEnumerable<bool>>? ViewSheet { get; set; }
 
+    /// <summary>
+    /// The host shows the full-screen spell list of cbtacts.pas:CastSpellCombat (viewchar.pas:SpellMenu) for the creature, yields while it is open and
+    /// gives the spell picked (0 for none); without it the choice is made in the side panel.
+    /// </summary>
+    public Func<RoundCreature, Action<byte>, IEnumerable<bool>>? PickSpell { get; set; }
+
     public IEnumerable<bool> Turn(RoundCreature creature, ManualActions actions)
     {
         InTurn = true;
@@ -787,6 +793,34 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     // in the side panel (the spells are the same, each once).
     private IEnumerable<bool> CastMenu(RoundCreature creature, ManualActions actions)
     {
+        if (PickSpell is not null)
+        {
+            // cbtacts.pas:1206-1207: ViewChar.SpellMenu(0, 1): the full-screen list "Spells in Memory"; the combat screen is drawn again after it
+            // (cbtacts.pas:1214-1218).
+            byte got = 0;
+            foreach (var wait in PickSpell(creature, spell => got = spell))
+            {
+                yield return wait;
+            }
+            PrintInfo(creature, actions);
+            if (got == 0)
+            {
+                yield break;
+            }
+            if (!ManualActions.CastInCombat(got))
+            {
+                foreach (var wait in Message(CampOnlySpell))
+                {
+                    yield return wait;
+                }
+                yield break;
+            }
+            foreach (var wait in RunCast(creature, actions, got))
+            {
+                yield return wait;
+            }
+            yield break;
+        }
         var spells = actions.CastableSpells(creature);
         if (spells.Count == 0)
         {

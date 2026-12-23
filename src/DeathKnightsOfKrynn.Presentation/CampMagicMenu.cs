@@ -226,7 +226,7 @@ public sealed partial class CampMenu
     // viewchar.pas:SpellMenu and magic.pas:SpellSelection up to the menu. Returns true when it waits for the player.
     private bool BeginSpellMenu(IndexedCanvas canvas, SpellRules.ListMode listMode, int selectionType)
     {
-        var generated = SpellRules.GenerateSpellList(state.Current!, listMode, false, state.BaseItems!, currentScrollIndex);
+        var generated = SpellRules.GenerateSpellList(state.Current!, listMode, state.Interface == InterfaceState.InCombat, state.BaseItems!, currentScrollIndex);
         state.Current = generated.Character;
         list = generated.List;
         pickedSpell = 0;
