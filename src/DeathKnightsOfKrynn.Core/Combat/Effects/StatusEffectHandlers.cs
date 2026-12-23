@@ -8,8 +8,9 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// The status condition handlers (effhndlr.pas, DKK): Silence, Weakened, Hasted, Slowed, Confusion, Berserk, Confused berserk,
 /// Fear, Dragon fear, Smoke blinds and Ghoul paralysis.
 /// </summary>
-// Unimplemented: the messages (silenced, confused, runs away, berserk, enraged, terrified, blinded by
-// smoke, ages); CharHlp.RemoveSpell (the spell lists are not ported). Slowed and Hasted change GDVars.adjustedAttackRate and
+// Messages: silenced, confused, runs away, berserk, enraged, terrified, blinded by smoke and ages are printed through
+// engine.Messages (effhndlr.pas:853-857, 1014-1027, 1055, 1436, 1502, 1713). Unimplemented: the pause after the confusion
+// messages (ClearMessageWindow); CharHlp.RemoveSpell (the spell lists are not ported). Slowed and Hasted change GDVars.adjustedAttackRate and
 // movementRate, which nothing reads until the MOVE_ATTACK_RATE condition (18) is called from the round start (RoundStart).
 // SOURCE DEFECT (C# requirement): the berserk, confused berserk and Confusion handlers take the creature GDVars.targetList[2], the
 // nearest creature after itself; with no other creature in the arena the source reads a stale entry (effhndlr.pas:1498, 1728). C#
@@ -62,10 +63,15 @@ internal static class StatusEffectHandlers
         }
 
         var creature = call.Creature;
+        if (creature.CanUseItem)
+        {
+            engine.Messages.CreatureMessage(creature, CombatMessageText.Silenced, true);
+        }
         creature.CanUseItem = false;
         creature.CanCast = false;
         if (creature.SpellCast > 0)
         {
+            engine.Messages.CreatureMessage(creature, CombatMessageText.LostSpell, true);
             engine.Services.RemoveSpell(creature, creature.SpellCast);
             CombatAi.EndActions(creature);
         }
@@ -97,6 +103,7 @@ internal static class StatusEffectHandlers
         if (call.Node is { } node && (node.Strength & 0x10) == 0)
         {
             EffectEngine.ReplaceNode(call.Creature, node, node.With(_w => { _w.Strength = unchecked((byte)(node.Strength + 0x10)); }));
+            engine.Messages.CreatureMessage(call.Creature, CombatMessageText.Ages, true);
             var identity = call.Creature.Character.Identity;
             call.Creature.Character.Identity = identity.With(_w => { _w.Age = unchecked((ushort)(identity.Age + 1)); });
             engine.State.AgePassFlag = 1;
@@ -161,6 +168,7 @@ internal static class StatusEffectHandlers
             {
                 FightTheNearest(engine, creature);
                 creature.CanCast = false;
+                engine.Messages.CreatureMessage(creature, CombatMessageText.Berserk, true);
             }
 
             return;
@@ -220,16 +228,21 @@ internal static class StatusEffectHandlers
             creature.Character.Identity = identity.Npc <= 0x7F ? identity.With(_w => { _w.Npc = AnimatedPlayer; }) : identity;
             creature.Character.Combat.QuickFight = 1;
             creature.Target = null;
-            engine.AddEffectWithMessage(creature, Fear, 10, 0, true, true, false);
+            engine.AddEffectWithMessage(creature, Fear, 10, 0, true, true, false, CombatMessageText.RunsAway);
         }
         else if (roll <= 60)
         {
+            engine.Messages.NameAnimation(creature, true, CombatMessageText.Confused);
             CombatAi.EndActions(creature);
         }
         else if (roll <= 80)
         {
-            engine.AddEffectWithMessage(creature, Berserk, 1, (byte)creature.Character.Combat.Side, true, true, false);
+            engine.AddEffectWithMessage(creature, Berserk, 1, (byte)creature.Character.Combat.Side, true, true, false, CombatMessageText.Berserk);
             engine.CallHandler(Berserk, creature, null, false);
+        }
+        else
+        {
+            engine.Messages.NameAnimation(creature, true, CombatMessageText.Enraged);
         }
 
         if (engine.Services.RollSavingThrow(creature, 4, 254))
@@ -252,7 +265,7 @@ internal static class StatusEffectHandlers
                 continue;
             }
 
-            engine.AddEffectWithMessage(target, Fear, 0, 0, true, true, false);
+            engine.AddEffectWithMessage(target, Fear, 0, 0, true, true, false, CombatMessageText.Terrified);
             if (EffectEngine.Find(target, Fear) is not null)
             {
                 var identity = target.Character.Identity;
@@ -291,7 +304,7 @@ internal static class StatusEffectHandlers
         if (best is not null)
         {
             var saved = engine.Services.RollSavingThrow(best, 3, 0);
-            engine.AddEffectWithMessage(best, BlindedBySmoke, 0, 0, true, true, saved);
+            engine.AddEffectWithMessage(best, BlindedBySmoke, 0, 0, true, true, saved, CombatMessageText.BlindedBySmoke);
         }
     }
 

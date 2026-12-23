@@ -23,6 +23,17 @@ public static class CombatMessageText
     public const string Killed = "is killed";
     public const string DyingSuffix = ", and is dying";
     public const string GoesDown = "goes down";
+
+    // gdconsts.pas:767-811 (effects).
+    public const string Silenced = "is silenced";
+    public const string Stunned = "is stunned";
+    public const string Confused = "is confused";
+    public const string Enraged = "is enraged";
+    public const string RunsAway = "runs away";
+    public const string Berserk = "goes berserk";
+    public const string Terrified = "is terrified";
+    public const string BlindedBySmoke = "is blinded by smoke";
+    public const string Ages = "ages";
 }
 
 /// <summary>

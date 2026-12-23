@@ -94,6 +94,33 @@ public sealed class StatusEffectTests
         Assert.Equal(0, creature.Initiative);
     }
 
+    // effhndlr.pas:853-857: "is silenced" when the creature could use items, and "lost a spell" for a spell it was casting, each with a pause.
+    [Fact]
+    public void SilencePrintsWhatItTookAway()
+    {
+        var creature = ResistanceEffectTests.WithEffect(21);
+        creature.CanUseItem = true;
+        creature.SpellCast = 7;
+        var engine = Engine(true, [Failed], creature);
+
+        engine.TriggerEffect(creature, 21);
+
+        Assert.Equal(["is silenced", "lost a spell"], ((CombatCueLog)engine.Messages).Cues.Select(cue => cue.Text));
+    }
+
+    // effhndlr.pas:1055: the first haste ages the creature and says so.
+    [Fact]
+    public void HasteSaysThatTheCreatureAges()
+    {
+        var creature = ResistanceEffectTests.WithEffect(39);
+        var engine = Engine(true, [Failed], creature);
+
+        engine.Trigger(18, creature);
+        engine.Trigger(18, creature);
+
+        Assert.Equal(["ages"], ((CombatCueLog)engine.Messages).Cues.Select(cue => cue.Text));
+    }
+
     [Fact]
     public void SilenceDoesNothingOutOfCombat()
     {

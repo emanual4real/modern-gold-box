@@ -43,7 +43,7 @@ internal static class DamageEffectHandlers
         if (engine.Combat.InCombat && !call.Removed && call.Creature.Target is { } target &&
             !engine.Services.RollSavingThrow(target, 1, 0))
         {
-            engine.AddEffectWithMessage(target, Entangled, 3, 0, false, false, false);
+            engine.AddEffectWithMessage(target, Entangled, 3, 0, false, false, false, CombatMessageText.Stunned);
         }
     }
 
