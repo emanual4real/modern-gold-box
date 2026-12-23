@@ -67,14 +67,14 @@ DKK's `EffHasted` still ages the creature and doubles its attacks. The movement 
 | Part | CoK | DKK |
 | --- | --- | --- |
 | Coins added to encumbrance | All six slots | Slots 4 to 6, the three DKK money types |
-| Melee level for sweeps (`attackLevel`) | Highest Fighter, Knight or Ranger level; otherwise 1 | Not calculated |
+| Melee level for sweeps (`attackLevel`) | Highest Fighter, Knight or Ranger level; otherwise 1 | Not in the source; the port calculates it (CH-D2) |
 
 Item slots, carried weight, saving throw bonus, both armour class figures and unarmed damage are calculated the same
 way.
 
 CoK copies `attackLevel` into the sweep limit every round (`cbtacts.pas:227`). DKK has a `sweepTargets` field and
 `SweepAttack` requires `attacksLeft[1] < sweepTargets`, but the only write to the field sets it to 0
-(`cbtacts.pas:870`). As far as the source shows, DKK characters never sweep.
+(`cbtacts.pas:870`). As far as the source shows, DKK characters never sweep. Decided 2026-12-23 (CH-D2, Fix): the port sets the budget to the attack level at the start of each turn, as CoK does (Fighter, Knight or Ranger level, else 1).
 
 ### `GetCasterLevel`
 
@@ -171,7 +171,7 @@ Fill in **Decision** with Keep or Fix.
 | ID | Defect | Game | Decision |
 | --- | --- | --- | --- |
 | CH-D1 | A dual-class character whose earlier class was Fighter passes the melee test through `classLevels2`, but `attackLevel` is read only from `classLevels`, giving 0: worse than the 1 a non-fighter gets (`charhlp.pas:751-763`) | CoK | Moot: dual classing is removed (2026-12-23) |
-| CH-D2 | `sweepTargets` is only ever set to 0, so sweeps cannot happen (`cbtacts.pas:620`, `870`) | DKK | |
+| CH-D2 | `sweepTargets` is only ever set to 0, so sweeps cannot happen (`cbtacts.pas:620`, `870`) | DKK | Fix (user, 2026-12-23): copies CoK; the sweep budget is the attack level each turn |
 | CH-D3 | The "6" test looks only at current classes, so a character whose only casting class is an earlier one gets 6, though the code below counts it (`charhlp.pas:1463-1467`) | CoK | Moot: dual classing is removed (2026-12-23) |
 | CH-D4 | A character who is only a Paladin casts at level 6 whatever the Paladin level (`charhlp.pas:1472-1480`) | DKK | Keep for now (user, 2026-12-23); TODO: review Paladin casting levels |
 | CH-D5 | `ClassSuborderIndex` returns an unset value for a class it does not list (`charhlp.pas:1791-1809` CoK, `1761-1780` DKK) | Both | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |

@@ -13,7 +13,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// <param name="finder">Finds the creatures in range.</param>
 /// <param name="attacks">Makes the sweep's attacks.</param>
 /// <param name="random">The random numbers.</param>
-// Unimplemented: the messages ("turns undead", "turned", "destroyed", "sweeps", "Nothing happens"), the map centering and the leadership
+// Unimplemented: the messages ("Nothing happens"), the map centering and the leadership
 // window (Border.DrawWindowFrame, TextRend.DisplayMessageWindow); the second is returned to the caller to show.
 public sealed class CombatSpecialActions(TargetFinder finder, AttackResolver attacks, IRandom random)
 {
@@ -176,7 +176,8 @@ public sealed class CombatSpecialActions(TargetFinder finder, AttackResolver att
     /// cbtacts.pas:SweepAttack: against an adjacent level-0 enemy, when the attacker's sweep budget exceeds its attacks left and more
     /// level-0 enemies stand next to it than it has attacks left, it makes one attack on each of up to its budget of them, the chosen foe first.
     /// </summary>
-    // SOURCE DEFECT: cbtacts.pas:620 compares the attacks left with a sweep budget that nothing ever sets above 0 (see RoundCreature.SweepTargets).
+    // DECIDED (user, 2026-12-23, Fix; CH-D2): cbtacts.pas:620 compares the attacks left with a sweep budget that DKK's source never sets above 0; the budget is
+    // now set at the start of the turn as in CoK (see RoundCreature.SweepTargets).
     public bool SweepAttack(RoundCreature character, RoundCreature foe)
     {
         ArgumentNullException.ThrowIfNull(character);
@@ -210,6 +211,7 @@ public sealed class CombatSpecialActions(TargetFinder finder, AttackResolver att
         }
 
         available = Math.Min(available, character.SweepTargets);
+        Message?.Invoke(character, "sweeps", true); // cbtacts.pas:633 GDConsts.sweepsText
         if (!ReferenceEquals(list[0], foe))
         {
             list[sourceIndex] = list[0];

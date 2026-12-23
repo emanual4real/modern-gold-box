@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Characters;
 using ModernGoldBox.Core;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
@@ -41,6 +42,22 @@ public static class RoundStart
         _ => 0,
     };
 
+    /// <summary>
+    /// charhlp.pas:RecalcStats (CoK 750-765): the level used for sweeps: the highest Fighter, Knight or Ranger level of a character who is not a monster,
+    /// else 1. CoK's earlier-class test is not carried over (dual classing is removed).
+    /// </summary>
+    public static byte AttackLevel(DeathKnightsCharacter character)
+    {
+        var levels = character.Progression.ClassLevels;
+        const int Fighter = 2, Ranger = 4, Knight = 7;
+        if ((levels[Fighter] > 0 || levels[Knight] > 0 || levels[Ranger] > 0) && character.Identity.Race < Krynn.Core.Characters.Race.Monster)
+        {
+            return (byte)Math.Max(Math.Max(levels[Fighter], levels[Knight]), levels[Ranger]);
+        }
+
+        return 1;
+    }
+
     /// <summary>cbtacts.pas:603-609. Attacks in a round from a rate: an odd round rounds half an attack up.</summary>
     public static byte AttacksFromRate(byte rate, int roundNumber)
     {
@@ -75,6 +92,8 @@ public static class RoundStart
         creature.Attacked = false;
         creature.AttackForm = 2;
         services.RecalcAttacksLeft(creature);
+        // DECIDED (user, 2026-12-23, Fix; CH-D2): CoK cbtacts.pas:227 sets the sweep budget to the attack level each turn; DKK's source never does.
+        creature.SweepTargets = AttackLevel(character);
         // GDVars.adjustedAttackRate starts at attackRate2 and the MOVE_ATTACK_RATE effects may change it.
         var adjustedRate = services.AdjustMoveAttackRate(creature, character.Combat.SecondaryAttackRate);
         creature.AttacksLeft2 = AttacksFromRate(adjustedRate, roundNumber);

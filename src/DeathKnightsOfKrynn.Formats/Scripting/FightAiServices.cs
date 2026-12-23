@@ -94,7 +94,7 @@ internal sealed class FightAiServices(
     private CombatSpecialActions? special;
 
     /// <summary>cbtacts.pas:CombatTurnUndead and FindTurnUndeadTarget.</summary>
-    // Unimplemented: the sweep attack and the leadership of this class are not used here (SweepAttack above stays false).
+    // Unimplemented: the leadership of this class is not used here.
     public CombatSpecialActions Special => special ??= new CombatSpecialActions(Targets, Attacks!, random)
     {
         ColumnOffset = ColumnOffset,
@@ -584,9 +584,9 @@ internal sealed class FightAiServices(
     {
     }
 
-    // SOURCE DEFECT: cbtacts.pas (DKK) SweepAttack needs attacksLeft[1] < combat.sweepTargets, and nothing sets sweepTargets
-    // above 0 (cbtacts.pas:870), so no creature ever sweeps (docs/krynn/dkk/charhlp.md).
-    public bool SweepAttack(RoundCreature creature, RoundCreature target) => false;
+    // DECIDED (user, 2026-12-23, Fix; CH-D2): DKK's cbtacts.pas never sets the sweep budget, so its SweepAttack never fired; the budget is now set at
+    // the start of each turn as in CoK, and this runs the sweep.
+    public bool SweepAttack(RoundCreature creature, RoundCreature target) => Attacks is not null && Special.SweepAttack(creature, target);
 
     public void NoteAttackDirection(RoundCreature creature, RoundCreature target) =>
         AttackResolver.NoteAttackDirection(creature, target);

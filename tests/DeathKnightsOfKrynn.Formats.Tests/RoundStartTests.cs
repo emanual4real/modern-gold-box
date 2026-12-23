@@ -71,6 +71,21 @@ public sealed class RoundStartTests
         return creature;
     }
 
+    // DECIDED (user, 2026-12-23, Fix; CH-D2, copying CoK cbtacts.pas:227 and charhlp.pas:750-765): the sweep budget is the attack level each turn.
+    [Fact]
+    public void TheRoundStartSetsTheSweepBudgetToTheAttackLevel()
+    {
+        var fighter = Creature(10);
+        var levels = new sbyte[8];
+        levels[2] = 6;
+        levels[4] = 3;
+        fighter.Character = fighter.Character.With(_w => { _w.Progression = fighter.Character.Progression.With(_w => { _w.ClassLevels = levels; }); });
+        Assert.Equal(6, Begin(fighter, roll: 4).SweepTargets);
+        var mage = Creature(10);
+        mage.Character = mage.Character.With(_w => { _w.Progression = mage.Character.Progression.With(_w => { _w.ClassLevels = [0, 0, 0, 0, 0, 4, 0, 0]; }); });
+        Assert.Equal(1, Begin(mage, roll: 4).SweepTargets); // a character without a fighting class gets 1
+    }
+
     [Fact]
     public void TheRoundStartResetsTheCreatureAndAsksTheServices()
     {

@@ -282,7 +282,7 @@ public sealed class AttackResolver(
     /// </summary>
     // SOURCE DEFECT: cbtacts.pas:799-801 steps attackForm down until the form has attacks left; with none left it reads
     // below the array. MakeAttack only comes here with an attack left, so it ends at the form that has one; C# throws if none.
-    // The source also clears combat.sweepTargets (870), a field nothing sets above zero in this game; it is not kept.
+    // The source clears combat.sweepTargets (870) after the attacks; so does the port (see RoundCreature.SweepTargets).
     public bool RollAttacks(RoundCreature attacker, RoundCreature defender, bool fromBehind)
     {
         var modeCopy = fromBehind;
@@ -388,6 +388,7 @@ public sealed class AttackResolver(
             }
 
             done = AttacksLeft(attacker, 1) == 0 && AttacksLeft(attacker, 2) == 0;
+            attacker.SweepTargets = 0; // cbtacts.pas:870
         }
 
         if (!attacker.Character.Enabled)

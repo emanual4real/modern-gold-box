@@ -61,8 +61,9 @@ public sealed class RoundCreature(DeathKnightsCharacter character)
     public byte TurnAttempts { get; set; }
 
     /// <summary>combat^.sweepTargets: how many level-0 enemies a sweep may strike (cbtacts.pas:SweepAttack).</summary>
-    // SOURCE DEFECT: nothing in cbtacts.pas, or any other unit, sets sweepTargets above 0 (cbtacts.pas:870 only clears it), so SweepAttack
-    // never sweeps unless a saved record or a later change sets it. Kept as the source has it.
+    // DECIDED (user, 2026-12-23, Fix; CH-D2, copying CoK): nothing in DKK's cbtacts.pas, or any other unit, sets sweepTargets above 0 (cbtacts.pas:870
+    // only clears it), so DKK characters never sweep. CoK sets the budget to the character's attack level at the start of each turn
+    // (champions cbtacts.pas:227); the port does the same, from RoundStart.BeginRound.
     public byte SweepTargets { get; set; }
 
     /// <summary>combat.target: the creature it is after.</summary>
