@@ -1,5 +1,20 @@
 # Champions of Krynn spells
 
+## Mages and the moons
+
+A mage who belongs to a robe order (White, Red or Black) casts mage spells at
+a level that follows that order's moon, as in the original source (a fix made
+2026-12-23; earlier ports ignored the moon). The level shown below as "caster
+level" for such a mage is:
+
+- moon phase 0 (new): one level lower;
+- moon phase 1 or 3: unchanged;
+- moon phase 2: one level higher, only for a mage above level 5.
+
+The moons step through their phases as game days pass, and a new game starts
+with all three at phase 2. Rangers casting mage spells, and spells cast from
+items (always level 6), are not changed.
+
 ## Silence, 15' Radius
 
 Cleric, level 2. Combat only.

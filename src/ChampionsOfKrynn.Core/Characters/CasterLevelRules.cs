@@ -1,9 +1,19 @@
+using Krynn.Core.Moons;
+using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Characters;
 
 public static class CasterLevelRules
 {
+    /// <summary>
+    /// The world whose moons adjust a robed mage's caster level, as the
+    /// source reads GDVars.zone0 from anywhere (charhlp.pas:1501-1508). The
+    /// camp session sets it when it takes a world; null (a test with no
+    /// world) applies no moon.
+    /// </summary>
+    public static IKrynnWorld? MoonWorld { get; set; }
+
     public static int Calculate(
         Character character,
         SpellDefinition spell,
@@ -42,7 +52,7 @@ public static class CasterLevelRules
                 mage +
                     (character.Progression.ClassLevels[5] > 0 &&
                         character.Identity.RobeOrder > 0
-                            ? mageRobeAdjustment
+                            ? mageRobeAdjustment + MoonAdjustment(character, mage)
                             : 0),
                 ranger - 8),
             4 => 12,
@@ -50,4 +60,14 @@ public static class CasterLevelRules
                 nameof(castClass)),
         };
     }
+
+    // PORT DEFECT (fix): CoK's port never applied the moon of the mage's robe order to
+    // its caster level, although charhlp.pas:1501-1508 does (phase 0 one level
+    // less, phase 2 one more above mage level 5). User decision 2026-12-23: wire it in.
+    private static int MoonAdjustment(Character character, int mage)
+        => MoonWorld is { } world
+            ? RobeRules.CasterLevelAdjustment(
+                world.RobeMoonPhase(character.Identity.RobeOrder),
+                character.Progression.ClassLevels[5])
+            : 0;
 }

@@ -148,17 +148,19 @@ public sealed class KrynnWorldState : IKrynnWorld
     /// bonus: line 359 tests robeOrder > 0 before reading.
     /// </summary>
     public byte MageRobeBonusSpells(byte robeOrder)
+        => MoonCalendar.BonusSpells(RobeMoonPhase(robeOrder));
+
+    public byte RobeMoonPhase(byte robeOrder)
     {
         if (robeOrder == 0)
         {
             return 0;
         }
 
-        var bonus = ReadWord(
+        var phase = ReadWord(
             zone0,
             KrynnWorldLayout.Zone0.BankFlag + robeOrder * sizeof(ushort));
-        return MoonCalendar.BonusSpells(
-            bonus <= byte.MaxValue ? (byte)bonus : (byte)0);
+        return phase <= byte.MaxValue ? (byte)phase : (byte)0;
     }
 
     public void SetDifficulty(byte value)

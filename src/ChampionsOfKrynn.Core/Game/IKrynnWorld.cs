@@ -34,6 +34,12 @@ public interface IKrynnWorld
     /// <summary>The bonus spells of a mage robe order (camp.pas:360-365).</summary>
     byte MageRobeBonusSpells(byte robeOrder);
 
+    /// <summary>
+    /// The phase of a mage robe order's moon, zone0^.vars[robeOrder + $4CF8]
+    /// (charhlp.pas:1501-1508); 0 for no order.
+    /// </summary>
+    byte RobeMoonPhase(byte robeOrder);
+
     /// <summary>The ticks between rest-interruption checks.</summary>
     ushort RestPeriod { get; }
 
