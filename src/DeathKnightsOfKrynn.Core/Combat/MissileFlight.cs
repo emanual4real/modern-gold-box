@@ -105,7 +105,9 @@ public sealed record MissileFlight(
             87 => new ScatterBurst(25, 2, toX, toY, FireballSound),
             _ => null,
         };
-        return PlanPath(Spinning(BoltCell), 30, [sound], fromX, fromY, toX, toY, burst);
+        // magic.pas:1036-1041 send the spell's sound before the bolt, whether or not one flies: a spell on the caster's own cell (Prayer) still sounds.
+        return PlanPath(Spinning(BoltCell), 30, [sound], fromX, fromY, toX, toY, burst)
+            ?? new MissileFlight(Spinning(BoltCell), 30, [sound], []);
     }
 
     /// <summary>magic.pas:1990 (LightningPath): one stretch of the bolt, four pictures at a pace of 50 from the cell it left to the cell it reached.</summary>

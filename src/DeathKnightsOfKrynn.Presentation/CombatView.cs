@@ -82,8 +82,14 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
         bursting = false;
         if (missile.Positions.Count == 0)
         {
+            if (missile.Burst is null)
+            {
+                // A spell on the caster's own cell or a short way off (Prayer): the sound goes out, and no bolt flies (magic.pas:1036-1041).
+                flight = null;
+                return;
+            }
             // A burst on the caster's own cell: no flight before it.
-            StartBurst(canvas, fight, missile.Burst!);
+            StartBurst(canvas, fight, missile.Burst);
             return;
         }
         var first = missile.Positions[0];

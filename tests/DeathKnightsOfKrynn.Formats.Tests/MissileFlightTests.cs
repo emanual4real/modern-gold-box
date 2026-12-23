@@ -126,7 +126,11 @@ public sealed class MissileFlightTests
         Assert.NotNull(flight);
         Assert.Empty(flight.Positions);
         Assert.NotNull(flight.Burst);
-        Assert.Null(MissileFlight.PlanSpell(2, 10, 5, 10, 5, true));
+        // charhlp.pas:1117-1118: a list under four gives no flight, but magic.pas:1036-1041 send the spell's sound before it either way.
+        var prayer = MissileFlight.PlanSpell(2, 10, 5, 10, 5, true)!;
+        Assert.Empty(prayer.Positions);
+        Assert.Null(prayer.Burst);
+        Assert.Single(prayer.Sounds);
     }
 
     [Fact]
