@@ -93,3 +93,15 @@ From the [Slot A comparison](../reference/save-world-evidence.md#byte-level-gaps
 - [ ] Original-runtime movement/ECL/combat/camp/save/reload sequence, a surviving
       post-combat save and reload, and the comparison procedure: moved to
       `User Acceptance.md` (Pending DOS acceptance, Save and reload).
+
+### 7. Quick save and quick load (TODO, added 2026-12-23)
+
+DKK has a quick save (F5 save, F7 load, `dkk-quicksave.json`, a separate file outside slots A to J) and its party menu's Load
+lists "Quick" after the slot letters when the file exists (user decision 2026-12-23). CoK has none yet.
+
+- [ ] Camp-only quick save: a fixed file name beside `KrynnSaveFileNames.Slot` (for example `quick.cok-save.json`), F5 and F7 in the
+      CoK host, written through the same `SaveParty` path, and "Quick" in the startup menu's Load Saved Game when the file exists.
+      Tests as for DKK (`CampMenuTests.PartyMenuLoadOffersQuickWhenAQuickSaveExists`). Estimate: a few hours.
+- [ ] Decide whether a quick save may be made outside the camp (exploration, a fight). That needs a full snapshot of the exploration,
+      script and combat state, which has not been checked, and it skips the camp's rule-book check (camp.pas:1161-1166).
+- [ ] Optional: share the slot and quick-name rules in `Krynn.Core` once both games have them.
