@@ -208,7 +208,7 @@ public sealed class ScriptMachine
         {
             creature = ClassCalculator.RecalcClassStats(creature, BaseItems);
             // eclvm.pas:1314: CharHlp.RecalcStats.
-            creature = CharacterStats.Recalculate(creature, BaseItems, Memory[0x7F72]).Character;
+            CharacterStats.Recalculate(creature, BaseItems, Memory[0x7F72]);
         }
         party.Add(creature);
         CurrentIndex = party.Count - 1;

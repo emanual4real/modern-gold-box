@@ -32,7 +32,8 @@ public sealed class ItemRulesTests
         var different = Stack(5, ids: [9, 9, 9]);
         var character = With(other, destination, different);
 
-        var result = ItemRules.JoinItem(character, destination);
+        ItemRules.JoinItem(character, destination);
+        var result = character;
 
         Assert.Equal([5, 30], result.Items.Select(i => (int)i.Quantity).OrderBy(q => q));
         Assert.Equal(2, result.Items.Count);
@@ -46,7 +47,8 @@ public sealed class ItemRulesTests
         var other = Stack(100);
         var character = With(destination, other);
 
-        var result = ItemRules.JoinItem(character, destination);
+        ItemRules.JoinItem(character, destination);
+        var result = character;
 
         Assert.Equal([255, 45], result.Items.Select(i => (int)i.Quantity));
     }
@@ -57,7 +59,8 @@ public sealed class ItemRulesTests
         var destination = Stack(10);
         var charged = Stack(5, charges: 2);
         var single = Stack(0);
-        var result = ItemRules.JoinItem(With(destination, charged, single), destination);
+        var result = With(destination, charged, single);
+        ItemRules.JoinItem(result, destination);
 
         Assert.Equal([10, 5, 0], result.Items.Select(i => (int)i.Quantity));
     }
@@ -68,7 +71,8 @@ public sealed class ItemRulesTests
         var item = Stack(7, equipped: true);
         var other = Stack(1, ids: [4, 4, 4]);
 
-        var (result, halved) = ItemRules.HalveItem(With(item, other), item);
+        var result = With(item, other);
+        var halved = ItemRules.HalveItem(result, item);
 
         Assert.True(halved);
         Assert.Equal([4, 3, 1], result.Items.Select(i => (int)i.Quantity));
@@ -83,10 +87,10 @@ public sealed class ItemRulesTests
         var item = Stack(quantity);
         var character = With(item);
 
-        var (result, halved) = ItemRules.HalveItem(character, item);
+        var halved = ItemRules.HalveItem(character, item);
 
         Assert.False(halved);
-        Assert.Same(character, result);
+        Assert.Single(character.Items);
     }
 
     [Fact]
@@ -122,7 +126,8 @@ public sealed class ItemRulesTests
         var table = ResistanceEffectTests.Table();
         var character = With();
         // RecalcStats counts the coins in the load, so the room is the allowance less what it works out.
-        var load = CharacterStats.Recalculate(character, table, 0).Character.Encumbrance;
+        CharacterStats.Recalculate(character, table, 0);
+        var load = character.Encumbrance;
         var allowance = CharacterMovement.WeightAllowance(character) + 1500 - load;
         var heavy = Stack(0) with { Weight = (ushort)(allowance + 1) };
         var fits = Stack(0) with { Weight = (ushort)allowance };

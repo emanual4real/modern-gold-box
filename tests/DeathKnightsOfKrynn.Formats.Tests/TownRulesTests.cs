@@ -45,7 +45,7 @@ public sealed class TownRulesTests
     {
         var c = Buyer(100);
         var pool = new MoneyPool();
-        Assert.Equal(BuyResult.Bought, ShopRules.Buy(ref c, pool, Thing(30), 0x10, ResistanceEffectTests.Table(), 0));
+        Assert.Equal(BuyResult.Bought, ShopRules.Buy(c, pool, Thing(30), 0x10, ResistanceEffectTests.Table(), 0));
         Assert.Equal(70, c.Money.Steel);
         Assert.Single(c.Items);
     }
@@ -56,7 +56,7 @@ public sealed class TownRulesTests
         var c = Buyer(10);
         var pool = new MoneyPool();
         pool.Coins[0] = 50;
-        Assert.Equal(BuyResult.BoughtWithPool, ShopRules.Buy(ref c, pool, Thing(30), 0x10, ResistanceEffectTests.Table(), 0));
+        Assert.Equal(BuyResult.BoughtWithPool, ShopRules.Buy(c, pool, Thing(30), 0x10, ResistanceEffectTests.Table(), 0));
         Assert.Equal(0, c.Money.Steel);
         Assert.Equal(30, pool.Coins[0]);
     }
@@ -67,7 +67,7 @@ public sealed class TownRulesTests
         var c = Buyer(10);
         var pool = new MoneyPool();
         pool.Coins[0] = 5;
-        Assert.Equal(BuyResult.NotEnoughMoney, ShopRules.Buy(ref c, pool, Thing(30), 0x10, ResistanceEffectTests.Table(), 0));
+        Assert.Equal(BuyResult.NotEnoughMoney, ShopRules.Buy(c, pool, Thing(30), 0x10, ResistanceEffectTests.Table(), 0));
         Assert.Equal(10, c.Money.Steel);
         Assert.Empty(c.Items);
     }
@@ -77,7 +77,7 @@ public sealed class TownRulesTests
     {
         var c = Buyer(100);
         var pool = new MoneyPool();
-        Assert.Equal(BuyResult.Overloaded, ShopRules.Buy(ref c, pool, Thing(30, weight: 60000), 0x10, ResistanceEffectTests.Table(), 0));
+        Assert.Equal(BuyResult.Overloaded, ShopRules.Buy(c, pool, Thing(30, weight: 60000), 0x10, ResistanceEffectTests.Table(), 0));
         Assert.Equal(100, c.Money.Steel);
         Assert.Empty(c.Items);
     }

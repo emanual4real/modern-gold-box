@@ -227,7 +227,7 @@ public sealed class ChampionsCharacterImporter
         if (itemTable is not null)
         {
             // saveload.pas (DKK), lines 551-553: RecalcStats, RecalcAbility(Strength), then RecalcClassStats.
-            character = CharacterStats.Recalculate(character, itemTable, 0).Character;
+            CharacterStats.Recalculate(character, itemTable, 0);
             character = RecalcStrength(character, itemTable);
             character = ClassCalculator.RecalcClassStats(character, itemTable);
         }

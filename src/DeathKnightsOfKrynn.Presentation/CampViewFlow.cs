@@ -287,7 +287,8 @@ public sealed partial class CampMenu
     {
         if (state.BaseItems is { } table)
         {
-            var recalculated = CharacterStats.Recalculate(Sheet, table, state.PartyMoveModifier).Character;
+            CharacterStats.Recalculate(Sheet, table, state.PartyMoveModifier);
+            var recalculated = Sheet;
             if (sheet is not null)
             {
                 sheet = recalculated;

@@ -145,7 +145,7 @@ public sealed partial class CampMenu
     {
         if (state.Current is { } character && state.BaseItems is { } table)
         {
-            state.Current = CharacterStats.Recalculate(character, table, state.PartyMoveModifier).Character;
+            CharacterStats.Recalculate(character, table, state.PartyMoveModifier);
         }
     }
 
@@ -236,12 +236,7 @@ public sealed partial class CampMenu
                 break;
             case 5:
                 {
-                    var (halved, done) = ItemRules.HalveItem(state.Current!, item);
-                    if (done)
-                    {
-                        state.Current = halved;
-                    }
-                    else
+                    if (!ItemRules.HalveItem(state.Current!, item))
                     {
                         BeginBottomLine(canvas, CannotHalve);
                         yield return true;
@@ -249,7 +244,7 @@ public sealed partial class CampMenu
                     break;
                 }
             case 6:
-                state.Current = ItemRules.JoinItem(state.Current!, item);
+                ItemRules.JoinItem(state.Current!, item);
                 break;
         }
     }
@@ -418,11 +413,13 @@ public sealed partial class CampMenu
         {
             // Trading to oneself copies the item and then removes the original.
             received = received with { Items = [.. received.Items.Where(other => !ReferenceEquals(other, item))] };
-            state.Current = CharacterStats.Recalculate(received, state.BaseItems!, state.PartyMoveModifier).Character;
+            CharacterStats.Recalculate(received, state.BaseItems!, state.PartyMoveModifier);
+            state.Current = received;
             yield break;
         }
         state.Current = giver with { Items = [.. giver.Items.Where(other => !ReferenceEquals(other, item))] };
-        state.ReplaceMember(chosenMember, CharacterStats.Recalculate(received, state.BaseItems!, state.PartyMoveModifier).Character);
+        CharacterStats.Recalculate(received, state.BaseItems!, state.PartyMoveModifier);
+        state.ReplaceMember(chosenMember, received);
     }
 
     // charhlp.pas:1657-1720 SelectChar for a prompt: Select chooses the member at the cursor, Escape none.

@@ -67,23 +67,24 @@ public static class ShopRules
     /// stacks and recalculates the stats; a character who cannot carry it is "Overloaded" (failed).
     /// </summary>
     // SOURCE DEFECT: shop.pas:81-90 join the stack through a pointer that was never set when the character had no items; no join then.
-    public static (DeathKnightsCharacter Character, bool Failed) GiveItemCopy(
+    public static bool GiveItemCopy(
         DeathKnightsCharacter character, Item item, BaseItemTable table, byte partyMoveModifier)
     {
         if (ItemRules.CannotCarryItem(character, true, item, table, partyMoveModifier))
         {
-            return (character, true);
+            return true;
         }
 
         var hadItems = character.Items.Count > 0;
         var copy = item with { };
-        character = character with { Items = [.. character.Items, copy] };
+        character.Items = [.. character.Items, copy];
         if (item.Quantity > 0 && hadItems)
         {
-            character = ItemRules.JoinItem(character, copy);
+            ItemRules.JoinItem(character, copy);
         }
 
-        return (CharacterStats.Recalculate(character, table, partyMoveModifier).Character, false);
+        CharacterStats.Recalculate(character, table, partyMoveModifier);
+        return false;
     }
 
     /// <summary>
@@ -92,32 +93,30 @@ public static class ShopRules
     /// <returns>What happened; the character and the pool are changed when it was bought.</returns>
     // Unimplemented: the message "<name> buys a <item>" (BuysText when the item has a quantity) that the screen prints.
     public static BuyResult Buy(
-        ref DeathKnightsCharacter character, MoneyPool pool, Item item, byte priceLevel, BaseItemTable table, byte partyMoveModifier)
+        DeathKnightsCharacter character, MoneyPool pool, Item item, byte priceLevel, BaseItemTable table, byte partyMoveModifier)
     {
         var price = Price(item.Value, item.Quantity, priceLevel);
         var gold = character.Money.Steel;
         var pooled = pool.Coins[MoneyRules.Steel];
         if (price <= gold)
         {
-            var (given, failed) = GiveItemCopy(character, item, table, partyMoveModifier);
-            if (failed)
+            if (GiveItemCopy(character, item, table, partyMoveModifier))
             {
                 return BuyResult.Overloaded;
             }
 
-            character = MoneyRules.WithCoins(given, MoneyRules.Steel, unchecked((ushort)(gold - price)));
+            MoneyRules.SetCoins(character, MoneyRules.Steel, unchecked((ushort)(gold - price)));
             return BuyResult.Bought;
         }
 
         if (price <= gold + pooled)
         {
-            var (given, failed) = GiveItemCopy(character, item, table, partyMoveModifier);
-            if (failed)
+            if (GiveItemCopy(character, item, table, partyMoveModifier))
             {
                 return BuyResult.Overloaded;
             }
 
-            character = MoneyRules.WithCoins(given, MoneyRules.Steel, 0);
+            MoneyRules.SetCoins(character, MoneyRules.Steel, 0);
             pool.Coins[MoneyRules.Steel] -= price - gold;
             return BuyResult.BoughtWithPool;
         }

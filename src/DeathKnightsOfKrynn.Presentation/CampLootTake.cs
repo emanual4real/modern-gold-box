@@ -116,14 +116,12 @@ public sealed partial class CampMenu
             lootIndex = vertical.Index;
             lootTop = vertical.Top;
             var item = state.TreasureItems[coinResult];
-            var (given, failed) = ShopRules.GiveItemCopy(state.Current!, item, state.BaseItems!, state.PartyMoveModifier);
-            if (failed)
+            if (ShopRules.GiveItemCopy(state.Current!, item, state.BaseItems!, state.PartyMoveModifier))
             {
                 BeginBottomLine(canvas, Overloaded);
                 yield return true;
                 continue;
             }
-            state.Current = given;
             state.TreasureItems.RemoveAt(coinResult);
         }
     }

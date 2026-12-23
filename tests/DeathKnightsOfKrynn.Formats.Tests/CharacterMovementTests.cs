@@ -79,10 +79,11 @@ public sealed class CharacterMovementTests
     [Fact]
     public void ACharacterWithNoLoadMovesAtItsBase()
     {
-        var result = CharacterMovement.Recalculate(Hero(movement: 12), Table(), 0);
+        var hero = Hero(movement: 12);
+        var rate = CharacterMovement.Recalculate(hero, Table(), 0);
 
-        Assert.Equal(24, result.Rate);
-        Assert.Equal(12, result.Character.Combat.CurrentMovement);
+        Assert.Equal(24, rate);
+        Assert.Equal(12, hero.Combat.CurrentMovement);
     }
 
     // Lines 788-792: readied body armor sets the movement by its weight, which only items in slot 2 do.
@@ -93,25 +94,27 @@ public sealed class CharacterMovementTests
     [InlineData(500, 1, 9)]
     public void BodyArmorSlowsByItsWeight(int weight, int plus, int expected)
     {
-        var result = CharacterMovement.Recalculate(Hero(items: [Worn(Armor, (ushort)weight, (sbyte)plus)]), Table(), 0);
+        var hero = Hero(items: [Worn(Armor, (ushort)weight, (sbyte)plus)]);
+        var rate = CharacterMovement.Recalculate(hero, Table(), 0);
 
-        Assert.Equal(expected, result.Character.Combat.CurrentMovement);
+        Assert.Equal(expected, hero.Combat.CurrentMovement);
     }
 
     [Fact]
     public void OnlyReadiedBodyArmorCounts()
     {
-        Assert.Equal(12, CharacterMovement.Recalculate(Hero(items: [Worn(Armor, 500, equipped: false)]), Table(), 0).Character.Combat.CurrentMovement);
-        Assert.Equal(12, CharacterMovement.Recalculate(Hero(items: [Worn(Dagger, 500)]), Table(), 0).Character.Combat.CurrentMovement);
+        Assert.Equal(12, Moved(Hero(items: [Worn(Armor, 500, equipped: false)])).Combat.CurrentMovement);
+        Assert.Equal(12, Moved(Hero(items: [Worn(Dagger, 500)])).Combat.CurrentMovement);
     }
 
     // Line 793: the load past the allowance slows it. Strength 10 has no allowance.
     [Fact]
     public void AHeavyLoadSlowsTheCharacter()
     {
-        var result = CharacterMovement.Recalculate(Hero(encumbrance: 700), Table(), 0);
+        var hero = Hero(encumbrance: 700);
+        var rate = CharacterMovement.Recalculate(hero, Table(), 0);
 
-        Assert.Equal(9, result.Character.Combat.CurrentMovement);
+        Assert.Equal(9, hero.Combat.CurrentMovement);
     }
 
     // Lines 794-799: haste doubles, slowness halves and magic boots double, in that order.
@@ -123,10 +126,11 @@ public sealed class CharacterMovementTests
     [InlineData(new[] { EffectKind.Hasted, EffectKind.MagicBoots }, 48)]
     public void HasteSlownessAndBootsChangeTheMovement(EffectKind[] effects, int expected)
     {
-        var result = CharacterMovement.Recalculate(Hero(movement: 12, effects: effects), Table(), 0);
+        var hero = Hero(movement: 12, effects: effects);
+        var rate = CharacterMovement.Recalculate(hero, Table(), 0);
 
-        Assert.Equal(expected, result.Character.Combat.CurrentMovement);
-        Assert.Equal(expected * 2, result.Rate);
+        Assert.Equal(expected, hero.Combat.CurrentMovement);
+        Assert.Equal(expected * 2, rate);
     }
 
     // Lines 801-807: the party's modifier is added for the party's side only, before the rate doubles.
@@ -135,19 +139,27 @@ public sealed class CharacterMovementTests
     [InlineData(1, 3, 24)]
     public void ThePartysModifierAppliesToThePartyOnly(int side, int modifier, int expected)
     {
-        var result = CharacterMovement.Recalculate(Hero(side: (sbyte)side), Table(), (byte)modifier);
+        var hero = Hero(side: (sbyte)side);
+        var rate = CharacterMovement.Recalculate(hero, Table(), (byte)modifier);
 
-        Assert.Equal(expected, result.Rate);
-        Assert.Equal(12, result.Character.Combat.CurrentMovement);
+        Assert.Equal(expected, rate);
+        Assert.Equal(12, hero.Combat.CurrentMovement);
     }
 
     // The source's Byte arithmetic wraps: 200 doubles to 144 and the rate doubles again to 32.
     [Fact]
     public void TheArithmeticWrapsAsAByteDoes()
     {
-        var result = CharacterMovement.Recalculate(Hero(movement: 200, effects: EffectKind.Hasted), Table(), 0);
+        var hero = Hero(movement: 200, effects: EffectKind.Hasted);
+        var rate = CharacterMovement.Recalculate(hero, Table(), 0);
 
-        Assert.Equal(144, result.Character.Combat.CurrentMovement);
-        Assert.Equal(32, result.Rate);
+        Assert.Equal(144, hero.Combat.CurrentMovement);
+        Assert.Equal(32, rate);
+    }
+
+    private static DeathKnightsCharacter Moved(DeathKnightsCharacter character)
+    {
+        CharacterMovement.Recalculate(character, Table(), 0);
+        return character;
     }
 }

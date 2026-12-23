@@ -28,13 +28,13 @@ public static class ItemRules
     // SOURCE DEFECT: viewchar.pas JoinItem tests `current^.charges = current^.charges`, `current^.effect = current^.effect` and `current^.special =
     // current^.special`, which always hold, where it means to compare them with the destination's; so stacks differing in those still
     // merge. Kept.
-    public static DeathKnightsCharacter JoinItem(DeathKnightsCharacter character, Item destination)
+    public static void JoinItem(DeathKnightsCharacter character, Item destination)
     {
         var items = character.Items.ToList();
         var destinationIndex = items.FindIndex(item => ReferenceEquals(item, destination));
         if (destinationIndex < 0)
         {
-            return character;
+            return;
         }
 
         unchecked
@@ -61,18 +61,18 @@ public static class ItemRules
                 }
                 else
                 {
-                    items[destinationIndex] = items[destinationIndex] with { Quantity = 255 };
+                    items[destinationIndex].Quantity = 255;
                     var left = (byte)(current.Quantity - (255 - quantity));
-                    items[currentIndex] = current with { Quantity = left };
+                    current.Quantity = left;
                     quantity = left;
                     destinationIndex = currentIndex;
                 }
             }
 
-            items[destinationIndex] = items[destinationIndex] with { Quantity = (byte)quantity };
+            items[destinationIndex].Quantity = (byte)quantity;
         }
 
-        return character with { Items = items };
+        character.Items = items;
     }
 
     /// <summary>
@@ -80,19 +80,20 @@ public static class ItemRules
     /// the character unchanged, when there is no half ("Can't halve that").
     /// </summary>
     // Unimplemented: the "Can't halve that" message (CharHlp.PrintBottomLine); the slot pool and heap allocation of the new item.
-    public static (DeathKnightsCharacter Character, bool Halved) HalveItem(DeathKnightsCharacter character, Item item)
+    public static bool HalveItem(DeathKnightsCharacter character, Item item)
     {
         var index = character.Items.ToList().FindIndex(other => ReferenceEquals(other, item));
         var half = (byte)(item.Quantity / 2);
         if (index < 0 || half == 0)
         {
-            return (character, false);
+            return false;
         }
 
         var items = character.Items.ToList();
-        items[index] = item with { Quantity = (byte)(item.Quantity - half) };
         items.Insert(index + 1, item with { Quantity = half, Equipped = false });
-        return (character with { Items = items }, true);
+        item.Quantity = (byte)(item.Quantity - half);
+        character.Items = items;
+        return true;
     }
 
     /// <summary>
@@ -122,7 +123,7 @@ public static class ItemRules
     public static bool CannotCarryItem(
         DeathKnightsCharacter character, bool mayStack, Item item, BaseItemTable table, byte partyMoveModifier)
     {
-        character = CharacterStats.Recalculate(character, table, partyMoveModifier).Character;
+        CharacterStats.Recalculate(character, table, partyMoveModifier);
         var duplicate = false;
         if (item.Quantity > 0 && mayStack)
         {

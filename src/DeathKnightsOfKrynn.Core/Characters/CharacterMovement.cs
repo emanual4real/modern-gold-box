@@ -4,11 +4,6 @@ using ModernGoldBox.Core.Magic;
 
 namespace DeathKnightsOfKrynn.Core.Characters;
 
-/// <summary>What <see cref="CharacterMovement.Recalculate"/> works out.</summary>
-/// <param name="Rate">What CharHlp.RecalcMovement returns and GDVars.movementRate holds: twice the movement, in half steps.</param>
-/// <param name="Character">The character with <c>currentMovement</c> set, which the source sets as a side effect.</param>
-public sealed record MovementResult(byte Rate, DeathKnightsCharacter Character);
-
 /// <summary>charhlp.pas (DKK): TranslatedStrength, WeightAllowance, ArmorMoveAdjust, EncumbranceAdjust and RecalcMovement.</summary>
 public static class CharacterMovement
 {
@@ -58,7 +53,8 @@ public static class CharacterMovement
     /// <param name="partyMoveModifier">zone1^.modPartyMove (the byte at $7F72).</param>
     // The load is the character's stored encumbrance, which CharHlp.RecalcStats works out; that routine is not ported.
     // The source's arithmetic is on Bytes with range checks off, so doubling wraps at 256.
-    public static MovementResult Recalculate(DeathKnightsCharacter character, BaseItemTable table, byte partyMoveModifier)
+    /// <returns>What CharHlp.RecalcMovement returns and GDVars.movementRate holds: twice the movement, in half steps. The character's <c>currentMovement</c> is set, as the source does as a side effect.</returns>
+    public static byte Recalculate(DeathKnightsCharacter character, BaseItemTable table, byte partyMoveModifier)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(table);
@@ -97,7 +93,8 @@ public static class CharacterMovement
             }
 
             rate = (byte)(rate * 2);
-            return new MovementResult(rate, character with { Combat = character.Combat with { CurrentMovement = current } });
+            character.Combat = character.Combat with { CurrentMovement = current };
+            return rate;
         }
     }
 

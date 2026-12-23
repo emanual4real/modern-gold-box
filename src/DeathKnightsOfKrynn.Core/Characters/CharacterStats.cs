@@ -4,11 +4,6 @@ using DeathKnightsOfKrynn.Core.Items;
 
 namespace DeathKnightsOfKrynn.Core.Characters;
 
-/// <summary>What <see cref="CharacterStats.Recalculate"/> works out: the character, and GDVars.equippedWeight.</summary>
-/// <param name="Character">The character with its derived figures set.</param>
-/// <param name="EquippedWeight">The weight of what is readied (GDVars.equippedWeight), a Word.</param>
-public sealed record StatsResult(DeathKnightsCharacter Character, ushort EquippedWeight);
-
 /// <summary>
 /// charhlp.pas (DKK): RecalcStats (693-784) with the routines it calls: DexterityArmorAdjustment (836-850),
 /// StrToHitAdjust (888-904), StrDamageAdjust (906-924), WeaponAdjust (338-374) and AddItemArmorAdjust (407-438).
@@ -89,7 +84,8 @@ public static class CharacterStats
     // The source's loop that calls ArmorMoveAdjust on each readied item (charhlp.pas:757-763) only sets
     // currentMovement, which RecalcMovement then sets again, so it is not repeated.
     // The arithmetic is on Bytes, ShortInts and Words with range checks off, so every step wraps.
-    public static StatsResult Recalculate(DeathKnightsCharacter character, BaseItemTable table, byte partyMoveModifier)
+    /// <returns>GDVars.equippedWeight, a Word. The character is changed in place.</returns>
+    public static ushort Recalculate(DeathKnightsCharacter character, BaseItemTable table, byte partyMoveModifier)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(table);
@@ -170,26 +166,20 @@ public static class CharacterStats
             }
 
             var rear = (byte)(adjustments[4] + adjustments[2] + adjustments[3] - 1 - 1);
-            var rebuilt = character with
+            character.Encumbrance = encumbrance;
+            character.ItemCount = (byte)character.Items.Count;
+            character.Combat = combat with
             {
-                Encumbrance = encumbrance,
-                ItemCount = (byte)character.Items.Count,
-                Combat = combat with
-                {
-                    HandsEquipped = slots.HandsEquipped,
-                    Current = current,
-                    SaveBonus = saveBonus,
-                    FrontArmorClass = ArmorClassOffset - armorClass,
-                    RearArmorClass = ArmorClassOffset - rear,
-                    AdjustedThac0 = thac0,
-                },
+                HandsEquipped = slots.HandsEquipped,
+                Current = current,
+                SaveBonus = saveBonus,
+                FrontArmorClass = ArmorClassOffset - armorClass,
+                RearArmorClass = ArmorClassOffset - rear,
+                AdjustedThac0 = thac0,
             };
-            var movement = CharacterMovement.Recalculate(rebuilt, table, partyMoveModifier);
-            var result = movement.Character with
-            {
-                Combat = movement.Character.Combat with { CurrentMovement = (byte)(movement.Rate / 2) },
-            };
-            return new StatsResult(result, equippedWeight);
+            var rate = CharacterMovement.Recalculate(character, table, partyMoveModifier);
+            character.Combat = character.Combat with { CurrentMovement = (byte)(rate / 2) };
+            return equippedWeight;
         }
     }
 

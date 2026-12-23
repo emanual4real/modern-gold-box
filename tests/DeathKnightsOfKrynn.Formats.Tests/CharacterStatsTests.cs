@@ -114,12 +114,12 @@ public sealed class CharacterStatsTests
             Money = new Money(5, 6, 7),
         };
 
-        var result = CharacterStats.Recalculate(hero, Table(), 0);
+        var equippedWeight = CharacterStats.Recalculate(hero, Table(), 0);
 
-        Assert.Equal(2, result.Character.ItemCount);
-        Assert.Equal(30 + 30 + 18, result.Character.Encumbrance);
-        Assert.Equal(30, result.EquippedWeight);
-        Assert.Equal(1, result.Character.Combat.HandsEquipped);
+        Assert.Equal(2, hero.ItemCount);
+        Assert.Equal(30 + 30 + 18, hero.Encumbrance);
+        Assert.Equal(30, equippedWeight);
+        Assert.Equal(1, hero.Combat.HandsEquipped);
     }
 
     // Lines 740-744: without a weapon the Strength bonuses go on THAC0 and the unarmed damage.
@@ -128,7 +128,7 @@ public sealed class CharacterStatsTests
     {
         var hero = Hero(strength: 17);
 
-        var combat = CharacterStats.Recalculate(hero, Table(), 0).Character.Combat;
+        var combat = Recalculated(hero).Combat;
 
         Assert.Equal(21, combat.AdjustedThac0);
         Assert.Equal(1, combat.Current[0].Modifier);
@@ -140,7 +140,7 @@ public sealed class CharacterStatsTests
     {
         var hero = Hero(strength: 17, items: [It(Sword, plus: 2)]);
 
-        var combat = CharacterStats.Recalculate(hero, Table(), 0).Character.Combat;
+        var combat = Recalculated(hero).Combat;
 
         Assert.Equal(20 + 1 + 2, combat.AdjustedThac0);
         Assert.Equal(1 + 2, combat.Current[0].Modifier);
@@ -154,7 +154,7 @@ public sealed class CharacterStatsTests
     {
         var hero = Hero(race: Race.Kender, items: [It(Hoopak)]);
 
-        var combat = CharacterStats.Recalculate(hero, Table(), 0).Character.Combat;
+        var combat = Recalculated(hero).Combat;
 
         Assert.Equal(22, combat.AdjustedThac0);
         Assert.Equal(0, combat.Current[0].Modifier);
@@ -167,7 +167,7 @@ public sealed class CharacterStatsTests
         // are the stored bytes; the character holds 60 minus them.
         var hero = Hero(armorClass: 60, items: [It(Mail, plus: 1), It(Shield), It(Ring, plus: 2, save: 1)]);
 
-        var result = CharacterStats.Recalculate(hero, Table(), 0).Character;
+        var result = Recalculated(hero);
 
         Assert.Equal(60 - (6 + 2), result.Combat.FrontArmorClass);
         Assert.Equal(60 - (6 + 0 + 0 - 2), result.Combat.RearArmorClass);
@@ -179,7 +179,7 @@ public sealed class CharacterStatsTests
     {
         var hero = Hero(armorClass: 60 - 5, items: [It(Ring, plus: 2)]);
 
-        var result = CharacterStats.Recalculate(hero, Table(), 0).Character;
+        var result = Recalculated(hero);
 
         Assert.Equal(60 - (5 + 2), result.Combat.FrontArmorClass);
         Assert.Equal(60 - (5 + 0 + 2 - 2), result.Combat.RearArmorClass);
@@ -188,7 +188,7 @@ public sealed class CharacterStatsTests
     [Fact]
     public void DexterityAddsToTheArmorClass()
     {
-        var result = CharacterStats.Recalculate(Hero(dexterity: 16, armorClass: 60 - 3), Table(), 0).Character;
+        var result = Recalculated(Hero(dexterity: 16, armorClass: 60 - 3));
 
         Assert.Equal(60 - (3 + 2), result.Combat.FrontArmorClass);
     }
@@ -197,8 +197,14 @@ public sealed class CharacterStatsTests
     [Fact]
     public void MovementIsTheRecalculatedMovement()
     {
-        var result = CharacterStats.Recalculate(Hero(), Table(), 0).Character;
+        var result = Recalculated(Hero());
 
         Assert.Equal(12, result.Combat.CurrentMovement);
+    }
+
+    private static DeathKnightsCharacter Recalculated(DeathKnightsCharacter character)
+    {
+        CharacterStats.Recalculate(character, Table(), 0);
+        return character;
     }
 }

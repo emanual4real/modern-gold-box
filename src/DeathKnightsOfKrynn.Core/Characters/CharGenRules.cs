@@ -187,8 +187,10 @@ public static class CharGenRules
             }
         }
 
-        character = CharacterStats.Recalculate(character with { Items = items }, table, partyMoveModifier).Character;
-        return character with { ItemCount = 3 };
+        character = character with { Items = items };
+        CharacterStats.Recalculate(character, table, partyMoveModifier);
+        character.ItemCount = 3;
+        return character;
     }
 
     /// <summary>chargen.pas:KnightPromotionMenu (1914-): what the petition for the next order finds for a knight of the Crown (1) or the Sword (2).</summary>

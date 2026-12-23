@@ -269,7 +269,7 @@ internal sealed class FightAiServices(
     // Without the ITEMS table the character's own movement is doubled, as the last line of RecalcMovement does.
     public byte RecalcMovement(RoundCreature creature) => table is null
         ? (byte)Math.Min(255, creature.Character.Combat.CurrentMovement * 2)
-        : CharacterMovement.Recalculate(creature.Character, table, partyMoveModifier).Rate;
+        : CharacterMovement.Recalculate(creature.Character, table, partyMoveModifier);
 
     // effhndlr/fxengine.pas:PutOutOfPlayWithStatus (704-722) without the display and the arena upkeep.
     // Unimplemented: the map view and FxEngine.RemoveEffectsHp0.
@@ -532,7 +532,7 @@ internal sealed class FightAiServices(
     {
         if (table is not null)
         {
-            creature.Character = CharacterStats.Recalculate(creature.Character, table, partyMoveModifier).Character;
+            CharacterStats.Recalculate(creature.Character, table, partyMoveModifier);
         }
     }
 

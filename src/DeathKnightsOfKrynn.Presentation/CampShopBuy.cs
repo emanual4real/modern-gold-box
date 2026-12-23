@@ -65,7 +65,7 @@ public sealed partial class CampMenu
             var item = state.TreasureItems[coinResult];
             var character = state.Current!;
             var pool = Pool();
-            var result = ShopRules.Buy(ref character, pool, item, state.PriceLevel, state.BaseItems!, state.PartyMoveModifier);
+            var result = ShopRules.Buy(character, pool, item, state.PriceLevel, state.BaseItems!, state.PartyMoveModifier);
             switch (result)
             {
                 case BuyResult.Overloaded:

@@ -121,11 +121,9 @@ public sealed class CreatureEquipment : IEquipmentServices
     /// <summary>charhlp.pas:RecalcStats, then the refresh of the equipped[] cache that it makes.</summary>
     public void RecalcStats()
     {
-        var result = CharacterStats.Recalculate(creature.Character, table, partyMoveModifier);
-        creature.Character = result.Character;
-        EquippedWeight = result.EquippedWeight;
-        handsEquipped = result.Character.Combat.HandsEquipped;
-        Refresh(result.Character);
+        EquippedWeight = CharacterStats.Recalculate(creature.Character, table, partyMoveModifier);
+        handsEquipped = creature.Character.Combat.HandsEquipped;
+        Refresh(creature.Character);
     }
 
     /// <summary>viewchar.pas:ToggleReadyItem (610-678).</summary>

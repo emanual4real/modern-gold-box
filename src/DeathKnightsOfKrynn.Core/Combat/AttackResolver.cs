@@ -515,7 +515,7 @@ public sealed class AttackResolver(
 
     // charhlp.pas:RecalcStats on a creature in the fight.
     private void RecalcStats(RoundCreature creature) =>
-        creature.Character = CharacterStats.Recalculate(creature.Character, table, partyMoveModifier).Character;
+        CharacterStats.Recalculate(creature.Character, table, partyMoveModifier);
 
     private static byte RawArmorClass(int shown) => unchecked((byte)(ArmorClassOffset - shown));
 
