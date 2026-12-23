@@ -461,7 +461,9 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
         try
         {
             var character = creature.Character;
-            return partyMember
+            // saveload.pas:811-816: a party member whose NPC value is a non-player (bit 7) has the CPIC icon of its creature, not a
+            // character's head and body.
+            return partyMember && character.Identity.Npc < 0x80
                 ? graphics.LoadCharIcon(character.Appearance.IconHead, character.Appearance.IconBody, character.Appearance.IconSize, character.Appearance.IconColors)
                 : graphics.LoadMonsterIcon(character.Identity.CreatureId);
         }

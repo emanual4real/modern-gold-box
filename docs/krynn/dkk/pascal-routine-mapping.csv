@@ -359,7 +359,7 @@ eclvm,EclClock,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:
 eclvm,EclPrintReturn,Implemented,ScriptMachine; ScriptPlayer,ScriptMachineTests; ScriptPlayerTests,origin source/death-knights-of-krynn/src/eclvm.pas:138,Shown by ScriptPlayer in the message window.
 eclvm,EclClearBox,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:141,
 eclvm,EclWho,Not started,,,origin source/death-knights-of-krynn/src/eclvm.pas:145,
-eclvm,EclAddNpc,Partial,ScriptMachine.AddNpc,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:149,"The NPC joins the party with its morale and order slot, its class values and item figures recalculated; the host redraws the party. The combat icon (CPIC) is unported."
+eclvm,EclAddNpc,Partial,ScriptMachine.AddNpc,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:149,"The NPC joins the party with its morale and order slot, its class values and item figures recalculated; the host redraws the party. The combat icon is CombatView.LoadIcon (CPIC for an NPC)."
 eclvm,EclSpell,Implemented,ScriptMachine.FindSpell,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:153,"Tests derived from eclvm.pas:1318-1355. Reads the party from ScriptMachine.Party; the healing branch of script 36 that follows a found spell has not been run."
 eclvm,EclCall,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:157,Redraw and move-forward calls; the others are passed to the host.
 eclvm,EclDump,Partial,ScriptMachine.RemoveCurrent,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclvm.pas:161,"Tests derived from eclvm.pas:1445-1451 and chargen.pas:1284-1311. Unimplemented: the party redraw and freeing the icon."
