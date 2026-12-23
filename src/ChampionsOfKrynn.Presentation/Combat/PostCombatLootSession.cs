@@ -32,7 +32,8 @@ public sealed class PostCombatLootSession
         Party party,
         PostCombatLoot loot,
         BaseItemCatalog? itemCatalog = null,
-        IRandom? random = null)
+        IRandom? random = null,
+        Krynn.Core.Moons.IRobeMoonSource? moon = null)
     {
         this.party =
             party ?? throw new ArgumentNullException(nameof(party));
@@ -43,7 +44,7 @@ public sealed class PostCombatLootSession
         var recalculation = itemCatalog is null
             ? null
             : new EquipmentRecalculationService(itemCatalog);
-        castSpell = new(random, statsRecalculation: recalculation);
+        castSpell = new(random, statsRecalculation: recalculation, moon: moon);
         if (itemCatalog is not null)
         {
             shop = new(

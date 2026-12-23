@@ -166,7 +166,7 @@ public sealed class EclCombatEventHandler : IEclEventHandler
             }));
         LastTerrain = combat.Terrain;
         var coordinator = new CombatEncounterCoordinator(
-            new CombatAttackCommand(random),
+            new CombatAttackCommand(random, combat.RobeMoon),
             ammunition: combatant =>
                 readiedItemQuery?.FindDamagingRangedWeapon(
                     combatant.Character));

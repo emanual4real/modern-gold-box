@@ -85,7 +85,8 @@ public sealed class MonoGamePostCombat : IDisposable
         bool withholdExperience = false,
         PostCombatLoot? pendingTreasure = null,
         (int First, int Second, int Third) topJunctions = default,
-        byte gameDelay = 0)
+        byte gameDelay = 0,
+        Krynn.Core.Moons.IRobeMoonSource? moon = null)
     {
         baseItems = itemCatalog;
         this.topJunctions = topJunctions;
@@ -99,7 +100,8 @@ public sealed class MonoGamePostCombat : IDisposable
             itemCatalog: itemCatalog,
             withholdExperience: withholdExperience,
             pendingTreasure: pendingTreasure,
-            gameDelay: gameDelay);
+            gameDelay: gameDelay,
+            moon: moon);
         LoadPicture();
         viewToast.Reset();
         input.Reset(keyboard.GetPressedKeys());
@@ -119,7 +121,8 @@ public sealed class MonoGamePostCombat : IDisposable
         bool withholdExperience = false,
         PostCombatLoot? pendingTreasure = null,
         (int First, int Second, int Third) topJunctions = default,
-        byte gameDelay = 0)
+        byte gameDelay = 0,
+        Krynn.Core.Moons.IRobeMoonSource? moon = null)
     {
         ArgumentNullException.ThrowIfNull(party);
         var combatants = party.Members
@@ -150,7 +153,8 @@ public sealed class MonoGamePostCombat : IDisposable
             withholdExperience,
             pendingTreasure,
             topJunctions,
-            gameDelay);
+            gameDelay,
+            moon);
     }
 
     public void Reset()

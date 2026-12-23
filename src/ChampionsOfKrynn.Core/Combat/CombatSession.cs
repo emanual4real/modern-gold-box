@@ -2404,7 +2404,7 @@ public sealed class CombatSession
             // (effhndlr.pas:695).
             if (wielder.Target is { } paralyzeTargetId)
             {
-                new CombatPostHitEffectService(random)
+                new CombatPostHitEffectService(random, RobeMoon)
                     .TryParalyzeTarget(Find(paralyzeTargetId), wielder.Character);
             }
             return true;
@@ -2465,7 +2465,7 @@ public sealed class CombatSession
             // (effhndlr.pas:695).
             if (wielder.Target is { } ghoulTargetId)
             {
-                new CombatPostHitEffectService(random)
+                new CombatPostHitEffectService(random, RobeMoon)
                     .ApplyGhoulParalysis(Find(ghoulTargetId), wielder.Character);
             }
             return true;

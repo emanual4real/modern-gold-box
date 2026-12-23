@@ -111,6 +111,8 @@ public sealed class MonoGameExploration
     public BaseItemCatalog? ItemCatalog => itemCatalog;
     public byte CombatGameDelay =>
         session?.CombatGameDelay ?? 0;
+
+    public Krynn.Core.Moons.IRobeMoonSource? RobeMoon => session?.RobeMoon;
     public (int First, int Second, int Third) TopJunctions =>
         session?.TopJunctions ?? (0, 0, 0);
     /// <summary>The game clock combat advances (combat.pas:373).</summary>

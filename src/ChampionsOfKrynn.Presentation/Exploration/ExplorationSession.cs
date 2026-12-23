@@ -105,6 +105,9 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     // entry (and anything it paused for) has ended.
     private bool loopEntryPending;
 
+    /// <summary>The world's robe moon phases (charhlp.pas:1501-1508), or null before a world is loaded.</summary>
+    public Krynn.Core.Moons.IRobeMoonSource? RobeMoon => worldState;
+
     public byte CombatGameDelay =>
         worldState?.GameDelay ?? 0;
 

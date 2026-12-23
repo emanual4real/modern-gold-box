@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
@@ -14,9 +15,12 @@ public sealed class CombatAttackCommand
     private readonly IRandom random;
     internal IRandom Random => random;
 
-    public CombatAttackCommand(IRandom random)
+    private readonly IRobeMoonSource? moon;
+
+    public CombatAttackCommand(IRandom random, IRobeMoonSource? moon = null)
     {
         this.random = random ?? throw new ArgumentNullException(nameof(random));
+        this.moon = moon;
     }
 
     public CombatAttackResult Execute(
@@ -1273,7 +1277,7 @@ public sealed class CombatAttackCommand
         // condition 9. Effect 99 protects through that save, which
         // condition 12 sets to 100 (effhndlr.pas:1946-1951).
         ArgumentNullException.ThrowIfNull(defender);
-        if (new SavingThrowService(random).Roll(
+        if (new SavingThrowService(random, moon).Roll(
             defender,
             0,
             0,
@@ -1527,7 +1531,7 @@ public sealed class CombatAttackCommand
         if (outcome.Damage.Applied > 0 && defender.IsInPlay)
         {
             targetParalyzed =
-                new CombatPostHitEffectService(random).Apply(
+                new CombatPostHitEffectService(random, session.RobeMoon).Apply(
                     session,
                     attacker,
                     defender,

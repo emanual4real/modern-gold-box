@@ -674,6 +674,34 @@ public sealed class CombatAttackCommandTests
         Assert.True(defender.Character.HasEffect(KnownEffectIds.Paralyzed));
     }
 
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(0, true)]
+    public void ParalyzeSaveUsesTheRobeMoon(byte phase, bool paralyzed)
+    {
+        // fxengine.pas:601-607: a mage of a robe order saves one lower in moon phase 0.
+        var mage = new Character(
+            new CharacterIdentity(new(7), "Mage", Race.Human, CharacterClass.Mage, 0, 0)
+            {
+                RobeOrder = 1,
+            },
+            new(),
+            new())
+        {
+            CurrentHitPoints = 10,
+            MaximumHitPoints = 10,
+        };
+        mage.Progression.SetClassLevel(5, 3);
+        mage.SavingThrows.Set(0, 10);
+
+        var applied = new CombatAttackCommand(
+                new FixedRandom(10),
+                new Krynn.Core.Moons.FuncRobeMoonSource(_ => phase))
+            .TryParalyzeTarget(mage, 100);
+
+        Assert.Equal(paralyzed, applied);
+    }
+
     [Fact]
     public void EffectNinetyNineSavesParalysisThroughTheSaveRoll()
     {

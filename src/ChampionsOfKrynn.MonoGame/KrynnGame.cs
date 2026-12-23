@@ -240,7 +240,8 @@ public sealed class KrynnGame : GoldBoxHost
                     exploration.CombatWithholdsExperience,
                     exploration.ConsumeCombatTreasure(),
                     exploration.TopJunctions,
-                    exploration.CombatGameDelay);
+                    exploration.CombatGameDelay,
+                    exploration.RobeMoon);
                 combat.Reset();
             }
             return;
@@ -415,7 +416,8 @@ public sealed class KrynnGame : GoldBoxHost
                     exploration.CombatWithholdsExperience,
                     exploration.ConsumeCombatTreasure(),
                     exploration.TopJunctions,
-                    exploration.CombatGameDelay);
+                    exploration.CombatGameDelay,
+                    exploration.RobeMoon);
                 return;
             }
             if (exploration.CombatRequested)

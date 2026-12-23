@@ -75,7 +75,8 @@ public sealed class PostCombatScreenSession
         bool withholdExperience = false,
         PostCombatLoot? pendingTreasure = null,
         byte gameDelay = 0,
-        IRandom? random = null)
+        IRandom? random = null,
+        Krynn.Core.Moons.IRobeMoonSource? moon = null)
     {
         this.party =
             party ?? throw new ArgumentNullException(nameof(party));
@@ -185,7 +186,8 @@ public sealed class PostCombatScreenSession
             party,
             loot,
             itemCatalog,
-            random);
+            random,
+            moon);
         // Intentional deviation, as in the shop: a bottom-line message
         // stays at least ShopScreenSession.MinimumMessageSeconds.
         messageSeconds = Math.Max(

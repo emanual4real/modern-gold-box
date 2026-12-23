@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
@@ -10,11 +11,13 @@ public sealed class CombatPostHitEffectService
     private readonly IRandom random;
     private readonly SavingThrowService savingThrows;
 
-    public CombatPostHitEffectService(IRandom random)
+    public CombatPostHitEffectService(
+        IRandom random,
+        IRobeMoonSource? moon = null)
     {
         this.random = random ??
             throw new ArgumentNullException(nameof(random));
-        savingThrows = new(random);
+        savingThrows = new(random, moon);
     }
 
     public bool Apply(

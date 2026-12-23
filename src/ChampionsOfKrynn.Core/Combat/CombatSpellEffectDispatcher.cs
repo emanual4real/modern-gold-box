@@ -526,7 +526,7 @@ public sealed class CombatSpellEffectDispatcher
                 profile,
                 casterLevel);
             var attackRoll = spell is { RangeBase: 255 }
-                ? new CombatAttackCommand(random)
+                ? new CombatAttackCommand(random, session.RobeMoon)
                 : null;
             var applications = new ResolveSpellService(
                 random,
@@ -619,7 +619,7 @@ public sealed class CombatSpellEffectDispatcher
         if (spell is { RangeBase: 255 } &&
             profile.EffectKind == CombatSpellEffectKind.Damage)
         {
-            var attack = new CombatAttackCommand(random);
+            var attack = new CombatAttackCommand(random, session.RobeMoon);
             var applications = new ResolveSpellService(
                 random,
                 (_, defender) => attack.RollSpellHit(
@@ -1550,7 +1550,7 @@ public sealed class CombatSpellEffectDispatcher
             profile,
             casterLevel);
         var attackRoll = spell.RangeBase == 255
-            ? new CombatAttackCommand(random)
+            ? new CombatAttackCommand(random, session.RobeMoon)
             : null;
         var resolver = new ResolveSpellService(
             random,
