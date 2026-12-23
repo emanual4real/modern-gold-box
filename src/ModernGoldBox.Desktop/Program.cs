@@ -75,7 +75,8 @@ else if (game?.Id == GameCatalog.DeathKnightsOfKrynn.Id)
             Sound: DkkSoundMode(),
             Music: DkkMusicCard(),
             SkipIntro: args.Contains("--skip-intro"),
-            SkipCopyProtection: SkipsCopyProtection()));
+            SkipCopyProtection: SkipsCopyProtection(),
+            ForeignImporters: [new ModernGoldBox.Import.ChampionsPartyImporter()]));
 }
 return 0;
 

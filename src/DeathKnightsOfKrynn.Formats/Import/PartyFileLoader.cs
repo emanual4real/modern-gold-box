@@ -1,16 +1,15 @@
 using DeathKnightsOfKrynn.Core.Characters;
 using System.Text.Json;
-using ChampionsOfKrynn.Formats.Characters;
-using ChampionsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Formats.Characters;
 using ModernGoldBox.Formats;
 
 namespace DeathKnightsOfKrynn.Formats.Import;
 
 /// <summary>
-/// Reads a party from the port's JSON files: a Champions of Krynn slot save, a
-/// Champions of Krynn or Death Knights of Krynn character file, or a folder of
-/// character files. Champions of Krynn's records are converted.
+/// Reads a party from the port's JSON files: a slot save or a character file of
+/// a game the host supplied an <see cref="IForeignPartyImporter"/> for (Champions
+/// of Krynn), a Death Knights of Krynn character file, or a folder of character
+/// files. Other games' records are converted.
 /// </summary>
 // The party limits of chargen.pas (DKK) add character (six player
 // characters, eight members, three rangers, no duplicate) apply in file order;
@@ -19,7 +18,10 @@ public sealed class PartyFileLoader
 {
     private const long MaximumFileBytes = 4 * 1024 * 1024;
 
-    private readonly ChampionsCharacterImporter importer = new();
+    private readonly IReadOnlyList<IForeignPartyImporter> foreign;
+
+    /// <param name="foreign">The importers for other games' files; none reads only Death Knights of Krynn's own.</param>
+    public PartyFileLoader(IEnumerable<IForeignPartyImporter>? foreign = null) => this.foreign = foreign?.ToArray() ?? [];
 
     public ImportedParty Load(string path)
     {
@@ -40,14 +42,14 @@ public sealed class PartyFileLoader
         }
         var data = File.ReadAllBytes(file);
         var (format, game) = Header(data);
-        if (format == SaveEnvelope.SaveFormat && game == KrynnSaveFileCodec.GameId)
+        var importer = foreign.FirstOrDefault(candidate => candidate.GameId == game);
+        if (importer is not null && format == SaveEnvelope.SaveFormat)
         {
-            return importer.ImportParty(new KrynnSaveFileCodec().Read(data));
+            return importer.ImportSave(data);
         }
-        if (format == SaveEnvelope.CharacterFormat && game == KrynnSaveFileCodec.GameId)
+        if (importer is not null && format == SaveEnvelope.CharacterFormat)
         {
-            var imported = importer.ImportCharacter(new KrynnCharacterFileCodec().Read(data));
-            return new([imported], [], 0);
+            return new([importer.ImportCharacter(data)], [], 0);
         }
         if (format == SaveEnvelope.CharacterFormat && game == DeathKnightsCharacterFileCodec.GameId)
         {

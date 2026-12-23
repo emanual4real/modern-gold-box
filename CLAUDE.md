@@ -41,9 +41,12 @@ use `docs/PLAN.md` as the authoritative source for current project direction.
   Move code down a layer when the games above it are shown to need it: into
   `Krynn.*` when two Krynn games need it, into `ModernGoldBox.*` when it has no
   Krynn assumption.
-- Existing exception, to be removed: `DeathKnightsOfKrynn.Formats` still
-  references `ChampionsOfKrynn.Formats` (the CoK character import). Do not add
-  new game-to-game references.
+- Hosts that join games on purpose may reference several: `ModernGoldBox.Desktop`,
+  `ModernGoldBox.App` and `ModernGoldBox.Import`, the bridge that converts one
+  game's files for another (CoK characters for DKK). A game reaches the bridge
+  only through an interface it defines (`IForeignPartyImporter`), which the host
+  supplies. `ProjectReferenceRulesTests` checks these rules on the project files.
+  Test projects may use the bridge to build characters.
 
 ## Layers and overrides
 
@@ -105,6 +108,8 @@ Keep the projects independent:
 - `src/ModernGoldBox.Desktop/`: the application: startup screen, `--game`, and
   `appsettings.json`.
 - `src/ModernGoldBox.App/`: developer CLI host (`--dev` party-save editor).
+- `src/ModernGoldBox.Import/`: the bridge that reads one game's party and character
+  files for another (`ChampionsPartyImporter`, CoK to DKK).
 - `src/ChampionsOfKrynn.Core/`: game-specific deterministic state and rules.
 - `src/ChampionsOfKrynn.Formats/`: game-specific records and formats.
 - `src/ChampionsOfKrynn.Audio/`: game-specific sound: the sound-card choice

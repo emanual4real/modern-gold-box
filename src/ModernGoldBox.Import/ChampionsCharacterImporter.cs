@@ -5,27 +5,10 @@ using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Items;
+using DeathKnightsOfKrynn.Formats.Import;
 using ModernGoldBox.Core.Magic;
 
-namespace DeathKnightsOfKrynn.Formats.Import;
-
-/// <summary>An imported character and what the import changed or dropped.</summary>
-public sealed record ImportedCharacter(
-    DeathKnightsCharacter Character,
-    IReadOnlyList<string> Changes);
-
-/// <summary>
-/// The members and vault funds taken from a CoK slot save, and the names of
-/// the NPCs that were left behind.
-/// </summary>
-public sealed record ImportedParty(
-    IReadOnlyList<ImportedCharacter> Members,
-    IReadOnlyList<string> LeftBehind,
-    ushort VaultFunds)
-{
-    /// <summary>Characters the party limits refused (see <see cref="PartyLimits"/>), with the reason.</summary>
-    public IReadOnlyList<(string Name, AddToPartyResult Reason)> Refused { get; init; } = [];
-}
+namespace ModernGoldBox.Import;
 
 /// <summary>
 /// Converts Champions of Krynn's JSON characters to Death Knights of Krynn
@@ -45,7 +28,7 @@ public sealed record ImportedParty(
 /// engine, out of a fight.
 ///
 /// The party limits of chargen.pas (DKK) add character are applied by
-/// <see cref="DeathKnightsOfKrynn.Formats.Import.PartyFileLoader"/> (PartyLimits).
+/// <see cref="PartyFileLoader"/> (PartyLimits).
 /// </remarks>
 public sealed class ChampionsCharacterImporter
 {
@@ -257,7 +240,7 @@ public sealed class ChampionsCharacterImporter
         var creature = new RoundCreature(character);
         var arena = new CombatArena(new byte[CombatArena.Width * CombatArena.Height]);
         var state = new CombatState(arena, [], [], [], []) { InCombat = false };
-        var engine = new Scripting.FightAiServices([creature], state, table, 0, 0, 0, new SystemRandom()).Effects;
+        var engine = new DeathKnightsOfKrynn.Formats.Scripting.FightAiServices([creature], state, table, 0, 0, 0, new SystemRandom()).Effects;
         engine.RecalcAbility(creature, 0);
         return creature.Character;
     }

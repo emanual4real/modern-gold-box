@@ -11,6 +11,7 @@ namespace DeathKnightsOfKrynn.MonoGame;
 
 /// <summary>What the player asked for on the command line.</summary>
 /// <param name="PartyPath">A party, character file or folder to import (Champions of Krynn's JSON works).</param>
+/// <param name="ForeignImporters">Readers for other games' party and character files, supplied by the host (Champions of Krynn's JSON); none reads only this game's own.</param>
 /// <param name="LoadPath">A saved game to continue.</param>
 /// <param name="SaveDirectory">Where F5 writes saves.</param>
 /// <param name="SkipIntro">A testing aid, not source behavior: start in the game without the title pictures and credits (--skip-intro).</param>
@@ -24,7 +25,8 @@ public sealed record DkkOptions(
     ModernGoldBox.Emulation.Audio.Effects.SoundMode Sound = ModernGoldBox.Emulation.Audio.Effects.SoundMode.PcSpeaker,
     DeathKnightsOfKrynn.Audio.DeathKnightsMusicCard? Music = null,
     bool SkipIntro = false,
-    bool SkipCopyProtection = false);
+    bool SkipCopyProtection = false,
+    IReadOnlyList<DeathKnightsOfKrynn.Formats.Import.IForeignPartyImporter>? ForeignImporters = null);
 
 /// <summary>Starts Death Knights of Krynn from its content directory.</summary>
 public static class DeathKnightsOfKrynnApp
@@ -102,11 +104,11 @@ public static class DeathKnightsOfKrynnApp
             machine.Resume(saved.ScriptId, saved.X, saved.Y, saved.Facing, saved.Event, saved.WallAhead);
             graphics.Apply(new WallSetsEvent(saved.WallSets));
             machine.SelectCharacter(saved.CurrentIndex);
-            return new DkkSession(graphics, machine, disk, saved.VaultFunds) { TextDelay = saved.TextDelay, VaultStore = new DkkVaultStore(options.SaveDirectory) { Key = DeathKnightsOfKrynn.Formats.Saves.DkkSaveSlots.KeyOf(options.LoadPath!) }, Roster = new DkkPartyRoster(options.SaveDirectory) };
+            return new DkkSession(graphics, machine, disk, saved.VaultFunds) { TextDelay = saved.TextDelay, VaultStore = new DkkVaultStore(options.SaveDirectory) { Key = DeathKnightsOfKrynn.Formats.Saves.DkkSaveSlots.KeyOf(options.LoadPath!) }, Roster = new DkkPartyRoster(options.SaveDirectory, options.ForeignImporters) };
         }
 
         var party = options.PartyPath is { } partyPath
-            ? new PartyFileLoader().Load(partyPath)
+            ? new PartyFileLoader(options.ForeignImporters).Load(partyPath)
             : null;
         var members = party?.Members.Select(member => member.Character).ToArray() ?? [];
         machine.Party = members;
@@ -116,7 +118,7 @@ public static class DeathKnightsOfKrynnApp
             disk,
             party?.VaultFunds ?? 0);
         session.VaultStore = new DkkVaultStore(options.SaveDirectory);
-        session.Roster = new DkkPartyRoster(options.SaveDirectory);
+        session.Roster = new DkkPartyRoster(options.SaveDirectory, options.ForeignImporters);
         if (options.PartyPath is null)
         {
             // chargen.pas:MainMenu: with no party given the game starts at the party menu.

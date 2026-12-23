@@ -20,6 +20,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\DeathKnightsOfKrynn.Formats\DeathKnightsOfKrynn.Formats.csproj" />
+    <!-- Test-only: the tests build Death Knights characters from a Champions sample through the importer. -->
+    <ProjectReference Include="..\..\src\ModernGoldBox.Import\ModernGoldBox.Import.csproj" />
   </ItemGroup>
 
 </Project>

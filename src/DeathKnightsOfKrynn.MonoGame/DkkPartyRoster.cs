@@ -1,4 +1,3 @@
-using ChampionsOfKrynn.Formats.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Formats.Characters;
 using DeathKnightsOfKrynn.Formats.Import;
@@ -11,7 +10,7 @@ namespace DeathKnightsOfKrynn.MonoGame;
 /// The characters in the save directory (saveload.pas:LoadCharlist, SaveChar, DeleteCharacterFiles): Death Knights of Krynn's own
 /// files, and the Champions of Krynn characters the port saved, which are imported as the original's "Champions" source imports them.
 /// </summary>
-public sealed class DkkPartyRoster(string directory) : IPartyRoster
+public sealed class DkkPartyRoster(string directory, IReadOnlyList<IForeignPartyImporter>? foreignImporters = null) : IPartyRoster
 {
     private readonly DkkCharacterRoster roster = new(directory);
 
@@ -31,12 +30,17 @@ public sealed class DkkPartyRoster(string directory) : IPartyRoster
             else
             {
                 var full = SaveFiles.ValidateDirectory(directory);
-                foreach (var stem in SaveFiles.ListStems(full, KrynnSaveFileNames.CharacterSuffix))
+                // PORT DEFECT: the source lists the Champions characters in the one save directory; the port lists those of
+                // each game its host can read.
+                foreach (var importer in foreignImporters ?? [])
                 {
-                    var imported = new PartyFileLoader().Load(Path.Combine(full, KrynnSaveFileNames.Character(stem)));
-                    foreach (var member in imported.Members)
+                    foreach (var stem in SaveFiles.ListStems(full, importer.CharacterSuffix))
                     {
-                        entries.Add(new RosterEntry(member.Character.Identity.Name, member.Character));
+                        var imported = new PartyFileLoader(foreignImporters).Load(Path.Combine(full, importer.CharacterFileName(stem)));
+                        foreach (var member in imported.Members)
+                        {
+                            entries.Add(new RosterEntry(member.Character.Identity.Name, member.Character));
+                        }
                     }
                 }
             }

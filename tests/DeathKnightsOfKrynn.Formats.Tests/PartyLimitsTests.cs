@@ -1,3 +1,4 @@
+using ModernGoldBox.Import;
 using DeathKnightsOfKrynn.Core.Characters;
 using Xunit;
 
@@ -93,7 +94,7 @@ public sealed class PartyLoaderLimitsTests : IDisposable
             File.WriteAllBytes(Path.Combine(directory, $"h{i}.json"), codec.Write(c));
         }
 
-        var party = new DeathKnightsOfKrynn.Formats.Import.PartyFileLoader().Load(directory);
+        var party = new DeathKnightsOfKrynn.Formats.Import.PartyFileLoader([new ChampionsPartyImporter()]).Load(directory);
         Assert.Equal(6, party.Members.Count);
         Assert.Equal(["Hero7", "Hero8"], party.Refused.Select(r => r.Name));
         Assert.All(party.Refused, r => Assert.Equal(AddToPartyResult.TooManyPlayers, r.Reason));

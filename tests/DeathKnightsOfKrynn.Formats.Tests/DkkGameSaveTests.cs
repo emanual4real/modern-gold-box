@@ -1,3 +1,4 @@
+using ModernGoldBox.Import;
 using ChampionsOfKrynn.Formats.Characters;
 using DeathKnightsOfKrynn.Formats.Characters;
 using DeathKnightsOfKrynn.Formats.Import;
@@ -73,7 +74,7 @@ public sealed class DkkGameSaveTests : IDisposable
         var file = Path.Combine(root, "tas.json");
         File.WriteAllBytes(file, new KrynnCharacterFileCodec().Write(ChampionsCharacterImporterTests.Source()));
 
-        var party = new PartyFileLoader().Load(file);
+        var party = new PartyFileLoader([new ChampionsPartyImporter()]).Load(file);
 
         Assert.Equal("Tas", Assert.Single(party.Members).Character.Identity.Name);
     }
@@ -87,7 +88,7 @@ public sealed class DkkGameSaveTests : IDisposable
             ChampionsCharacterImporterTests.Source(name: "Caramon")).Character;
         File.WriteAllBytes(Path.Combine(root, "b.json"), new DeathKnightsCharacterFileCodec().Write(converted));
 
-        var party = new PartyFileLoader().Load(root);
+        var party = new PartyFileLoader([new ChampionsPartyImporter()]).Load(root);
 
         Assert.Equal(["Tas", "Caramon"], party.Members.Select(member => member.Character.Identity.Name));
     }
@@ -98,6 +99,6 @@ public sealed class DkkGameSaveTests : IDisposable
         var file = Path.Combine(root, "other.json");
         File.WriteAllText(file, "{\"format\":\"x\",\"game\":\"y\"}");
 
-        Assert.Throws<InvalidDataException>(() => new PartyFileLoader().Load(file));
+        Assert.Throws<InvalidDataException>(() => new PartyFileLoader([new ChampionsPartyImporter()]).Load(file));
     }
 }
