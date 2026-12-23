@@ -206,7 +206,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
     /// </summary>
     /// <param name="side">The side the spell is meant for.</param>
     /// <param name="inCombat">GDVars.interfaceState = IN_COMBAT.</param>
-    public void CastOneSide(sbyte side, bool inCombat)
+    public void CastOneSide(sbyte side, bool inCombat, string message = "")
     {
         State.AreaSpellActive = 1;
         for (var index = 0; index < State.SpellTargets.Count; index++)
@@ -218,7 +218,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
             }
         }
 
-        ResolveSpell(State.CurrentSpellIndex, 0, false, 0, 0);
+        ResolveSpell(State.CurrentSpellIndex, 0, false, 0, 0, message);
     }
 
     /// <summary>

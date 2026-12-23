@@ -49,7 +49,7 @@ public sealed partial class SpellCaster
     private void ResolveCurrent(byte strength = 0, string message = "") => ResolveSpell(State.CurrentSpellIndex, strength, false, 0, 0, message);
 
     /// <summary>magic.pas:SpellBless: the caster's own side only.</summary>
-    public void SpellBless() => CastOneSide(Caster.Character.Combat.Side, engine.Combat.InCombat);
+    public void SpellBless() => CastOneSide(Caster.Character.Combat.Side, engine.Combat.InCombat, CombatMessageText.Blessed);
 
     /// <summary>magic.pas:SpellBarkskin.</summary>
     public void SpellBarkskin() => ResolveCurrent();

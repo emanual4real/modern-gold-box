@@ -66,6 +66,22 @@ public sealed class SpellDisablingTests
         }
     }
 
+    // magic.pas:1333-1341: "is Charmed" after the target's name, or "is not Charmed" for one that cannot be.
+    [Theory]
+    [InlineData(Race.Human, "is Charmed")]
+    [InlineData(Race.Monster, "is not Charmed")]
+    public void CharmPersonOrMammalSaysWhetherItCharmed(Race race, string said)
+    {
+        var target = Foe(8, 10, race);
+        var (caster, engine, _) = Setup(others: target);
+        engine.State.CurrentSpellIndex = 4;
+        engine.State.SpellTargets.Add(target);
+
+        caster.SpellCharmPersonOrMammal();
+
+        Assert.Equal(said, ((CombatCueLog)engine.Messages).Cues.Last().Text);
+    }
+
     [Fact]
     public void ACharmByASideOneCasterCarriesTheSideInBitSeven()
     {

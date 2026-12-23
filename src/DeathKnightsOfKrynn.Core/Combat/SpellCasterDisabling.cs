@@ -81,8 +81,12 @@ public sealed partial class SpellCaster
 
         if (target.Character.Identity.Race < Race.Monster || (target.Character.Identity.TypeFlags & 0x10) != 0)
         {
-            ResolveSpell(State.CurrentSpellIndex, CasterSideStrength(128), true, 0, 0);
+            ResolveSpell(State.CurrentSpellIndex, CasterSideStrength(128), true, 0, 0, CombatMessageText.Charmed);
             RunHandlerIfAffected(target, Charm);
+        }
+        else
+        {
+            engine.Messages.CreatureMessage(target, CombatMessageText.NotCharmed, true);
         }
     }
 
@@ -145,7 +149,7 @@ public sealed partial class SpellCaster
                 var level = Level;
                 engine.AddEffectWithMessage(
                     current, Charm, SpellRules.CalcSpellDuration(State.CurrentSpellIndex, level, engine.Roll),
-                    unchecked((byte)(level + Caster.Character.Combat.Side * 0x80)), true, true, engine.Services.RollSavingThrow(current, 4, 0));
+                    unchecked((byte)(level + Caster.Character.Combat.Side * 0x80)), true, true, engine.Services.RollSavingThrow(current, 4, 0), CombatMessageText.CharmedText);
                 RunHandlerIfAffected(current, Charm);
             }
         }
@@ -221,7 +225,7 @@ public sealed partial class SpellCaster
             var saved = engine.Services.RollSavingThrow(target, 4, 0);
             engine.AddEffectWithMessage(
                 target, Confused, SpellRules.CalcSpellDuration(ConfusionSpell, engine.Services.CasterLevel(ConfusionSpell), engine.Roll),
-                0, false, true, saved);
+                0, false, true, saved, CombatMessageText.Confused);
         }
     }
 
@@ -247,7 +251,7 @@ public sealed partial class SpellCaster
             }
 
             engine.AddEffectWithMessage(
-                current, Fear, SpellRules.CalcSpellDuration(FearSpell, engine.Services.CasterLevel(FearSpell), engine.Roll), 0, true, true, false);
+                current, Fear, SpellRules.CalcSpellDuration(FearSpell, engine.Services.CasterLevel(FearSpell), engine.Roll), 0, true, true, false, CombatMessageText.RunsAway);
             if (CharacterRules.HasEffect(current.Character, Fear) is not null)
             {
                 current.Panicked = true;
@@ -314,7 +318,7 @@ public sealed partial class SpellCaster
             _ => (byte)0,
         };
         var row = SpellTable.Get(State.CurrentSpellIndex) ?? default;
-        engine.AddEffectWithMessage(target, row.EffectId, value, Level, false, row.SaveEffect == 1, false);
+        engine.AddEffectWithMessage(target, row.EffectId, value, Level, false, row.SaveEffect == 1, false, CombatMessageText.Stunned);
     }
 
     /// <summary>
@@ -352,7 +356,7 @@ public sealed partial class SpellCaster
             {
                 total += maximum;
                 engine.AddEffectWithMessage(
-                    target, 33, SpellRules.CalcSpellDuration(State.CurrentSpellIndex, Level, engine.Roll), 0, false, false, false);
+                    target, 33, SpellRules.CalcSpellDuration(State.CurrentSpellIndex, Level, engine.Roll), 0, false, false, false, CombatMessageText.BlindText);
             }
         }
     }
@@ -373,7 +377,7 @@ public sealed partial class SpellCaster
             var saved = engine.Services.RollSavingThrow(target, 4, 0);
             engine.AddEffectWithMessage(
                 target, Entangled, SpellRules.CalcSpellDuration(EntangleSpell, engine.Services.CasterLevel(EntangleSpell), engine.Roll),
-                0, false, true, saved);
+                0, false, true, saved, CombatMessageText.Entangled);
         }
     }
 
@@ -398,7 +402,7 @@ public sealed partial class SpellCaster
         var level = engine.Services.CasterLevel(IrresistibleDance);
         var duration = SpellRules.CalcSpellDuration(IrresistibleDance, level, engine.Roll);
         engine.AddEffectWithMessage(target, Entangled, duration, level, false, false, false);
-        engine.AddEffectWithMessage(target, Dancing, duration, level, false, false, false);
+        engine.AddEffectWithMessage(target, Dancing, duration, level, false, false, false, CombatMessageText.Dancing);
     }
 
     /// <summary>magic.pas:SpellSilence.</summary>

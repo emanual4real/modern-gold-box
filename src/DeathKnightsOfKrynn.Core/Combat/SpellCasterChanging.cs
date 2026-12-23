@@ -270,7 +270,7 @@ public sealed partial class SpellCaster
     {
         engine.AddEffectWithMessage(
             Caster, DispellingEvilEffect, SpellRules.CalcSpellDuration(DispelEvilSpell, Level, engine.Roll), 0, false, false, false);
-        ResolveCurrent();
+        ResolveCurrent(0, CombatMessageText.IsAffected);
     }
 
     /// <summary>
@@ -287,13 +287,14 @@ public sealed partial class SpellCaster
         State.ElementMask = 0x40;
         var effect = engine.Services.RollSavingThrow(target, 4, 0) ? SlowedEffectId : BefuddledEffect;
         engine.AddEffectWithMessage(
-            target, effect, SpellRules.CalcSpellDuration(FumbleSpell, Level, engine.Roll), 0, false, false, false);
+            target, effect, SpellRules.CalcSpellDuration(FumbleSpell, Level, engine.Roll), 0, false, false, false,
+            effect == BefuddledEffect ? CombatMessageText.Clumsy : CombatMessageText.SlowedText);
         if (CharacterRules.HasEffect(target.Character, effect) is not null)
         {
             engine.CallHandler(effect, target, null, false);
         }
 
-        ResolveSpell(State.CurrentSpellIndex, 0, true, 0, 0);
+        ResolveSpell(State.CurrentSpellIndex, 0, true, 0, 0, CombatMessageText.Clumsy);
     }
 
     /// <summary>magic.pas:SpellYouth (2517): the caster is 1d4 + 1 years younger, and never under 18.</summary>

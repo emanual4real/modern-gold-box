@@ -37,6 +37,13 @@ public static class CombatMessageText
     public const string CoveredInFlame = "is covered in flame";
     public const string Friendly = "is friendly";
     public const string Cured = "is cured.";
+    public const string Blessed = "is Blessed"; // gdconsts.pas:1556, 1573 isText + effectNames[BLESS]
+    public const string Charmed = "is Charmed"; // isText + effectNames[CHARM]
+    public const string NotCharmed = "is not Charmed"; // isText + notText + effectNames[CHARM]
+    public const string CharmedText = "is charmed";
+    public const string Entangled = "is entangled";
+    public const string Dancing = "begins to dance wildly";
+    public const string SlowedText = "is slowed";
     public const string WantsToKill = "wants to kill ";
     public const string PoisonCollapse = "collapses from poison";
     public const string Dispelled = "is dispelled";
