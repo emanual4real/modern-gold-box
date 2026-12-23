@@ -224,6 +224,8 @@ Spell 23. Cleric, level 2. Combat only.
 
 Holds the targets, who can't act: the save is penalized by their number (-2 for Hold Person by a cleric, or -3 for one target; -1 for two; none for three or four).
 
+What you see: "**is held**" after each target that takes it; "**is unaffected**" when it saved.
+
 ### Resist Fire
 
 Spell 24. Cleric, level 2. Camp or combat.
@@ -416,6 +418,8 @@ Spell 70. Cleric, level 4. Combat only.
 
 Sticks to Snakes: a target below level 6 is Harrassed by Snakes; a higher one smashes them flat.
 
+What you see: a target of level 6 or more shows "**smashes them flat**" and nothing else happens.
+
 ### Cure Critical Wounds
 
 Spell 71. Cleric, level 5. Camp or combat.
@@ -469,6 +473,8 @@ Spell 76. Cleric, level 5. Combat only.
 - casting time: 10 initiative steps
 
 Slay Living: the target dies unless it saves, and then takes 2d8+1 instead; immune creatures are unaffected.
+
+What you see: "**is slain**" when it dies.
 
 ### Harm
 
@@ -540,6 +546,8 @@ Spell 78. Ranger, level 1. Combat only.
 
 Entangle: outdoors only. Each target is Entangled unless it saves.
 
+What you see: "**is entangled**".
+
 ### Faerie Fire
 
 Spell 79. Ranger, level 1. Combat only.
@@ -551,6 +559,8 @@ Spell 79. Ranger, level 1. Combat only.
 - casting time: 3 initiative steps
 
 Faerie Fire: the targets are Magically Highlighted (the last one without a save).
+
+What you see: "**is highlighted**" for each target; the last target in the list never saves, and a target that "saves" with an effect that a save cancels shows "**is unaffected**".
 
 ### Invisibility to Animals
 
@@ -587,6 +597,8 @@ Spell 4. Ranger, level 2. Combat only.
 - casting time: 4 initiative steps
 
 Charms a person (any character race, not a monster) or a monster marked as a mammal. A charmed creature fights for the caster's side. See *Charm Person* for how a charm is shown and countered.
+
+What you see: "**is Charmed**" when it takes hold, "**is not Charmed**" for a creature that is neither a person nor a mammal.
 
 ## Divine gifts
 
@@ -813,6 +825,8 @@ Spell 21. Mage, level 1. Combat only.
 
 Sleep: a pool of 4d4 hit dice is spent on the targets in order. A target costs 1 (level 0 or 1), 2, 4, 6, 10 (level 5, or a monster) or 20; animated or already sleeping targets and any the pool can't pay for are skipped. The sleeping can't act.
 
+What you see: "**falls asleep**" for each creature put to sleep.
+
 ### Detect Invisibility
 
 Spell 29. Mage, level 2. Camp or combat.
@@ -1030,6 +1044,8 @@ Spell 82. Mage, level 4. Combat only.
 
 Confusion: at most 2d8 targets are confused unless they save.
 
+What you see: "**is confused**" for each target that takes it, "**is unaffected**" for one that saved.
+
 ### Dimension Door
 
 Spell 83. Mage, level 4. Combat only.
@@ -1040,6 +1056,8 @@ Spell 83. Mage, level 4. Combat only.
 - casting time: 1 initiative step
 
 Dimension Door: the caster is put on the aimed square.
+
+What you see: the caster shows "**teleports**".
 
 ### Fear
 
@@ -1052,6 +1070,8 @@ Spell 84. Mage, level 4. Combat only.
 - casting time: 4 initiative steps
 
 Fear: a 3-ray cone 6 squares long; each target that fails its save runs away.
+
+What you see: "**runs away**" for each target that fails its save; "**is unaffected**" for one that saves.
 
 ### Fire Shield
 
@@ -1075,6 +1095,8 @@ Spell 86. Mage, level 4. Combat only.
 - casting time: 4 initiative steps
 
 Fumble: a target that fails its save is Befuddled; one that makes it is only slowed.
+
+What you see: "**is clumsy**" when the target fails its save, "**is slowed**" when it saves.
 
 ### Ice Storm
 
@@ -1201,6 +1223,8 @@ Spell 56. Mage, level 6. Combat only.
 
 Death Spell: a budget of 4d20 x 2 is spent on the targets in order; each costs 1, 2, 8, 16 or 20 by its highest level. A target the budget covers dies; immune ones and ones it can't cover are skipped.
 
+What you see: "**drops dead**" for each creature the spell kills.
+
 ### Disentegrate
 
 Spell 60. Mage, level 6. Combat only.
@@ -1211,6 +1235,8 @@ Spell 60. Mage, level 6. Combat only.
 - casting time: 6 initiative steps
 
 Disintegrate: the target dies unless it saves.
+
+What you see: "**disentegrates**" (spelled as the game does) when it dies.
 
 ### Globe Of Invulnerability
 
@@ -1278,6 +1304,8 @@ Spell 110. Mage, level 7. Combat only.
 
 Power Word Stun: stuns the target for 4d4, 2d4 or 1d4 rounds by its hit points (1 to 30, 31 to 60, 61 to 90), and not at all above that.
 
+What you see: "**is stunned**".
+
 ### Mass Charm
 
 Spell 111. Mage, level 8. Combat only.
@@ -1321,6 +1349,8 @@ Spell 114. Mage, level 8. Combat only.
 - casting time: 1 initiative step
 
 Power Word Blind: blinds the targets in order while their maximum hit points (each at most 100) add up to no more than 100.
+
+What you see: "**is blind**" for each creature it blinds.
 
 ## Item and monster spells
 
