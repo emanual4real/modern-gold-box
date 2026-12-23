@@ -52,6 +52,9 @@ public sealed class DkkGame : GoldBoxHost
     private bool campPending;
     private bool townActive;
 
+    // The camp a script asked for (PROGRAM 9): the script is held, and the keys go to the camp menu.
+    private bool scriptCampActive;
+
     public DkkGame(string contentDirectory, DkkOptions options, DkkSession session)
         : base("Death Knights of Krynn", "death-knights-of-krynn", LoadFont(contentDirectory))
     {
@@ -299,6 +302,10 @@ public sealed class DkkGame : GoldBoxHost
                 // eclvm.pas:EclClearBox (1272-1284) clears bigPictureShown.
                 campPanel!.BigPictureShown = false;
                 ClearBox();
+                break;
+            case CampEvent:
+                // eclvm.pas:EclProgram 9: the camp menu opens in the middle of the script, which goes on when it closes.
+                StartScriptCamp();
                 break;
             case ShopEvent shop:
                 StartTown(TownKind.Shop, shop.Stock);
@@ -610,6 +617,25 @@ public sealed class DkkGame : GoldBoxHost
         camp.BeginTown(canvas, kind, stock);
     }
 
+    // camp.pas:1304-1309 (EnterCamp) for a camp the script asked for: the camping interface with its picture, then the menu; the script waits.
+    private void StartScriptCamp()
+    {
+        camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
+        camp.Closed = _ =>
+        {
+            scriptCampActive = false;
+            interfaceDrawn = false;
+            DrawInterface();
+            player!.Release(canvas);
+        };
+        camp.QuitRequested = Exit;
+        session.Camp.Interface = InterfaceState.Camping;
+        DrawInterface(InterfaceState.Camping);
+        player!.Hold();
+        scriptCampActive = true;
+        camp.Begin(canvas);
+    }
+
     private void StartLoot(PostCombatEvent settled)
     {
         campPanel!.BigPictureShown = false;
@@ -699,7 +725,7 @@ public sealed class DkkGame : GoldBoxHost
             new DkkFrames(session.Graphics).DrawWindowFrame(canvas, DkkFrames.WindowLayout.Full, session.Camp.MoonPhases);
             return;
         }
-        if (state is InterfaceState.ShopTemple or InterfaceState.InVault or InterfaceState.Loot or InterfaceState.Camping && session.Scene is { } town && interfaces is not null)
+        if (state is InterfaceState.ShopTemple or InterfaceState.InVault or InterfaceState.Loot or InterfaceState.Camping && interfaces is not null)
         {
             // charhlp.pas:DisplayNoncombatInterface, SHOP_TEMPLE, IN_VAULT, CAMPING and LOOT (1511-1545): the picture of the last PICTURE command,
             // PIC 59 for the camp or PIC 60 for the loot.
@@ -709,7 +735,7 @@ public sealed class DkkGame : GoldBoxHost
                 InterfaceState.Camping => campPicture ??= session.Graphics.LoadPicture(59),
                 _ => lastPicture,
             };
-            interfaces.DrawTown(canvas, session.Graphics, town, session.Party, session.CurrentCharacter, state, picture, input.State.TraceActive);
+            interfaces.DrawTown(canvas, session.Graphics, session.PlaceScene, session.Party, session.CurrentCharacter, state, picture, input.State.TraceActive);
         }
         else if (state == InterfaceState.View3D && session.Movement.Overland && session.Movement.WildernessOn)
         {
@@ -969,7 +995,7 @@ public sealed class DkkGame : GoldBoxHost
                     Settle();
                     continue;
                 }
-                if (player.Active)
+                if (player.Active && !scriptCampActive)
                 {
                     if (press.IsClick)
                     {

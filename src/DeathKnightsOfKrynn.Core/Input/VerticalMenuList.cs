@@ -30,8 +30,12 @@ public sealed class VerticalMenuList(IReadOnlyList<VerticalMenuRow> rows, int vi
     /// <summary>True when more rows lie below the page (860-863: count - rows > top).</summary>
     public bool HasNext => Count - PageRows > Top;
 
-    /// <summary>True when the page starts below the headings (865-868: top > headerCount).</summary>
-    public bool HasPrevious => Top > HeaderCount;
+    /// <summary>True when any row lies above the page.</summary>
+    // DECIDED (user, 2026-12-23): menucore.pas:865-868 offer Prev only when top > headerCount, so a page that starts one row below a
+    // single heading (a list one row longer than the page, after Next clamps top to count - rows) has no Prev and its heading, such as
+    // the "1st Level" header of the Memorize list, can never be shown again. The port offers Prev whenever top > 0 (a SOURCE DEFECT,
+    // fixed on the user's instruction); Prev then pages up to the start of the list.
+    public bool HasPrevious => Top > 0;
 
     /// <summary>
     /// The start of MenuVertical (798-833): the page is kept when the cursor is on it, else it moves to the cursor, then the cursor

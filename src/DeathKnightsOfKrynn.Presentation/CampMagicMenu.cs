@@ -61,12 +61,17 @@ public sealed partial class CampMenu
     {
         mode = Mode.Magic;
         menu.Menu.EnableChoices(5);
-        menu.Menu.SelectedChoice = 1;
+        // camp.pas:671-700 CampMagicMenu: the highlighted choice is kept (savedChoice) while the menu is open, through a changed
+        // character, a spell menu or a rest.
+        menu.Menu.SelectedChoice = magicChoice;
         menu.Open(canvas, "", MagicWords);
     }
 
+    private int magicChoice = 1;
+
     private void MagicAnswer(IndexedCanvas canvas, byte answer, bool extended)
     {
+        magicChoice = menu.Menu.SelectedChoice;
         if (extended)
         {
             if (answer == Escape)

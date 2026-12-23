@@ -1217,6 +1217,20 @@ public sealed class ScriptMachine
             silent = 0;
             yield return raised;
             Answer(instruction, raised);
+            if (raised is CommandEvent { Opcode: 0x38, Values: [9, ..] })
+            {
+                // eclvm.pas:EclProgram 1437-1441: program 9 enters the camp (EnterCamp: the before-camp entry, then the camp menu) and
+                // the script goes on where it was (eclIp is saved and restored); on the overland map it ends instead (EclExit).
+                // Unimplemented: eclvm.pas:1398-1401, the camp-interrupted entry after an interrupted rest, for a camp entered this way.
+                var savedNext = next;
+                foreach (var item in Run(Entry.BeforeCamp))
+                {
+                    yield return item;
+                }
+                yield return new CampEvent();
+                next = savedNext;
+                stopped = Memory[PartyMovement.WildOnAddress] == 1;
+            }
         }
     }
 

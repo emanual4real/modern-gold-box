@@ -346,28 +346,32 @@ public sealed class DkkSession(
     }
 
     /// <summary>The exploration view of where the party stands, or null when no map is loaded.</summary>
-    public DkkViewScene? Scene
+    public DkkViewScene? Scene => machine.Map is null ? null : PlaceScene;
+
+    /// <summary>
+    /// Where the party stands, with the map when one is loaded: the camp, shop, temple and vault screens draw it on the overland map too
+    /// (charhlp.pas:DisplayNoncombatInterface 1511-1545, whose PrintMiscInfo reads only the position and the time).
+    /// </summary>
+    public DkkViewScene PlaceScene
     {
         get
         {
             var memory = machine.Memory;
-            return machine.Map is { } map
-                ? new DkkViewScene(
-                    map,
-                    memory.X,
-                    memory.Y,
-                    memory.Facing,
-                    memory.Event,
-                    memory[SkyAAddress],
-                    memory[SkyBAddress],
-                    memory[HourAddress],
-                    [memory[MoonPhaseAddress], memory[MoonPhaseAddress + 1], memory[MoonPhaseAddress + 2]],
-                    machine.ScriptId,
-                    memory[MinuteTensAddress],
-                    memory[MinutesAddress],
-                    memory[PartyMovement.AutomapLockAddress] != 0,
-                    Movement.Searching)
-                : null;
+            return new DkkViewScene(
+                machine.Map,
+                memory.X,
+                memory.Y,
+                memory.Facing,
+                memory.Event,
+                memory[SkyAAddress],
+                memory[SkyBAddress],
+                memory[HourAddress],
+                [memory[MoonPhaseAddress], memory[MoonPhaseAddress + 1], memory[MoonPhaseAddress + 2]],
+                machine.ScriptId,
+                memory[MinuteTensAddress],
+                memory[MinutesAddress],
+                memory[PartyMovement.AutomapLockAddress] != 0,
+                Movement.Searching);
         }
     }
 }

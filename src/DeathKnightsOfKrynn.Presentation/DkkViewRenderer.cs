@@ -51,7 +51,7 @@ public sealed class DkkViewRenderer
             scene.X,
             scene.Y,
             scene.Facing,
-            (x, y, side) => scene.Map.WallType(x, y, side),
+            (x, y, side) => scene.Map!.WallType(x, y, side),
             scene.ScriptId is 0 or 80);
         foreach (var slice in view.Slices)
         {

@@ -2,9 +2,12 @@ using ModernGoldBox.Formats;
 
 namespace DeathKnightsOfKrynn.Presentation;
 
-/// <summary>What the exploration view shows: the party's place and the world around it.</summary>
+/// <summary>
+/// What the exploration view shows: the party's place and the world around it. <see cref="Map"/> is null on the overland map, where only
+/// the place (position, facing, time, moons) is known; the 3D view needs a map.
+/// </summary>
 public sealed record DkkViewScene(
-    GeoMap Map,
+    GeoMap? Map,
     int X,
     int Y,
     MapFacing Facing,

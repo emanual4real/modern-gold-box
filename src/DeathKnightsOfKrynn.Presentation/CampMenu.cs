@@ -504,6 +504,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         }
         if (choice == CampChoice.Magic)
         {
+            magicChoice = 1;
             OpenMagic(canvas);
             return null;
         }

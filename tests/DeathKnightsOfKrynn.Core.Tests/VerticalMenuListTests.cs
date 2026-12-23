@@ -55,6 +55,21 @@ public sealed class VerticalMenuListTests
         Assert.False(list.HasPrevious);
     }
 
+    // DECIDED (user, 2026-12-23): menucore.pas:865-868 hide Prev at top = 1 under one heading, stranding the heading above the page; Prev
+    // shows whenever a row lies above the page, and paging up goes back to the start.
+    [Fact]
+    public void PrevShowsWhenOnlyAHeadingLiesAboveThePage()
+    {
+        var list = new VerticalMenuList([new("Head", true), new("a"), new("b"), new("c")], 3) { Top = 1 };
+
+        Assert.True(list.HasPrevious);
+
+        list.MovePage(false);
+
+        Assert.Equal(0, list.Top);
+        Assert.False(list.HasPrevious);
+    }
+
     [Fact]
     public void ABlankedRowHasItsFirstAndLastNonBlank()
     {

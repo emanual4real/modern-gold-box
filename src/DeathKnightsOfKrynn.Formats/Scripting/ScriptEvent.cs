@@ -94,6 +94,12 @@ public enum PostCombatOutcome
     NoFight,
 }
 
+/// <summary>
+/// PROGRAM 9 (eclvm.pas:EclProgram 1437-1441), after the before-camp script has played: the host opens the camp menu and the script waits
+/// until it closes.
+/// </summary>
+public sealed record CampEvent : ScriptEvent;
+
 /// <summary>A command the machine passes on without acting on it.</summary>
 public sealed record CommandEvent(byte Opcode, IReadOnlyList<ushort> Values) : ScriptEvent;
 
