@@ -241,6 +241,12 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
   drop live in `Krynn.Core.Treasure.PartyMoneyRules` over `IMoneyHolder`; both games adapt their characters. Fixed in both: 16-bit
   pool/share/take values, Take testing overload before cutting to the pool, Share dividing by members that are not paid, and (DKK)
   a kept stone lost for a character with no items. Details: `docs/krynn/dkk/money.md` M-D1 to M-D5.
+- Decided 2026-12-23 (user: "make mutable the standard for all games"): character state is mutable in every game, as in the Pascal
+  and C sources, which change characters in place through pointers. Shared rules reach a character through small interfaces
+  (`ISavingThrower`, `ICasterLevelSubject`, `IMoneyHolder`), so they do not depend on a game's character type. Snapshots (save, undo,
+  before/after) are copies made on request, not a reason for immutable types. CoK already follows this; DKK's immutable
+  `DeathKnightsCharacter` records (changed with `with` and `ref`) are to be moved to mutable types. Not started: the migration is
+  sliced in the "Mutable character migration" note below.
 - Done 2026-12-23: CoK's caster-level moon is passed as an `IRobeMoonSource`
   (no process-wide static). `CombatSession.RobeMoon` carries it in combat (the
   script handler reads the zone 0 moon words); the camp spell command gets it
