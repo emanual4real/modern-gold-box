@@ -144,11 +144,10 @@ Fill in **Decision** with Keep or Fix. Line numbers are in `camp.pas` unless ano
 | CA-D4 | Removing a curse calls `SpellRemoveCurse`, which removes effect 43 and leaves the cursed effect (36), yet reports success (`1213-1217`, `magic.pas:1845`) | DKK | Fix (user, 2026-12-23): copies CoK; Remove Curse removes the Cursed effect (36). Camp Fix and the temple now look for 36 too |
 | CA-D5 | The raise-dead hit point loss counts classes 0 to 6 and skips Knight, so a single-class Knight loses the whole Constitution bonus; CoK's temple counts 0 to 7 (`1193`, CoK `temple.pas:241`) | DKK | Fix (user, 2026-12-23): Knight counts in the Constitution bonus, as in CoK |
 | CA-D6 | A dead half-elf is counted as needing Raise Dead, which adds rest time, but is never raised (`1180`, `1242`) | DKK | Fix (user, 2026-12-23): a half-elf is raised |
-| CA-D7 | The rest-shortening total is never set to 0 before adding to it (CoK `1065`, DKK `1057`) | Both | |
+| CA-D7 | The rest-shortening total is never set to 0 before adding to it (CoK `1065`, DKK `1057`) | Both | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
 | CA-D8 | A member who cannot cast reuses the previous caster's cure minutes and score, so the rest is cut more than it should be (CoK `1046-1077`, DKK `1040-1073`) | Both | Fix (user, 2026-12-23): both games count only real casters |
 | CA-D9 | Scribing marks the first matching spell on any item, without checking that it is a readable scroll (CoK `575-586`, DKK `540-550`) | Both | Fix (user, 2026-12-23): both games mark only a readable scroll |
-| CA-D10 | The special spell count is unset for a character with no Cleric level (CoK `227-238`, DKK `218-229`) | Both | |
-
+| CA-D10 | The special spell count is unset for a character with no Cleric level (CoK `227-238`, DKK `218-229`) | Both | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
 CoK also tests for no missing hit points right after rolling the memorized cures (`1114`), before anyone is healed, so
 that branch never runs. DKK removed it.
 
