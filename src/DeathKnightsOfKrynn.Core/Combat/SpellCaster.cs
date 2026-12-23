@@ -346,12 +346,14 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
     }
 
     /// <summary>
-    /// magic.pas:SpellRemoveCurse (1840-): lifts Bestow Curse (effect 43) from the first target, or else un-equips its first cursed item
+    /// magic.pas:SpellRemoveCurse (1840-): lifts Bestow Curse (effect 36) from the first target, or else un-equips its first cursed item
     /// and, when the item's special effect is above $7F, removes that effect through the item handler and works out all six abilities
     /// again.
     /// </summary>
     /// <returns>Whether something was un-cursed: the curse effect, or an item.</returns>
     // The messages (magic.pas:1846 and 1864) go to the engine's message service.
+    // DECIDED (user, 2026-12-23, Fix; CA-D4 and T-D1, copying CoK magic.pas:1713): DKK magic.pas:1845 removes the literal effect 43, which nothing applies, so a
+    // Bestow Curse (36) stayed on; the port removes C_Effect.CURSED (36) as CoK does.
     // SOURCE DEFECT (C# requirement): magic.pas:1841-1848 read the first target without checking it exists; with none, nothing happens.
     public bool SpellRemoveCurse()
     {
@@ -360,7 +362,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
             return false;
         }
 
-        if (engine.RemoveEffectWithMessage(target, 43))
+        if (engine.RemoveEffectWithMessage(target, 36))
         {
             engine.Messages.NameAnimation(target, true, UncursedText);
             return true;

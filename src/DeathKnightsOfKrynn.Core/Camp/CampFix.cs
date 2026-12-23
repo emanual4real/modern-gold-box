@@ -40,7 +40,8 @@ public sealed class CampFix(EffectEngine engine, GameTime time, IReadOnlyList<Ro
     private const byte SlowPoisonHit = 15;
     private const byte SlowPoisonEnd = 22;
     private const byte Feebleminded = 61;
-    private const byte Cursed = 43;
+    // DECIDED (user, 2026-12-23, Fix; CA-D4): camp.pas:1213 and 1244 look for C_Effect.CURSED (36); the port had 43, so it never found a cursed member.
+    private const byte Cursed = 36;
     private const int Fighter = 2;
     private const int Paladin = 3;
     private const int Ranger = 4;

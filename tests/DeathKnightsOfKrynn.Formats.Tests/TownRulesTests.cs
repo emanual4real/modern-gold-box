@@ -258,7 +258,7 @@ public sealed class TownRulesTests
         temple.RemoveCurse(who);
         Assert.Equal(["ask:is not cursed."], host.Log);
         host.Log.Clear();
-        who.Character = who.Character.With(_w => { _w.Effects = [new Effect(43, 10, 0, 0)]; });
+        who.Character = who.Character.With(_w => { _w.Effects = [new Effect(36, 10, 0, 0)]; }); // temple.pas:155 looks for C_Effect.CURSED (36)
         temple.RemoveCurse(who);
         Assert.Equal(["uncurse"], host.Log);
         host.Log.Clear();

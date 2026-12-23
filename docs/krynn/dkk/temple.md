@@ -109,7 +109,7 @@ The spells differ in one number. CoK removes effect 36 first. DKK removes effect
 (`magic.pas:1845`), which is the Remove Curse *spell* id. DKK's effect 43 has the empty handler
 (`effhndlr.pas:1883`), and no code or spell table entry adds it.
 
-**Source defect in DKK:** a character under Bestow Curse (effect 36) keeps it. The spell goes on to the first
+**Source defect in DKK (fixed 2026-12-23, copying CoK):** a character under Bestow Curse (effect 36) keeps it. The spell goes on to the first
 cursed item, and with no cursed item it does nothing. The same applies to the cleric and mage Remove Curse
 spells, which use this handler. Whether game data gives effect 43 any other way was not checked.
 
@@ -204,7 +204,7 @@ Fill in **Decision** with Keep or Fix.
 
 | ID | Defect | Game | Decision |
 | --- | --- | --- | --- |
-| T-D1 | Remove Curse removes effect 43, not Cursed (36); also affects the cleric and mage spells | DKK | Keep (user, 2026-12-23) |
+| T-D1 | Remove Curse removes effect 43, not Cursed (36); also affects the cleric and mage spells | DKK | Fix (user, 2026-12-23): copies CoK; the spell removes effect 36 |
 | T-D2 | Temple Heal does not remove Feebleminded (likely defect) | DKK | Keep (user, 2026-12-23) |
 | T-D3 | Greeting is cut to "how can we help yo" (likely defect) | DKK | Fix (user, 2026-12-23) |
 | T-D4 | The priest's notice is cleared before it can be read | Both | Fix (user, 2026-12-23): DKK built; CoK unchanged |

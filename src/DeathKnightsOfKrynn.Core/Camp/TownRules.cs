@@ -203,7 +203,8 @@ public sealed class TempleServices(EffectEngine engine, ITempleHost host)
     private const byte Poisoned = 55;
     private const byte SlowPoisonHit = 15;
     private const byte SlowPoisonEnd = 22;
-    private const byte Cursed = 43;
+    // DECIDED (user, 2026-12-23, Fix; CA-D4): temple.pas:155 looks for C_Effect.CURSED (36); the port had 43, so it never found the curse.
+    private const byte Cursed = 36;
     private const int Intelligence = 1;
     private const int Wisdom = 2;
 

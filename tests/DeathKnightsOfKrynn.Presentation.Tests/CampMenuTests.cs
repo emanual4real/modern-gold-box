@@ -981,7 +981,7 @@ public sealed class CampMenuTests
         [
             cleric.With(_w => {
                 _w.Spells = cleric.Spells!.With(_w => { _w.Memorized = [new MemorizedSpell(0, 43, false)]; });
-                _w.Effects = [new Effect(43, 100, 0, 0)];
+                _w.Effects = [new Effect(36, 100, 0, 0)]; // camp.pas:1213 looks for C_Effect.CURSED (36)
                 _w.HitPoints = cleric.HitPoints.With(_w => { _w.Current = 5; _w.Maximum = 12; });
              }),
         ];
@@ -991,7 +991,7 @@ public sealed class CampMenuTests
         {
             menu.Advance(canvas, 5000);
         }
-        Assert.DoesNotContain(state.Machine.Party[0].Effects, effect => effect.Id == 43);
+        Assert.DoesNotContain(state.Machine.Party[0].Effects, effect => effect.Id == 36);
     }
 
     // magic.pas:CastSpell with charhlp.pas:AnnounceHealStatus: after Cure Light Wounds the member is told how healed they are.

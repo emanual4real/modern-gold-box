@@ -334,7 +334,7 @@ public sealed class SpellListTests
     [InlineData(89)]
     public void CastingRemoveCurseRunsItsHandler(byte spell)
     {
-        var (caster, target) = Curse(t => { t.Character = t.Character.With(_w => { _w.Effects = [new Effect(43, 5, 0, 0)]; }); return t; });
+        var (caster, target) = Curse(t => { t.Character = t.Character.With(_w => { _w.Effects = [new Effect(36, 5, 0, 0)]; }); return t; });
         caster.InitSpellFns();
 
         caster.CastSpell(spell, false, true, () => true, () => false, () => { }, () => false);
@@ -345,7 +345,7 @@ public sealed class SpellListTests
     [Fact]
     public void RemoveCurseLiftsBestowCurseFirst()
     {
-        var (caster, target) = Curse(t => { t.Character = t.Character.With(_w => { _w.Effects = [new Effect(43, 5, 0, 0)]; }); return t; });
+        var (caster, target) = Curse(t => { t.Character = t.Character.With(_w => { _w.Effects = [new Effect(36, 5, 0, 0)]; }); return t; });
 
         Assert.True(caster.SpellRemoveCurse());
         Assert.Empty(target.Character.Effects);
