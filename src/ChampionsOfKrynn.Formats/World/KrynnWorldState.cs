@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 namespace ChampionsOfKrynn.Formats.World;
 
 using System.Buffers.Binary;
@@ -156,9 +157,8 @@ public sealed class KrynnWorldState : IKrynnWorld
         var bonus = ReadWord(
             zone0,
             KrynnWorldLayout.Zone0.BankFlag + robeOrder * sizeof(ushort));
-        return bonus is <= 2
-            ? (byte)bonus
-            : (byte)0;
+        return MoonCalendar.BonusSpells(
+            bonus <= byte.MaxValue ? (byte)bonus : (byte)0);
     }
 
     public void SetDifficulty(byte value)
@@ -299,34 +299,24 @@ public sealed class KrynnWorldState : IKrynnWorld
             value);
     }
 
+    // CoK keeps each moon's counter and phase as words in zone 0; the shared calendar
+    // holds bytes. The counters never pass 8 and the phases 3 in a valid world.
+    // CoK's border symbols (phase + 286, 282, 290) are drawn from TopJunctions.
     public void AdvanceTopJunctions()
     {
-        AdvanceTopJunction(0, 8);
-        AdvanceTopJunction(1, 1);
-        AdvanceTopJunction(2, 6);
-    }
-
-    private void AdvanceTopJunction(int index, ushort limit)
-    {
-        var counter = KrynnWorldLayout.Zone0.TopJunctionCounter + index * sizeof(ushort);
-        var phase = KrynnWorldLayout.Zone0.TopJunction + index * sizeof(ushort);
-        var count = ReadWord(zone0, counter);
-        if (count < limit)
+        var moons = new MoonCalendar([286, 282, 290]);
+        for (var i = 0; i < 3; i++)
         {
-            WriteWord(
-                zone0,
-                counter,
-                unchecked((ushort)(count + 1)));
-            return;
+            moons.Counter[i] = (byte)ReadWord(zone0, KrynnWorldLayout.Zone0.TopJunctionCounter + i * sizeof(ushort));
+            moons.Phase[i] = (byte)ReadWord(zone0, KrynnWorldLayout.Zone0.TopJunction + i * sizeof(ushort));
         }
-        var current = ReadWord(zone0, phase);
-        WriteWord(
-            zone0,
-            phase,
-            current >= 3
-                ? (ushort)0
-                : (ushort)(current + 1));
-        WriteWord(zone0, counter, 0);
+
+        moons.Step();
+        for (var i = 0; i < 3; i++)
+        {
+            WriteWord(zone0, KrynnWorldLayout.Zone0.TopJunctionCounter + i * sizeof(ushort), moons.Counter[i]);
+            WriteWord(zone0, KrynnWorldLayout.Zone0.TopJunction + i * sizeof(ushort), moons.Phase[i]);
+        }
     }
 
     private void WriteTopJunction(

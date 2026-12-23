@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ModernGoldBox.Core;
@@ -31,10 +32,7 @@ public static class ScrollCastingRules
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(item);
-        return character.Identity.RobeOrder == 1 &&
-            (item.UnidentifiedMask & 0x20) != 0 ||
-            character.Identity.RobeOrder == 2 &&
-            (item.UnidentifiedMask & 0x10) != 0;
+        return RobeRules.ScrollSuits((byte)character.Identity.RobeOrder, (byte)item.UnidentifiedMask);
     }
 
     public static bool CanUse(

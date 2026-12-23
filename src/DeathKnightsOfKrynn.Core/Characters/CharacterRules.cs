@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using DeathKnightsOfKrynn.Core.Magic;
 using ModernGoldBox.Core;
 
@@ -56,14 +57,7 @@ public static class CharacterRules
                     var ranger = (byte)levels[Ranger];
                     if (levels[Mage] > 0 && character.Identity.RobeOrder > 0)
                     {
-                        if (moonPhase == 0)
-                        {
-                            priest = unchecked((byte)(priest - 1));
-                        }
-                        else if (moonPhase == 2 && levels[Mage] > 5)
-                        {
-                            priest++;
-                        }
+                        priest = unchecked((byte)(priest + RobeRules.CasterLevelAdjustment(moonPhase, levels[Mage])));
                     }
 
                     result = Math.Max(priest, ranger);

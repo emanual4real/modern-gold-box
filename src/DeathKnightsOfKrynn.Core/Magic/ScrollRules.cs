@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Items;
 
@@ -113,7 +114,7 @@ public static class ScrollRules
             var item = character.Items[index];
             var robe = character.Identity.RobeOrder;
             if (ItemRules.ItemReadable(item)
-                && ((robe == 1 && (item.UnidentifiedMask & 0x20) != 0) || (robe == 2 && (item.UnidentifiedMask & 0x10) != 0)))
+                && RobeRules.ScrollSuits(robe, item.UnidentifiedMask))
             {
                 character = AddScrollSpells(character, index, markedOnly, table, list);
             }

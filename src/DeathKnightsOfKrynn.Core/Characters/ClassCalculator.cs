@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Items;
 using DeathKnightsOfKrynn.Core.Magic;
@@ -32,7 +33,7 @@ public static class ClassCalculator
         Knight => character.Identity.KnightOrder switch { 1 => 3, 2 => 4, 3 => 5, _ => 0 },
         Fighter => 2,
         Ranger => 6,
-        Mage => (byte)(character.Identity.RobeOrder == 1 ? 7 : 8),
+        Mage => RobeRules.MageProgressionRow(character.Identity.RobeOrder),
         Thief => 9,
         Paladin => 10,
         _ => 0,
@@ -450,7 +451,7 @@ public static class ClassCalculator
                         break;
                     case Mage:
                         slots[3, 1]++;
-                        AddSlots(slots, 3, character.Identity.RobeOrder == 1 ? 7 : 8, 2, level, 1, 8);
+                        AddSlots(slots, 3, RobeRules.MageProgressionRow(character.Identity.RobeOrder), 2, level, 1, 8);
                         break;
                 }
             }
