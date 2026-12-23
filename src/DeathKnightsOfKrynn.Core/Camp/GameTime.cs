@@ -1,3 +1,4 @@
+using Krynn.Core.Time;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using Krynn.Core.Moons;
@@ -185,19 +186,8 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     }
 
     /// <summary>gametime.pas:ValidateRestTime (166-): normalizes the rest time, folds its months into days and caps it at 99 days.</summary>
-    public void ValidateRestTime()
-    {
-        ValidateClock(RestTime);
-        if (RestTime[5] > 0)
-        {
-            RestTime[4] = unchecked((ushort)(RestTime[4] + UnitScale[4] * RestTime[5]));
-            RestTime[5] = 0;
-            if (RestTime[4] > 99)
-            {
-                RestTime[4] = 99;
-            }
-        }
-    }
+    // The rest-time rules are shared with Champions of Krynn (Krynn.Core.Time.RestTimeRules); a carry out of the hours steps the moons.
+    public void ValidateRestTime() => RestTimeRules.Normalize(RestTime, () => Moons.Step(DrawMoonSymbol));
 
     /// <summary>gametime.pas:AdvanceTime (176-): the clock one unit at a time, then the party's timed effects age by the same span.</summary>
     public void AdvanceTime(byte amount, int unit)
@@ -356,46 +346,11 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     /// gametime.pas:DecrementRestTime (197-): takes a span off the rest time, borrowing from the larger components; with nothing left to
     /// borrow the rest time is cleared. Nothing happens when no days, hours or minutes are left.
     /// </summary>
-    public void DecrementRestTime(byte count, int unit)
-    {
-        if (RestTime[4] == 0 && RestTime[3] == 0 && RestTime[2] == 0 && RestTime[1] == 0)
-        {
-            return;
-        }
-
-        while (count > RestTime[unit])
-        {
-            var j = unit + 1;
-            while (RestTime[j] == 0 && j < 5)
-            {
-                j++;
-            }
-
-            if (j == 5)
-            {
-                Array.Clear(RestTime);
-                count = 0;
-            }
-            else
-            {
-                for (var k = j; k >= unit + 1; k--)
-                {
-                    RestTime[k]--;
-                    RestTime[k - 1] = unchecked((ushort)(RestTime[k - 1] + UnitScale[k - 1]));
-                }
-            }
-        }
-
-        RestTime[unit] = unchecked((ushort)(RestTime[unit] - count));
-        ValidateRestTime();
-    }
+    public void DecrementRestTime(byte count, int unit) =>
+        RestTimeRules.Decrement(RestTime, count, unit, () => Moons.Step(DrawMoonSymbol));
 
     /// <summary>gametime.pas:TwoDigitStr (225-): at least two digits, the first two kept.</summary>
-    public static string TwoDigitStr(ushort value)
-    {
-        var text = ((byte)value) < 10 ? "0" + (byte)value : ((byte)value).ToString();
-        return text.Length > 2 ? text[..2] : text;
-    }
+    public static string TwoDigitStr(ushort value) => RestTimeRules.TwoDigitStr(value);
 
     /// <summary>gametime.pas:DisplayRestTime (236-) text: days, hours, minutes as "dd:hh:mm" (tens of minutes and minutes share two digits).</summary>
     public string RestTimeText() =>

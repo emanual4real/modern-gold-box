@@ -7,15 +7,7 @@ namespace DeathKnightsOfKrynn.Core.Characters;
 public static class ClassTables
 {
     /// <summary>GDConsts.thac0Table: array[0..7, 0..18].</summary>
-    public static readonly byte[][] Thac0 = [
-    [40, 40, 40, 40, 42, 42, 42, 44, 44, 44, 46, 46, 46, 48, 48, 48, 50, 50, 50],
-    [40, 40, 40, 40, 42, 42, 42, 44, 44, 44, 46, 46, 46, 48, 48, 48, 50, 50, 50],
-    [39, 40, 40, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 56],
-    [40, 40, 40, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 56],
-    [40, 40, 40, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 56],
-    [39, 39, 39, 39, 39, 39, 41, 41, 41, 41, 41, 43, 43, 43, 43, 43, 44, 44, 44],
-    [40, 40, 40, 40, 40, 41, 41, 41, 41, 44, 44, 44, 44, 45, 45, 45, 45, 46, 46],
-    [40, 40, 40, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 56]];
+    public static readonly byte[][] Thac0 = Krynn.Core.Characters.KrynnClassTables.Thac0;
 
     /// <summary>GDConsts.classMaskBits: array[0..7].</summary>
     public static readonly byte[] ClassMaskBits = [.. Krynn.Core.Characters.KrynnNames.ClassMaskBits];
@@ -41,31 +33,13 @@ public static class ClassTables
     -2, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2];
 
     /// <summary>GDConsts.thiefSkillBase: array[1..18, 1..8].</summary>
-    public static readonly byte[][] ThiefSkillBase = [
-    [30, 25, 20, 15, 10, 10, 85, 0], [35, 29, 25, 21, 15, 10, 86, 0],
-    [40, 33, 30, 27, 20, 15, 87, 0],
-    [45, 37, 35, 33, 25, 15, 88, 20], [50, 42, 40, 40, 31, 20, 90, 25],
-    [55, 47, 45, 47, 37, 20, 92, 30],
-    [60, 52, 50, 55, 43, 25, 94, 35], [65, 57, 55, 62, 49, 25, 96, 40],
-    [70, 62, 60, 70, 56, 30, 98, 45],
-    [80, 67, 65, 78, 63, 30, 99, 50], [90, 72, 70, 86, 70, 35, 99, 60],
-    [100, 77, 75, 94, 77, 35, 99, 65],
-    [105, 82, 80, 99, 85, 40, 99, 70], [110, 87, 85, 99, 93, 40, 99, 75],
-    [115, 92, 90, 99, 99, 50, 99, 80],
-    [125, 97, 95, 99, 99, 50, 99, 80], [125, 99, 99, 99, 99, 55, 99, 80],
-    [125, 99, 99, 99, 99, 55, 99, 80]];
+    public static readonly byte[][] ThiefSkillBase = Krynn.Core.Characters.KrynnClassTables.ThiefSkillBase;
 
     /// <summary>GDConsts.thiefSkillRaceAdjust: array[0..6, 1..8].</summary>
-    public static readonly sbyte[][] ThiefSkillRaceAdjust = [
-    [0, 10, 15, 0, 0, 0, -10, -5], [5, -5, 0, 5, 10, 5, 0, 0], [0, 5, 10, 5, 5, 10, -15, 0],
-    [10, 0, 0, 0, 5, 0, 0, 0], [5, 5, 5, 10, 15, 5, -15, -5],
-    [-5, 5, 5, 0, 0, 5, 5, -10], [0, 0, 0, 0, 0, 0, 0, 0]];
+    public static readonly sbyte[][] ThiefSkillRaceAdjust = Krynn.Core.Characters.KrynnClassTables.ThiefSkillRaceAdjust;
 
     /// <summary>GDConsts.thiefSkillDexterityAdjust: array[9..19, 1..5].</summary>
-    public static readonly sbyte[][] ThiefSkillDexterityAdjust = [
-    [-15, -10, -10, -20, -10], [-19, -5, -10, -15, -5], [-5, 0, -5, -10, 0], [0, 0, 0, -5, 0], [0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0], [0, 0, 0, 0, 0],
-    [0, -5, 0, 0, 0], [5, 10, 0, 5, 5], [10, 15, 5, 10, 10], [15, 20, 10, 12, 12]];
+    public static readonly sbyte[][] ThiefSkillDexterityAdjust = Krynn.Core.Characters.KrynnClassTables.ThiefSkillDexterityAdjust;
 
     /// <summary>GDConsts.savingThrows: array[0..7, 1..18, 0..4].</summary>
     public static readonly byte[][][] SavingThrows = [

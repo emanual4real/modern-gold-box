@@ -8,9 +8,6 @@ public sealed class RestTime
     public const int DayComponent = 4;
     private const int MonthComponent = 5;
 
-    private static readonly ushort[] UnitScale =
-        [10, 10, 6, 24, 30, 12, 256];
-
     private readonly ushort[] components = new ushort[7];
     private readonly Action? hourCarried;
 
@@ -113,90 +110,20 @@ public sealed class RestTime
         {
             throw new ArgumentOutOfRangeException(nameof(component));
         }
-        if (IsZero)
-        {
-            return;
-        }
-
-        while (count > components[component])
-        {
-            var borrow = component + 1;
-            while (borrow < MonthComponent &&
-                   components[borrow] == 0)
-            {
-                borrow++;
-            }
-            if (borrow == MonthComponent)
-            {
-                Clear();
-                count = 0;
-            }
-            else
-            {
-                for (var index = borrow;
-                     index > component;
-                     index--)
-                {
-                    components[index]--;
-                    components[index - 1] = unchecked((ushort)(
-                        components[index - 1] +
-                        UnitScale[index - 1]));
-                }
-            }
-        }
-        components[component] = (ushort)(
-            components[component] - count);
-        Validate();
+        // The rules are shared with Death Knights of Krynn (Krynn.Core.Time.RestTimeRules).
+        Krynn.Core.Time.RestTimeRules.Decrement(components, (byte)count, component, HourCarried);
     }
 
-    public void Validate()
-    {
-        // The year component cannot carry here: months fold into days
-        // on every validation, so the source's party-aging branch is
+    public void Validate() =>
+        // The year component cannot carry here: months fold into days on every validation, so the source's party-aging branch is
         // unreachable for the rest time.
-        for (var index = 0; index < 6; index++)
-        {
-            if (components[index] < UnitScale[index])
-            {
-                continue;
-            }
-            components[index + 1]++;
-            components[index] -= UnitScale[index];
-            if (index == HourComponent)
-            {
-                // SOURCE DEFECT: ValidateClock steps the top-border
-                // ornaments whenever any clock's hours carry, so
-                // normalizing the rest time advances them without
-                // game time passing.
-                hourCarried?.Invoke();
-            }
-        }
+        // SOURCE DEFECT: ValidateClock steps the top-border ornaments whenever any clock's hours carry, so normalizing the rest time
+        // advances them without game time passing.
+        Krynn.Core.Time.RestTimeRules.Normalize(components, HourCarried);
 
-        if (components[MonthComponent] > 0)
-        {
-            components[DayComponent] = unchecked((ushort)(
-                components[DayComponent] +
-                UnitScale[DayComponent] *
-                components[MonthComponent]));
-            components[MonthComponent] = 0;
-            if (components[DayComponent] > 99)
-            {
-                components[DayComponent] = 99;
-            }
-        }
-    }
+    private void HourCarried() => hourCarried?.Invoke();
 
-    private static string TwoDigits(ushort value)
-    {
-        var narrowed = unchecked((byte)value);
-        var text = narrowed.ToString(
-            System.Globalization.CultureInfo.InvariantCulture);
-        if (narrowed < 10)
-        {
-            text = "0" + text;
-        }
-        return text[..2];
-    }
+    private static string TwoDigits(ushort value) => Krynn.Core.Time.RestTimeRules.TwoDigitStr(value);
 
     private static void EnsureDefined(RestTimeField field)
     {

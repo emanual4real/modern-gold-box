@@ -17,18 +17,7 @@ public sealed class CharacterDerivedStatCalculator
         this.itemClassMasks = itemClassMasks;
     }
 
-    private static readonly byte[,] Thac0Table =
-    {
-        { 40, 40, 40, 40, 42, 42, 42, 44, 44, 44, 46, 46, 46 },
-        { 40, 40, 40, 40, 42, 42, 42, 44, 44, 44, 46, 46, 46 },
-        { 39, 40, 40, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51 },
-        { 40, 40, 40, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51 },
-        { 40, 40, 40, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51 },
-        { 39, 39, 39, 39, 39, 39, 41, 41, 41, 41, 41, 43, 43 },
-        { 40, 40, 40, 40, 40, 41, 41, 41, 41, 44, 44, 44, 44 },
-        { 40, 40, 40, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51 },
-    };
-
+    // The table is shared with Death Knights of Krynn (Krynn.Core.Characters.KrynnClassTables); this game reads levels 0 to 12.
     private static readonly byte[] ClassMasks = [.. KrynnNames.ClassMaskBits];
 
     private static readonly byte[,] ClericProgression0 =
@@ -129,7 +118,7 @@ public sealed class CharacterDerivedStatCalculator
 
             progression.BaseThac0 = Math.Max(
                 progression.BaseThac0,
-                Thac0Table[classIndex, level]);
+                KrynnClassTables.Thac0[classIndex][level]);
             highestLevel = Math.Max(highestLevel, level);
             if (level == 0)
             {
