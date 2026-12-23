@@ -105,9 +105,8 @@ internal static class DrainEffectHandlers
                     Experience = lower + (upper - lower) / 2,
                 },
             };
-            character = ClassCalculator.AdjustLevelHitPoints(
-                character, ClassTables.TrainingClassBits[bestIndex], activeCount, false, engine.Roll);
-            character = ClassCalculator.RecalcClassStats(character, engine.Services.ItemTable);
+            ClassCalculator.AdjustLevelHitPoints(character, ClassTables.TrainingClassBits[bestIndex], activeCount, false, engine.Roll);
+            ClassCalculator.RecalcClassStats(character, engine.Services.ItemTable);
             target.Character = ForgetExcessSpells(character, engine.Services.RobeMoonPhase(character.Identity.RobeOrder));
         }
 

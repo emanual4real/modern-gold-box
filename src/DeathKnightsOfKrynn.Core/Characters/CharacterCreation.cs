@@ -511,7 +511,7 @@ public static class CharacterCreation
             }
         }
 
-        result = ClassCalculator.AdjustLevelHitPoints(result, 255, classCount, true, rolls.Roll);
+        ClassCalculator.AdjustLevelHitPoints(result, 255, classCount, true, rolls.Roll);
         return AutoTrain(result, random, table);
     }
 

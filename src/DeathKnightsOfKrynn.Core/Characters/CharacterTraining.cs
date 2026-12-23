@@ -143,7 +143,7 @@ public static class CharacterTraining
             }
         }
         var result = character with { Progression = character.Progression with { ClassLevels = levels } };
-        result = ClassCalculator.RecalcClassStats(result, table);
+        ClassCalculator.RecalcClassStats(result, table);
         if (automatic && result.Spells is { } block)
         {
             var known = block.Known.ToArray();
@@ -164,7 +164,7 @@ public static class CharacterTraining
             }
             result = result with { Spells = block with { Known = known } };
         }
-        result = ClassCalculator.AdjustLevelHitPoints(result, allowed, classCount, true, rolls.Roll);
+        ClassCalculator.AdjustLevelHitPoints(result, allowed, classCount, true, rolls.Roll);
         return result with { Progression = result.Progression with { LevelUpReady = CharacterRules.CanLevelUp(result) ? (byte)1 : (byte)0 } };
     }
 

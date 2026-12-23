@@ -140,7 +140,7 @@ public static class ClassCalculator
     /// below the fixed-gain level, a fixed 1 to 3 at or above it (which replaces the running total, as the source does); losing is
     /// limited by HitPointCap. A divisor of 0 zeroes the hit points.
     /// </summary>
-    public static DeathKnightsCharacter AdjustLevelHitPoints(
+    public static void AdjustLevelHitPoints(
         DeathKnightsCharacter character, byte classMask, byte divisor, bool gaining, Func<byte, byte, byte> roll)
     {
         unchecked
@@ -226,7 +226,7 @@ public static class ClassCalculator
                 hit = hit with { Current = 0, BaseMaximum = 0, Maximum = 0 };
             }
 
-            return character with { HitPoints = hit };
+            character.HitPoints = hit;
         }
     }
 
@@ -236,7 +236,7 @@ public static class ClassCalculator
     /// </summary>
     // PORT DEFECT: classcal.pas:167-171 put away the items in the character's equipped[] slots; the port derives them from the
     // items (EquippedSlots.Of, as CharacterStats does), and with no item table (null) puts none away.
-    public static DeathKnightsCharacter RecalcClassStats(DeathKnightsCharacter character, BaseItemTable? table)
+    public static void RecalcClassStats(DeathKnightsCharacter character, BaseItemTable? table)
     {
         var levels = character.Progression.ClassLevels;
         byte thac0 = 0;
@@ -267,15 +267,12 @@ public static class ClassCalculator
             thac0++;
         }
 
-        var result = character with
-        {
-            Spells = RecalcSpellSlots(character),
-            Combat = character.Combat with { BaseThac0 = thac0, AttackRate = attackRate },
-        };
-        result = result with { Combat = result.Combat with { SavingThrows = RecalcSaves(result) } };
+        character.Spells = RecalcSpellSlots(character);
+        character.Combat = character.Combat with { BaseThac0 = thac0, AttackRate = attackRate };
+        character.Combat = character.Combat with { SavingThrows = RecalcSaves(character) };
         if (levels[Thief] > 0)
         {
-            result = result with { Combat = result.Combat with { ThiefSkills = RecalcThiefSkills(result) } };
+            character.Combat = character.Combat with { ThiefSkills = RecalcThiefSkills(character) };
         }
 
         byte classMask = 0;
@@ -287,10 +284,9 @@ public static class ClassCalculator
             }
         }
 
-        var items = result.Items;
         if (table is not null)
         {
-            var slots = EquippedSlots.Of(result, table);
+            var slots = EquippedSlots.Of(character, table);
             var away = new HashSet<Item>(ReferenceEqualityComparer.Instance);
             for (var slot = 0; slot < EquippedSlots.Count; slot++)
             {
@@ -300,7 +296,10 @@ public static class ClassCalculator
                 }
             }
 
-            items = [.. items.Select(item => away.Contains(item) ? item with { Equipped = false } : item)];
+            foreach (var item in away)
+            {
+                item.Equipped = false;
+            }
         }
 
         sbyte highest = 0;
@@ -312,12 +311,8 @@ public static class ClassCalculator
             }
         }
 
-        return result with
-        {
-            Items = items,
-            Combat = result.Combat with { ClassMask = classMask },
-            Progression = result.Progression with { HighestLevel = highest },
-        };
+        character.Combat = character.Combat with { ClassMask = classMask };
+        character.Progression = character.Progression with { HighestLevel = highest };
     }
 
     /// <summary>classcal.pas:RecalcSaves: each of the five saves is the best of the classes' tables, plus Constitution's bonus to save 0.</summary>

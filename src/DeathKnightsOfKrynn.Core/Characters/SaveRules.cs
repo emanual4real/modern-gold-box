@@ -123,7 +123,7 @@ public static class SaveRules
         character = character with { Appearance = character.Appearance with { PartyOrder = order } };
         if (character.Identity.Npc > 0x7F)
         {
-            character = ClassCalculator.RecalcClassStats(character, table);
+            ClassCalculator.RecalcClassStats(character, table);
         }
 
         party.Add(character);

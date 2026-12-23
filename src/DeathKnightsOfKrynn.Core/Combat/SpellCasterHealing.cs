@@ -282,7 +282,7 @@ public sealed partial class SpellCaster
 
             levels[bestIndex]++;
             character = character with { HitPoints = hit, Progression = character.Progression with { ClassLevels = levels } };
-            character = ClassCalculator.RecalcClassStats(character, engine.Services.ItemTable);
+            ClassCalculator.RecalcClassStats(character, engine.Services.ItemTable);
             var experience = anyModes == 1 && character.Progression.Experience < character.Progression.OldExperience
                 ? character.Progression.OldExperience
                 : (int)bestValue;

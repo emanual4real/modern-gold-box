@@ -206,7 +206,7 @@ public sealed class ScriptMachine
         };
         if (BaseItems is not null)
         {
-            creature = ClassCalculator.RecalcClassStats(creature, BaseItems);
+            ClassCalculator.RecalcClassStats(creature, BaseItems);
             // eclvm.pas:1314: CharHlp.RecalcStats.
             CharacterStats.Recalculate(creature, BaseItems, Memory[0x7F72]);
         }

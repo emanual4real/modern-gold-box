@@ -261,7 +261,7 @@ public static class CharGenRules
         }
 
         character = character with { Identity = character.Identity with { KnightOrder = (byte)(character.Identity.KnightOrder + 1) } };
-        character = ClassCalculator.RecalcClassStats(character, table);
+        ClassCalculator.RecalcClassStats(character, table);
         return character with { Progression = character.Progression with { LevelUpReady = (byte)(CharacterRules.CanLevelUp(character) ? 1 : 0) } };
     }
 }
