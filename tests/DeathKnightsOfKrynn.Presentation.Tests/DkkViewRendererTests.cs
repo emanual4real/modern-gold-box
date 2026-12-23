@@ -68,7 +68,7 @@ public sealed class DkkViewRendererTests
     }
 
     // A picture of cells x height with frames filled by a color per frame.
-    private static byte[] Picture(int height, int width, int frames, Func<int, byte> color)
+    internal static byte[] Picture(int height, int width, int frames, Func<int, byte> color)
     {
         var data = new List<byte> { (byte)height, 0, (byte)width, 0, 0, 0, 0, 0, (byte)frames };
         data.AddRange(new byte[8]);
@@ -80,10 +80,10 @@ public sealed class DkkViewRendererTests
         return [.. data];
     }
 
-    private static byte[] Archive(params (byte Id, byte[] Decoded)[] entries) =>
+    internal static byte[] Archive(params (byte Id, byte[] Decoded)[] entries) =>
         Archive(entries.Select(entry => ((int)entry.Id, entry.Decoded)).ToArray());
 
-    private static byte[] Archive(params (int Id, byte[] Decoded)[] entries)
+    internal static byte[] Archive(params (int Id, byte[] Decoded)[] entries)
     {
         var payloads = entries.Select(entry => Literal(entry.Decoded)).ToArray();
         using var archive = new MemoryStream();

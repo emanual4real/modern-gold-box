@@ -363,7 +363,7 @@ without reference comparison or user acceptance.
 | `combatst` | `ScatterFeatures` | Implemented | WildernessArenaBuilder | WildernessArenaTests | `origin source/death-knights-of-krynn/src/combatst.pas:390` | Tests derived from combatst.pas:300-450. DKK keeps its own code (CS-1 to CS-3); the terrain class is fixed at 4 (CS-D4). |
 | `combatst` | `ScatterOneCell` | Implemented | WildernessArenaBuilder | WildernessArenaTests | `origin source/death-knights-of-krynn/src/combatst.pas:397` | Tests derived from combatst.pas:300-450. DKK keeps its own code (CS-1 to CS-3); the terrain class is fixed at 4 (CS-D4). |
 | `combatst` | `BuildWildernessArena` | Implemented | CombatArena.ForWilderness | WildernessArenaTests | `origin source/death-knights-of-krynn/src/combatst.pas:434` | Tests derived from combatst.pas:300-450. DKK keeps its own code (CS-1 to CS-3); the terrain class is fixed at 4 (CS-D4). |
-| `combatst` | `LoadCombatTileSet` | Partial | DkkGraphics |  | `origin source/death-knights-of-krynn/src/combatst.pas:454` | DUNGCOM and WILDCOM tiles. |
+| `combatst` | `LoadCombatTileSet` | Partial | DkkGraphics | DkkGraphicsTests | `origin source/death-knights-of-krynn/src/combatst.pas:454` | DUNGCOM and WILDCOM tiles. |
 | `combatst` | `InitCreatureCombatData` | Partial | CombatStart.Begin | CombatStartTests | `origin source/death-knights-of-krynn/src/combatst.pas:481` | Party flag by the zone party size and the base morale. Not done: RecalcStats; the facing it sets is set again by placement. |
 | `combatst` | `QuadFullyOff` | Implemented | ModernGoldBox.Core.PlacementSearch | PlacementSearchTests | `origin source/death-knights-of-krynn/src/combatst.pas:510` | Shared with CoK (tables compared with gdconsts.pas of both games). The probe for one square (TryPlaceAt) stays with each game. |
 | `combatst` | `TryPlaceAt` | Implemented | CombatPlacement | CombatPlacementTests | `origin source/death-knights-of-krynn/src/combatst.pas:527` | Tests derived from combatst.pas:510-819. Search shared (PlacementSearch). Monster directions and duel handling follow DKK (CS-4 CS-5). Not done: dropping a removed monster from the party list and the arena redraw. |
@@ -784,9 +784,9 @@ without reference comparison or user acceptance.
 | `magic` | `CloudDispelled` | Implemented | SpellCasterArea.CloudDispelled | SpellAreaTests | `origin source/death-knights-of-krynn/src/magic.pas:1775` | Tests derived from the Pascal. stale spellCost read kept as source defect |
 | `mapcurs` | `DrawCursor` | Partial | DkkGame.DrawCursor |  | `origin source/death-knights-of-krynn/src/mapcurs.pas:12` | Overland party marker (8X8D1 entry 204); RestoreCursorBackground is not needed with a redraw per frame. |
 | `mapcurs` | `RestoreCursorBackground` | Not started |  |  | `origin source/death-knights-of-krynn/src/mapcurs.pas:15` |  |
-| `maptiles` | `Load24x24Set` | Partial | DkkGraphics |  | `origin source/death-knights-of-krynn/src/maptiles.pas:13` | Terrain tiles, overland entry 1 (38 tiles). |
+| `maptiles` | `Load24x24Set` | Partial | DkkGraphics | DkkGraphicsTests | `origin source/death-knights-of-krynn/src/maptiles.pas:13` | Terrain tiles, overland entry 1 (38 tiles). |
 | `maptiles` | `FreeIconAnim` | Not started |  |  | `origin source/death-knights-of-krynn/src/maptiles.pas:17` |  |
-| `maptiles` | `LoadIconAnim` | Partial | DkkGraphics (CPIC) |  | `origin source/death-knights-of-krynn/src/maptiles.pas:26` | Combat icon with second pose. |
+| `maptiles` | `LoadIconAnim` | Partial | DkkGraphics (CPIC) | DkkGraphicsTests | `origin source/death-knights-of-krynn/src/maptiles.pas:26` | Combat icon with second pose. |
 | `maptiles` | `DrawIconAnimSprite` | Partial | DkkGraphics; CombatView |  | `origin source/death-knights-of-krynn/src/maptiles.pas:35` | Drawn by the views; no direct test. |
 | `mapview` | `DisplayMapView` | Partial |  |  | `origin source/death-knights-of-krynn/src/mapview.pas:13` | Tests derived from the Pascal. screen flow; deferred to F |
 | `mapview` | `HorizonUpperColorOf` | Implemented | ViewColorRules.HorizonUpperColor | PathingRulesTests | `origin source/death-knights-of-krynn/src/mapview.pas:25` | Tests derived from the Pascal. colors only |
@@ -879,7 +879,7 @@ without reference comparison or user acceptance.
 | `portrait` | `LoadAnimation` | Partial | PicAnimationCodec; DkkGraphics |  | `origin source/death-knights-of-krynn/src/portrait.pas:27` | Frame 1 only; SPRIT animation not loaded. |
 | `portrait` | `FreeAnimation` | Not started |  |  | `origin source/death-knights-of-krynn/src/portrait.pas:31` |  |
 | `portrait` | `Show3DSprite` | Not started |  |  | `origin source/death-knights-of-krynn/src/portrait.pas:37` |  |
-| `portrait` | `LoadBigPic` | Partial | DkkGraphics.LoadBigPicture |  | `origin source/death-knights-of-krynn/src/portrait.pas:42` | BIGPIC/BIGPIC1 entries 112 and up. |
+| `portrait` | `LoadBigPic` | Partial | DkkGraphics.LoadBigPicture | DkkGraphicsTests | `origin source/death-knights-of-krynn/src/portrait.pas:42` | BIGPIC/BIGPIC1 entries 112 and up. |
 | `portrait` | `DisplayBigPic` | Partial | DkkGame |  | `origin source/death-knights-of-krynn/src/portrait.pas:45` | Row divider frame and picture at cell (1,1); not seen in a window. |
 | `postcbt` | `PostCombat` | Partial | ScriptMachine.PostCombat; ScriptMachine.SettleFight | ScriptMachineTests | `origin source/death-knights-of-krynn/src/postcbt.pas:13` | Tests derived from postcbt.pas:520-575. The machine settles the fight and the loot screen follows. Unimplemented: RecalcStats; a defeated party stays in the party for the host to end the game (PORT DEFECT). |
 | `postcbt` | `LootTakeMenu` | Partial | CampMenu.LootTakeFlow | CampMenuTests | `origin source/death-knights-of-krynn/src/postcbt.pas:19` | Tests through the vault and the loot menu |
