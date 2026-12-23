@@ -9,7 +9,7 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 /// MapMainMenu, lines 92-113, MoveForward, ResolveMovement and
 /// MovePartyForward3D), acting on the machine's memory.
 /// </summary>
-// Unimplemented: the step sound (explore.pas:48) and its 50 ms pause; and
+// Unimplemented: the 50 ms pause after the step sound (explore.pas:49-50; the window plays the sound, DkkGame.Apply); and
 // effect time-outs when the clock advances (gametime.pas:TimeOutEffects needs an effect engine; GameTime skips it without one).
 // The clock itself is GameTime's, over the zone's bytes (C3), so ageing at year 256 is done there.
 public sealed class PartyMovement(ScriptMachine machine)

@@ -1,3 +1,4 @@
+using DeathKnightsOfKrynn.Core.Audio;
 using ModernGoldBox.Engine;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
@@ -10,7 +11,7 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 /// The services of <see cref="CombatAi"/> for a fight run by the script machine: what the ported routines can answer
 /// (items, equipment, movement, morale and the team counts) and, for the rest, a stand-in that does nothing.
 /// </summary>
-// Unimplemented: the display of the move (the view, its scrolling, the step sound). Also not ported: the spell table (PickCastableSpell, CastSpellCombat, CastSpell),
+// Unimplemented: the display is the screen's (CombatView). Also not ported: the spell table (PickCastableSpell, CastSpellCombat, CastSpell),
 // turning undead (FindTurnUndeadTarget, TurnUndead), the rest of the effects engine (the MORALE_CHECK effects, the
 // effects of items, the effect handlers), the keyboard (CheckKeystroke), the zone's antiMagic flag, Alt-M and the displays.
 internal sealed class FightAiServices(
@@ -732,7 +733,12 @@ internal sealed class FightAiServices(
     // Unimplemented: CbtMap.CombatIconVisible; the view is not ported, so every icon counts as in view.
     bool IAttackServices.IconVisible(RoundCreature creature) => true;
 
-    void IAttackServices.CreatureDowned(RoundCreature creature) => Map.CreatureDowned(creature);
+    // cbtmap.pas:549, 561: the fall of a creature sounds as it goes.
+    void IAttackServices.CreatureDowned(RoundCreature creature)
+    {
+        Map.CreatureDowned(creature);
+        Cues.Cues.Add(new CombatCue(null, string.Empty, false, false, false, SoundCommands.Downed));
+    }
 
     // cbtacts.pas:AnimateMissile: the flight is planned here and played by the screen, which asks for it with the poses.
     void IAttackServices.AnimateMissile(RoundCreature attacker, RoundCreature defender, Item weapon)
@@ -755,9 +761,9 @@ internal sealed class FightAiServices(
     /// <summary>The missile flights made since the screen last asked.</summary>
     public List<MissileFlight> Flights { get; } = [];
 
-    void IAttackServices.ShowAttack(RoundCreature attacker, RoundCreature defender, int manner, byte shownDamage, bool hit)
-    {
-    }
+    // cbtacts.pas:803, 849 and 864: a hit sounds as it lands, and an attack that hit nothing sounds as damage.
+    void IAttackServices.ShowAttack(RoundCreature attacker, RoundCreature defender, int manner, byte shownDamage, bool hit) =>
+        Cues.Cues.Add(new CombatCue(null, string.Empty, false, false, false, hit ? SoundCommands.Hit : SoundCommands.Damage));
 
     private static int Team(RoundCreature creature) => creature.Character.Combat.Side == PlayerSide ? 0 : 1;
 }

@@ -52,7 +52,8 @@ public interface ICombatMessages
 /// <param name="Flash">Whether the creature's icon flashes (charhlp.pas:PrintNameStringAnim) as the message shows.</param>
 /// <param name="Effect">For a flash: the spell-effect flash (animation slot 22, repeated) or the damage flash (24, once).</param>
 /// <param name="Pause">The screen waits the text delay after it.</param>
-public sealed record CombatCue(RoundCreature? Creature, string Text, bool Flash, bool Effect, bool Pause);
+/// <param name="Sound">The sound command sent as it shows (Music.SendSoundCommand), or 0 for none.</param>
+public sealed record CombatCue(RoundCreature? Creature, string Text, bool Flash, bool Effect, bool Pause, ushort Sound = 0);
 
 /// <summary>The messages of a fight kept as <see cref="CombatCue"/>s for the screen, which shows them after the turn that made them.</summary>
 public sealed class CombatCueLog : ICombatMessages
