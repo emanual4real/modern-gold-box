@@ -73,42 +73,40 @@ public static class CharacterModification
         new(character.Abilities.Select(score => score.Current).ToArray(), character.ExceptionalStrength, character.HitPoints.Maximum, character.Identity.Name);
 
     /// <summary>chargen.pas:1032-1043 and 1156-1166: the saved values back, the hit points full.</summary>
-    public static DeathKnightsCharacter Restore(DeathKnightsCharacter character, ModifySnapshot saved)
+    public static void Restore(DeathKnightsCharacter character, ModifySnapshot saved)
     {
-        var abilities = character.Abilities.Select((score, index) => score with { Current = saved.Abilities[index] }).ToArray();
-        return character with
-        {
-            Abilities = abilities,
-            ExceptionalStrength = saved.ExceptionalStrength,
-            HitPoints = character.HitPoints with { Maximum = saved.MaximumHitPoints, Current = saved.MaximumHitPoints },
-            Identity = character.Identity with { Name = saved.Name },
-        };
+        character.Abilities = [.. character.Abilities.Select((score, index) => score with { Current = saved.Abilities[index] })];
+        character.ExceptionalStrength = saved.ExceptionalStrength;
+        character.HitPoints = character.HitPoints with { Maximum = saved.MaximumHitPoints, Current = saved.MaximumHitPoints };
+        character.Identity = character.Identity with { Name = saved.Name };
     }
 
-    private static DeathKnightsCharacter WithScore(DeathKnightsCharacter character, int stat, int value)
+    // The score is replaced as a whole while characters can still be copied with `with`, which shares the parts.
+    private static void SetScore(DeathKnightsCharacter character, int stat, int value)
     {
         var abilities = character.Abilities.ToArray();
         abilities[stat] = abilities[stat] with { Current = (byte)value };
-        return character with { Abilities = abilities };
+        character.Abilities = abilities;
     }
 
-    private static DeathKnightsCharacter WithHitPoints(DeathKnightsCharacter character, int maximum) =>
-        character with { HitPoints = character.HitPoints with { Maximum = (byte)maximum, Current = (byte)maximum } };
+    private static void SetHitPoints(DeathKnightsCharacter character, int maximum) =>
+        character.HitPoints = character.HitPoints with { Maximum = (byte)maximum, Current = (byte)maximum };
 
     private static int ClassMinimum(DeathKnightsCharacter character, int stat) =>
         CharacterCreation.ClassStatMinimums[(byte)character.Identity.CharacterClass][stat];
 
     /// <summary>chargen.pas:1044-1112 (Subtract): an ability down one, kept at its race and class minimums, or the maximum hit points down one.</summary>
-    public static DeathKnightsCharacter Subtract(DeathKnightsCharacter character, int field)
+    public static void Subtract(DeathKnightsCharacter character, int field)
     {
         if (field == HitPointsField)
         {
             var maximum = character.HitPoints.Maximum - 1;
-            return WithHitPoints(character, Math.Max(maximum, CharGenRules.HpMinimum(character)));
+            SetHitPoints(character, Math.Max(maximum, CharGenRules.HpMinimum(character)));
+            return;
         }
         if (field > Charisma)
         {
-            return character;
+            return;
         }
         var race = character.Identity.Race;
         var value = character.Abilities[field].Current - 1;
@@ -134,30 +132,31 @@ public static class CharacterModification
             value = Math.Max(value, CharacterCreation.AbilityRange(race, field).Minimum);
         }
         value = Math.Max(value, ClassMinimum(character, field));
-        var result = WithScore(character, field, value) with { ExceptionalStrength = exceptional };
+        SetScore(character, field, value);
+        character.ExceptionalStrength = exceptional;
         if (field == Wisdom)
         {
-            result = ResetFirstClericSlot(result);
+            ResetFirstClericSlot(character);
         }
         if (field == Constitution)
         {
-            var cap = ClassCalculator.HitPointCap(result);
-            result = WithHitPoints(result, Math.Min(result.HitPoints.Maximum, (int)cap));
+            var cap = ClassCalculator.HitPointCap(character);
+            SetHitPoints(character, Math.Min(character.HitPoints.Maximum, (int)cap));
         }
-        return result;
     }
 
     /// <summary>chargen.pas:1115-1180 (Add): an ability up one, kept at its race maximum, or the maximum hit points up one (at most the cap).</summary>
-    public static DeathKnightsCharacter Add(DeathKnightsCharacter character, int field)
+    public static void Add(DeathKnightsCharacter character, int field)
     {
         if (field == HitPointsField)
         {
             var maximum = character.HitPoints.Maximum + 1;
-            return WithHitPoints(character, Math.Min(maximum, (int)ClassCalculator.HitPointCap(character)));
+            SetHitPoints(character, Math.Min(maximum, (int)ClassCalculator.HitPointCap(character)));
+            return;
         }
         if (field > Charisma)
         {
-            return character;
+            return;
         }
         var race = character.Identity.Race;
         var value = character.Abilities[field].Current + 1;
@@ -184,31 +183,31 @@ public static class CharacterModification
         {
             value = Math.Min(value, CharacterCreation.AbilityRange(race, field).Maximum);
         }
-        var result = WithScore(character, field, value) with { ExceptionalStrength = exceptional };
+        SetScore(character, field, value);
+        character.ExceptionalStrength = exceptional;
         if (field == Wisdom)
         {
-            result = ResetFirstClericSlot(result);
+            ResetFirstClericSlot(character);
         }
         if (field == Constitution)
         {
-            var minimum = CharGenRules.HpMinimum(result);
-            result = WithHitPoints(result, Math.Max(result.HitPoints.Maximum, (int)minimum));
+            var minimum = CharGenRules.HpMinimum(character);
+            SetHitPoints(character, Math.Max(character.HitPoints.Maximum, (int)minimum));
         }
-        return result;
     }
 
     // chargen.pas:1074-1075 and 1135-1136: a cleric's first-level slots go back to one; the end of the modifying works the wisdom bonus out again.
-    private static DeathKnightsCharacter ResetFirstClericSlot(DeathKnightsCharacter character)
+    private static void ResetFirstClericSlot(DeathKnightsCharacter character)
     {
         if (character.Spells is not { } block || block.Slots[0][0] == 0)
         {
-            return character;
+            return;
         }
         var slots = block.Slots.Select(row => (IReadOnlyList<byte>)row.ToArray()).ToArray();
         var first = slots[0].ToArray();
         first[0] = 1;
         slots[0] = first;
-        return character with { Spells = block with { Slots = slots } };
+        character.Spells = block with { Slots = slots };
     }
 
     /// <summary>
@@ -217,12 +216,12 @@ public static class CharacterModification
     /// </summary>
     // PORT DEFECT: chargen.pas:1181 calls RecalcClericSlots; the port works every slot out again from the levels (ClassCalculator.RecalcSpellSlots),
     // which gives a cleric the same slots and leaves a mage's as the levels make them.
-    public static DeathKnightsCharacter Finish(DeathKnightsCharacter character)
+    public static void Finish(DeathKnightsCharacter character)
     {
         var result = character;
         if (result.Spells is not null)
         {
-            result = result with { Spells = ClassCalculator.RecalcSpellSlots(result) };
+            character.Spells = ClassCalculator.RecalcSpellSlots(character);
         }
         unchecked
         {
@@ -248,13 +247,9 @@ public static class CharacterModification
             }
             var average = classes == 0 ? (byte)0 : (byte)(total / classes);
             var hit = result.HitPoints with { BaseMaximum = (byte)(result.HitPoints.Maximum - average) };
-            result = result with
-            {
-                HitPoints = hit,
-                Abilities = result.Abilities.Select(score => score with { Base = score.Current }).ToArray(),
-                BaseExceptionalStrength = result.ExceptionalStrength,
-            };
+            character.HitPoints = hit;
+            character.Abilities = result.Abilities.Select(score => score with { Base = score.Current }).ToArray();
+            character.BaseExceptionalStrength = result.ExceptionalStrength;
         }
-        return result;
     }
 }

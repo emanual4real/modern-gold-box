@@ -260,12 +260,12 @@ public sealed class CharacterCreationTests
     {
         var fighter = Modifiable();
         var top = fighter with { Abilities = fighter.Abilities.Select((score, i) => i == 0 ? new AbilityScore(18, 18) : score).ToArray() };
-        var more = CharacterModification.Add(top, 0);
-        Assert.Equal(18, more.Abilities[0].Current);
-        Assert.Equal(1, more.ExceptionalStrength);
-        var back = CharacterModification.Subtract(more, 0);
-        Assert.Equal(0, back.ExceptionalStrength);
-        Assert.Equal(18, back.Abilities[0].Current);
+        CharacterModification.Add(top, 0);
+        Assert.Equal(18, top.Abilities[0].Current);
+        Assert.Equal(1, top.ExceptionalStrength);
+        CharacterModification.Subtract(top, 0);
+        Assert.Equal(0, top.ExceptionalStrength);
+        Assert.Equal(18, top.Abilities[0].Current);
     }
 
     [Fact]
@@ -273,7 +273,8 @@ public sealed class CharacterCreationTests
     {
         var fighter = Modifiable();
         var low = fighter with { Abilities = fighter.Abilities.Select((score, i) => i == 0 ? new AbilityScore(9, 9) : score).ToArray() };
-        Assert.Equal(9, CharacterModification.Subtract(low, 0).Abilities[0].Current);
+        CharacterModification.Subtract(low, 0);
+        Assert.Equal(9, low.Abilities[0].Current);
     }
 
     [Fact]
@@ -282,12 +283,13 @@ public sealed class CharacterCreationTests
         var fighter = Modifiable();
         var floor = CharGenRules.HpMinimum(fighter);
         var down = fighter with { HitPoints = fighter.HitPoints with { Maximum = floor, Current = 1 } };
-        var result = CharacterModification.Subtract(down, CharacterModification.HitPointsField);
-        Assert.Equal(floor, result.HitPoints.Maximum);
-        Assert.Equal(floor, result.HitPoints.Current);
+        CharacterModification.Subtract(down, CharacterModification.HitPointsField);
+        Assert.Equal(floor, down.HitPoints.Maximum);
+        Assert.Equal(floor, down.HitPoints.Current);
         var cap = ClassCalculator.HitPointCap(fighter);
         var up = fighter with { HitPoints = fighter.HitPoints with { Maximum = cap } };
-        Assert.Equal(cap, CharacterModification.Add(up, CharacterModification.HitPointsField).HitPoints.Maximum);
+        CharacterModification.Add(up, CharacterModification.HitPointsField);
+        Assert.Equal(cap, up.HitPoints.Maximum);
     }
 
     [Fact]
@@ -295,17 +297,22 @@ public sealed class CharacterCreationTests
     {
         var fighter = Modifiable();
         var saved = CharacterModification.Snapshot(fighter);
-        var changed = CharacterModification.Add(CharacterModification.Add(fighter, 3), CharacterModification.HitPointsField);
-        var restored = CharacterModification.Restore(changed, saved);
-        Assert.Equal(fighter.Abilities.Select(a => a.Current), restored.Abilities.Select(a => a.Current));
-        Assert.Equal(fighter.HitPoints.Maximum, restored.HitPoints.Maximum);
+        var abilities = fighter.Abilities.Select(a => a.Current).ToArray();
+        var maximum = fighter.HitPoints.Maximum;
+        CharacterModification.Add(fighter, 3);
+        CharacterModification.Add(fighter, CharacterModification.HitPointsField);
+        CharacterModification.Restore(fighter, saved);
+        Assert.Equal(abilities, fighter.Abilities.Select(a => a.Current));
+        Assert.Equal(maximum, fighter.HitPoints.Maximum);
     }
 
     [Fact]
     public void FinishMakesTheAbilitiesTheBaseOnes()
     {
         var fighter = Modifiable();
-        var done = CharacterModification.Finish(CharacterModification.Subtract(fighter, 2));
+        CharacterModification.Subtract(fighter, 2);
+        CharacterModification.Finish(fighter);
+        var done = fighter;
         Assert.All(done.Abilities, score => Assert.Equal(score.Current, score.Base));
         Assert.Equal(done.ExceptionalStrength, done.BaseExceptionalStrength);
     }

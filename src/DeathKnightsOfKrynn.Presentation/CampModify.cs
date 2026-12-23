@@ -139,7 +139,7 @@ public sealed partial class CampMenu
                         field = field == 0 ? CharacterModification.HitPointsField : field - 1;
                         break;
                     case Escape:
-                        state.Current = CharacterModification.Restore(state.Current!, saved);
+                        CharacterModification.Restore(state.Current!, saved);
                         PrintCombatStats(canvas);
                         yield break;
                 }
@@ -151,13 +151,13 @@ public sealed partial class CampMenu
                     switch (choice)
                     {
                         case 0:
-                            state.Current = CharacterModification.Add(state.Current!, field);
+                            CharacterModification.Add(state.Current!, field);
                             break;
                         case 1:
-                            state.Current = CharacterModification.Subtract(state.Current!, field);
+                            CharacterModification.Subtract(state.Current!, field);
                             break;
                         case 3:
-                            state.Current = CharacterModification.Restore(state.Current!, saved);
+                            CharacterModification.Restore(state.Current!, saved);
                             PrintCombatStats(canvas);
                             yield break;
                     }
@@ -170,6 +170,6 @@ public sealed partial class CampMenu
             PrintCombatStats(canvas);
             DisplayModifyField(canvas, field, true, edit);
         }
-        state.Current = CharacterModification.Finish(state.Current!);
+        CharacterModification.Finish(state.Current!);
     }
 }
