@@ -84,14 +84,21 @@ public sealed class CombatCuePlayer(CanvasText text, PartyPanel panel, CombatVie
                         if (frame != drawnFrame)
                         {
                             drawnFrame = frame;
-                            view.DrawFlash(canvas, fight, current!.Creature!, current.Effect ? EffectCell : DamageCell, frame);
+                            if (current!.Down)
+                            {
+                                view.DrawDown(canvas, fight, current.Creature!, frame);
+                            }
+                            else
+                            {
+                                view.DrawFlash(canvas, fight, current.Creature!, current.Effect ? EffectCell : DamageCell, frame);
+                            }
                         }
                         return;
                     }
                     // charhlp.pas:1301-1304: the view is drawn plain again; a damage flash (no repeats) then waits the text delay.
                     view.Draw(canvas, fight);
                     budget = elapsed - total;
-                    if (current!.Effect)
+                    if (current!.Effect || current.Down)
                     {
                         phase = Phase.Idle;
                     }
@@ -115,7 +122,7 @@ public sealed class CombatCuePlayer(CanvasText text, PartyPanel panel, CombatVie
     }
 
     // charhlp.pas:1283-1300: an effect flash goes round textDelay + 1 times, a damage flash once.
-    private int FlashFrames(CombatCue cue) => 4 * (cue.Effect ? TextDelay + 1 : 1);
+    private int FlashFrames(CombatCue cue) => cue.Down ? 9 : 4 * (cue.Effect ? TextDelay + 1 : 1);
 
     private void Begin(IndexedCanvas canvas, FightSession fight, CombatCue cue)
     {
@@ -123,6 +130,15 @@ public sealed class CombatCuePlayer(CanvasText text, PartyPanel panel, CombatVie
         if (cue.Sound != 0)
         {
             view.Sound?.Invoke(cue.Sound);
+        }
+        if (cue.Down && cue.Creature is not null)
+        {
+            // cbtmap.pas:551-561: the falling picture, nine frames.
+            phase = Phase.Flash;
+            elapsed = 0;
+            drawnFrame = 0;
+            view.DrawDown(canvas, fight, cue.Creature, 0);
+            return;
         }
         if (cue.Creature is null && cue.Text.Length == 0 && !cue.Pause)
         {

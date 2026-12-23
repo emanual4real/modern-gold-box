@@ -322,6 +322,9 @@ public sealed class CombatMap(
     /// </summary>
     // SOURCE DEFECT: gdvars.pas:392 GDVars.downed holds 8 records, but cbtmap.pas CreatureDowned adds one without checking the count (it
     // writes past the array at 8 and above); the list here has no limit.
+    /// <summary>Whether CreatureDowned has anything to do: the fight is on.</summary>
+    public bool IsInFight => state.InCombat;
+
     public void CreatureDowned(RoundCreature creature)
     {
         if (!state.InCombat)

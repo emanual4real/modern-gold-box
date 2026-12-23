@@ -167,6 +167,24 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
             Top + (creature.Y - map.ViewOriginY) * TilePixels);
     }
 
+    /// <summary>
+    /// cbtmap.pas:CreatureDowned (551-561): frame 0 to 8 of the falling picture (animation slot 23, its two poses in turn) over the cell the
+    /// creature stood on.
+    /// </summary>
+    public void DrawDown(IndexedCanvas canvas, FightSession fight, RoundCreature creature, int frame)
+    {
+        var map = fight.Map;
+        if (!map.CombatIconVisible(creature, true))
+        {
+            map.ScrollViewTo(creature.X, creature.Y, 3);
+        }
+        Draw(canvas, fight);
+        if (FlashPose(new MissileFrame(23, (byte)(frame % 2), false)) is { } pose)
+        {
+            DrawClipped(canvas, pose.Pixels, pose.Width, pose.Height, Left + (creature.X - map.ViewOriginX) * TilePixels, Top + (creature.Y - map.ViewOriginY) * TilePixels);
+        }
+    }
+
     private IconImage? FlashPose(MissileFrame frame)
     {
         if (!poses.TryGetValue((frame.Cell, frame.Half), out var pose))

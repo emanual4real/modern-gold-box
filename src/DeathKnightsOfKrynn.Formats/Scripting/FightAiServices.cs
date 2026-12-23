@@ -96,7 +96,7 @@ internal sealed class FightAiServices(
     {
         ColumnOffset = ColumnOffset,
         PutOutOfPlay = Surrender,
-        CreatureDowned = Map.CreatureDowned,
+        CreatureDowned = Fall,
         Message = (creature, text, pause) => Cues.Cues.Add(new CombatCue(creature, text, false, false, pause)),
     };
 
@@ -737,8 +737,7 @@ internal sealed class FightAiServices(
     // cbtmap.pas:549, 561: the fall of a creature sounds as it goes.
     void IAttackServices.CreatureDowned(RoundCreature creature)
     {
-        Map.CreatureDowned(creature);
-        Cues.Cues.Add(new CombatCue(null, string.Empty, false, false, false, SoundCommands.Downed));
+        Fall(creature);
         // cbtacts.pas:378-388: "goes down" under the attack's message and, for one that is dead, stoned or gone, "is killed" two rows lower.
         // Unimplemented: the dying suffix (cbtacts.pas:383-384).
         Cues.Cues.Add(new CombatCue(creature, "goes down", false, false, false, 0, Row: (byte)Math.Min(attackMessageRow, 19)));
@@ -747,6 +746,15 @@ internal sealed class FightAiServices(
         {
             Cues.Cues.Add(new CombatCue(creature, "is killed", false, false, false, 0, Row: (byte)Math.Min(attackMessageRow + 2, 20)));
         }
+    }
+
+    // cbtmap.pas:CreatureDowned (536-575): the sound, and the creature's cell flashing the falling picture; shown with the turn's cues.
+    // PORT DEFECT: the source runs this as the creature falls, in the middle of the turn.
+    private void Fall(RoundCreature creature)
+    {
+        var inFight = Map.IsInFight;
+        Map.CreatureDowned(creature);
+        Cues.Cues.Add(new CombatCue(inFight ? creature : null, string.Empty, false, false, false, SoundCommands.Downed, Down: inFight));
     }
 
     // cbtacts.pas:AnimateMissile: the flight is planned here and played by the screen, which asks for it with the poses.
