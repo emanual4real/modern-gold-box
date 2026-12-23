@@ -142,7 +142,7 @@ public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow
                 value = character.Identity.Npc;
                 return true;
             case MageLevel:
-                // PORT DEFECT (user decision 2026-12-23): line 511-513 add the earlier mage level once a
+                // DECIDED (user decision 2026-12-23): line 511-513 add the earlier mage level once a
                 // dual-classed character has passed it; no CoK code ever sets earlier levels, so it is not counted.
                 value = SignExtend(character.Progression.ClassLevels[
                     (int)CharacterClass.Mage]);

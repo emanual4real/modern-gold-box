@@ -2086,7 +2086,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     }
 
     /// <summary>
-    /// PORT DEFECT: user override. The script printed text and went straight
+    /// DECIDED: user override. The script printed text and went straight
     /// to COMBAT, so the player is asked for a key before the screen changes;
     /// eclvm.pas:EclCombat, lines 903-1007, waits for none.
     /// </summary>
@@ -3150,7 +3150,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     private void ShowMonsterCloseUp(
         (byte? Picture, (byte Head, byte Body)? Portrait) closeUp)
     {
-        // PORT DEFECT: user override. eclmenu.pas:DisplayMonster draws the
+        // DECIDED: user override. eclmenu.pas:DisplayMonster draws the
         // sprite (line 405) and then the close-up (lines 415-423) with no
         // wait; the sprite is seen only while the picture loads from disk.
         // The port holds it for a moment.

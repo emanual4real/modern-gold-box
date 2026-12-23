@@ -125,7 +125,7 @@ bool DeveloperSkipsSaveRuleBookCheck()
     return unlocked && skip;
 }
 
-// PORT DEFECT: user override. developer.skipCopyProtection (true) in appsettings.json, or --skip-copy-protection, leaves out the
+// DECIDED: user override. developer.skipCopyProtection (true) in appsettings.json, or --skip-copy-protection, leaves out the
 // startup journal question (copyprot.pas); it does not need developer mode. Not set, the question is asked as in the source.
 bool SkipsCopyProtection()
 {

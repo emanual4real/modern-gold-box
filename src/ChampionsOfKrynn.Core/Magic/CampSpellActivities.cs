@@ -39,7 +39,7 @@ public static class CampSpellActivities
         ArgumentNullException.ThrowIfNull(party);
         foreach (var character in party)
         {
-            // PORT DEFECT: user override (CoK). Spells waiting to be
+            // DECIDED: user override (CoK). Spells waiting to be
             // memorized are kept, as in DKK (camp.pas:192-200);
             // camp.pas:201-211 also clears them.
             character.Spells.SpellPreparation = 0;

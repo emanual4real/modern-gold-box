@@ -351,7 +351,7 @@ public sealed class CombatScreenSession
     /// the latest body over other terrain is preferred.
     /// </summary>
     /// <remarks>
-    /// PORT DEFECT: user override (2026-12-21): the source draws the acid
+    /// DECIDED: user override (2026-12-21): the source draws the acid
     /// pool before the skull flash, under the falling creature's icon
     /// (effhndlr.pas:1572-1575, then cbtmap.pas:541-552). The port shows the
     /// pool once the flash has ended.

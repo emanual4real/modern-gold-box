@@ -163,7 +163,7 @@ public static class CombatEffectLifecycleService
             combatant.ItemUseAllowed = false;
             combatant.CanCast = false;
             combatant.SilenceBlocked = true;
-            // PORT DEFECT: user override (2026-12-21), Death Knights of
+            // DECIDED: user override (2026-12-21), Death Knights of
             // Krynn effhndlr.pas:846-863 EffSilence: a pending spell is
             // lost ('lost a spell', RemoveSpell, EndActions), for CoK and
             // DKK. CoK (effhndlr.pas:916-922) leaves it to be cast.

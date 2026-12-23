@@ -134,7 +134,7 @@ public sealed class CombatMap(
     /// CbtMap.CombatIconVisible (336): whether the creature's icon shows in the 7 by 7 view, by the view cells of CalcGridDeltas. With
     /// <paramref name="whole"/> every tile must show; otherwise one is enough. False when the icon has no size.
     /// </summary>
-    // SOURCE DEFECT (C# requirement): cbtmap.pas:346 takes the slot of a creature not in the fight as 0 and reads arenaLoc[0]; such a
+    // DECIDED (user, 2026-12-23, Keep; the source's unset or out-of-range read gets a defined result in C#): cbtmap.pas:346 takes the slot of a creature not in the fight as 0 and reads arenaLoc[0]; such a
     // creature is not visible here.
     public bool CombatIconVisible(RoundCreature creature, bool whole)
     {
@@ -273,7 +273,7 @@ public sealed class CombatMap(
     /// A party creature that moves takes its body's record out of the downed and, where no other body lies, writes the terrain the body
     /// covered on the cell.
     /// </summary>
-    // SOURCE DEFECT (C# requirement): cbtmap.pas takes the slot of a creature that is not in the fight as 0 and writes arenaLoc[0]; such a
+    // DECIDED (user, 2026-12-23, Keep; the source's unset or out-of-range read gets a defined result in C#): cbtmap.pas takes the slot of a creature that is not in the fight as 0 and writes arenaLoc[0]; such a
     // creature is just placed here.
     public bool IsValidCreatureLoc(RoundCreature creature, int x, int y, bool moving)
     {
@@ -321,7 +321,7 @@ public sealed class CombatMap(
     /// downed with the terrain under it and leaves a corpse on its cell (a cloud stays); then the creature's icon is taken off the arena
     /// and its initiative, movement and guard end. Outside a fight there is nothing to do but the sound and the pause.
     /// </summary>
-    // SOURCE DEFECT: gdvars.pas:392 GDVars.downed holds 8 records, but cbtmap.pas CreatureDowned adds one without checking the count (it
+    // DECIDED (user, 2026-12-23, Keep; the source's unset or out-of-range read gets a defined result in C#): gdvars.pas:392 GDVars.downed holds 8 records, but cbtmap.pas CreatureDowned adds one without checking the count (it
     // writes past the array at 8 and above); the list here has no limit.
     /// <summary>Whether CreatureDowned has anything to do: the fight is on.</summary>
     public bool IsInFight => state.InCombat;

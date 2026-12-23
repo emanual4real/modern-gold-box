@@ -1086,7 +1086,7 @@ public sealed class CombatSpellEffectDispatcher
         byte casterLevel)
     {
         var progression = owner.Character.Progression;
-        // PORT DEFECT (user decision 2026-12-23): magic.pas:1620-1622 add the owner's earlier-class mage levels
+        // DECIDED (user decision 2026-12-23): magic.pas:1620-1622 add the owner's earlier-class mage levels
         // when EarlierClassActive(curChar) is true; no CoK code ever sets them (dual classing never occurs), so
         // they are not counted. spellTemp2 is a Byte.
         var ownerLevel = unchecked((byte)progression.ClassLevels[(int)CharacterClass.Mage]);

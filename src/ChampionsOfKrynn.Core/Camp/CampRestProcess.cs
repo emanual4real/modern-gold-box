@@ -190,7 +190,7 @@ public sealed class CampRestProcess
         ref bool done,
         List<CampRestEvent>? events)
     {
-        // PORT DEFECT: user override (CoK). Fix's rest does not memorize, as
+        // DECIDED: user override (CoK). Fix's rest does not memorize, as
         // in DKK (camp.pas:1265-1280, campRestActive); otherwise queued
         // spells would return without the preparation wait. CoK has no
         // such check (gametime.pas:364-384).

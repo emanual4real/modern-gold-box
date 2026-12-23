@@ -207,7 +207,7 @@ public sealed class ItemInventoryService
             candidate.Type != destination.Type ||
             candidate.Plus != destination.Plus ||
             candidate.SaveBonus != destination.SaveBonus ||
-            // PORT DEFECT: user override (2026-12-21). The source also
+            // DECIDED: user override (2026-12-21). The source also
             // requires equal weight (viewchar.pas:746), which keeps apart
             // otherwise identical stacks from different places. The merged
             // stack keeps the destination's weight and value.

@@ -245,7 +245,7 @@ public sealed class CharacterTrainingService
                 progression.ClassLevels[5]);
         }
 
-        // PORT DEFECT (user decision 2026-12-23): chargen.pas:1825 compares with dualClassThreshold, which is always 0.
+        // DECIDED (user decision 2026-12-23): chargen.pas:1825 compares with dualClassThreshold, which is always 0.
         if (progression.HighestLevel > 0)
         {
             CharacterHitPointRules.RollLevelHitPoints(

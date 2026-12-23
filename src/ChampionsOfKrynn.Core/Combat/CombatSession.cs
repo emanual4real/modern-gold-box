@@ -720,7 +720,7 @@ public sealed class CombatSession
             this,
             combatant,
             15));
-        // PORT DEFECT: user override (2026-12-21): the turn's panel was
+        // DECIDED: user override (2026-12-21): the turn's panel was
         // printed before condition 15, so print it again with "(Silenced)".
         if (combatant.SilenceBlocked)
         {

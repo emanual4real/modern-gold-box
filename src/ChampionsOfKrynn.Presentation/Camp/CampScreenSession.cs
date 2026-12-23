@@ -698,7 +698,7 @@ public sealed class CampScreenSession
             }
             if (bonus > 0)
             {
-                // PORT DEFECT: user override. The label has a colon, which
+                // DECIDED: user override. The label has a colon, which
                 // the source does not (camp.pas:400). The count stays in the
                 // class lines' first column (camp.pas:387-401).
                 result.Add($"     Bonus Spells: {bonus}");

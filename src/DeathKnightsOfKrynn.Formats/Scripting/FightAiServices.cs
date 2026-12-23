@@ -331,7 +331,7 @@ internal sealed class FightAiServices(
     public bool HasEquipped(RoundCreature creature, int slot) =>
         table is not null && EquippedSlots.Of(creature.Character, table)[slot] is not null;
 
-    // SOURCE DEFECT: charhlp.pas (DirTowardTarget) reads the cell of a nil target through CombatSlot, which finds no slot and
+    // DECIDED (user, 2026-12-23, Keep; the source's unset or out-of-range read gets a defined result in C#): charhlp.pas (DirTowardTarget) reads the cell of a nil target through CombatSlot, which finds no slot and
     // leaves arenaLoc[0], never set. C# has no such read; a missing target is taken to stand on cell (0, 0).
     public byte DirectionToward(RoundCreature creature, RoundCreature? target) =>
         target is null

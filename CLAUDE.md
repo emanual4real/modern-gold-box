@@ -177,6 +177,15 @@ Keep the projects independent:
    freed or uninitialized memory or on out-of-range reads; document it the
    same way and state why C# requires it. Such a difference is not a port
    defect.
+   - **Decided differences.** Once the user has reviewed a difference from the
+     Pascal source and decided it (Keep, Fix, or an override), change its
+     comment tag to `// DECIDED (user, date):` and keep the rest of the comment:
+     the Pascal file and line numbers, what the source does, what the port does,
+     and the reason. A decided difference is not a `PORT DEFECT` or a
+     `SOURCE DEFECT`, so a search for those tags lists only the differences the
+     user has not yet reviewed. Record the decision in the same place as before
+     (the status document, or the Decisions list of the matching
+     `docs/krynn/dkk/` comparison).
 4. After completing an implementation slice or renaming source-driven behavior,
    regenerate the routine tracker:
    - Run `python3 tools/pascal_source_inventory.py`.

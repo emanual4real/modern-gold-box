@@ -23,7 +23,7 @@ public sealed class CharacterModificationService
     public bool CanModify(Character character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        // PORT DEFECT (user decision 2026-12-23): chargen.pas:927 also requires dualClassThreshold = 0, which always holds.
+        // DECIDED (user decision 2026-12-23): chargen.pas:927 also requires dualClassThreshold = 0, which always holds.
         return StartingExperience.Contains(
                 character.Progression.Experience);
     }

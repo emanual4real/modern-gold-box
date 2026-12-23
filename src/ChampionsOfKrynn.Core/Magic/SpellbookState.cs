@@ -57,7 +57,7 @@ public sealed class SpellbookState
                 continue;
             }
 
-            // PORT DEFECT: user override (CoK). The slot is queued again as
+            // DECIDED: user override (CoK). The slot is queued again as
             // in DKK (charhlp.pas:942-954); CoK empties it
             // (charhlp.pas:908-920).
             memorized[index] = current with { Pending = true };

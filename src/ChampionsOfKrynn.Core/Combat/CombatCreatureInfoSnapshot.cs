@@ -30,7 +30,7 @@ public sealed record CombatCreatureInfoSnapshot(
 
     /// <summary>Silence is blocking casting and item use.</summary>
     /// <remarks>
-    /// PORT DEFECT: user override (2026-12-21): the panel shows "(Silenced)"
+    /// DECIDED: user override (2026-12-21): the panel shows "(Silenced)"
     /// (charhlp.pas:629-637 shows no silence), only while the creature is
     /// blocked, which Death Knights of Krynn applies at its turn start
     /// (effhndlr.pas:846-863) until the round ends.

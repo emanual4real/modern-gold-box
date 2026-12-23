@@ -1170,7 +1170,7 @@ public sealed class MonoGameExploration
         DrawFrameForPicture(spriteBatch, screen, session);
     }
 
-    // PORT DEFECT: user override. textrend.pas:DisplayMessageWindow, line
+    // DECIDED: user override. textrend.pas:DisplayMessageWindow, line
     // 400, shows 'Press any key to continue' in LightMagenta; the port shows
     // the highlighted Enter prompt, black on White. Any key still continues.
     private static void DrawContinuePrompt(MonoGameTextScreen screen) =>

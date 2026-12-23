@@ -722,7 +722,7 @@ public sealed class CombatSpellCommand
     /// SOURCE DEFECT: cbtacts.pas:1190 masks the low nibble before the
     /// shift, so the CoK radius is always 0; Silence's area 31 holds radius
     /// 1 in its high nibble ("15' Radius") and never uses it.
-    /// PORT DEFECT: user override (2026-12-21), Death Knights of Krynn
+    /// DECIDED: user override (2026-12-21), Death Knights of Krynn
     /// cbtacts.pas:1137 (targeting shr 4): the radius is 1, for CoK and DKK,
     /// so a cast at a cell with no creature reaches the cells around it.
     /// </remarks>

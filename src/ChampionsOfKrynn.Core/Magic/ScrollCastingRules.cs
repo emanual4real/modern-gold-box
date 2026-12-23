@@ -42,7 +42,7 @@ public static class ScrollCastingRules
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(random);
-        // PORT DEFECT (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
+        // DECIDED (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
         if (character.Progression.ClassLevels[(int)CharacterClass.Cleric] > 0 ||
             character.Progression.ClassLevels[(int)CharacterClass.Mage] > 0)
         {

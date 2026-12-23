@@ -25,7 +25,7 @@ public static class CreatureNameColor
             return Yellow;
         }
 
-        // PORT DEFECT: user override, DKK behaviour (DKK
+        // DECIDED: user override, DKK behaviour (DKK
         // charhlp.pas:1039-1053): light magenta when a level can be
         // trained; CoK charhlp.pas:1004-1018 draws light cyan. The port
         // tests this as it draws, where DKK keeps a flag.

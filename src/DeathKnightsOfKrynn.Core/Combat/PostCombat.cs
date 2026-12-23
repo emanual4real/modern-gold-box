@@ -87,7 +87,7 @@ public sealed class PostCombat(
     /// out of the fight.
     /// </summary>
     /// <param name="current">GDVars.currentCharacter, for a duel.</param>
-    // SOURCE DEFECT (C# requirement): postcbt.pas:93 divides by the party size less nonAnimCount, which is 0 when every member is down or
+    // DECIDED (user, 2026-12-23, Keep; the source's unset or out-of-range read gets a defined result in C#): postcbt.pas:93 divides by the party size less nonAnimCount, which is 0 when every member is down or
     // animated; the Pascal stops with runtime error 200. The share is 0 here.
     // Unimplemented: CharHlp.PrintItemString (the identification side effect of listing the item).
     public long DetermineLootExp(RoundCreature current)

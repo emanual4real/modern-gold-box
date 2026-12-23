@@ -34,7 +34,7 @@ public sealed class CombatHitPointZeroEffectService
         }
         else if (effect == KnownEffectIds.DisarmAttacker)
         {
-            // PORT DEFECT: user override (2026-12-21): a creature with this
+            // DECIDED: user override (2026-12-21): a creature with this
             // effect (the Baaz) is announced as turning to stone. CoK prints
             // nothing here (effhndlr.pas:1471-1501); the text is DKK's
             // turnedToStoneText (gdconsts.pas:875).
@@ -231,7 +231,7 @@ public sealed class CombatHitPointZeroEffectService
 
         // effhndlr.pas:1479-1481: the message prints before the Spiritual
         // Hammer test, so a hammer is announced but kept.
-        // PORT DEFECT: user override (2026-12-21): the source prints
+        // DECIDED: user override (2026-12-21): the source prints
         // 'loses his weapon' (effhndlr.pas:1479).
         session.AddEvent(new CombatCreatureMessageEvent(
             attacker.Character.Identity.Id,

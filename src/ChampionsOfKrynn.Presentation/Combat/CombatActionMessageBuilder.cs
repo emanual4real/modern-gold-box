@@ -14,7 +14,7 @@ public static class CombatActionMessageBuilder
     /// How long one spell or damage flash frame is shown.
     /// </summary>
     /// <remarks>
-    /// PORT DEFECT: user override (2026-12-21): the source shows a frame for
+    /// DECIDED: user override (2026-12-21): the source shows a frame for
     /// 70 ms (charhlp.pas:1279-1281); the port plays the flashes 25% faster.
     /// </remarks>
     public const double EffectFrameSeconds = 0.056;

@@ -129,7 +129,7 @@ public sealed class CombatAiPolicy
 
         var progression = combatant.Character.Progression;
         var clericIndex = (int)CharacterClass.Cleric;
-        // PORT DEFECT (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
+        // DECIDED (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
         var hasClericLevel =
             progression.ClassLevels[clericIndex] > 0;
         var undeadCount = session.Combatants.Count(candidate =>

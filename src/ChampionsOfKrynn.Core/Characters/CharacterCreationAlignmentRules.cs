@@ -4,7 +4,7 @@ namespace ChampionsOfKrynn.Core.Characters;
 
 public static class CharacterCreationAlignmentRules
 {
-    // PORT DEFECT: user override (2026-12-23). CoK's classAlignMask (gdconsts.pas:1035-1036) gives Thief, Cleric/Thief, Fighter/Thief,
+    // DECIDED: user override (2026-12-23). CoK's classAlignMask (gdconsts.pas:1035-1036) gives Thief, Cleric/Thief, Fighter/Thief,
     // Fighter/Mage/Thief and Mage/Thief $0E, which leaves out Chaotic Neutral; both games now use DKK's table (classAlignments,
     // DKK gdconsts.pas:2166-2167), which allows it.
     private static readonly IReadOnlyList<byte> ClassMasks = KrynnNames.ClassAlignmentMask;

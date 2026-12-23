@@ -207,7 +207,7 @@ public sealed class CharacterRecordMapper
 
         for (var index = 0; index < 8; index++)
         {
-            // PORT DEFECT (user decision 2026-12-23): the earlier class levels (offsets 257-264) and dualClassThreshold (215) are not read; they are written as zeros.
+            // DECIDED (user decision 2026-12-23): the earlier class levels (offsets 257-264) and dualClassThreshold (215) are not read; they are written as zeros.
             progression.SetClassLevel(index, unchecked((sbyte)record.ReadByte(249 + index)));
         }
 

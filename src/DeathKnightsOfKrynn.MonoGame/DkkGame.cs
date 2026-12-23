@@ -639,7 +639,7 @@ public sealed class DkkGame : GoldBoxHost
     }
 
     // fixmain.pas:73-78: after the party menu, CopyProt.CopyProtection; a miss three times leaves the game (GameIo.ExitGame).
-    // PORT DEFECT: user override, developer.skipCopyProtection in appsettings.json (or --skip-copy-protection) leaves the question out.
+    // DECIDED: user override, developer.skipCopyProtection in appsettings.json (or --skip-copy-protection) leaves the question out.
     // The question is also asked when --party starts the game with no party menu; the source always asks after MainMenu.
     private void StartCopyProtection()
     {

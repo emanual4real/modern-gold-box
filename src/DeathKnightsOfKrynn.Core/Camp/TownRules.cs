@@ -39,7 +39,7 @@ public static class ShopRules
     /// by 16, 8, 4 or 2; $20, $40 or $80 multiplies it by 2, 4 or 8; $10 is the value. A stack costs its quantity times as much and nothing
     /// costs less than 1. The list shows a value of 0 as 1.
     /// </summary>
-    // SOURCE DEFECT (C# requirement): shop.pas:121-129 (ShopBuyMenu) leave the price unset for a price level other than the eight it lists, where
+    // DECIDED (user, 2026-12-23, Keep; the source's unset or out-of-range read gets a defined result in C#): shop.pas:121-129 (ShopBuyMenu) leave the price unset for a price level other than the eight it lists, where
     // the list (shop.pas:56-66) shows the item's plain value; the plain value is the price here.
     public static ushort Price(ushort itemValue, byte quantity, byte priceLevel)
     {
@@ -67,7 +67,7 @@ public static class ShopRules
     /// shop.pas:GiveItemCopyToCreature (20-): a copy of the item goes at the end of the character's items, joins a stackable item into matching
     /// stacks and recalculates the stats; a character who cannot carry it is "Overloaded" (failed).
     /// </summary>
-    // SOURCE DEFECT: shop.pas:81-90 join the stack through a pointer that was never set when the character had no items; no join then.
+    // DECIDED (user, 2026-12-23, Keep; the source's unset or out-of-range read gets a defined result in C#): shop.pas:81-90 join the stack through a pointer that was never set when the character had no items; no join then.
     public static bool GiveItemCopy(
         DeathKnightsCharacter character, Item item, BaseItemTable table, byte partyMoveModifier)
     {
@@ -141,7 +141,7 @@ public static class ShopRules
     /// eclvm.pas:EclShop (1582-1620) and gdconsts.pas:shopStockStart, shopStockCount and shopStockItems: the template ids of a stock list, 1 to 8
     /// (anything else is list 1), in the order the source reads them.
     /// </summary>
-    // SOURCE DEFECT (C# requirement): gdconsts.pas:16-26 list 8 runs 30 entries from position 40 of a 56-entry table, 13 past its end
+    // DECIDED (user, 2026-12-23, Keep; the source's unset or out-of-range read gets a defined result in C#): gdconsts.pas:16-26 list 8 runs 30 entries from position 40 of a 56-entry table, 13 past its end
     // (shop.md, SH-D8); the entries past the end are left out here, as the port cannot read past an array.
     public static IEnumerable<byte> StockIds(int list)
     {
