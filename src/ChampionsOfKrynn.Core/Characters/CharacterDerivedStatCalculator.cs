@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using Krynn.Core.Knights;
 using Krynn.Core.Deities;
 using ChampionsOfKrynn.Core.Magic;
@@ -28,8 +29,7 @@ public sealed class CharacterDerivedStatCalculator
         { 40, 40, 40, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51 },
     };
 
-    private static readonly byte[] ClassMasks =
-        [0x02, 0x20, 0x08, 0x40, 0x80, 0x01, 0x04, 0x10];
+    private static readonly byte[] ClassMasks = [.. KrynnNames.ClassMaskBits];
 
     private static readonly byte[,] ClericProgression0 =
     {

@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using Krynn.Core.Knights;
 using Krynn.Core.Deities;
 using DeathKnightsOfKrynn.Core.Input;
@@ -16,24 +17,15 @@ public sealed partial class CampMenu
     private const byte LightMagenta = 13;
 
     // gdconsts.pas:408-434 (DKK).
-    private static readonly string[] ClassNames =
-    [
-        "Cleric", "Druid", "Fighter", "Paladin", "Ranger", "Mage", "Thief", "Knight", "Cleric/Fighter", "Cleric/Fighter/Mage",
-        "Cleric/Ranger", "Cleric/Mage", "Cleric/Thief", "Fighter/Mage", "Fighter/Thief", "Fighter/Mage/Thief", "Mage/Thief", "0 Level",
-    ];
+    private static readonly string[] ClassNames = CharacterCreation.ClassNames;
 
-    private static readonly string[] RaceNames =
-        ["Silvanesti Elf", "Qualinesti Elf", "Half-elf", "Mountain Dwarf", "Hill Dwarf", "Kender", "Human", "Monster"];
+    private static readonly string[] RaceNames = CharacterCreation.RaceNames;
 
-    private static readonly string[] AlignmentNames =
-    [
-        "Lawful Good", "Lawful Neutral", "Lawful Evil", "Neutral Good", "True Neutral", "Neutral Evil", "Chaotic Good",
-        "Chaotic Neutral", "Chaotic Evil",
-    ];
+    private static readonly string[] AlignmentNames = CharacterCreation.AlignmentNames;
 
     private static readonly string[] DeityNames = [.. DeityRules.Names];
     private static readonly string[] RobeNames = [.. Krynn.Core.Moons.RobeRules.Names];
-    private static readonly string[] GenderNames = ["Male", "Female"];
+    private static readonly string[] GenderNames = CharacterCreation.GenderNames;
     private static readonly string[] MoneyNames = ["Silver", "Copper", "Bronze", "Platinum", "Steel", "Gems", "Jewelry"];
     private static readonly string[] StatusNames = ["Okay", "Animated", "tempgone", "Running", "Unconscious", "Dying", "Dead", "Stoned", "Gone"];
     private static readonly string[] StatNames = ["STR ", "INT ", "WIS ", "DEX ", "CON ", "CHA "];

@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 // Developer tool: not present in the Pascal source (see DeveloperCommand.cs).
 
 using System.Globalization;
@@ -33,8 +34,7 @@ public static class DeveloperCommandParser
 
     private const sbyte MaximumLevel = 12;
 
-    private static readonly string[] ClassNames =
-        ["cleric", "druid", "fighter", "paladin", "ranger", "mage", "thief", "knight"];
+    private static readonly string[] ClassNames = [.. KrynnNames.Classes.Take(8).Select(name => name.ToLowerInvariant())];
 
     public static DeveloperParseResult Parse(string line)
     {

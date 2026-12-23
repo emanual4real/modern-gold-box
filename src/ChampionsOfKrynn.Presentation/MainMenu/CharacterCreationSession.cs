@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using Krynn.Core.Deities;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
@@ -20,52 +21,13 @@ public sealed class CharacterCreationSession
         Race.Human,
     ];
 
-    private static readonly string[] RaceNames =
-    [
-        "Silvanesti Elf",
-        "Qualinesti Elf",
-        "Half-elf",
-        "Mountain Dwarf",
-        "Hill Dwarf",
-        "Kender",
-        "Human",
-    ];
+    private static readonly string[] RaceNames = [.. KrynnNames.Races.Take(7)];
 
-    private static readonly string[] ClassNames =
-    [
-        "Cleric",
-        "Druid",
-        "Fighter",
-        "Paladin",
-        "Ranger",
-        "Mage",
-        "Thief",
-        "Knight",
-        "Cleric/Fighter",
-        "Cleric/Fighter/Mage",
-        "Cleric/Ranger",
-        "Cleric/Mage",
-        "Cleric/Thief",
-        "Fighter/Mage",
-        "Fighter/Thief",
-        "Fighter/Mage/Thief",
-        "Mage/Thief",
-    ];
+    private static readonly string[] ClassNames = [.. KrynnNames.Classes];
 
     private static readonly string[] DeityNames = [.. DeityRules.Names];
 
-    private static readonly string[] AlignmentNames =
-    [
-        "Lawful Good",
-        "Lawful Neutral",
-        "Lawful Evil",
-        "Neutral Good",
-        "True Neutral",
-        "Neutral Evil",
-        "Chaotic Good",
-        "Chaotic Neutral",
-        "Chaotic Evil",
-    ];
+    private static readonly string[] AlignmentNames = [.. KrynnNames.Alignments];
 
     private readonly CharacterId id;
     private readonly IRandom random;

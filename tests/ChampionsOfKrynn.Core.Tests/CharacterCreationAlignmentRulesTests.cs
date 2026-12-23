@@ -8,11 +8,13 @@ public sealed class CharacterCreationAlignmentRulesTests
     [InlineData(CharacterClass.Fighter, 0, new sbyte[] { 0, 1, 3, 4, 6, 7 })]
     [InlineData(CharacterClass.Knight, 0, new sbyte[] { 0 })]
     [InlineData(CharacterClass.Ranger, 0, new sbyte[] { 0, 3, 6 })]
-    [InlineData(CharacterClass.Thief, 0, new sbyte[] { 1, 3, 4 })]
+    // The Thief rows follow DKK's classAlignments ($2E), a user override of CoK's classAlignMask ($0E, gdconsts.pas:1035), 2026-12-23:
+    // the thief classes may also be Chaotic Neutral (7).
+    [InlineData(CharacterClass.Thief, 0, new sbyte[] { 1, 3, 4, 7 })]
     [InlineData(CharacterClass.Cleric, 1, new sbyte[] { 0, 3, 6 })]
     [InlineData(CharacterClass.Cleric, 6, new sbyte[] { 1, 3, 4, 7 })]
     [InlineData(CharacterClass.ClericThief, 1, new sbyte[] { 3 })]
-    [InlineData(CharacterClass.ClericThief, 6, new sbyte[] { 1, 3, 4 })]
+    [InlineData(CharacterClass.ClericThief, 6, new sbyte[] { 1, 3, 4, 7 })]
     public void FiltersSourceAlignmentChoices(
         CharacterClass characterClass,
         sbyte deity,

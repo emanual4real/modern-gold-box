@@ -1,13 +1,13 @@
+using Krynn.Core.Characters;
 using Krynn.Core.Deities;
 namespace ChampionsOfKrynn.Core.Characters;
 
 public static class CharacterCreationAlignmentRules
 {
-    private static readonly byte[] ClassMasks =
-    [
-        0x3F, 0x3F, 0x3F, 0x01, 0x15, 0x3F, 0x0E, 0x01, 0x3F,
-        0x3F, 0x15, 0x3F, 0x0E, 0x3F, 0x0E, 0x0E, 0x0E,
-    ];
+    // PORT DEFECT: user override (2026-12-23). CoK's classAlignMask (gdconsts.pas:1035-1036) gives Thief, Cleric/Thief, Fighter/Thief,
+    // Fighter/Mage/Thief and Mage/Thief $0E, which leaves out Chaotic Neutral; both games now use DKK's table (classAlignments,
+    // DKK gdconsts.pas:2166-2167), which allows it.
+    private static readonly IReadOnlyList<byte> ClassMasks = KrynnNames.ClassAlignmentMask;
 
     private static readonly sbyte[] Choices = [0, 1, 3, 4, 6, 7];
 
@@ -16,7 +16,7 @@ public static class CharacterCreationAlignmentRules
         sbyte deity)
     {
         var index = (int)characterClass;
-        if ((uint)index >= ClassMasks.Length)
+        if ((uint)index >= ClassMasks.Count)
         {
             throw new ArgumentOutOfRangeException(nameof(characterClass));
         }

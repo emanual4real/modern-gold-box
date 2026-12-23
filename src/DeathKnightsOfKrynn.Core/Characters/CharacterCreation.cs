@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using Krynn.Core.Spells;
 using Krynn.Core.Deities;
 using DeathKnightsOfKrynn.Core.Combat;
@@ -39,24 +40,16 @@ public static class CharacterCreation
         ReadMagic = 18, Shield = 19, ProtectionFromEvilRadiusGift = (byte)KrynnSpells.ProtectionFromEvilRadiusGift, SilenceRadiusGift = (byte)KrynnSpells.SilenceRadiusGift, DetectMagicGift = (byte)KrynnSpells.DetectMagicGift,
         RemoveCurseGift = (byte)KrynnSpells.RemoveCurseGift, BlessGift = (byte)KrynnSpells.BlessGift, CharmPersonGift = (byte)KrynnSpells.CharmPersonGift, BurningHandsGift = (byte)KrynnSpells.BurningHandsGift;
 
-    public static readonly string[] RaceNames =
-        ["Silvanesti Elf", "Qualinesti Elf", "Half-elf", "Mountain Dwarf", "Hill Dwarf", "Kender", "Human", "Monster"];
+    public static readonly string[] RaceNames = [.. KrynnNames.Races];
 
-    public static readonly string[] ClassNames =
-    [
-        "Cleric", "Druid", "Fighter", "Paladin", "Ranger", "Mage", "Thief", "Knight", "Cleric/Fighter", "Cleric/Fighter/Mage",
-        "Cleric/Ranger", "Cleric/Mage", "Cleric/Thief", "Fighter/Mage", "Fighter/Thief", "Fighter/Mage/Thief", "Mage/Thief", "0 Level",
-    ];
+    // The 18th name differs between the games (DKK gdconsts.pas:412 "0 Level", CoK gdconsts.pas:379 "OK buddy, who are you?"), so it stays DKK's own.
+    public static readonly string[] ClassNames = [.. KrynnNames.Classes, "0 Level"];
 
-    public static readonly string[] GenderNames = ["Male", "Female"];
+    public static readonly string[] GenderNames = [.. KrynnNames.Genders];
 
     public static readonly string[] DeityNames = [.. DeityRules.Names];
 
-    public static readonly string[] AlignmentNames =
-    [
-        "Lawful Good", "Lawful Neutral", "Lawful Evil", "Neutral Good", "True Neutral", "Neutral Evil", "Chaotic Good", "Chaotic Neutral",
-        "Chaotic Evil",
-    ];
+    public static readonly string[] AlignmentNames = [.. KrynnNames.Alignments];
 
     /// <summary>gdconsts.pas:raceClasses: by race, the class ids it may take, in menu order.</summary>
     public static readonly byte[][] RaceClasses =
@@ -71,13 +64,13 @@ public static class CharacterCreation
     ];
 
     /// <summary>gdconsts.pas:alignmentChoices.</summary>
-    public static readonly byte[] AlignmentChoices = [0, 1, 3, 4, 6, 7];
+    public static readonly byte[] AlignmentChoices = [.. KrynnNames.AlignmentChoices];
 
     /// <summary>gdconsts.pas:iconColorSlots (1..6).</summary>
     public static readonly byte[] IconColorSlots = [1, 2, 3, 4, 6, 7];
 
     /// <summary>gdconsts.pas:classAlignments: by class id, a bit per alignment choice.</summary>
-    public static readonly byte[] ClassAlignments = [0x3F, 0x3F, 0x3F, 0x01, 0x15, 0x3F, 0x2E, 0x01, 0x3F, 0x3F, 0x15, 0x3F, 0x2E, 0x3F, 0x2E, 0x2E, 0x2E];
+    public static readonly byte[] ClassAlignments = [.. KrynnNames.ClassAlignmentMask];
 
     /// <summary>gdconsts.pas:classStatMinimums: by class id, then strength, intelligence, wisdom, dexterity, constitution, charisma.</summary>
     public static readonly byte[][] ClassStatMinimums =

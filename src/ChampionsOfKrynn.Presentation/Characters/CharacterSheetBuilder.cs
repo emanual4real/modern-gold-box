@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using Krynn.Core.Knights;
 using Krynn.Core.Deities;
 using ChampionsOfKrynn.Core.Characters;
@@ -8,25 +9,9 @@ namespace ChampionsOfKrynn.Presentation.Characters;
 
 public sealed class CharacterSheetBuilder
 {
-    private static readonly string[] Classes =
-    [
-        "Cleric", "Druid", "Fighter", "Paladin", "Ranger", "Mage",
-        "Thief", "Knight", "Cleric/Fighter", "Cleric/Fighter/Mage",
-        "Cleric/Ranger", "Cleric/Mage", "Cleric/Thief",
-        "Fighter/Mage", "Fighter/Thief", "Fighter/Mage/Thief",
-        "Mage/Thief",
-    ];
-    private static readonly string[] Races =
-    [
-        "Silvanesti Elf", "Qualinesti Elf", "Half-elf",
-        "Mountain Dwarf", "Hill Dwarf", "Kender", "Human", "Monster",
-    ];
-    private static readonly string[] Alignments =
-    [
-        "Lawful Good", "Lawful Neutral", "Lawful Evil", "Neutral Good",
-        "True Neutral", "Neutral Evil", "Chaotic Good",
-        "Chaotic Neutral", "Chaotic Evil",
-    ];
+    private static readonly string[] Classes = [.. KrynnNames.Classes];
+    private static readonly string[] Races = [.. KrynnNames.Races];
+    private static readonly string[] Alignments = [.. KrynnNames.Alignments];
     private static readonly string[] Deities = [.. DeityRules.Names];
     private static readonly string[] RobeOrders =
         ["", "White", "Red", "Black"];

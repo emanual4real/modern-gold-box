@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 // Developer tool: not present in the Pascal source (see DeveloperCommand.cs).
 // Commands here skip the source's rules on purpose: ability limits by race
 // and class, class item masks, the 16-item and carrying limits (they only
@@ -13,8 +14,7 @@ namespace ChampionsOfKrynn.Core.Developer;
 public sealed class DeveloperCommandExecutor
 {
     private const int MaximumItems = 16;
-    private static readonly string[] ClassNames =
-        ["Cleric", "Druid", "Fighter", "Paladin", "Ranger", "Mage", "Thief", "Knight"];
+    private static readonly string[] ClassNames = [.. KrynnNames.Classes.Take(8)];
     private static readonly string[] AbilityNames =
         ["STR", "INT", "WIS", "DEX", "CON", "CHA"];
 
