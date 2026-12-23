@@ -313,6 +313,13 @@ public sealed class DkkGame : GoldBoxHost
         {
             interfaces.DrawTown(canvas, session.Graphics, scene, session.Party, session.CurrentCharacter, InterfaceState.View3D, lastPicture, input.State.TraceActive);
         }
+        else if (session.IsDemo)
+        {
+            // eclvm.pas:1276-1278: the demo has no map, so no scene; the clear still draws the frame and the party, but not the portrait
+            // or the position line.
+            new DkkFrames(session.Graphics).DrawViewFrame(canvas, session.Camp.MoonPhases);
+            campPanel!.DisplayParty(canvas, session.Party, session.CurrentCharacter, InterfaceState.View3D, false);
+        }
     }
 
     // mapcurs.pas:DrawCursor (17-27): the party marker, one cell, over the overland map at the party's cell (one in from the map's corner).
