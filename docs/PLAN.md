@@ -196,6 +196,11 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
          View Character uses it; not yet checked by eye. Heal (a Paladin's Lay on Hands, VC-1) is built for CoK 2026-12-24: "Heal whom?" over the party,
          twice the Paladin's level, then one day's rest (effect 109); not yet checked by eye. Cure is not offered in CoK: it needs a cure
          ability that CoK's record lacks; build it when the Paladin is ported to CoK (user, 2026-12-24). The item menu, spell menu and money menus are still CoK's own.
+   - [x] The Items screen's list and action words (`ItemListMenu` on the shared vertical menu; CoK's party menu View Character -> Items)
+         (2026-12-24): clicks work, the cursor remembers the last word (VC-3), "Trade with Whom?" opens on the last target or the viewer
+         (VC-10). Not yet checked by eye. Unimplemented, as in the port before: "View Ready" (debug) and the V item-detail key
+         (CoK viewchar.pas:414-452; kept as CoK's own by VC-7). VC-5 (stacks past 15 items) is the shop's purchase only (DKK `mayStack`),
+         so it waits for the shop slice. The item confirmations, the spell menu and the money menus are still CoK's own.
    - [ ] Known CoK defect, to recheck when View Character moves onto DKK's code (noted 2026-12-24, user): View Character -> Drop -> Steel,
          the amount the player types ("How much steel will you drop?") is drawn in the wrong color. Not fixed on purpose: the screen
          is replaced by the shared one, so check it there (source: `viewchar.pas:1055` and `money.pas:InputNumberMax`, whose digits

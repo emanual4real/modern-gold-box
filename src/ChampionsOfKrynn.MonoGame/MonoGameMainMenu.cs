@@ -42,6 +42,9 @@ public sealed class MonoGameMainMenu
     private PartyRosterPanel? rosterPanel;
     private CharacterSheetPanel? sheetPanel;
     private ViewCharacterMenu? viewMenu;
+    private ItemListMenu? itemMenu;
+    private bool itemMenuShown;
+    private string itemMenuSignature = string.Empty;
     private bool viewMenuShown;
     private WordsPrompt? wordsPrompt;
     private bool wordsShown;
@@ -258,6 +261,11 @@ public sealed class MonoGameMainMenu
         if (SyncMainList())
         {
             UpdateMainList(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
+            return;
+        }
+        if (SyncItemMenu())
+        {
+            UpdateItemMenu(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
             return;
         }
         if (SyncViewMenu())
@@ -735,6 +743,19 @@ public sealed class MonoGameMainMenu
         get
         {
             var cell = CanvasText.CellSize;
+            if (itemMenuShown && itemMenu is { IsOpen: true } && ItemsOnCanvas)
+            {
+                var itemRegions = new List<(int X, int Y, int Width, int Height, bool Transparent)>
+                {
+                    (ItemListMenu.Left * cell, ItemListMenu.Top * cell, (ItemListMenu.Right - ItemListMenu.Left + 1) * cell,
+                        (ItemListMenu.Bottom - ItemListMenu.Top + 1) * cell, false),
+                };
+                if (!menuToast.IsShowing)
+                {
+                    itemRegions.Add((0, 24 * cell, menuCanvas.Width, cell, false));
+                }
+                return itemRegions;
+            }
             if (SheetOnCanvas)
             {
                 // The sheet's texts over the frame the text grid draws (the canvas pixels of color 0 show it).
@@ -820,6 +841,68 @@ public sealed class MonoGameMainMenu
         }
     }
 
+    /// <summary>The item list of the party menu's View Character is the shared vertical menu's (viewchar.pas:UseItemMenu), in the canvas.</summary>
+    private bool ItemsOnCanvas =>
+        menuText is not null && !playDemoVisible && session.CharacterCreation is null && session.Mode == StartupMenuMode.ViewCharacter &&
+        session.CharacterView is { Mode: CharacterViewMode.Items } view && view.ItemRows.Count > 0;
+
+    private static IReadOnlyList<string> ItemWords(CharacterViewSession view) =>
+        view.ItemActionOptions.Where(word => word != "Exit").ToArray();
+
+    private bool SyncItemMenu()
+    {
+        if (!ItemsOnCanvas)
+        {
+            itemMenuShown = false;
+            return false;
+        }
+        var view = session.CharacterView!;
+        itemMenu ??= new ItemListMenu(menuText!);
+        var words = ItemWords(view);
+        var signature = string.Join('|', view.ItemRows) + "\u0001" + string.Join('|', words);
+        if (!itemMenuShown || !itemMenu.IsOpen || signature != itemMenuSignature)
+        {
+            var top = itemMenuShown ? itemMenu.PageTop : 0;
+            itemMenuSignature = signature;
+            itemMenu.Open(menuCanvas, view.ItemRows, words, top, view.ItemSelection);
+        }
+        itemMenuShown = true;
+        return true;
+    }
+
+    private void UpdateItemMenu(
+        KeyboardState keyboard,
+        MouseState mouse,
+        int viewportX,
+        int viewportY,
+        int viewportWidth,
+        int viewportHeight)
+    {
+        VerticalMenuResult? result = null;
+        if (pointer.IsPressed(true) &&
+            pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
+        {
+            result = itemMenu!.PressClick(menuCanvas, column, row);
+        }
+        else if (MenuKeyOf(keyboard) is { } key)
+        {
+            result = itemMenu!.PressKey(menuCanvas, key.Character, key.Extended);
+        }
+        if (result is null)
+        {
+            return;
+        }
+        if (result.Row is not { } picked)
+        {
+            session.Cancel();
+            return;
+        }
+        var view = session.CharacterView!;
+        view.MoveSelection(picked - view.Selection);
+        view.MoveItemActionSelection(result.Key - view.ItemActionSelection);
+        session.Activate();
+    }
+
     /// <summary>The sheet of View Character in the party menu is the shared panel's (viewchar.pas:DisplayChar), drawn in the canvas.</summary>
     private bool SheetOnCanvas =>
         menuText is not null && !playDemoVisible && session.CharacterCreation is null && session.Mode == StartupMenuMode.ViewCharacter &&
@@ -868,6 +951,10 @@ public sealed class MonoGameMainMenu
         if (mainListShown && (expected is null || !ReferenceEquals(expected, mainListLayout) || session.CharacterCreation is not null))
         {
             mainListShown = false;
+        }
+        if (itemMenuShown && !ItemsOnCanvas)
+        {
+            itemMenuShown = false;
         }
         if (viewMenuShown && !SheetOnCanvas)
         {
@@ -1891,6 +1978,17 @@ public sealed class MonoGameMainMenu
         MonoGameTextScreen screen,
         CharacterViewSession view)
     {
+        if (ItemsOnCanvas)
+        {
+            frameRenderer.DrawTitleInset(
+                spriteBatch,
+                screen,
+                session.TopJunctions.First,
+                session.TopJunctions.Second,
+                session.TopJunctions.Third);
+            DrawItemMenu(screen, view, drawActions: false, drawRows: false);
+            return;
+        }
         if (SheetOnCanvas)
         {
             frameRenderer.DrawCharacterSheetFrame(
@@ -2462,7 +2560,8 @@ public sealed class MonoGameMainMenu
     internal static void DrawItemMenu(
         MonoGameTextScreen screen,
         CharacterViewSession view,
-        bool drawActions = true)
+        bool drawActions = true,
+        bool drawRows = true)
     {
         screen.Write(
             1,
@@ -2484,7 +2583,7 @@ public sealed class MonoGameMainMenu
             15,
             0,
             "READY ITEM");
-        for (var index = 0; index < view.ItemRows.Count; index++)
+        for (var index = 0; drawRows && index < view.ItemRows.Count; index++)
         {
             var active = index == view.ItemSelection;
             screen.Write(

@@ -519,6 +519,34 @@ public sealed class CharacterViewSessionTests
         Assert.Single(second.Inventory);
     }
 
+    // DECIDED (user, 2026-12-24, compare/viewchar.md VC-10): "Trade with Whom?" opens on the last trade target, else on this character.
+    [Fact]
+    public void TheTradeListOpensOnTheViewedCharacterThenOnTheLastTarget()
+    {
+        var first = CreateCharacter(1, "Tanis");
+        var second = CreateCharacter(2, "Goldmoon");
+        var third = CreateCharacter(3, "Riverwind");
+        second.AddItem(CreateItem(1, " No   4 Arrow", 4, quantity: 4));
+        second.AddItem(CreateItem(2, " No   5 Dagger", 4, quantity: 1));
+        var catalog = CreateCatalog((4, Definition(slot: 0, hands: 1, classMask: 0x08)));
+        var session = new CharacterViewSession(new Party([first, second, third]), second, catalog);
+
+        session.Type('I');
+        SelectItemAction(session, "Trade");
+        session.Activate();
+
+        Assert.Equal(CharacterViewMode.ItemTarget, session.Mode);
+        Assert.Equal(1, session.Selection);
+
+        session.MoveSelection(1);
+        session.Activate();
+        session.Type('I');
+        SelectItemAction(session, "Trade");
+        session.Activate();
+
+        Assert.Equal(2, session.Selection);
+    }
+
     // DECIDED (user, 2026-12-24): a Paladin's Heal (DKK viewchar.pas:1200-1218) on CoK's sheet.
     [Fact]
     public void APaladinCanLayOnHandsFromTheSheet()

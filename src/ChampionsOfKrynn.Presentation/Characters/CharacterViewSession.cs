@@ -25,6 +25,7 @@ public sealed class CharacterViewSession
     private ItemOperation itemOperation;
     private ConfirmationOperation confirmationOperation;
     private readonly bool inCombat;
+    private Character? lastTradeTarget;
     // Receives a removal whose handler the core could not finish, so the
     // combat host can run its combat part (viewchar.pas:598-602,
     // fxengine.pas:286-287).
@@ -961,7 +962,11 @@ public sealed class CharacterViewSession
             return;
         }
         Mode = CharacterViewMode.ItemTarget;
-        Selection = 0;
+        // DECIDED (user, 2026-12-24, compare/viewchar.md VC-10): the list opens on the last trade target, or on this character when
+        // there is none (DKK viewchar.pas:682-690; CoK viewchar.pas:681-690 starts at GDVars.tempCr2, which ViewCharMenu sets to the
+        // current character, and nil from another entry). The port started on the first member.
+        var start = party.Members.ToList().IndexOf(lastTradeTarget ?? Character);
+        Selection = Math.Max(0, start);
         MoneyActionSelection = 0;
         Status = string.Empty;
     }
@@ -980,6 +985,7 @@ public sealed class CharacterViewSession
             return;
         }
         var target = targets[Selection];
+        lastTradeTarget = target;
         var inventory = CreateInventoryService();
         var transferredIndex = SelectedItemIndex();
         if (!inventory.TryTransfer(Character, target, selectedItem))
