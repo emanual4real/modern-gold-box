@@ -18,7 +18,7 @@ public sealed class CampAlterMenuTests
         public int ArmorClass { get; set; } = 5;
     }
 
-    private sealed class State : ICampAlterState
+    private sealed class State : ICampPartyState
     {
         public List<Member> Members { get; } = [new("Tas"), new("Flint"), new("Tika")];
         public IReadOnlyList<IPartyMember> Party => Members;

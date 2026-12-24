@@ -7,7 +7,7 @@ using ModernGoldBox.Presentation.Menus;
 namespace ChampionsOfKrynn.Presentation.Camp;
 
 /// <summary>What the shared Alter menu (<see cref="CampAlterMenu"/>) changes in a CoK camp: its party, difficulty and game delay.</summary>
-public sealed class CampAlterState(CampSession camp) : ICampAlterState
+public sealed class CampAlterState(CampSession camp) : ICampPartyState
 {
     private const byte Up = 72;
 

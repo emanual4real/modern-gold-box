@@ -4,7 +4,7 @@ using ModernGoldBox.Presentation.Menus;
 namespace ModernGoldBox.Presentation;
 
 /// <summary>What the Alter menu changes: the party order, the member the menus act on, the difficulty and the game delay.</summary>
-public interface ICampAlterState
+public interface ICampPartyState
 {
     IReadOnlyList<IPartyMember> Party { get; }
 
@@ -48,7 +48,7 @@ public enum CampAlterOutcome
 /// </summary>
 // DECIDED (user, 2026-12-24): DKK's menu for both games (compare/camp.md CA-8, CA-10, CA-11): CoK's Pics and animation toggle is gone
 // (CoK camp.pas:916-960, alterMenuText 'Order Drop Speed Icon Pics Level Exit'), the wording and the remembered last word are DKK's.
-public sealed class CampAlterMenu(CanvasText text, HorizontalMenuView menu, PartyRosterPanel panel, ICampAlterState state)
+public sealed class CampAlterMenu(CanvasText text, HorizontalMenuView menu, PartyRosterPanel panel, ICampPartyState state)
 {
     public const string Words = "Order Drop Speed Icon Level Exit";
     public const string OrderQuery = "party order ";

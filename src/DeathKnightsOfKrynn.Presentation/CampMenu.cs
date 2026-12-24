@@ -125,7 +125,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     public bool TraceActive { get; set; }
 
     public const string PartyMakesCamp = "the party makes camp";
-    public const string Words = "Save View Magic Rest Alter Fix Exit";
+    public const string Words = CampCommandMenu.Words;
     public const string QuitToDos = "Quit to DOS ";
     private const byte LightGreen = 10;
     private const byte Escape = 27;
@@ -162,6 +162,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
 
     private Mode mode;
     private readonly CampAlterMenu alter = new(text, menu, panel, new AlterState(state));
+    private readonly CampCommandMenu command = new(menu, panel, new AlterState(state));
     private readonly IconEditor icons = new(text, menu, graphics, frames);
 
     // camp.pas:903-906: CharGen.CustomizeIcon, then the interface is drawn again.
@@ -255,9 +256,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             return;
         }
         mode = Mode.Main;
-        menu.Menu.EnableChoices(6);
-        menu.Menu.SelectedChoice = 1;
-        menu.Open(canvas, "", Words);
+        command.Open(canvas);
     }
 
     /// <summary>camp.pas:1342: after the save, YesNoMenu(quitToDosPrompt, noKey).</summary>
@@ -461,17 +460,11 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
                 AlterAnswer(canvas, answer, extended);
                 return null;
         }
-        if (extended)
+        if (command.Answer(canvas, answer, extended) is not { } word)
         {
-            // camp.pas:1324-1330: Escape is Exit; any other extended key moves the current member.
-            if (answer == Escape)
-            {
-                return new CampAnswer(CampChoice.Exit, answer);
-            }
-            SelectAdjacent(canvas, answer);
             return null;
         }
-        var choice = (CampChoice)Math.Min(answer, (byte)6);
+        var choice = (CampChoice)(int)word;
         if (choice == CampChoice.View)
         {
             StartView(canvas);
@@ -534,7 +527,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     }
 
     /// <summary>The Alter menu's view of the camp state.</summary>
-    private sealed class AlterState(ICampState state) : ICampAlterState
+    private sealed class AlterState(ICampState state) : ICampPartyState
     {
         public IReadOnlyList<IPartyMember> Party => state.Party;
         public int CurrentIndex => state.CurrentIndex;
