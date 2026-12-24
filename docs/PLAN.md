@@ -214,7 +214,7 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
 3. Camp: DKK's camp menus with an `ICampPolicy` for the differences in [compare/camp.md](./krynn/dkk/compare/camp.md). Replaces
    CoK's `CampScreenSession` and `MonoGameCamp`. Comparison finished and decided 2026-12-24 (user): the shared camp follows DKK in
    every difference (CA-1 to CA-4, CA-6, CA-7, CA-10, CA-11), and CoK's Pics and animation toggle is dropped (CA-8); CA-9 copy
-   protection is on in both games, with the appsettings developer overrides for both. Code not started: next is `IPartyState` / `ICampState` over `IPartyMember`, then CoK's camp host on the canvas.
+   protection is on in both games, with the appsettings developer overrides for both. Built 2026-12-24: the Alter menu tree (Order, Speed, Level; Drop and Icon stay with the host) is the shared `ModernGoldBox.Presentation.CampAlterMenu` over `ICampAlterState`, used by DKK's `CampMenu`; tests in `CampAlterMenuTests`. Next: the camp menu itself (Save View Magic Rest Alter Fix Exit), then CoK's camp host on the canvas; DKK's `ICampState` is too tied to `DeathKnightsCharacter` to move whole, so each sub-menu moves over a small interface like this one.
 4. Combat: after DKK combat is accepted; planned when it starts.
 
 Later games: *The Dark Queen of Krynn* and *Pool of Radiance* are C sources, not Pascal; the comparison step applies in the same way.

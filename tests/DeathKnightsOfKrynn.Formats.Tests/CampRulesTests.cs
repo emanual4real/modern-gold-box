@@ -242,20 +242,6 @@ public sealed class CampRulesTests
     }
 
     [Fact]
-    public void DifficultyAndSpeedSteps()
-    {
-        Assert.Equal(3, CampRules.NextDifficulty(1, 2, false));
-        Assert.Equal(4, CampRules.NextDifficulty(4, 5, false));
-        Assert.Equal(4, CampRules.NextDifficulty(4, 1, true));
-        Assert.Equal(((byte)4, false), CampRules.StepGameSpeed(5, 0, false, RestMenuKey.Other));
-        Assert.Equal(((byte)6, false), CampRules.StepGameSpeed(5, 1, false, RestMenuKey.Other));
-        Assert.Equal(((byte)5, true), CampRules.StepGameSpeed(5, 2, false, RestMenuKey.Other));
-        Assert.Equal(((byte)6, false), CampRules.StepGameSpeed(5, 0, true, RestMenuKey.Up));
-        Assert.Equal(((byte)9, false), CampRules.StepGameSpeed(9, 0, true, RestMenuKey.Up));
-        Assert.Equal(((byte)5, true), CampRules.StepGameSpeed(5, 0, true, RestMenuKey.Escape));
-    }
-
-    [Fact]
     public void EveryTenthSaveAsksTheRuleBook()
     {
         byte counter = 8;

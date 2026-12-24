@@ -540,40 +540,6 @@ public static class CampRules
         return to;
     }
 
-    /// <summary>camp.pas:CampDifficultyMenu (823-): the level picked (the menu's 0..4) is stored as 1..5; an extended key leaves it.</summary>
-    public static byte NextDifficulty(byte current, byte choice, bool extendedKey) =>
-        !extendedKey && choice < 5 ? (byte)(choice + 1) : current;
-
-    /// <summary>
-    /// camp.pas:CampSpeedMenu (843-): steps the game delay (0 fastest to 9 slowest) with Faster (0), Slower (1) or the arrow keys.
-    /// </summary>
-    /// <param name="choice">The menu's choice, or the extended key (<paramref name="key"/> says which).</param>
-    /// <returns>The new delay and whether the menu is done (choice 2, or Escape).</returns>
-    public static (byte Delay, bool Done) StepGameSpeed(byte delay, int choice, bool extendedKey, RestMenuKey key)
-    {
-        if (extendedKey)
-        {
-            switch (key)
-            {
-                case RestMenuKey.Down when delay > 0:
-                    delay--;
-                    break;
-                case RestMenuKey.Up when delay < 9:
-                    delay++;
-                    break;
-            }
-
-            return (delay, key == RestMenuKey.Escape);
-        }
-
-        return choice switch
-        {
-            0 => ((byte)(delay - 1), false),
-            1 => ((byte)(delay + 1), false),
-            _ => (delay, choice == 2),
-        };
-    }
-
     /// <summary>camp.pas:CampDropMenu (799-): the farewell the dropped member says: by whether it is enabled.</summary>
     // Unimplemented: the menus, CharGen.RemoveCreature (D6) and the quit to DOS for the last member.
     public static string DropFarewell(DeathKnightsCharacter character) => character.Enabled ? FarewellEnabled : FarewellDisabled;
