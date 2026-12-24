@@ -198,7 +198,9 @@ public sealed class CharacterViewSession
         };
     public string MoneyAmountPrompt =>
         selectedCoin is { } type
-            ? $"How much {MoneyTypeName(type)} will you " +
+            // viewchar.pas:981, 1055: 'How much ' + typeName + 'will you ...'; ParseMoneyType's typeName already ends in a space
+            // (money.pas:418-), which MoneyTypeName adds, so no second space goes before "will".
+            ? $"How much {MoneyTypeName(type)}will you " +
               (moneyOperation == MoneyOperation.Trade
                   ? "trade? "
                   : "drop? ")

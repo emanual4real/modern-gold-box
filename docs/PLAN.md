@@ -183,6 +183,10 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
          (`CharacterCreationSession`, `CharacterAppearanceSession`), the character view and modify screens (`CharacterViewSession`), and the
          level-up spell menu (`LevelUpSpellMenuSession`). They are screens of their own (sheet, portrait, spell list), so each needs its own
          comparison with DKK's `chargen.pas` first (`compare/chargen.md`).
+   - [ ] Known CoK defect, to recheck when View Character moves onto DKK's code (noted 2026-12-24, user): View Character -> Drop -> Steel,
+         the amount the player types ("How much steel will you drop?") is drawn in the wrong color. Not fixed on purpose: the screen
+         is replaced by the shared one, so check it there (source: `viewchar.pas:1055` and `money.pas:InputNumberMax`, whose digits
+         are white and whose question is light green).
    - [ ] CoK's menus (`HorizontalMenuSession`, `VerticalMenuSession`, `LabeledVerticalMenu`, `MenuHorizontalInput`) are replaced
          by the shared ones, one caller at a time.
 2. Main (party) menu: DKK's `CampMenu` party part (`chargen.pas:MainMenu`) as a shared `PartyMenu` over `IPartyState`, with each

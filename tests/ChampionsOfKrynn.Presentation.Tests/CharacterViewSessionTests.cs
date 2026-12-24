@@ -519,6 +519,24 @@ public sealed class CharacterViewSessionTests
         Assert.Single(second.Inventory);
     }
 
+    // viewchar.pas:1055 'How much ' + typeName + 'will you drop? ', and ParseMoneyType's typeName ends in one space (money.pas:418-):
+    // the prompt has a single space before "will".
+    [Fact]
+    public void TheDropAmountPromptHasOneSpaceBeforeWill()
+    {
+        var character = CreateCharacter(1, "Flint");
+        character.Money = new(0, 0, 0, 0, 0, 5, 0);
+        var session = new CharacterViewSession(new Party([character]), character);
+        while (session.Options[session.Selection] != "Drop")
+        {
+            session.MoveSelection(1);
+        }
+        session.Activate();
+        session.Activate();
+
+        Assert.Equal("How much Gems will you drop? ", session.MoneyAmountPrompt);
+    }
+
     [Fact]
     public void EquippedItemMustBeUnreadiedBeforeDrop()
     {
