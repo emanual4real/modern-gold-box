@@ -432,7 +432,7 @@ public sealed class CombatAttackCommand
             defender.Character.Identity.Id);
         TurnForAttack(attacker, defender, fromBehind);
 
-        attacker.Target = defender.Character.Identity.Id;
+        attacker.Target = defender;
         attacker.Attacked = true;
         var events = new List<CombatEvent>();
         if (CombatActionPolicy.IsHelpless(defender))
@@ -772,7 +772,7 @@ public sealed class CombatAttackCommand
             damage,
             manner,
             events);
-        attacker.Target = defender.Character.Identity.Id;
+        attacker.Target = defender;
         attacker.Attacked = true;
         session.RecordAttackDirection(
             attacker.Character.Identity.Id,
@@ -1109,7 +1109,7 @@ public sealed class CombatAttackCommand
     private static Character? CombatTargetOf(
         CombatSession session,
         CombatantState attacker) =>
-        attacker.Target is { } id
+        attacker.TargetId is { } id
             ? session.Combatants
                 .FirstOrDefault(candidate =>
                     candidate.Character.Identity.Id == id)

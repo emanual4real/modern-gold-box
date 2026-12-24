@@ -470,7 +470,7 @@ public sealed class CombatEncounterCoordinatorTests
         caster.CanCast = true;
         var near = CreateCombatant(2, new(4, 1), CombatSide.Player, 100);
         var far = CreateCombatant(3, new(45, 1), CombatSide.Player, 100);
-        caster.Target = far.Character.Identity.Id;
+        caster.Target = far;
         var session = new CombatSession(
             [caster, near, far],
             new FixedRandom(7),

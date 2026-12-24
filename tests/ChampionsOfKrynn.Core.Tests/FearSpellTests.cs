@@ -66,7 +66,7 @@ public sealed class FearSpellTests
         var (session, caster) = CreateEncounter(
             [near, aimed, side, past, off],
             level: 7);
-        near.Target = caster.Character.Identity.Id;
+        near.Target = caster;
         // One save each for the three cone targets, in cone order. No
         // duration draw: 0 + 1 a level is fixed. AddEffect runs no
         // handler.

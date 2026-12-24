@@ -1,3 +1,4 @@
+using ModernGoldBox.Core;
 using Krynn.Core.Combat;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -8,6 +9,6 @@ public static class CombatPositionGeometry
     public static int ChebyshevDistance(CombatPosition first, CombatPosition second) =>
         CombatGeometry.ChebyshevDistance(first.X, first.Y, second.X, second.Y);
 
-    public static CombatFacing DirectionToward(CombatPosition from, CombatPosition to) =>
+    public static GridDirection DirectionToward(CombatPosition from, CombatPosition to) =>
         CombatGeometry.DirectionToward(from.X, from.Y, to.X, to.Y);
 }

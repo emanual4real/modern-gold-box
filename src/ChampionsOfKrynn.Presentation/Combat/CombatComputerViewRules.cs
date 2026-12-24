@@ -1,3 +1,4 @@
+using ModernGoldBox.Core;
 using Krynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat;
 
@@ -119,13 +120,13 @@ public static class CombatComputerViewRules
                 attacker,
                 target) switch
             {
-                CombatFacing.North => (0, -1),
-                CombatFacing.NorthEast => (1, -1),
-                CombatFacing.East => (1, 0),
-                CombatFacing.SouthEast => (1, 1),
-                CombatFacing.South => (0, 1),
-                CombatFacing.SouthWest => (-1, 1),
-                CombatFacing.West => (-1, 0),
+                GridDirection.North => (0, -1),
+                GridDirection.NorthEast => (1, -1),
+                GridDirection.East => (1, 0),
+                GridDirection.SouthEast => (1, 1),
+                GridDirection.South => (0, 1),
+                GridDirection.SouthWest => (-1, 1),
+                GridDirection.West => (-1, 0),
                 _ => (-1, -1),
             };
         // BuildViewBuffer keeps the centre 3 cells inside the arena, so a

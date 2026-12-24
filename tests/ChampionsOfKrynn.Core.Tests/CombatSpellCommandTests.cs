@@ -305,7 +305,7 @@ public sealed class CombatSpellCommandTests
 
         Assert.True(completed.Completed);
         // cbtacts.pas:1072: the aim leaves the pick in the combat target.
-        Assert.Equal(target.Character.Identity.Id, caster.Target);
+        Assert.Equal(target.Character.Identity.Id, caster.TargetId);
         Assert.Null(caster.QueuedSpell);
         Assert.Equal(
             new MemorizedSpell(new(SpellKind.MagicMissile), true),

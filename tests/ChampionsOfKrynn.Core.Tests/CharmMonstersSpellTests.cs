@@ -54,7 +54,7 @@ public sealed class CharmMonstersSpellTests
         var first = Target(2, "Orc", CombatSide.Enemy, hostile: 1);
         var last = Target(3, "Goblin", CombatSide.Enemy, hostile: 1);
         var (session, caster) = CreateEncounter([first, last], level: 3);
-        first.Target = caster.Character.Identity.Id;
+        first.Target = caster;
         // magic.pas:1155-1157: the last listed target rolls no save; only
         // the first rolls.
         var random = new SequenceRandom(Fails);

@@ -43,7 +43,7 @@ public sealed class CombatYellCommand
             // when CountTargets put it first (cbtacts.pas:1931-1936). The
             // port's acquisition has no yell preference, so the target is
             // locked to the yeller instead.
-            combatant.Target = yellerId;
+            combatant.Target = yeller;
             var id = affected.Identity.Id;
             taunted.Add(id);
             // Line 240.

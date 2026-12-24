@@ -65,7 +65,7 @@ public sealed class CombatSweepAttackCommandTests
         Assert.Equal(1, selectedWeak.AttacksTaken);
         Assert.Equal(0, attacker.Initiative);
         Assert.Equal(0, attacker.Movement);
-        Assert.Equal(firstWeak.Character.Identity.Id, attacker.Target);
+        Assert.Equal(firstWeak.Character.Identity.Id, attacker.TargetId);
     }
 
     [Fact]

@@ -525,7 +525,7 @@ public sealed class CombatSpellCommand
         RecordBeginsCasting(session, caster);
         caster.QueuedSpell = spell;
         caster.QueuedSpellSource = source;
-        caster.Initiative = Math.Max(
+        caster.Initiative = (sbyte)Math.Max(
             1,
             caster.Initiative - profile.InitiativeDelay);
         session.ReorderCurrentAfterCastDelay();
@@ -692,7 +692,7 @@ public sealed class CombatSpellCommand
     {
         if (!TargetsCaster(spell))
         {
-            caster.Target = target.Character.Identity.Id;
+            caster.Target = target;
         }
     }
 

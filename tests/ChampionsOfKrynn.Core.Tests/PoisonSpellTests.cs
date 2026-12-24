@@ -137,7 +137,7 @@ public sealed class PoisonSpellTests
             picked.Character.Identity.Id,
             Delayed: false,
             Completed: true);
-        caster.Target = combatTarget.Character.Identity.Id;
+        caster.Target = combatTarget;
 
         var result = new CombatSpellEffectDispatcher(
                 SourceCombatSpellCatalog.Create(),
@@ -239,7 +239,7 @@ public sealed class PoisonSpellTests
             Completed: true);
         // cbtacts.pas:1073: SelectSpellTarget sets the combat target to the
         // creature picked.
-        caster.Target = target.Character.Identity.Id;
+        caster.Target = target;
         return new CombatSpellEffectDispatcher(
                 SourceCombatSpellCatalog.Create(),
                 random)

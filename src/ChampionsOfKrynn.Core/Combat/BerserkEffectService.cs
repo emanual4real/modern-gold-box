@@ -35,7 +35,7 @@ public static class BerserkEffectService
                 candidate.Position) <= 1);
         if (selected is not null)
         {
-            target.Target = selected.Character.Identity.Id;
+            target.Target = selected;
             target.Character.Runtime.Hostile =
                 unchecked((sbyte)(
                     selected.Character.Runtime.Hostile ^ 1));

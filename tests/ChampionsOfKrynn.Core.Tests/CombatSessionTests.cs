@@ -38,7 +38,7 @@ public sealed class CombatSessionTests
             actor.Character.Identity.Id,
             enemy.Character.Identity.Id));
         session.TurnOnAuto(actor.Character.Identity.Id);
-        Assert.Equal(enemy.Character.Identity.Id, actor.Target);
+        Assert.Equal(enemy.Character.Identity.Id, actor.TargetId);
     }
 
     [Theory]
@@ -339,7 +339,7 @@ public sealed class CombatSessionTests
         combatant.Movement = 10;
         combatant.Guarding = true;
         combatant.Attacked = true;
-        combatant.Target = new(99);
+        combatant.Target = CombatSessionTestCreatures.Absent(99);
         combatant.DyingTurns = 8;
         combatant.AttacksTaken = 2;
         combatant.Panicked = true;
@@ -347,7 +347,7 @@ public sealed class CombatSessionTests
         combatant.AttackAngles = 4;
         combatant.Fleeing = true;
         combatant.AiStance = 7;
-        combatant.Facing = CombatFacing.West;
+        combatant.Facing = GridDirection.West;
         var session = new CombatSession([combatant], new FixedRandom(1));
 
         session.Start();
@@ -366,7 +366,7 @@ public sealed class CombatSessionTests
         Assert.Equal(0, combatant.AttackAngles);
         Assert.False(combatant.Fleeing);
         Assert.Equal(0, combatant.AiStance);
-        Assert.Equal(CombatFacing.West, combatant.Facing);
+        Assert.Equal(GridDirection.West, combatant.Facing);
         Assert.Equal(new CombatPosition(1, 1), combatant.Position);
     }
 
@@ -699,8 +699,10 @@ public sealed class CombatSessionTests
             player.Character.Identity.Id,
             enemy.Character.Identity.Id));
 
-        enemy.Initiative = 256;
-        Assert.False(session.CanTarget(
+        // initiative is a ShortInt (types.pas:247), so Byte(initiative) is 0 only for 0: -1 reads as 255 and does not
+        // veto. (The C# field was an int, so the old test checked that 256 wrapped to 0; a ShortInt cannot hold 256.)
+        enemy.Initiative = -1;
+        Assert.True(session.CanTarget(
             player.Character.Identity.Id,
             enemy.Character.Identity.Id));
 
@@ -725,7 +727,7 @@ public sealed class CombatSessionTests
             player.Character.Identity.Id,
             ally.Character.Identity.Id,
             allowSameSide: true));
-        Assert.Equal(ally.Character.Identity.Id, player.Target);
+        Assert.Equal(ally.Character.Identity.Id, player.TargetId);
     }
 
     [Fact]
@@ -1379,15 +1381,15 @@ public sealed class CombatSessionTests
     }
 
     [Theory]
-    [InlineData(1, 0, 1, 1, CombatFacing.South)]
-    [InlineData(1, 1, 1, 0, CombatFacing.North)]
-    [InlineData(1, 1, 0, 1, CombatFacing.West)]
+    [InlineData(1, 0, 1, 1, GridDirection.South)]
+    [InlineData(1, 1, 1, 0, GridDirection.North)]
+    [InlineData(1, 1, 0, 1, GridDirection.West)]
     public void ResolvesCompassDirection(
         int fromX,
         int fromY,
         int toX,
         int toY,
-        CombatFacing expected)
+        GridDirection expected)
     {
         Assert.Equal(
             expected,
@@ -1399,7 +1401,7 @@ public sealed class CombatSessionTests
     {
         var attacker = CreateCombatant(1, new(0, 0));
         var defender = CreateCombatant(2, new(1, 0), CombatSide.Enemy);
-        defender.Facing = CombatFacing.South;
+        defender.Facing = GridDirection.South;
         var session = new CombatSession([attacker, defender], new FixedRandom(1));
 
         session.RecordAttackDirection(
@@ -1408,7 +1410,7 @@ public sealed class CombatSessionTests
 
         Assert.Equal(1, defender.AttacksTaken);
         Assert.Equal(2, defender.AttackAngles);
-        Assert.Equal(CombatFacing.East, attacker.Facing);
+        Assert.Equal(GridDirection.East, attacker.Facing);
     }
 
     [Fact]
@@ -1416,7 +1418,7 @@ public sealed class CombatSessionTests
     {
         var mover = CreateCombatant(1, new(2, 2));
         var enemy = CreateCombatant(2, new(1, 2), CombatSide.Enemy);
-        enemy.Facing = CombatFacing.East;
+        enemy.Facing = GridDirection.East;
         enemy.Initiative = 5;
         var session = new CombatSession([mover, enemy], new FixedRandom(1));
 
@@ -1459,7 +1461,7 @@ public sealed class CombatSessionTests
     {
         var mover = CreateCombatant(1, new(2, 2));
         var enemy = CreateCombatant(2, new(1, 2), CombatSide.Enemy);
-        enemy.Facing = CombatFacing.NorthEast;
+        enemy.Facing = GridDirection.NorthEast;
         enemy.Initiative = 0;
         enemy.AttacksTaken = 1;
         var session = new CombatSession([mover, enemy], new FixedRandom(1));
@@ -1682,7 +1684,7 @@ public sealed class CombatSessionTests
         player.QueuedSpell = new(SpellKind.CureLightWounds);
         player.Initiative = 5;
         player.Guarding = true;
-        player.Target = new(99);
+        player.Target = CombatSessionTestCreatures.Absent(99);
         player.AttacksTaken = 3;
         player.Movement = 10;
         player.DyingTurns = 8;

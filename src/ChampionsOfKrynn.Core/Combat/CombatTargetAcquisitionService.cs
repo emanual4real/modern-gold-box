@@ -22,7 +22,7 @@ public sealed class CombatTargetAcquisitionService
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentOutOfRangeException.ThrowIfNegative(range);
-        if (actor.Target is { } currentTarget)
+        if (actor.TargetId is { } currentTarget)
         {
             var current = session.Combatants.FirstOrDefault(
                 candidate =>
@@ -76,8 +76,7 @@ public sealed class CombatTargetAcquisitionService
                         actor.Character.Identity.Id,
                         target.Character.Identity.Id))
                 {
-                    actor.Target =
-                        target.Character.Identity.Id;
+                    actor.Target = target;
                     return true;
                 }
 

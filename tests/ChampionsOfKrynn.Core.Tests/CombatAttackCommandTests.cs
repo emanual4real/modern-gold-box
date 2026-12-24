@@ -35,7 +35,7 @@ public sealed class CombatAttackCommandTests
         Assert.Equal(4, result.DamageApplied);
         Assert.Equal(6, defender.Character.CurrentHitPoints);
         Assert.True(attacker.Attacked);
-        Assert.Equal(defender.Character.Identity.Id, attacker.Target);
+        Assert.Equal(defender.Character.Identity.Id, attacker.TargetId);
     }
 
     [Theory]
@@ -1469,7 +1469,7 @@ public sealed class CombatAttackCommandTests
             MovementBase = 12,
         };
         defender.RearArmorClass = 7;
-        defender.Facing = CombatFacing.NorthWest;
+        defender.Facing = GridDirection.NorthWest;
 
         var rear = new CombatAttackCommand(new FixedRandom(8)).Execute(
             session,
@@ -1479,7 +1479,7 @@ public sealed class CombatAttackCommandTests
             fromBehind: true);
 
         Assert.True(rear.Hit);
-        Assert.Equal(CombatFacing.NorthWest, defender.Facing);
+        Assert.Equal(GridDirection.NorthWest, defender.Facing);
     }
 
     [Fact]
@@ -1530,7 +1530,7 @@ public sealed class CombatAttackCommandTests
         };
         defender.RearArmorClass = 15;
         defender.AttacksTaken = 2;
-        defender.Facing = CombatFacing.East;
+        defender.Facing = GridDirection.East;
         attacker.SetPrimaryWeapon(new(2, 1, 4, 0, true));
 
         var result = new CombatAttackCommand(new SequenceRandom(9, 3))
@@ -1543,7 +1543,7 @@ public sealed class CombatAttackCommandTests
         Assert.True(result.Backstab);
         Assert.Equal(6, result.DamageRolled);
         Assert.Equal(3, defender.AttacksTaken);
-        Assert.Equal(CombatFacing.East, defender.Facing);
+        Assert.Equal(GridDirection.East, defender.Facing);
     }
 
     [Fact]
@@ -1597,24 +1597,24 @@ public sealed class CombatAttackCommandTests
     }
 
     [Theory]
-    [InlineData(0, CombatFacing.West)]
-    [InlineData(1, CombatFacing.North)]
+    [InlineData(0, GridDirection.West)]
+    [InlineData(1, GridDirection.North)]
     public void GuardAttackCountsOnAMissAndOnlyTheFirstTurnsTheDefender(
         byte earlierAttacks,
-        CombatFacing expected)
+        GridDirection expected)
     {
         // cbtacts.pas:385-386, 900-913; cbtmap.pas:426.
         var (session, attacker, defender) = CreateEncounter();
         attacker.SetPrimaryWeapon(new(2, 1, 4));
         defender.AttacksTaken = earlierAttacks;
-        defender.Facing = CombatFacing.North;
+        defender.Facing = GridDirection.North;
 
         _ = new CombatAttackCommand(new SequenceRandom(1))
             .ExecuteGuard(session, attacker, defender);
 
         Assert.Equal(earlierAttacks + 1, defender.AttacksTaken);
         Assert.Equal(expected, defender.Facing);
-        Assert.Equal(CombatFacing.East, attacker.Facing);
+        Assert.Equal(GridDirection.East, attacker.Facing);
     }
 
     [Fact]
@@ -1623,14 +1623,14 @@ public sealed class CombatAttackCommandTests
         // cbtacts.pas:520: fromBehind 1 and no NoteAttackDirection.
         var (session, attacker, defender) = CreateEncounter();
         attacker.SetPrimaryWeapon(new(2, 1, 4));
-        defender.Facing = CombatFacing.North;
+        defender.Facing = GridDirection.North;
 
         _ = new CombatAttackCommand(new SequenceRandom(20, 1))
             .ExecuteOpportunity(session, attacker, defender);
 
         Assert.Equal(0, defender.AttacksTaken);
-        Assert.Equal(CombatFacing.North, defender.Facing);
-        Assert.Equal(CombatFacing.East, attacker.Facing);
+        Assert.Equal(GridDirection.North, defender.Facing);
+        Assert.Equal(GridDirection.East, attacker.Facing);
     }
 
     [Fact]
@@ -1667,7 +1667,7 @@ public sealed class CombatAttackCommandTests
         };
         defender.RearArmorClass = 15;
         defender.AttacksTaken = 2;
-        defender.Facing = CombatFacing.East;
+        defender.Facing = GridDirection.East;
         attacker.SetPrimaryWeapon(new(2, 1, 4, 0, true));
         return (session, attacker, defender);
     }
@@ -1709,14 +1709,14 @@ public sealed class CombatAttackCommandTests
     public void OpportunityAttackIsFreeAndRestoresPreviousTarget()
     {
         var (session, attacker, defender) = CreateEncounter();
-        attacker.Target = new(99);
+        attacker.Target = CombatSessionTestCreatures.Absent(99);
         attacker.SetPrimaryWeapon(new(2, 1, 4));
         var command = new CombatAttackCommand(new SequenceRandom(20, 3));
 
         var result = command.ExecuteOpportunity(session, attacker, defender);
 
         Assert.True(result.Hit);
-        Assert.Equal(new CharacterId(99), attacker.Target);
+        Assert.Equal(new CharacterId(99), attacker.TargetId);
         Assert.False(attacker.Guarding);
     }
 

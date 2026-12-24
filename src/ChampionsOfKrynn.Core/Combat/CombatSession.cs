@@ -1255,7 +1255,7 @@ public sealed class CombatSession
             return false;
         }
 
-        Find(actor).Target = Find(target).Character.Identity.Id;
+        Find(actor).Target = Find(target);
         return true;
     }
 
@@ -1263,7 +1263,7 @@ public sealed class CombatSession
     {
         var combatant = Find(actor);
         combatant.Character.Runtime.QuickFight = 1;
-        if (combatant.Target is { } targetId)
+        if (combatant.TargetId is { } targetId)
         {
             var target = combatants.FirstOrDefault(candidate =>
                 candidate.Character.Identity.Id == targetId);
@@ -1924,8 +1924,8 @@ public sealed class CombatSession
         }
 
         combatant.Initiative = initiative is < 0 or > TurnFinishedInitiative
-            ? 0
-            : initiative;
+            ? (sbyte)0
+            : (sbyte)initiative;
         // Effect 3 is not run here: cbtacts.pas:206-239 BeginRound has no
         // effect-3 trigger. EffSticksToSnakes runs at the creature's turn
         // start (combat.pas:200, condition 7; see
@@ -2402,7 +2402,7 @@ public sealed class CombatSession
             // pointer. C# has none, so no target means nothing happens.
             // PORT DEFECT: no 'is Paralyzed' name animation
             // (effhndlr.pas:695).
-            if (wielder.Target is { } paralyzeTargetId)
+            if (wielder.TargetId is { } paralyzeTargetId)
             {
                 new CombatPostHitEffectService(random, RobeMoon)
                     .TryParalyzeTarget(Find(paralyzeTargetId), wielder.Character);
@@ -2419,7 +2419,7 @@ public sealed class CombatSession
             // SOURCE DEFECT (effhndlr.pas:1418): target is read with no nil
             // check; a wielder that never had a target reads a stale
             // pointer. C# has none, so no target means nothing happens.
-            if (wielder.Target is { } poisonTargetId)
+            if (wielder.TargetId is { } poisonTargetId)
             {
                 CombatPoisonTarget.Apply(
                     this,
@@ -2440,7 +2440,7 @@ public sealed class CombatSession
             // SOURCE DEFECT (effhndlr.pas:1418): target is read with no nil
             // check; a wielder that never had a target reads a stale
             // pointer. C# has none, so no target means nothing happens.
-            if (wielder.Target is { } slightPoisonTargetId)
+            if (wielder.TargetId is { } slightPoisonTargetId)
             {
                 CombatPoisonTarget.Apply(
                     this,
@@ -2463,7 +2463,7 @@ public sealed class CombatSession
             // pointer. C# has none, so no target means nothing happens.
             // PORT DEFECT: no 'is Paralyzed' name animation
             // (effhndlr.pas:695).
-            if (wielder.Target is { } ghoulTargetId)
+            if (wielder.TargetId is { } ghoulTargetId)
             {
                 new CombatPostHitEffectService(random, RobeMoon)
                     .ApplyGhoulParalysis(Find(ghoulTargetId), wielder.Character);
@@ -2651,7 +2651,7 @@ public sealed class CombatSession
             return false;
         }
 
-        if (wielder.Target is { } targetId)
+        if (wielder.TargetId is { } targetId)
         {
             var target = Find(targetId);
             if ((target.Character.Identity.CharacterType & 0x02) != 0 &&
@@ -2829,7 +2829,7 @@ public sealed class CombatSession
             Math.Abs(first.Y - second.Y)) == 1;
 
     private static bool IsWithinFrontArc(
-        CombatFacing facing,
+        GridDirection facing,
         CombatPosition from,
         CombatPosition to)
     {

@@ -121,7 +121,7 @@ public sealed class CombatAiPolicy
         var target = session.Combatants.FirstOrDefault(
             candidate =>
                 candidate.Character.Identity.Id ==
-                combatant.Target);
+                combatant.TargetId);
         if (target is null)
         {
             return new(CombatAiIntent.Done);

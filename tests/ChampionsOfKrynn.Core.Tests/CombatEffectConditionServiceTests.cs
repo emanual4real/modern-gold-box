@@ -175,7 +175,7 @@ public sealed class CombatEffectConditionServiceTests
             creatureAlly.Character.CurrentHitPoints);
         Assert.Equal(100, creature.Character.CurrentHitPoints);
         // AcquireTarget sets the creature's combat target; actions go on.
-        Assert.Equal(target.Character.Identity.Id, creature.Target);
+        Assert.Equal(target.Character.Identity.Id, creature.TargetId);
         Assert.Equal(5, creature.Initiative);
         var message = Assert.Single(
             session.TakeEvents().OfType<
@@ -2032,7 +2032,7 @@ public sealed class CombatEffectConditionServiceTests
         Assert.False(combatant.CanCast);
         Assert.Equal(
             enemy.Character.Identity.Id,
-            combatant.Target);
+            combatant.TargetId);
         Assert.Equal(1, combatant.Character.Runtime.Hostile);
     }
 

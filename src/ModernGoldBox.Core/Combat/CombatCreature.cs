@@ -22,7 +22,7 @@ public class CombatCreature(ICombatCharacter character)
     /// </summary>
     public virtual CombatSide Side { get; set; }
 
-    /// <summary>combat.spellCast: the queued spell id, 0 for none.</summary>
+    /// <summary>combat.spellCast: the queued spell as the shared spell number (<see cref="Magic.SpellKind"/>), 0 for none.</summary>
     public byte SpellCast { get; set; }
 
     /// <summary>combat.canCast: false while standing in a stinking cloud.</summary>

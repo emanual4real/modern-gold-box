@@ -1,3 +1,4 @@
+using ModernGoldBox.Core;
 using Krynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat;
 
@@ -6,18 +7,18 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CombatGeometryDirectionTests
 {
     [Theory]
-    [InlineData(20, 2, CombatFacing.North)]
-    [InlineData(25, 7, CombatFacing.NorthEast)]
-    [InlineData(28, 12, CombatFacing.East)]
-    [InlineData(25, 17, CombatFacing.SouthEast)]
-    [InlineData(20, 22, CombatFacing.South)]
-    [InlineData(15, 17, CombatFacing.SouthWest)]
-    [InlineData(12, 12, CombatFacing.West)]
-    [InlineData(15, 7, CombatFacing.NorthWest)]
+    [InlineData(20, 2, GridDirection.North)]
+    [InlineData(25, 7, GridDirection.NorthEast)]
+    [InlineData(28, 12, GridDirection.East)]
+    [InlineData(25, 17, GridDirection.SouthEast)]
+    [InlineData(20, 22, GridDirection.South)]
+    [InlineData(15, 17, GridDirection.SouthWest)]
+    [InlineData(12, 12, GridDirection.West)]
+    [InlineData(15, 7, GridDirection.NorthWest)]
     public void DirectionUsesPascalOctants(
         int targetX,
         int targetY,
-        CombatFacing expected)
+        GridDirection expected)
     {
         Assert.Equal(
             expected,
@@ -37,7 +38,7 @@ public sealed class CombatGeometryDirectionTests
                 if (dx == 0 && dy == 0)
                 {
                     Assert.Equal(
-                        CombatFacing.North,
+                        GridDirection.North,
                         CombatPositionGeometry.DirectionToward(
                             origin,
                             new(20, 12)));
@@ -54,7 +55,7 @@ public sealed class CombatGeometryDirectionTests
         }
     }
 
-    private static CombatFacing ReferenceDirection(int dx, int dy)
+    private static GridDirection ReferenceDirection(int dx, int dy)
     {
         var absX = Math.Abs(dx);
         var absY = Math.Abs(dy);
@@ -62,42 +63,42 @@ public sealed class CombatGeometryDirectionTests
         var shallow = 106 * absX / 256;
         if (dy <= 0 && steep <= absY)
         {
-            return CombatFacing.North;
+            return GridDirection.North;
         }
 
         if (dy < 0 && dx > 0 &&
             steep >= absY && shallow <= absY)
         {
-            return CombatFacing.NorthEast;
+            return GridDirection.NorthEast;
         }
 
         if (dx >= 0 && shallow >= absY)
         {
-            return CombatFacing.East;
+            return GridDirection.East;
         }
 
         if (dy > 0 && dx > 0 &&
             steep >= absY && shallow <= absY)
         {
-            return CombatFacing.SouthEast;
+            return GridDirection.SouthEast;
         }
 
         if (dy >= 0 && steep <= absY)
         {
-            return CombatFacing.South;
+            return GridDirection.South;
         }
 
         if (dy > 0 && dx < 0 &&
             steep >= absY && shallow <= absY)
         {
-            return CombatFacing.SouthWest;
+            return GridDirection.SouthWest;
         }
 
         if (dx <= 0 && shallow >= absY)
         {
-            return CombatFacing.West;
+            return GridDirection.West;
         }
 
-        return CombatFacing.NorthWest;
+        return GridDirection.NorthWest;
     }
 }

@@ -212,7 +212,7 @@ public sealed class CombatAttackEventTests
         var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
         defender.Character.Identity.SetCharacterType(characterType);
         defender.Character.Runtime.LevelUndead = levelUndead;
-        attacker.Target = DefenderId;
+        attacker.Target = defender;
         var removal = new EffectRemovalResult(
             true,
             new(KnownEffectIds.Disruption, 0, 255, 1),
@@ -502,7 +502,7 @@ public sealed class CombatAttackEventTests
             [attacker, enemy],
             new FixedRandom(roll, []));
         session.Start();
-        attacker.Target = enemy.Character.Identity.Id;
+        attacker.Target = enemy;
 
         Assert.True(session.ApplyItemRemovalOuterLayer(
             attacker,
@@ -554,7 +554,7 @@ public sealed class CombatAttackEventTests
             [attacker, enemy],
             new FixedRandom(roll, []));
         session.Start();
-        attacker.Target = enemy.Character.Identity.Id;
+        attacker.Target = enemy;
 
         Assert.True(session.ApplyItemRemovalOuterLayer(
             attacker,
@@ -585,7 +585,7 @@ public sealed class CombatAttackEventTests
             [attacker, enemy],
             new FixedRandom(roll, []));
         session.Start();
-        attacker.Target = enemy.Character.Identity.Id;
+        attacker.Target = enemy;
 
         Assert.True(session.ApplyItemRemovalOuterLayer(
             attacker,
@@ -623,7 +623,7 @@ public sealed class CombatAttackEventTests
             [attacker, enemy],
             new FixedRandom(roll, []));
         session.Start();
-        attacker.Target = enemy.Character.Identity.Id;
+        attacker.Target = enemy;
 
         Assert.True(session.ApplyItemRemovalOuterLayer(
             attacker,

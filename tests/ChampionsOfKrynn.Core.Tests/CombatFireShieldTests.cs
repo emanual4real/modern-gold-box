@@ -132,7 +132,7 @@ public sealed class CombatFireShieldTests
     {
         var (session, caster, enemy) = Arena();
         caster.Character.Spells.SetMemorized(0, FireShield);
-        caster.Target = enemy.Character.Identity.Id;
+        caster.Target = enemy;
         var command = new CombatSpellCommand(
             SourceCombatSpellCatalog.Create(),
             new FixedRandom(1));
@@ -147,7 +147,7 @@ public sealed class CombatFireShieldTests
         Assert.True(begun.Delayed);
         Assert.Equal(caster.Character.Identity.Id, begun.Target);
         Assert.Equal(FireShield, caster.QueuedSpell);
-        Assert.Equal(enemy.Character.Identity.Id, caster.Target);
+        Assert.Equal(enemy.Character.Identity.Id, caster.TargetId);
 
         // cbtacts.pas:1293-1300 moved the caster later in the order.
         for (var step = 0; !ReferenceEquals(session.Current, caster); step++)

@@ -91,7 +91,7 @@ public sealed class CharmPersonSpellTests
     {
         var target = Target(2, "Guard", CombatSide.Enemy, hostile: 1);
         var (session, caster) = CreateEncounter(target, level);
-        target.Target = caster.Character.Identity.Id;
+        target.Target = caster;
         var random = new SequenceRandom(Fails);
 
         var result = Dispatch(session, caster, SpellId.FromChampions(spellId), target, random);
@@ -226,7 +226,7 @@ public sealed class CharmPersonSpellTests
     {
         var target = Target(2, "Guard", CombatSide.Enemy, hostile: 1);
         var (session, caster) = CreateEncounter(target);
-        target.Target = caster.Character.Identity.Id;
+        target.Target = caster;
         // Bit 7 clear: hostile becomes 0; bit 5 clear: a first call.
         target.Character.AddEffect(new(KnownEffectIds.Charm, 0, 1, 1));
 
@@ -239,11 +239,11 @@ public sealed class CharmPersonSpellTests
 
         // The node is now marked (bit 5): a second call changes nothing.
         target.SetSide(CombatSide.Enemy);
-        target.Target = caster.Character.Identity.Id;
+        target.Target = caster;
         new CombatEffectConditionService(new SequenceRandom())
             .Dispatch(session, target, condition);
         Assert.Equal(CombatSide.Enemy, target.Side);
-        Assert.Equal(caster.Character.Identity.Id, target.Target);
+        Assert.Equal(caster.Character.Identity.Id, target.TargetId);
     }
 
     // effhndlr.pas:835-856: the condition 17 (morale) call of EffCharm sets
@@ -253,7 +253,7 @@ public sealed class CharmPersonSpellTests
     {
         var target = Target(2, "Guard", CombatSide.Enemy, hostile: 1);
         var (_, caster) = CreateEncounter(target);
-        target.Target = caster.Character.Identity.Id;
+        target.Target = caster;
         target.Character.AddEffect(new(KnownEffectIds.Charm, 0, 1, 1));
 
         var morale = CombatEffectConditionService.ApplyMoraleCondition(
@@ -270,7 +270,7 @@ public sealed class CharmPersonSpellTests
     {
         var target = Target(2, "Guard", CombatSide.Enemy, hostile: 1);
         var (session, caster) = CreateEncounter(target);
-        target.Target = caster.Character.Identity.Id;
+        target.Target = caster;
         var random = new SequenceRandom(Saves);
 
         var result = Dispatch(session, caster, new(SpellKind.CharmPersonMage), target, random);
@@ -278,7 +278,7 @@ public sealed class CharmPersonSpellTests
         Assert.False(target.Character.HasEffect(KnownEffectIds.Charm));
         Assert.Equal(1, target.Character.Runtime.Hostile);
         Assert.Equal(CombatSide.Enemy, target.Side);
-        Assert.Equal(caster.Character.Identity.Id, target.Target);
+        Assert.Equal(caster.Character.Identity.Id, target.TargetId);
         // fxengine.pas:1045: AddEffectWithMessage's own "is Unaffected".
         Assert.Equal(["Guard is Unaffected"], TargetMessages(result));
         random.AssertExhausted();
@@ -339,7 +339,7 @@ public sealed class CharmPersonSpellTests
         target.Character.AddEffect(
             new(KnownEffectIds.Charm, 0, 0x20 + 0x40 + 1, 1));
         var (session, caster) = CreateEncounter(target, casterSide: CombatSide.Enemy);
-        target.Target = new CharacterId(1);
+        target.Target = caster;
         var random = new SequenceRandom(Saves);
 
         Dispatch(session, caster, new(KrynnSpells.CharmPersonGift), target, random);
@@ -350,7 +350,7 @@ public sealed class CharmPersonSpellTests
         Assert.Equal(0x20 + 0x40 + 1, effect.Strength);
         Assert.Equal(0, target.Character.Runtime.Hostile);
         Assert.Equal(CombatSide.Player, target.Side);
-        Assert.Equal(new CharacterId(1), target.Target);
+        Assert.Equal(new CharacterId(1), target.TargetId);
         Assert.Equal(100, target.Character.Runtime.Morale);
     }
 

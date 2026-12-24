@@ -685,7 +685,7 @@ public sealed class CombatEncounterCoordinator
             weapons is not null)
         {
             var targetIsUndead =
-                actor.Target is { } targetId &&
+                actor.TargetId is { } targetId &&
                 session.Combatants
                     .FirstOrDefault(candidate =>
                         candidate.Character.Identity.Id ==
@@ -1175,7 +1175,7 @@ public sealed class CombatEncounterCoordinator
                 range,
                 relaxed: false,
                 forceNew: true) ||
-            actor.Target is not { } targetId)
+            actor.TargetId is not { } targetId)
         {
             return null;
         }

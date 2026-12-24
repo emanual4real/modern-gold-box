@@ -232,7 +232,7 @@ public sealed class CombatAiSpecialEffectService
                 range,
                 relaxed: false,
                 forceNew: true) ||
-            creature.Target is not { } pickedId)
+            creature.TargetId is not { } pickedId)
         {
             return false;
         }

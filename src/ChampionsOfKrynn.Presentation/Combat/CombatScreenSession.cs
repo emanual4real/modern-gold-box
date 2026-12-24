@@ -2717,19 +2717,19 @@ public sealed class CombatScreenSession
         FinishPlayerActions();
     }
 
-    private static CombatFacing Facing(
+    private static GridDirection Facing(
         int deltaX,
         int deltaY) =>
         (deltaX, deltaY) switch
         {
-            (0, -1) => CombatFacing.North,
-            (1, -1) => CombatFacing.NorthEast,
-            (1, 0) => CombatFacing.East,
-            (1, 1) => CombatFacing.SouthEast,
-            (0, 1) => CombatFacing.South,
-            (-1, 1) => CombatFacing.SouthWest,
-            (-1, 0) => CombatFacing.West,
-            _ => CombatFacing.NorthWest,
+            (0, -1) => GridDirection.North,
+            (1, -1) => GridDirection.NorthEast,
+            (1, 0) => GridDirection.East,
+            (1, 1) => GridDirection.SouthEast,
+            (0, 1) => GridDirection.South,
+            (-1, 1) => GridDirection.SouthWest,
+            (-1, 0) => GridDirection.West,
+            _ => GridDirection.NorthWest,
         };
 
     private void GuardCurrent()
@@ -3795,7 +3795,7 @@ public sealed class CombatScreenSession
     private readonly record struct MoveUndoState(
         CharacterId Actor,
         CombatPosition Position,
-        CombatFacing Facing,
+        GridDirection Facing,
         byte Movement,
         int ActionCount);
 }

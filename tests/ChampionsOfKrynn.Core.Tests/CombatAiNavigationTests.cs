@@ -88,17 +88,17 @@ public sealed class CombatAiNavigationTests
     public void SecondStuckReacquiresATargetAndStillSteps()
     {
         var (session, actor, enemy) = CreateScenario(enemyPresent: true);
-        actor.Target = new CharacterId(99);
+        actor.Target = CombatSessionTestCreatures.Absent(99);
         var navigation = CreateNavigation(out var finished);
         Assert.True(navigation.Resolve(session, actor, Step(2)));
         Assert.True(navigation.Resolve(session, actor, Step(6)));
-        Assert.Equal(new CharacterId(99), actor.Target);
+        Assert.Equal(new CharacterId(99), actor.TargetId);
 
         var taken = navigation.Resolve(session, actor, Step(2));
 
         Assert.True(taken);
         Assert.Equal(2, navigation.StuckCount);
-        Assert.Equal(enemy!.Character.Identity.Id, actor.Target);
+        Assert.Equal(enemy!.Character.Identity.Id, actor.TargetId);
         Assert.Empty(finished);
         Assert.Equal(2, navigation.LastMoveDirection);
     }
@@ -109,7 +109,7 @@ public sealed class CombatAiNavigationTests
     public void SecondStuckWithoutATargetFinishesTheRound()
     {
         var (session, actor, _) = CreateScenario(enemyPresent: false);
-        actor.Target = new CharacterId(99);
+        actor.Target = CombatSessionTestCreatures.Absent(99);
         var navigation = CreateNavigation(out var finished);
         navigation.Resolve(session, actor, step: null);
 

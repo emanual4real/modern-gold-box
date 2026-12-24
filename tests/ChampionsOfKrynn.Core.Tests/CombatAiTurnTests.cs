@@ -312,7 +312,7 @@ public sealed class CombatAiTurnTests
     {
         var (session, caster, gone, present) = DelayedFireball(
             presentAt: new(6, 1));
-        caster.Target = gone.Character.Identity.Id;
+        caster.Target = gone;
         gone.Character.CurrentHitPoints = 0;
         gone.Character.Status = CreatureStatus.Dead;
         gone.Character.InPlay = false;
@@ -325,7 +325,7 @@ public sealed class CombatAiTurnTests
         var cast = Assert.Single(actions).Spell!.Cast;
         Assert.Equal(present.Character.Identity.Id, cast.Target);
         Assert.Contains(present.Character.Identity.Id, cast.AreaTargets!);
-        Assert.Equal(present.Character.Identity.Id, caster.Target);
+        Assert.Equal(present.Character.Identity.Id, caster.TargetId);
         Assert.Null(caster.QueuedSpell);
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,

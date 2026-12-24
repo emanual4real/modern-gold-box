@@ -26,7 +26,7 @@ public sealed class CombatTargetAcquisitionServiceTests
             .Acquire(session, actor, 1);
 
         Assert.True(found);
-        Assert.Equal(target.Character.Identity.Id, actor.Target);
+        Assert.Equal(target.Character.Identity.Id, actor.TargetId);
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public sealed class CombatTargetAcquisitionServiceTests
             new(1, 2),
             CombatSide.Enemy);
         var session = CreateSession(actor, original, replacement);
-        actor.Target = original.Character.Identity.Id;
+        actor.Target = original;
 
         var found = new CombatTargetAcquisitionService(
             new FixedRandom(2))
@@ -53,7 +53,7 @@ public sealed class CombatTargetAcquisitionServiceTests
                 forceNew: true);
 
         Assert.True(found);
-        Assert.Equal(replacement.Character.Identity.Id, actor.Target);
+        Assert.Equal(replacement.Character.Identity.Id, actor.TargetId);
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public sealed class CombatTargetAcquisitionServiceTests
         target.Character.AddEffect(
             new(KnownEffectIds.Invisibility, 0, 5, 0));
         var session = CreateSession(actor, target);
-        actor.Target = target.Character.Identity.Id;
+        actor.Target = target;
 
         var found = new CombatTargetAcquisitionService(
             new FixedRandom(1))

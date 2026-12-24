@@ -271,7 +271,7 @@ public sealed class CombatPlacementService
         GridDirection facing) =>
         ((int)facing / 2) % 4;
 
-    private static CombatFacing InitialFacing(
+    private static GridDirection InitialFacing(
         GridDirection partyFacing,
         CombatSide side)
     {
@@ -281,7 +281,7 @@ public sealed class CombatPlacementService
         var direction = side == CombatSide.Enemy
             ? Opposite(quadrant)
             : quadrant;
-        return (CombatFacing)direction;
+        return (GridDirection)direction;
     }
 
     private static GridDirection Opposite(

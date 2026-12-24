@@ -1,3 +1,4 @@
+using ModernGoldBox.Core;
 using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
@@ -41,9 +42,23 @@ public sealed class CombatantState : CombatCreature
     }
 
     public new Character Character { get; }
-    public CombatPosition Position { get; private set; }
+    /// <summary>arenaLoc x and y, kept in the shared <see cref="CombatCreature.X"/> and <see cref="CombatCreature.Y"/>.</summary>
+    public CombatPosition Position
+    {
+        get => new(X, Y);
+        private set
+        {
+            X = value.X;
+            Y = value.Y;
+        }
+    }
     public bool IsPartyMember { get; }
-    public SpellId? QueuedSpell { get; set; }
+    /// <summary>combat.spellCast, kept in the shared <see cref="CombatCreature.SpellCast"/> as the shared spell number.</summary>
+    public SpellId? QueuedSpell
+    {
+        get => SpellCast == 0 ? null : new SpellId((ModernGoldBox.Core.Magic.SpellKind)SpellCast);
+        set => SpellCast = (byte)(value?.Kind ?? ModernGoldBox.Core.Magic.SpellKind.None);
+    }
     public SpellCastSource? QueuedSpellSource { get; set; }
 
     /// <summary>
@@ -53,13 +68,11 @@ public sealed class CombatantState : CombatCreature
     /// session argument. Null for a combatant outside a session.
     /// </summary>
     internal Action<CombatEvent>? EventSink { get; set; }
-    public int Initiative { get; set; }
     public int InitiativeModifier { get; set; }
     public byte PrimaryHalfAttackRate { get; set; } = 2;
     public byte SecondaryHalfAttackRate { get; set; }
     public CombatWeaponProfile? PrimaryWeapon { get; private set; }
-    public CombatFacing Facing { get; set; }
-    public CharacterId? Target { get; set; }
+    public CharacterId? TargetId => (Target as CombatantState)?.Character.Identity.Id;
     public byte UndeadLevel { get; set; }
 
     /// <summary>

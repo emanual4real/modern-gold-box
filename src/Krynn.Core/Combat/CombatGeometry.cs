@@ -1,3 +1,5 @@
+using ModernGoldBox.Core;
+
 namespace Krynn.Core.Combat;
 
 /// <summary>
@@ -17,24 +19,24 @@ public static class CombatGeometry
         Math.Max(Math.Abs(x1 - x2), Math.Abs(y1 - y2));
 
     /// <summary>The facing from (x1, y1) toward (x2, y2); north for the same cell.</summary>
-    public static CombatFacing DirectionToward(int x1, int y1, int x2, int y2)
+    public static GridDirection DirectionToward(int x1, int y1, int x2, int y2)
     {
         var deltaX = Math.Abs(x2 - x1);
         var deltaY = Math.Abs(y2 - y1);
         var steep = Steep * deltaX / 256;
         var shallow = Shallow * deltaX / 256;
-        foreach (var direction in Enum.GetValues<CombatFacing>())
+        foreach (var direction in Enum.GetValues<GridDirection>())
         {
             var found = direction switch
             {
-                CombatFacing.North => y2 <= y1 && steep <= deltaY,
-                CombatFacing.East => x2 >= x1 && shallow >= deltaY,
-                CombatFacing.South => y2 >= y1 && steep <= deltaY,
-                CombatFacing.West => x2 <= x1 && shallow >= deltaY,
-                CombatFacing.NorthEast => y2 < y1 && x2 > x1 && steep >= deltaY && shallow <= deltaY,
-                CombatFacing.SouthEast => y2 > y1 && x2 > x1 && steep >= deltaY && shallow <= deltaY,
-                CombatFacing.SouthWest => y2 > y1 && x2 < x1 && steep >= deltaY && shallow <= deltaY,
-                CombatFacing.NorthWest => y2 < y1 && x2 < x1 && steep >= deltaY && shallow <= deltaY,
+                GridDirection.North => y2 <= y1 && steep <= deltaY,
+                GridDirection.East => x2 >= x1 && shallow >= deltaY,
+                GridDirection.South => y2 >= y1 && steep <= deltaY,
+                GridDirection.West => x2 <= x1 && shallow >= deltaY,
+                GridDirection.NorthEast => y2 < y1 && x2 > x1 && steep >= deltaY && shallow <= deltaY,
+                GridDirection.SouthEast => y2 > y1 && x2 > x1 && steep >= deltaY && shallow <= deltaY,
+                GridDirection.SouthWest => y2 > y1 && x2 < x1 && steep >= deltaY && shallow <= deltaY,
+                GridDirection.NorthWest => y2 < y1 && x2 < x1 && steep >= deltaY && shallow <= deltaY,
                 _ => false,
             };
             if (found)
@@ -49,10 +51,10 @@ public static class CombatGeometry
         throw new InvalidOperationException("The direction could not be resolved.");
     }
 
-    public static CombatFacing Opposite(CombatFacing facing) => (CombatFacing)(((byte)facing + 4) & 7);
+    public static GridDirection Opposite(GridDirection facing) => (GridDirection)(((byte)facing + 4) & 7);
 
     /// <summary>The angle between two facings, 0 to 4.</summary>
-    public static byte FacingAngle(CombatFacing first, CombatFacing second)
+    public static byte FacingAngle(GridDirection first, GridDirection second)
     {
         var difference = ((byte)second - (byte)first + 8) & 7;
         return checked((byte)Math.Min(difference, 8 - difference));

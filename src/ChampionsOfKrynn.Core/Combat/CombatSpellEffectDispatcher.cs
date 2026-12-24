@@ -2368,7 +2368,7 @@ public sealed class CombatSpellEffectDispatcher
                 usedItem: usedItem);
 
         // magic.pas:2033: p := curChar^.combatAddr^.target.
-        if (caster.Target is not { } targetId)
+        if (caster.TargetId is not { } targetId)
         {
             // SOURCE DEFECT (magic.pas:2033-2035, effhndlr.pas:1418): a nil
             // combat target is read through in condition 9 and

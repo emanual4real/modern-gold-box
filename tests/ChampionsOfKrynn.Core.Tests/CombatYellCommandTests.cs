@@ -38,8 +38,8 @@ public sealed class CombatYellCommandTests
                 new CombatEffectMessageEvent(Id(second), "wants to kill Tas"),
             ],
             session.TakeEvents());
-        Assert.Equal(Id(yeller), first.Target);
-        Assert.Equal(Id(yeller), second.Target);
+        Assert.Equal(Id(yeller), first.TargetId);
+        Assert.Equal(Id(yeller), second.TargetId);
         Assert.Null(dull.Target);
         Assert.True(first.Character.HasEffect(KnownEffectIds.Taunted));
         Assert.False(ally.Character.HasEffect(KnownEffectIds.Taunted));

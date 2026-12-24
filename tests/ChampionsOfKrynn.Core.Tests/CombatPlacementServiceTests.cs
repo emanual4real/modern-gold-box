@@ -36,8 +36,8 @@ public sealed class CombatPlacementServiceTests
         Assert.Empty(unplaced);
         Assert.Equal(new CombatPosition(27, 12), player.Position);
         Assert.Equal(new CombatPosition(32, 18), enemy.Position);
-        Assert.Equal(CombatFacing.SouthEast, player.Facing);
-        Assert.Equal(CombatFacing.NorthWest, enemy.Facing);
+        Assert.Equal(GridDirection.SouthEast, player.Facing);
+        Assert.Equal(GridDirection.NorthWest, enemy.Facing);
     }
 
     [Fact]
