@@ -65,6 +65,10 @@ internal sealed class CharacterViewCanvas(
         {
             sheetModeSeen = false;
         }
+        if (View is null)
+        {
+            viewMenu?.ResetChoice();
+        }
         if (coinMenuShown && !CoinsOn)
         {
             coinMenuShown = false;

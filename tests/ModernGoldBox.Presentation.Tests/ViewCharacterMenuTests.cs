@@ -82,4 +82,17 @@ public sealed class ViewCharacterMenuTests
 
         Assert.Equal(ViewCharacterWord.Spells, menu.PressKey(canvas, '\r', false));
     }
+
+    // DECIDED (user, 2026-12-24): a new View starts on the first word.
+    [Fact]
+    public void AResetStartsOnTheFirstWord()
+    {
+        var (menu, canvas) = Open(Everything);
+        Assert.Equal(ViewCharacterWord.Spells, menu.PressKey(canvas, 'S', false));
+
+        menu.ResetChoice();
+        menu.Open(canvas, Everything);
+
+        Assert.Equal(ViewCharacterWord.Items, menu.PressKey(canvas, '\r', false));
+    }
 }

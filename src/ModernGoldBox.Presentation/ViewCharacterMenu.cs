@@ -49,6 +49,11 @@ public sealed class ViewCharacterMenu
 
     public bool IsOpen => view.IsOpen;
 
+    /// <summary>The next opening starts on the first word (a new View of a character).</summary>
+    // DECIDED (user, 2026-12-24, both games): entering View starts on the first word; the word last used is kept only while the same View
+    // goes on (back from Items, Spells or Drop), as DKK's savedChoice does (VC-3).
+    public void ResetChoice() => lastChoice = 1;
+
     /// <summary>The offer the menu is open with, to tell when the character changes what applies.</summary>
     public ViewCharacterOffer Offer => offer;
 
