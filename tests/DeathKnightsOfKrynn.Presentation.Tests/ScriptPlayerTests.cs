@@ -42,6 +42,23 @@ public sealed class ScriptPlayerTests
         Assert.False(player.Active);
     }
 
+    // eclvm.pas:EclWho, charhlp.pas:SelectChar: Up and Down move the member and ask again; Enter ends the prompt.
+    [Fact]
+    public void WhoMovesTheMemberWithUpAndDownAndEndsOnEnter()
+    {
+        var moves = new List<byte>();
+        var player = new ScriptPlayer(Text()) { SelectAdjacent = moves.Add };
+        var canvas = new IndexedCanvas(320, 200);
+        player.Start(canvas, Run(_ => { }, new WhoEvent("Who will buy?")));
+        Assert.True(player.Active);
+        player.PressKey(canvas, (char)80, true);
+        player.PressKey(canvas, (char)72, true);
+        Assert.True(player.Active);
+        Assert.Equal([(byte)80, (byte)72], moves);
+        player.PressKey(canvas, '\r', false);
+        Assert.False(player.Active);
+    }
+
     [Fact]
     public void ContinueWaitsForAKey()
     {

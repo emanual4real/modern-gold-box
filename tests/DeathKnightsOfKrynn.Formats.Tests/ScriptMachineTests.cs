@@ -166,7 +166,7 @@ public sealed class ScriptMachineTests
     [Fact]
     public void ACommandThatIsNotImplementedStopsTheScript() =>
         Assert.Throws<NotSupportedException>(
-            () => Machine((16, Main([0x39, .. Byte(1)]))).StartNewGame().ToArray());
+            () => Machine((16, Main([0x42]))).StartNewGame().ToArray());
 
     // eclvm.pas:EclLoadFiles, lines 658-682: with both gate bytes set, ids 1 and 3
     // fill slots 0 and 3; 127 and 255 leave a slot unloaded.
@@ -1111,6 +1111,18 @@ public sealed class ScriptMachineTests
         Assert.Equal((before.Item1 + 600 / classes, before.Item2), (machine.Party[0].Progression.Experience, machine.Party[1].Progression.Experience));
     }
 
+    // eclvm.pas:1286-1298 (EclWho): the prompt goes to the host, which picks the current member.
+    [Fact]
+    public void WhoAsksTheHostWithItsPrompt()
+    {
+        var machine = Machine((16, Main([0x39, .. Text("WHO WILL BUY?"), 0x00])));
+        machine.Party = [Member(true)];
+
+        var events = machine.StartNewGame().ToArray();
+
+        Assert.Equal("WHO WILL BUY?", Assert.IsType<WhoEvent>(Assert.Single(events)).Prompt);
+    }
+
     [Fact]
     public void AwardExperienceToOneNamesTheCurrentCharacter()
     {
@@ -1122,7 +1134,10 @@ public sealed class ScriptMachineTests
         var events = machine.StartNewGame().ToArray();
 
         Assert.Equal(before, machine.Party[1].Progression.Experience);
-        Assert.EndsWith(" gains experience!", Assert.IsType<TextEvent>(Assert.Single(events)).Text);
+        // eclvm.pas:1530: TextRend.PauseOnly follows the message.
+        Assert.Equal(2, events.Length);
+        Assert.EndsWith(" gains experience!", Assert.IsType<TextEvent>(events[0]).Text);
+        Assert.IsType<PauseEvent>(events[1]);
     }
 
     // eclvm.pas:864-960 (EclCheckParty): $7C19 reads Charisma; the lowest, highest and average go to the three addresses, then found.

@@ -6,9 +6,19 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 /// </summary>
 public abstract record ScriptEvent;
 
-public sealed record TextEvent(string Text, bool NewPage) : ScriptEvent;
+/// <summary>
+/// Text for the message window. <paramref name="Damage"/> marks a hit or a death from DAMAGE (eclmenu.pas:EclInflictDamage), which is written in
+/// white and each on a line of its own.
+/// </summary>
+public sealed record TextEvent(string Text, bool NewPage, bool Damage = false) : ScriptEvent;
 
 public sealed record NewLineEvent : ScriptEvent;
+
+/// <summary>WHO (eclvm.pas:EclWho 1286-1298): the player picks the current party member, with the prompt, by Up and Down; the host moves the current member.</summary>
+public sealed record WhoEvent(string Prompt) : ScriptEvent;
+
+/// <summary>textrend.pas:PauseOnly (488-491): the script waits GDVars.textDelay x 100 ms.</summary>
+public sealed record PauseEvent : ScriptEvent;
 
 public sealed record ContinueEvent : ScriptEvent;
 
@@ -99,6 +109,12 @@ public enum PostCombatOutcome
 /// until it closes.
 /// </summary>
 public sealed record CampEvent : ScriptEvent;
+
+/// <summary>
+/// The party has stepped (explore.pas:ResolveMovement, then MapView.DisplayMapView, eclvm.pas:1850-1851), before the after-move script runs: the
+/// host draws the view and the position line for the new cell.
+/// </summary>
+public sealed record PartyMovedEvent : ScriptEvent;
 
 /// <summary>A command the machine passes on without acting on it.</summary>
 public sealed record CommandEvent(byte Opcode, IReadOnlyList<ushort> Values) : ScriptEvent;

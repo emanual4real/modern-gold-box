@@ -17,6 +17,7 @@ public sealed class ScriptPlayer
 {
     private const byte Black = 0;
     private const byte LightGreen = 10;
+    private const byte White = 15;
     private const int WindowLeft = 1;
     private const int WindowTop = 17;
     private const int WindowRight = 38;
@@ -37,6 +38,7 @@ public sealed class ScriptPlayer
         Delay,
         Reveal,
         Host,
+        Who,
     }
 
     private readonly CanvasText text;
@@ -123,6 +125,12 @@ public sealed class ScriptPlayer
                 if (horizontal.PressKey(canvas, key, extended) is { } answer)
                 {
                     Answered(canvas, answer);
+                }
+                break;
+            case Wait.Who:
+                if (horizontal.PressKey(canvas, key, extended) is { } picked)
+                {
+                    Answered(canvas, picked);
                 }
                 break;
             case Wait.VerticalMenu:
@@ -213,6 +221,9 @@ public sealed class ScriptPlayer
         Run(canvas);
     }
 
+    // True from a continue prompt being answered until the script writes text again.
+    private bool continuedSinceText;
+
     private void Run(IndexedCanvas canvas)
     {
         while (events is not null && wait == Wait.None)
@@ -223,6 +234,15 @@ public sealed class ScriptPlayer
                 {
                     events.Dispose();
                     events = null;
+                    if (continuedSinceText && !BottomClear)
+                    {
+                        // PORT DEFECT (unverified): no Pascal line clears the message window when a script ends after a continue prompt; the
+                        // source clears it only once the next map-menu key returns (explore.pas:213). The user reports that the original
+                        // shows it cleared at once (Gluten's last page, script 83 on disk 3), so the port clears it here.
+                        CanvasText.ClearRect(canvas, WindowLeft, WindowTop, WindowRight, WindowBottom);
+                        BottomClear = true;
+                    }
+                    continuedSinceText = false;
                     return;
                 }
             }
@@ -243,6 +263,7 @@ public sealed class ScriptPlayer
         switch (item)
         {
             case TextEvent print:
+                continuedSinceText = false;
                 // eclvm.pas:EclPrint (560-577): $12 starts the window again from its corner, $11 goes on from the cursor.
                 BottomClear = false;
                 if (print.NewPage)
@@ -250,7 +271,29 @@ public sealed class ScriptPlayer
                     window.Row = WindowTop;
                     window.Column = WindowLeft;
                 }
+                if (print.Damage)
+                {
+                    // eclmenu.pas:EclInflictDamage (908-921): white; with the window full the cursor goes back to its top and the window is
+                    // cleared, and the cursor is put at the right edge so the text starts a new line (its leading spaces are skipped there).
+                    // PORT DEFECT: eclmenu.pas:910-914 first waits for a key ('press <enter>/<return> to continue') when the window is full; the
+                    // port clears it without the wait.
+                    var full = window.Row > WindowBottom;
+                    if (full)
+                    {
+                        window.Row = WindowTop;
+                    }
+                    window.Column = WindowRight;
+                    PrintText(canvas, print.Text, clearFirst: full, White);
+                    break;
+                }
                 PrintText(canvas, print.Text, clearFirst: print.NewPage);
+                break;
+            case WhoEvent who:
+                // eclvm.pas:EclWho (1294-1296): the window is cleared, then CharHlp.SelectChar(prompt, False, 0, current character).
+                CanvasText.ClearRect(canvas, WindowLeft, WindowTop, WindowRight, WindowBottom);
+                whoPrompt = who.Prompt + " ";
+                OpenWho(canvas);
+                wait = Wait.Who;
                 break;
             case NewLineEvent:
                 // eclvm.pas:EclPrintReturn (1259-1270).
@@ -300,9 +343,9 @@ public sealed class ScriptPlayer
         }
     }
 
-    private void PrintText(IndexedCanvas canvas, string message, bool clearFirst)
+    private void PrintText(IndexedCanvas canvas, string message, bool clearFirst, byte color = LightGreen)
     {
-        window.Print(canvas, WindowLeft, WindowTop, WindowRight, WindowBottom, LightGreen, Black, clearFirst, message);
+        window.Print(canvas, WindowLeft, WindowTop, WindowRight, WindowBottom, color, Black, clearFirst, message);
         if (window.IsRevealing)
         {
             wait = Wait.Reveal;
@@ -436,8 +479,37 @@ public sealed class ScriptPlayer
         Done(canvas);
     }
 
+    private string whoPrompt = string.Empty;
+
+    /// <summary>Moves the current party member for a WHO prompt: the key is 72 (Up) or 80 (Down), as viewchar.pas:SelectAdjacentCharacter takes it.</summary>
+    public Action<byte>? SelectAdjacent { get; set; }
+
+    // charhlp.pas:SelectChar (1657-1717): the menu 'Select' (allowNil False) under the prompt; Up and Down move the member and ask again.
+    private void OpenWho(IndexedCanvas canvas)
+    {
+        horizontal.Menu.EnableChoices(0);
+        horizontal.Open(canvas, whoPrompt, ScriptMenuText.Select, allowExitKeys: true);
+    }
+
     private void Answered(IndexedCanvas canvas, byte answer)
     {
+        if (wait == Wait.Who)
+        {
+            // The loop runs while the key is 2 or more and not Escape (charhlp.pas:1674).
+            if (answer >= 2 && answer != Escape)
+            {
+                if (horizontal.Menu.ExtendedKey && answer is 72 or 80)
+                {
+                    SelectAdjacent?.Invoke(answer);
+                }
+                OpenWho(canvas);
+                return;
+            }
+            CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+            BottomClear = false;
+            Done(canvas);
+            return;
+        }
         switch (wait)
         {
             case Wait.YesNo:
@@ -466,6 +538,7 @@ public sealed class ScriptPlayer
                 {
                     // MenuCore.ClearBottomLine.
                     text.PrintSpaces(canvas, 0, 24, Black, 40);
+                    continuedSinceText = true;
                 }
                 break;
         }

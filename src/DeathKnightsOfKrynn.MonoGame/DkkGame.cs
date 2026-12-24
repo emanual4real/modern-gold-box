@@ -71,6 +71,12 @@ public sealed class DkkGame : GoldBoxHost
             player = new ScriptPlayer(text)
             {
                 Other = OnScriptEvent,
+                // this.session: the field, which a new or loaded game replaces; the constructor's parameter is the startup session.
+                SelectAdjacent = key =>
+                {
+                    this.session.Camp.SelectAdjacent(key);
+                    campPanel!.DisplayParty(canvas, this.session.Party, this.session.CurrentCharacter, InterfaceState.View3D, false);
+                },
                 Failed = message => Console.Error.WriteLine($"A script stopped: {message}"),
             };
         }
@@ -240,7 +246,7 @@ public sealed class DkkGame : GoldBoxHost
     }
 
     // What the player does not show itself (eclvm.pas:EclPicture 502-533, EclClearBox 1272-1284, EclLoadFiles).
-    // The portraits (eclvm.pas:EclPicture), the fight and the shops are played below. Unimplemented: the 3D monster sprite (see ShowMonster).
+    // The portraits (eclvm.pas:EclPicture), the fight and the shops are played below. The 3D monster sprite is ShowSprite.
     private void OnScriptEvent(ScriptEvent item)
     {
         switch (item)
@@ -258,6 +264,8 @@ public sealed class DkkGame : GoldBoxHost
                 break;
             case PictureEvent { Id: 255 }:
                 monsterPictureShown = false;
+                spriteLoaded = false;
+                sprite = null;
                 RedrawView();
                 break;
             case PictureEvent picture:
@@ -292,6 +300,13 @@ public sealed class DkkGame : GoldBoxHost
                     campPanel!.DisplayParty(canvas, session.Party, session.CurrentCharacter, InterfaceState.View3D, false);
                 }
                 break;
+            case PartyMovedEvent when interfaceDrawn && !session.Movement.Overland:
+                // eclvm.pas:1850-1851: the view and the position line are drawn for the new cell before the after-move script runs.
+                monsterPictureShown = false;
+                spriteLoaded = false;
+                sprite = null;
+                RedrawView();
+                break;
             case MonsterEvent monster:
                 ShowMonster(monster);
                 break;
@@ -302,6 +317,11 @@ public sealed class DkkGame : GoldBoxHost
                 // eclvm.pas:EclClearBox (1272-1284) clears bigPictureShown.
                 campPanel!.BigPictureShown = false;
                 ClearBox();
+                break;
+            case CommandEvent { Opcode: 0x38, Values: [0, ..] }:
+                // eclvm.pas:EclProgram 0 (1428-1434): CharGen.MainMenu, the party menu, from inside the script (the training hall's Train and
+                // Knight choices, with the train mask the script set); the script goes on when the menu is left.
+                StartParty(fromScript: true);
                 break;
             case CampEvent:
                 // eclvm.pas:EclProgram 9: the camp menu opens in the middle of the script, which goes on when it closes.
@@ -318,6 +338,9 @@ public sealed class DkkGame : GoldBoxHost
                 break;
             case CombatEvent { Fight: { } played }:
                 StartFight(played);
+                break;
+            case PauseEvent:
+                player?.Pause(session.TextDelay * 100);
                 break;
             case PostCombatEvent settled:
                 // postcbt.pas:PostCombat: the summary, then the treasure menu.
@@ -342,6 +365,8 @@ public sealed class DkkGame : GoldBoxHost
                 if (interfaceDrawn)
                 {
                     monsterPictureShown = false;
+                    spriteLoaded = false;
+                    sprite = null;
                     RedrawView();
                 }
                 break;
@@ -365,10 +390,14 @@ public sealed class DkkGame : GoldBoxHost
     private bool monsterPictureShown;
 
     // eclmenu.pas:DisplayMonster (322-362): the monster's picture, in the picture box, when it is next to the party or has no sprite.
-    // Unimplemented: the monster's sprite in the 3D view (LoadAnimation 'SPRIT', Show3DSprite; spriteId below 255), the encounter menu's
-    // monsterPictures option (GDVars.inEncounterMenu, treated as 0) and the automap switch-off.
+    // Unimplemented: the encounter menu's
+    // monsterPictures option (GDVars.inEncounterMenu, treated as 0).
     private void ShowMonster(MonsterEvent monster)
     {
+        if (!monsterPictureShown && monster.SpriteId != 255)
+        {
+            ShowSprite(monster);
+        }
         if (monsterPictureShown || monster.PictureId == 255 || (monster.Distance != 0 && monster.SpriteId != 255))
         {
             return;
@@ -379,6 +408,64 @@ public sealed class DkkGame : GoldBoxHost
             pictureFrame = 1;
             monsterPictureShown = true;
             canvas.Draw(picture.Frames[0], picture.PixelWidth, picture.Height, 24, 24);
+        }
+    }
+
+    // GDVars.monsterFlags[0] and portraitAnimation for a sprite: the monster's frames for the distances 1 to 3, loaded once in the dungeon.
+    private bool spriteLoaded;
+    private IReadOnlyList<ModernGoldBox.Formats.DaxPicture>? sprite;
+
+    // eclmenu.pas:DisplayMonster (336-349) and portrait.pas:Show3DSprite (136-147): the sprite's first showing loads it (and turns the automap off);
+    // each later one draws the 3D view again; then the frame for the distance is drawn over the view, its colour 0 transparent.
+    private void ShowSprite(MonsterEvent monster)
+    {
+        if (!spriteLoaded)
+        {
+            if (session.AutomapOn)
+            {
+                session.AutomapOn = false;
+                RedrawView();
+            }
+            if (!session.Movement.Overland)
+            {
+                // PORT DEFECT: portrait.pas:LoadAnimation (93-94) reports 'PIC not found' and waits for a key when the entry is missing; the port
+                // shows the view without the sprite.
+                sprite = session.Graphics.LoadSprite(monster.SpriteId);
+                spriteLoaded = true;
+            }
+        }
+        else
+        {
+            RedrawView();
+        }
+        if (sprite is { } frames && monster.Distance < frames.Count)
+        {
+            var frame = frames[monster.Distance];
+            DrawClipped(frame.Frames[0], frame.PixelWidth, frame.Height, (frame.OriginX + 2) * 8, (frame.OriginY + 2) * 8);
+        }
+    }
+
+    // blit.pas:BlitTileClipped into the 11 by 11 cell view (cells 2 to 12). portrait.pas:LoadAnimation (113-114) masks colour 0 (ExpandPicFrames
+    // transpColor 0) and then remaps colour 13 to black (gdconsts.pas:animationRemapTo), so black is clear and light magenta draws as black.
+    private void DrawClipped(byte[] pixels, int width, int height, int x, int y)
+    {
+        const int Left = 16, Top = 16, Size = 88, Transparent = 0, Remapped = 13;
+        for (var row = 0; row < height; row++)
+        {
+            var py = y + row;
+            if (py < Top || py >= Top + Size)
+            {
+                continue;
+            }
+            for (var column = 0; column < width; column++)
+            {
+                var px = x + column;
+                var color = pixels[row * width + column];
+                if (px >= Left && px < Left + Size && color != Transparent)
+                {
+                    canvas.Draw([color == Remapped ? (byte)0 : color], 1, 1, px, py);
+                }
+            }
         }
     }
 
@@ -420,12 +507,14 @@ public sealed class DkkGame : GoldBoxHost
     // mapcurs.pas:DrawCursor (17-27): the party marker, one cell, over the overland map at the party's cell (one in from the map's corner).
     // PORT DEFECT: the source grabs the screen cell under the marker and puts it back to erase it (mapcurs.pas:29-32); the port draws the
     // map picture again and then the marker, which gives the same screen.
+    // The marker is drawn opaque: gameinit.pas:227 loads it with GDConsts.pictureMode (0, gdconsts.pas:1399) as its mask flag, so blit.pas:AllocPic
+    // (964) gives it no mask and Blit.BlitTileCell (480) draws it unmasked; the LightMagenta it names as transparent is never used.
     private void DrawCursor()
     {
         if (session.Graphics.Cursor is { } marker)
         {
             var (x, y) = session.Movement.WildCell;
-            canvas.Draw(marker.Frames[0], marker.PixelWidth, marker.Height, (x + 1) * 8, (y + 1) * 8, DkkGraphics.CursorTransparent);
+            canvas.Draw(marker.Frames[0], marker.PixelWidth, marker.Height, (x + 1) * 8, (y + 1) * 8);
         }
     }
 
@@ -698,7 +787,7 @@ public sealed class DkkGame : GoldBoxHost
     // chargen.pas:MainMenu: the party menu, until the player begins adventuring or leaves.
     // PORT DEFECT: saveload.pas:SaveGame also writes each party member to the roster (user addition, as the characters are what the party
     // menu has to show); the slot save records that the party menu was open, so it loads back to the party menu.
-    private void StartParty()
+    private void StartParty(bool fromScript = false)
     {
         DrawInterface();
         camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
@@ -721,6 +810,20 @@ public sealed class DkkGame : GoldBoxHost
             new DkkSettings(options.SaveDirectory).SaveMouse(on);
         };
         townActive = true;
+        if (fromScript)
+        {
+            // Begin Adventuring (chargen.pas:211-235) only leaves the menu here: the game is already running.
+            camp.BeginRequested = () => { };
+            camp.TownClosed = () =>
+            {
+                townActive = false;
+                camp = null;
+                interfaceDrawn = false;
+                DrawInterface();
+                player!.Release(canvas);
+            };
+            player!.Hold();
+        }
         camp.BeginParty(canvas);
     }
 
@@ -826,7 +929,12 @@ public sealed class DkkGame : GoldBoxHost
         }
         // explore.pas:238: the map's main menu frees portraitAnimation.
         lastPicture = null;
-        if (interfaceDrawn)
+        if (interfaceDrawn && sprite is not null)
+        {
+            // eclvm.pas:1783-1793: the loop goes straight to the map menu, which draws nothing, so a monster's sprite stays in the view until
+            // the party moves or turns (the redraws that follow).
+        }
+        else if (interfaceDrawn)
         {
             RedrawView();
         }
@@ -834,7 +942,7 @@ public sealed class DkkGame : GoldBoxHost
         {
             DrawInterface();
         }
-        if (campPending && camp is not null)
+        if (campPending && campPanel is not null)
         {
             // eclvm.pas:EnterCamp: the before-camp script has played; the camp menu comes next.
             campPending = false;
@@ -945,6 +1053,14 @@ public sealed class DkkGame : GoldBoxHost
             {
                 pendingOpening = null;
                 wasActive = true;
+                if (!session.IsDemo)
+                {
+                    // fixmain.pas:81-86: after the party menu (and the copy protection) the view frame and the party are drawn over the menu's
+                    // screen before the game loop begins.
+                    camp = null;
+                    townActive = false;
+                    ClearBox();
+                }
                 player.Start(canvas, opening);
                 Settle();
             }
@@ -952,6 +1068,10 @@ public sealed class DkkGame : GoldBoxHost
             {
                 // A game loaded with no script to play.
                 DrawInterface();
+                menus.Open(canvas);
+            }
+            if (noticePause is not null && noticePause.Advance(canvas, gameTime.ElapsedGameTime.TotalMilliseconds))
+            {
                 menus.Open(canvas);
             }
             if (fight is not null)
@@ -1016,6 +1136,11 @@ public sealed class DkkGame : GoldBoxHost
                         }
                         fightTimer = FightStepMilliseconds;
                     }
+                    else if (!press.IsClick && press.Key == ' ' && !press.Extended)
+                    {
+                        // combatai.pas:CheckKeystroke: the space bar while the computer plays gives the party back to the player.
+                        fight.State.ReleaseRequested = true;
+                    }
                     continue;
                 }
                 if (explorationOverlay && camp is { IsOpen: true } overlay)
@@ -1073,6 +1198,10 @@ public sealed class DkkGame : GoldBoxHost
                     Exit();
                     break;
                 }
+                if (noticePause is { IsWaiting: true })
+                {
+                    continue;
+                }
                 var command = press.IsClick
                     ? menus.PressClick(canvas, press.ClickColumn!.Value, press.ClickRow!.Value, text)
                     : menus.PressKey(canvas, press.Key, press.Extended, text);
@@ -1086,6 +1215,13 @@ public sealed class DkkGame : GoldBoxHost
                     }
                     wasActive = true;
                     Apply(move);
+                    if (explorationOverlay)
+                    {
+                        // Cast and View start no script: Settle would take the missing script for one that ended and draw the 3D view and
+                        // the party over the sheet just opened. The overlay draws the interface again when it closes.
+                        wasActive = false;
+                        continue;
+                    }
                     Settle();
                 }
             }
@@ -1099,6 +1235,14 @@ public sealed class DkkGame : GoldBoxHost
 
     private void Apply(ExplorationCommand command)
     {
+        if (command is ExplorationCommand.MoveForward or ExplorationCommand.TurnLeft or ExplorationCommand.TurnRight
+            or ExplorationCommand.TurnAround or ExplorationCommand.Look)
+        {
+            // The view is drawn again for these, which takes a monster's sprite off it (see ScriptEnded).
+            monsterPictureShown = false;
+            spriteLoaded = false;
+            sprite = null;
+        }
         switch (command)
         {
             case ExplorationCommand.MoveForward:
@@ -1147,6 +1291,23 @@ public sealed class DkkGame : GoldBoxHost
             case ExplorationCommand.View:
                 OpenExplorationOverlay(cast: false);
                 break;
+            case ExplorationCommand.Area:
+                if (session.ToggleAutomap())
+                {
+                    // explore.pas:112: Display3DMapView draws the automap or the 3D view.
+                    DrawInterface();
+                }
+                else
+                {
+                    // explore.pas:108-113: PrintAndPause(notHere, Yellow, Black); the menu comes back when the pause ends.
+                    notice.PrintAndPause(canvas, NotHere, 14, 0);
+                }
+                break;
+            case ExplorationCommand.SelectMember:
+                // explore.pas:130-134: DisplayRoster off, SelectAdjacentCharacter, DisplayRoster on, PrintMiscInfo (the interface draws the roster).
+                session.Camp.SelectAdjacent(menus!.MemberKey);
+                DrawInterface();
+                break;
             case ExplorationCommand.Encamp:
                 // eclvm.pas:EnterCamp (1389-1405): the before-camp script, then the camp menu.
                 campPending = true;
@@ -1156,6 +1317,13 @@ public sealed class DkkGame : GoldBoxHost
     }
 
     private bool explorationOverlay;
+
+    // gdconsts.pas:notHere.
+    private const string NotHere = "not here";
+
+    private MessagePause? noticePause;
+
+    private MessagePause notice => noticePause ??= new MessagePause(text!);
 
     // explore.pas:114-115: Cast (camp.pas:NoncombatCastMenu) and View (viewchar.pas:ViewCharMenu) from the exploration menu, over the 3D view
     // without the camp menu; the interface is drawn again and the menu comes back when they close.

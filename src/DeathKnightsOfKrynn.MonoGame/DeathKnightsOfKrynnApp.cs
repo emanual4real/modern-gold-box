@@ -78,10 +78,17 @@ public static class DeathKnightsOfKrynnApp
         var disk = saved?.Disk ?? NewGameDisk;
         graphics.Disk = disk;
         var dax = new DaxArchiveCodec();
+        var currentDisk = disk;
         var machine = new ScriptMachine(
-            id => dax.ReadEntry(Read($"ECL{disk}.DAX"), id, MaximumScriptLength).Data,
+            id => dax.ReadEntry(Read($"ECL{currentDisk}.DAX"), id, MaximumScriptLength).Data,
             id => LoadMap(Read, id),
             new SystemRandom());
+        machine.SetDisk(disk);
+        machine.DiskChanged += swapped =>
+        {
+            currentDisk = swapped;
+            graphics.Disk = swapped;
+        };
         machine.MonsterSource = new MonsterLibrary(Read).Load;
         machine.BaseItems = new BaseItemFileReader().Read(Read("ITEMS"));
         machine.ItemTemplates = ItemTemplateReader.Read(dax.ReadEntry(Read("ITEM0.DAX"), 1, 0x1000).Data);

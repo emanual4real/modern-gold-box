@@ -73,6 +73,29 @@ public sealed class ScriptMachine
 
     public ScriptMemory Memory { get; } = new();
 
+    /// <summary>GDVars.diskNumber: the disk whose archives the scripts and pictures come from.</summary>
+    public int Disk { get; private set; } = 1;
+
+    /// <summary>Raised when a script swaps the disk.</summary>
+    public event Action<int>? DiskChanged;
+
+    /// <summary>Sets the disk without raising <see cref="DiskChanged"/> (a new or loaded game).</summary>
+    public void SetDisk(int disk) => Disk = disk;
+
+    /// <summary>daxio.pas:PushState (402-406), reached by a write to $7F12: the disk becomes (value + 1) div 2.</summary>
+    internal void SwapDisk(byte value)
+    {
+        // SOURCE DEFECT: daxio.pas:402-406 stores any value, so 0 gives disk 0 and 7 or more a disk with no files.
+        // The port keeps the disk when the result is not one of the three (daxio.pas has no archive to open for it either).
+        var disk = (value + 1) / 2;
+        if (disk is < 1 or > 3)
+        {
+            return;
+        }
+        Disk = disk;
+        DiskChanged?.Invoke(disk);
+    }
+
     /// <summary>The party, in order (GDVars.partyHead and its next links).</summary>
     /// <remarks>A script can change a member, so read this again after one runs.</remarks>
     public IReadOnlyList<DeathKnightsCharacter> Party
@@ -431,7 +454,8 @@ public sealed class ScriptMachine
             member.HitPoints.Current + 10 < amount
                 ? $"  {member.Identity.Name} dies. "
                 : $"  {member.Identity.Name} is hit FOR {amount} points of Damage.",
-            NewPage: false));
+            NewPage: false,
+            Damage: true));
         CombatRolls.InflictDamage(member, (byte)amount);
     }
 
@@ -1050,6 +1074,7 @@ public sealed class ScriptMachine
         Memory[PreviousXAddress] = (byte)Memory.X;
         Memory[PreviousYAddress] = (byte)Memory.Y;
         resolveMovement();
+        yield return new PartyMovedEvent();
         foreach (var item in Run(Entry.AfterMove))
         {
             yield return item;
@@ -1460,6 +1485,10 @@ public sealed class ScriptMachine
                 // eclvm.pas:1315: the host redraws the party panel.
                 AddNpc((byte)Value(operands[0]), (byte)Value(operands[1]));
                 return new CommandEvent(0x36, []);
+            case 0x39:
+                // eclvm.pas:1292: characterNotFound is cleared; the prompt is the first string.
+                CharacterNotFound = false;
+                return new WhoEvent(IsString(operands[0]) ? strings[0] : Value(operands[0]).ToString());
             case 0x3E:
                 RemoveCurrent();
                 return null;
@@ -1479,7 +1508,12 @@ public sealed class ScriptMachine
                 pending.Enqueue(Shop((ushort)Value(operands[0])));
                 return null;
             case 0x41:
-                return AwardExperience(Value(operands[0]) != 0, Value(operands[1]));
+                if (AwardExperience(Value(operands[0]) != 0, Value(operands[1])) is { } award)
+                {
+                    pending.Enqueue(award);
+                    pending.Enqueue(new PauseEvent());
+                }
+                return null;
             case 0x34:
                 Clock((byte)Value(operands[0]), (sbyte)Value(operands[1]));
                 return null;
@@ -1559,7 +1593,8 @@ public sealed class ScriptMachine
     // SOURCE DEFECT (C# requirement): eclvm.pas:1522 and 1534 divide by the number of classes with a level, which is 0 for a character with
     // none (run-time error 200); such a character gets nothing here.
     // SOURCE DEFECT: gdconsts.pas:1001 types partyGainsText as String[40], so the message is cut after "experien".
-    // Unimplemented: the pause after the message (TextRend.PauseOnly) and the window frame (DisplayMessageWindow 1, 17, 38, 22).
+    // The message is DisplayMessageWindow(1, 17, 38, 22, ..., clearFirst True) at row 17, column 1 (eclvm.pas:1510-1511, 1527-1529), so it is a new page.
+    // Unimplemented: the window frame (DisplayMessageWindow 1, 17, 38, 22). The pause after the message is a PauseEvent (eclvm.pas:1512, 1530).
     private TextEvent? AwardExperience(bool wholeParty, ushort amount)
     {
         void Give(DeathKnightsCharacter member)
@@ -1579,13 +1614,13 @@ public sealed class ScriptMachine
             {
                 Give(member);
             }
-            return new TextEvent("Congratulations the party gains experien", false);
+            return new TextEvent("Congratulations the party gains experien", NewPage: true);
         }
 
         if (CurrentCharacter is { Enabled: true } current)
         {
             Give(current);
-            return new TextEvent("congratulations..." + current.Identity.Name + " gains experience!", false);
+            return new TextEvent("congratulations..." + current.Identity.Name + " gains experience!", NewPage: true);
         }
         return null;
     }
@@ -1949,9 +1984,12 @@ public sealed class ScriptMachine
         var slot = 0;
         foreach (var operand in operands.Where(IsString))
         {
+            // eclmenu.pas:DerefGbString (722-723): the string at $7C00, the start of the character window, is the current character's name.
             strings[slot++] = operand.Kind == EclOperandKind.InlineString
                 ? operand.Text!
-                : Memory.ReadString(operand.Value);
+                : operand.Value == 0x7C00
+                    ? CurrentCharacter?.Identity.Name ?? string.Empty
+                    : Memory.ReadString(operand.Value);
         }
     }
 

@@ -50,7 +50,7 @@ public sealed class DkkSession(
     /// <summary>GDVars.textDelay (gameinit.pas:166, 280): the pause of a timed message is this times 100 ms.</summary>
     public byte TextDelay { get; set; } = 4;
 
-    public int Disk { get; } = disk;
+    public int Disk => machine.Disk;
 
     /// <summary>The game as it stands, for saving.</summary>
     public DkkGameSave ToSave()
@@ -361,6 +361,23 @@ public sealed class DkkSession(
     /// Where the party stands, with the map when one is loaded: the camp, shop, temple and vault screens draw it on the overland map too
     /// (charhlp.pas:DisplayNoncombatInterface 1511-1545, whose PrintMiscInfo reads only the position and the time).
     /// </summary>
+    /// <summary>GDVars.automapOn (explore.pas:112): the 3D view shows the automap; mapview.pas:75 turns it off where the area locks it.</summary>
+    public bool AutomapOn { get; set; }
+
+    /// <summary>
+    /// explore.pas:108-113, the Area word: flips the automap when the area does not lock it (zone0.automapLock = 0); false when locked.
+    /// </summary>
+    // PORT DEFECT: explore.pas:108 also allows the automap when ParamStr(2) is the debug password; the port has no such argument.
+    public bool ToggleAutomap()
+    {
+        if (machine.Memory[PartyMovement.AutomapLockAddress] != 0)
+        {
+            return false;
+        }
+        AutomapOn = !AutomapOn;
+        return true;
+    }
+
     public DkkViewScene PlaceScene
     {
         get
@@ -380,7 +397,8 @@ public sealed class DkkSession(
                 memory[MinuteTensAddress],
                 memory[MinutesAddress],
                 memory[PartyMovement.AutomapLockAddress] != 0,
-                Movement.Searching);
+                Movement.Searching,
+                AutomapOn && memory[PartyMovement.AutomapLockAddress] == 0 && !Movement.Overland);
         }
     }
 }

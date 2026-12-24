@@ -133,8 +133,10 @@ internal sealed class CharacterWindow(ScriptMachine machine)
             case 0x119:
                 c.HitPoints.Current = (byte)value;
                 break;
-            // Unimplemented: $7F12 (offset $312), which swaps to a disk
-            // (DaxIo.PushState, eclmenu.pas:508).
+            case 0x312:
+                // eclmenu.pas:510: DaxIo.PushState swaps to that disk.
+                machine.SwapDisk((byte)value);
+                break;
         }
     }
 
