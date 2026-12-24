@@ -32,12 +32,7 @@ public sealed partial class CampMenu
     private void AskRuleBook(IndexedCanvas canvas)
     {
         var question = ruleBook!.Question!;
-        text.DisplayString(canvas, 3, 2, LightGreen, 0, RuleBookSession.PromptWord);
-        text.DisplayString(canvas, 19, 2, LightGreen, 0, question.WordNumber + "    ");
-        text.DisplayString(canvas, 3, 4, LightGreen, 0, RuleBookSession.PromptHeading);
-        text.DisplayString(canvas, 3, 6, LightGreen, 0, new string(' ', 34));
-        text.DisplayString(canvas, 3, 6, LightGreen, 0, "\"" + question.Heading + "\"");
-        text.DisplayString(canvas, 3, 8, LightGreen, 0, RuleBookSession.PromptPage + question.Page + ")?" + "     ");
+        CampRuleBookScreen.DrawQuestion(canvas, text, question.WordNumber, question.Heading, RuleBookSession.PromptPage + question.Page + ")?");
         ruleBookReply!.Begin(canvas, RuleBookSession.EnterAnswer, Yellow14, 0, 20);
     }
 

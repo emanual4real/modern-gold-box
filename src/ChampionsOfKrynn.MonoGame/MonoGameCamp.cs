@@ -243,6 +243,7 @@ public sealed class MonoGameCamp
             .. spellToast.IsShowing
                 ? alter.Regions.Where(r => r.Y != 24 * CanvasText.CellSize)
                 : alter.Regions,
+            .. alter.RuleBookRegions,
             .. viewCanvas.Regions(viewToast.IsShowing)];
 
     public void Update(
@@ -321,6 +322,7 @@ public sealed class MonoGameCamp
         viewCanvas.Forget();
         var menuUp = alter.Sync(session);
         alter.SyncMessage(session);
+        alter.SyncRuleBook(session);
         if (menuUp)
         {
             // The Alter menu is the shared one, in the canvas (SharedMenuRegions).
@@ -774,12 +776,6 @@ public sealed class MonoGameCamp
             viewToast.Draw(screen, 10);
         }
 
-        else if (session.Mode ==
-            CampScreenMode.CopyProtection &&
-            session.CopyProtectionQuestion is { } question)
-        {
-            DrawRuleBookQuestion(screen, question);
-        }
         else if (session.Mode is
                  CampScreenMode.RestMenu or
                  CampScreenMode.Resting or
@@ -981,25 +977,6 @@ public sealed class MonoGameCamp
     /// <summary>
     /// camp.pas:146-162: the RuleBookCheck question, in LightGreen.
     /// </summary>
-    private static void DrawRuleBookQuestion(
-        MonoGameTextScreen screen,
-        RuleBookQuestion question)
-    {
-        const byte lightGreen = 10;
-        screen.Write(3, 2, lightGreen, 0, " what is word # ");
-        screen.Write(19, 2, lightGreen, 0, $"{question.WordNumber}    ");
-        screen.Write(3, 4, lightGreen, 0, " after the heading ");
-        screen.Write(3, 6, lightGreen, 0, $"\"{question.Heading}\"");
-        screen.Write(
-            3,
-            8,
-            lightGreen,
-            0,
-            question.Journal
-                ? $" (journal, page {question.PageNumber})?     "
-                : $" (rule book, page {question.PageNumber})?     ");
-    }
-
     private void DrawRestTime(MonoGameTextScreen screen)
     {
         if (session!.RestTimeDisplay is not { } display)
@@ -1261,22 +1238,6 @@ public sealed class MonoGameCamp
         if (alter.IsShown)
         {
             // The Alter menu is the shared one, in the canvas (SharedMenuRegions).
-            return;
-        }
-        if (session!.Mode == CampScreenMode.CopyProtection)
-        {
-            // camp.pas:164 readString('Enter ', Yellow, Black, 20):
-            // textrend.pas:420-431 writes the query at column 0 of the
-            // prompt row and echoes each key in White from column
-            // Length(query) + 1.
-            const string query = "Enter ";
-            screen.Write(0, 24, 14, 0, query);
-            screen.Write(
-                query.Length + 1,
-                24,
-                15,
-                0,
-                session.TextInput);
             return;
         }
         if (session!.Mode == CampScreenMode.Display)

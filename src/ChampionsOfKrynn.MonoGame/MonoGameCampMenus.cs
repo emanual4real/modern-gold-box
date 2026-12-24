@@ -39,6 +39,7 @@ internal sealed class MonoGameCampMenus
     private bool open;
     private PartyRosterPanel? roster;
     private string? shownMessage;
+    private string? ruleBookShown;
 
     private enum Kind
     {
@@ -109,6 +110,43 @@ internal sealed class MonoGameCampMenus
             new MessageWindow(text).Print(canvas, 1, 19, 38, MessageBottom, 10, 0, true, message.Detail);
         }
     }
+
+    /// <summary>The rule-book question (camp.pas:140-166) and its reply line, on the shared canvas over the frame the text grid draws.</summary>
+    public void SyncRuleBook(CampScreenSession session)
+    {
+        var question = session.CopyProtectionQuestion;
+        if (question is null || text is null)
+        {
+            if (ruleBookShown is not null)
+            {
+                CanvasText.ClearRect(canvas, 1, 2, 38, 8);
+                CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+                ruleBookShown = null;
+            }
+            return;
+        }
+        var wanted = $"{question.WordNumber}|{question.Heading}|{question.PageNumber}|{question.Journal}|{session.TextInput}";
+        if (wanted == ruleBookShown)
+        {
+            return;
+        }
+        ruleBookShown = wanted;
+        CanvasText.ClearRect(canvas, 1, 2, 38, 8);
+        CampRuleBookScreen.DrawQuestion(
+            canvas, text, question.WordNumber, question.Heading,
+            $" ({(question.Journal ? "journal" : "rule book")}, page {question.PageNumber})?");
+        CampRuleBookScreen.DrawReply(canvas, text, session.TextInput);
+    }
+
+    /// <summary>The pixels the rule-book question draws (the box transparent over the frame, the reply line opaque).</summary>
+    public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> RuleBookRegions =>
+        ruleBookShown is null
+            ? []
+            :
+            [
+                (CanvasText.CellSize, 2 * CanvasText.CellSize, 38 * CanvasText.CellSize, 7 * CanvasText.CellSize, true),
+                (0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false),
+            ];
 
     /// <summary>The parts of the frame (pixels) the menu draws in the canvas.</summary>
     public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> Regions =>
