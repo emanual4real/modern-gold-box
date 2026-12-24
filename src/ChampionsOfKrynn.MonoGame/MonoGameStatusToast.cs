@@ -14,7 +14,7 @@ internal sealed class MonoGameStatusToast
     private string observed = string.Empty;
     private string text = string.Empty;
 
-    public void Update(string status, double elapsedSeconds)
+    public void Update(string status, double elapsedSeconds, double displaySeconds = DisplaySeconds)
     {
         status ??= string.Empty;
         if (!string.Equals(status, observed, StringComparison.Ordinal))
@@ -27,7 +27,7 @@ internal sealed class MonoGameStatusToast
             }
             else
             {
-                pause.Start(DisplaySeconds);
+                pause.Start(displaySeconds);
             }
         }
         if (pause.Advance(elapsedSeconds))

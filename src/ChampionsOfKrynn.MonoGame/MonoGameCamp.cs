@@ -299,7 +299,11 @@ public sealed class MonoGameCamp
             session?.Mode is CampScreenMode.CastSpell or CampScreenMode.Scribe
                 ? session.Status
                 : string.Empty,
-            gameTime.ElapsedGameTime.TotalSeconds);
+            gameTime.ElapsedGameTime.TotalSeconds,
+            // PrintBottomLine pauses GameDelay * 100 ms (charhlp.pas:965-971,
+            // textrend.pas:514-517). PORT DEFECT: never under 2 s, so the
+            // message can be read at fast game speeds.
+            Math.Max(2.0, (session?.Session.Options.GameDelay ?? 0) * 0.1));
     }
 
     private void UpdateMode(
