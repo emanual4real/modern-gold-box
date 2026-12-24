@@ -50,7 +50,6 @@ public sealed class CampScreenSession
     private IReadOnlyList<SpellCastSelection> castEntries = [];
     private IReadOnlyList<(SpellCastSelection Selection, byte Count)> castRows = [];
     private SpellCastSelection? selectedCast;
-    private char pendingSaveSlot;
     private RestTimeField restField = RestTimeField.Minutes;
     private int restActionSelection;
     private LabeledVerticalMenu? spellMenu;
@@ -1307,11 +1306,6 @@ public sealed class CampScreenSession
             ],
             CampScreenMode.SaveSlot =>
                 ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"],
-            CampScreenMode.ConfirmSaveOverwrite =>
-            [
-                "Yes",
-                "No",
-            ],
             CampScreenMode.RestStopConfirm =>
             [
                 "Yes",
@@ -1653,11 +1647,6 @@ public sealed class CampScreenSession
         if (Mode == CampScreenMode.SaveSlot)
         {
             TrySave((char)('A' + Selection), overwrite: true);
-            return;
-        }
-        if (Mode == CampScreenMode.ConfirmSaveOverwrite)
-        {
-            ActivateSaveOverwrite();
             return;
         }
         if (Mode == CampScreenMode.ConfirmQuitAfterSave)
@@ -2626,9 +2615,23 @@ public sealed class CampScreenSession
         Status = "Choose a party save slot.";
     }
 
+    /// <summary>The save slot question is up on the shared menu (the Saving notice is not yet shown).</summary>
+    public bool SharedSaveSlot => Mode == CampScreenMode.SaveSlot && PleaseWait.Text is null;
+
+    /// <summary>The shared slot menu answered: a slot letter, or null for Escape (saveload.pas:762-765, camp.pas:1169 still asks Quit).</summary>
+    public void ChooseSaveSlot(char? slot)
+    {
+        if (slot is { } letter)
+        {
+            TrySave(letter, overwrite: true);
+            return;
+        }
+
+        ShowQuitAfterSave(null);
+    }
+
     private void TrySave(char slot, bool overwrite)
     {
-        pendingSaveSlot = slot;
         // saveload.pas:SaveGame, lines 791-792: ClearBottomLine and
         // 'Saving...Please Wait' on row 24 while the files are written.
         // Line 830's ClearBottomLine at the end is the quit question's
@@ -2715,17 +2718,6 @@ public sealed class CampScreenSession
         }
         SaveMessage = null;
         return true;
-    }
-
-    private void ActivateSaveOverwrite()
-    {
-        if (Selection == 0)
-        {
-            TrySave(pendingSaveSlot, overwrite: true);
-            return;
-        }
-
-        ReturnFromSave("Save canceled.");
     }
 
     private void ReturnFromSave(string status)

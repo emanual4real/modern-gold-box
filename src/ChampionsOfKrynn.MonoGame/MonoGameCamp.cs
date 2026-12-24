@@ -1374,7 +1374,7 @@ public sealed class MonoGameCamp
                 query.Length);
             return;
         }
-        if (session!.Mode == CampScreenMode.SaveSlot)
+        if (session!.Mode == CampScreenMode.SaveSlot && !alter.IsShown)
         {
             const string query = "Save Which Game: ";
             screen.Write(0, 24, 13, 0, query);

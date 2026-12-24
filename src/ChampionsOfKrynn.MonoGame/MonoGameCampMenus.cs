@@ -52,6 +52,7 @@ internal sealed class MonoGameCampMenus
         Rest,
         Display,
         Spells,
+        Slots,
     }
 
     public MonoGameCampMenus(IndexedCanvas canvas, CanvasText? text)
@@ -127,7 +128,7 @@ internal sealed class MonoGameCampMenus
                 (CanvasText.CellSize, 4 * CanvasText.CellSize, 38 * CanvasText.CellSize, 19 * CanvasText.CellSize, false),
                 (0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false),
             ]
-            : kind is Kind.Commands or Kind.Magic or Kind.YesNo or Kind.Target or Kind.Flame or Kind.Rest
+            : kind is Kind.Commands or Kind.Magic or Kind.YesNo or Kind.Target or Kind.Flame or Kind.Rest or Kind.Slots
             ? timeShown
                 ?
                 [
@@ -168,6 +169,8 @@ internal sealed class MonoGameCampMenus
                     ? Kind.Flame
                 : session.SharedRestMenu && session.CastMessages.Count == 0
                     ? Kind.Rest
+                : session.SharedSaveSlot
+                    ? Kind.Slots
                 : session.SharedQuestion is not null &&
                   session.SaveMessage is null &&
                   session.CastMessages.Count == 0
@@ -275,6 +278,9 @@ internal sealed class MonoGameCampMenus
                     view.Menu.EnableChoices(1);
                     view.Menu.SelectedChoice = 1;
                     view.Open(canvas, "Flame type: ", "Hot Cold", true);
+                    break;
+                case Kind.Slots:
+                    CampSlotMenu.OpenSave(view, canvas);
                     break;
                 case Kind.Target:
                     OpenTarget(canvas);
@@ -410,6 +416,19 @@ internal sealed class MonoGameCampMenus
             return;
         }
         session.NoteMenuInput();
+        if (kind == Kind.Slots)
+        {
+            var slot = CampSlotMenu.Answer(chosen, view.Menu.ExtendedKey, out var leave);
+            if (slot is null && !leave)
+            {
+                // Any other extended key asks again (saveload.pas:762-765, DKK 855-860).
+                CampSlotMenu.OpenSave(view, canvas);
+                return;
+            }
+            Close();
+            session.ChooseSaveSlot(slot);
+            return;
+        }
         if (kind == Kind.YesNo)
         {
             if (view.Menu.ExtendedKey)

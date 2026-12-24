@@ -10,10 +10,10 @@ namespace DeathKnightsOfKrynn.Presentation;
 // reports a failure on the console.
 public sealed partial class CampMenu
 {
-    public const string SaveWhichGame = "save which game: ";
+    public const string SaveWhichGame = CampSlotMenu.SaveWhichGame;
     public const string LoadWhichGame = "load which game: ";
     public const string SavingMessage = "Saving...Please Wait";
-    public const string SlotMenu = "A B C D E F G H I J";
+    public const string SlotMenu = CampSlotMenu.Words;
     public const string LoadMenu = SlotMenu + " Quick";
     private const byte QuickOrdinal = 10;
 

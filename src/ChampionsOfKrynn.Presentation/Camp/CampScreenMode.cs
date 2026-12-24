@@ -19,7 +19,6 @@ public enum CampScreenMode
     CastFireShield,
     CopyProtection,
     SaveSlot,
-    ConfirmSaveOverwrite,
     ConfirmQuitAfterSave,
     Resting,
     RestMenu,
