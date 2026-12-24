@@ -843,8 +843,9 @@ public sealed class MonoGameCamp
                 MonoGameMainMenu.DrawSpellList(screen, pendingList);
             }
         }
-        else
+        else if (!(session.Mode == CampScreenMode.CastFireShield && alter.IsShown))
         {
+            // The shared flame menu on row 24 is the whole prompt; Hot and Cold are not listed as well.
             DrawOptions(screen);
         }
 
