@@ -26,6 +26,7 @@ internal sealed class MonoGameCampMenus
     private CampAlterMenu? menu;
     private CampCommandMenu? commandMenu;
     private CampMagicMenu? magicMenu;
+    private VerticalMenuView? displayList;
     private CampScreenSession? built;
     private bool commandsSeen;
     private Kind kind;
@@ -39,6 +40,7 @@ internal sealed class MonoGameCampMenus
         Magic,
         Alter,
         YesNo,
+        Display,
     }
 
     public MonoGameCampMenus(IndexedCanvas canvas, CanvasText? text)
@@ -54,6 +56,12 @@ internal sealed class MonoGameCampMenus
     public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> Regions =>
         !open
             ? []
+            : kind == Kind.Display
+            ?
+            [
+                (CanvasText.CellSize, 4 * CanvasText.CellSize, 38 * CanvasText.CellSize, 19 * CanvasText.CellSize, false),
+                (0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false),
+            ]
             : kind is Kind.Commands or Kind.Magic or Kind.YesNo
             ? [(0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false)]
             :
@@ -76,6 +84,8 @@ internal sealed class MonoGameCampMenus
             ? Kind.None
             : session.Mode == CampScreenMode.Alter
                 ? Kind.Alter
+                : session.Mode == CampScreenMode.Display && session.CastMessages.Count == 0
+                    ? Kind.Display
                 : session.Mode is CampScreenMode.ConfirmQuitAfterSave or CampScreenMode.DropConfirm or CampScreenMode.QuitConfirm &&
                   session.SaveMessage is null &&
                   session.CastMessages.Count == 0
@@ -134,6 +144,15 @@ internal sealed class MonoGameCampMenus
                     }
                     commandsSeen = false;
                     break;
+                case Kind.Display:
+                    // camp.pas:572-667 CampDisplayMenu: the spell effects on each member, in a framed list (the frame is the text grid's).
+                    view.Menu.EnableChoices(0);
+                    view.Menu.SelectedChoice = 1;
+                    displayList = new VerticalMenuView(text!, view, context);
+                    displayList.Open(
+                        canvas, "", "", session.DisplayRows.Select(row => new VerticalMenuRow(row.Text, row.Heading)).ToArray(),
+                        1, 4, 38, 22, true, -1, 0, session.Selection, true);
+                    break;
                 case Kind.YesNo:
                     // camp.pas:803 and 1342, DKK's wording (compare/camp.md CA-10); the source's questions are 'Quit TO DOS ' and
                     // 'Drop from party? '. The default is No (menucore.pas:747).
@@ -180,6 +199,26 @@ internal sealed class MonoGameCampMenus
         pointer.Update(mouse.LeftButton == ButtonState.Pressed ? [true] : []);
         if (!open || view is null)
         {
+            return;
+        }
+        if (kind == Kind.Display && displayList is not null)
+        {
+            VerticalMenuResult? ended = null;
+            if (pointer.IsPressed(true) && viewportWidth > 0 &&
+                pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var listColumn, out var listRow))
+            {
+                ended = displayList.PressClick(canvas, listColumn, listRow, context);
+            }
+            else if (SharedMenuKeys.Of(pressed) is { } listKey)
+            {
+                ended = displayList.PressKey(canvas, listKey.Character, listKey.Extended);
+            }
+            if (ended is not null)
+            {
+                session.NoteMenuInput();
+                Close();
+                session.LeaveDisplay();
+            }
             return;
         }
         byte? answer = null;

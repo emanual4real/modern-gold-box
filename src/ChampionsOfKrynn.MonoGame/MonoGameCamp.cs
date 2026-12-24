@@ -757,7 +757,7 @@ public sealed class MonoGameCamp
         {
             DrawRestTime(screen);
         }
-        else if (session.Mode == CampScreenMode.Display)
+        else if (session.Mode == CampScreenMode.Display && !alter.IsShown)
         {
             for (var index = 0;
                  index < session.DisplayPageLines.Count;

@@ -1011,6 +1011,19 @@ public sealed class CampScreenSession
             .Select(entry => entry.Text)
             .ToArray();
     public int DisplaySelectionRow => Selection - displayTop;
+
+    /// <summary>Every line of Display's list, with whether it is a heading (a member's name), for the shared vertical menu.</summary>
+    public IReadOnlyList<(string Text, bool Heading)> DisplayRows => DisplayEntries;
+
+    /// <summary>
+    /// The shared vertical menu ended Display (camp.pas:CampDisplayMenu, any way out of the list): back to the Magic menu on Display.
+    /// DECIDED (user, 2026-12-24): DKK's list (compare/camp.md CA-10).
+    /// </summary>
+    public void LeaveDisplay()
+    {
+        Mode = CampScreenMode.Magic;
+        Selection = 3;
+    }
     public IReadOnlyList<string> DisplayActions
     {
         get

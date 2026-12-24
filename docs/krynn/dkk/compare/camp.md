@@ -137,6 +137,24 @@ Both games run the same camp tree: Save, View, Magic, Rest, Alter, Fix, Exit. Th
 The tree, the rules in each branch (order moves, drop rules, last-member quit) and the Speed arrow directions are the same.
 Both games run the 10th-save copy protection check in Save (CA-9).
 
+## Spell menus (third pass, 2026-12-24)
+
+`ViewChar.SpellMenu` (CoK `viewchar.pas:1122-1150`, DKK `1144-1174`) and `Magic.SpellSelection` (CoK `magic.pas:489-547`, DKK `554-612`)
+build the lists for Cast, Memorize, Scribe, Display and the pending lists.
+
+| Part | CoK | DKK |
+| --- | --- | --- |
+| Words | Title word `Cast`, `Memorize`, `Scribe` or `Learn`, plus Next, Prev and Exit | Same words, from `castMenu`, `memorizeMenu`, `scribeMenu`, `learnMenu` |
+| Question | "Choose Spell: " | "Choose Spell:" (`chooseSpellQuery`) |
+| Ending keys | The loop also ends on C, E, L, M, S and Enter | Escape or Exit |
+| Memorize confirmation | List (`SpellMenu(5, 0)`) then "Memorize These Spells? " Yes/No in yellow | `SpellMenu(5, 5)`: the list with "spells OK? " and the word `Keep`; Escape rejects (CA-7) |
+| No spell block | Not checked | "cannot memorize any spells" (`camp.pas:442-444`) |
+| First word | Whatever the last menu left | `selectedChoice := 1` (VC-11) |
+| Spell levels | 1 to 5 | 1 to 8 (`GenerateSpellList` CoK `717-792`, DKK `775-869`) |
+
+The words and the confirmation fall under CA-7 and CA-10 (DKK, decided 2026-12-24). Display (`CampDisplayMenu`) is the shared vertical
+menu with Next, Prev and Exit in both games; any way out ends it.
+
 ## Decisions
 
 Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
