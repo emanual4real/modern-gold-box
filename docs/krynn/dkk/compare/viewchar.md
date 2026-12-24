@@ -29,8 +29,8 @@ alike and still need a line-by-line pass before code moves.
 
 | # | Question | Default offered (newer) | Decision |
 | --- | --- | --- | --- |
-| VC-1 | Should CoK's Paladin get Heal (Lay on Hands) and Cure on the sheet? The CoK source has stubs, so CoK players never had them. | Yes, as DKK, Cure included as DKK's stub (asks whom, does nothing). | Open |
-| VC-2 | Deposit in a vault: CoK has no vault. | DKK's menu, with Deposit shown only in a vault. | Open |
-| VC-3 | Remember the last word on the sheet and item menus. | Yes, as DKK. | Open |
-| VC-5 | Matching items stack past the 15-item limit. | Yes, as DKK. | Open |
-| VC-7 | Keep CoK's "View Ready" (debug) and `ViewItemDetail` (V key)? DKK dropped both. | Keep them in CoK as a game override (they are CoK's features). | Open |
+| VC-1 | Should CoK's Paladin get Heal (Lay on Hands) and Cure on the sheet? The CoK source has stubs, so CoK players never had them. | Yes, as DKK, Cure included as DKK's stub (asks whom, does nothing). | DKK behavior (user, 2026-12-24). Not built yet. |
+| VC-2 | Deposit in a vault: CoK has no vault. | DKK's menu, with Deposit shown only in a vault. | Shared Deposit for a game with a vault (user, 2026-12-24). Not built yet. |
+| VC-3 | Remember the last word on the sheet and item menus. | Yes, as DKK. | DKK behavior (user, 2026-12-24). Not built yet. |
+| VC-5 | Matching items stack past the 15-item limit. | Yes, as DKK. | DKK behavior (user, 2026-12-24). Not built yet. |
+| VC-7 | Keep CoK's "View Ready" (debug) and `ViewItemDetail` (V key)? DKK dropped both. | Keep them in CoK as a game override (they are CoK's features). | CoK keeps both as overrides (user, 2026-12-24). Not built yet. |
