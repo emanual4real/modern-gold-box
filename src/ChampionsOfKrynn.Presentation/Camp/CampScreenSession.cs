@@ -3701,6 +3701,9 @@ public sealed class CampScreenSession
         OpenSpellMenu(MemorizeMenuRows, "Memorize", keepPosition: true);
     }
 
+    /// <summary>Counts spell refusals, so a repeated message is shown again.</summary>
+    public int SpellMessageCount { get; private set; }
+
     private void ActivateScribe()
     {
         switch (spellCommands?.SelectedHotkey)
@@ -3723,6 +3726,11 @@ public sealed class CampScreenSession
             entry.Spell,
             entry.SourceItem,
             entry.SourceSlot);
+        if (!result.Succeeded)
+        {
+            // Each refusal is shown again, even when its text repeats.
+            SpellMessageCount++;
+        }
         Status = result.Succeeded
             // The source prints nothing when a spell is marked (camp.pas:546-583).
             ? string.Empty

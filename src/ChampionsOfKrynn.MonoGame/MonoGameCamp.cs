@@ -303,7 +303,8 @@ public sealed class MonoGameCamp
             // PrintBottomLine pauses GameDelay * 100 ms (charhlp.pas:965-971,
             // textrend.pas:514-517). PORT DEFECT: never under 2 s, so the
             // message can be read at fast game speeds.
-            Math.Max(2.0, (session?.Session.Options.GameDelay ?? 0) * 0.1));
+            Math.Max(2.0, (session?.Session.Options.GameDelay ?? 0) * 0.1),
+            session?.SpellMessageCount ?? 0);
     }
 
     private void UpdateMode(

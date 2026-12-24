@@ -12,14 +12,16 @@ internal sealed class MonoGameStatusToast
 
     private readonly PresentationPause pause = new();
     private string observed = string.Empty;
+    private int observedSerial;
     private string text = string.Empty;
 
-    public void Update(string status, double elapsedSeconds, double displaySeconds = DisplaySeconds)
+    public void Update(string status, double elapsedSeconds, double displaySeconds = DisplaySeconds, int serial = 0)
     {
         status ??= string.Empty;
-        if (!string.Equals(status, observed, StringComparison.Ordinal))
+        if (!string.Equals(status, observed, StringComparison.Ordinal) || serial != observedSerial)
         {
             observed = status;
+            observedSerial = serial;
             text = status;
             if (status.Length == 0)
             {
@@ -43,6 +45,7 @@ internal sealed class MonoGameStatusToast
     {
         pause.Cancel();
         observed = string.Empty;
+        observedSerial = 0;
         text = string.Empty;
     }
 
