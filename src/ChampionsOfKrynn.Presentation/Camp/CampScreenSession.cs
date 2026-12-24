@@ -3320,10 +3320,10 @@ public sealed class CampScreenSession
         }
         // magic.pas:941-985 CastSpell prints no summary after a cast: the
         // "casts" line and the spell's creature messages are all.
+        // The camp's own Cast list holds memorized spells only, so a combat-only item is never accepted here (that is View > Items, above),
+        // and the port printed a message for it that neither game has. Only a failure the source cannot produce keeps a status.
         var status = result.Succeeded
                 ? null
-                : result.CombatOnlyItemAccepted
-                ? "That item can only be used in combat."
                 : result.FailureReason ?? "The spell could not be cast.";
         ReturnAfterCast(status);
     }
