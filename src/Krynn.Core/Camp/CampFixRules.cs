@@ -451,11 +451,16 @@ public sealed class CampFixRules(IReadOnlyList<IFixMember> party, IFixHost host)
         }
     }
 
-    /// <summary>camp.pas:CampFixMenu: the whole Fix. With the area's anti-magic flag set nothing happens.</summary>
-    /// <returns>True when a rest was interrupted.</returns>
-    public bool Run(bool antiMagic)
+    private Action? restoreRestTime;
+
+    /// <summary>
+    /// The start of camp.pas:CampFixMenu: counts what the party needs and rolls the memorized cures. Returns false when nothing is to be done:
+    /// in an anti-magic area, or with no hit points missing and no cure needed. Otherwise the rest time is set for the healing rest, which the
+    /// caller then rests (<see cref="FinishHealingRest"/> follows it).
+    /// </summary>
+    // DECIDED (user, 2026-12-24, CA-4): Fix does nothing in an anti-magic area, as DKK camp.pas:1252 (CoK camp.pas:969-1130 works there).
+    public bool Begin(bool antiMagic)
     {
-        // DECIDED (user, 2026-12-24, CA-4): Fix does nothing in an anti-magic area, as DKK camp.pas:1252 (CoK camp.pas:969-1130 works there).
         if (antiMagic)
         {
             return false;
@@ -473,30 +478,53 @@ public sealed class CampFixRules(IReadOnlyList<IFixMember> party, IFixHost host)
         }
 
         RollMemorizedCures();
-        var restore = host.SaveRestTime();
+        restoreRestTime = host.SaveRestTime();
         ComputeFixTime();
-        var interrupted = host.Rest();
-        if (interrupted)
-        {
-            return true;
-        }
+        return true;
+    }
 
+    /// <summary>The healing rest was not interrupted: the slots' cures roll, the party is cured and healed, and the second rest's time is set.</summary>
+    public void FinishHealingRest()
+    {
         RollCureSlots();
         CureStatusEffects();
         HealParty();
         host.Redraw();
-        restore();
+        restoreRestTime?.Invoke();
         CountCureNeeds();
         ComputeCureTime();
-        interrupted = host.Rest();
-        if (!interrupted)
+    }
+
+    /// <summary>The second rest was not interrupted: the cures that rest paid for are applied and the rest time put back.</summary>
+    public void FinishCureRest()
+    {
+        CureStatusEffects();
+        host.Redraw();
+        restoreRestTime?.Invoke();
+    }
+
+    /// <summary>camp.pas:CampFixMenu: the whole Fix, resting through <see cref="IFixHost.Rest"/>.</summary>
+    /// <returns>True when a rest was interrupted.</returns>
+    public bool Run(bool antiMagic)
+    {
+        if (!Begin(antiMagic))
         {
-            CureStatusEffects();
-            host.Redraw();
-            restore();
+            return false;
         }
 
-        return interrupted;
+        if (host.Rest())
+        {
+            return true;
+        }
+
+        FinishHealingRest();
+        if (host.Rest())
+        {
+            return true;
+        }
+
+        FinishCureRest();
+        return false;
     }
 
     private static ushort Smaller(ushort a, ushort b) => b < a ? b : a;

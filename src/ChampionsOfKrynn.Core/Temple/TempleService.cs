@@ -218,7 +218,8 @@ public sealed class TempleService
             : TempleServiceOutcome.NoEffect;
     }
 
-    private static TempleServiceOutcome RaiseDead(Character character)
+    /// <summary>temple.pas:RaiseDead; the camp's Fix raises a member the same way.</summary>
+    public static TempleServiceOutcome RaiseDead(Character character)
     {
         var wasDead = character.Status is
             CreatureStatus.Dead or CreatureStatus.Animated;
