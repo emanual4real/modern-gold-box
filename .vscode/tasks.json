@@ -35,6 +35,31 @@
         "clear": false
       }
     },
+        {
+      "label": "Run COK",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "${workspaceFolder}/src/ModernGoldBox.Desktop/ModernGoldBox.Desktop.csproj",
+        "--no-build",
+        "--",
+        "--config",
+        "${workspaceFolder}/src/ModernGoldBox.Desktop/appsettings.json",
+        "--game",
+        "cok"
+      ],
+      "dependsOn": "Build Solution",
+      "dependsOrder": "sequence",
+      "problemMatcher": "$msCompile",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": true,
+        "clear": false
+      }
+    },
     {
       "label": "Run DKK",
       "type": "process",
