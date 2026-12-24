@@ -904,6 +904,12 @@ public sealed class MonoGameCamp
                 // "uses an item"; magic.pas:925-926 / 929-930 print here.
                 screen.ClearArea(1, 18, 38, 5);
             }
+            else
+            {
+                // CoK camp.pas:298 and DKK 288: Border.ClearBox(1, 17, 38, 22) runs before CastSpell, so the two lines sit in a blank
+                // window and do not blend into the spell list behind them.
+                screen.ClearArea(1, 17, 38, 6);
+            }
             screen.Write(1, 19, 10, 0, Truncate(prompt.First, 38));
             screen.Write(1, 20, 10, 0, prompt.Second);
         }
