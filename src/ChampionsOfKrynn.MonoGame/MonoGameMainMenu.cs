@@ -41,6 +41,8 @@ public sealed class MonoGameMainMenu
     private bool yesNoShown;
     private PartyRosterPanel? rosterPanel;
     private CharacterSheetPanel? sheetPanel;
+    private ViewCharacterMenu? viewMenu;
+    private bool viewMenuShown;
     private WordsPrompt? wordsPrompt;
     private bool wordsShown;
     private StartupMenuList? mainList;
@@ -256,6 +258,11 @@ public sealed class MonoGameMainMenu
         if (SyncMainList())
         {
             UpdateMainList(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
+            return;
+        }
+        if (SyncViewMenu())
+        {
+            UpdateViewMenu(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
             return;
         }
         if (SyncWords())
@@ -731,7 +738,10 @@ public sealed class MonoGameMainMenu
             if (SheetOnCanvas)
             {
                 // The sheet's texts over the frame the text grid draws (the canvas pixels of color 0 show it).
-                return [(cell, cell, 38 * cell, 22 * cell, true)];
+                var sheetRegion = (cell, cell, 38 * cell, 22 * cell, true);
+                return viewMenuShown && viewMenu is { IsOpen: true } && !menuToast.IsShowing
+                    ? [sheetRegion, (0, 24 * cell, menuCanvas.Width, cell, false)]
+                    : [sheetRegion];
             }
             if (playDemoVisible && playDemoMenu is not null)
             {
@@ -755,6 +765,58 @@ public sealed class MonoGameMainMenu
                 return menuToast.IsShowing ? [] : [(0, 24 * cell, menuCanvas.Width, cell, false)];
             }
             return [];
+        }
+    }
+
+    /// <summary>
+    /// Keeps the sheet's bottom line ("Items Spells Trade Drop Exit", viewchar.pas:ViewCharMenu) in step with the session: it is up while
+    /// the party menu's View Character shows the sheet. False when it does not apply.
+    /// </summary>
+    private bool SyncViewMenu()
+    {
+        if (!SheetOnCanvas || session.CharacterView is not { Mode: CharacterViewMode.Sheet } view)
+        {
+            viewMenuShown = false;
+            return false;
+        }
+        viewMenu ??= new ViewCharacterMenu(menuText!);
+        var offer = view.SheetOffer;
+        if (!viewMenuShown || !viewMenu.IsOpen || viewMenu.Offer != offer)
+        {
+            viewMenu.Open(menuCanvas, offer);
+        }
+        viewMenuShown = true;
+        return true;
+    }
+
+    private void UpdateViewMenu(
+        KeyboardState keyboard,
+        MouseState mouse,
+        int viewportX,
+        int viewportY,
+        int viewportWidth,
+        int viewportHeight)
+    {
+        ViewCharacterWord? word = null;
+        if (pointer.IsPressed(true) &&
+            pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
+        {
+            word = viewMenu!.PressClick(menuCanvas, column, row);
+        }
+        else if (MenuKeyOf(keyboard) is { } key)
+        {
+            word = viewMenu!.PressKey(menuCanvas, key.Character, key.Extended);
+        }
+        if (word is not { } chosen)
+        {
+            return;
+        }
+        var view = session.CharacterView!;
+        var index = view.Options.ToList().IndexOf(chosen.ToString());
+        if (index >= 0)
+        {
+            view.MoveSelection(index - view.Selection);
+            session.Activate();
         }
     }
 
@@ -806,6 +868,10 @@ public sealed class MonoGameMainMenu
         if (mainListShown && (expected is null || !ReferenceEquals(expected, mainListLayout) || session.CharacterCreation is not null))
         {
             mainListShown = false;
+        }
+        if (viewMenuShown && !SheetOnCanvas)
+        {
+            viewMenuShown = false;
         }
         if (pickShown && (session.Mode != StartupMenuMode.ChoosePartyMember || session.CharacterCreation is not null))
         {
@@ -1836,7 +1902,10 @@ public sealed class MonoGameMainMenu
             DrawSheetOnCanvas(view);
             if (view.Mode == CharacterViewMode.Sheet)
             {
-                DrawHorizontalOptions(screen, view.Options, view.Selection);
+                if (!viewMenuShown)
+                {
+                    DrawHorizontalOptions(screen, view.Options, view.Selection);
+                }
             }
             else
             {

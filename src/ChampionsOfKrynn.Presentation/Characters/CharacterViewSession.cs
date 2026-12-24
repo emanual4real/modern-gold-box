@@ -637,6 +637,18 @@ public sealed class CharacterViewSession
         Status = string.Empty;
     }
 
+    /// <summary>What the sheet's bottom line offers (viewchar.pas:ViewCharMenu), for the shared menu.</summary>
+    // Unimplemented: Heal and Cure (a Paladin's Lay on Hands and cure disease). The CoK source's CanHeal and CanCure are stubs that return
+    // False (viewchar.pas:1155-1191); the user decided on DKK's behavior (compare/viewchar.md VC-1, 2026-12-24), which is not built yet.
+    public ViewCharacterOffer SheetOffer => new(
+        HasItems: Character.Inventory.Count > 0,
+        HasSpells: Character.Spells.Memorized.Any(slot => slot is not null),
+        HasMoney: AvailableMoneyTypes().Count > 0,
+        MayTrade: CanTrade,
+        InVault: false,
+        CanHeal: false,
+        CanCure: false);
+
     private IReadOnlyList<string> SheetOptions()
     {
         var options = new List<string>();
