@@ -15,7 +15,7 @@ namespace DeathKnightsOfKrynn.Presentation;
 
 public sealed partial class CampMenu
 {
-    public const string MagicWords = "Cast Memorize Scribe Display Rest Exit";
+    public const string MagicWords = ModernGoldBox.Presentation.CampMagicMenu.Words;
     public const string ChooseSpellQuery = "Choose Spell:";
     public const string SpellsOkQuery = "spells OK? ";
     public const string KeepWord = "Keep";
@@ -61,51 +61,30 @@ public sealed partial class CampMenu
     private void OpenMagic(IndexedCanvas canvas)
     {
         mode = Mode.Magic;
-        menu.Menu.EnableChoices(5);
-        // camp.pas:671-700 CampMagicMenu: the highlighted choice is kept (savedChoice) while the menu is open, through a changed
-        // character, a spell menu or a rest.
-        menu.Menu.SelectedChoice = magicChoice;
-        menu.Open(canvas, "", MagicWords);
+        magic.Open(canvas);
     }
-
-    private int magicChoice = 1;
 
     private void MagicAnswer(IndexedCanvas canvas, byte answer, bool extended)
     {
-        magicChoice = menu.Menu.SelectedChoice;
-        if (extended)
+        switch (magic.Answer(canvas, answer, extended))
         {
-            if (answer == Escape)
-            {
-                Reopen(canvas);
-                return;
-            }
-            SelectAdjacent(canvas, answer);
-            OpenMagic(canvas);
-            return;
-        }
-        switch (answer)
-        {
-            case 0:
+            case CampMagicChoice.Cast:
                 StartFlow(canvas, CastFlow(canvas));
                 break;
-            case 1:
+            case CampMagicChoice.Memorize:
                 StartFlow(canvas, MemorizeFlow(canvas));
                 break;
-            case 2:
+            case CampMagicChoice.Scribe:
                 StartFlow(canvas, ScribeFlow(canvas));
                 break;
-            case 5:
+            case CampMagicChoice.Exit:
                 Reopen(canvas);
                 break;
-            case 3:
+            case CampMagicChoice.Display:
                 StartDisplay(canvas);
                 break;
-            case 4:
+            case CampMagicChoice.Rest:
                 StartRest(canvas, Mode.Magic);
-                break;
-            default:
-                OpenMagic(canvas);
                 break;
         }
     }

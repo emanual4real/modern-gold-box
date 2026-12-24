@@ -163,6 +163,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     private Mode mode;
     private readonly CampAlterMenu alter = new(text, menu, panel, new AlterState(state));
     private readonly CampCommandMenu command = new(menu, panel, new AlterState(state));
+    private readonly ModernGoldBox.Presentation.CampMagicMenu magic = new(menu, panel, new AlterState(state));
     private readonly IconEditor icons = new(text, menu, graphics, frames);
 
     // camp.pas:903-906: CharGen.CustomizeIcon, then the interface is drawn again.
@@ -477,8 +478,8 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         }
         if (choice == CampChoice.Magic)
         {
-            magicChoice = 1;
-            OpenMagic(canvas);
+            mode = Mode.Magic;
+            magic.Begin(canvas);
             return null;
         }
         if (choice == CampChoice.Rest)

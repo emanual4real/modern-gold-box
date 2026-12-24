@@ -25,6 +25,9 @@ internal sealed class MonoGameCampMenus
     private HorizontalMenuView? view;
     private CampAlterMenu? menu;
     private CampCommandMenu? commandMenu;
+    private CampMagicMenu? magicMenu;
+    private CampScreenSession? built;
+    private bool commandsSeen;
     private Kind kind;
     private CampAlterState? state;
     private bool open;
@@ -33,6 +36,7 @@ internal sealed class MonoGameCampMenus
     {
         None,
         Commands,
+        Magic,
         Alter,
     }
 
@@ -49,7 +53,7 @@ internal sealed class MonoGameCampMenus
     public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> Regions =>
         !open
             ? []
-            : kind == Kind.Commands
+            : kind is Kind.Commands or Kind.Magic
             ? [(0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false)]
             :
             [
@@ -71,6 +75,11 @@ internal sealed class MonoGameCampMenus
             ? Kind.None
             : session.Mode == CampScreenMode.Alter
                 ? Kind.Alter
+                : session.Mode == CampScreenMode.Magic &&
+                  session.PleaseWait.Text is null &&
+                  session.CastMessages.Count == 0 &&
+                  session.MapCommand is null
+                    ? Kind.Magic
                 : session.Mode == CampScreenMode.Commands &&
                   session.SaveMessage is null &&
                   session.PleaseWait.Text is null &&
@@ -88,20 +97,41 @@ internal sealed class MonoGameCampMenus
         }
         if (!open)
         {
-            state = new CampAlterState(session.Session);
-            view = new HorizontalMenuView(text!, new HorizontalMenu());
-            var panel = new PartyRosterPanel(text!);
+            if (!ReferenceEquals(built, session))
+            {
+                // One set of menus per camp, so the Magic menu keeps its highlighted word through the flows it starts.
+                built = session;
+                state = new CampAlterState(session.Session);
+                view = new HorizontalMenuView(text!, new HorizontalMenu());
+                var panel = new PartyRosterPanel(text!);
+                menu = new CampAlterMenu(text!, view, panel, state);
+                commandMenu = new CampCommandMenu(view, panel, state);
+                magicMenu = new CampMagicMenu(view, panel, state);
+                commandsSeen = true;
+            }
             CanvasText.ClearRect(canvas, 1, MessageTop, 38, MessageBottom);
             CanvasText.ClearRect(canvas, 0, 24, 39, 24);
-            if (wanted == Kind.Alter)
+            switch (wanted)
             {
-                menu = new CampAlterMenu(text!, view, panel, state);
-                menu.Open(canvas);
-            }
-            else
-            {
-                commandMenu = new CampCommandMenu(view, panel, state);
-                commandMenu.Open(canvas);
+                case Kind.Alter:
+                    menu!.Open(canvas);
+                    break;
+                case Kind.Magic:
+                    // The first word when the player comes from the camp menu; the word last chosen after a flow.
+                    if (commandsSeen)
+                    {
+                        magicMenu!.Begin(canvas);
+                    }
+                    else
+                    {
+                        magicMenu!.Open(canvas);
+                    }
+                    commandsSeen = false;
+                    break;
+                default:
+                    commandMenu!.Open(canvas);
+                    commandsSeen = true;
+                    break;
             }
             kind = wanted;
             open = true;
@@ -156,6 +186,15 @@ internal sealed class MonoGameCampMenus
             {
                 Close();
                 session.ChooseCommandWord((int)word);
+            }
+            return;
+        }
+        if (kind == Kind.Magic)
+        {
+            if (magicMenu!.Answer(canvas, chosen, view.Menu.ExtendedKey) is { } magicWord)
+            {
+                Close();
+                session.ChooseMagicWord((int)magicWord);
             }
             return;
         }

@@ -2130,6 +2130,13 @@ public sealed class CampScreenSession
         Activate();
     }
 
+    /// <summary>The shared Magic menu's choice (the index of Cast Memorize Scribe Display Rest Exit): what Enter on that word does.</summary>
+    public void ChooseMagicWord(int index)
+    {
+        Selection = index;
+        Activate();
+    }
+
     /// <summary>The menu waiting for a key restarts the camp picture's frame timer (menucore.pas:215).</summary>
     public void NoteMenuInput() => RestartPictureTimer();
 
