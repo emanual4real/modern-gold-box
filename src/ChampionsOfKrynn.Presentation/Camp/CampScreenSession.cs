@@ -3724,7 +3724,8 @@ public sealed class CampScreenSession
             entry.SourceItem,
             entry.SourceSlot);
         Status = result.Succeeded
-            ? "Scribing started."
+            // The source prints nothing when a spell is marked (camp.pas:546-583).
+            ? string.Empty
             : result.FailureReason ?? "Scribing failed.";
         if (!result.Succeeded)
         {
@@ -3784,7 +3785,8 @@ public sealed class CampScreenSession
         }
         OpenSpellMenu(ScribeMenuRows, "Scribe", keepPosition: false);
         Mode = CampScreenMode.Scribe;
-        Status = "Choose a scroll spell to scribe.";
+        // The source prints nothing here (camp.pas:520-602); the list and its words are the whole screen.
+        Status = string.Empty;
     }
 
     private void LoadScrollSpells(Character character)
