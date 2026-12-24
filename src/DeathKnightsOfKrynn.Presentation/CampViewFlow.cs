@@ -33,6 +33,8 @@ public sealed partial class CampMenu
 
     private int viewChoice = 1;
 
+    private readonly CharacterSheetPanel sheetPanel = new(text, panel);
+
     /// <summary>viewchar.pas:315-396 ViewCharMenu, up to the choice: the sheet, then the words that apply.</summary>
     private void StartView(IndexedCanvas canvas)
     {
@@ -208,13 +210,6 @@ public sealed partial class CampMenu
     {
         var c = Sheet;
         frames.DrawCharSheetFrame(canvas, state.MoonPhases);
-        panel.DisplayCreatureName(canvas, c, 1, 1, false, state.Interface);
-        text.DisplayString(canvas, 20, 1, White, 0, "Status:");
-        text.DisplayString(canvas, 27, 1, LightGreen, 0, StatusNames[(int)c.Status]);
-        text.DisplayString(canvas, 1, 3, White, 0, Name(GenderNames, c.Identity.Gender));
-        text.DisplayString(canvas, 8, 3, White, 0, $"{c.Identity.Age} years");
-        text.DisplayString(canvas, 1, 4, White, 0, Name(AlignmentNames, c.Identity.Alignment));
-        text.DisplayString(canvas, 20, 4, White, 0, Name(RaceNames, (int)c.Identity.Race));
         var levels = c.Progression.ClassLevels;
         var heading = Name(ClassNames, (int)c.Identity.CharacterClass);
         if (levels[0] > 0)
@@ -236,55 +231,62 @@ public sealed partial class CampMenu
         {
             heading += KnightRules.Title(c.Identity.KnightOrder);
         }
-        text.DisplayString(canvas, 1, 5, White, 0, heading);
-        text.DisplayString(canvas, 1, 7, White, 0, "Level");
         var parts = levels.Where(level => level > 0).Select(level => ((byte)level).ToString()).ToList();
-        text.DisplayString(canvas, 7, 7, White, 0, parts.Count == 0 ? "0" : string.Join('/', parts));
-        text.DisplayString(canvas, 20, 7, White, 0, $"Experience {c.Progression.Experience}");
-        for (var stat = 0; stat < 6; stat++)
-        {
-            text.DisplayString(canvas, 1, stat + 9, LightGreen, 0, StatNames[stat]);
-            PrintStat(canvas, stat, false);
-        }
-        PrintMoney(canvas);
-        PrintCombatStats(canvas);
         var slots = state.BaseItems is { } table ? EquippedSlots.Of(Sheet, table) : null;
         var detect = DetectMagic();
-        if (slots?[0] is { } weapon)
-        {
-            text.DisplayString(canvas, 1, 21, LightGreen, 0, ItemNames.Build(weapon, false, detect));
-        }
-        if (slots?[2] is { } armor)
-        {
-            text.DisplayString(canvas, 1, 22, LightGreen, 0, ItemNames.Build(armor, false, detect));
-        }
+        // The combat numbers are worked out first (charhlp.pas:RecalcStats, PrintCombatStats 229-283).
+        RecalculateForSheet();
+        c = Sheet;
+        sheetPanel.Draw(canvas, SheetView(c, heading, parts, slots, detect), state.Interface);
     }
 
-    // charhlp.pas:477-483: some party member has Detect Magic (effect 5).
-    private bool DetectMagic() => state.Party.Any(member => member.Effects.Any(effect => effect.Id == 5));
-
-    private static string Name(string[] names, int index) => index >= 0 && index < names.Length ? names[index] : "";
-
-    /// <summary>viewchar.pas:212-227 PrintMoney: steel, gems and jewelry (money types 4..6), right-aligned at column 38.</summary>
-    private void PrintMoney(IndexedCanvas canvas)
+    private CharacterSheetContents SheetView(DeathKnightsCharacter c, string heading, List<string> parts, EquippedSlots? slots, bool detect)
     {
-        var c = Sheet;
-        DkkFrames.ClearBox(canvas, 20, 9, 38, 15);
-        var row = 9;
-        foreach (var (type, amount) in new[] { (4, c.Money.Steel), (5, c.Money.Gems), (6, c.Money.Jewelry) })
+        var attack = c.Combat.Current[0];
+        var damage = $"{attack.Rolls}d{attack.Dice}";
+        if (attack.Modifier > 0)
         {
-            if (amount > 0)
-            {
-                text.DisplayString(canvas, 20, row, LightGreen, 0, MoneyNames[type]);
-                var number = amount.ToString();
-                text.DisplayString(canvas, 38 - number.Length, row, LightGreen, 0, number);
-                row++;
-            }
+            damage += $"+{attack.Modifier}";
         }
+        if (attack.Modifier < 0)
+        {
+            damage += $"-{-attack.Modifier}";
+        }
+        return new CharacterSheetContents
+        {
+            Member = c,
+            Status = StatusNames[(int)c.Status],
+            Gender = Name(GenderNames, c.Identity.Gender),
+            Age = c.Identity.Age,
+            Alignment = Name(AlignmentNames, c.Identity.Alignment),
+            Race = Name(RaceNames, (int)c.Identity.Race),
+            ClassLine = heading,
+            Levels = parts.Count == 0 ? "0" : string.Join('/', parts),
+            Experience = c.Progression.Experience,
+            Abilities = Enumerable.Range(0, 6).Select(stat => SheetAbilityOf(c, stat)).ToArray(),
+            Money = [new SheetMoney(MoneyNames[4], c.Money.Steel), new SheetMoney(MoneyNames[5], c.Money.Gems), new SheetMoney(MoneyNames[6], c.Money.Jewelry)],
+            Encumbrance = c.Encumbrance,
+            Thac0 = 60 - c.Combat.AdjustedThac0,
+            Movement = c.Combat.CurrentMovement,
+            Damage = damage,
+            Weapon = slots?[0] is { } weapon ? ItemNames.Build(weapon, false, detect) : null,
+            Armor = slots?[2] is { } armor ? ItemNames.Build(armor, false, detect) : null,
+        };
     }
 
-    /// <summary>viewchar.pas:229-283 PrintCombatStats, after charhlp.pas:RecalcStats.</summary>
-    private void PrintCombatStats(IndexedCanvas canvas)
+    private static SheetAbility SheetAbilityOf(DeathKnightsCharacter c, int stat)
+    {
+        var ability = c.Abilities[stat];
+        string? exceptional = null;
+        if (stat == 0 && ability.Current == 18 && c.ExceptionalStrength > 0)
+        {
+            exceptional = c.ExceptionalStrength == 100 ? "00" : c.ExceptionalStrength < 10 ? "0" + c.ExceptionalStrength : c.ExceptionalStrength.ToString();
+        }
+        var changed = ability.Current != ability.Base || (stat == 0 && c.BaseExceptionalStrength != c.ExceptionalStrength);
+        return new SheetAbility(StatNames[stat], ability.Current, exceptional, changed);
+    }
+
+    private void RecalculateForSheet()
     {
         if (state.BaseItems is { } table)
         {
@@ -299,65 +301,22 @@ public sealed partial class CampMenu
                 state.Current = recalculated;
             }
         }
-        var c = Sheet;
-        text.DisplayString(canvas, 20, 3, White, 0, "Hit Points ");
-        DkkFrames.ClearBox(canvas, 31, 3, 37, 3);
-        panel.PrintHitPoints(canvas, c, 31, 3, false, true);
-        text.DisplayString(canvas, 1, 17, White, 0, "Armor Class");
-        var stored = 60 - c.Combat.FrontArmorClass;
-        var column = stored switch
-        {
-            >= 1 and <= 50 => 16,
-            >= 51 and <= 60 => 17,
-            >= 61 and <= 69 => 16,
-            _ => 15,
-        };
-        DkkFrames.ClearBox(canvas, 15, 17, 17, 17);
-        panel.PrintArmorClass(canvas, c, column, 17);
-        text.DisplayString(canvas, 20, 17, White, 0, "Encumbrance");
-        text.DisplayString(canvas, 33, 17, LightGreen, 0, CanvasText.RightAlign(c.Encumbrance.ToString(), 5));
-        text.DisplayString(canvas, 1, 18, White, 0, "THAC0   ");
-        text.DisplayString(canvas, 16, 18, LightGreen, 0, CanvasText.RightAlign((60 - c.Combat.AdjustedThac0).ToString(), 2));
-        text.DisplayString(canvas, 20, 18, White, 0, "Movement");
-        text.DisplayString(canvas, 35, 18, LightGreen, 0, CanvasText.RightAlign(c.Combat.CurrentMovement.ToString(), 3));
-        var attack = c.Combat.Current[0];
-        var damage = $"{attack.Rolls}d{attack.Dice}";
-        if (attack.Modifier > 0)
-        {
-            damage += $"+{attack.Modifier}";
-        }
-        if (attack.Modifier < 0)
-        {
-            damage += $"-{-attack.Modifier}";
-        }
-        text.DisplayString(canvas, 1, 19, White, 0, "Damage");
-        text.DisplayString(canvas, 11, 19, LightGreen, 0, CanvasText.RightAlign(damage, 7));
     }
 
-    /// <summary>viewchar.pas:285-313 PrintStat.</summary>
-    private void PrintStat(IndexedCanvas canvas, int stat, bool modifying)
+    // charhlp.pas:477-483: some party member has Detect Magic (effect 5).
+    private bool DetectMagic() => state.Party.Any(member => member.Effects.Any(effect => effect.Id == 5));
+
+    private static string Name(string[] names, int index) => index >= 0 && index < names.Length ? names[index] : "";
+
+    private void PrintStat(IndexedCanvas canvas, int stat, bool modifying) =>
+        sheetPanel.PrintStat(canvas, SheetView(Sheet, "", [], null, false), stat, modifying);
+
+    /// <summary>viewchar.pas:229-283 PrintCombatStats, after charhlp.pas:RecalcStats.</summary>
+    private void PrintCombatStats(IndexedCanvas canvas)
     {
-        var c = Sheet;
-        var color = modifying ? LightMagenta : LightGreen;
-        var ability = c.Abilities[stat];
-        DkkFrames.ClearBox(canvas, 5, stat + 9, 11, stat + 9);
-        text.DisplayString(canvas, ability.Current < 10 ? 6 : 5, stat + 9, color, 0, ability.Current.ToString());
-        if (stat == 0 && ability.Current == 18 && c.ExceptionalStrength > 0)
-        {
-            var s = c.ExceptionalStrength.ToString();
-            if (c.ExceptionalStrength < 10)
-            {
-                s = "0" + s;
-            }
-            if (c.ExceptionalStrength == 100)
-            {
-                s = "00";
-            }
-            text.DisplayString(canvas, 7, 9, color, 0, $"({s})");
-        }
-        if (ability.Current != ability.Base || (stat == 0 && c.BaseExceptionalStrength != c.ExceptionalStrength))
-        {
-            text.DisplayString(canvas, 12, stat + 9, color, 0, "*");
-        }
+        RecalculateForSheet();
+        sheetPanel.PrintCombatStats(canvas, SheetView(Sheet, "", [], null, false));
     }
+
+    private void PrintMoney(IndexedCanvas canvas) => sheetPanel.PrintMoney(canvas, SheetView(Sheet, "", [], null, false));
 }
