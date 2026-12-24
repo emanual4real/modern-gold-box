@@ -1196,6 +1196,29 @@ public sealed class CampScreenSessionTests
         Assert.Contains(cleric.Spells.Memorized, slot => slot?.Pending == true);
     }
 
+    // CoK camp.pas:463-470 and DKK 447-452: keeping the pending spells on the first list goes back to the Magic menu.
+    [Fact]
+    public void KeepingThePendingSpellsReturnsToTheMagicMenu()
+    {
+        var cleric = CreateCharacter(1, "Cleric", CharacterClass.Cleric);
+        cleric.Progression.SetClassLevel(0, 1);
+        cleric.Abilities[Ability.Wisdom] = new(10, 10);
+        cleric.SpellSlots.Set(0, 1, 2);
+        cleric.Spells.SetKnown(new(SpellKind.BlessCleric), true);
+        var screen = new CampScreenSession(new CampSession(new Party([cleric])), new FixedRandom());
+        cleric.Spells.SetMemorized(0, new(SpellKind.BlessCleric), pending: true);
+        screen.MoveSelection(2);
+        screen.Activate();
+        screen.MoveSelection(1);
+        screen.Activate();
+
+        screen.AnswerSharedKeep(true);
+
+        Assert.Equal(CampScreenMode.Magic, screen.Mode);
+        Assert.Equal(1, screen.Selection);
+        Assert.Contains(cleric.Spells.Memorized, slot => slot?.Pending == true);
+    }
+
     [Fact]
     public void MemorizeUsesTheNewGameRobeBonusWithoutALoadedWorld()
     {

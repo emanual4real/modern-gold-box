@@ -3591,11 +3591,8 @@ public sealed class CampScreenSession
                 return;
             }
         }
-        else if (Mode == CampScreenMode.MemorizePendingConfirm)
-        {
-            ReturnAfterSpell();
-            return;
-        }
+        // DECIDED (user, 2026-12-24): keeping the pending spells returns to the Magic menu, as both sources do (CoK camp.pas:463-470,
+        // DKK 447-452); the port went back to the camp menu.
         Mode = CampScreenMode.Magic;
         Selection = 1;
         spellEntries = [];
@@ -3785,11 +3782,8 @@ public sealed class CampScreenSession
                 return;
             }
         }
-        else if (Mode == CampScreenMode.ScribePendingConfirm)
-        {
-            ReturnAfterSpell();
-            return;
-        }
+        // DECIDED (user, 2026-12-24): keeping the pending spells returns to the Magic menu, as both sources do (CoK camp.pas:463-470,
+        // DKK 447-452); the port went back to the camp menu.
         Mode = CampScreenMode.Magic;
         Selection = 2;
         ClearSpellSelection();
@@ -3800,13 +3794,6 @@ public sealed class CampScreenSession
     {
         spellEntries = [];
         spellRows = [];
-    }
-
-    private void ReturnAfterSpell()
-    {
-        Mode = CampScreenMode.Commands;
-        Selection = 0;
-        ClearSpellSelection();
     }
 
     private static string SpellLabel(SpellMenuEntry entry)
