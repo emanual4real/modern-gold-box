@@ -34,11 +34,11 @@ public sealed class CampScreenSession
     private readonly List<(RestInputKind Kind, char Character)>
         queuedRestInputs = [];
     private CampRestProcess? restProcess;
-    private CampFixResult? pendingFix;
-    private IReadOnlyList<ushort>? savedFixRestTime;
+    private CampFixPlan? pendingFix;
+    private int fixStage;
+    private Action? afterCastMessages;
     private CampScreenMode restReturnMode;
     private bool restMenuCleared;
-    private readonly CampFixCommand fix;
     private readonly CampCastCommand cast;
     private readonly CampMemorizeCommand memorize;
     private readonly CampScribeCommand scribe;
@@ -86,7 +86,6 @@ public sealed class CampScreenSession
             throw new ArgumentNullException(nameof(random));
         commands = new(
             challenge ?? new RejectingCampChallenge());
-        fix = new(random, new ImmediateCampRestService());
         // viewchar.pas:UseItem casts an effect item's spell, spending a
         // charge, so the cast needs the item-use service.
         cast = new(
@@ -460,7 +459,12 @@ public sealed class CampScreenSession
         {
             CastMessageIndex = 0;
             CastMessages = [];
-            if (itemUseCastPending)
+            if (afterCastMessages is { } next)
+            {
+                afterCastMessages = null;
+                next();
+            }
+            else if (itemUseCastPending)
             {
                 // viewchar.pas:791-813: after the pause the message
                 // window clears and CastSpell runs.
@@ -2734,16 +2738,29 @@ public sealed class CampScreenSession
 
     private void BeginFix()
     {
-        var prepared = fix.Prepare(Session.Party);
-        if (prepared.MissingHitPoints == 0)
+        // camp.pas:969-1130 CampFixMenu (shared rules: CampFixRules). The source prints no summary line.
+        var plan = new CampFixPlan(
+            Session.Party,
+            random,
+            () =>
+            {
+                var saved = Session.RestTime.Snapshot();
+                return () => Session.RestTime.Restore(saved);
+            });
+        if (!plan.Begin(AntiMagicArea))
         {
-            Status = "Fix applied 0 HP.";
             return;
         }
 
-        pendingFix = prepared;
-        savedFixRestTime = Session.RestTime.Snapshot();
-        Session.RestTime.SetHoursAndMinutes(prepared.RestMinutes);
+        pendingFix = plan;
+        fixStage = 1;
+        StartFixRest();
+    }
+
+    private void StartFixRest()
+    {
+        var plan = pendingFix!;
+        Session.RestTime.SetHoursAndMinutes(plan.RestMinutes);
         restReturnMode = CampScreenMode.Commands;
         restActionSelection = Selection;
         restProcess = new(
@@ -2760,6 +2777,16 @@ public sealed class CampScreenSession
         CampEntryMessageVisible = false;
         Mode = CampScreenMode.Resting;
         Status = string.Empty;
+    }
+
+    private void ShowFixMessages(CampFixPlan plan)
+    {
+        CastMessages =
+        [
+            .. plan.Messages.Select(m => (false, m.Who.Identity.Name, m.Text, string.Empty, (string?)null)),
+        ];
+        CastMessageIndex = 0;
+        plan.ClearMessages();
     }
 
     private void BeginRest()
@@ -3045,25 +3072,35 @@ public sealed class CampScreenSession
         var process = restProcess ??
             throw new InvalidOperationException(
                 "No rest is in progress.");
-        if (pendingFix is { } prepared)
+        if (pendingFix is { } plan)
         {
-            var result = fix.Complete(
-                Session.Party,
-                prepared,
-                new(process.ElapsedMinutes, process.Interrupted));
-            if (!process.Interrupted)
+            if (process.Interrupted)
             {
-                // camp.pas:1122-1126: only an uninterrupted Fix redraws
-                // the line.
-                PrintPositionAndTime();
-                Session.RestTime.Restore(
-                    savedFixRestTime ??
-                    throw new InvalidOperationException(
-                        "Fix requires a saved rest time."));
+                pendingFix = null;
             }
-            Status = $"Fix applied {result.HealingApplied} HP.";
-            pendingFix = null;
-            savedFixRestTime = null;
+            else if (fixStage == 1)
+            {
+                plan.FinishHealingRest();
+                PrintPositionAndTime();
+                fixStage = 2;
+                ShowFixMessages(plan);
+                if (CastMessages.Count == 0)
+                {
+                    StartFixRest();
+                    return;
+                }
+
+                afterCastMessages = StartFixRest;
+            }
+            else
+            {
+                plan.FinishCureRest();
+                PrintPositionAndTime();
+                ShowFixMessages(plan);
+                pendingFix = null;
+            }
+
+            Status = string.Empty;
         }
         else
         {

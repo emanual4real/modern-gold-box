@@ -942,6 +942,7 @@ public sealed class CampScreenSessionTests
         cleric.MaximumHitPoints = 10;
         cleric.CurrentHitPoints = 9;
         cleric.SpellSlots.Set(0, 1, 1);
+        cleric.Abilities[Ability.Wisdom] = new(10, 10);
         camp.RestTime.SetHoursAndMinutes(15);
 
         Assert.True(screen.ActivateHotkey('F'));
@@ -955,14 +956,15 @@ public sealed class CampScreenSessionTests
         Assert.Equal(5, camp.Clock[GameClockUnit.Minute]);
         Assert.Equal(9, cleric.CurrentHitPoints);
 
-        screen.TickRest();
+        // The healing rest, then the second rest the cures take (CampFixRules).
+        for (var i = 0; i < 200 && screen.Mode == CampScreenMode.Resting; i++)
+        {
+            screen.TickRest();
+        }
 
         Assert.Equal(CampScreenMode.Commands, screen.Mode);
         Assert.Equal(10, cleric.CurrentHitPoints);
-        Assert.Equal(1, camp.Clock[GameClockUnit.TenMinutes]);
-        Assert.Equal(0, camp.Clock[GameClockUnit.Minute]);
         Assert.Equal(15, camp.RestTime.Minutes);
-        Assert.Equal("Fix applied 1 HP.", screen.Status);
     }
 
     [Fact]
@@ -972,6 +974,7 @@ public sealed class CampScreenSessionTests
         cleric.MaximumHitPoints = 10;
         cleric.CurrentHitPoints = 9;
         cleric.SpellSlots.Set(0, 1, 1);
+        cleric.Abilities[Ability.Wisdom] = new(10, 10);
         camp.RestTime.SetHoursAndMinutes(15);
         camp.GetOrCreateKrynnWorld().SetRestInterruption(1, 100);
         screen.ActivateHotkey('F');
@@ -990,7 +993,6 @@ public sealed class CampScreenSessionTests
         Assert.True(screen.ExitRequested);
         Assert.Equal(9, cleric.CurrentHitPoints);
         Assert.Equal(4, camp.RestTime.Minutes);
-        Assert.Equal("Fix applied 0 HP.", screen.Status);
     }
 
     [Fact]
@@ -3258,12 +3260,16 @@ public sealed class CampScreenSessionTests
         cleric.MaximumHitPoints = 10;
         cleric.CurrentHitPoints = 9;
         cleric.SpellSlots.Set(0, 1, 1);
+        cleric.Abilities[Ability.Wisdom] = new(10, 10);
         screen.ActivateHotkey('F');
         screen.TickRest();
 
         Assert.EndsWith(" 00:00 camping", screen.PositionAndTime);
 
-        screen.TickRest();
+        for (var i = 0; i < 200 && screen.Mode == CampScreenMode.Resting; i++)
+        {
+            screen.TickRest();
+        }
 
         Assert.Equal(CampScreenMode.Commands, screen.Mode);
         Assert.EndsWith(" 00:10 camping", screen.PositionAndTime);
@@ -3273,6 +3279,7 @@ public sealed class CampScreenSessionTests
         interruptedCleric.MaximumHitPoints = 10;
         interruptedCleric.CurrentHitPoints = 9;
         interruptedCleric.SpellSlots.Set(0, 1, 1);
+        interruptedCleric.Abilities[Ability.Wisdom] = new(10, 10);
         interruptedCamp.GetOrCreateKrynnWorld()
             .SetRestInterruption(1, 100);
         interruptedScreen.ActivateHotkey('F');

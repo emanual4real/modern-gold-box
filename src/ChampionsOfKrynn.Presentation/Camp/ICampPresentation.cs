@@ -25,7 +25,6 @@ public interface ICampPresentation
         bool succeeded,
         string? failureReason = null);
 
-    void WriteFixResult(CampFixResult result);
 
     void WriteExpiredEffects(
         IReadOnlyList<AgedEffect> expiredEffects);
