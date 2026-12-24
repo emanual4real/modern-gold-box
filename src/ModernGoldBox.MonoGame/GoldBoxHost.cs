@@ -42,6 +42,9 @@ public abstract class GoldBoxHost : Game
 
     public MonoGameTextScreen Screen { get; } = new();
 
+    /// <summary>The game's font as the host was given it, for drawing text into a canvas (<see cref="CanvasText"/>); null when the game has none.</summary>
+    protected byte[]? GameFont => gameFont;
+
     /// <summary>The keys that went down this update.</summary>
     protected InputEdgeTracker<Keys> KeyPresses { get; } = new();
 

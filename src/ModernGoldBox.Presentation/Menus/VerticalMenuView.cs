@@ -1,7 +1,6 @@
-using DeathKnightsOfKrynn.Core.Input;
 using ModernGoldBox.Presentation;
 
-namespace DeathKnightsOfKrynn.Presentation;
+namespace ModernGoldBox.Presentation.Menus;
 
 /// <summary>What a vertical menu answered: the key, and the row chosen (null for Escape or an empty list).</summary>
 public sealed record VerticalMenuResult(byte Key, int? Row);

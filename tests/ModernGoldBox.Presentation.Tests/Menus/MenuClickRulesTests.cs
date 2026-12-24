@@ -1,6 +1,6 @@
-using DeathKnightsOfKrynn.Core.Input;
+using ModernGoldBox.Presentation.Menus;
 
-namespace DeathKnightsOfKrynn.Core.Tests;
+namespace ModernGoldBox.Presentation.Tests.Menus;
 
 public sealed class MenuClickRulesTests
 {

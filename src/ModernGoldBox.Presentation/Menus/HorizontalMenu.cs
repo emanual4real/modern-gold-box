@@ -1,4 +1,4 @@
-namespace DeathKnightsOfKrynn.Core.Input;
+namespace ModernGoldBox.Presentation.Menus;
 
 /// <summary>
 /// menucore.pas (DKK) MenuHorizontal: the keyboard rules of the one- or two-line menu on the bottom lines. A menu is a string whose

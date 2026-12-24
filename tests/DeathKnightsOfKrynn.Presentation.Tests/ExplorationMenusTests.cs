@@ -1,3 +1,4 @@
+using ModernGoldBox.Presentation.Menus;
 using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Presentation;
 using ModernGoldBox.Presentation;
@@ -89,5 +90,24 @@ public sealed class ExplorationMenusTests
         Assert.Equal(ExplorationCommand.StepOverland, menus.PressKey(canvas, (char)27, false, text));
         Assert.False(menus.ExtendedMode);
         Assert.Equal(2, menus.OverlandDirection);
+    }
+
+    // explore.pas:99-147: Move switches to the arrow keys' menu; the arrows walk and turn; Escape goes back.
+    [Fact]
+    public void TheMoveWordSwitchesToTheArrowKeysAndEscapeReturns()
+    {
+        var canvas = new IndexedCanvas(320, 200);
+        var text = Text();
+        var menus = new ExplorationMenus(new HorizontalMenuView(text, new HorizontalMenu()));
+        menus.Open(canvas);
+
+        Assert.Null(menus.PressKey(canvas, 'M', false, text));
+        Assert.True(menus.ExtendedMode);
+        Assert.Equal(ExplorationCommand.MoveForward, menus.PressKey(canvas, (char)72, true, text));
+        Assert.Equal(ExplorationCommand.TurnLeft, menus.PressKey(canvas, (char)75, true, text));
+        Assert.Equal(ExplorationCommand.TurnRight, menus.PressKey(canvas, (char)77, true, text));
+        Assert.Equal(ExplorationCommand.TurnAround, menus.PressKey(canvas, (char)80, true, text));
+        Assert.Null(menus.PressKey(canvas, (char)27, false, text));
+        Assert.False(menus.ExtendedMode);
     }
 }

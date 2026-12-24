@@ -1,4 +1,4 @@
-namespace DeathKnightsOfKrynn.Core.Input;
+namespace ModernGoldBox.Presentation.Menus;
 
 /// <summary>GDVars.interfaceState (includes/c_ifc.pas): which screen the game is on.</summary>
 public enum InterfaceState

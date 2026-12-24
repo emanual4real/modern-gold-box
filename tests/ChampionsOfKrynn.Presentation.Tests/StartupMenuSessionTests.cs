@@ -322,6 +322,31 @@ public sealed class StartupMenuSessionTests
         Assert.Equal(["Exit"], session.CharacterView.Options);
     }
 
+    // PORT DEFECT (user request, as DKK, 2026-12-23): a character already in the party is listed with '*' and cannot be added again.
+    [Fact]
+    public void ASavedCharacterAlreadyInThePartyIsMarkedAndNotAddedAgain()
+    {
+        var inParty = CreateCharacter(9, "Tika");
+        var added = 0;
+        var session = CreateSession(
+            discoverCharacters: () => ["TIKA", "CARAMON"],
+            savedCharacterDisplayName: stem => stem == "TIKA" ? "Tika" : "Caramon",
+            addCharacter: (party, stem) =>
+            {
+                added++;
+                return PartyAdditionFailure.None;
+            });
+        session.Party.Add(inParty);
+        session.Party.Select(inParty.Identity.Id);
+
+        ActivateAction(session, StartupMenuAction.AddCharacter);
+
+        Assert.Equal(["* Tika", "Caramon"], session.DialogOptions);
+        session.Activate();
+        Assert.Equal(0, added);
+        Assert.Single(session.Party.Members);
+    }
+
     [Fact]
     public void ViewExitHotkeyReturnsToTheMainMenu()
     {
@@ -697,7 +722,8 @@ public sealed class StartupMenuSessionTests
         Func<CampSession, char, bool, string>? saveParty = null,
         Func<IReadOnlyList<char>>? discoverPartySaves = null,
         Func<char, CampSession>? loadParty = null,
-        BaseItemCatalog? baseItems = null) =>
+        BaseItemCatalog? baseItems = null,
+        Func<string, string>? savedCharacterDisplayName = null) =>
         new(
             new FixedRandom(),
             new(
@@ -710,7 +736,8 @@ public sealed class StartupMenuSessionTests
                     ((party, slot, overwrite) => $"SAVGAM{slot}.COK"),
                 discoverPartySaves ?? (() => []),
                 loadParty ??
-                    (slot => new CampSession(new Party()))),
+                    (slot => new CampSession(new Party())),
+                SavedCharacterDisplayName: savedCharacterDisplayName),
             baseItems);
 
     private static void CreatePartyMember(

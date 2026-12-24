@@ -3,9 +3,10 @@ using System.Reflection;
 namespace ModernGoldBox.Core.Tests;
 
 /// <summary>
-/// ModernGoldBox.Core serves any game, so the Krynn-only concepts (the Knight
-/// class and its orders, the robe orders, the moons and the cleric deities)
-/// must live in Krynn.Core, not here (CLAUDE.md, "Layers and overrides").
+/// ModernGoldBox.Core and ModernGoldBox.Presentation serve any game, so the
+/// Krynn-only concepts (the Knight class and its orders, the robe orders, the
+/// moons and the cleric deities) must live in Krynn.Core or Krynn.Presentation,
+/// not here (CLAUDE.md, "Layers and overrides").
 /// </summary>
 public sealed class NoKrynnConceptsTests
 {
@@ -15,10 +16,17 @@ public sealed class NoKrynnConceptsTests
         "Paladine", "Majere", "Kiri", "Jolith", "Mishakal", "Sirrion", "Reorx", "Shinare", "Deity", "Deities",
     ];
 
-    [Fact]
-    public void CoreNamesNoKrynnOnlyConcept()
+    public static TheoryData<string> SharedAssemblies() =>
+    [
+        typeof(GameClock).Assembly.GetName().Name!,
+        typeof(ModernGoldBox.Presentation.IndexedCanvas).Assembly.GetName().Name!,
+    ];
+
+    [Theory]
+    [MemberData(nameof(SharedAssemblies))]
+    public void SharedAssemblyNamesNoKrynnOnlyConcept(string assemblyName)
     {
-        var names = typeof(GameClock).Assembly
+        var names = Assembly.Load(assemblyName)
             .GetTypes()
             .SelectMany(type => new[] { type.Name }
                 .Concat(type.GetMembers(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)

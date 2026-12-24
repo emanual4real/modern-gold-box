@@ -1,7 +1,6 @@
-using DeathKnightsOfKrynn.Core.Input;
 using ModernGoldBox.Presentation;
 
-namespace DeathKnightsOfKrynn.Presentation;
+namespace ModernGoldBox.Presentation.Menus;
 
 /// <summary>What a click answered: the value as <see cref="HorizontalMenu"/> gives it, and what the click chose beyond a key.</summary>
 public sealed record ClickAnswer(byte Value, bool Extended, int? PartyIndex, int? ModifyRow);

@@ -1,4 +1,4 @@
-namespace DeathKnightsOfKrynn.Core.Input;
+namespace ModernGoldBox.Presentation.Menus;
 
 /// <summary>mouse.pas and joystick.pas (DKK): turning a mouse move or a joystick reading into a direction key or a zone.</summary>
 public static class PointerRules

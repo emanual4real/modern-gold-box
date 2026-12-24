@@ -13,6 +13,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
+using ModernGoldBox.Presentation.Menus;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -27,7 +28,16 @@ public sealed class MonoGameMainMenu
     private readonly StartupMenuSession session;
     private readonly bool demoAvailable;
     private readonly MonoGameFrameRenderer frameRenderer;
-    private readonly PlayDemoPromptSession prompt = new(30);
+    // The Play / Demo prompt is the shared menu (ModernGoldBox.Presentation.Menus), drawn into the canvas the host shows over row 24.
+    private readonly IndexedCanvas menuCanvas;
+    private readonly CanvasText? menuText;
+    private HorizontalMenuView? playDemoMenu;
+    // The party menu's list of functions is the shared vertical menu too (see MainMenuList). Without the original font it cannot be
+    // drawn, and the earlier text-grid list below still serves.
+    private StartupMenuList? mainList;
+    private StartupListLayout? mainListLayout;
+    private bool mainListShown;
+    private string mainListSignature = string.Empty;
     private readonly ScreenPointerMapper pointerMapper = new();
     private readonly InputEdgeTracker<bool> pointer = new();
     private readonly InputEdgeTracker<Keys> input = new();
@@ -46,8 +56,12 @@ public sealed class MonoGameMainMenu
         DaxPicture? borderSymbols = null,
         string? saveDirectory = null,
         BaseItemCatalog? baseItems = null,
-        MonoGameCombatSpriteResources? spriteResources = null)
+        MonoGameCombatSpriteResources? spriteResources = null,
+        IndexedCanvas? menuCanvas = null,
+        CanvasText? menuText = null)
     {
+        this.menuCanvas = menuCanvas ?? new IndexedCanvas(MonoGameTextScreen.Width, MonoGameTextScreen.Height);
+        this.menuText = menuText;
         this.demoAvailable = demoAvailable;
         frameRenderer = new(borderSymbols);
         this.spriteResources = spriteResources;
@@ -169,14 +183,13 @@ public sealed class MonoGameMainMenu
     public void Reset(
         KeyboardState? keyboard = null)
     {
-        playDemoVisible = true;
         if (preservePromptTimeout)
         {
             preservePromptTimeout = false;
         }
         else
         {
-            prompt.Reset(30);
+            OpenPlayDemo(false);
         }
         input.Reset(
             (keyboard ?? default).GetPressedKeys());
@@ -207,76 +220,7 @@ public sealed class MonoGameMainMenu
         }
         if (playDemoVisible)
         {
-            var pointerColumn = 0;
-            var pointerRow = 0;
-            var pointerMapped = pointerMapper.TryMap(
-                mouse.X,
-                mouse.Y,
-                viewportX,
-                viewportY,
-                viewportWidth,
-                viewportHeight,
-                out pointerColumn,
-                out pointerRow);
-            if (pointer.IsPressed(true) &&
-                pointerMapped &&
-                pointerRow == 24 &&
-                prompt.TrySelectAt(
-                    pointerColumn -
-                    PlayDemoQuery.Length))
-            {
-                if (prompt.Selection == 0)
-                {
-                    playDemoVisible = false;
-                }
-                else
-                {
-                    TryBeginDemo();
-                }
-            }
-            else if (Pressed(keyboard, Keys.P))
-            {
-                prompt.TrySelect('P');
-                playDemoVisible = false;
-            }
-            else if (Pressed(keyboard, Keys.D))
-            {
-                prompt.TrySelect('D');
-                TryBeginDemo();
-            }
-            else if (Pressed(keyboard, Keys.Left) ||
-                     Pressed(keyboard, Keys.Up))
-            {
-                prompt.Select(0);
-            }
-            else if (Pressed(keyboard, Keys.Right) ||
-                     Pressed(keyboard, Keys.Down))
-            {
-                prompt.Select(1);
-            }
-            else if (Pressed(keyboard, Keys.Enter) ||
-                     Pressed(keyboard, Keys.Space))
-            {
-                if (prompt.Selection == 0)
-                {
-                    playDemoVisible = false;
-                }
-                else
-                {
-                    TryBeginDemo();
-                }
-            }
-            else if (prompt.Advance(
-                         gameTime.ElapsedGameTime.TotalSeconds))
-            {
-                prompt.Select(1);
-                TryBeginDemo();
-            }
-            else if (Pressed(keyboard, Keys.Escape))
-            {
-                Quit();
-            }
-
+            UpdatePlayDemo(gameTime, keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
             return;
         }
 
@@ -297,6 +241,12 @@ public sealed class MonoGameMainMenu
         else
         {
             itemConfirmationText.SetText(string.Empty);
+        }
+
+        if (SyncMainList())
+        {
+            UpdateMainList(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
+            return;
         }
 
         if (session.CharacterCreation is { } creation)
@@ -599,7 +549,7 @@ public sealed class MonoGameMainMenu
         }
         if (playDemoVisible)
         {
-            DrawPlayDemo(screen);
+            // The shared Play / Demo menu is in the canvas; the host shows row 24 of it (KrynnGame.DrawFrame).
             return;
         }
 
@@ -713,10 +663,8 @@ public sealed class MonoGameMainMenu
         KeyboardState keyboard)
     {
         session.ReturnFromDemo();
-        prompt.Reset(10);
-        prompt.Select(1);
+        OpenPlayDemo(true);
         preservePromptTimeout = true;
-        playDemoVisible = true;
         input.Reset(keyboard.GetPressedKeys());
         pointer.Reset([]);
     }
@@ -727,93 +675,227 @@ public sealed class MonoGameMainMenu
     {
         session.ReturnFromDemo(
             $"DEMO STOPPED: {exception.Message}");
-        prompt.Reset(10);
-        prompt.Select(1);
-        playDemoVisible = true;
+        OpenPlayDemo(true);
         input.Reset(keyboard.GetPressedKeys());
         pointer.Reset([]);
     }
 
-    private void DrawPlayDemo(MonoGameTextScreen screen)
+    /// <summary>
+    /// The parts of the frame (pixels: x, y, width, height) that shared menus draw in the canvas; the host shows them over the text grid.
+    /// </summary>
+    public IReadOnlyList<(int X, int Y, int Width, int Height)> SharedMenuRegions
     {
-        const int promptRow = 24;
-        screen.Write(
-            0,
-            promptRow,
-            13,
-            0,
-            PlayDemoQuery);
-        var menuColumn = PlayDemoQuery.Length;
-        var playSelected = prompt.Selection == 0;
-        if (playSelected)
+        get
         {
-            screen.Write(
-                menuColumn,
-                promptRow,
-                0,
-                15,
-                "Play");
+            var cell = CanvasText.CellSize;
+            if (playDemoVisible && playDemoMenu is not null)
+            {
+                return [(0, 24 * cell, menuCanvas.Width, cell)];
+            }
+            if (mainListShown && mainList is { IsOpen: true } && mainListLayout is { } layout)
+            {
+                var list = (layout.Left * cell, layout.Top * cell, (layout.Right - layout.Left + 1) * cell,
+                    (layout.Bottom - layout.Top + 1) * cell);
+                // A status notice (menuToast) shows on row 24 for a moment; the bottom line waits for it.
+                // Row 23 is the window frame's bottom edge; a one-line menu is on row 24 only (menucore.pas:504-509 DKK; a two-line menu
+                // would use row 23, which these lists never have).
+                return menuToast.IsShowing ? [list] : [list, (0, 24 * cell, menuCanvas.Width, cell)];
+            }
+            return [];
+        }
+    }
+
+    /// <summary>
+    /// Keeps the shared list in step with the session: it is up while the party menu is, and opens again when the session returns to it
+    /// or its rows change (the party menu offers other functions with and without a party). False when it does not apply.
+    /// </summary>
+    private bool SyncMainList()
+    {
+        var layout = session.Mode switch
+        {
+            StartupMenuMode.MainMenu => StartupMenuList.MainMenu,
+            StartupMenuMode.ChooseSavedCharacter => StartupMenuList.AddCharacter,
+            _ => null,
+        };
+        if (menuText is null || playDemoVisible || session.CharacterCreation is not null || layout is null)
+        {
+            mainListShown = false;
+            return false;
+        }
+        var labels = session.Mode == StartupMenuMode.MainMenu
+            ? session.Options.Select(option => option.Label).ToArray()
+            : session.DialogOptions.ToArray();
+        var signature = string.Join('|', labels);
+        mainList ??= new StartupMenuList(menuText);
+        if (!mainListShown || !ReferenceEquals(layout, mainListLayout) || !mainList.IsOpen || signature != mainListSignature)
+        {
+            // The page is kept when the same list opens again after a choice, as the source's page top is (GDVars.menuVerticalTop).
+            var top = mainListShown && ReferenceEquals(layout, mainListLayout) ? mainList.Top : 0;
+            mainListLayout = layout;
+            mainListSignature = signature;
+            mainList.Open(menuCanvas, layout, labels, top, session.Selection);
+        }
+        mainListShown = true;
+        return true;
+    }
+
+    private void UpdateMainList(
+        KeyboardState keyboard,
+        MouseState mouse,
+        int viewportX,
+        int viewportY,
+        int viewportWidth,
+        int viewportHeight)
+    {
+        VerticalMenuResult? result = null;
+        if (pointer.IsPressed(true) &&
+            pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
+        {
+            result = mainList!.PressClick(menuCanvas, column, row);
+        }
+        else if (Pressed(keyboard, Keys.F1))
+        {
+            // A key of the port (no counterpart in chargen.pas:MainMenu): F1 starts character creation.
+            session.BeginCharacterCreation();
+            return;
+        }
+        else if (MenuKeyOf(keyboard) is { } key)
+        {
+            result = mainList!.PressKey(menuCanvas, key.Character, key.Extended);
+        }
+        if (result is not { } answer)
+        {
+            return;
+        }
+        if (session.Mode == StartupMenuMode.ChooseSavedCharacter)
+        {
+            // chargen.pas:1190-1191: only Enter or the word Add adds the character under the cursor; the loop ends on Exit or Escape.
+            if (answer.Row is { } picked)
+            {
+                if (answer.Key == 0)
+                {
+                    if (session.SavedCharacterActionSelection != 0)
+                    {
+                        session.MoveSavedCharacterAction(1);
+                    }
+                    session.MoveSelection(picked - session.Selection);
+                    session.Activate();
+                }
+            }
+            else
+            {
+                session.Cancel();
+            }
+            return;
+        }
+        if (answer.Row is { } chosen)
+        {
+            session.MoveSelection(chosen - session.Selection);
+            session.Activate();
         }
         else
         {
-            screen.Write(
-                menuColumn,
-                promptRow,
-                15,
-                0,
-                "P");
-            screen.Write(
-                menuColumn + 1,
-                promptRow,
-                10,
-                0,
-                "lay");
+            // chargen.pas:180-182 dereferences a nil selection on Escape (a source defect); the port asks to exit, as it always did.
+            session.Cancel();
         }
-        screen.Write(
-            menuColumn + 4,
-            promptRow,
-            10,
-            0,
-            " ");
-        if (playSelected)
+    }
+
+    /// <summary>True while the Play / Demo menu is on row 24 of the shared canvas.</summary>
+    public bool PlayDemoMenuOpen => playDemoVisible && playDemoMenu is not null;
+
+    /// <summary>The canvas the Play / Demo menu is drawn into.</summary>
+    public IndexedCanvas MenuCanvas => menuCanvas;
+
+    /// <summary>fixmain.pas:100-104 and 143-147: opens the menu again, with its timeout.</summary>
+    // PORT DEFECT: without the original font (8X8D1.DAX) the shared menu has nothing to draw its words with; the prompt is skipped and
+    // the game goes on as if Play had been chosen. A game run from its real content always has the font.
+    private void OpenPlayDemo(bool afterDemo)
+    {
+        if (menuText is null)
         {
-            screen.Write(
-                menuColumn + 5,
-                promptRow,
-                15,
-                0,
-                "D");
-            screen.Write(
-                menuColumn + 6,
-                promptRow,
-                10,
-                0,
-                "emo");
+            playDemoMenu = null;
+            playDemoVisible = false;
+            return;
+        }
+        menuCanvas.Fill(0, 24 * CanvasText.CellSize, menuCanvas.Width, CanvasText.CellSize, 0);
+        playDemoMenu = PlayDemoMenu.Open(menuCanvas, menuText, afterDemo);
+        playDemoVisible = true;
+    }
+
+    private void UpdatePlayDemo(
+        GameTime gameTime,
+        KeyboardState keyboard,
+        MouseState mouse,
+        int viewportX,
+        int viewportY,
+        int viewportWidth,
+        int viewportHeight)
+    {
+        if (playDemoMenu is not { IsOpen: true } view)
+        {
+            return;
+        }
+        byte? answer = null;
+        if (pointer.IsPressed(true) &&
+            pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
+        {
+            // menucore.pas:571-621: a click arrives as Enter with the mouse flag.
+            if (view.PressClick(menuCanvas, column, row, new MenuClickContext()) is { } click)
+            {
+                answer = click.Value;
+            }
+        }
+        else if (MenuKeyOf(keyboard) is { } key)
+        {
+            answer = view.PressKey(menuCanvas, key.Character, key.Extended);
         }
         else
         {
-            screen.Write(
-                menuColumn + 5,
-                promptRow,
-                0,
-                15,
-                "Demo");
+            answer = view.Advance(gameTime.ElapsedGameTime.TotalMilliseconds);
         }
-        if (!demoAvailable)
+        if (answer is not { } chosen)
         {
-            screen.Write(2, 12, 4, 0, "DEMO RESOURCES NOT LOADED");
+            return;
         }
-        else if (session.Status.StartsWith(
-                     "DEMO STOPPED:",
-                     StringComparison.Ordinal))
+        if (PlayDemoMenu.ChoseDemo(chosen, view.Menu.ExtendedKey))
         {
-            screen.Write(
-                2,
-                13,
-                4,
-                0,
-                Truncate(session.Status, 36));
+            if (demoAvailable)
+            {
+                TryBeginDemo();
+            }
+            else
+            {
+                OpenPlayDemo(false);
+            }
+            return;
         }
+        // Any other answer, Play or an extended key such as Escape, goes on to the game (fixmain.pas:105 tests for 'D' only).
+        playDemoVisible = false;
+    }
+
+    /// <summary>The key MenuHorizontal would read for the keys that went down this frame, or null for none.</summary>
+    private (char Character, bool Extended)? MenuKeyOf(KeyboardState keyboard)
+    {
+        if (Pressed(keyboard, Keys.Left)) return ((char)75, true);
+        if (Pressed(keyboard, Keys.Right)) return ((char)77, true);
+        if (Pressed(keyboard, Keys.Up)) return ((char)72, true);
+        if (Pressed(keyboard, Keys.Down)) return ((char)80, true);
+        if (Pressed(keyboard, Keys.PageUp)) return ((char)73, true);
+        if (Pressed(keyboard, Keys.PageDown)) return ((char)81, true);
+        if (Pressed(keyboard, Keys.Home)) return ((char)71, true);
+        if (Pressed(keyboard, Keys.End)) return ((char)79, true);
+        if (Pressed(keyboard, Keys.Escape)) return ((char)27, false);
+        if (Pressed(keyboard, Keys.Enter)) return ((char)13, false);
+        if (Pressed(keyboard, Keys.Space)) return (' ', false);
+        for (var letter = Keys.A; letter <= Keys.Z; letter++)
+        {
+            if (Pressed(keyboard, letter)) return ((char)('A' + (letter - Keys.A)), false);
+        }
+        for (var digit = 0; digit <= 9; digit++)
+        {
+            if (Pressed(keyboard, Keys.D0 + digit) || Pressed(keyboard, Keys.NumPad0 + digit)) return ((char)('0' + digit), false);
+        }
+        return null;
     }
 
     private void DrawMainMenu(MonoGameTextScreen screen)
@@ -836,6 +918,11 @@ public sealed class MonoGameMainMenu
             choosingCharacter || confirming || enteringSaveName
             ? session.PartyPickMenuSelection
             : session.Selection;
+        if (session.Mode == StartupMenuMode.MainMenu && mainListShown)
+        {
+            // The list and the bottom line are the shared menu's, in the canvas (SharedMenuRegions).
+            return;
+        }
         for (var index = 0;
              index < session.Options.Count;
              index++)
@@ -968,6 +1055,11 @@ public sealed class MonoGameMainMenu
         DrawWindowFrame(
             spriteBatch,
             screen);
+        if (mainListShown)
+        {
+            // The list and the bottom line are the shared menu's, in the canvas (SharedMenuRegions).
+            return;
+        }
         for (var index = 0;
              index < session.DialogOptions.Count;
              index++)

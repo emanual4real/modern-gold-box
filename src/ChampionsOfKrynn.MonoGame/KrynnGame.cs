@@ -56,6 +56,13 @@ public sealed class KrynnGame : GoldBoxHost
         bool skipSaveRuleBookCheck = false)
         : base("Champions of Krynn", "champions-of-krynn", gameFont)
     {
+        // The shared menus (ModernGoldBox.Presentation.Menus) draw into a canvas; CoK's own screens draw through the text grid.
+        // Decided 2026-12-24 (user): CoK moves onto the shared menus (docs/krynn/dkk/compare/menucore.md). A menu caller draws into
+        // MenuCanvas, and the regions named by the main menu's SharedMenuRegions show over the text grid.
+        MenuLayer = new CanvasLayer();
+        MenuText = GameFont is { } font && font.Length == CanvasText.GlyphCount * CanvasText.CellSize
+            ? new CanvasText(font)
+            : null;
         this.developerUnlocked = developerUnlocked;
         this.titleMusicData = titleMusicData;
         this.soundCard = soundCard;
@@ -69,7 +76,9 @@ public sealed class KrynnGame : GoldBoxHost
             borderSymbols,
             saveDirectory,
             explorationStart?.ItemCatalog,
-            explorationStart?.CombatSprites);
+            explorationStart?.CombatSprites,
+            MenuLayer.Canvas,
+            MenuText);
         exploration = new(borderSymbols)
         {
             DeveloperShortcuts = developerUnlocked,
@@ -646,6 +655,14 @@ public sealed class KrynnGame : GoldBoxHost
             ArgumentException or
             InvalidOperationException;
 
+    /// <summary>The canvas the shared menus draw into.</summary>
+    public CanvasLayer MenuLayer { get; }
+
+    public IndexedCanvas MenuCanvas => MenuLayer.Canvas;
+
+    /// <summary>The font for the shared menus; null when the game was started without its font.</summary>
+    public CanvasText? MenuText { get; }
+
     protected override void DrawFrame(SpriteBatch spriteBatch)
     {
         try
@@ -721,6 +738,14 @@ public sealed class KrynnGame : GoldBoxHost
         try
         {
             Screen.Draw(spriteBatch);
+            if (titleSequence.Complete)
+            {
+                // The shared menus' parts of the frame, over the text grid (the rest of the canvas is not shown).
+                foreach (var (x, y, width, height) in menu.SharedMenuRegions)
+                {
+                    MenuLayer.DrawRegion(GraphicsDevice, spriteBatch, x, y, width, height);
+                }
+            }
             developerConsole?.Draw(spriteBatch, Screen);
         }
         catch (Exception exception) when (
@@ -751,6 +776,7 @@ public sealed class KrynnGame : GoldBoxHost
         titleMusic?.Dispose();
         titleMusic = null;
         Window.TextInput -= OnTextInput;
+        MenuLayer.Dispose();
         titleSequence.Dispose();
         exploration.Dispose();
         combat.Dispose();

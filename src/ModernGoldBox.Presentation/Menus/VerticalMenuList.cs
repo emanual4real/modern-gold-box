@@ -1,4 +1,4 @@
-namespace DeathKnightsOfKrynn.Core.Input;
+namespace ModernGoldBox.Presentation.Menus;
 
 /// <summary>One row of a vertical menu (Types.TMenuRow): its text and whether it is a heading that the cursor skips.</summary>
 public sealed record VerticalMenuRow(string Name, bool Heading = false);

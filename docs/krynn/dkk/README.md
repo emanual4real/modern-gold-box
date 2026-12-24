@@ -43,6 +43,7 @@ of the tool for what it does not compare.
 - [fxengine.pas rolls and DAMAGE](compare/fxengine.md)
 - [Character parts](compare/character-parts.md)
 - [The COMBAT command](compare/combat-flow.md)
+- [menucore.pas](compare/menucore.md): the shared menus (slice 1 of the shared screens)
 
 Each comparison ends with a **Decisions** list, to record which game's rule the port uses (CoK, DKK or both)
 and whether to keep or fix each source defect.

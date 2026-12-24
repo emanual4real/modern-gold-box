@@ -208,8 +208,7 @@ public sealed class StartupMenuSession
                     .ToArray(),
             StartupMenuMode.ChooseSavedCharacter => savedCharacterLabels
                 .Select((label, index) =>
-                    addedSavedCharacters.Contains(
-                        savedCharacters[index])
+                    IsSavedCharacterAdded(index)
                         ? $"* {label}"
                         : label)
                 .ToArray(),
@@ -1127,10 +1126,25 @@ public sealed class StartupMenuSession
         }
     }
 
+    /// <summary>
+    /// True for a saved character marked with '*': one added in this menu, or one already in the party.
+    /// </summary>
+    // PORT DEFECT: saveload.pas:LoadCharlist (CoK 155-160, DKK 131-140) leaves a character already in the party out of the list, and
+    // chargen.pas:1193-1200 marks only the characters added in this menu. The port follows DKK's port (user request, 2026-12-23, see
+    // CampParty.AddCharacterFlow): it lists a character already in the party, marked, so it cannot be added again. The match is by name,
+    // the only thing the list knows of a character before it is read; DKK's also compares the creature id.
+    private bool IsSavedCharacterAdded(int index) =>
+        addedSavedCharacters.Contains(savedCharacters[index]) ||
+        Party.Members.Any(member =>
+            string.Equals(
+                member.Identity.Name,
+                savedCharacterLabels[index],
+                StringComparison.Ordinal));
+
     private void AddSavedCharacter()
     {
         var stem = savedCharacters[Selection];
-        if (addedSavedCharacters.Contains(stem))
+        if (IsSavedCharacterAdded(Selection))
         {
             return;
         }

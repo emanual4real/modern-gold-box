@@ -36,6 +36,9 @@ internal sealed class MonoGameStatusToast
         }
     }
 
+    /// <summary>True while the text is on the bottom line.</summary>
+    public bool IsShowing => pause.IsWaiting && text.Length > 0;
+
     public void Reset()
     {
         pause.Cancel();

@@ -1859,45 +1859,10 @@ public sealed class MonoGameExploration
             return;
         }
 
-        // Demonstration scaffolding for maps without wall sets (the
-        // synthetic map): the walls as text in the 11x11 inset.
-        const int left = ViewInsetColumn;
-        const int top = ViewInsetRow;
-        const int size = AutomapWindow.Size;
-        for (var row = top; row < top + size; row++)
-        {
-            if (view.LeftWall != 0)
-            {
-                screen.Write(left, row, 7, 0, "#");
-            }
-            if (view.RightWall != 0)
-            {
-                screen.Write(left + size - 1, row, 7, 0, "#");
-            }
-        }
-        if (view.FrontDistance >= 3)
-        {
-            return;
-        }
-        // Distance 0, 1, 2: a 9, 5 or 1 cell square, centred.
-        var width = 9 - 4 * view.FrontDistance;
-        var start = (size - width) / 2;
-        var wallColor = view.FrontWall switch
-        {
-            1 => (byte)7,
-            2 => (byte)6,
-            _ => (byte)12,
-        };
-        var wallLine = new string('#', width);
-        for (var row = 0; row < width; row++)
-        {
-            screen.Write(
-                left + start,
-                top + start + row,
-                wallColor,
-                0,
-                wallLine);
-        }
+        // SOURCE DEFECT (C# requirement): view3d.pas:Display3DMapView (275-) draws the backdrop and then walls from the symbols of the
+        // wall-set slots, which a script fills with LoadWallSet (view3d.pas:56). Before the script has loaded them (the first screen of
+        // the opening script) the slots hold whatever the game left in memory, which C# cannot read; the port draws the backdrop only.
+        // This replaces demonstration scaffolding (2026-12-19) that wrote '#' characters in the 3D window, which the original never shows.
     }
 
     private bool DrawWallArtwork(

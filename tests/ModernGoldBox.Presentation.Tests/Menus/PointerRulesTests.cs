@@ -1,7 +1,6 @@
-using DeathKnightsOfKrynn.Core.Input;
-using Xunit;
+using ModernGoldBox.Presentation.Menus;
 
-namespace DeathKnightsOfKrynn.Formats.Tests;
+namespace ModernGoldBox.Presentation.Tests.Menus;
 
 // Expectations come from mouse.pas (DKK) MouseDirection 115 and joystick.pas JoyZone 61, GetJoystick 113.
 public sealed class PointerRulesTests

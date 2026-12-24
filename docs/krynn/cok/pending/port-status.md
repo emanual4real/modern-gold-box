@@ -47,10 +47,12 @@ Play / Demo prompt on row 24, and the main menu list (`MonoGameMainMenu.Update`,
 keys only: character creation (race, class, alignment and the rest), the party and save menus, the character sheet, the camp, shop and
 temple menus (`temple.md` notes it), the map menu (`pending/ecl-map.md`) and combat.
 
-- The original's click rules are `menucore.pas` (MenuHorizontal and MenuVertical's mouse branches). DKK has them ported as
-  `DeathKnightsOfKrynn.Core.Input.MenuClickRules`, used by its shared menu views.
-- Plan: compare CoK's `menucore.pas` with DKK's; where the rules match, move `MenuClickRules` into `Krynn.Core` and wire each CoK menu
-  session to it, one menu at a time.
+- The original's click rules are `menucore.pas` (MenuHorizontal and MenuVertical's mouse branches). DKK's port of them is now the
+  shared menu code in `ModernGoldBox.Presentation.Menus` (`MenuClickRules`, `HorizontalMenuView`, `VerticalMenuView`; moved
+  2026-12-24, slice 1 of the shared screens in `docs/PLAN.md`).
+- Plan (2026-12-24): CoK moves onto the shared menus one caller at a time, once the decisions in
+  [`docs/krynn/dkk/compare/menucore.md`](../../dkk/compare/menucore.md) are made (MC-4 is the mouse on every menu). CoK first needs
+  an `IndexedCanvas` for its menu rows.
 - Initialize Mouse/Joystick (TODO, user, 2026-12-23): the party menu's choice to turn the mouse on and off, as DKK now has it
   (`CampMenu.MouseJoystickFlow`, from DKK `chargen.pas:2005-2147`). CoK's routine is `chargen.pas:104` `InitMouseJoystick`, deferred
   2026-12-20 in the mapping CSV; compare it with DKK's before sharing anything. The joystick stays out, as in DKK (D7).

@@ -1,3 +1,4 @@
+using ModernGoldBox.Presentation.Menus;
 using DeathKnightsOfKrynn.Core.Audio;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Formats.Scripting;
@@ -162,7 +163,7 @@ public sealed class CombatCuePlayer(CanvasText text, PartyPanel panel, CombatVie
             {
                 CanvasText.ClearRect(canvas, PanelColumn, cue.Row, LastColumn, LastRow);
             }
-            panel.DisplayCreatureName(canvas, creature.Character, PanelColumn, cue.Row, false, DeathKnightsOfKrynn.Core.Input.InterfaceState.InCombat);
+            panel.DisplayCreatureName(canvas, creature.Character, PanelColumn, cue.Row, false, ModernGoldBox.Presentation.Menus.InterfaceState.InCombat);
             window.Print(canvas, PanelColumn, cue.Row + 1, LastColumn, cue.LastRow, LightGreen, 0, true, cue.Text);
             messageUp = true;
         }

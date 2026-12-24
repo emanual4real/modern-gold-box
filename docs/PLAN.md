@@ -59,6 +59,7 @@ is new.
 | 2026-12-23 | DKK no longer references CoK: the CoK character import moved to the bridge `ModernGoldBox.Import`, which the host hands DKK as an `IForeignPartyImporter`. `ProjectReferenceRulesTests` guards the layer rules. DKK's unit tests still build characters through the bridge (a test-only exception) |
 | 2026-12-23 | The name tables both games shared (classes, races, alignments, genders, the alignment choices, the item class-mask bits) are one copy in `Krynn.Core.Characters.KrynnNames`; the 18th class name stays per game ("0 Level" in DKK). The class alignment table is DKK's for both games (user override): CoK's Thief, Cleric/Thief, Fighter/Thief, Fighter/Mage/Thief and Mage/Thief may now also be Chaotic Neutral |
 | 2026-12-23 | `CarryingRules` and `PlacementSearch` stay in `ModernGoldBox.Core`: the user expects the same rules in all Gold Box games |
+| 2026-12-24 | Shared screens, tested once: the menus, the main (party) menu, camp and combat become shared code that each game configures, so a feature is written, unit-tested and accepted once. Built from DKK's screens (the newer game); CoK moves onto them as well, system by system. Order: menu widgets, main menu, camp, combat. Acceptance: see "Shared screens" and "Status values". Plan below |
 
 Where DKK differs from CoK, DKK's behavior is the proposed default and the user
 decides. Record each answer in the Decisions list of the matching
@@ -120,6 +121,59 @@ question below.
       checked by eye since.
 - [ ] Move further parts of `ChampionsOfKrynn.MonoGame` and `.Presentation` to
       shared projects as phase 3 shows DKK needs them.
+- [ ] Shared screens (decided 2026-12-24); see "Shared screens" below.
+
+### Shared screens (decided 2026-12-24)
+
+More Gold Box games are coming, so each screen is written and tested once and each game supplies only its data, rules and
+overrides.
+
+Where the code goes, following the layer rules in CLAUDE.md:
+
+| Project | Holds |
+|---|---|
+| `ModernGoldBox.Presentation` | Menu widgets, message window, party list, the generic main menu, camp and combat screens |
+| `Krynn.Presentation` (new when first needed) | Krynn-only rows and screens: Knight Change Order, the moon and robe displays, the deities |
+| `<Game>.Presentation` | That game's captions, word tables, policies and overrides only |
+| `ModernGoldBox.Presentation.Testing` (new when first needed) | A synthetic test game (party, roster) for the shared screens' tests |
+
+A shared screen never names a game's character type. It reaches the party through small interfaces (`IPartyMember`, `IPartyState`),
+as the shared rules do (`ISavingThrower`, `IMoneyHolder`), and the per-game choices through a policy (`IMainMenuPolicy`,
+`ICampPolicy`, `ICombatPolicy`) registered in `GameServices`. The default is DKK's; a game registers an override. Each CoK
+difference is described and decided by the user before CoK changes (CLAUDE.md).
+
+Tests:
+
+- Shared behavior is tested once, in `ModernGoldBox.Presentation.Tests` (or `Krynn.Presentation.Tests`), against the synthetic game,
+  with expectations from the Pascal. A test moves with its code and is not copied into each game.
+- Each game tests only what it supplies: one test per policy difference, and one composition test per screen showing that the game
+  module builds the shared screen with its policy.
+- Acceptance: see "Status values".
+
+Slices, each one compared, moved, CoK moved onto it, tests green and the tracker run:
+
+1. Menu widgets. Comparison: [krynn/dkk/compare/menucore.md](./krynn/dkk/compare/menucore.md).
+   - [x] DKK's menus moved to `ModernGoldBox.Presentation.Menus` with their tests, behavior unchanged (2026-12-24).
+   - [x] `NoKrynnConceptsTests` covers `ModernGoldBox.Presentation` too (2026-12-24).
+   - [x] The user decided MC-1 to MC-8 (CoK's menu differences): DKK's behavior for all, and the Prev fix for both games (2026-12-24).
+   - [x] CoK hosts an `IndexedCanvas` for its menu rows: `ModernGoldBox.MonoGame.CanvasLayer`, shown over the text grid by `KrynnGame` (2026-12-24).
+   - [x] CoK's Play / Demo prompt is the shared menu (`PlayDemoMenu`; `PlayDemoPromptSession` removed) (2026-12-24).
+         Accepted by the user by eye on 2026-12-24.
+   - [x] CoK's party menu list ("Choose a FUNCTION") is the shared vertical menu (`StartupMenuList`) (2026-12-24); checked by eye by the user on 2026-12-24 after two fixes (the window frame's bottom edge; the `#` placeholders in the 3D window on the opening script's first screen, which were old scaffolding in `MonoGameExploration.DrawViewport`). 
+   - [x] CoK's "Add a character" list is the shared vertical menu too (`StartupMenuList.AddCharacter`; it gains Next and Prev for
+         long lists, which the source has and the port lacked) (2026-12-24); a character already in the party is listed with `*` and cannot be added
+         again, as DKK does (user, 2026-12-24; the sources leave such a character out of the list); not yet checked by eye. The other `StartupMenuSession` modes
+         (the other character lists, confirmations, save slots, character creation, view and modify) still draw through the text grid.
+   - [ ] CoK's menus (`HorizontalMenuSession`, `VerticalMenuSession`, `LabeledVerticalMenu`, `MenuHorizontalInput`) are replaced
+         by the shared ones, one caller at a time.
+2. Main (party) menu: DKK's `CampMenu` party part (`chargen.pas:MainMenu`) as a shared `PartyMenu` over `IPartyState`, with each
+   game's rows. Replaces CoK's `StartupMenuSession` and most of `MonoGameMainMenu`. Comparison `compare/chargen.md` to be written.
+3. Camp: DKK's camp menus with an `ICampPolicy` for the differences in [compare/camp.md](./krynn/dkk/compare/camp.md). Replaces
+   CoK's `CampScreenSession` and `MonoGameCamp`.
+4. Combat: after DKK combat is accepted; planned when it starts.
+
+Later games: *The Dark Queen of Krynn* and *Pool of Radiance* are C sources, not Pascal; the comparison step applies in the same way.
+A game with no Krynn layer uses the `ModernGoldBox.Presentation` screens only.
 
 ### 3. First playable slice
 
@@ -298,6 +352,10 @@ Decided 2026-12-23 (user, G6): Verified is given by system. When the user accept
 is never Verified from unit tests alone, and Partial rows stay Partial. A reproducible reference observation from the original game
 also counts, for the routines it covers.
 | Intentionally deferred / Not applicable | The reason is recorded. |
+
+Decided 2026-12-24 (user): a shared screen is accepted once. When the user accepts it in one game, its routines become Verified in
+every game that uses it without an override. Each other game then needs a short smoke checklist for that screen in its acceptance
+document (open the screen, pick each row once, leave it), and a full check of its own overrides and data.
 
 Scaffolding, a matching name, and tests that only restate the C# do not justify
 **Implemented**.

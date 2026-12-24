@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ModernGoldBox.Core\ModernGoldBox.Core.csproj" />
+    <ProjectReference Include="..\..\src\ModernGoldBox.Presentation\ModernGoldBox.Presentation.csproj" />
   </ItemGroup>
 
 </Project>

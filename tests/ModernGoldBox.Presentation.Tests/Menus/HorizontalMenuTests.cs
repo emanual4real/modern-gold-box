@@ -1,7 +1,6 @@
-using DeathKnightsOfKrynn.Core.Input;
-using Xunit;
+using ModernGoldBox.Presentation.Menus;
 
-namespace DeathKnightsOfKrynn.Formats.Tests;
+namespace ModernGoldBox.Presentation.Tests.Menus;
 
 // Expectations come from menucore.pas (DKK) MenuHorizontal 40-, NormalizeMenu 446, BuildSpans 161, MoveLeft 408, MoveRight 419,
 // MoveVertical 430 and MapMenuKey 485.
