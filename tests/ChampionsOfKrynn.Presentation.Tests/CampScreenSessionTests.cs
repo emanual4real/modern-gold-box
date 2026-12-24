@@ -1326,6 +1326,39 @@ public sealed class CampScreenSessionTests
                 slot => slot?.Spell == new SpellId(SpellKind.BlessCleric)));
     }
 
+    // CoK camp.pas:297 and DKK camp.pas:285 SpellMenu(0, 1): the memorized spells under "Choose Spell:" with the word Cast.
+    [Fact]
+    public void TheSharedCastListChoosesAndLeaves()
+    {
+        var caster = CreateCharacter(1, "Cleric", CharacterClass.Cleric);
+        caster.Progression.SetClassLevel(0, 1);
+        caster.Abilities[Ability.Wisdom] = new(10, 10);
+        caster.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
+        var target = CreateCharacter(2, "Target");
+        target.MaximumHitPoints = 10;
+        target.CurrentHitPoints = 1;
+        var screen = new CampScreenSession(new CampSession(new Party([caster, target])), new FixedRandom());
+        screen.MoveSelection(2);
+        screen.Activate();
+        screen.Activate();
+
+        var list = screen.SharedSpells!;
+        Assert.Equal("Choose Spell:", list.Query);
+        Assert.Equal("Cast", list.Word);
+        Assert.Equal(22, list.BottomRow);
+        var line = list.Rows.ToList().FindIndex(row => !row.Heading);
+
+        screen.ChooseSharedSpell(line, 0);
+
+        Assert.Equal(CampScreenMode.CastTarget, screen.Mode);
+        screen.Cancel();
+        Assert.Equal(CampScreenMode.CastSpell, screen.Mode);
+        var again = screen.SharedSpells!;
+        screen.LeaveSharedSpellList(line, 0);
+        Assert.Equal(CampScreenMode.Magic, screen.Mode);
+        Assert.NotNull(again);
+    }
+
     [Fact]
     public void CastSpellMenuUsesTitleInsetAndSpellsInMemoryTitle()
     {

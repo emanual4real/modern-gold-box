@@ -774,6 +774,17 @@ public sealed class CampScreenSession
                     menu.Selection,
                     menu.FirstVisible);
             }
+            if (Mode == CampScreenMode.CastSpell && itemUseView is null && castMenu is { } cast)
+            {
+                // SpellMenu(0, 1) (CoK camp.pas:297, DKK 285): the memorized spells under "Choose Spell:" and the word Cast.
+                return new SharedSpellList(
+                    cast.Members.Select(member => (member.Text, member.IsLabel)).ToArray(),
+                    22,
+                    "Choose Spell:",
+                    "Cast",
+                    cast.Selection,
+                    cast.FirstVisible);
+            }
             if (Mode is CampScreenMode.ScribePendingConfirm or CampScreenMode.ScribeConfirm && pendingListShown && spellRows.Count > 0)
             {
                 // SpellMenu(6, 0) (DKK camp.pas:505, 558): the list with no words but Next, Prev and Exit; the question follows.
@@ -817,6 +828,15 @@ public sealed class CampScreenSession
     /// <summary>The shared Memorize list chose a spell: the same as Memorize on that line.</summary>
     public void ChooseSharedSpell(int member, int firstVisible)
     {
+        if (Mode == CampScreenMode.CastSpell && castMenu is { } castList)
+        {
+            castList.Restore(member, firstVisible);
+            Selection = CastSpellIndex(castList.Selection);
+            castCommands = new HorizontalMenuSession(castList.CommandText);
+            castCommands.Select(0);
+            Activate();
+            return;
+        }
         if (spellMenu is not { } menu)
         {
             return;
@@ -831,6 +851,14 @@ public sealed class CampScreenSession
     /// <summary>The shared Memorize list was left (Exit or Escape).</summary>
     public void LeaveSharedSpellList(int member, int firstVisible)
     {
+        if (Mode == CampScreenMode.CastSpell && castMenu is { } castList)
+        {
+            castList.Restore(member, firstVisible);
+            castCommands = new HorizontalMenuSession(castList.CommandText);
+            castCommands.Select(castCommands.Options.Count - 1);
+            Activate();
+            return;
+        }
         if (spellMenu is not { } menu)
         {
             return;

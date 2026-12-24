@@ -262,7 +262,7 @@ internal sealed class MonoGameCampMenus
                 {
                     session.LeaveDisplay();
                 }
-                else if (session.Mode is CampScreenMode.Memorize or CampScreenMode.Scribe)
+                else if (session.Mode is CampScreenMode.Memorize or CampScreenMode.Scribe or CampScreenMode.CastSpell)
                 {
                     if (ended.Row is { } chosenRow)
                     {

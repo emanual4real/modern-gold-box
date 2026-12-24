@@ -802,7 +802,7 @@ public sealed class MonoGameCamp
                  CampScreenMode.CastCombatOnly)
         {
             // SpellMenu's list stays up under the combat-only prompt.
-            if (session.CastMenu is { } castMenu)
+            if (session.CastMenu is { } castMenu && !alter.SpellListShown)
             {
                 MonoGameMainMenu.DrawSpellList(screen, castMenu);
             }
