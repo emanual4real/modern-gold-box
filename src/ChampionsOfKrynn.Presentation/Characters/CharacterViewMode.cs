@@ -10,4 +10,5 @@ public enum CharacterViewMode
     MoneyTypes,
     MoneyAmount,
     Confirmation,
+    HealTarget,
 }

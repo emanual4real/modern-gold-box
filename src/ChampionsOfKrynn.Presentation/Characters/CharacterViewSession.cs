@@ -135,6 +135,10 @@ public sealed class CharacterViewSession
         party.Members.Count > Selection
             ? party.Members[Selection]
             : selectedTarget;
+    public Character? CurrentHealTarget =>
+        Mode == CharacterViewMode.HealTarget && party.Members.Count > Selection
+            ? party.Members[Selection]
+            : null;
     public IReadOnlyList<string> ItemRows =>
         Character.Inventory
             .Select(ItemLabel)
@@ -213,7 +217,7 @@ public sealed class CharacterViewSession
         CharacterViewMode.Spells =>
             spellCommands?.Options.Select(option => option.Text).ToArray() ??
             [],
-        CharacterViewMode.ItemTarget =>
+        CharacterViewMode.ItemTarget or CharacterViewMode.HealTarget =>
             party.Members
                 .Select(member => member.Identity.Name)
                 .ToArray(),
@@ -235,6 +239,7 @@ public sealed class CharacterViewSession
         // character's possessive name.
         CharacterViewMode.Spells => "Spells in Memory",
         CharacterViewMode.ItemTarget => "TRADE WITH WHOM?",
+        CharacterViewMode.HealTarget => "HEAL WHOM?",
         CharacterViewMode.MoneyTarget => "TRADE TO?",
         CharacterViewMode.MoneyTypes => "SELECT TYPE OF COIN",
         CharacterViewMode.MoneyAmount => moneyOperation switch
@@ -275,6 +280,7 @@ public sealed class CharacterViewSession
                 MoveItemActionSelection(amount);
                 return;
             case CharacterViewMode.ItemTarget or
+                CharacterViewMode.HealTarget or
                 CharacterViewMode.MoneyTarget or
                 CharacterViewMode.MoneyTypes:
                 MoveMoneyActionSelection(amount);
@@ -333,7 +339,8 @@ public sealed class CharacterViewSession
     {
         if (Mode is not CharacterViewMode.MoneyTarget and not
                 CharacterViewMode.MoneyTypes and not
-                CharacterViewMode.ItemTarget)
+                CharacterViewMode.ItemTarget and not
+                CharacterViewMode.HealTarget)
         {
             return;
         }
@@ -401,6 +408,16 @@ public sealed class CharacterViewSession
                     MoneyActionSelection = 0;
                 }
                 return;
+            case CharacterViewMode.HealTarget:
+                if (MoneyActionSelection == 0)
+                {
+                    SelectHealTarget();
+                }
+                else
+                {
+                    ReturnToSheet();
+                }
+                return;
             case CharacterViewMode.MoneyTarget:
                 if (MoneyActionSelection == 0)
                 {
@@ -452,7 +469,7 @@ public sealed class CharacterViewSession
                 CharacterViewMode.Items,
             CharacterViewMode.ItemTarget =>
                 CharacterViewMode.Items,
-            CharacterViewMode.MoneyTarget =>
+            CharacterViewMode.MoneyTarget or CharacterViewMode.HealTarget =>
                 CharacterViewMode.Sheet,
             CharacterViewMode.MoneyTypes =>
                 moneyOperation == MoneyOperation.Trade
@@ -516,6 +533,20 @@ public sealed class CharacterViewSession
             {
                 MoneyActionSelection = 0;
                 SelectMoneyTarget();
+            }
+            else if (normalized == 'E')
+            {
+                ReturnToSheet();
+            }
+            return;
+        }
+        if (Mode == CharacterViewMode.HealTarget)
+        {
+            var normalized = char.ToUpperInvariant(value);
+            if (normalized == 'S')
+            {
+                MoneyActionSelection = 0;
+                SelectHealTarget();
             }
             else if (normalized == 'E')
             {
@@ -626,6 +657,9 @@ public sealed class CharacterViewSession
                 Mode = CharacterViewMode.MoneyTypes;
                 MoneyActionSelection = 0;
                 break;
+            case "Heal":
+                BeginHeal();
+                return;
             case "Exit":
                 ExitRequested = true;
                 return;
@@ -638,16 +672,39 @@ public sealed class CharacterViewSession
     }
 
     /// <summary>What the sheet's bottom line offers (viewchar.pas:ViewCharMenu), for the shared menu.</summary>
-    // Unimplemented: Heal and Cure (a Paladin's Lay on Hands and cure disease). The CoK source's CanHeal and CanCure are stubs that return
-    // False (viewchar.pas:1155-1191); the user decided on DKK's behavior (compare/viewchar.md VC-1, 2026-12-24), which is not built yet.
+    // DECIDED (user, 2026-12-24): Heal (Lay on Hands) as DKK; the CoK source's CanHeal and CanCure are stubs (viewchar.pas:1155-1191).
+    // Unimplemented: Cure; CoK's character record has no cure ability (see PaladinCharacterService.CanCure).
     public ViewCharacterOffer SheetOffer => new(
         HasItems: Character.Inventory.Count > 0,
         HasSpells: Character.Spells.Memorized.Any(slot => slot is not null),
         HasMoney: AvailableMoneyTypes().Count > 0,
         MayTrade: CanTrade,
         InVault: false,
-        CanHeal: false,
-        CanCure: false);
+        CanHeal: PaladinCharacterService.CanHeal(Character, inCombat),
+        CanCure: PaladinCharacterService.CanCure(Character));
+
+    /// <summary>The Heal word of the sheet's menu: DKK viewchar.pas:PaladinLayOnHands asks "Heal whom?" over the party.</summary>
+    public void BeginHeal()
+    {
+        if (!PaladinCharacterService.CanHeal(Character, inCombat))
+        {
+            return;
+        }
+        Mode = CharacterViewMode.HealTarget;
+        Selection = 0;
+        MoneyActionSelection = 0;
+        Status = string.Empty;
+    }
+
+    private void SelectHealTarget()
+    {
+        var target = party.Members[Selection];
+        var healed = PaladinCharacterService.LayOnHands(Character, target);
+        Mode = CharacterViewMode.Sheet;
+        Selection = 0;
+        MoneyActionSelection = 0;
+        Status = healed ? $"{target.Identity.Name} feels better" : $"{target.Identity.Name} is unaffected";
+    }
 
     private IReadOnlyList<string> SheetOptions()
     {
@@ -667,6 +724,10 @@ public sealed class CharacterViewSession
         if (AvailableMoneyTypes().Count > 0)
         {
             options.Add("Drop");
+        }
+        if (PaladinCharacterService.CanHeal(Character, inCombat))
+        {
+            options.Add("Heal");
         }
         options.Add("Exit");
         return options;

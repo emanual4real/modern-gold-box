@@ -1951,7 +1951,8 @@ public sealed class MonoGameMainMenu
             return;
         }
         if (view.Mode is CharacterViewMode.ItemTarget or
-            CharacterViewMode.MoneyTarget)
+            CharacterViewMode.MoneyTarget or
+            CharacterViewMode.HealTarget)
         {
             frameRenderer.DrawWindowFrame(
                 spriteBatch,
@@ -1964,11 +1965,15 @@ public sealed class MonoGameMainMenu
                 party,
                 view.Mode == CharacterViewMode.ItemTarget
                     ? view.CurrentItemTarget
-                    : view.CurrentMoneyTarget,
+                    : view.Mode == CharacterViewMode.HealTarget
+                        ? view.CurrentHealTarget
+                        : view.CurrentMoneyTarget,
                 baseItems: baseItems);
             var query = view.Mode == CharacterViewMode.ItemTarget
                 ? "Trade with Whom? "
-                : "Trade to? ";
+                : view.Mode == CharacterViewMode.HealTarget
+                    ? "Heal whom? "
+                    : "Trade to? ";
             screen.Write(
                 0,
                 24,

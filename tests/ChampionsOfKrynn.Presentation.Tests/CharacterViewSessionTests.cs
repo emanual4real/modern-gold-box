@@ -519,6 +519,34 @@ public sealed class CharacterViewSessionTests
         Assert.Single(second.Inventory);
     }
 
+    // DECIDED (user, 2026-12-24): a Paladin's Heal (DKK viewchar.pas:1200-1218) on CoK's sheet.
+    [Fact]
+    public void APaladinCanLayOnHandsFromTheSheet()
+    {
+        var paladin = new Character(
+            new(new(1), "Tiba", Race.Human, CharacterClass.Paladin, 0, 0),
+            new(),
+            new());
+        paladin.Progression.SetClassLevel(3, 4);
+        paladin.MaximumHitPoints = 40;
+        paladin.CurrentHitPoints = 10;
+        var session = new CharacterViewSession(new Party([paladin]), paladin);
+
+        Assert.Contains("Heal", session.Options);
+        while (session.Options[session.Selection] != "Heal")
+        {
+            session.MoveSelection(1);
+        }
+        session.Activate();
+        Assert.Equal(CharacterViewMode.HealTarget, session.Mode);
+        session.Activate();
+
+        Assert.Equal(CharacterViewMode.Sheet, session.Mode);
+        Assert.Equal(18, paladin.CurrentHitPoints);
+        Assert.Equal("Tiba feels better", session.Status);
+        Assert.DoesNotContain("Heal", session.Options);
+    }
+
     // The shared sheet's contents come from CoK's sheet model: ability labels, the exceptional strength of an 18, the star for a change.
     [Fact]
     public void TheSharedSheetContentsFollowTheCharacterSheet()
