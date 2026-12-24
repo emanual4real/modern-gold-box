@@ -620,6 +620,11 @@ public sealed class MonoGameCamp
         {
             return;
         }
+        if (alter.IsShown)
+        {
+            // The shared menus take their keys themselves.
+            return;
+        }
         var before = session.Mode;
         session.Type(args.Character);
         if (session.Mode != before)

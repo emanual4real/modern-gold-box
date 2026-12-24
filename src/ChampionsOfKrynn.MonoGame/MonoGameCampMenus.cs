@@ -42,6 +42,7 @@ internal sealed class MonoGameCampMenus
         Magic,
         Alter,
         YesNo,
+        Target,
         Display,
         Spells,
     }
@@ -71,7 +72,7 @@ internal sealed class MonoGameCampMenus
                 (CanvasText.CellSize, 4 * CanvasText.CellSize, 38 * CanvasText.CellSize, 19 * CanvasText.CellSize, false),
                 (0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false),
             ]
-            : kind is Kind.Commands or Kind.Magic or Kind.YesNo
+            : kind is Kind.Commands or Kind.Magic or Kind.YesNo or Kind.Target
             ? [(0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false)]
             :
             [
@@ -100,6 +101,8 @@ internal sealed class MonoGameCampMenus
                     ? Kind.Spells
                 : session.Mode == CampScreenMode.Display && session.CastMessages.Count == 0
                     ? Kind.Display
+                : session.SharedTarget && session.CastMessages.Count == 0
+                    ? Kind.Target
                 : session.SharedQuestion is not null &&
                   session.SaveMessage is null &&
                   session.CastMessages.Count == 0
@@ -183,6 +186,9 @@ internal sealed class MonoGameCampMenus
                         canvas, "", "", session.DisplayRows.Select(row => new VerticalMenuRow(row.Text, row.Heading)).ToArray(),
                         1, 4, 38, 22, true, -1, 0, session.Selection, true);
                     break;
+                case Kind.Target:
+                    OpenTarget(canvas);
+                    break;
                 case Kind.YesNo:
                     // camp.pas:803 and 1342, DKK's wording (compare/camp.md CA-10); the source's questions are 'Quit TO DOS ' and
                     // 'Drop from party? '. The default is No (menucore.pas:747).
@@ -204,6 +210,13 @@ internal sealed class MonoGameCampMenus
             open = true;
         }
         return true;
+    }
+
+    private void OpenTarget(IndexedCanvas canvas)
+    {
+        view!.Menu.EnableChoices(1);
+        view.Menu.SelectedChoice = 1;
+        view.Open(canvas, CampScreenSession.SharedCastTargetQuery, "Select", true);
     }
 
     private static string SpellSignature(CampScreenSession session) =>
@@ -310,6 +323,33 @@ internal sealed class MonoGameCampMenus
             }
             Close();
             session.ChooseYesNo(chosen == 0);
+            return;
+        }
+        if (kind == Kind.Target)
+        {
+            // charhlp.pas:1685-1713 (DKK): Escape casts nothing, Down and Up move the highlight round the party and ask again.
+            if (!view.Menu.ExtendedKey)
+            {
+                Close();
+                session.ChooseCastTarget(true);
+            }
+            else if (chosen == 27)
+            {
+                Close();
+                session.ChooseCastTarget(false);
+            }
+            else
+            {
+                if (chosen == 80)
+                {
+                    session.MoveSelection(1);
+                }
+                else if (chosen == 72)
+                {
+                    session.MoveSelection(-1);
+                }
+                OpenTarget(canvas);
+            }
             return;
         }
         if (kind == Kind.Commands)

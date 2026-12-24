@@ -1036,10 +1036,28 @@ public sealed class CampScreenSession
     /// </summary>
     public const string CastTargetQuery = "Cast Spell on whom ";
 
+    /// <summary>The shared picker's prompt (DKK charhlp.pas; GDConsts.spellTargetPrompt), for the camp's own Cast.</summary>
+    public const string SharedCastTargetQuery = "cast spell on whom ";
+
     public static IReadOnlyList<string> CastTargetActions { get; } =
         ["Select", "Exit"];
 
     public int CastTargetActionSelection => castTargetActionSelection;
+
+    /// <summary>
+    /// True while the camp's own Cast target picker is up and the shared horizontal menu shows it: SelectChar's prompt
+    /// and the one word Select.
+    /// DECIDED (user, 2026-12-24): DKK's picker for both games (CoK charhlp.pas:1704 'Select Exit' and 'Cast Spell on whom';
+    /// DKK charhlp.pas:1668-1704, one word and 'cast spell on whom'; Escape cancels).
+    /// </summary>
+    public bool SharedTarget => Mode == CampScreenMode.CastTarget && itemUseView is null;
+
+    /// <summary>The shared target menu's answer: Select casts on the highlighted member, Escape (or Exit) casts nothing.</summary>
+    public void ChooseCastTarget(bool select)
+    {
+        castTargetActionSelection = select ? 0 : 1;
+        Activate();
+    }
 
     /// <summary>
     /// The party member SelectChar highlights in the roster
