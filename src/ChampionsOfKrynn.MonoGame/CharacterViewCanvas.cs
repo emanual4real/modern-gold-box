@@ -152,7 +152,7 @@ internal sealed class CharacterViewCanvas(
             {
                 CharacterViewMode.ItemTarget => "Trade with Whom?",
                 CharacterViewMode.HealTarget => "Heal whom?",
-                _ => "Trade to?",
+                _ => "trade to?",
             };
             targetPrompt ??= new PartyTargetPrompt(text!);
             if (!targetShown || !targetPrompt.IsOpen || targetQuery != query)

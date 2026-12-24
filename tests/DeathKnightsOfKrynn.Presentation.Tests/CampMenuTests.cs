@@ -921,6 +921,23 @@ public sealed class CampMenuTests
         Assert.False(passed);
     }
 
+    // DECIDED (user, 2026-12-24, CA-22): Escape abandons the check and the save, as CoK's port does; the source submits it as a try.
+    [Fact]
+    public void EscapeAbandonsTheRuleBookCheck()
+    {
+        var (menu, canvas) = Open();
+        bool? passed = null;
+        var abandoned = false;
+        menu.StartRuleBook(canvas, new FixedRandom(), (_, result) => passed = result, _ => abandoned = true);
+
+        menu.PressKey(canvas, '\u001b', false);
+        Assert.True(menu.RedrawRequested);
+        menu.InterfaceRedrawn(canvas);
+
+        Assert.True(abandoned);
+        Assert.Null(passed);
+    }
+
     private static State CampingTwo()
     {
         var state = Camping();

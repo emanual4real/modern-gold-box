@@ -11,14 +11,19 @@ public sealed partial class CampMenu
     private const byte Yellow14 = 14;
     private RuleBookSession? ruleBook;
     private Action<IndexedCanvas, bool>? ruleBookDone;
+    private Action<IndexedCanvas>? ruleBookAbandoned;
     private StringPrompt? ruleBookReply;
 
     /// <summary>
     /// camp.pas:1332-1336: the question every tenth save. <paramref name="done"/> is told whether the word was given; after a pass the
     /// interface is drawn again first (camp.pas:1335), after three misses it is told at once (the source leaves the game).
     /// </summary>
-    public void StartRuleBook(IndexedCanvas canvas, IRandom random, Action<IndexedCanvas, bool> done)
+    // DECIDED (user, 2026-12-24, compare/camp.md CA-22): Escape at the question abandons the check and the save in both games, as CoK's port
+    // did since 2026-12-18; the source (textrend.pas ReadString) submits what was typed as a try. <paramref name="abandoned"/> is told after the
+    // interface is drawn again; without it Escape is a try, as the source has it.
+    public void StartRuleBook(IndexedCanvas canvas, IRandom random, Action<IndexedCanvas, bool> done, Action<IndexedCanvas>? abandoned = null)
     {
+        ruleBookAbandoned = abandoned;
         ruleBook = new RuleBookSession(random);
         ruleBookDone = done;
         ruleBookReply = new StringPrompt(text);
@@ -38,6 +43,17 @@ public sealed partial class CampMenu
 
     private void RuleBookKey(IndexedCanvas canvas, char key, bool extended)
     {
+        if (key == '\u001b' && !extended && ruleBookAbandoned is { } abandoned)
+        {
+            ruleBook = null;
+            ruleBookDone = null;
+            ruleBookAbandoned = null;
+            RedrawRequested = true;
+            afterRedraw = abandoned;
+            mode = Mode.Pause;
+            return;
+        }
+
         if (ruleBookReply!.PressKey(canvas, key, extended) is not { } reply)
         {
             return;

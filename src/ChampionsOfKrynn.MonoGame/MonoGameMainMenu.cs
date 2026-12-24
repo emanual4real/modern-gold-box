@@ -1914,7 +1914,7 @@ public sealed class MonoGameMainMenu
                 ? "Trade with Whom? "
                 : view.Mode == CharacterViewMode.HealTarget
                     ? "Heal whom? "
-                    : "Trade to? ";
+                    : "trade to? ";
             screen.Write(
                 0,
                 24,

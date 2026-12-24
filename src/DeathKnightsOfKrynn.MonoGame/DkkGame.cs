@@ -1422,7 +1422,7 @@ public sealed class DkkGame : GoldBoxHost
                         {
                             Exit();
                         }
-                    });
+                    }, abandoned: _ => menu.Reopen(canvas));
                     break;
                 }
                 AskSlotAndSave(menu);

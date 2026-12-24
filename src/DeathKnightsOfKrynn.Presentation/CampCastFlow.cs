@@ -105,6 +105,9 @@ public sealed partial class CampMenu
         if (row.CampTarget == 0)
         {
             // magic.pas:1004-1017: a spell asks to lose it, an item asks to use it anyway.
+            // DECIDED (user, 2026-12-24): the window is cleared first, so the two lines do not blend into the spell list behind them (DKK
+            // camp.pas:288 Border.ClearBox(1, 17, 38, 22), as CoK camp.pas:298).
+            DkkFrames.ClearBox(canvas, 1, 17, 38, 22);
             text.DisplayString(canvas, 1, 19, LightGreen, 0, castingFromItem ? ThatItem : SpellNames.Get(spell));
             text.DisplayString(canvas, 1, 20, LightGreen, 0, castingFromItem ? CombatOnlyItem : CantCastHere);
             // PORT DEFECT: DKK magic.pas:1008-1017 YesNoMenu(loseQuery, yesKey) starts on Yes; DECIDED (user, 2026-12-24): both games start
