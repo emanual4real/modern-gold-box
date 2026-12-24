@@ -2177,7 +2177,7 @@ public sealed class CombatScreenSession
 
         var options = new List<string>();
         if (CombatActionPolicy.CanGuard(current) ||
-            current.Turned)
+            current.Panicked)
         {
             options.Add("Guard");
         }
@@ -2269,7 +2269,7 @@ public sealed class CombatScreenSession
             character,
             baseItems,
             inCombat: true,
-            itemUseAllowed: Current.ItemUseAllowed,
+            itemUseAllowed: Current.CanUseItem,
             antiMagic: antiMagic,
             itemEffectRemoved: ApplyItemEffectRemoval);
         Mode = CombatScreenMode.View;
@@ -2316,7 +2316,7 @@ public sealed class CombatScreenSession
                 candidate.IsInPlay &&
                 candidate.UndeadLevel > 0);
         return hasClericLevel &&
-            current.TurnUses < undeadCount;
+            current.TurnAttempts < undeadCount;
     }
 
     private void Yell()
@@ -2953,7 +2953,7 @@ public sealed class CombatScreenSession
             current.Character,
             baseItems,
             inCombat: true,
-            itemUseAllowed: current.ItemUseAllowed,
+            itemUseAllowed: current.CanUseItem,
             itemMenuOnly: true,
             antiMagic: antiMagic,
             itemEffectRemoved: ApplyItemEffectRemoval);

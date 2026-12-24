@@ -457,7 +457,7 @@ public sealed class CombatAttackEventTests
                 true)));
 
         Assert.True(enemy.Character.HasEffect(KnownEffectIds.Fear));
-        Assert.True(enemy.Turned);
+        Assert.True(enemy.Panicked);
         Assert.False(attacker.Character.HasEffect(KnownEffectIds.Fear));
     }
 

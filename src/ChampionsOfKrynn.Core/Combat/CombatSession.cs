@@ -683,8 +683,8 @@ public sealed class CombatSession
                 "Only the current combatant can prepare its turn.");
         }
 
-        combatant.FlankCount = 0;
-        combatant.FlankSpread = 0;
+        combatant.AttacksTaken = 0;
+        combatant.AttackAngles = 0;
         combatant.Guarding = false;
         var conditions = new List<CombatEffectConditionResult>();
         var conditionService =
@@ -1283,9 +1283,9 @@ public sealed class CombatSession
         var attackDirection = CombatPositionGeometry.DirectionToward(
             defenderState.Position,
             attackerState.Position);
-        defenderState.FlankCount = checked((byte)(defenderState.FlankCount + 1));
-        defenderState.FlankSpread = checked((byte)(
-            (defenderState.FlankSpread +
+        defenderState.AttacksTaken = checked((byte)(defenderState.AttacksTaken + 1));
+        defenderState.AttackAngles = checked((byte)(
+            (defenderState.AttackAngles +
                 CombatGeometry.FacingAngle(defenderState.Facing, attackDirection)) & 7));
         attackerState.Facing = CombatPositionGeometry.DirectionToward(
             attackerState.Position,
@@ -1389,8 +1389,8 @@ public sealed class CombatSession
             ? (byte)0
             : checked((byte)(combatant.Movement - movementCost));
         combatant.MoveTo(destination);
-        combatant.FlankCount = 0;
-        combatant.FlankSpread = 0;
+        combatant.AttacksTaken = 0;
+        combatant.AttackAngles = 0;
     }
 
     /// <summary>
@@ -1543,14 +1543,14 @@ public sealed class CombatSession
             .Where(attacker =>
                 attacker != mover &&
                 attacker.IsInPlay &&
-                !attacker.Turned &&
+                !attacker.Panicked &&
                 !attacker.Character.HasEffect(KnownEffectIds.Helpless) &&
                 (attacker.PrimaryWeapon is not { Range: > 1, Throwable: false }) &&
                 attacker.Side != mover.Side &&
                 IsAdjacent(attacker.Position, mover.Position) &&
                 !IsAdjacent(attacker.Position, destination) &&
                 (attacker.Initiative > 0 ||
-                 attacker.FlankCount == 0 ||
+                 attacker.AttacksTaken == 0 ||
                  IsWithinFrontArc(attacker.Facing, attacker.Position, mover.Position)))
             .ToArray();
     }
@@ -1880,11 +1880,11 @@ public sealed class CombatSession
         combatant.QueuedSpell = null;
         combatant.QueuedSpellSource = null;
         combatant.CanCast = !IsInStinkingCloud(combatant);
-        combatant.ItemUseAllowed = true;
+        combatant.CanUseItem = true;
         combatant.SilenceBlocked = false;
-        combatant.MadeAttack = false;
-        combatant.AttackPhase = 2;
-        combatant.SweepBudget = combatant.Character.Runtime.AttackLevel;
+        combatant.Attacked = false;
+        combatant.AttackForm = 2;
+        combatant.SweepTargets = combatant.Character.Runtime.AttackLevel;
         combatant.Guarding = false;
         combatant.Movement =
             combatant.CalculateMovementRate(PartyMovementModifier);
@@ -1906,8 +1906,8 @@ public sealed class CombatSession
         }
 
         combatant.Target = null;
-        combatant.FlankCount = 0;
-        combatant.FlankSpread = 0;
+        combatant.AttacksTaken = 0;
+        combatant.AttackAngles = 0;
         if (!combatant.IsInPlay)
         {
             combatant.Initiative = 0;
@@ -1979,7 +1979,7 @@ public sealed class CombatSession
             exploded.Character.InPlay = false;
             exploded.Character.CurrentHitPoints = 0;
             exploded.Target = null;
-            exploded.MadeAttack = false;
+            exploded.Attacked = false;
             exploded.EndActions();
             // fxengine.pas:1135: CreatureDowned for every queued creature.
             CreatureDowned(exploded);
@@ -2254,7 +2254,7 @@ public sealed class CombatSession
             .ToArray();
         KillCreature(owner, CreatureStatus.Gone, "explodes!");
         owner.Target = null;
-        owner.MadeAttack = false;
+        owner.Attacked = false;
         owner.EndActions();
 
         foreach (var nearby in neighbours.Where(candidate => candidate.IsInPlay))

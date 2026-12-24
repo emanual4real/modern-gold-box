@@ -85,7 +85,7 @@ public sealed class FearSpellTests
             Assert.Equal(1, effect.OnRemove);
             Assert.Equal(7, effect.Duration);
             // magic.pas:2162-2165.
-            Assert.True(feared.Turned);
+            Assert.True(feared.Panicked);
             Assert.Equal(1, feared.Character.Runtime.QuickFight);
             Assert.Equal(0xB3, feared.Character.Identity.Npc);
             Assert.Null(feared.Target);
@@ -93,7 +93,7 @@ public sealed class FearSpellTests
         foreach (var missed in new[] { past, off })
         {
             Assert.False(missed.Character.HasEffect(KnownEffectIds.Fear));
-            Assert.False(missed.Turned);
+            Assert.False(missed.Panicked);
         }
         Assert.False(caster.Character.HasEffect(KnownEffectIds.Fear));
         Assert.Equal(3, result.AmountApplied);
@@ -119,7 +119,7 @@ public sealed class FearSpellTests
         var result = Dispatch(session, caster, second, random);
 
         Assert.False(first.Character.HasEffect(KnownEffectIds.Fear));
-        Assert.False(first.Turned);
+        Assert.False(first.Panicked);
         Assert.Equal(0, first.Character.Runtime.QuickFight);
         Assert.Equal(0, first.Character.Identity.Npc);
         Assert.True(second.Character.HasEffect(KnownEffectIds.Fear));
@@ -151,7 +151,7 @@ public sealed class FearSpellTests
         Dispatch(session, caster, target, random);
 
         Assert.Equal(0x80, target.Character.Identity.Npc);
-        Assert.True(target.Turned);
+        Assert.True(target.Panicked);
         random.AssertExhausted();
     }
 
@@ -177,7 +177,7 @@ public sealed class FearSpellTests
             TargetMessages(result));
         // SOURCE DEFECT (magic.pas:2160-2166): the fear state is set
         // whether or not condition 9 kept effect 111 off.
-        Assert.True(target.Turned);
+        Assert.True(target.Panicked);
         Assert.Equal(1, target.Character.Runtime.QuickFight);
         Assert.Equal(0xB3, target.Character.Identity.Npc);
         random.AssertExhausted();
@@ -226,7 +226,7 @@ public sealed class FearSpellTests
         var result = Dispatch(session, caster, enemy, random);
 
         Assert.True(ally.Character.HasEffect(KnownEffectIds.Fear));
-        Assert.True(ally.Turned);
+        Assert.True(ally.Panicked);
         Assert.Equal(
             ["Ally runs in terror", "Orc runs in terror"],
             TargetMessages(result));

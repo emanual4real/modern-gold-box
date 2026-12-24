@@ -21,7 +21,7 @@ public sealed class CombatAttackCommandTests
 
         Assert.False(result.Hit);
         Assert.Equal(10, defender.Character.CurrentHitPoints);
-        Assert.False(attacker.MadeAttack);
+        Assert.False(attacker.Attacked);
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public sealed class CombatAttackCommandTests
         Assert.True(result.Hit);
         Assert.Equal(4, result.DamageApplied);
         Assert.Equal(6, defender.Character.CurrentHitPoints);
-        Assert.True(attacker.MadeAttack);
+        Assert.True(attacker.Attacked);
         Assert.Equal(defender.Character.Identity.Id, attacker.Target);
     }
 
@@ -157,7 +157,7 @@ public sealed class CombatAttackCommandTests
             1,
             primaryHalfAttackRate: 0,
             secondaryHalfAttackRate: 2);
-        attacker.AttackPhase = 2;
+        attacker.AttackForm = 2;
 
         var result = new CombatAttackCommand(new SequenceRandom(20, 1))
             .ExecuteEquipped(session, attacker, defender);
@@ -1529,7 +1529,7 @@ public sealed class CombatAttackCommandTests
             MovementBase = 12,
         };
         defender.RearArmorClass = 15;
-        defender.FlankCount = 2;
+        defender.AttacksTaken = 2;
         defender.Facing = CombatFacing.East;
         attacker.SetPrimaryWeapon(new(2, 1, 4, 0, true));
 
@@ -1542,7 +1542,7 @@ public sealed class CombatAttackCommandTests
 
         Assert.True(result.Backstab);
         Assert.Equal(6, result.DamageRolled);
-        Assert.Equal(3, defender.FlankCount);
+        Assert.Equal(3, defender.AttacksTaken);
         Assert.Equal(CombatFacing.East, defender.Facing);
     }
 
@@ -1606,13 +1606,13 @@ public sealed class CombatAttackCommandTests
         // cbtacts.pas:385-386, 900-913; cbtmap.pas:426.
         var (session, attacker, defender) = CreateEncounter();
         attacker.SetPrimaryWeapon(new(2, 1, 4));
-        defender.FlankCount = earlierAttacks;
+        defender.AttacksTaken = earlierAttacks;
         defender.Facing = CombatFacing.North;
 
         _ = new CombatAttackCommand(new SequenceRandom(1))
             .ExecuteGuard(session, attacker, defender);
 
-        Assert.Equal(earlierAttacks + 1, defender.FlankCount);
+        Assert.Equal(earlierAttacks + 1, defender.AttacksTaken);
         Assert.Equal(expected, defender.Facing);
         Assert.Equal(CombatFacing.East, attacker.Facing);
     }
@@ -1628,7 +1628,7 @@ public sealed class CombatAttackCommandTests
         _ = new CombatAttackCommand(new SequenceRandom(20, 1))
             .ExecuteOpportunity(session, attacker, defender);
 
-        Assert.Equal(0, defender.FlankCount);
+        Assert.Equal(0, defender.AttacksTaken);
         Assert.Equal(CombatFacing.North, defender.Facing);
         Assert.Equal(CombatFacing.East, attacker.Facing);
     }
@@ -1666,7 +1666,7 @@ public sealed class CombatAttackCommandTests
             MovementBase = 12,
         };
         defender.RearArmorClass = 15;
-        defender.FlankCount = 2;
+        defender.AttacksTaken = 2;
         defender.Facing = CombatFacing.East;
         attacker.SetPrimaryWeapon(new(2, 1, 4, 0, true));
         return (session, attacker, defender);
@@ -1741,8 +1741,8 @@ public sealed class CombatAttackCommandTests
         Assert.Equal(3, result.DamageRolled);
         Assert.Equal(0, attacker.GetAttacksRemaining(1));
         Assert.Equal(0, attacker.GetAttacksRemaining(2));
-        Assert.Equal(1, attacker.AttackPhase);
-        Assert.True(attacker.MadeAttack);
+        Assert.Equal(1, attacker.AttackForm);
+        Assert.True(attacker.Attacked);
         Assert.Equal(0, attacker.Initiative);
         Assert.Equal(0, attacker.Movement);
     }

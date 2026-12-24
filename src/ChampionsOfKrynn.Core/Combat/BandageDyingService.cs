@@ -28,7 +28,7 @@ public static class BandageDyingService
             }
 
             combatant.Character.Status = CreatureStatus.Unconscious;
-            combatant.Overkill = 0;
+            combatant.DyingTurns = 0;
             bandaged = combatant.Character;
             applyBandage = false;
         }

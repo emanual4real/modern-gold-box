@@ -141,7 +141,7 @@ public sealed class CombatAiTurnTests
     public void TurnedCreatureIsForcedToFlee()
     {
         var (session, _, enemy) = Create(enemyX: 10, enemyFirst: true);
-        enemy.Turned = true;
+        enemy.Panicked = true;
 
         var first = new CombatEncounterCoordinator(
                 new CombatAttackCommand(new FixedRandom(1)))
@@ -257,7 +257,7 @@ public sealed class CombatAiTurnTests
             arenaMap: new OpenArena());
         session.Start();
         session.BeginRound(0);
-        player.Turned = true;
+        player.Panicked = true;
 
         var actions = Drain(new CombatEncounterCoordinator(
                 new CombatAttackCommand(new FixedRandom(7)),
@@ -290,7 +290,7 @@ public sealed class CombatAiTurnTests
         session.BeginRound(0);
         dying.Character.CurrentHitPoints = 0;
         dying.Character.Status = CreatureStatus.Dying;
-        player.Turned = true;
+        player.Panicked = true;
 
         var actions = Drain(new CombatEncounterCoordinator(
                 new CombatAttackCommand(new FixedRandom(1)))

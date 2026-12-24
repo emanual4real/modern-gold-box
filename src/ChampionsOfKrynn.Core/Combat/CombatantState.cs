@@ -6,7 +6,7 @@ using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
-public sealed class CombatantState
+public sealed class CombatantState : CombatCreature
 {
     private readonly byte[] attacksRemaining = new byte[2];
 
@@ -15,9 +15,10 @@ public sealed class CombatantState
         CombatSide side,
         CombatPosition position,
         bool isPartyMember)
+        : base(character ?? throw new ArgumentNullException(nameof(character)))
     {
-        Character = character ?? throw new ArgumentNullException(nameof(character));
-        Side = side;
+        Character = character;
+        base.Side = side;
         Position = position;
         IsPartyMember = isPartyMember;
         RearArmorClass =
@@ -33,20 +34,17 @@ public sealed class CombatantState
             applyAging: false);
         PrimaryHalfAttackRate = character.Runtime.Attacks ?? 2;
         SecondaryHalfAttackRate = character.Runtime.SecondaryAttacks;
-        SweepBudget = character.Runtime.AttackLevel;
+        SweepTargets = character.Runtime.AttackLevel;
         UndeadLevel = character.Runtime.LevelUndead < 0
             ? (byte)0
             : checked((byte)character.Runtime.LevelUndead);
     }
 
-    public Character Character { get; }
-    public CombatSide Side { get; private set; }
+    public new Character Character { get; }
     public CombatPosition Position { get; private set; }
     public bool IsPartyMember { get; }
     public SpellId? QueuedSpell { get; set; }
     public SpellCastSource? QueuedSpellSource { get; set; }
-    public bool CanCast { get; set; }
-    public bool ItemUseAllowed { get; set; }
 
     /// <summary>
     /// Where the effect handlers print their creature messages
@@ -57,22 +55,11 @@ public sealed class CombatantState
     internal Action<CombatEvent>? EventSink { get; set; }
     public int Initiative { get; set; }
     public int InitiativeModifier { get; set; }
-    public byte AttackPhase { get; set; }
     public byte PrimaryHalfAttackRate { get; set; } = 2;
     public byte SecondaryHalfAttackRate { get; set; }
     public CombatWeaponProfile? PrimaryWeapon { get; private set; }
-    public byte SweepBudget { get; set; }
-    public byte Movement { get; set; }
-    public bool Guarding { get; set; }
-    public bool MadeAttack { get; set; }
     public CombatFacing Facing { get; set; }
     public CharacterId? Target { get; set; }
-    public byte Overkill { get; set; }
-    public byte FlankCount { get; set; }
-    public bool Turned { get; set; }
-    public byte TurnUses { get; set; }
-    public byte FlankSpread { get; set; }
-    public bool Fleeing { get; set; }
     public byte UndeadLevel { get; set; }
 
     /// <summary>
@@ -85,7 +72,6 @@ public sealed class CombatantState
     /// Stored acCur[0] 57 (effhndlr.pas:894-895) as a decoded armor class.
     /// </summary>
     public const int ShieldArmorClass = 60 - 57;
-    public byte ArtificialIntelligenceStance { get; set; }
     public int FrontArmorClass
     {
         get
@@ -167,7 +153,7 @@ public sealed class CombatantState
         {
             throw new ArgumentOutOfRangeException(nameof(side));
         }
-        Side = side;
+        base.Side = side;
     }
 
     public void EndRound()
@@ -177,8 +163,8 @@ public sealed class CombatantState
             return;
         }
 
-        Overkill++;
-        if (Overkill > 9)
+        DyingTurns++;
+        if (DyingTurns > 9)
         {
             Character.Status = CreatureStatus.Dead;
         }
@@ -196,28 +182,28 @@ public sealed class CombatantState
         QueuedSpell = null;
         QueuedSpellSource = null;
         CanCast = false;
-        ItemUseAllowed = false;
+        CanUseItem = false;
         Initiative = 0;
-        AttackPhase = 0;
+        AttackForm = 0;
         attacksRemaining[0] = 0;
         attacksRemaining[1] = 0;
-        SweepBudget = 0;
+        SweepTargets = 0;
         Movement = 0;
         Guarding = false;
-        MadeAttack = false;
+        Attacked = false;
         Target = null;
-        Overkill = 0;
-        FlankCount = 0;
-        TurnUses = 0;
-        FlankSpread = 0;
+        DyingTurns = 0;
+        AttacksTaken = 0;
+        TurnAttempts = 0;
+        AttackAngles = 0;
         Fleeing = false;
-        Turned = false;
-        ArtificialIntelligenceStance = 0;
+        Panicked = false;
+        AiStance = 0;
     }
 
     public bool TryGuard()
     {
-        if (Turned)
+        if (Panicked)
         {
             return Guard();
         }
@@ -233,7 +219,7 @@ public sealed class CombatantState
     public bool Guard()
     {
         EndActions();
-        Guarding = !Turned;
+        Guarding = !Panicked;
         return true;
     }
 
@@ -301,7 +287,7 @@ public sealed class CombatantState
         }
 
         var previous = attacksRemaining[0];
-        if (!MadeAttack || attacks < previous)
+        if (!Attacked || attacks < previous)
         {
             attacksRemaining[0] = attacks;
         }

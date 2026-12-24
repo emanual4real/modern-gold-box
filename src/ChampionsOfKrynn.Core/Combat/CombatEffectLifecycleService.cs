@@ -152,7 +152,7 @@ public static class CombatEffectLifecycleService
             // effhndlr.pas:918-921 EffSilence ignores `removed`, so a
             // removal prints the message too, while item use is still
             // allowed.
-            if (combatant.ItemUseAllowed)
+            if (combatant.CanUseItem)
             {
                 combatant.EventSink?.Invoke(
                     new CombatCreatureMessageEvent(
@@ -160,7 +160,7 @@ public static class CombatEffectLifecycleService
                         "is silenced",
                         Pause: true));
             }
-            combatant.ItemUseAllowed = false;
+            combatant.CanUseItem = false;
             combatant.CanCast = false;
             combatant.SilenceBlocked = true;
             // DECIDED: user override (2026-12-21), Death Knights of
@@ -181,7 +181,7 @@ public static class CombatEffectLifecycleService
             // effhndlr.pas:1022-1024 EffCoughing ignores `removed`, so every
             // run (condition 11 or 15, the cloud, a removal) prints the
             // message while item use is still allowed.
-            if (combatant.ItemUseAllowed)
+            if (combatant.CanUseItem)
             {
                 combatant.EventSink?.Invoke(
                     new CombatCreatureMessageEvent(
@@ -189,7 +189,7 @@ public static class CombatEffectLifecycleService
                         "is coughing",
                         Pause: true));
             }
-            combatant.ItemUseAllowed = false;
+            combatant.CanUseItem = false;
             combatant.CanCast = false;
             // effhndlr.pas:1027-1031 EffCoughing: acCur[1] drops by 2 when
             // above 52, else becomes 50, and acCur[0] takes it. acCur
@@ -227,7 +227,7 @@ public static class CombatEffectLifecycleService
             // Service, CombatConfusionEffectService) set Turned themselves
             // as their source spell handlers do. The npc/quickFight half
             // runs in SideEffectRemovalHandler.
-            combatant.Turned = false;
+            combatant.Panicked = false;
         }
         else if (effect == KnownEffectIds.SpiritualHammer)
         {

@@ -28,7 +28,7 @@ public sealed class CombatAiStepServiceTests
 
         for (byte stance = 1; stance <= 6; stance++)
         {
-            actor.ArtificialIntelligenceStance = stance;
+            actor.AiStance = stance;
             actor.Movement = 100;
             for (var attempt = 1; attempt <= 5; attempt++)
             {
@@ -50,7 +50,7 @@ public sealed class CombatAiStepServiceTests
     public void RejectsOccupiedAndOffArenaSteps()
     {
         var actor = Combatant(new(0, 0), 1);
-        actor.ArtificialIntelligenceStance = 1;
+        actor.AiStance = 1;
         actor.Movement = 100;
         var occupant = Combatant(new(0, 1), 2);
         var session = new CombatSession(

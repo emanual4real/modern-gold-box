@@ -400,10 +400,10 @@ public sealed class CombatAttackCommand
             defender,
             melee: false,
             allowSameSide);
-        while (attacker.AttackPhase > 1 &&
-            attacker.GetAttacksRemaining(attacker.AttackPhase) == 0)
+        while (attacker.AttackForm > 1 &&
+            attacker.GetAttacksRemaining(attacker.AttackForm) == 0)
         {
-            attacker.AttackPhase--;
+            attacker.AttackForm--;
         }
 
         // cbtacts.pas:921: MakeAttack calls RollAttacks only while
@@ -425,7 +425,7 @@ public sealed class CombatAttackCommand
         ItemId? disarmedItemId = null;
         var targetParalyzed = false;
         var defenderStatus = defender.Character.Status;
-        var overkill = defender.Overkill;
+        var overkill = defender.DyingTurns;
         SpellId? spellInterrupted = null;
         session.RecordAttackDirection(
             attacker.Character.Identity.Id,
@@ -433,7 +433,7 @@ public sealed class CombatAttackCommand
         TurnForAttack(attacker, defender, fromBehind);
 
         attacker.Target = defender.Character.Identity.Id;
-        attacker.MadeAttack = true;
+        attacker.Attacked = true;
         var events = new List<CombatEvent>();
         if (CombatActionPolicy.IsHelpless(defender))
         {
@@ -463,7 +463,7 @@ public sealed class CombatAttackCommand
         // The profile's attack count caps the phase-1 swings: the
         // ranged command's ammunition limit, which the source applies to
         // curAtt[1] in RecalcAttacksLeft (lines 581-588).
-        var startPhase = attacker.AttackPhase;
+        var startPhase = attacker.AttackForm;
         for (var phase = startPhase; phase >= 1; phase--)
         {
             while (attacker.GetAttacksRemaining(phase) > 0 &&
@@ -471,7 +471,7 @@ public sealed class CombatAttackCommand
                 (phase != 1 || phaseOneAttacks < profile.Attacks))
             {
                 _ = attacker.ConsumeAttack(phase);
-                attacker.AttackPhase = (byte)phase;
+                attacker.AttackForm = (byte)phase;
                 if (phase == 1)
                 {
                     phaseOneAttacks++;
@@ -502,7 +502,7 @@ public sealed class CombatAttackCommand
             // creature's second damage profile.
             var damageProfile = ResolvePhaseDamageProfile(
                 attacker,
-                attacker.AttackPhase,
+                attacker.AttackForm,
                 attacker.PrimaryWeapon,
                 profile,
                 defender);
@@ -585,7 +585,7 @@ public sealed class CombatAttackCommand
             spellInterrupted ??= damageResult.SpellInterrupted;
             targetParalyzed |= damageResult.TargetParalyzed;
             defenderStatus = defender.Character.Status;
-            overkill = defender.Overkill;
+            overkill = defender.DyingTurns;
             // Unimplemented: an attacker put out of play during the swing (for
             // example by Zap Attacker) has its phase's attacks zeroed and its actions
             // ended (cbtacts.pas:853-856, 870-872); the port keeps swinging. SOURCE
@@ -653,7 +653,7 @@ public sealed class CombatAttackCommand
         // 251 or more hit points takes the wrapped 0-4 damage.
         var damage = unchecked((byte)(
             defender.Character.CurrentHitPoints + 5));
-        _ = attacker.ConsumeAttack(attacker.AttackPhase);
+        _ = attacker.ConsumeAttack(attacker.AttackForm);
         var outcome = ProcessAttackResult(
             session,
             attacker,
@@ -673,7 +673,7 @@ public sealed class CombatAttackCommand
             damage,
             outcome.Damage.Applied,
             defender.Character.Status,
-            defender.Overkill,
+            defender.DyingTurns,
             AttacksAttempted: 1,
             Hits: 1,
             EffectsRemoved: outcome.Damage.EffectsRemoved,
@@ -757,7 +757,7 @@ public sealed class CombatAttackCommand
                 damage,
                 0,
                 defender.Character.Status,
-                defender.Overkill,
+                defender.DyingTurns,
                 Hits: 0)
             {
                 Events = events,
@@ -773,7 +773,7 @@ public sealed class CombatAttackCommand
             manner,
             events);
         attacker.Target = defender.Character.Identity.Id;
-        attacker.MadeAttack = true;
+        attacker.Attacked = true;
         session.RecordAttackDirection(
             attacker.Character.Identity.Id,
             defender.Character.Identity.Id);
@@ -783,7 +783,7 @@ public sealed class CombatAttackCommand
             damage,
             damageResult.Applied,
             defender.Character.Status,
-            defender.Overkill,
+            defender.DyingTurns,
             Hits: 1,
             Backstab: IsBackstab(attacker, defender),
             EffectsRemoved: damageResult.EffectsRemoved,
@@ -853,7 +853,7 @@ public sealed class CombatAttackCommand
             phase = 2;
         }
 
-        attacker.AttackPhase = (byte)phase;
+        attacker.AttackForm = (byte)phase;
         var previousTarget = attacker.Target;
         // cbtacts.pas:816-817: a guard or opportunity attack is a
         // MakeAttack too (lines 386, 520).
@@ -908,7 +908,7 @@ public sealed class CombatAttackCommand
                 }
 
                 remaining--;
-                attacker.AttackPhase = (byte)currentPhase;
+                attacker.AttackForm = (byte)currentPhase;
                 attacksAttempted++;
                 if (!AttackRoll(
                     session,
@@ -987,7 +987,7 @@ public sealed class CombatAttackCommand
             }
         }
 
-        attacker.MadeAttack = true;
+        attacker.Attacked = true;
         if (!anyHit)
         {
             AddMiss(attacker, defender, manner, events);
@@ -1012,7 +1012,7 @@ public sealed class CombatAttackCommand
             damageRolled,
             damageApplied,
             defender.Character.Status,
-            defender.Overkill,
+            defender.DyingTurns,
             AttacksAttempted: attacksAttempted,
             Hits: hits,
             Backstab: backstab,
@@ -1131,8 +1131,8 @@ public sealed class CombatAttackCommand
         CombatantState defender,
         bool fromBehind) =>
         fromBehind ||
-        defender.FlankCount > 1 &&
-        defender.FlankSpread > 4 &&
+        defender.AttacksTaken > 1 &&
+        defender.AttackAngles > 4 &&
         CombatPositionGeometry.DirectionToward(
             attacker.Position,
             defender.Position) == defender.Facing;
@@ -1162,7 +1162,7 @@ public sealed class CombatAttackCommand
         attacker.Facing = CombatPositionGeometry.DirectionToward(
             attacker.Position,
             defender.Position);
-        if (!fromBehind && defender.FlankCount < 2)
+        if (!fromBehind && defender.AttacksTaken < 2)
         {
             defender.Facing = CombatPositionGeometry.DirectionToward(
                 defender.Position,
@@ -1188,7 +1188,7 @@ public sealed class CombatAttackCommand
         var weapon = attacker.PrimaryWeapon;
         return thiefLevel > 0 &&
             (weapon is null || weapon.BackstabCapable) &&
-            defender.FlankCount > 1 &&
+            defender.AttacksTaken > 1 &&
             IsAdjacent(attacker.Position, defender.Position) &&
             (defender.Character.Appearance.IconDimensions & 0x7f) <= 1 &&
             CombatPositionGeometry.DirectionToward(
@@ -1535,7 +1535,7 @@ public sealed class CombatAttackCommand
                     session,
                     attacker,
                     defender,
-                    attacker.AttackPhase == 2
+                    attacker.AttackForm == 2
                         ? (byte)3
                         : (byte)2);
         }

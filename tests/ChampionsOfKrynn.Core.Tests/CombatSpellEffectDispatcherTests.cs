@@ -934,7 +934,7 @@ public sealed class CombatSpellEffectDispatcherTests
         var (session, outcome) = CreateCast(profile);
         var target = session.GetCombatant(outcome.Target);
         target.CanCast = true;
-        target.ItemUseAllowed = true;
+        target.CanUseItem = true;
         target.Character.Runtime.FrontArmorClass = 3;
         target.Character.Runtime.RearArmorClass = 5;
         target.RearArmorClass = 5;
@@ -945,7 +945,7 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.Equal(KnownEffectIds.Coughing, result.EffectApplied);
         Assert.True(target.Character.HasEffect(KnownEffectIds.Coughing));
         Assert.True(target.CanCast);
-        Assert.True(target.ItemUseAllowed);
+        Assert.True(target.CanUseItem);
         Assert.Equal(5, target.GetRearArmorClass());
         session.TakeEvents();
 
@@ -953,7 +953,7 @@ public sealed class CombatSpellEffectDispatcherTests
         .Dispatch(session, target, 15);
 
         Assert.False(target.CanCast);
-        Assert.False(target.ItemUseAllowed);
+        Assert.False(target.CanUseItem);
         Assert.Equal(7, target.FrontArmorClass);
         Assert.Equal(7, target.GetRearArmorClass());
         Assert.Contains(
@@ -1427,7 +1427,7 @@ public sealed class CombatSpellEffectDispatcherTests
             new[] { adjacentEnemy.Character.Identity.Id },
             result.DragonFearAffectedCharacterIds);
         Assert.True(adjacentEnemy.Character.HasEffect(KnownEffectIds.Fear));
-        Assert.True(adjacentEnemy.Turned);
+        Assert.True(adjacentEnemy.Panicked);
         Assert.Null(adjacentEnemy.Target);
         Assert.Equal(1, adjacentEnemy.Character.Runtime.QuickFight);
         Assert.Equal(0xb3, adjacentEnemy.Character.Identity.Npc);
@@ -1490,7 +1490,7 @@ public sealed class CombatSpellEffectDispatcherTests
             .Dispatch(session, outcome);
 
         Assert.False(target.Character.HasEffect(KnownEffectIds.Fear));
-        Assert.False(target.Turned);
+        Assert.False(target.Panicked);
         Assert.Contains(
             result.Events,
             evt => evt is CombatCreatureMessageEvent
@@ -1524,7 +1524,7 @@ public sealed class CombatSpellEffectDispatcherTests
             .Dispatch(session, outcome);
 
         Assert.False(adjacentEnemy.Character.HasEffect(KnownEffectIds.Fear));
-        Assert.False(adjacentEnemy.Turned);
+        Assert.False(adjacentEnemy.Panicked);
     }
 
     [Theory]
@@ -1675,7 +1675,7 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.Equal(
             new[] { enemy.Character.Identity.Id },
             result.FrightenedCharacterIds);
-        Assert.True(enemy.Turned);
+        Assert.True(enemy.Panicked);
         Assert.Null(enemy.Target);
         Assert.Equal(1, enemy.Character.Runtime.QuickFight);
         Assert.Equal(0xb3, enemy.Character.Identity.Npc);

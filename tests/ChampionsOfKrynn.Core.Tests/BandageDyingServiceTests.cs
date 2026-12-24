@@ -17,8 +17,8 @@ public sealed class BandageDyingServiceTests
             isPartyMember: true,
             side: CombatSide.Player,
             status: CreatureStatus.Dying);
-        first.Overkill = 8;
-        second.Overkill = 7;
+        first.DyingTurns = 8;
+        second.DyingTurns = 7;
 
         var result = BandageDyingService.Process(
             [first, second],
@@ -29,11 +29,11 @@ public sealed class BandageDyingServiceTests
         Assert.Equal(
             CreatureStatus.Unconscious,
             first.Character.Status);
-        Assert.Equal(0, first.Overkill);
+        Assert.Equal(0, first.DyingTurns);
         Assert.Equal(
             CreatureStatus.Dying,
             second.Character.Status);
-        Assert.Equal(7, second.Overkill);
+        Assert.Equal(7, second.DyingTurns);
     }
 
     [Fact]

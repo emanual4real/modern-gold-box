@@ -14,7 +14,7 @@ public static class CombatSweepRules
         ArgumentNullException.ThrowIfNull(defender);
         ArgumentNullException.ThrowIfNull(adjacentTargets);
         var attacks = attacker.GetAttacksRemaining(1);
-        if (attacks >= attacker.SweepBudget ||
+        if (attacks >= attacker.SweepTargets ||
             defender.Character.Progression.HighestLevel != 0 ||
             CombatPositionGeometry.ChebyshevDistance(
                 attacker.Position,
@@ -50,7 +50,7 @@ public static class CombatSweepRules
                 (ordered[defenderIndex], ordered[0]);
         }
 
-        var count = Math.Min(levelZeroCount, attacker.SweepBudget);
+        var count = Math.Min(levelZeroCount, attacker.SweepTargets);
         return ordered
             .Where(target =>
                 target.Character.Progression.HighestLevel == 0)

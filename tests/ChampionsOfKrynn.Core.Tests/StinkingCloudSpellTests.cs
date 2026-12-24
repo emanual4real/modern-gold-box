@@ -137,7 +137,7 @@ public sealed class StinkingCloudSpellTests
     {
         var target = Target(2, "Orc", new(11, 10));
         var (session, caster) = CreateEncounter([target], level: 5);
-        target.ItemUseAllowed = true;
+        target.CanUseItem = true;
         // fxengine.pas:520-526: the type-0 save, then RollDice(1, 4) + 1.
         var random = new SequenceRandom(Saves, 2);
 
@@ -151,7 +151,7 @@ public sealed class StinkingCloudSpellTests
         Assert.Equal(0, coughing.OnRemove);
         Assert.False(target.Character.HasEffect(KnownEffectIds.Helpless));
         // effhndlr.pas:1021-1026 EffCoughing.
-        Assert.False(target.ItemUseAllowed);
+        Assert.False(target.CanUseItem);
         Assert.False(target.CanCast);
         var terrain = Assert.Single(result.TerrainEffects!);
         Assert.Equal(target.Character.Identity.Id, terrain.Character);
@@ -180,7 +180,7 @@ public sealed class StinkingCloudSpellTests
         var target = Target(2, "Orc", new(11, 10));
         var (session, caster) = CreateEncounter([target], level: 5);
         // BeginRound resets the flag, so it is cleared after the setup.
-        target.ItemUseAllowed = false;
+        target.CanUseItem = false;
         var random = new SequenceRandom(Saves, 1);
 
         var result = Dispatch(session, caster, new(10, 10), random);

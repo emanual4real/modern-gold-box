@@ -24,7 +24,7 @@ public sealed class CombatMoralePolicy
         }
         ArgumentOutOfRangeException.ThrowIfNegative(fastestEnemyMovement);
 
-        if (creature.Turned)
+        if (creature.Panicked)
         {
             return Complete(
                 creature,
@@ -127,7 +127,7 @@ public sealed class CombatMoralePolicy
         creature.Fleeing = outcome == CombatMoraleOutcome.Flees;
         // A surrender (lines 699-701) needs the session's
         // PutOutOfPlayWithStatus; CombatAiTurn applies it.
-        if (creature.Fleeing && !creature.Turned)
+        if (creature.Fleeing && !creature.Panicked)
         {
             // Lines 697-698: a creature that flees in panic drops its bite
             // hold and blood drain (effects 74 and 75). The turned path

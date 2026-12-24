@@ -672,7 +672,7 @@ public sealed class CombatEncounterCoordinatorTests
         Assert.Equal(
             CreatureStatus.Unconscious,
             dying.Character.Status);
-        Assert.Equal(0, dying.Overkill);
+        Assert.Equal(0, dying.DyingTurns);
         var action = Assert.Single(
             result.Actions,
             candidate =>

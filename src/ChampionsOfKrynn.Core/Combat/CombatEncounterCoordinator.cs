@@ -299,7 +299,7 @@ public sealed class CombatEncounterCoordinator
         {
             complete = CheckMorale(turn);
         }
-        if (current.Fleeing && !current.Turned)
+        if (current.Fleeing && !current.Panicked)
         {
             // Lines 89-90.
             session.RecordEvent(new CombatCreatureMessageEvent(
@@ -323,7 +323,7 @@ public sealed class CombatEncounterCoordinator
             turn.Options.HostileMoraleBase,
             GetFastestEnemyMovement(session, current),
             session.PartyMovementModifier);
-        if (current.Turned)
+        if (current.Panicked)
         {
             // Line 670.
             session.RecordEvent(new CombatCreatureMessageEvent(
@@ -1328,7 +1328,7 @@ public sealed class CombatEncounterCoordinator
                 decision,
                 Movement: new(false, []));
         }
-        actor.ArtificialIntelligenceStance =
+        actor.AiStance =
             (byte)attack.Random.Next(1, 2);
         var direction = unchecked((byte)(
             partyFacing -

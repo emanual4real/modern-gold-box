@@ -135,8 +135,14 @@ public sealed class DeathKnightsCharacter(
     ushort Encumbrance,
     byte ItemCount,
     IReadOnlyList<Item> Items,
-    IReadOnlyList<Effect> Effects) : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Core.Magic.ICasterLevelSubject, ModernGoldBox.Core.Characters.IPartyMember
+    IReadOnlyList<Effect> Effects) : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Core.Magic.ICasterLevelSubject, ModernGoldBox.Core.Characters.IPartyMember, ModernGoldBox.Core.Combat.ICombatCharacter
 {
+    // ICombatCharacter: what shared combat rules read (combat.pas side, enabled and hit points).
+    string ModernGoldBox.Core.Combat.ICombatCharacter.Name => Identity.Name;
+    bool ModernGoldBox.Core.Combat.ICombatCharacter.InPlay => Enabled;
+    int ModernGoldBox.Core.Combat.ICombatCharacter.CurrentHitPoints => HitPoints.Current;
+    int ModernGoldBox.Core.Combat.ICombatCharacter.MaximumHitPoints => HitPoints.Maximum;
+
     // IPartyMember, as charhlp.pas:DisplayCreatureName (1040-1053), PrintArmorClass and PrintHitPoints read the record.
     string ModernGoldBox.Core.Characters.IPartyMember.Name => Identity.Name;
     bool ModernGoldBox.Core.Characters.IPartyMember.InPlay => Enabled;

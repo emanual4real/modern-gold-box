@@ -5,8 +5,13 @@ using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Characters;
 
-public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Core.Magic.ICasterLevelSubject
+public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Core.Magic.ICasterLevelSubject, ModernGoldBox.Core.Combat.ICombatCharacter
 {
+    // ICombatCharacter: what shared combat rules read.
+    string ModernGoldBox.Core.Combat.ICombatCharacter.Name => Identity.Name;
+    int ModernGoldBox.Core.Combat.ICombatCharacter.CurrentHitPoints => CurrentHitPoints;
+    int ModernGoldBox.Core.Combat.ICombatCharacter.MaximumHitPoints => MaximumHitPoints;
+
     private static readonly byte[] HitPointZeroEffectIds =
     [
         3, 11, 21, 23, 27, 30, 31, 51,

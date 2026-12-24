@@ -309,7 +309,7 @@ public sealed class CombatAiPolicyTests
         var undead = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
         undead.UndeadLevel = 1;
         var session = CreateSession(actor, undead);
-        actor.TurnUses = 1;
+        actor.TurnAttempts = 1;
 
         var decision = new CombatAiPolicy().Decide(
             session,

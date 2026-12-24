@@ -11,7 +11,7 @@ public sealed class CombatSweepRulesTests
     public void DefenderIsFirstAndLowLevelTargetsFillSweepBudget()
     {
         var attacker = Create(1, new(1, 1), level: 3);
-        attacker.SweepBudget = 2;
+        attacker.SweepTargets = 2;
         attacker.ResetAttacks(1, 2, 0);
         var veteran = Create(2, new(1, 0), level: 4);
         var firstWeak = Create(3, new(2, 1), level: 0);
@@ -35,7 +35,7 @@ public sealed class CombatSweepRulesTests
     public void RefusesSweepWhenAttacksAlreadyMeetBudget()
     {
         var attacker = Create(1, new(1, 1), level: 3);
-        attacker.SweepBudget = 2;
+        attacker.SweepTargets = 2;
         attacker.ResetAttacks(1, 3, 0);
         var defender = Create(2, new(1, 0), level: 0);
 
@@ -49,7 +49,7 @@ public sealed class CombatSweepRulesTests
     public void RefusesSweepWhenWeakTargetsDoNotExceedAttacks()
     {
         var attacker = Create(1, new(1, 1), level: 3);
-        attacker.SweepBudget = 3;
+        attacker.SweepTargets = 3;
         attacker.ResetAttacks(1, 3, 0);
         var defender = Create(2, new(1, 0), level: 0);
 
@@ -63,7 +63,7 @@ public sealed class CombatSweepRulesTests
     public void RefusesNonAdjacentOrNonZeroLevelDefender()
     {
         var attacker = Create(1, new(1, 1), level: 3);
-        attacker.SweepBudget = 3;
+        attacker.SweepTargets = 3;
         var distant = Create(2, new(4, 4), level: 0);
         var adjacentVeteran = Create(3, new(1, 0), level: 1);
 

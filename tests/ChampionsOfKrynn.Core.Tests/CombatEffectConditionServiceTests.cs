@@ -967,7 +967,7 @@ public sealed class CombatEffectConditionServiceTests
         Assert.Equal(10, Assert.Single(
             combatant.Character.Effects,
             effect => effect.Id == KnownEffectIds.Fear).Duration);
-        Assert.True(combatant.Turned);
+        Assert.True(combatant.Panicked);
         Assert.Null(combatant.Target);
         Assert.Equal(1, combatant.Character.Runtime.QuickFight);
         Assert.Equal(0xb3, combatant.Character.Identity.Npc);
@@ -1594,7 +1594,7 @@ public sealed class CombatEffectConditionServiceTests
                 effect =>
                     effect.Id ==
                     KnownEffectIds.AttackPenaltyOne));
-        Assert.False(enemy.Turned);
+        Assert.False(enemy.Panicked);
         Assert.Equal(0, enemy.Character.Runtime.QuickFight);
     }
 
@@ -1660,7 +1660,7 @@ public sealed class CombatEffectConditionServiceTests
         // when itemUseAllowed is still nonzero.
         var (session, combatant) = Encounter();
         combatant.Character.AddEffect(new(KnownEffectIds.Silence, 0, 1, 0));
-        combatant.ItemUseAllowed = itemUse;
+        combatant.CanUseItem = itemUse;
 
         new CombatEffectConditionService(new FixedRandom(1))
             .Dispatch(session, combatant, 15);
@@ -1673,7 +1673,7 @@ public sealed class CombatEffectConditionServiceTests
                     Text: "is silenced",
                     Pause: true,
                 }));
-        Assert.False(combatant.ItemUseAllowed);
+        Assert.False(combatant.CanUseItem);
     }
 
     [Theory]
@@ -1686,13 +1686,13 @@ public sealed class CombatEffectConditionServiceTests
         // effhndlr.pas:2037-2046 EffFear acts only when removed, and
         // fxengine.pas:280-287 calls the handler only for an onRemove node.
         var (_, combatant) = Encounter();
-        combatant.Turned = true;
+        combatant.Panicked = true;
 
         CombatEffectLifecycleService.ApplyRemoval(
             combatant,
             new ActiveEffect(KnownEffectIds.Fear, 0, 0, onRemove));
 
-        Assert.Equal(stillTurned, combatant.Turned);
+        Assert.Equal(stillTurned, combatant.Panicked);
     }
 
     [Fact]
@@ -1700,7 +1700,7 @@ public sealed class CombatEffectConditionServiceTests
     {
         // effhndlr.pas:916-922 never reads `removed`.
         var (session, combatant) = Encounter();
-        combatant.ItemUseAllowed = true;
+        combatant.CanUseItem = true;
 
         CombatEffectLifecycleService.ApplyRemoval(
             combatant,
@@ -1712,7 +1712,7 @@ public sealed class CombatEffectConditionServiceTests
             {
                 Text: "is silenced",
             });
-        Assert.False(combatant.ItemUseAllowed);
+        Assert.False(combatant.CanUseItem);
     }
 
     [Fact]
@@ -1724,7 +1724,7 @@ public sealed class CombatEffectConditionServiceTests
         var (session, combatant) = Encounter();
         combatant.Character.AddEffect(new(KnownEffectIds.Silence, 0, 1, 0));
         combatant.CanCast = true;
-        combatant.ItemUseAllowed = true;
+        combatant.CanUseItem = true;
 
         Assert.True(CombatActionPolicy.CanCast(combatant));
         Assert.True(CombatActionPolicy.CanUseItem(combatant));
@@ -1748,7 +1748,7 @@ public sealed class CombatEffectConditionServiceTests
         // handler at the turn start (fxengine.pas:450).
         var (session, combatant) = Encounter();
         combatant.Character.AddEffect(new(KnownEffectIds.Coughing, 0, 1, 0));
-        combatant.ItemUseAllowed = itemUse;
+        combatant.CanUseItem = itemUse;
 
         new CombatEffectConditionService(new FixedRandom(1))
             .Dispatch(session, combatant, 15);
@@ -1761,7 +1761,7 @@ public sealed class CombatEffectConditionServiceTests
                     Text: "is coughing",
                     Pause: true,
                 }));
-        Assert.False(combatant.ItemUseAllowed);
+        Assert.False(combatant.CanUseItem);
     }
 
     [Fact]
@@ -1770,7 +1770,7 @@ public sealed class CombatEffectConditionServiceTests
         // effhndlr.pas:1021-1032 never reads `removed`, and
         // fxengine.pas:285-286 calls the handler for an onRemove node.
         var (session, combatant) = Encounter();
-        combatant.ItemUseAllowed = true;
+        combatant.CanUseItem = true;
 
         CombatEffectLifecycleService.ApplyRemoval(
             combatant,
@@ -1783,7 +1783,7 @@ public sealed class CombatEffectConditionServiceTests
                 Text: "is coughing",
                 Pause: true,
             });
-        Assert.False(combatant.ItemUseAllowed);
+        Assert.False(combatant.CanUseItem);
     }
 
     [Fact]
@@ -1801,7 +1801,7 @@ public sealed class CombatEffectConditionServiceTests
             1,
             0));
         combatant.CanCast = true;
-        combatant.ItemUseAllowed = true;
+        combatant.CanUseItem = true;
 
         var result = new CombatEffectConditionService(
             new FixedRandom(1))
@@ -1815,7 +1815,7 @@ public sealed class CombatEffectConditionServiceTests
             result.Applied);
         Assert.Empty(result.Unsupported);
         Assert.False(combatant.CanCast);
-        Assert.False(combatant.ItemUseAllowed);
+        Assert.False(combatant.CanUseItem);
         // effhndlr.pas:1027-1031: armor class 0 is acCur 60, above 52, so
         // it drops by 2 to 58: armor class 2.
         Assert.Equal(2, combatant.Character.Runtime.RearArmorClass);
@@ -1982,7 +1982,7 @@ public sealed class CombatEffectConditionServiceTests
             [KnownEffectIds.DragonFear],
             result.Applied);
         Assert.Empty(result.Unsupported);
-        Assert.True(enemy.Turned);
+        Assert.True(enemy.Panicked);
         Assert.Null(enemy.Target);
         Assert.Equal(1, enemy.Character.Runtime.QuickFight);
         Assert.Equal(0xb3, enemy.Character.Identity.Npc);
@@ -2156,8 +2156,8 @@ public sealed class CombatEffectConditionServiceTests
             1,
             0));
         combatant.Guarding = true;
-        combatant.FlankCount = 2;
-        combatant.FlankSpread = 3;
+        combatant.AttacksTaken = 2;
+        combatant.AttackAngles = 3;
         session.BeginRound();
 
         var result = session.PrepareTurn(combatant);
@@ -2168,8 +2168,8 @@ public sealed class CombatEffectConditionServiceTests
             result.Conditions.Select(
                 condition => (int)condition.Condition));
         Assert.False(combatant.Guarding);
-        Assert.Equal(0, combatant.FlankCount);
-        Assert.Equal(0, combatant.FlankSpread);
+        Assert.Equal(0, combatant.AttacksTaken);
+        Assert.Equal(0, combatant.AttackAngles);
         Assert.Equal(
             KnownEffectIds.Confusion,
             Assert.Single(

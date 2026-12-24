@@ -14,7 +14,7 @@ public sealed class CombatAiItemSelectionServiceTests
     public void SelectsFirstQualifiedEquippedItemByShiftedPriorityAndCastsTheRawEffect()
     {
         var combatant = Combatant();
-        combatant.ItemUseAllowed = true;
+        combatant.CanUseItem = true;
         var scroll = new Item(
             new(1),
             "Scroll",
@@ -54,7 +54,7 @@ public sealed class CombatAiItemSelectionServiceTests
     public void RejectsItemUseWhenSilencedOrAntiMagic()
     {
         var combatant = Combatant();
-        combatant.ItemUseAllowed = false;
+        combatant.CanUseItem = false;
         var service = new CombatAiItemSelectionService(
             new FixedRandom(1));
 
@@ -63,7 +63,7 @@ public sealed class CombatAiItemSelectionServiceTests
             true,
             false,
             (_, _) => true));
-        combatant.ItemUseAllowed = true;
+        combatant.CanUseItem = true;
         Assert.Null(service.Select(
             combatant,
             true,

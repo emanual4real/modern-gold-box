@@ -29,11 +29,11 @@ public static class CombatActionPolicy
 
     public static bool CanUseItem(CombatantState combatant) =>
         combatant.IsInPlay &&
-        combatant.ItemUseAllowed &&
+        combatant.CanUseItem &&
         !IsHelpless(combatant);
 
     public static bool CanGuard(CombatantState combatant) =>
         combatant.IsInPlay &&
         !IsHelpless(combatant) &&
-        !combatant.Turned;
+        !combatant.Panicked;
 }

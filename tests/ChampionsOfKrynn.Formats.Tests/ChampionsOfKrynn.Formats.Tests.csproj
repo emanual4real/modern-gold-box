@@ -23,4 +23,8 @@
     <ProjectReference Include="..\..\src\ChampionsOfKrynn.Formats\ChampionsOfKrynn.Formats.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Using Include="ModernGoldBox.Core.Combat" />
+  </ItemGroup>
+
 </Project>

@@ -34,7 +34,7 @@ public sealed class CombatConfusionEffectService
         {
             // effhndlr.pas:1072-1080.
             target.Character.RemoveEffect(KnownEffectIds.Confusion);
-            target.Turned = true;
+            target.Panicked = true;
             target.Character.Runtime.QuickFight = 1;
             if (target.Character.Identity.Npc <= 0x7f)
             {

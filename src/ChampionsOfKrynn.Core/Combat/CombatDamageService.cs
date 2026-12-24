@@ -124,17 +124,17 @@ public static class CombatDamageService
             defender.Character.Status == CreatureStatus.Animated)
         {
             defender.Character.Status = CreatureStatus.Dead;
-            defender.Overkill = 0;
+            defender.DyingTurns = 0;
         }
         else if (excess > 0)
         {
             defender.Character.Status = CreatureStatus.Dying;
-            defender.Overkill = checked((byte)excess);
+            defender.DyingTurns = checked((byte)excess);
         }
         else if (hitPoints == damage)
         {
             defender.Character.Status = CreatureStatus.Unconscious;
-            defender.Overkill = 0;
+            defender.DyingTurns = 0;
         }
 
         if (defender.Character.Status is not (

@@ -165,7 +165,7 @@ public sealed class CombatEndOfRoundTests
         {
         }
         creature.CanCast = true;
-        creature.ItemUseAllowed = true;
+        creature.CanUseItem = true;
         session.TakeEvents();
 
         var round = session.EndRound();
@@ -173,7 +173,7 @@ public sealed class CombatEndOfRoundTests
         Assert.False(creature.Character.HasEffect(KnownEffectIds.Silence));
         Assert.True(Assert.Single(round.ExpiredEffects).HandlerApplied);
         Assert.False(creature.CanCast);
-        Assert.False(creature.ItemUseAllowed);
+        Assert.False(creature.CanUseItem);
         Assert.Contains(
             round.Events,
             evt => evt is CombatCreatureMessageEvent

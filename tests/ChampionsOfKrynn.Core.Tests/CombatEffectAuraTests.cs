@@ -155,14 +155,14 @@ public sealed class CombatEffectAuraTests
         var creature = Combatant(2, CombatSide.Player, new(1, 1));
         carrier.Character.AddEffect(new(SilenceAura, 0, 0, 0));
         var session = Session(carrier, creature);
-        creature.ItemUseAllowed = true;
+        creature.CanUseItem = true;
         creature.CanCast = true;
 
         var result = new CombatEffectConditionService(new FixedRandom(1))
             .Dispatch(session, creature, 15);
 
         Assert.Equal([SilenceAura], result.Applied);
-        Assert.False(creature.ItemUseAllowed);
+        Assert.False(creature.CanUseItem);
         Assert.False(creature.CanCast);
     }
 

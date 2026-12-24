@@ -40,12 +40,12 @@ public sealed class CombatAiPolicy
     {
         ArgumentNullException.ThrowIfNull(combatant);
         ArgumentNullException.ThrowIfNull(random);
-        if (combatant.ArtificialIntelligenceStance == 0 ||
-            combatant.ArtificialIntelligenceStance > 4 ||
+        if (combatant.AiStance == 0 ||
+            combatant.AiStance > 4 ||
             random.Next(1, 4) == 1)
         {
             var stance = random.Next(1, 8);
-            combatant.ArtificialIntelligenceStance =
+            combatant.AiStance =
                 stance == 8
                     ? (byte)(random.Next(1, 2) + 4)
                     : (byte)random.Next(1, 4);
@@ -139,12 +139,12 @@ public sealed class CombatAiPolicy
                 candidate.Side != combatant.Side &&
                 candidate.IsInPlay &&
                 candidate.UndeadLevel > 0 &&
-                !candidate.Turned)
+                !candidate.Panicked)
             .OrderByDescending(candidate => candidate.UndeadLevel)
             .FirstOrDefault();
         if (canTurnUndead &&
             hasClericLevel &&
-            combatant.TurnUses < undeadCount &&
+            combatant.TurnAttempts < undeadCount &&
             turnTarget is not null)
         {
             return new(

@@ -292,7 +292,7 @@ public sealed class CombatSpellEffectApplicationService
             // creature that "is Unaffected" still runs in terror, with no
             // effect 111 whose removal (onRemove 1) would restore its NPC
             // byte and quick fight.
-            target.Turned = true;
+            target.Panicked = true;
             target.Character.Runtime.QuickFight = 1;
             if (target.Character.Identity.Npc <= 0x7F)
             {

@@ -25,7 +25,7 @@ public sealed class CombatMoralePolicyTests
     public void TurnedCreatureIsForcedToFlee()
     {
         var combatant = CreateCombatant();
-        combatant.Turned = true;
+        combatant.Panicked = true;
         combatant.Character.AddEffect(
             new(KnownEffectIds.RandomDispelMagic, 0, 1, 0));
         combatant.Character.AddEffect(

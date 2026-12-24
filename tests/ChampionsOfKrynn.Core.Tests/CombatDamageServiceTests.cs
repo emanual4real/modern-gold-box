@@ -80,7 +80,7 @@ public sealed class CombatDamageServiceTests
         Assert.Equal(expectedStatus, defender.Character.Status);
         Assert.Equal(expectedInPlay, defender.Character.InPlay);
         Assert.Equal(expectedHp, defender.Character.CurrentHitPoints);
-        Assert.Equal(expectedOverkill, defender.Overkill);
+        Assert.Equal(expectedOverkill, defender.DyingTurns);
     }
 
     [Fact]
@@ -426,7 +426,7 @@ public sealed class CombatDamageServiceTests
     {
         // effhndlr.pas:916-922 sets itemUseAllowed and castOk to zero on removal.
         var defender = CreateDefender(1);
-        defender.ItemUseAllowed = itemUse;
+        defender.CanUseItem = itemUse;
         defender.CanCast = cast;
         defender.Guarding = true;
         defender.Movement = 6;
@@ -434,7 +434,7 @@ public sealed class CombatDamageServiceTests
 
         var result = CombatDamageService.Apply(defender, 1);
 
-        Assert.False(defender.ItemUseAllowed);
+        Assert.False(defender.CanUseItem);
         Assert.False(defender.CanCast);
         Assert.True(defender.Guarding);
         Assert.Equal(6, defender.Movement);
@@ -446,14 +446,14 @@ public sealed class CombatDamageServiceTests
     {
         // fxengine.pas:280-287 calls only the first matching node when enabled.
         var defender = CreateDefender(1);
-        defender.ItemUseAllowed = true;
+        defender.CanUseItem = true;
         defender.CanCast = true;
         defender.Character.AddEffect(new(KnownEffectIds.Silence, 0, 0, 0));
         defender.Character.AddEffect(new(KnownEffectIds.Silence, 0, 0, 1));
 
         CombatDamageService.Apply(defender, 1);
 
-        Assert.True(defender.ItemUseAllowed);
+        Assert.True(defender.CanUseItem);
         Assert.True(defender.CanCast);
         Assert.Equal(1, Assert.Single(defender.Character.Effects).OnRemove);
     }
@@ -470,12 +470,12 @@ public sealed class CombatDamageServiceTests
         var defender = CreateDefender(1);
         defender.Character.Identity.SetNpc(npc);
         defender.Character.Runtime.QuickFight = 7;
-        defender.Turned = turned;
+        defender.Panicked = turned;
         defender.Character.AddEffect(new(KnownEffectIds.Fear, 0, 0, 255));
 
         var result = CombatDamageService.Apply(defender, 1);
 
-        Assert.False(defender.Turned);
+        Assert.False(defender.Panicked);
         Assert.Equal(expectedNpc, defender.Character.Identity.Npc);
         Assert.Equal(expectedQuickFight, defender.Character.Runtime.QuickFight);
         Assert.Equal(KnownEffectIds.Fear, Assert.Single(result.EffectsRemoved));
@@ -488,13 +488,13 @@ public sealed class CombatDamageServiceTests
         var defender = CreateDefender(1);
         defender.Character.Identity.SetNpc(0xB3);
         defender.Character.Runtime.QuickFight = 7;
-        defender.Turned = true;
+        defender.Panicked = true;
         defender.Character.AddEffect(new(KnownEffectIds.Fear, 0, 0, 0));
         defender.Character.AddEffect(new(KnownEffectIds.Fear, 0, 0, 1));
 
         CombatDamageService.Apply(defender, 1);
 
-        Assert.True(defender.Turned);
+        Assert.True(defender.Panicked);
         Assert.Equal(0xB3, defender.Character.Identity.Npc);
         Assert.Equal(7, defender.Character.Runtime.QuickFight);
         Assert.Equal(1, Assert.Single(defender.Character.Effects).OnRemove);
@@ -508,7 +508,7 @@ public sealed class CombatDamageServiceTests
         var defender = CreateDefender(1);
         defender.Character.Identity.SetNpc(0xB3);
         defender.Character.Runtime.QuickFight = 7;
-        defender.Turned = true;
+        defender.Panicked = true;
         defender.Character.AddEffect(new(KnownEffectIds.Fear, 0, 0, 1));
         defender.Character.AddEffect(new(KnownEffectIds.ConfusedBerserk, 0, 1, 1));
 
@@ -517,7 +517,7 @@ public sealed class CombatDamageServiceTests
         Assert.Equal(new[] { KnownEffectIds.ConfusedBerserk, KnownEffectIds.Fear }, result.EffectsRemoved);
         Assert.Equal(0, defender.Character.Identity.Npc);
         Assert.Equal(7, defender.Character.Runtime.QuickFight);
-        Assert.False(defender.Turned);
+        Assert.False(defender.Panicked);
     }
 
     private static CombatantState CreateDefender(byte hitPoints)

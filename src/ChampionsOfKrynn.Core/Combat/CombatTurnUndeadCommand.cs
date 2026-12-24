@@ -64,7 +64,7 @@ public sealed class CombatTurnUndeadCommand
                 "turns undead..."),
             new CombatPauseEvent(),
         };
-        cleric.TurnUses = unchecked((byte)(cleric.TurnUses + 1));
+        cleric.TurnAttempts = unchecked((byte)(cleric.TurnAttempts + 1));
         var affectedLeft = random.Next(1, 12);
         var roll = random.Next(1, 20);
         var affected = 0;
@@ -80,7 +80,7 @@ public sealed class CombatTurnUndeadCommand
                 .Where(candidate =>
                     candidate.Side != cleric.Side &&
                     candidate.IsInPlay &&
-                    !candidate.Turned &&
+                    !candidate.Panicked &&
                     candidate.UndeadLevel > 0 &&
                     candidate.UndeadLevel <= levelCap)
                 .OrderByDescending(candidate => candidate.UndeadLevel)
@@ -113,7 +113,7 @@ public sealed class CombatTurnUndeadCommand
                         "is turned"))
                 {
                     target.Fleeing = true;
-                    target.Turned = true;
+                    target.Panicked = true;
                     turned.Add(target.Character.Identity.Id);
                     affected++;
                 }
@@ -130,7 +130,7 @@ public sealed class CombatTurnUndeadCommand
                 events.AddRange(session.TakeEvents());
                 target.Character.Status = CreatureStatus.Gone;
                 target.Character.InPlay = false;
-                target.Turned = true;
+                target.Panicked = true;
                 destroyed.Add(target.Character.Identity.Id);
                 affected++;
             }

@@ -111,8 +111,8 @@ public sealed class ShockingGraspSpellTests
         // attack (cbtacts.pas:818-828) it never picks the rear armor class.
         // 5 + 40 < 50 misses, though the rear armor class would allow it.
         var (session, cast, caster, target) = CreateCast(3);
-        target.FlankCount = 2;
-        target.FlankSpread = 5;
+        target.AttacksTaken = 2;
+        target.AttackAngles = 5;
         target.Facing = CombatPositionGeometry.DirectionToward(
             caster.Position,
             target.Position);

@@ -45,7 +45,7 @@ public sealed class CombatAiStepService
         ArgumentNullException.ThrowIfNull(creature);
         ArgumentOutOfRangeException.ThrowIfLessThan(attempt, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(attempt, 5);
-        var stance = creature.ArtificialIntelligenceStance;
+        var stance = creature.AiStance;
         if (stance is < 1 or > 6)
         {
             throw new ArgumentOutOfRangeException(
@@ -95,7 +95,7 @@ public sealed class CombatAiStepService
                 KnownEffectIds.ImmuneParalysisPoison) &&
             !creature.Character.HasEffect(
                 KnownEffectIds.MinorGlobe) &&
-            !creature.Turned &&
+            !creature.Panicked &&
             // combatai.pas:350: curChar is this creature (combat.pas:204),
             // so effects 8/9/45/46 compare its own alignment.
             !new SavingThrowService(random, session.RobeMoon).Roll(
@@ -112,7 +112,7 @@ public sealed class CombatAiStepService
             creature.Character.Progression.HighestLevel < 7 &&
             !creature.Character.HasEffect(
                 KnownEffectIds.ImmuneParalysisPoison) &&
-            !creature.Turned)
+            !creature.Panicked)
         {
             return new(destination, direction, false, false);
         }

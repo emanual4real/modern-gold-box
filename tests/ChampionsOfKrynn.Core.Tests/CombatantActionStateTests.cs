@@ -34,7 +34,7 @@ public sealed class CombatantActionStateTests
         var turned = CreateCombatant();
         guarder.QueuedSpell = new(SpellKind.CureLightWounds);
         turned.QueuedSpell = new(SpellKind.CauseLightWounds);
-        turned.Turned = true;
+        turned.Panicked = true;
 
         Assert.True(guarder.TryGuard());
         Assert.True(guarder.Guarding);

@@ -32,7 +32,7 @@ public sealed class CombatTurnUndeadCommandTests
         Assert.Contains(second.Character.Identity.Id, result.Turned);
         Assert.Equal(CreatureStatus.Gone, first.Character.Status);
         Assert.Equal(CreatureStatus.Running, second.Character.Status);
-        Assert.Equal(1, cleric.TurnUses);
+        Assert.Equal(1, cleric.TurnAttempts);
         Assert.Equal(0, cleric.Initiative);
     }
 
@@ -162,7 +162,7 @@ public sealed class CombatTurnUndeadCommandTests
         cleric.Character.Progression.SetClassLevel(0, 5);
         var session = CreateSession(cleric);
         var random = new ObservingRandom(cleric);
-        cleric.TurnUses = byte.MaxValue;
+        cleric.TurnAttempts = byte.MaxValue;
         cleric.CanCast = true;
         cleric.QueuedSpell = new SpellId(SpellKind.BlessCleric);
         cleric.Guarding = true;
@@ -173,7 +173,7 @@ public sealed class CombatTurnUndeadCommandTests
             .Execute(session, cleric, 5);
 
         Assert.Equal([(1, 12, (byte)0), (1, 20, (byte)0)], random.Calls);
-        Assert.Equal(0, cleric.TurnUses);
+        Assert.Equal(0, cleric.TurnAttempts);
         Assert.True(cleric.CanCast);
         Assert.Null(cleric.QueuedSpell);
         Assert.False(cleric.Guarding);
@@ -185,12 +185,12 @@ public sealed class CombatTurnUndeadCommandTests
     public void CombatStartResetsTurnUseCount()
     {
         var cleric = CreateCombatant(1, new(1, 1), CombatSide.Player);
-        cleric.TurnUses = 4;
+        cleric.TurnAttempts = 4;
         var session = new CombatSession([cleric], new FixedRandom(1));
 
         session.Start();
 
-        Assert.Equal(0, cleric.TurnUses);
+        Assert.Equal(0, cleric.TurnAttempts);
     }
 
     private static CombatSession CreateSession(params CombatantState[] combatants)
@@ -259,7 +259,7 @@ public sealed class CombatTurnUndeadCommandTests
             Calls.Add((
                 minimumInclusive,
                 maximumInclusive,
-                cleric.TurnUses));
+                cleric.TurnAttempts));
             return minimumInclusive;
         }
     }

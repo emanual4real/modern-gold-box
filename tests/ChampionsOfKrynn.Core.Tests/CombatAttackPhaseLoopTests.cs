@@ -24,7 +24,7 @@ public sealed class CombatAttackPhaseLoopTests
     {
         var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
         attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 2);
-        Assert.Equal(2, attacker.AttackPhase);
+        Assert.Equal(2, attacker.AttackForm);
 
         var result = new CombatAttackCommand(
             new SequenceRandom(20, 3, 20, 4, 20, 5))
@@ -37,7 +37,7 @@ public sealed class CombatAttackPhaseLoopTests
         Assert.Equal(38, defender.Character.CurrentHitPoints);
         Assert.Equal(0, attacker.GetAttacksRemaining(1));
         Assert.Equal(0, attacker.GetAttacksRemaining(2));
-        Assert.Equal(1, attacker.AttackPhase);
+        Assert.Equal(1, attacker.AttackForm);
         // Lines 866-872: no attacks left, so EndActions.
         Assert.Equal(0, attacker.Initiative);
         Assert.Equal(0, attacker.Movement);
@@ -133,7 +133,7 @@ public sealed class CombatAttackPhaseLoopTests
         Assert.False(defender.IsInPlay);
         Assert.Equal(0, attacker.GetAttacksRemaining(2));
         Assert.Equal(2, attacker.GetAttacksRemaining(1));
-        Assert.Equal(2, attacker.AttackPhase);
+        Assert.Equal(2, attacker.AttackForm);
         Assert.NotEqual(0, attacker.Initiative);
     }
 
@@ -144,7 +144,7 @@ public sealed class CombatAttackPhaseLoopTests
     {
         var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
         attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 2);
-        attacker.AttackPhase = 1;
+        attacker.AttackForm = 1;
 
         var result = new CombatAttackCommand(new SequenceRandom(20, 3, 20, 4))
             .Execute(session, attacker, defender, new CombatAttackProfile(2, 1, 8));

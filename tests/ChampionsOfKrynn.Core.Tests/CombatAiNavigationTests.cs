@@ -52,12 +52,12 @@ public sealed class CombatAiNavigationTests
         for (byte stance = 0; stance <= 6; stance++)
         {
             var (session, actor, _) = CreateScenario(enemyPresent: true);
-            actor.ArtificialIntelligenceStance = stance;
+            actor.AiStance = stance;
             var navigation = CreateNavigation(out _);
 
             navigation.Resolve(session, actor, step: null);
 
-            Assert.Equal(stance % 6 + 1, actor.ArtificialIntelligenceStance);
+            Assert.Equal(stance % 6 + 1, actor.AiStance);
         }
     }
 

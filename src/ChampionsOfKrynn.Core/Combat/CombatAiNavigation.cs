@@ -77,8 +77,8 @@ public sealed class CombatAiNavigation
         // Line 427: Inc on a byte.
         StuckCount = unchecked((byte)(StuckCount + 1));
         // Line 428.
-        actor.ArtificialIntelligenceStance =
-            (byte)(actor.ArtificialIntelligenceStance % 6 + 1);
+        actor.AiStance =
+            (byte)(actor.AiStance % 6 + 1);
         if (StuckCount <= 1)
         {
             return false;

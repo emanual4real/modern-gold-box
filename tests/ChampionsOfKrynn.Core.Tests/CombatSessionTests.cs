@@ -311,7 +311,7 @@ public sealed class CombatSessionTests
         Assert.Equal(14, combatant.EffectiveThac0);
         Assert.Equal(3, combatant.PrimaryHalfAttackRate);
         Assert.Equal(2, combatant.SecondaryHalfAttackRate);
-        Assert.Equal(4, combatant.SweepBudget);
+        Assert.Equal(4, combatant.SweepTargets);
         Assert.Equal(2, combatant.UndeadLevel);
     }
 
@@ -320,13 +320,13 @@ public sealed class CombatSessionTests
     {
         var combatant = CreateCombatant(1, new(1, 1));
         combatant.Character.Runtime.AttackLevel = 4;
-        combatant.SweepBudget = 1;
+        combatant.SweepTargets = 1;
         var session = new CombatSession([combatant], new FixedRandom(1));
         session.Start();
 
         session.BeginRound();
 
-        Assert.Equal(4, combatant.SweepBudget);
+        Assert.Equal(4, combatant.SweepTargets);
     }
 
     [Fact]
@@ -334,38 +334,38 @@ public sealed class CombatSessionTests
     {
         var combatant = CreateCombatant(1, new(1, 1));
         combatant.Initiative = 5;
-        combatant.AttackPhase = 2;
-        combatant.SweepBudget = 3;
+        combatant.AttackForm = 2;
+        combatant.SweepTargets = 3;
         combatant.Movement = 10;
         combatant.Guarding = true;
-        combatant.MadeAttack = true;
+        combatant.Attacked = true;
         combatant.Target = new(99);
-        combatant.Overkill = 8;
-        combatant.FlankCount = 2;
-        combatant.Turned = true;
-        combatant.TurnUses = 3;
-        combatant.FlankSpread = 4;
+        combatant.DyingTurns = 8;
+        combatant.AttacksTaken = 2;
+        combatant.Panicked = true;
+        combatant.TurnAttempts = 3;
+        combatant.AttackAngles = 4;
         combatant.Fleeing = true;
-        combatant.ArtificialIntelligenceStance = 7;
+        combatant.AiStance = 7;
         combatant.Facing = CombatFacing.West;
         var session = new CombatSession([combatant], new FixedRandom(1));
 
         session.Start();
 
         Assert.Equal(0, combatant.Initiative);
-        Assert.Equal(0, combatant.AttackPhase);
-        Assert.Equal(0, combatant.SweepBudget);
+        Assert.Equal(0, combatant.AttackForm);
+        Assert.Equal(0, combatant.SweepTargets);
         Assert.Equal(0, combatant.Movement);
         Assert.False(combatant.Guarding);
-        Assert.False(combatant.MadeAttack);
+        Assert.False(combatant.Attacked);
         Assert.Null(combatant.Target);
-        Assert.Equal(0, combatant.Overkill);
-        Assert.Equal(0, combatant.FlankCount);
-        Assert.False(combatant.Turned);
-        Assert.Equal(0, combatant.TurnUses);
-        Assert.Equal(0, combatant.FlankSpread);
+        Assert.Equal(0, combatant.DyingTurns);
+        Assert.Equal(0, combatant.AttacksTaken);
+        Assert.False(combatant.Panicked);
+        Assert.Equal(0, combatant.TurnAttempts);
+        Assert.Equal(0, combatant.AttackAngles);
         Assert.False(combatant.Fleeing);
-        Assert.Equal(0, combatant.ArtificialIntelligenceStance);
+        Assert.Equal(0, combatant.AiStance);
         Assert.Equal(CombatFacing.West, combatant.Facing);
         Assert.Equal(new CombatPosition(1, 1), combatant.Position);
     }
@@ -410,7 +410,7 @@ public sealed class CombatSessionTests
         Assert.True(player.Character.HasEffect(
             KnownEffectIds.Invisibility));
         Assert.True(player.Character.HasEffect(KnownEffectIds.Fear));
-        Assert.True(player.Turned);
+        Assert.True(player.Panicked);
     }
 
     [Fact]
@@ -930,7 +930,7 @@ public sealed class CombatSessionTests
         session.BeginRound();
         Assert.Equal(3, combatant.GetAttacksRemaining(1));
         Assert.True(combatant.ConsumeAttack(1));
-        combatant.MadeAttack = true;
+        combatant.Attacked = true;
         oldArrows.Equipped = false;
         var newArrows = CreateRangedItem(3, 30, equipped: true, quantity: 1);
         character.AddItem(newArrows);
@@ -946,7 +946,7 @@ public sealed class CombatSessionTests
     {
         var combatant = CreateCombatant(1, new(1, 1));
         combatant.ResetAttacks(1, 3, 0);
-        combatant.MadeAttack = true;
+        combatant.Attacked = true;
         Assert.True(combatant.ConsumeAttack(1));
 
         combatant.RecalculatePrimaryAttacks(1, 5);
@@ -1034,7 +1034,7 @@ public sealed class CombatSessionTests
         session.Start();
         session.BeginRound();
         combatant.CanCast = true;
-        combatant.ItemUseAllowed = true;
+        combatant.CanUseItem = true;
         while (session.AdvanceTurn())
         {
         }
@@ -1042,7 +1042,7 @@ public sealed class CombatSessionTests
         var expired = Assert.Single(session.EndRound().ExpiredEffects);
 
         Assert.False(combatant.CanCast);
-        Assert.False(combatant.ItemUseAllowed);
+        Assert.False(combatant.CanUseItem);
         Assert.True(expired.HandlerApplied);
         Assert.False(expired.HandlerIncomplete);
     }
@@ -1060,7 +1060,7 @@ public sealed class CombatSessionTests
         session.Start();
         session.BeginRound();
         combatant.CanCast = true;
-        combatant.ItemUseAllowed = true;
+        combatant.CanUseItem = true;
         while (session.AdvanceTurn())
         {
         }
@@ -1068,7 +1068,7 @@ public sealed class CombatSessionTests
         var expired = Assert.Single(session.EndRound().ExpiredEffects);
 
         Assert.False(combatant.CanCast);
-        Assert.False(combatant.ItemUseAllowed);
+        Assert.False(combatant.CanUseItem);
         // effhndlr.pas:1027-1031: armor class 0 is acCur 60, above 52, so
         // it drops by 2 to 58 (armor class 2) and acCur[0] takes it.
         Assert.Equal(2, combatant.Character.Runtime.FrontArmorClass);
@@ -1112,7 +1112,7 @@ public sealed class CombatSessionTests
         var combatant = CreateCombatant(1, new(1, 1));
         combatant.Character.Identity.SetNpc(0xB3);
         combatant.Character.Runtime.QuickFight = 1;
-        combatant.Turned = true;
+        combatant.Panicked = true;
         combatant.Character.AddEffect(new(
             KnownEffectIds.Fear,
             1,
@@ -1121,14 +1121,14 @@ public sealed class CombatSessionTests
         var session = new CombatSession([combatant], new FixedRandom(1));
         session.Start();
         session.BeginRound();
-        combatant.Turned = true;
+        combatant.Panicked = true;
         while (session.AdvanceTurn())
         {
         }
 
         var expired = Assert.Single(session.EndRound().ExpiredEffects);
 
-        Assert.False(combatant.Turned);
+        Assert.False(combatant.Panicked);
         Assert.Equal(0, combatant.Character.Identity.Npc);
         Assert.Equal(0, combatant.Character.Runtime.QuickFight);
         Assert.True(expired.HandlerApplied);
@@ -1339,7 +1339,7 @@ public sealed class CombatSessionTests
         var combatant = CreateCombatant(1, new(1, 1));
         combatant.Movement = 10;
         combatant.CanCast = true;
-        combatant.ItemUseAllowed = true;
+        combatant.CanUseItem = true;
         combatant.Character.AddEffect(new(new(EffectKind.Helpless), 0, 1, 0));
 
         Assert.True(CombatActionPolicy.IsHelpless(combatant));
@@ -1366,7 +1366,7 @@ public sealed class CombatSessionTests
     public void TurnedCombatantEndsActionsWithoutGuarding()
     {
         var combatant = CreateCombatant(1, new(1, 1));
-        combatant.Turned = true;
+        combatant.Panicked = true;
         combatant.Initiative = 4;
         combatant.QueuedSpell = new(SpellKind.CureLightWounds);
         combatant.Movement = 6;
@@ -1406,8 +1406,8 @@ public sealed class CombatSessionTests
             attacker.Character.Identity.Id,
             defender.Character.Identity.Id);
 
-        Assert.Equal(1, defender.FlankCount);
-        Assert.Equal(2, defender.FlankSpread);
+        Assert.Equal(1, defender.AttacksTaken);
+        Assert.Equal(2, defender.AttackAngles);
         Assert.Equal(CombatFacing.East, attacker.Facing);
     }
 
@@ -1461,7 +1461,7 @@ public sealed class CombatSessionTests
         var enemy = CreateCombatant(2, new(1, 2), CombatSide.Enemy);
         enemy.Facing = CombatFacing.NorthEast;
         enemy.Initiative = 0;
-        enemy.FlankCount = 1;
+        enemy.AttacksTaken = 1;
         var session = new CombatSession([mover, enemy], new FixedRandom(1));
 
         Assert.Single(session.OpportunityAttackers(
@@ -1497,8 +1497,8 @@ public sealed class CombatSessionTests
         enemy.Character.Status = CreatureStatus.Dying;
         var session = new CombatSession([combatant, enemy], new FixedRandom(1));
         session.Start();
-        combatant.Overkill = 9;
-        enemy.Overkill = 9;
+        combatant.DyingTurns = 9;
+        enemy.DyingTurns = 9;
         session.BeginRound();
         while (session.AdvanceTurn())
         {
@@ -1507,9 +1507,9 @@ public sealed class CombatSessionTests
         session.EndRound();
 
         Assert.Equal(CreatureStatus.Dead, combatant.Character.Status);
-        Assert.Equal(10, combatant.Overkill);
+        Assert.Equal(10, combatant.DyingTurns);
         Assert.Equal(CreatureStatus.Dead, enemy.Character.Status);
-        Assert.Equal(10, enemy.Overkill);
+        Assert.Equal(10, enemy.DyingTurns);
     }
 
     [Fact]
@@ -1683,10 +1683,10 @@ public sealed class CombatSessionTests
         player.Initiative = 5;
         player.Guarding = true;
         player.Target = new(99);
-        player.FlankCount = 3;
+        player.AttacksTaken = 3;
         player.Movement = 10;
-        player.Overkill = 8;
-        player.TurnUses = 2;
+        player.DyingTurns = 8;
+        player.TurnAttempts = 2;
 
         var result = session.EndAndCleanup(CombatOutcome.PlayerVictory);
 
@@ -1695,10 +1695,10 @@ public sealed class CombatSessionTests
         Assert.Equal(0, player.Initiative);
         Assert.False(player.Guarding);
         Assert.Null(player.Target);
-        Assert.Equal(0, player.FlankCount);
+        Assert.Equal(0, player.AttacksTaken);
         Assert.Equal(0, player.Movement);
-        Assert.Equal(0, player.Overkill);
-        Assert.Equal(0, player.TurnUses);
+        Assert.Equal(0, player.DyingTurns);
+        Assert.Equal(0, player.TurnAttempts);
         Assert.Equal(CombatOutcome.PlayerVictory, result.Outcome);
         Assert.True(player.Character.InPlay);
         Assert.Empty(result.EffectsRemoved[player.Character.Identity.Id]);

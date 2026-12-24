@@ -94,7 +94,7 @@ public sealed class DragonFearEffectService
                 continue;
             }
 
-            target.Turned = true;
+            target.Panicked = true;
             target.Target = null;
             target.Character.Runtime.QuickFight = 1;
             if (target.Character.Identity.Npc <= 0x7f)

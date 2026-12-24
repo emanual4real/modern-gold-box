@@ -43,7 +43,7 @@ public sealed class CombatSweepAttackCommandTests
             new FixedRandom(1));
         session.Start();
         session.BeginRound();
-        attacker.SweepBudget = 2;
+        attacker.SweepTargets = 2;
 
         var result = new CombatAttackCommand(new FixedRandom(20)).ExecuteSweep(
             session,
@@ -61,8 +61,8 @@ public sealed class CombatSweepAttackCommandTests
         Assert.Equal(6, firstWeak.Character.CurrentHitPoints);
         Assert.Equal(6, selectedWeak.Character.CurrentHitPoints);
         Assert.Equal(10, veteran.Character.CurrentHitPoints);
-        Assert.Equal(1, firstWeak.FlankCount);
-        Assert.Equal(1, selectedWeak.FlankCount);
+        Assert.Equal(1, firstWeak.AttacksTaken);
+        Assert.Equal(1, selectedWeak.AttacksTaken);
         Assert.Equal(0, attacker.Initiative);
         Assert.Equal(0, attacker.Movement);
         Assert.Equal(firstWeak.Character.Identity.Id, attacker.Target);
@@ -120,7 +120,7 @@ public sealed class CombatSweepAttackCommandTests
         Assert.Equal(2, weak.Character.CurrentHitPoints);
         Assert.Equal(6, other.Character.CurrentHitPoints);
         Assert.Equal(0, attacker.GetAttacksRemaining(2));
-        Assert.Equal(1, attacker.AttackPhase);
+        Assert.Equal(1, attacker.AttackForm);
     }
 
     [Theory]
@@ -148,7 +148,7 @@ public sealed class CombatSweepAttackCommandTests
             new FixedRandom(1));
         session.Start();
         session.BeginRound();
-        sweeper.SweepBudget = 2;
+        sweeper.SweepTargets = 2;
         session.YellTarget = kender.Character.Identity.Id;
         Assert.Equal(
             [first, defender, kender],
@@ -258,7 +258,7 @@ public sealed class CombatSweepAttackCommandTests
             new FixedRandom(1));
         session.Start();
         session.BeginRound();
-        attacker.SweepBudget = 2;
+        attacker.SweepTargets = 2;
         return (session, attacker, weak, other);
     }
 

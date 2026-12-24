@@ -51,7 +51,7 @@ public sealed class CombatDefenderRecalcStatsTests
 
         Assert.Equal(8, defender.Character.Runtime.FrontArmorClass);
         Assert.Equal(8, defender.RearArmorClass);
-        Assert.False(defender.ItemUseAllowed);
+        Assert.False(defender.CanUseItem);
         Assert.False(defender.CanCast);
     }
 
@@ -63,7 +63,7 @@ public sealed class CombatDefenderRecalcStatsTests
         // the second attack's condition 11 prints nothing.
         var (session, attacker, defender) = Encounter(baseArmorClass: 4);
         defender.Character.AddEffect(new(KnownEffectIds.Coughing, 0, 0, 0));
-        defender.ItemUseAllowed = true;
+        defender.CanUseItem = true;
 
         Attack(session, attacker, defender);
         var first = session.TakeEvents().Count(IsCoughMessage);

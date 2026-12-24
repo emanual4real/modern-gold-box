@@ -37,7 +37,7 @@ public sealed class CombatTerrainEffectServiceTests
             IconDimensions = 1,
         };
         combatant.CanCast = true;
-        combatant.ItemUseAllowed = true;
+        combatant.CanUseItem = true;
 
         var result = new CombatTerrainEffectService(
             new SequenceRandom(20, 3))
@@ -52,7 +52,7 @@ public sealed class CombatTerrainEffectServiceTests
         Assert.Equal(KnownEffectIds.Coughing, result.EffectApplied);
         Assert.Equal(4, Assert.Single(combatant.Character.Effects).Duration);
         Assert.False(combatant.CanCast);
-        Assert.False(combatant.ItemUseAllowed);
+        Assert.False(combatant.CanUseItem);
         // effhndlr.pas:1027-1031: armor class 0 is acCur 60, above 52, so
         // it drops by 2 to 58: armor class 2.
         Assert.Equal(2, combatant.Character.Runtime.FrontArmorClass);
@@ -251,7 +251,7 @@ public sealed class CombatTerrainEffectServiceTests
         session.Terrain.CreateStinkingCloud(new(9), 1, combatant.Position);
         combatant.Character.AddEffect(new(KnownEffectIds.MinorGlobe, 0, 1, 0));
         combatant.CanCast = true;
-        combatant.ItemUseAllowed = true;
+        combatant.CanUseItem = true;
         session.TakeEvents();
 
         var result = new CombatTerrainEffectService(
@@ -313,7 +313,7 @@ public sealed class CombatTerrainEffectServiceTests
         combatant.Character.AddEffect(new(KnownEffectIds.MinorGlobe, 0, 1, 0));
         combatant.Character.AddEffect(new(KnownEffectIds.Coughing, 2, 255, 0));
         combatant.CanCast = true;
-        combatant.ItemUseAllowed = true;
+        combatant.CanUseItem = true;
         session.TakeEvents();
 
         var result = new CombatTerrainEffectService(
@@ -332,7 +332,7 @@ public sealed class CombatTerrainEffectServiceTests
                 .Single(effect => effect.Id == KnownEffectIds.Coughing)
                 .Duration);
         Assert.False(combatant.CanCast);
-        Assert.False(combatant.ItemUseAllowed);
+        Assert.False(combatant.CanUseItem);
         Assert.Equal(
             [
                 new CombatCreatureMessageEvent(id, "is Unaffected", Pause: true),
