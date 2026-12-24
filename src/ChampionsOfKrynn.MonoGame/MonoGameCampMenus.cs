@@ -102,7 +102,8 @@ internal sealed class MonoGameCampMenus
         }
         if (!open)
         {
-            if (!ReferenceEquals(built, session))
+            var freshCamp = !ReferenceEquals(built, session);
+            if (freshCamp)
             {
                 // One set of menus per camp, so the Magic menu keeps its highlighted word through the flows it starts.
                 built = session;
@@ -139,7 +140,14 @@ internal sealed class MonoGameCampMenus
                     view.OpenYesNo(canvas, session.Mode == CampScreenMode.DropConfirm ? "Drop from party? " : "Quit to DOS ", 1);
                     break;
                 default:
-                    commandMenu!.Open(canvas);
+                    if (freshCamp)
+                    {
+                        commandMenu!.Begin(canvas);
+                    }
+                    else
+                    {
+                        commandMenu!.Open(canvas);
+                    }
                     commandsSeen = true;
                     break;
             }

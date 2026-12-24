@@ -212,6 +212,12 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         CanvasText.ClearRect(canvas, 1, 17, 38, 22);
         text.DisplayString(canvas, 1, 18, LightGreen, 0, PartyMakesCamp);
         IsOpen = true;
+        if (town == TownKind.None)
+        {
+            command.Begin(canvas);
+            mode = Mode.Main;
+            return;
+        }
         Reopen(canvas);
     }
 

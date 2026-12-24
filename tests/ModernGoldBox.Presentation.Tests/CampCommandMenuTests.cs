@@ -68,4 +68,19 @@ public sealed class CampCommandMenuTests
         Assert.Equal([(byte)80], state.Selected);
         Assert.True(view.IsOpen);
     }
+
+    // camp.pas:1311-1328 (savedChoice): the menu comes back on the word last chosen; entering camp starts on Save.
+    [Fact]
+    public void TheMenuReopensOnTheWordLastChosenAndBeginStartsOnSave()
+    {
+        var (menu, _, canvas, view) = Open();
+        var answer = view.PressKey(canvas, 'A', false)!.Value;
+        menu.Answer(canvas, answer, view.Menu.ExtendedKey);
+
+        menu.Open(canvas);
+        Assert.Equal(5, view.Menu.SelectedChoice);
+
+        menu.Begin(canvas);
+        Assert.Equal(1, view.Menu.SelectedChoice);
+    }
 }
