@@ -763,15 +763,27 @@ public sealed class CampScreenSession
     {
         get
         {
-            if (Mode == CampScreenMode.Memorize && spellMenu is { } menu)
+            if (Mode is CampScreenMode.Memorize or CampScreenMode.Scribe && spellMenu is { } menu)
             {
+                var memorizing = Mode == CampScreenMode.Memorize;
                 return new SharedSpellList(
                     menu.Members.Select(member => (member.Text, member.IsLabel)).ToArray(),
-                    15,
+                    memorizing ? 15 : 22,
                     "Choose Spell:",
-                    "Memorize",
+                    memorizing ? "Memorize" : "Scribe",
                     menu.Selection,
                     menu.FirstVisible);
+            }
+            if (Mode is CampScreenMode.ScribePendingConfirm or CampScreenMode.ScribeConfirm && pendingListShown && spellRows.Count > 0)
+            {
+                // SpellMenu(6, 0) (DKK camp.pas:505, 558): the list with no words but Next, Prev and Exit; the question follows.
+                return new SharedSpellList(
+                    spellRows.Select(SpellMenuMembers.From).Select(member => (member.Text, member.IsLabel)).ToArray(),
+                    22,
+                    string.Empty,
+                    string.Empty,
+                    0,
+                    0);
             }
             if (Mode is CampScreenMode.MemorizePendingConfirm or CampScreenMode.MemorizeConfirm && spellRows.Count > 0)
             {
@@ -786,6 +798,21 @@ public sealed class CampScreenSession
             return null;
         }
     }
+
+    /// <summary>The shared Scribe lists' view-only list was left; the Scribe question follows (DKK camp.pas:505-509).</summary>
+    public void EndSharedViewList() => LeavePendingList();
+
+    /// <summary>The Yes/No question the camp asks on the shared prompt, with its default (0 Yes, 1 No); null when none applies.</summary>
+    public (string Query, int Default)? SharedQuestion =>
+        Mode is CampScreenMode.ScribePendingConfirm or CampScreenMode.ScribeConfirm && !pendingListShown
+            // DKK camp.pas:509, 564: YesNoMenu(scribeConfirmPrompt, yesKey), default Yes (CoK camp.pas:536-541, 594-597 YesNoMenu 'Scribe
+            // These Spells? ' in yellow). DECIDED (user, 2026-12-24): DKK wording (compare/camp.md CA-10).
+            ? ("scribe these spells? ", 0)
+            : Mode == CampScreenMode.DropConfirm
+                ? ("Drop from party? ", 1)
+                : Mode is CampScreenMode.QuitConfirm or CampScreenMode.ConfirmQuitAfterSave
+                    ? ("Quit to DOS ", 1)
+                    : null;
 
     /// <summary>The shared Memorize list chose a spell: the same as Memorize on that line.</summary>
     public void ChooseSharedSpell(int member, int firstVisible)

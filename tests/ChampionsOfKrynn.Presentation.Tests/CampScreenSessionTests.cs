@@ -1440,6 +1440,52 @@ public sealed class CampScreenSessionTests
         Assert.True(scribe.SpellMenuUsesTitleInset);
     }
 
+    // DKK camp.pas:489-566: Scribe's list says "Choose Spell:" and Scribe; after the choosing a view-only list of the pending spells
+    // (no words but Exit), then "scribe these spells? " with Yes as the default.
+    [Fact]
+    public void TheSharedScribeListsAndQuestion()
+    {
+        var mage = CreateCharacter(2, "Mage", CharacterClass.Mage);
+        mage.Progression.SetClassLevel(5, 1);
+        CharacterCreationInitializationService.ApplyAlignment(mage, 0);
+        mage.Abilities[Ability.Intelligence] = new(10, 10);
+        mage.SpellSlots.Set(3, 1, 1);
+        mage.AddItem(new(
+            new(1),
+            "Scroll",
+            new(40),
+            new ScrollData(
+                new(new(SpellKind.BurningHands), false),
+                new(new(0), false),
+                new(new(0), false)))
+            {
+                UnidentifiedMask = 0x20,
+            });
+        var scribe = new CampScreenSession(new CampSession(new Party([mage])), new FixedRandom());
+        scribe.MoveSelection(2);
+        scribe.Activate();
+        scribe.MoveSelection(2);
+        scribe.Activate();
+
+        var choose = scribe.SharedSpells!;
+        Assert.Equal(("Choose Spell:", "Scribe", 22), (choose.Query, choose.Word, choose.BottomRow));
+        var line = choose.Rows.ToList().FindIndex(row => !row.Heading);
+        scribe.ChooseSharedSpell(line, 0);
+        scribe.LeaveSharedSpellList(line, 0);
+
+        Assert.Equal(CampScreenMode.ScribeConfirm, scribe.Mode);
+        var list = scribe.SharedSpells!;
+        Assert.Equal(string.Empty, list.Word);
+        Assert.Null(scribe.SharedQuestion);
+        scribe.EndSharedViewList();
+        Assert.Null(scribe.SharedSpells);
+        Assert.Equal(("scribe these spells? ", 0), scribe.SharedQuestion!.Value);
+        scribe.ChooseYesNo(true);
+        Assert.Equal(CampScreenMode.Magic, scribe.Mode);
+        var scroll = Assert.IsType<ScrollData>(mage.Inventory[0].Variant);
+        Assert.True(scroll.First.Pending);
+    }
+
     [Fact]
     public void CastIsRefusedInAnAntiMagicAreaButMemorizeIsNot()
     {

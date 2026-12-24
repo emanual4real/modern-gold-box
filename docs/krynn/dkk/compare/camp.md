@@ -156,6 +156,10 @@ Decided (user, 2026-12-24): CoK matches the sources. When the player keeps the p
 (`camp.pas` CoK 463-470, DKK 447-452), but CoK's port goes back to the camp menu (`ReturnAfterSpell` in `CampScreenSession`). The
 port now returns to the Magic menu as well, on Memorize or Scribe.
 
+Scribe differs from Memorize in DKK: its confirmation is not a Keep list. DKK shows the pending scrolls in a view-only list (Next, Prev,
+Exit) and then asks `YesNoMenu('scribe these spells? ', yes)` with Yes as the default (`camp.pas:505-509, 558-565`); CoK asks 'Scribe
+These Spells? ' in yellow (`536-541, 594-597`). The shared Scribe uses DKK's question and default (CA-10).
+
 The words and the confirmation fall under CA-7 and CA-10 (DKK, decided 2026-12-24). Display (`CampDisplayMenu`) is the shared vertical
 menu with Next, Prev and Exit in both games; any way out ends it.
 

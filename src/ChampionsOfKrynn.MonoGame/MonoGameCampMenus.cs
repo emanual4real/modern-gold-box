@@ -80,6 +80,9 @@ internal sealed class MonoGameCampMenus
                 (0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false),
             ];
 
+    /// <summary>True while a spell list is up in the canvas (the old grid list is then not drawn).</summary>
+    public bool SpellListShown => open && kind == Kind.Spells;
+
     /// <summary>True while the Alter menu is up.</summary>
     public bool AlterShown => open && kind == Kind.Alter;
 
@@ -97,7 +100,7 @@ internal sealed class MonoGameCampMenus
                     ? Kind.Spells
                 : session.Mode == CampScreenMode.Display && session.CastMessages.Count == 0
                     ? Kind.Display
-                : session.Mode is CampScreenMode.ConfirmQuitAfterSave or CampScreenMode.DropConfirm or CampScreenMode.QuitConfirm &&
+                : session.SharedQuestion is not null &&
                   session.SaveMessage is null &&
                   session.CastMessages.Count == 0
                     ? Kind.YesNo
@@ -169,7 +172,7 @@ internal sealed class MonoGameCampMenus
                     displayList.Open(
                         canvas, spellList.Query, spellList.Word,
                         spellList.Rows.Select(row => new VerticalMenuRow(row.Text, row.Heading)).ToArray(),
-                        1, 5, 38, spellList.BottomRow, true, 0, spellList.FirstVisible, spellList.Selection, true);
+                        1, 5, 38, spellList.BottomRow, true, spellList.Word.Length == 0 ? -1 : 0, spellList.FirstVisible, spellList.Selection, true);
                     break;
                 case Kind.Display:
                     // camp.pas:572-667 CampDisplayMenu: the spell effects on each member, in a framed list (the frame is the text grid's).
@@ -183,7 +186,7 @@ internal sealed class MonoGameCampMenus
                 case Kind.YesNo:
                     // camp.pas:803 and 1342, DKK's wording (compare/camp.md CA-10); the source's questions are 'Quit TO DOS ' and
                     // 'Drop from party? '. The default is No (menucore.pas:747).
-                    view.OpenYesNo(canvas, session.Mode == CampScreenMode.DropConfirm ? "Drop from party? " : "Quit to DOS ", 1);
+                    view.OpenYesNo(canvas, session.SharedQuestion!.Value.Query, session.SharedQuestion.Value.Default);
                     break;
                 default:
                     if (freshCamp)
@@ -259,7 +262,7 @@ internal sealed class MonoGameCampMenus
                 {
                     session.LeaveDisplay();
                 }
-                else if (session.Mode == CampScreenMode.Memorize)
+                else if (session.Mode is CampScreenMode.Memorize or CampScreenMode.Scribe)
                 {
                     if (ended.Row is { } chosenRow)
                     {
@@ -269,6 +272,10 @@ internal sealed class MonoGameCampMenus
                     {
                         session.LeaveSharedSpellList(displayList.Index, top);
                     }
+                }
+                else if (session.Mode is CampScreenMode.ScribePendingConfirm or CampScreenMode.ScribeConfirm)
+                {
+                    session.EndSharedViewList();
                 }
                 else
                 {
@@ -298,7 +305,7 @@ internal sealed class MonoGameCampMenus
             if (view.Menu.ExtendedKey)
             {
                 // YesNoMenu asks again on Escape or an arrow (menucore.pas:742-752).
-                view.OpenYesNo(canvas, session.Mode == CampScreenMode.DropConfirm ? "Drop from party? " : "Quit to DOS ", 1);
+                view.OpenYesNo(canvas, session.SharedQuestion!.Value.Query, session.SharedQuestion.Value.Default);
                 return;
             }
             Close();
