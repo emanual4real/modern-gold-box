@@ -34,6 +34,10 @@ public sealed class MonoGameMainMenu
     private HorizontalMenuView? playDemoMenu;
     // The party menu's list of functions is the shared vertical menu too (see MainMenuList). Without the original font it cannot be
     // drawn, and the earlier text-grid list below still serves.
+    private PartyPickMenu? pickMenu;
+    private bool pickShown;
+    private YesNoPrompt? yesNoPrompt;
+    private bool yesNoShown;
     private StartupMenuList? mainList;
     private StartupListLayout? mainListLayout;
     private bool mainListShown;
@@ -246,6 +250,16 @@ public sealed class MonoGameMainMenu
         if (SyncMainList())
         {
             UpdateMainList(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
+            return;
+        }
+        if (SyncYesNo())
+        {
+            UpdateYesNo(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
+            return;
+        }
+        if (SyncPartyPick())
+        {
+            UpdatePartyPick(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
             return;
         }
 
@@ -701,7 +715,129 @@ public sealed class MonoGameMainMenu
                 // would use row 23, which these lists never have).
                 return menuToast.IsShowing ? [list] : [list, (0, 24 * cell, menuCanvas.Width, cell)];
             }
+            if (yesNoShown && yesNoPrompt is { IsOpen: true })
+            {
+                return menuToast.IsShowing ? [] : [(0, 24 * cell, menuCanvas.Width, cell)];
+            }
+            if (pickShown && pickMenu is { IsOpen: true })
+            {
+                return menuToast.IsShowing ? [] : [(0, 24 * cell, menuCanvas.Width, cell)];
+            }
             return [];
+        }
+    }
+
+    /// <summary>
+    /// Keeps the Yes/No prompt (menucore.pas:YesNoMenu) in step with the session while it asks a confirmation on the bottom line:
+    /// drop, quit, overwrite a character file, train. False when it does not apply.
+    /// </summary>
+    private bool SyncYesNo()
+    {
+        if (menuText is null || playDemoVisible || session.CharacterCreation is not null ||
+            session.Mode is not (StartupMenuMode.ConfirmDrop or StartupMenuMode.ConfirmExit or
+                StartupMenuMode.ConfirmCharacterSaveOverwrite or StartupMenuMode.ConfirmTraining))
+        {
+            yesNoShown = false;
+            return false;
+        }
+        var question = session.Mode == StartupMenuMode.ConfirmTraining
+            ? "Do you wish to train? "
+            : session.MainMenuConfirmationPrompt;
+        yesNoPrompt ??= new YesNoPrompt(menuText);
+        if (!yesNoShown || !yesNoPrompt.IsOpen || yesNoPrompt.Query != question)
+        {
+            yesNoPrompt.Open(menuCanvas, question, Math.Clamp(session.Selection, 0, 1));
+        }
+        yesNoShown = true;
+        return true;
+    }
+
+    private void UpdateYesNo(
+        KeyboardState keyboard,
+        MouseState mouse,
+        int viewportX,
+        int viewportY,
+        int viewportWidth,
+        int viewportHeight)
+    {
+        bool? answer = null;
+        if (pointer.IsPressed(true) &&
+            pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
+        {
+            answer = yesNoPrompt!.PressClick(menuCanvas, column, row);
+        }
+        else if (MenuKeyOf(keyboard) is { } key)
+        {
+            answer = yesNoPrompt!.PressKey(menuCanvas, key.Character, key.Extended);
+        }
+        if (answer is { } yes)
+        {
+            // Activate reads Selection: 0 is Yes, 1 is No.
+            session.MoveSelection((yes ? 0 : 1) - session.Selection);
+            session.Activate();
+        }
+    }
+
+    /// <summary>
+    /// Keeps the "Pick Character" menu (viewchar.pas:PickCharacter) in step with the session: it is up while the session chooses a
+    /// party member. False when it does not apply.
+    /// </summary>
+    private bool SyncPartyPick()
+    {
+        if (menuText is null || playDemoVisible || session.CharacterCreation is not null ||
+            session.Mode != StartupMenuMode.ChoosePartyMember || session.Party.Members.Count == 0)
+        {
+            pickShown = false;
+            return false;
+        }
+        pickMenu ??= new PartyPickMenu(menuText);
+        if (!pickShown || !pickMenu.IsOpen)
+        {
+            pickMenu.Open(menuCanvas, session.Party.Members.Count, session.Selection);
+        }
+        pickShown = true;
+        return true;
+    }
+
+    private void UpdatePartyPick(
+        KeyboardState keyboard,
+        MouseState mouse,
+        int viewportX,
+        int viewportY,
+        int viewportWidth,
+        int viewportHeight)
+    {
+        PartyPickAnswer? answer = null;
+        if (pointer.IsPressed(true) &&
+            pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
+        {
+            answer = pickMenu!.PressClick(menuCanvas, column, row, session.Selection);
+        }
+        else if (MenuKeyOf(keyboard) is { } key)
+        {
+            answer = pickMenu!.PressKey(menuCanvas, key.Character, key.Extended, session.Selection);
+        }
+        switch (answer?.Kind)
+        {
+            case PartyPickKind.Select:
+                if (session.PartyPickActionSelection != 0)
+                {
+                    session.MovePartyPickAction(1);
+                }
+                session.Activate();
+                break;
+            case PartyPickKind.Exit:
+                session.Cancel();
+                break;
+            case PartyPickKind.Previous:
+                session.MoveSelection(-1);
+                break;
+            case PartyPickKind.Next:
+                session.MoveSelection(1);
+                break;
+            case PartyPickKind.MoveTo:
+                session.MoveSelection(answer.Index - session.Selection);
+                break;
         }
     }
 
@@ -936,6 +1072,16 @@ public sealed class MonoGameMainMenu
                 session.Options[index].Label);
         }
 
+        if (choosingCharacter && pickShown)
+        {
+            // The bottom line is the shared menu's, in the canvas (SharedMenuRegions).
+            return;
+        }
+        if (confirming && yesNoShown)
+        {
+            // The bottom line is the shared menu's, in the canvas (SharedMenuRegions).
+            return;
+        }
         var query = choosingCharacter
             ? "Pick Character "
             : confirming
@@ -1172,6 +1318,10 @@ public sealed class MonoGameMainMenu
                 MenuColor,
                 0,
                 Truncate(line, 32));
+        }
+        if (yesNoShown)
+        {
+            return;
         }
         const string query = "Do you wish to train? ";
         screen.Write(0, 24, 14, 0, query);

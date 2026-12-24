@@ -163,7 +163,14 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
    - [x] CoK's "Add a character" list is the shared vertical menu too (`StartupMenuList.AddCharacter`; it gains Next and Prev for
          long lists, which the source has and the port lacked) (2026-12-24); a character already in the party is listed with `*` and cannot be added
          again, as DKK does (user, 2026-12-24; the sources leave such a character out of the list); not yet checked by eye. The other `StartupMenuSession` modes
-         (the other character lists, confirmations, save slots, character creation, view and modify) still draw through the text grid.
+         (confirmations, save slots, character creation, view and modify) still draw through the text grid.
+   - [x] CoK's "Pick Character Select Exit" bottom line (Drop, Modify, View, Remove, Train and Knight Change Classes; `PartyPickMenu`) is the
+         shared horizontal menu (2026-12-24): Up and Down move the roster highlight, a click on a member selects it, a click on a word
+         answers with it; an extended key other than Up, Down and Escape changes nothing, as in DKK (CoK's source sends it to the first
+         member). Not yet checked by eye.
+   - [x] CoK's Yes/No confirmations on the bottom line (Remove Character's "Overwrite <name>?", Drop's two questions, Quit to DOS, "Do you
+         wish to train?"; `YesNoPrompt`) are the shared Yes/No menu (2026-12-24), so a click on Yes or No now works, as in DKK. Not yet
+         checked by eye. The save-slot overwrite and Knight promotion questions still draw through the text grid.
    - [ ] CoK's menus (`HorizontalMenuSession`, `VerticalMenuSession`, `LabeledVerticalMenu`, `MenuHorizontalInput`) are replaced
          by the shared ones, one caller at a time.
 2. Main (party) menu: DKK's `CampMenu` party part (`chargen.pas:MainMenu`) as a shared `PartyMenu` over `IPartyState`, with each
