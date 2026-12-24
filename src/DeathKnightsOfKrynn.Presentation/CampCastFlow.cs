@@ -107,7 +107,9 @@ public sealed partial class CampMenu
             // magic.pas:1004-1017: a spell asks to lose it, an item asks to use it anyway.
             text.DisplayString(canvas, 1, 19, LightGreen, 0, castingFromItem ? ThatItem : SpellNames.Get(spell));
             text.DisplayString(canvas, 1, 20, LightGreen, 0, castingFromItem ? CombatOnlyItem : CantCastHere);
-            menu.OpenYesNo(canvas, castingFromItem ? UseItemQuery : LoseQuery, 0);
+            // PORT DEFECT: DKK magic.pas:1008-1017 YesNoMenu(loseQuery, yesKey) starts on Yes; DECIDED (user, 2026-12-24): both games start
+            // on No, which is safer (Enter alone does not lose the spell).
+            menu.OpenYesNo(canvas, castingFromItem ? UseItemQuery : LoseQuery, 1);
             mode = Mode.Question;
             yield return true;
             var lose = questionYes;

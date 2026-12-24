@@ -180,7 +180,7 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | CA-10 | Menu text: Save quit prompt, Drop "gone forever", Speed prompt, camp message, Party Order words and keys | CoK wording | DKK wording | DKK (user, 2026-12-24) |
 | CA-11 | Camp menus take the mouse, remember the last word, Escape = Exit | No | Yes | DKK (user, 2026-12-24) |
 | CA-12 | Cast target picker (charhlp.pas SelectChar): CoK words "Select Exit" under "Cast Spell on whom"; DKK one word "Select" under "cast spell on whom", Escape cancels | CoK | DKK | DKK (user, 2026-12-24); camp Cast only, item-use scrolls move with View items |
-| CA-13 | Cast "Lose it? " Yes/No default | No (CoK menucore.pas:747) | Yes (DKK YesNoMenu(loseQuery, yesKey)) | Keep CoK: No (user, 2026-12-24); DKK port keeps Yes |
+| CA-13 | Cast "Lose it? " and "Use it? " Yes/No default | No (CoK menucore.pas:747) | Yes (DKK YesNoMenu(loseQuery, yesKey)) | No in both games (user, 2026-12-24): safer |
 | CA-9 | Copy protection | 25 words | 5 headings of 5 words | Both (user, 2026-12-24): the rule-book check stays on in both games; one `appsettings.json` setting, `developer.skipCopyProtection` (or `--skip-copy-protection`), turns the rule-book check and the DKK startup question off for both, with no developer mode (the old `skipSaveRuleBookCheck` and `--skip-save-check` are gone). Each game keeps its own word table |
 
 ### Source defects
