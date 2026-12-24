@@ -2499,7 +2499,9 @@ public sealed class CampScreenSessionTests
             combatOnly.CombatOnlyPrompt);
         Assert.Equal(1, combatOnly.Selection);
         Assert.Equal(0, combatOnly.CastListSelection);
-        Assert.True(combatOnly.ActivateHotkey('Y'));
+        // The shared Yes/No asks it, on No (DECIDED user 2026-12-24).
+        Assert.Equal(("Lose it? ", 1), combatOnly.SharedQuestion);
+        combatOnly.ChooseYesNo(true);
         Assert.All(
             caster.Spells.Memorized,
             slot => Assert.True(

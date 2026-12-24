@@ -819,6 +819,10 @@ public sealed class CampScreenSession
             // DKK camp.pas:509, 564: YesNoMenu(scribeConfirmPrompt, yesKey), default Yes (CoK camp.pas:536-541, 594-597 YesNoMenu 'Scribe
             // These Spells? ' in yellow). DECIDED (user, 2026-12-24): DKK wording (compare/camp.md CA-10).
             ? ("scribe these spells? ", 0)
+            : Mode == CampScreenMode.CastCombatOnly && itemUseView is null && CombatOnlyPrompt is { } combatOnly
+                // CoK magic.pas:922-927 and DKK 1004-1010 YesNoMenu('Lose it? '). DECIDED (user, 2026-12-24): starts on No, as CoK
+                // (menucore.pas:747); DKK's YesNoMenu(loseQuery, yesKey) starts on Yes, kept in DKK's own port.
+                ? (combatOnly.Query, 1)
             : Mode == CampScreenMode.DropConfirm
                 ? ("Drop from party? ", 1)
                 : Mode is CampScreenMode.QuitConfirm or CampScreenMode.ConfirmQuitAfterSave
