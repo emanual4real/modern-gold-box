@@ -185,8 +185,11 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
          comparison with DKK's `chargen.pas` first (`compare/chargen.md`).
    - [x] Shared character sheet layout (2026-12-24): `CharacterSheetPanel` and `CharacterSheetContents` (`ModernGoldBox.Presentation`) draw
          `DisplayChar`, `PrintMoney`, `PrintCombatStats` and `PrintStat`; the game works out the texts (class line, levels, damage). DKK's
-         View and Modify screens use it (DKK tests green). CoK does not use it yet: CoK's sheet is still drawn on the text grid by
-         `MonoGameMainMenu`/`MonoGameCamp`. The View Character menus, items, spells and money screens are still per game
+         View and Modify screens use it (DKK tests green). CoK's View Character from the party menu (the sheet and the money menus) draws it in
+         the canvas (`CharacterSheetContentsBuilder`; the canvas pixels of color 0 are transparent so the frame shows); not yet checked by eye. Differences
+         from CoK's old sheet: DKK's layout (the armor class column bands, the hit points and class colors, the money box lists a coin once
+         above zero). CoK's Modify and character creation screens, and the sheet in camp and combat, are still on the text grid (camp and
+         combat slices). The View Character menus, items, spells and money screens are still per game
          (`compare/viewchar.md`: decisions VC-1, 2, 3, 5, 7, 10, 13 made, not yet built).
    - [ ] Known CoK defect, to recheck when View Character moves onto DKK's code (noted 2026-12-24, user): View Character -> Drop -> Steel,
          the amount the player types ("How much steel will you drop?") is drawn in the wrong color. Not fixed on purpose: the screen

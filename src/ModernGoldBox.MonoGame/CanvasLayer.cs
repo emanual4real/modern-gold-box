@@ -24,9 +24,9 @@ public sealed class CanvasLayer : IDisposable
 
     /// <summary>
     /// Draws a pixel rectangle of the canvas at the same place in the frame. The rest of the canvas is not drawn, so it never covers the
-    /// game's own screen.
+    /// game's own screen. With <paramref name="transparent"/> the pixels of color 0 show what is under them (the frame of the screen).
     /// </summary>
-    public void DrawRegion(GraphicsDevice device, SpriteBatch spriteBatch, int x, int y, int width, int height)
+    public void DrawRegion(GraphicsDevice device, SpriteBatch spriteBatch, int x, int y, int width, int height, bool transparent = false)
     {
         ArgumentNullException.ThrowIfNull(device);
         ArgumentNullException.ThrowIfNull(spriteBatch);
@@ -44,7 +44,7 @@ public sealed class CanvasLayer : IDisposable
             for (var column = x; column < x + width; column++)
             {
                 var index = row * Canvas.Width + column;
-                colors[index] = EgaPalette.Color(Canvas.Pixels[index]);
+                colors[index] = transparent && Canvas.Pixels[index] == 0 ? Color.Transparent : EgaPalette.Color(Canvas.Pixels[index]);
             }
         }
         texture.SetData(colors);

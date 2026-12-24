@@ -741,9 +741,9 @@ public sealed class KrynnGame : GoldBoxHost
             if (titleSequence.Complete)
             {
                 // The shared menus' parts of the frame, over the text grid (the rest of the canvas is not shown).
-                foreach (var (x, y, width, height) in menu.SharedMenuRegions)
+                foreach (var (x, y, width, height, transparent) in menu.SharedMenuRegions)
                 {
-                    MenuLayer.DrawRegion(GraphicsDevice, spriteBatch, x, y, width, height);
+                    MenuLayer.DrawRegion(GraphicsDevice, spriteBatch, x, y, width, height, transparent);
                 }
             }
             developerConsole?.Draw(spriteBatch, Screen);

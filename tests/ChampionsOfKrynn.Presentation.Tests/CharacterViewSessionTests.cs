@@ -519,6 +519,27 @@ public sealed class CharacterViewSessionTests
         Assert.Single(second.Inventory);
     }
 
+    // The shared sheet's contents come from CoK's sheet model: ability labels, the exceptional strength of an 18, the star for a change.
+    [Fact]
+    public void TheSharedSheetContentsFollowTheCharacterSheet()
+    {
+        var character = CreateCharacter(1, "Flint");
+        character.Abilities[Ability.Strength] = new(17, 18);
+        character.Progression.ExceptionalStrength = 100;
+        character.Progression.BaseExceptionalStrength = 100;
+        var sheet = new CharacterSheetBuilder().Build(character);
+
+        var contents = CharacterSheetContentsBuilder.Build(character, sheet);
+
+        Assert.Equal("Flint", contents.Member.Name);
+        Assert.Equal("STR ", contents.Abilities[0].Name);
+        Assert.Equal(18, contents.Abilities[0].Current);
+        Assert.Equal("00", contents.Abilities[0].ExceptionalText);
+        Assert.True(contents.Abilities[0].Changed);
+        Assert.Equal(sheet.Levels, contents.Levels);
+        Assert.Empty(CharacterSheetContentsBuilder.Build(character, sheet, includeMoney: false).Money);
+    }
+
     // viewchar.pas:1055 'How much ' + typeName + 'will you drop? ', and ParseMoneyType's typeName ends in one space (money.pas:418-):
     // the prompt has a single space before "will".
     [Fact]

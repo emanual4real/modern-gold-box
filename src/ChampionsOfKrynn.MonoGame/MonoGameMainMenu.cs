@@ -40,6 +40,7 @@ public sealed class MonoGameMainMenu
     private YesNoPrompt? yesNoPrompt;
     private bool yesNoShown;
     private PartyRosterPanel? rosterPanel;
+    private CharacterSheetPanel? sheetPanel;
     private WordsPrompt? wordsPrompt;
     private bool wordsShown;
     private StartupMenuList? mainList;
@@ -707,7 +708,7 @@ public sealed class MonoGameMainMenu
     /// <summary>
     /// The parts of the frame (pixels: x, y, width, height) that shared menus draw in the canvas; the host shows them over the text grid.
     /// </summary>
-    public IReadOnlyList<(int X, int Y, int Width, int Height)> SharedMenuRegions
+    public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> SharedMenuRegions
     {
         get
         {
@@ -718,38 +719,57 @@ public sealed class MonoGameMainMenu
                 return regions;
             }
             var count = session.Party.Members.Count;
-            return [(CanvasText.CellSize, 2 * CanvasText.CellSize, 38 * CanvasText.CellSize, (count + 3) * CanvasText.CellSize), .. regions];
+            return [(CanvasText.CellSize, 2 * CanvasText.CellSize, 38 * CanvasText.CellSize, (count + 3) * CanvasText.CellSize, false), .. regions];
         }
     }
 
-    private IReadOnlyList<(int X, int Y, int Width, int Height)> SharedMenuRegionsWithoutRoster
+    private IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> SharedMenuRegionsWithoutRoster
     {
         get
         {
             var cell = CanvasText.CellSize;
+            if (SheetOnCanvas)
+            {
+                // The sheet's texts over the frame the text grid draws (the canvas pixels of color 0 show it).
+                return [(cell, cell, 38 * cell, 22 * cell, true)];
+            }
             if (playDemoVisible && playDemoMenu is not null)
             {
-                return [(0, 24 * cell, menuCanvas.Width, cell)];
+                return [(0, 24 * cell, menuCanvas.Width, cell, false)];
             }
             if (mainListShown && mainList is { IsOpen: true } && mainListLayout is { } layout)
             {
                 var list = (layout.Left * cell, layout.Top * cell, (layout.Right - layout.Left + 1) * cell,
-                    (layout.Bottom - layout.Top + 1) * cell);
+                    (layout.Bottom - layout.Top + 1) * cell, false);
                 // A status notice (menuToast) shows on row 24 for a moment; the bottom line waits for it.
                 // Row 23 is the window frame's bottom edge; a one-line menu is on row 24 only (menucore.pas:504-509 DKK; a two-line menu
                 // would use row 23, which these lists never have).
-                return menuToast.IsShowing ? [list] : [list, (0, 24 * cell, menuCanvas.Width, cell)];
+                return menuToast.IsShowing ? [list] : [list, (0, 24 * cell, menuCanvas.Width, cell, false)];
             }
             if ((yesNoShown && yesNoPrompt is { IsOpen: true }) || (wordsShown && wordsPrompt is { IsOpen: true }))
             {
-                return menuToast.IsShowing ? [] : [(0, 24 * cell, menuCanvas.Width, cell)];
+                return menuToast.IsShowing ? [] : [(0, 24 * cell, menuCanvas.Width, cell, false)];
             }
             if (pickShown && pickMenu is { IsOpen: true })
             {
-                return menuToast.IsShowing ? [] : [(0, 24 * cell, menuCanvas.Width, cell)];
+                return menuToast.IsShowing ? [] : [(0, 24 * cell, menuCanvas.Width, cell, false)];
             }
             return [];
         }
+    }
+
+    /// <summary>The sheet of View Character in the party menu is the shared panel's (viewchar.pas:DisplayChar), drawn in the canvas.</summary>
+    private bool SheetOnCanvas =>
+        menuText is not null && !playDemoVisible && session.CharacterCreation is null && session.Mode == StartupMenuMode.ViewCharacter &&
+        session.CharacterView is { Mode: CharacterViewMode.Sheet or CharacterViewMode.MoneyTypes or CharacterViewMode.MoneyAmount };
+
+    private void DrawSheetOnCanvas(CharacterViewSession view)
+    {
+        sheetPanel ??= new CharacterSheetPanel(menuText!, new PartyRosterPanel(menuText!));
+        CanvasText.ClearRect(menuCanvas, 1, 1, 38, 22);
+        // While the money menus draw in the money box, the box is theirs.
+        var contents = CharacterSheetContentsBuilder.Build(view.Character, view.Sheet, view.Mode == CharacterViewMode.Sheet);
+        sheetPanel.Draw(menuCanvas, contents, InterfaceState.MainMenu);
     }
 
     /// <summary>The party list of the party menu is the shared panel's (charhlp.pas:DisplayParty), drawn in the canvas.</summary>
@@ -1803,7 +1823,27 @@ public sealed class MonoGameMainMenu
     private void DrawCharacterView(
         SpriteBatch spriteBatch,
         MonoGameTextScreen screen,
-        CharacterViewSession view) =>
+        CharacterViewSession view)
+    {
+        if (SheetOnCanvas)
+        {
+            frameRenderer.DrawCharacterSheetFrame(
+                spriteBatch,
+                screen,
+                session.TopJunctions.First,
+                session.TopJunctions.Second,
+                session.TopJunctions.Third);
+            DrawSheetOnCanvas(view);
+            if (view.Mode == CharacterViewMode.Sheet)
+            {
+                DrawHorizontalOptions(screen, view.Options, view.Selection);
+            }
+            else
+            {
+                DrawMoneySelection(screen, view);
+            }
+            return;
+        }
         DrawCharacterView(
             spriteBatch,
             screen,
@@ -1813,6 +1853,7 @@ public sealed class MonoGameMainMenu
             itemConfirmationText,
             baseItems,
             session.TopJunctions);
+    }
 
     internal static void DrawCharacterView(
         SpriteBatch spriteBatch,
