@@ -670,6 +670,23 @@ public sealed class CampScreenSessionTests
         }
     }
 
+    [Fact]
+    public void ViewItemsUseScrollShowsTheSharedSpellListAndTargetPicker()
+    {
+        // View > Items > Use on a scroll runs SpellMenu(2, 1) and the same target picker as the camp's Cast (viewchar.pas:771-775;
+        // DECIDED 2026-12-24, CA-12): both are the shared menus, with Escape cancelling.
+        var (screen, _, _, view) = CreateClericScrollUse();
+
+        Assert.NotNull(screen.SharedSpells);
+        screen.Activate();
+
+        Assert.True(screen.SharedTarget);
+        screen.ChooseCastTarget(false);
+
+        Assert.Equal(CampScreenMode.View, screen.Mode);
+        Assert.Equal(CharacterViewMode.Items, view.Mode);
+    }
+
     private static bool HasCureLightWoundsScroll(Character character) =>
         character.Inventory.Any(item =>
             item.Variant is ScrollData data &&

@@ -777,7 +777,7 @@ public sealed class CampScreenSession
                     menu.Selection,
                     menu.FirstVisible);
             }
-            if (Mode == CampScreenMode.CastSpell && itemUseView is null && castMenu is { } cast)
+            if (Mode == CampScreenMode.CastSpell && castMenu is { } cast)
             {
                 // SpellMenu(0, 1) (CoK camp.pas:297, DKK 285): the memorized spells under "Choose Spell:" and the word Cast.
                 return new SharedSpellList(
@@ -825,11 +825,11 @@ public sealed class CampScreenSession
             : Mode == CampScreenMode.RestStopConfirm
                 // CoK gametime.pas:523 'Stop Resting? ', DKK 500 'Stop resting? '. DECIDED (user, 2026-12-24, CA-18): DKK's wording, on No.
                 ? ("Stop resting? ", 1)
-            : Mode == CampScreenMode.CastFireShield && itemUseView is null && fireShieldAbortAsked
+            : Mode == CampScreenMode.CastFireShield && fireShieldAbortAsked
                 // CoK magic.pas:2200 MenuHorizontal('Abort spell? ', 'Yes No'), DKK 2420 YesNoMenu; starts on No like the other spell
                 // questions (CA-13, CA-17).
                 ? ("Abort spell? ", 1)
-            : Mode == CampScreenMode.CastCombatOnly && itemUseView is null && CombatOnlyPrompt is { } combatOnly
+            : Mode == CampScreenMode.CastCombatOnly && ItemUseSheet is null && CombatOnlyPrompt is { } combatOnly
                 // CoK magic.pas:922-927 and DKK 1004-1010 YesNoMenu('Lose it? '). DECIDED (user, 2026-12-24): starts on No in both
                 // games (CoK menucore.pas:747; DKK starts on Yes, changed to No as safer; CA-13).
                 ? (combatOnly.Query, 1)
@@ -1064,7 +1064,7 @@ public sealed class CampScreenSession
     /// DECIDED (user, 2026-12-24): DKK's picker for both games (CoK charhlp.pas:1704 'Select Exit' and 'Cast Spell on whom';
     /// DKK charhlp.pas:1668-1704, one word and 'cast spell on whom'; Escape cancels).
     /// </summary>
-    public bool SharedTarget => Mode == CampScreenMode.CastTarget && itemUseView is null;
+    public bool SharedTarget => Mode == CampScreenMode.CastTarget;
 
     /// <summary>The shared target menu's answer: Select casts on the highlighted member, Escape (or Exit) casts nothing.</summary>
     public void ChooseCastTarget(bool select)
@@ -3286,7 +3286,7 @@ public sealed class CampScreenSession
 
     /// <summary>True while the camp's Fire Shield asks Hot or Cold on the shared horizontal menu ("Flame type: ", words "Hot Cold").</summary>
     public bool SharedFlame =>
-        Mode == CampScreenMode.CastFireShield && itemUseView is null && !fireShieldAbortAsked;
+        Mode == CampScreenMode.CastFireShield && !fireShieldAbortAsked;
 
     /// <summary>
     /// The shared flame menu's answer: 0 Hot, 1 Cold; null for Escape or any other key, which asks "Abort spell? " (magic.pas:2182-2203,
