@@ -28,6 +28,9 @@ internal sealed class CharacterViewCanvas(
     private ItemListMenu? itemMenu;
     private CoinListMenu? coinMenu;
     private YesNoPrompt? questionPrompt;
+    private PartyTargetPrompt? targetPrompt;
+    private bool targetShown;
+    private string targetQuery = string.Empty;
     private bool viewMenuShown;
     // True while the view has been in the sheet's own mode since the last frame; the coin menu and the amount prompt write over
     // the bottom line while the sheet stays up, so on the way back the menu must be drawn again.
@@ -50,6 +53,11 @@ internal sealed class CharacterViewCanvas(
 
     /// <summary>The question after an item action (Drop It? / Is It a Deal? / is it Okay to lose it?), once its message has been shown.</summary>
     public bool QuestionOn => View is { Mode: CharacterViewMode.Confirmation, SelectedItem: not null } && confirmationShown();
+
+    /// <summary>Trade with whom, Trade to, or Heal whom: the party roster (the grid's) and the query on the bottom line.</summary>
+    public bool TargetOn => View is { Mode: CharacterViewMode.ItemTarget or CharacterViewMode.MoneyTarget or CharacterViewMode.HealTarget };
+
+    public bool TargetShown => targetShown;
 
     public bool ViewMenuShown => viewMenuShown;
 
@@ -84,6 +92,10 @@ internal sealed class CharacterViewCanvas(
         if (questionShown && !QuestionOn)
         {
             questionShown = false;
+        }
+        if (targetShown && !TargetOn)
+        {
+            targetShown = false;
         }
     }
 
@@ -132,6 +144,23 @@ internal sealed class CharacterViewCanvas(
             }
             sheetModeSeen = true;
             viewMenuShown = true;
+            return true;
+        }
+        if (TargetOn)
+        {
+            var query = view.Mode switch
+            {
+                CharacterViewMode.ItemTarget => "Trade with Whom?",
+                CharacterViewMode.HealTarget => "Heal whom?",
+                _ => "Trade to?",
+            };
+            targetPrompt ??= new PartyTargetPrompt(text!);
+            if (!targetShown || !targetPrompt.IsOpen || targetQuery != query)
+            {
+                targetQuery = query;
+                targetPrompt.Open(canvas, query);
+            }
+            targetShown = true;
             return true;
         }
         if (QuestionOn)
@@ -223,6 +252,31 @@ internal sealed class CharacterViewCanvas(
             }
             return;
         }
+        if (targetShown && TargetOn)
+        {
+            var answer = clicked ? targetPrompt!.PressClick(canvas, column, row)
+                : key is { } k ? targetPrompt!.PressKey(canvas, k.Character, k.Extended) : PartyTargetAnswer.None;
+            switch (answer)
+            {
+                case PartyTargetAnswer.Select:
+                    if (view.MoneyActionSelection != 0)
+                    {
+                        view.MoveMoneyActionSelection(-view.MoneyActionSelection);
+                    }
+                    activate();
+                    break;
+                case PartyTargetAnswer.Cancel:
+                    cancel();
+                    break;
+                case PartyTargetAnswer.Next:
+                    view.MoveSelection(1);
+                    break;
+                case PartyTargetAnswer.Previous:
+                    view.MoveSelection(-1);
+                    break;
+            }
+            return;
+        }
         if (questionShown && QuestionOn)
         {
             bool? answer = clicked ? questionPrompt!.PressClick(canvas, column, row)
@@ -265,6 +319,10 @@ internal sealed class CharacterViewCanvas(
             // The coin menu's bottom line, and the amount's question and digits (money.pas:InputNumberMax).
             var coins = View is { Mode: CharacterViewMode.MoneyTypes or CharacterViewMode.MoneyAmount };
             return coins && !toastShowing ? [sheetRegion, bottomLine] : [sheetRegion];
+        }
+        if (targetShown && targetPrompt is { IsOpen: true })
+        {
+            return toastShowing ? [] : [(0, 24 * cell, canvas.Width, cell, false)];
         }
         if (questionShown && questionPrompt is { IsOpen: true })
         {
