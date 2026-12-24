@@ -316,6 +316,9 @@ public sealed class MonoGameCamp
         {
             return;
         }
+        // A view left by a typed hotkey never answered its menu, which would stay "open" with its pixels gone once the camp menu draws
+        // over the bottom line; forget it every frame so the next View draws its menu again.
+        viewCanvas.Forget();
         var menuUp = alter.Sync(session);
         alter.SyncMessage(session);
         if (menuUp)
