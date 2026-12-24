@@ -43,6 +43,9 @@ public sealed class MonoGameMainMenu
     private CharacterSheetPanel? sheetPanel;
     private ViewCharacterMenu? viewMenu;
     private ItemListMenu? itemMenu;
+    private CoinListMenu? coinMenu;
+    private bool coinMenuShown;
+    private string coinMenuSignature = string.Empty;
     private bool itemMenuShown;
     private string itemMenuSignature = string.Empty;
     private bool viewMenuShown;
@@ -261,6 +264,11 @@ public sealed class MonoGameMainMenu
         if (SyncMainList())
         {
             UpdateMainList(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
+            return;
+        }
+        if (SyncCoinMenu())
+        {
+            UpdateCoinMenu(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
             return;
         }
         if (SyncItemMenu())
@@ -760,9 +768,14 @@ public sealed class MonoGameMainMenu
             {
                 // The sheet's texts over the frame the text grid draws (the canvas pixels of color 0 show it).
                 var sheetRegion = (cell, cell, 38 * cell, 22 * cell, true);
-                return viewMenuShown && viewMenu is { IsOpen: true } && !menuToast.IsShowing
-                    ? [sheetRegion, (0, 24 * cell, menuCanvas.Width, cell, false)]
-                    : [sheetRegion];
+                var bottomLine = (0, 24 * cell, menuCanvas.Width, cell, false);
+                if (viewMenuShown && viewMenu is { IsOpen: true } && !menuToast.IsShowing)
+                {
+                    return [sheetRegion, bottomLine];
+                }
+                // The coin menu's bottom line, and the amount's question and digits (money.pas:InputNumberMax).
+                var coins = session.CharacterView is { Mode: CharacterViewMode.MoneyTypes or CharacterViewMode.MoneyAmount };
+                return coins && !menuToast.IsShowing ? [sheetRegion, bottomLine] : [sheetRegion];
             }
             if (playDemoVisible && playDemoMenu is not null)
             {
@@ -903,6 +916,74 @@ public sealed class MonoGameMainMenu
         session.Activate();
     }
 
+    private bool CoinsOnCanvas =>
+        SheetOnCanvas && session.CharacterView is { Mode: CharacterViewMode.MoneyTypes };
+
+    /// <summary>Keeps the coin list of Drop and Trade (viewchar.pas:DropMoneyMenu) in step with the session. False when it does not apply.</summary>
+    private bool SyncCoinMenu()
+    {
+        if (!CoinsOnCanvas)
+        {
+            coinMenuShown = false;
+            return false;
+        }
+        var view = session.CharacterView!;
+        coinMenu ??= new CoinListMenu(menuText!);
+        var signature = string.Join('|', view.MoneyRows);
+        if (!coinMenuShown || !coinMenu.IsOpen || signature != coinMenuSignature)
+        {
+            coinMenuSignature = signature;
+            coinMenu.Open(menuCanvas, view.MoneyRows, view.Selection);
+        }
+        coinMenuShown = true;
+        return true;
+    }
+
+    private void UpdateCoinMenu(
+        KeyboardState keyboard,
+        MouseState mouse,
+        int viewportX,
+        int viewportY,
+        int viewportWidth,
+        int viewportHeight)
+    {
+        VerticalMenuResult? result = null;
+        if (pointer.IsPressed(true) &&
+            pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
+        {
+            result = coinMenu!.PressClick(menuCanvas, column, row);
+        }
+        else if (MenuKeyOf(keyboard) is { } key)
+        {
+            result = coinMenu!.PressKey(menuCanvas, key.Character, key.Extended);
+        }
+        if (result is null)
+        {
+            return;
+        }
+        if (result.Row is not { } picked)
+        {
+            session.Cancel();
+            return;
+        }
+        var view = session.CharacterView!;
+        view.MoveSelection(picked - view.Selection);
+        if (view.MoneyActionSelection != 0)
+        {
+            view.MoveMoneyActionSelection(-view.MoneyActionSelection);
+        }
+        session.Activate();
+    }
+
+    /// <summary>money.pas:InputNumberMax (CoK 216-262): the question in light green and the digits in white, on the bottom line.</summary>
+    private void DrawAmountPromptOnCanvas(CharacterViewSession view)
+    {
+        CanvasText.ClearRect(menuCanvas, 0, 24, 39, 24);
+        var prompt = view.MoneyAmountPrompt;
+        menuText!.DisplayString(menuCanvas, 0, 24, 10, 0, prompt);
+        menuText.DisplayString(menuCanvas, prompt.Length, 24, 15, 0, view.TextInput);
+    }
+
     /// <summary>The sheet of View Character in the party menu is the shared panel's (viewchar.pas:DisplayChar), drawn in the canvas.</summary>
     private bool SheetOnCanvas =>
         menuText is not null && !playDemoVisible && session.CharacterCreation is null && session.Mode == StartupMenuMode.ViewCharacter &&
@@ -911,10 +992,14 @@ public sealed class MonoGameMainMenu
     private void DrawSheetOnCanvas(CharacterViewSession view)
     {
         sheetPanel ??= new CharacterSheetPanel(menuText!, new PartyRosterPanel(menuText!));
-        CanvasText.ClearRect(menuCanvas, 1, 1, 38, 22);
-        // While the money menus draw in the money box, the box is theirs.
-        var contents = CharacterSheetContentsBuilder.Build(view.Character, view.Sheet, view.Mode == CharacterViewMode.Sheet);
-        sheetPanel.Draw(menuCanvas, contents, InterfaceState.MainMenu);
+        // While the money menus draw in the money box, the box is theirs: it is neither cleared nor drawn again.
+        var sheetMode = view.Mode == CharacterViewMode.Sheet;
+        if (sheetMode)
+        {
+            CanvasText.ClearRect(menuCanvas, 1, 1, 38, 22);
+        }
+        var contents = CharacterSheetContentsBuilder.Build(view.Character, view.Sheet);
+        sheetPanel.Draw(menuCanvas, contents, InterfaceState.MainMenu, drawMoney: sheetMode);
     }
 
     /// <summary>The party list of the party menu is the shared panel's (charhlp.pas:DisplayParty), drawn in the canvas.</summary>
@@ -951,6 +1036,10 @@ public sealed class MonoGameMainMenu
         if (mainListShown && (expected is null || !ReferenceEquals(expected, mainListLayout) || session.CharacterCreation is not null))
         {
             mainListShown = false;
+        }
+        if (coinMenuShown && !CoinsOnCanvas)
+        {
+            coinMenuShown = false;
         }
         if (itemMenuShown && !ItemsOnCanvas)
         {
@@ -2005,9 +2094,9 @@ public sealed class MonoGameMainMenu
                     DrawHorizontalOptions(screen, view.Options, view.Selection);
                 }
             }
-            else
+            else if (view.Mode == CharacterViewMode.MoneyAmount)
             {
-                DrawMoneySelection(screen, view);
+                DrawAmountPromptOnCanvas(view);
             }
             return;
         }

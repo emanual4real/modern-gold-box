@@ -66,8 +66,8 @@ public sealed class CharacterSheetPanel(CanvasText text, PartyRosterPanel panel)
     private const byte LightMagenta = 13;
     private const byte White = 15;
 
-    /// <summary>The sheet's contents, without the frame.</summary>
-    public void Draw(IndexedCanvas canvas, CharacterSheetContents view, InterfaceState state)
+    /// <summary>The sheet's contents, without the frame. <paramref name="drawMoney"/> false leaves the money box to a menu drawn in it.</summary>
+    public void Draw(IndexedCanvas canvas, CharacterSheetContents view, InterfaceState state, bool drawMoney = true)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(view);
@@ -87,7 +87,10 @@ public sealed class CharacterSheetPanel(CanvasText text, PartyRosterPanel panel)
             text.DisplayString(canvas, 1, stat + 9, LightGreen, 0, view.Abilities[stat].Name);
             PrintStat(canvas, view, stat, false);
         }
-        PrintMoney(canvas, view);
+        if (drawMoney)
+        {
+            PrintMoney(canvas, view);
+        }
         PrintCombatStats(canvas, view);
         if (view.Weapon is { } weapon)
         {

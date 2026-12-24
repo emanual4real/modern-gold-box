@@ -201,10 +201,10 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
          (VC-10). Not yet checked by eye. CoK's debug-only "View Ready" and V item-detail key (CoK viewchar.pas:414-452, 481-484) are dropped, as DKK
          dropped them (user, 2026-12-24, VC-7). VC-5 (stacks past 15 items) is the shop's purchase only (DKK `mayStack`),
          so it waits for the shop slice. The item confirmations, the spell menu and the money menus are still CoK's own.
-   - [ ] Known CoK defect, to recheck when View Character moves onto DKK's code (noted 2026-12-24, user): View Character -> Drop -> Steel,
-         the amount the player types ("How much steel will you drop?") is drawn in the wrong color. Not fixed on purpose: the screen
-         is replaced by the shared one, so check it there (source: `viewchar.pas:1055` and `money.pas:InputNumberMax`, whose digits
-         are white and whose question is light green).
+   - [x] The money screens of CoK's party menu View Character (Drop and Trade: `CoinListMenu` on the shared vertical menu, and the amount line
+         "How much steel will you drop?" in light green with the typed digits in white, as money.pas:InputNumberMax (CoK 216-262)) (2026-12-24).
+         This fixes the wrong-color defect the user noted (the whole line was one color); not yet checked by eye. The sheet in camp and combat
+         still draws the old text-grid money screens, so the color defect is still there until those slices.
    - [ ] CoK's menus (`HorizontalMenuSession`, `VerticalMenuSession`, `LabeledVerticalMenu`, `MenuHorizontalInput`) are replaced
          by the shared ones, one caller at a time.
 2. Main (party) menu: DKK's `CampMenu` party part (`chargen.pas:MainMenu`) as a shared `PartyMenu` over `IPartyState`, with each
