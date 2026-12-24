@@ -38,6 +38,8 @@ public sealed class MonoGameMainMenu
     private bool pickShown;
     private YesNoPrompt? yesNoPrompt;
     private bool yesNoShown;
+    private WordsPrompt? wordsPrompt;
+    private bool wordsShown;
     private StartupMenuList? mainList;
     private StartupListLayout? mainListLayout;
     private bool mainListShown;
@@ -250,6 +252,11 @@ public sealed class MonoGameMainMenu
         if (SyncMainList())
         {
             UpdateMainList(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
+            return;
+        }
+        if (SyncWords())
+        {
+            UpdateWords(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
             return;
         }
         if (SyncYesNo())
@@ -715,7 +722,7 @@ public sealed class MonoGameMainMenu
                 // would use row 23, which these lists never have).
                 return menuToast.IsShowing ? [list] : [list, (0, 24 * cell, menuCanvas.Width, cell)];
             }
-            if (yesNoShown && yesNoPrompt is { IsOpen: true })
+            if ((yesNoShown && yesNoPrompt is { IsOpen: true }) || (wordsShown && wordsPrompt is { IsOpen: true }))
             {
                 return menuToast.IsShowing ? [] : [(0, 24 * cell, menuCanvas.Width, cell)];
             }
@@ -724,6 +731,77 @@ public sealed class MonoGameMainMenu
                 return menuToast.IsShowing ? [] : [(0, 24 * cell, menuCanvas.Width, cell)];
             }
             return [];
+        }
+    }
+
+    /// <summary>
+    /// Keeps the one-line word menu in step with the session while it asks the party save slot or the Knight promotion words.
+    /// False when it does not apply.
+    /// </summary>
+    private bool SyncWords()
+    {
+        if (menuText is null || playDemoVisible || session.CharacterCreation is not null)
+        {
+            wordsShown = false;
+            return false;
+        }
+        string query;
+        IReadOnlyList<string> labels;
+        switch (session.Mode)
+        {
+            case StartupMenuMode.ChoosePartySave or StartupMenuMode.ChoosePartySaveSlot:
+                query = session.Mode == StartupMenuMode.ChoosePartySave ? "Load Which Game: " : "Save Which Game: ";
+                labels = session.DialogOptions.Select(option => option[^1].ToString()).ToArray();
+                break;
+            case StartupMenuMode.ConfirmKnightPromotion:
+                query = string.Empty;
+                labels = session.DialogOptions;
+                break;
+            default:
+                wordsShown = false;
+                return false;
+        }
+        if (labels.Count == 0)
+        {
+            wordsShown = false;
+            return false;
+        }
+        wordsPrompt ??= new WordsPrompt(menuText);
+        var signature = query + "\u0001" + string.Join(' ', labels);
+        if (!wordsShown || !wordsPrompt.IsOpen || wordsPrompt.Signature != signature)
+        {
+            wordsPrompt.Open(menuCanvas, query, labels, session.Selection);
+        }
+        wordsShown = true;
+        return true;
+    }
+
+    private void UpdateWords(
+        KeyboardState keyboard,
+        MouseState mouse,
+        int viewportX,
+        int viewportY,
+        int viewportWidth,
+        int viewportHeight)
+    {
+        var answer = new WordsAnswer(-1, false);
+        if (pointer.IsPressed(true) &&
+            pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
+        {
+            answer = wordsPrompt!.PressClick(menuCanvas, column, row);
+        }
+        else if (MenuKeyOf(keyboard) is { } key)
+        {
+            answer = wordsPrompt!.PressKey(menuCanvas, key.Character, key.Extended);
+        }
+        if (answer.Cancelled)
+        {
+            session.Cancel();
+        }
+        else if (answer.Chosen >= 0)
+        {
+            session.MoveSelection(answer.Chosen - session.Selection);
+            session.Activate();
         }
     }
 
@@ -1166,6 +1244,10 @@ public sealed class MonoGameMainMenu
 
     private void DrawSaveSlotMenu(MonoGameTextScreen screen)
     {
+        if (wordsShown)
+        {
+            return;
+        }
         var loading =
             session.Mode == StartupMenuMode.ChoosePartySave;
         var query = loading
@@ -1241,6 +1323,11 @@ public sealed class MonoGameMainMenu
             StartupMenuMode.ChoosePartySaveSlot)
         {
             DrawSaveSlotMenu(screen);
+            return;
+        }
+        if (yesNoShown)
+        {
+            // The question is the shared menu's, in the canvas (SharedMenuRegions).
             return;
         }
 
@@ -1379,6 +1466,10 @@ public sealed class MonoGameMainMenu
                 MenuColor,
                 0,
                 $"Knight Of The {order}");
+        }
+        if (wordsShown)
+        {
+            return;
         }
         DrawHorizontalOptions(
             screen,

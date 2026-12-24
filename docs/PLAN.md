@@ -170,7 +170,13 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
          member). Not yet checked by eye.
    - [x] CoK's Yes/No confirmations on the bottom line (Remove Character's "Overwrite <name>?", Drop's two questions, Quit to DOS, "Do you
          wish to train?"; `YesNoPrompt`) are the shared Yes/No menu (2026-12-24), so a click on Yes or No now works, as in DKK. Not yet
-         checked by eye. The save-slot overwrite and Knight promotion questions still draw through the text grid.
+         checked by eye.
+   - [x] CoK's party save slot line ("Save Which Game: A B C ..." / "Load Which Game:") and the Knight promotion words (`WordsPrompt`) are the
+         shared horizontal menu (2026-12-24): letters, Left/Right, clicks on a word; Escape cancels. Not yet checked by eye.
+   - [ ] Still on the text grid and the old `HorizontalMenuSession`/`VerticalMenuSession`/`LabeledVerticalMenu`: character creation
+         (`CharacterCreationSession`, `CharacterAppearanceSession`), the character view and modify screens (`CharacterViewSession`), and the
+         level-up spell menu (`LevelUpSpellMenuSession`). They are screens of their own (sheet, portrait, spell list), so each needs its own
+         comparison with DKK's `chargen.pas` first (`compare/chargen.md`).
    - [ ] CoK's menus (`HorizontalMenuSession`, `VerticalMenuSession`, `LabeledVerticalMenu`, `MenuHorizontalInput`) are replaced
          by the shared ones, one caller at a time.
 2. Main (party) menu: DKK's `CampMenu` party part (`chargen.pas:MainMenu`) as a shared `PartyMenu` over `IPartyState`, with each
