@@ -112,12 +112,12 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 
 | ID | Difference | CoK | DKK | Decision |
 | --- | --- | --- | --- | --- |
-| CS-1 | Wilderness rivers | Never | Script controlled | |
-| CS-2 | Wilderness trees | 8% | 2% | |
-| CS-3 | Wilderness features | Slow ground, nothing impassable | Some impassable | |
+| CS-1 | Wilderness rivers | Never | Script controlled | **Decided** (user, 2026-12-24): Both: each game keeps its own wilderness generator |
+| CS-2 | Wilderness trees | 8% | 2% | **Decided** (user, 2026-12-24): Both: each game keeps its own tree chance |
+| CS-3 | Wilderness features | Slow ground, nothing impassable | Some impassable | **Decided** (user, 2026-12-24): Both: each game keeps its own features |
 | CS-4 | Monsters from several directions | No | Yes | DKK (2026-12-22): `CombatPlacement` places monsters from the script's directions. CoK keeps its single direction |
 | CS-5 | Out-of-play member in a duel | Takes a square | Not placed | DKK (2026-12-22): not placed. CoK keeps its rule |
-| CS-6 | Quick-fight magic between fights | Off each fight | Stays as set | |
+| CS-6 | Quick-fight magic between fights | Off each fight | Stays as set | **Decided** (user, 2026-12-24): DKK: the quick-fight magic setting stays between fights; Alt-M must toggle it in manual and computer turns of both games |
 | CS-7 | Two dungeon corner tiles | 13 and 1 | 0 and 7 | Both: each game keeps its own tile (2026-12-22). The shared builder takes them as a setting |
 | CS-8 | What a dungeon arena holds before the map cells are drawn | floor (23) | wall (22) | Both: never visible, the cells cover every spot (2026-12-22) |
 

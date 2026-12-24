@@ -56,7 +56,7 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 
 | ID | Difference | CoK | DKK | Decision |
 | --- | --- | --- | --- | --- |
-| P-1 | Terrain entry 37 | Impassable, blocks sight | Open | |
+| P-1 | Terrain entry 37 | Impassable, blocks sight | Open | **Decided** (user, 2026-12-24): Both: per-game terrain data, no change in either game |
 
 If each game keeps its own terrain table, P-1 is data and needs no rule choice.
 

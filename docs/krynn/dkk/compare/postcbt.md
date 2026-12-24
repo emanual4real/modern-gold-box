@@ -102,18 +102,24 @@ With the menu skipped, DKK gives no chance to view characters or share after a f
 
 Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 
-| ID | Difference | CoK | DKK | Decision |
-| --- | --- | --- | --- | --- |
-| PC-1 | NPC treasure share | Taken | None | |
-| PC-2 | Disarmed weapons | Returned after the fight | No such list | |
-| PC-3 | Treasure menu with no treasure | Shown | Skipped | |
-| PC-4 | Summary treasure line | None | Found or not found | |
-| PC-5 | Mirror duel message | Bank fee | Treasure | |
-| PC-6 | Claim-treasure question starts on | Yes | No | |
-| PC-7 | Level-up flag after experience | None | Set | |
-| PC-8 | Effects cleared after combat | 11 effects | 19 effects | |
+| ID | Difference | CoK | DKK | What the player sees | Proposed | Decision |
+| --- | --- | --- | --- | --- | --- | --- |
+| PC-1 | NPC treasure share (`NpcTreasureShare`, CoK 561-614) | Each NPC in the party takes money shares and says "takes and hides his/her share" | None | In CoK the party's money gain is reduced by the NPCs' shares; in DKK the party keeps it all. **Taking DKK's default removes a CoK feature** | Your call: DKK removes it; Both keeps it for CoK NPCs | **Decided** (user, 2026-12-24): per game (CoK NPCs keep their share, DKK has none) |
+| PC-2 | Disarmed weapons (`BankPoolClone`, CoK 617-639) | Weapons that the disarm effect took are returned after the fight | DKK has no disarm effect | Content of the CoK-only disarm effect | Both: kept with the effect | **Decided** (user, 2026-12-24): CoK for both (DKK has no disarm effect, so no change there) |
+| PC-3 | Treasure menu with nothing left (`PostCombat`, CoK 641-700, DKK 520-575) | Shown | Skipped | With no treasure, CoK still lets you view characters or share after the fight; DKK goes straight on | DKK | **Decided** (user, 2026-12-24): DKK |
+| PC-4 | Summary line on row 10 | None | "has found treasure" or "has found no treasure" | A line telling whether anything was found | DKK | **Decided** (user, 2026-12-24): DKK |
+| PC-5 | Mirror duel with no monsters | Bank withdrawal and fee message | The ordinary treasure message | A CoK-only duel shows the bank fee | Both: per-game | **Decided** (user, 2026-12-24): Keep CoK (its bank text stays for CoK; DKK keeps the ordinary line) |
+| PC-6 | "Claim your treasure?" starts on | Yes (go back) | No (leave) | Which answer the cursor rests on; same kind of choice as T-9 in `temple.md` | DKK | **Decided** (user, 2026-12-24): CoK for both (starts on Yes) |
+| PC-7 | Level-up flag after experience | None | Set (`levelUpReady`) | DKK tells you at once that a character can level up | DKK | **Decided** (user, 2026-12-24): DKK |
+| PC-8 | Effects removed from each member after combat | 11 (below) | 19 (below) | Which spells and conditions end with the fight | DKK's list, plus CoK's two extras | **Decided** (user, 2026-12-24): DKK list plus CoK's two extras |
 
-`PC-6` is the same kind of choice as `T-9` in [temple.md](temple.md). `PC-8` follows each game's effects.
+PC-8 by unified name (shared numbers match: `ChampionsMagicIds` maps CoK 3, 11, 21, 23, 27, 31, 35, 52 and 53 to the same ids):
+
+- Both: Snakes, Charm, Silence, Spiritual Hammer, Befuddled, Helpless, Confused, Held, Sleep.
+- CoK only: Clear Stinking Cloud (CoK 40, unified 126) and effect 51 (Snake Charmed, the helpless state Snake Charm leaves; `KnownEffectIds.SnakeCharmed`).
+- DKK only: Entangled, Highlighted, Stinking Cough, Dancing, Berserk, Effect 40 (no handler in DKK), Effect 107, Blinded by Smoke, Fear, Evil Stench Penalty.
+
+Under the proposal CoK would also lose Entangled, Dancing, Berserk, Fear and the others at the end of a fight, which it does not today. Fear is the one CoK has now: a fear effect would end when the fight does.
 
 ### Source defects
 

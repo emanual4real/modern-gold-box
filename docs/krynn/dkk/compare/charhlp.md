@@ -150,18 +150,18 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 
 | ID | Difference | CoK | DKK | Decision |
 | --- | --- | --- | --- | --- |
-| CH-1 | Order of the party modifier and haste | Modifier first, so haste doubles it | Haste first | |
-| CH-2 | Movement limit | 1 to 96, else 1 | None | |
-| CH-3 | Magic boots | No movement effect | Movement doubles | |
-| CH-4 | What the stored movement includes | Armour and encumbrance | Effects and party modifier too | |
-| CH-5 | Sweeps | Limited by melee level | None happen (see CH-D2) | |
-| CH-6 | Knight casting cleric spells | Level − 8 | Level | |
-| CH-7 | Ranger casting mage spells | Level − 8 | Level | |
+| CH-1 | Order of the party modifier and haste | Modifier first, so haste doubles it | Haste first | **Decided** (user, 2026-12-24): DKK |
+| CH-2 | Movement limit | 1 to 96, else 1 | None | **Decided** (user, 2026-12-24): DKK (with a safe cap in C#, the stored value is a byte) |
+| CH-3 | Magic boots | No movement effect | Movement doubles | **Decided** (user, 2026-12-24): Both: boots stay DKK content, no CoK conflict |
+| CH-4 | What the stored movement includes | Armour and encumbrance | Effects and party modifier too | **Decided** (user, 2026-12-24): DKK |
+| CH-5 | Sweeps | Limited by melee level | None happen (see CH-D2) | **Decided** (user, 2026-12-24): Both: settled by CH-D2 (sweep budget = attack level) |
+| CH-6 | Knight casting cleric spells | Level − 8 | Level | **Decided** (user, 2026-12-24): DKK |
+| CH-7 | Ranger casting mage spells | Level − 8 | Level | **Decided** (user, 2026-12-24): DKK |
 | CH-8 | Dual classes in caster level | Counted | No dual classes | Both: not counted, dual classing removed (user, 2026-12-23) |
-| CH-9 | Stored fireball | None | Caster level 15 | |
+| CH-9 | Stored fireball | None | Caster level 15 | **Decided** (user, 2026-12-24): DKK |
 | CH-10 | A cast spell's slot | Cleared | Queued to memorize again | Both (2026-12-21): CoK replaces clearing the slot |
-| CH-11 | Effect 51 | Makes helpless | Does not | |
-| CH-12 | Listing allies as targets | No | Yes | |
+| CH-11 | Effect 51 | Makes helpless | Does not | **Decided** (user, 2026-12-24): Both: effect 51 (Snake Charmed) counts as helpless in both games |
+| CH-12 | Listing allies as targets | No | Yes | **Decided** (user, 2026-12-24): DKK |
 | CH-13 | Level-up flag and magenta name | No | Yes | Both (2026-12-21): CoK replaces light cyan with light magenta for a creature with a level to train |
 
 ### Source defects
@@ -173,7 +173,7 @@ Fill in **Decision** with Keep or Fix.
 | CH-D1 | A dual-class character whose earlier class was Fighter passes the melee test through `classLevels2`, but `attackLevel` is read only from `classLevels`, giving 0: worse than the 1 a non-fighter gets (`charhlp.pas:751-763`) | CoK | Moot: dual classing is removed (2026-12-23) |
 | CH-D2 | `sweepTargets` is only ever set to 0, so sweeps cannot happen (`cbtacts.pas:620`, `870`) | DKK | Fix (user, 2026-12-23): copies CoK; the sweep budget is the attack level each turn |
 | CH-D3 | The "6" test looks only at current classes, so a character whose only casting class is an earlier one gets 6, though the code below counts it (`charhlp.pas:1463-1467`) | CoK | Moot: dual classing is removed (2026-12-23) |
-| CH-D4 | A character who is only a Paladin casts at level 6 whatever the Paladin level (`charhlp.pas:1472-1480`) | DKK | Keep for now (user, 2026-12-23); TODO: review Paladin casting levels |
+| CH-D4 | A character who is only a Paladin casts at level 6 whatever the Paladin level (`charhlp.pas:1472-1480`) | DKK | Fix (user, 2026-12-24, reviewed with CH-8): the Paladin level counts as a cleric caster level (a Paladin of level 9 or more casts at that level) |
 | CH-D5 | `ClassSuborderIndex` returns an unset value for a class it does not list (`charhlp.pas:1791-1809` CoK, `1761-1780` DKK) | Both | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
 | CH-D6 | The Constitution bonus is unset for Constitution below 3 or above 19 (`chargen.pas:837` CoK, `charhlp.pas:1863-1876` DKK) | Both | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
 | CH-D7 | The missile's walk back into view can leave the view again and repeat forever (`CombatAnimateMovingIcon`); the C# port already ends it | Both | Keep (user, 2026-12-23): already ended in the port (CoK detects the repeat; DKK draws the flight as one line) |

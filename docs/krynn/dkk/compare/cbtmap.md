@@ -100,20 +100,18 @@ Entries 66 to 69 exist only in DKK. What each entry depicts in either game was n
 
 ## Decisions
 
-Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
+Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided. "Proposed" is DKK unless a CoK-only feature needs to stay.
 
-| ID | Difference | CoK | DKK | Decision |
-| --- | --- | --- | --- | --- |
-| CM-1 | Clouds and bodies on the map | Own tile | Icon over the ground beneath | |
-| CM-2 | Creatures redrawn after scrolling | In play or exploded | Enabled only | |
-| CM-3 | Clouds in the dominant terrain | Left out | Included | |
-| CM-4 | Second cloud flag | Acid pool | Cloudkill | |
-| CM-5 | Terrain saved under a body | The cell as it is | The ground beneath | |
-| CM-6 | Casting state cleared when downed | Yes | No | |
-| CM-7 | Cursor icon and skull animation row | 25, 24 | 28, 23 | |
-| CM-8 | Terrain movement costs | CoK table | DKK table | |
-
-CM-4 and CM-5 follow each game's cloud spells. CM-7 and CM-8 are per-game data.
+| ID | Difference | CoK | DKK | What the player sees | Proposed | Decision |
+| --- | --- | --- | --- | --- | --- | --- |
+| CM-1 | Clouds and bodies on the map | The cloud or corpse is a tile of its own that replaces the ground | The cloud or corpse icon is drawn over the ground beneath (`DrawTerrainCell`, `cbtmap.pas` DKK 180-220) | A corpse or a cloud shows the grass, floor or water under it instead of a flat tile | DKK | **Decided** (user, 2026-12-24): DKK |
+| CM-2 | Creatures redrawn after the view scrolls (`ScrollView`, CoK 386-412, DKK 418-444) | Creatures that are in play **or exploded** | Enabled creatures only | In CoK a creature that has just exploded (CoK's explosion effect) stays drawn after a scroll; in DKK it would vanish. DKK has no exploded state | Both: redraw exploded creatures wherever the game has them | **Decided** (user, 2026-12-24): Both (exploded creatures are redrawn where a game has them) |
+| CM-3 | Cloud cells when the footprint's terrain is picked (`ProbeDirection`, CoK 468-514, DKK 495-534) | Left out, so a creature entirely on cloud cells reports plain terrain 23 | Count like any other terrain, so the cloud is the answer | A big creature standing in a cloud uses the cloud's movement cost and flags in DKK; in CoK the cloud is ignored for movement cost | DKK | **Decided** (user, 2026-12-24): DKK |
+| CM-4 | The second cloud flag from the probe | Acid pool | Cloudkill | Which cloud blocks or hurts when a creature tries to enter. Acid pools are CoK content and Cloudkill is DKK content (EH-7, MG-1) | Both: the probe knows both clouds | **Decided** (user, 2026-12-24): Both (the probe knows both clouds) |
+| CM-5 | Terrain saved under a body (`CreatureDowned`, CoK 516-574, DKK 536-592) | The cell as it is, so a body on a cloud saves the cloud | The ground beneath (`ResolveTerrain`, DKK 644-666) | When a body on a cloud is raised or removed, DKK puts the real ground back; CoK could put the cloud back | DKK | **Decided** (user, 2026-12-24): DKK |
+| CM-6 | Queued spell when a creature goes down (`cbtmap.pas` CoK 571, none in DKK) | The creature's queued spell is cleared (`spellCast := 0`) | Not cleared there; DKK clears it only when the spell fires or the turn begins (`combat.pas:285`, `cbtacts.pas:278`) | A caster killed or knocked out while waiting on a slow spell: in DKK the old spell could still be queued if the caster is revived in the same fight. Not traced to a visible case | DKK, with a test | **Decided** (user, 2026-12-24): DKK |
+| CM-7 | Cursor icon (25 or 28) and skull animation row (24 or 23) | 25, 24 | 28, 23 | Each game's own art | Both: per-game data | **Decided** (user, 2026-12-24): Both: per-game data |
+| CM-8 | Terrain movement costs (table above) | CoK table | DKK table | Which tiles can be crossed and at what cost in each game's own maps | Both: per-game data | **Decided** (user, 2026-12-24): Both: per-game data |
 
 ### Source defects
 

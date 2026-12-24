@@ -1,0 +1,166 @@
+# Shared combat plan (CoK and DKK)
+
+Status: proposed 2026-12-24; decisions 1, 2, 3, 5, 6 and 7 answered, 4 open per feature (section 6). This is PLAN.md "Shared screens"
+slice 4. No code moves until the comparisons are written and answered in one batch (decision 6).
+
+Rule for the whole plan (CLAUDE.md and PLAN.md): where DKK differs from CoK, **DKK's behavior is the proposed default**; the
+user decides each difference before CoK changes. Same behavior is moved down once; same shape with different data or rules
+shares the mechanism and takes a per-game table or policy.
+
+## 1. Where the two games stand
+
+| | CoK | DKK |
+|---|---|---|
+| Core | `ChampionsOfKrynn.Core/Combat`, 145 files, about 23.6k lines. Built as `CombatSession` over `CombatantState` wrapping the CoK `Character`, with an event stream, a headless AI/encounter coordinator and many extra `PORT DEFECT` seams | `DeathKnightsOfKrynn.Core/Combat`, 45 files plus `Effects/`, about 12.5k lines. Built as source-shaped `CombatLoop` over `RoundCreature` and `ICombatLoopServices` |
+| Presentation | `ChampionsOfKrynn.Presentation/Combat` (33 files) and the MonoGame combat screens, in the text grid and the old sessions | `CombatView`, `CombatControl`, `CombatCuePlayer` on `IndexedCanvas` |
+| Completeness | Most rules, spells, AI, post-combat and animation are ported; some marked Partial in `cok/pending/combat.md` | Loop, order, round start, AI, targeting, effects engine, spells and arena exist; manual turn, some messages, timing and `DetermineCombatResults` not accepted (`dkk/pending/combat.md`) |
+| Already shared | `Krynn.Core.Combat` holds only `CombatFacing` and `CombatGeometry`; saving throws, treasure and spells are in `Krynn.Core` | same |
+
+Pascal units involved (lines CoK / DKK): `combat` 614/599, `cbtacts` 1988/2248, `combatai` 899/724, `cbtmap` 630/713,
+`combatst` 878/867, `postcbt` 703/577, `effhndlr` 2238/1958, `fxengine` 1146/1184, `magic` 2747/2955 (combat part),
+`pathing` 316/313, `charhlp` 1813/1879 (combat helpers).
+
+Comparisons already written in `docs/krynn/dkk/compare/`: `combatst`, `cbtmap`, `combat-flow` (the `$24` command), `postcbt`,
+`fxengine`, `charhlp`, `pathing`, `combatst`. Missing: `combat.pas`, `cbtacts.pas`, `combatai.pas`, `effhndlr.pas`, the
+combat spells of `magic.pas`, and the combat display routines. Decisions already made there carry over (for example CS-4,
+CS-5, CS-7).
+
+The main structural fact: the two cores have **different shapes**. DKK's follows the source (loop plus services); CoK's is a
+larger session-and-events design. Sharing means choosing one shape for the shared code. The default is DKK's.
+
+## 2. Target architecture
+
+Same pattern as camp: small interfaces and a policy, no shared code naming a game's character type.
+
+| Layer | Holds |
+|---|---|
+| `ModernGoldBox.Core.Combat` | What has no Krynn assumption: arena grid and terrain probe, pathing and line walking, `CombatLoop`, round order, round start, target lists, attack resolution, effect engine mechanics, `ICombatant` and the small combatant interfaces (position, attacks, movement, effects), `ICombatPolicy` |
+| `Krynn.Core.Combat` | Krynn rules: turn undead, Knight and Paladin abilities, moon-dependent spells, Krynn spell and effect handlers, post-combat rules the two Krynn games share |
+| `<Game>.Core.Combat` | Tables and overrides only: terrain tables, THAC0 and rate tables, spell lists, differing arena builders, `DetermineCombatResults` differences (NPC treasure share, bank pool) |
+| `ModernGoldBox.Presentation` | Combat view, menus, creature panel, message window, cue player, missile and downed animations, over `ICombatPresentation` |
+| `<Game>.Presentation` | Captions, sprite resolvers, per-game policy |
+
+`NoKrynnConceptsTests` and `ProjectReferenceRulesTests` must keep passing; characters stay mutable classes
+(`ICharacterPart<T>`). Combat reaches a character only through small interfaces its character type implements
+(extending `ISavingThrower`, `IMoneyHolder`, `ICasterLevelSubject`), never by naming the type. DKK's immutable
+`DeathKnightsCharacter` records finish moving to mutable parts first (PLAN.md), because the shared loop changes characters in
+place.
+
+## 3. Method for every slice
+
+1. Compare both Pascal units with `tools/pascal_routine_compare.py`; write `dkk/compare/<unit>.md` with a Decisions table
+   (IDs `CB-n`, DKK as the proposed default). Check existing comparisons first.
+2. The user answers the decisions. Nothing is shared past an unanswered difference.
+3. Move the DKK code, or the CoK code where the rule is identical and CoK's version is more complete, into the shared
+   project behind the interfaces. Keep the source quirks and tag `SOURCE DEFECT`/`PORT DEFECT`/`DECIDED` per CLAUDE.md.
+4. Move CoK onto it: delete CoK's duplicate, add the per-game policy for each decided difference, keep CoK's tests green or
+   re-base them on the Pascal.
+5. Tests: shared behavior once, in `ModernGoldBox.Core.Tests` / `Krynn.Core.Tests` against a synthetic combatant; per game, one
+   test per policy difference plus one composition test.
+6. Run `tools/pascal_source_inventory.py`, update the mapping CSV and the status docs.
+
+## 4. Slices, bottom up
+
+Each slice is finished (both games green) before the next starts.
+
+| # | Slice | Pascal | Notes |
+|---|---|---|---|
+| C0 | Combatant interfaces, `ICombatPolicy`, synthetic test combatant; finish DKK's mutable character parts | `types`, `charhlp` | Prerequisite. Also decide the shared home of `RoundCreature` and `CombatantState` fields |
+| C1 | Geometry, pathing, line walking, terrain probe | `pathing`, `cbtmap` | Decided: grid, footprint, view and probe rules shared; clouds and bodies drawn over the ground (CM-1, CM-3, CM-5, DKK); the probe knows acid pools and cloudkill (CM-4); exploded creatures redrawn where a game has them (CM-2); terrain tables, cursor and skull art per game (CM-7, CM-8, P-1); a downed creature keeps its queued spell as in DKK (CM-6) |
+| C2 | Arena build and placement | `combatst` | Decided: each game keeps its wilderness generator and dungeon corner tiles (CS-1 to CS-3, CS-7, CS-8); DKK's multi-direction placement and duel rule for both (CS-4, CS-5); quick-fight magic stays between fights, with Alt-M working in both games (CS-6, see the requirement below) |
+| C3 | Round start, order, attack rates, movement | `cbtacts` start, `combat` | Decided: `RecalcMovement`, haste first, no 1-96 limit (a safe cap in C#), boots, stored movement (CH-1 to CH-4); sweep budget = attack level (CH-5, CH-D2); Knight and Ranger caster levels at full level and the Paladin level counted (CH-6, CH-7, CH-D4) |
+| C4 | Attacks, damage, ranged, flee, turn undead, guard | `cbtacts` | Decided in `cbtacts.md` CB-1 to CB-14 (DKK rules, with CoK's computer item use and `FindCureTarget`, CB-8a and CB-8f); weapon reach from the item table (CB-11); effect 51 counts as helpless in both (CH-11); ally target lists (CH-12) |
+| C5 | Effects engine and handlers, conditions 0 to 24 | `fxengine`, `effhndlr` | Decided in `effhndlr.md` EH-1 to EH-9 (DKK rules; acid pools CoK content and cloudkill DKK content; clouds are DKK's records with CoK's "Creates a noxious cloud" line kept, MG-5); per-game effect lists on the unified ids |
+| C6 | Combat spells and area shapes | `magic` | Decided in `magic.md` MG-1 to MG-14: the 13 spells CoK leaves empty get DKK's code in both games (MG-1; Feeblemind applies Feeblemind, MG-9; Restoration does nothing for CoK until a level drain exists, MG-13); DKK rules for Fear, class casting, clouds, Charm Monsters and one-side area spells (Bless drops adjacent targets, Curse does not, MG-8); Charm Person keeps both games' rules (MG-2); DKK lightning, scatter animations and spell lists (MG-10 to MG-12); one shared breath table (MG-14). Update `docs/krynn/user/spells.md` for every spell whose behavior changes |
+| C7 | AI | `combatai` | CoK 899 vs DKK 724 lines; item selection is a known SOURCE DEFECT in both; morale and approach pattern compared |
+| C8 | Post-combat | `postcbt` | Decided in `postcbt.md`: treasure line, no menu when nothing is left, level-up flag (PC-3, PC-4, PC-7); CoK's claim-treasure default, disarm return and NPC share per game (PC-1, PC-2, PC-5, PC-6); the cleared-effect list is DKK's plus CoK's two extras (PC-8) |
+| C9 | The `$24` command and script integration | `eclvm` | DKK's vault and CoK's overlay differences stay per game |
+| C10 | Combat presentation | `combat` display, `cbtmap` draw | `CombatView`, creature panel, menus, cues, missile and downed animations move to `ModernGoldBox.Presentation`; CoK's text-grid combat screens are replaced, and its animations are kept as shared features |
+| C11 | Acceptance | | By eye, per `docs/PLAN.md` "Status values": DKK first, then CoK, one combat each of melee, ranged, spell, flee, turn undead and defeat |
+
+Order notes after the decisions (2026-12-24):
+
+- C1 and C2 can start at once; they have no open question left.
+- Alt-M for DKK (`FightAiServices.MagicOn` is fixed at false) belongs to C7, but C2 has to put the setting above the fight first.
+- C6 grows: the MG-1 spells in CoK need new tests written from DKK's Pascal, new spell guide entries, and a check that CoK's existing combat profiles and the camp casts still agree.
+- C8 must not drop CoK's NPC share, disarm return or bank text, since they are per-game decisions.
+- Open code questions, none of them comparisons: the shared home of `RoundCreature` and `CombatantState` (C0), and the generic parts that go in `ModernGoldBox.Core`.
+
+## 5. Risks
+
+- CoK's combat is about twice DKK's size, with many headless seams and an event stream that DKK lacks. Moving CoK onto the
+  DKK shape can lose features the player has. Every CoK-only behavior is listed during its slice and either kept as shared
+  code or put to the user as an override; nothing is dropped silently.
+- CoK's 145-file test suite is written against `CombatSession`. Tests move with the code, and where the shape changes they are
+  re-based on the Pascal source, never loosened to pass (CLAUDE.md).
+- DKK combat is not accepted yet and the user deferred its tuning. Sharing from it means finishing it as shared code, so slices
+  C3 to C10 also close DKK's open items in `dkk/pending/combat.md`.
+- Seeds: the dice and order must stay identical to the source so both games can be checked against recorded fights.
+
+## 6. Decisions
+
+Answered by the user on 2026-12-24:
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Sequence | DKK combat is not finished, so **share slice by slice** while finishing it |
+| 2 | Shared shape | **DKK's `CombatLoop`** over `RoundCreature` and a services interface (with the optional event sink recommended below) |
+| 3 | Layer | **Generic combat in `ModernGoldBox.Core`**, Krynn rules in `Krynn.Core` |
+| 4 | CoK-only features | Open per item. The DKK rule book says **sweep attacks are implemented** (in DKK), so sweeps are reviewed in slice C4 against both sources, not assumed to be a CoK-only feature |
+| 5 | Presentation | **DKK's screens, option (a)**, item by item: 5.1 arena = DKK `CombatView`; 5.2 missile flight = DKK; 5.3 effect messages and flashes = DKK `CombatCuePlayer`, its PORT DEFECT (messages shown after the turn) to be reviewed later; 5.4 downed creature = DKK's, to be updated afterwards (the fall animation); 5.5 player's turn and creature info = DKK `CombatControl` |
+| 6 | Difference decisions | **All comparisons first**, then the user answers in one batch. Order: `combat`, `cbtacts`, `combatai`, `effhndlr`, combat part of `magic`, then update the existing ones. No code moves before the batch is answered |
+| 7 | Tests | **Rewrite** each slice's tests fresh from the Pascal source; CoK's combat tests are deleted as their code moves |
+
+### Decision 2 recommendation: DKK's loop and services, plus an optional event sink
+
+Use DKK's `CombatLoop` over `RoundCreature` and a services interface as the shared mechanism. Reasons: it follows the source
+routine by routine, so the quirks the source has (slot limits, `finished` staying set, initiative below -1) are kept by
+construction; it is the DKK-first default; and the services interface is the seam where each game plugs its screens and
+tables. CoK's event stream is what its screens and tests use today. Since decision 7 rewrites the tests, nothing needs the
+stream, but the screens do need an ordered record of what happened in a turn (attack lines, spell messages, downed creatures).
+So the shared loop gets a small optional event sink that the services fill, and the shared screens read it. CoK's
+`CombatSession` is then retired slice by slice. The cost is that CoK's session-based code is rewritten rather than reused; the
+benefit is one source-shaped implementation instead of two.
+
+### Decision 5 detail: what each presentation is today
+
+| | CoK | DKK |
+|---|---|---|
+| Arena view | `MonoGameCombat` (+ sprite resources), text grid and its own viewport, `CombatViewportState` | `CombatView` (575 lines): combat frame, 7 by 7 cells of 24 by 24 tiles on `IndexedCanvas`, `ScrollView`, the terrain drawn under clouds and bodies (`DrawTerrainCell`) |
+| Missile flight | `CombatMissileFlight`, `CombatMissilePresentation` | `CombatView.BeginFlight/AdvanceFlight` (`CombatAnimateMovingIcon`), view centred between the ends |
+| Effect flashes and messages | `CombatMessagePanel`, `CombatPresentationCueService` | `CombatCuePlayer` (`PrintCreatureMessage`, `PrintNameStringAnim`); PORT DEFECT: shown after the turn, not as each effect happens |
+| Downed creature | `CombatDownedAnimation` (skull step, then corpse) | `CombatView.Dying`: the icon stays until the fall is drawn; the fall animation is not done (gap in `compare/combat-flow.md`) |
+| Player's turn | `CombatScreenSession` modes | `CombatControl` (1132 lines): the combat menu, aim, creature info, over `HorizontalMenuView` |
+| Creature info | `CombatCreatureInfoPanel`, `CombatCreatureInfoLayout` | `CombatControl` (`CombatPrintCreatureInfo`) |
+
+Option (a): DKK's view and control become the shared screens in `ModernGoldBox.Presentation`, over an
+`ICombatPresentation`-style interface and the game's tile and sprite source; CoK's animations that DKK lacks (the downed
+skull and corpse steps, moving-icon facing frames) are compared against the source and added to the shared view, then CoK's
+MonoGame combat is replaced. One screen is accepted once for both games, as the camp slice did. Cost: CoK's combat look
+changes to DKK's layout (the user already accepted this for menus, camp and the character sheet), and the shared view needs
+the Krynn-neutral tile and sprite provider interface.
+
+Option (b): keep both screens and share only rules. Cheaper now, but every screen fix and acceptance is done twice, which is
+what the shared-screens decision of 2026-12-24 was meant to end.
+
+Recommendation: (a).
+
+Still open for the user: decision 4, per feature as the comparisons find them. CoK-only animations are compared with the source later and added to the shared view only if the user asks.
+
+Known decisions that already apply: CS-4 and CS-5 (DKK, 2026-12-22), CS-7 (each game keeps its tile), the DKK-first class
+alignment and menu decisions, and the shared screens rule of 2026-12-24.
+
+## Requirement from CS-6 (2026-12-24): quick-fight magic and Alt-M
+
+The quick-fight magic setting (`magicEnabled` in CoK, `magicOn` in DKK) stays as the player set it from one fight to the next (DKK rule; CoK cleared it at the start of each fight, `combatst.pas:832`). Alt-M (scan code 50) toggles it, shows "Magic On" or "Magic Off", and must work on a manual turn (`combat.pas` CoK 282-286, DKK 346-350) and during a computer turn (`combatai.pas` CoK 619-626, DKK 510-514).
+
+State when written:
+- CoK: Alt-M is wired in both places (`MonoGameCombat.cs:462` manual, `ComputerTurnKey` computer). The flag is per `CombatScreenSession`, so it starts off every fight; it needs to live above the fight.
+- DKK: `FightAiServices.MagicOn` returns false (`FightAiServices.cs:166`) and nothing toggles it. Alt-M does nothing in DKK yet.
+- Both: the source also toggles on a plain '2' key (`combatai.pas:615-622`, a source defect recorded in `CombatAiKey.cs`). That stays as decided unless you say otherwise.
+
+## C0 decisions (user, 2026-12-24)
+
+- **Q1: one shared creature class** in `ModernGoldBox.Core.Combat`, under DKK's field names (`Panicked`, `AttacksTaken`, and so on), reaching a character only through small interfaces such as `ICombatCharacter`. CoK's extra fields move in where the feature is shared; the rest sit in a per-game extension object. DKK moves onto it first (it is the default shape), then CoK.
+- **Q2: layer split.** Turn undead, Paladin turning (CB-2, CB-4, CB-14) and aging deaths (CB-10) are features of other Gold Box games, so they go in `ModernGoldBox.Core.Combat`, with the tables (turn undead columns, race age limits) supplied by each game through `ICombatPolicy`. Knight leadership (CB-9), the moon-dependent spells and the Krynn spell and effect handlers stay in `Krynn.Core.Combat`, because the Knight class and the moons are Krynn concepts (CLAUDE.md).
+- Evidence for the other-games claim, not yet read in full: `poolrad-decomp/c/game/ovl08.c` (combat turns) and `dark-queen-of-krynn/src/c/combat.c`, `aiturn.c`, `cbaction.c` mention turning; `dark-queen-of-krynn/src/c/combat.c`, `cbtutil.c` and `poolrad-decomp/c/game/ovl28.c` mention aging. Before moving each rule, compare those sources with the two Pascal ones (CLAUDE.md "Multiple games and overrides"); where a game differs, the policy carries the difference.
