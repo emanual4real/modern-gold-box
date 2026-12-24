@@ -8,8 +8,8 @@ namespace ChampionsOfKrynn.Presentation.Characters;
 /// (columns 1 to 38, rows 5 to 22) and the action words on the bottom line. The words open on the one used last (DKK's <c>savedChoice</c>).
 /// </summary>
 // DECIDED (user, 2026-12-24): the keys and clicks are the shared menu's (menucore.md MC-1 to MC-8) and the cursor remembers the last word
-// (compare/viewchar.md VC-3, DKK). Unimplemented: CoK's "View Ready" word (debug) and the V key, ViewItemDetail (CoK viewchar.pas:414-452,
-// 460-470): neither is in the port; the user keeps them as CoK's own (VC-7).
+// (compare/viewchar.md VC-3, DKK). CoK's debug-only "View Ready" word and V key (ViewItemDetail, CoK viewchar.pas:414-452, 481-484) are
+// dropped, as in DKK (user, 2026-12-24, VC-7).
 public sealed class ItemListMenu
 {
     public const int Left = 1;
