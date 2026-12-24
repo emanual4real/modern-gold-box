@@ -5,8 +5,8 @@ Sources compared:
 - CoK: `origin source/champions-of-krynn/src/camp.pas` (1,202 lines)
 - DKK: `origin source/death-knights-of-krynn/src/camp.pas` (1,359 lines)
 
-Findings come from reading both units and the constants and callers named below. Nothing was run. Menu and drawing
-routines are compared only briefly. The rest loop itself is in [gametime.pas](gametime.md).
+Findings come from reading both units and the constants and callers named below. Nothing was run. The menu routines are
+compared in "Menu level" below (second pass, 2026-12-24). The rest loop itself is in [gametime.pas](gametime.md).
 
 ## Differences that matter most
 
@@ -116,20 +116,43 @@ picks one of 5 headings and one of 5 words under it, from the rule book only, us
 DKK lists effects CoK does not, such as Boots Of Speed (9), Olin's quarterstaff (2), iron skin (60) and fire touch (74),
 and drops some CoK entries. The names are display only.
 
+## Menu level (second pass, 2026-12-24)
+
+Both games run the same camp tree: Save, View, Magic, Rest, Alter, Fix, Exit. The words are identical
+(`Save View Magic Rest Alter Fix Exit`; Magic `Cast Memorize Scribe Display Rest Exit`). Differences the player sees:
+
+| Menu | CoK | DKK |
+| --- | --- | --- |
+| Menu input | Letter keys through `MenuHorizontal`; no mouse | Index menu, remembers the last word, mouse; Escape on the camp menu is Exit |
+| Camp Save | Quit prompt "Quit TO DOS " in yellow (`1175`) | "Quit to DOS " (`gdconsts.pas:527`) |
+| Camp, extended keys | Select previous or next character | Same, with the roster highlight redrawn (`DisplayRoster`) |
+| Alter words | `Order Drop Speed Icon Pics Level Exit` | `Order Drop Speed Icon Level Exit`, no Pics |
+| Alter, Pics submenu | Toggles pictures and animation | None |
+| Party Order | Query "Party Order: "; words `Select Exit` or `Place Exit`; `S`, `P` or Enter switch modes | Query "party order "; words `Select Place Exit`, Select disabled while selecting; Escape switches mode; the arrows move the character in Place mode |
+| Drop | "will be gone"; the quit-to-DOS question is yellow | "will be gone forever"; plain Yes/No |
+| Speed | "Game Speed = N (0=fastest 9=slowest)", label "Game Speed:" | "Game Speed (0=fastest 9=slowest) = N", label "game speed: " |
+| Difficulty | Low byte of a zone-0 word; words Novice to Champion | Same words; a `difficulty` field; highlight starts on the current level |
+| Camp message | "The party makes camp..." | "the party makes camp" |
+
+The tree, the rules in each branch (order moves, drop rules, last-member quit) and the Speed arrow directions are the same.
+Both games run the 10th-save copy protection check in Save (CA-9).
+
 ## Decisions
 
 Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 
 | ID | Difference | CoK | DKK | Decision |
 | --- | --- | --- | --- | --- |
-| CA-1 | What Fix does | Hit points | Hit points and conditions, including raising the dead | |
-| CA-2 | Druid and level 6 slots in Fix | Not used | Used | |
-| CA-3 | Wisdom needed to use slots in Fix | None | Above 3 | |
-| CA-4 | Fix in an anti-magic area | Works | Does nothing | |
+| CA-1 | What Fix does | Hit points | Hit points and conditions, including raising the dead | DKK (user, 2026-12-24) |
+| CA-2 | Druid and level 6 slots in Fix | Not used | Used | DKK (user, 2026-12-24); CoK has no such spells, so its slots stay empty |
+| CA-3 | Wisdom needed to use slots in Fix | None | Above 3 | DKK (user, 2026-12-24) |
+| CA-4 | Fix in an anti-magic area | Works | Does nothing | DKK (user, 2026-12-24) |
 | CA-5 | Pending spells on entering and leaving camp | Cleared | Kept | Both for memorized spells (2026-12-21); scribing still cleared |
-| CA-6 | Preparation for members who are not enabled | Counted | Not counted | |
-| CA-7 | Confirming memorized spells | Yes or No prompt | Spell list menu | |
-| CA-8 | Pics and animation toggle | Yes | No | |
+| CA-6 | Preparation for members who are not enabled | Counted | Not counted | DKK (user, 2026-12-24) |
+| CA-7 | Confirming memorized spells | Yes or No prompt | Spell list menu | DKK (user, 2026-12-24) |
+| CA-8 | Pics and animation toggle | Yes | No | DKK (user, 2026-12-24): no Pics and animation toggle in either game |
+| CA-10 | Menu text: Save quit prompt, Drop "gone forever", Speed prompt, camp message, Party Order words and keys | CoK wording | DKK wording | DKK (user, 2026-12-24) |
+| CA-11 | Camp menus take the mouse, remember the last word, Escape = Exit | No | Yes | DKK (user, 2026-12-24) |
 | CA-9 | Copy protection | 25 words | 5 headings of 5 words | TBD (2026-12-22); the port skips it until decided |
 
 ### Source defects
@@ -160,6 +183,6 @@ that branch never runs. DKK removed it.
 
 ## Not compared
 
-- The menu calls, screen layout and message text.
+- Screen layout beyond the table in "Menu level".
 - The copy protection tables.
 - `ViewChar.SpellMenu` and `Magic.SpellSelection`, beyond how the memorize menu confirms.
