@@ -2123,6 +2123,13 @@ public sealed class CampScreenSession
         RestartPictureTimer();
     }
 
+    /// <summary>The shared camp menu's choice (the index of Save View Magic Rest Alter Fix Exit): what Enter on that word does.</summary>
+    public void ChooseCommandWord(int index)
+    {
+        Selection = index;
+        Activate();
+    }
+
     /// <summary>The menu waiting for a key restarts the camp picture's frame timer (menucore.pas:215).</summary>
     public void NoteMenuInput() => RestartPictureTimer();
 

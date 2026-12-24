@@ -6,13 +6,13 @@ using ModernGoldBox.Presentation.Menus;
 namespace ChampionsOfKrynn.MonoGame;
 
 /// <summary>
-/// The camp's Alter menu on the shared canvas: Order, Drop, Speed, Icon, Level (camp.pas:CampAlterMenu and the menus under it), the
-/// shared <see cref="CampAlterMenu"/>. Active while the camp session is in its Alter mode and the font is known; Drop and Icon hand over
-/// to the session's own flows, which come back to Alter.
+/// The camp's menus on the shared canvas: the camp menu (<see cref="CampCommandMenu"/>: Save View Magic Rest Alter Fix Exit) and the Alter
+/// menu under it (<see cref="CampAlterMenu"/>: Order, Drop, Speed, Icon, Level). Each is up while the camp session is in its mode and the
+/// font is known; the other choices hand over to the session's own flows, which come back to one of the two.
 /// </summary>
-// DECIDED (user, 2026-12-24): DKK's Alter menu for both games (compare/camp.md CA-8, CA-10, CA-11): no Pics toggle, DKK's wording, the
+// DECIDED (user, 2026-12-24): DKK's menus for both games (compare/camp.md CA-8, CA-10, CA-11): no Pics toggle, DKK's wording, the
 // mouse works. CoK camp.pas:916-960 has Pics and animation choices.
-internal sealed class MonoGameCampAlter
+internal sealed class MonoGameCampMenus
 {
     private const int MessageTop = 17;
     private const int MessageBottom = 22;
@@ -24,10 +24,19 @@ internal sealed class MonoGameCampAlter
     private readonly MenuClickContext context = new() { Interface = InterfaceState.Camping };
     private HorizontalMenuView? view;
     private CampAlterMenu? menu;
+    private CampCommandMenu? commandMenu;
+    private Kind kind;
     private CampAlterState? state;
     private bool open;
 
-    public MonoGameCampAlter(IndexedCanvas canvas, CanvasText? text)
+    private enum Kind
+    {
+        None,
+        Commands,
+        Alter,
+    }
+
+    public MonoGameCampMenus(IndexedCanvas canvas, CanvasText? text)
     {
         this.canvas = canvas;
         this.text = text;
@@ -38,34 +47,63 @@ internal sealed class MonoGameCampAlter
 
     /// <summary>The parts of the frame (pixels) the menu draws in the canvas.</summary>
     public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> Regions =>
-        open
-            ?
+        !open
+            ? []
+            : kind == Kind.Commands
+            ? [(0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false)]
+            :
             [
                 (CanvasText.CellSize, MessageTop * CanvasText.CellSize, 38 * CanvasText.CellSize,
                     (MessageBottom - MessageTop + 1) * CanvasText.CellSize, true),
                 (0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false),
-            ]
-            : [];
+            ];
 
-    /// <summary>Keeps the menu in step with the session: opened when the session is in Alter, closed when it is not.</summary>
+    /// <summary>True while the Alter menu is up.</summary>
+    public bool AlterShown => open && kind == Kind.Alter;
+
+    /// <summary>True while the camp menu is up.</summary>
+    public bool CommandsShown => open && kind == Kind.Commands;
+
+    /// <summary>Keeps the menus in step with the session: the camp menu in its Commands mode, the Alter menu in Alter, none otherwise.</summary>
     public bool Sync(CampScreenSession session)
     {
-        if (text is null || session.Mode != CampScreenMode.Alter)
+        var wanted = text is null
+            ? Kind.None
+            : session.Mode == CampScreenMode.Alter
+                ? Kind.Alter
+                : session.Mode == CampScreenMode.Commands &&
+                  session.SaveMessage is null &&
+                  session.PleaseWait.Text is null &&
+                  session.CastMessages.Count == 0 &&
+                  session.MapCommand is null
+                    ? Kind.Commands
+                    : Kind.None;
+        if (open && wanted != kind)
         {
-            if (open)
-            {
-                Close();
-            }
+            Close();
+        }
+        if (wanted == Kind.None)
+        {
             return false;
         }
         if (!open)
         {
             state = new CampAlterState(session.Session);
-            view = new HorizontalMenuView(text, new HorizontalMenu());
-            menu = new CampAlterMenu(text, view, new PartyRosterPanel(text), state);
+            view = new HorizontalMenuView(text!, new HorizontalMenu());
+            var panel = new PartyRosterPanel(text!);
             CanvasText.ClearRect(canvas, 1, MessageTop, 38, MessageBottom);
             CanvasText.ClearRect(canvas, 0, 24, 39, 24);
-            menu.Open(canvas);
+            if (wanted == Kind.Alter)
+            {
+                menu = new CampAlterMenu(text!, view, panel, state);
+                menu.Open(canvas);
+            }
+            else
+            {
+                commandMenu = new CampCommandMenu(view, panel, state);
+                commandMenu.Open(canvas);
+            }
+            kind = wanted;
             open = true;
         }
         return true;
@@ -92,7 +130,7 @@ internal sealed class MonoGameCampAlter
         int viewportHeight)
     {
         pointer.Update(mouse.LeftButton == ButtonState.Pressed ? [true] : []);
-        if (!open || view is null || menu is null)
+        if (!open || view is null)
         {
             return;
         }
@@ -112,7 +150,16 @@ internal sealed class MonoGameCampAlter
             return;
         }
         session.NoteMenuInput();
-        switch (menu.Answer(canvas, chosen, view.Menu.ExtendedKey))
+        if (kind == Kind.Commands)
+        {
+            if (commandMenu!.Answer(canvas, chosen, view.Menu.ExtendedKey) is { } word)
+            {
+                Close();
+                session.ChooseCommandWord((int)word);
+            }
+            return;
+        }
+        switch (menu!.Answer(canvas, chosen, view.Menu.ExtendedKey))
         {
             case CampAlterOutcome.Exit:
                 Close();

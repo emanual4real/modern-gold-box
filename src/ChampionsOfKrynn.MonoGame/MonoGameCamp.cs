@@ -36,7 +36,7 @@ public sealed class MonoGameCamp
     private readonly MonoGameStatusToast viewToast = new();
     private CampScreenMode? lastUpdateMode;
     private bool textInputChangedMode;
-    private readonly MonoGameCampAlter alter;
+    private readonly MonoGameCampMenus alter;
     private MouseState mouseState;
     private (int X, int Y, int Width, int Height) viewport;
 
@@ -1177,7 +1177,7 @@ public sealed class MonoGameCamp
 
     private void DrawBottomLine(MonoGameTextScreen screen)
     {
-        if (alter.IsShown && session!.Mode == CampScreenMode.Alter)
+        if (alter.IsShown)
         {
             // The Alter menu is the shared one, in the canvas (SharedMenuRegions).
             return;
