@@ -44,6 +44,11 @@ public sealed class DkkViewRenderer
     /// <summary>view3d.pas:Display3DMapView, lines 275-494, with DrawBackdrop.</summary>
     private void DrawView(IndexedCanvas canvas, DkkGraphics graphics, DkkViewScene scene)
     {
+        if (scene.AutomapOn)
+        {
+            DrawAutoMap(canvas, graphics, scene);
+            return;
+        }
         DrawBackdrop(canvas, graphics, scene);
         // view3d.pas:GetWallType, lines 209-218: no walls off the map in
         // scripts 0 and 80.
@@ -56,6 +61,40 @@ public sealed class DkkViewRenderer
         foreach (var slice in view.Slices)
         {
             DrawWallSlice(canvas, graphics, slice);
+        }
+    }
+
+    /// <summary>
+    /// view3d.pas:DrawAutoMap (71-107): the 11x11 cells around the party, each as one of the sixteen wall-combination symbols (281 plus 1 for
+    /// a north wall, 2 east, 4 south, 8 west), and the party's arrow (297 plus the facing over 2). Drawn opaque (pictureMode 0).
+    /// </summary>
+    private static void DrawAutoMap(IndexedCanvas canvas, DkkGraphics graphics, DkkViewScene scene)
+    {
+        var originX = Math.Clamp(scene.X - 5, 0, 5);
+        var originY = Math.Clamp(scene.Y - 5, 0, 5);
+        for (var winY = 0; winY <= 10; winY++)
+        {
+            for (var winX = 0; winX <= 10; winX++)
+            {
+                var cellX = winX + originX;
+                var cellY = winY + originY;
+                var symbol = 281;
+                symbol += scene.Map!.WallType(cellX, cellY, MapFacing.North) > 0 ? 1 : 0;
+                symbol += scene.Map.WallType(cellX, cellY, MapFacing.East) > 0 ? 2 : 0;
+                symbol += scene.Map.WallType(cellX, cellY, MapFacing.South) > 0 ? 4 : 0;
+                symbol += scene.Map.WallType(cellX, cellY, MapFacing.West) > 0 ? 8 : 0;
+                PutSymbol(canvas, graphics, winX, winY, symbol);
+            }
+        }
+        PutSymbol(canvas, graphics, scene.X - originX, scene.Y - originY, ((int)scene.Facing >> 1) + 297);
+    }
+
+    private static void PutSymbol(IndexedCanvas canvas, DkkGraphics graphics, int column, int row, int symbol)
+    {
+        if (graphics.Symbol(symbol) is { } pixels)
+        {
+            canvas.Draw(pixels, DkkGraphics.SymbolSize, DkkGraphics.SymbolSize,
+                (column + ViewCell) * DkkGraphics.SymbolSize, (row + ViewCell) * DkkGraphics.SymbolSize);
         }
     }
 

@@ -10,6 +10,13 @@ public interface IManualControl
 {
     /// <summary>One turn of <paramref name="creature"/>, over when the sequence ends.</summary>
     IEnumerable<bool> Turn(RoundCreature creature, ManualActions actions);
+
+    /// <summary>combat.pas:446-448: "continue battle? " once the party has won; the answer is true for yes. The default says no.</summary>
+    IEnumerable<bool> ContinueBattle(Action<bool> answer)
+    {
+        answer(false);
+        yield break;
+    }
 }
 
 /// <summary>Where a fight finds the player's control and the actions that control uses; the host sets <see cref="Control"/>.</summary>

@@ -227,7 +227,7 @@ public sealed class ManualActions
             return AttackOutcome.Made;
         }
         fight.NoteAttackDirection(attacker, foe);
-        TurnOver = fight.MakeAttack(attacker, foe, false);
+        TurnOver = fight.MakeManualAttack(attacker, foe);
         return AttackOutcome.Made;
     }
 
@@ -293,6 +293,20 @@ public sealed class ManualActions
         TurnOver = true;
     }
 
+    /// <summary>
+    /// combat.pas:ManualControl, Alt-Q and Alt-A (352-357): every creature goes on quick-fight (ClearTarget) and the creature's turn is played again by the computer.
+    /// </summary>
+    public void QuickAll(RoundCreature creature)
+    {
+        creature.Initiative = 20;
+        foreach (var other in creatures)
+        {
+            SetQuickFight(other);
+        }
+        fight.Ai?.Control(creature);
+        TurnOver = true;
+    }
+
     /// <summary>combat.pas:ClearTarget (437-446): quick-fight on, and a target of its own side dropped.</summary>
     public static void SetQuickFight(RoundCreature creature)
     {
@@ -319,6 +333,20 @@ public sealed class ManualActions
         }
     }
 
+    private const byte FireShieldSpell = 85;
+
+    /// <summary>
+    /// Whether Fire Shield's hot or cold menu must be answered before the cast starts (magic.pas:SpellFireShield asks it when the character is not
+    /// quick-fighting). Asked first and as one answer, because the cast runs again from its start for each answer and would otherwise lose the spell and
+    /// repeat its messages each time.
+    /// </summary>
+    // PORT DEFECT: the menu is asked before the cast message (magic.pas:1023, then 2415-2418 in SpellFireShield); the player sees the menu first.
+    // An item casts at once, so UseItem passes true. A spell with a casting time of 3 or more is only begun when it is picked (cbtacts.pas:1223-1235 CastSpellCombat) and resolves later, from the
+    // pending spell, so the menu is asked then and not at the pick.
+    private static bool NeedsFlame(RoundCreature creature, byte spell, bool pending, IReadOnlyList<CastAnswer> answers) =>
+        spell == FireShieldSpell && creature.Character.Combat.QuickFight == 0 && answers.Count == 0
+        && (pending || (SpellTable.Get(spell) ?? default).CastingTime / 3 == 0);
+
     /// <summary>What a cast still needs from the player (see <see cref="Cast"/>).</summary>
     public enum CastStatus
     {
@@ -330,13 +358,16 @@ public sealed class ManualActions
 
         /// <summary>The aim was given up: "abort the spell?" (a yes spends the spell, a no aims again).</summary>
         NeedAbort,
+
+        /// <summary>Fire Shield's menu (magic.pas:SpellFireShield): 0 for hot flames, 1 for cold, anything else leaves the menu.</summary>
+        NeedFlame,
     }
 
     /// <summary>The outcome of one try of a cast.</summary>
     public readonly record struct CastStep(CastStatus Status, bool GroundOk);
 
     /// <summary>One answer to a cast's questions: an aim (null when given up) or a yes/no.</summary>
-    public readonly record struct CastAnswer(AimResult? Aim, bool Yes);
+    public readonly record struct CastAnswer(AimResult? Aim, bool Yes, int Flame = -1);
 
     private sealed class NeedAnswer(CastStep step) : Exception
     {
@@ -378,7 +409,15 @@ public sealed class ManualActions
         spells.ConfirmAbort = () => next < answers.Count
             ? answers[next++].Yes
             : throw new NeedAnswer(new CastStep(CastStatus.NeedAbort, false));
+        // Fire Shield's menu is asked whole before the cast begins (see FlameAsked): the player's answer is the flame (0 hot, 1 cold) or -1 for
+        // an abort already confirmed, which the spell takes as one answer to its menu and to its abort question.
+        fight.Caster.FlameChoice = () => answers.Count > 0 ? answers[0].Flame : -1;
+        fight.Caster.ConfirmFlameAbort = () => true;
         var pending = spell == 0 ? creature.SpellCast : (byte)0;
+        if (NeedsFlame(creature, spell == 0 ? creature.SpellCast : spell, pending > 0, answers))
+        {
+            return new CastStep(CastStatus.NeedFlame, false);
+        }
         try
         {
             if (pending > 0)
@@ -454,6 +493,14 @@ public sealed class ManualActions
         spells.ConfirmAbort = () => next < answers.Count
             ? answers[next++].Yes
             : throw new NeedAnswer(new CastStep(CastStatus.NeedAbort, false));
+        // Fire Shield's menu is asked whole before the cast begins (see FlameAsked): the player's answer is the flame (0 hot, 1 cold) or -1 for
+        // an abort already confirmed, which the spell takes as one answer to its menu and to its abort question.
+        fight.Caster.FlameChoice = () => answers.Count > 0 ? answers[0].Flame : -1;
+        fight.Caster.ConfirmFlameAbort = () => true;
+        if (NeedsFlame(creature, spell, true, answers))
+        {
+            return new CastStep(CastStatus.NeedFlame, false);
+        }
         state.UsingItem = true;
         try
         {

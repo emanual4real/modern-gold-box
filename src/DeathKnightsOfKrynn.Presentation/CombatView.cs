@@ -183,7 +183,7 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
     /// cbtmap.pas:CreatureDowned (551-561): frame 0 to 8 of the falling picture (animation slot 23, its two poses in turn) over the cell the
     /// creature stood on.
     /// </summary>
-    public void DrawDown(IndexedCanvas canvas, FightSession fight, RoundCreature creature, int frame)
+    public void DrawDown(IndexedCanvas canvas, FightSession fight, RoundCreature creature, int frame, byte size)
     {
         var map = fight.Map;
         if (!map.CombatIconVisible(creature, true))
@@ -193,7 +193,23 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
         Draw(canvas, fight);
         if (FlashPose(new MissileFrame(23, (byte)(frame % 2), false)) is { } pose)
         {
-            DrawClipped(canvas, pose.Pixels, pose.Width, pose.Height, Left + (creature.X - map.ViewOriginX) * TilePixels, Top + (creature.Y - map.ViewOriginY) * TilePixels);
+            // cbtmap.pas:562-569: the picture is blitted on every tile of the icon's footprint (GetIconTileDelta), so a two-cell creature
+            // shows it on both cells. A size of 0 (no footprint) falls back to the creature's own cell.
+            var tiles = 0;
+            for (var tile = 0; tile < 4; tile++)
+            {
+                var (has, dx, dy) = CombatMap.GetIconTileDelta(size, tile);
+                if (!has)
+                {
+                    continue;
+                }
+                tiles++;
+                DrawClipped(canvas, pose.Pixels, pose.Width, pose.Height, Left + (creature.X + dx - map.ViewOriginX) * TilePixels, Top + (creature.Y + dy - map.ViewOriginY) * TilePixels);
+            }
+            if (tiles == 0)
+            {
+                DrawClipped(canvas, pose.Pixels, pose.Width, pose.Height, Left + (creature.X - map.ViewOriginX) * TilePixels, Top + (creature.Y - map.ViewOriginY) * TilePixels);
+            }
         }
     }
 

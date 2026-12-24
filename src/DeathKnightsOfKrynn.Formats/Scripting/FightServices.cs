@@ -120,8 +120,21 @@ internal sealed class FightServices(
     {
     }
 
-    // Unimplemented: the "continue the battle" menu (combat.pas EndOfRound); the fight ends at the round limit.
+    // combat.pas:446-448: "continue battle? " after the party has won; the player's control asks it, and the computer's turn never does.
     public bool AskContinueBattle() => false;
+
+    public IEnumerable<bool> ContinueBattleSteps(Action<bool> answer)
+    {
+        if (manual.Control is null)
+        {
+            answer(false);
+            yield break;
+        }
+        foreach (var wait in manual.Control.ContinueBattle(answer))
+        {
+            yield return wait;
+        }
+    }
 
     public void RemoveEffectsAtZeroHitPoints(RoundCreature creature) => fight.Effects.RemoveEffectsAtZeroHitPoints(creature);
 

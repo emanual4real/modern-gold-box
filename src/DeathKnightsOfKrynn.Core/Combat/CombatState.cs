@@ -79,6 +79,9 @@ public sealed class CombatState
     /// the cells they lie on, which clouds leave marked as occupied.
     /// </summary>
     public List<DownedBody> Downed { get; } = [];
+
+    /// <summary>The space bar was pressed while the computer played: the next <c>CombatAi.CheckKeystroke</c> takes it (combatai.pas:508-526).</summary>
+    public bool ReleaseRequested { get; set; }
 }
 
 /// <summary>types.pas:TDownedRec: a creature lying on a cell, and the terrain it covers.</summary>

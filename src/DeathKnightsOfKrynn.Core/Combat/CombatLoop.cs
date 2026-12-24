@@ -60,6 +60,16 @@ public interface ICombatLoopServices : IRoundStartServices
     /// <summary>The "continue the battle" yes/no menu; true for yes.</summary>
     bool AskContinueBattle();
 
+    /// <summary>
+    /// The same question as steps, for a screen that waits on the player: it yields while it waits and reports the answer (true for yes). The default
+    /// asks <see cref="AskContinueBattle"/> at once.
+    /// </summary>
+    IEnumerable<bool> ContinueBattleSteps(Action<bool> answer)
+    {
+        answer(AskContinueBattle());
+        yield break;
+    }
+
     /// <summary>FxEngine.RemoveEffectsHp0(creature).</summary>
     void RemoveEffectsAtZeroHitPoints(RoundCreature creature);
 
@@ -211,6 +221,20 @@ public sealed class CombatLoop(
             }
 
             EndOfRound(ref done);
+            if (teamCount[PlayerSide] > 0 && teamCount[EnemySide] == 0 && !demoMode)
+            {
+                // combat.pas:446-448: the party has won; the player may go on fighting.
+                var continued = false;
+                foreach (var wait in services.ContinueBattleSteps(yes => continued = yes))
+                {
+                    yield return wait;
+                }
+
+                if (continued)
+                {
+                    done = false;
+                }
+            }
         }
 
         if (AgePassPending)
@@ -286,11 +310,6 @@ public sealed class CombatLoop(
         if (teamCount[PlayerSide] == 0 || teamCount[EnemySide] == 0 || state.RoundNumber >= state.RoundLimit)
         {
             done = true;
-        }
-
-        if (teamCount[PlayerSide] > 0 && teamCount[EnemySide] == 0 && !demoMode && services.AskContinueBattle())
-        {
-            done = false;
         }
     }
 

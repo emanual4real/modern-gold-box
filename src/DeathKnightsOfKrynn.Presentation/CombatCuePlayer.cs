@@ -91,7 +91,7 @@ public sealed class CombatCuePlayer(CanvasText text, PartyPanel panel, CombatVie
                             drawnFrame = frame;
                             if (current!.Down)
                             {
-                                view.DrawDown(canvas, fight, current.Creature!, frame);
+                                view.DrawDown(canvas, fight, current.Creature!, frame, current.DownSize);
                             }
                             else
                             {
@@ -147,7 +147,7 @@ public sealed class CombatCuePlayer(CanvasText text, PartyPanel panel, CombatVie
             phase = Phase.Flash;
             elapsed = 0;
             drawnFrame = 0;
-            view.DrawDown(canvas, fight, cue.Creature, 0);
+            view.DrawDown(canvas, fight, cue.Creature, 0, cue.DownSize);
             return;
         }
         if (cue.Creature is null && cue.Text.Length == 0 && !cue.Pause)

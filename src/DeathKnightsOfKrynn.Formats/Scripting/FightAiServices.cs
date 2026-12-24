@@ -123,7 +123,7 @@ internal sealed class FightAiServices(
             ConsiderTerrainEffects = ConsiderTerrainEffectsAfterStep,
             InDungeon = InDungeon,
             Posed = Posed.Add,
-            Flew = Flights.Add,
+            Flew = FlightPlanned,
         };
         created.InitSpellFns();
         return created;
@@ -137,7 +137,7 @@ internal sealed class FightAiServices(
         (x, y, range) => [.. Targets.BuildTargetList(x, y, 1, range)
             .Select(entry => (byte)(creatures.ToList().IndexOf(entry.Target) + 1))])
     {
-        Flew = Flights.Add,
+        Flew = FlightPlanned,
     };
 
     /// <summary>cbtacts.pas:CastSpellCombat and its target selection (SelectCombatTargets), for the player or the computer.</summary>
@@ -176,8 +176,28 @@ internal sealed class FightAiServices(
     public bool AcquireTarget(RoundCreature creature, byte range, bool anyReachable, bool dropCurrent, bool allies) =>
         Targets.AcquireTarget(creature, range, anyReachable, dropCurrent, allies);
 
-    // Unimplemented: CombatAi.CheckKeystroke; no key is ever pressed.
-    public bool CheckKeystroke(RoundCreature creature) => false;
+    // combatai.pas:CheckKeystroke (501-532): the space bar, pressed while the computer plays, puts every player character (not an animated
+    // one) back under the player's control; when the creature acting is one of them its turn is cut short with its initiative at 20, to be taken by hand.
+    // PORT DEFECT: the source reads the keyboard at this moment; the screen records the space bar (CombatState.ReleaseRequested) and the next check takes it,
+    // because the computer's turn is played in one piece and shown afterwards. Unimplemented: its '2' (magic on or off) and '-' (victory cheat) keys.
+    public bool CheckKeystroke(RoundCreature creature)
+    {
+        if (!state.ReleaseRequested)
+        {
+            return false;
+        }
+        state.ReleaseRequested = false;
+        foreach (var other in creatures.Where(c => c.Character.Identity.Npc < 128 && c.Character.Status != CreatureStatus.Animated))
+        {
+            other.Character.Combat.QuickFight = 0;
+        }
+        if (creature.Character.Combat.QuickFight == 0)
+        {
+            creature.Initiative = 20;
+            return true;
+        }
+        return false;
+    }
 
     public void ClearMessages()
     {
@@ -597,9 +617,29 @@ internal sealed class FightAiServices(
     // SOURCE DEFECT: combatai.pas:468-470 sets weapon to nil after looking for the ranged weapon and so always passes nil, which
     // leaves a shooter's ammunition as it was; the port passes nil as well and ignores <paramref name="ranged"/>.
     // Without the ITEMS table the attack is not made and the creature's actions end.
-    public bool MakeAttack(RoundCreature creature, RoundCreature target, bool ranged)
+    public bool MakeAttack(RoundCreature creature, RoundCreature target, bool ranged) => MakeAttack(creature, target, null);
+
+    /// <summary>
+    /// cbtacts.pas:1488-1493 (AimTargetMenu, attack mode): the attack a player makes. The ranged weapon FindDamagingRangedWeapon finds (the thrown
+    /// weapon itself, or its arrows or quarrels) is passed to MakeAttack, unless a throwable weapon is used at point-blank range; it is the item
+    /// whose flight is shown (AnimateMissile) and whose quantity the attack uses up.
+    /// </summary>
+    public bool MakeManualAttack(RoundCreature creature, RoundCreature target)
     {
-        var done = Attacks?.MakeAttack(creature, target, false, null) ?? CombatAi.EndActions(creature);
+        Item? selected = null;
+        if (table is not null && RangedWeapons.HasRangedWeapon(creature.Character, table)
+            && RangedWeapons.FindDamagingRangedWeapon(creature.Character, table, out selected)
+            && RangedWeapons.HasThrowableWeapon(creature.Character, table)
+            && Targets.Distance(creature, target) == 1)
+        {
+            selected = null;
+        }
+        return MakeAttack(creature, target, selected);
+    }
+
+    private bool MakeAttack(RoundCreature creature, RoundCreature target, Item? weapon)
+    {
+        var done = Attacks?.MakeAttack(creature, target, false, weapon) ?? CombatAi.EndActions(creature);
         // cbtacts.pas:911: the attacker takes its second pose (SetCreatureFacing(attacker, direction, 1, 0)); the screen shows it.
         if (Attacks is not null)
         {
@@ -757,8 +797,9 @@ internal sealed class FightAiServices(
     private void Fall(RoundCreature creature)
     {
         var inFight = Map.IsInFight;
+        var size = creature.IconSize;
         Map.CreatureDowned(creature);
-        Cues.Cues.Add(new CombatCue(inFight ? creature : null, string.Empty, false, false, false, SoundCommands.Downed, Down: inFight));
+        Cues.Cues.Add(new CombatCue(inFight ? creature : null, string.Empty, false, false, false, SoundCommands.Downed, Down: inFight, DownSize: size));
     }
 
     // cbtacts.pas:AnimateMissile: the flight is planned here and played by the screen, which asks for it with the poses.
@@ -784,6 +825,26 @@ internal sealed class FightAiServices(
 
     /// <summary>The missile flights made since the screen last asked.</summary>
     public List<MissileFlight> Flights { get; } = [];
+
+    private MissileFlight? lastFlight;
+    private int cuesAtLastFlight;
+
+    // magic.pas:1990-1991 (LightningPath) shows each stretch and then strikes the creature it reached, so the cues made since the previous flight
+    // belong after that flight, not after the whole spell.
+    // PORT DEFECT: the spell is worked out in one step; the cues are grouped by the flight they follow so the screen can show them in the source's order.
+    private void FlightPlanned(MissileFlight flight)
+    {
+        var made = Cues.Cues;
+        var from = Math.Min(cuesAtLastFlight, made.Count);
+        if (lastFlight is not null && Flights.Contains(lastFlight))
+        {
+            lastFlight.After.AddRange(made.Skip(from));
+            made.RemoveRange(from, made.Count - from);
+        }
+        Flights.Add(flight);
+        lastFlight = flight;
+        cuesAtLastFlight = made.Count;
+    }
 
     // cbtacts.pas:803, 849 and 864: a hit sounds as it lands, and an attack that hit nothing sounds as damage.
     // cbtacts.pas:ProcessAttackResult (330-370): the attacker's name and what it does, the defender's name, and how the attack went.

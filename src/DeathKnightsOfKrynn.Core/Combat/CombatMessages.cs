@@ -132,6 +132,7 @@ public interface ICombatMessages
 /// <param name="Row">The panel row the creature's name is on (10 for charhlp.pas:PrintCreatureMessage's usual row).</param>
 /// <param name="LastRow">The last row of the message's window; a message that is not cleared first shares the panel with the one above it.</param>
 /// <param name="Down">The creature has just gone down: its cell shows the falling animation (cbtmap.pas:CreatureDowned 551-561), nothing is written.</param>
+/// <param name="DownSize">The icon size the creature had when it went down: its footprint for the falling picture, which the arena no longer holds (cbtmap.pas:562-569 reads it before arenaLoc.size is zeroed at 584).</param>
 /// <param name="ClearFirst">Whether the panel from <paramref name="Row"/> down is cleared before the name (Border.ClearBox, charhlp.pas:1011).</param>
 public sealed record CombatCue(
     RoundCreature? Creature,
@@ -143,7 +144,8 @@ public sealed record CombatCue(
     byte Row = 10,
     byte LastRow = 21,
     bool ClearFirst = true,
-    bool Down = false);
+    bool Down = false,
+    byte DownSize = 0);
 
 /// <summary>The messages of a fight kept as <see cref="CombatCue"/>s for the screen, which shows them after the turn that made them.</summary>
 public sealed class CombatCueLog : ICombatMessages

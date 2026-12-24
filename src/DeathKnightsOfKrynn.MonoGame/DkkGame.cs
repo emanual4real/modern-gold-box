@@ -441,15 +441,16 @@ public sealed class DkkGame : GoldBoxHost
         if (sprite is { } frames && monster.Distance < frames.Count)
         {
             var frame = frames[monster.Distance];
-            DrawClipped(frame.Frames[0], frame.PixelWidth, frame.Height, (frame.OriginX + 2) * 8, (frame.OriginY + 2) * 8);
+            DrawClipped(frame.Frames[0], frame.PixelWidth, frame.Height, (frame.OriginX + 3) * 8, (frame.OriginY + 3) * 8);
         }
     }
 
-    // blit.pas:BlitTileClipped into the 11 by 11 cell view (cells 2 to 12). portrait.pas:LoadAnimation (113-114) masks colour 0 (ExpandPicFrames
+    // blit.pas:BlitTileClipped into the 11 by 11 cell view. The composite buffer's cell 2 is screen cell 3 (blit.pas:FlushView shows it one column and
+    // one row in), so the origin's cell is originX + 3 and the view's top left is pixel 24. portrait.pas:LoadAnimation (113-114) masks colour 0 (ExpandPicFrames
     // transpColor 0) and then remaps colour 13 to black (gdconsts.pas:animationRemapTo), so black is clear and light magenta draws as black.
     private void DrawClipped(byte[] pixels, int width, int height, int x, int y)
     {
-        const int Left = 16, Top = 16, Size = 88, Transparent = 0, Remapped = 13;
+        const int Left = 24, Top = 24, Size = 88, Transparent = 0, Remapped = 13;
         for (var row = 0; row < height; row++)
         {
             var py = y + row;
@@ -618,6 +619,9 @@ public sealed class DkkGame : GoldBoxHost
     private CombatCuePlayer? cuePlayer;
     private readonly List<DeathKnightsOfKrynn.Core.Combat.RoundCreature> pendingPoses = [];
     private readonly Queue<DeathKnightsOfKrynn.Core.Combat.MissileFlight> flightsToPlay = new();
+    private DeathKnightsOfKrynn.Core.Combat.MissileFlight? playingFlight;
+    // The turn's cues, shown once its flights have flown (each flight's own cues come after it).
+    private readonly List<DeathKnightsOfKrynn.Core.Combat.CombatCue> heldCues = [];
     private const double FightEndMilliseconds = 1000;
 
     private void AdvanceFight(double elapsed)
@@ -654,15 +658,35 @@ public sealed class DkkGame : GoldBoxHost
         // cbtacts.pas:914-918: after the pose, the missile flies from the attacker to the defender, one after another.
         if (combatView!.Flying || flightsToPlay.Count > 0)
         {
+            if (!combatView.Flying && cuePlayer!.Busy)
+            {
+                // What a bolt did to the creature it reached is shown before the next stretch flies.
+                cuePlayer.Advance(canvas, fight!, elapsed);
+                return;
+            }
             if (!combatView.Flying)
             {
-                combatView.BeginFlight(canvas, fight!, flightsToPlay.Dequeue());
+                playingFlight = flightsToPlay.Dequeue();
+                combatView.BeginFlight(canvas, fight!, playingFlight);
             }
-            if (!combatView.AdvanceFlight(canvas, fight!, elapsed) && flightsToPlay.Count == 0)
+            if (!combatView.AdvanceFlight(canvas, fight!, elapsed))
             {
-                combatView.Draw(canvas, fight!);
+                if (playingFlight is { } done)
+                {
+                    cuePlayer!.Queue(done.After);
+                    playingFlight = null;
+                }
+                if (flightsToPlay.Count == 0 && !cuePlayer!.Busy)
+                {
+                    combatView.Draw(canvas, fight!);
+                }
             }
             return;
+        }
+        if (heldCues.Count > 0)
+        {
+            cuePlayer!.Queue(heldCues);
+            heldCues.Clear();
         }
         // charhlp.pas:PrintCreatureMessage and PrintNameStringAnim: what the turn's effects said, and the flashes over the creatures.
         if (cuePlayer!.Busy)
@@ -689,10 +713,18 @@ public sealed class DkkGame : GoldBoxHost
         }
         fightTimer = 0;
         var more = fight!.Step();
-        cuePlayer!.Queue(fight.TakeCues());
+        heldCues.AddRange(fight.TakeCues());
         foreach (var missile in fight.TakeFlights())
         {
             flightsToPlay.Enqueue(missile);
+        }
+        // A creature that went down keeps its icon until its fall is shown (cbtmap.pas:CreatureDowned), including while the flights redraw the view.
+        foreach (var cue in heldCues.Concat(flightsToPlay.SelectMany(flight => flight.After)))
+        {
+            if (cue is { Down: true, Creature: { } falling })
+            {
+                combatView!.Dying.Add(falling);
+            }
         }
         // PORT DEFECT: cbtacts.pas:911-912 draw the pose as the attack starts, before its rolls; it is shown here once the turn's step is done.
         var turnCursor = fight.TakeTurnCursor();

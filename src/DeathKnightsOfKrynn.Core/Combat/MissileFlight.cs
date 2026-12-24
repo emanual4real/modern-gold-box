@@ -20,12 +20,19 @@ public readonly record struct MissileFrame(byte Cell, byte Half, bool Mirror);
 public sealed record MissileFlight(
     IReadOnlyList<MissileFrame> Frames, int Pace, IReadOnlyList<ushort> Sounds, IReadOnlyList<(int X, int Y)> Positions, ScatterBurst? Burst = null)
 {
+    /// <summary>
+    /// What the spell did to the creatures it struck once this stretch had flown (the bolt strikes each creature as it reaches it,
+    /// magic.pas:1990-1991); the screen shows these before the next flight.
+    /// </summary>
+    public List<CombatCue> After { get; } = [];
+
     /// <summary>gdconsts.pas:spellSound, fireballSound and lightningSound (1426-1444).</summary>
     public const ushort SpellSound = 2;
     public const ushort FireballSound = 11;
     public const ushort LightningSound = 8;
 
     private const byte BoltCell = 18;
+    private const byte LightningCell = 19;
 
     /// <summary>gdconsts.pas:missileSound, missileSound2 and damageSound (1434-1446).</summary>
     public const ushort MissileSound = 12;
@@ -110,9 +117,12 @@ public sealed record MissileFlight(
             ?? new MissileFlight(Spinning(BoltCell), 30, [sound], []);
     }
 
-    /// <summary>magic.pas:1990 (LightningPath): one stretch of the bolt, four pictures at a pace of 50 from the cell it left to the cell it reached.</summary>
+    /// <summary>
+    /// magic.pas:1990 (LightningPath): one stretch of the bolt, four pictures at a pace of 50 from the cell it left to the cell it reached. The
+    /// path builds the facings of animation cell 19 first (magic.pas:1958), so its stretches show the lightning pictures, not the cast bolt's cell 18.
+    /// </summary>
     public static MissileFlight? PlanStretch(int fromX, int fromY, int toX, int toY) =>
-        PlanPath(Spinning(BoltCell), 50, [], fromX, fromY, toX, toY, null);
+        PlanPath(Spinning(LightningCell), 50, [], fromX, fromY, toX, toY, null);
 
     /// <summary>
     /// magic.pas:2672-2674 (gaze: cell 18, 4 pictures, pace 50), 2705-2708 (lightning breath: cell 19, 4, 50) and 2763-2768 (dragon breath: cell

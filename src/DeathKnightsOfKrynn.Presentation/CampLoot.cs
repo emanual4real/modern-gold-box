@@ -22,7 +22,8 @@ public sealed partial class CampMenu
     public const string TreasureLeft2 = "do you want to go back and claim your treasure?";
 
     // gdconsts.pas:C_Spell.DETECT_MAGIC_CLERIC, _MAGE, _DRUID and _GIFT: the spell ids named Detect Magic.
-    private static readonly byte[] DetectMagicSpells = [15, 21, 87, 113];
+    public static readonly byte[] DetectMagicSpellIds = [5, 11, 77, 103];
+    private static byte[] DetectMagicSpells => DetectMagicSpellIds;
 
     /// <summary>postcbt.pas:PostCombat (545-560): the summary, then the treasure menu when anything was found.</summary>
     public void BeginLoot(IndexedCanvas canvas, PostCombatEvent settled)

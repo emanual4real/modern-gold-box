@@ -53,6 +53,8 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     public const string SpellPrompt = "spell: ";
     public const string CampOnlySpell = "Camp Only Spell";
     public const string BeginsCasting = "Begins Casting";
+    public const string FlameTypePrompt = "Flame type: ";
+    public const string FlameWords = "Hot Cold";
     public const string AbortSpellPrompt = "abort the spell? ";
 
     private static readonly string[] StatusNames = ["Okay", "Animated", "tempgone", "Running", "Unconscious", "Dying", "Dead", "Stoned", "Gone"];
@@ -211,6 +213,15 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     /// </summary>
     public Func<RoundCreature, Action<byte>, IEnumerable<bool>>? PickSpell { get; set; }
 
+    public const string ContinueBattlePrompt = "continue battle? ";
+
+    // combat.pas:446-448: MenuCore.YesNoMenu(continueBattle, noKey), asked when the party has won.
+    public IEnumerable<bool> ContinueBattle(Action<bool> result)
+    {
+        CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+        return YesNo(ContinueBattlePrompt, result);
+    }
+
     public IEnumerable<bool> Turn(RoundCreature creature, ManualActions actions)
     {
         InTurn = true;
@@ -263,6 +274,12 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                     if (answer == ' ')
                     {
                         actions.StopQuickFighting();
+                    }
+                    else if (answer is 16 or 30)
+                    {
+                        // combat.pas:352-357: Alt-Q and Alt-A hand every character to the computer and end this turn at once.
+                        actions.QuickAll(creature);
+                        yield break;
                     }
                     else if (answer == VictoryKey && DeveloperUnlocked)
                     {
@@ -877,6 +894,32 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                     yield return wait;
                 }
                 answers.Add(new ManualActions.CastAnswer(aim, false));
+            }
+            else if (step.Status == ManualActions.CastStatus.NeedFlame)
+            {
+                // magic.pas:SpellFireShield: MenuHorizontal(flameTypePrompt, flameTypeMenu) until a flame is picked or the player confirms the abort.
+                var flame = -1;
+                var aborted = false;
+                while (flame < 0 && !aborted)
+                {
+                    // Row 24 still holds the spell list's prompt; the menu draws over only as much as it needs.
+                    CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+                    foreach (var wait in Ask(FlameTypePrompt, FlameWords, [0, 1], 1, true))
+                    {
+                        yield return wait;
+                    }
+                    if (!answerExtended && answer is 0 or 1)
+                    {
+                        flame = answer!.Value;
+                        continue;
+                    }
+                    CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+                    foreach (var wait in YesNo(AbortSpellPrompt, result => aborted = result))
+                    {
+                        yield return wait;
+                    }
+                }
+                answers.Add(new ManualActions.CastAnswer(null, aborted, flame));
             }
             else
             {

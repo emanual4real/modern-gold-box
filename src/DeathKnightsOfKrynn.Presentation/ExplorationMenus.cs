@@ -17,11 +17,17 @@ public enum ExplorationCommand
     /// <summary>The Look word: a turn of time and the after-move script once (explore.pas:123-128, eclvm.pas:1821-1830).</summary>
     Look,
 
+    /// <summary>The Area word (explore.pas:108-113): the automap on or off, or "not here" when the area locks it.</summary>
+    Area,
+
     /// <summary>The Cast word (explore.pas:114): the current member's spells, when the member is Okay.</summary>
     Cast,
 
     /// <summary>The View word (explore.pas:115): the current member's character sheet.</summary>
     View,
+
+    /// <summary>An up or down arrow in the main menu (explore.pas:130-134): another member becomes current; <see cref="ExplorationMenus.MemberKey"/> says which.</summary>
+    SelectMember,
 
     /// <summary>The Encamp word (explore.pas:118, eclvm.pas:1822-1823).</summary>
     Encamp,
@@ -37,8 +43,8 @@ public enum ExplorationCommand
 /// Encamp Search Look"; Move switches to the arrow-key mode, whose menu is "Exit", where the arrows walk and turn and Escape (or Exit)
 /// goes back.
 /// </summary>
-// Cast and View are built (the host opens the spell menu and the character sheet). Unimplemented: the Area word (explore.pas:108-113: the
-// automap, with its "not here" message when locked) and the party selection by an extended key (explore.pas:130-134).
+// Area is built (the host toggles the automap). Cast and View are built (the host opens the spell menu and the character sheet).
+// Area (explore.pas:108-113) is the host's: the automap, with "not here" when the area locks it.
 public sealed class ExplorationMenus(HorizontalMenuView view)
 {
     /// <summary>gdconsts.pas:dungeonMenu (1237) and exitMenu (1239).</summary>
@@ -51,6 +57,9 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
     private const char Left = (char)75;
     private const char Right = (char)77;
     private const char Down = (char)80;
+
+    /// <summary>The extended key (72 up, 80 down) of the last <see cref="ExplorationCommand.SelectMember"/>.</summary>
+    public byte MemberKey { get; private set; }
 
     private bool extendedMode;
     private int savedChoice = 1;
@@ -123,7 +132,16 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
         if (!extendedMode)
         {
             savedChoice = menu.SelectedChoice;
-            if (!extendedKey)
+            if (extendedKey)
+            {
+                // explore.pas:130-134: an extended key in the main menu goes to SelectAdjacentCharacter (Up and Down only; others change nothing there).
+                if (!Overland && answer is 72 or 80)
+                {
+                    MemberKey = answer;
+                    command = ExplorationCommand.SelectMember;
+                }
+            }
+            else
             {
                 switch (answer)
                 {
@@ -131,6 +149,9 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
                         // #0: Move. ClearBottomLine (menucore.pas:654-657), then the arrow keys' menu.
                         text.PrintSpaces(canvas, 0, 24, 0, 40);
                         extendedMode = true;
+                        break;
+                    case 1 when !Overland:
+                        command = ExplorationCommand.Area;
                         break;
                     case 2 when !Overland:
                         command = ExplorationCommand.Cast;

@@ -21,6 +21,7 @@ public sealed class ExplorationMenusTests
     [Theory]
     [InlineData('S', ExplorationCommand.ToggleSearch)]
     [InlineData('L', ExplorationCommand.Look)]
+    [InlineData('A', ExplorationCommand.Area)]
     [InlineData('E', ExplorationCommand.Encamp)]
     [InlineData('C', ExplorationCommand.Cast)]
     [InlineData('V', ExplorationCommand.View)]
@@ -29,6 +30,19 @@ public sealed class ExplorationMenusTests
         var (menus, canvas, text) = Start();
 
         Assert.Equal(expected, menus.PressKey(canvas, key, false, text));
+        Assert.False(menus.ExtendedMode);
+    }
+
+    // explore.pas:130-134: Up and Down in the main menu pick the member before or after.
+    [Theory]
+    [InlineData(72)]
+    [InlineData(80)]
+    public void UpAndDownInTheMainMenuSelectAMember(int key)
+    {
+        var (menus, canvas, text) = Start();
+
+        Assert.Equal(ExplorationCommand.SelectMember, menus.PressKey(canvas, (char)key, true, text));
+        Assert.Equal(key, menus.MemberKey);
         Assert.False(menus.ExtendedMode);
     }
 

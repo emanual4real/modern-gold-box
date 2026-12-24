@@ -20,4 +20,5 @@ public sealed record DkkViewScene(
     int MinuteTens = 0,
     int Minute = 0,
     bool AutomapLocked = false,
-    bool Searching = false);
+    bool Searching = false,
+    bool AutomapOn = false);

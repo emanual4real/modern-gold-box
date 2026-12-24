@@ -68,9 +68,6 @@ public sealed class DkkGraphics
         return codec.TryGetEntry(codec.Read(archive), id) is null ? null : pictures.Read(archive, id);
     }
 
-    /// <summary>gdconsts.pas:LightMagenta, the transparent colour of the party marker (gameinit.pas:227).</summary>
-    public const byte CursorTransparent = 13;
-
     /// <summary>gameinit.pas:227: the party marker of the overland map, 8X8D1 entry 204 (one cell), loaded once.</summary>
     public DaxPicture? Cursor => cursor ??= pictures.Read(readArchive("8X8D1.DAX"), 204);
 
@@ -152,6 +149,17 @@ public sealed class DkkGraphics
         var archive = readArchive($"PIC{PicAnimationCodec.ArchiveNumber(id, Disk)}.DAX");
         var entry = new DaxArchiveCodec().TryGetEntry(new DaxArchiveCodec().Read(archive), id);
         return entry is null ? null : PicAnimationCodec.Read(new DaxArchiveCodec().ReadEntry(archive, id, 65535).Data);
+    }
+
+    /// <summary>
+    /// portrait.pas:LoadAnimation('SPRIT', id): the monster's sprite for the 3D view, one frame for each distance 1 to 3, or null when the archive
+    /// has no such entry (the source prints 'PIC not found' and draws none).
+    /// </summary>
+    public IReadOnlyList<DaxPicture>? LoadSprite(byte id)
+    {
+        var archive = readArchive($"SPRIT{SpriteAnimationCodec.ArchiveNumber(id, Disk)}.DAX");
+        var dax = new DaxArchiveCodec();
+        return dax.TryGetEntry(dax.Read(archive), id) is null ? null : SpriteAnimationCodec.Read(dax.ReadEntry(archive, id, 65535).Data);
     }
 
     /// <summary>gameinit.pas, lines 224-229: the border symbols and the sky pictures.</summary>

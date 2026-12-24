@@ -59,6 +59,11 @@ public sealed class DkkInput(GameKeyState keyState)
                 yield return new GameInput((char)code, true);
             }
         }
+        if ((keys.IsPressed(Keys.Q) || keys.IsPressed(Keys.A)) && (keyboard.IsKeyDown(Keys.LeftAlt) || keyboard.IsKeyDown(Keys.RightAlt)))
+        {
+            // c_keys.pas: Alt-Q and Alt-A are extended scan codes 16 and 30, which combat.pas:352 takes to give every character to the computer.
+            yield return new GameInput((char)(keys.IsPressed(Keys.Q) ? 16 : 30), true);
+        }
         if (keys.IsPressed(Keys.X) && (keyboard.IsKeyDown(Keys.LeftAlt) || keyboard.IsKeyDown(Keys.RightAlt)))
         {
             // c_keys.pas: Alt-X is extended scan code 45, the victory cheat (combat.pas:358); the control gates it by developer mode.
