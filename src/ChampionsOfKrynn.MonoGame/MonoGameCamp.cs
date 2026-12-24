@@ -320,9 +320,10 @@ public sealed class MonoGameCamp
         // A view left by a typed hotkey never answered its menu, which would stay "open" with its pixels gone once the camp menu draws
         // over the bottom line; forget it every frame so the next View draws its menu again.
         viewCanvas.Forget();
+        // Before the menus: when the question ends it clears its reply line, which the camp menu then draws over.
+        alter.SyncRuleBook(session);
         var menuUp = alter.Sync(session);
         alter.SyncMessage(session);
-        alter.SyncRuleBook(session);
         if (menuUp)
         {
             // The Alter menu is the shared one, in the canvas (SharedMenuRegions).
