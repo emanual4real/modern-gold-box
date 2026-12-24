@@ -33,7 +33,28 @@ public sealed partial class CampMenu
     private readonly Queue<Message> queue = new();
     private Message? shown;
     private CampWork? work;
-    private int restSelected = 2;
+    private CampRestMenu? restMenu;
+
+    // The rest time as the shared Rest menu edits it: gametime.pas:CampRestMenu's Add and Subtract on the selected field (ApplyRestMenuChoice).
+    private sealed class RestTimeState(CampMenu owner) : ICampRestTime
+    {
+        public string DaysText => GameTime.TwoDigitStr(owner.work!.Time.RestTime[4]);
+
+        public string HoursText => GameTime.TwoDigitStr(owner.work!.Time.RestTime[3]);
+
+        public string MinutesText => GameTime.TwoDigitStr(unchecked((ushort)(10 * owner.work!.Time.RestTime[2] + owner.work.Time.RestTime[1])));
+
+        public void Add(CampRestField field) => owner.work!.Time.ApplyRestMenuChoice(4, Component(field));
+
+        public void Subtract(CampRestField field) => owner.work!.Time.ApplyRestMenuChoice(5, Component(field));
+
+        private static int Component(CampRestField field) => field switch
+        {
+            CampRestField.Days => 4,
+            CampRestField.Hours => 3,
+            _ => 2,
+        };
+    }
     private bool restInterrupted;
     private bool restStopped;
     private bool fixing;
@@ -204,48 +225,26 @@ public sealed partial class CampMenu
         work.Time.BeginRest(true, new RestHost(this, true));
         CanvasText.ClearRect(canvas, 1, 17, 38, 22);
         DrawRestTime(canvas, 0);
-        restSelected = 2;
-        menu.Menu.SelectedChoice = 1;
-        OpenRestMenu(canvas);
-    }
-
-    private void OpenRestMenu(IndexedCanvas canvas)
-    {
         mode = Mode.RestMenu;
-        DrawRestTime(canvas, restSelected);
-        menu.Menu.EnableChoices(6);
-        menu.Open(canvas, "", RestWords, true);
+        restMenu ??= new CampRestMenu(menu, text, new RestTimeState(this));
+        // PORT DEFECT fixed: the port always began on Rest; the Magic menu's Rest keeps that menu's highlight in both sources.
+        restMenu.Begin(canvas, returnTo == Mode.Magic ? 5 : 1);
     }
 
+    // gametime.pas:CampRestMenu (CoK 279-332, DKK 259-302) on the shared menu. DECIDED (user, 2026-12-24, CA-18): another extended key is
+    // ignored, as CoK does; DKK 288-292 leaves the menu on it.
     private void RestMenuAnswer(IndexedCanvas canvas, byte answer, bool extended)
     {
-        int choice = answer;
-        if (extended)
+        switch (restMenu!.Answer(canvas, answer, extended))
         {
-            var key = answer switch
-            {
-                72 => RestMenuKey.Up,
-                80 => RestMenuKey.Down,
-                75 => RestMenuKey.Left,
-                77 => RestMenuKey.Right,
-                Escape => RestMenuKey.Escape,
-                _ => RestMenuKey.Other,
-            };
-            choice = GameTime.ExtendedKeyChoice(key);
+            case CampRestChoice.Rest:
+                mode = Mode.Resting;
+                break;
+            case CampRestChoice.Exit:
+                restStopped = true;
+                FinishRest(canvas);
+                break;
         }
-        if (choice == 0)
-        {
-            mode = Mode.Resting;
-            return;
-        }
-        if (choice == 6)
-        {
-            restStopped = true;
-            FinishRest(canvas);
-            return;
-        }
-        restSelected = work!.Time.ApplyRestMenuChoice(choice, restSelected);
-        OpenRestMenu(canvas);
     }
 
     private void AskStop(IndexedCanvas canvas)
@@ -256,7 +255,7 @@ public sealed partial class CampMenu
         }
         DrawRestTime(canvas, 0);
         mode = Mode.StopQuestion;
-        menu.OpenYesNo(canvas, StopRest, 0);
+        menu.OpenYesNo(canvas, StopRest, 1);
     }
 
     private void StopAnswer(IndexedCanvas canvas, byte answer)

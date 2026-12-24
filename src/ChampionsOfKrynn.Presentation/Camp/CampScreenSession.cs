@@ -819,6 +819,9 @@ public sealed class CampScreenSession
             // DKK camp.pas:509, 564: YesNoMenu(scribeConfirmPrompt, yesKey), default Yes (CoK camp.pas:536-541, 594-597 YesNoMenu 'Scribe
             // These Spells? ' in yellow). DECIDED (user, 2026-12-24): DKK wording (compare/camp.md CA-10).
             ? ("scribe these spells? ", 0)
+            : Mode == CampScreenMode.RestStopConfirm
+                // CoK gametime.pas:523 'Stop Resting? ', DKK 500 'Stop resting? '. DECIDED (user, 2026-12-24, CA-18): DKK's wording, on No.
+                ? ("Stop resting? ", 1)
             : Mode == CampScreenMode.CastFireShield && itemUseView is null && fireShieldAbortAsked
                 // CoK magic.pas:2200 MenuHorizontal('Abort spell? ', 'Yes No'), DKK 2420 YesNoMenu; starts on No like the other spell
                 // questions (CA-13, CA-17).
@@ -2781,6 +2784,51 @@ public sealed class CampScreenSession
         Mode = CampScreenMode.RestMenu;
         Selection = 0;
         Status = string.Empty;
+    }
+
+    private sealed class SharedRestTimeState(CampSession session) : ICampRestTime
+    {
+        private static RestTimeField Of(CampRestField field) => field switch
+        {
+            CampRestField.Days => RestTimeField.Days,
+            CampRestField.Hours => RestTimeField.Hours,
+            _ => RestTimeField.Minutes,
+        };
+
+        public string DaysText => session.RestTime.DaysText;
+
+        public string HoursText => session.RestTime.HoursText;
+
+        public string MinutesText => session.RestTime.MinutesText;
+
+        public void Add(CampRestField field) => session.RestTime.Add(Of(field));
+
+        public void Subtract(CampRestField field) => session.RestTime.Subtract(Of(field));
+    }
+
+    private SharedRestTimeState? sharedRestTime;
+
+    /// <summary>The rest time as the shared Rest menu edits it.</summary>
+    public ICampRestTime SharedRestTime => sharedRestTime ??= new SharedRestTimeState(Session);
+
+    /// <summary>True while the Rest menu (Rest Days Hours Mins Add Subtract Exit) is up on the shared horizontal menu.</summary>
+    public bool SharedRestMenu => Mode == CampScreenMode.RestMenu;
+
+    /// <summary>True while the shared Stop resting? question is up: the rest time stays on row 17 above it.</summary>
+    public bool SharedRestStop => Mode == CampScreenMode.RestStopConfirm;
+
+    /// <summary>The shared Rest menu chose Rest or Exit.</summary>
+    public void ChooseRest(CampRestChoice outcome)
+    {
+        if (outcome == CampRestChoice.Rest)
+        {
+            DisplayRestTime(null);
+            ExecuteRestMenu(0);
+        }
+        else if (outcome == CampRestChoice.Exit)
+        {
+            ExecuteRestMenu(6);
+        }
     }
 
     public void MoveRestAction(int amount)
