@@ -36,6 +36,9 @@ public sealed class MonoGameCamp
     private readonly MonoGameStatusToast viewToast = new();
     private CampScreenMode? lastUpdateMode;
     private bool textInputChangedMode;
+    private readonly MonoGameCampAlter alter;
+    private MouseState mouseState;
+    private (int X, int Y, int Width, int Height) viewport;
 
     public bool Started => session is not null;
 
@@ -130,6 +133,7 @@ public sealed class MonoGameCamp
         viewToast.Reset();
         restMessagePause.Cancel();
         castMessagePause.Cancel();
+        alter.Reset();
     }
 
     public MonoGameCamp(
@@ -137,8 +141,11 @@ public sealed class MonoGameCamp
         Func<byte, DaxPicture>? pictureLoader = null,
         BaseItemCatalog? baseItems = null,
         MonoGameCombatSpriteResources? spriteResources = null,
-        bool skipSaveRuleBookCheck = false)
+        bool skipSaveRuleBookCheck = false,
+        IndexedCanvas? menuCanvas = null,
+        CanvasText? menuText = null)
     {
+        alter = new(menuCanvas ?? new IndexedCanvas(MonoGameTextScreen.Width, MonoGameTextScreen.Height), menuText);
         this.skipSaveRuleBookCheck = skipSaveRuleBookCheck;
         frameRenderer = new(borderSymbols);
         this.pictureLoader = pictureLoader;
@@ -195,11 +202,13 @@ public sealed class MonoGameCamp
         viewToast.Reset();
         restMessagePause.Cancel();
         castMessagePause.Cancel();
+        alter.Reset();
     }
 
     public void Reset()
     {
         session = null;
+        alter.Reset();
         mapBackdrop = null;
         mapPositionAndTime = null;
         pictureSource = null;
@@ -214,10 +223,20 @@ public sealed class MonoGameCamp
         input.Reset(keyboard.GetPressedKeys());
     }
 
+    /// <summary>The parts of the frame (pixels) that shared menus draw in the canvas, over the text grid.</summary>
+    public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> SharedMenuRegions => alter.Regions;
+
     public void Update(
         GameTime gameTime,
-        KeyboardState keyboard)
+        KeyboardState keyboard,
+        MouseState mouse = default,
+        int viewportX = 0,
+        int viewportY = 0,
+        int viewportWidth = 0,
+        int viewportHeight = 0)
     {
+        mouseState = mouse;
+        viewport = (viewportX, viewportY, viewportWidth, viewportHeight);
         if (textInputChangedMode)
         {
             // A typed hotkey (e.g. View's E for Exit) already ran and
@@ -262,6 +281,12 @@ public sealed class MonoGameCamp
     {
         if (session is null)
         {
+            return;
+        }
+        if (alter.Sync(session))
+        {
+            // The Alter menu is the shared one, in the canvas (SharedMenuRegions).
+            alter.Update(session, input.IsPressed, mouseState, viewport.X, viewport.Y, viewport.Width, viewport.Height);
             return;
         }
         if (session.CastMessages.Count > 0)
@@ -1152,6 +1177,11 @@ public sealed class MonoGameCamp
 
     private void DrawBottomLine(MonoGameTextScreen screen)
     {
+        if (alter.IsShown && session!.Mode == CampScreenMode.Alter)
+        {
+            // The Alter menu is the shared one, in the canvas (SharedMenuRegions).
+            return;
+        }
         if (session!.Mode == CampScreenMode.CopyProtection)
         {
             // camp.pas:164 readString('Enter ', Yellow, Black, 20):

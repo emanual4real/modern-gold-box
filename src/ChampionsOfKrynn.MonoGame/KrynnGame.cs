@@ -92,7 +92,9 @@ public sealed class KrynnGame : GoldBoxHost
             demoExplorationStart?.ItemCatalog,
             explorationStart?.CombatSprites ??
             demoExplorationStart?.CombatSprites,
-            skipSaveRuleBookCheck: skipSaveRuleBookCheck);
+            skipSaveRuleBookCheck: skipSaveRuleBookCheck,
+            menuCanvas: MenuLayer.Canvas,
+            menuText: MenuText);
         combat = new(borderSymbols)
         {
             PresentationSlowdown = combatPresentationSlowdown,
@@ -505,7 +507,9 @@ public sealed class KrynnGame : GoldBoxHost
                     exploration.ScenePictureShown);
                 camp.SuppressHeldInput(keyboard);
             }
-            camp.Update(gameTime, keyboard);
+            var campMouse = WindowPointer.GetState();
+            var (campX, campY, campWidth, campHeight) = FrameBounds();
+            camp.Update(gameTime, keyboard, campMouse, campX, campY, campWidth, campHeight);
             if (camp.QuitRequested)
             {
                 Exit();
@@ -741,7 +745,8 @@ public sealed class KrynnGame : GoldBoxHost
             if (titleSequence.Complete)
             {
                 // The shared menus' parts of the frame, over the text grid (the rest of the canvas is not shown).
-                foreach (var (x, y, width, height, transparent) in menu.SharedMenuRegions)
+                foreach (var (x, y, width, height, transparent) in
+                    menu.CampActive ? camp.SharedMenuRegions : menu.SharedMenuRegions)
                 {
                     MenuLayer.DrawRegion(GraphicsDevice, spriteBatch, x, y, width, height, transparent);
                 }

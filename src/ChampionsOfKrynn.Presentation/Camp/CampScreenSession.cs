@@ -2074,7 +2074,7 @@ public sealed class CampScreenSession
             case CampCommand.Alter:
                 Mode = CampScreenMode.Alter;
                 Selection = 0;
-                Status = "Alter party.";
+                Status = string.Empty;
                 return;
             case CampCommand.Exit:
                 Status = "Exited camp.";
@@ -2096,6 +2096,35 @@ public sealed class CampScreenSession
                     $"Unknown camp request {result.Request.Command}.");
         }
     }
+
+    /// <summary>
+    /// The shared Alter menu's Drop choice (camp.pas:CampDropMenu): the game's own Drop question follows, then Alter again.
+    /// DECIDED (user, 2026-12-24): the Alter menu is the shared one, DKK's (compare/camp.md CA-8, CA-10, CA-11).
+    /// </summary>
+    public void BeginAlterDrop()
+    {
+        Selection = 1;
+        ActivateAlter();
+    }
+
+    /// <summary>The shared Alter menu's Icon choice (camp.pas:903-906): the icon editor, then Alter again.</summary>
+    public void BeginAlterIcon()
+    {
+        Selection = 3;
+        ActivateAlter();
+    }
+
+    /// <summary>The shared Alter menu's Exit: back to the camp menu with Alter selected.</summary>
+    public void LeaveAlter()
+    {
+        Mode = CampScreenMode.Commands;
+        Selection = 4;
+        Status = string.Empty;
+        RestartPictureTimer();
+    }
+
+    /// <summary>The menu waiting for a key restarts the camp picture's frame timer (menucore.pas:215).</summary>
+    public void NoteMenuInput() => RestartPictureTimer();
 
     private void ActivateAlter()
     {
