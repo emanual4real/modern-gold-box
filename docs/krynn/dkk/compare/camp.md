@@ -186,6 +186,7 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | CA-16 | Spell refusal messages on the bottom line | Pause of GameDelay x 100 ms | Same | Both, with a 2-second minimum and shown again on repeats (user, 2026-12-24); a PORT DEFECT against the source's pause |
 | CA-17 | Fire Shield "Abort spell? " default (Escape at the flame question) | No default set in the source | `YesNoMenu(..., yesKey)`, Yes | No in both (user, 2026-12-24): safer |
 | CA-18 | Rest menu and Stop resting? (gametime.pas CampRestMenu, CampRest): other extended keys (Page Up, Home, function keys) and the question default | CoK: ignored; question "Stop Resting? " on No | DKK: leaves the menu; "Stop resting? " on Yes | Ignore other keys (user, 2026-12-24); DKK wording "Stop resting? "; both games start the question on No (safer, as CA-13) |
+| CA-19 | A click on blank screen in a menu of several words (CoK `menucore.pas:608-610`, DKK 595-597) | Escape: leaves the menu | Escape | Does nothing (user, 2026-12-24), in every shared menu of both games: the menu stays open |
 | CA-9 | Copy protection | 25 words | 5 headings of 5 words | Both (user, 2026-12-24): the rule-book check stays on in both games; one `appsettings.json` setting, `developer.skipCopyProtection` (or `--skip-copy-protection`), turns the rule-book check and the DKK startup question off for both, with no developer mode (the old `skipSaveRuleBookCheck` and `--skip-save-check` are gone). Each game keeps its own word table |
 
 ### Source defects

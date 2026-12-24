@@ -24,9 +24,10 @@ public sealed class MenuClickAndVerticalTests
         Assert.False(view.IsOpen);
     }
 
-    // menucore.pas:608-610: any other click on a menu of several words is Escape.
+    // DECIDED (user, 2026-12-24): the source (menucore.pas:608-610) makes any other click on a menu of several words Escape; here it does nothing
+    // and the menu stays open.
     [Fact]
-    public void AnyOtherClickIsEscapeWhenThereAreSeveralWords()
+    public void AnyOtherClickDoesNothingWhenThereAreSeveralWords()
     {
         var canvas = new IndexedCanvas(320, 200);
         var view = new HorizontalMenuView(Text(), new HorizontalMenu());
@@ -35,7 +36,8 @@ public sealed class MenuClickAndVerticalTests
 
         var answer = view.PressClick(canvas, 5, 10, new MenuClickContext());
 
-        Assert.Equal(new ClickAnswer(27, true, null, null), answer);
+        Assert.Null(answer);
+        Assert.True(view.IsOpen);
     }
 
     // menucore.pas:232-263: a click on a member other than the current one selects it with the Up key; on the current one it accepts the word.

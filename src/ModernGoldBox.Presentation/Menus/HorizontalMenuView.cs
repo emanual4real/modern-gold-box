@@ -218,8 +218,9 @@ public sealed class HorizontalMenuView(CanvasText text, HorizontalMenu menu)
         }
         else if (menu.WordCount > 1)
         {
-            // Any other click with several words is Escape (menucore.pas:608-610).
-            answer = Finish(27, true);
+            // DECIDED (user, 2026-12-24): a click on blank screen does nothing, in every menu of both games. CoK menucore.pas:608-610 and
+            // DKK 595-597 turn any other click on a menu of several words into Escape, so a stray click left the menu.
+            return null;
         }
         else
         {
