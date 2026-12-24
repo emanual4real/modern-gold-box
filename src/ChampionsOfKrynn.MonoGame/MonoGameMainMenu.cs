@@ -38,17 +38,9 @@ public sealed class MonoGameMainMenu
     private PartyPickMenu? pickMenu;
     private bool pickShown;
     private YesNoPrompt? yesNoPrompt;
+    private readonly CharacterViewCanvas viewCanvas;
     private bool yesNoShown;
     private PartyRosterPanel? rosterPanel;
-    private CharacterSheetPanel? sheetPanel;
-    private ViewCharacterMenu? viewMenu;
-    private ItemListMenu? itemMenu;
-    private CoinListMenu? coinMenu;
-    private bool coinMenuShown;
-    private string coinMenuSignature = string.Empty;
-    private bool itemMenuShown;
-    private string itemMenuSignature = string.Empty;
-    private bool viewMenuShown;
     private WordsPrompt? wordsPrompt;
     private bool wordsShown;
     private StartupMenuList? mainList;
@@ -79,6 +71,15 @@ public sealed class MonoGameMainMenu
     {
         this.menuCanvas = menuCanvas ?? new IndexedCanvas(MonoGameTextScreen.Width, MonoGameTextScreen.Height);
         this.menuText = menuText;
+        viewCanvas = new CharacterViewCanvas(
+            this.menuCanvas,
+            menuText,
+            InterfaceState.MainMenu,
+            () => session.CharacterView,
+            () => !playDemoVisible && session.CharacterCreation is null && session.Mode == StartupMenuMode.ViewCharacter,
+            () => itemConfirmationText.Complete,
+            () => session.Activate(),
+            () => session.Cancel());
         this.demoAvailable = demoAvailable;
         frameRenderer = new(borderSymbols);
         this.spriteResources = spriteResources;
@@ -227,6 +228,7 @@ public sealed class MonoGameMainMenu
             mouse.LeftButton == ButtonState.Pressed
                 ? [true]
                 : []);
+        viewCanvas.TrackPointer(mouse);
         UpdateMenuToast(gameTime.ElapsedGameTime.TotalSeconds);
         ForgetStaleSharedMenus();
         if (session.RunPendingWork())
@@ -266,19 +268,9 @@ public sealed class MonoGameMainMenu
             UpdateMainList(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
             return;
         }
-        if (SyncCoinMenu())
+        if (viewCanvas.Sync())
         {
-            UpdateCoinMenu(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
-            return;
-        }
-        if (SyncItemMenu())
-        {
-            UpdateItemMenu(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
-            return;
-        }
-        if (SyncViewMenu())
-        {
-            UpdateViewMenu(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
+            viewCanvas.Update(input.IsPressed, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
             return;
         }
         if (SyncWords())
@@ -751,31 +743,9 @@ public sealed class MonoGameMainMenu
         get
         {
             var cell = CanvasText.CellSize;
-            if (itemMenuShown && itemMenu is { IsOpen: true } && ItemsOnCanvas)
+            if (viewCanvas.Regions(menuToast.IsShowing) is { Count: > 0 } viewRegions)
             {
-                var itemRegions = new List<(int X, int Y, int Width, int Height, bool Transparent)>
-                {
-                    (ItemListMenu.Left * cell, ItemListMenu.Top * cell, (ItemListMenu.Right - ItemListMenu.Left + 1) * cell,
-                        (ItemListMenu.Bottom - ItemListMenu.Top + 1) * cell, false),
-                };
-                if (!menuToast.IsShowing)
-                {
-                    itemRegions.Add((0, 24 * cell, menuCanvas.Width, cell, false));
-                }
-                return itemRegions;
-            }
-            if (SheetOnCanvas)
-            {
-                // The sheet's texts over the frame the text grid draws (the canvas pixels of color 0 show it).
-                var sheetRegion = (cell, cell, 38 * cell, 22 * cell, true);
-                var bottomLine = (0, 24 * cell, menuCanvas.Width, cell, false);
-                if (viewMenuShown && viewMenu is { IsOpen: true } && !menuToast.IsShowing)
-                {
-                    return [sheetRegion, bottomLine];
-                }
-                // The coin menu's bottom line, and the amount's question and digits (money.pas:InputNumberMax).
-                var coins = session.CharacterView is { Mode: CharacterViewMode.MoneyTypes or CharacterViewMode.MoneyAmount };
-                return coins && !menuToast.IsShowing ? [sheetRegion, bottomLine] : [sheetRegion];
+                return viewRegions;
             }
             if (playDemoVisible && playDemoMenu is not null)
             {
@@ -800,206 +770,6 @@ public sealed class MonoGameMainMenu
             }
             return [];
         }
-    }
-
-    /// <summary>
-    /// Keeps the sheet's bottom line ("Items Spells Trade Drop Exit", viewchar.pas:ViewCharMenu) in step with the session: it is up while
-    /// the party menu's View Character shows the sheet. False when it does not apply.
-    /// </summary>
-    private bool SyncViewMenu()
-    {
-        if (!SheetOnCanvas || session.CharacterView is not { Mode: CharacterViewMode.Sheet } view)
-        {
-            viewMenuShown = false;
-            return false;
-        }
-        viewMenu ??= new ViewCharacterMenu(menuText!);
-        var offer = view.SheetOffer;
-        if (!viewMenuShown || !viewMenu.IsOpen || viewMenu.Offer != offer)
-        {
-            viewMenu.Open(menuCanvas, offer);
-        }
-        viewMenuShown = true;
-        return true;
-    }
-
-    private void UpdateViewMenu(
-        KeyboardState keyboard,
-        MouseState mouse,
-        int viewportX,
-        int viewportY,
-        int viewportWidth,
-        int viewportHeight)
-    {
-        ViewCharacterWord? word = null;
-        if (pointer.IsPressed(true) &&
-            pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
-        {
-            word = viewMenu!.PressClick(menuCanvas, column, row);
-        }
-        else if (MenuKeyOf(keyboard) is { } key)
-        {
-            word = viewMenu!.PressKey(menuCanvas, key.Character, key.Extended);
-        }
-        if (word is not { } chosen)
-        {
-            return;
-        }
-        var view = session.CharacterView!;
-        var index = view.Options.ToList().IndexOf(chosen.ToString());
-        if (index >= 0)
-        {
-            view.MoveSelection(index - view.Selection);
-            session.Activate();
-        }
-    }
-
-    /// <summary>The item list of the party menu's View Character is the shared vertical menu's (viewchar.pas:UseItemMenu), in the canvas.</summary>
-    private bool ItemsOnCanvas =>
-        menuText is not null && !playDemoVisible && session.CharacterCreation is null && session.Mode == StartupMenuMode.ViewCharacter &&
-        session.CharacterView is { Mode: CharacterViewMode.Items } view && view.ItemRows.Count > 0;
-
-    private static IReadOnlyList<string> ItemWords(CharacterViewSession view) =>
-        view.ItemActionOptions.Where(word => word != "Exit").ToArray();
-
-    private bool SyncItemMenu()
-    {
-        if (!ItemsOnCanvas)
-        {
-            itemMenuShown = false;
-            return false;
-        }
-        var view = session.CharacterView!;
-        itemMenu ??= new ItemListMenu(menuText!);
-        var words = ItemWords(view);
-        var signature = string.Join('|', view.ItemRows) + "\u0001" + string.Join('|', words);
-        if (!itemMenuShown || !itemMenu.IsOpen || signature != itemMenuSignature)
-        {
-            var top = itemMenuShown ? itemMenu.PageTop : 0;
-            itemMenuSignature = signature;
-            itemMenu.Open(menuCanvas, view.ItemRows, words, top, view.ItemSelection);
-        }
-        itemMenuShown = true;
-        return true;
-    }
-
-    private void UpdateItemMenu(
-        KeyboardState keyboard,
-        MouseState mouse,
-        int viewportX,
-        int viewportY,
-        int viewportWidth,
-        int viewportHeight)
-    {
-        VerticalMenuResult? result = null;
-        if (pointer.IsPressed(true) &&
-            pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
-        {
-            result = itemMenu!.PressClick(menuCanvas, column, row);
-        }
-        else if (MenuKeyOf(keyboard) is { } key)
-        {
-            result = itemMenu!.PressKey(menuCanvas, key.Character, key.Extended);
-        }
-        if (result is null)
-        {
-            return;
-        }
-        if (result.Row is not { } picked)
-        {
-            session.Cancel();
-            return;
-        }
-        var view = session.CharacterView!;
-        view.MoveSelection(picked - view.Selection);
-        view.MoveItemActionSelection(result.Key - view.ItemActionSelection);
-        session.Activate();
-    }
-
-    private bool CoinsOnCanvas =>
-        SheetOnCanvas && session.CharacterView is { Mode: CharacterViewMode.MoneyTypes };
-
-    /// <summary>Keeps the coin list of Drop and Trade (viewchar.pas:DropMoneyMenu) in step with the session. False when it does not apply.</summary>
-    private bool SyncCoinMenu()
-    {
-        if (!CoinsOnCanvas)
-        {
-            coinMenuShown = false;
-            return false;
-        }
-        var view = session.CharacterView!;
-        coinMenu ??= new CoinListMenu(menuText!);
-        var signature = string.Join('|', view.MoneyRows);
-        if (!coinMenuShown || !coinMenu.IsOpen || signature != coinMenuSignature)
-        {
-            coinMenuSignature = signature;
-            coinMenu.Open(menuCanvas, view.MoneyRows, view.Selection);
-        }
-        coinMenuShown = true;
-        return true;
-    }
-
-    private void UpdateCoinMenu(
-        KeyboardState keyboard,
-        MouseState mouse,
-        int viewportX,
-        int viewportY,
-        int viewportWidth,
-        int viewportHeight)
-    {
-        VerticalMenuResult? result = null;
-        if (pointer.IsPressed(true) &&
-            pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
-        {
-            result = coinMenu!.PressClick(menuCanvas, column, row);
-        }
-        else if (MenuKeyOf(keyboard) is { } key)
-        {
-            result = coinMenu!.PressKey(menuCanvas, key.Character, key.Extended);
-        }
-        if (result is null)
-        {
-            return;
-        }
-        if (result.Row is not { } picked)
-        {
-            session.Cancel();
-            return;
-        }
-        var view = session.CharacterView!;
-        view.MoveSelection(picked - view.Selection);
-        if (view.MoneyActionSelection != 0)
-        {
-            view.MoveMoneyActionSelection(-view.MoneyActionSelection);
-        }
-        session.Activate();
-    }
-
-    /// <summary>money.pas:InputNumberMax (CoK 216-262): the question in light green and the digits in white, on the bottom line.</summary>
-    private void DrawAmountPromptOnCanvas(CharacterViewSession view)
-    {
-        CanvasText.ClearRect(menuCanvas, 0, 24, 39, 24);
-        var prompt = view.MoneyAmountPrompt;
-        menuText!.DisplayString(menuCanvas, 0, 24, 10, 0, prompt);
-        menuText.DisplayString(menuCanvas, prompt.Length, 24, 15, 0, view.TextInput);
-    }
-
-    /// <summary>The sheet of View Character in the party menu is the shared panel's (viewchar.pas:DisplayChar), drawn in the canvas.</summary>
-    private bool SheetOnCanvas =>
-        menuText is not null && !playDemoVisible && session.CharacterCreation is null && session.Mode == StartupMenuMode.ViewCharacter &&
-        session.CharacterView is { Mode: CharacterViewMode.Sheet or CharacterViewMode.MoneyTypes or CharacterViewMode.MoneyAmount };
-
-    private void DrawSheetOnCanvas(CharacterViewSession view)
-    {
-        sheetPanel ??= new CharacterSheetPanel(menuText!, new PartyRosterPanel(menuText!));
-        // While the money menus draw in the money box, the box is theirs: it is neither cleared nor drawn again.
-        var sheetMode = view.Mode == CharacterViewMode.Sheet;
-        if (sheetMode)
-        {
-            CanvasText.ClearRect(menuCanvas, 1, 1, 38, 22);
-        }
-        var contents = CharacterSheetContentsBuilder.Build(view.Character, view.Sheet);
-        sheetPanel.Draw(menuCanvas, contents, InterfaceState.MainMenu, drawMoney: sheetMode);
     }
 
     /// <summary>The party list of the party menu is the shared panel's (charhlp.pas:DisplayParty), drawn in the canvas.</summary>
@@ -1037,23 +807,12 @@ public sealed class MonoGameMainMenu
         {
             mainListShown = false;
         }
-        if (coinMenuShown && !CoinsOnCanvas)
-        {
-            coinMenuShown = false;
-        }
-        if (itemMenuShown && !ItemsOnCanvas)
-        {
-            itemMenuShown = false;
-        }
-        if (viewMenuShown && !SheetOnCanvas)
-        {
-            viewMenuShown = false;
-        }
+        viewCanvas.Forget();
         if (pickShown && (session.Mode != StartupMenuMode.ChoosePartyMember || session.CharacterCreation is not null))
         {
             pickShown = false;
         }
-        if (yesNoShown && !ItemConfirmationOnCanvas && (session.CharacterCreation is not null || session.Mode is not (StartupMenuMode.ConfirmDrop or
+        if (yesNoShown && (session.CharacterCreation is not null || session.Mode is not (StartupMenuMode.ConfirmDrop or
                 StartupMenuMode.ConfirmExit or StartupMenuMode.ConfirmCharacterSaveOverwrite or StartupMenuMode.ConfirmTraining)))
         {
             yesNoShown = false;
@@ -1140,31 +899,22 @@ public sealed class MonoGameMainMenu
     /// Keeps the Yes/No prompt (menucore.pas:YesNoMenu) in step with the session while it asks a confirmation on the bottom line:
     /// drop, quit, overwrite a character file, train. False when it does not apply.
     /// </summary>
-    /// <summary>The question after an item action (Drop It? / Is It a Deal? / is it Okay to lose it?), once its message has been shown.</summary>
-    private bool ItemConfirmationOnCanvas =>
-        menuText is not null && !playDemoVisible && session.CharacterCreation is null && session.Mode == StartupMenuMode.ViewCharacter &&
-        session.CharacterView is { Mode: CharacterViewMode.Confirmation, SelectedItem: not null } && itemConfirmationText.Complete;
-
     private bool SyncYesNo()
     {
-        var itemQuestion = ItemConfirmationOnCanvas;
-        if (!itemQuestion && (menuText is null || playDemoVisible || session.CharacterCreation is not null ||
+        if (menuText is null || playDemoVisible || session.CharacterCreation is not null ||
             session.Mode is not (StartupMenuMode.ConfirmDrop or StartupMenuMode.ConfirmExit or
-                StartupMenuMode.ConfirmCharacterSaveOverwrite or StartupMenuMode.ConfirmTraining)))
+                StartupMenuMode.ConfirmCharacterSaveOverwrite or StartupMenuMode.ConfirmTraining))
         {
             yesNoShown = false;
             return false;
         }
-        var question = itemQuestion
-            ? session.CharacterView!.ConfirmationPrompt
-            : session.Mode == StartupMenuMode.ConfirmTraining
-                ? "Do you wish to train? "
-                : session.MainMenuConfirmationPrompt;
+        var question = session.Mode == StartupMenuMode.ConfirmTraining
+            ? "Do you wish to train? "
+            : session.MainMenuConfirmationPrompt;
         yesNoPrompt ??= new YesNoPrompt(menuText!);
         if (!yesNoShown || !yesNoPrompt.IsOpen || yesNoPrompt.Query != question)
         {
-            var current = itemQuestion ? session.CharacterView!.Selection : session.Selection;
-            yesNoPrompt.Open(menuCanvas, question, Math.Clamp(current, 0, 1));
+            yesNoPrompt.Open(menuCanvas, question, Math.Clamp(session.Selection, 0, 1));
         }
         yesNoShown = true;
         return true;
@@ -1191,15 +941,7 @@ public sealed class MonoGameMainMenu
         if (answer is { } yes)
         {
             // Activate reads Selection: 0 is Yes, 1 is No.
-            if (ItemConfirmationOnCanvas)
-            {
-                var view = session.CharacterView!;
-                view.MoveSelection((yes ? 0 : 1) - view.Selection);
-            }
-            else
-            {
-                session.MoveSelection((yes ? 0 : 1) - session.Selection);
-            }
+            session.MoveSelection((yes ? 0 : 1) - session.Selection);
             session.Activate();
         }
     }
@@ -2084,7 +1826,7 @@ public sealed class MonoGameMainMenu
         MonoGameTextScreen screen,
         CharacterViewSession view)
     {
-        if (ItemsOnCanvas)
+        if (viewCanvas.ItemsOn)
         {
             frameRenderer.DrawTitleInset(
                 spriteBatch,
@@ -2095,7 +1837,7 @@ public sealed class MonoGameMainMenu
             DrawItemMenu(screen, view, drawActions: false, drawRows: false);
             return;
         }
-        if (SheetOnCanvas)
+        if (viewCanvas.SheetOn)
         {
             frameRenderer.DrawCharacterSheetFrame(
                 spriteBatch,
@@ -2103,17 +1845,10 @@ public sealed class MonoGameMainMenu
                 session.TopJunctions.First,
                 session.TopJunctions.Second,
                 session.TopJunctions.Third);
-            DrawSheetOnCanvas(view);
-            if (view.Mode == CharacterViewMode.Sheet)
+            viewCanvas.DrawSheet();
+            if (view.Mode == CharacterViewMode.Sheet && !viewCanvas.ViewMenuShown)
             {
-                if (!viewMenuShown)
-                {
-                    DrawHorizontalOptions(screen, view.Options, view.Selection);
-                }
-            }
-            else if (view.Mode == CharacterViewMode.MoneyAmount)
-            {
-                DrawAmountPromptOnCanvas(view);
+                DrawHorizontalOptions(screen, view.Options, view.Selection);
             }
             return;
         }
@@ -2126,7 +1861,7 @@ public sealed class MonoGameMainMenu
             itemConfirmationText,
             baseItems,
             session.TopJunctions,
-            promptOnCanvas: ItemConfirmationOnCanvas && yesNoShown);
+            promptOnCanvas: viewCanvas.QuestionOn && viewCanvas.QuestionShown);
     }
 
     internal static void DrawCharacterView(
