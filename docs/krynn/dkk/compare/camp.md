@@ -153,7 +153,7 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | CA-8 | Pics and animation toggle | Yes | No | DKK (user, 2026-12-24): no Pics and animation toggle in either game |
 | CA-10 | Menu text: Save quit prompt, Drop "gone forever", Speed prompt, camp message, Party Order words and keys | CoK wording | DKK wording | DKK (user, 2026-12-24) |
 | CA-11 | Camp menus take the mouse, remember the last word, Escape = Exit | No | Yes | DKK (user, 2026-12-24) |
-| CA-9 | Copy protection | 25 words | 5 headings of 5 words | TBD (2026-12-22); the port skips it until decided |
+| CA-9 | Copy protection | 25 words | 5 headings of 5 words | Both (user, 2026-12-24): the rule-book check stays on in both games; the `appsettings.json` developer settings (`skipSaveRuleBookCheck`, `skipCopyProtection`) turn it off for both. Each game keeps its own word table |
 
 ### Source defects
 
