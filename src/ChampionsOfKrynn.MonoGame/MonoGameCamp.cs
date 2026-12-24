@@ -34,6 +34,7 @@ public sealed class MonoGameCamp
     private readonly bool skipSaveRuleBookCheck;
     private readonly InputEdgeTracker<Keys> input = new();
     private readonly MonoGameStatusToast viewToast = new();
+    private readonly MonoGameStatusToast spellToast = new();
     private CampScreenMode? lastUpdateMode;
     private bool textInputChangedMode;
     private readonly MonoGameCampMenus alter;
@@ -132,6 +133,7 @@ public sealed class MonoGameCamp
         lastUpdateMode = null;
         textInputChangedMode = false;
         viewToast.Reset();
+        spellToast.Reset();
         restMessagePause.Cancel();
         castMessagePause.Cancel();
         alter.Reset();
@@ -211,6 +213,7 @@ public sealed class MonoGameCamp
         lastUpdateMode = null;
         textInputChangedMode = false;
         viewToast.Reset();
+        spellToast.Reset();
         restMessagePause.Cancel();
         castMessagePause.Cancel();
         alter.Reset();
@@ -236,7 +239,11 @@ public sealed class MonoGameCamp
 
     /// <summary>The parts of the frame (pixels) that shared menus draw in the canvas, over the text grid.</summary>
     public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> SharedMenuRegions =>
-        [.. alter.Regions, .. viewCanvas.Regions(viewToast.IsShowing)];
+        [
+            .. spellToast.IsShowing
+                ? alter.Regions.Where(r => r.Y != 24 * CanvasText.CellSize)
+                : alter.Regions,
+            .. viewCanvas.Regions(viewToast.IsShowing)];
 
     public void Update(
         GameTime gameTime,
@@ -283,6 +290,14 @@ public sealed class MonoGameCamp
         viewToast.Update(
             session?.Mode == CampScreenMode.View
                 ? session.CharacterView?.Status ?? string.Empty
+                : string.Empty,
+            gameTime.ElapsedGameTime.TotalSeconds);
+        // A spell outcome (Scribe's refusals) is a bottom-line message on
+        // row 24, as PrintBottomLine does (camp.pas:557-583), not on the
+        // frame's edge.
+        spellToast.Update(
+            session?.Mode is CampScreenMode.CastSpell or CampScreenMode.Scribe
+                ? session.Status
                 : string.Empty,
             gameTime.ElapsedGameTime.TotalSeconds);
     }
@@ -857,21 +872,12 @@ public sealed class MonoGameCamp
                 0,
                 Truncate(session.Status, 38));
         }
-        else if (session.Mode is CampScreenMode.CastSpell or
-                     CampScreenMode.Scribe &&
-                 session.Status.Length > 0)
+        else if (session.Mode is CampScreenMode.CastSpell or CampScreenMode.Scribe)
         {
-            // PORT DEFECT: a cast's or scribe's outcome is a status line
-            // here, where the source prints creature messages and bottom
-            // lines (camp.pas:304, 553-583, magic.pas). The spell list
-            // fills rows 5-22 (18 rows, magic.pas:523), so the line goes
-            // below it, not over it.
-            screen.Write(
-                1,
-                23,
-                10,
-                0,
-                Truncate(session.Status, 38));
+            // PORT DEFECT: a cast's or scribe's outcome is a bottom-line
+            // toast here, where the source prints creature messages and
+            // bottom lines (camp.pas:304, 553-583, magic.pas).
+            spellToast.Draw(screen, 10);
         }
         if (session.RestMessage is { } restMessage)
         {
