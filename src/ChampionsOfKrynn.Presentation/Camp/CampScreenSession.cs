@@ -819,6 +819,10 @@ public sealed class CampScreenSession
             // DKK camp.pas:509, 564: YesNoMenu(scribeConfirmPrompt, yesKey), default Yes (CoK camp.pas:536-541, 594-597 YesNoMenu 'Scribe
             // These Spells? ' in yellow). DECIDED (user, 2026-12-24): DKK wording (compare/camp.md CA-10).
             ? ("scribe these spells? ", 0)
+            : Mode == CampScreenMode.CastFireShield && itemUseView is null && fireShieldAbortAsked
+                // CoK magic.pas:2200 MenuHorizontal('Abort spell? ', 'Yes No'), DKK 2420 YesNoMenu; starts on No like the other spell
+                // questions (CA-13).
+                ? ("Abort spell? ", 1)
             : Mode == CampScreenMode.CastCombatOnly && itemUseView is null && CombatOnlyPrompt is { } combatOnly
                 // CoK magic.pas:922-927 and DKK 1004-1010 YesNoMenu('Lose it? '). DECIDED (user, 2026-12-24): starts on No in both
                 // games (CoK menucore.pas:747; DKK starts on Yes, changed to No as safer; CA-13).
@@ -3128,7 +3132,8 @@ public sealed class CampScreenSession
         {
             Mode = CampScreenMode.CastFireShield;
             Selection = 0;
-            Status = "Choose flame type.";
+            Status = string.Empty;
+            fireShieldAbortAsked = false;
             return;
         }
 
@@ -3199,8 +3204,39 @@ public sealed class CampScreenSession
             decision);
     }
 
+    private bool fireShieldAbortAsked;
+
+    /// <summary>True while the camp's Fire Shield asks Hot or Cold on the shared horizontal menu ("Flame type: ", words "Hot Cold").</summary>
+    public bool SharedFlame =>
+        Mode == CampScreenMode.CastFireShield && itemUseView is null && !fireShieldAbortAsked;
+
+    /// <summary>
+    /// The shared flame menu's answer: 0 Hot, 1 Cold; null for Escape or any other key, which asks "Abort spell? " (magic.pas:2182-2203,
+    /// DKK 2407-2430).
+    /// </summary>
+    public void ChooseFlame(int? flame)
+    {
+        if (flame is null)
+        {
+            fireShieldAbortAsked = true;
+            return;
+        }
+        Selection = flame.Value;
+        Activate();
+    }
+
     private void ActivateCastFireShield()
     {
+        if (fireShieldAbortAsked)
+        {
+            // Yes ends the spell with nothing cast, and the spell is gone; No asks the flame again.
+            fireShieldAbortAsked = false;
+            if (Selection == 0)
+            {
+                ExecuteCast([Session.Party.Current!], selectedCast!.Spell, new CampCastDecision(AbortFireShield: true));
+            }
+            return;
+        }
         var selection = selectedCast!;
         var caster = Session.Party.Current!;
         ExecuteCast(

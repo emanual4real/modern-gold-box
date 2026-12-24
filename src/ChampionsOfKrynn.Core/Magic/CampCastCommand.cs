@@ -171,6 +171,7 @@ public sealed class CampCastCommand
 
         if (spell.ChampionsNumber == 85 &&
             decision.FireShieldHot is null &&
+            !decision.AbortFireShield &&
             caster.Runtime.QuickFight == 0)
         {
             return CampCastResult.Failure(
@@ -183,12 +184,14 @@ public sealed class CampCastCommand
             throw new InvalidOperationException("The selected memorized spell could not be consumed.");
         }
 
-        var result = dispatcher.Dispatch(
-            caster,
-            targets,
-            spell,
-            source,
-            decision.FireShieldHot);
+        var result = spell.ChampionsNumber == 85 && decision.AbortFireShield
+            ? CampCastResult.Success(spell, 0)
+            : dispatcher.Dispatch(
+                caster,
+                targets,
+                spell,
+                source,
+                decision.FireShieldHot);
         // magic.pas:943-944: the "casts" message needs ai <> 0 and a
         // memorized spell (usingItemFlag 0).
         return source.Kind == SpellCastSourceKind.Memorized &&

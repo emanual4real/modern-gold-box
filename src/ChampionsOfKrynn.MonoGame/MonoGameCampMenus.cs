@@ -43,6 +43,7 @@ internal sealed class MonoGameCampMenus
         Alter,
         YesNo,
         Target,
+        Flame,
         Display,
         Spells,
     }
@@ -72,7 +73,7 @@ internal sealed class MonoGameCampMenus
                 (CanvasText.CellSize, 4 * CanvasText.CellSize, 38 * CanvasText.CellSize, 19 * CanvasText.CellSize, false),
                 (0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false),
             ]
-            : kind is Kind.Commands or Kind.Magic or Kind.YesNo or Kind.Target
+            : kind is Kind.Commands or Kind.Magic or Kind.YesNo or Kind.Target or Kind.Flame
             ? [(0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false)]
             :
             [
@@ -103,6 +104,8 @@ internal sealed class MonoGameCampMenus
                     ? Kind.Display
                 : session.SharedTarget && session.CastMessages.Count == 0
                     ? Kind.Target
+                : session.SharedFlame && session.CastMessages.Count == 0
+                    ? Kind.Flame
                 : session.SharedQuestion is not null &&
                   session.SaveMessage is null &&
                   session.CastMessages.Count == 0
@@ -185,6 +188,12 @@ internal sealed class MonoGameCampMenus
                     displayList.Open(
                         canvas, "", "", session.DisplayRows.Select(row => new VerticalMenuRow(row.Text, row.Heading)).ToArray(),
                         1, 4, 38, 22, true, -1, 0, session.Selection, true);
+                    break;
+                case Kind.Flame:
+                    // magic.pas:2182 (DKK 2407, 'Flame type: ' 'Hot Cold').
+                    view.Menu.EnableChoices(1);
+                    view.Menu.SelectedChoice = 1;
+                    view.Open(canvas, "Flame type: ", "Hot Cold", true);
                     break;
                 case Kind.Target:
                     OpenTarget(canvas);
@@ -323,6 +332,12 @@ internal sealed class MonoGameCampMenus
             }
             Close();
             session.ChooseYesNo(chosen == 0);
+            return;
+        }
+        if (kind == Kind.Flame)
+        {
+            Close();
+            session.ChooseFlame(view.Menu.ExtendedKey ? null : chosen);
             return;
         }
         if (kind == Kind.Target)

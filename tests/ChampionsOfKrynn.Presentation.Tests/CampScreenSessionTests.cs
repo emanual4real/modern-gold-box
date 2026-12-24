@@ -2452,6 +2452,36 @@ public sealed class CampScreenSessionTests
         Assert.False(screen.MapCommandEnded);
     }
 
+    // CoK magic.pas:2182-2203 and DKK 2407-2430: Escape at the flame question asks "Abort spell? "; No asks the flame again, Yes ends
+    // the spell, which is already used up, with no effect.
+    [Fact]
+    public void FireShieldAbortAsksAndLosesTheSpell()
+    {
+        var caster = CreateCharacter(1, "Mage", CharacterClass.Mage);
+        caster.Progression.SetClassLevel(5, 1);
+        caster.Abilities[Ability.Intelligence] = new(10, 10);
+        caster.Spells.SetMemorized(0, new(SpellKind.FireShield));
+        var screen = new CampScreenSession(new CampSession(new Party([caster])), new FixedRandom());
+        screen.MoveSelection(2);
+        screen.Activate();
+        screen.Activate();
+        screen.Activate();
+        Assert.True(screen.SharedFlame);
+
+        screen.ChooseFlame(null);
+        Assert.False(screen.SharedFlame);
+        Assert.Equal(("Abort spell? ", 1), screen.SharedQuestion);
+        screen.ChooseYesNo(false);
+        Assert.True(screen.SharedFlame);
+
+        screen.ChooseFlame(null);
+        screen.ChooseYesNo(true);
+
+        Assert.False(caster.HasEffect(new EffectId(EffectKind.FireShieldHot)));
+        Assert.False(caster.HasEffect(new EffectId(EffectKind.FireShieldCold)));
+        Assert.All(caster.Spells.Memorized, slot => Assert.True(slot is null || slot.Pending || slot.Spell != new SpellId(SpellKind.FireShield)));
+    }
+
     [Fact]
     public void CastPromptsForFireShieldFlameAndCombatOnlySpellLoss()
     {
