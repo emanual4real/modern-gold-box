@@ -20,12 +20,12 @@ these ways:
 - Set `"unlocked": true` in the `developer` section of
   `src/ModernGoldBox.Desktop/appsettings.json`.
 
-## Skipping the save question
+## Skipping the copy protection
 
-The game asks a rule book question on every tenth camp save. To turn that off,
-set `"skipSaveRuleBookCheck": true` in the `developer` section of
-`appsettings.json`, next to `"unlocked": true`. It has no effect unless
-developer mode is on. On the command line, use `--developer --skip-save-check`.
+Both games ask a rule book question on every tenth camp save, and Death Knights
+of Krynn also asks a journal question at startup. To turn both off, set
+`"skipCopyProtection": true` in the `developer` section of `appsettings.json`.
+Developer mode is not needed. On the command line, use `--skip-copy-protection`.
 
 ## The in-game console
 

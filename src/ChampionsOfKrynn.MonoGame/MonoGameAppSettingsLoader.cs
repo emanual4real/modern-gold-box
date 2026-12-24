@@ -115,10 +115,10 @@ public sealed class MonoGameAppSettingsLoader
         if (settings.Developer?.Unlocked == true)
         {
             result.Add("--developer");
-            if (settings.Developer.SkipSaveRuleBookCheck)
-            {
-                result.Add("--skip-save-check");
-            }
+        }
+        if (settings.Developer?.SkipCopyProtection == true)
+        {
+            result.Add("--skip-copy-protection");
         }
         if (!string.IsNullOrWhiteSpace(settings.Sound?.Device))
         {

@@ -36,12 +36,13 @@ public static class ChampionsOfKrynnApp
                 argument,
                 "--developer",
                 StringComparison.OrdinalIgnoreCase));
-        // A testing aid, developer mode only: no rule book question on camp saves.
-        var skipSaveRuleBookCheck = developerUnlocked && Array.Exists(
+        // DECIDED (user, 2026-12-24): --skip-copy-protection (developer.skipCopyProtection) leaves out the rule book
+        // question on camp saves; no developer mode needed.
+        var skipSaveRuleBookCheck = Array.Exists(
             args,
             argument => string.Equals(
                 argument,
-                "--skip-save-check",
+                "--skip-copy-protection",
                 StringComparison.OrdinalIgnoreCase));
         // A testing aid: combat presentation runs this many times slower.
         var combatPresentationSlowdown = double.Parse(

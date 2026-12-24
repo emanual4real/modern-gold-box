@@ -16,13 +16,6 @@ public sealed class DeveloperSettings
     public bool Unlocked { get; init; }
 
     /// <summary>
-    /// A testing aid, not source behavior: camp saves never ask the
-    /// every-tenth-save rule book question (camp.pas:1161-1166). Takes
-    /// effect only when <see cref="Unlocked"/> is true.
-    /// </summary>
-    public bool SkipSaveRuleBookCheck { get; init; }
-
-    /// <summary>
     /// A testing aid, not source behavior: combat's presentation timers
     /// (message steps, pauses, flashes, flights and bottom-line holds) run
     /// this many times slower than the source's Delay and PauseOnly
@@ -31,9 +24,9 @@ public sealed class DeveloperSettings
     public double CombatPresentationSlowdown { get; init; } = 1;
 
     /// <summary>
-    /// Read by Death Knights of Krynn only (the startup journal question).
-    /// The shared appsettings.json carries it, and this loader rejects unknown
-    /// keys, so it is declared here; Champions of Krynn ignores it.
+    /// DECIDED (user, 2026-12-24): one setting for both games, no developer mode needed. When true the
+    /// copy protection is left out: the every-tenth-save rule book question (camp.pas:1161-1166) and, in
+    /// Death Knights of Krynn, the startup journal question (copyprot.pas). The source has no way to skip it.
     /// </summary>
     public bool SkipCopyProtection { get; init; }
 }

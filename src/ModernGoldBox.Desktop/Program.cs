@@ -73,7 +73,7 @@ else if (game?.Id == GameCatalog.DeathKnightsOfKrynn.Id)
             Option("--party"),
             Option("--load"),
             SaveDirectory(),
-            SkipSaveRuleBookCheck: DeveloperSkipsSaveRuleBookCheck(),
+            SkipSaveRuleBookCheck: SkipsCopyProtection(),
             Sound: DkkSoundMode(),
             Music: DkkMusicCard(),
             SkipIntro: args.Contains("--skip-intro"),
@@ -109,25 +109,6 @@ string DkkSoundDevice()
     return device ?? "AdLib";
 }
 
-// The same switch as Champions of Krynn: developer mode (--developer, or developer.unlocked in the settings file) with
-// --skip-save-check, or developer.skipSaveRuleBookCheck in the settings file. Without developer mode the check is always asked.
-bool DeveloperSkipsSaveRuleBookCheck()
-{
-    var unlocked = args.Contains("--developer", StringComparer.OrdinalIgnoreCase);
-    var skip = args.Contains("--skip-save-check", StringComparer.OrdinalIgnoreCase);
-    if (settingsPath is not null && File.Exists(settingsPath))
-    {
-        using var document = System.Text.Json.JsonDocument.Parse(ModernGoldBox.Formats.AppSettingsLayers.ReadMergedJson(settingsPath, args));
-        if (document.RootElement.TryGetProperty("developer", out var developer) &&
-            developer.ValueKind == System.Text.Json.JsonValueKind.Object)
-        {
-            unlocked |= developer.TryGetProperty("unlocked", out var u) && u.ValueKind == System.Text.Json.JsonValueKind.True;
-            skip |= developer.TryGetProperty("skipSaveRuleBookCheck", out var s) && s.ValueKind == System.Text.Json.JsonValueKind.True;
-        }
-    }
-    return unlocked && skip;
-}
-
 // Developer mode: --developer, or developer.unlocked in the settings file.
 bool DeveloperIsUnlocked()
 {
@@ -142,8 +123,9 @@ bool DeveloperIsUnlocked()
     return unlocked;
 }
 
-// DECIDED: user override. developer.skipCopyProtection (true) in appsettings.json, or --skip-copy-protection, leaves out the
-// startup journal question (copyprot.pas); it does not need developer mode. Not set, the question is asked as in the source.
+// DECIDED (user, 2026-12-24): one setting for both games. developer.skipCopyProtection (true) in appsettings.json, or
+// --skip-copy-protection, leaves out the copy protection: the startup journal question (copyprot.pas, DKK) and the
+// every-tenth-save rule book question (camp.pas). No developer mode needed. Not set, both are asked as in the source.
 bool SkipsCopyProtection()
 {
     var skip = args.Contains("--skip-copy-protection", StringComparer.OrdinalIgnoreCase);
