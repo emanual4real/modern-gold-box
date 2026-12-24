@@ -68,4 +68,5 @@ it belongs to the shop slice, which compares `money.pas` and the shop screens, a
 
 | # | Question | Default offered | Decision |
 | --- | --- | --- | --- |
-| VC-10 | Trade with Whom? opens on the current character when there is no earlier target, as DKK. | DKK | Open |
+| VC-10 | Trade with Whom? opens on the current character when there is no earlier target, as DKK. | DKK | DKK behavior (user, 2026-12-24). Not built yet. |
+| VC-13 | `DisplayChar` and the CoK dual-class levels (`classLevels2`, `CurrentDualClassLevel`). | Drop them from the sheet. | Dual class was never completed in CoK; the shared sheet does not show it (user, 2026-12-24). The other dual-class code in CoK's core is not touched by this decision. |
