@@ -195,7 +195,7 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
          (2026-12-24): opens on the word last used (VC-3), offers Deposit in a vault (VC-2; CoK has no vault), clicks work. CoK's party menu
          View Character uses it; not yet checked by eye. Heal (a Paladin's Lay on Hands, VC-1) is built for CoK 2026-12-24: "Heal whom?" over the party,
          twice the Paladin's level, then one day's rest (effect 109); not yet checked by eye. Cure is not offered in CoK: it needs a cure
-         ability that CoK's record lacks. The item menu, spell menu and money menus are still CoK's own.
+         ability that CoK's record lacks; build it when the Paladin is ported to CoK (user, 2026-12-24). The item menu, spell menu and money menus are still CoK's own.
    - [ ] Known CoK defect, to recheck when View Character moves onto DKK's code (noted 2026-12-24, user): View Character -> Drop -> Steel,
          the amount the player types ("How much steel will you drop?") is drawn in the wrong color. Not fixed on purpose: the screen
          is replaced by the shared one, so check it there (source: `viewchar.pas:1055` and `money.pas:InputNumberMax`, whose digits
