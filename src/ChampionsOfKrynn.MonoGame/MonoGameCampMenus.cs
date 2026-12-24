@@ -34,6 +34,8 @@ internal sealed class MonoGameCampMenus
     private Kind kind;
     private CampAlterState? state;
     private bool open;
+    private PartyRosterPanel? roster;
+    private string? shownMessage;
 
     private enum Kind
     {
@@ -57,10 +59,58 @@ internal sealed class MonoGameCampMenus
     /// <summary>True while the shared menu is up and draws the bottom line and the message window.</summary>
     public bool IsShown => open;
 
+    /// <summary>True while a cast's creature message is up in the canvas (the grid does not draw it).</summary>
+    public bool MessageShown => shownMessage is not null;
+
+    /// <summary>
+    /// A cast's message on the shared canvas, laid out as the source does: the "casts" line at rows 19 and 20 (magic.pas:2613-2616), any
+    /// other creature message with the name on row 18 and the text wrapped from row 19 (charhlp.pas:PrintCreatureMessage 986-989).
+    /// The item sheet's messages (View) stay on the grid.
+    /// </summary>
+    public void SyncMessage(CampScreenSession session)
+    {
+        var message = session.Mode != CampScreenMode.View && session.CastMessages.Count > 0 && session.CastMessageIndex < session.CastMessages.Count
+            ? session.CastMessages[session.CastMessageIndex]
+            : default;
+        var wanted = message.Character is null || message.Item is not null || text is null || state is null || roster is null
+            ? null
+            : $"{session.CastMessageIndex}|{message.Cast}|{message.Character}|{message.Detail}|{message.Spell}";
+        if (wanted == shownMessage)
+        {
+            return;
+        }
+        CanvasText.ClearRect(canvas, 1, MessageTop, 38, MessageBottom);
+        shownMessage = wanted;
+        if (wanted is null)
+        {
+            return;
+        }
+        var who = state!.Party.FirstOrDefault(member => member.Name == message.Character);
+        if (who is null)
+        {
+            shownMessage = null;
+            return;
+        }
+        if (message.Cast)
+        {
+            CanvasText.ClearRect(canvas, 1, 18, 38, MessageBottom);
+            roster!.DisplayCreatureName(canvas, who, 1, 19, false, InterfaceState.Camping);
+            text.DisplayString(canvas, message.Character.Length + 2, 19, 10, 0, message.Detail);
+            text.DisplayString(canvas, 1, 20, 10, 0, message.Spell);
+        }
+        else
+        {
+            roster!.DisplayCreatureName(canvas, who, 1, 18, false, InterfaceState.Camping);
+            new MessageWindow(text).Print(canvas, 1, 19, 38, MessageBottom, 10, 0, true, message.Detail);
+        }
+    }
+
     /// <summary>The parts of the frame (pixels) the menu draws in the canvas.</summary>
     public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> Regions =>
         !open
-            ? []
+            ? shownMessage is not null
+                ? [(CanvasText.CellSize, MessageTop * CanvasText.CellSize, 38 * CanvasText.CellSize, (MessageBottom - MessageTop + 1) * CanvasText.CellSize, false)]
+                : []
             : kind == Kind.Spells && spellList is { } shownSpells
             ?
             [
@@ -144,6 +194,7 @@ internal sealed class MonoGameCampMenus
                 state = new CampAlterState(session.Session);
                 view = new HorizontalMenuView(text!, new HorizontalMenu());
                 var panel = new PartyRosterPanel(text!);
+                roster = panel;
                 menu = new CampAlterMenu(text!, view, panel, state);
                 commandMenu = new CampCommandMenu(view, panel, state);
                 magicMenu = new CampMagicMenu(view, panel, state);
@@ -405,6 +456,11 @@ internal sealed class MonoGameCampMenus
     public void Reset()
     {
         Close();
+        if (shownMessage is not null)
+        {
+            CanvasText.ClearRect(canvas, 1, MessageTop, 38, MessageBottom);
+            shownMessage = null;
+        }
         pointer.Reset([]);
     }
 }

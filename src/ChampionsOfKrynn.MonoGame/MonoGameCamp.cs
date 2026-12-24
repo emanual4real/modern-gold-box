@@ -316,7 +316,9 @@ public sealed class MonoGameCamp
         {
             return;
         }
-        if (alter.Sync(session))
+        var menuUp = alter.Sync(session);
+        alter.SyncMessage(session);
+        if (menuUp)
         {
             // The Alter menu is the shared one, in the canvas (SharedMenuRegions).
             alter.Update(session, input.IsPressed, mouseState, viewport.X, viewport.Y, viewport.Width, viewport.Height);
@@ -905,7 +907,7 @@ public sealed class MonoGameCamp
             screen.Write(1, 19, 10, 0, Truncate(prompt.First, 38));
             screen.Write(1, 20, 10, 0, prompt.Second);
         }
-        if (session.CastMessages.Count > 0)
+        if (session.CastMessages.Count > 0 && !alter.MessageShown)
         {
             var message =
                 session.CastMessages[session.CastMessageIndex];
