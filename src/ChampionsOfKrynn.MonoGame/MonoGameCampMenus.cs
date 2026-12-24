@@ -38,6 +38,7 @@ internal sealed class MonoGameCampMenus
         Commands,
         Magic,
         Alter,
+        YesNo,
     }
 
     public MonoGameCampMenus(IndexedCanvas canvas, CanvasText? text)
@@ -53,7 +54,7 @@ internal sealed class MonoGameCampMenus
     public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> Regions =>
         !open
             ? []
-            : kind is Kind.Commands or Kind.Magic
+            : kind is Kind.Commands or Kind.Magic or Kind.YesNo
             ? [(0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false)]
             :
             [
@@ -75,6 +76,10 @@ internal sealed class MonoGameCampMenus
             ? Kind.None
             : session.Mode == CampScreenMode.Alter
                 ? Kind.Alter
+                : session.Mode is CampScreenMode.ConfirmQuitAfterSave or CampScreenMode.DropConfirm or CampScreenMode.QuitConfirm &&
+                  session.SaveMessage is null &&
+                  session.CastMessages.Count == 0
+                    ? Kind.YesNo
                 : session.Mode == CampScreenMode.Magic &&
                   session.PleaseWait.Text is null &&
                   session.CastMessages.Count == 0 &&
@@ -128,6 +133,11 @@ internal sealed class MonoGameCampMenus
                     }
                     commandsSeen = false;
                     break;
+                case Kind.YesNo:
+                    // camp.pas:803 and 1342, DKK's wording (compare/camp.md CA-10); the source's questions are 'Quit TO DOS ' and
+                    // 'Drop from party? '. The default is No (menucore.pas:747).
+                    view.OpenYesNo(canvas, session.Mode == CampScreenMode.DropConfirm ? "Drop from party? " : "Quit to DOS ", 1);
+                    break;
                 default:
                     commandMenu!.Open(canvas);
                     commandsSeen = true;
@@ -180,6 +190,18 @@ internal sealed class MonoGameCampMenus
             return;
         }
         session.NoteMenuInput();
+        if (kind == Kind.YesNo)
+        {
+            if (view.Menu.ExtendedKey)
+            {
+                // YesNoMenu asks again on Escape or an arrow (menucore.pas:742-752).
+                view.OpenYesNo(canvas, session.Mode == CampScreenMode.DropConfirm ? "Drop from party? " : "Quit to DOS ", 1);
+                return;
+            }
+            Close();
+            session.ChooseYesNo(chosen == 0);
+            return;
+        }
         if (kind == Kind.Commands)
         {
             if (commandMenu!.Answer(canvas, chosen, view.Menu.ExtendedKey) is { } word)

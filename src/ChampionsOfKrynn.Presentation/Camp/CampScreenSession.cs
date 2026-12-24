@@ -2130,6 +2130,13 @@ public sealed class CampScreenSession
         Activate();
     }
 
+    /// <summary>The shared Yes/No prompt's answer, for the Drop and Quit to DOS questions.</summary>
+    public void ChooseYesNo(bool yes)
+    {
+        Selection = yes ? 0 : 1;
+        Activate();
+    }
+
     /// <summary>The shared Magic menu's choice (the index of Cast Memorize Scribe Display Rest Exit): what Enter on that word does.</summary>
     public void ChooseMagicWord(int index)
     {
