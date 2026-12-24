@@ -3234,10 +3234,11 @@ public sealed class CampScreenSession
     {
         if (Selection != 0)
         {
-            // magic.pas:926-928: answering No to "Use it?" leaves sel
-            // False; UseItem returns to the item menu silently.
+            // magic.pas:922-930 (DKK 1004-1017): answering No to "Lose it?" or "Use it?" prints nothing; CastSpell only clears the
+            // message window. The port used to say "Cast canceled." here, which neither game does. The spell list follows, or the
+            // item menu for an item.
             ReturnAfterCast(
-                itemUseView is null ? "Cast canceled." : null);
+                null);
             return;
         }
 
