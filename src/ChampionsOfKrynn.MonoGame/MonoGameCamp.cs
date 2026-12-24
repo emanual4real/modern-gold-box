@@ -37,6 +37,7 @@ public sealed class MonoGameCamp
     private CampScreenMode? lastUpdateMode;
     private bool textInputChangedMode;
     private readonly MonoGameCampMenus alter;
+    private readonly CharacterViewCanvas viewCanvas;
     private MouseState mouseState;
     private (int X, int Y, int Width, int Height) viewport;
 
@@ -145,7 +146,17 @@ public sealed class MonoGameCamp
         IndexedCanvas? menuCanvas = null,
         CanvasText? menuText = null)
     {
-        alter = new(menuCanvas ?? new IndexedCanvas(MonoGameTextScreen.Width, MonoGameTextScreen.Height), menuText);
+        var canvas = menuCanvas ?? new IndexedCanvas(MonoGameTextScreen.Width, MonoGameTextScreen.Height);
+        alter = new(canvas, menuText);
+        viewCanvas = new CharacterViewCanvas(
+            canvas,
+            menuText,
+            ModernGoldBox.Presentation.Menus.InterfaceState.Camping,
+            () => session?.CharacterView,
+            () => session is { Mode: CampScreenMode.View },
+            () => characterViewConfirmation.Complete,
+            () => session!.Activate(),
+            () => session!.Cancel());
         this.skipSaveRuleBookCheck = skipSaveRuleBookCheck;
         frameRenderer = new(borderSymbols);
         this.pictureLoader = pictureLoader;
@@ -224,7 +235,8 @@ public sealed class MonoGameCamp
     }
 
     /// <summary>The parts of the frame (pixels) that shared menus draw in the canvas, over the text grid.</summary>
-    public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> SharedMenuRegions => alter.Regions;
+    public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> SharedMenuRegions =>
+        [.. alter.Regions, .. viewCanvas.Regions(viewToast.IsShowing)];
 
     public void Update(
         GameTime gameTime,
@@ -236,6 +248,7 @@ public sealed class MonoGameCamp
         int viewportHeight = 0)
     {
         mouseState = mouse;
+        viewCanvas.TrackPointer(mouse);
         viewport = (viewportX, viewportY, viewportWidth, viewportHeight);
         if (textInputChangedMode)
         {
@@ -395,6 +408,13 @@ public sealed class MonoGameCamp
             characterViewConfirmation.SetText(string.Empty);
         }
 
+        if (session.Mode == CampScreenMode.View && viewCanvas.Sync())
+        {
+            // View Character's sheet and menus are the shared ones, in the canvas (SharedMenuRegions).
+            viewCanvas.Update(input.IsPressed, mouseState, viewport.X, viewport.Y, viewport.Width, viewport.Height);
+            return;
+        }
+        viewCanvas.Forget();
         if (session.Mode == CampScreenMode.View)
         {
             if (Pressed(keyboard, Keys.Left))
@@ -677,6 +697,36 @@ public sealed class MonoGameCamp
             session.Appearance is { } appearance)
         {
             appearanceRenderer.Draw(spriteBatch, screen, appearance);
+        }
+        else if (session.Mode == CampScreenMode.View && session.CharacterView is { } canvasView &&
+                 (viewCanvas.ItemsOn || viewCanvas.SheetOn))
+        {
+            // The sheet and the item list are the shared ones, in the canvas; the frame is the text grid's.
+            if (viewCanvas.ItemsOn)
+            {
+                frameRenderer.DrawTitleInset(
+                    spriteBatch,
+                    screen,
+                    session.TopJunctions.First,
+                    session.TopJunctions.Second,
+                    session.TopJunctions.Third);
+                MonoGameMainMenu.DrawItemMenu(screen, canvasView, drawActions: false, drawRows: false);
+            }
+            else
+            {
+                frameRenderer.DrawCharacterSheetFrame(
+                    spriteBatch,
+                    screen,
+                    session.TopJunctions.First,
+                    session.TopJunctions.Second,
+                    session.TopJunctions.Third);
+                viewCanvas.DrawSheet();
+                if (canvasView.Mode == CharacterViewMode.Sheet && !viewCanvas.ViewMenuShown)
+                {
+                    MonoGameMainMenu.DrawHorizontalOptions(screen, canvasView.Options, canvasView.Selection);
+                }
+            }
+            viewToast.Draw(screen, 10);
         }
         else if ((session.Mode == CampScreenMode.View
                      ? session.CharacterView
