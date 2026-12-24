@@ -301,7 +301,7 @@ public sealed class MonoGameCamp
                 : string.Empty,
             gameTime.ElapsedGameTime.TotalSeconds,
             // PrintBottomLine pauses GameDelay * 100 ms (charhlp.pas:965-971,
-            // textrend.pas:514-517). PORT DEFECT: never under 2 s, so the
+            // textrend.pas:514-517). DECIDED (user, 2026-12-24, CA-16): never under 2 s, so the
             // message can be read at fast game speeds.
             Math.Max(2.0, (session?.Session.Options.GameDelay ?? 0) * 0.1),
             session?.SpellMessageCount ?? 0);

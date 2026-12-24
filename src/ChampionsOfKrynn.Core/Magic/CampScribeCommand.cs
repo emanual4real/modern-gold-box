@@ -30,7 +30,7 @@ public sealed class CampScribeCommand
 
         if (spellId.ChampionsNumber > 0 && character.Spells.Known[spellId.ChampionsNumber - 1])
         {
-            return CampScribeResult.Failure("You already know that spell.");
+            return CampScribeResult.Failure("you already know that spell");
         }
 
         foreach (var item in character.Inventory)
@@ -42,7 +42,7 @@ public sealed class CampScribeCommand
 
             if (HasPending(scroll, spellId))
             {
-                return CampScribeResult.Failure("You are already scribing that spell.");
+                return CampScribeResult.Failure("you are already scribing that spell");
             }
         }
 
@@ -51,7 +51,7 @@ public sealed class CampScribeCommand
             definition.CastClass >= 4 ||
             character.SpellSlots.Get(definition.CastClass, definition.Level) == 0)
         {
-            return CampScribeResult.Failure("You can not scribe that spell.");
+            return CampScribeResult.Failure("you can not scribe that spell");
         }
 
         if (sourceScroll is not null)

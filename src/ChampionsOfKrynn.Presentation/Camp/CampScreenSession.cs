@@ -821,7 +821,7 @@ public sealed class CampScreenSession
             ? ("scribe these spells? ", 0)
             : Mode == CampScreenMode.CastFireShield && itemUseView is null && fireShieldAbortAsked
                 // CoK magic.pas:2200 MenuHorizontal('Abort spell? ', 'Yes No'), DKK 2420 YesNoMenu; starts on No like the other spell
-                // questions (CA-13).
+                // questions (CA-13, CA-17).
                 ? ("Abort spell? ", 1)
             : Mode == CampScreenMode.CastCombatOnly && itemUseView is null && CombatOnlyPrompt is { } combatOnly
                 // CoK magic.pas:922-927 and DKK 1004-1010 YesNoMenu('Lose it? '). DECIDED (user, 2026-12-24): starts on No in both
