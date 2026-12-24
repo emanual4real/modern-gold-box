@@ -152,6 +152,10 @@ build the lists for Cast, Memorize, Scribe, Display and the pending lists.
 | First word | Whatever the last menu left | `selectedChoice := 1` (VC-11) |
 | Spell levels | 1 to 5 | 1 to 8 (`GenerateSpellList` CoK `717-792`, DKK `775-869`) |
 
+Observed, not yet decided: when the player keeps the pending spells on the first list, both sources go back to the Magic menu
+(`camp.pas` CoK 463-470, DKK 447-452), but CoK's port goes back to the camp menu (`ReturnAfterSpell` in `CampScreenSession`). The
+shared menu keeps the port's behavior until you decide.
+
 The words and the confirmation fall under CA-7 and CA-10 (DKK, decided 2026-12-24). Display (`CampDisplayMenu`) is the shared vertical
 menu with Next, Prev and Exit in both games; any way out ends it.
 

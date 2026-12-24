@@ -27,6 +27,8 @@ internal sealed class MonoGameCampMenus
     private CampCommandMenu? commandMenu;
     private CampMagicMenu? magicMenu;
     private VerticalMenuView? displayList;
+    private CampScreenSession.SharedSpellList? spellList;
+    private string spellSignature = string.Empty;
     private CampScreenSession? built;
     private bool commandsSeen;
     private Kind kind;
@@ -41,6 +43,7 @@ internal sealed class MonoGameCampMenus
         Alter,
         YesNo,
         Display,
+        Spells,
     }
 
     public MonoGameCampMenus(IndexedCanvas canvas, CanvasText? text)
@@ -56,6 +59,12 @@ internal sealed class MonoGameCampMenus
     public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> Regions =>
         !open
             ? []
+            : kind == Kind.Spells && spellList is { } shownSpells
+            ?
+            [
+                (CanvasText.CellSize, 5 * CanvasText.CellSize, 38 * CanvasText.CellSize, (shownSpells.BottomRow - 4) * CanvasText.CellSize, false),
+                (0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false),
+            ]
             : kind == Kind.Display
             ?
             [
@@ -84,6 +93,8 @@ internal sealed class MonoGameCampMenus
             ? Kind.None
             : session.Mode == CampScreenMode.Alter
                 ? Kind.Alter
+                : session.SharedSpells is not null && session.PleaseWait.Text is null && session.CastMessages.Count == 0
+                    ? Kind.Spells
                 : session.Mode == CampScreenMode.Display && session.CastMessages.Count == 0
                     ? Kind.Display
                 : session.Mode is CampScreenMode.ConfirmQuitAfterSave or CampScreenMode.DropConfirm or CampScreenMode.QuitConfirm &&
@@ -102,6 +113,10 @@ internal sealed class MonoGameCampMenus
                   session.MapCommand is null
                     ? Kind.Commands
                     : Kind.None;
+        if (open && wanted == Kind.Spells && kind == Kind.Spells && SpellSignature(session) != spellSignature)
+        {
+            Close();
+        }
         if (open && wanted != kind)
         {
             Close();
@@ -144,6 +159,18 @@ internal sealed class MonoGameCampMenus
                     }
                     commandsSeen = false;
                     break;
+                case Kind.Spells:
+                    // camp.pas:433-482 CampMemorizeMenu over SpellMenu and SpellSelection (DKK 554-612), the shared vertical menu.
+                    spellList = session.SharedSpells!;
+                    spellSignature = SpellSignature(session);
+                    view.Menu.EnableChoices(0);
+                    view.Menu.SelectedChoice = 1;
+                    displayList = new VerticalMenuView(text!, view, context);
+                    displayList.Open(
+                        canvas, spellList.Query, spellList.Word,
+                        spellList.Rows.Select(row => new VerticalMenuRow(row.Text, row.Heading)).ToArray(),
+                        1, 5, 38, spellList.BottomRow, true, 0, spellList.FirstVisible, spellList.Selection, true);
+                    break;
                 case Kind.Display:
                     // camp.pas:572-667 CampDisplayMenu: the spell effects on each member, in a framed list (the frame is the text grid's).
                     view.Menu.EnableChoices(0);
@@ -176,8 +203,17 @@ internal sealed class MonoGameCampMenus
         return true;
     }
 
+    private static string SpellSignature(CampScreenSession session) =>
+        session.SharedSpells is { } list
+            ? list.Word + "\u0001" + string.Join('|', list.Rows.Select(row => row.Text))
+            : string.Empty;
+
     public void Close()
     {
+        if (open && kind == Kind.Spells && spellList is { } closing)
+        {
+            CanvasText.ClearRect(canvas, 1, 5, 38, closing.BottomRow);
+        }
         if (open)
         {
             CanvasText.ClearRect(canvas, 1, MessageTop, 38, MessageBottom);
@@ -201,7 +237,7 @@ internal sealed class MonoGameCampMenus
         {
             return;
         }
-        if (kind == Kind.Display && displayList is not null)
+        if (kind is Kind.Display or Kind.Spells && displayList is not null)
         {
             VerticalMenuResult? ended = null;
             if (pointer.IsPressed(true) && viewportWidth > 0 &&
@@ -216,8 +252,28 @@ internal sealed class MonoGameCampMenus
             if (ended is not null)
             {
                 session.NoteMenuInput();
+                var spellsEnded = kind == Kind.Spells;
+                var top = displayList.Top;
                 Close();
-                session.LeaveDisplay();
+                if (!spellsEnded)
+                {
+                    session.LeaveDisplay();
+                }
+                else if (session.Mode == CampScreenMode.Memorize)
+                {
+                    if (ended.Row is { } chosenRow)
+                    {
+                        session.ChooseSharedSpell(chosenRow, top);
+                    }
+                    else
+                    {
+                        session.LeaveSharedSpellList(displayList.Index, top);
+                    }
+                }
+                else
+                {
+                    session.AnswerSharedKeep(ended.Row is not null);
+                }
             }
             return;
         }

@@ -745,6 +745,84 @@ public sealed class CampScreenSession
         return checked((byte)bonus);
     }
 
+    /// <summary>A spell list the shared vertical menu shows: its lines, window, question, word and where the highlight and page stand.</summary>
+    public sealed record SharedSpellList(
+        IReadOnlyList<(string Text, bool Heading)> Rows,
+        int BottomRow,
+        string Query,
+        string Word,
+        int Selection,
+        int FirstVisible);
+
+    /// <summary>
+    /// Memorize's lists for the shared vertical menu (DKK camp.pas:433-482): the spells to choose from under "Choose Spell:" and the word
+    /// Memorize, and the pending spells under "spells OK? " and the word Keep. Null in every other mode.
+    /// DECIDED (user, 2026-12-24): DKK's menus for both games (compare/camp.md CA-7, CA-10).
+    /// </summary>
+    public SharedSpellList? SharedSpells
+    {
+        get
+        {
+            if (Mode == CampScreenMode.Memorize && spellMenu is { } menu)
+            {
+                return new SharedSpellList(
+                    menu.Members.Select(member => (member.Text, member.IsLabel)).ToArray(),
+                    15,
+                    "Choose Spell:",
+                    "Memorize",
+                    menu.Selection,
+                    menu.FirstVisible);
+            }
+            if (Mode is CampScreenMode.MemorizePendingConfirm or CampScreenMode.MemorizeConfirm && spellRows.Count > 0)
+            {
+                return new SharedSpellList(
+                    spellRows.Select(SpellMenuMembers.From).Select(member => (member.Text, member.IsLabel)).ToArray(),
+                    22,
+                    "spells OK? ",
+                    "Keep",
+                    0,
+                    0);
+            }
+            return null;
+        }
+    }
+
+    /// <summary>The shared Memorize list chose a spell: the same as Memorize on that line.</summary>
+    public void ChooseSharedSpell(int member, int firstVisible)
+    {
+        if (spellMenu is not { } menu)
+        {
+            return;
+        }
+        menu.Restore(member, firstVisible);
+        Selection = SpellListIndex(menu, menu.Selection);
+        spellCommands = new HorizontalMenuSession(menu.CommandText);
+        spellCommands.Select(0);
+        Activate();
+    }
+
+    /// <summary>The shared Memorize list was left (Exit or Escape).</summary>
+    public void LeaveSharedSpellList(int member, int firstVisible)
+    {
+        if (spellMenu is not { } menu)
+        {
+            return;
+        }
+        menu.Restore(member, firstVisible);
+        spellCommands = new HorizontalMenuSession(menu.CommandText);
+        spellCommands.Select(spellCommands.Options.Count - 1);
+        Activate();
+    }
+
+    /// <summary>The shared "spells OK?" list: Keep keeps the pending spells, leaving the list clears them.</summary>
+    public void AnswerSharedKeep(bool keep)
+    {
+        // The list itself was the shared menu's; the old list-then-prompt step is over.
+        LeavePendingList();
+        Selection = keep ? 0 : 1;
+        Activate();
+    }
+
     public IReadOnlyList<SpellMenuRow> MemorizeSpellRows =>
         spellRows;
     public SpellMenuEntry? SelectedMemorizeEntry =>

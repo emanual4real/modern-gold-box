@@ -1153,6 +1153,49 @@ public sealed class CampScreenSessionTests
             slot => slot?.Pending == true);
     }
 
+    // DKK camp.pas:433-482 (CA-7): the shared lists. Memorize's list says "Choose Spell:" and Memorize; choosing a spell on it
+    // memorizes it; the pending list says "spells OK? " and Keep, and leaving it without Keep clears the pending spells.
+    [Fact]
+    public void TheSharedMemorizeListChoosesAndKeeps()
+    {
+        var cleric = CreateCharacter(1, "Cleric", CharacterClass.Cleric);
+        cleric.Progression.SetClassLevel(0, 1);
+        cleric.Abilities[Ability.Wisdom] = new(10, 10);
+        cleric.SpellSlots.Set(0, 1, 2);
+        cleric.Spells.SetKnown(new(SpellKind.BlessCleric), true);
+        var screen = new CampScreenSession(new CampSession(new Party([cleric])), new FixedRandom());
+        cleric.Spells.SetMemorized(0, new(SpellKind.BlessCleric), pending: true);
+        screen.MoveSelection(2);
+        screen.Activate();
+        screen.MoveSelection(1);
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.MemorizePendingConfirm, screen.Mode);
+        var pending = screen.SharedSpells!;
+        Assert.Equal("spells OK? ", pending.Query);
+        Assert.Equal("Keep", pending.Word);
+        Assert.Equal(22, pending.BottomRow);
+
+        screen.AnswerSharedKeep(false);
+
+        Assert.Equal(CampScreenMode.Memorize, screen.Mode);
+        Assert.Null(cleric.Spells.Memorized[0]);
+        var choose = screen.SharedSpells!;
+        Assert.Equal("Choose Spell:", choose.Query);
+        Assert.Equal("Memorize", choose.Word);
+        Assert.Equal(15, choose.BottomRow);
+        var line = choose.Rows.ToList().FindIndex(row => !row.Heading);
+
+        screen.ChooseSharedSpell(line, 0);
+
+        Assert.Contains(cleric.Spells.Memorized, slot => slot?.Pending == true);
+        screen.LeaveSharedSpellList(line, 0);
+        Assert.Equal(CampScreenMode.MemorizeConfirm, screen.Mode);
+        screen.AnswerSharedKeep(true);
+        Assert.Equal(CampScreenMode.Magic, screen.Mode);
+        Assert.Contains(cleric.Spells.Memorized, slot => slot?.Pending == true);
+    }
+
     [Fact]
     public void MemorizeUsesTheNewGameRobeBonusWithoutALoadedWorld()
     {

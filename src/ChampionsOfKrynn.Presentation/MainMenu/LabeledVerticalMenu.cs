@@ -79,6 +79,16 @@ public sealed class LabeledVerticalMenu
     public IReadOnlyList<LabeledVerticalMenuMember> VisibleMembers =>
         members.Skip(FirstVisible).Take(Rows).ToArray();
 
+    /// <summary>
+    /// Takes the highlight and the page top from the shared vertical menu that showed this list, so the list the session builds next keeps
+    /// the position (camp.pas:483, menuIndex).
+    /// </summary>
+    public void Restore(int selection, int firstVisible)
+    {
+        Selection = Math.Clamp(selection, 0, members.Length - 1);
+        FirstVisible = Math.Clamp(firstVisible, 0, members.Length - 1);
+    }
+
     /// <summary>Line 676: Next when a later page exists.</summary>
     public bool HasNextPage => members.Length - Rows > FirstVisible;
 

@@ -791,7 +791,10 @@ public sealed class MonoGameCamp
         {
             // SpellMenu(1, 2) and SpellMenu(3, 3): MenuVertical's window,
             // 11 rows for Memorize (magic.pas:496-500), 18 for Scribe.
-            MonoGameMainMenu.DrawSpellList(screen, spellList);
+            if (!alter.IsShown)
+            {
+                MonoGameMainMenu.DrawSpellList(screen, spellList);
+            }
             if (session.Mode == CampScreenMode.Memorize)
             {
                 var slotRow = 18;
@@ -810,7 +813,7 @@ public sealed class MonoGameCamp
             // SpellMenu(5, 0) and SpellMenu(6, 0) (camp.pas:468, 505,
             // 536, 594): MenuVertical's window of 18 rows with paging,
             // which stays up under the Yes/No prompt.
-            if (session.PendingListWindow is { } pendingList)
+            if (!alter.IsShown && session.PendingListWindow is { } pendingList)
             {
                 MonoGameMainMenu.DrawSpellList(screen, pendingList);
             }
