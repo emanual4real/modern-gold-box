@@ -9,7 +9,7 @@ Compared with `tools/pascal_routine_compare.py viewchar`, then by reading `ViewC
 `CannotCarryItem`, `CanHeal`, `CanCure`, `PaladinLayOnHands` and `PaladinCureDisease` in both. Nothing was run. The other routines
 (`DisplayChar`, `PrintMoney`, `PrintCombatStats`, `PrintStat`, `CheckItemAvail`, `ToggleItemEffect`, `ToggleReadyItem`, `ItemTradeMenu`,
 `HalveItem`, `JoinItem`, `UseItem`, `SellItem`, `IdentifyItem`, `TradeTreasureMenu`, `SpellMenu`, `PickCharacter`) are 75 to 99 percent
-alike and still need a line-by-line pass before code moves.
+alike; the line-by-line pass on them is below ("Second pass").
 
 ## Where the games differ (read so far)
 
@@ -34,3 +34,38 @@ alike and still need a line-by-line pass before code moves.
 | VC-3 | Remember the last word on the sheet and item menus. | Yes, as DKK. | DKK behavior (user, 2026-12-24). Not built yet. |
 | VC-5 | Matching items stack past the 15-item limit. | Yes, as DKK. | DKK behavior (user, 2026-12-24). Not built yet. |
 | VC-7 | Keep CoK's "View Ready" (debug) and `ViewItemDetail` (V key)? DKK dropped both. | Keep them in CoK as a game override (they are CoK's features). | CoK keeps both as overrides (user, 2026-12-24). Not built yet. |
+
+## Second pass (2026-12-24)
+
+Every other routine was compared line by line after normalizing the renames. What is left is of two kinds.
+
+**Same screen flow, a different game rule or data.** These stay in each game's core and reach the shared screen through the character
+interface or a policy; none changes the screens:
+
+| Routine | CoK | DKK |
+| --- | --- | --- |
+| `DisplayChar` (CoK 137-212; DKK 129-210) | Levels add `classLevels2` (the dual-class levels) and show a dual class's older levels while they are below the current dual level (`ClassCal.CurrentDualClassLevel`). The robe order name list is `orderNames`. | Levels are `classLevels` only; shows `0` when no class has a level (`found`). The robe order list is `robeOrderNames`. |
+| `PrintMoney`, `TradeTreasureMenu`, `DropMoneyMenu` | Coin types 1 to 6. | Coin types 4 to 6. |
+| `PrintCombatStats` (232-290; 229-283) | Armor class is `acCur[0]`; movement is worked out here (Hasted doubles, Slowed halves). THAC0 is a Byte string. | Armor class is `armorClass`; movement comes from `RecalcMovement`. THAC0 is a LongInt string. |
+| `ToggleReadyItem` (613-677; 610-678) | Item 39 (robes): wrong robe order is error 4. Hoopak (`C_Item.HOOPAK`): not a Kender is error 5. Item 12 and 30 use slots 11 and 12. | Item 39: error **6, "Thief Level Too Low"** for a Thief of level 1 to 9, else 4. Item **67** (the Hoopak's number in this game): not a Kender is error 5. Items 30 and 12 as in CoK. |
+| `SellItem` (830-865; 832-864) | Stacks over 1 sell at `value div 2 * quantity div 20` because the test `(itemType <> 30) or (itemType <> 12)` is always true (a source defect); steel goes to the pool in `treasureMoney`. | `value div 2 * quantity` for any stack; the pool is `pooledMoney`. |
+| `IdentifyItem` (870-911; 869-904) | Pays 100 steel from the character's coins of every type (`CoinValueInSteel`, `SetCreatureCoinsInSteel`), else from the pool. | Pays 100 steel from steel only (`coins[4]`), then the pool's steel. |
+| `ToggleItemEffect` (576-611; 569-608) | Effect handler flags `overrideFlag`; ability recalc by index 0. | `handlerOverrideActive`; ability recalc by `C_Stat.STRENGTH`; effect names. Same cases. |
+| `HalveItem` (703-721; 705-727) | Allocates the new stack with `GetMem`. | Allocates from the game's slot pool, or `GetMem` in combat for a non-player character. | 
+
+None of these needs a decision for the screens. The `SellItem` stack price is a CoK **source defect** (`(a <> 30) or (a <> 12)`);
+it belongs to the shop slice, which compares `money.pas` and the shop screens, and is not changed here.
+
+**Same rules, one visible difference in the screen:**
+
+| # | Routine | CoK | DKK | Newer |
+| --- | --- | --- | --- | --- |
+| VC-10 | `ItemTradeMenu` (681-698; 682-701) | The "Trade with Whom?" list starts at the last trade target (`tempCr2`), which is nil the first time. | The list starts at the last target, or the current character when there is none. | DKK |
+| VC-11 | `SpellMenu` (1122-1150; 1144-1174) | Same menu. | Also sets the selected choice to the first word before building the list (`selectedChoice := 1`). | DKK (follows VC-3) |
+| VC-12 | `PickCharacter` (1193-1211; 1237-1260) | Redraws the whole party list after each key. | Redraws only the highlighted row. | Already shared: `menucore.md`, the Pick Character menu. |
+
+### Decisions (second pass)
+
+| # | Question | Default offered | Decision |
+| --- | --- | --- | --- |
+| VC-10 | Trade with Whom? opens on the current character when there is no earlier target, as DKK. | DKK | Open |
