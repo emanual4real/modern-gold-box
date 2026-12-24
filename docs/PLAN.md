@@ -201,6 +201,8 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
          (VC-10). Not yet checked by eye. CoK's debug-only "View Ready" and V item-detail key (CoK viewchar.pas:414-452, 481-484) are dropped, as DKK
          dropped them (user, 2026-12-24, VC-7). VC-5 (stacks past 15 items) is the shop's purchase only (DKK `mayStack`),
          so it waits for the shop slice. The item confirmations, the spell menu and the money menus are still CoK's own.
+   - [x] The item questions of CoK's party menu View Character ("Drop It?", "Is It a Deal?", "is it Okay to lose it?") are the shared Yes/No
+         (`YesNoPrompt`) once the message has been shown (2026-12-24): clicks work; not yet checked by eye. Camp and combat keep the text-grid prompt.
    - [x] The money screens of CoK's party menu View Character (Drop and Trade: `CoinListMenu` on the shared vertical menu, and the amount line
          "How much steel will you drop?" in light green with the typed digits in white, as money.pas:InputNumberMax (CoK 216-262)) (2026-12-24).
          This fixes the wrong-color defect the user noted (the whole line was one color); not yet checked by eye. The sheet in camp and combat

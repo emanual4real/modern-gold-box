@@ -1053,7 +1053,7 @@ public sealed class MonoGameMainMenu
         {
             pickShown = false;
         }
-        if (yesNoShown && (session.CharacterCreation is not null || session.Mode is not (StartupMenuMode.ConfirmDrop or
+        if (yesNoShown && !ItemConfirmationOnCanvas && (session.CharacterCreation is not null || session.Mode is not (StartupMenuMode.ConfirmDrop or
                 StartupMenuMode.ConfirmExit or StartupMenuMode.ConfirmCharacterSaveOverwrite or StartupMenuMode.ConfirmTraining)))
         {
             yesNoShown = false;
@@ -1140,22 +1140,31 @@ public sealed class MonoGameMainMenu
     /// Keeps the Yes/No prompt (menucore.pas:YesNoMenu) in step with the session while it asks a confirmation on the bottom line:
     /// drop, quit, overwrite a character file, train. False when it does not apply.
     /// </summary>
+    /// <summary>The question after an item action (Drop It? / Is It a Deal? / is it Okay to lose it?), once its message has been shown.</summary>
+    private bool ItemConfirmationOnCanvas =>
+        menuText is not null && !playDemoVisible && session.CharacterCreation is null && session.Mode == StartupMenuMode.ViewCharacter &&
+        session.CharacterView is { Mode: CharacterViewMode.Confirmation, SelectedItem: not null } && itemConfirmationText.Complete;
+
     private bool SyncYesNo()
     {
-        if (menuText is null || playDemoVisible || session.CharacterCreation is not null ||
+        var itemQuestion = ItemConfirmationOnCanvas;
+        if (!itemQuestion && (menuText is null || playDemoVisible || session.CharacterCreation is not null ||
             session.Mode is not (StartupMenuMode.ConfirmDrop or StartupMenuMode.ConfirmExit or
-                StartupMenuMode.ConfirmCharacterSaveOverwrite or StartupMenuMode.ConfirmTraining))
+                StartupMenuMode.ConfirmCharacterSaveOverwrite or StartupMenuMode.ConfirmTraining)))
         {
             yesNoShown = false;
             return false;
         }
-        var question = session.Mode == StartupMenuMode.ConfirmTraining
-            ? "Do you wish to train? "
-            : session.MainMenuConfirmationPrompt;
-        yesNoPrompt ??= new YesNoPrompt(menuText);
+        var question = itemQuestion
+            ? session.CharacterView!.ConfirmationPrompt
+            : session.Mode == StartupMenuMode.ConfirmTraining
+                ? "Do you wish to train? "
+                : session.MainMenuConfirmationPrompt;
+        yesNoPrompt ??= new YesNoPrompt(menuText!);
         if (!yesNoShown || !yesNoPrompt.IsOpen || yesNoPrompt.Query != question)
         {
-            yesNoPrompt.Open(menuCanvas, question, Math.Clamp(session.Selection, 0, 1));
+            var current = itemQuestion ? session.CharacterView!.Selection : session.Selection;
+            yesNoPrompt.Open(menuCanvas, question, Math.Clamp(current, 0, 1));
         }
         yesNoShown = true;
         return true;
@@ -1182,7 +1191,15 @@ public sealed class MonoGameMainMenu
         if (answer is { } yes)
         {
             // Activate reads Selection: 0 is Yes, 1 is No.
-            session.MoveSelection((yes ? 0 : 1) - session.Selection);
+            if (ItemConfirmationOnCanvas)
+            {
+                var view = session.CharacterView!;
+                view.MoveSelection((yes ? 0 : 1) - view.Selection);
+            }
+            else
+            {
+                session.MoveSelection((yes ? 0 : 1) - session.Selection);
+            }
             session.Activate();
         }
     }
@@ -2108,7 +2125,8 @@ public sealed class MonoGameMainMenu
             session.Party,
             itemConfirmationText,
             baseItems,
-            session.TopJunctions);
+            session.TopJunctions,
+            promptOnCanvas: ItemConfirmationOnCanvas && yesNoShown);
     }
 
     internal static void DrawCharacterView(
@@ -2120,7 +2138,8 @@ public sealed class MonoGameMainMenu
         TextRevealState confirmationText,
         BaseItemCatalog? baseItems = null,
         (int First, int Second, int Third) topJunctions =
-            default)
+            default,
+        bool promptOnCanvas = false)
     {
         if (view.Mode == CharacterViewMode.Sheet)
         {
@@ -2231,7 +2250,8 @@ public sealed class MonoGameMainMenu
                 DrawItemConfirmation(
                     screen,
                     view,
-                    confirmationText);
+                    confirmationText,
+                    promptOnCanvas);
                 return;
             }
             DrawHorizontalOptions(
@@ -2702,7 +2722,8 @@ public sealed class MonoGameMainMenu
     private static void DrawItemConfirmation(
         MonoGameTextScreen screen,
         CharacterViewSession view,
-        TextRevealState confirmationText)
+        TextRevealState confirmationText,
+        bool promptOnCanvas = false)
     {
         var message = confirmationText.VisibleText;
         if (view.ConfirmsLostScribing)
@@ -2713,7 +2734,7 @@ public sealed class MonoGameMainMenu
         {
             DrawConfirmationMessage(screen, message);
         }
-        if (confirmationText.Complete)
+        if (confirmationText.Complete && !promptOnCanvas)
         {
             screen.Write(
                 0,
