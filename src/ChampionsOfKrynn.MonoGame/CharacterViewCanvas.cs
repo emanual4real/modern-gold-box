@@ -29,6 +29,9 @@ internal sealed class CharacterViewCanvas(
     private CoinListMenu? coinMenu;
     private YesNoPrompt? questionPrompt;
     private bool viewMenuShown;
+    // True while the view has been in the sheet's own mode since the last frame; the coin menu and the amount prompt write over
+    // the bottom line while the sheet stays up, so on the way back the menu must be drawn again.
+    private bool sheetModeSeen;
     private bool itemMenuShown;
     private bool coinMenuShown;
     private bool questionShown;
@@ -58,6 +61,10 @@ internal sealed class CharacterViewCanvas(
     /// <summary>Turns off a menu the moment the view leaves its mode.</summary>
     public void Forget()
     {
+        if (View?.Mode != CharacterViewMode.Sheet)
+        {
+            sheetModeSeen = false;
+        }
         if (coinMenuShown && !CoinsOn)
         {
             coinMenuShown = false;
@@ -115,10 +122,11 @@ internal sealed class CharacterViewCanvas(
         {
             viewMenu ??= new ViewCharacterMenu(text!);
             var offer = view.SheetOffer;
-            if (!viewMenuShown || !viewMenu.IsOpen || viewMenu.Offer != offer)
+            if (!viewMenuShown || !viewMenu.IsOpen || viewMenu.Offer != offer || !sheetModeSeen)
             {
                 viewMenu.Open(canvas, offer);
             }
+            sheetModeSeen = true;
             viewMenuShown = true;
             return true;
         }
