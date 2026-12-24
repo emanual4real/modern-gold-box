@@ -135,8 +135,17 @@ public sealed class DeathKnightsCharacter(
     ushort Encumbrance,
     byte ItemCount,
     IReadOnlyList<Item> Items,
-    IReadOnlyList<Effect> Effects) : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Core.Magic.ICasterLevelSubject
+    IReadOnlyList<Effect> Effects) : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Core.Magic.ICasterLevelSubject, ModernGoldBox.Core.Characters.IPartyMember
 {
+    // IPartyMember, as charhlp.pas:DisplayCreatureName (1040-1053), PrintArmorClass and PrintHitPoints read the record.
+    string ModernGoldBox.Core.Characters.IPartyMember.Name => Identity.Name;
+    bool ModernGoldBox.Core.Characters.IPartyMember.InPlay => Enabled;
+    bool ModernGoldBox.Core.Characters.IPartyMember.ReadyToTrain => Progression.LevelUpReady != 0;
+    bool ModernGoldBox.Core.Characters.IPartyMember.IsOpponent => Combat.Side == 1;
+    int ModernGoldBox.Core.Characters.IPartyMember.CurrentHitPoints => HitPoints.Current;
+    int ModernGoldBox.Core.Characters.IPartyMember.MaximumHitPoints => HitPoints.Maximum;
+    int ModernGoldBox.Core.Characters.IPartyMember.ArmorClass => Combat.FrontArmorClass;
+
     public Identity Identity { get; set; } = Identity;
     public CreatureStatus Status { get; set; } = Status;
     public bool Enabled { get; set; } = Enabled;

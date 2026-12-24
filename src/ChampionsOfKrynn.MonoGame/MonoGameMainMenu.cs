@@ -12,6 +12,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 
@@ -38,6 +39,7 @@ public sealed class MonoGameMainMenu
     private bool pickShown;
     private YesNoPrompt? yesNoPrompt;
     private bool yesNoShown;
+    private PartyRosterPanel? rosterPanel;
     private WordsPrompt? wordsPrompt;
     private bool wordsShown;
     private StartupMenuList? mainList;
@@ -217,6 +219,7 @@ public sealed class MonoGameMainMenu
                 ? [true]
                 : []);
         UpdateMenuToast(gameTime.ElapsedGameTime.TotalSeconds);
+        ForgetStaleSharedMenus();
         if (session.RunPendingWork())
         {
             // saveload.pas:656-657 and 791-792: the Loading or Saving
@@ -708,6 +711,21 @@ public sealed class MonoGameMainMenu
     {
         get
         {
+            ForgetStaleSharedMenus();
+            var regions = SharedMenuRegionsWithoutRoster;
+            if (!RosterOnCanvas)
+            {
+                return regions;
+            }
+            var count = session.Party.Members.Count;
+            return [(CanvasText.CellSize, 2 * CanvasText.CellSize, 38 * CanvasText.CellSize, (count + 3) * CanvasText.CellSize), .. regions];
+        }
+    }
+
+    private IReadOnlyList<(int X, int Y, int Width, int Height)> SharedMenuRegionsWithoutRoster
+    {
+        get
+        {
             var cell = CanvasText.CellSize;
             if (playDemoVisible && playDemoMenu is not null)
             {
@@ -731,6 +749,57 @@ public sealed class MonoGameMainMenu
                 return menuToast.IsShowing ? [] : [(0, 24 * cell, menuCanvas.Width, cell)];
             }
             return [];
+        }
+    }
+
+    /// <summary>The party list of the party menu is the shared panel's (charhlp.pas:DisplayParty), drawn in the canvas.</summary>
+    private bool RosterOnCanvas =>
+        menuText is not null && !playDemoVisible && session.CharacterCreation is null && session.Party.Members.Count > 0 &&
+        session.Mode is StartupMenuMode.MainMenu or StartupMenuMode.ChoosePartyMember or StartupMenuMode.ConfirmDrop or
+            StartupMenuMode.ConfirmExit or StartupMenuMode.ConfirmCharacterSaveOverwrite or StartupMenuMode.EnterCharacterSaveName;
+
+    private void DrawRosterOnCanvas()
+    {
+        MonoGamePresentationHelpers.RecalculatePartyEquipment(session.Party, baseItems);
+        rosterPanel ??= new PartyRosterPanel(menuText!);
+        // DisplayParty clears only the member rows; the header rows (2 and 3) are cleared by the frame redraw in the source and in DKK.
+        // This canvas is not redrawn, so what the Add list left there is cleared here.
+        CanvasText.ClearRect(menuCanvas, 1, 2, 38, 3);
+        var members = session.Party.Members.Select(member => (IPartyMember)new PartyMemberView(member)).ToArray();
+        var highlight = session.Party.Current is { } current ? session.Party.Members.ToList().IndexOf(current) : -1;
+        rosterPanel.DisplayParty(menuCanvas, members, highlight, InterfaceState.MainMenu, false);
+    }
+
+    /// <summary>
+    /// A shared menu stops showing the moment the session leaves its mode, not at the next update (a choice that returns to the party
+    /// menu changes the mode inside an update, and an early return or a notice can keep the next sync away), so what the canvas still
+    /// holds of it never shows over the screen that follows.
+    /// </summary>
+    private void ForgetStaleSharedMenus()
+    {
+        var expected = session.Mode switch
+        {
+            StartupMenuMode.MainMenu => StartupMenuList.MainMenu,
+            StartupMenuMode.ChooseSavedCharacter => StartupMenuList.AddCharacter,
+            _ => null,
+        };
+        if (mainListShown && (expected is null || !ReferenceEquals(expected, mainListLayout) || session.CharacterCreation is not null))
+        {
+            mainListShown = false;
+        }
+        if (pickShown && (session.Mode != StartupMenuMode.ChoosePartyMember || session.CharacterCreation is not null))
+        {
+            pickShown = false;
+        }
+        if (yesNoShown && (session.CharacterCreation is not null || session.Mode is not (StartupMenuMode.ConfirmDrop or
+                StartupMenuMode.ConfirmExit or StartupMenuMode.ConfirmCharacterSaveOverwrite or StartupMenuMode.ConfirmTraining)))
+        {
+            yesNoShown = false;
+        }
+        if (wordsShown && (session.CharacterCreation is not null || session.Mode is not (StartupMenuMode.ChoosePartySave or
+                StartupMenuMode.ChoosePartySaveSlot or StartupMenuMode.ConfirmKnightPromotion)))
+        {
+            wordsShown = false;
         }
     }
 
@@ -1114,7 +1183,11 @@ public sealed class MonoGameMainMenu
 
     private void DrawMainMenu(MonoGameTextScreen screen)
     {
-        if (session.Party.Members.Count > 0)
+        if (RosterOnCanvas)
+        {
+            DrawRosterOnCanvas();
+        }
+        else if (session.Party.Members.Count > 0)
         {
             DrawPartyRoster(screen);
         }

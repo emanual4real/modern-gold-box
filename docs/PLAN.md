@@ -173,6 +173,12 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
          checked by eye.
    - [x] CoK's party save slot line ("Save Which Game: A B C ..." / "Load Which Game:") and the Knight promotion words (`WordsPrompt`) are the
          shared horizontal menu (2026-12-24): letters, Left/Right, clicks on a word; Escape cancels. Not yet checked by eye.
+   - [x] Shared party list (2026-12-24): `IPartyMember` (`ModernGoldBox.Core.Characters`) is what a party list reads of a character;
+         `PartyRosterPanel` (`ModernGoldBox.Presentation`: DisplayParty, DisplayRoster, name color, AC, hit points, bottom line, message window)
+         is DKK's `PartyPanel` without its DKK-only miscellaneous-info line. DKK's character implements the interface; CoK uses
+         `PartyMemberView`. CoK's party menu roster is drawn by it in the canvas. Differences from CoK's old roster: DKK's column shifts (an
+         armor class of -100 or below ends one column left, as the source does). Not yet checked by eye. CoK's camp, exploration, shop,
+         post-combat and trade-target rosters still use the text grid (camp slice).
    - [ ] Still on the text grid and the old `HorizontalMenuSession`/`VerticalMenuSession`/`LabeledVerticalMenu`: character creation
          (`CharacterCreationSession`, `CharacterAppearanceSession`), the character view and modify screens (`CharacterViewSession`), and the
          level-up spell menu (`LevelUpSpellMenuSession`). They are screens of their own (sheet, portrait, spell list), so each needs its own
