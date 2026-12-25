@@ -196,7 +196,7 @@ public sealed class SpellCasterTests
     }
 
     [Fact]
-    public void CharmMonstersCarriesTheCastersSideInStrengthButItsLastTargetIsUnaffected()
+    public void CharmMonstersCarriesTheCastersSideInStrengthToItsLastTargetToo()
     {
         var first = ResistanceEffectTests.Creature(1, 9);
         var last = ResistanceEffectTests.Creature(1, 10);
@@ -208,7 +208,25 @@ public sealed class SpellCasterTests
 
         var effect = SpellTable.Get(81)!.Value.EffectId;
         Assert.Equal(6, Assert.Single(first.Character.Effects, e => e.Id == effect).Strength); // side 0: 6 + 0
-        Assert.False(Has(last, effect)); // SOURCE DEFECT: result 1 and predicate 1 read as a made save
+        Assert.True(Has(last, effect)); // DECIDED (user, 2026-12-25): the forced save of magic.pas:1264-1268 is fixed
+    }
+
+    [Fact]
+    public void ThePickPastTheBudgetIsUnaffected()
+    {
+        // DECIDED (user, 2026-12-25): magic.pas:1264-1268 applies only to the pick that passed the budget.
+        var first = ResistanceEffectTests.Creature(1, 9);
+        var last = ResistanceEffectTests.Creature(1, 10);
+        var (caster, engine, _) = Setup(Fail, true, first, last);
+        engine.State.CurrentSpellIndex = 81;
+        engine.State.SpellTargets.AddRange([first, last]);
+        engine.State.OverBudgetPick = last;
+
+        caster.ApplyEffectToTargets(0);
+
+        var effect = SpellTable.Get(81)!.Value.EffectId;
+        Assert.True(Has(first, effect));
+        Assert.False(Has(last, effect));
     }
 
     [Fact]

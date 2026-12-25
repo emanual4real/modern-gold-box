@@ -49,15 +49,15 @@ public sealed class CharmMonstersSpellTests
     }
 
     [Fact]
-    public void TheLastPickIsForcedToSaveAndTheOthersAreCharmedToThePartySide()
+    public void FailedSavesAreCharmedToThePartySide()
     {
         var first = Target(2, "Orc", CombatSide.Enemy, hostile: 1);
         var last = Target(3, "Goblin", CombatSide.Enemy, hostile: 1);
         var (session, caster) = CreateEncounter([first, last], level: 3);
         first.Target = caster;
-        // magic.pas:1155-1157: the last listed target rolls no save; only
-        // the first rolls.
-        var random = new SequenceRandom(Fails);
+        // DECIDED (user, 2026-12-25): the last listed target rolls too
+        // (magic.pas:1155-1157 is fixed); it is first, and saves.
+        var random = new SequenceRandom(Saves, Fails);
 
         var result = Dispatch(session, caster, random, first, last);
 
@@ -85,18 +85,19 @@ public sealed class CharmMonstersSpellTests
     }
 
     [Fact]
-    public void ASinglePickIsAlwaysUnaffected()
+    public void ASinglePickCanBeCharmed()
     {
-        // SOURCE DEFECT: the forced save also takes a lone pick.
+        // DECIDED (user, 2026-12-25): the forced save no longer takes a lone
+        // pick.
         var target = Target(2, "Orc", CombatSide.Enemy, hostile: 1);
         var (session, caster) = CreateEncounter([target]);
-        var random = new SequenceRandom();
+        var random = new SequenceRandom(Fails);
 
         var result = Dispatch(session, caster, random, target);
 
-        Assert.False(target.Character.HasEffect(KnownEffectIds.Charm));
-        Assert.Equal(CombatSide.Enemy, target.Side);
-        Assert.Equal(["Orc is Unaffected"], TargetMessages(result));
+        Assert.True(target.Character.HasEffect(KnownEffectIds.Charm));
+        Assert.Equal(CombatSide.Player, target.Side);
+        Assert.Equal(["Orc is charmed"], TargetMessages(result));
         random.AssertExhausted();
     }
 
@@ -106,7 +107,7 @@ public sealed class CharmMonstersSpellTests
         var first = Target(2, "Orc", CombatSide.Enemy, hostile: 1);
         var last = Target(3, "Goblin", CombatSide.Enemy, hostile: 1);
         var (session, caster) = CreateEncounter([first, last]);
-        var random = new SequenceRandom(Saves);
+        var random = new SequenceRandom(Saves, Saves);
 
         var result = Dispatch(session, caster, random, first, last);
 
@@ -129,7 +130,7 @@ public sealed class CharmMonstersSpellTests
             [member, other],
             level: 5,
             casterSide: CombatSide.Enemy);
-        var random = new SequenceRandom(Fails);
+        var random = new SequenceRandom(Fails, Fails);
 
         Dispatch(session, caster, random, member, other);
 
@@ -160,7 +161,7 @@ public sealed class CharmMonstersSpellTests
         first.Character.AddEffect(new(KnownEffectIds.Charm, 0, 1 + 0x20 + 0x40, 0));
         var last = Target(3, "Goblin", CombatSide.Enemy, hostile: 1);
         var (session, caster) = CreateEncounter([first, last], level: 2);
-        var random = new SequenceRandom(Fails);
+        var random = new SequenceRandom(Saves, Fails);
 
         Dispatch(session, caster, random, first, last);
 
@@ -183,7 +184,7 @@ public sealed class CharmMonstersSpellTests
         var second = Target(3, "Kobold", CombatSide.Enemy, hostile: 1);
         var last = Target(4, "Goblin", CombatSide.Enemy, hostile: 1);
         var (session, caster) = CreateEncounter([first, second, last]);
-        var random = new SequenceRandom(Fails, Fails);
+        var random = new SequenceRandom(Saves, Fails, Fails);
 
         Dispatch(session, caster, random, first, second, last);
 

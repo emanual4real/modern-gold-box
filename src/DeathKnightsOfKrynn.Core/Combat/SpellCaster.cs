@@ -134,14 +134,11 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
     }
 
     /// <summary>
-    /// magic.pas:ApplyEffectToTargets (427-, 1245-): gives each target, last to first, the spell's effect unless it saves: Faerie Fire
-    /// and Charm Monsters take their last target without a roll, a monster always saves against Hold Person, and Charm Monsters
+    /// magic.pas:ApplyEffectToTargets (427-, 1245-): gives each target, last to first, the spell's effect unless it saves: a
+    /// pick past the selection budget is unaffected, a monster always saves against Hold Person, and Charm Monsters
     /// records the caster's side in bit 7 of the strength.
     /// </summary>
     /// <param name="saveModifier">Bonus to the targets' saves.</param>
-    // SOURCE DEFECT: magic.pas:1253-1257 give Faerie Fire's and Charm Monsters' last target `result` 1 and `predicate` 1, which
-    // AddEffectWithMessage reads as "saved" and "a save negates" (fxengine.pas:1065-1085), so that target is unaffected; the header
-    // (magic.pas:429-431) says it never saves. Ported as written.
     // magic.pas:1033-1062: the bolt to the aimed cell, then the burst of an area spell. The caster keeps the pose of the cast.
     // PORT DEFECT: magic.pas:1033-1034 (and 1262-1264) show the bolt before the spell's rules run; it is shown after the turn.
     private void ShowBolt(byte spellId)
@@ -169,9 +166,12 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
                 continue;
             }
 
+            // DECIDED (user, 2026-12-25): the source gives the last target of Faerie Fire and Charm Monsters a made, negating save
+            // (magic.pas:1264-1268, DKK) however the picks ended. That is meant for the pick that passed the selection budget, so
+            // only that one gets it.
             bool result;
             byte predicate;
-            if ((spell == FaerieFire || spell == CharmMonsters) && index == count)
+            if ((spell == FaerieFire || spell == CharmMonsters) && ReferenceEquals(target, State.OverBudgetPick))
             {
                 result = true;
                 predicate = 1;

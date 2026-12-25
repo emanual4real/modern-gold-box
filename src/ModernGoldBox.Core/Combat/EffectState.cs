@@ -34,6 +34,9 @@ public sealed class EffectState<TCreature>
     /// <summary>GDVars.spellTargetState.targets: the creatures the spell being cast is aimed at.</summary>
     public List<TCreature?> SpellTargets { get; } = [];
 
+    /// <summary>The pick that took a weighted target selection past its budget; the spell does not affect it. Null when none did.</summary>
+    public TCreature? OverBudgetPick { get; set; }
+
     /// <summary>GDVars.targetX: the column of the cell a spell or attack is aimed at.</summary>
     public int TargetX { get; set; }
 

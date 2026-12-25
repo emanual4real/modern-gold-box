@@ -104,6 +104,7 @@ public sealed class CombatSpellActions(
         var targeting = (SpellTable.Get(spellId) ?? default).Targeting;
         var outcome = true;
         state.SpellTargets.Clear();
+        state.OverBudgetPick = null;
         state.AreaSpellActive = 0;
         state.TargetX = unchecked((byte)current.X);
         state.TargetY = unchecked((byte)current.Y);
@@ -188,6 +189,7 @@ public sealed class CombatSpellActions(
 
                     if (state.SpellTargets.Count > 1 && cost > threshold)
                     {
+                        state.OverBudgetPick = target;
                         done = true;
                     }
                 }

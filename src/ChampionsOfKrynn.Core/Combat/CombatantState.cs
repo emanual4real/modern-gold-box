@@ -55,6 +55,12 @@ public sealed class CombatantState : CombatCreature, IKrynnEffectSubject
     public SpellCastSource? QueuedSpellSource { get; set; }
 
     /// <summary>
+    /// The weighted pick that took the caster's last target selection past its budget (cbtacts.pas:1170-1171); the spell does not
+    /// affect it. Null when no pick did.
+    /// </summary>
+    public CombatantState? OverBudgetPick { get; set; }
+
+    /// <summary>
     /// Where the effect handlers print their creature messages
     /// (charhlp.pas PrintCreatureMessage); the owning
     /// <see cref="CombatSession"/> sets it so static handler ports need no

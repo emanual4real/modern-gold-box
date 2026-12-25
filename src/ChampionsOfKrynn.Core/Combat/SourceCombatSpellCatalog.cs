@@ -553,12 +553,9 @@ public static class SourceCombatSpellCatalog
     /// (magic.pas:1166), so EffCharm's removal branch never runs and the
     /// creature's side and NPC value are not restored when the charm is
     /// removed.
-    /// SOURCE DEFECT: the forced save of the last listed target
-    /// (magic.pas:1155-1157) drops the pick that took the total over the
-    /// 2d4 budget (cbtacts.pas:1170-1171), but it drops the last pick
-    /// however the picks ended: a single pick, or picks ended by leaving
-    /// the aim menu or by running out of creatures, lose their last
-    /// target too, so a one-target Charm Monsters always fails. Kept.
+    /// DECIDED (user, 2026-12-25): the source's forced save of the last listed
+    /// target (magic.pas:1155-1157) applies only to a pick that passed the
+    /// budget (cbtacts.pas:1170-1171).
     /// </remarks>
     private static CombatSpellProfile CharmMonstersProfile() =>
         new(

@@ -665,9 +665,9 @@ Spell 79. Ranger, level 1. Combat only.
 - saving throw: negates
 - casting time: 3 initiative steps
 
-Faerie Fire: the targets are Magically Highlighted: their armor class is 2 worse, front and rear. The **last creature you pick is never affected**, so casting it on a single creature does nothing.
+Faerie Fire: the targets are Magically Highlighted: their armor class is 2 worse, front and rear. Each creature picked, the last one too, saves or is highlighted. A pick that takes the total past the limit is not affected. (The original games never affect the last creature picked, even within the limit; that is fixed here.)
 
-What you see: "**is highlighted**" for each target that fails its save, and "**is unaffected**" for the others, the last one always included.
+What you see: "**is highlighted**" for each target that fails its save, and "**is unaffected**" for the others.
 
 ### Invisibility to Animals
 
@@ -1137,7 +1137,7 @@ Spell 81. Mage, level 4. Combat only.
 - saving throw: negates
 - casting time: 4 initiative steps
 
-Charm Monsters: every target is charmed (the last never saves), and the charm effect takes hold at once. See *Charm Person*.
+Charm Monsters: each target that fails its save is charmed, and the charm effect takes hold at once. See *Charm Person*. A pick that takes the total past the limit is not affected. (The original games never affect the last creature picked, even within the limit; that is fixed here.)
 
 ### Confusion
 

@@ -68,10 +68,9 @@ public sealed class CombatSpellEffectApplicationServiceTests
     }
 
     [Fact]
-    public void FirstReverseTargetAlwaysSavesAgainstSpells79And81()
+    public void TheLastPickOfSpells79And81CanBeAffected()
     {
-        // magic.pas:1155-1158 forces the last-listed target to save before
-        // reversing through the list.
+        // DECIDED (user, 2026-12-25): the forced save of magic.pas:1155-1158 is only for a pick past the budget.
         var caster = Combatant(1, Race.Human, CombatSide.Player);
         var first = Combatant(2);
         var last = Combatant(3);
@@ -80,10 +79,31 @@ public sealed class CombatSpellEffectApplicationServiceTests
             new FixedRandom(1),
             Session(caster, first, last)).Apply(caster, new(SpellKind.FaerieFire), [first, last]);
 
-        Assert.True(result[0].Saved);
-        Assert.False(result[0].Applied);
-        Assert.False(result[1].Saved);
-        Assert.True(result[1].Applied);
+        Assert.All(result, application => Assert.True(application.Applied));
+        var charmed = new CombatSpellEffectApplicationService(
+            new FixedRandom(1),
+            Session(caster, first, last)).Apply(caster, new(SpellKind.CharmMonsters), [first, last]);
+        Assert.All(charmed, application => Assert.True(application.Applied));
+    }
+
+    [Fact]
+    public void APickPastTheBudgetIsUnaffected()
+    {
+        // cbtacts.pas:1170-1171 with magic.pas:1155-1158. Level 1 buys one size-1 creature; the second pick passes it.
+        var caster = Combatant(1, Race.Human, CombatSide.Player);
+        var first = Combatant(2);
+        var second = Combatant(3);
+        var session = Session(caster, first, second);
+        var selection = CombatSpellTargetSelection.Begin(
+            KnownSpellDefinitions.Find(new(SpellKind.FaerieFire))!, caster, computer: false, new FixedRandom(1), casterLevel: 1);
+        selection.Offer(first);
+        selection.Offer(second);
+
+        var result = new CombatSpellEffectApplicationService(new FixedRandom(1), session)
+            .Apply(caster, new(SpellKind.FaerieFire), selection.Targets);
+
+        Assert.False(Assert.Single(result, application => application.Target == second).Applied);
+        Assert.True(Assert.Single(result, application => application.Target == first).Applied);
     }
 
     [Theory]

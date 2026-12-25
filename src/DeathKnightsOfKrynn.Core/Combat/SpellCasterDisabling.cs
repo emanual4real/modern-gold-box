@@ -108,7 +108,7 @@ public sealed partial class SpellCaster
         RunHandlerIfAffected(target, Charm);
     }
 
-    /// <summary>magic.pas:SpellCharmMonsters: gives every target the charm effect (the last never saves, see ApplyEffectToTargets) and runs its handler.</summary>
+    /// <summary>magic.pas:SpellCharmMonsters: gives each target that fails its save the charm effect and runs its handler.</summary>
     // SOURCE DEFECT (C# requirement): magic.pas:2330-2339 look for the effect on targets that may be nil (a dropped target); those are skipped.
     public void SpellCharmMonsters()
     {
@@ -361,7 +361,7 @@ public sealed partial class SpellCaster
         }
     }
 
-    /// <summary>magic.pas:SpellFaerieFire: the spell's effect on the targets, the last without a save.</summary>
+    /// <summary>magic.pas:SpellFaerieFire: the spell's effect on the targets that fail their save.</summary>
     public void SpellFaerieFire() => ApplyEffectToTargets(0, CombatMessageText.Highlighted);
 
     /// <summary>magic.pas:SpellEntangle: outside a dungeon only, each target is entangled unless it saves.</summary>

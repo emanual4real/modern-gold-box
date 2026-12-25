@@ -114,6 +114,7 @@ public sealed class CombatSpellTargetSelection
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(random);
+        caster.OverBudgetPick = null;
         if (!UsesPicks(definition))
         {
             throw new ArgumentException(
@@ -181,6 +182,7 @@ public sealed class CombatSpellTargetSelection
             if (picks.Count > 1 && total > limit)
             {
                 stop = true;
+                caster.OverBudgetPick = pick;
             }
             result = CombatSpellPickResult.Added;
         }

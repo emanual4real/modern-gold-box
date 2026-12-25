@@ -94,8 +94,8 @@ public sealed class SpellDisablingTests
 
         caster.SpellFaerieFire();
 
-        // The last target never saves, and a target that "saves" with a negating effect is unaffected (magic.pas:1269-1272, 1072).
-        Assert.Equal(["is unaffected", "is highlighted"], ((CombatCueLog)engine.Messages).Cues.Select(cue => cue.Text));
+        // DECIDED (user, 2026-12-25): the source's forced save of the last target (magic.pas:1264-1268) is a bug, fixed.
+        Assert.Equal(["is highlighted", "is highlighted"], ((CombatCueLog)engine.Messages).Cues.Select(cue => cue.Text));
     }
 
     [Fact]

@@ -85,7 +85,8 @@ The problems are described in
       `CampCastCommandTests`, `SpellCureWoundsTests`.
 - [x] Decided 2026-12-25: 79 Faerie Fire (combat) and 80 Invisibility to
       Animals (camp and combat) run DKK's handlers and add DQK's effects, in
-      CoK and DKK. The last Faerie Fire pick is never affected (source).
+      CoK and DKK. Source bug fixed (user, 2026-12-25): the last Faerie Fire pick
+      is unaffected only when it passed the caster-level budget.
 - [x] No-op profile for 79 Faerie Fire.
 - [x] Move the mapping rows above from Partial once combat can cast them.
       2026-12-14: Implemented (not Verified; no runtime comparison).
@@ -744,10 +745,10 @@ with "is charmed" and the new profile flag `RunsCharmHandler`.
   sends every charmed creature to the party side. Done 2026-12-25.
 - SOURCE DEFECT, kept: onRemove 0, so removing the charm never restores
   side or NPC value.
-- SOURCE DEFECT, kept: the forced save is meant to drop the pick that took
-  the total over the budget (cbtacts.pas:1170-1171). It drops the last
-  pick however the picks ended, so a one-target Charm Monsters always
-  fails.
+- Source bug fixed (user, 2026-12-25): the forced save was meant to drop the
+  pick that took the total over the budget (cbtacts.pas:1170-1171), but it
+  dropped the last pick however the picks ended. It now drops only a pick past
+  the budget, for Faerie Fire too.
 
 Tests: `CharmMonstersSpellTests`. The step 0 AI cast test that used Charm
 Monsters as the example spell without a profile used Confusion (82),

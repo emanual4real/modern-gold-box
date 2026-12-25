@@ -80,9 +80,10 @@ public sealed class CombatSpellEffectApplicationService
                 presentationEvents.Add(bolt);
                 session.RecordEvent(new CombatSpellPresentationEvent(bolt));
             }
-            var forcedSave =
-                spell.ChampionsNumber is 79 or 81 &&
-                index == targets.Count - 1;
+            // DECIDED (user, 2026-12-25): the source forces the last-listed target of spells 79 and 81 to save and be unaffected
+            // (magic.pas:1155-1159) however the picks ended. That is meant for the pick that passed the selection budget
+            // (cbtacts.pas:1170-1171), so only that one is forced; any other last pick saves like the rest.
+            var forcedSave = spell.ChampionsNumber is 79 or 81 && ReferenceEquals(target, caster.OverBudgetPick);
             var saved = forcedSave ||
                 session.EffectsFor(random).RollSave(target, definition.SaveType, saveModifier, caster).Saved;
             // magic.pas:1160-1162: the target's race, before any
@@ -93,8 +94,6 @@ public sealed class CombatSpellEffectApplicationService
                 saved = true;
             }
 
-            // magic.pas:1155-1159: the forced save of spells 79 and 81
-            // always negates; otherwise spellTbl's saveEffect decides.
             var saveNegates = forcedSave || definition.SaveEffect != 0;
             // magic.pas:1163-1166: CalcSpellDuration is an argument of
             // AddEffectWithMessage, so it is drawn before condition 9.
@@ -120,6 +119,7 @@ public sealed class CombatSpellEffectApplicationService
                 callHandlerOnAdd,
                 presentationEvents, usedItem: usedItem));
         }
+        caster.OverBudgetPick = null;
 
         return applications;
     }

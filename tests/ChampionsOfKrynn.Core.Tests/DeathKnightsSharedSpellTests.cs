@@ -81,10 +81,9 @@ public sealed class DeathKnightsSharedSpellTests
     }
 
     [Fact]
-    public void FaerieFireNeverHighlightsTheLastPick()
+    public void FaerieFireHighlightsTheLastPickToo()
     {
-        // DKK magic.pas:2320-2323 and 1264-1268: the last pick counts as saved, and the save negates. The effect is DQK's
-        // (DECIDED, user, 2026-12-25).
+        // DECIDED (user, 2026-12-25): the forced save of DKK magic.pas:1264-1268 is a source bug, and the effect is DQK's.
         var (session, caster, target) = CreateEncounter();
 
         new CombatSpellEffectDispatcher(
@@ -103,7 +102,7 @@ public sealed class DeathKnightsSharedSpellTests
 
         var highlighted = new EffectId(EffectKind.Highlighted);
         Assert.Contains(target.Character.Effects, effect => effect.Id == highlighted);
-        Assert.DoesNotContain(caster.Character.Effects, effect => effect.Id == highlighted);
+        Assert.Contains(caster.Character.Effects, effect => effect.Id == highlighted);
     }
 
     [Fact]
