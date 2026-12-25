@@ -135,7 +135,7 @@ public sealed class DeathKnightsCharacter(
     ushort Encumbrance,
     byte ItemCount,
     IReadOnlyList<Item> Items,
-    IReadOnlyList<Effect> Effects) : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Core.Magic.ICasterLevelSubject, ModernGoldBox.Core.Characters.IPartyMember, ModernGoldBox.Core.Combat.ICombatCharacter
+    IReadOnlyList<Effect> Effects) : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Core.Combat.ILeadershipSubject, ModernGoldBox.Core.Characters.IPartyMember, ModernGoldBox.Core.Combat.ICombatCharacter
 {
     // ICombatCharacter: what shared combat rules read (combat.pas side, enabled and hit points).
     string ModernGoldBox.Core.Combat.ICombatCharacter.Name => Identity.Name;
@@ -196,6 +196,18 @@ public sealed class DeathKnightsCharacter(
     int Krynn.Core.Magic.ICasterLevelSubject.ClassLevel(int classId) => Progression.ClassLevels[classId];
 
     byte Krynn.Core.Magic.ICasterLevelSubject.RobeOrder => Identity.RobeOrder;
+
+    // ILeadershipSubject: what a knight's leadership reads (DKK cbtacts.pas:2179-2246).
+    bool Krynn.Core.Combat.ILeadershipSubject.IsOkay => Status == CreatureStatus.Okay;
+    bool Krynn.Core.Combat.ILeadershipSubject.IsNpc => Identity.Npc > 0x7F;
+    byte Krynn.Core.Combat.ILeadershipSubject.KnightOrder => (byte)Identity.KnightOrder;
+    byte Krynn.Core.Combat.ILeadershipSubject.Charisma => Abilities[(int)DeathKnightsOfKrynn.Core.Combat.AbilityIndex.Charisma].Current;
+    byte Krynn.Core.Combat.ILeadershipSubject.Intelligence => Abilities[(int)DeathKnightsOfKrynn.Core.Combat.AbilityIndex.Intelligence].Current;
+    bool Krynn.Core.Combat.ILeadershipSubject.QuickFight
+    {
+        get => Combat.QuickFight != 0;
+        set => Combat.QuickFight = value ? (byte)1 : (byte)0;
+    }
 
     sbyte Krynn.Core.SavingThrows.ISavingThrower.SaveBonus => Combat.SaveBonus;
 

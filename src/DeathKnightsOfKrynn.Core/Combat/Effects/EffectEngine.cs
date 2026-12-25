@@ -530,9 +530,9 @@ public sealed class EffectEngine
         return true;
     }
 
-    /// <summary>CharHlp.IsHelpless (684-691): the creature has Held (52), Sleep (53) or the effect 31.</summary>
+    /// <summary>CharHlp.IsHelpless (684-691): the creature has a helpless effect (<see cref="HelplessRules"/>).</summary>
     public static bool IsHelpless(RoundCreature creature) =>
-        creature.Character.Effects.Any(effect => effect.Id is 31 or 52 or 53);
+        AttackResolver.IsHelpless(creature.Character);
 
     /// <summary>
     /// FxEngine.YellTaunt (192-206): the yeller becomes the yell target, and every okay creature of Intelligence above 3 on another

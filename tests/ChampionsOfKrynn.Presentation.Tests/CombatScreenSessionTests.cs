@@ -342,19 +342,22 @@ public sealed class CombatScreenSessionTests
     [InlineData(1, 1, 1, true)]
     [InlineData(1, 2, 2, false)]
     [InlineData(2, 1, 0, true)]
-    [InlineData(2, 2, 0, false)]
+    [InlineData(2, 2, 0, true)]
+    [InlineData(2, 3, 0, false)]
     [InlineData(8, 7, 0, true)]
     [InlineData(8, 5, 5, true)]
     [InlineData(8, 6, 6, false)]
-    [InlineData(8, 8, 0, false)]
-    public void AimOffersTargetWithinTheWeaponRangeLessOne(
+    [InlineData(8, 8, 0, true)]
+    [InlineData(8, 9, 0, false)]
+    public void AimOffersTargetWithinTheWeaponRange(
         byte weaponRange,
         int deltaX,
         int deltaY,
         bool offered)
     {
         // cbtacts.pas:1799-1806: range 255 (combat.pas:256) becomes the
-        // weapon's range minus 1, and 0 or 255 becomes 1. Lines
+        // weapon's range (CB-11, user, 2026-12-24: DKK's rule; CoK takes
+        // 1 off), and 0 or 255 becomes 1. Lines
         // 1508-1517 compare that with the terrain-free WalkLine distance
         // (2 per straight step, 3 per diagonal) shifted right by 1. A
         // thrown weapon is used so no adjacency rule applies.
@@ -1524,6 +1527,39 @@ public sealed class CombatScreenSessionTests
                 action.Movement is not null);
     }
 
+    // DKK cbtacts.pas:2179-2246 UseLeadership (CB-9, user, 2026-12-24).
+    [Theory]
+    [InlineData(1, false)] // d100 of 1 is under the order's 20: the player controls the NPC
+    [InlineData(20, true)] // 20 is not under 20
+    public void AKnightMayLeadAnNpcAlly(int roll, bool computer)
+    {
+        var knight = new Character(
+            new(new(1), "Knight", Race.Human, CharacterClass.Knight, 0, 0) { KnightOrder = 1 },
+            new(),
+            new())
+        {
+            Status = CreatureStatus.Okay,
+            CurrentHitPoints = 20,
+            MaximumHitPoints = 20,
+            Progression = new() { BaseThac0 = 10, BaseArmorClass = 5, MovementBase = 12 },
+        };
+        knight.Progression.SetClassLevel((int)CharacterClass.Knight, 3);
+        knight.Runtime.QuickFight = 1;
+        var ally = CreateCharacter(2, "Ally", Race.Human, 20);
+        ally.Identity.SetNpc(0x81);
+        ally.Abilities[Ability.Intelligence] = new(10, 10);
+        var screen = new CombatScreenSession(
+            new Party([knight, ally]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(roll));
+
+        screen.Activate();
+
+        Assert.Equal(computer, ally.Runtime.QuickFight != 0);
+        Assert.Equal(0, knight.Runtime.QuickFight); // the party's own members leave quick fight, as in DKK (user, 2026-12-25)
+    }
+
     [Fact]
     public void MovingIntoAllyRequiresAttackConfirmation()
     {
@@ -1568,8 +1604,9 @@ public sealed class CombatScreenSessionTests
             action =>
                 action.Decision.Target ==
                 ally.Identity.Id);
+        // CB-1 (user, 2026-12-24): the NPC allies stay on the party's side; CoK's source turns them hostile.
         Assert.Equal(
-            CombatSide.Enemy,
+            CombatSide.Player,
             allyCombatant.Side);
         Assert.True(screen.AttackedAlly);
     }

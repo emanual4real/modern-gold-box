@@ -208,6 +208,28 @@ public sealed class CombatFleeCommandTests
         Assert.Equal(expectedMovement, result.CreatureMovement);
     }
 
+    // cbtacts.pas:538: CountTargets(creature, 255) = 0, no enemy in sight, always escapes.
+    [Fact]
+    public void AFasterEnemyBehindAWallDoesNotStopTheEscape()
+    {
+        var mover = CreateCombatant(1, CombatSide.Player, 6);
+        mover.Character.Abilities[Ability.Dexterity] = new(25, 25);
+        var enemy = CreateCombatant(3, CombatSide.Enemy, 24);
+        var session = new CombatSession([mover, enemy], new FixedRandom(1), arenaMap: new WallAtColumnTwo());
+        session.Start();
+        session.BeginRound();
+
+        Assert.True(new CombatFleeCommand(new FixedRandom(2)).Execute(session, mover).Escaped);
+    }
+
+    private sealed class WallAtColumnTwo : ICombatArenaMap
+    {
+        public int? GetMovementCost(CombatPosition position) => position.X == 2 ? null : 1;
+        public int GetBlockingLevel(CombatPosition position) => position.X == 2 ? 9 : 0;
+        public int GetClearance(CombatPosition position) => 1;
+        public bool IsStinkingCloud(CombatPosition position) => false;
+    }
+
     private static CombatSession CreateSession(params CombatantState[] combatants) =>
         CreateSession(0, combatants);
 

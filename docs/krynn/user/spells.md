@@ -279,7 +279,7 @@ Spell 27. Cleric, level 2. Combat only.
 - saving throw: none
 - casting time: 5 initiative steps
 
-Charms snakes up to a limit set by the caster's current hit points. Charmed snakes cannot act.
+Charms snakes up to a limit set by the caster's current hit points. Charmed snakes cannot act. They count as helpless, so a weapon attack kills one outright (a change made 2026-12-25 to follow *Champions of Krynn*).
 
 ### Spiritual Hammer
 

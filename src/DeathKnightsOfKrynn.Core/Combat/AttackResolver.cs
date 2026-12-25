@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
@@ -87,9 +88,9 @@ public sealed class AttackResolver(
     /// <summary>GDVars.hitsMade[1..2] of the last <see cref="RollAttacks"/>.</summary>
     public byte[] HitsMade { get; } = new byte[3];
 
-    /// <summary>charhlp.pas:IsHelpless: one of the three helpless effects (gdconsts.pas:1550).</summary>
+    /// <summary>charhlp.pas:IsHelpless: a helpless effect (<see cref="HelplessRules"/>).</summary>
     public static bool IsHelpless(DeathKnightsCharacter character) =>
-        character.Effects.Any(effect => effect.Id is 31 or 52 or 53);
+        character.Effects.Any(effect => HelplessRules.IsHelplessEffect((EffectKind)effect.Id));
 
     /// <summary>cbtacts.pas:NoteAttackDirection, lines 872-883: counts the attack on the defender and its angle for flanking.</summary>
     public static void NoteAttackDirection(RoundCreature attacker, RoundCreature defender)

@@ -80,7 +80,8 @@ play.
       `EclEncounterState.Clear`). Open: undead count and icon-slot reset.
 - [ ] `eclvm.EclSurprise`: surprise result (Partial,
       `EclEncounterState.SetSurpriseMask`). Open: the mapping note names only
-      the mask callback; confirm and test.
+      the mask callback; confirm and test. Decided (user, 2026-12-25): the port
+      applies the result, which the original loses.
 - [ ] `eclvm.EclPartySurprise`: party surprise modifiers (Partial,
       `EclPartyEventHandler`). Open: modifier ownership.
 - [ ] `eclvm.EclLoadFiles`: load map and wall resources (Partial,

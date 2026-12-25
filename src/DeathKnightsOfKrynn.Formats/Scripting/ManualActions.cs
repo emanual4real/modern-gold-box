@@ -540,7 +540,7 @@ public sealed class ManualActions
     /// turned fewer times than there are undead.
     /// </summary>
     public bool CanTurnUndead(RoundCreature creature) =>
-        (creature.Character.Progression.ClassLevels[0] > 0 || creature.Character.Progression.ClassLevels[3] > 2)
+        Krynn.Core.Combat.TurnUndeadRules.CanTurn(creature.Character)
         && creature.TurnAttempts < fight.UndeadCount;
 
     /// <summary>cbtacts.pas:CombatTurnUndead (681-745) and the EndActions after it: the creatures it turned or destroyed.</summary>

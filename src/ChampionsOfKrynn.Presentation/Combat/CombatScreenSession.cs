@@ -171,20 +171,9 @@ public sealed class CombatScreenSession
             Status = "Movement continues.";
             return;
         }
+        // DECIDED (user, 2026-12-24, CB-1): only the flag is set, as in DKK (cbtacts.pas:1382-1398). CoK's CheckAttackAlly
+        // (cbtacts.pas:1456-1481) also turns every healthy NPC of the party hostile.
         AttackedAlly = true;
-        foreach (var candidate in combatants.Where(
-                     combatant =>
-                         combatant.IsPartyMember &&
-                         combatant.Character.Status ==
-                             CreatureStatus.Okay &&
-                         combatant.Character.Identity.Npc !=
-                             0xB3 &&
-                         combatant.Character.Identity.Npc >
-                             0x7F))
-        {
-            candidate.SetSide(CombatSide.Enemy);
-            candidate.Target = null;
-        }
         AttackTarget(target, allowSameSide: true);
     }
 
@@ -1217,6 +1206,12 @@ public sealed class CombatScreenSession
         }
 
         combatants = expanded;
+        // DECIDED (user, 2026-12-24, CB-9): DKK's leadership (combat.pas:81, before CombatStart).
+        // DECIDED (user, 2026-12-25): it also takes the party's own members off quick fight (DKK cbtacts.pas:2179-2246). CoK's
+        // source has no such reset and keeps the setting from one fight to the next.
+        var led = KnightLeadership.Use(
+            combatants,
+            new DiceRoller(random));
         attack = new(random);
         rangedAttack = new(attack);
         flee = new(random);
@@ -1287,6 +1282,13 @@ public sealed class CombatScreenSession
         // EclEncounterState.Duel), so combat here is never a duel.
         combat.RecordStartingBodies();
         combat.Start();
+        // PORT DEFECT: DKK opens a window with this line and waits for a key (cbtacts.pas:2229-2245); the port prints it on the
+        // bottom line until the combat screens are shared (C10).
+        if (led is [var (leader, follower), ..])
+        {
+            combat.RecordEvent(new CombatBottomLineEvent(
+                $"{leader.Character.Identity.Name} leads {follower.Character.Identity.Name}."));
+        }
         if (automatic)
         {
             Mode = CombatScreenMode.Commands;
@@ -2015,7 +2017,7 @@ public sealed class CombatScreenSession
     /// cbtacts.pas:1071 SelectSpellTarget: the player's spell aim reaches
     /// ShortInt(CalcSpellRange(spellId)), which CombatAimMenu
     /// (lines 1799-1806) treats as the weapon aim's range: 255 becomes
-    /// the readied weapon's range minus 1, and 0 or 255 becomes 1.
+    /// the readied weapon's range, and 0 or 255 becomes 1.
     /// </summary>
     private int SpellAimRange()
     {
@@ -2082,17 +2084,16 @@ public sealed class CombatScreenSession
 
     /// <summary>
     /// cbtacts.pas:1799-1806: range 255 (the weapon aim's -1) becomes the
-    /// readied weapon's range minus 1 (1 with no weapon), and 0 or 255
-    /// becomes 1.
+    /// readied weapon's range, and 0 or 255 becomes 1.
     /// </summary>
+    // DECIDED (user, 2026-12-24, CB-11): the table's range, as in DKK (cbtacts.pas:1748); CoK takes 1 off.
     private static int AimRange(
         CombatantState aimer,
         byte range = byte.MaxValue)
     {
         if (range == byte.MaxValue)
         {
-            range = unchecked(
-                (byte)((aimer.PrimaryWeapon?.Range ?? 0) - 1));
+            range = aimer.PrimaryWeapon?.Range ?? 0;
         }
         return range is 0 or 255 ? 1 : range;
     }
@@ -2314,15 +2315,12 @@ public sealed class CombatScreenSession
 
     private bool CanTurnUndead(CombatantState current)
     {
-        var hasClericLevel =
-            current.Character.Progression.ClassLevels[0] > 0;
         var undeadCount =
             combatants.Count(candidate =>
                 candidate.Side != current.Side &&
                 candidate.IsInPlay &&
                 candidate.UndeadLevel > 0);
-        return hasClericLevel &&
-            current.TurnAttempts < undeadCount;
+        return CombatTurnUndeadCommand.IsOffered(current, undeadCount);
     }
 
     private void Yell()

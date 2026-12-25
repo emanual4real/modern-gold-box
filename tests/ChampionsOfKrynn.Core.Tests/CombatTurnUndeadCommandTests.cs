@@ -1,4 +1,5 @@
 using Krynn.Core.Characters;
+using Krynn.Core.Combat;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
@@ -23,9 +24,9 @@ public sealed class CombatTurnUndeadCommandTests
         var session = CreateSession(cleric, first, second);
 
         var result = new CombatTurnUndeadCommand(
-            new SequenceRandom(2, 15),
-            new FixedTurnTable(level => level == 3 ? (sbyte)-1 : (sbyte)10))
-            .Execute(session, cleric, 5);
+            new SequenceRandom(15, 2),
+            TurnUndeadTable.Uniform(level => level == 3 ? (sbyte)-1 : (sbyte)10))
+            .Execute(session, cleric);
 
         Assert.Equal(2, result.Affected);
         Assert.Contains(first.Character.Identity.Id, result.Destroyed);
@@ -55,9 +56,9 @@ public sealed class CombatTurnUndeadCommandTests
             combatant.Character.Identity.Id;
 
         var result = new CombatTurnUndeadCommand(
-            new SequenceRandom(2, 15),
-            new FixedTurnTable(level => level == 3 ? (sbyte)-1 : (sbyte)10))
-            .Execute(session, cleric, 5);
+            new SequenceRandom(15, 2),
+            TurnUndeadTable.Uniform(level => level == 3 ? (sbyte)-1 : (sbyte)10))
+            .Execute(session, cleric);
 
         Assert.Equal(
             [
@@ -90,9 +91,9 @@ public sealed class CombatTurnUndeadCommandTests
         var session = CreateSession(cleric);
 
         var result = new CombatTurnUndeadCommand(
-            new SequenceRandom(2, 15),
-            new FixedTurnTable(_ => 1))
-            .Execute(session, cleric, 5);
+            new SequenceRandom(15, 2),
+            TurnUndeadTable.Uniform(_ => 1))
+            .Execute(session, cleric);
 
         Assert.False(result.AnyTurned);
         Assert.Equal(
@@ -120,9 +121,9 @@ public sealed class CombatTurnUndeadCommandTests
         var session = CreateSession(cleric, undead);
 
         var result = new CombatTurnUndeadCommand(
-            new SequenceRandom(1, 10),
-            new FixedTurnTable(_ => 20))
-            .Execute(session, cleric, 1);
+            new SequenceRandom(10, 1),
+            TurnUndeadTable.Uniform(_ => 20))
+            .Execute(session, cleric);
 
         Assert.False(result.AnyTurned);
         Assert.True(undead.IsInPlay);
@@ -147,9 +148,9 @@ public sealed class CombatTurnUndeadCommandTests
         var session = CreateSession(cleric, high, low);
 
         var result = new CombatTurnUndeadCommand(
-            new SequenceRandom(1, 10),
-            new FixedTurnTable(level => (sbyte)(level == 3 ? 20 : 5)))
-            .Execute(session, cleric, 1);
+            new SequenceRandom(10, 1),
+            TurnUndeadTable.Uniform(level => (sbyte)(level == 3 ? 20 : 5)))
+            .Execute(session, cleric);
 
         Assert.Contains(low.Character.Identity.Id, result.Turned);
         Assert.True(high.IsInPlay);
@@ -169,16 +170,47 @@ public sealed class CombatTurnUndeadCommandTests
 
         new CombatTurnUndeadCommand(
             random,
-            new FixedTurnTable(_ => 1))
-            .Execute(session, cleric, 5);
+            TurnUndeadTable.Uniform(_ => 1))
+            .Execute(session, cleric);
 
-        Assert.Equal([(1, 12, (byte)0), (1, 20, (byte)0)], random.Calls);
+        // DKK's order (CB-3): the d20 first; the count is rolled when the first undead is found.
+        Assert.Equal([(1, 20, (byte)0)], random.Calls);
         Assert.Equal(0, cleric.TurnAttempts);
         Assert.True(cleric.CanCast);
         Assert.Null(cleric.QueuedSpell);
         Assert.False(cleric.Guarding);
         Assert.Equal(0, cleric.Movement);
         Assert.Equal(0, cleric.Initiative);
+    }
+
+    // CB-4 (user, 2026-12-24): a paladin above level 2 turns undead too.
+    [Theory]
+    [InlineData(CharacterClass.Cleric, 1, true)]
+    [InlineData(CharacterClass.Paladin, 2, false)]
+    [InlineData(CharacterClass.Paladin, 3, true)]
+    [InlineData(CharacterClass.Fighter, 9, false)]
+    public void ClericsAndPaladinsAreOfferedTurn(CharacterClass @class, int level, bool offered)
+    {
+        var turner = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        turner.Character.Progression.SetClassLevel(0, 0);
+        turner.Character.Progression.SetClassLevel((int)@class, (sbyte)level);
+
+        Assert.Equal(offered, CombatTurnUndeadCommand.IsOffered(turner, undeadCount: 1));
+        Assert.False(CombatTurnUndeadCommand.IsOffered(turner, undeadCount: 0));
+    }
+
+    // CoK gdconsts.pas:146: nothing turns undead of level 12.
+    [Fact]
+    public void UndeadOfLevelTwelveAreImmune()
+    {
+        var cleric = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        cleric.Character.Abilities[Ability.Dexterity] = new(25, 25);
+        cleric.Character.Progression.SetClassLevel(0, 14);
+        var undead = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        undead.UndeadLevel = 12;
+        var session = CreateSession(cleric, undead);
+
+        Assert.False(new CombatTurnUndeadCommand(new FixedRandom(20)).Execute(session, cleric).AnyTurned);
     }
 
     [Fact]
@@ -224,17 +256,6 @@ public sealed class CombatTurnUndeadCommandTests
             side,
             position,
             side == CombatSide.Player);
-
-    private sealed class FixedTurnTable(Func<int, sbyte> get) : ITurnUndeadTable
-    {
-        public int LastTurningLevel { get; private set; }
-
-        public sbyte GetRequirement(int undeadLevel, int turningLevel)
-        {
-            LastTurningLevel = turningLevel;
-            return get(undeadLevel);
-        }
-    }
 
     private sealed class FixedRandom(int value) : IRandom
     {

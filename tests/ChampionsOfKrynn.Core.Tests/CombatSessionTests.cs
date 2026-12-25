@@ -1388,6 +1388,38 @@ public sealed class CombatSessionTests
         Assert.Empty(movingAround);
     }
 
+    // cbtacts.pas:464-471: IsHelpless covers four effects (CH-11), and CB-6 adds Entangled (user, 2026-12-24).
+    [Theory]
+    [InlineData(EffectKind.Helpless)]
+    [InlineData(EffectKind.Effect51)]
+    [InlineData(EffectKind.Held)]
+    [InlineData(EffectKind.Sleep)]
+    [InlineData(EffectKind.Entangled)]
+    public void AHelplessOrEntangledEnemyGetsNoFreeAttack(EffectKind effect)
+    {
+        var mover = CreateCombatant(1, new(2, 2));
+        var enemy = CreateCombatant(2, new(1, 2), CombatSide.Enemy);
+        enemy.Initiative = 5;
+        enemy.Character.AddEffect(new(new(effect), 0, 1, 0));
+        var session = new CombatSession([mover, enemy], new FixedRandom(1));
+
+        Assert.Empty(session.OpportunityAttackers(mover.Character.Identity.Id, new(3, 2)));
+    }
+
+    // CountTargets measures from every cell of the icons (charhlp.pas:1389-1390): a 2x2 enemy is still beside the mover.
+    [Fact]
+    public void ALargeEnemyStillBesideTheMoverGetsNoFreeAttack()
+    {
+        var mover = CreateCombatant(1, new(3, 2));
+        var enemy = CreateCombatant(2, new(1, 2), CombatSide.Enemy);
+        enemy.Character.Appearance = new() { IconDimensions = 4 };
+        enemy.Initiative = 5;
+        var session = new CombatSession([mover, enemy], new FixedRandom(1));
+
+        Assert.Empty(session.OpportunityAttackers(mover.Character.Identity.Id, new(3, 3)));
+        Assert.Same(enemy, Assert.Single(session.OpportunityAttackers(mover.Character.Identity.Id, new(4, 2))));
+    }
+
     [Fact]
     public void OpportunityAttacksRequireRangedWeaponsToBeThrowable()
     {

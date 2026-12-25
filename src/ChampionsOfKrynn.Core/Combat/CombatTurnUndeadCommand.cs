@@ -1,5 +1,5 @@
 using Krynn.Core.Characters;
-using Krynn.Core.Deities;
+using Krynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Characters;
 using ModernGoldBox.Core;
@@ -8,15 +8,28 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 public sealed class CombatTurnUndeadCommand
 {
-    private readonly IRandom random;
-    private readonly ITurnUndeadTable table;
+    // DECIDED (user, 2026-12-24, CB-2): DKK's table (DKK gdconsts.pas:240).
+    // DECIDED (user, 2026-12-25): in CoK only, undead of level 12 (the Skeletal Dragons) stay immune, as in CoK's table
+    // (gdconsts.pas:146); DKK's table turns them from column 8.
+    private static readonly TurnUndeadTable ChampionsTable = TurnUndeadTable.Default.WithImmuneLevel(12);
+
+    private readonly DiceRoller dice;
+    private readonly TurnUndeadTable table;
 
     public CombatTurnUndeadCommand(
         IRandom random,
-        ITurnUndeadTable? table = null)
+        TurnUndeadTable? table = null)
     {
-        this.random = random ?? throw new ArgumentNullException(nameof(random));
-        this.table = table ?? new SourceTurnUndeadTable();
+        dice = new(random ?? throw new ArgumentNullException(nameof(random)));
+        this.table = table ?? ChampionsTable;
+    }
+
+    /// <summary>combat.pas CombatMenu: the creature can turn undead, and has done so fewer times than there are undead.</summary>
+    public static bool IsOffered(CombatantState combatant, int undeadCount)
+    {
+        ArgumentNullException.ThrowIfNull(combatant);
+        return TurnUndeadRules.CanTurn(combatant.Character) &&
+            combatant.TurnAttempts < undeadCount;
     }
 
     public CombatTurnResult Execute(
@@ -25,154 +38,96 @@ public sealed class CombatTurnUndeadCommand
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(cleric);
-        if (!HasClericLevel(cleric))
-        {
-            throw new InvalidOperationException("Only a current or active former cleric can turn undead.");
-        }
-
-        // DECIDED (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
-        var turningLevel = (int)cleric.Character.Progression.ClassLevels[(int)CharacterClass.Cleric];
-        if (DeityRules.TurnsUndeadBetter(cleric.Character.Identity.Deity))
-        {
-            turningLevel += 2;
-        }
-
-        return Execute(session, cleric, turningLevel);
-    }
-
-    public CombatTurnResult Execute(
-        CombatSession session,
-        CombatantState cleric,
-        int turningLevel)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(cleric);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(turningLevel);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(turningLevel, 13);
         if (!ReferenceEquals(session.Current, cleric) ||
-            !HasClericLevel(cleric))
+            !TurnUndeadRules.CanTurn(cleric.Character))
         {
-            throw new InvalidOperationException("Only a current or active former cleric can turn undead.");
+            throw new InvalidOperationException("Only a current cleric or paladin can turn undead.");
         }
 
-        var events = new List<CombatEvent>
-        {
-            // cbtacts.pas:690-692: "turns undead..." stays on the panel
-            // through PauseOnly.
-            new CombatCreatureMessageEvent(
-                cleric.Character.Identity.Id,
-                "turns undead..."),
-            new CombatPauseEvent(),
-        };
+        var host = new Host(session, cleric);
+        // cbtacts.pas:690-692: "turns undead..." stays on the panel
+        // through PauseOnly.
+        host.Events.Add(new CombatCreatureMessageEvent(
+            cleric.Character.Identity.Id,
+            "turns undead..."));
+        host.Events.Add(new CombatPauseEvent());
         cleric.TurnAttempts = unchecked((byte)(cleric.TurnAttempts + 1));
-        var affectedLeft = random.Next(1, 12);
-        var roll = random.Next(1, 20);
-        var affected = 0;
-        var minimumLeft = 6;
-        var levelCap = 13;
-        var turned = new List<CharacterId>();
-        var destroyed = new List<CharacterId>();
-        // Line 692.
-        var turnedAny = false;
-        while (affectedLeft > 0)
-        {
-            var target = session.Combatants
-                .Where(candidate =>
-                    candidate.Side != cleric.Side &&
-                    candidate.IsInPlay &&
-                    !candidate.Panicked &&
-                    candidate.UndeadLevel > 0 &&
-                    candidate.UndeadLevel <= levelCap)
-                .OrderByDescending(candidate => candidate.UndeadLevel)
-                .FirstOrDefault();
-            if (target is null)
-            {
-                break;
-            }
-
-            var requirement = table.GetRequirement(target.UndeadLevel, turningLevel);
-            if (roll < Math.Abs(requirement))
-            {
-                levelCap = Math.Max(0, target.UndeadLevel - 1);
-                continue;
-            }
-
-            // Line 706: set before PutOutOfPlayWithStatus, so a target it
-            // refuses still counts.
-            turnedAny = true;
-            // Lines 707-709: DisplayMapViewCentered, panelDirty := 1 and
-            // CombatPrintCreatureInfo for the target.
-            events.Add(new CombatCreatureInfoEvent(
-                CombatCreatureInfoSnapshot.Capture(target)));
-            if (requirement > 0)
-            {
-                // Line 711.
-                if (session.PutOutOfPlayWithStatus(
-                        target,
-                        CreatureStatus.Running,
-                        "is turned"))
-                {
-                    target.Fleeing = true;
-                    target.Panicked = true;
-                    turned.Add(target.Character.Identity.Id);
-                    affected++;
-                }
-                events.AddRange(session.TakeEvents());
-            }
-            else
-            {
-                // Lines 713-716: the message, CreatureDowned while the
-                // target is still in play, then Gone and out of play.
-                events.Add(new CombatCreatureMessageEvent(
-                    target.Character.Identity.Id,
-                    "Is destroyed"));
-                session.CreatureDowned(target);
-                events.AddRange(session.TakeEvents());
-                target.Character.Status = CreatureStatus.Gone;
-                target.Character.InPlay = false;
-                target.Panicked = true;
-                destroyed.Add(target.Character.Identity.Id);
-                affected++;
-            }
-
-            if (minimumLeft > 0)
-            {
-                minimumLeft--;
-            }
-
-            affectedLeft--;
-            if (affectedLeft == 0 && minimumLeft > 0 && requirement < 0)
-            {
-                affectedLeft++;
-            }
-            // Line 725.
-            events.Add(new CombatMessageWindowClearedEvent());
-        }
-
-        if (!turnedAny)
+        var (roll, any) = TurnUndeadRules.Resolve(
+            TurnUndeadRules.Column(cleric.Character, cleric.Character.Identity.Deity),
+            table,
+            dice,
+            host);
+        if (!any)
         {
             // Lines 729-730.
-            events.Add(new CombatBottomLineEvent("Nothing Happens..."));
+            host.Events.Add(new CombatBottomLineEvent("Nothing Happens..."));
         }
         cleric.EndActions();
         // Line 733.
-        events.Add(new CombatMessageWindowClearedEvent());
+        host.Events.Add(new CombatMessageWindowClearedEvent());
         return new(
             roll,
-            affected,
-            turnedAny,
-            turned,
-            destroyed)
+            host.Turned.Count + host.Destroyed.Count,
+            any,
+            host.Turned,
+            host.Destroyed)
         {
-            Events = events,
+            Events = host.Events,
         };
     }
 
-    private static bool HasClericLevel(CombatantState cleric)
+    private sealed class Host(CombatSession session, CombatantState cleric) :
+        ITurnUndeadHost<CombatantState>
     {
-        var progression = cleric.Character.Progression;
-        var clericIndex = (int)CharacterClass.Cleric;
-        // DECIDED (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
-        return progression.ClassLevels[clericIndex] > 0;
+        public List<CombatEvent> Events { get; } = [];
+
+        public List<CharacterId> Turned { get; } = [];
+
+        public List<CharacterId> Destroyed { get; } = [];
+
+        public IReadOnlyList<CombatantState> EnemiesInSight() =>
+            session.GetEnemiesInSight(cleric.Character.Identity.Id);
+
+        public int UndeadLevel(CombatantState creature) => creature.UndeadLevel;
+
+        public void Turn(CombatantState target)
+        {
+            ShowTarget(target);
+            // Line 711.
+            if (session.PutOutOfPlayWithStatus(
+                    target,
+                    CreatureStatus.Running,
+                    "is turned"))
+            {
+                target.Fleeing = true;
+                target.Panicked = true;
+                Turned.Add(target.Character.Identity.Id);
+            }
+            Events.AddRange(session.TakeEvents());
+            Events.Add(new CombatMessageWindowClearedEvent());
+        }
+
+        public void Destroy(CombatantState target)
+        {
+            ShowTarget(target);
+            // Lines 713-716: the message, CreatureDowned while the
+            // target is still in play, then Gone and out of play.
+            Events.Add(new CombatCreatureMessageEvent(
+                target.Character.Identity.Id,
+                "Is destroyed"));
+            session.CreatureDowned(target);
+            Events.AddRange(session.TakeEvents());
+            target.Character.Status = CreatureStatus.Gone;
+            target.Character.InPlay = false;
+            target.Panicked = true;
+            Destroyed.Add(target.Character.Identity.Id);
+            Events.Add(new CombatMessageWindowClearedEvent());
+        }
+
+        // Lines 707-709: DisplayMapViewCentered, panelDirty := 1 and
+        // CombatPrintCreatureInfo for the target.
+        private void ShowTarget(CombatantState target) =>
+            Events.Add(new CombatCreatureInfoEvent(
+                CombatCreatureInfoSnapshot.Capture(target)));
     }
 }

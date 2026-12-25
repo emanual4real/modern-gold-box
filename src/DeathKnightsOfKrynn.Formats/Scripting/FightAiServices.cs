@@ -223,7 +223,11 @@ internal sealed class FightAiServices(
     {
     }
 
-    public bool FindTurnUndeadTarget(RoundCreature creature, sbyte best) => Special.FindTurnUndeadTarget(creature, ref best) is not null;
+    public bool FindTurnUndeadTarget(RoundCreature creature, sbyte best)
+    {
+        int levelCap = best;
+        return Special.FindTurnUndeadTarget(creature, ref levelCap) is not null;
+    }
 
     public void TurnUndead(RoundCreature creature) => Special.CombatTurnUndead(creature);
 

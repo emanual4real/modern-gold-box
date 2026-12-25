@@ -510,8 +510,8 @@ public sealed class EclVirtualMachine
 
     // SOURCE DEFECT: eclvm.pas:877-912 stores the result at an address outside the script memory banks, so it is lost and no
     // script surprises anyone; the last test also replaces the both-sides result 3 with 2.
-    // PORT DEFECT: the port keeps the result as the zone's surprise mask, so the surprised side loses 6 initiative in the
-    // first round (cbtacts.pas:232). Not yet decided by the user.
+    // DECIDED (user, 2026-12-25): the port keeps the result as the zone's surprise mask, so the surprised side loses 6
+    // initiative in the first round (cbtacts.pas:232), as the scripts intend.
     private EclExecutionResult Surprise(
         EclInstruction instruction,
         EclSession session)

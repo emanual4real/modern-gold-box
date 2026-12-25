@@ -227,8 +227,31 @@ Done 2026-12-25 (C3 complete):
   - surprise bit 0 is the party and bit 1 the enemies; the port had them swapped (`cbtacts.pas:232`);
   - a half attack now counts in the second, fourth and later even rounds, not the first (`cbtacts.pas:594-606`);
   - guard, target and flank counts are no longer cleared at the round start (`combat.pas:197-199`).
-- Open question for the user: the CoK SURPRISE opcode (`eclvm.pas:877-912`) writes its result where nothing is stored, so no script surprises anyone in the original. The port applies it.
+- Decided (user, 2026-12-25): the CoK SURPRISE opcode (`eclvm.pas:877-912`) writes its result where nothing is stored, so no script surprises anyone in the original. The port applies it, and keeps doing so.
 - CoK still runs its turns through `CombatSession`, not `CombatLoop` (decision 2). Moving it over is not in any slice above and needs its own step before C10.
 - Not checked by eye.
 
 Next: C4.
+
+## C4 progress
+
+C4 is done in two parts: C4a (the command rules) and C4b (the attack and damage core, `AttackResolver` and `CombatAttackCommand`).
+
+Done 2026-12-25 (C4a):
+- Turn undead (CB-2, CB-3, CB-4, CB-14): `Krynn.Core.Combat.TurnUndeadRules` and `TurnUndeadTable`, used by both games.
+- Leadership (CB-9): `Krynn.Core.Combat.KnightLeadership`. CoK Knights have it now; CoK prints "X leads Y." on the bottom line until the shared screens come (C10).
+- Helpless effects (CH-11): `ModernGoldBox.Core.Combat.HelplessRules`.
+- CoK only: NPC allies stay loyal after an attack on an ally (CB-1), an entangled enemy gets no free attack (CB-6), and the aim menu reaches the weapon's full table range (CB-11). CB-7 needed no change: the dual-class term was already gone.
+- CoK port defects closed; both Pascal sources agree on each:
+  - held, sleeping and snake-charmed enemies no longer get free or guard attacks (`cbtacts.pas:380`, `464-471`);
+  - free and guard attacks measure from every cell of a large creature (`charhlp.pas:1389-1390`);
+  - a creature that no enemy can see always escapes (`cbtacts.pas:538`);
+  - turning undead needs a line of sight and takes the nearest of equal levels (`cbtacts.pas:745-757`).
+
+Moved to other slices: CB-5 (the command line) to C10 with the shared menus; CB-8, CB-12 and CB-13 to C7 and CB-10 to C8, whose Pascal units they belong to; CH-12 to C7, because only the spell targeting of CB-8d lists allies.
+
+Decided (user, 2026-12-25): CoK's party members leave quick fight as each fight starts, as DKK's leadership does; the CoK source kept the setting.
+
+Decided (user, 2026-12-25): undead of level 12 stay immune to turning in CoK only; DKK keeps its own table, which turns them from column 8. In the game data the only one is the Skeletal Dragon (`MON2CHA` 56, undead level 12), and one script loads it: `ECL2` script 67, four of them in the Test of Battle in Sir Dargaard's tomb. The next highest is the Skeletal Knight, level 9. CoK clerics stop at level 8, so DKK's table would turn the dragons on 19 or more, or 16 or more for a level 7 or 8 cleric of Majere.
+
+Not checked by eye. Next: C4b.

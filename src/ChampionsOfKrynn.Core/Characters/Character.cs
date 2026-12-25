@@ -5,7 +5,7 @@ using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Characters;
 
-public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Core.Magic.ICasterLevelSubject, ModernGoldBox.Core.Combat.ICombatCharacter
+public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Core.Combat.ILeadershipSubject, ModernGoldBox.Core.Combat.ICombatCharacter
 {
     // ICombatCharacter: what shared combat rules read.
     string ModernGoldBox.Core.Combat.ICombatCharacter.Name => Identity.Name;
@@ -24,13 +24,6 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
     [
         3, 11, 21, 23, 27, 35, 40, 51,
         52, 53, 31,
-    ];
-    private static readonly EffectId[] HelplessEffectIds =
-    [
-        new(EffectKind.Effect51),
-        new(EffectKind.Held),
-        new(EffectKind.Sleep),
-        new(EffectKind.Helpless),
     ];
 
     private readonly List<Item> inventory = [];
@@ -55,6 +48,18 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
     int Krynn.Core.Magic.ICasterLevelSubject.ClassLevel(int classId) => Progression.ClassLevels[classId];
 
     byte Krynn.Core.Magic.ICasterLevelSubject.RobeOrder => Identity.RobeOrder;
+
+    // ILeadershipSubject: what a knight's leadership reads (DKK cbtacts.pas:2179-2246).
+    bool Krynn.Core.Combat.ILeadershipSubject.IsOkay => Status == CreatureStatus.Okay;
+    bool Krynn.Core.Combat.ILeadershipSubject.IsNpc => Identity.Npc > 0x7F;
+    byte Krynn.Core.Combat.ILeadershipSubject.KnightOrder => (byte)Identity.KnightOrder;
+    byte Krynn.Core.Combat.ILeadershipSubject.Charisma => Abilities[Ability.Charisma].Current;
+    byte Krynn.Core.Combat.ILeadershipSubject.Intelligence => Abilities[Ability.Intelligence].Current;
+    bool Krynn.Core.Combat.ILeadershipSubject.QuickFight
+    {
+        get => Runtime.QuickFight != 0;
+        set => Runtime.QuickFight = value ? (byte)1 : (byte)0;
+    }
 
     sbyte Krynn.Core.SavingThrows.ISavingThrower.SaveBonus => SavingThrows.Bonus;
 
@@ -525,5 +530,5 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
             : null);
 
     public bool IsHelpless() =>
-        HelplessEffectIds.Any(HasEffect);
+        effects.Any(effect => ModernGoldBox.Core.Combat.HelplessRules.IsHelplessEffect(effect.Id.Kind));
 }

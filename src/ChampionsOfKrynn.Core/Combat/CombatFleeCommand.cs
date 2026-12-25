@@ -36,7 +36,9 @@ public sealed class CombatFleeCommand
             ? 0
             : enemies.Max(enemy =>
                 enemy.CalculateMovementRate(session.PartyMovementModifier) / 2);
-        var escaped = enemies.Length == 0 ||
+        // Line 538: nobody in sight lets it go, however fast the enemies are.
+        var escaped =
+            session.GetEnemiesInSight(combatant.Character.Identity.Id).Count == 0 ||
             enemyMovement < creatureMovement ||
             enemyMovement == creatureMovement && random.Next(1, 2) == 1;
         if (escaped)

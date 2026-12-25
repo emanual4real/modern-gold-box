@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Magic;
 using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using Krynn.Core.Moons;
@@ -245,30 +246,29 @@ public sealed class CombatSession
         bool countTargets = false)
     {
         var attacker = Find(attackerId);
-        var targets = GridTargetListBuilder.Build(
-            new(attacker.Position.X, attacker.Position.Y),
-            GetIconSize(attacker),
-            range: 1,
-            GridDirection.Any,
-            combatants
-                .Where(combatant => combatant.IsInPlay)
-                .Select(combatant =>
-                    new GridTargetCandidate<CombatantState>(
-                        combatant,
-                        new(combatant.Position.X, combatant.Position.Y),
-                        GetIconSize(combatant))),
-            point => arenaMap?.GetBlockingLevel(
-                new(point.X, point.Y)) ?? 0,
-            arenaMap?.GetClearance(attacker.Position) ?? int.MaxValue,
-            ignoreTerrain: arenaMap is null);
-        return CombatTargetListRules.CountTargets(
-            attacker,
-            targets,
-            countTargets && YellTarget is { } yeller
+        return CountTargets(attacker, attacker.Position, 1, countTargets);
+    }
+
+    /// <summary>charhlp.pas CountTargets(cr, 255): the enemies a line of sight reaches, nearest first.</summary>
+    public IReadOnlyList<CombatantState> GetEnemiesInSight(CharacterId seekerId)
+    {
+        var seeker = Find(seekerId);
+        return [.. CountTargets(seeker, seeker.Position, 255, yell: true)
+            .Select(entry => entry.Target)];
+    }
+
+    private IReadOnlyList<GridTargetEntry<CombatantState>> CountTargets(
+        CombatantState seeker,
+        CombatPosition from,
+        int range,
+        bool yell) =>
+        CombatTargetListRules.CountTargets(
+            seeker,
+            CollectSpellTargets(from, GetIconSize(seeker), range),
+            yell && YellTarget is { } yeller
                 ? combatants.FirstOrDefault(combatant =>
                     combatant.Character.Identity.Id == yeller)
                 : null);
-    }
 
     /// <summary>
     /// cbtacts.pas:1752-1765 BuildAimTargets: BuildTargetList from the
@@ -1538,32 +1538,33 @@ public sealed class CombatSession
         CharacterId moverId,
         CombatPosition destination)
     {
+        // cbtacts.pas:437-499: the enemies beside the mover now that are not beside it from the cell it steps to.
+        // DECIDED (user, 2026-12-24, CB-6): an entangled enemy gets no free attack, as in DKK (cbtacts.pas:475-479).
         var mover = Find(moverId);
-        return combatants
+        var beside = CountTargets(mover, mover.Position, 1, yell: true);
+        var stillBeside = CountTargets(mover, destination, 1, yell: true)
+            .Select(entry => entry.Target)
+            .ToHashSet();
+        return [.. beside
+            .Select(entry => entry.Target)
             .Where(attacker =>
-                attacker != mover &&
-                attacker.IsInPlay &&
+                !stillBeside.Contains(attacker) &&
                 !attacker.Panicked &&
-                !attacker.Character.HasEffect(KnownEffectIds.Helpless) &&
-                (attacker.PrimaryWeapon is not { Range: > 1, Throwable: false }) &&
-                attacker.Side != mover.Side &&
-                IsAdjacent(attacker.Position, mover.Position) &&
-                !IsAdjacent(attacker.Position, destination) &&
+                !CombatActionPolicy.IsHelpless(attacker) &&
+                !attacker.Character.HasEffect(new(EffectKind.Entangled)) &&
+                attacker.PrimaryWeapon is not { Range: > 1, Throwable: false } &&
                 (attacker.Initiative > 0 ||
                  attacker.AttacksTaken == 0 ||
-                 IsWithinFrontArc(attacker.Facing, attacker.Position, mover.Position)))
-            .ToArray();
+                 IsWithinFrontArc(attacker.Facing, attacker.Position, mover.Position)))];
     }
 
+    /// <summary>cbtacts.pas:370-389 GuardersAttack: the guarding enemies beside the mover.</summary>
     public IReadOnlyList<CombatantState> GuardAttackers(CharacterId moverId) =>
-        [.. combatants
+        [.. GetAdjacentEnemyTargets(moverId, countTargets: true)
+            .Select(entry => entry.Target)
             .Where(attacker =>
-                attacker.Character.Identity.Id != moverId &&
-                attacker.IsInPlay &&
                 attacker.Guarding &&
-                !attacker.Character.HasEffect(KnownEffectIds.Helpless) &&
-                attacker.Side != Find(moverId).Side &&
-                IsAdjacent(attacker.Position, Find(moverId).Position))];
+                !CombatActionPolicy.IsHelpless(attacker))];
 
     public CombatantState GetCombatant(CharacterId id) => Find(id);
 
@@ -2661,7 +2662,7 @@ public sealed class CombatSession
     /// Records a message the rules print outside an event-recording
     /// command, in order with the session's other events.
     /// </summary>
-    internal void RecordEvent(CombatEvent combatEvent)
+    public void RecordEvent(CombatEvent combatEvent)
     {
         ArgumentNullException.ThrowIfNull(combatEvent);
         pendingEvents.Add(combatEvent);

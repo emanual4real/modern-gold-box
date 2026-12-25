@@ -160,7 +160,7 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | CH-8 | Dual classes in caster level | Counted | No dual classes | Both: not counted, dual classing removed (user, 2026-12-23) |
 | CH-9 | Stored fireball | None | Caster level 15 | **Decided** (user, 2026-12-24): DKK |
 | CH-10 | A cast spell's slot | Cleared | Queued to memorize again | Both (2026-12-21): CoK replaces clearing the slot |
-| CH-11 | Effect 51 | Makes helpless | Does not | **Decided** (user, 2026-12-24): Both: effect 51 (Snake Charmed) counts as helpless in both games |
+| CH-11 | Effect 51 | Makes helpless | Does not | **Decided** (user, 2026-12-24): Both: effect 51 (Snake Charmed) counts as helpless in both games. Built 2026-12-25 (C4a) |
 | CH-12 | Listing allies as targets | No | Yes | **Decided** (user, 2026-12-24): DKK |
 | CH-13 | Level-up flag and magenta name | No | Yes | Both (2026-12-21): CoK replaces light cyan with light magenta for a creature with a level to train |
 

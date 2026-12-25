@@ -50,7 +50,7 @@ public sealed class CombatSpecialActionsTests
         var second = Undead(9, 4);
         var human = Undead(10, 0);
         var (actions, _) = Setup(1, [cleric, weak, first, second, human]);
-        sbyte cap = 13;
+        int cap = 13;
         Assert.Same(first, actions.FindTurnUndeadTarget(cleric, ref cap));
         Assert.Equal(4, cap);
         cap = 3;
@@ -68,7 +68,7 @@ public sealed class CombatSpecialActionsTests
         var fled = Undead(7, 3);
         fled.Panicked = true;
         var (actions, _) = Setup(1, [cleric, fled]);
-        sbyte cap = 13;
+        int cap = 13;
         Assert.Null(actions.FindTurnUndeadTarget(cleric, ref cap));
     }
 
@@ -201,8 +201,8 @@ public sealed class CombatSpecialActionsTests
     public void ALeadershipRollIsTheOrdersBasePlusFivePerCharismaOverThirteen(sbyte order, byte charisma, int d100, bool expected)
     {
         var knight = Knight(order, charisma);
-        var (actions, _) = Setup(d100, [knight]);
-        Assert.Equal(expected, actions.LeadershipRoll(knight));
+        var dice = new ModernGoldBox.Core.DiceRoller(new CombatRollsTests.Scripted([d100]));
+        Assert.Equal(expected, Krynn.Core.Combat.KnightLeadership.Roll(knight.Character, dice));
     }
 
     [Fact]

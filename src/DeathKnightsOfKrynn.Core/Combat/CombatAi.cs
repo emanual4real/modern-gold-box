@@ -317,9 +317,8 @@ public sealed class CombatAi(ICombatAiServices services, IRandom random)
     /// <summary>combatai.pas:TurnUndeadAi, lines 87-99.</summary>
     public bool TurnUndeadAi(RoundCreature creature)
     {
-        var levels = creature.Character.Progression.ClassLevels;
         if (creature.TurnAttempts < services.UndeadCount &&
-            (levels[(int)CharacterClass.Cleric] > 0 || levels[(int)CharacterClass.Paladin] > 2) &&
+            Krynn.Core.Combat.TurnUndeadRules.CanTurn(creature.Character) &&
             services.FindTurnUndeadTarget(creature, 13))
         {
             services.TurnUndead(creature);

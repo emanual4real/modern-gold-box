@@ -1,6 +1,5 @@
 using Krynn.Core.Characters;
-using Krynn.Core.Knights;
-using Krynn.Core.Deities;
+using Krynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Characters;
 using ModernGoldBox.Core;
 
@@ -17,21 +16,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 // window (Border.DrawWindowFrame, TextRend.DisplayMessageWindow); the second is returned to the caller to show.
 public sealed class CombatSpecialActions(TargetFinder finder, AttackResolver attacks, IRandom random)
 {
-    // gdconsts.pas:240 turnUndeadTable [1..13, 0..10]: the d20 a column of the turning table needs, 99 for never, negative to destroy.
-    private static readonly sbyte[][] TurnUndeadTable =
-    [
-        [99, 10, 7, 4, 1, 1, 0, 0, -1, -1, -1], [99, 13, 10, 7, 1, 1, 0, 0, 0, -1, -1], [99, 16, 13, 10, 4, 1, 1, 0, 0, 0, -1],
-        [99, 19, 16, 13, 7, 4, 1, 1, 0, 0, -1], [99, 20, 19, 16, 10, 7, 4, 1, 1, 0, 0], [99, 99, 20, 19, 13, 10, 7, 4, 1, 1, 0],
-        [99, 99, 99, 20, 16, 13, 10, 7, 4, 1, 0], [99, 99, 99, 99, 20, 16, 13, 10, 7, 4, 1], [99, 99, 99, 99, 99, 20, 16, 13, 10, 7, 1],
-        [99, 99, 99, 99, 99, 99, 20, 16, 13, 10, 4], [99, 99, 99, 99, 99, 99, 99, 20, 16, 13, 10],
-        [99, 99, 99, 99, 99, 99, 99, 99, 19, 16, 10], [99, 99, 99, 99, 99, 99, 99, 99, 20, 19, 13],
-    ];
-
-    private const int Cleric = 0;
-    private const int Paladin = 3;
-    private const int Knight = 7;
-    private const int Intelligence = 1;
-    private const int Charisma = 5;
+    private readonly TargetFinder finder = finder;
 
     private readonly DiceRoller dice = new(random);
 
@@ -53,34 +38,12 @@ public sealed class CombatSpecialActions(TargetFinder finder, AttackResolver att
     /// <summary>GDVars.attackDone: whether the last attack ended the turn (set by the sweep's attacks and by turning undead).</summary>
     public bool AttackDone { get; private set; }
 
-    /// <summary>
-    /// cbtacts.pas:FindTurnUndeadTarget: the highest-level unturned undead (not panicked, its undead level above 0) at or below
-    /// <paramref name="levelCap"/>, in any range; of equal levels the earlier is kept. The cap becomes the level found, or 0.
-    /// </summary>
-    public RoundCreature? FindTurnUndeadTarget(RoundCreature creature, ref sbyte levelCap)
-    {
-        sbyte best = 0;
-        RoundCreature? target = null;
-        finder.CountTargets(creature, 255, false);
-        foreach (var candidate in finder.TargetIndices)
-        {
-            if (candidate is { Panicked: false } && candidate.Character.Combat.LevelUndead > 0
-                && candidate.Character.Combat.LevelUndead > best && candidate.Character.Combat.LevelUndead <= levelCap)
-            {
-                best = candidate.Character.Combat.LevelUndead;
-                target = candidate;
-            }
-        }
-
-        levelCap = best;
-        return target;
-    }
+    /// <summary>cbtacts.pas:FindTurnUndeadTarget (<see cref="TurnUndeadRules.FindTarget"/>).</summary>
+    public RoundCreature? FindTurnUndeadTarget(RoundCreature creature, ref int levelCap) =>
+        TurnUndeadRules.FindTarget(new TurnHost(this, creature), ref levelCap);
 
     /// <summary>
-    /// cbtacts.pas:CombatTurnUndead: a d20 against the turning table, in the column of the cleric level (or the paladin level less 2, 2
-    /// more for deity 2, levels over 8 folded into columns 9 and 10, less the zone's column offset). The highest undead in sight is tried
-    /// first: one the roll beats is turned (runs away) or, on a negative entry, destroyed; the first success sets how many are affected
-    /// (d12, or d6 + 6 when destroying), and at least 6 destroyed are guaranteed. One it fails lowers the level tried. The turn ends.
+    /// cbtacts.pas:CombatTurnUndead: turns the undead in sight (<see cref="TurnUndeadRules"/>) and ends the creature's turn.
     /// </summary>
     /// <returns>Whether any undead was turned or destroyed.</returns>
     public bool CombatTurnUndead(RoundCreature creature)
@@ -89,87 +52,44 @@ public sealed class CombatSpecialActions(TargetFinder finder, AttackResolver att
         // cbtacts.pas:693-695: "turns undead..." and the text delay.
         Message?.Invoke(creature, "turns undead...", true);
         creature.TurnAttempts++;
-        var levels = creature.Character.Progression.ClassLevels;
-        var turnedAny = false;
-        sbyte levelCap = 13;
-        var minimumLeft = 6;
-        var roll = dice.Roll(1, 20);
-        int column = levels[Cleric];
-        if (levels[Paladin] - 2 > column)
-        {
-            column = levels[Paladin] - 2;
-        }
-
-        if (DeityRules.TurnsUndeadBetter(creature.Character.Identity.Deity))
-        {
-            column += 2;
-        }
-
-        if (column > 8)
-        {
-            column = column < 14 ? 9 : 10;
-        }
-
-        column = ColumnOffset > column ? 0 : column - ColumnOffset;
-        var affectedLeft = 255;
-        while (true)
-        {
-            var target = FindTurnUndeadTarget(creature, ref levelCap);
-            if (target is null || affectedLeft <= 0)
-            {
-                break;
-            }
-
-            int needed = TurnUndeadTable[target.Character.Combat.LevelUndead - 1][column];
-            if (affectedLeft == 255)
-            {
-                affectedLeft = needed < 0 ? dice.Roll(1, 6) + 6 : dice.Roll(1, 12);
-            }
-
-            if (roll >= Math.Abs(needed))
-            {
-                turnedAny = true;
-                if (needed > 0)
-                {
-                    // fxengine.pas:710: PutOutOfPlayWithStatus prints the message and pauses.
-                    if (target.Character.Enabled)
-                    {
-                        Message?.Invoke(target, "is turned", true);
-                    }
-                    PutOutOfPlay?.Invoke(target, CreatureStatus.Running);
-                }
-                else
-                {
-                    Message?.Invoke(target, "is destroyed", false);
-                    CreatureDowned?.Invoke(target);
-                    target.Character.Status = CreatureStatus.Gone;
-                    target.Character.Enabled = false;
-                }
-
-                if (minimumLeft > 0)
-                {
-                    minimumLeft--;
-                }
-
-                affectedLeft--;
-                if (affectedLeft == 0 && minimumLeft > 0 && needed < 0)
-                {
-                    affectedLeft++;
-                }
-            }
-            else
-            {
-                levelCap--;
-            }
-        }
-
-        if (!turnedAny)
+        var column = TurnUndeadRules.Column(creature.Character, creature.Character.Identity.Deity, ColumnOffset);
+        var (_, any) = TurnUndeadRules.Resolve(column, TurnUndeadTable.Default, dice, new TurnHost(this, creature));
+        if (!any)
         {
             Message?.Invoke(null, "nothing happens", false);
         }
         CountTeams?.Invoke();
         AttackDone = CombatAi.EndActions(creature);
-        return turnedAny;
+        return any;
+    }
+
+    private sealed class TurnHost(CombatSpecialActions actions, RoundCreature creature) : ITurnUndeadHost<RoundCreature>
+    {
+        public IReadOnlyList<RoundCreature> EnemiesInSight()
+        {
+            actions.finder.CountTargets(creature, 255, false);
+            return [.. actions.finder.TargetIndices.OfType<RoundCreature>()];
+        }
+
+        public int UndeadLevel(RoundCreature candidate) => candidate.Character.Combat.LevelUndead;
+
+        public void Turn(RoundCreature target)
+        {
+            // fxengine.pas:710: PutOutOfPlayWithStatus prints the message and pauses.
+            if (target.Character.Enabled)
+            {
+                actions.Message?.Invoke(target, "is turned", true);
+            }
+            actions.PutOutOfPlay?.Invoke(target, CreatureStatus.Running);
+        }
+
+        public void Destroy(RoundCreature target)
+        {
+            actions.Message?.Invoke(target, "is destroyed", false);
+            actions.CreatureDowned?.Invoke(target);
+            target.Character.Status = CreatureStatus.Gone;
+            target.Character.Enabled = false;
+        }
     }
 
     /// <summary>
@@ -233,58 +153,7 @@ public sealed class CombatSpecialActions(TargetFinder finder, AttackResolver att
         return true;
     }
 
-    /// <summary>
-    /// cbtacts.pas:LeadershipRoll: true when d100 is under the base of the knight's order (1 to 3: 20, 40, 80) plus 5 a point of Charisma
-    /// over 13.
-    /// </summary>
-    // SOURCE DEFECT: cbtacts.pas:2193-2197 leave the base unset for a knight order outside 1 to 3; the Pascal reads whatever the stack held
-    // (C# requires a value, 0).
-    public bool LeadershipRoll(RoundCreature knight)
-    {
-        ArgumentNullException.ThrowIfNull(knight);
-        var baseValue = KnightRules.LeadershipBase(knight.Character.Identity.KnightOrder);
-        var charisma = knight.Character.Abilities[Charisma].Current;
-        var bonus = charisma > 13 ? (charisma - 13) * 5 : 0;
-        return baseValue + bonus > dice.Roll(1, 100);
-    }
-
-    /// <summary>
-    /// cbtacts.pas:UseLeadership: as a fight starts, the party's NPCs and all monsters go on quick fight; then each conscious knight of the
-    /// party that is not an NPC may lead each NPC on quick fight with Intelligence above 3, taking it off computer control when
-    /// <see cref="LeadershipRoll"/> succeeds. Returns the (leader, led) pairs, the first of which the screen announces.
-    /// </summary>
-    public IReadOnlyList<(RoundCreature Leader, RoundCreature Led)> UseLeadership(IReadOnlyList<RoundCreature> creatures)
-    {
-        ArgumentNullException.ThrowIfNull(creatures);
-        var led = new List<(RoundCreature, RoundCreature)>();
-        foreach (var candidate in creatures)
-        {
-            SetQuickFight(candidate, candidate.Character.Combat.Side == 0 ? (byte)(candidate.Character.Identity.Npc > 0x7F ? 1 : 0) : (byte)1);
-        }
-
-        foreach (var leader in creatures)
-        {
-            if (leader.Character.Combat.Side != 0 || leader.Character.Identity.Npc > 0x7F
-                || leader.Character.Progression.ClassLevels[Knight] <= 0 || leader.Character.Status != CreatureStatus.Okay)
-            {
-                continue;
-            }
-
-            foreach (var candidate in creatures)
-            {
-                if (candidate.Character.Combat.Side == 0 && candidate.Character.Identity.Npc > 0x7F
-                    && candidate.Character.Combat.QuickFight != 0 && candidate.Character.Status == CreatureStatus.Okay
-                    && candidate.Character.Abilities[Intelligence].Current > 3 && LeadershipRoll(leader))
-                {
-                    led.Add((leader, candidate));
-                    SetQuickFight(candidate, 0);
-                }
-            }
-        }
-
-        return led;
-    }
-
-    private static void SetQuickFight(RoundCreature creature, byte value) =>
-        creature.Character.Combat.QuickFight = value;
+    /// <summary>cbtacts.pas:UseLeadership (<see cref="KnightLeadership"/>): the pairs, the first of which the screen announces.</summary>
+    public IReadOnlyList<(RoundCreature Leader, RoundCreature Led)> UseLeadership(IReadOnlyList<RoundCreature> creatures) =>
+        KnightLeadership.Use(creatures, dice);
 }
