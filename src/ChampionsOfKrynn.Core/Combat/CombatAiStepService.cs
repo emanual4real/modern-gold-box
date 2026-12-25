@@ -113,6 +113,17 @@ public sealed class CombatAiStepService
             return new(destination, direction, false, false);
         }
 
+        // DECIDED (user, 2026-12-24, MG-1): combatai.pas (DKK) ProbeStep also balks at a Cloud Kill below level 7,
+        // with no saving throw.
+        if (probe.Cloudkill &&
+            creature.Character.Progression.HighestLevel < 7 &&
+            !creature.Character.HasEffect(
+                KnownEffectIds.ImmuneParalysisPoison) &&
+            !creature.Panicked)
+        {
+            return new(destination, direction, false, false);
+        }
+
         return new(destination, direction, true, false);
     }
 }

@@ -24,10 +24,9 @@ internal static class ChampionsArenaEffects
             (e, call) => new CombatHitPointZeroEffectService(e.Random).ApplyCreateAcidPool(e.Session, call.Creature));
         engine.Register(EffectKind.DrainAcidPool, DrainAcidPool);
 
-        // EffClearStinkingCloud (1138-1205).
-        engine.Register(
-            EffectKind.ClearStinkingCloud,
-            (e, call) => e.Session.ClearStinkingCloud(call.Creature.Character.Identity.Id, call.Node?.Strength ?? 0));
+        // DECIDED (user, 2026-12-24, MG-5): EffClearStinkingCloud (1138-1205) has nothing to clear; a cloud is its own record
+        // (CombatCloudNode) and no spell adds effect 40.
+        engine.Register(EffectKind.ClearStinkingCloud, (_, _) => { });
 
         // EffGateInDeadAllies (1646-1724).
         engine.Register(

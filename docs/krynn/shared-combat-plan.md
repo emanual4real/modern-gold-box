@@ -316,6 +316,14 @@ Done 2026-12-25 (C6, first part):
 - Left in C6: spell damage, effects and saves onto the shared engine (conditions 6, 9 and 20), the MG-1 spells, MG-5, MG-7 to MG-11, MG-13, MG-14 and the Immolate spell path.
 - Not checked by eye.
 
+Done 2026-12-25 (C6, fifth part):
+- MG-5: both games keep a cloud as DKK's record (`ModernGoldBox.Core.Combat.CombatCloud`), counted down each round for the caster level. DKK now shows "Creates a noxious cloud". CoK's effect 40 is no longer added.
+- MG-1: CoK's Cloud Kill lays DKK's nine-cell cloud, with DKK's kill rule and computer-movement check. CoK has no art for it, so it uses the stinking cloud tile (arena terrain 66, the port's own number).
+- CM-5: a body in a CoK cloud saves the ground beneath.
+- EH-9: the record names the caster.
+- Still CoK's own: how Dispel Magic rolls against a cloud (one resisted roll protects it for the rest of the fight). DKK rolls on every cell.
+- Not checked by eye.
+
 Done 2026-12-25 (C6, fourth part):
 - MG-1, the handlers that need nothing else: CoK's Cure Critical Wounds, Flame Strike, Slay Living, Entangle, Cone of Cold and (in camp) Raise Dead run DKK's code.
 - Left of MG-1: Cause Critical Wounds and Cone blast keep CoK's content (no DKK handler to take), Animate Dead has none, Cloudkill goes with MG-5, Dispel Evil needs DKK's effect 4 and 34 handlers shared, and Feeblemind follows DQK in both games (decided 2026-12-25).

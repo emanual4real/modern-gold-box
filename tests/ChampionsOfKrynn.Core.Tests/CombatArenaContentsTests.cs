@@ -74,7 +74,7 @@ public sealed class CombatArenaContentsTests
         var session = Session([Bystander()], arena);
         session.Terrain.MarkCorpse(new(1, 1));
         session.Terrain.CreateAcidPool(new(7), 0, new(3, 3));
-        session.Terrain.CreateStinkingCloud(new(7), 1, new(20, 20));
+        session.Terrain.CreateCloud(new(7), CombatTerrainKind.StinkingCloud, new(20, 20), 3);
 
         Assert.Equal((byte)31, session.GetArenaContents(1, 1).TerrainId);
         Assert.Equal((byte)29, session.GetArenaContents(3, 3).TerrainId);
@@ -89,7 +89,7 @@ public sealed class CombatArenaContentsTests
     public void AcidPoolTakesPrecedenceOverACloud()
     {
         var session = Session([Bystander()], new CombatArenaState(23));
-        session.Terrain.CreateStinkingCloud(new(7), 1, new(20, 20));
+        session.Terrain.CreateCloud(new(7), CombatTerrainKind.StinkingCloud, new(20, 20), 3);
         session.Terrain.CreateAcidPool(new(7), 0, new(20, 20));
 
         Assert.Equal((byte)29, session.GetArenaContents(20, 20).TerrainId);

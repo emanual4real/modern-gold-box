@@ -77,7 +77,9 @@ public sealed class CombatMapTests
     public void ACloudCellShowsTheTerrainUnderIt()
     {
         var (_, map, state, _) = Fight(ResistanceEffectTests.Creature(0, 5));
-        var cloud = new SpellCloud { X = 10, Y = 10, Terrain = 29, Covered = [true, true, false, false, false, false, false, false, false], Under = [7, 8, 0, 0, 0, 0, 0, 0, 0] };
+        var cloud = new SpellCloud(10, 10, 9, 3) { Terrain = 29 };
+        (cloud.Covered[0], cloud.Covered[1]) = (true, true);
+        (cloud.Under[0], cloud.Under[1]) = (7, 8);
         state.Clouds.Add(cloud);
         AreaEffects.RefreshExplosionMap(state);
 

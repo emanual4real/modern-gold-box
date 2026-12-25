@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
@@ -9,13 +10,11 @@ using ModernGoldBox.Core;
 namespace ChampionsOfKrynn.Core.Tests;
 
 /// <summary>
-/// magic.pas:1440-1513 SpellStinkingCloud (spellDispatch 34,
-/// magic.pas:2662): a cloud node on the four cloudDirs cells from the aimed
-/// cell (center, east, southeast, south; gdconsts.pas:578) on the live
-/// cells (on the arena, movement cost below 255), effect 40 on the caster
-/// (AddEffect(curChar, 40, lvl, lvl + ownCnt * 16, True)), 'Creates a
-/// noxious cloud', then ConsiderTerrainEffects(creature, 1)
-/// (fxengine.pas:506-544) once for each creature on the cells.
+/// magic.pas:1440-1513 SpellStinkingCloud (spellDispatch 34, magic.pas:2662) with DKK's cloud record (magic.pas and
+/// fxengine.pas CountDownAreaEffects, DKK; decision MG-5): four cells from the aimed cell (center, east, southeast,
+/// south) on the live cells (on the arena, movement cost below 255), counted down each round for the caster level,
+/// 'Creates a noxious cloud', then ConsiderTerrainEffects(creature, 1) once for each creature on the cells. Cloud Kill
+/// (spell 91, decision MG-1) is the same cloud on nine cells.
 /// </summary>
 public sealed class StinkingCloudSpellTests
 {
@@ -50,7 +49,7 @@ public sealed class StinkingCloudSpellTests
     }
 
     [Fact]
-    public void TheCloudCoversTheFourCellsAndTheCasterGetsEffect40()
+    public void TheCloudCoversTheFourCellsForARoundPerCasterLevel()
     {
         var (session, caster) = CreateEncounter([], level: 5);
         var aimed = new CombatPosition(10, 10);
@@ -61,7 +60,7 @@ public sealed class StinkingCloudSpellTests
         var node = Assert.Single(session.Terrain.Clouds);
         Assert.Same(node, result.StinkingCloud);
         Assert.Equal(caster.Character.Identity.Id, node.Owner);
-        Assert.Equal(0, node.InstanceId);
+        Assert.Equal(5, node.Countdown);
         Assert.Equal(aimed, node.Origin);
         CombatPosition[] cells =
         [
@@ -69,7 +68,7 @@ public sealed class StinkingCloudSpellTests
         ];
         Assert.Equal(
             cells.OrderBy(cell => (cell.X, cell.Y)),
-            node.UnderlyingTerrain.Keys.OrderBy(cell => (cell.X, cell.Y)));
+            node.CoveredCells.OrderBy(cell => (cell.X, cell.Y)));
         foreach (var cell in cells)
         {
             Assert.True(session.Terrain.IsStinkingCloud(cell));
@@ -77,13 +76,7 @@ public sealed class StinkingCloudSpellTests
         }
         Assert.False(session.Terrain.IsStinkingCloud(new(9, 10)));
         Assert.False(session.Terrain.IsStinkingCloud(new(12, 12)));
-        // magic.pas:1468: AddEffect(curChar, 40, lvl, lvl + 0 * 16, True).
-        var effect = Assert.Single(
-            caster.Character.Effects,
-            candidate => candidate.Id == KnownEffectIds.ClearStinkingCloud);
-        Assert.Equal(5, effect.Duration);
-        Assert.Equal(5, effect.Strength);
-        Assert.Equal(1, effect.OnRemove);
+        Assert.Empty(caster.Character.Effects);
         Assert.Empty(result.TerrainEffects!);
         random.AssertExhausted();
     }
@@ -122,7 +115,7 @@ public sealed class StinkingCloudSpellTests
         var result = Dispatch(session, caster, aimed, new SequenceRandom());
 
         var node = Assert.Single(session.Terrain.Clouds);
-        Assert.Equal([aimed], node.UnderlyingTerrain.Keys);
+        Assert.Equal([aimed], node.CoveredCells);
         Assert.True(session.Terrain.IsStinkingCloud(aimed));
         Assert.False(session.Terrain.IsStinkingCloud(
             new(CombatPosition.MaximumX, 11)));
@@ -287,66 +280,63 @@ public sealed class StinkingCloudSpellTests
         random.AssertExhausted();
     }
 
+    // MG-5: the cloud is not tied to its caster, and goes at the end of the round its count reaches 1.
     [Fact]
-    public void TheLastNodeIsNotCountedAmongTheCastersClouds()
+    public void TheCloudLastsARoundPerCasterLevelEvenIfTheCasterFalls()
     {
-        // SOURCE DEFECT (magic.pas:1460-1463): the list's last node is
-        // never counted, so the second cloud is numbered 0 again and the
-        // third 1 (lvl + 1 * 16).
-        var (session, caster) = CreateEncounter([], level: 5);
+        var (session, caster) = CreateEncounter([], level: 3);
+        Dispatch(session, caster, new(10, 10), new SequenceRandom());
+        caster.Character.InPlay = false;
 
-        Dispatch(session, caster, new(2, 2), new SequenceRandom());
-        Dispatch(session, caster, new(6, 2), new SequenceRandom());
-        Dispatch(session, caster, new(10, 2), new SequenceRandom());
+        session.CountDownClouds(false);
+        session.CountDownClouds(false);
+        Assert.True(session.Terrain.IsStinkingCloud(new(10, 10)));
 
-        Assert.Equal(
-            [0, 0, 1],
-            session.Terrain.Clouds.Select(node => (int)node.InstanceId));
-        Assert.Equal(
-            [5, 5, 21],
-            caster.Character.Effects
-                .Where(effect => effect.Id == KnownEffectIds.ClearStinkingCloud)
-                .Select(effect => (int)effect.Strength));
+        session.CountDownClouds(false);
+
+        Assert.Empty(session.Terrain.Clouds);
+        Assert.False(session.Terrain.IsStinkingCloud(new(10, 10)));
     }
 
-    [Fact]
-    public void Effect40ClearsTheNodeItNumbers()
-    {
-        // effhndlr.pas:1150-1157: the first node owned by the creature
-        // with instanceId = strength div 16.
-        var (session, caster) = CreateEncounter([], level: 5);
-        Dispatch(session, caster, new(2, 2), new SequenceRandom());
-        Dispatch(session, caster, new(6, 2), new SequenceRandom());
-        Dispatch(session, caster, new(10, 2), new SequenceRandom());
-
-        Assert.True(session.ClearStinkingCloud(
-            caster.Character.Identity.Id,
-            21));
-
-        Assert.Equal(
-            [new CombatPosition(2, 2), new CombatPosition(6, 2)],
-            session.Terrain.Clouds.Select(node => node.Origin));
-        Assert.False(session.Terrain.IsStinkingCloud(new(10, 2)));
-        Assert.True(session.Terrain.IsStinkingCloud(new(6, 2)));
-    }
-
+    // fxengine.pas (DKK) CountDownAreaEffects repaints the remaining clouds after one goes.
     [Fact]
     public void AnOverlappingCloudKeepsTheCellsCoveredWhenTheFirstClears()
     {
-        // effhndlr.pas:1185-1194 redraws every remaining cloud's live
-        // cells after one clears.
         var (session, caster) = CreateEncounter([], level: 5);
         Dispatch(session, caster, new(10, 10), new SequenceRandom());
         Dispatch(session, caster, new(11, 10), new SequenceRandom());
+        session.Terrain.Clouds[0].Countdown = 1;
 
-        // Both clouds are numbered 0; the first node in the list clears.
-        Assert.True(session.ClearStinkingCloud(
-            caster.Character.Identity.Id,
-            5));
+        session.CountDownClouds(false);
 
         Assert.False(session.Terrain.IsStinkingCloud(new(10, 10)));
         Assert.True(session.Terrain.IsStinkingCloud(new(11, 10)));
         Assert.True(session.Terrain.IsStinkingCloud(new(11, 11)));
+    }
+
+    // magic.pas:SpellStinkingCloud (DKK) for spell 91: nine cells, and ConsiderTerrainEffects kills levels 0 to 4,
+    // saves at level 5 (-4 on the roll) and 6, and spares level 7 and above.
+    [Theory]
+    [InlineData(4, 0, true)]
+    [InlineData(5, Fails, true)]
+    [InlineData(5, 14, false)]
+    [InlineData(6, Fails, true)]
+    [InlineData(6, Saves, false)]
+    [InlineData(7, 0, false)]
+    public void CloudKillKillsByLevel(int level, int roll, bool dies)
+    {
+        var target = Target(2, "Orc", new(9, 9));
+        target.Character.Progression.HighestLevel = (sbyte)level;
+        var (session, caster) = CreateEncounter([target], level: 9);
+        var random = roll == 0 ? new SequenceRandom() : new SequenceRandom(roll);
+
+        var result = Dispatch(session, caster, new(10, 10), random, new(SpellKind.Cloudkill));
+
+        Assert.Equal(9, Assert.Single(session.Terrain.Clouds).CoveredCells.Count());
+        Assert.Equal((byte)66, session.GetArenaTerrainId(9, 9));
+        Assert.Equal(dies, target.Character.Status == CreatureStatus.Dead);
+        Assert.Equal(dies, result.Events.Any(step => step is CombatCreatureMessageEvent { Text: "is poisoned" }));
+        random.AssertExhausted();
     }
 
     [Fact]
@@ -378,11 +368,12 @@ public sealed class StinkingCloudSpellTests
         CombatSession session,
         CombatantState caster,
         CombatPosition aimed,
-        IRandom random)
+        IRandom random,
+        SpellId? spell = null)
     {
         // cbtacts.pas:1201-1210: area 9 allows a ground pick.
         var cast = new CombatSpellCastOutcome(
-            StinkingCloud,
+            spell ?? StinkingCloud,
             caster.Character.Identity.Id,
             caster.Character.Identity.Id,
             Delayed: false,

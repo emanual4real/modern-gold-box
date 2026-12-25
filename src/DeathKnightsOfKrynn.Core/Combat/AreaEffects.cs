@@ -1,3 +1,6 @@
+using ModernGoldBox.Core;
+using ModernGoldBox.Core.Combat;
+
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 /// <summary>fxengine.pas (DKK): RefreshExplosionMap (1113-1125) and CountDownAreaEffects (1127-1183): the spell clouds on the arena.</summary>
@@ -8,22 +11,16 @@ public static class AreaEffects
 {
     private const byte CorpseTerrain = 31;
 
-    // gdconsts.pas:1497-1499 and 1624: the cell offsets of the compass directions 0..7 (8 the center), and a cloud's cells as
-    // directions: the center, then clockwise from east (patchDir).
-    private static readonly int[] DirectionX = [0, 1, 1, 1, 0, -1, -1, -1, 0];
-    private static readonly int[] DirectionY = [-1, -1, 0, 1, 1, 1, 0, -1, 0];
-    private static readonly int[] PatchDirection = [8, 2, 3, 4, 5, 6, 7, 0, 1];
-
     /// <summary>FxEngine.RefreshExplosionMap: paints each cloud's covered cells on the arena.</summary>
     public static void RefreshExplosionMap(CombatState state)
     {
         foreach (var cloud in state.Clouds)
         {
-            for (var index = 0; index < 9; index++)
+            for (var index = 0; index < cloud.CellCount; index++)
             {
                 if (cloud.Covered[index])
                 {
-                    Set(state, cloud.X + DirectionX[PatchDirection[index]], cloud.Y + DirectionY[PatchDirection[index]], cloud.Terrain);
+                    Set(state, cloud.Cell(index), cloud.Terrain);
                 }
             }
         }
@@ -37,48 +34,36 @@ public static class AreaEffects
     /// </summary>
     public static bool CountDownAreaEffects(CombatState state, bool immediate)
     {
-        var removed = false;
-        foreach (var cloud in state.Clouds.ToList())
+        var removed = CombatClouds.CountDown(state.Clouds, immediate);
+        foreach (var cloud in removed)
         {
-            var eligible = immediate ? cloud.Countdown == -1 : cloud.Countdown <= 1;
-            if (eligible)
+            for (var index = 0; index < cloud.CellCount; index++)
             {
-                for (var index = 0; index < 9; index++)
+                if (!cloud.Covered[index])
                 {
-                    if (!cloud.Covered[index])
-                    {
-                        continue;
-                    }
-
-                    var x = cloud.X + DirectionX[PatchDirection[index]];
-                    var y = cloud.Y + DirectionY[PatchDirection[index]];
-                    var occupied = state.Downed.Any(body => body.Creature is not null && body.X == x && body.Y == y)
-                        || state.Bodies.Any(body => body.X == x && body.Y == y);
-                    Set(state, x, y, occupied ? CorpseTerrain : cloud.Under[index]);
+                    continue;
                 }
 
-                removed = true;
-                state.Clouds.Remove(cloud);
-            }
-            else if (!immediate)
-            {
-                cloud.Countdown--;
+                var cell = cloud.Cell(index);
+                var occupied = state.Downed.Any(body => body.Creature is not null && body.X == cell.X && body.Y == cell.Y)
+                    || state.Bodies.Any(body => body.X == cell.X && body.Y == cell.Y);
+                Set(state, cell, occupied ? CorpseTerrain : cloud.Under[index]);
             }
         }
 
-        if (removed)
+        if (removed.Count > 0)
         {
             RefreshExplosionMap(state);
         }
 
-        return removed;
+        return removed.Count > 0;
     }
 
-    private static void Set(CombatState state, int x, int y, byte terrain)
+    private static void Set(CombatState state, GridPoint cell, byte terrain)
     {
-        if (x is >= 0 and < CombatArena.Width && y is >= 0 and < CombatArena.Height)
+        if (cell.X is >= 0 and < CombatArena.Width && cell.Y is >= 0 and < CombatArena.Height)
         {
-            state.Arena.SetTerrain(x, y, terrain);
+            state.Arena.SetTerrain(cell.X, cell.Y, terrain);
         }
     }
 }

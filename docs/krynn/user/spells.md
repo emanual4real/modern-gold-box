@@ -166,7 +166,10 @@ Mage, level 2. Combat only.
 - saving throw: decides which effect takes hold
 - casting time: 2 initiative steps
 
-A creature in the cloud that fails its save is helpless for 2 to 5 rounds. One
+The cloud hangs for its full time even if you, the caster, fall; this was
+changed 2026-12-25 to follow *Death Knights of Krynn* (before, it was tied to
+an effect on the caster). A creature in the cloud that fails its save is
+helpless for 2 to 5 rounds. One
 that saves coughs for 2 to 5 rounds: it cannot cast spells or use items, and
 its armor class is 2 worse, front and rear. If it was casting a spell when it
 started to cough, that spell is lost. The last two rules were changed
@@ -999,7 +1002,7 @@ Spell 34. Mage, level 2. Combat only.
 - saving throw: negates (poison save)
 - casting time: 2 initiative steps
 
-Stinking Cloud: a cloud of 4 squares around the aimed square lasts a round per caster level. Creatures in it who fail the save are nauseated. See also *Cloud Kill*.
+Stinking Cloud: a cloud of 4 squares around the aimed square lasts a round per caster level, even if the caster falls. Creatures in it who fail the save are nauseated. "Creates a noxious cloud" is shown (the original *Death Knights* said nothing). See also *Cloud Kill*.
 
 ### Strength
 
@@ -1271,7 +1274,7 @@ Spell 91. Mage, level 5. Camp or combat.
 - saving throw: none
 - casting time: 5 initiative steps
 
-Cloud Kill: a cloud of 9 squares around the aimed square lasts a round per caster level and catches the creatures in it, each once.
+Cloud Kill: a cloud of 9 squares around the aimed square lasts a round per caster level and catches the creatures in it, each once. Creatures of level 4 or lower die. Level 5 saves at -4 and level 6 saves normally, or die. Level 7 and above are unharmed. It affects anyone, including your own party and the undead. Computer-controlled characters below level 7 will not walk into it. In *Champions of Krynn* the spell did nothing before 2026-12-25; it now works as in *Death Knights of Krynn* and is drawn like a Stinking Cloud.
 
 ### Cone of Cold
 

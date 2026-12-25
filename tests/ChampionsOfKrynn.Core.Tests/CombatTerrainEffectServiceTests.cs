@@ -15,7 +15,7 @@ public sealed class CombatTerrainEffectServiceTests
     public void CloudAffectsANewCharacter()
     {
         var (session, combatant) = Encounter();
-        session.Terrain.CreateStinkingCloud(new(9), 1, combatant.Position);
+        session.Terrain.CreateCloud(new(9), CombatTerrainKind.StinkingCloud, combatant.Position, 3);
 
         var result = new CombatTerrainEffectService(new SequenceRandom(20, 3))
             .Resolve(session, combatant, allowCloudEffect: true);
@@ -28,10 +28,7 @@ public sealed class CombatTerrainEffectServiceTests
     public void CloudSaveAddsCoughingAndRunsCombatHandler()
     {
         var (session, combatant) = Encounter();
-        session.Terrain.CreateStinkingCloud(
-            new(9),
-            1,
-            combatant.Position);
+        session.Terrain.CreateCloud(new(9), CombatTerrainKind.StinkingCloud, combatant.Position, 3);
         combatant.Character.Appearance = new()
         {
             IconDimensions = 1,
@@ -63,7 +60,7 @@ public sealed class CombatTerrainEffectServiceTests
     public void StartingToCoughLosesTheSpellBeingCast()
     {
         var (session, combatant) = Encounter();
-        session.Terrain.CreateStinkingCloud(new(9), 1, combatant.Position);
+        session.Terrain.CreateCloud(new(9), CombatTerrainKind.StinkingCloud, combatant.Position, 3);
         var spell = new SpellId(SpellKind.BlessCleric);
         combatant.Character.Spells.SetMemorized(0, spell);
         combatant.QueuedSpell = spell;
@@ -82,10 +79,7 @@ public sealed class CombatTerrainEffectServiceTests
     public void FailedCloudSaveAddsHelplessAndEndsActions()
     {
         var (session, combatant) = Encounter();
-        session.Terrain.CreateStinkingCloud(
-            new(9),
-            1,
-            combatant.Position);
+        session.Terrain.CreateCloud(new(9), CombatTerrainKind.StinkingCloud, combatant.Position, 3);
         combatant.Character.Appearance = new()
         {
             IconDimensions = 1,
@@ -111,10 +105,7 @@ public sealed class CombatTerrainEffectServiceTests
     public void CloudExemptsUndeadHelplessAndImmunePoisonEffects()
     {
         var (session, combatant) = Encounter();
-        session.Terrain.CreateStinkingCloud(
-            new(9),
-            1,
-            combatant.Position);
+        session.Terrain.CreateCloud(new(9), CombatTerrainKind.StinkingCloud, combatant.Position, 3);
         combatant.Character.Appearance = new()
         {
             IconDimensions = 1,
@@ -175,10 +166,7 @@ public sealed class CombatTerrainEffectServiceTests
         {
             IconDimensions = 2,
         };
-        session.Terrain.CreateStinkingCloud(
-            new(9),
-            1,
-            combatant.Position);
+        session.Terrain.CreateCloud(new(9), CombatTerrainKind.StinkingCloud, combatant.Position, 3);
         session.Terrain.CreateAcidPool(
             combatant.Character.Identity.Id,
             0,
@@ -268,7 +256,7 @@ public sealed class CombatTerrainEffectServiceTests
     public void MinorGlobeStopsCloudEffectDuringStinkingCloudCast()
     {
         var (session, combatant) = Encounter();
-        session.Terrain.CreateStinkingCloud(new(9), 1, combatant.Position);
+        session.Terrain.CreateCloud(new(9), CombatTerrainKind.StinkingCloud, combatant.Position, 3);
         combatant.Character.AddEffect(new(KnownEffectIds.MinorGlobe, 0, 1, 0));
         combatant.CanCast = true;
         combatant.CanUseItem = true;
@@ -304,7 +292,7 @@ public sealed class CombatTerrainEffectServiceTests
     public void MinorGlobeDoesNotStopCloudEffectOutsideSpell()
     {
         var (session, combatant) = Encounter();
-        session.Terrain.CreateStinkingCloud(new(9), 1, combatant.Position);
+        session.Terrain.CreateCloud(new(9), CombatTerrainKind.StinkingCloud, combatant.Position, 3);
         combatant.Character.AddEffect(new(KnownEffectIds.MinorGlobe, 0, 1, 0));
         session.TakeEvents();
 
@@ -329,7 +317,7 @@ public sealed class CombatTerrainEffectServiceTests
     public void ExistingCoughRunsHandlerWhenNewCoughIsStopped()
     {
         var (session, combatant) = Encounter();
-        session.Terrain.CreateStinkingCloud(new(9), 1, combatant.Position);
+        session.Terrain.CreateCloud(new(9), CombatTerrainKind.StinkingCloud, combatant.Position, 3);
         combatant.Character.AddEffect(new(KnownEffectIds.MinorGlobe, 0, 1, 0));
         combatant.Character.AddEffect(new(KnownEffectIds.Coughing, 2, 255, 0));
         combatant.CanCast = true;
@@ -371,10 +359,7 @@ public sealed class CombatTerrainEffectServiceTests
     public void ReflectedCloudEffectGoesToCloudOwnerWithoutHandler()
     {
         var (session, combatant, owner) = EncounterWithOwner();
-        session.Terrain.CreateStinkingCloud(
-            owner.Character.Identity.Id,
-            1,
-            combatant.Position);
+        session.Terrain.CreateCloud(owner.Character.Identity.Id, CombatTerrainKind.StinkingCloud, combatant.Position, 3);
         combatant.Character.AddEffect(new(KnownEffectIds.ReflectSpell, 0, 1, 0));
         combatant.Movement = 10;
         session.TakeEvents();
@@ -417,10 +402,7 @@ public sealed class CombatTerrainEffectServiceTests
     public void StinkingCloudCastIsNeverReflected()
     {
         var (session, combatant, owner) = EncounterWithOwner();
-        session.Terrain.CreateStinkingCloud(
-            owner.Character.Identity.Id,
-            1,
-            combatant.Position);
+        session.Terrain.CreateCloud(owner.Character.Identity.Id, CombatTerrainKind.StinkingCloud, combatant.Position, 3);
         combatant.Character.AddEffect(new(KnownEffectIds.ReflectSpell, 0, 1, 0));
 
         var result = new CombatTerrainEffectService(
@@ -447,10 +429,7 @@ public sealed class CombatTerrainEffectServiceTests
         // caster; EffProtEvil (effhndlr.pas:809-815) adds 2 when that
         // creature is evil.
         var (session, combatant) = Encounter();
-        session.Terrain.CreateStinkingCloud(
-            new(9),
-            1,
-            combatant.Position);
+        session.Terrain.CreateCloud(new(9), CombatTerrainKind.StinkingCloud, combatant.Position, 3);
         combatant.Character.SavingThrows.Set(0, 12);
         combatant.Character.AddEffect(new(new(EffectKind.ProtectionFromEvil), 0, 1, 0));
         var current = new Character(

@@ -1156,6 +1156,13 @@ cast time 2, range base 3, area 9 (ground pick, cbtacts.pas:1201-1210)
 Tests: `StinkingCloudSpellTests`. `CombatEncounterCoordinatorTests`' guard for
 an item spell with no combat profile now uses 55 Slow instead of 34.
 
+**Superseded 2026-12-25** (MG-5, CM-5): a cloud is now DKK's record
+(`CombatCloudNode`), counted down each round; effect 40, the cloud numbers, the
+saved terrain per cell and the saved cloud under a body described above and
+below are gone. Cloud Kill (spell 91) lays the same cloud on nine cells (MG-1).
+Dispel Magic still rolls and marks `Spent` as CoK did; a dispelled cloud is
+removed directly.
+
 **Leftovers** (2026-12-16, static source reading and unit tests only):
 
 - Corpse cells (magic.pas:1493-1498). `CombatTerrainState.CreateStinkingCloud`

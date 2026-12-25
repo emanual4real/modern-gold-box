@@ -99,20 +99,10 @@ public sealed partial class SpellCaster
         var level = Level;
         var count = State.CurrentSpellIndex == StinkingCloudSpell ? 4 : 9;
         var terrain = State.CurrentSpellIndex == StinkingCloudSpell ? StinkingCloudTerrain : CloudkillTerrain;
-        var cloud = new SpellCloud
-        {
-            X = State.TargetX,
-            Y = State.TargetY,
-            Caster = Caster,
-            CasterLevel = level,
-            Countdown = unchecked((sbyte)level),
-            Terrain = terrain,
-        };
+        var cloud = new SpellCloud(State.TargetX, State.TargetY, count, level) { Caster = Caster, Terrain = terrain };
         for (var index = 1; index <= count; index++)
         {
-            var direction = PatchDir[index - 1];
-            var cellX = cloud.X + StepX[direction];
-            var cellY = cloud.Y + StepY[direction];
+            var (cellX, cellY) = (cloud.Cell(index - 1).X, cloud.Cell(index - 1).Y);
             if (cellX is >= 0 and <= 49 && cellY is >= 0 and <= 24)
             {
                 var (neighbor, _) = shapes.Contents(cellX, cellY);
@@ -136,6 +126,9 @@ public sealed partial class SpellCaster
         }
 
         engine.Combat.Clouds.Insert(0, cloud);
+        // DECIDED (user, 2026-12-24, MG-5): CoK's "Creates a noxious cloud" line and its pause (magic.pas:1504-1507, CoK)
+        // are shown here too; DKK (magic.pas:SpellStinkingCloud) prints nothing.
+        engine.Messages.CreatureMessage(Caster, CombatMessageText.CreatesNoxiousCloud, true);
         for (var index = 1; index <= count; index++)
         {
             if (candidates[index] > 0 && CreatureOfSlot(candidates[index]) is { } creature)

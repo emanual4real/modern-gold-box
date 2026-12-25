@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat;
 using DeathKnightsOfKrynn.Core.Characters;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
@@ -88,26 +89,14 @@ public sealed class CombatState
 public sealed record DownedBody(RoundCreature? Creature, int X, int Y, byte Terrain);
 
 /// <summary>types.pas (DKK):TCloudNode: a spell cloud on the arena.</summary>
-public sealed class SpellCloud
+public sealed class SpellCloud(int x, int y, int cellCount, byte casterLevel) : CombatCloud(x, y, cellCount, casterLevel)
 {
     /// <summary>caster.</summary>
     public RoundCreature? Caster { get; init; }
 
     /// <summary>under[1..9]: the terrain each cell had, cells by patchDir (index 0 is the first).</summary>
-    public byte[] Under { get; init; } = new byte[9];
-
-    /// <summary>covered[1..9]: where the cloud reached.</summary>
-    public bool[] Covered { get; init; } = new bool[9];
-
-    public int X { get; init; }
-
-    public int Y { get; init; }
-
-    /// <summary>countdown: rounds left; -1 clears it at once (dispelling).</summary>
-    public sbyte Countdown { get; set; }
-
-    public byte CasterLevel { get; init; }
+    public byte[] Under { get; } = new byte[9];
 
     /// <summary>terrain: the arena code the cloud draws as, 28 (Cloud Kill) or 29 (Stinking Cloud).</summary>
-    public byte Terrain { get; init; }
+    public required byte Terrain { get; init; }
 }

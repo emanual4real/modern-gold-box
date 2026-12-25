@@ -47,6 +47,7 @@ public sealed class CombatArenaState : CombatArenaGrid, ICombatArenaMap
         return id == special.AcidPool ? CombatTerrainKind.AcidPool
             : id == special.StinkingCloud ? CombatTerrainKind.StinkingCloud
             : id == special.Corpse ? CombatTerrainKind.Corpse
+            : id == special.Cloudkill ? CombatTerrainKind.Cloudkill
             : CombatTerrainKind.Normal;
     }
 }

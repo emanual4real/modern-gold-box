@@ -924,10 +924,11 @@ public sealed class MonoGameCombat
         {
             29 => CombatTerrainKind.AcidPool,
             30 => CombatTerrainKind.StinkingCloud,
+            ChampionsCombatPolicy.CloudkillTerrainId => CombatTerrainKind.Cloudkill,
             31 => CombatTerrainKind.Corpse,
             _ => CombatTerrainKind.Normal,
         };
-        if (kind == CombatTerrainKind.StinkingCloud)
+        if (kind is CombatTerrainKind.StinkingCloud or CombatTerrainKind.Cloudkill)
         {
             glyph = '~';
         }

@@ -130,7 +130,8 @@ CM-D2 and CM-D4 come from reading the code paths; neither was reproduced.
 
 - 2026-12-25, CM-3 and CM-4: `ModernGoldBox.Core.Combat.CombatTerrainProbe` holds DKK's `ProbeDirection` (`cbtmap.pas:495-534`). DKK's `CombatMovement.Probe` and CoK's `CombatSession.ProbeDirection` call it. In CoK, stinking cloud and acid pool tiles now compete for the costliest terrain, and their flags are still set after an off-arena tile. Movement costs do not change, because the cloud entries cost 1.
 - 2026-12-25, CM-6: CoK's `CombatSession.CreatureDowned` keeps the queued spell. Damage usually clears it first ("lost a spell", `cbtacts.pas:338-343`), and the next round's start clears it (`cbtacts.pas:215`). So the change shows only for a creature downed without damage.
-- Not yet: CM-5, the ground saved under a body, needs DKK's cloud records (MG-5), so it moves with the cloud work. CM-1, CM-2 and CM-7 are drawing and move with the combat view (C10).
+- 2026-12-25, CM-5: with DKK's cloud record (MG-5), CoK's `CombatSession.RecordBody` saves the ground beneath a cloud.
+- Not yet: CM-1, CM-2 and CM-7 are drawing and move with the combat view (C10).
 
 ## Implications for sharing
 

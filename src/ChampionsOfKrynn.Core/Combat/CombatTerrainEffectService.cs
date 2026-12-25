@@ -1,4 +1,6 @@
+using Krynn.Core.Characters;
 using Krynn.Core.SavingThrows;
+using ModernGoldBox.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -55,6 +57,7 @@ public sealed class CombatTerrainEffectService
 
         var inCloud = false;
         var inAcidPool = false;
+        var inCloudkill = false;
         CharacterId? cloudOwner = null;
         foreach (var tile in GridIconFootprint.GetTiles(
                      new(
@@ -71,6 +74,7 @@ public sealed class CombatTerrainEffectService
                     new(tile.X, tile.Y));
             }
             inAcidPool |= terrain == CombatTerrainKind.AcidPool;
+            inCloudkill |= terrain == CombatTerrainKind.Cloudkill;
         }
         if (inCloud && cloudOwner is null)
         {
@@ -157,9 +161,14 @@ public sealed class CombatTerrainEffectService
             }
         }
 
+        if (inCloudkill && combatant.IsInPlay)
+        {
+            ApplyCloudkill(session, combatant);
+        }
+
         var damageRolled = 0;
         var damageApplied = 0;
-        if (inAcidPool)
+        if (inAcidPool && combatant.IsInPlay)
         {
             // fxengine.pas:542-543: InflictNonWeaponDamage(cr, 1d6, 0,
             // False).
@@ -185,4 +194,29 @@ public sealed class CombatTerrainEffectService
             cloudOwner,
             effectRecipient);
     }
+    // DECIDED (user, 2026-12-24, MG-1): fxengine.pas (DKK) ConsiderTerrainEffects, the harmful cloud: levels 0 to 4 die,
+    // 5 saves at -4 and 6 saves, 7 and above are unharmed. CoK (fxengine.pas:506-547) has no Cloud Kill.
+    private void ApplyCloudkill(CombatSession session, CombatantState combatant)
+    {
+        var effects = session.EffectsFor(random);
+        var dies = combatant.Character.Progression.HighestLevel switch
+        {
+            <= 4 => true,
+            5 => !effects.RollSave(combatant, 0, -4, null).Saved,
+            6 => !effects.RollSave(combatant, 0, 0, null).Saved,
+            _ => false,
+        };
+        if (!dies)
+        {
+            return;
+        }
+
+        session.RecordEvent(new CombatCreatureMessageEvent(
+            combatant.Character.Identity.Id,
+            "is poisoned"));
+        session.RecordEvent(new CombatPauseEvent());
+        combatant.Character.AddEffect(new(KnownEffectIds.Poisoned, 0, 255, 0));
+        session.KillCreature(combatant, CreatureStatus.Dead, "is killed");
+    }
+
 }

@@ -151,24 +151,26 @@ public sealed class CombatRestoreToArenaTests
         Assert.Equal((byte)31, session.GetArenaTerrainId(10, 10));
     }
 
-    // SOURCE DEFECT (cbtmap.pas:556-558 with line 611): a body downed under
-    // a stinking cloud records terrain 30. Once the cloud clears, reviving
-    // the body writes 30 back, leaving a cloud cell that no cloud owns.
+    // CM-5 (DKK cbtmap.pas CreatureDowned): a body in a cloud saves the ground beneath, so reviving it after the cloud
+    // has gone leaves no cloud behind (CoK saved the cloud, 30).
     [Fact]
-    public void BodyUnderAClearedCloudWritesTheCloudBack()
+    public void ABodyInACloudSavesTheGroundBeneath()
     {
         var (session, arena, member) = Setup(cellTerrain: 23);
-        var owner = new CharacterId(7);
-        session.Terrain.CreateStinkingCloud(owner, 1, Cell);
+        session.Terrain.CreateCloud(new(7), CombatTerrainKind.StinkingCloud, Cell, 3);
         Down(session, member);
-        Assert.Equal((byte?)30, Assert.Single(session.DownedBodies).UnderlyingTerrainId);
-        session.Terrain.ClearStinkingCloud(owner, 1);
-        Assert.Equal((byte)23, session.GetArenaTerrainId(10, 10));
+        Assert.Equal((byte?)23, Assert.Single(session.DownedBodies).UnderlyingTerrainId);
+        foreach (var cloud in session.Terrain.Clouds)
+        {
+            cloud.Countdown = ModernGoldBox.Core.Combat.CombatCloud.Dispelled;
+        }
+
+        session.CountDownClouds(true);
 
         Assert.True(Revive(session, member, moving: true));
 
-        Assert.Equal((byte)30, arena.GetTerrainId(Cell));
-        Assert.True(session.Terrain.IsStinkingCloud(Cell));
+        Assert.Equal((byte)23, arena.GetTerrainId(Cell));
+        Assert.False(session.Terrain.IsStinkingCloud(Cell));
     }
 
     // Lines 593-594: an occupied footprint fails; nothing else changes.

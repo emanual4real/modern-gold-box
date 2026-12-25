@@ -22,7 +22,7 @@ public sealed class ChampionsCombatPolicyTests
         Assert.Equal(30, special.StinkingCloud);
         Assert.Equal(31, special.Corpse);
         Assert.Equal((byte?)29, special.AcidPool);
-        Assert.Null(special.Cloudkill);
+        Assert.Equal((byte?)66, special.Cloudkill); // MG-1: not in CoK's table
     }
 
     [Fact]

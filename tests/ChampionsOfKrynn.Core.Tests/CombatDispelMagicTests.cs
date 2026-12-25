@@ -200,76 +200,15 @@ public sealed class CombatDispelMagicTests
         Assert.Single(session.Terrain.Clouds);
     }
 
-    /// <summary>
-    /// Lines 1679-1690: with no effect 40 of the owner numbered for the
-    /// cloud, nothing is removed and the cloud stays, unspent, so the next
-    /// cell it covers rolls again.
-    /// </summary>
-    [Fact]
-    public void DispelledCloudWithoutItsEffectStaysAndRollsAgain()
-    {
-        var (session, _, enemy, _) = Arena();
-        var node = session.CreateStinkingCloud(EnemyId, 0, CloudCell);
-        // Aimed at the cloud's northwest corner: only the origin cell is
-        // in the 3x3, so one roll. Then aimed at the origin: four rolls.
-        var random = new SequenceRandom(1);
-
-        Dispatch(
-            session,
-            random,
-            46,
-            [],
-            new(CloudCell.X - 1, CloudCell.Y - 1));
-
-        Assert.False(node.Spent);
-        Assert.Single(session.Terrain.Clouds);
-        Assert.True(random.Exhausted);
-
-        var again = new SequenceRandom(1, 1, 1, 1);
-        Dispatch(session, again, 46, [], CloudCell);
-        Assert.True(again.Exhausted);
-        Assert.Single(session.Terrain.Clouds);
-        Assert.Empty(enemy.Character.Effects);
-    }
-
-    /// <summary>
-    /// Line 1650: RemoveEffect runs effect 40's handler, so dispelling a
-    /// cloud caster's effect 40 as a target clears its cloud
-    /// (effhndlr.pas:1138-1205) before the cloud pass, which then finds no
-    /// cloud terrain.
-    /// </summary>
-    [Fact]
-    public void DispellingTheTargetsEffectFortyClearsItsCloud()
-    {
-        var (session, _, enemy, _) = Arena();
-        AddCloud(session, enemy, CloudCell);
-        var random = new SequenceRandom(50);
-
-        var result = Dispatch(session, random, 46, [EnemyId], CloudCell);
-
-        Assert.Empty(session.Terrain.Clouds);
-        Assert.Equal(
-            [
-                new CombatBottomLineEvent("The air clears a little..."),
-                new CombatEffectMessageEvent(EnemyId, "is affected"),
-            ],
-            result.Events);
-        Assert.True(random.Exhausted);
-    }
-
-    private static CombatStinkingCloudNode AddCloud(
+    private static CombatCloudNode AddCloud(
         CombatSession session,
         CombatantState owner,
-        CombatPosition origin)
-    {
-        // magic.pas:1468: AddEffect(curChar, 40, lvl, lvl + ownCnt * 16,
-        // True) with level 3 and the owner's first cloud.
-        owner.Character.AddEffect(new(KnownEffectIds.ClearStinkingCloud, 3, 3, 1));
-        return session.CreateStinkingCloud(
+        CombatPosition origin) =>
+        session.CreateCloud(
             owner.Character.Identity.Id,
-            0,
-            origin);
-    }
+            CombatTerrainKind.StinkingCloud,
+            origin,
+            3);
 
     private static CombatSpellEffectResult Dispatch(
         CombatSession session,

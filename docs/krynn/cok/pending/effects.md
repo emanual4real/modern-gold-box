@@ -51,7 +51,7 @@ per-roll modifiers.
 | 32 | `EffTransformOnDeath` | `CombatHitPointZeroEffectService` | Death presentation, noncombat callbacks |
 | 33 | `EffBlind` | `EffectModifierService` | One body (effhndlr.pas:1056-1062) lowers `gAttackRoll`, `acCur[0..1]` and `saveRoll` by 4 under conditions 10, 11 and 12; the port applies each to its own roll only, so the source's writes to the wielder's `acCur` from conditions 10 and 12 are not modeled. Runs on removal too (scratch only) |
 | 36 | `EffBestowCurse` | `EffectModifierService` | One body (effhndlr.pas:1110-1114) lowers `gAttackRoll` and `saveRoll` by 4 under conditions 10 and 12; the port applies each to its own roll only |
-| 40 | `EffClearStinkingCloud` | `SideEffectRemovalHandler` | Base-map persistence, presentation |
+| 40 | `EffClearStinkingCloud` | `SideEffectRemovalHandler` | Unused: a cloud is its own record (MG-5, 2026-12-25) and no spell adds effect 40 |
 | 41 | `EffProtNormalMissiles` | Shared engine handler | Free and single attack paths |
 | 42 | `EffSlow` | `RateEffectService` | Removal callback, other paths |
 | 48 | `EffImmolate` | `DamageEffects.Immolate` (`Krynn.Core`) | The spell path (`CombatAdjacencyEffectService`) keeps element mask 0 and shows no burst until C6 |

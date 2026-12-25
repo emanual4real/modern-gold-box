@@ -182,25 +182,23 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
-    public void ResolveHitPointZeroPreservesStinkingCloudUnderBody()
+    public void ABodyInAStinkingCloudCoversTheGroundBeneath()
     {
         var combatant = CreateCombatant(1, new(3, 3));
         var session = new CombatSession(
             [combatant],
             new FixedRandom(1));
         session.Start();
-        session.Terrain.CreateStinkingCloud(
-            combatant.Character.Identity.Id,
-            0,
-            combatant.Position);
+        session.Terrain.CreateCloud(combatant.Character.Identity.Id, CombatTerrainKind.StinkingCloud, combatant.Position, 3);
         combatant.Character.Status = CreatureStatus.Dead;
         combatant.Character.InPlay = false;
 
         session.ResolveHitPointZeroEffects(combatant);
 
+        // Decision CM-5 (user, 2026-12-24): as in DKK, the ground beneath is saved; the cell still shows the cloud.
         var body = Assert.Single(session.DownedBodies);
         Assert.Equal(
-            CombatTerrainKind.StinkingCloud,
+            CombatTerrainKind.Normal,
             body.UnderlyingTerrain);
         Assert.Equal(
             CombatTerrainKind.StinkingCloud,
@@ -510,10 +508,7 @@ public sealed class CombatSessionTests
         var session = new CombatSession(
             [combatant],
             new FixedRandom(1));
-        session.Terrain.CreateStinkingCloud(
-            new(2),
-            1,
-            combatant.Position);
+        session.Terrain.CreateCloud(new(2), CombatTerrainKind.StinkingCloud, combatant.Position, 3);
 
         session.Start();
         session.BeginRound();
@@ -1726,10 +1721,7 @@ public sealed class CombatSessionTests
             [player, first, second],
             new FixedRandom(1));
         session.Start();
-        session.Terrain.CreateStinkingCloud(
-            player.Character.Identity.Id,
-            1,
-            player.Position);
+        session.Terrain.CreateCloud(player.Character.Identity.Id, CombatTerrainKind.StinkingCloud, player.Position, 3);
         session.Terrain.CreateAcidPool(
             first.Character.Identity.Id,
             0,

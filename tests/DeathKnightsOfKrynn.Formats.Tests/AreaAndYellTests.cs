@@ -16,15 +16,8 @@ public sealed class AreaAndYellTests
 
     private static SpellCloud Cloud(int x, int y, sbyte countdown, params int[] covered)
     {
-        var cloud = new SpellCloud
-        {
-            X = x,
-            Y = y,
-            Countdown = countdown,
-            Terrain = 29,
-            Under = Enumerable.Range(0, 9).Select(i => (byte)(10 + i)).ToArray(),
-            Covered = new bool[9],
-        };
+        var cloud = new SpellCloud(x, y, 9, 0) { Countdown = countdown, Terrain = 29 };
+        Enumerable.Range(0, 9).Select(i => (byte)(10 + i)).ToArray().CopyTo(cloud.Under, 0);
         foreach (var index in covered)
         {
             cloud.Covered[index] = true;

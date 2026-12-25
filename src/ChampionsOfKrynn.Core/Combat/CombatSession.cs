@@ -396,12 +396,26 @@ public sealed class CombatSession
         {
             CombatTerrainKind.AcidPool => AcidPoolTerrainId,
             CombatTerrainKind.StinkingCloud => StinkingCloudTerrainId,
+            CombatTerrainKind.Cloudkill => CloudkillTerrainId,
             CombatTerrainKind.Corpse => CorpseTerrainId,
             _ => arenaMap is null
                 ? DefaultTerrainId
                 : arenaMap.GetSourceTerrainId(position),
         };
     }
+
+    // The ground under any spell cloud, as a source terrain number.
+    private byte? GetGroundTerrainId(CombatPosition position) =>
+        terrain.GetGroundTerrain(position) switch
+        {
+            CombatTerrainKind.AcidPool => AcidPoolTerrainId,
+            CombatTerrainKind.StinkingCloud => StinkingCloudTerrainId,
+            CombatTerrainKind.Cloudkill => CloudkillTerrainId,
+            CombatTerrainKind.Corpse => CorpseTerrainId,
+            _ => arenaMap is null
+                ? DefaultTerrainId
+                : arenaMap.GetSourceTerrainId(position),
+        };
 
     /// <summary>
     /// cbtmap.pas:468-514 ProbeDirection: each tile of the creature's icon
@@ -446,7 +460,8 @@ public sealed class CombatSession
                 : probe.MovementCost,
             probe.StinkingCloud,
             probe.AcidPool,
-            probe.TerrainId);
+            probe.TerrainId,
+            probe.Cloudkill);
     }
 
     private static readonly ChampionsCombatPolicy Policy = new();
@@ -466,6 +481,7 @@ public sealed class CombatSession
             {
                 CombatTerrainKind.StinkingCloud => SourceCombatTerrainCatalog.Get(StinkingCloudTerrainId).MovementCost,
                 CombatTerrainKind.AcidPool => SourceCombatTerrainCatalog.Get(AcidPoolTerrainId).MovementCost,
+                CombatTerrainKind.Cloudkill => SourceCombatTerrainCatalog.Get(CloudkillTerrainId).MovementCost,
                 _ => session.GetTerrainMovementCost(position),
             };
         }
@@ -494,6 +510,7 @@ public sealed class CombatSession
     private const byte AcidPoolTerrainId = 29;
     private const byte StinkingCloudTerrainId = 30;
     private const byte CorpseTerrainId = 31;
+    private const byte CloudkillTerrainId = ChampionsCombatPolicy.CloudkillTerrainId;
     private const int ImpassableMovementCost = byte.MaxValue;
 
     private static readonly int[] DirectionDeltaX =
@@ -563,25 +580,15 @@ public sealed class CombatSession
     }
 
     /// <summary>
-    /// magic.pas:1469-1503 SpellStinkingCloud's node for
-    /// <paramref name="owner"/> at <paramref name="origin"/>. Lines
-    /// 1475-1480: a cell is live when GetArenaContents gives a terrain
-    /// index above 0 (on the arena) whose terrainInfo movement cost is
-    /// below 255 (c_terr.pas:14). Cloud, acid-pool and corpse cells
-    /// (29-31) cost 1, so a cloud covers them too.
+    /// magic.pas:SpellStinkingCloud: a cloud for <paramref name="owner"/> at <paramref name="origin"/>. A cell is covered
+    /// when it is on the arena and its terrain can be entered (movement cost below 255, c_terr.pas:14).
     /// </summary>
-    public CombatStinkingCloudNode CreateStinkingCloud(
+    public CombatCloudNode CreateCloud(
         CharacterId owner,
-        byte instanceId,
-        CombatPosition origin)
-    {
-        return terrain.CreateStinkingCloud(
-            owner,
-            instanceId,
-            origin,
-            downedBodies,
-            IsLiveCloudCell);
-    }
+        CombatTerrainKind kind,
+        CombatPosition origin,
+        byte casterLevel) =>
+        terrain.CreateCloud(owner, kind, origin, casterLevel, IsLiveCloudCell);
 
     private bool IsLiveCloudCell(CombatPosition position)
     {
@@ -597,22 +604,16 @@ public sealed class CombatSession
     }
 
     /// <summary>
-    /// effhndlr.pas:1138-1205 EffClearStinkingCloud: the first node of
-    /// <paramref name="owner"/> numbered strength div 16 is cleared, after
-    /// PrintBottomLine('The air clears a little...') (line 1159).
+    /// fxengine.pas CountDownAreaEffects (DKK, 1127-1183): at the end of a round, or with <paramref name="immediate"/> for
+    /// dispelled clouds only; 'The air clears a little...' when one goes (CoK effhndlr.pas:1159, DKK explosionMessage).
     /// </summary>
-    public bool ClearStinkingCloud(CharacterId owner, byte strength)
+    public void CountDownClouds(bool immediate)
     {
-        var cleared = terrain.ClearStinkingCloud(
-            owner,
-            (byte)(strength / 16),
-            GetDownedPositions());
-        if (cleared)
+        if (terrain.CountDownClouds(immediate, GetDownedPositions()))
         {
             pendingEvents.Add(new CombatBottomLineEvent(
                 "The air clears a little..."));
         }
-        return cleared;
     }
 
     public bool DrainAcidPool(CharacterId owner, byte instanceId)
@@ -845,6 +846,8 @@ public sealed class CombatSession
                 effect => effect,
                 out _));
         }
+        // DECIDED (user, 2026-12-24, MG-5): combat.pas:425 (DKK) counts the clouds down here.
+        CountDownClouds(false);
         // combat.pas:374 Inc(roundNumber) is BeginRound's Round++; then
         // line 375 refigures the hostiles' hit-point percentage.
         UpdateHostileHitPointPercent();
@@ -1515,10 +1518,9 @@ public sealed class CombatSession
         downedBodies.RemoveAll(body => body.Creature == id);
         if (!downedBodies.Any(body => body.Position == combatant.Position))
         {
-            // SOURCE DEFECT: an entry recorded under a stinking cloud or an
-            // acid pool holds 30 or 29 (line 556); written back after that
-            // cloud or pool has gone, it leaves an ownerless cloud or pool
-            // cell.
+            // SOURCE DEFECT: an entry recorded in an acid pool holds 29
+            // (line 556); written back after the pool has drained, it leaves
+            // an ownerless pool cell. (Clouds are not recorded: CM-5.)
             terrain.WriteCellTerrain(combatant.Position, terrainId);
         }
     }
@@ -2136,9 +2138,7 @@ public sealed class CombatSession
     /// </remarks>
     private void RecordBody(CombatantState combatant)
     {
-        var underlyingId = GetArenaTerrainId(
-            combatant.Position.X,
-            combatant.Position.Y);
+        var underlyingId = GetGroundTerrainId(combatant.Position);
         var underlying = terrain.MarkCorpse(combatant.Position);
         downedBodies.Add(new(
             combatant.Character.Identity.Id,

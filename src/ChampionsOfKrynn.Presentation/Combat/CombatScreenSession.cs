@@ -336,6 +336,7 @@ public sealed class CombatScreenSession
             {
                 CombatTerrainKind.AcidPool => 29,
                 CombatTerrainKind.StinkingCloud => 30,
+                CombatTerrainKind.Cloudkill => ChampionsCombatPolicy.CloudkillTerrainId,
                 CombatTerrainKind.Corpse => 31,
                 _ => arena.GetTerrainId(position),
             };
@@ -382,6 +383,7 @@ public sealed class CombatScreenSession
         {
             CombatTerrainKind.AcidPool => 29,
             CombatTerrainKind.StinkingCloud => 30,
+            CombatTerrainKind.Cloudkill => ChampionsCombatPolicy.CloudkillTerrainId,
             CombatTerrainKind.Corpse => 31,
             _ => arena!.GetTerrainId(position),
         };

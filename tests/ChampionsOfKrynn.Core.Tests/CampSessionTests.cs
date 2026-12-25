@@ -489,30 +489,6 @@ public sealed class CampSessionTests
     }
 
     [Fact]
-    public void ClearStinkingCloudExpiryRemovesCloudEffect()
-    {
-        // effhndlr.pas:1138-1205 clears the matching caster cloud
-        // node and redraws remaining cloud/acid pool terrain.
-        var character = CreateCharacter();
-        character.AddEffect(new(
-            KnownEffectIds.ClearStinkingCloud,
-            5,
-            16,
-            1));
-        var terrain = new CombatTerrainState();
-        terrain.CreateStinkingCloud(
-            character.Identity.Id,
-            1,
-            new CombatPosition(2, 2));
-
-        var result = new CampSession(new Party([character]), terrain).RestFor(5);
-
-        Assert.False(character.HasEffect(KnownEffectIds.ClearStinkingCloud));
-        Assert.Empty(terrain.Clouds);
-        Assert.True(Assert.Single(result.ExpiredEffects).HandlerApplied);
-    }
-
-    [Fact]
     public void AcidPoolExpiryRemovesTimedPoolEffect()
     {
         // effhndlr.pas:1785-1815 drains the matching pool and removes

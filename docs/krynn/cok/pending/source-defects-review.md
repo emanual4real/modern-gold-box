@@ -78,7 +78,7 @@ Each spell is cast and spent with no effect in the source. Fixing means designin
 | 91 | `SourceCombatSpellCatalog.cs:769` | Source defect: magic.pas:2079-2088 SpellEntangle has an empty body. | Decided 2026-12-25 (MG-1): DKK code |
 | 92 | `SourceCombatSpellCatalog.cs:772` | Source defect: magic.pas:2090 SpellFaerieFire has an empty body. | Decided 2026-12-25 (MG-1): DKK code, DQK effect |
 | 93 | `SourceCombatSpellCatalog.cs:774` | Source defect: magic.pas:2092 SpellInvisibilityToAnimals has an empty body. | Decided 2026-12-25 (MG-1): DKK code |
-| 94 | `SourceCombatSpellCatalog.cs:777` | Source defect: magic.pas:2233-2254 SpellCloudkill has an empty body, so no cloud is placed. | Decide |
+| 94 | `SourceCombatSpellCatalog.cs:777` | Source defect: magic.pas:2233-2254 SpellCloudkill has an empty body, so no cloud is placed. | Decided 2026-12-25 (MG-1, MG-5): DKK code |
 | 95 | `SourceCombatSpellCatalog.cs:780` | Source defect: magic.pas:2256-2265 SpellConeOfCold has an empty body. | Decided 2026-12-25 (MG-1): DKK code |
 | 96 | `SourceCombatSpellCatalog.cs:783` | Source defect: magic.pas:2267-2276 SpellFeeblemind has an empty body. | Decided 2026-12-25: DQK rule |
 | 97 | `SourceCombatSpellCatalog.cs:786` | Source defect: magic.pas:2293-2304 SpellConeBlast (item spell 98) has an empty body. | Decide |

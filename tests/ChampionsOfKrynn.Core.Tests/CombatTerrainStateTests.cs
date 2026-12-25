@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ModernGoldBox.Core.Combat;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
@@ -39,14 +40,14 @@ public sealed class CombatTerrainStateTests
         var poolPosition = new CombatPosition(2, 2);
 
         terrain.CreateAcidPool(owner, 0, poolPosition);
-        terrain.CreateStinkingCloud(owner, 1, origin);
+        terrain.CreateCloud(owner, CombatTerrainKind.StinkingCloud, origin, 3);
 
         Assert.Equal(CombatTerrainKind.Normal,
             arena.GetTerrain(poolPosition));
         Assert.Equal(CombatTerrainKind.AcidPool,
             terrain.GetTerrain(poolPosition));
 
-        Assert.True(terrain.ClearStinkingCloud(owner, 1));
+        Assert.True(Clear(terrain));
         Assert.Equal(CombatTerrainKind.AcidPool,
             terrain.GetTerrain(poolPosition));
         Assert.Empty(terrain.Clouds);
@@ -64,21 +65,15 @@ public sealed class CombatTerrainStateTests
         var origin = new CombatPosition(2, 2);
         var corpse = new CombatPosition(3, 2);
 
-        terrain.CreateStinkingCloud(
-            owner,
-            1,
-            origin,
-            [new CombatDownedBody(new(9), corpse, CombatTerrainKind.Normal)]);
+        terrain.CreateCloud(owner, CombatTerrainKind.StinkingCloud, origin, 3);
 
-        Assert.True(terrain.ClearStinkingCloud(owner, 1, [corpse]));
+        Assert.True(Clear(terrain, [corpse]));
         Assert.Equal(CombatTerrainKind.Normal, arena.GetTerrain(corpse));
         Assert.Equal(CombatTerrainKind.Corpse, terrain.GetTerrain(corpse));
     }
 
-    // magic.pas:1493-1498: a corpse cell saves the terrain the body entry
-    // recorded when it went down (cbtmap.pas:557). Once the body has gone,
-    // clearing the cloud puts that terrain back, not the corpse
-    // (effhndlr.pas:1165-1173).
+    // fxengine.pas (DKK) CountDownAreaEffects (MG-5): once the body has gone,
+    // clearing the cloud puts the ground back, not the corpse.
     [Fact]
     public void CloudOverCorpseSavesBodyTerrainAndRestoresItAfterBodyGoes()
     {
@@ -88,44 +83,15 @@ public sealed class CombatTerrainStateTests
         var corpse = new CombatPosition(3, 2);
         terrain.MarkCorpse(corpse);
 
-        var node = terrain.CreateStinkingCloud(
-            owner,
-            1,
-            new(2, 2),
-            [new CombatDownedBody(new(9), corpse, CombatTerrainKind.Normal)]);
+        terrain.CreateCloud(owner, CombatTerrainKind.StinkingCloud, new(2, 2), 3);
 
-        Assert.Equal(CombatTerrainKind.Normal, node.UnderlyingTerrain[corpse]);
         // The body is revived (cbtmap.pas:598-611): the cell is rewritten.
         terrain.WriteCellTerrain(corpse, null);
-        Assert.True(terrain.ClearStinkingCloud(owner, 1, []));
+        Assert.True(Clear(terrain));
         Assert.Equal(CombatTerrainKind.Normal, terrain.GetTerrain(corpse));
     }
 
-    // magic.pas:1494-1497 has no break: the last body entry on the cell
-    // wins. A second body downed on a corpse recorded the corpse
-    // (cbtmap.pas:557).
-    [Fact]
-    public void CloudOverCorpseTakesLastBodyEntry()
-    {
-        var terrain = new CombatTerrainState(new MutableArena());
-        var corpse = new CombatPosition(2, 2);
-        terrain.MarkCorpse(corpse);
-
-        var node = terrain.CreateStinkingCloud(
-            new(7),
-            1,
-            corpse,
-            [
-                new CombatDownedBody(new(8), corpse, CombatTerrainKind.Normal),
-                new CombatDownedBody(new(9), new(5, 5), CombatTerrainKind.Normal),
-                new CombatDownedBody(new(10), corpse, CombatTerrainKind.Corpse),
-            ]);
-
-        Assert.Equal(CombatTerrainKind.Corpse, node.UnderlyingTerrain[corpse]);
-    }
-
-    // magic.pas:1493-1498: a corpse cell with no body entry on it keeps
-    // the corpse.
+    // A corpse cell the cloud covered is a corpse again when it goes.
     [Fact]
     public void CloudOverCorpseWithoutBodyKeepsCorpse()
     {
@@ -133,10 +99,9 @@ public sealed class CombatTerrainStateTests
         var corpse = new CombatPosition(2, 2);
         terrain.MarkCorpse(corpse);
 
-        var node = terrain.CreateStinkingCloud(new(7), 1, corpse, []);
+        terrain.CreateCloud(new(7), CombatTerrainKind.StinkingCloud, corpse, 3);
 
-        Assert.Equal(CombatTerrainKind.Corpse, node.UnderlyingTerrain[corpse]);
-        Assert.True(terrain.ClearStinkingCloud(new(7), 1, []));
+        Assert.True(Clear(terrain));
         Assert.Equal(CombatTerrainKind.Corpse, terrain.GetTerrain(corpse));
     }
 
@@ -147,14 +112,14 @@ public sealed class CombatTerrainStateTests
         var owner = new CharacterId(7);
         var position = new CombatPosition(3, 4);
 
-        terrain.CreateStinkingCloud(owner, 1, position);
+        terrain.CreateCloud(owner, CombatTerrainKind.StinkingCloud, position, 3);
 
         Assert.Equal(
             CombatTerrainKind.StinkingCloud,
             terrain.GetTerrain(position));
         Assert.True(terrain.IsStinkingCloud(position));
 
-        Assert.True(terrain.ClearStinkingCloud(owner, 1));
+        Assert.True(Clear(terrain));
         Assert.Equal(
             CombatTerrainKind.Normal,
             terrain.GetTerrain(position));
@@ -167,13 +132,23 @@ public sealed class CombatTerrainStateTests
         var terrain = new CombatTerrainState(new ReadOnlyArena());
         var owner = new CharacterId(7);
         var position = new CombatPosition(3, 4);
-        terrain.CreateStinkingCloud(owner, 1, position);
+        terrain.CreateCloud(owner, CombatTerrainKind.StinkingCloud, position, 3);
         terrain.CreateAcidPool(owner, 0, position);
 
         Assert.Equal(
             CombatTerrainKind.AcidPool,
             terrain.GetTerrain(position));
         Assert.False(terrain.IsStinkingCloud(position));
+    }
+
+    private static bool Clear(CombatTerrainState terrain, CombatPosition[]? corpses = null)
+    {
+        foreach (var cloud in terrain.Clouds)
+        {
+            cloud.Countdown = CombatCloud.Dispelled;
+        }
+
+        return terrain.CountDownClouds(true, corpses);
     }
 
     private sealed class MutableArena : ICombatArenaMap

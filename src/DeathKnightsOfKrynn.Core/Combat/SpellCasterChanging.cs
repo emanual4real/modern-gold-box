@@ -367,9 +367,10 @@ public sealed partial class SpellCaster
             var count = cell == StinkingCloudTerrain ? 4 : 9;
             foreach (var cloud in engine.Combat.Clouds)
             {
-                for (var index = 1; index <= count; index++)
+                for (var index = 0; index < count; index++)
                 {
-                    if (x == cloud.X + StepX[PatchDir[index - 1]] && y == cloud.Y + StepY[PatchDir[index - 1]]
+                    // The source tests the cell's own count of cells, not the cloud's.
+                    if (x == cloud.Cell(index).X && y == cloud.Cell(index).Y
                         && CloudDispelled(roll, cloud.CasterLevel))
                     {
                         cloud.Countdown = -1;

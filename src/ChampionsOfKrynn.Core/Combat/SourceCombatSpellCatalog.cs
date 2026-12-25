@@ -789,9 +789,9 @@ public static class SourceCombatSpellCatalog
         EmptyHandler(72, 8, 1),
         // SOURCE DEFECT: magic.pas:2061 SpellDispelEvil has an empty body.
         EmptyHandler(73, 8, 0),
-        // SOURCE DEFECT: magic.pas:2233-2254 SpellCloudkill has an empty
-        // body, so no cloud is placed.
-        EmptyHandler(91, 5, 2),
+        // DECIDED (user, 2026-12-24, MG-1): magic.pas:2233-2254 SpellCloudkill is empty in CoK; DKK's cloud (magic.pas
+        // SpellStinkingCloud, DKK, 9 cells) is cast instead.
+        StinkingCloudProfile() with { Spell = new(SpellKind.Cloudkill) },
         // SOURCE DEFECT: magic.pas:2293-2304 SpellConeBlast (item spell
         // 98) has an empty body.
         EmptyHandler(98, 0, 3),

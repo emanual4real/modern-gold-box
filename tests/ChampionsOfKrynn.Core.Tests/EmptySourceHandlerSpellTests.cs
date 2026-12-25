@@ -17,13 +17,13 @@ public sealed class EmptySourceHandlerSpellTests
 {
     // spellDispatch entry and handler body lines in magic.pas:
     // 36, 90 SpellAnimateDead 1556-1558; 56 SpellRestoration 1929-1931;
-    // 72 2059; 73 2061; 91 SpellCloudkill 2233-2254;
+    // 72 2059; 73 2061;
     // 98 SpellConeBlast 2293-2304. Feeblemind (93) takes DQK's handler.
     // DECIDED (user, 2026-12-24, MG-1): 71, 74, 76, 78, 79, 80 and 92 take DKK's
-    // handlers; see DeathKnightsSharedSpellTests.
+    // handlers, and 91 DKK's cloud; see DeathKnightsSharedSpellTests and StinkingCloudSpellTests.
     public static TheoryData<byte> EmptyHandlerSpells { get; } =
     [
-        36, 56, 72, 73, 90, 91, 98,
+        36, 56, 72, 73, 90, 98,
     ];
 
     [Theory]

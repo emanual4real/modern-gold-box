@@ -242,10 +242,9 @@ public sealed class CombatMap(
         {
             foreach (var cloud in state.Clouds)
             {
-                for (var index = 0; index < 9; index++)
+                for (var index = 0; index < cloud.CellCount; index++)
                 {
-                    if (cloud.Covered[index] && cloud.X + DirectionX[PatchDirection[index]] == x
-                        && cloud.Y + DirectionY[PatchDirection[index]] == y)
+                    if (cloud.Covered[index] && cloud.Cell(index).X == x && cloud.Cell(index).Y == y)
                     {
                         terrain = cloud.Under[index];
                     }

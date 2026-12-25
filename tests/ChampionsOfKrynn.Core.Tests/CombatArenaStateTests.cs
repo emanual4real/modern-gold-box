@@ -104,6 +104,6 @@ public sealed class CombatArenaStateTests
 
         var arena = new CombatArenaState();
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => arena.SetTerrainId(new(0, 0), 66));
+            () => arena.SetTerrainId(new(0, 0), 67));
     }
 }

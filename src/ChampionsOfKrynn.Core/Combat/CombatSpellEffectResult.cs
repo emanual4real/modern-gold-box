@@ -28,7 +28,7 @@ public sealed record CombatSpellEffectResult(
     byte? AcidPoolDuration = null,
     IReadOnlyList<SpellPresentationEvent>? PresentationEvents = null,
     IReadOnlyList<ResolveSpellApplication>? SideApplications = null,
-    CombatStinkingCloudNode? StinkingCloud = null,
+    CombatCloudNode? StinkingCloud = null,
     IReadOnlyList<CombatTerrainEffectResult>? TerrainEffects = null)
 {
     /// <summary>

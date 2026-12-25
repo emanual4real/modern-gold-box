@@ -4,11 +4,11 @@ public static class SourceCombatTerrainCatalog
 {
     public static CombatTerrain Get(byte terrainId)
     {
-        if (terrainId is < 1 or > 65)
+        if (terrainId is < 1 or > ChampionsCombatPolicy.CloudkillTerrainId)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(terrainId),
-                "Source combat terrain IDs are 1 through 65.");
+                "Combat terrain IDs are 1 through 66.");
         }
 
         return Definitions[terrainId - 1];
@@ -81,5 +81,7 @@ public static class SourceCombatTerrainCatalog
         new(4, 0, 0, 31),
         new(1, 1, 0, 32),
         new(1, 1, 0, 33),
+        // 66: Cloudkill (decision MG-1), drawn with the stinking cloud's tile; CoK has no art of its own for it.
+        new(1, 1, 0, 38),
     ];
 }

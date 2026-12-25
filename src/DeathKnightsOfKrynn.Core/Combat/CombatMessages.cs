@@ -97,6 +97,7 @@ public static class CombatMessageText
     public const string IsAffected = "is affected";
     public const string SmashesFlat = "smashes them flat";
     public const string Teleports = "teleports";
+    public const string CreatesNoxiousCloud = "Creates a noxious cloud";
     public const string Gazes = "gazes!";
     public const string Breathes = "breathes ";
 }

@@ -57,6 +57,9 @@ public sealed class SpellAreaTests
         Assert.All(cloud.Covered.Take(4), Assert.True);
         Assert.All(cloud.Under.Take(4), under => Assert.Equal(5, under));
         Assert.Equal([inside, edge], touched);
+        // Decision MG-5 (user, 2026-12-24): CoK's line and pause are shown in DKK too.
+        var message = Assert.Single(((CombatCueLog)engine.Messages).Cues, cue => cue.Text == CombatMessageText.CreatesNoxiousCloud);
+        Assert.True(message.Pause);
     }
 
     [Fact]

@@ -440,15 +440,6 @@ public sealed class CampSession : IGameTime
                 return expired with { HandlerApplied = true };
             }
             else if (expired.OnRemove != 0 &&
-                     expired.Id == KnownEffectIds.ClearStinkingCloud)
-            {
-                terrain.ClearStinkingCloud(
-                    member.Identity.Id,
-                    (byte)(expired.Strength / 16));
-                SideEffectRemovalHandler.TryApply(member, expired.Id, expired.Strength);
-                return expired with { HandlerApplied = true };
-            }
-            else if (expired.OnRemove != 0 &&
                      expired.Id == KnownEffectIds.SpiritualHammer)
             {
                 // effhndlr.pas:951-952 removes the hammer, then line 982
