@@ -22,10 +22,17 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
         3, 11, 21, 23, 27, 30, 31, 51,
         52, 53, 91, 106, 107, 111, 118, 119,
     ];
-    private static readonly byte[] PostCombatEffectIds =
+    // DECIDED (user, 2026-12-24, PC-8): DKK's list (DKK gdconsts.pas:1553 clearEffects, in its order) and then CoK's two extras, its
+    // effects 40 (the caster's stinking cloud) and 51 (Snake Charmed); CoK's own list (postcbt.pas) lacks Entangled, Highlighted,
+    // Stinking Cough, Dancing, Berserk, 40, 107, Blinded by Smoke, Fear and Evil Stench Penalty.
+    private static readonly EffectId[] PostCombatEffectIds =
     [
-        3, 11, 21, 23, 27, 35, 40, 51,
-        52, 53, 31,
+        new(EffectKind.Snakes), new(EffectKind.Entangled), new(EffectKind.Charm), new(EffectKind.Highlighted),
+        EffectId.FromChampions(21), EffectId.FromChampions(23), EffectId.FromChampions(27), new(EffectKind.StinkingCough),
+        EffectId.FromChampions(35), new(EffectKind.Effect40), EffectId.FromChampions(52), EffectId.FromChampions(53),
+        new(EffectKind.Dancing), EffectId.FromChampions(31), new(EffectKind.Berserk), new(EffectKind.Effect107),
+        new(EffectKind.BlindedBySmoke), new(EffectKind.Fear), new(EffectKind.EvilStenchPenalty),
+        EffectId.FromChampions(40), EffectId.FromChampions(51),
     ];
 
     private readonly List<Item> inventory = [];
@@ -511,7 +518,7 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
 
     internal IReadOnlyList<EffectId> RemoveHitPointZeroEffects(Action<ActiveEffect>? onRemoving)
     {
-        var removed = RemoveEffects(HitPointZeroEffectIds, applySideCallbacks: true, onRemoving);
+        var removed = RemoveEffects(HitPointZeroEffectIds.Select(EffectId.FromChampions), applySideCallbacks: true, onRemoving);
         if (HasEffect(KnownEffectIds.Berserk) && Identity.Npc == 0xB3)
             Runtime.Hostile = 0;
         return removed;
@@ -530,14 +537,13 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
     }
 
     private IReadOnlyList<EffectId> RemoveEffects(
-        IEnumerable<byte> effectIds,
+        IEnumerable<EffectId> effectIds,
         bool applySideCallbacks = false,
         Action<ActiveEffect>? onRemoving = null)
     {
         var removed = new List<EffectId>();
-        foreach (var id in effectIds)
+        foreach (var effectId in effectIds)
         {
-            var effectId = EffectId.FromChampions(id);
             var effect = effects.FirstOrDefault(candidate => candidate.Id == effectId);
             if (effect is not null)
             {

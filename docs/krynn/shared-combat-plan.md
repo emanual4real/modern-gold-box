@@ -379,3 +379,12 @@ Done 2026-12-25 (C7, third part; C7 is complete):
 - An area cast no longer changes the CoK caster's combat target.
 - Alt-M in DKK. The message stays up for the text delay and the fight waits for it.
 - Not checked by eye.
+
+## C8 progress
+
+Done 2026-12-25 (C8, first part), all in CoK:
+- PC-3: no treasure menu when no money or items are left. PC-4: the summary says whether treasure was found.
+- PC-8: the end of a fight clears DKK's effects too, besides CoK's two extras.
+- PC-7 needed no change: CoK works out "ready to train" whenever it draws a name. PC-1, PC-2, PC-5 and PC-6 keep what each game already does.
+- Left in C8: CB-10 (aging deaths). DKK's port does not run them either (`FightServices.AgingDeaths` is empty).
+- Not checked by eye.

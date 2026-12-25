@@ -423,6 +423,28 @@ public sealed class CharacterEffectLifecycleTests
         Assert.True(character.HasEffect(KnownEffectIds.Poisoned));
     }
 
+    // Decision PC-8: DKK's list (DKK gdconsts.pas:1553) with CoK's two extras, its effects 40 and 51.
+    [Theory]
+    [InlineData(EffectKind.Entangled)]
+    [InlineData(EffectKind.Highlighted)]
+    [InlineData(EffectKind.StinkingCough)]
+    [InlineData(EffectKind.Dancing)]
+    [InlineData(EffectKind.Berserk)]
+    [InlineData(EffectKind.Effect40)]
+    [InlineData(EffectKind.Effect107)]
+    [InlineData(EffectKind.BlindedBySmoke)]
+    [InlineData(EffectKind.Fear)]
+    [InlineData(EffectKind.EvilStenchPenalty)]
+    [InlineData(EffectKind.ClearStinkingCloud)]
+    public void TheEndOfAFightClearsDkksEffectsToo(EffectKind kind)
+    {
+        var character = CreateCharacter();
+        character.AddEffect(new(new(kind), 0, 1, 0));
+
+        Assert.Equal([new EffectId(kind)], character.RemovePostCombatEffects());
+        Assert.False(character.HasEffect(new EffectId(kind)));
+    }
+
     [Fact]
     public void RemoveEffectRemovesFirstCopyWhenNodeIsNull()
     {

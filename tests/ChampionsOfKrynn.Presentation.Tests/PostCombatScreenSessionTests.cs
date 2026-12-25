@@ -280,15 +280,9 @@ public sealed class PostCombatScreenSessionTests
         Assert.False(screen.ReturnRequested);
         Assert.Equal(PostCombatScreenMode.Summary, screen.Mode);
 
-        // postcbt.pas:PostCombat, line 684: the loot menu follows the
-        // summary even with no treasure; LootMenu, lines 467 and 495-509:
-        // it offers View Pool Exit, and Exit with nothing left leaves.
+        // Decision PC-3 (DKK postcbt.pas:551): with no money or items left
+        // the summary goes straight on, with no loot menu.
         screen.Activate();
-        Assert.Equal(PostCombatScreenMode.Menu, screen.Mode);
-        Assert.Equal(["View", "Pool", "Exit"], screen.MenuOptions);
-        Assert.False(screen.ReturnRequested);
-
-        Assert.True(screen.ActivateHotkey('E'));
 
         Assert.True(screen.ReturnRequested);
     }
@@ -532,7 +526,7 @@ public sealed class PostCombatScreenSessionTests
         // Monsters were fought, so the win line shows; mirrorDuel drops
         // the experience lines (postcbt.pas:309 and 322).
         Assert.Equal(
-            [(3, "The party has won.")],
+            [(3, "The party has won."), (10, "the party has found no treasure")],
             screen.SummaryLines);
     }
 
@@ -554,6 +548,8 @@ public sealed class PostCombatScreenSessionTests
             [
                 (5, "The party makes a withdrawl.  A small"),
                 (7, "fee has been assessed by the bank."),
+                // Decision PC-4: DKK's line.
+                (10, "the party has found treasure"),
             ],
             screen.SummaryLines);
         Assert.Equal(
@@ -594,6 +590,8 @@ public sealed class PostCombatScreenSessionTests
                 (3, "The party has found Treasure!"),
                 (5, $"Each character receives {screen.ExperienceShare}"),
                 (7, "experience points."),
+                // Decision PC-4: DKK's line.
+                (10, "the party has found treasure"),
             ],
             screen.SummaryLines);
     }

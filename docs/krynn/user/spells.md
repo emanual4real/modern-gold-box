@@ -24,6 +24,12 @@ This covers monsters, allies and quick-fight party members, in both Krynn games 
 - Alt-M turns casting by party members on quick fight on or off, on your turn or while the computer is playing. The setting
   stays until you change it or quit.
 
+## When a fight ends
+
+Fight-only effects wear off with the fight in both Krynn games, among them Snakes, Charm, Silence, Spiritual Hammer, Held,
+Sleep, Confusion, Entangled, Dancing, Berserk, Fear and coughing from a Stinking Cloud (changed in Champions of Krynn on
+2026-12-25).
+
 ## Mages and the moons
 
 A mage who belongs to a robe order (White, Red or Black) casts mage spells at

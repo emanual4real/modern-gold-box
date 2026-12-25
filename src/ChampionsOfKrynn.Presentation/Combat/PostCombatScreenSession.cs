@@ -280,6 +280,10 @@ public sealed class PostCombatScreenSession
     public bool HasMoney => LootSession.Money != Money.Empty;
     public bool HasItems => LootSession.Items.Count > 0;
 
+    public const string TreasureFoundText = "the party has found treasure";
+
+    public const string NoTreasureText = "the party has found no treasure";
+
     /// <summary>
     /// The summary text by row, column 1, light green
     /// (postcbt.pas:PostCombatSummary, lines 289-325).
@@ -331,6 +335,9 @@ public sealed class PostCombatScreenSession
                         : $"Each character receives {experience}"));
                 lines.Add((7, "experience points."));
             }
+            // DECIDED (user, 2026-12-24, PC-4): DKK's line saying whether anything was found (DKK postcbt.pas:282-285,
+            // gdconsts.pas:667-669); CoK (postcbt.pas:276-327) has none.
+            lines.Add((10, HasMoney || HasItems ? TreasureFoundText : NoTreasureText));
             return lines;
         }
     }
@@ -616,10 +623,17 @@ public sealed class PostCombatScreenSession
                 Mode = PostCombatScreenMode.Summary;
                 break;
             case PostCombatScreenMode.Summary:
-                // postcbt.pas:PostCombat, line 684: the loot menu always
-                // follows the summary.
-                MenuSelection = 0;
-                Mode = PostCombatScreenMode.Menu;
+                // DECIDED (user, 2026-12-24, PC-3): the loot menu follows only when money or items are left (DKK
+                // postcbt.pas:551); CoK (postcbt.pas:676) always shows it.
+                if (HasMoney || HasItems)
+                {
+                    MenuSelection = 0;
+                    Mode = PostCombatScreenMode.Menu;
+                }
+                else
+                {
+                    ReturnRequested = true;
+                }
                 break;
             case PostCombatScreenMode.Menu:
                 Choose(MenuOptions[MenuSelection][0]);
