@@ -326,7 +326,9 @@ public sealed class CombatAiTurnTests
         var cast = Assert.Single(actions).Spell!.Cast;
         Assert.Equal(present.Character.Identity.Id, cast.Target);
         Assert.Contains(present.Character.Identity.Id, cast.AreaTargets!);
-        Assert.Equal(present.Character.Identity.Id, caster.TargetId);
+        // Decision CB-8e: the area aim (DKK cbtacts.pas:2063) picks a cell and leaves the combat target alone.
+        Assert.Equal(gone.Character.Identity.Id, caster.TargetId);
+        Assert.NotNull(cast.TargetPosition);
         Assert.Null(caster.QueuedSpell);
         Assert.DoesNotContain(
             caster.Character.Spells.Memorized,

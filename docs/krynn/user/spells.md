@@ -18,6 +18,11 @@ This covers monsters, allies and quick-fight party members, in both Krynn games 
 - It then casts it only some of the time: fighting classes (Knights, Paladins, Rangers and Fighters) cast less often the higher
   their level, and less important spells are cast less often.
 - Friendly spells that pick creatures can be given to allies.
+- For most area spells it looks for the spot that catches the most creatures it wants and avoids the ones it doesn't: a
+  Fireball stays clear of its own side, and if no spot is worth it the spell is wasted. Lightning Bolt is still aimed at a
+  creature.
+- Alt-M turns casting by party members on quick fight on or off, on your turn or while the computer is playing. The setting
+  stays until you change it or quit.
 
 ## Mages and the moons
 

@@ -10,7 +10,7 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 /// <summary>
 /// CoK's fight as the shared computer spell rules see it (<see cref="ComputerSpells"/>). A spell is judged and aimed with DKK's rules
-/// over CoK's own spell table (decisions CB-8b to CB-8d).
+/// over CoK's own spell table (decisions CB-8b to CB-8e).
 /// </summary>
 /// <param name="castByItem">The range is the one of a spell cast through an item.</param>
 public sealed class ChampionsComputerSpells(CombatSession session, IRandom random, bool castByItem = false)
@@ -46,6 +46,19 @@ public sealed class ChampionsComputerSpells(CombatSession session, IRandom rando
             || session.WalkLine(caster.Character.Identity.Id, session.GetCombatant(target).Position, range).Reached);
 
     public CombatantState? CureTarget(CombatantState caster) => FindCureTarget(session, caster);
+
+    public IEnumerable<CombatantState> AreaCandidates => session.Combatants.Where(combatant => combatant.IsInPlay);
+
+    public (int X, int Y) Cell(CombatantState creature) => (creature.Position.X, creature.Position.Y);
+
+    public bool Reaches((int X, int Y) from, (int X, int Y) to, byte range) =>
+        session.WalkLine(new CombatPosition(from.X, from.Y), new CombatPosition(to.X, to.Y), range).Reached;
+
+    /// <summary>The cell the computer casts an area spell at, or null when none is worth it: cbtacts.pas:AimAreaSpell (DKK).</summary>
+    public CombatPosition? AimArea(CombatantState caster, SpellId spell) =>
+        ComputerSpells.AimArea(this, caster, (byte)spell.Kind, session.View3D, random) is { } cell
+            ? new CombatPosition(cell.X, cell.Y)
+            : null;
 
     /// <summary>The spell the computer would try for this caster, or 0: combatai.pas:PickCastableSpell.</summary>
     public byte Pick(CombatantState caster, Func<SpellId, bool>? canCast = null)

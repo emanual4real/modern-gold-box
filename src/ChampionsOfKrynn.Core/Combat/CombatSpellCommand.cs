@@ -123,7 +123,8 @@ public sealed class CombatSpellCommand
         CombatantState caster,
         CombatPosition targetPosition,
         SpellId spell,
-        SpellCastSource? source = null)
+        SpellCastSource? source = null,
+        bool computerCaster = false)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(caster);
@@ -133,7 +134,7 @@ public sealed class CombatSpellCommand
             caster,
             spell,
             source,
-            checkClass: source.Kind == SpellCastSourceKind.Memorized);
+            checkClass: !computerCaster && source.Kind == SpellCastSourceKind.Memorized);
         var definition = RequireGroundDefinition(spell);
         // cbtacts.pas:1288-1300: a delayed spell is not aimed here.
         if (Delays(profile))
@@ -156,12 +157,16 @@ public sealed class CombatSpellCommand
                 AreaTargets = targetIds,
             };
         }
-        RequireGroundRange(
-            session,
-            caster,
-            targetPosition,
-            definition,
-            source);
+        // The computer's aim already walked the line, from the cell to the caster (cbtacts.pas:2161, DKK).
+        if (!computerCaster)
+        {
+            RequireGroundRange(
+                session,
+                caster,
+                targetPosition,
+                definition,
+                source);
+        }
         return Finish(
             session,
             caster,
@@ -287,7 +292,8 @@ public sealed class CombatSpellCommand
     public CombatSpellCastOutcome CompleteAtPosition(
         CombatSession session,
         CombatantState caster,
-        CombatPosition targetPosition)
+        CombatPosition targetPosition,
+        bool computerCaster = false)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(caster);
@@ -297,12 +303,15 @@ public sealed class CombatSpellCommand
             session,
             targetPosition,
             definition);
-        RequireGroundRange(
-            session,
-            caster,
-            targetPosition,
-            definition,
-            source);
+        if (!computerCaster)
+        {
+            RequireGroundRange(
+                session,
+                caster,
+                targetPosition,
+                definition,
+                source);
+        }
         return Finish(
             session,
             caster,

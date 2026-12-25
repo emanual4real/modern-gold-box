@@ -927,6 +927,15 @@ public sealed class CombatEncounterCoordinator
         {
             pickedTargets = null;
         }
+        if (computerCaster && AimsAtCell(spellId))
+        {
+            var (cast, effected) = CastAtComputerCell(session, actor, spellId, source);
+            return WithItemUse(WithMiscast(new(
+                session.Round,
+                actor.Character.Identity.Id,
+                decision with { Target = cast.Target },
+                Spell: effected), cast));
+        }
         CombatantState target;
         if (computerCaster)
         {
@@ -1064,6 +1073,27 @@ public sealed class CombatEncounterCoordinator
                 miscast);
         }
 
+        if (AimsAtCell(queuedSpell))
+        {
+            // DECIDED (user, 2026-12-24, CB-8e): see ComputerSpells.AimArea.
+            if (new ChampionsComputerSpells(session, attack.Random, source.Kind == SpellCastSourceKind.Item)
+                .AimArea(actor, queuedSpell) is not { } cell)
+            {
+                command.AbortQueued(session, actor);
+                return new(
+                    session.Round,
+                    actorId,
+                    new(CombatAiIntent.CastSpell, actorId, queuedSpell));
+            }
+
+            var placed = command.CompleteAtPosition(session, actor, cell, computerCaster: true);
+            return new(
+                session.Round,
+                actorId,
+                new(CombatAiIntent.CastSpell, placed.Target, queuedSpell),
+                Spell: spellEffects!.Dispatch(session, placed));
+        }
+
         var firstPick = FirstComputerPick(
             session,
             actor,
@@ -1129,30 +1159,30 @@ public sealed class CombatEncounterCoordinator
     /// SelectSpellTarget's computer branch for a spell other than Cure Light Wounds. A spell that picks creatures takes DKK's
     /// PickSpellTarget, allies for a friendly one (decisions CB-8d and CH-12).
     /// </summary>
-    // Unimplemented: DKK's area aiming (decision CB-8e). An area spell still takes CoK's one pick (cbtacts.pas:1074-1098): itself when
-    // friendly, else a random enemy in range.
-    private CombatantState? ComputerSpellPick(
+    private static bool AimsAtCell(SpellId spell) =>
+        KnownSpellDefinitions.Find(spell) is { } definition && ComputerSpells.AimsAtCell(definition.Area);
+
+    // DECIDED (user, 2026-12-24, CB-8e): the computer casts an area spell at the cell ComputerSpells.AimArea picks (DKK cbtacts.pas:2063),
+    // and loses it ('Spell Aborted') when there is none; CoK (cbtacts.pas:1074-1098) aimed at one random enemy, or the caster.
+    private (CombatSpellCastOutcome Cast, CombatSpellEffectResult? Effect) CastAtComputerCell(
         CombatSession session,
         CombatantState actor,
-        SpellDefinition definition,
-        bool castByItem)
+        SpellId spellId,
+        SpellCastSource? source)
     {
-        var spells = new ChampionsComputerSpells(session, attack.Random, castByItem);
-        var spell = (byte)definition.Id.Kind;
-        if ((definition.Area & 0x0F) < 8)
+        var spells = new ChampionsComputerSpells(session, attack.Random, source?.Kind == SpellCastSourceKind.Item);
+        if (spells.AimArea(actor, spellId) is not { } cell)
         {
-            return ComputerSpells.PickTarget(spells, actor, spell);
+            return (spell!.AbortImmediate(session, actor, spellId, source), null);
         }
 
-        if (definition.Offensive == 0)
-        {
-            return actor;
-        }
-
-        return spells.AcquireTarget(actor, spells.SpellRange(actor, spell), allies: false) && actor.TargetId is { } target
-            ? session.GetCombatant(target)
-            : null;
+        var cast = spell!.BeginAtPosition(session, actor, cell, spellId, source, computerCaster: true);
+        return (cast, cast.Succeeded && cast.Completed ? spellEffects!.Dispatch(session, cast) : null);
     }
+
+    private CombatantState? ComputerSpellPick(CombatSession session, CombatantState actor, SpellDefinition definition, bool castByItem) =>
+        ComputerSpells.PickTarget(
+            new ChampionsComputerSpells(session, attack.Random, castByItem), actor, (byte)definition.Id.Kind);
 
     // combatai.pas:DecideCastSpell's place (CB-8a, 8d): at least this priority, and worth casting now.
     private bool AcceptsItemSpell(CombatSession session, CombatantState actor, SpellId spell, int minimumPriority)
@@ -1182,6 +1212,19 @@ public sealed class CombatEncounterCoordinator
                 actor.Character.Identity.Id,
                 ItemDecision(actor, selection),
                 CastDelayed: delayed.Delayed);
+        }
+        if (AimsAtCell(selection.Spell))
+        {
+            var (cast, effected) = CastAtComputerCell(session, actor, selection.Spell, itemSource);
+            if (!HasCombatProfile(selection.Spell))
+            {
+                actor.EndActions();
+            }
+            return WithItemUse(WithMiscast(new(
+                session.Round,
+                actor.Character.Identity.Id,
+                ItemDecision(actor, selection, session.GetCombatant(cast.Target)),
+                Spell: effected), cast));
         }
         // viewchar.pas:795-806: UseItem's CastSpell picks as a computer
         // cast does (cbtacts.pas:1074-1101).

@@ -69,6 +69,11 @@ public sealed class DkkInput(GameKeyState keyState)
             // c_keys.pas: Alt-X is extended scan code 45, the victory cheat (combat.pas:358); the control gates it by developer mode.
             yield return new GameInput((char)45, true);
         }
+        if (keys.IsPressed(Keys.M) && (keyboard.IsKeyDown(Keys.LeftAlt) || keyboard.IsKeyDown(Keys.RightAlt)))
+        {
+            // c_keys.pas: Alt-M is extended scan code 50, quick-fight magic on or off (combat.pas:346-350, combatai.pas:510-514).
+            yield return new GameInput((char)50, true);
+        }
         if (!keyboard.NumLock)
         {
             // gameio.pas:ReadGameKey: the number pad with Num Lock off sends the extended codes of the arrows, Home, End, Page Up and Page Down

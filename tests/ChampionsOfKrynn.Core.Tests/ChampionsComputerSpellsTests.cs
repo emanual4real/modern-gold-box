@@ -139,6 +139,60 @@ public sealed class ChampionsComputerSpellsTests
             ComputerSpells.Casts(caster, (byte)SpellKind.BlessCleric, 3, new SequenceRandom(percentile, priorityRoll)));
     }
 
+    // cbtacts.pas:2063-2170 (DKK) AimAreaSpell, decision CB-8e. Outdoors a fireball's radius is 2; an ally in the area counts -10.
+    [Fact]
+    public void AnAreaSpellIsAimedWhereItCoversEnemiesAndNoAlly()
+    {
+        var caster = Combatant(1, CombatSide.Player, new(2, 5));
+        var ally = Combatant(2, CombatSide.Player, new(5, 5));
+        var near = Combatant(3, CombatSide.Enemy, new(10, 5));
+        var far = Combatant(4, CombatSide.Enemy, new(11, 5));
+        var session = OpenSession(caster, ally, near, far);
+        session.Combatants[0].Character.Progression.SetClassLevel((int)CharacterClass.Mage, 5);
+
+        var cell = Spells(session).AimArea(caster, new(SpellKind.Fireball));
+
+        Assert.NotNull(cell);
+        var covered = session.CollectSpellTargets(cell.Value, iconSize: 1, 3).Select(entry => entry.Target).ToArray();
+        Assert.Contains(near, covered);
+        Assert.Contains(far, covered);
+        Assert.DoesNotContain(ally, covered);
+    }
+
+    [Fact]
+    public void AnAreaSpellWithNoCellWorthItHasNoAim()
+    {
+        // The one enemy stands beyond the nine cells the aim looks over.
+        var caster = Combatant(1, CombatSide.Player, new(10, 6));
+        var session = OpenSession(caster, Combatant(2, CombatSide.Enemy, new(30, 6)));
+
+        Assert.Null(Spells(session).AimArea(caster, new(SpellKind.Fireball)));
+    }
+
+    [Theory]
+    // cbtacts.pas:1069-1076 (DKK): a cell for an area of 8-14 other than 8 itself (Lightning Bolt); a creature otherwise.
+    [InlineData(11, true)]
+    [InlineData(9, true)]
+    [InlineData(8, false)]
+    [InlineData(15, false)]
+    [InlineData(7, false)]
+    public void OnlyAnAreaSpellIsAimedAtACell(byte targeting, bool expected) =>
+        Assert.Equal(expected, ComputerSpells.AimsAtCell(targeting));
+
+    private static CombatSession OpenSession(params CombatantState[] combatants) =>
+        new(combatants, new FixedRandom(1), arenaMap: new OpenArena());
+
+    private sealed class OpenArena : ICombatArenaMap
+    {
+        public int? GetMovementCost(CombatPosition position) => 1;
+
+        public int GetBlockingLevel(CombatPosition position) => 0;
+
+        public int GetClearance(CombatPosition position) => 1;
+
+        public bool IsStinkingCloud(CombatPosition position) => false;
+    }
+
     private static ChampionsComputerSpells Spells(CombatSession session) => new(session, new FixedRandom(1));
 
     private static CombatSession Session(

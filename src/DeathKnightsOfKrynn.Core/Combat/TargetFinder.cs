@@ -43,6 +43,10 @@ public sealed class TargetFinder(
 {
     private readonly DiceRoller dice = new(random);
 
+    public CombatArena Arena => arena;
+
+    public IReadOnlyList<RoundCreature> Creatures => creatures;
+
     /// <summary>The effects that refuse a target; set when the effect engine exists.</summary>
     public ITargetVeto Veto { get; set; } = veto;
 

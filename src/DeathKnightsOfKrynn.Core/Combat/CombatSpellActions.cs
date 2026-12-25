@@ -27,12 +27,6 @@ public sealed class CombatSpellActions(
     private const byte HoldCleric = 23;
     private const byte HoldMage = 49;
     private const byte DimensionDoor = 83;
-    private const byte Fireball = 47;
-    private const byte DelayBlastFireball = 108;
-
-    // gdconsts.pas:250 areaHalfWidths [-3..3, 0..2] and the 2 bytes after it (areaHalfWidthsTail), read as one run.
-    private static readonly sbyte[] AreaHalfWidths =
-        [0, -3, -3, 1, -3, 1, 2, 1, 2, 3, 1, 2, 3, 1, 2, 3, -3, 1, 2, -3, -3, 1, 0];
 
     private readonly DiceRoller dice = new(random);
 
@@ -316,113 +310,9 @@ public sealed class CombatSpellActions(
         return true;
     }
 
-    /// <summary>
-    /// cbtacts.pas:AimAreaSpell: for the computer, scores each cell an area spell could be centered on by the targets its area would
-    /// cover and aims at the best one the caster reaches along a clear line, a tie taken one time in four. A fireball's radius shrinks by
-    /// one outside the dungeon. Null when no cell scores above 0.
-    /// </summary>
-    // SOURCE DEFECT: cbtacts.pas:2138-2139 read areaHalfWidths[y, baseRange] with a baseRange above 2, which runs into the next rows of the
-    // table (and, past it, its 2 tail bytes); read as one run here, with 0 beyond that and for a row outside -3..3 (C# requirement).
-    // SOURCE DEFECT: cbtacts.pas:2159 keeps a cell only when its row is under 24, not 24 or less as the arena's last row allows.
-    public AimResult? AimAreaSpell(byte spellId)
-    {
-        var current = Current;
-        var row = SpellTable.Get(spellId) ?? default;
-        var team = row.Hostile == 0 ? (byte)current.Character.Combat.Side : (byte)CharacterRules.EnemyTeam(current.Character);
-        var baseRange = unchecked((byte)(row.Targeting - 8));
-        if (spellId is Fireball or DelayBlastFireball && !caster.InDungeon)
-        {
-            baseRange = unchecked((byte)(baseRange - 1));
-        }
-
-        RoundCreature? center = null;
-        var outerRange = unchecked((byte)(SpellRange(spellId) + baseRange));
-        if (outerRange > 9)
-        {
-            outerRange = 9;
-            center = current.Target;
-        }
-
-        var innerRange = unchecked((byte)(outerRange - baseRange));
-        center ??= current;
-        int baseX = unchecked((sbyte)center.X);
-        int baseY = unchecked((sbyte)center.Y);
-        var grid = new sbyte[19, 19];
-        foreach (var candidate in engine.Services.Creatures)
-        {
-            var candidateX = unchecked((sbyte)candidate.X);
-            var candidateY = unchecked((sbyte)candidate.Y);
-            if (!candidate.Character.Enabled || candidateX < baseX - outerRange || candidateX > baseX + outerRange
-                || candidateY < baseY - outerRange || candidateY > baseY + outerRange)
-            {
-                continue;
-            }
-
-            var rank = rating.RateSpellTarget(candidate, spellId, team);
-            var minY = -baseRange;
-            var maxY = (int)baseRange;
-            if (minY + candidateY < baseY - innerRange)
-            {
-                minY = baseY - innerRange - candidateY;
-            }
-
-            if (maxY + candidateY > baseY + innerRange)
-            {
-                maxY = baseY + innerRange - candidateY;
-            }
-
-            for (var y = minY; y <= maxY; y++)
-            {
-                var half = HalfWidth(y, baseRange);
-                var minX = Math.Max(candidateX - half, baseX - innerRange);
-                var maxX = Math.Min(candidateX + half, baseX + innerRange);
-                for (var x = minX; x <= maxX; x++)
-                {
-                    grid[x - baseX + 9, y + candidateY - baseY + 9] = unchecked((sbyte)(grid[x - baseX + 9, y + candidateY - baseY + 9] + rank));
-                }
-            }
-        }
-
-        var selectorX = unchecked((sbyte)current.X);
-        var selectorY = unchecked((sbyte)current.Y);
-        sbyte best = 0;
-        int bestDx = 0;
-        int bestDy = 0;
-        for (var x = -innerRange; x <= innerRange; x++)
-        {
-            for (var y = -innerRange; y <= innerRange; y++)
-            {
-                var score = grid[x + 9, y + 9];
-                if (score > best || (score == best && score > 0 && CharacterRules.PercentileRoll(25, random)))
-                {
-                    var range = SpellRange(spellId);
-                    if (baseX + x is >= 0 and <= 49 && baseY + y is >= 0 and < 24
-                        && Reaches(new GridPoint(baseX + x, baseY + y), new GridPoint(selectorX, selectorY), range))
-                    {
-                        bestDx = x;
-                        bestDy = y;
-                        best = score;
-                    }
-                }
-            }
-        }
-
-        return best > 0 ? new AimResult(null, unchecked((byte)(bestDx + baseX)), unchecked((byte)(bestDy + baseY))) : null;
-    }
-
-    private static int HalfWidth(int y, int baseRange)
-    {
-        var index = (y + 3) * 3 + baseRange;
-        return y is < -3 or > 3 || index < 0 || index >= AreaHalfWidths.Length ? 0 : AreaHalfWidths[index];
-    }
-
-    private bool Reaches(GridPoint from, GridPoint to, byte range)
-    {
-        var arena = engine.Combat.Arena;
-        return GridLineWalker.Walk(
-            from, to, range, arena.Terrain(from.X, from.Y).Clearance,
-            point => point.X is < 0 or >= CombatArena.Width || point.Y is < 0 or >= CombatArena.Height
-                ? null
-                : arena.Terrain(point.X, point.Y).Blocking).Reached;
-    }
+    /// <summary>cbtacts.pas:AimAreaSpell (2063): the computer's cell for an area spell (<see cref="ComputerSpells.AimArea{T}"/>).</summary>
+    public AimResult? AimAreaSpell(byte spellId) =>
+        ComputerSpells.AimArea(rating, Current, spellId, caster.InDungeon, random) is { } cell
+            ? new AimResult(null, unchecked((byte)cell.X), unchecked((byte)cell.Y))
+            : null;
 }

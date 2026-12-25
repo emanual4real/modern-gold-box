@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Presentation.Menus;
 using DeathKnightsOfKrynn.Core.Audio;
 using DeathKnightsOfKrynn.Core.Characters;
@@ -16,7 +17,7 @@ namespace DeathKnightsOfKrynn.Presentation;
 /// blocks: <see cref="Turn"/> yields while it waits, and the host feeds it <see cref="PressKey"/> and <see cref="Advance"/>.
 /// </summary>
 // Audited 2026-12-23: every command of the menu (Move, Aim, Use, Cast, Turn, Guard, Quick, Delay, Bandage, Yell, View, Speed, End) and the aim
-// menu's Manual cursor are built. Unimplemented: the extended keys Alt-M (magic), Ctrl-P and Ctrl-^ (end the round) (the victory cheat is built, in developer mode only);
+// menu's Manual cursor are built. Unimplemented: the extended keys Ctrl-P and Ctrl-^ (end the round) (the victory cheat is built, in developer mode only);
 // the second panel line of CombatPrintCreatureInfo for the readied weapon's description (PrintItemString); the move and missile animations (E3).
 public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalMenuView menu, CombatView view, FightSession fight, byte textDelay = 4) : IManualControl
 {
@@ -38,6 +39,10 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     public const string ArmorClassHeader = "AC";
     public const string HelplessText = "(helpless)";
     public const string CastingText = "(casting)";
+    // gdconsts.pas:637-639 magicOnMsg and magicOffMsg.
+    public const string MagicOnText = "magic on";
+    public const string MagicOffText = "magic off";
+    private const char MagicKey = (char)50;
     public const string SpellWords = "Next Prev Cast Exit";
     public const string ItemWords = "Next Prev Use Exit";
     public const string UsesAnItem = "uses an item: ";
@@ -85,12 +90,32 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     // in developer mode (user override, 2026-12-23). The AI turn's hyphen key (combatai.pas:528) is not read: the port reads no keys then.
     public bool DeveloperUnlocked { get; set; }
 
+    /// <summary>GDVars.magicOn, the game's own setting (decision CS-6), which the fights read.</summary>
+    public QuickFightMagic QuickFightMagic { get; set; } = new();
+
     private readonly MessagePause pause = new(text) { TextDelay = textDelay };
     private byte? answer;
     private bool answerExtended;
 
     /// <summary>A menu or a message is waiting for the player.</summary>
     public bool Waiting => announcing || menu.IsOpen || pause.IsWaiting;
+
+    /// <summary>A message is up while the computer plays; the fight waits for it, as the source's delay does.</summary>
+    public bool Noticing => !InTurn && pause.IsWaiting;
+
+    /// <summary>
+    /// combat.pas:346-350 (the player's turn) and combatai.pas:510-514 (the computer's): Alt-M turns the computer's casting for party
+    /// members on quick fight on or off, and the bottom line says which.
+    /// </summary>
+    // SOURCE DEFECT: combatai.pas:503-510 reads the key after the extended prefix without telling them apart, so during a computer turn a
+    // plain '2' does the same as Alt-M (scan code 50).
+    public void ToggleMagic(IndexedCanvas canvas) => PartyPanel.PrintBottomLine(canvas, pause, FlipMagic());
+
+    private string FlipMagic()
+    {
+        QuickFightMagic.IsOn = !QuickFightMagic.IsOn;
+        return QuickFightMagic.IsOn ? MagicOnText : MagicOffText;
+    }
 
     private void Dismiss(IndexedCanvas canvas)
     {
@@ -275,6 +300,13 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
                     if (answer == ' ')
                     {
                         actions.StopQuickFighting();
+                    }
+                    else if (answer == MagicKey)
+                    {
+                        foreach (var wait in Message(FlipMagic()))
+                        {
+                            yield return wait;
+                        }
                     }
                     else if (answer is 16 or 30)
                     {

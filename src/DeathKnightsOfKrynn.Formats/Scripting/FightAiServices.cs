@@ -166,8 +166,7 @@ internal sealed class FightAiServices(
     public bool AntiMagic { get; set; }
 
     /// <summary>The setting the machine keeps between fights (CS-6).</summary>
-    // Unimplemented: the Alt-M key that turns it on and off (combat.pas:346-350, combatai.pas:510-514; shared-combat-plan.md C7),
-    // so it stays off.
+    // Alt-M turns it on and off (combat.pas:346-350, combatai.pas:510-514): the screen's CombatControl.ToggleMagic.
     public QuickFightMagic QuickFightMagic { get; set; } = new();
 
     public bool MagicOn => QuickFightMagic.IsOn;
@@ -186,7 +185,8 @@ internal sealed class FightAiServices(
     // combatai.pas:CheckKeystroke (501-532): the space bar, pressed while the computer plays, puts every player character (not an animated
     // one) back under the player's control; when the creature acting is one of them its turn is cut short with its initiative at 20, to be taken by hand.
     // PORT DEFECT: the source reads the keyboard at this moment; the screen records the space bar (CombatState.ReleaseRequested) and the next check takes it,
-    // because the computer's turn is played in one piece and shown afterwards. Unimplemented: its '2' (magic on or off) and '-' (victory cheat) keys.
+    // because the computer's turn is played in one piece and shown afterwards. The screen handles its '2' (magic on or off) key.
+    // Unimplemented: its '-' (victory cheat) key.
     public bool CheckKeystroke(RoundCreature creature)
     {
         if (!state.ReleaseRequested)

@@ -1,4 +1,6 @@
 using Krynn.Core.Combat;
+using ModernGoldBox.Core;
+using ModernGoldBox.Core.Combat;
 using DeathKnightsOfKrynn.Core.Magic;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
@@ -31,6 +33,20 @@ public sealed class SpellRating(TargetFinder finder, Func<byte, byte> spellRange
         finder.AcquireTarget(caster, range, false, true, allies);
 
     public RoundCreature? CureTarget(RoundCreature caster) => Cure(caster);
+
+    public IEnumerable<RoundCreature> AreaCandidates => finder.Creatures.Where(creature => creature.Character.Enabled);
+
+    public (int X, int Y) Cell(RoundCreature creature) => (creature.X, creature.Y);
+
+    public bool Reaches((int X, int Y) from, (int X, int Y) to, byte range)
+    {
+        var arena = finder.Arena;
+        return GridLineWalker.Walk(
+            new(from.X, from.Y), new(to.X, to.Y), range, arena.Terrain(from.X, from.Y).Clearance,
+            point => point.X is < 0 or >= CombatArena.Width || point.Y is < 0 or >= CombatArena.Height
+                ? null
+                : arena.Terrain(point.X, point.Y).Blocking).Reached;
+    }
 
     /// <summary>cbtacts.pas:RateSpellTarget.</summary>
     public sbyte RateSpellTarget(RoundCreature candidate, byte spellId, byte team) =>

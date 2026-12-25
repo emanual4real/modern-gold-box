@@ -546,6 +546,7 @@ public sealed class DkkGame : GoldBoxHost
         control.ViewSheet = ViewSheet;
         control.PickSpell = PickSpell;
         control.DeveloperUnlocked = options.DeveloperUnlocked;
+        control.QuickFightMagic = quickFightMagic;
         control.AnnouncementClosed = () => combatView!.Open(canvas, played, !session.Movement.Overland, session.Scene?.MoonPhases ?? [0, 0, 0]);
         if (played.Leadership.Count > 0)
         {
@@ -699,7 +700,7 @@ public sealed class DkkGame : GoldBoxHost
             cuePlayer.Advance(canvas, fight!, elapsed);
             return;
         }
-        if (control is { Announcing: true })
+        if (control is { Announcing: true } or { Noticing: true })
         {
             return;
         }
@@ -1161,7 +1162,18 @@ public sealed class DkkGame : GoldBoxHost
                 if (fight is not null)
                 {
                     // The player's keys go to the combat menu; the next frame plays on from the answer. A click does nothing yet.
-                    if (!fightEnding && control is { Waiting: true })
+                    var computerTurn = control is not ({ InTurn: true } or { Announcing: true });
+                    if (computerTurn && !fightEnding && !press.IsClick && press.Key == '2')
+                    {
+                        // combatai.pas:CheckKeystroke: Alt-M, or a plain '2' (the source defect noted at CombatControl.ToggleMagic).
+                        control?.ToggleMagic(canvas);
+                    }
+                    else if (computerTurn && !press.IsClick && press.Key == ' ' && !press.Extended)
+                    {
+                        // combatai.pas:CheckKeystroke: the space bar while the computer plays gives the party back to the player.
+                        fight.State.ReleaseRequested = true;
+                    }
+                    else if (!fightEnding && control is { Waiting: true })
                     {
                         if (press.IsClick)
                         {
@@ -1172,11 +1184,6 @@ public sealed class DkkGame : GoldBoxHost
                             control.PressKey(canvas, press.Key, press.Extended);
                         }
                         fightTimer = FightStepMilliseconds;
-                    }
-                    else if (!press.IsClick && press.Key == ' ' && !press.Extended)
-                    {
-                        // combatai.pas:CheckKeystroke: the space bar while the computer plays gives the party back to the player.
-                        fight.State.ReleaseRequested = true;
                     }
                     continue;
                 }

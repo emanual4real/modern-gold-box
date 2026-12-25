@@ -82,7 +82,7 @@ Each slice is finished (both games green) before the next starts.
 Order notes after the decisions (2026-12-24):
 
 - C1 and C2 can start at once; they have no open question left.
-- Alt-M for DKK (`FightAiServices.MagicOn` is fixed at false) belongs to C7, but C2 has to put the setting above the fight first.
+- Alt-M for DKK was built in C7 (2026-12-25).
 - C6 grows: the MG-1 spells in CoK need new tests written from DKK's Pascal, new spell guide entries, and a check that CoK's existing combat profiles and the camp casts still agree.
 - C8 must not drop CoK's NPC share, disarm return or bank text, since they are per-game decisions.
 - Open code questions, none of them comparisons: the shared home of `RoundCreature` and `CombatantState` (C0), and the generic parts that go in `ModernGoldBox.Core`.
@@ -155,11 +155,11 @@ alignment and menu decisions, and the shared screens rule of 2026-12-24.
 
 The quick-fight magic setting (`magicEnabled` in CoK, `magicOn` in DKK) stays as the player set it from one fight to the next (DKK rule; CoK cleared it at the start of each fight, `combatst.pas:832`). Alt-M (scan code 50) toggles it, shows "Magic On" or "Magic Off", and must work on a manual turn (`combat.pas` CoK 282-286, DKK 346-350) and during a computer turn (`combatai.pas` CoK 619-626, DKK 510-514).
 
-Since 2026-12-25 the setting lives above the fight in both games (`QuickFightMagic`), so CoK's stays between fights. DKK's Alt-M key is still to do (C7).
+Since 2026-12-25 the setting lives above the fight in both games (`QuickFightMagic`), so it stays between fights, and Alt-M works in DKK (`CombatControl.ToggleMagic`).
 
 State when written:
 - CoK: Alt-M is wired in both places (`MonoGameCombat.cs:462` manual, `ComputerTurnKey` computer). The flag is per `CombatScreenSession`, so it starts off every fight; it needs to live above the fight.
-- DKK: `FightAiServices.MagicOn` returns false (`FightAiServices.cs:166`) and nothing toggles it. Alt-M does nothing in DKK yet.
+- DKK: built 2026-12-25 (C7). Alt-M works on a manual turn and during a computer turn (also plain `2` there, the source defect), and shows "magic on" or "magic off".
 - Both: the source also toggles on a plain '2' key (`combatai.pas:615-622`, a source defect recorded in `CombatAiKey.cs`). That stays as decided unless you say otherwise.
 
 ## C0 decisions (user, 2026-12-24)
@@ -212,7 +212,7 @@ C1 is complete apart from the parts deferred above (CM-5 to the cloud work; CM-1
 Done 2026-12-25 (C2 complete):
 - Placement: `ModernGoldBox.Core.Combat.CombatPlacement` is shared and both games use it (CS-4, CS-5). Details are under "Shared placement" in `compare/combatst.md`.
 - Ally morale on entering a fight: `CombatEntryRules.NpcOnEntry`, shared. CoK now applies it even when a fight has no arena map, which closes a `PORT DEFECT`.
-- Quick-fight magic: `QuickFightMagic` lives above the fight in both games (CS-6). CoK is finished; DKK still needs the Alt-M key and its message (C7).
+- Quick-fight magic: `QuickFightMagic` lives above the fight in both games (CS-6), with Alt-M in both.
 - Arena builders: the dungeon builder was already shared, and the wilderness builders stay per game (CS-1 to CS-3).
 - Tests: the placement rules are tested once in `ModernGoldBox.Core.Tests`, with a few composition tests per game.
 - Not checked by eye.
@@ -372,4 +372,10 @@ Done 2026-12-25 (C7, second part):
 - CB-8b to CB-8d and CH-12: CoK takes DKK's spell choice. The rating, the priority sort, the casting dice and the creature pick are `Krynn.Core.Combat.ComputerSpells`, used by both games over their own spell tables; CoK's two old services and their tests are gone.
 - CoK items (CB-8a) are judged by the same rating.
 - Left in C7: CB-8e (area aiming; a CoK area spell still takes one random enemy, or the caster when friendly) and Alt-M in DKK.
+- Not checked by eye.
+
+Done 2026-12-25 (C7, third part; C7 is complete):
+- CB-8e: CoK's computer casts an area spell at the cell DKK's `AimAreaSpell` scores best (`ComputerSpells.AimArea`, both games), by memorized, delayed or item cast; with no cell worth it the spell is lost ("Spell Aborted"), as in DKK. A spell of area 8 itself (Lightning Bolt) still goes to a creature.
+- An area cast no longer changes the CoK caster's combat target.
+- Alt-M in DKK. The message stays up for the text delay and the fight waits for it.
 - Not checked by eye.
