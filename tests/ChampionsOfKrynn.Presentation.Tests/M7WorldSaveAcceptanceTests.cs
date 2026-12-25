@@ -407,10 +407,8 @@ public sealed class M7WorldSaveAcceptanceTests
                 CurrentHitPoints = 2,
                 MaximumHitPoints = 2,
             };
-            var player = new CombatantState(hero, CombatSide.Player, new(1, 1), true)
-            {
-                InitiativeModifier = 10,
-            };
+            hero.Abilities[Ability.Dexterity] = new(25, 25);
+            var player = new CombatantState(hero, CombatSide.Player, new(1, 1), true);
             var monster = new CombatantState(enemy, CombatSide.Enemy, new(2, 1), false);
             var combat = new CombatSession([player, monster], new FixedRandom());
             combat.Start();

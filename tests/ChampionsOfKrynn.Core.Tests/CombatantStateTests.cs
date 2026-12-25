@@ -19,7 +19,8 @@ public sealed class CombatantStateTests
 
         var movement = combatant.CalculateMovementRate(3);
 
-        Assert.Equal(60, movement);
+        // CH-1 (user, 2026-12-24): haste doubles 12 before the zone adds 3; CoK's source gives 60.
+        Assert.Equal(54, movement);
     }
 
     [Fact]
@@ -31,20 +32,22 @@ public sealed class CombatantStateTests
     }
 
     [Fact]
-    public void MovementRateNormalizesAdjustedValuesOutsideSourceRange()
+    public void MovementRateHasNoUpperLimitOfNinetySix()
     {
         var combatant = CreateCombatant(1, CombatSide.Player, 12);
 
-        Assert.Equal(2, combatant.CalculateMovementRate(85));
+        // CH-2 (user, 2026-12-24): CoK's source makes a movement above 96 count as 1.
+        Assert.Equal(194, combatant.CalculateMovementRate(85));
     }
 
     [Fact]
-    public void ZeroCurrentMovementUsesSourceMinimumInsteadOfBase()
+    public void ZeroCurrentMovementStaysZeroAndDoesNotUseTheBase()
     {
         var combatant = CreateCombatant(1, CombatSide.Player, 12);
         combatant.Character.Runtime.CurrentMovement = 0;
 
-        Assert.Equal(2, combatant.CalculateMovementRate());
+        // CH-2 (user, 2026-12-24): CoK's source raises 0 to 1.
+        Assert.Equal(0, combatant.CalculateMovementRate());
     }
 
     [Fact]
@@ -56,13 +59,14 @@ public sealed class CombatantStateTests
     }
 
     [Fact]
-    public void HasteUsesSourceByteWidthForMovementMultiplier()
+    public void HastedMovementStopsAtTheLargestByte()
     {
         var combatant = CreateCombatant(1, CombatSide.Player, 96);
         combatant.Character.AddEffect(
             new(KnownEffectIds.Hasted, 0, 1, 0));
 
-        Assert.Equal(128, combatant.CalculateMovementRate());
+        // CH-2 (user, 2026-12-24): the source's byte wraps to 128.
+        Assert.Equal(255, combatant.CalculateMovementRate());
     }
 
     [Fact]
@@ -200,13 +204,6 @@ public sealed class CombatantStateTests
 
         Assert.Equal(12, combatant.FrontArmorClass);
         Assert.Equal(12, combatant.GetRearArmorClass());
-    }
-
-    [Fact]
-    public void AttacksFromRateWrapsByteIncrementBeforeHalving()
-    {
-        Assert.Equal(0, CombatantState.AttacksFromRate(byte.MaxValue, 1));
-        Assert.Equal(127, CombatantState.AttacksFromRate(byte.MaxValue, 2));
     }
 
     [Fact]

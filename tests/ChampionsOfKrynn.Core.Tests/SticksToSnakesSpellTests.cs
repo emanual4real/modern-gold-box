@@ -54,7 +54,8 @@ public sealed class SticksToSnakesSpellTests
         var target = Target(2, "Orc", highestLevel: 5);
         var (session, caster) = CreateEncounter([target], level: 7);
         // Phase one 2 attacks, phase two 1 attack.
-        target.ResetAttacks(1, 4, 2);
+        target.AttacksLeft1 = 2;
+        target.AttacksLeft2 = 1;
         var penalty = target.GetAttacksRemaining(1) + target.GetAttacksRemaining(2);
         Assert.Equal(3, penalty);
         target.Initiative = 9;
@@ -92,7 +93,8 @@ public sealed class SticksToSnakesSpellTests
         var target = Target(2, "Orc", highestLevel: 1);
         var (session, caster) = CreateEncounter([target], level: 3);
         // Phase one 2, phase two 1: 3 is not below strength 3.
-        target.ResetAttacks(1, 4, 2);
+        target.AttacksLeft1 = 2;
+        target.AttacksLeft2 = 1;
         var random = new SequenceRandom();
 
         var result = Dispatch(session, caster, target, random);
@@ -114,7 +116,8 @@ public sealed class SticksToSnakesSpellTests
     {
         var target = Target(2, "Orc", highestLevel: 0);
         var (session, caster) = CreateEncounter([target], level: 4);
-        target.ResetAttacks(1, 0, 0);
+        target.AttacksLeft1 = 0;
+        target.AttacksLeft2 = 0;
         var random = new SequenceRandom();
 
         Dispatch(session, caster, target, random);
@@ -139,7 +142,8 @@ public sealed class SticksToSnakesSpellTests
         var target = Target(2, "Orc", highestLevel: 1);
         target.Character.Runtime.MagicResistance = 10;
         var (session, caster) = CreateEncounter([target], level: 7);
-        target.ResetAttacks(1, 0, 0);
+        target.AttacksLeft1 = 0;
+        target.AttacksLeft2 = 0;
         var random = new SequenceRandom(d100);
 
         var result = Dispatch(session, caster, target, random);
@@ -192,7 +196,8 @@ public sealed class SticksToSnakesSpellTests
         // magic.pas:2044: levelHighest is a ShortInt, compared signed.
         var target = Target(2, "Orc", highestLevel: -1);
         var (session, caster) = CreateEncounter([target], level: 2);
-        target.ResetAttacks(1, 0, 0);
+        target.AttacksLeft1 = 0;
+        target.AttacksLeft2 = 0;
         var random = new SequenceRandom();
 
         Dispatch(session, caster, target, random);
@@ -209,7 +214,8 @@ public sealed class SticksToSnakesSpellTests
         // fxengine.pas:1047-1049 keeps a duration-0 node; the new one is
         // added after it and HasEffect (magic.pas:2045) finds the first.
         target.Character.AddEffect(new(KnownEffectIds.SticksToSnakes, 0, 10, 0));
-        target.ResetAttacks(1, 4, 0);
+        target.AttacksLeft1 = 2;
+        target.AttacksLeft2 = 0;
         var random = new SequenceRandom();
 
         Dispatch(session, caster, target, random);

@@ -172,9 +172,12 @@ public sealed class CombatSession
     /// </remarks>
     public void ExtendRoundLimit()
     {
-        var roundNumber = unchecked((byte)Math.Max(0, Round - 1));
-        RoundLimit = unchecked((byte)(roundNumber + 15));
+        RoundLimit = unchecked((byte)(RoundsCompleted + 15));
     }
+
+    /// <summary>GDVars.roundNumber during a round: 0 in the first.</summary>
+    private int RoundsCompleted => Math.Max(0, Round - 1);
+
     public ushort PartyMovementModifier { get; }
 
     /// <summary>
@@ -641,11 +644,23 @@ public sealed class CombatSession
         // a battle that has reached its round limit ('Continue Battle:').
         Round++;
         order.Clear();
+        var services = new RoundStartServices(this);
+        var dice = new DiceRoller(random);
         foreach (var combatant in combatants)
         {
-            ResetForRound(combatant, surpriseMask);
-            InsertInInitiativeOrder(combatant);
+            combatant.QueuedSpellSource = null;
+            combatant.SilenceBlocked = false;
+            CombatRoundStart.BeginRound(
+                combatant,
+                surpriseMask,
+                RoundsCompleted,
+                dice,
+                services);
         }
+        order.AddRange(CombatOrder.Order(
+            combatants,
+            combatant => combatant.Initiative,
+            random));
 
         currentIndex = 0;
         return order;
@@ -1611,12 +1626,7 @@ public sealed class CombatSession
                 "Only the current combatant's attack budget can be refreshed.");
         }
 
-        var (primaryRate, ammunitionLimit) =
-            GetPrimaryAttackRate(combatant);
-        combatant.RecalculatePrimaryAttacks(
-            Round,
-            primaryRate,
-            ammunitionLimit);
+        RecalculatePrimaryAttacks(combatant);
     }
 
     public IReadOnlyList<CombatPosition> ReachableCells(
@@ -1860,61 +1870,38 @@ public sealed class CombatSession
         return returns;
     }
 
-    private void ResetForRound(CombatantState combatant, byte surpriseMask)
+    private sealed class RoundStartServices(CombatSession session) :
+        IRoundStartServices<CombatantState>
     {
-        combatant.QueuedSpell = null;
-        combatant.QueuedSpellSource = null;
-        combatant.CanCast = !IsInStinkingCloud(combatant);
-        combatant.CanUseItem = true;
-        combatant.SilenceBlocked = false;
-        combatant.Attacked = false;
-        combatant.AttackForm = 2;
-        combatant.SweepTargets = combatant.Character.Runtime.AttackLevel;
-        combatant.Guarding = false;
-        combatant.Movement =
-            combatant.CalculateMovementRate(PartyMovementModifier);
-        var (primaryRate, ammunitionLimit) =
-            GetPrimaryAttackRate(combatant);
-        var secondaryRate = checked((byte)Math.Min(
-            byte.MaxValue,
-            CombatEffectConditionService.ApplyRateCondition(
-                combatant,
-                combatant.SecondaryHalfAttackRate,
-                EffectModifierKind.AttackRate)));
-        combatant.ResetAttacks(Round, primaryRate, secondaryRate);
-        if (ammunitionLimit is { } limit)
-        {
-            combatant.RecalculatePrimaryAttacks(
-                Round,
-                primaryRate,
-                limit);
-        }
+        public bool InStinkingCloud(CombatantState creature) =>
+            session.IsInStinkingCloud(creature);
 
-        combatant.Target = null;
-        combatant.AttacksTaken = 0;
-        combatant.AttackAngles = 0;
-        if (!combatant.IsInPlay)
-        {
-            combatant.Initiative = 0;
-            return;
-        }
+        public void RecalcAttacksLeft(CombatantState creature) =>
+            session.RecalculatePrimaryAttacks(creature);
 
-        var initiative = Math.Max(
-            1,
-            random.Next(1, 6) + combatant.InitiativeModifier);
-        var surpriseBit = combatant.Side == CombatSide.Player ? 2 : 1;
-        if ((surpriseMask & surpriseBit) != 0)
-        {
-            initiative -= 6;
-        }
+        public byte AdjustMoveAttackRate(CombatantState creature, byte rate) =>
+            AdjustAttackRate(creature, rate);
 
-        combatant.Initiative = initiative is < 0 or > TurnFinishedInitiative
-            ? (sbyte)0
-            : (sbyte)initiative;
-        // Effect 3 is not run here: cbtacts.pas:206-239 BeginRound has no
-        // effect-3 trigger. EffSticksToSnakes runs at the creature's turn
-        // start (combat.pas:200, condition 7; see
-        // CombatEffectConditionService).
+        public byte RecalcMovement(CombatantState creature) =>
+            creature.CalculateMovementRate(session.PartyMovementModifier);
+    }
+
+    private static byte AdjustAttackRate(CombatantState combatant, byte rate) =>
+        (byte)CombatEffectConditionService.ApplyRateCondition(
+            combatant,
+            rate,
+            EffectModifierKind.AttackRate);
+
+    // cbtacts.pas:556-592 RecalcAttacksLeft.
+    private void RecalculatePrimaryAttacks(CombatantState combatant)
+    {
+        var (rate, ammunition) = GetPrimaryAttackRate(combatant);
+        combatant.AttacksLeft1 = AttackRateRules.AttacksLeft(
+            rate,
+            RoundsCompleted,
+            ammunition,
+            combatant.Attacked,
+            combatant.AttacksLeft1);
     }
 
     public void ProcessExplosionQueue()
@@ -2039,12 +2026,7 @@ public sealed class CombatSession
             ammunitionLimit = damagingItem?.Quantity;
         }
 
-        var rate = checked((byte)Math.Min(
-            byte.MaxValue,
-            CombatEffectConditionService.ApplyRateCondition(
-                combatant,
-                primaryHalfAttackRate,
-                EffectModifierKind.AttackRate)));
+        var rate = AdjustAttackRate(combatant, primaryHalfAttackRate);
         return (rate, ammunitionLimit);
     }
 
@@ -2078,27 +2060,6 @@ public sealed class CombatSession
         }
 
         return false;
-    }
-
-    private void InsertInInitiativeOrder(CombatantState combatant)
-    {
-        var index = 0;
-        // SOURCE DEFECT: OrderCreatures searches insertion slots 1..64 only,
-        // even though the following shift runs across all 72 slots.
-        var searchLimit = Math.Min(order.Count, 64);
-        while (index < searchLimit)
-        {
-            var existing = order[index];
-            if (combatant.Initiative > existing.Initiative ||
-                (combatant.Initiative == existing.Initiative && random.Next(1, 2) == 1))
-            {
-                break;
-            }
-
-            index++;
-        }
-
-        order.Insert(index, combatant);
     }
 
     private bool ProcessExpiredTerrainEffect(AgedEffect effect)

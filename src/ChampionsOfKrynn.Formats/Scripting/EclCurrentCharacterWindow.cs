@@ -177,7 +177,7 @@ public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow
                 };
                 return true;
             case Movement:
-                value = character.Runtime.CurrentMovement ?? 0;
+                value = CharacterMovement.Current(character);
                 return true;
             case Loyalty:
                 value = LoyaltyBase(

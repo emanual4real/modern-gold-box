@@ -6,18 +6,7 @@ public static class CharacterCombatAdjustments
     public static sbyte DexterityMissile(Character character) =>
         character is null
             ? throw new ArgumentNullException(nameof(character))
-            : (sbyte)(character.Abilities[Ability.Dexterity].Current switch
-            {
-                <= 2 => -4,
-                >= 3 and <= 5 =>
-                    (sbyte)(character.Abilities[Ability.Dexterity].Current - 6),
-                >= 16 and <= 18 =>
-                    (sbyte)(character.Abilities[Ability.Dexterity].Current - 15),
-                >= 19 and <= 20 => 3,
-                >= 21 and <= 23 => 4,
-                >= 24 => 5,
-                _ => 0,
-            });
+            : ModernGoldBox.Core.Combat.DexterityRules.MissileAdjustment(character.Abilities[Ability.Dexterity].Current);
 
     public static sbyte DexterityArmor(Character character) =>
         character is null

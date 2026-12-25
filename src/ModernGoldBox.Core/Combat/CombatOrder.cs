@@ -1,9 +1,7 @@
-using ModernGoldBox.Core;
-
-namespace DeathKnightsOfKrynn.Core.Combat;
+namespace ModernGoldBox.Core.Combat;
 
 /// <summary>
-/// The order in which creatures act in a round (combat.pas:OrderCreatures, lines 191-231):
+/// The order in which creatures act in a round (combat.pas OrderCreatures: CoK 141-180, DKK 191-231, the same):
 /// highest initiative first, a tie settled by a coin flip as each creature is inserted.
 /// </summary>
 public static class CombatOrder

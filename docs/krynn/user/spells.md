@@ -37,6 +37,14 @@ Ranger casting a mage spell casts it at the Ranger's own level (a change made
 off both, as the original *Champions of Krynn* does. Cleric and mage levels,
 Ranger druid spells (level minus 7), and item spells (level 6) are unchanged.
 
+## Haste, Slow and movement
+
+Haste doubles a creature's movement and Slow halves it. The character sheet
+now shows the changed movement, and under both at once it is the same as with
+neither. A movement bonus or penalty from the area you are in is added after
+Haste, so Haste no longer doubles it (a change made 2026-12-25 to follow
+*Death Knights of Krynn*).
+
 ## Silence, 15' Radius
 
 Cleric, level 2. Combat only.
@@ -140,7 +148,7 @@ Ordered by caster class, then spell level. These entries were written from the p
 
 ## Cleric spells
 
-Cast by clerics, and by knights above level 5 and paladins above level 8, with Wisdom above 8.
+Cast by clerics, and by knights above level 5 and paladins above level 8, with Wisdom above 8. A paladin casts them at their paladin level (a change made 2026-12-25; the original game always used level 6).
 
 ### Bless
 

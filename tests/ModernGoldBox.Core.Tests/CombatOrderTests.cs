@@ -1,8 +1,7 @@
-using DeathKnightsOfKrynn.Core.Combat;
-using ModernGoldBox.Core;
+using ModernGoldBox.Core.Combat;
 using Xunit;
 
-namespace DeathKnightsOfKrynn.Formats.Tests;
+namespace ModernGoldBox.Core.Tests;
 
 // Expectations come from combat.pas (DKK) OrderCreatures, lines 191-231.
 public sealed class CombatOrderTests

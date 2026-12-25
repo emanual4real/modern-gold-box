@@ -23,7 +23,8 @@ public sealed class CombatAttackPhaseLoopTests
     public void OneCallSwingsPhaseTwoThenPhaseOne()
     {
         var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 2);
+        attacker.AttacksLeft1 = 2;
+        attacker.AttacksLeft2 = 1;
         Assert.Equal(2, attacker.AttackForm);
 
         var result = new CombatAttackCommand(
@@ -62,7 +63,8 @@ public sealed class CombatAttackPhaseLoopTests
     public void PhaseTwoSwingRollsTheSecondDamageProfile()
     {
         var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 2);
+        attacker.AttacksLeft1 = 2;
+        attacker.AttacksLeft2 = 1;
         attacker.SetPrimaryWeapon(new(2, 1, 8));
         attacker.Character.Runtime.SetCurrentProfile(1, 0, 3, 10, 2);
 
@@ -99,7 +101,8 @@ public sealed class CombatAttackPhaseLoopTests
         byte phaseTwoDamage)
     {
         var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 2);
+        attacker.AttacksLeft1 = 2;
+        attacker.AttacksLeft2 = 1;
         attacker.Character.Runtime.SetCurrentProfile(1, 0, rolls, dice, modifier);
 
         var result = new CombatAttackCommand(new SequenceRandom(draws))
@@ -123,7 +126,8 @@ public sealed class CombatAttackPhaseLoopTests
     public void DownedDefenderLeavesTheLowerPhaseUnspent()
     {
         var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 3);
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 2);
+        attacker.AttacksLeft1 = 2;
+        attacker.AttacksLeft2 = 1;
 
         var result = new CombatAttackCommand(new SequenceRandom(20, 8))
             .Execute(session, attacker, defender, new CombatAttackProfile(2, 1, 8));
@@ -143,7 +147,8 @@ public sealed class CombatAttackPhaseLoopTests
     public void PhaseOneStartLeavesPhaseTwoUnspent()
     {
         var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 2);
+        attacker.AttacksLeft1 = 2;
+        attacker.AttacksLeft2 = 1;
         attacker.AttackForm = 1;
 
         var result = new CombatAttackCommand(new SequenceRandom(20, 3, 20, 4))
@@ -161,7 +166,8 @@ public sealed class CombatAttackPhaseLoopTests
     public void MissesInEveryPhaseGiveOneMissLine()
     {
         var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 2);
+        attacker.AttacksLeft1 = 2;
+        attacker.AttacksLeft2 = 1;
 
         var result = new CombatAttackCommand(new SequenceRandom(1, 1, 1))
             .Execute(session, attacker, defender, new CombatAttackProfile(2, 1, 8));
@@ -180,7 +186,8 @@ public sealed class CombatAttackPhaseLoopTests
     public void PhaseTwoHitSuppressesTheMissLine()
     {
         var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 2);
+        attacker.AttacksLeft1 = 2;
+        attacker.AttacksLeft2 = 1;
 
         var result = new CombatAttackCommand(new SequenceRandom(20, 6, 1, 1))
             .Execute(session, attacker, defender, new CombatAttackProfile(2, 1, 8));
@@ -201,7 +208,8 @@ public sealed class CombatAttackPhaseLoopTests
     public void ProfileAttackCountCapsOnlyPhaseOne()
     {
         var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 2);
+        attacker.AttacksLeft1 = 2;
+        attacker.AttacksLeft2 = 1;
 
         var result = new CombatAttackCommand(new SequenceRandom(1, 1))
             .Execute(session, attacker, defender, new CombatAttackProfile(1, 1, 8));
@@ -226,7 +234,7 @@ public sealed class CombatAttackPhaseLoopTests
         CreateEncounter(byte defenderHitPoints)
     {
         var attacker = CreateCombatant(1, new(1, 1), CombatSide.Player, 10);
-        attacker.InitiativeModifier = 5;
+        attacker.Character.Abilities[Ability.Dexterity] = new(25, 25);
         // cbtacts.pas:274-276: phase-2 swings roll curRolls/curDice/
         // curMod[2] (runtime index 1), here the same 1d8 as phase 1.
         attacker.Character.Runtime.SetCurrentProfile(

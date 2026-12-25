@@ -46,7 +46,8 @@ public sealed class CombatDefenderRecalcStatsTests
         Assert.Equal(8, defender.Character.Runtime.FrontArmorClass);
         Assert.Equal(8, defender.RearArmorClass);
 
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 2, secondaryHalfAttackRate: 0);
+        attacker.AttacksLeft1 = 1;
+        attacker.AttacksLeft2 = 0;
         Attack(session, attacker, defender);
 
         Assert.Equal(8, defender.Character.Runtime.FrontArmorClass);
@@ -67,7 +68,8 @@ public sealed class CombatDefenderRecalcStatsTests
 
         Attack(session, attacker, defender);
         var first = session.TakeEvents().Count(IsCoughMessage);
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 2, secondaryHalfAttackRate: 0);
+        attacker.AttacksLeft1 = 1;
+        attacker.AttacksLeft2 = 0;
         Attack(session, attacker, defender);
         var second = session.TakeEvents().Count(IsCoughMessage);
 
@@ -111,7 +113,7 @@ public sealed class CombatDefenderRecalcStatsTests
         Encounter(sbyte baseArmorClass)
     {
         var attacker = Combatant(1, new(1, 1), CombatSide.Player, 10);
-        attacker.InitiativeModifier = 5;
+        attacker.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var defender = Combatant(2, new(2, 1), CombatSide.Enemy, 100, baseArmorClass);
         var session = new CombatSession(
             [attacker, defender],

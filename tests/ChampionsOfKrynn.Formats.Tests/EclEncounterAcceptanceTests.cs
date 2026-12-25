@@ -241,7 +241,7 @@ public sealed class EclEncounterAcceptanceTests
                 combatant.SetPrimaryWeapon(new(2, 1, 4));
             }
 
-            combatants[0].InitiativeModifier = 5;
+            combatants[0].Character.Abilities[Ability.Dexterity] = new(25, 25);
             var combat = new CombatSession(
                 combatants,
                 new FixedRandom(),

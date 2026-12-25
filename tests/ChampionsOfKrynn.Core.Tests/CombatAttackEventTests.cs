@@ -24,7 +24,8 @@ public sealed class CombatAttackEventTests
     public void EachHitPlaysTheHitSoundThenItsAttackLine()
     {
         var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 0);
+        attacker.AttacksLeft1 = 2;
+        attacker.AttacksLeft2 = 0;
 
         var result = new CombatAttackCommand(new SequenceRandom(20, 3, 20, 5))
             .Execute(session, attacker, defender, new CombatAttackProfile(2, 1, 8));
@@ -42,7 +43,8 @@ public sealed class CombatAttackEventTests
     public void AllMissesGiveOneMissLine()
     {
         var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 0);
+        attacker.AttacksLeft1 = 2;
+        attacker.AttacksLeft2 = 0;
 
         var result = new CombatAttackCommand(new SequenceRandom(1, 1))
             .Execute(session, attacker, defender, new CombatAttackProfile(2, 1, 8));
@@ -59,7 +61,8 @@ public sealed class CombatAttackEventTests
     public void AMissAfterAHitPrintsNothing()
     {
         var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 0);
+        attacker.AttacksLeft1 = 2;
+        attacker.AttacksLeft2 = 0;
 
         var result = new CombatAttackCommand(new SequenceRandom(20, 4, 1))
             .Execute(session, attacker, defender, new CombatAttackProfile(2, 1, 8));
@@ -104,7 +107,8 @@ public sealed class CombatAttackEventTests
         CreatureStatus status)
     {
         var (session, attacker, defender) = CreateEncounter(hitPoints);
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 0);
+        attacker.AttacksLeft1 = 2;
+        attacker.AttacksLeft2 = 0;
 
         var result = new CombatAttackCommand(new SequenceRandom(20, damage))
             .Execute(session, attacker, defender, new CombatAttackProfile(2, 1, 8));
@@ -159,7 +163,8 @@ public sealed class CombatAttackEventTests
     {
         var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 10);
         defender.Character.AddEffect(new(KnownEffectIds.Helpless, 0, 255, 0));
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 2);
+        attacker.AttacksLeft1 = 2;
+        attacker.AttacksLeft2 = 1;
 
         var result = new CombatAttackCommand(new SequenceRandom())
             .Execute(session, attacker, defender, new CombatAttackProfile(2, 1, 8));
@@ -323,7 +328,8 @@ public sealed class CombatAttackEventTests
         bool removesFirstNode)
     {
         var (session, attacker, _) = CreateEncounter(defenderHitPoints: 50);
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 0);
+        attacker.AttacksLeft1 = 2;
+        attacker.AttacksLeft2 = 0;
         Assert.True(attacker.GetAttacksRemaining(1) > 0);
         attacker.Initiative = 5;
         attacker.Movement = 3;
@@ -794,7 +800,7 @@ public sealed class CombatAttackEventTests
         CreateEncounter(byte defenderHitPoints)
     {
         var attacker = CreateCombatant(1, new(1, 1), CombatSide.Player, 10);
-        attacker.InitiativeModifier = 5;
+        attacker.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var defender = CreateCombatant(
             2,
             new(2, 1),

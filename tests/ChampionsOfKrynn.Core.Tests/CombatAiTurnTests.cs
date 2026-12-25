@@ -234,7 +234,7 @@ public sealed class CombatAiTurnTests
     {
         var player = CreateCombatant(1, new(1, 1), CombatSide.Player);
         player.Character.Runtime.QuickFight = 1;
-        player.InitiativeModifier = 10;
+        player.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var enemy = CreateCombatant(2, new(3, 1), CombatSide.Enemy);
         var item = new Item(
             new(10),
@@ -279,7 +279,7 @@ public sealed class CombatAiTurnTests
     {
         var player = CreateCombatant(1, new(1, 1), CombatSide.Player);
         player.Character.Runtime.QuickFight = 1;
-        player.InitiativeModifier = 10;
+        player.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var dying = CreateCombatant(3, new(1, 2), CombatSide.Player);
         var enemy = CreateCombatant(2, new(10, 1), CombatSide.Enemy);
         var session = new CombatSession(
@@ -377,7 +377,7 @@ public sealed class CombatAiTurnTests
     {
         var caster = CreateCombatant(1, new(1, 1), CombatSide.Player);
         caster.Character.Runtime.QuickFight = 1;
-        caster.InitiativeModifier = 10;
+        caster.Character.Abilities[Ability.Dexterity] = new(25, 25);
         caster.Character.Progression.SetClassLevel(
             (int)CharacterClass.Mage,
             5);
@@ -470,7 +470,7 @@ public sealed class CombatAiTurnTests
     {
         var caster = CreateCombatant(1, new(1, 1), CombatSide.Player);
         caster.Character.Runtime.QuickFight = 1;
-        caster.InitiativeModifier = 10;
+        caster.Character.Abilities[Ability.Dexterity] = new(25, 25);
         caster.Character.Progression.SetClassLevel(
             (int)CharacterClass.Cleric,
             7);
@@ -567,7 +567,7 @@ public sealed class CombatAiTurnTests
     {
         var caster = CreateCombatant(1, new(1, 1), CombatSide.Player);
         caster.Character.Runtime.QuickFight = 1;
-        caster.InitiativeModifier = 10;
+        caster.Character.Abilities[Ability.Dexterity] = new(25, 25);
         caster.Character.Progression.SetClassLevel(
             (int)CharacterClass.Cleric,
             7);
@@ -608,7 +608,7 @@ public sealed class CombatAiTurnTests
         var enemy = CreateCombatant(2, new(enemyX, 1), CombatSide.Enemy);
         enemy.Character.Identity.SetNpc(0xB2);
         enemy.Character.Runtime.QuickFight = 1;
-        (enemyFirst ? enemy : player).InitiativeModifier = 10;
+        (enemyFirst ? enemy : player).Character.Abilities[Ability.Dexterity] = new(25, 25);
         if (enemyHitPoints is { } hitPoints)
         {
             enemy.Character.CurrentHitPoints = hitPoints;

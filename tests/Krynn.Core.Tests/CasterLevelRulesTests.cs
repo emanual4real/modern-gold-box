@@ -5,12 +5,12 @@ namespace Krynn.Core.Tests;
 
 public sealed class CasterLevelRulesTests
 {
-    private sealed class Subject(int cleric = 0, int ranger = 0, int mage = 0, int knight = 0, byte robe = 0)
+    private sealed class Subject(int cleric = 0, int ranger = 0, int mage = 0, int knight = 0, int paladin = 0, byte robe = 0)
         : ICasterLevelSubject
     {
         public byte RobeOrder => robe;
 
-        public int ClassLevel(int classId) => classId switch { 0 => cleric, 4 => ranger, 5 => mage, 7 => knight, _ => 0 };
+        public int ClassLevel(int classId) => classId switch { 0 => cleric, 3 => paladin, 4 => ranger, 5 => mage, 7 => knight, _ => 0 };
     }
 
     private static IRobeMoonSource Moon(byte phase) => new FuncRobeMoonSource(_ => phase);
@@ -24,6 +24,14 @@ public sealed class CasterLevelRulesTests
     [InlineData(2, 10, 9, 10)]
     public void ClericSpellsUseTheHigherOfClericAndKnightWithoutAnOffset(byte castClass, int cleric, int knight, int expected) =>
         Assert.Equal(expected, CasterLevelRules.Calculate(new Subject(cleric: cleric, knight: knight), castClass, null));
+
+    [Theory]
+    [InlineData(8, 6)]
+    [InlineData(9, 9)]
+    [InlineData(11, 11)]
+    public void APaladinCastsAtItsLevelFromLevelNine(int paladin, int expected) =>
+        // CH-D4 (user, 2026-12-24): DKK's source gives 6 whatever the level (charhlp.pas:1472-1480).
+        Assert.Equal(expected, CasterLevelRules.Calculate(new Subject(paladin: paladin), 0, null));
 
     [Theory]
     [InlineData(7, 0)]

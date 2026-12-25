@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
@@ -107,7 +108,7 @@ internal static class RollEffectHandlers
         {
             engine.State.CurrentDamage = unchecked((byte)(plus + (engine.Roll(1, 4) + 1)));
             var dexterity = character.Abilities[(int)AbilityIndex.Dexterity].Current;
-            thac0 = unchecked((byte)(character.Combat.BaseThac0 + RoundStart.DexMissileAdjust(dexterity)));
+            thac0 = unchecked((byte)(character.Combat.BaseThac0 + DexterityRules.MissileAdjustment(dexterity)));
         }
 
         creature.Character.Combat = character.Combat.With(_w => { _w.AdjustedThac0 = thac0; });

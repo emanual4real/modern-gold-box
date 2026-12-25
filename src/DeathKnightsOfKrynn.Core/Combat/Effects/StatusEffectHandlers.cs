@@ -11,7 +11,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 // Messages: silenced, confused, runs away, berserk, enraged, terrified, blinded by smoke and ages are printed through
 // engine.Messages (effhndlr.pas:853-857, 1014-1027, 1055, 1436, 1502, 1713). Unimplemented: the pause after the confusion
 // messages (ClearMessageWindow); CharHlp.RemoveSpell (the spell lists are not ported). Slowed and Hasted change GDVars.adjustedAttackRate and
-// movementRate, which nothing reads until the MOVE_ATTACK_RATE condition (18) is called from the round start (RoundStart).
+// movementRate, which nothing reads until the MOVE_ATTACK_RATE condition (18) is called from the round start (CombatRoundStart).
 // SOURCE DEFECT (C# requirement): the berserk, confused berserk and Confusion handlers take the creature GDVars.targetList[2], the
 // nearest creature after itself; with no other creature in the arena the source reads a stale entry (effhndlr.pas:1498, 1728). C#
 // has no such entry and leaves the creature's target and side as they were.

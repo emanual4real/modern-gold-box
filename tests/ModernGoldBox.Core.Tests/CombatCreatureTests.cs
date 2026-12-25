@@ -10,6 +10,9 @@ public sealed class CombatCreatureTests
         public bool InPlay { get; set; } = true;
         public int CurrentHitPoints { get; set; } = 10;
         public int MaximumHitPoints { get; set; } = 10;
+        public byte Dexterity { get; set; } = 10;
+        public byte SecondaryAttackRate { get; set; }
+        public byte AttackLevel { get; set; } = 1;
     }
 
     [Fact]

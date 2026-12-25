@@ -784,8 +784,10 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.Equal(0, target.Character.Identity.Age);
         _ = session.TakeEvents();
 
-        _ = target.CalculateMovementRate();
-        _ = target.CalculateMovementRate();
+        _ = CombatEffectConditionService.ApplyRateCondition(
+            target, 2, EffectModifierKind.AttackRate);
+        _ = CombatEffectConditionService.ApplyRateCondition(
+            target, 2, EffectModifierKind.AttackRate);
 
         Assert.Equal(0x11, Assert.Single(
             target.Character.Effects,
@@ -799,7 +801,8 @@ public sealed class CombatSpellEffectDispatcherTests
             new([profile]),
             new FixedRandom(1))
             .Dispatch(session, outcome);
-        _ = target.CalculateMovementRate();
+        _ = CombatEffectConditionService.ApplyRateCondition(
+            target, 2, EffectModifierKind.AttackRate);
         Assert.Equal(1, target.Character.Identity.Age);
         Assert.Equal(2, target.Character.Effects.Count(
             effect => effect.Id == KnownEffectIds.Hasted));
@@ -1871,7 +1874,7 @@ public sealed class CombatSpellEffectDispatcherTests
             new(2, 1),
             CombatSide.Enemy,
             targetRace);
-        caster.InitiativeModifier = 5;
+        caster.Character.Abilities[Ability.Dexterity] = new(25, 25);
         caster.Character.Spells.SetMemorized(0, profile.Spell);
         var session = new CombatSession(
             [caster, target],
@@ -1926,7 +1929,7 @@ public sealed class CombatSpellEffectDispatcherTests
         caster.Character.Progression.SetClassLevel(
             (int)CharacterClass.Mage,
             casterLevel);
-        caster.InitiativeModifier = 10;
+        caster.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var session = new CombatSession(
             [caster, target],
             new FixedRandom(1),

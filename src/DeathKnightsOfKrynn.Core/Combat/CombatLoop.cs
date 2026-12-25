@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
 using ModernGoldBox.Core;
@@ -12,7 +13,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 // Audited 2026-12-23: FightAiServices and FightServices implement these services (effects, area and terrain upkeep, bandaging, aging
 // deaths, leadership, the AI turn and the manual turn). What they leave out is display only: the turn display and scroll, the combat
 // start screen and the yes-no menu of the end of the round (see their headers).
-public interface ICombatLoopServices : IRoundStartServices
+public interface ICombatLoopServices : IRoundStartServices<RoundCreature>
 {
     /// <summary>CbtActs.UseLeadership and CombatSt.CombatStart (combat.pas:99-100).</summary>
     void PrepareFight();
@@ -197,7 +198,7 @@ public sealed class CombatLoop(
             CountTeams();
             foreach (var creature in creatures)
             {
-                RoundStart.BeginRound(creature, SurpriseMask, state.RoundNumber, dice, services);
+                CombatRoundStart.BeginRound(creature, SurpriseMask, state.RoundNumber, dice, services);
             }
 
             SurpriseMask = 0;

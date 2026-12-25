@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat;
 using DeathKnightsOfKrynn.Core.Items;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Magic;
@@ -9,7 +10,6 @@ public static class CharacterMovement
 {
     private const int StrengthIndex = 0;
     private const byte BodySlot = 2;
-    private const int PlayerSide = 0;
 
     /// <summary>
     /// charhlp.pas:TranslatedStrength (lines 868-885): Strength on one scale: 0..17 as is; 18 by exceptional Strength
@@ -52,7 +52,7 @@ public static class CharacterMovement
     /// </summary>
     /// <param name="partyMoveModifier">zone1^.modPartyMove (the byte at $7F72).</param>
     // The load is the character's stored encumbrance, which CharHlp.RecalcStats works out; that routine is not ported.
-    // The source's arithmetic is on Bytes with range checks off, so doubling wraps at 256.
+    // DECIDED (user, 2026-12-24, CH-2): the source's Byte arithmetic wraps; the port stops at 255 (CombatMovementRules).
     /// <returns>What CharHlp.RecalcMovement returns and GDVars.movementRate holds: twice the movement, in half steps. The character's <c>currentMovement</c> is set, as the source does as a side effect.</returns>
     public static byte Recalculate(DeathKnightsCharacter character, BaseItemTable table, byte partyMoveModifier)
     {
@@ -69,33 +69,15 @@ public static class CharacterMovement
         }
 
         current = CarryingRules.EncumbranceMovement(current, character.Encumbrance, WeightAllowance(character));
-        unchecked
-        {
-            if (Has(character, EffectKind.Hasted))
-            {
-                current = (byte)(current * 2);
-            }
-
-            if (Has(character, EffectKind.Slowed))
-            {
-                current = (byte)(current / 2);
-            }
-
-            if (Has(character, EffectKind.MagicBoots))
-            {
-                current = (byte)(current * 2);
-            }
-
-            var rate = current;
-            if (character.Combat.Side == PlayerSide)
-            {
-                rate = (byte)(rate + partyMoveModifier);
-            }
-
-            rate = (byte)(rate * 2);
-            character.Combat.CurrentMovement = current;
-            return rate;
-        }
+        character.Combat.CurrentMovement = CombatMovementRules.WithEffects(
+            current,
+            hasted: Has(character, EffectKind.Hasted),
+            slowed: Has(character, EffectKind.Slowed),
+            magicBoots: Has(character, EffectKind.MagicBoots));
+        return CombatMovementRules.HalfSteps(
+            character.Combat.CurrentMovement,
+            (CombatSide)character.Combat.Side,
+            partyMoveModifier);
     }
 
     private static bool Has(DeathKnightsCharacter character, EffectKind kind) =>

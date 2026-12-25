@@ -147,15 +147,15 @@ public sealed class CharacterMovementTests
         Assert.Equal(12, hero.Combat.CurrentMovement);
     }
 
-    // The source's Byte arithmetic wraps: 200 doubles to 144 and the rate doubles again to 32.
+    // CH-2 (user, 2026-12-24): the source's Byte arithmetic wraps (200 doubles to 144); the port stops at 255.
     [Fact]
-    public void TheArithmeticWrapsAsAByteDoes()
+    public void TheArithmeticStopsAtTheLargestByte()
     {
         var hero = Hero(movement: 200, effects: EffectKind.Hasted);
         var rate = CharacterMovement.Recalculate(hero, Table(), 0);
 
-        Assert.Equal(144, hero.Combat.CurrentMovement);
-        Assert.Equal(32, rate);
+        Assert.Equal(255, hero.Combat.CurrentMovement);
+        Assert.Equal(255, rate);
     }
 
     private static DeathKnightsCharacter Moved(DeathKnightsCharacter character)

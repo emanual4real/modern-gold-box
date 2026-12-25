@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
@@ -196,7 +197,7 @@ public static class CharacterStats
             var thac0 = character.Combat.BaseThac0;
             if ((info.Flags & 0x02) != 0)
             {
-                thac0 = (byte)(RoundStart.DexMissileAdjust(character.Abilities[(int)AbilityIndex.Dexterity].Current) + thac0);
+                thac0 = (byte)(DexterityRules.MissileAdjustment(character.Abilities[(int)AbilityIndex.Dexterity].Current) + thac0);
             }
 
             var modifier = (sbyte)info.DamageModifier;

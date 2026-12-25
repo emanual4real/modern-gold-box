@@ -18,7 +18,7 @@ public sealed class CombatSweepAttackCommandTests
             CombatSide.Player,
             level: 3,
             iconDimensions: 1);
-        attacker.InitiativeModifier = 10;
+        attacker.Character.Abilities[Ability.Dexterity] = new(25, 25);
         attacker.SetPrimaryWeapon(new(2, 1, 4));
         var veteran = Create(
             2,
@@ -105,7 +105,8 @@ public sealed class CombatSweepAttackCommandTests
         // 2 and 2 give one attack in each phase; 1d4 maximum hits are 4.
         var (session, attacker, weak, other) = CreateSweep();
         attacker.SetPrimaryWeapon(new(2, 1, 4));
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 2, secondaryHalfAttackRate: 2);
+        attacker.AttacksLeft1 = 1;
+        attacker.AttacksLeft2 = 1;
         // cbtacts.pas:274-276: the phase-2 swing rolls curRolls/curDice/
         // curMod[2] (runtime index 1), here the weapon's 1d4.
         attacker.Character.Runtime.SetCurrentProfile(1, 0, 1, 4, 0);
@@ -138,7 +139,7 @@ public sealed class CombatSweepAttackCommandTests
             CombatSide.Enemy,
             level: 3,
             iconDimensions: 1);
-        sweeper.InitiativeModifier = 10;
+        sweeper.Character.Abilities[Ability.Dexterity] = new(25, 25);
         sweeper.SetPrimaryWeapon(new(2, 1, 4));
         var first = Create(2, new(2, 1), CombatSide.Player, level: 0, iconDimensions: 1);
         var defender = Create(3, new(1, 2), CombatSide.Player, level: 0, iconDimensions: 1);
@@ -240,7 +241,7 @@ public sealed class CombatSweepAttackCommandTests
             CombatSide.Player,
             level: 3,
             iconDimensions: 1);
-        attacker.InitiativeModifier = 10;
+        attacker.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var weak = Create(
             2,
             new(2, 1),

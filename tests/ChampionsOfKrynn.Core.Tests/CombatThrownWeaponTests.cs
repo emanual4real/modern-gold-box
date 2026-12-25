@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -150,7 +151,7 @@ public sealed class CombatThrownWeaponTests
         CombatWeaponProfile weapon)
     {
         var player = Create(1, CombatSide.Player, new(1, 1));
-        player.InitiativeModifier = 10;
+        player.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var enemy = Create(2, CombatSide.Enemy, new(4, 1));
         player.SetPrimaryWeapon(weapon);
         var session = new CombatSession(

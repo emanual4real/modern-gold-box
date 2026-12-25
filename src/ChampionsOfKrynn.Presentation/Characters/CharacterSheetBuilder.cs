@@ -57,17 +57,7 @@ public sealed class CharacterSheetBuilder
             .Where(type => (byte)type != 0 && character.Money[type] > 0)
             .Select(type => (type, character.Money[type]))
             .ToArray();
-        var movement =
-            (int)(character.Runtime.CurrentMovement ??
-                  character.Progression.MovementBase);
-        if (character.HasEffect(KnownEffectIds.Hasted))
-        {
-            movement *= 2;
-        }
-        if (character.HasEffect(KnownEffectIds.Slowed))
-        {
-            movement /= 2;
-        }
+        int movement = CharacterMovement.Current(character);
 
         return new(
             character.Identity.Name,

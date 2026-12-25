@@ -153,10 +153,8 @@ public sealed class CombatAttackCommandTests
         // cbtacts.pas:838-841, 921: curAtt[1] = 0 with curAtt[2] > 0.
         var (session, attacker, defender) = CreateEncounter();
         attacker.SetPrimaryWeapon(new(2, 1, 2));
-        attacker.ResetAttacks(
-            1,
-            primaryHalfAttackRate: 0,
-            secondaryHalfAttackRate: 2);
+        attacker.AttacksLeft1 = 0;
+        attacker.AttacksLeft2 = 1;
         attacker.AttackForm = 2;
 
         var result = new CombatAttackCommand(new SequenceRandom(20, 1))
@@ -313,7 +311,7 @@ public sealed class CombatAttackCommandTests
     {
         var (session, attacker, defender) = CreateEncounter();
         defender.Character.CurrentHitPoints = 20;
-        attacker.PrimaryHalfAttackRate = 3;
+        attacker.PrimaryHalfAttackRate = 4;
         session.End();
         session.Start();
         session.BeginRound();
@@ -1418,7 +1416,7 @@ public sealed class CombatAttackCommandTests
         attacker.Character.AddItem(weapon);
         var catalog = new CombatWeaponCatalog(
             [new(KnownItemTypes.Hoopak, new(
-                3,
+                4,
                 1,
                 8,
                 1,
@@ -1725,7 +1723,8 @@ public sealed class CombatAttackCommandTests
     {
         var (session, attacker, defender) = CreateEncounter();
         attacker.SetPrimaryWeapon(new(2, 1, 4));
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 2, secondaryHalfAttackRate: 2);
+        attacker.AttacksLeft1 = 1;
+        attacker.AttacksLeft2 = 1;
         // cbtacts.pas:274-276: the phase-2 swing rolls curRolls/curDice/
         // curMod[2] (runtime index 1), here the weapon's 1d4.
         attacker.Character.Runtime.SetCurrentProfile(1, 0, 1, 4, 0);
@@ -1755,7 +1754,8 @@ public sealed class CombatAttackCommandTests
         // the phase-2 swing, then the weapon's 1d4 in phase 1.
         var (session, attacker, defender) = CreateEncounter();
         attacker.SetPrimaryWeapon(new(2, 1, 4));
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 2, secondaryHalfAttackRate: 2);
+        attacker.AttacksLeft1 = 1;
+        attacker.AttacksLeft2 = 1;
         attacker.Character.Runtime.SetCurrentProfile(1, 0, 2, 6, 1);
         defender.Character.CurrentHitPoints = 50;
 
@@ -1790,7 +1790,8 @@ public sealed class CombatAttackCommandTests
     {
         var (session, attacker, defender) = CreateEncounter();
         attacker.SetPrimaryWeapon(new(2, 1, 4));
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 2, secondaryHalfAttackRate: 2);
+        attacker.AttacksLeft1 = 1;
+        attacker.AttacksLeft2 = 1;
         // cbtacts.pas:274-276: the phase-2 swing rolls curRolls/curDice/
         // curMod[2] (runtime index 1), here the weapon's 1d4.
         attacker.Character.Runtime.SetCurrentProfile(1, 0, 1, 4, 0);
@@ -1872,7 +1873,7 @@ public sealed class CombatAttackCommandTests
             new(1, 1),
             CombatSide.Player,
             alignment: 2);
-        attacker.InitiativeModifier = 5;
+        attacker.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var defender = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
         var session = new CombatSession(
             [attacker, defender],
@@ -1902,7 +1903,7 @@ public sealed class CombatAttackCommandTests
         CreateEncounter()
     {
         var attacker = CreateCombatant(1, new(1, 1), CombatSide.Player);
-        attacker.InitiativeModifier = 5;
+        attacker.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var defender = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
         var session = new CombatSession(
             [attacker, defender],

@@ -14,4 +14,13 @@ public interface ICombatCharacter
     int CurrentHitPoints { get; }
 
     int MaximumHitPoints { get; }
+
+    /// <summary>The current dexterity score.</summary>
+    byte Dexterity { get; }
+
+    /// <summary>The second attack form's rate, in half attacks (CoK <c>attacks2</c>, DKK <c>attackRate2</c>).</summary>
+    byte SecondaryAttackRate { get; }
+
+    /// <summary>The level that sets how many level-0 enemies a sweep may strike (CoK <c>attackLevel</c>).</summary>
+    byte AttackLevel { get; }
 }

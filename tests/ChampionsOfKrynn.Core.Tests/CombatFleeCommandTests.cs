@@ -13,7 +13,7 @@ public sealed class CombatFleeCommandTests
     public void FasterCreatureEscapes()
     {
         var mover = CreateCombatant(1, CombatSide.Player, 24);
-        mover.InitiativeModifier = 5;
+        mover.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var enemy = CreateCombatant(2, CombatSide.Enemy, 12);
         var session = CreateSession(mover, enemy);
 
@@ -32,7 +32,7 @@ public sealed class CombatFleeCommandTests
     public void EscapeRecordsGotAway()
     {
         var mover = CreateCombatant(1, CombatSide.Player, 24);
-        mover.InitiativeModifier = 5;
+        mover.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var enemy = CreateCombatant(2, CombatSide.Enemy, 12);
         var session = CreateSession(mover, enemy);
 
@@ -49,7 +49,7 @@ public sealed class CombatFleeCommandTests
     public void BlockedEscapePrintsEscapeIsBlocked()
     {
         var mover = CreateCombatant(1, CombatSide.Player, 12);
-        mover.InitiativeModifier = 5;
+        mover.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var enemy = CreateCombatant(2, CombatSide.Enemy, 24);
         var session = CreateSession(mover, enemy);
 
@@ -64,7 +64,7 @@ public sealed class CombatFleeCommandTests
     public void TiedMovementUsesSourceTieRoll()
     {
         var mover = CreateCombatant(1, CombatSide.Player, 24);
-        mover.InitiativeModifier = 5;
+        mover.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var enemy = CreateCombatant(2, CombatSide.Enemy, 24);
         var session = CreateSession(mover, enemy);
 
@@ -78,7 +78,7 @@ public sealed class CombatFleeCommandTests
     public void SlowerCreatureFailsToEscape()
     {
         var mover = CreateCombatant(1, CombatSide.Player, 12);
-        mover.InitiativeModifier = 5;
+        mover.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var enemy = CreateCombatant(2, CombatSide.Enemy, 24);
         var session = CreateSession(mover, enemy);
 
@@ -94,7 +94,7 @@ public sealed class CombatFleeCommandTests
     public void FleeUsesCurrentMovementRateInsteadOfRemainingMovement()
     {
         var mover = CreateCombatant(1, CombatSide.Player, 12);
-        mover.InitiativeModifier = 5;
+        mover.Character.Abilities[Ability.Dexterity] = new(25, 25);
         mover.Character.Runtime.CurrentMovement = 24;
         var enemy = CreateCombatant(2, CombatSide.Enemy, 18);
         var session = CreateSession(mover, enemy);
@@ -112,7 +112,7 @@ public sealed class CombatFleeCommandTests
     public void FleeMovementIncludesHaste()
     {
         var mover = CreateCombatant(1, CombatSide.Player, 12);
-        mover.InitiativeModifier = 5;
+        mover.Character.Abilities[Ability.Dexterity] = new(25, 25);
         mover.Character.AddEffect(
             new(KnownEffectIds.Hasted, 0, 0, 0));
         var enemy = CreateCombatant(2, CombatSide.Enemy, 18);
@@ -132,7 +132,7 @@ public sealed class CombatFleeCommandTests
     public void ZoneModifierSpeedsAFleeingPartyMember()
     {
         var mover = CreateCombatant(1, CombatSide.Player, 12);
-        mover.InitiativeModifier = 5;
+        mover.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var enemy = CreateCombatant(2, CombatSide.Enemy, 18);
         var session = CreateSession(7, mover, enemy);
 
@@ -153,7 +153,7 @@ public sealed class CombatFleeCommandTests
     {
         var player = CreateCombatant(1, CombatSide.Player, 12);
         var mover = CreateCombatant(2, CombatSide.Enemy, 18);
-        mover.InitiativeModifier = 5;
+        mover.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var session = CreateSession(7, player, mover);
 
         var result = new CombatFleeCommand(new FixedRandom(2))
@@ -174,7 +174,7 @@ public sealed class CombatFleeCommandTests
         var fast = CreateCombatant(2, CombatSide.Player, 10);
         var gone = CreateCombatant(3, CombatSide.Player, 24);
         var mover = CreateCombatant(4, CombatSide.Enemy, 17);
-        mover.InitiativeModifier = 5;
+        mover.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var session = CreateSession(7, slow, fast, gone, mover);
         gone.Character.InPlay = false;
 
@@ -186,18 +186,18 @@ public sealed class CombatFleeCommandTests
         Assert.Equal(17, result.EnemyMovement);
     }
 
-    // cbtacts.pas:246-250: the Word sum is assigned to a Byte, then a
-    // movement outside 1..96 becomes 1. 12 + 85 = 97 leaves the party
-    // member at 1, blocked by an enemy of 6; 12 + 0xFFF8 wraps to 4.
+    // cbtacts.pas:246-250: the Word sum is assigned to a Byte, so 0xFFF8
+    // takes 8 off. CH-2 (user, 2026-12-24): no 1..96 limit, and the port
+    // stops at 0 where the source's byte wraps.
     [Theory]
-    [InlineData((ushort)85, 1)]
+    [InlineData((ushort)0xFFF0, 0)]
     [InlineData((ushort)0xFFF8, 4)]
     public void ZoneModifierUsesTheSourceByteAssignment(
         ushort modifier,
         int expectedMovement)
     {
         var mover = CreateCombatant(1, CombatSide.Player, 12);
-        mover.InitiativeModifier = 5;
+        mover.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var enemy = CreateCombatant(2, CombatSide.Enemy, 6);
         var session = CreateSession(modifier, mover, enemy);
 

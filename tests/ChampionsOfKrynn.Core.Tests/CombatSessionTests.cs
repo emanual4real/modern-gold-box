@@ -213,6 +213,8 @@ public sealed class CombatSessionTests
         var random = new SequenceRandom(5, 2);
         var first = CreateCombatant(1, new(1, 1));
         var second = CreateCombatant(2, new(2, 1));
+        first.Character.Abilities[Ability.Dexterity] = new(10, 10);
+        second.Character.Abilities[Ability.Dexterity] = new(10, 10);
         var session = new CombatSession([first, second], random);
         session.Start();
 
@@ -258,31 +260,36 @@ public sealed class CombatSessionTests
         Assert.Same(second, session.Order[0]);
     }
 
+    // cbtacts.pas:232, "(hostile + 1) and surpriseMask": bit 0 is the party's side, bit 1 the enemies'.
     [Fact]
     public void SurpriseCanRemovePlayerInitiative()
     {
         var player = CreateCombatant(1, new(1, 1));
         var enemy = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        player.Character.Abilities[Ability.Dexterity] = new(10, 10);
+        enemy.Character.Abilities[Ability.Dexterity] = new(10, 10);
         var session = new CombatSession([player, enemy], new FixedRandom(2));
         session.Start();
 
-        session.BeginRound(surpriseMask: 2);
+        session.BeginRound(surpriseMask: 1);
 
         Assert.Equal(0, player.Initiative);
         Assert.Equal(2, enemy.Initiative);
     }
 
     [Fact]
-    public void EnemySurpriseUsesSourceLowBit()
+    public void EnemySurpriseUsesTheSecondBit()
     {
         var player = CreateCombatant(1, new(1, 1));
         var enemy = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        player.Character.Abilities[Ability.Dexterity] = new(10, 10);
+        enemy.Character.Abilities[Ability.Dexterity] = new(10, 10);
         var session = new CombatSession(
             [player, enemy],
             new FixedRandom(2));
         session.Start();
 
-        session.BeginRound(surpriseMask: 1);
+        session.BeginRound(surpriseMask: 2);
 
         Assert.Equal(2, player.Initiative);
         Assert.Equal(0, enemy.Initiative);
@@ -311,7 +318,7 @@ public sealed class CombatSessionTests
         Assert.Equal(13, combatant.RearArmorClass);
         Assert.Equal(14, combatant.EffectiveThac0);
         Assert.Equal(3, combatant.PrimaryHalfAttackRate);
-        Assert.Equal(2, combatant.SecondaryHalfAttackRate);
+        Assert.Equal(2, combatant.Character.Runtime.SecondaryAttacks);
         Assert.Equal(4, combatant.SweepTargets);
         Assert.Equal(2, combatant.UndeadLevel);
     }
@@ -791,30 +798,22 @@ public sealed class CombatSessionTests
         Assert.DoesNotContain(new CombatPosition(1, 3), reachable);
     }
 
-    [Theory]
-    [InlineData(1, 1, 1)]
-    [InlineData(1, 2, 0)]
-    [InlineData(2, 1, 1)]
-    [InlineData(2, 2, 1)]
-    [InlineData(3, 1, 2)]
-    [InlineData(3, 2, 1)]
-    public void ConvertsHalfAttackRateUsingRoundParity(
-        byte rate,
-        int round,
-        byte expected)
-    {
-        Assert.Equal(expected, CombatantState.AttacksFromRate(rate, round));
-    }
-
     [Fact]
     public void BeginRoundInitializesBothAttackPhases()
     {
         var combatant = CreateCombatant(1, new(1, 1));
         combatant.PrimaryHalfAttackRate = 3;
-        combatant.SecondaryHalfAttackRate = 1;
+        combatant.Character.Runtime.SecondaryAttacks = 1;
         var session = new CombatSession([combatant], new FixedRandom(1));
         session.Start();
 
+        // cbtacts.pas:594-606: roundNumber is 0 in the first round, so the half attack counts in the second.
+        session.BeginRound();
+        Assert.Equal(1, combatant.GetAttacksRemaining(1));
+        Assert.Equal(0, combatant.GetAttacksRemaining(2));
+
+        while (session.AdvanceTurn()) { }
+        session.EndRound();
         session.BeginRound();
 
         Assert.Equal(2, combatant.GetAttacksRemaining(1));
@@ -942,47 +941,6 @@ public sealed class CombatSessionTests
         session.RefreshPrimaryAttackBudget(character.Identity.Id);
 
         Assert.Equal(1, combatant.GetAttacksRemaining(1));
-    }
-
-    [Fact]
-    public void MidRoundRecalculationCannotIncreaseSpentAttackBudget()
-    {
-        var combatant = CreateCombatant(1, new(1, 1));
-        combatant.ResetAttacks(1, 3, 0);
-        combatant.Attacked = true;
-        Assert.True(combatant.ConsumeAttack(1));
-
-        combatant.RecalculatePrimaryAttacks(1, 5);
-
-        Assert.Equal(1, combatant.GetAttacksRemaining(1));
-    }
-
-    [Fact]
-    public void MidRoundRecalculationMayReduceAttackBudgetToAmmunition()
-    {
-        var combatant = CreateCombatant(1, new(1, 1));
-        combatant.ResetAttacks(1, 5, 0);
-
-        combatant.RecalculatePrimaryAttacks(
-            1,
-            5,
-            ammunitionLimit: 1);
-
-        Assert.Equal(1, combatant.GetAttacksRemaining(1));
-    }
-
-    [Fact]
-    public void MidRoundRecalculationDoesNotCapAttacksWhenSourceAmmunitionQuantityIsZero()
-    {
-        var combatant = CreateCombatant(1, new(1, 1));
-        combatant.ResetAttacks(1, 5, 0);
-
-        combatant.RecalculatePrimaryAttacks(
-            1,
-            5,
-            ammunitionLimit: 0);
-
-        Assert.Equal(3, combatant.GetAttacksRemaining(1));
     }
 
     [Fact]
@@ -1804,7 +1762,7 @@ public sealed class CombatSessionTests
         // exhaustion, 'is fighting with snakes', and EndActions.
         var combatant = CreateCombatant(1, new(1, 1));
         combatant.PrimaryHalfAttackRate = 2;
-        combatant.SecondaryHalfAttackRate = 0;
+        combatant.Character.Runtime.SecondaryAttacks = 0;
         combatant.Character.AddEffect(new(
             KnownEffectIds.SticksToSnakes,
             0,

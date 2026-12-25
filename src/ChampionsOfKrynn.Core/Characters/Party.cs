@@ -303,50 +303,22 @@ public sealed class Party : IEffectAuraScope
     }
 
     /// <summary>
-    /// The fastest and slowest movement in the party, a Hasted member's
-    /// doubled and a Slowed one's halved (eclmenu.pas:MoveExtremes,
-    /// lines 1101-1120). Haste wins when a member has both (line 1112).
+    /// The fastest and slowest movement in the party (eclmenu.pas:MoveExtremes, lines 1101-1120).
     /// </summary>
+    // DECIDED (user, 2026-12-24, CH-4): the stored movement already holds haste and slowness, as in DKK (eclvm.pas:940-946). CoK's
+    // routine doubled or halved each member's movement itself, haste winning over slowness, and started both extremes from the first
+    // member's movement without them.
     public (byte Maximum, byte Minimum) MovementExtremes()
     {
-        // eclmenu.pas:MoveExtremes, lines 1107-1109 dereference the party
-        // head unchecked; C# cannot read a missing member, so an empty
-        // party is rejected.
+        // The source reads the party head unchecked (lines 1107-1109); C# cannot read a missing member.
         if (members.Count == 0)
         {
             throw new InvalidOperationException(
                 "Cannot measure an empty party.");
         }
 
-        // Lines 1108-1109 seed both extremes with the first member's
-        // movement before its Haste or Slow is applied.
-        var maximum = CurrentMovement(members[0]);
-        var minimum = maximum;
-        foreach (var member in members)
-        {
-            var movement = CurrentMovement(member);
-            if (member.HasEffect(KnownEffectIds.Hasted))
-            {
-                // Line 1113: a Byte product stored unchecked ({$R-}).
-                movement = unchecked((byte)(movement * 2));
-            }
-            else if (member.HasEffect(KnownEffectIds.Slowed))
-            {
-                movement = (byte)(movement / 2);
-            }
-
-            maximum = Math.Max(maximum, movement);
-            minimum = Math.Min(minimum, movement);
-        }
-
-        return (maximum, minimum);
+        return (members.Max(CharacterMovement.Current), members.Min(CharacterMovement.Current));
     }
-
-    // movementCur, as the port reads it elsewhere (EclPartyEventHandler,
-    // CHECK PARTY $9F; CombatantState).
-    private static byte CurrentMovement(Character member) =>
-        member.Runtime.CurrentMovement ??
-        member.Progression.MovementBase;
 
     public PartyMetric Measure(Func<Character, byte> selector)
     {

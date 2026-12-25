@@ -106,7 +106,7 @@ public sealed class CombatVictoryCheatTests
     private static (CombatSession, CombatantState, CombatantState[]) Start()
     {
         var player = Create(1, CombatSide.Player, new(1, 1));
-        player.InitiativeModifier = 10;
+        player.Character.Abilities[Ability.Dexterity] = new(25, 25);
         CombatantState[] enemies =
         [
             Create(2, CombatSide.Enemy, new(5, 1)),

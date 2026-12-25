@@ -13,7 +13,7 @@ public sealed class CombatAcceptanceScenarioTests
     {
         var player = CreateCombatant(1, new(1, 1), CombatSide.Player, 10);
         var enemy = CreateCombatant(2, new(3, 1), CombatSide.Enemy, 3);
-        player.InitiativeModifier = 10;
+        player.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var session = new CombatSession([player, enemy], new FixedRandom(1));
         session.Start();
         session.BeginRound();

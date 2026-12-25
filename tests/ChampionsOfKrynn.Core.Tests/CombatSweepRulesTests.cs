@@ -12,7 +12,8 @@ public sealed class CombatSweepRulesTests
     {
         var attacker = Create(1, new(1, 1), level: 3);
         attacker.SweepTargets = 2;
-        attacker.ResetAttacks(1, 2, 0);
+        attacker.AttacksLeft1 = 1;
+        attacker.AttacksLeft2 = 0;
         var veteran = Create(2, new(1, 0), level: 4);
         var firstWeak = Create(3, new(2, 1), level: 0);
         var chosenWeak = Create(4, new(1, 2), level: 0);
@@ -36,7 +37,8 @@ public sealed class CombatSweepRulesTests
     {
         var attacker = Create(1, new(1, 1), level: 3);
         attacker.SweepTargets = 2;
-        attacker.ResetAttacks(1, 3, 0);
+        attacker.AttacksLeft1 = 2;
+        attacker.AttacksLeft2 = 0;
         var defender = Create(2, new(1, 0), level: 0);
 
         Assert.Empty(CombatSweepRules.SelectTargets(
@@ -50,7 +52,8 @@ public sealed class CombatSweepRulesTests
     {
         var attacker = Create(1, new(1, 1), level: 3);
         attacker.SweepTargets = 3;
-        attacker.ResetAttacks(1, 3, 0);
+        attacker.AttacksLeft1 = 2;
+        attacker.AttacksLeft2 = 0;
         var defender = Create(2, new(1, 0), level: 0);
 
         Assert.Empty(CombatSweepRules.SelectTargets(

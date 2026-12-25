@@ -15,7 +15,7 @@ public sealed class CombatEncounterCoordinatorTests
     public void RunsMultiRoundEncounterThroughMoveAttackAndCleanup()
     {
         var player = CreateCombatant(1, new(1, 1), CombatSide.Player, 10);
-        player.InitiativeModifier = 5;
+        player.Character.Abilities[Ability.Dexterity] = new(25, 25);
         player.SetPrimaryWeapon(new(2, 1, 4));
         var enemy = CreateCombatant(2, new(3, 1), CombatSide.Enemy, 4);
         enemy.SetPrimaryWeapon(new(2, 1, 4));
@@ -94,7 +94,7 @@ public sealed class CombatEncounterCoordinatorTests
             20,
             iconDimensions: 1,
             level: 3);
-        attacker.InitiativeModifier = 10;
+        attacker.Character.Abilities[Ability.Dexterity] = new(25, 25);
         attacker.Character.Runtime.AttackLevel = 2;
         attacker.SetPrimaryWeapon(new(2, 1, 4));
         var weakTarget = CreateCombatant(
@@ -147,7 +147,7 @@ public sealed class CombatEncounterCoordinatorTests
         // combatai.pas:694-698: a failed check flees only when the
         // fastest enemy (6) moves at most half as far as the creature.
         enemy.Character.Progression.MovementBase = 24;
-        enemy.InitiativeModifier = 5;
+        enemy.Character.Abilities[Ability.Dexterity] = new(25, 25);
         enemy.SetPrimaryWeapon(new(2, 1, 4));
         var session = new CombatSession([player, enemy], new FixedRandom(1));
         var coordinator = new CombatEncounterCoordinator(
@@ -254,7 +254,7 @@ public sealed class CombatEncounterCoordinatorTests
     public void PlayerItemUsePrintsUsesAnItemOnlyForANonScroll(bool scroll)
     {
         var caster = CreateCombatant(1, new(1, 1), CombatSide.Player, 100);
-        caster.InitiativeModifier = 10;
+        caster.Character.Abilities[Ability.Dexterity] = new(25, 25);
         caster.Character.Progression.SetClassLevel(
             (int)CharacterClass.Mage,
             1);
@@ -328,7 +328,7 @@ public sealed class CombatEncounterCoordinatorTests
         // PrintCastSpellMsg(p, 'miscasts', spell) and CastSpell ends
         // without the handler; line 984 then clears row 23.
         var caster = CreateCombatant(1, new(1, 1), CombatSide.Player, 100);
-        caster.InitiativeModifier = 10;
+        caster.Character.Abilities[Ability.Dexterity] = new(25, 25);
         caster.Character.Progression.SetClassLevel(
             (int)CharacterClass.Mage,
             1);
@@ -498,7 +498,7 @@ public sealed class CombatEncounterCoordinatorTests
         var near = CreateCombatant(2, new(3, 1), CombatSide.Enemy, 100);
         var far = CreateCombatant(3, new(6, 1), CombatSide.Enemy, 100);
         // Acts before the enemies can move.
-        actor.InitiativeModifier = 10;
+        actor.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var item = new Item(
             new(10),
             "Magic Device",
@@ -648,7 +648,7 @@ public sealed class CombatEncounterCoordinatorTests
             new(1, 1),
             CombatSide.Player,
             100);
-        actor.InitiativeModifier = 10;
+        actor.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var dying = CreateCombatant(
             2,
             new(1, 2),
@@ -690,7 +690,7 @@ public sealed class CombatEncounterCoordinatorTests
             1);
         actor.Character.Identity.SetNpc(180);
         actor.Character.CurrentHitPoints = 0;
-        actor.InitiativeModifier = 10;
+        actor.Character.Abilities[Ability.Dexterity] = new(25, 25);
         // combatai.pas:694-698: fast enough to flee in panic.
         actor.Character.Progression.MovementBase = 24;
         var target = CreateCombatant(
@@ -742,7 +742,7 @@ public sealed class CombatEncounterCoordinatorTests
             1);
         fleer.Character.Identity.SetNpc(180);
         fleer.Character.CurrentHitPoints = 0;
-        fleer.InitiativeModifier = 10;
+        fleer.Character.Abilities[Ability.Dexterity] = new(25, 25);
         fleer.Character.Progression.MovementBase = 2;
         var party = CreateCombatant(
             2,
@@ -880,7 +880,7 @@ public sealed class CombatEncounterCoordinatorTests
             new(10, 10),
             CombatSide.Enemy,
             20);
-        approacher.InitiativeModifier = 10;
+        approacher.Character.Abilities[Ability.Dexterity] = new(25, 25);
         if (withDispelEffect)
         {
             approacher.Character.AddEffect(new(
@@ -934,7 +934,7 @@ public sealed class CombatEncounterCoordinatorTests
             new(10, 10),
             CombatSide.Player,
             50);
-        fighter.InitiativeModifier = 10;
+        fighter.Character.Abilities[Ability.Dexterity] = new(25, 25);
         fighter.SetPrimaryWeapon(new(2, 1, 4));
         var wounded = CreateCombatant(
             2,
@@ -951,7 +951,7 @@ public sealed class CombatEncounterCoordinatorTests
             1);
         fleer.Character.Identity.SetNpc(180);
         fleer.Character.CurrentHitPoints = 0;
-        fleer.InitiativeModifier = 1;
+        fleer.Character.Abilities[Ability.Dexterity] = new(16, 16);
         fleer.Character.Progression.MovementBase = 24;
         var session = new CombatSession(
             [fighter, wounded, fleer],

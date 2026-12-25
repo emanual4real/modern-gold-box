@@ -14,7 +14,7 @@ public sealed class CombatTurnUndeadCommandTests
     public void TurnsOrDestroysUsingInjectedTable()
     {
         var cleric = CreateCombatant(1, new(1, 1), CombatSide.Player);
-        cleric.InitiativeModifier = 5;
+        cleric.Character.Abilities[Ability.Dexterity] = new(25, 25);
         cleric.Character.Progression.SetClassLevel(0, 5);
         var first = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
         first.UndeadLevel = 3;
@@ -44,7 +44,7 @@ public sealed class CombatTurnUndeadCommandTests
     public void RecordsTurnUndeadEventsInSourceOrder()
     {
         var cleric = CreateCombatant(1, new(1, 1), CombatSide.Player);
-        cleric.InitiativeModifier = 5;
+        cleric.Character.Abilities[Ability.Dexterity] = new(25, 25);
         cleric.Character.Progression.SetClassLevel(0, 5);
         var first = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
         first.UndeadLevel = 3;
@@ -113,7 +113,7 @@ public sealed class CombatTurnUndeadCommandTests
     public void FailedRollsPrintNothingHappens()
     {
         var cleric = CreateCombatant(1, new(1, 1), CombatSide.Player);
-        cleric.InitiativeModifier = 5;
+        cleric.Character.Abilities[Ability.Dexterity] = new(25, 25);
         cleric.Character.Progression.SetClassLevel(0, 1);
         var undead = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
         undead.UndeadLevel = 3;
@@ -138,7 +138,7 @@ public sealed class CombatTurnUndeadCommandTests
     public void FailedTurnLowersLevelCapAndContinues()
     {
         var cleric = CreateCombatant(1, new(1, 1), CombatSide.Player);
-        cleric.InitiativeModifier = 5;
+        cleric.Character.Abilities[Ability.Dexterity] = new(25, 25);
         cleric.Character.Progression.SetClassLevel(0, 1);
         var high = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
         high.UndeadLevel = 3;

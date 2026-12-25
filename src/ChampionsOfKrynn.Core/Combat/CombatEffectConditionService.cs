@@ -197,15 +197,13 @@ public sealed class CombatEffectConditionService
         Character character,
         int rate,
         EffectModifierKind kind,
-        Action? onAged = null,
-        bool applyAging = true)
+        Action? onAged = null)
     {
         return new RateEffectService().Apply(
             character,
             rate,
             kind,
-            onAged,
-            applyAging);
+            onAged);
     }
 
     /// <summary>

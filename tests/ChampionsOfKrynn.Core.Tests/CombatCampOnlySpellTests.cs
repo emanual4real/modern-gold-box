@@ -322,7 +322,7 @@ public sealed class CombatCampOnlySpellTests
     {
         var caster = CreateCombatant(1, new(1, 1), CombatSide.Player);
         var target = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
-        caster.InitiativeModifier = 5;
+        caster.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var session = new CombatSession(
             [caster, target],
             new FixedRandom(1),

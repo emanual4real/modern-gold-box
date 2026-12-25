@@ -15,7 +15,7 @@ public sealed class CombatRangedAttackCommandTests
     {
         var (session, attacker, defender) =
             CreateEncounter(new OpenArenaMap(), new(1, 1), new(5, 1));
-        attacker.SetPrimaryWeapon(new(3, 1, 6, 0, Range: 6, Ranged: true, ConsumesAmmunition: true));
+        attacker.SetPrimaryWeapon(new(4, 1, 6, 0, Range: 6, Ranged: true, ConsumesAmmunition: true));
         session.End();
         session.Start();
         session.BeginRound();
@@ -58,7 +58,8 @@ public sealed class CombatRangedAttackCommandTests
         session.End();
         session.Start();
         session.BeginRound();
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 2, secondaryHalfAttackRate: 0);
+        attacker.AttacksLeft1 = 1;
+        attacker.AttacksLeft2 = 0;
 
         var result = new CombatRangedAttackCommand(
             new CombatAttackCommand(new SequenceRandom(roll, 1, 1)))
@@ -109,7 +110,8 @@ public sealed class CombatRangedAttackCommandTests
         session.End();
         session.Start();
         session.BeginRound();
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 2);
+        attacker.AttacksLeft1 = 2;
+        attacker.AttacksLeft2 = 1;
         var ammunition = CreateAmmunition(3);
 
         var result = new CombatRangedAttackCommand(
@@ -134,7 +136,8 @@ public sealed class CombatRangedAttackCommandTests
         session.End();
         session.Start();
         session.BeginRound();
-        attacker.ResetAttacks(1, primaryHalfAttackRate: 0, secondaryHalfAttackRate: 2);
+        attacker.AttacksLeft1 = 0;
+        attacker.AttacksLeft2 = 1;
         var ammunition = CreateAmmunition(3);
 
         var result = new CombatRangedAttackCommand(
@@ -408,7 +411,7 @@ public sealed class CombatRangedAttackCommandTests
         CombatPosition enemyPosition)
     {
         var player = CreateCombatant(1, playerPosition, CombatSide.Player);
-        player.InitiativeModifier = 5;
+        player.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var enemy = CreateCombatant(2, enemyPosition, CombatSide.Enemy);
         var session = new CombatSession(
             [player, enemy],

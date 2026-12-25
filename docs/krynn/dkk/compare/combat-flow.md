@@ -43,7 +43,7 @@ logic as CoK's (`combat.pas:141-184`, "renamed" in the comparison) and keeps its
 slot 65 and the shift at slot 72, so a creature with initiative below -1 ends in slot 65 and never acts. Nothing calls it
 yet; initiative itself is set by `CbtActs.BeginRound`.
 
-Done 2026-12-22: `RoundStart.BeginRound` (`cbtacts.pas:269-300`), with `AttacksFromRate` and `DexMissileAdjust`, on a new
+Done 2026-12-22 (shared as `CombatRoundStart` since 2026-12-25): `RoundStart.BeginRound` (`cbtacts.pas:269-300`), with `AttacksFromRate` and `DexMissileAdjust`, on a new
 per-creature `RoundCreature` (the source's `combat^` record). DKK differs from CoK here: no `sweepBudget`, and the movement
 comes from `CharHlp.RecalcMovement`, not `CalcCreatureMovement`. What it needs and the port lacks is behind
 `IRoundStartServices`: the stinking-cloud check (`ProbeDirection`), `RecalcAttacksLeft`, the `MOVE_ATTACK_RATE` effects and

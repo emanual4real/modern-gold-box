@@ -216,4 +216,19 @@ Done 2026-12-25 (C2 complete):
 - Tests: the placement rules are tested once in `ModernGoldBox.Core.Tests`, with a few composition tests per game.
 - Not checked by eye.
 
-Next: C3.
+## C3 progress
+
+Done 2026-12-25 (C3 complete):
+- Shared in `ModernGoldBox.Core.Combat`: `CombatRoundStart` (BeginRound), `CombatOrder`, `AttackRateRules`, `CombatMovementRules` and `DexterityRules`. The sweep budget is `Krynn.Core.Combat.AttackLevelRules`. `ICombatCharacter` gained dexterity, the second attack rate and the attack level.
+- Movement follows CH-1 to CH-4 in both games. CoK's stored value still holds armor and load only; `CharacterMovement.Current` adds haste, slowness and magic boots wherever it is read. The zone modifier is not in CoK's stored value (`PORT DEFECT`: DKK's stat recalculation includes it).
+- CoK's sweep budget now counts the Paladin level (CH-5), and a Paladin of level 9 or more casts at that level in both games (CH-D4).
+- Four CoK port defects closed; both Pascal sources agree on each:
+  - dexterity now affects initiative (`cbtacts.pas:206-240`);
+  - surprise bit 0 is the party and bit 1 the enemies; the port had them swapped (`cbtacts.pas:232`);
+  - a half attack now counts in the second, fourth and later even rounds, not the first (`cbtacts.pas:594-606`);
+  - guard, target and flank counts are no longer cleared at the round start (`combat.pas:197-199`).
+- Open question for the user: the CoK SURPRISE opcode (`eclvm.pas:877-912`) writes its result where nothing is stored, so no script surprises anyone in the original. The port applies it.
+- CoK still runs its turns through `CombatSession`, not `CombatLoop` (decision 2). Moving it over is not in any slice above and needs its own step before C10.
+- Not checked by eye.
+
+Next: C4.

@@ -533,8 +533,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                 >= 0xA5 and <= 0xAC => party.Measure(member =>
                     member.Runtime.GetThiefSkill(offset - 0xA5)),
                 0x9F => party.Measure(
-                    member => member.Runtime.CurrentMovement ??
-                        member.Progression.MovementBase),
+                    member => CharacterMovement.Current(member)),
                 _ => null,
             };
         }

@@ -158,16 +158,16 @@ public sealed class PartyTests
     }
 
     [Fact]
-    public void MovementExtremesPreferHasteAndSeedFromFirstUnadjusted()
+    public void MovementExtremesReadTheMovementWithItsEffects()
     {
-        // Lines 1108-1109 seed both extremes with the first member's
-        // movement before Haste (line 1112) is applied; Haste wins over Slow.
+        // CH-4 (user, 2026-12-24): haste and slowness are in the stored
+        // movement and cancel out; CoK's source gives (12, 6).
         var party = new Party([CreateCharacter(1)]);
         party.Members[0].Runtime.CurrentMovement = 6;
         party.Members[0].AddEffect(new(KnownEffectIds.Hasted, 0, 1, 0));
         party.Members[0].AddEffect(new(KnownEffectIds.Slowed, 0, 1, 0));
 
-        Assert.Equal(((byte)12, (byte)6), party.MovementExtremes());
+        Assert.Equal(((byte)6, (byte)6), party.MovementExtremes());
     }
 
     [Fact]

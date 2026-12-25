@@ -13,16 +13,11 @@ public sealed class RateEffectService
     /// Called when this trigger is Haste's first: the source prints
     /// PrintCreatureMessage(creature, 'ages', 10, True) there.
     /// </param>
-    /// <param name="applyAging">
-    /// False for a port-only rate query with no source trigger; it leaves
-    /// the strength bit and age untouched.
-    /// </param>
     public int Apply(
         Character character,
         int rate,
         EffectModifierKind kind,
-        Action? onAged = null,
-        bool applyAging = true)
+        Action? onAged = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         if (kind is not (
@@ -44,8 +39,7 @@ public sealed class RateEffectService
             // effhndlr.pas:1126-1130: the first node's strength bit $10
             // marks the one-time aging; the bit is clear, so adding $10 is
             // the same as setting it. age is a Word and Inc wraps.
-            if (applyAging &&
-                character.TryMarkEffectStrengthBit(
+            if (character.TryMarkEffectStrengthBit(
                     KnownEffectIds.Hasted,
                     0x10))
             {

@@ -5,7 +5,7 @@ namespace Krynn.Core.Magic;
 /// <summary>What the caster level reads of a character; each game's character type implements it.</summary>
 public interface ICasterLevelSubject
 {
-    /// <summary>charRecord.classLevels[classId] (C_Class: 0 cleric, 4 ranger, 5 mage, 7 knight).</summary>
+    /// <summary>charRecord.classLevels[classId] (C_Class: 0 cleric, 3 paladin, 4 ranger, 5 mage, 7 knight).</summary>
     int ClassLevel(int classId);
 
     /// <summary>The creature's robe order, 0 for none.</summary>
@@ -26,9 +26,11 @@ public interface ICasterLevelSubject
 public static class CasterLevelRules
 {
     private const int Cleric = 0;
+    private const int Paladin = 3;
     private const int Ranger = 4;
     private const int Mage = 5;
     private const int Knight = 7;
+    private const int FirstCastingPaladinLevel = 9;
 
     /// <summary>The level without the item rule: 6 for a character with no casting class, otherwise by the spell's cast class.</summary>
     public static int Calculate(ICasterLevelSubject who, byte castClass, IRobeMoonSource? moon)
@@ -38,16 +40,17 @@ public static class CasterLevelRules
         var mage = who.ClassLevel(Mage);
         var knight = who.ClassLevel(Knight);
         var ranger = who.ClassLevel(Ranger);
-        // DECIDED (user, 2026-12-23, Keep for now; CH-D4): charhlp.pas:1472-1480 (DKK) test only Cleric, Mage, Knight and Ranger levels, so a
-        // character whose only casting class is Paladin casts at level 6 whatever the Paladin level. TODO: review Paladin casting levels.
-        if (cleric == 0 && mage == 0 && knight < 9 && ranger < 8)
+        // DECIDED (user, 2026-12-24, Fix; CH-D4): charhlp.pas:1472-1480 (DKK) never read the Paladin level, so a character who is only
+        // a Paladin casts at level 6. The port counts it as a cleric level from level 9, when a Paladin starts to cast (DKK magic.pas:540).
+        var paladin = who.ClassLevel(Paladin) is >= FirstCastingPaladinLevel and var level ? level : 0;
+        if (cleric == 0 && mage == 0 && knight < 9 && ranger < 8 && paladin == 0)
         {
             return 6;
         }
 
         return castClass switch
         {
-            0 or 2 => Math.Max(cleric, knight),
+            0 or 2 => Math.Max(Math.Max(cleric, knight), paladin),
             1 => Math.Max(0, ranger - 7),
             3 => Math.Max(mage + MoonAdjustment(who, moon), ranger),
             4 => 12,

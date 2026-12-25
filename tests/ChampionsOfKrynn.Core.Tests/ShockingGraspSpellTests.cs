@@ -163,7 +163,7 @@ public sealed class ShockingGraspSpellTests
             (int)CharacterClass.Mage,
             casterLevel);
         caster.Character.Runtime.AdjustedThac0 = Thac0Adj;
-        caster.InitiativeModifier = 10;
+        caster.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var target = CreateCombatant(
             2,
             new(2, 1),
