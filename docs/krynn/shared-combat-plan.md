@@ -75,6 +75,7 @@ Each slice is finished (both games green) before the next starts.
 | C7 | AI | `combatai` | CoK 899 vs DKK 724 lines; item selection is a known SOURCE DEFECT in both; morale and approach pattern compared |
 | C8 | Post-combat | `postcbt` | Decided in `postcbt.md`: treasure line, no menu when nothing is left, level-up flag (PC-3, PC-4, PC-7); CoK's claim-treasure default, disarm return and NPC share per game (PC-1, PC-2, PC-5, PC-6); the cleared-effect list is DKK's plus CoK's two extras (PC-8) |
 | C9 | The `$24` command and script integration | `eclvm` | DKK's vault and CoK's overlay differences stay per game |
+| C9a | CoK onto the shared loop | `combat` | CoK runs its turns through DKK's `CombatLoop` over `RoundCreature` and a services interface, with the optional event sink (decision 2), and `CombatSession` is retired. Every CoK-only behavior is listed and either kept as shared code or put to the user (section 5); tests are rewritten from the Pascal (decision 7). Must be done before C10 |
 | C10 | Combat presentation | `combat` display, `cbtmap` draw | `CombatView`, creature panel, menus, cues, missile and downed animations move to `ModernGoldBox.Presentation`; CoK's text-grid combat screens are replaced, and its animations are kept as shared features |
 | C11 | Acceptance | | By eye, per `docs/PLAN.md` "Status values": DKK first, then CoK, one combat each of melee, ranged, spell, flee, turn undead and defeat |
 
@@ -228,7 +229,7 @@ Done 2026-12-25 (C3 complete):
   - a half attack now counts in the second, fourth and later even rounds, not the first (`cbtacts.pas:594-606`);
   - guard, target and flank counts are no longer cleared at the round start (`combat.pas:197-199`).
 - Decided (user, 2026-12-25): the CoK SURPRISE opcode (`eclvm.pas:877-912`) writes its result where nothing is stored, so no script surprises anyone in the original. The port applies it, and keeps doing so.
-- CoK still runs its turns through `CombatSession`, not `CombatLoop` (decision 2). Moving it over is not in any slice above and needs its own step before C10.
+- CoK still runs its turns through `CombatSession`, not `CombatLoop` (decision 2). Moving it over is slice C9a.
 - Not checked by eye.
 
 Next: C4.
