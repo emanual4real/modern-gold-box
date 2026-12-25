@@ -37,6 +37,18 @@ Ranger casting a mage spell casts it at the Ranger's own level (a change made
 off both, as the original *Champions of Krynn* does. Cleric and mage levels,
 Ranger druid spells (level minus 7), and item spells (level 6) are unchanged.
 
+## Who can cast which spell
+
+A change made 2026-12-25 to follow *Death Knights of Krynn*:
+
+- Cleric spells: clerics, Knights above level 5 and Paladins above level 8.
+  Paladins could not before.
+- Druid spells: Rangers above level 7 (before, above level 6).
+- Mage spells: Intelligence above 8 and no armor worn by a human in combat,
+  as before, and now also a Mage level. A Ranger above level 8 needs no Mage
+  level and can wear armor. A character with neither can no longer cast mage
+  spells from scrolls or items.
+
 ## Haste, Slow and movement
 
 Haste doubles a creature's movement and Slow halves it. The character sheet
@@ -172,6 +184,45 @@ scroll that suits your mage's robe color.
 Clerics don't need it to read cleric scrolls.
 
 A Read Magic used from a scroll or item also works in combat.
+
+## Fear
+
+Mage, level 4. Combat only. A cone from the caster toward the aimed square;
+each creature in it, on either side, saves or runs in terror for 1 round per
+caster level.
+
+A creature that fails its save but resists or is immune to the spell is now
+unaffected (changed 2026-12-25 to follow *Death Knights of Krynn*). Before, it
+printed "is Unaffected" and fled anyway.
+
+## Charm Monsters
+
+Mage, level 4. Combat only. Up to 2d4 weighted picks of creatures, each of
+which saves or is charmed for the rest of the fight. The last creature picked
+always saves, so casting it on a single target does nothing.
+
+The charmed creature now joins the caster's side (changed 2026-12-25 to follow
+*Death Knights of Krynn*). An enemy caster turns your characters against the
+party. Before, every charmed creature joined your party, whoever cast it.
+Removing the charm does not give the creature its old control back.
+
+## Lightning Bolt
+
+Mage, level 3. Combat only. The bolt strikes the aimed square and travels on
+in a straight line away from the caster. Each creature it strikes saves for
+half of 1d6 per caster level.
+
+In dungeons, walls turn the bolt back, and it can strike a creature again,
+including the caster. How far it goes after bouncing was changed 2026-12-25 to
+follow *Death Knights of Krynn*:
+
+- the bolt now keeps going while it has range left (before, it usually stopped
+  at the first creature it met on the way back);
+- if the first wall is within 4 squares of the caster, the distance already
+  travelled counts twice, which shortens the rest of the path.
+
+The Javelin of Lightning's path follows the same range rule, without the
+doubling.
 
 # Death Knights of Krynn spells
 

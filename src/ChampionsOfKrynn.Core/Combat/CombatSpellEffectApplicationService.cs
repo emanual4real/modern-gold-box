@@ -10,7 +10,8 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 /// <summary>
 /// magic.pas:1137-1168 ApplyEffectToTargets: the current spell's
-/// spellTbl effect, at caster-level strength and onRemove 0, on each target
+/// spellTbl effect, at caster-level strength (Charm Monsters adds the
+/// caster's side) and onRemove 0, on each target
 /// from the last to the first, through AddEffectWithMessage
 /// (fxengine.pas:1035-1055).
 /// </summary>
@@ -53,6 +54,13 @@ public sealed class CombatSpellEffectApplicationService
             definition,
             moon ?? session?.RobeMoon,
             usedItem));
+        // DECIDED (user, 2026-12-24, MG-6): DKK's strength for Charm
+        // Monsters (magic.pas:1279-1281, DKK) adds the caster's side times
+        // 128 to the level, so the charmed creature joins that side. CoK
+        // (magic.pas:1165) passes the level alone.
+        var effectStrength = spell.ChampionsNumber == 81
+            ? unchecked((byte)(caster.Character.Runtime.Hostile * 128 + strength))
+            : strength;
         var applications = new List<CombatSpellEffectApplication>();
         for (var index = targets.Count - 1; index >= 0; index--)
         {
@@ -108,7 +116,7 @@ public sealed class CombatSpellEffectApplicationService
                 definition,
                 target,
                 effect,
-                effectStrength: strength,
+                effectStrength,
                 casterLevel: strength,
                 saved,
                 saveNegates,
@@ -284,21 +292,18 @@ public sealed class CombatSpellEffectApplicationService
                 [],
                 onRemove: 1);
             target = application.Target;
-            // magic.pas:2162-2165 run whatever AddEffectWithMessage did.
-            // SOURCE DEFECT: magic.pas:2160-2166 sets the fear state
-            // after AddEffectWithMessage without checking whether
-            // condition 9 (fxengine.pas:1042-1045: magic resistance,
-            // reflection, immunity, Minor Globe) kept effect 111 off, so a
-            // creature that "is Unaffected" still runs in terror, with no
-            // effect 111 whose removal (onRemove 1) would restore its NPC
-            // byte and quick fight.
-            target.Panicked = true;
-            target.Character.Runtime.QuickFight = 1;
-            if (target.Character.Identity.Npc <= 0x7F)
+            // DECIDED (user, 2026-12-24, MG-3): DKK's rule (magic.pas:2395-2401, DKK): the creature flees only when it has the effect. CoK
+            // (magic.pas:2160-2166) sets the fear state even when condition 9 kept the effect off.
+            if (target.Character.HasEffect(effect))
             {
-                target.Character.Identity.SetNpc(0xB3);
+                target.Panicked = true;
+                target.Character.Runtime.QuickFight = 1;
+                if (target.Character.Identity.Npc <= 0x7F)
+                {
+                    target.Character.Identity.SetNpc(0xB3);
+                }
+                target.Target = null;
             }
-            target.Target = null;
             applications.Add(application);
         }
 

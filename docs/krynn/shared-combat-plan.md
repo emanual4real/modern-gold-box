@@ -309,3 +309,8 @@ Done 2026-12-25 (C5c, second part):
 - CoK now follows its own source where the port had differed: half damage and the magic weapon test read the fired or thrown item; EffCombatBonus no longer protects a defender; a paralyzing hit no longer ends the target's actions at once (its turn start does); the shown armor class is the stored one.
 - Left for C6 with the spell dispatcher: conditions 6, 9 and 20 for spells, spell saving throws (`SavingThrowService`, `EffectModifierService`, `SavingThrowConditionService`, `RateEffectService`), and the dispatcher's own effect services.
 - Not checked by eye.
+
+Done 2026-12-25 (C6, first part):
+- CoK follows the decided rules for Fear (MG-3), who may cast what (MG-4), Charm Monsters' side (MG-6) and the lightning bounce (MG-12). `docs/krynn/user/spells.md` describes each.
+- Left in C6: spell damage, effects and saves onto the shared engine (conditions 6, 9 and 20), the MG-1 spells, MG-5, MG-7 to MG-11, MG-13, MG-14 and the Immolate spell path.
+- Not checked by eye.

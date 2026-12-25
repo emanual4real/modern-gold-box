@@ -175,17 +175,6 @@ Delayed spells are aimed when they resolve since 2026-12-16; see the
 - [ ] Re-verify effect 111's per-round behavior (EffFear) and its removal
       (`SideEffectRemovalHandler`).
 
-**Notes**
-
-- SOURCE DEFECT kept (magic.pas:2160-2166): a target that fails its save but
-  is kept clear of effect 111 by condition 9 (magic resistance, reflection,
-  immunity, Minor Globe) prints "is Unaffected" and still runs in terror. It
-  has no effect 111, so no removal ever restores its NPC byte or quick fight.
-- The cone can hold the caster's own side; only the caster is left out
-  (magic.pas:1118-1127). Kept as in the source.
-- The cast animation toward targetX/targetY (magic.pas:950-966) is
-  presentation and is not modelled.
-
 ## Fumble leftovers
 
 - [x] ResolveSpell no longer runs condition 6 with damage 0, so Fumble's

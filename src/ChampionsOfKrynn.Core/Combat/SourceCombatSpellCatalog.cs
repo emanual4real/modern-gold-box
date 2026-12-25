@@ -548,14 +548,6 @@ public static class SourceCombatSpellCatalog
     /// the charm has duration 0 and never runs out by time.
     /// </summary>
     /// <remarks>
-    /// SOURCE DEFECT: ApplyEffectToTargets adds effect 11 at plain caster
-    /// level strength (magic.pas:1165), not hostile * 128 + level as
-    /// SpellCharmPerson does (magic.pas:1245). EffCharm adds $20 and the
-    /// old side times 64, then takes the new side from bit 7
-    /// (effhndlr.pas:845-847), which a caster level below 32 never sets,
-    /// so every creature charmed by spell 81 goes to the party side
-    /// (hostile 0), whoever cast it. A party member charmed by an enemy
-    /// caster stays on the party side as a quick fighter with NPC $B3.
     /// SOURCE DEFECT: ApplyEffectToTargets passes onRemove 0
     /// (magic.pas:1166), so EffCharm's removal branch never runs and the
     /// creature's side and NPC value are not restored when the charm is

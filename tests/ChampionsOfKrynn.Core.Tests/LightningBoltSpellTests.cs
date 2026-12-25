@@ -154,13 +154,13 @@ public sealed class LightningBoltSpellTests
     }
 
     [Fact]
-    public void AFirstBounceNearTheCasterCostsEightMore()
+    public void AFirstBounceNearTheCasterDoublesTheDistance()
     {
-        // magic.pas:1897: Inc(req.distance, 8) when the wall is no more
-        // than 8 from the caster. Caster (5,5), aimed A (7,5), wall (9,5):
-        // the wall stop is 4, back to the caster 8, so req.distance becomes
-        // 12 and the budget 14 - 12 = 2. The reversed pass stops at (8,5)
-        // (2 >= 2) and the spent wrap ends it: A is not struck again.
+        // DKK magic.pas:2003-2015 (MG-12). Caster (5,5), aimed A (7,5), wall
+        // (9,5). The aimed cell is struck first. Wall stop at 4, back to the
+        // caster 8, so the pass counts 8 and the budget is 14 - 8 = 6. Back:
+        // (7,5) 4 A again; the cost is at least 2, budget 4. (6,5) 6, budget
+        // 2; (5,5) 8 is the caster: struck, budget 0.
         var aimed = Target(2, "Aimed", new(7, 5));
         var (session, caster) = CreateEncounter(
             [aimed],
@@ -168,23 +168,24 @@ public sealed class LightningBoltSpellTests
             view3D: true,
             walls: [new(9, 5)],
             casterPosition: new(5, 5));
-        var random = new SequenceRandom(2, 2, 2, Fails);
+        var random = new SequenceRandom(2, 2, 2, Fails, Fails, Fails);
 
         var result = Dispatch(session, caster, random, aimed: new(7, 5));
 
-        Assert.Equal(40 - 6, aimed.Character.CurrentHitPoints);
-        Assert.Single(result.SideApplications!);
+        Assert.Equal(40 - 12, aimed.Character.CurrentHitPoints);
+        Assert.Equal(
+            [aimed, aimed, caster],
+            result.SideApplications!.Select(application => application.Target));
         random.AssertExhausted();
     }
 
     [Fact]
-    public void AfterABounceTheUnresetSpentEndsTheBoltAtTheFirstCreature()
+    public void AfterABounceTheBoltKeepsGoingWhileItHasBudget()
     {
-        // SOURCE DEFECT kept (magic.pas:1902-1907). Caster (1,5), aimed A
-        // (3,5), D (6,5), C (7,5), wall (8,5). Out: D at 6 (budget 8), C at
-        // 8 (budget 6), wall at 10 (budget 4, spent 10). Back: (7,5) 2 C;
-        // spent := 2 - 10 wraps to 248, so the budget is 0 and the bolt
-        // never reaches D again, though 4 was left.
+        // DKK magic.pas:2009-2015 (MG-12). Caster (1,5), aimed A (3,5), D
+        // (6,5), C (7,5), wall (8,5). Out: D at 6 (budget 8), C at 8 (budget
+        // 6), wall at 10 (budget 4). Back: (7,5) 2 C, cost at least 2, budget
+        // 2; (6,5) 4 D, budget 0.
         var aimed = Target(2, "Aimed", new(3, 5));
         var d = Target(3, "D", new(6, 5));
         var c = Target(4, "C", new(7, 5));
@@ -193,14 +194,14 @@ public sealed class LightningBoltSpellTests
             level: 1,
             view3D: true,
             walls: [new(8, 5)]);
-        var random = new SequenceRandom(5, Fails, Fails, Fails, Fails);
+        var random = new SequenceRandom(5, Fails, Fails, Fails, Fails, Fails);
 
         var result = Dispatch(session, caster, random, aimed: new(3, 5));
 
         Assert.Equal(
-            [aimed, d, c, c],
+            [aimed, d, c, c, d],
             result.SideApplications!.Select(application => application.Target));
-        Assert.Equal(40 - 5, d.Character.CurrentHitPoints);
+        Assert.Equal(40 - 10, d.Character.CurrentHitPoints);
         Assert.Equal(40 - 10, c.Character.CurrentHitPoints);
         random.AssertExhausted();
     }

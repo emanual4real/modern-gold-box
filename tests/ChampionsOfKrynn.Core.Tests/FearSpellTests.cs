@@ -160,7 +160,7 @@ public sealed class FearSpellTests
     // resistance plus (11 - GetCasterLevel) * 5 = 10 + 8 * 5 = 50.
     [InlineData(50, false)]
     [InlineData(51, true)]
-    public void AResistedTargetStillRunsInTerror(int d100, bool hasEffect)
+    public void OnlyATargetThatTakesTheEffectRunsInTerror(int d100, bool hasEffect)
     {
         var target = Target(2, "Orc", new(3, 5));
         target.Character.Runtime.MagicResistance = 10;
@@ -175,11 +175,10 @@ public sealed class FearSpellTests
         Assert.Equal(
             [hasEffect ? "Orc runs in terror" : "Orc is Unaffected"],
             TargetMessages(result));
-        // SOURCE DEFECT (magic.pas:2160-2166): the fear state is set
-        // whether or not condition 9 kept effect 111 off.
-        Assert.True(target.Panicked);
-        Assert.Equal(1, target.Character.Runtime.QuickFight);
-        Assert.Equal(0xB3, target.Character.Identity.Npc);
+        // DKK magic.pas:2395-2401 (MG-3): the creature flees only when it has the effect.
+        Assert.Equal(hasEffect, target.Panicked);
+        Assert.Equal(hasEffect ? 1 : 0, target.Character.Runtime.QuickFight);
+        Assert.Equal(hasEffect, target.Character.Identity.Npc == 0xB3);
         random.AssertExhausted();
     }
 

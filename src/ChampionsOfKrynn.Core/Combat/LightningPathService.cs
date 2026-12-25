@@ -28,8 +28,8 @@ public sealed class LightningPathService
     /// last creature (line 1885). When that blocks the bolt (a wall on a 3D
     /// map), the wall cell becomes the new target, the direction reverses
     /// and, for the first bounce only and with <paramref name="bounce"/>,
-    /// the pass costs 8 more when the caster is no more than 8 (doubled)
-    /// away (lines 1887-1900).
+    /// the pass's distance doubles when the caster is no more than 8 (doubled)
+    /// away (MG-12, DKK magic.pas:2003-2004).
     /// </summary>
     /// <remarks>
     /// Line 1854 BuildIconFacings(19) and line 1884
@@ -62,7 +62,7 @@ public sealed class LightningPathService
         var previousCreature = session
             .GetArenaOccupant(target)?
             .Character.Identity.Id;
-        byte spent = 0;
+        var spent = 0;
         var sign = 1;
         var x0 = caster.Position.X;
         var y0 = caster.Position.Y;
@@ -153,21 +153,17 @@ public sealed class LightningPathService
                     }
                     if (doBounce && back.Distance <= 8)
                     {
-                        path.Distance = unchecked((byte)(path.Distance + 8));
+                        path.Distance = unchecked((byte)(path.Distance * 2));
                     }
                     sign = -sign;
                     doBounce = false;
                     previousCreature = null;
                     bounces++;
                 }
-                // SOURCE DEFECT: magic.pas:1902-1907 never resets spent
-                // when a bounce starts a new pass (line 1865 makes a fresh
-                // req with distance 0), so the Byte subtraction at line
-                // 1902 wraps on the new pass's first stop and the bolt
-                // ends there unless that pass has already walked as far as
-                // the last one. After a bounce the bolt therefore strikes
-                // at most the first creature it meets on the way back.
-                spent = unchecked((byte)(path.Distance - spent));
+                // DECIDED (user, 2026-12-24, MG-12): DKK's cost (magic.pas:2009-2015, DKK): at least 2 a stop, so the loop always ends.
+                // CoK (magic.pas:1902-1907) keeps it in a Byte that wraps after a bounce, which ends the bolt at its first stop on the
+                // way back.
+                spent = Math.Max(2, path.Distance - spent);
                 budget = spent < budget
                     ? (byte)(budget - spent)
                     : (byte)0;

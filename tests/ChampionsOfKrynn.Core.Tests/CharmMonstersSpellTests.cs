@@ -119,11 +119,10 @@ public sealed class CharmMonstersSpellTests
     }
 
     [Fact]
-    public void AnEnemyCasterLeavesACharmedPartyMemberOnThePartySide()
+    public void AnEnemyCasterTakesACharmedPartyMemberToItsSide()
     {
-        // SOURCE DEFECT: strength is the caster level alone, so bit 7 stays
-        // clear and EffCharm sets hostile 0 whoever cast the spell; the
-        // member still becomes a quick fighter with NPC $B3.
+        // DKK magic.pas:1279-1281 (MG-6): the strength holds the caster's side
+        // in bit 7, so EffCharm moves the member to that side.
         var member = Target(2, "Tanis", CombatSide.Player, hostile: 0);
         var other = Target(3, "Sturm", CombatSide.Player, hostile: 0);
         var (session, caster) = CreateEncounter(
@@ -137,9 +136,9 @@ public sealed class CharmMonstersSpellTests
         var effect = Assert.Single(
             member.Character.Effects,
             candidate => candidate.Id == KnownEffectIds.Charm);
-        Assert.Equal(5 + 0x20, effect.Strength);
-        Assert.Equal(0, member.Character.Runtime.Hostile);
-        Assert.Equal(CombatSide.Player, member.Side);
+        Assert.Equal(5 + 0x80 + 0x20, effect.Strength);
+        Assert.Equal(1, member.Character.Runtime.Hostile);
+        Assert.Equal(CombatSide.Enemy, member.Side);
         Assert.Equal(1, member.Character.Runtime.QuickFight);
         Assert.Equal(0xB3, member.Character.Identity.Npc);
 

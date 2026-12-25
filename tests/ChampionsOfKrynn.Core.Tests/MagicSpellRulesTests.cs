@@ -92,15 +92,32 @@ public sealed class MagicSpellRulesTests
                 new(KrynnSpells.SilenceRadiusGift)));
     }
 
+    // DKK magic.pas:532-561 (MG-4): a Paladin above level 8 casts cleric spells; a Ranger above 8 casts mage spells with no Mage level.
+    [Theory]
+    [InlineData((int)CharacterClass.Paladin, 9, SpellKind.BlessCleric, true)]
+    [InlineData((int)CharacterClass.Paladin, 8, SpellKind.BlessCleric, false)]
+    [InlineData((int)CharacterClass.Ranger, 9, SpellKind.BurningHands, true)]
+    [InlineData((int)CharacterClass.Ranger, 8, SpellKind.BurningHands, false)]
+    public void PaladinsAndRangersCastAsInDkk(int characterClass, sbyte level, SpellKind spell, bool expected)
+    {
+        var character = CreateCharacter();
+        character.Abilities[Ability.Wisdom] = new(12, 12);
+        character.Abilities[Ability.Intelligence] = new(12, 12);
+        character.Progression.SetClassLevel(characterClass, level);
+
+        Assert.Equal(expected, MagicSpellRules.ClassCanCastSpell(character, new(spell), inCombat: false));
+    }
+
     [Theory]
     [InlineData(0, 9, 1, true)]
     [InlineData(0, 8, 1, false)]
     [InlineData(2, 9, 1, true)]
-    [InlineData(1, 9, 7, true)]
-    [InlineData(1, 9, 6, false)]
-    [InlineData(3, 9, 0, true)]
+    [InlineData(1, 9, 8, true)]
+    [InlineData(1, 9, 7, false)]
+    [InlineData(3, 9, 1, true)]
+    [InlineData(3, 9, 0, false)]
     [InlineData(4, 20, 0, false)]
-    public void ClassCanCastMatchesSourceCastClasses(
+    public void ClassCanCastMatchesDkkCastClasses(
         byte castClass,
         byte wisdom,
         sbyte classLevel,
@@ -120,6 +137,7 @@ public sealed class MagicSpellRulesTests
         }
         else if (castClass == 3)
         {
+            character.Progression.SetClassLevel((int)CharacterClass.Mage, classLevel);
             character.Abilities[Ability.Intelligence] =
                 new(wisdom, wisdom);
         }

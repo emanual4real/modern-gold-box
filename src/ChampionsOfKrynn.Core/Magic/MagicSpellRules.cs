@@ -39,22 +39,28 @@ public static class MagicSpellRules
         }
 
         // DECIDED (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
+        // DECIDED (user, 2026-12-24, MG-4): DKK's rule (magic.pas:532-561, DKK) in both games. CoK (magic.pas:466-487) gives Paladins no
+        // cleric spells, lets a Ranger cast druid spells above level 6 (not 7), and asks no Mage level for mage spells.
         var castClass = definition.CastClass;
+        var levels = character.Progression.ClassLevels;
         switch (castClass)
         {
             case 0 or 2:
                 return character.Abilities[Ability.Wisdom].Current > 8 &&
-                       (character.Progression.ClassLevels[0] > 0 ||
-                        character.Progression.ClassLevels[7] > 5);
+                       (levels[(int)CharacterClass.Cleric] > 0 ||
+                        levels[(int)CharacterClass.Knight] > 5 ||
+                        levels[(int)CharacterClass.Paladin] > 8);
             case 1:
                 return character.Abilities[Ability.Wisdom].Current > 8 &&
-                       character.Progression.ClassLevels[4] > 6;
+                       levels[(int)CharacterClass.Ranger] > 7;
             case 3:
                 return character.Abilities[Ability.Intelligence].Current > 8 &&
                        (character.Identity.Race != Race.Human ||
                         character.Runtime.Equipped[2] is null ||
                         !inCombat ||
-                        character.Progression.ClassLevels[4] > 8);
+                        levels[(int)CharacterClass.Ranger] > 8) &&
+                       (levels[(int)CharacterClass.Ranger] > 8 ||
+                        levels[(int)CharacterClass.Mage] > 0);
             case 4:
             default:
                 return false;

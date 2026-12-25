@@ -730,12 +730,10 @@ with "is charmed" and the new profile flag `RunsCharmHandler`.
   take `callHandlerOnAdd`. Both charm spells pass false, because AddEffect
   runs no handler and the spell runs it afterwards. Other callers keep the
   old behaviour.
-- SOURCE DEFECT, kept: the strength is the caster level alone, without
-  SpellCharmPerson's hostile * 128. EffCharm adds $20 and the old side
-  times 64, then reads bit 7, which stays clear below caster level 32. So
-  every creature charmed by 81 goes to the party side, whoever cast it. A
-  party member charmed by an enemy stays on the party side as a quick
-  fighter with NPC $B3.
+- DECIDED (user, 2026-12-24, MG-6): DKK's strength (magic.pas:1279-1281,
+  DKK), the caster's side times 128 plus the level, so the charmed creature
+  joins the caster's side. CoK (magic.pas:1165) passes the level alone, which
+  sends every charmed creature to the party side. Done 2026-12-25.
 - SOURCE DEFECT, kept: onRemove 0, so removing the charm never restores
   side or NPC value.
 - SOURCE DEFECT, kept: the forced save is meant to drop the pick that took
@@ -802,8 +800,10 @@ the new `CombatSpellTargetMode.Fear` (`CombatSpellEffectDispatcher.DispatchFear`
   (line 2167), and no duration is drawn.
 - `CombatSpellEffectApplicationService.ApplyFear` ports the loop. The shared
   AddEffectWithMessage port now takes onRemove.
-- SOURCE DEFECT kept: the fear state is set even when condition 9 keeps
-  effect 111 off ("is Unaffected").
+- DECIDED (user, 2026-12-24, MG-3): DKK's rule (magic.pas:2395-2401, DKK):
+  the fear state is set only when the target has effect 111. CoK
+  (magic.pas:2160-2166) sets it even when condition 9 kept the effect off.
+  Done 2026-12-25.
 
 Tests: `FearSpellTests`. The step 0 AI test that needs a spell without a
 profile then used Fumble (86); it now uses Slow (55).
@@ -1279,10 +1279,12 @@ picked, or the chosen creature's cell.
     every budget stop, not only at creatures and walls.
   - prevCr is the creature at the last stop, so one creature can be struck
     again on the way back from a wall.
-- SOURCE DEFECT kept (magic.pas:1902-1907): `spent` is not reset when a
-  bounce starts a new pass. The Byte subtraction wraps at that pass's first
-  stop and ends the bolt unless the pass has walked as far as the last one.
-  After a bounce the bolt usually strikes only the first creature it meets.
+- DECIDED (user, 2026-12-24, MG-12): DKK's path (magic.pas:2003-2015, DKK).
+  A stop costs at least 2, so the bolt keeps going after a bounce, and the
+  first bounce within 8 of the caster doubles the pass's distance instead of
+  adding 8. CoK (magic.pas:1902-1907) wraps a Byte after a bounce, which ends
+  the bolt at its first stop on the way back. This replaces the two cost notes
+  above. Done 2026-12-25.
 - Shared fix: EffReflectSpell's d10 is the leftmost operand
   (effhndlr.pas:1582-1583), so it is drawn whatever the spell's area. The
   port drew it only for area below 8. Area 8 never reflects, but the die

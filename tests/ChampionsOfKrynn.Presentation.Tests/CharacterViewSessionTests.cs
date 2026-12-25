@@ -85,6 +85,7 @@ public sealed class CharacterViewSessionTests
         var character = CreateCharacter(1, "Tika");
         character.Spells.SetMemorized(0, new(SpellKind.MagicMissile));
         character.Abilities[Ability.Intelligence] = new(12, 12);
+        character.Progression.SetClassLevel((int)CharacterClass.Mage, 1);
         character.AddItem(CreateItem(1, "Knife", 1));
         character.Money = character.Money with { Copper = 25 };
         var session = new CharacterViewSession(
@@ -127,6 +128,7 @@ public sealed class CharacterViewSessionTests
         // are shown (GenerateSpellList menu type 0, lines 732-736).
         var character = CreateCharacter(1, "Raistlin");
         character.Abilities[Ability.Intelligence] = new(18, 18);
+        character.Progression.SetClassLevel((int)CharacterClass.Mage, 3);
         character.Spells.SetMemorized(0, new(SpellKind.MirrorImage));
         character.Spells.SetMemorized(1, new(SpellKind.MagicMissile));
         character.Spells.SetMemorized(2, new(SpellKind.MagicMissile));
