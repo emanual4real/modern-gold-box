@@ -199,16 +199,53 @@ public sealed class CombatAiTests
         Assert.False(Ai(services).TurnUndeadAi(creature));
     }
 
-    // Lines 104-141: nothing is ever chosen, but the die is rolled.
+    // DECIDED (user, 2026-12-24, CB-8a): CoK's SelectItemToUse (combatai.pas:193-243): a d7 of passes over the equipped items that are
+    // not readable, each pass asking one less priority.
     [Fact]
-    public void SelectingAnItemNeverChoosesOneButRollsADie()
+    public void AnItemTheSpellTestAcceptsIsUsed()
     {
-        var rolls = new CombatRollsTests.Scripted([5, 99]);
-        var ai = new CombatAi(new AiTestServices(), rolls);
+        var services = new AiTestServices { ItemSpellAccepted = (_, priority) => priority <= 6 };
+        var creature = Holding(effect: 15);
 
-        Assert.False(ai.SelectItemToUse(Creature()));
-        // The next roll is the second scripted value: the first was spent.
-        Assert.Equal(99, rolls.Next(1, 100));
+        Assert.True(new CombatAi(services, new CombatRollsTests.Scripted([3])).SelectItemToUse(creature));
+
+        Assert.Equal([((byte)15, (byte)7), ((byte)15, (byte)6)], services.ItemSpellsAsked);
+        Assert.Equal(0, services.UsedItem);
+    }
+
+    // SOURCE DEFECT: combatai.pas:236-240 judges an effect above 56 as the spell 23 lower.
+    [Fact]
+    public void AnEffectAboveFiftySixIsJudgedAsTheSpellTwentyThreeLower()
+    {
+        var services = new AiTestServices();
+
+        Assert.False(new CombatAi(services, new CombatRollsTests.Scripted([1])).SelectItemToUse(Holding(effect: 70)));
+
+        Assert.Equal([((byte)47, (byte)7)], services.ItemSpellsAsked);
+    }
+
+    [Theory]
+    [InlineData(false, 1, false)]
+    [InlineData(true, 0, false)]
+    [InlineData(true, 1, true)]
+    public void NoItemIsUsedWithoutThePermissionOrAnEnemyOrUnderAntiMagic(bool canUse, int enemies, bool antiMagic)
+    {
+        var services = new AiTestServices { ItemSpellAccepted = (_, _) => true, EnemyCount = enemies, AntiMagic = antiMagic };
+        var creature = Holding(effect: 15);
+        creature.CanUseItem = canUse;
+
+        Assert.False(new CombatAi(services, new CombatRollsTests.Scripted([1])).SelectItemToUse(creature));
+        Assert.Null(services.UsedItem);
+    }
+
+    private static RoundCreature Holding(byte effect)
+    {
+        var creature = Creature();
+        creature.Character = creature.Character.With(_w => {
+            _w.Items = [new DeathKnightsOfKrynn.Core.Characters.Item("Wand", 10, [0, 0, 0], 0, 0, true, 0, false, 0, 0, 0, 2, effect, 0, null)];
+        });
+        creature.CanUseItem = true;
+        return creature;
     }
 
     [Theory]

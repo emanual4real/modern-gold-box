@@ -244,6 +244,29 @@ public sealed class ManualActionsTests
         Assert.All(caster.Character.Spells!.Memorized, entry => Assert.True(entry.Pending));
     }
 
+    // CB-8f, cbtacts.pas:1001-1047 (CoK) FindCureTarget: the hurt neighbour with the fewest hit points, and no one when all are whole.
+    [Fact]
+    public void CureLightWoundsGoesToTheMostHurtNeighbour()
+    {
+        var healer = Creature(0, 5);
+        var hurt = Creature(0, 6);
+        var worse = Creature(0, 4);
+        var far = Creature(0, 9);
+        foreach (var (creature, points) in new[] { (healer, 30), (hurt, 20), (worse, 9), (far, 1) })
+        {
+            creature.Character = creature.Character.With(_w => {
+                _w.HitPoints = creature.Character.HitPoints.With(_w => { _w.Maximum = 30; _w.Current = (byte)points; });
+            });
+        }
+
+        Actions(healer, hurt, worse, far);
+
+        Assert.Same(worse, lastFight!.Map.FindCureTarget(healer, []));
+        worse.Character.HitPoints.Current = 30;
+        hurt.Character.HitPoints.Current = 30;
+        Assert.Null(lastFight.Map.FindCureTarget(healer, []));
+    }
+
     private static void Hold(RoundCreature creature, byte effect, byte charges = 2) =>
         creature.Character = creature.Character.With(_w => {
             _w.Items = [new DeathKnightsOfKrynn.Core.Characters.Item("Wand", 10, [0, 0, 0], 0, 0, false, 0, false, 0, 0, 0, charges, effect, 0, null)];
@@ -263,6 +286,20 @@ public sealed class ManualActionsTests
         Assert.Equal([self], actions.ItemSpells(user, 0));
         Assert.Equal(ManualActions.CastStatus.Done, actions.UseItem(user, 0, self, []).Status);
         Assert.True(actions.TurnOver);
+        Assert.Equal(1, user.Character.Items[0].Charges);
+    }
+
+    // viewchar.pas:781-830 for the computer (CB-8a): the item's spell is cast and a charge is spent.
+    [Fact]
+    public void TheComputerCastsThroughAnItemAndSpendsACharge()
+    {
+        var self = SpellWhere(row => row.CombatOk != 0 && (row.Targeting & 0x0F) == 0 && row.CastingTime < 3);
+        var user = Creature(1, 5);
+        Hold(user, self);
+        Actions(user, Creature(0, 8));
+
+        lastFight!.UseItem(user, 0);
+
         Assert.Equal(1, user.Character.Items[0].Charges);
     }
 

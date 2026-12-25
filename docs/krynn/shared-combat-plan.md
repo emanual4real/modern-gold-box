@@ -358,3 +358,12 @@ Done 2026-12-25 (C6, second part):
 - As in CoK's source now: magic resistance stops an effect that does no damage only while the last damage is 0 (`fxengine.pas:355`); Reflect Spell always rolls its d10.
 - `CombatIncomingDamageEffectService` is left for the monster breaths (MG-14), `CombatEffectApplicationConditionService` for camp casts.
 - Not checked by eye.
+
+## C7 progress
+
+Done 2026-12-25 (C7, first part):
+- CB-12: a CoK creature fleeing in panic keeps effects 74 and 75. CB-13: CoK computer creatures flee one direction step on, as DKK.
+- CB-8a: DKK's computer uses items, with CoK's `SelectItemToUse`. CB-8f: DKK's computer picks Cure Light Wounds targets with CoK's `FindCureTarget`.
+- DKK gaps: a body placed when the fight began is not considered for healing; an item used by the computer shows no "Item:" line.
+- Left in C7: CB-8b to CB-8e (CoK takes DKK's spell choice and aiming), CH-12 (ally target lists) and Alt-M in DKK.
+- Not checked by eye.

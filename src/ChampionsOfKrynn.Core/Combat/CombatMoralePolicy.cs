@@ -127,20 +127,8 @@ public sealed class CombatMoralePolicy
         creature.Fleeing = outcome == CombatMoraleOutcome.Flees;
         // A surrender (lines 699-701) needs the session's
         // PutOutOfPlayWithStatus; CombatAiTurn applies it.
-        if (creature.Fleeing && !creature.Panicked)
-        {
-            // Lines 697-698: a creature that flees in panic drops its bite
-            // hold and blood drain (effects 74 and 75). The turned path
-            // exits before this (line 671).
-            while (creature.Character.RemoveEffect(
-                       KnownEffectIds.RandomDispelMagic))
-            {
-            }
-            while (creature.Character.RemoveEffect(
-                       KnownEffectIds.DragonSlayer))
-            {
-            }
-        }
+        // DECIDED (user, 2026-12-24, CB-12): DKK's CheckMorale (combatai.pas:542-575, DKK) removes nothing from a creature that flees in
+        // panic; CoK's (combatai.pas:697-698) removes effects 74 and 75.
 
         return new(
             outcome,

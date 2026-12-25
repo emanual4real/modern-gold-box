@@ -149,7 +149,7 @@ internal sealed class FightAiServices(
     {
         var rating = new SpellRating(Targets, spell => SpellRules.CalcSpellRange(spell, CasterLevel(spell), false),
             () => Effects.State.CurrentCreature);
-        return new CombatSpellActions(Effects, Caster, rating, Targets, Shapes, random);
+        return new CombatSpellActions(Effects, Caster, rating, Targets, Shapes, random) { CureTarget = CureTarget };
     }
 
     // Without the ITEMS table nothing can be attacked with: the resolver needs it.
@@ -236,8 +236,40 @@ internal sealed class FightAiServices(
     // combatai.pas:PickCastableSpell: RateSpell above 0 as a ShortInt (cbtacts.pas:2054, see SpellRating.RateSpell).
     public byte PickCastableSpell(RoundCreature creature) =>
         creature.Character.Spells is { } block
-            ? SpellPicker.Pick(block, spell => unchecked((sbyte)Spells.Rating.RateSpell(creature, spell)) > 0)
+            ? SpellPicker.Pick(block, spell => WorthCasting(creature, spell))
             : (byte)0;
+
+    // Cure Light Wounds is worth casting when FindCureTarget finds someone (CB-8f); any other spell when RateSpell says so.
+    private const byte CureLightWounds = 3;
+
+    private bool WorthCasting(RoundCreature creature, byte spell) => spell == CureLightWounds
+        ? CureTarget(creature) is not null
+        : unchecked((sbyte)Spells.Rating.RateSpell(creature, spell)) > 0;
+
+    private RoundCreature? CureTarget(RoundCreature caster) => Map.FindCureTarget(caster, state.Downed);
+
+    public bool AcceptsItemSpell(RoundCreature creature, byte spell, byte minimumPriority) =>
+        SpellAiPriority(spell) >= minimumPriority && WorthCasting(creature, spell);
+
+    // viewchar.pas:UseItem (781-830) for a computer creature: the spell is cast through the item, which is spent when the cast is done.
+    // Unimplemented: the "Item:" line and the combat interface (viewchar.pas:785-787, 817-820).
+    public void UseItem(RoundCreature creature, int itemIndex)
+    {
+        var spell = ItemUseRules.EffectSpell(creature.Character.Items[itemIndex]);
+        Effects.State.CurrentCreature = creature;
+        Effects.State.UsingItem = true;
+        try
+        {
+            if (Caster.CastSpell(spell, true, true, () => Spells.SelectCombatTargets(spell, true), () => false, () => { }, () => false))
+            {
+                ItemUseRules.Spend(creature.Character, itemIndex, spell);
+            }
+        }
+        finally
+        {
+            Effects.State.UsingItem = false;
+        }
+    }
 
     public byte SpellAiPriority(byte spell) => SpellTable.Get(spell)?.AiPriority ?? 0;
 

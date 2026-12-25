@@ -764,7 +764,7 @@ public sealed class CombatEncounterCoordinatorTests
                 HostileHitPointPercent: 0,
                 HostileMoraleBase: 100,
                 MaximumRounds: 1,
-                PartyFacing: 1));
+                PartyFacing: 0));
 
         var fleerActions = result.Actions
             .Where(action =>
@@ -777,7 +777,7 @@ public sealed class CombatEncounterCoordinatorTests
                 action.Decision.Intent));
         // One step, three stuck steps, and the finishing step.
         Assert.Equal(5, fleerActions.Count);
-        // Party facing 1 gives direction 1 - (3 mod 4) div 2 = 0 (line 400).
+        // Party facing 0 gives direction 0 - (2 mod 4) div 2 + 1 = 0, north (DECIDED, CB-13: DKK adds the 1).
         Assert.Equal(
             new CombatPosition(20, 9),
             fleerActions[0].Movement!.To);

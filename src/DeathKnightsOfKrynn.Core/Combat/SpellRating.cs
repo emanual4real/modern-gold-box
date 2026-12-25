@@ -13,7 +13,8 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// <param name="current">GDVars.currentCharacter.</param>
 public sealed class SpellRating(TargetFinder finder, Func<byte, byte> spellRange, Func<RoundCreature?> current)
 {
-    private const byte BlessCleric = 1, BlessGift = 105, Prayer = 42, CureLight = 3, CureSerious = 58, CureCritical = 71, Heal = 53;
+    internal const byte CureLight = 3;
+    private const byte BlessCleric = 1, BlessGift = 105, Prayer = 42, CureSerious = 58, CureCritical = 71, Heal = 53;
     private const byte CharmMammal = 4, CharmMage = 10, CharmGift = 106, MagicMissile = 15, WandMissiles = 65, Sleep = 21;
     private const byte HoldCleric = 23, HoldMage = 49, WandParalyzation = 61, CureBlindness = 37, RemoveCurseCleric = 43, RemoveCurseGift = 104;
     private const byte Fireball = 47, DelayedFireball = 64, FlameStrike = 74, DelayBlast = 108, LightningBolt = 51;

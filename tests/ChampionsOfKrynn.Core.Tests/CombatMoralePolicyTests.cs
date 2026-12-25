@@ -19,8 +19,7 @@ public sealed class CombatMoralePolicyTests
         Assert.False(combatant.Fleeing);
     }
 
-    // combatai.pas:668-671: a turned creature flees and exits before the
-    // flight branch that drops effects 74 and 75 (lines 696-698).
+    // combatai.pas:668-671: a turned creature is forced to flee.
     [Fact]
     public void TurnedCreatureIsForcedToFlee()
     {
@@ -41,10 +40,10 @@ public sealed class CombatMoralePolicyTests
             KnownEffectIds.DragonSlayer));
     }
 
-    // combatai.pas:694-698: fleeing in panic drops effects 74 and 75 and
-    // does not touch the movement left.
+    // combatai.pas:694-698: fleeing in panic does not touch the movement left. DECIDED (user, 2026-12-24, CB-12): DKK removes no
+    // effects, where CoK's lines 697-698 drop 74 and 75.
     [Fact]
-    public void FastCreatureFleesInPanicAndDropsBiteEffects()
+    public void FastCreatureFleesInPanicAndKeepsItsEffects()
     {
         var combatant = CreateCombatant(npc: 128);
         combatant.Movement = 3;
@@ -59,9 +58,9 @@ public sealed class CombatMoralePolicyTests
 
         Assert.Equal(CombatMoraleOutcome.Flees, result.Outcome);
         Assert.True(combatant.Fleeing);
-        Assert.False(combatant.Character.HasEffect(
+        Assert.True(combatant.Character.HasEffect(
             KnownEffectIds.RandomDispelMagic));
-        Assert.False(combatant.Character.HasEffect(
+        Assert.True(combatant.Character.HasEffect(
             KnownEffectIds.DragonSlayer));
         Assert.Equal(3, combatant.Movement);
     }

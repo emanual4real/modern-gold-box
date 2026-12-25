@@ -38,6 +38,9 @@ public sealed class CombatSpellActions(
     /// <summary>The player's aim: ViewChar's aim menu (CbtActs.CombatAimMenu); null when it is abandoned. Ground is whether an empty cell may be chosen.</summary>
     public Func<byte, bool, AimResult?>? ManualAim { get; set; }
 
+    /// <summary>cbtacts.pas:FindCureTarget (1001-1047, CoK): who the computer's Cure Light Wounds goes to; null for no one.</summary>
+    public Func<RoundCreature, RoundCreature?>? CureTarget { get; set; }
+
     /// <summary>ViewChar.SpellMenu: the spell the player picks, 0 for none.</summary>
     public Func<byte>? ChooseSpell { get; set; }
 
@@ -71,6 +74,12 @@ public sealed class CombatSpellActions(
         if (!aiControlled)
         {
             found = ManualAim?.Invoke(spellId, groundOk);
+            current.Target = found?.Target;
+        }
+        // DECIDED (user, 2026-12-24, CB-8f): the computer's Cure Light Wounds goes where CoK's FindCureTarget says, in both games.
+        else if (spellId == SpellRating.CureLight && CureTarget is not null)
+        {
+            found = CureTarget(current) is { } hurt ? new AimResult(hurt, hurt.X, hurt.Y) : null;
             current.Target = found?.Target;
         }
         else if (!groundOk || (SpellTable.Get(spellId) ?? default).Targeting == 8)

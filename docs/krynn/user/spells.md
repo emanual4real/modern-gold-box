@@ -275,6 +275,9 @@ Spell 3. Cleric, level 1. Camp or combat.
 
 Heals 1d8 hit points. A follower of deity 4 heals an extra 1d8.
 
+A computer-controlled cleric casts it on the most hurt ally beside them (or themselves), and may raise a fallen ally lying
+beside them unless someone standing there is below 8 hit points.
+
 ### Detect Magic
 
 Spell 5. Cleric, level 1. Camp or combat.

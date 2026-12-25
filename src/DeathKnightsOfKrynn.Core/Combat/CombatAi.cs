@@ -59,6 +59,12 @@ public interface ICombatAiServices
     /// <summary>CbtActs.CombatTurnUndead.</summary>
     void TurnUndead(RoundCreature creature);
 
+    /// <summary>Whether a spell has at least this AI priority and would be worth casting now (combatai.pas:DecideCastSpell, CoK).</summary>
+    bool AcceptsItemSpell(RoundCreature creature, byte spell, byte minimumPriority);
+
+    /// <summary>ViewChar.UseItem: casts the item's spell under computer control and spends the item.</summary>
+    void UseItem(RoundCreature creature, int itemIndex);
+
     /// <summary>CombatAi.PickCastableSpell: the spell chosen, or 0.</summary>
     byte PickCastableSpell(RoundCreature creature);
 
@@ -334,9 +340,42 @@ public sealed class CombatAi(ICombatAiServices services, IRandom random)
     /// </summary>
     // SOURCE DEFECT: combatai.pas:104-141 meant to pick an equipped magic item to use, but nothing ever sets
     // <c>chosen</c>, so it always returns False. The die is still rolled, which moves the random sequence.
+    // DECIDED (user, 2026-12-24, CB-8a): the computer uses items, with CoK's SelectItemToUse (combatai.pas:193-243). DKK's
+    // (combatai.pas:104-141) never records an item, so it never used one.
     public bool SelectItemToUse(RoundCreature creature)
     {
-        _ = dice.Roll(1, 7);
+        ArgumentNullException.ThrowIfNull(creature);
+        var passes = dice.Roll(1, 7);
+        if (!creature.CanUseItem || services.EnemyTeamCount(creature) == 0 || services.AntiMagic)
+        {
+            return false;
+        }
+
+        var minimumPriority = 7;
+        for (var pass = 1; pass <= passes; pass++)
+        {
+            var items = creature.Character.Items;
+            for (var index = 0; index < items.Count; index++)
+            {
+                var item = items[index];
+                if (ItemRules.ItemReadable(item) || !item.Equipped || item.Special >= 0x80 || item.Effect == 0)
+                {
+                    continue;
+                }
+
+                // SOURCE DEFECT: combatai.pas:236-240 judges an effect above 56 as the spell 23 lower, but the item casts effect and
+                // $7F (viewchar.pas:772).
+                var judged = (byte)(item.Effect > 56 ? item.Effect - 23 : item.Effect);
+                if (services.AcceptsItemSpell(creature, judged, (byte)minimumPriority))
+                {
+                    services.UseItem(creature, index);
+                    return true;
+                }
+            }
+
+            minimumPriority = Math.Max(0, minimumPriority - 1);
+        }
+
         return false;
     }
 

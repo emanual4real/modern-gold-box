@@ -1327,9 +1327,10 @@ public sealed class CombatEncounterCoordinator
         }
         actor.AiStance =
             (byte)attack.Random.Next(1, 2);
+        // DECIDED (user, 2026-12-24, CB-13): DKK adds 1 (combatai.pas:311-382, DKK); CoK's AiMoveStep (combatai.pas:371-461) does not.
         var direction = unchecked((byte)(
             partyFacing -
-            ((partyFacing + 2) % 4) / 2));
+            ((partyFacing + 2) % 4) / 2 + 1));
         if (actor.Side == CombatSide.Player)
         {
             direction = (byte)(direction + 4);

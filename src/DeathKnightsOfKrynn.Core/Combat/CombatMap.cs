@@ -99,6 +99,52 @@ public sealed class CombatMap(
     }
 
     /// <summary>
+    /// cbtacts.pas:FindCureTarget (1001-1047, CoK), DECIDED (user, 2026-12-24, CB-8f) for both games: over the eight cells round the
+    /// caster's upper-left cell and then that cell, the hurt creature of its side with the fewest hit points (or the caster itself
+    /// below half), unless a body that can be healed lies beside it and nobody found is below 8 hit points.
+    /// </summary>
+    // SOURCE DEFECT: cbtacts.pas:1030, a body under a cloud lies on cloud terrain, so it is passed over until the cloud clears.
+    // Unimplemented: a body placed when the fight began has no creature here, so it is not considered.
+    public RoundCreature? FindCureTarget(RoundCreature caster, IReadOnlyList<DownedBody> downed)
+    {
+        ReadOnlySpan<int> deltaX = [0, 1, 1, 1, 0, -1, -1, -1, 0];
+        ReadOnlySpan<int> deltaY = [-1, -1, 0, 1, 1, 1, 0, -1, 0];
+        RoundCreature? best = null;
+        RoundCreature? body = null;
+        var lowest = 255;
+        for (var direction = 0; direction <= 8; direction++)
+        {
+            var x = caster.X + deltaX[direction];
+            var y = caster.Y + deltaY[direction];
+            var (slot, terrain) = GetArenaContents(x, y);
+            if (slot > 0)
+            {
+                var target = creatures[slot - 1];
+                var points = target.Character.HitPoints;
+                if (target.Character.Combat.Side == caster.Character.Combat.Side && points.Current < points.Maximum
+                    && (points.Current < lowest || (ReferenceEquals(target, caster) && points.Current < points.Maximum / 2)))
+                {
+                    best = target;
+                    lowest = points.Current;
+                }
+            }
+            else if (terrain == CorpseTerrain)
+            {
+                foreach (var lying in downed)
+                {
+                    if (lying.X == x && lying.Y == y && lying.Creature is { } creature
+                        && creature.Character.Status is not (CreatureStatus.Dead or CreatureStatus.Stoned or CreatureStatus.Gone))
+                    {
+                        body = creature;
+                    }
+                }
+            }
+        }
+
+        return lowest < 8 || body is null ? best : body;
+    }
+
+    /// <summary>
     /// CbtMap.GetArenaContents (288) with BuildArenaArrays' grid (269): the slot of the creature whose icon covers a cell (0 for none; the
     /// last such creature wins, as the grid is filled in slot order) and the cell's terrain; both 0 off the 50 by 25 arena.
     /// </summary>

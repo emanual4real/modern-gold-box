@@ -19,6 +19,17 @@ internal sealed class AiTestServices : ICombatAiServices
     public bool HasTarget { get; set; } = true;
     public bool TurnUndeadTarget { get; set; }
     public byte Spell { get; set; }
+    public Func<byte, byte, bool> ItemSpellAccepted { get; set; } = (_, _) => false;
+    public List<(byte Spell, byte Priority)> ItemSpellsAsked { get; } = [];
+    public int? UsedItem { get; private set; }
+
+    public bool AcceptsItemSpell(RoundCreature creature, byte spell, byte minimumPriority)
+    {
+        ItemSpellsAsked.Add((spell, minimumPriority));
+        return ItemSpellAccepted(spell, minimumPriority);
+    }
+
+    public void UseItem(RoundCreature creature, int itemIndex) => UsedItem = itemIndex;
     public byte AiPriority { get; set; }
     public bool Cast { get; set; } = true;
     public bool Helpless { get; set; }
