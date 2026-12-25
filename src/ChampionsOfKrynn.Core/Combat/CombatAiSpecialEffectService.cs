@@ -145,11 +145,7 @@ public sealed class CombatAiSpecialEffectService
         {
             // magic.pas:2337: curChar is the breathing creature on its own
             // turn, the opposing creature for effects 8/9/45/46.
-            var saved = new SavingThrowService(random, session.RobeMoon).Roll(
-                target.Character,
-                3,
-                0,
-                creature.Character).Saved;
+            var saved = session.EffectsFor(random).RollSave(target, 3, 0, creature).Saved;
             var damage = saved ? 10 : 20;
             CombatDamageService.Apply(target, damage);
             session.ResolveHitPointZeroEffects(target);
@@ -277,10 +273,8 @@ public sealed class CombatAiSpecialEffectService
             new(0),
             0,
             Area: 15);
-        var saved = new SavingThrowService(random, session.RobeMoon).Roll(
-            target.Character,
-            3,
-            opposingCharacter: creature.Character).Saved;
+        var saved = session.EffectsFor(random)
+            .RollSave(target, 3, 0, creature, elementMask).Saved;
         var incoming =
             new CombatIncomingDamageEffectService(random).Apply(
                 target,

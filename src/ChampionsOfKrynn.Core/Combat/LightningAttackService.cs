@@ -9,13 +9,11 @@ namespace ChampionsOfKrynn.Core.Combat;
 /// </summary>
 public sealed class LightningAttackService
 {
-    private readonly SavingThrowService saves;
     private readonly IRandom random;
 
     public LightningAttackService(IRandom random)
     {
         ArgumentNullException.ThrowIfNull(random);
-        saves = new(random);
         this.random = random;
     }
 
@@ -77,10 +75,8 @@ public sealed class LightningAttackService
         // InflictNonWeaponDamage. Its lines 980-988: condition 6 with
         // currentDamage = damage, then the save halves the damage
         // (saveReduction 2) or condition 20 runs.
-        var saved = saves.Roll(
-            target.Character,
-            saveType,
-            opposingCharacter: caster.Character).Saved;
+        var saved = session.EffectsFor(random)
+            .RollSave(target, saveType, 0, caster, elementMask).Saved;
         // The handlers draw the dice with RollDice, not RollDamageDice, so
         // GDVars.diceCount is whatever the last RollDamageDice left; only
         // EffRingFireRes reads it, and only for element bit 1, which no

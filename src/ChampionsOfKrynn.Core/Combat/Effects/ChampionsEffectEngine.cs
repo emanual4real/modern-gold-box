@@ -4,6 +4,7 @@ using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 using Krynn.Core.Characters;
 using Krynn.Core.Combat.Effects;
+using Krynn.Core.SavingThrows;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
@@ -64,6 +65,22 @@ public sealed class ChampionsEffectEngine : KrynnEffectEngine<CombatantState>
         State.UsingItem = usedItem;
         State.AreaSpellActive = (byte)(areaSpell ? 1 : 0);
         return scope;
+    }
+
+    /// <summary>
+    /// fxengine.pas:589-616 RollSavingThrow, with the condition 12 effects. <paramref name="opposing"/> is curChar, whose
+    /// alignment protection from evil and good read; with no <paramref name="elementMask"/> the current one stands.
+    /// </summary>
+    internal SavingThrowResult RollSave(
+        CombatantState target, int saveType, int modifier, CombatantState? opposing, byte? elementMask = null)
+    {
+        var previous = (State.CurrentCreature, State.ElementMask);
+        State.CurrentCreature = opposing;
+        State.ElementMask = elementMask ?? State.ElementMask;
+        var result = EffectSavingThrows.Resolve(
+            this, target, target.Character, (byte)saveType, unchecked((byte)modifier), session.RobeMoon);
+        (State.CurrentCreature, State.ElementMask) = previous;
+        return result;
     }
 
     private sealed class SpellScope(EffectState<CombatantState> state) : IDisposable

@@ -315,8 +315,12 @@ Done 2026-12-25 (C6, first part):
 - Left in C6: spell damage, effects and saves onto the shared engine (conditions 6, 9 and 20), the MG-1 spells, MG-5, MG-7 to MG-11, MG-13, MG-14 and the Immolate spell path.
 - Not checked by eye.
 
+Done 2026-12-25 (C6, third part):
+- In CoK fights, saving throws run condition 12 on the shared engine. Dragon breath saves now carry the element, so fire and cold resistance add to them. `SavingThrowService` is left for camp casts, yells and scripts.
+- Not checked by eye.
+
 Done 2026-12-25 (C6, second part):
 - In CoK fights, spell damage (conditions 6 and 20) and the effect check (condition 9) run on the shared effect engine. Fixed in the shared engine, so in DKK too: after Reflect Spell, the damage and the effect still went to the reflecting creature.
 - As in CoK's source now: magic resistance stops an effect that does no damage only while the last damage is 0 (`fxengine.pas:355`); Reflect Spell always rolls its d10.
-- `CombatIncomingDamageEffectService` is left for the monster breaths (MG-14), `CombatEffectApplicationConditionService` for camp casts. Spell saving throws still use `SavingThrowService`.
+- `CombatIncomingDamageEffectService` is left for the monster breaths (MG-14), `CombatEffectApplicationConditionService` for camp casts.
 - Not checked by eye.

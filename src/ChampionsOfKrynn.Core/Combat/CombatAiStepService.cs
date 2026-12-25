@@ -98,11 +98,7 @@ public sealed class CombatAiStepService
             !creature.Panicked &&
             // combatai.pas:350: curChar is this creature (combat.pas:204),
             // so effects 8/9/45/46 compare its own alignment.
-            !new SavingThrowService(random, session.RobeMoon).Roll(
-                creature.Character,
-                0,
-                0,
-                creature.Character).Saved)
+            !session.EffectsFor(random).RollSave(creature, 0, 0, creature).Saved)
         {
             return new(destination, direction, false, false);
         }

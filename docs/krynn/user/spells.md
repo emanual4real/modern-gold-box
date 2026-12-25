@@ -185,6 +185,14 @@ Clerics don't need it to read cleric scrolls.
 
 A Read Magic used from a scroll or item also works in combat.
 
+## Resist Fire and Resist Cold
+
+Cleric spells. While a creature is protected, it takes half damage from that
+element and saves against it at +3.
+
+The +3 now also applies to saves against fire and cold dragon breath (changed
+2026-12-25 to match the original game). Before, only the damage was halved.
+
 ## Fear
 
 Mage, level 4. Combat only. A cone from the caster toward the aimed square;

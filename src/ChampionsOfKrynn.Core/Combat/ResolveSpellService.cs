@@ -10,7 +10,6 @@ namespace ChampionsOfKrynn.Core.Combat;
 public sealed class ResolveSpellService
 {
     private readonly IRandom random;
-    private readonly SavingThrowService savingThrows;
     private readonly CombatSession session;
     private readonly Func<
         CombatantState,
@@ -27,7 +26,6 @@ public sealed class ResolveSpellService
         this.attackRoll = attackRoll;
         this.session = session ??
             throw new ArgumentNullException(nameof(session));
-        savingThrows = new(random);
     }
 
     public ResolveSpellResult Resolve(
@@ -74,12 +72,15 @@ public sealed class ResolveSpellService
                 continue;
             }
 
+            var engine = session.EffectsFor(random);
+            using var casting = engine.Casting(
+                caster,
+                definition,
+                activeElementMask,
+                usedItem,
+                multiTarget ?? targets.Count > 1);
             var saved = definition.SaveEffect != 0 &&
-                savingThrows.Roll(
-                    target.Character,
-                    definition.SaveType,
-                    opposingCharacter: caster.Character,
-                    element: ToDamageElement(activeElementMask)).Saved;
+                engine.RollSave(target, definition.SaveType, 0, caster).Saved;
             var attackHit = true;
             if (definition.RangeBase == 255)
             {
@@ -93,13 +94,6 @@ public sealed class ResolveSpellService
                 }
             }
 
-            var engine = session.EffectsFor(random);
-            using var casting = engine.Casting(
-                caster,
-                definition,
-                activeElementMask,
-                usedItem,
-                multiTarget ?? targets.Count > 1);
             if (diceCount != 0)
             {
                 engine.State.CurrentDiceCount = diceCount;
@@ -208,11 +202,4 @@ public sealed class ResolveSpellService
 
         return new(0, applications);
     }
-
-    private static DamageElement ToDamageElement(byte elementMask) =>
-        (elementMask & 0x02) != 0
-            ? DamageElement.Cold
-            : (elementMask & 0x01) != 0
-                ? DamageElement.Fire
-                : DamageElement.None;
 }

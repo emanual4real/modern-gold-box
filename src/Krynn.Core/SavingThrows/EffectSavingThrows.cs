@@ -22,6 +22,17 @@ public static class EffectSavingThrows
         byte saveType,
         byte modifier,
         IRobeMoonSource? moon)
+        where TCreature : CombatCreature, IEffectSubject =>
+        Resolve(engine, creature, who, saveType, modifier, moon).Saved;
+
+    /// <summary><see cref="Roll{TCreature}"/> with the natural roll and the total it was compared with.</summary>
+    public static SavingThrowResult Resolve<TCreature>(
+        EffectEngine<TCreature> engine,
+        TCreature creature,
+        ISavingThrower who,
+        byte saveType,
+        byte modifier,
+        IRobeMoonSource? moon)
         where TCreature : CombatCreature, IEffectSubject
     {
         ArgumentNullException.ThrowIfNull(engine);
@@ -43,6 +54,6 @@ public static class EffectSavingThrows
             return state.CurrentSaveRoll;
         });
         state.CurrentSaveResult = result.Saved;
-        return result.Saved;
+        return result;
     }
 }

@@ -14,7 +14,6 @@ namespace ChampionsOfKrynn.Core.Combat;
 public sealed class CombatSpellEffectDispatcher
 {
     private readonly CombatSpellCatalog catalog;
-    private readonly SavingThrowService savingThrows;
     private readonly IRandom random;
     private readonly DiceRoller dice;
     private readonly CombatAdjacencyEffectService adjacency;
@@ -54,7 +53,6 @@ public sealed class CombatSpellEffectDispatcher
         this.random = random ?? throw new ArgumentNullException(nameof(random));
         dice = new(random);
         adjacency = new(random);
-        savingThrows = new(random);
     }
 
     /// <summary>
@@ -591,12 +589,8 @@ public sealed class CombatSpellEffectDispatcher
         SavingThrowResult? save = null;
         if (profile.SaveType is { } saveType)
         {
-            save = savingThrows.Roll(
-                target.Character,
-                saveType,
-                opposingCharacter:
-                    session.GetCombatant(cast.Caster).Character,
-                element: profile.Element);
+            save = session.EffectsFor(random).RollSave(
+                target, saveType, 0, session.GetCombatant(cast.Caster), SaveElementMask(profile));
             if (save.Saved && profile.SaveNegates)
             {
                 return WithPresentationEvents(
@@ -904,7 +898,7 @@ public sealed class CombatSpellEffectDispatcher
                 session,
                 creature,
                 allowCloudEffect: true,
-                currentCharacter: caster.Character,
+                currentCharacter: caster,
                 currentSpell: cast.Spell,
                 usingItem: IsItemCast(cast)))
             .ToArray();
@@ -2389,7 +2383,7 @@ public sealed class CombatSpellEffectDispatcher
         sbyte saveModifier) =>
         CombatPoisonTarget.Apply(
             session,
-            savingThrows,
+            random,
             attacker,
             target,
             saveModifier);
@@ -2703,13 +2697,8 @@ public sealed class CombatSpellEffectDispatcher
             SavingThrowResult? save = null;
             if (profile.SaveType is { } saveType)
             {
-                save = savingThrows.Roll(
-                    target.Character,
-                    saveType,
-                    opposingCharacter:
-                        session.GetCombatant(
-                            cast.Caster).Character,
-                    element: profile.Element);
+                save = session.EffectsFor(random).RollSave(
+                    target, saveType, 0, session.GetCombatant(cast.Caster), SaveElementMask(profile));
             }
             return DispatchDamage(
                 session,
@@ -3012,6 +3001,17 @@ public sealed class CombatSpellEffectDispatcher
                 ]
                 : null);
     }
+
+    // The elementMask a handler sets before the save, where the profile gives only its element.
+    private static byte SaveElementMask(CombatSpellProfile profile) =>
+        profile.ElementMask != 0
+            ? profile.ElementMask
+            : (byte)(profile.Element switch
+            {
+                DamageElement.Fire => 0x01,
+                DamageElement.Cold => 0x02,
+                _ => 0,
+            });
 
     private CombatSpellEffectResult DispatchDamage(
         CombatSession session,

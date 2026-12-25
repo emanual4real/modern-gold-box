@@ -4,6 +4,8 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 
+using ModernGoldBox.Core;
+
 namespace ChampionsOfKrynn.Core.Combat;
 
 /// <summary>
@@ -41,7 +43,7 @@ internal static class CombatPoisonTarget
     /// </remarks>
     internal static bool Apply(
         CombatSession session,
-        SavingThrowService savingThrows,
+        IRandom random,
         CombatantState attacker,
         CombatantState target,
         sbyte saveModifier)
@@ -64,11 +66,7 @@ internal static class CombatPoisonTarget
 
         // effhndlr.pas:1424: RollSavingThrow(other, 0, saveMod). curChar,
         // the attacker, is the opposing creature.
-        if (savingThrows.Roll(
-                target.Character,
-                0,
-                modifier,
-                attacker.Character).Saved)
+        if (session.EffectsFor(random).RollSave(target, 0, modifier, attacker).Saved)
         {
             return false;
         }

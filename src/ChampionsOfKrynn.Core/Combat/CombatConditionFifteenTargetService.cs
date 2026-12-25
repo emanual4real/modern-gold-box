@@ -10,12 +10,13 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 public sealed class CombatConditionFifteenTargetService
 {
-    private readonly SavingThrowService savingThrows;
+
+    private readonly IRandom random;
 
     public CombatConditionFifteenTargetService(IRandom random)
     {
+        this.random = random;
         ArgumentNullException.ThrowIfNull(random);
-        savingThrows = new(random);
     }
 
     public IReadOnlyList<CharacterId> ApplyEvilStench(
@@ -46,11 +47,7 @@ public sealed class CombatConditionFifteenTargetService
         {
             if (target.Character.HasEffect(
                     KnownEffectIds.AttackPenaltyTwo) ||
-                savingThrows.Roll(
-                    target.Character,
-                    4,
-                    0,
-                    emitter.Character).Saved)
+                session.EffectsFor(random).RollSave(target, 4, 0, emitter).Saved)
             {
                 continue;
             }

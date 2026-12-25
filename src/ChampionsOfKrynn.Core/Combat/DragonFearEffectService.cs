@@ -7,13 +7,14 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 public sealed class DragonFearEffectService
 {
-    private readonly SavingThrowService savingThrows;
     private readonly CombatAddEffectWithMessageService effectAdder;
+
+    private readonly IRandom random;
 
     public DragonFearEffectService(IRandom random)
     {
+        this.random = random;
         ArgumentNullException.ThrowIfNull(random);
-        savingThrows = new(random);
         effectAdder = new(random);
     }
 
@@ -62,11 +63,7 @@ public sealed class DragonFearEffectService
         {
             if (target.Character.HasEffect(
                     KnownEffectIds.GenericNoOpNinetyTwo) ||
-                savingThrows.Roll(
-                    target.Character,
-                    4,
-                    0,
-                    dragon.Character).Saved)
+                session.EffectsFor(random).RollSave(target, 4, 0, dragon).Saved)
             {
                 continue;
             }

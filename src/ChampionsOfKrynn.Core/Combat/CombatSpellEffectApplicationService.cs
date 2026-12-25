@@ -18,7 +18,6 @@ namespace ChampionsOfKrynn.Core.Combat;
 public sealed class CombatSpellEffectApplicationService
 {
     private readonly IRandom random;
-    private readonly SavingThrowService savingThrows;
     private readonly CombatSession session;
 
     /// <param name="random">The shared random source.</param>
@@ -31,7 +30,6 @@ public sealed class CombatSpellEffectApplicationService
         CombatSession session)
     {
         this.random = random ?? throw new ArgumentNullException(nameof(random));
-        savingThrows = new(random);
         this.session = session ??
             throw new ArgumentNullException(nameof(session));
     }
@@ -86,11 +84,7 @@ public sealed class CombatSpellEffectApplicationService
                 spell.ChampionsNumber is 79 or 81 &&
                 index == targets.Count - 1;
             var saved = forcedSave ||
-                savingThrows.Roll(
-                    target.Character,
-                    definition.SaveType,
-                    saveModifier,
-                    caster.Character).Saved;
+                session.EffectsFor(random).RollSave(target, definition.SaveType, saveModifier, caster).Saved;
             // magic.pas:1160-1162: the target's race, before any
             // reflection in AddEffectWithMessage.
             if (target.Character.Identity.Race == Race.Monster &&
@@ -167,11 +161,7 @@ public sealed class CombatSpellEffectApplicationService
             var target = RequireTarget(picked);
             // magic.pas:2123: RollSavingThrow(tgt, 4, 0). SpellConfusion
             // names save type 4 itself; spellTbl[82] has the same type.
-            var saved = savingThrows.Roll(
-                target.Character,
-                definition.SaveType,
-                0,
-                caster.Character).Saved;
+            var saved = session.EffectsFor(random).RollSave(target, definition.SaveType, 0, caster).Saved;
             // magic.pas:2124: CalcSpellDuration is an argument, so it is
             // drawn before condition 9.
             var duration = MagicSpellRules.CalculateSpellDuration(
@@ -237,11 +227,7 @@ public sealed class CombatSpellEffectApplicationService
         {
             var target = RequireTarget(picked);
             // magic.pas:2159: RollSavingThrow(tgt, 4, 0).
-            var saved = savingThrows.Roll(
-                target.Character,
-                definition.SaveType,
-                0,
-                caster.Character).Saved;
+            var saved = session.EffectsFor(random).RollSave(target, definition.SaveType, 0, caster).Saved;
             if (saved)
             {
                 // magic.pas:2167: PrintCreatureMessage(tgt, 'is
@@ -345,11 +331,7 @@ public sealed class CombatSpellEffectApplicationService
             usedItem: usedItem,
             moon: session.RobeMoon));
         // magic.pas:2211: RollSavingThrow(tgt, 4, 0).
-        var saved = savingThrows.Roll(
-            target.Character,
-            definition.SaveType,
-            0,
-            caster.Character).Saved;
+        var saved = session.EffectsFor(random).RollSave(target, definition.SaveType, 0, caster).Saved;
         // magic.pas:2212 names effect 27 itself, the spellTbl[86] effect;
         // line 2216 names C_Effect.SLOWED (42, c_effect.pas:16).
         var effect = saved

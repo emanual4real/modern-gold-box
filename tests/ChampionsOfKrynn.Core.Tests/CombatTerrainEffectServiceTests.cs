@@ -458,6 +458,7 @@ public sealed class CombatTerrainEffectServiceTests
                 CharacterClass.Fighter, 0, currentAlignment),
             new(),
             new());
+        var currentCombatant = new CombatantState(current, CombatSide.Enemy, new(8, 8), false);
 
         var result = new CombatTerrainEffectService(
             new SequenceRandom(10, 3))
@@ -465,7 +466,7 @@ public sealed class CombatTerrainEffectServiceTests
                 session,
                 combatant,
                 allowCloudEffect: true,
-                currentCharacter: current);
+                currentCharacter: currentCombatant);
 
         Assert.Equal(saved, result.SavingThrow!.Saved);
     }

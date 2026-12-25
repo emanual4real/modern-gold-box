@@ -9,14 +9,12 @@ namespace ChampionsOfKrynn.Core.Combat;
 public sealed class CombatTerrainEffectService
 {
     private readonly IRandom random;
-    private readonly SavingThrowService savingThrows;
     private readonly CombatAddEffectWithMessageService effectAdder;
 
     public CombatTerrainEffectService(IRandom random)
     {
         this.random = random ??
             throw new ArgumentNullException(nameof(random));
-        savingThrows = new(random);
         effectAdder = new(random);
     }
 
@@ -41,7 +39,7 @@ public sealed class CombatTerrainEffectService
         CombatSession session,
         CombatantState combatant,
         bool allowCloudEffect,
-        Character? currentCharacter = null,
+        CombatantState? currentCharacter = null,
         SpellId? currentSpell = null,
         bool usingItem = false)
     {
@@ -97,8 +95,8 @@ public sealed class CombatTerrainEffectService
             // 8/9/45/46: the mover (combat.pas:490, combatai.pas:456) or
             // the cloud's caster (magic.pas:1512). The round-start call
             // (combat.pas:380) passes b = 0 and never reaches this save.
-            savingThrow = savingThrows.Roll(
-                combatant.Character,
+            savingThrow = session.EffectsFor(random).RollSave(
+                combatant,
                 0,
                 0,
                 currentCharacter);

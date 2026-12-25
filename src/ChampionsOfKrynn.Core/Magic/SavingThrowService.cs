@@ -5,6 +5,9 @@ using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Magic;
 
+/// <summary>
+/// RollSavingThrow for camp casts, yells and scripts. In a fight the effect engine rolls it (ChampionsEffectEngine.RollSave).
+/// </summary>
 public sealed class SavingThrowService
 {
     private readonly IRandom random;

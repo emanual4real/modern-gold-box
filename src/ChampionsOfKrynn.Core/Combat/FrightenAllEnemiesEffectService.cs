@@ -6,13 +6,14 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 public sealed class FrightenAllEnemiesEffectService
 {
-    private readonly SavingThrowService savingThrows;
     private readonly CombatAddEffectWithMessageService effectAdder;
+
+    private readonly IRandom random;
 
     public FrightenAllEnemiesEffectService(IRandom random)
     {
+        this.random = random;
         ArgumentNullException.ThrowIfNull(random);
-        savingThrows = new(random);
         effectAdder = new(random);
     }
 
@@ -83,11 +84,7 @@ public sealed class FrightenAllEnemiesEffectService
 
                 affected.Add(target.Character.Identity.Id);
             }
-            else if (!savingThrows.Roll(
-                    target.Character,
-                    4,
-                    0,
-                    emitter.Character).Saved)
+            else if (!session.EffectsFor(random).RollSave(target, 4, 0, emitter).Saved)
             {
                 // effhndlr.pas:1860: AddEffectWithMessage(target, 119, 0,
                 // 255, 1, 1, 0, 'is afraid').
