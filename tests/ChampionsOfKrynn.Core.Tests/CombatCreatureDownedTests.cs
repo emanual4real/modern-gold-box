@@ -48,7 +48,8 @@ public sealed class CombatCreatureDownedTests
         Assert.Equal(0, creature.Initiative);
         Assert.Equal(0, creature.Movement);
         Assert.False(creature.Guarding);
-        Assert.Null(creature.QueuedSpell);
+        // Decision CM-6 (user, 2026-12-24): as in DKK, the queued spell is kept.
+        Assert.Equal(new SpellId(SpellKind.MagicMissile), creature.QueuedSpell);
         Assert.Empty(session.TakeEvents());
     }
 

@@ -188,3 +188,13 @@ Done 2026-12-24 (step 2b): the rest of CoK's per-fight state shares the base sto
 CoK-only fields stay on `CombatantState`, which acts as CoK's extension of the shared creature: `IsPartyMember`, `InitiativeModifier`, the half attack rates and weapon profile, `SilenceBlocked`, `UndeadLevel`, the armor class calculations, `StatsRecalculation` and the event sink. Next: `ICombatPolicy`, then C1.
 
 Done 2026-12-25 (step 3, `ICombatPolicy`; C0 complete): `ModernGoldBox.Core.Combat.ICombatPolicy` gives the shared rules each game's terrain table and its special terrain numbers (`CombatSpecialTerrains`: stinking cloud, corpse, and acid pool or cloudkill where the game has one, decision CM-4). `CombatTerrain` (the four-byte terrain record, identical in both Pascal sources) moved from DKK into Core; CoK's `CombatTerrainDefinition` is replaced by it (its `TileId` is DKK's `Code`). `ChampionsCombatPolicy` (65 entries; acid pool 29, stinking cloud 30, corpse 31) and `DeathKnightsCombatPolicy` (69 entries; cloudkill 28, stinking cloud 29, corpse 31) are registered by `ChampionsGameModule` and `DeathKnightsGameModule`. There is no Core default: no terrain table fits every game. Tests: `ChampionsCombatPolicyTests` and `DeathKnightsCombatPolicyTests` (3 each). Turn undead columns and race age limits join the policy with the slices that move those rules. Next: C1 (geometry, pathing, terrain probe).
+
+## C1 progress
+
+Done 2026-12-25 (C1a, the terrain probe):
+- `CombatTerrainProbe` and `ICombatCellReader` in `ModernGoldBox.Core.Combat` are shared; both games call them.
+- CoK now follows CM-3, CM-4 and CM-6; see "Implemented" in `compare/cbtmap.md`.
+- Tests: four CoK probe cases and three downed-creature assertions follow the decided rule. Six new Core tests cover the shared probe.
+- Deferred: CM-5 moves to the cloud work, and CM-1, CM-2 and CM-7 to C10.
+
+Next (C1b): check that both games use the shared pathing and line walking, then share the arena grid.

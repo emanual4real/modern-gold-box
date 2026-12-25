@@ -148,10 +148,11 @@ public sealed class CombatProbeDirectionTests
         Assert.Equal(cost, probe.MovementCost);
     }
 
-    // Line 499: once terrain 0 is seen, later tiles skip the case
-    // statement, so an acid pool after an off-arena tile is not flagged.
+    // Decision CM-3 (user, 2026-12-24): DKK's rule (DKK cbtmap.pas:524-525)
+    // reads the cloud flags on every on-arena tile, so an acid pool after an
+    // off-arena tile is flagged. (CoK's line 499 skipped it.)
     [Fact]
-    public void TilesAfterLeavingArenaSetNoFlags()
+    public void TilesAfterLeavingArenaStillSetFlags()
     {
         var arena = new CombatArenaState(23);
         arena.SetTerrainId(new(0, 10), 29);
@@ -161,12 +162,15 @@ public sealed class CombatProbeDirectionTests
         var probe = session.ProbeDirection(prober, 6);
 
         Assert.True(probe.LeavesArena);
-        Assert.False(probe.AcidPool);
+        Assert.True(probe.AcidPool);
     }
 
     // cbtmap.pas:484 and 503-508: terrainIndex starts at 23 and takes the
-    // ID of each non-cloud, non-pool tile whose cost is at least the
-    // highest so far, so at equal cost the later tile wins. Tile order is
+    // ID of each tile whose cost is at least the highest so far, so at equal
+    // cost the later tile wins. Decision CM-3 (user, 2026-12-24): as in DKK
+    // (cbtmap.pas:526-531), cloud and pool tiles (29 and 30, cost 1) compete
+    // too; CoK's source left them out, giving 23 for 30-30 and 29-29 and 5
+    // for 5-29. Tile order is
     // gdconsts.pas:558 iconDelta[3]: (0,0) then (1,0). terrainInfo costs:
     // 5, 9, 23, 31 cost 1; 26 costs 2; 1 is impassable (255).
     [Theory]
@@ -180,10 +184,10 @@ public sealed class CombatProbeDirectionTests
     [InlineData(23, 31, 31)]
     [InlineData(5, 9, 9)]
     [InlineData(9, 5, 5)]
-    [InlineData(30, 30, 23)]
-    [InlineData(29, 29, 23)]
+    [InlineData(30, 30, 30)]
+    [InlineData(29, 29, 29)]
     [InlineData(30, 26, 26)]
-    [InlineData(5, 29, 5)]
+    [InlineData(5, 29, 29)]
     public void ReportsTheCostliestShiftedTerrainId(
         byte firstTerrain,
         byte secondTerrain,

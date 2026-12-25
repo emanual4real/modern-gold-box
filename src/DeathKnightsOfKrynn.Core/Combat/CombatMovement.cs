@@ -15,74 +15,39 @@ public sealed class CombatMovement(CombatArena arena, IReadOnlyList<RoundCreatur
     private static readonly sbyte[] DirectionX = [0, 1, 1, 1, 0, -1, -1, -1, 0];
     private static readonly sbyte[] DirectionY = [-1, -1, 0, 1, 1, 1, 0, -1, 0];
 
-    // c_terr: the cloud terrains the probe reports (cbtmap.pas:524-525).
-    private const byte CloudkillTerrain = 28;
-    private const byte StinkingCloudTerrain = 29;
-
-    // cbtmap.pas:508: the terrain a probe starts from, an ordinary floor.
-    private const byte StartTerrain = 23;
+    private static readonly DeathKnightsCombatPolicy Policy = new();
 
     /// <summary>
     /// cbtmap.pas:ProbeDirection: each cell of the creature's icon shifted one step in <paramref name="direction"/> (0..7,
-    /// or 8 for its own cells). Reports the last other creature standing on those cells (its slot, from 1), the terrain with
-    /// the highest movement cost (0 when a cell is off the arena), and whether a cell holds a stinking cloud or a cloudkill.
+    /// or 8 for its own cells), through the shared <see cref="CombatTerrainProbe"/>. Reports the last other creature standing
+    /// on those cells (its slot, from 1), the terrain with the highest movement cost (0 when a cell is off the arena), and
+    /// whether a cell holds a stinking cloud or a cloudkill.
     /// </summary>
-    // Unlike CoK, DKK keeps testing the cloud flags on the cells after an off-arena one (docs/krynn/dkk/compare/cbtmap.md).
+    // DKK keeps testing the cloud flags on the cells after an off-arena one (docs/krynn/dkk/compare/cbtmap.md); the shared
+    // probe is DKK's rule.
     public AiProbe Probe(RoundCreature creature, int direction)
     {
         ArgumentNullException.ThrowIfNull(creature);
-        ArgumentOutOfRangeException.ThrowIfNegative(direction);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(direction, 8);
-        byte occupant = 0;
-        byte terrain = StartTerrain;
-        byte best = 1;
-        var stinking = false;
-        var cloudkill = false;
-        var slot = SlotOf(creature);
-        foreach (var tile in GridIconFootprint.GetTiles(new GridPoint(creature.X, creature.Y), creature.IconSize))
-        {
-            var x = tile.X + DirectionX[direction];
-            var y = tile.Y + DirectionY[direction];
-            // cbtmap.pas:GetArenaContents: off the arena there is no creature and terrain 0.
-            byte found = 0;
-            byte cell = 0;
-            if (x is >= 0 and < CombatArena.Width && y is >= 0 and < CombatArena.Height)
-            {
-                cell = arena.TerrainId(x, y);
-                found = CreatureAt(x, y);
-            }
+        var probe = CombatTerrainProbe.Probe(
+            creature,
+            GridIconFootprint.GetTiles(new GridPoint(creature.X, creature.Y), creature.IconSize),
+            direction,
+            new CellReader(this, arena, creatures),
+            Policy);
+        var occupant = probe.Occupant is RoundCreature found ? SlotOf(found) : (byte)0;
+        return new AiProbe(occupant, probe.TerrainId ?? 0, probe.StinkingCloud, probe.Cloudkill);
+    }
 
-            if (found == slot)
-            {
-                found = 0;
-            }
+    private sealed class CellReader(CombatMovement movement, CombatArena arena, IReadOnlyList<RoundCreature> creatures) : ICombatCellReader
+    {
+        public CombatCreature? OccupantAt(int x, int y) =>
+            movement.CreatureAt(x, y) is var slot and > 0 ? creatures[slot - 1] : null;
 
-            if (found > 0)
-            {
-                occupant = found;
-            }
+        // cbtmap.pas:GetArenaContents: off the arena there is no creature and terrain 0.
+        public byte? TerrainIdAt(int x, int y) =>
+            x is >= 0 and < CombatArena.Width && y is >= 0 and < CombatArena.Height ? arena.TerrainId(x, y) : (byte)0;
 
-            if (cell == StinkingCloudTerrain)
-            {
-                stinking = true;
-            }
-            else if (cell == CloudkillTerrain)
-            {
-                cloudkill = true;
-            }
-
-            if (cell == 0 || terrain == 0)
-            {
-                terrain = 0;
-            }
-            else if (CombatTerrainTable.Get(cell).MovementCost >= best)
-            {
-                best = CombatTerrainTable.Get(cell).MovementCost;
-                terrain = cell;
-            }
-        }
-
-        return new AiProbe(occupant, terrain, stinking, cloudkill);
+        public int MovementCostAt(int x, int y) => CombatTerrainTable.Get(arena.TerrainId(x, y)).MovementCost;
     }
 
     /// <summary>

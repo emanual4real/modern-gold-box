@@ -367,6 +367,12 @@ public sealed class CombatSession
             creature.Position,
             direction);
 
+    // DECIDED (user, 2026-12-24, CM-3 and CM-4): cbtmap.pas:468-514 (CoK) leaves stinking cloud and acid pool cells out of
+    // the costliest terrain (lines 501-508), so a footprint entirely on them reports terrain 23, and stops reading the cloud
+    // flags once a cell is off the arena (lines 499-500). The port runs DKK's rule (DKK cbtmap.pas:495-534) through the shared
+    // CombatTerrainProbe: cloud cells (cost 1 in CoK's table, entries 29 and 30) also compete for the terrain, and the flags
+    // are read on every on-arena cell. Movement costs do not change; the terrain a revival writes under a creature on a cloud
+    // does (CM-5).
     internal CombatProbeResult ProbeDirection(
         CombatCreatureGrid grid,
         CombatantState creature,
@@ -375,65 +381,44 @@ public sealed class CombatSession
     {
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(creature);
-        ArgumentOutOfRangeException.ThrowIfNegative(direction);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(direction, 8);
-        CombatantState? occupant = null;
-        var leavesArena = false;
-        // Lines 483-485: terrain 23 and a highest cost of 1 to start.
-        int highestCost = 1;
-        int terrainCost = SourceCombatTerrainCatalog
-            .Get(DefaultTerrainId)
-            .MovementCost;
-        byte? terrainId = DefaultTerrainId;
-        var stinkingCloud = false;
-        var acidPool = false;
-        foreach (var tile in CombatCreatureGrid.GetFootprint(
-                     creature,
-                     origin))
-        {
-            var x = tile.X + DirectionDeltaX[direction];
-            var y = tile.Y + DirectionDeltaY[direction];
-            var found = grid.GetOccupant(x, y);
-            if (found is not null && !ReferenceEquals(found, creature))
-            {
-                occupant = found;
-            }
-            // Lines 499-500: off the arena (terrain 0) sticks once seen,
-            // and later tiles report no cloud or pool.
-            if (leavesArena || !CombatCreatureGrid.IsOnArena(x, y))
-            {
-                leavesArena = true;
-                continue;
-            }
-            var position = new CombatPosition(x, y);
-            switch (terrain.GetTerrain(position))
-            {
-                case CombatTerrainKind.StinkingCloud:
-                    stinkingCloud = true;
-                    break;
-                case CombatTerrainKind.AcidPool:
-                    acidPool = true;
-                    break;
-                default:
-                    var cost = GetTerrainMovementCost(position);
-                    if (cost >= highestCost)
-                    {
-                        highestCost = cost;
-                        terrainCost = cost;
-                        terrainId = GetArenaTerrainId(x, y);
-                    }
-                    break;
-            }
-        }
+        var probe = CombatTerrainProbe.Probe(
+            creature,
+            CombatCreatureGrid.GetFootprint(creature, origin),
+            direction,
+            new ProbeCellReader(this, grid),
+            Policy);
+        var leavesArena = probe.LeavesArena;
         return new(
-            occupant,
+            probe.Occupant as CombatantState,
             leavesArena,
-            leavesArena || terrainCost == ImpassableMovementCost
+            leavesArena || probe.MovementCost == ImpassableMovementCost
                 ? null
-                : terrainCost,
-            stinkingCloud,
-            acidPool,
-            leavesArena ? (byte)0 : terrainId);
+                : probe.MovementCost,
+            probe.StinkingCloud,
+            probe.AcidPool,
+            probe.TerrainId);
+    }
+
+    private static readonly ChampionsCombatPolicy Policy = new();
+
+    private sealed class ProbeCellReader(CombatSession session, CombatCreatureGrid grid) : ICombatCellReader
+    {
+        public CombatCreature? OccupantAt(int x, int y) => grid.GetOccupant(x, y);
+
+        public byte? TerrainIdAt(int x, int y) => session.GetArenaTerrainId(x, y);
+
+        // A cloud or pool cell holds its own terrain (c_terr.pas:8-10), whose table cost is 1; any other cell costs what the
+        // arena map gives (a corpse, terrain 31).
+        public int MovementCostAt(int x, int y)
+        {
+            var position = new CombatPosition(x, y);
+            return session.terrain.GetTerrain(position) switch
+            {
+                CombatTerrainKind.StinkingCloud => SourceCombatTerrainCatalog.Get(StinkingCloudTerrainId).MovementCost,
+                CombatTerrainKind.AcidPool => SourceCombatTerrainCatalog.Get(AcidPoolTerrainId).MovementCost,
+                _ => session.GetTerrainMovementCost(position),
+            };
+        }
     }
 
     /// <summary>
@@ -2727,7 +2712,7 @@ public sealed class CombatSession
     /// pause are presentation), records a party member's body and marks its
     /// cell as a corpse unless a stinking cloud covers it (lines 556-563),
     /// takes the icon off the arena (lines 565-567) and clears initiative,
-    /// movement, the queued spell and guarding (lines 569-572).
+    /// movement and guarding (lines 569-572; the queued spell is kept, CM-6).
     /// </summary>
     /// <remarks>
     /// SOURCE DEFECT: lines 533-536 mean to leave at once when the creature
@@ -2753,8 +2738,10 @@ public sealed class CombatSession
         iconRemoved.Add(combatant.Character.Identity.Id);
         combatant.Initiative = 0;
         combatant.Movement = 0;
-        combatant.QueuedSpell = null;
-        combatant.QueuedSpellSource = null;
+        // DECIDED (user, 2026-12-24, CM-6): cbtmap.pas:571 (CoK) also clears the queued spell (spellCast := 0); DKK's
+        // CreatureDowned (cbtmap.pas:536-592, DKK) does not, and clears it only when the spell is cast or the creature's
+        // turn begins (combat.pas:285, cbtacts.pas:278, DKK). The port follows DKK: a creature downed while waiting on a
+        // slow spell keeps it queued.
         combatant.Guarding = false;
     }
 

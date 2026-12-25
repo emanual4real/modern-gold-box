@@ -177,7 +177,8 @@ public sealed class CombatSessionTests
         Assert.Equal(0, combatant.Initiative);
         Assert.Equal(0, combatant.Movement);
         Assert.False(combatant.Guarding);
-        Assert.Null(combatant.QueuedSpell);
+        // Decision CM-6 (user, 2026-12-24): as in DKK, the queued spell is kept.
+        Assert.Equal(new SpellId(SpellKind.MagicMissile), combatant.QueuedSpell);
     }
 
     [Fact]
