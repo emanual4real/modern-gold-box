@@ -67,8 +67,10 @@ internal sealed class ChampionsEffectHost(CombatSession session, IRandom random,
     public void ShowImmolation(CombatantState creature) =>
         session.RecordEvent(new CombatFireBurstEvent(creature.Character.Identity.Id));
 
+    // SOURCE DEFECT (C# requirement): with no spell being cast, effhndlr.pas:1582-1583 reads spellTbl[0], outside spellTbl[1..107]
+    // (gdconsts.pas:605). C# requires a defined value, so CoK reads a zeroed record: area 0, so a d10 of 1 still reflects.
     public EffectSpellInfo? Spell(byte spell) =>
-        Definition(spell) is { } row ? new(row.Level, checked((byte)row.Area)) : null;
+        spell == 0 ? new(0, 0) : Definition(spell) is { } row ? new(row.Level, checked((byte)row.Area)) : null;
 
     public bool HasSpiritualHammer(CombatantState creature) => SpiritualHammerService.FindItem(creature.Character) is not null;
 

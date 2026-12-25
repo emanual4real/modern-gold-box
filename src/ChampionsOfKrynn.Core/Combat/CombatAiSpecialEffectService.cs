@@ -255,7 +255,7 @@ public sealed class CombatAiSpecialEffectService
             damage += random.Next(1, 6);
         }
 
-        new ResolveSpellService(random, session: session).Resolve(
+        new ResolveSpellService(random, session).Resolve(
             creature,
             spell.Id,
             targets,

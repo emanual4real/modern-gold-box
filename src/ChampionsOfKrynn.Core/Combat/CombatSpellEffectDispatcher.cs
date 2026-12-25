@@ -530,14 +530,14 @@ public sealed class CombatSpellEffectDispatcher
                 : null;
             var applications = new ResolveSpellService(
                 random,
+                session,
                 attackRoll is null
                     ? null
                     : (_, defender) =>
                         attackRoll.RollSpellHit(
                             session,
                             session.GetCombatant(cast.Caster),
-                            defender),
-                session)
+                            defender))
                 .Resolve(
                     session.GetCombatant(cast.Caster),
                     cast.Spell,
@@ -622,11 +622,11 @@ public sealed class CombatSpellEffectDispatcher
             var attack = new CombatAttackCommand(random, session.RobeMoon);
             var applications = new ResolveSpellService(
                 random,
+                session,
                 (_, defender) => attack.RollSpellHit(
                     session,
                     session.GetCombatant(cast.Caster),
-                    defender),
-                session)
+                    defender))
                 .Resolve(
                     session.GetCombatant(cast.Caster),
                     cast.Spell,
@@ -1167,7 +1167,7 @@ public sealed class CombatSpellEffectDispatcher
 
         // Line 1787. ResolveSpell exits only when spellTargetCount is 0
         // (magic.pas:850); dropped entries are skipped (line 854).
-        var resolved = new ResolveSpellService(random, session: session)
+        var resolved = new ResolveSpellService(random, session)
             .Resolve(
                 caster,
                 cast.Spell,
@@ -1453,7 +1453,6 @@ public sealed class CombatSpellEffectDispatcher
             session,
             caster,
             spell,
-            casterLevel,
             aimed.X,
             aimed.Y,
             damage,
@@ -1466,7 +1465,6 @@ public sealed class CombatSpellEffectDispatcher
             session,
             caster,
             spell,
-            casterLevel,
             first.Reflected ? caster.Position : aimed,
             boltLength,
             pathDamage,
@@ -1525,14 +1523,14 @@ public sealed class CombatSpellEffectDispatcher
             : null;
         var resolver = new ResolveSpellService(
             random,
+            session,
             attackRoll is null
                 ? null
                 : (_, defender) =>
                     attackRoll.RollSpellHit(
                         session,
                         caster,
-                        defender),
-            session);
+                        defender));
         // cbtacts.pas:1209 sets multiTarget for an area of 8-14 (and
         // magic.pas:1331 SpellSleep sets it again); area 5 picks leave it
         // 0 (line 1128). EffMirrorImage (effhndlr.pas:1005-1013) does not
@@ -1653,7 +1651,7 @@ public sealed class CombatSpellEffectDispatcher
             caster.Character,
             profile,
             casterLevel);
-        var applications = new ResolveSpellService(random, session: session)
+        var applications = new ResolveSpellService(random, session)
             .Resolve(
                 caster,
                 cast.Spell,
@@ -1882,7 +1880,7 @@ public sealed class CombatSpellEffectDispatcher
         var caster = session.GetCombatant(cast.Caster);
         // eff GetCasterLevel(currentSpell): ResolveSpell's eff 0 gives the
         // same value (magic.pas:852-853).
-        var resolved = new ResolveSpellService(random, session: session)
+        var resolved = new ResolveSpellService(random, session)
             .Resolve(
                 caster,
                 cast.Spell,
@@ -1963,7 +1961,7 @@ public sealed class CombatSpellEffectDispatcher
         // Line 1385: ResolveSpell(currentSpell, 255, True, 0, 0,
         // 'is affected'): effect 22 for CalcSpellDuration(26) = 3780 at
         // strength 255 through AddEffectWithMessage and its condition 9.
-        var application = new ResolveSpellService(random, session: session)
+        var application = new ResolveSpellService(random, session)
             .Resolve(
                 session.GetCombatant(cast.Caster),
                 cast.Spell,
@@ -2325,7 +2323,7 @@ public sealed class CombatSpellEffectDispatcher
         var usedItem = IsItemCast(cast);
         var picks = cast.AreaTargets ?? [cast.Target];
         // magic.pas:2032: ResolveSpell(currentSpell, 0, False, 0, 8, '').
-        var resolved = new ResolveSpellService(random, session: session)
+        var resolved = new ResolveSpellService(random, session)
             .Resolve(
                 caster,
                 cast.Spell,
@@ -2361,24 +2359,15 @@ public sealed class CombatSpellEffectDispatcher
         // magic.pas:2034-2035: currentEffectId := 64, then condition 9 on
         // p. CheckSpellResistance reads GetCasterLevel(currentSpell)
         // (fxengine.pas:357); elementMask is 0 after ResolveSpell.
-        var condition = new CombatEffectApplicationConditionService(random)
-            .Apply(
-                target,
-                caster,
-                definition,
-                KnownEffectIds.PoisonAttack,
-                CasterLevelRules.Calculate(
-                    caster.Character,
-                    definition,
-                    usedItem: usedItem,
-            moon: session.RobeMoon),
-                DamageElement.None,
-                session);
+        var engine = session.EffectsFor(random);
+        bool accepted;
+        using (engine.Casting(caster, definition, 0, usedItem))
+        {
+            (_, accepted) = engine.OfferEffect(target, (byte)KnownEffectIds.PoisonAttack.Kind);
+        }
         // magic.pas:2036: the handler runs only when condition 9 left
         // currentEffectId at 64.
-        var poisoned = condition.PendingEffect ==
-            KnownEffectIds.PoisonAttack &&
-            PoisonTarget(session, caster, target, 0);
+        var poisoned = accepted && PoisonTarget(session, caster, target, 0);
         return new(
             cast,
             null,
@@ -2462,7 +2451,7 @@ public sealed class CombatSpellEffectDispatcher
             return new(cast, null, 0, 0, null, SideApplications: []);
         }
 
-        var resolved = new ResolveSpellService(random, session: session)
+        var resolved = new ResolveSpellService(random, session)
             .Resolve(
                 caster,
                 cast.Spell,
@@ -2537,7 +2526,7 @@ public sealed class CombatSpellEffectDispatcher
         // creature picked, whatever condition 9 did above. eff 0 gives
         // GetCasterLevel strength; damage 0 clears elementMask
         // (magic.pas:849).
-        var resolved = new ResolveSpellService(random, session: session)
+        var resolved = new ResolveSpellService(random, session)
             .Resolve(
                 caster,
                 cast.Spell,
@@ -3034,36 +3023,30 @@ public sealed class CombatSpellEffectDispatcher
         SpellDefinition spell,
         bool multiTarget = false)
     {
-        var incoming =
-            new CombatIncomingDamageEffectService(random).Apply(
-                target,
-                session.GetCombatant(cast.Caster),
-                spell,
-                rolled,
-                profile.DiceCount,
-                profile.ElementMask,
-                null,
-                CasterLevel(session.GetCombatant(cast.Caster).Character, spell, cast, session),
-                save is { Saved: true },
-                multiTarget: multiTarget,
-                session: session);
-        var damage = save is { Saved: true } ?
-            incoming.Damage / 2 :
-            incoming.Damage;
-        // fxengine.pas:974-1033 InflictNonWeaponDamage records the damage,
-        // lost-spell and down events.
-        var applied = CombatNonWeaponDamageService.Inflict(
-            session,
-            incoming.Target,
-            damage,
-            profile.ElementMask);
-        if (applied is null)
+        var engine = session.EffectsFor(random);
+        using var casting = engine.Casting(
+            session.GetCombatant(cast.Caster),
+            spell,
+            profile.ElementMask,
+            IsItemCast(cast),
+            multiTarget);
+        if (profile.DiceCount != 0)
+        {
+            engine.State.CurrentDiceCount = profile.DiceCount;
+        }
+        // fxengine.pas:974-1033 InflictNonWeaponDamage.
+        var (damaged, dealt) = engine.InflictNonWeaponDamage(
+            target,
+            checked((byte)rolled),
+            2,
+            save is { Saved: true });
+        if (dealt == 0)
         {
             // Port guard kept from before the events: a target left out of
             // play without damage is still resolved.
-            session.ResolveHitPointZeroEffects(incoming.Target);
+            session.ResolveHitPointZeroEffects(damaged);
         }
-        return new(cast, save, rolled, applied?.Applied ?? 0, null);
+        return new(cast, save, rolled, dealt, null);
     }
 
     private CombatSpellEffectResult DispatchEffect(
@@ -3082,21 +3065,20 @@ public sealed class CombatSpellEffectDispatcher
         var definition = KnownSpellDefinitions.Find(cast.Spell);
         if (definition is not null)
         {
-            var application =
-                new CombatEffectApplicationConditionService(random).Apply(
-                    target,
-                    caster,
-                    definition,
-                    effect,
-                    CasterLevel(caster.Character, definition, cast, session),
-                    profile.Element,
-                    session);
-            if (application.PendingEffect is null)
+            var engine = session.EffectsFor(random);
+            var elementMask = profile.Element switch
+            {
+                DamageElement.Fire => (byte)0x01,
+                DamageElement.Cold => (byte)0x02,
+                _ => (byte)0,
+            };
+            using var casting = engine.Casting(caster, definition, elementMask, IsItemCast(cast));
+            var (recipient, accepted) = engine.OfferEffect(target, (byte)effect.Kind);
+            if (!accepted)
             {
                 return new(cast, save, 0, 0, null);
             }
-            target = application.Target;
-            effect = application.PendingEffect.Value;
+            target = recipient;
         }
 
         if (effect == KnownEffectIds.Confusion)

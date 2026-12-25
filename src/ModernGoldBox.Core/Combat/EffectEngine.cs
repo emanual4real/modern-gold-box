@@ -93,9 +93,10 @@ public abstract class EffectEngine<TCreature>
         creature.Effects.FirstOrDefault(effect => effect.Id == effectId);
 
     /// <summary>fxengine.pas:TriggerEffectsWithCondition.</summary>
+    /// <returns>The creature the caller goes on with: <paramref name="creature"/>, or the one a handler put in its place.</returns>
     // SOURCE DEFECT: none; but a condition the table does not list (22 to 24, or anything above) fires nothing, as the case
     // statement's empty arms and missing else do.
-    public void Trigger(int condition, TCreature creature)
+    public TCreature Trigger(int condition, TCreature creature)
     {
         ArgumentNullException.ThrowIfNull(creature);
         if (condition is EffectCondition.DamageTaken or EffectCondition.EffectAdded)
@@ -118,6 +119,20 @@ public abstract class EffectEngine<TCreature>
                 }
             }
         }
+
+        return creature;
+    }
+
+    /// <summary>
+    /// The first half of fxengine.pas:AddEffectWithMessage (CoK 1041-1042, DKK 1070-1071): asks the creature's effects (condition 9)
+    /// whether it takes the effect.
+    /// </summary>
+    /// <returns>The creature the effect now acts on, which reflection changes, and whether the effect is still to be added.</returns>
+    public (TCreature Creature, bool Accepted) OfferEffect(TCreature creature, byte effectId)
+    {
+        State.CurrentEffectId = effectId;
+        creature = Trigger(EffectCondition.EffectAdded, creature);
+        return (creature, State.CurrentEffectId != 0);
     }
 
     /// <summary>
@@ -213,6 +228,8 @@ public abstract class EffectEngine<TCreature>
     /// </summary>
     // DECIDED (user, 2026-12-25, EH-10): both games use DKK's rule (311-329), which also resists magical damage alone. CoK's source
     // (347-370) resists only while an effect id is set, so a damage-only spell depended on the id an earlier effect had left.
+    // SOURCE DEFECT: an effect that is not magical damage is resisted only while currentDamage is 0 (CoK fxengine.pas:355, DKK 317).
+    // Nothing clears it before a spell, so after a hit that did damage, resistance does not stop such an effect.
     public void CheckSpellResistance(TCreature creature)
     {
         var resistance = creature.SpellResistance;
@@ -353,9 +370,8 @@ public abstract class EffectEngine<TCreature>
         bool saved,
         string message = "")
     {
-        State.CurrentEffectId = effectId;
-        Trigger(EffectCondition.EffectAdded, creature);
-        if (State.CurrentEffectId == 0 || (saved && saveNegates))
+        (creature, var accepted) = OfferEffect(creature, effectId);
+        if (!accepted || (saved && saveNegates))
         {
             Messages.CreatureMessage(creature, tables.Texts.Unaffected, true);
             return false;
@@ -388,14 +404,15 @@ public abstract class EffectEngine<TCreature>
     /// (reduction 2). A hit that takes hit points breaks a spell being cast; a creature that goes down has its hit point effects run
     /// and leaves the arena.
     /// </summary>
-    public void InflictNonWeaponDamage(TCreature creature, byte damage, byte reduction, bool saved)
+    /// <returns>The creature damaged, which reflection changes, and the hit points taken from it.</returns>
+    public (TCreature Creature, byte Dealt) InflictNonWeaponDamage(TCreature creature, byte damage, byte reduction, bool saved)
     {
         ArgumentNullException.ThrowIfNull(creature);
         State.CurrentDamage = damage;
-        Trigger(EffectCondition.DamageTaken, creature);
+        creature = Trigger(EffectCondition.DamageTaken, creature);
         if (!saved)
         {
-            Trigger(EffectCondition.DamageNotSaved, creature);
+            creature = Trigger(EffectCondition.DamageNotSaved, creature);
         }
         else if (reduction == 1)
         {
@@ -408,9 +425,10 @@ public abstract class EffectEngine<TCreature>
 
         if (State.CurrentDamage == 0 || !creature.InPlay)
         {
-            return;
+            return (creature, 0);
         }
 
+        var dealt = (byte)Math.Min(State.CurrentDamage, (int)creature.HitPoints);
         Messages.DamageTaken(
             creature,
             State.CurrentDamage,
@@ -431,7 +449,7 @@ public abstract class EffectEngine<TCreature>
         if (creature.InPlay)
         {
             Messages.ClearWindow();
-            return;
+            return (creature, dealt);
         }
 
         Messages.GoesDown(creature, DownMessage(creature));
@@ -439,7 +457,7 @@ public abstract class EffectEngine<TCreature>
         {
             Messages.Pause();
             Messages.ClearWindow();
-            return;
+            return (creature, dealt);
         }
 
         RemoveEffectsAtZeroHitPoints(creature);
@@ -454,6 +472,7 @@ public abstract class EffectEngine<TCreature>
         }
 
         Messages.ClearWindow();
+        return (creature, dealt);
     }
 
     // CoK 1014-1018, DKK 1041-1050.

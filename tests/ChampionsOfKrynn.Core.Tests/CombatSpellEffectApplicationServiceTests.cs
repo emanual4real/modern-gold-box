@@ -20,7 +20,7 @@ public sealed class CombatSpellEffectApplicationServiceTests
         var last = Combatant(3);
         last.Character.AddEffect(new(KnownEffectIds.Bless, 1, 9, 0));
 
-        var result = new CombatSpellEffectApplicationService(new FixedRandom(1))
+        var result = new CombatSpellEffectApplicationService(new FixedRandom(1), Session(caster, first, last))
             .Apply(
                 caster,
                 new(SpellKind.BlessCleric),
@@ -59,7 +59,7 @@ public sealed class CombatSpellEffectApplicationServiceTests
         target.Character.AddEffect(permanent);
         target.Character.AddEffect(timed);
 
-        new CombatSpellEffectApplicationService(new FixedRandom(1))
+        new CombatSpellEffectApplicationService(new FixedRandom(1), Session(caster, target))
             .Apply(caster, new(SpellKind.BlessCleric), [target], targetMessage: "is affected");
 
         Assert.Equal(
@@ -77,7 +77,8 @@ public sealed class CombatSpellEffectApplicationServiceTests
         var last = Combatant(3);
 
         var result = new CombatSpellEffectApplicationService(
-            new FixedRandom(1)).Apply(caster, new(SpellKind.FaerieFire), [first, last]);
+            new FixedRandom(1),
+            Session(caster, first, last)).Apply(caster, new(SpellKind.FaerieFire), [first, last]);
 
         Assert.True(result[0].Saved);
         Assert.False(result[0].Applied);
@@ -94,9 +95,12 @@ public sealed class CombatSpellEffectApplicationServiceTests
         // on spells 23 and 49.
         var monster = Combatant(2, Race.Monster);
 
+        var caster = Combatant(1, Race.Human, CombatSide.Player);
+
         var result = new CombatSpellEffectApplicationService(
-            new FixedRandom(1)).Apply(
-                Combatant(1, Race.Human, CombatSide.Player),
+            new FixedRandom(1),
+            Session(caster, monster)).Apply(
+                caster,
                 SpellId.FromChampions((byte)spellId),
                 [monster]);
 
@@ -104,6 +108,9 @@ public sealed class CombatSpellEffectApplicationServiceTests
         Assert.False(result[0].Applied);
         Assert.Empty(monster.Character.Effects);
     }
+
+    private static CombatSession Session(params CombatantState[] combatants) =>
+        new(combatants, new FixedRandom(1));
 
     private static CombatantState Combatant(
         int id,

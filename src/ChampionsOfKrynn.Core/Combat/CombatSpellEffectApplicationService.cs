@@ -19,20 +19,21 @@ public sealed class CombatSpellEffectApplicationService
 {
     private readonly IRandom random;
     private readonly SavingThrowService savingThrows;
-    private readonly CombatSession? session;
+    private readonly CombatSession session;
 
     /// <param name="random">The shared random source.</param>
     /// <param name="session">
-    /// When given, each target's bolt and message is recorded in the
-    /// session's ordered events, as ResolveSpellService does.
+    /// The fight: each target's bolt and message is recorded in its ordered
+    /// events, as ResolveSpellService does.
     /// </param>
     public CombatSpellEffectApplicationService(
         IRandom random,
-        CombatSession? session = null)
+        CombatSession session)
     {
         this.random = random ?? throw new ArgumentNullException(nameof(random));
         savingThrows = new(random);
-        this.session = session;
+        this.session = session ??
+            throw new ArgumentNullException(nameof(session));
     }
 
     public IReadOnlyList<CombatSpellEffectApplication> Apply(
@@ -52,7 +53,7 @@ public sealed class CombatSpellEffectApplicationService
         var strength = checked((byte)CasterLevelRules.Calculate(
             caster.Character,
             definition,
-            moon ?? session?.RobeMoon,
+            moon ?? session.RobeMoon,
             usedItem));
         // DECIDED (user, 2026-12-24, MG-6): DKK's strength for Charm
         // Monsters (magic.pas:1279-1281, DKK) adds the caster's side times
@@ -79,7 +80,7 @@ public sealed class CombatSpellEffectApplicationService
                     Origin: caster.Position,
                     Destination: target.Position);
                 presentationEvents.Add(bolt);
-                session?.RecordEvent(new CombatSpellPresentationEvent(bolt));
+                session.RecordEvent(new CombatSpellPresentationEvent(bolt));
             }
             var forcedSave =
                 spell.ChampionsNumber is 79 or 81 &&
@@ -108,7 +109,7 @@ public sealed class CombatSpellEffectApplicationService
                 definition,
                 random,
                 inCombat: true,
-                moon ?? session?.RobeMoon,
+                moon ?? session.RobeMoon,
                 usedItem);
             applications.Add(AddEffectWithMessage(
                 caster,
@@ -123,7 +124,7 @@ public sealed class CombatSpellEffectApplicationService
                 duration,
                 targetMessage,
                 callHandlerOnAdd,
-                presentationEvents));
+                presentationEvents, usedItem: usedItem));
         }
 
         return applications;
@@ -159,7 +160,7 @@ public sealed class CombatSpellEffectApplicationService
             caster.Character,
             definition,
             usedItem: usedItem,
-            moon: session?.RobeMoon));
+            moon: session.RobeMoon));
         var applications = new List<CombatSpellEffectApplication>();
         foreach (var picked in targets)
         {
@@ -194,7 +195,7 @@ public sealed class CombatSpellEffectApplicationService
                 targetMessage,
                 // fxengine.pas:637-655 AddEffect runs no handler.
                 callHandlerOnAdd: false,
-                []));
+                [], usedItem: usedItem));
         }
 
         return applications;
@@ -230,7 +231,7 @@ public sealed class CombatSpellEffectApplicationService
             caster.Character,
             definition,
             usedItem: usedItem,
-            moon: session?.RobeMoon));
+            moon: session.RobeMoon));
         var applications = new List<CombatSpellEffectApplication>();
         foreach (var picked in targets)
         {
@@ -252,7 +253,7 @@ public sealed class CombatSpellEffectApplicationService
                     spell,
                     target.Character.Identity.Id,
                     Text: $"{target.Character.Identity.Name} is unaffected");
-                session?.RecordEvent(new CombatCreatureMessageEvent(
+                session.RecordEvent(new CombatCreatureMessageEvent(
                     target.Character.Identity.Id,
                     "is unaffected",
                     Pause: true));
@@ -290,7 +291,7 @@ public sealed class CombatSpellEffectApplicationService
                 // fxengine.pas:637-655 AddEffect runs no handler.
                 callHandlerOnAdd: false,
                 [],
-                onRemove: 1);
+                onRemove: 1, usedItem: usedItem);
             target = application.Target;
             // DECIDED (user, 2026-12-24, MG-3): DKK's rule (magic.pas:2395-2401, DKK): the creature flees only when it has the effect. CoK
             // (magic.pas:2160-2166) sets the fear state even when condition 9 kept the effect off.
@@ -342,7 +343,7 @@ public sealed class CombatSpellEffectApplicationService
             caster.Character,
             definition,
             usedItem: usedItem,
-            moon: session?.RobeMoon));
+            moon: session.RobeMoon));
         // magic.pas:2211: RollSavingThrow(tgt, 4, 0).
         var saved = savingThrows.Roll(
             target.Character,
@@ -379,7 +380,7 @@ public sealed class CombatSpellEffectApplicationService
             // fxengine.pas:637-655 AddEffect runs no handler; the handler
             // runs below.
             callHandlerOnAdd: false,
-            []);
+            [], usedItem: usedItem);
         target = application.Target;
         // magic.pas:2213-2214 and 2217-2218: HasEffect finds any node of
         // the effect, including one the creature had before the cast.
@@ -423,7 +424,7 @@ public sealed class CombatSpellEffectApplicationService
             caster.Character,
             definition,
             usedItem: usedItem,
-            moon: session?.RobeMoon));
+            moon: session.RobeMoon));
         (EffectId Effect, string? Message)[] steps = hot
             ? [(KnownEffectIds.FireVulnerable, "is protected"),
                (KnownEffectIds.ZapAttacker, null)]
@@ -455,7 +456,7 @@ public sealed class CombatSpellEffectApplicationService
                 // fxengine.pas:637-655 AddEffect runs no handler.
                 callHandlerOnAdd: false,
                 [],
-                namedEffect: true));
+                namedEffect: true, usedItem: usedItem));
         }
         return applications;
     }
@@ -490,7 +491,8 @@ public sealed class CombatSpellEffectApplicationService
         bool callHandlerOnAdd,
         List<SpellPresentationEvent> presentationEvents,
         byte onRemove = 0,
-        bool namedEffect = false)
+        bool namedEffect = false,
+        bool usedItem = false)
     {
         var applied = false;
         // A handler that names its effect itself (namedEffect) passes it
@@ -501,19 +503,10 @@ public sealed class CombatSpellEffectApplicationService
             // fxengine.pas:1042-1044: condition 9 (magic resistance,
             // reflection, immunities, Minor Globe) runs before the
             // saved test, so a saved target still draws its rolls.
-            var condition =
-                new CombatEffectApplicationConditionService(
-                    random).Apply(
-                        target,
-                        caster,
-                        definition,
-                        effect,
-                        casterLevel,
-                        DamageElement.None,
-                        session);
-            target = condition.Target;
-            applied = condition.PendingEffect is not null &&
-                !(saved && saveNegates);
+            var engine = session.EffectsFor(random);
+            using var casting = engine.Casting(caster, definition, 0, usedItem);
+            (target, var accepted) = engine.OfferEffect(target, (byte)effect.Kind);
+            applied = accepted && !(saved && saveNegates);
         }
         if (applied)
         {
@@ -554,7 +547,7 @@ public sealed class CombatSpellEffectApplicationService
                 // Unaffected" through PrintCreatureMessage.
                 EffectAnimation: applied);
             presentationEvents.Add(message);
-            session?.RecordEvent(applied
+            session.RecordEvent(applied
                 ? new CombatSpellPresentationEvent(message)
                 // Line 1045: PrintCreatureMessage(cr, 'is Unaffected',
                 // 10, True) pauses and clears.

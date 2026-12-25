@@ -5,6 +5,9 @@ using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
+/// <summary>
+/// Condition 9 for camp casts. In a fight the effect engine runs it (EffectEngine.OfferEffect).
+/// </summary>
 public sealed class CombatEffectApplicationConditionService
 {
     private readonly IRandom random;
@@ -13,33 +16,6 @@ public sealed class CombatEffectApplicationConditionService
     {
         this.random = random ??
             throw new ArgumentNullException(nameof(random));
-    }
-
-    public CombatEffectApplicationConditionResult Apply(
-        CombatantState target,
-        CombatantState caster,
-        SpellDefinition spell,
-        EffectId pendingEffect,
-        int casterLevel,
-        DamageElement element,
-        CombatSession? session = null)
-    {
-        ArgumentNullException.ThrowIfNull(target);
-        ArgumentNullException.ThrowIfNull(caster);
-        var effect = Apply(
-            target.Character,
-            caster.Character,
-            spell,
-            pendingEffect,
-            casterLevel,
-            element,
-            out var reflected);
-        if (reflected)
-        {
-            ReflectSpellEffect.Record(session, target, caster);
-        }
-
-        return new(reflected ? caster : target, effect);
     }
 
     /// <summary>

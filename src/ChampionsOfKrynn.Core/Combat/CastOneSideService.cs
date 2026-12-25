@@ -57,7 +57,7 @@ public sealed class CastOneSideService
                     : target)
             .ToArray();
         // The session records each target's message in the ordered stream.
-        return new ResolveSpellService(random, session: session).Resolve(
+        return new ResolveSpellService(random, session).Resolve(
                 caster,
                 spell,
                 targets,

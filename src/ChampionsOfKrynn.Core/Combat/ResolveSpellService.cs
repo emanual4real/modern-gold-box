@@ -11,8 +11,7 @@ public sealed class ResolveSpellService
 {
     private readonly IRandom random;
     private readonly SavingThrowService savingThrows;
-    private readonly CombatIncomingDamageEffectService incomingDamage;
-    private readonly CombatSession? session;
+    private readonly CombatSession session;
     private readonly Func<
         CombatantState,
         CombatantState,
@@ -20,14 +19,14 @@ public sealed class ResolveSpellService
 
     public ResolveSpellService(
         IRandom random,
-        Func<CombatantState, CombatantState, bool>? attackRoll = null,
-        CombatSession? session = null)
+        CombatSession session,
+        Func<CombatantState, CombatantState, bool>? attackRoll = null)
     {
         this.random = random ??
             throw new ArgumentNullException(nameof(random));
         this.attackRoll = attackRoll;
-        this.session = session;
-        incomingDamage = new(random);
+        this.session = session ??
+            throw new ArgumentNullException(nameof(session));
         savingThrows = new(random);
     }
 
@@ -62,7 +61,7 @@ public sealed class ResolveSpellService
             ? checked((byte)CasterLevelRules.Calculate(
                 caster.Character,
                 definition,
-                moon ?? session?.RobeMoon,
+                moon ?? session.RobeMoon,
                 usedItem))
             : effectStrength;
         var effect = new EffectId(definition.Effect);
@@ -94,77 +93,40 @@ public sealed class ResolveSpellService
                 }
             }
 
-            var casterLevel = CasterLevelRules.Calculate(
-                caster.Character,
+            var engine = session.EffectsFor(random);
+            using var casting = engine.Casting(
+                caster,
                 definition,
-                moon ?? session?.RobeMoon,
-                usedItem);
+                activeElementMask,
+                usedItem,
+                multiTarget ?? targets.Count > 1);
+            if (diceCount != 0)
+            {
+                engine.State.CurrentDiceCount = diceCount;
+            }
+
             // magic.pas:866-867: InflictNonWeaponDamage, and with it
             // condition 6 (fxengine.pas:978-986: magic resistance,
             // reflection, effect 59 and the rest), runs only when damage
             // is above 0. An effect-only ResolveSpell, or one whose attack
             // roll missed (line 864), goes straight to AddEffectWithMessage
             // and its condition 9.
-            var incoming = remainingDamage == 0
-                ? new CombatIncomingDamageResult(
-                    target,
-                    0,
-                    definition.Effect == EffectKind.None ? null : effect)
-                : incomingDamage.Apply(
-                    target,
-                    caster,
-                    definition,
-                    remainingDamage,
-                    diceCount,
-                    activeElementMask,
-                    definition.Effect == EffectKind.None
-                        ? null
-                        : effect,
-                    casterLevel,
-                    saved,
-                    multiTarget ?? targets.Count > 1,
-                    session);
-            var resolvedTarget = incoming.Target;
-            var pendingEffect = incoming.PendingEffect;
-            if (pendingEffect is not null)
+            var resolvedTarget = target;
+            var appliedDamage = 0;
+            if (remainingDamage != 0)
             {
-                var application =
-                    new CombatEffectApplicationConditionService(
-                        random).Apply(
-                            resolvedTarget,
-                            caster,
-                            definition,
-                            pendingEffect.Value,
-                            casterLevel,
-                            ToDamageElement(activeElementMask),
-                            session);
-                resolvedTarget = application.Target;
-                pendingEffect = application.PendingEffect;
+                (resolvedTarget, appliedDamage) = engine.InflictNonWeaponDamage(
+                    target,
+                    remainingDamage,
+                    definition.SaveEffect,
+                    saved);
             }
-            var damageAfterEffects = incoming.Damage;
-            var reducedDamage = saved
-                ? definition.SaveEffect switch
-                {
-                    1 => 0,
-                    2 => damageAfterEffects / 2,
-                    _ => damageAfterEffects,
-                }
-                : damageAfterEffects;
-            // magic.pas:869-870: InflictNonWeaponDamage, which in a session
-            // records the damage, lost-spell and down events in order.
-            var appliedDamage = remainingDamage == 0
-                ? 0
-                : session is null
-                    ? CombatDamageService.Apply(
-                        resolvedTarget,
-                        reducedDamage).Applied
-                    : CombatNonWeaponDamageService.Inflict(
-                        session,
-                        resolvedTarget,
-                        reducedDamage,
-                        activeElementMask)?.Applied ?? 0;
-            if (session is not null &&
-                (remainingDamage == 0 || reducedDamage == 0))
+            var accepted = false;
+            if (definition.Effect != EffectKind.None)
+            {
+                (resolvedTarget, accepted) = engine.OfferEffect(resolvedTarget, (byte)effect.Kind);
+            }
+            if (appliedDamage == 0)
             {
                 // Port guard kept from before the events: a target left
                 // out of play by the effects above is still resolved.
@@ -177,9 +139,9 @@ public sealed class ResolveSpellService
                     definition,
                     random,
                     inCombat: true,
-                    moon ?? session?.RobeMoon,
+                    moon ?? session.RobeMoon,
                     usedItem);
-            var effectApplied = pendingEffect is not null &&
+            var effectApplied = accepted &&
                 !(saved && definition.SaveEffect != 0);
             var events = new List<SpellPresentationEvent>();
             if (effectApplied)
@@ -222,7 +184,7 @@ public sealed class ResolveSpellService
                     // PrintCreatureMessage.
                     EffectAnimation: effectApplied);
                 events.Add(message);
-                session?.RecordEvent(effectApplied
+                session.RecordEvent(effectApplied
                     ? new CombatSpellPresentationEvent(message)
                     // Line 1045: PrintCreatureMessage(cr, 'is Unaffected',
                     // 10, True) pauses and clears.

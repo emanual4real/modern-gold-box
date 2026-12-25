@@ -349,15 +349,16 @@ public sealed class CombatEffectConditionServiceTests
             new CombatEffectApplicationConditionService(
                 new FixedRandom(1))
                 .Apply(
-                    target,
-                    caster,
+                    target.Character,
+                    caster.Character,
                     spell,
                     new(EffectKind.Held),
                     3,
-                    DamageElement.None);
+                    DamageElement.None,
+                    out var reflected);
 
-        Assert.Same(target, result.Target);
-        Assert.Null(result.PendingEffect);
+        Assert.False(reflected);
+        Assert.Null(result);
     }
 
     [Fact]
@@ -810,16 +811,17 @@ public sealed class CombatEffectConditionServiceTests
         var result = new CombatEffectApplicationConditionService(
             new FixedRandom(100))
             .Apply(
-                target,
-                caster,
+                target.Character,
+                caster.Character,
                 new SpellDefinition(new(0), 0),
                 KnownEffectIds.Slowed,
                 1,
-                element);
+                element,
+                out _);
 
         Assert.Equal(
             cancelled ? null : KnownEffectIds.Slowed,
-            result.PendingEffect);
+            result);
     }
 
     [Fact]

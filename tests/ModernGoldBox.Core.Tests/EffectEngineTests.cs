@@ -156,6 +156,28 @@ public sealed class EffectEngineTests
         Assert.Null(engine.State.Redirect);
     }
 
+    [Fact]
+    public void DamageAndTheEffectFollowAReplacedCreature()
+    {
+        // InflictNonWeaponDamage and AddEffectWithMessage pass their creature to TriggerEffectsWithCondition by var
+        // (CoK fxengine.pas:981, 1043), so the rest of each acts on the creature a handler put there.
+        var game = new Game();
+        var engine = Make(game);
+        var reflector = new Subject { Effects = [Node(First)] };
+        var caster = new Subject();
+        engine.Register(First, (e, _) => e.State.Redirect = caster);
+
+        var (damaged, dealt) = engine.InflictNonWeaponDamage(reflector, 4, 0, true);
+        var (recipient, accepted) = engine.OfferEffect(reflector, Aura);
+
+        Assert.Same(caster, damaged);
+        Assert.Equal(4, dealt);
+        Assert.Equal(10, reflector.HitPoints);
+        Assert.Equal(6, caster.HitPoints);
+        Assert.Same(caster, recipient);
+        Assert.True(accepted);
+    }
+
     [Theory]
     [InlineData(true, true, true)]
     [InlineData(true, false, false)]

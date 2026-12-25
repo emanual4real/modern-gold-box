@@ -39,13 +39,9 @@ public sealed class CombatAddEffectWithMessageService
     /// both outside spellTbl[1..107] (gdconsts.pas:605). C# requires a
     /// defined value, so the port reads a zeroed record: area 0 (a d10
     /// roll of 1 reflects) and castClass 0.
-    /// PORT DEFECT (fxengine.pas:355-357, effhndlr.pas:1941-1944): the
-    /// source's magic-resistance roll is skipped when the global
-    /// currentDamage is not 0 and elementMask has no bit $08, and Immune
-    /// Cold reads elementMask; ConsiderTerrainEffects sets neither, so
-    /// both keep whatever the last attack or spell left. The port keeps
-    /// no currentDamage and uses elementMask 0, so it always rolls and
-    /// Immune Cold never stops the effect.
+    /// PORT DEFECT (fxengine.pas:527, 613): ConsiderTerrainEffects sets no
+    /// elementMask, so condition 9 reads whatever the last attack or spell
+    /// left; the port uses 0, so Immune Cold never stops the effect.
     /// PORT DEFECT (charhlp.pas:1503-1507): GetCasterLevel's mage-robe
     /// adjustment is taken as 0, as CombatSpellEffectDispatcher takes it
     /// for Stinking Cloud itself.
@@ -75,21 +71,14 @@ public sealed class CombatAddEffectWithMessageService
             : new SpellDefinition(new(0), 0);
         // fxengine.pas:1041-1042: currentEffectId := effId, then
         // condition 9 on cr, which reflection may change to curChar.
-        var condition = new CombatEffectApplicationConditionService(random)
-            .Apply(
-                target,
-                standIn,
-                spell,
-                effect,
-                CasterLevelRules.Calculate(
-                    standIn.Character,
-                    spell,
-                    usedItem: usingItem,
-            moon: session.RobeMoon),
-                DamageElement.None,
-                session);
-        var recipient = condition.Target;
-        if (condition.PendingEffect is null)
+        var engine = session.EffectsFor(random);
+        CombatantState recipient;
+        bool accepted;
+        using (engine.Casting(standIn, spell, 0, usingItem))
+        {
+            (recipient, accepted) = engine.OfferEffect(target, (byte)effect.Kind);
+        }
+        if (!accepted)
         {
             // fxengine.pas:1043-1044.
             session.RecordEvent(new CombatCreatureMessageEvent(

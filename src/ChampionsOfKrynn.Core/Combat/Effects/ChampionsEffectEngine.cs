@@ -36,6 +36,43 @@ public sealed class ChampionsEffectEngine : KrynnEffectEngine<CombatantState>
         ChampionsDamageEffects.Register(this);
         ChampionsStatusEffects.Register(this);
         ChampionsArenaEffects.Register(this);
+        // effhndlr.pas:1590-1594: the icon flight after the shared handler's 'reflects the spell'.
+        // PORT DEFECT: the flight ends at spellTargets[1]. The port reflects one target at a time, so it always ends at the caster;
+        // the source ends it at another creature when the reflecting one was not the first target of an area spell.
+        RegisterAfterShared(EffectKind.ReflectSpell, call =>
+        {
+            if (State.Redirect is { } caster)
+            {
+                session.RecordEvent(new CombatReflectedSpellFlightEvent(
+                    call.Creature.Character.Identity.Id,
+                    caster.Character.Identity.Id));
+            }
+        });
+    }
+
+    /// <summary>
+    /// Sets the globals the condition handlers read while a spell is resolved (curChar, currentSpell, elementMask, usingItem and
+    /// multiTarget); disposing puts back what was there.
+    /// </summary>
+    internal IDisposable Casting(
+        CombatantState caster, SpellDefinition spell, byte elementMask, bool usedItem = false, bool areaSpell = false)
+    {
+        var scope = new SpellScope(State);
+        State.CurrentCreature = caster;
+        State.CurrentSpellIndex = (byte)spell.Id.Kind;
+        State.ElementMask = elementMask;
+        State.UsingItem = usedItem;
+        State.AreaSpellActive = (byte)(areaSpell ? 1 : 0);
+        return scope;
+    }
+
+    private sealed class SpellScope(EffectState<CombatantState> state) : IDisposable
+    {
+        private readonly (CombatantState?, byte, byte, bool, byte) previous = (
+            state.CurrentCreature, state.CurrentSpellIndex, state.ElementMask, state.UsingItem, state.AreaSpellActive);
+
+        public void Dispose() =>
+            (state.CurrentCreature, state.CurrentSpellIndex, state.ElementMask, state.UsingItem, state.AreaSpellActive) = previous;
     }
 
     public CombatSession Session => session;

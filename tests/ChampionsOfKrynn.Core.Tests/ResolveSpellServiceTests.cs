@@ -22,7 +22,7 @@ public sealed class ResolveSpellServiceTests
             0);
         second.Character.AddEffect(firstExisting);
 
-        var result = new ResolveSpellService(new FixedRandom(1))
+        var result = new ResolveSpellService(new FixedRandom(1), Session(caster, first, second))
             .Resolve(
                 caster,
                 new(SpellKind.HoldPersonCleric),
@@ -52,10 +52,11 @@ public sealed class ResolveSpellServiceTests
     {
         var target = CreateCombatant(2, CombatSide.Enemy);
         target.Character.CurrentHitPoints = 20;
-        var service = new ResolveSpellService(new FixedRandom(20));
+        var caster = CreateCombatant(1, CombatSide.Player);
+        var service = new ResolveSpellService(new FixedRandom(20), Session(caster, target));
 
         var result = service.Resolve(
-            CreateCombatant(1, CombatSide.Player),
+            caster,
             new(SpellKind.HoldPersonCleric),
             [target],
             damage: 9);
@@ -73,10 +74,11 @@ public sealed class ResolveSpellServiceTests
         var target = CreateCombatant(2, CombatSide.Enemy);
         target.Character.CurrentHitPoints = 20;
 
+        var caster = CreateCombatant(1, CombatSide.Player);
         var application = Assert.Single(
-            new ResolveSpellService(new FixedRandom(20))
+            new ResolveSpellService(new FixedRandom(20), Session(caster, target))
                 .Resolve(
-                    CreateCombatant(1, CombatSide.Player),
+                    caster,
                     new(SpellKind.Fireball),
                     [target],
                     damage: 9)
@@ -93,15 +95,17 @@ public sealed class ResolveSpellServiceTests
         var second = CreateCombatant(3, CombatSide.Enemy);
         var attacks = 0;
 
+        var caster = CreateCombatant(1, CombatSide.Player);
         var result = new ResolveSpellService(
             new FixedRandom(1),
+            Session(caster, first, second),
             (_, _) =>
             {
                 attacks++;
                 return attacks != 1;
             })
             .Resolve(
-                CreateCombatant(1, CombatSide.Player),
+                caster,
                 new(SpellKind.CauseLightWounds),
                 [first, second],
                 damage: 8,
@@ -126,9 +130,10 @@ public sealed class ResolveSpellServiceTests
     [Fact]
     public void NoTargetsPreservesActiveElementMask()
     {
-        var result = new ResolveSpellService(new FixedRandom(1))
+        var caster = CreateCombatant(1, CombatSide.Player);
+        var result = new ResolveSpellService(new FixedRandom(1), Session(caster))
             .Resolve(
-                CreateCombatant(1, CombatSide.Player),
+                caster,
                 new(SpellKind.BlessCleric),
                 [],
                 damage: 1,
@@ -137,6 +142,9 @@ public sealed class ResolveSpellServiceTests
         Assert.Equal(0x20, result.ElementMask);
         Assert.Empty(result.Applications);
     }
+
+    private static CombatSession Session(params CombatantState[] combatants) =>
+        new(combatants, new FixedRandom(1));
 
     private static CombatantState CreateCombatant(
         int id,

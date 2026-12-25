@@ -10,13 +10,13 @@ namespace ChampionsOfKrynn.Core.Combat;
 public sealed class LightningAttackService
 {
     private readonly SavingThrowService saves;
-    private readonly CombatIncomingDamageEffectService incomingDamage;
+    private readonly IRandom random;
 
     public LightningAttackService(IRandom random)
     {
         ArgumentNullException.ThrowIfNull(random);
         saves = new(random);
-        incomingDamage = new(random);
+        this.random = random;
     }
 
     /// <summary>
@@ -34,10 +34,6 @@ public sealed class LightningAttackService
     /// spellTbl[currentSpell], read by condition 6 (reflection's area, the
     /// minor globe's level).
     /// </param>
-    /// <param name="casterLevel">
-    /// GetCasterLevel(currentSpell), read by CheckSpellResistance
-    /// (fxengine.pas:357).
-    /// </param>
     /// <param name="multiTarget">
     /// GDVars.multiTarget, read by EffMirrorImage (effhndlr.pas:1006-1007):
     /// 1 inside LightningPath (magic.pas:1863) and for a spell whose
@@ -50,7 +46,6 @@ public sealed class LightningAttackService
         CombatSession session,
         CombatantState caster,
         SpellDefinition spell,
-        int casterLevel,
         int x,
         int y,
         byte damage,
@@ -89,38 +84,27 @@ public sealed class LightningAttackService
         // The handlers draw the dice with RollDice, not RollDamageDice, so
         // GDVars.diceCount is whatever the last RollDamageDice left; only
         // EffRingFireRes reads it, and only for element bit 1, which no
-        // lightning caller (masks $0C, $04, $24) sets. 0 is passed.
-        var incoming = incomingDamage.Apply(
-            target,
-            caster,
-            spell,
-            damage,
-            diceCount: 0,
-            elementMask,
-            pendingEffect: null,
-            casterLevel,
-            saved,
-            multiTarget,
-            session);
+        // lightning caller (masks $0C, $04, $24) sets.
         // EffReflectSpell (effhndlr.pas:1579-1597) replaces the creature
         // InflictNonWeaponDamage damages with the caster; its move of
         // targetX/targetY to the caster (lines 1585-1586) is reported as
         // Reflected for the handler to apply. Spell 51 (area 8) can never
         // be reflected; spell 60 (area 4) can.
-        // The message and the icon flight (lines 1584, 1590-1594) are
-        // recorded by the incoming-damage service (ReflectSpellEffect).
-        var applied = CombatNonWeaponDamageService.Inflict(
-            session,
-            incoming.Target,
-            saved ? incoming.Damage / 2 : incoming.Damage,
-            elementMask,
-            attacker: caster);
-        // Line 1824: BuildIconFacings(19) is presentation only.
+        var engine = session.EffectsFor(random);
+        using var casting = engine.Casting(caster, spell, elementMask, areaSpell: multiTarget);
+        var (damaged, dealt) = engine.InflictNonWeaponDamage(target, damage, 2, saved);
+        // Port guard: a target left out of play without damage is still
+        // resolved.
+        if (dealt == 0)
+        {
+            session.ResolveHitPointZeroEffects(damaged);
+        }
+ // Line 1824: BuildIconFacings(19) is presentation only.
         return new(
             blocked,
-            incoming.Target,
-            applied?.Applied ?? 0,
+            damaged,
+            dealt,
             saved,
-            Reflected: !ReferenceEquals(incoming.Target, target));
+            Reflected: !ReferenceEquals(damaged, target));
     }
 }

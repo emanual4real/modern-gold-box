@@ -411,8 +411,8 @@ public sealed class CombatTerrainEffectServiceTests
     }
 
     // effhndlr.pas:1582-1583: Stinking Cloud's area is 9 (gdconsts.pas),
-    // neither below 8 nor above 14, so during the cast reflection draws
-    // no d10 and never turns the effect back.
+    // neither below 8 nor above 14, so during the cast the d10, the leftmost
+    // operand, is still drawn but never turns the effect back.
     [Fact]
     public void StinkingCloudCastIsNeverReflected()
     {
@@ -424,7 +424,7 @@ public sealed class CombatTerrainEffectServiceTests
         combatant.Character.AddEffect(new(KnownEffectIds.ReflectSpell, 0, 1, 0));
 
         var result = new CombatTerrainEffectService(
-            new SequenceRandom(1, 2))
+            new SequenceRandom(1, 1, 2))
             .Resolve(
                 session,
                 combatant,
