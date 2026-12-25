@@ -115,8 +115,8 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | CS-1 | Wilderness rivers | Never | Script controlled | **Decided** (user, 2026-12-24): Both: each game keeps its own wilderness generator |
 | CS-2 | Wilderness trees | 8% | 2% | **Decided** (user, 2026-12-24): Both: each game keeps its own tree chance |
 | CS-3 | Wilderness features | Slow ground, nothing impassable | Some impassable | **Decided** (user, 2026-12-24): Both: each game keeps its own features |
-| CS-4 | Monsters from several directions | No | Yes | DKK (2026-12-22): `CombatPlacement` places monsters from the script's directions. CoK keeps its single direction |
-| CS-5 | Out-of-play member in a duel | Takes a square | Not placed | DKK (2026-12-22): not placed. CoK keeps its rule |
+| CS-4 | Monsters from several directions | No | Yes | **Decided** (user, 2026-12-25): DKK for both. One shared placement routine; CoK's SETUP MONSTER has no fourth value (CoK `eclvm.pas:216`), so CoK always passes no direction flags and its monsters stay in one group ahead of the party. The demo distance stays per game: DKK's demo fights start at distance 2 (`combatst.pas:705`), CoK's at the distance the script asked for (a per-game setting of the shared routine) |
+| CS-5 | Out-of-play member in a duel | Takes a square | Not placed | **Decided** (user, 2026-12-25): DKK for both: not placed. No player sees it: neither game ever sets `duelFlag`. All duel code is marked for possible removal later (see "Duel code") |
 | CS-6 | Quick-fight magic between fights | Off each fight | Stays as set | **Decided** (user, 2026-12-24): DKK: the quick-fight magic setting stays between fights; Alt-M must toggle it in manual and computer turns of both games |
 | CS-7 | Two dungeon corner tiles | 13 and 1 | 0 and 7 | Both: each game keeps its own tile (2026-12-22). The shared builder takes them as a setting |
 | CS-8 | What a dungeon arena holds before the map cells are drawn | floor (23) | wall (22) | Both: never visible, the cells cover every spot (2026-12-22) |
@@ -158,6 +158,17 @@ CS-D1 is a case where C# requires a difference: the port cannot write past an ar
 - Tile graphics.
 - Scripts that set `combatDecor`, `combatDirectionFlags` or the duel flag.
 - The rest of the terrain tables; [pathing.pas](pathing.md) covers their movement costs.
+
+## Duel code
+
+Decided 2026-12-25 (CS-5): neither game ever sets `GDVars.duelFlag` nonzero. CoK clears it at `gameinit.pas:166, 276` and `eclvm.pas:994`; DKK clears it at `gameinit.pas:174, 287` and `eclvm.pas:986`. Nothing else writes it, and it is a program variable that scripts cannot reach. Every duel branch is unreachable in both games. The port keeps them, marked `DUEL CODE` in the comment on each flag, as a candidate for removal later. Removing them changes nothing a player sees.
+
+The two flags, and what reads them:
+
+- CoK `EclEncounterState.Duel`: `EclCombatRouter`, `EclEncounterEventHandler` (COMBAT with no monsters), `EclCombatEventHandler`, `PostCombatResolver`, `PostCombatExperienceCalculator.CalculateDuelShare`, `PostCombatScreenSession` ("You have won the duel.", "The duelist receives"), `CombatSession.RecordStartingBodies(duel)`, `ExplorationSession.CombatDuel`, `MonoGamePostCombat`, `KrynnGame`.
+- DKK `ScriptMachine.DuelFlag`: `ScriptMachine` (COMBAT routing, settle and outcome), `PostCombat.Duel` (experience share, revive, demo removal), `CombatPlacement` (`PlacementSettings.Duel`, CS-5), `ScriptEvent` (`WonDuel`), `CampLoot` (the duel messages).
+
+`zone0^.mirrorDuel` is a different flag. Scripts can set it; it withholds experience and, in CoK, shows the bank message (PC-5). It is not duel code.
 
 ## Done: DKK placement (2026-12-22)
 

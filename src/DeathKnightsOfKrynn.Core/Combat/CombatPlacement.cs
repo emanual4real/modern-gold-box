@@ -161,7 +161,8 @@ public static class CombatPlacement
 
                 int x = 0, y = 0;
                 var placed = false;
-                // CS-5 follows DKK (combatst.pas:778-779): a disabled member of a duel is not placed.
+                // DECIDED (user, 2026-12-25, CS-5; DUEL CODE): DKK for both (combatst.pas:778-779): a disabled member of a duel is
+                // not placed. Unreachable: duelFlag is never set (see ScriptMachine.DuelFlag).
                 if (!(settings.Duel && !creature.Character.Enabled))
                 {
                     placed = PlacementSearch.Find(

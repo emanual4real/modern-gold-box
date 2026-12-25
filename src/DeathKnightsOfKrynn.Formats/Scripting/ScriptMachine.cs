@@ -477,6 +477,10 @@ public sealed class ScriptMachine
     public bool MonstersLoaded { get; private set; }
 
     /// <summary>GDVars.duelFlag: the fight is a duel of party members; set by the host, cleared after a fight.</summary>
+    // DECIDED (user, 2026-12-25, CS-5; DUEL CODE, a candidate for removal): Death Knights of Krynn never sets duelFlag
+    // nonzero either: gameinit.pas:174,287 and eclvm.pas:986 only clear it; combatst.pas:778, eclvm.pas:965 and postcbt.pas
+    // only read it, and it is a program variable, not script memory. The flag and its branches are kept, settable only by the
+    // host and tests, and may be removed later with CoK's (docs/krynn/dkk/compare/combatst.md, "Duel code").
     public bool DuelFlag { get; set; }
 
     /// <summary>The zone-1 combat result: 0 won, 1 a monster got away, $80 lost, $81 fled.</summary>

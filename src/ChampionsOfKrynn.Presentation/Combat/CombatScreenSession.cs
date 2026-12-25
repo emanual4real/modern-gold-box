@@ -1277,7 +1277,7 @@ public sealed class CombatScreenSession
             readiedItemQuery: readiedItems,
             clock: clock);
         combat.WeaponCatalog = weapons;
-        // SOURCE DEFECT: duelFlag is never set nonzero in the source (see
+        // DECIDED (user, 2026-12-25, CS-5; DUEL CODE): duelFlag is never set nonzero in the source (see
         // EclEncounterState.Duel), so combat here is never a duel.
         combat.RecordStartingBodies();
         combat.Start();
