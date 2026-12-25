@@ -52,10 +52,10 @@ A change made 2026-12-25 to follow *Death Knights of Krynn*:
 ## Spells the original left empty
 
 A change made 2026-12-25 to follow *Death Knights of Krynn*: Cure Critical
-Wounds, Flame Strike, Raise Dead, Slay Living, Entangle, Cone of Cold and
-Faerie Fire and Invisibility to Animals now work as their entries below
+Wounds, Flame Strike, Raise Dead, Slay Living, Entangle, Cone of Cold,
+Feeblemind, Faerie Fire and Invisibility to Animals now work as their entries below
 describe. The original *Champions of Krynn* casts and spends each of them to
-no effect. Faerie Fire and Invisibility to Animals use the effects of *The
+no effect. Feeblemind, Faerie Fire and Invisibility to Animals use the rules of *The
 Dark Queen of Krynn*, in *Death Knights of Krynn* too.
 
 ## Haste, Slow and movement
@@ -1293,7 +1293,9 @@ Spell 93. Mage, level 5. Combat only.
 - saving throw: negates
 - casting time: 5 initiative steps
 
-Feeblemind: the target is Feebleminded.
+Feeblemind: unless it saves (a cleric saves 1 better, a mage 4 worse, anyone else 2 worse), the target's Intelligence and Wisdom drop to 3 and it cannot cast spells. A spell it is casting is lost. It lasts until a Heal (the spell or a temple's).
+
+What you see: "**loses intellect**".
 
 ### Hold Monsters
 

@@ -160,4 +160,5 @@ public enum EffectKind : byte
     PoisonResistance = 151,
     MinusOneAttack = 152,
     InvisibleToAnimals = 153,
+    ExplodeWhenDowned = 154,
 }

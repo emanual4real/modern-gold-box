@@ -769,6 +769,8 @@ public static class SourceCombatSpellCatalog
         new(new(SpellKind.FaerieFire), 3, 8, TargetMode: CombatSpellTargetMode.EffectToTargets, EffectMessage: "is highlighted"),
         // DECIDED (user, 2026-12-25, MG-1): DKK's Invisibility to Animals (magic.pas:2325-2328, DKK); CoK magic.pas:2092 is empty.
         new(new(SpellKind.InvisibilityToAnimals), 4, 1, TargetMode: CombatSpellTargetMode.ResolvedSingle, EffectMessage: "is invisible"),
+        // DECIDED (user, 2026-12-25): DQK's Feeblemind (spellfx.c:1224-1251, DQK); CoK magic.pas:2267-2276 is empty.
+        new(new(SpellKind.Feeblemind), 5, 16, TargetMode: CombatSpellTargetMode.Feeblemind),
         // magic.pas:2479-2491 (DKK) SpellConeOfCold. CoK magic.pas:2256-2265 is empty.
         new(new(SpellKind.ConeOfCold), 5, 6, ElementMask: 0x0A, TargetMode: CombatSpellTargetMode.ConeOfCold),
     ];
@@ -790,9 +792,6 @@ public static class SourceCombatSpellCatalog
         // SOURCE DEFECT: magic.pas:2233-2254 SpellCloudkill has an empty
         // body, so no cloud is placed.
         EmptyHandler(91, 5, 2),
-        // SOURCE DEFECT: magic.pas:2267-2276 SpellFeeblemind has an empty
-        // body.
-        EmptyHandler(93, 5, 16),
         // SOURCE DEFECT: magic.pas:2293-2304 SpellConeBlast (item spell
         // 98) has an empty body.
         EmptyHandler(98, 0, 3),

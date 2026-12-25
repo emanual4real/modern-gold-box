@@ -87,6 +87,8 @@ The problems are described in
       Animals (camp and combat) run DKK's handlers and add DQK's effects, in
       CoK and DKK. Source bug fixed (user, 2026-12-25): the last Faerie Fire pick
       is unaffected only when it passed the caster-level budget.
+- [x] Decided 2026-12-25: 93 Feeblemind runs DQK's rule in CoK and DKK.
+      CoK's effect 68 (exploding creatures) is unchanged.
 - [x] No-op profile for 79 Faerie Fire.
 - [x] Move the mapping rows above from Partial once combat can cast them.
       2026-12-14: Implemented (not Verified; no runtime comparison).

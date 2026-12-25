@@ -165,6 +165,12 @@ public sealed class CombatSpellEffectDispatcher
                 cast,
                 DispatchSlayLiving(session, cast, spell!));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.Feeblemind)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchFeeblemind(session, cast, spell!));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.Entangle)
         {
             return WithPresentationEvents(
@@ -2647,6 +2653,44 @@ public sealed class CombatSpellEffectDispatcher
         var damage = unchecked((byte)(engine.RollDamageDice(2, 8) + 1));
         var (_, dealt) = engine.InflictNonWeaponDamage(target, damage, 0, false);
         return new(cast, save, damage, dealt, null);
+    }
+
+    /// <summary>
+    /// spellfx.c:1224-1251 (DQK) SpellFeeblemind: the target saves (type 4) 1 better if a cleric, 4 worse if a mage and 2 worse
+    /// otherwise; if the effect takes hold, its handler runs at once.
+    /// </summary>
+    private CombatSpellEffectResult DispatchFeeblemind(
+        CombatSession session,
+        CombatSpellCastOutcome cast,
+        SpellDefinition spell)
+    {
+        var caster = session.GetCombatant(cast.Caster);
+        var target = session.GetCombatant(cast.Target);
+        var saveModifier = target.Character.Identity.CharacterClass switch
+        {
+            CharacterClass.Cleric => (sbyte)1,
+            CharacterClass.Mage => (sbyte)-4,
+            _ => (sbyte)-2,
+        };
+        var application = new CombatSpellEffectApplicationService(random, session)
+            .ApplyInPickOrder(
+                caster,
+                cast.Spell,
+                [target],
+                effectStrength: unchecked((byte)CasterLevel(caster.Character, spell, cast, session)),
+                usedItem: IsItemCast(cast),
+                saveModifier: saveModifier)
+            .Single();
+        if (application.Applied)
+        {
+            session.EffectsFor(random).CallHandler(
+                (byte)EffectKind.Feebleminded,
+                application.Target,
+                null,
+                false);
+        }
+
+        return new(cast, null, 0, application.Applied ? 1 : 0, application.Applied ? application.Effect : null);
     }
 
     /// <summary>

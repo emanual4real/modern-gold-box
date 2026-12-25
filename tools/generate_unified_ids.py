@@ -52,7 +52,7 @@ EFFECT_ONLY_COK = {  # unified: (CoK number, name); unified-ids.md "Only in CoK"
     148: (101, "HolyWaterVulnerability"), 149: (106, "Stunned"), 150: (108, "LastingInvisibility"),
     151: (116, "PoisonResistance"), 152: (119, "MinusOneAttack"),
 }
-EFFECT_RENUMBERED = {48: 70, 68: 61}  # CoK number -> unified (same meaning, other number)
+EFFECT_RENUMBERED = {48: 70}  # CoK number -> unified (same meaning, other number)
 
 dkk_effects = {n: pascal(name) for n, name in constants(f"{DKK}/includes/c_effect.pas").items()}
 effects = {n: dkk_effects.get(n, f"Effect{n}") for n in range(1, 121)}
@@ -62,6 +62,8 @@ effects[109] = "LayOnHandsUsed"  # effhndlr.pas (DKK) 1943-1944 handler names
 effects[110] = "PaladinCureReset"
 # DQK's effect 69 (effects.c:667-673, DQK). The number 69 is the paralyzing touch in CoK and DKK, so it gets one of its own.
 effects[153] = "InvisibleToAnimals"
+# CoK's 68 (effhndlr.pas:1503-1515) explodes a downed creature. It was folded into Feeblemind until Feeblemind got DQK's rule.
+effects[154] = "ExplodeWhenDowned"
 effects = unique(effects)
 
 def cok_effect_numbers():
@@ -80,7 +82,7 @@ for unified, (cok, _) in EFFECT_ONLY_COK.items():
     cok_effect_map[cok] = unified
 cok_effect_map.update(EFFECT_RENUMBERED)
 # Effects CoK's source does not have, which its spells now add (DECIDED, user, 2026-12-25): CoK numbers past its own, for saves.
-cok_effect_map.update({120: 13, 121: 153})
+cok_effect_map.update({68: 154, 120: 13, 121: 153, 122: 61})
 
 # ---- spells
 SPELL_COK_ONLY = {  # unified: (CoK number, name)

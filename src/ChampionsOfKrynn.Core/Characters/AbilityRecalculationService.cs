@@ -197,6 +197,11 @@ public sealed class AbilityRecalculationService
             }
         }
 
+        if (character.HasEffect(KnownEffectIds.Feebleminded))
+        {
+            overrideValue = 3;
+        }
+
         character.Abilities[Ability.Intelligence] =
             character.Abilities[Ability.Intelligence].With(_w => {
                 _w.Current = overrideValue ?? value;
@@ -221,6 +226,12 @@ public sealed class AbilityRecalculationService
             {
                 value = unchecked((byte)(value + 1));
             }
+        }
+
+        // DECIDED (user, 2026-12-25): DQK fxcore.c:850-855, Feeblemind holds Intelligence and Wisdom at 3.
+        if (character.HasEffect(KnownEffectIds.Feebleminded))
+        {
+            value = 3;
         }
 
         character.Abilities[Ability.Wisdom] =

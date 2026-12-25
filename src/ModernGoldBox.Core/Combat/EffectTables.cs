@@ -45,7 +45,7 @@ public sealed record EffectTables
     public required IReadOnlyList<byte> NotStoppedByResistance { get; init; }
 
     /// <summary>The ability (0 Strength to 5 Charisma) worked out again when an effect is taken away.</summary>
-    public required IReadOnlyDictionary<byte, int> AbilityAfterRemoval { get; init; }
+    public required IReadOnlyDictionary<byte, int[]> AbilityAfterRemoval { get; init; }
 
     public required EffectTexts Texts { get; init; }
 }

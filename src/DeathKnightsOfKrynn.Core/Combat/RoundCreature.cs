@@ -73,6 +73,14 @@ public sealed class RoundCreature(DeathKnightsCharacter character) : CombatCreat
 
     Race IKrynnEffectSubject.Race => Character.Identity.Race;
 
+    void IKrynnEffectSubject.ForgetPendingSpells()
+    {
+        if (Character.Spells is { } block)
+        {
+            Character.Spells = block.With(edit => edit.Memorized = [.. block.Memorized.Where(entry => !entry.Pending)]);
+        }
+    }
+
     int IKrynnEffectSubject.Alignment => Character.Identity.Alignment;
 
     byte IKrynnEffectSubject.TypeFlags => Character.Identity.TypeFlags;

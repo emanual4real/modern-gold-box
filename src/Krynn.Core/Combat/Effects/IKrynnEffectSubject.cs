@@ -27,6 +27,9 @@ public interface IKrynnEffectSubject : IEffectSubject
 
     int HighestLevel { get; }
 
+    /// <summary>Empties the memorized slots still waiting for rest (bit 7 of the source's byte).</summary>
+    void ForgetPendingSpells();
+
     int ClassLevel(CharacterClass characterClass);
 
     /// <summary>The current Constitution score.</summary>

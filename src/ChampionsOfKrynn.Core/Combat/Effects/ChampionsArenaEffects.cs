@@ -16,7 +16,7 @@ internal static class ChampionsArenaEffects
         engine.Register(EffectKind.DisarmAttacker, DisarmAttacker);
 
         // EffQueueExplosion (1503-1516).
-        engine.Register(EffectKind.Feebleminded, (e, call) => e.Session.QueueFeeblemindedExplosion(call.Creature));
+        engine.Register(EffectKind.ExplodeWhenDowned, (e, call) => e.Session.QueueDownedExplosion(call.Creature));
 
         // EffCreateAcidPool (1518-1577) and EffRemoveAcidPool (1767-1830).
         engine.Register(

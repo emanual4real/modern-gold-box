@@ -155,6 +155,13 @@ internal static class AbilityRecalculator
                 }
             }
 
+            // DECIDED (user, 2026-12-25): DQK fxcore.c:850-855, Feeblemind (61) holds Intelligence and Wisdom at 3.
+            if (stat is Intelligence or Wisdom && CharacterRules.HasEffect(character, 61) is not null)
+            {
+                bestBase = 3;
+                overrideValue = 3;
+            }
+
             var abilities = character.Abilities.ToArray();
             switch (stat)
             {

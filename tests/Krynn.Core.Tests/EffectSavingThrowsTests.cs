@@ -71,7 +71,7 @@ public sealed class EffectSavingThrowsTests
         EndAtZeroHitPoints = [],
         AuraRanges = new Dictionary<byte, byte>(),
         NotStoppedByResistance = [],
-        AbilityAfterRemoval = new Dictionary<byte, int>(),
+        AbilityAfterRemoval = new Dictionary<byte, int[]>(),
         Texts = new()
         {
             Unaffected = "", Cured = "", Killed = "", LostSpell = "", GoesDown = "", DyingSuffix = "", TakesPrefix = "", PointsOfDamage = "",

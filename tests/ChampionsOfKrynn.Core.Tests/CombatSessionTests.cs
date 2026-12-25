@@ -1861,7 +1861,7 @@ public sealed class CombatSessionTests
         exploded.Character.Status = CreatureStatus.Dead;
         exploded.Character.InPlay = false;
         exploded.Character.AddEffect(new(
-            KnownEffectIds.Feebleminded,
+            KnownEffectIds.ExplodeWhenDowned,
             0,
             255,
             0));
@@ -1936,7 +1936,7 @@ public sealed class CombatSessionTests
         combatant.Character.Status = CreatureStatus.Dead;
         combatant.Character.InPlay = false;
         combatant.Character.AddEffect(new(
-            KnownEffectIds.Feebleminded,
+            KnownEffectIds.ExplodeWhenDowned,
             0,
             255,
             0));
@@ -1954,7 +1954,7 @@ public sealed class CombatSessionTests
         Assert.Equal(CreatureStatus.Dead, combatant.Character.Status);
         Assert.Empty(session.ExplosionQueue);
         Assert.True(combatant.Character.HasEffect(
-            KnownEffectIds.Feebleminded));
+            KnownEffectIds.ExplodeWhenDowned));
         Assert.Empty(round.Events);
     }
 

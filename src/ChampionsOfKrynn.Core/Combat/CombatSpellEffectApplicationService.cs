@@ -142,7 +142,8 @@ public sealed class CombatSpellEffectApplicationService
         byte effectStrength,
         string? targetMessage = null,
         bool usedItem = false,
-        EffectId? namedEffect = null)
+        EffectId? namedEffect = null,
+        sbyte saveModifier = 0)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targets);
@@ -162,7 +163,7 @@ public sealed class CombatSpellEffectApplicationService
             var target = RequireTarget(picked);
             // magic.pas:2123: RollSavingThrow(tgt, 4, 0). SpellConfusion
             // names save type 4 itself; spellTbl[82] has the same type.
-            var saved = session.EffectsFor(random).RollSave(target, definition.SaveType, 0, caster).Saved;
+            var saved = session.EffectsFor(random).RollSave(target, definition.SaveType, saveModifier, caster).Saved;
             // magic.pas:2124: CalcSpellDuration is an argument, so it is
             // drawn before condition 9.
             var duration = MagicSpellRules.CalculateSpellDuration(

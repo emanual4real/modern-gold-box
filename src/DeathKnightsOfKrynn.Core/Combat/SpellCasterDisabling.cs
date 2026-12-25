@@ -13,7 +13,6 @@ public sealed partial class SpellCaster
     private const byte Charm = 11;
     private const byte Dancing = 57;
     private const byte Sleep = 53;
-    private const byte DrainTwo = 68;
     private const byte Confused = 35;
     private const byte Fear = 111;
     private const byte FearSpell = 84;
@@ -289,9 +288,10 @@ public sealed partial class SpellCaster
 
         target.Character.Combat.SavingThrows = saves;
         ResolveSpell(State.CurrentSpellIndex, 0, false, 0, 0);
-        if (CharacterRules.HasEffect(target.Character, DrainTwo) is not null)
+        // DECIDED (user, 2026-12-24 MG-9 and 2026-12-25): Feeblemind, with DQK's handler, not the source's two-level drain.
+        if (CharacterRules.HasEffect(target.Character, Feebleminded) is not null)
         {
-            engine.CallHandler(DrainTwo, target, null, false);
+            engine.CallHandler(Feebleminded, target, null, false);
         }
 
         var restored = target.Character.Combat.SavingThrows.ToArray();

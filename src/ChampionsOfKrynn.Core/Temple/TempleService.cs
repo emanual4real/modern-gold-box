@@ -155,6 +155,8 @@ public sealed class TempleService
                 }
 
                 character.RemoveEffect(KnownEffectIds.Feebleminded);
+                new AbilityRecalculationService().Recalculate(character, Ability.Intelligence);
+                new AbilityRecalculationService().Recalculate(character, Ability.Wisdom);
                 return TempleServiceOutcome.PartiallyApplied;
 
             case TempleServiceKind.NeutralizePoison:

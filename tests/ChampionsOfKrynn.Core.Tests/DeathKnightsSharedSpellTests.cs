@@ -105,6 +105,23 @@ public sealed class DeathKnightsSharedSpellTests
         Assert.Contains(caster.Character.Effects, effect => effect.Id == highlighted);
     }
 
+    // DECIDED (user, 2026-12-25): DQK spellfx.c:1224-1251 and fxcombat.c:242-262.
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(20, false)]
+    public void FeeblemindTakesIntellectAndCasting(int roll, bool feebleminded)
+    {
+        var (session, caster, target) = CreateEncounter();
+        target.Character.Abilities[Ability.Intelligence] = new(12, 12);
+        target.CanCast = true;
+
+        Dispatch(session, caster, target, SpellKind.Feeblemind, roll);
+
+        Assert.Equal(feebleminded ? 3 : 12, target.Character.Abilities[Ability.Intelligence].Current);
+        Assert.Equal(feebleminded ? 3 : 9, target.Character.Abilities[Ability.Wisdom].Current);
+        Assert.Equal(!feebleminded, target.CanCast);
+    }
+
     [Fact]
     public void ConeOfColdDealsADieAndAPointALevel()
     {

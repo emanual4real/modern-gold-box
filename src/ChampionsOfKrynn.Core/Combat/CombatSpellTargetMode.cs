@@ -210,4 +210,7 @@ public enum CombatSpellTargetMode
 
     /// <summary>Entangles each picked creature that fails its save, outdoors only (DKK magic.pas:2305-2318).</summary>
     Entangle,
+
+    /// <summary>Feeblemind: one creature saves, with a bonus or penalty by its class, or loses its intellect.</summary>
+    Feeblemind,
 }

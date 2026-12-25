@@ -1932,24 +1932,24 @@ public sealed class CombatSession
         IsExplosionBusy = false;
     }
 
-    internal void QueueFeeblemindedExplosion(CombatantState combatant)
+    internal void QueueDownedExplosion(CombatantState combatant)
     {
         // An effect that also runs its handler as it is removed is queued once.
         if (combatant.IsInPlay ||
             combatant.Character.Status == CreatureStatus.Exploded ||
-            !combatant.Character.HasEffect(KnownEffectIds.Feebleminded))
+            !combatant.Character.HasEffect(KnownEffectIds.ExplodeWhenDowned))
         {
             return;
         }
 
-        // effhndlr.pas:1508-1515 marks out-of-play Feebleminded creatures
+        // effhndlr.pas:1508-1515 marks out-of-play creatures with effect 68
         // Exploded, appends at most 20 queue entries, and removes effect 68.
         combatant.Character.Status = CreatureStatus.Exploded;
         if (explosionQueue.Count < 20)
         {
             explosionQueue.Add(combatant.Character.Identity.Id);
         }
-        combatant.Character.RemoveEffect(KnownEffectIds.Feebleminded);
+        combatant.Character.RemoveEffect(KnownEffectIds.ExplodeWhenDowned);
     }
 
     /// <summary>

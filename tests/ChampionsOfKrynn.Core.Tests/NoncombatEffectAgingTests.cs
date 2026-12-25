@@ -232,12 +232,12 @@ public sealed class NoncombatEffectAgingTests
     public void PoisonCollapseWhileFeeblemindedExplodes()
     {
         var character = PoisonedToCollapse();
-        character.AddEffect(new(KnownEffectIds.Feebleminded, 0, 255, 0));
+        character.AddEffect(new(KnownEffectIds.ExplodeWhenDowned, 0, 255, 0));
 
         var advance = new CampSession(new Party([character])).AdvanceTime(10);
 
         Assert.Equal(CreatureStatus.Exploded, character.Status);
-        Assert.False(character.HasEffect(KnownEffectIds.Feebleminded));
+        Assert.False(character.HasEffect(KnownEffectIds.ExplodeWhenDowned));
         Assert.False(Assert.Single(advance.ExpiredEffects).HandlerIncomplete);
     }
 
@@ -370,7 +370,7 @@ public sealed class NoncombatEffectAgingTests
     public void NoDownedSoundForAnExplodedMember()
     {
         var character = PoisonedToCollapse();
-        character.AddEffect(new(KnownEffectIds.Feebleminded, 0, 255, 0));
+        character.AddEffect(new(KnownEffectIds.ExplodeWhenDowned, 0, 255, 0));
 
         var advance = new CampSession(new Party([character])).AdvanceTime(10);
 

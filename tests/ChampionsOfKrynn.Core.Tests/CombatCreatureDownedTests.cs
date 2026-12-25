@@ -228,7 +228,7 @@ public sealed class CombatCreatureDownedTests
         exploded.Character.Status = CreatureStatus.Dead;
         exploded.Character.InPlay = false;
         exploded.Character.AddEffect(new(
-            KnownEffectIds.Feebleminded,
+            KnownEffectIds.ExplodeWhenDowned,
             0,
             255,
             0));
@@ -261,11 +261,11 @@ public sealed class CombatCreatureDownedTests
         var first = CreateCombatant(1, new(1, 1), CombatSide.Player);
         first.Character.Status = CreatureStatus.Dead;
         first.Character.InPlay = false;
-        first.Character.AddEffect(new(KnownEffectIds.Feebleminded, 0, 255, 0));
+        first.Character.AddEffect(new(KnownEffectIds.ExplodeWhenDowned, 0, 255, 0));
         var second = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
         second.Character.MaximumHitPoints = 1;
         second.Character.CurrentHitPoints = 1;
-        second.Character.AddEffect(new(KnownEffectIds.Feebleminded, 0, 255, 0));
+        second.Character.AddEffect(new(KnownEffectIds.ExplodeWhenDowned, 0, 255, 0));
         var session = CreateSession(first, second);
         session.ResolveHitPointZeroEffects(first);
 

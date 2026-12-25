@@ -65,6 +65,7 @@ public static class KnownEffectNames
             [89] = "Displaced",
             [120] = "Magically Highlighted",
             [121] = "Invisible to Animals",
+            [122] = "Mentally Enfeebled",
         };
 
     public static IReadOnlyDictionary<byte, string> All => Names;

@@ -52,11 +52,12 @@ public static class DeathKnightsEffectTables
         NotStoppedByResistance = [91, 82],
 
         // fxengine.pas:257-260: Friends works out Charisma, Enlarge and Strength work out Strength.
-        AbilityAfterRemoval = new Dictionary<byte, int>
+        AbilityAfterRemoval = new Dictionary<byte, int[]>
         {
-            [(byte)EffectKind.Friends] = 5,
-            [(byte)EffectKind.Enlarge] = 0,
-            [(byte)EffectKind.Strength] = 0,
+            [(byte)EffectKind.Friends] = [5],
+            [(byte)EffectKind.Enlarge] = [0],
+            [(byte)EffectKind.Strength] = [0],
+            [(byte)EffectKind.Feebleminded] = [1, 2],
         },
         Texts = new()
         {

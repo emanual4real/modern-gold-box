@@ -115,7 +115,8 @@ public static class SpellTable
         new(3, 5, 0, 0, 0, 1, 0, 1, 0, 4, 60, 2, 5, 3, 0, 0), // 90 Iron Skin
         new(3, 5, 2, 0, 0, 1, 9, 0, 0, 4, 0, 2, 5, 1, 1, 0), // 91 Cloud Kill
         new(3, 5, 6, 0, 0, 0, 8, 0, 2, 4, 0, 1, 5, 4, 1, 0), // 92 Cone of Cold
-        new(3, 5, 16, 0, 0, 0, 4, 0, 1, 4, 68, 1, 5, 2, 1, 0), // 93 Feeblemind
+        // DECIDED (user, 2026-12-24, MG-9): Feeblemind (61); gdconsts.pas gives 68, which drains two levels.
+        new(3, 5, 16, 0, 0, 0, 4, 0, 1, 4, 61, 1, 5, 2, 1, 0), // 93 Feeblemind
         new(3, 5, 0, 1, 0, 1, 7, 0, 1, 4, 52, 1, 5, 6, 1, 0), // 94 Hold Monsters
         new(4, 6, 0, 0, 0, 1, 0, 1, 0, 4, 73, 2, 10, 0, 0, 0), // 95 (no name)
         new(4, 6, 0, 0, 0, 10, 0, 1, 0, 4, 97, 2, 10, 0, 0, 0), // 96 (no name)

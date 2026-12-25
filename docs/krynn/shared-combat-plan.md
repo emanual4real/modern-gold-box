@@ -318,7 +318,7 @@ Done 2026-12-25 (C6, first part):
 
 Done 2026-12-25 (C6, fourth part):
 - MG-1, the handlers that need nothing else: CoK's Cure Critical Wounds, Flame Strike, Slay Living, Entangle, Cone of Cold and (in camp) Raise Dead run DKK's code.
-- Left of MG-1: Cause Critical Wounds and Cone blast keep CoK's content (no DKK handler to take), Animate Dead has none, Cloudkill goes with MG-5, Dispel Evil needs DKK's effect 4 and 34 handlers shared, and Feeblemind waits for a decision on its effect.
+- Left of MG-1: Cause Critical Wounds and Cone blast keep CoK's content (no DKK handler to take), Animate Dead has none, Cloudkill goes with MG-5, Dispel Evil needs DKK's effect 4 and 34 handlers shared, and Feeblemind follows DQK in both games (decided 2026-12-25).
 - Faerie Fire and Invisibility to Animals add DQK's effects in CoK and DKK (decided 2026-12-25). DQK's code tests the protected creature's type for the second one; the port tests the attacker's (decided 2026-12-25).
 - Not checked by eye.
 

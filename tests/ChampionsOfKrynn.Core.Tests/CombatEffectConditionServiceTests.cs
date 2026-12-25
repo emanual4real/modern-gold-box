@@ -1258,7 +1258,7 @@ public sealed class CombatEffectConditionServiceTests
         combatant.Character.AddEffect(new(KnownEffectIds.Animated, 0, 1, 0));
         combatant.Character.AddEffect(new(KnownEffectIds.ReviveAsMad, 0, 1, 0));
         combatant.Character.AddEffect(new(KnownEffectIds.DisarmAttacker, 0, 1, 0));
-        combatant.Character.AddEffect(new(KnownEffectIds.Feebleminded, 0, 1, 0));
+        combatant.Character.AddEffect(new(KnownEffectIds.ExplodeWhenDowned, 0, 1, 0));
 
         var result = new CombatEffectConditionService(
             new FixedRandom(3))
@@ -1266,7 +1266,7 @@ public sealed class CombatEffectConditionServiceTests
 
         Assert.Equal(
             [
-                KnownEffectIds.Feebleminded,
+                KnownEffectIds.ExplodeWhenDowned,
                 KnownEffectIds.DisarmAttacker,
                 KnownEffectIds.ReviveAsMad,
                 KnownEffectIds.Animated,
@@ -1284,7 +1284,7 @@ public sealed class CombatEffectConditionServiceTests
         combatant.Character.Status = CreatureStatus.Dead;
         combatant.Character.InPlay = false;
         combatant.Character.AddEffect(new(
-            KnownEffectIds.Feebleminded,
+            KnownEffectIds.ExplodeWhenDowned,
             0,
             1,
             0));
@@ -1299,7 +1299,7 @@ public sealed class CombatEffectConditionServiceTests
             combatant.Character.Identity.Id,
             Assert.Single(session.ExplosionQueue));
         Assert.False(combatant.Character.HasEffect(
-            KnownEffectIds.Feebleminded));
+            KnownEffectIds.ExplodeWhenDowned));
     }
 
     [Fact]

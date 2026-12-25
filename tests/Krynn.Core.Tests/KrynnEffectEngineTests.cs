@@ -42,6 +42,7 @@ public sealed class KrynnEffectEngineTests
         public bool QuickFight { get; set; }
         public ushort Age { get; set; } = 20;
         public int HighestLevel { get; set; } = 1;
+        public void ForgetPendingSpells() { }
         public int ClassLevel(CharacterClass characterClass) => characterClass == CharacterClass.Ranger ? 6 : 0;
         public byte Constitution { get; set; } = 10;
         public int FrontArmorClass { get; set; } = 5;
@@ -116,7 +117,7 @@ public sealed class KrynnEffectEngineTests
         EndAtZeroHitPoints = [],
         AuraRanges = new Dictionary<byte, byte>(),
         NotStoppedByResistance = [],
-        AbilityAfterRemoval = new Dictionary<byte, int>(),
+        AbilityAfterRemoval = new Dictionary<byte, int[]>(),
         Texts = new()
         {
             Unaffected = "", Cured = "", Killed = "killed", LostSpell = "lost", GoesDown = "down", DyingSuffix = "", TakesPrefix = "takes ",

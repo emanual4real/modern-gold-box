@@ -28,7 +28,7 @@ public sealed class ChampionsMagicIdsTests
     // effhndlr.pas of both games: 68 is Feeblemind in CoK and 61 in DKK; 48 and
     // DKK's 70 both burn every adjacent creature; CoK's own 61 is the ring.
     [Theory]
-    [InlineData(68, EffectKind.Feebleminded)]
+    [InlineData(68, EffectKind.ExplodeWhenDowned)]
     [InlineData(61, EffectKind.RingOfFireResistance)]
     [InlineData(48, EffectKind.BurstAroundSelf)]
     [InlineData(40, EffectKind.ClearStinkingCloud)]

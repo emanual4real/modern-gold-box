@@ -80,7 +80,7 @@ Each spell is cast and spent with no effect in the source. Fixing means designin
 | 93 | `SourceCombatSpellCatalog.cs:774` | Source defect: magic.pas:2092 SpellInvisibilityToAnimals has an empty body. | Decided 2026-12-25 (MG-1): DKK code |
 | 94 | `SourceCombatSpellCatalog.cs:777` | Source defect: magic.pas:2233-2254 SpellCloudkill has an empty body, so no cloud is placed. | Decide |
 | 95 | `SourceCombatSpellCatalog.cs:780` | Source defect: magic.pas:2256-2265 SpellConeOfCold has an empty body. | Decided 2026-12-25 (MG-1): DKK code |
-| 96 | `SourceCombatSpellCatalog.cs:783` | Source defect: magic.pas:2267-2276 SpellFeeblemind has an empty body. | Decide |
+| 96 | `SourceCombatSpellCatalog.cs:783` | Source defect: magic.pas:2267-2276 SpellFeeblemind has an empty body. | Decided 2026-12-25: DQK rule |
 | 97 | `SourceCombatSpellCatalog.cs:786` | Source defect: magic.pas:2293-2304 SpellConeBlast (item spell 98) has an empty body. | Decide |
 | 98 | `SourceCombatSpellCatalog.cs:838` | Source defect: magic.pas:2065-2070 SpellRaiseDead has an empty body (spellDispatch 75, magic.pas:2703), so the spell is cast and spent to no effect, in camp too. | Decided 2026-12-25 (MG-1): DKK code |
 

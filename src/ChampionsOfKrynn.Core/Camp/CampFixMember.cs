@@ -88,6 +88,8 @@ public sealed class CampFixMember(Character character) : IFixMember
     public void CureFeeblemindedness()
     {
         character.RemoveEffect(KnownEffectIds.Feebleminded);
+        new AbilityRecalculationService().Recalculate(character, Ability.Intelligence);
+        new AbilityRecalculationService().Recalculate(character, Ability.Wisdom);
         character.RemoveEffect(KnownEffectIds.Blind);
     }
 

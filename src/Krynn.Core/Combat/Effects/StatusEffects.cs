@@ -24,6 +24,7 @@ internal static class StatusEffects
         where T : CombatCreature, IKrynnEffectSubject
     {
         // EffHelpless (CoK 734-740, DKK 669-675) and EffEndActions (CoK 1989-1995, DKK 677-683).
+        engine.Register((byte)EffectKind.Feebleminded, Feeblemind);
         engine.Register((byte)EffectKind.Entangled, EndActions);
         engine.Register((byte)EffectKind.Befuddled, EndActions);
         engine.Register((byte)EffectKind.Helpless, EndActions);
@@ -78,6 +79,32 @@ internal static class StatusEffects
         StopItemsAndCasting(engine, call.Creature, engine.Texts.Coughing);
         engine.Host.RecalcStats(call.Creature);
         KrynnEffectEngine<T>.ChangeArmorClass(call.Creature, 2, 2);
+    }
+
+    // DECIDED (user, 2026-12-25): DQK's Feeblemind (fxcombat.c:242-262, DQK) in CoK and DKK, which have no handler for it (CoK's
+    // effect 68 explodes a downed creature; DKK's EffNone). In a fight, Intelligence and Wisdom become 3, the creature cannot
+    // cast, a spell it is casting is lost and so are the slots waiting for rest. It lasts until a Heal.
+    private static void Feeblemind<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IKrynnEffectSubject
+    {
+        if (!engine.InCombat || call.Removed)
+        {
+            return;
+        }
+
+        var creature = call.Creature;
+        engine.RecalcAbility(creature, 1);
+        engine.RecalcAbility(creature, 2);
+        engine.Messages.CreatureMessage(creature, "loses intellect", true);
+        creature.CanCast = false;
+        if (creature.SpellCast > 0)
+        {
+            engine.Messages.SpellLost(creature, engine.Texts.LostSpell);
+            engine.Host.RemoveSpell(creature, creature.SpellCast);
+            creature.SpellCast = 0;
+        }
+
+        creature.ForgetPendingSpells();
     }
 
     private static void StopItemsAndCasting<T>(KrynnEffectEngine<T> engine, T creature, string message)

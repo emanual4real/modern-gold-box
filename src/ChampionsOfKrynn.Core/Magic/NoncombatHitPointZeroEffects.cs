@@ -36,7 +36,7 @@ internal static class NoncombatHitPointZeroEffects
         ArgumentNullException.ThrowIfNull(creature);
         ArgumentNullException.ThrowIfNull(messages);
         var incomplete = false;
-        if (creature.HasEffect(KnownEffectIds.Feebleminded))
+        if (creature.HasEffect(KnownEffectIds.ExplodeWhenDowned))
         {
             QueueExplosion(creature);
         }
@@ -88,7 +88,7 @@ internal static class NoncombatHitPointZeroEffects
             return;
         }
         creature.Status = CreatureStatus.Exploded;
-        creature.RemoveEffect(KnownEffectIds.Feebleminded);
+        creature.RemoveEffect(KnownEffectIds.ExplodeWhenDowned);
     }
 
     // effhndlr.pas:1471-1501 EffDisarmAttacker. Turbo Pascal evaluates the

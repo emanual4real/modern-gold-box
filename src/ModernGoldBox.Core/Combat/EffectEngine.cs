@@ -301,9 +301,12 @@ public abstract class EffectEngine<TCreature>
         }
 
         // fxengine.pas: CoK 299-302, DKK 257-260.
-        if (tables.AbilityAfterRemoval.TryGetValue(effectId, out var ability))
+        if (tables.AbilityAfterRemoval.TryGetValue(effectId, out var abilities))
         {
-            RecalcAbility(creature, ability);
+            foreach (var ability in abilities)
+            {
+                RecalcAbility(creature, ability);
+            }
         }
     }
 

@@ -143,6 +143,17 @@ public sealed class CombatantState : CombatCreature, IKrynnEffectSubject
 
     Race IKrynnEffectSubject.Race => Character.Identity.Race;
 
+    void IKrynnEffectSubject.ForgetPendingSpells()
+    {
+        for (var slot = 0; slot < Character.Spells.Memorized.Count; slot++)
+        {
+            if (Character.Spells.Memorized[slot] is { Pending: true })
+            {
+                Character.Spells.SetMemorized(slot, null);
+            }
+        }
+    }
+
     int IKrynnEffectSubject.Alignment => Character.Identity.Alignment;
 
     byte IKrynnEffectSubject.TypeFlags => Character.Identity.CharacterType;

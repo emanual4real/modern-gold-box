@@ -39,7 +39,7 @@ public sealed class KrynnSaveUpgradesTests
             ["BlessCleric", "Curse", "Restoration"],
             member["spells"]!["known"]!.AsArray().Select(name => name!.GetValue<string>()));
         Assert.Equal("Curse", member["effects"]![0]!["id"]!.GetValue<string>());
-        Assert.Equal("Feebleminded", member["effects"]![1]!["id"]!.GetValue<string>());
+        Assert.Equal("ExplodeWhenDowned", member["effects"]![1]!["id"]!.GetValue<string>());
         Assert.Equal(
             "CauseLightWounds",
             member["items"]![1]!["variant"]!["scroll"]![0]!["spell"]!.GetValue<string>());

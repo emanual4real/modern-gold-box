@@ -30,7 +30,8 @@ public static class ChampionsEffectTables
         [12] = [94, 8, 9, 10, 17, 20, 33, 36, 45, 46, 49, 61, 99, 50, 54],
         [13] = [68, 67, 13, 32, 70],
         [14] = [6, 85, 84, 83, 78, 74, 4, 90, 104],
-        [15] = [79, 76, 72, 66, 48, 21, 30, 11, 77],
+        // DECIDED (user, 2026-12-25): 122 is the port's CoK number for DQK's Feeblemind.
+        [15] = [79, 76, 72, 66, 48, 21, 30, 11, 77, 122],
         [16] = [25, 121, 37, 47, 89],
         [17] = [1, 2, 11],
         [18] = [39, 42],
@@ -60,11 +61,12 @@ public static class ChampionsEffectTables
         NotStoppedByResistance = Unified([91, 82]),
 
         // fxengine.pas:299-302 RemoveEffect.
-        AbilityAfterRemoval = new Dictionary<byte, int>
+        AbilityAfterRemoval = new Dictionary<byte, int[]>
         {
-            [(byte)EffectKind.Friends] = 5,
-            [(byte)EffectKind.Enlarge] = 0,
-            [(byte)EffectKind.Strength] = 0,
+            [(byte)EffectKind.Friends] = [5],
+            [(byte)EffectKind.Enlarge] = [0],
+            [(byte)EffectKind.Strength] = [0],
+            [(byte)EffectKind.Feebleminded] = [1, 2],
         },
         Texts = new()
         {

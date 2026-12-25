@@ -112,7 +112,7 @@ public sealed class EffectEngineTests
         EndAtZeroHitPoints = [First],
         AuraRanges = new Dictionary<byte, byte> { [Aura] = 4 },
         NotStoppedByResistance = [Second],
-        AbilityAfterRemoval = new Dictionary<byte, int> { [Second] = 5 },
+        AbilityAfterRemoval = new Dictionary<byte, int[]> { [Second] = [5] },
         Texts = new()
         {
             Unaffected = "unaffected", Cured = "cured", Killed = "killed", LostSpell = "lost", GoesDown = "down", DyingSuffix = "+dying",

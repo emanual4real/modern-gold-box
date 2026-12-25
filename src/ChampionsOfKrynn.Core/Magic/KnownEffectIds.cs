@@ -98,6 +98,7 @@ public static class KnownEffectIds
     public static EffectId RingFireRes { get; } = new(EffectKind.RingOfFireResistance);
     public static EffectId GiantStrength { get; } = new(EffectKind.FrostGiantStrength);
     public static EffectId Feebleminded { get; } = new(EffectKind.Feebleminded);
+    public static EffectId ExplodeWhenDowned { get; } = new(EffectKind.ExplodeWhenDowned);
     public static EffectId Berserk { get; } = new(EffectKind.Berserk);
     public static EffectId ConfusedBerserk { get; } = new(EffectKind.Effect107);
     public static EffectId Fear { get; } = new(EffectKind.Fear);
