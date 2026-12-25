@@ -1,3 +1,5 @@
+using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Audio;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
@@ -70,6 +72,29 @@ public sealed class CombatFireBurstTests
         Assert.Equal(creature, step.FireBurst);
         Assert.Equal(KrynnSoundCommands.Fireball, step.SoundCommand);
         Assert.Equal(CombatFireBurst.Seconds, step.Seconds, 6);
+    }
+
+    // Decision MG-11: the fireballs strew the fire picture, Ice Storm and the clouds the sparkles; 3 * radius + 1 rings.
+    [Theory]
+    [InlineData(SpellKind.Fireball, 3, CombatIconSlot.DamageFlash, 10)]
+    [InlineData(SpellKind.IceStorm, 2, CombatIconSlot.EffectFlash, 7)]
+    [InlineData(SpellKind.StinkingCloud, 1, CombatIconSlot.EffectFlash, 4)]
+    public void ASpellBurstBecomesAStep(SpellKind spell, int radius, byte slot, int rings)
+    {
+        var step = Assert.Single(CombatAttackMessageBuilder.Build(
+            [new CombatSpellPresentationEvent(new(
+                SpellPresentationEventKind.Burst,
+                new(1),
+                new(spell),
+                Destination: new CombatPosition(8, 5),
+                BurstRadius: radius))],
+            _ => "Mage",
+            _ => false,
+            3));
+
+        Assert.Equal(new CombatSpellBurstCue(new(8, 5), radius, slot), step.SpellBurst);
+        Assert.Equal(KrynnSoundCommands.Fireball, step.SoundCommand);
+        Assert.Equal(rings * CombatFireBurst.RingSeconds, step.Seconds, 6);
     }
 
     private sealed class Fixed(int value) : IRandom

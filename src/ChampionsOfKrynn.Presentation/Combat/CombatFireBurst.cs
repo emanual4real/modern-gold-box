@@ -13,9 +13,12 @@ public sealed record CombatFireBurstPicture(
     byte Half,
     bool Mirror);
 
+/// <summary>An area spell's burst where its bolt landed: the centre, the radius and the icon slot it strews.</summary>
+public sealed record CombatSpellBurstCue(CombatPosition Center, int Radius, byte IconSlot);
+
 /// <summary>
-/// The burst of flames about an immolating creature: ring after ring of
-/// pictures strewn round its cell, each ring staying as the next is drawn.
+/// ScatterCombatIcon's burst, about an immolating creature or where an area spell landed: ring after ring of pictures
+/// strewn round a cell, each ring staying as the next is drawn.
 /// </summary>
 // DECIDED (user, 2026-12-25, EH-12): CoK's EffImmolate (effhndlr.pas:
 // 1278-1294) shows nothing; this is DKK's ScatterCombatIcon (charhlp.pas:
@@ -31,7 +34,6 @@ public sealed class CombatFireBurst
     public const double RingSeconds = 0.06;
 
     private const int Thirds = 3;
-    private const int Rings = 1 * Thirds + 1;
     private const int Reach = CombatViewportState.ViewCenter * Thirds;
 
     private readonly IReadOnlyList<IReadOnlyList<CombatFireBurstPicture>> rings;
@@ -39,7 +41,12 @@ public sealed class CombatFireBurst
     private CombatFireBurst(IReadOnlyList<IReadOnlyList<CombatFireBurstPicture>> rings) =>
         this.rings = rings;
 
-    public static double Seconds => Rings * RingSeconds;
+    public static double Seconds => SecondsFor(1);
+
+    public static double SecondsFor(int radius) => Rings(radius) * RingSeconds;
+
+    // charhlp.pas:1832 (DKK): maximumRing := radius * 3 + 1.
+    private static int Rings(int radius) => radius * Thirds + 1;
 
     /// <param name="center">The creature's cell.</param>
     /// <param name="originX">The view's left column once centred on it.</param>
@@ -49,13 +56,14 @@ public sealed class CombatFireBurst
         CombatPosition center,
         int originX,
         int originY,
-        IRandom random)
+        IRandom random,
+        int radius = 1)
     {
         ArgumentNullException.ThrowIfNull(random);
         var middleX = (center.X - originX) * Thirds;
         var middleY = (center.Y - originY) * Thirds;
         var rings = new List<IReadOnlyList<CombatFireBurstPicture>>();
-        for (var ring = 1; ring <= Rings; ring++)
+        for (var ring = 1; ring <= Rings(radius); ring++)
         {
             var pictures = new List<CombatFireBurstPicture>();
             for (var point = 0; point < ring * 2 - 1; point++)
@@ -78,6 +86,6 @@ public sealed class CombatFireBurst
     /// <summary>The pictures on the view this long into the burst.</summary>
     public IEnumerable<CombatFireBurstPicture> PicturesAt(double elapsed) =>
         rings
-            .Take(Math.Clamp((int)(elapsed / RingSeconds) + 1, 1, Rings))
+            .Take(Math.Clamp((int)(elapsed / RingSeconds) + 1, 1, rings.Count))
             .SelectMany(ring => ring);
 }

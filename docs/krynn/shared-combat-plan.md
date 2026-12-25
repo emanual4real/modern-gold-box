@@ -316,6 +316,12 @@ Done 2026-12-25 (C6, first part):
 - Left in C6: spell damage, effects and saves onto the shared engine (conditions 6, 9 and 20), the MG-1 spells, MG-5, MG-7 to MG-11, MG-13, MG-14 and the Immolate spell path.
 - Not checked by eye.
 
+Done 2026-12-25 (C6, sixth part):
+- MG-11: CoK's fireballs, Ice Storm, Stinking Cloud and Cloud Kill show DKK's burst after the bolt. CoK has no ice or cloud pictures, so only the fireballs use the fire burst (icon slot 23); the others use the sparkles (slot 22).
+- MG-8, MG-12 and MG-13 were already built.
+- Left in C6: MG-10 (spell menu), MG-14 (breath table), Dispel Evil and the Immolate spell path.
+- Not checked by eye.
+
 Done 2026-12-25 (C6, fifth part):
 - MG-5: both games keep a cloud as DKK's record (`ModernGoldBox.Core.Combat.CombatCloud`), counted down each round for the caster level. DKK now shows "Creates a noxious cloud". CoK's effect 40 is no longer added.
 - MG-1: CoK's Cloud Kill lays DKK's nine-cell cloud, with DKK's kill rule and computer-movement check. CoK has no art for it, so it uses the stinking cloud tile (arena terrain 66, the port's own number).

@@ -246,6 +246,29 @@ public sealed class FireballSpellTests
         random.AssertExhausted();
     }
 
+    // Decision MG-11: DKK's burst follows the bolt, radius 3 on a 3D map and 2 outdoors (magic.pas:1050-1055, DKK).
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 3)]
+    public void TheCastBurstsWhereTheBoltLands(bool view3D, int radius)
+    {
+        var chosen = Target(2, "Chosen", new(8, 5));
+        var (session, caster) = CreateEncounter([chosen], level: 5, view3D);
+        caster.Character.Abilities[Ability.Intelligence] = new(18, 18);
+        caster.Character.Spells.SetMemorized(0, Fireball);
+        var command = new CombatSpellCommand(SourceCombatSpellCatalog.Create(), new SequenceRandom());
+        command.Begin(session, caster, chosen, Fireball, computerCaster: true);
+        while (!ReferenceEquals(session.Current, caster))
+        {
+            Assert.True(session.AdvanceTurn());
+        }
+
+        var burst = command.Complete(session, caster, chosen).PresentationEvents!.Last();
+
+        Assert.Equal(SpellPresentationEventKind.Burst, burst.Kind);
+        Assert.Equal((chosen.Position, radius), (burst.Destination!.Value, burst.BurstRadius));
+    }
+
     private static CombatSpellEffectResult Dispatch(
         CombatSession session,
         CombatantState caster,

@@ -1047,7 +1047,7 @@ Spell 47. Mage, level 3. Combat only.
 - saving throw: half damage
 - casting time: 3 initiative steps
 
-Fireball: caster-level d6 fire damage to everyone in the burst (everyone within 2 squares of the aimed square outdoors, the caster included); a save halves it. Delay Blast Fireball has the same damage.
+Fireball: caster-level d6 fire damage to everyone in the burst (everyone within 2 squares of the aimed square outdoors, the caster included); a save halves it. Delay Blast Fireball has the same damage. A burst of fire shows where it lands (added 2026-12-25 from *Death Knights of Krynn*).
 
 ### Haste
 
@@ -1217,7 +1217,7 @@ Spell 87. Mage, level 4. Combat only.
 - saving throw: none
 - casting time: 4 initiative steps
 
-Ice Storm: 3d10 cold damage.
+Ice Storm: 3d10 cold damage. A burst shows where it lands, as sparkles in *Champions of Krynn* (added 2026-12-25 from *Death Knights of Krynn*).
 
 ### Minor Globe Of Invulnerability
 

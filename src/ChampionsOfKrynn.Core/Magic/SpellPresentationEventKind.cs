@@ -6,4 +6,6 @@ public enum SpellPresentationEventKind : byte
     CasterFacesTarget = 1,
     ProjectileAnimation = 2,
     TargetMessage = 3,
+    /// <summary>charhlp.pas ScatterCombatIcon (DKK): the burst of an area spell where its bolt landed (decision MG-11).</summary>
+    Burst = 4,
 }

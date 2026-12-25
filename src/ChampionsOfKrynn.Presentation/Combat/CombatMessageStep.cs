@@ -60,4 +60,5 @@ public sealed record CombatMessageStep(
     bool DamageAnimation = false,
     CombatMoveStepEvent? MoveStep = null,
     string? SpellLine = null,
-    CharacterId? FireBurst = null);
+    CharacterId? FireBurst = null,
+    CombatSpellBurstCue? SpellBurst = null);

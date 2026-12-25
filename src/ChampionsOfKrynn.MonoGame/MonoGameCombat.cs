@@ -1603,17 +1603,18 @@ public sealed class MonoGameCombat
         }
     }
 
-    // EH-12: the pictures of an immolating creature's burst so far.
+    // EH-12, MG-11: the pictures of the burst so far.
     private void DrawFireBurst(SpriteBatch spriteBatch)
     {
-        if (currentMessage?.FireBurst is null ||
-            currentBurst is not { } burst)
+        if (currentBurst is not { } burst)
         {
             return;
         }
         foreach (var picture in burst.PicturesAt(messageElapsed))
         {
-            if (ProjectileTexture(CombatFireBurst.IconSlot, picture.Half)
+            if (ProjectileTexture(
+                    currentMessage?.SpellBurst?.IconSlot ?? CombatFireBurst.IconSlot,
+                    picture.Half)
                 is not { } texture)
             {
                 continue;
@@ -2208,6 +2209,16 @@ public sealed class MonoGameCombat
                 viewport.OriginX,
                 viewport.OriginY,
                 burstRandom);
+        }
+        if (message.SpellBurst is { } spellBurst)
+        {
+            viewport.ScrollTo(spellBurst.Center, byte.MaxValue);
+            currentBurst = CombatFireBurst.Plan(
+                spellBurst.Center,
+                viewport.OriginX,
+                viewport.OriginY,
+                burstRandom,
+                spellBurst.Radius);
         }
         if (message.Missile is { } missile)
         {

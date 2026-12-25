@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Magic;
 using Krynn.Core.Combat;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -817,6 +818,21 @@ public sealed class CombatSpellCommand
                 caster,
                 target,
                 spell);
+        // DECIDED (user, 2026-12-24, MG-11): DKK's magic.pas:1045-1058 bursts where the bolt landed; CoK (magic.pas:946-966)
+        // shows the bolt only.
+        if (BurstRadius(spell, session.View3D) is var radius and > 0)
+        {
+            presentation =
+            [
+                .. presentation,
+                new(
+                    SpellPresentationEventKind.Burst,
+                    caster.Character.Identity.Id,
+                    spell,
+                    Destination: targetPosition ?? target.Position,
+                    BurstRadius: radius),
+            ];
+        }
         return new(
             spell,
             caster.Character.Identity.Id,
@@ -831,6 +847,17 @@ public sealed class CombatSpellCommand
             AreaTargets: areaTargets,
             FireShieldChoice: fireShieldChoice);
     }
+
+    // magic.pas:1048-1058 (DKK): the radius of each area spell's burst; 0 for a spell without one. A fireball bursts wider
+    // in a dungeon (3) than outdoors (2), as the source has it; the item spell 64 is always 2.
+    private static int BurstRadius(SpellId spell, bool inDungeon) => spell.Kind switch
+    {
+        SpellKind.StinkingCloud or SpellKind.Cloudkill => 1,
+        SpellKind.IceStorm => 2,
+        SpellKind.Fireball => inDungeon ? 3 : 2,
+        SpellKind.Spell64 => 2,
+        _ => 0,
+    };
 
     private void ConsumeSpell(
         Character caster,

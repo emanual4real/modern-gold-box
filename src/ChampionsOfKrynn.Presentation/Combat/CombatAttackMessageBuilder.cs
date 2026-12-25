@@ -1,4 +1,5 @@
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
@@ -242,6 +243,26 @@ public static class CombatAttackMessageBuilder
                         SpellLine: spellLine));
                     sound = null;
                 }
+                return;
+            }
+            if (presentation.Kind == SpellPresentationEventKind.Burst &&
+                presentation.Destination is { } center)
+            {
+                // magic.pas:1048-1058 (DKK, decision MG-11). CoK has no ice or cloud pictures: the fireballs strew its
+                // fire burst (slot 23, as EH-12), Ice Storm and the clouds its sparkles (slot 22).
+                var slot = presentation.Spell.Kind is SpellKind.Fireball or SpellKind.Spell64
+                    ? CombatIconSlot.DamageFlash
+                    : CombatIconSlot.EffectFlash;
+                steps.Add(new(
+                    presentation.Caster,
+                    string.Empty,
+                    CombatFireBurst.SecondsFor(presentation.BurstRadius),
+                    ItemLine: itemLine,
+                    Lines: panel.Snapshot(),
+                    SoundCommand: KrynnSoundCommands.Fireball,
+                    AttackFrameActor: attackFrame,
+                    SpellLine: spellLine,
+                    SpellBurst: new(center, presentation.BurstRadius, slot)));
                 return;
             }
             if (presentation.Kind !=
