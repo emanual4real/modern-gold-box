@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Presentation.Menus;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;

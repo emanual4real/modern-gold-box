@@ -41,7 +41,7 @@ public sealed class NonWeaponDamageTests
     public void TheDamageLineNamesTheElement(byte damage, byte mask, string expected)
     {
         // fxengine.pas:1017-1029; the texts have no space before the element (gdconsts.pas:733-747).
-        Assert.Equal(expected, EffectEngine.DamageMessage(damage, mask));
+        Assert.Equal(expected, DeathKnightsEffectTables.Tables.Texts.DamageMessage(damage, mask));
     }
 
     [Fact]
@@ -178,6 +178,20 @@ public sealed class NonWeaponDamageTests
         engine.InflictNonWeaponDamage(creature, 4, 0, false);
 
         Assert.True(creature.CanCast);
+    }
+
+    [Fact]
+    public void ACreatureThatGoesDownInAFightSaysSoOnceAndFalls()
+    {
+        // fxengine.pas:1052-1060; cbtmap.pas:CreatureDowned 536-592 prints nothing.
+        var creature = Target(hitPoints: 3);
+        var engine = Engine(true, 1, creature);
+
+        engine.InflictNonWeaponDamage(creature, 20, 0, false);
+
+        var cues = ((CombatCueLog)engine.Messages).Cues;
+        Assert.Equal("is killed", Assert.Single(cues, cue => !cue.Flash && cue.Text.Length > 0).Text);
+        Assert.True(cues[^1].Down);
     }
 
     [Fact]

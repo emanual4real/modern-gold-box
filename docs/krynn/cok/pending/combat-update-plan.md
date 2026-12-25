@@ -65,11 +65,12 @@ moves to the completed doc.
 - [x] Production combat profiles for Charm Monsters 81, Hold Person 23/49 and Hold Monsters 94
       (group C). Done 2026-12-15; see `combat-spells.md`.
 - [ ] VictoryCheat ScrollView / DisplayMapViewCentered recentring.
-- [ ] Track GDVars.currentEffectId for CheckSpellResistance
+- [x] Decided 2026-12-25 (user, EH-10): not needed, CoK keeps DKK's rule.
+      Was: track GDVars.currentEffectId for CheckSpellResistance
       (fxengine.pas:355, 363, 1042; effhndlr.pas:712-714). The port
       resists damage-only magical spells (Magic Missile) every time; the
       source only does so while that stale global is nonzero. Marked
-      PORT DEFECT in `CombatIncomingDamageEffectService`. Deferred
+      DECIDED in `CombatIncomingDamageEffectService`. Deferred
       2026-12-14 at the operator's request.
 
 ### Phase 9: verification

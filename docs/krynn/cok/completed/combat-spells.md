@@ -1212,7 +1212,7 @@ comparison). SpellMagicMissile (magic.pas:1305-1310) is
   element bit $01, so with element 8 it has no visible effect.
 - Shared items stay on their own rows: the four-frame moving-icon facings
   (`BuildIconFacings`) and the stale `currentEffectId` resistance gate
-  (`CheckSpellResistance` PORT DEFECT).
+  (`CheckSpellResistance`; decided 2026-12-25, EH-10: DKK's rule).
 
 Tests: `CombatSpellEffectDispatcherTests.MagicMissileRollsCasterLevelPlusOneHalvedMissiles`,
 `MagicMissileIgnoresTheFireResistanceRing`, and the existing
@@ -1377,7 +1377,7 @@ area 10, saveEffect 0, no effect, cast time 4 (initiative delay 1).
   Minor Globe.
 - Shared gaps stay on their rows: the target list is built when the cast
   begins, from the in-play combatants (PORT DEFECT, as for Fireball);
-  CheckSpellResistance's stale currentEffectId gate (PORT DEFECT); the
+  CheckSpellResistance's stale currentEffectId gate (decided, EH-10); the
   CastSpell moving icon.
 
 Tests: `IceStormSpellTests`.

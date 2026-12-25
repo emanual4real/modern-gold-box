@@ -35,12 +35,24 @@ Proposed default: DKK, as for the rest of the plan. Fill in **Decision** with th
 | EH-1 | Silence (`effhndlr.pas` CoK 916, DKK 846) | Sets "can cast" to 0 | Also cancels a spell already queued: "lost a spell", the spell is removed and the turn ends | A caster silenced after choosing a spell loses it in DKK; in CoK the queued spell still resolves | DKK |  **DKK** (user, 2026-12-24) |
 | EH-2 | Stinking cloud cough (`ConsiderTerrainEffects`, CoK `fxengine.pas:506`, DKK `515`) | A creature that saves starts coughing; coughing blocks casting and items | Same, and a spell already queued is lost ("lost a spell") | The same cancel-the-queued-spell rule as EH-1 | DKK |  **DKK** (user, 2026-12-24) |
 | EH-3 | Coughing armor class (`EffCoughing`, CoK 1021, DKK 952) | Front and rear armor class both become the rear value minus 2, with a floor at 50 | Both drop by 2, no floor | In CoK a coughing creature loses its Dexterity and shield bonus to front armor class as well; in DKK it only takes 2 off each | DKK |  **DKK** (user, 2026-12-24) |
-| EH-4 | Disruption (`EffDisruption`, CoK 2086, DKK 1807) | A creature whose type bit 2 is set is destroyed if undead, else takes double damage; a creature without bit 2 is unaffected | Bit 2 set: double damage. Bit 2 clear and undead: destroyed | A weapon of disruption destroys different undead in each game; DKK also destroys undead without bit 2 and no longer destroys undead that have it | DKK |  **DKK** (user, 2026-12-24) |
-| EH-5 | Poison hit (`PoisonTarget`, CoK 1412, DKK 1209) | Kills on a failed save | A creature with the poison-immune flag (bit $08) is not killed | Constructs and similar monsters shrug off poison attacks in DKK | DKK |  **DKK** (user, 2026-12-24) |
-| EH-6 | "Goes Down" line (`InflictNonWeaponDamage`, CoK `fxengine.pas:974`, DKK `1004`) | Adds ", and is Dying" or replaces it with "is killed" | Only for creatures without the immune flag $08 | Creatures with that flag just "Go Down" | DKK |  Open: user asked for an explanation (2026-12-24) |
+| EH-4 | Disruption (`EffDisruption`, CoK 2086, DKK 1807) | A creature whose type bit 2 is set is destroyed if undead, else takes double damage; a creature without bit 2 is unaffected | Bit 2 set: double damage. Bit 2 clear and undead: destroyed | A weapon of disruption destroys different undead in each game; DKK also destroys undead without bit 2 and no longer destroys undead that have it | Per game | **Each game keeps its own rule** (user, 2026-12-25; replaces "DKK", 2026-12-24). See "EH-4 evidence" below |
+| EH-5 | Poison hit (`PoisonTarget`, CoK 1412, DKK 1209) | Kills on a failed save | A creature with the poison-immune flag (bit $08) is not killed | Constructs and similar monsters shrug off poison attacks in DKK | DKK |  **DKK** (user, 2026-12-24). No CoK monster has the flag, so CoK is unaffected today |
+| EH-6 | "Goes Down" line (`InflictNonWeaponDamage`, CoK `fxengine.pas:974`, DKK `1004`) | Adds ", and is Dying" or replaces it with "is killed" | Only for creatures without the immune flag $08 | Creatures with that flag just "Go Down" | DKK | **DKK** (user, 2026-12-25). CoK's byte is `targetFlags`; no monster in `MON1CHA` to `MON3CHA` has bit $08, so CoK is unaffected today |
 | EH-7 | Harmful terrain cloud (same routine) | An acid pool (CoK's second cloud kind) burns 1d6 per round | A cloudkill cloud kills levels 0 to 4, saves at level 5 (+4) and level 6, and leaves level 7 and above alone | The hazard is different content: CoK has acid pools (effects 70 and 80); DKK has the Cloudkill cloud (spell 91 is a no-op placeholder in CoK, `magic.pas:330`). Both hazards stay, each in its own game, unless you want one in both | Keep both, per game |  **Both** (user, 2026-12-24): acid pools stay in CoK content and Cloudkill clouds in DKK content; the shared engine supports both hazards |
 | EH-8 | Saving throw while Dancing (`RollSavingThrow`) | No effect | A dancing creature's roll is 1: the save fails even on a 20 | A creature under the Dancing effect (DKK content) cannot save. CoK has no Dancing | DKK (already in `fxengine.md`) |  **DKK** (user, 2026-12-24, also so that Dancing works in CoK if it is ever added); CoK is unaffected today: CoK's own effect 57 is a different effect (+2 attack and armor class, unified id 131), so no CoK creature is "Dancing" |
 | EH-9 | Stinking cloud lookup of the caster | Finds which creature cast the cloud (`FindCreatureAtCell`) before applying cough and nausea | Does not | The caster of the cloud is the "current character" for the effect's messages and flags in CoK; DKK uses whoever is acting | Check in `magic.pas`, then DKK |  **Decided** (user, 2026-12-24) by MG-5: DKK's cloud record |
+| EH-10 | Spell resistance (`CheckSpellResistance`, CoK `fxengine.pas:347-370`, DKK `311-329`), found 2026-12-25 | Runs only while an effect id is set. A spell that only does damage (Magic Missile) reads whatever id was left over, so resistance works or not by accident | Also runs for any magical damage | A creature with magic resistance can always resist damage spells in DKK. CoK's port already does this (`CombatIncomingDamageEffectService`), so choosing DKK changes nothing in play | DKK | **DKK** (user, 2026-12-25) |
+
+### EH-4 evidence (monster files of both games, read 2026-12-25)
+
+The flag is `$02` of CoK `charType` and DKK `typeFlags`. The games set it on different undead, so DKK's rule on CoK's monsters nearly
+reverses the weapon. CoK has one: the +1 mace in `ITEM2` entry 68 (effect 117).
+
+| CoK monster | `$02` | Undead level | CoK rule | DKK rule |
+|---|---|---|---|---|
+| Skeleton, Zombie, Ghoul, Ghast, Skeletal Dragon | set | 1, 2, 3, 6, 12 | Destroyed | Double damage |
+| Skeletal Knight | clear | 9 | Normal damage | Destroyed |
+| Spectral Minion, Sir Lebaum | set | 0 | Double damage | Double damage |
 
 ## Effects only one game has (content, no decision unless you want them in both)
 
@@ -64,7 +76,8 @@ Rules that move with them and need a decision when they are shared (they are par
 
 | Routine | CoK | DKK | Result |
 |---|---|---|---|
-| `RollSavingThrow`, `AttackRoll`, `RollDice`, `AddEffect`, `RemoveEffect`, `TriggerEffect`, `CheckSpellResistance`, `PutOutOfPlayWithStatus`, `RestoreHitPoints` | | | Same logic, renamed (apart from EH-8) |
+| `RollSavingThrow`, `AttackRoll`, `RollDice`, `AddEffect`, `RemoveEffect`, `TriggerEffect`, `PutOutOfPlayWithStatus`, `RestoreHitPoints` | | | Same logic, renamed (apart from EH-8) |
+| `CheckSpellResistance` | | | EH-10 |
 | `TriggerEffectsWithCondition` | 25 lists of CoK's ids | 25 lists of DKK's ids | Shared mechanism; the lists are per-game data (they name different effects) |
 | `ConsiderTerrainEffects` | acid pool damage; caster lookup | cloudkill kills; queued spell lost | EH-2, EH-7, EH-9 |
 | `InflictNonWeaponDamage` | | | EH-6 |

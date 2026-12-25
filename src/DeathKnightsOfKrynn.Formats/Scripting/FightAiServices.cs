@@ -1,3 +1,4 @@
+using Krynn.Core.SavingThrows;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using Krynn.Core.Moons;
@@ -340,20 +341,8 @@ internal sealed class FightAiServices(
     bool IEffectServices.RollSavingThrow(RoundCreature creature, byte saveType, byte modifier) =>
         RollSavingThrow(creature, saveType, modifier);
 
-    private bool RollSavingThrow(RoundCreature creature, byte saveType, byte modifier)
-    {
-        var state = Effects.State;
-        state.CurrentSaveResult = true;
-        var result = rolls.RollSavingThrow(creature.Character, saveType, modifier, robeMoonPhase ?? (_ => 0), (saveType, total) =>
-        {
-            state.CurrentSaveType = saveType;
-            state.CurrentSaveRoll = total;
-            Effects.Trigger(SavingThrow, creature);
-            return state.CurrentSaveRoll;
-        });
-        state.CurrentSaveResult = result;
-        return result;
-    }
+    private bool RollSavingThrow(RoundCreature creature, byte saveType, byte modifier) =>
+        EffectSavingThrows.Roll(Effects, creature, creature.Character, saveType, modifier, this);
 
     public void ShowMovePrompt(int steps)
     {
@@ -745,12 +734,13 @@ internal sealed class FightAiServices(
     public IReadOnlyList<RoundCreature> BuildTargetList(RoundCreature seeker, byte range) =>
         [.. Targets.BuildTargetList(seeker, range).Select(entry => entry.Target)];
 
-    void IEffectServices.InflictDamage(RoundCreature creature, byte damage) =>
+    void IEffectHost<RoundCreature>.InflictDamage(RoundCreature creature, byte damage) =>
         AttackResolver.InflictDamage(creature, damage, state.InCombat, ((IAttackServices)this).TeamMemberDown);
 
-    void IEffectServices.CreatureDowned(RoundCreature creature) => ((IAttackServices)this).CreatureDowned(creature);
+    // The engine has printed the message; CbtMap.CreatureDowned prints nothing itself.
+    void IEffectHost<RoundCreature>.CreatureDowned(RoundCreature creature) => Fall(creature);
 
-    void IEffectServices.RemoveSpell(RoundCreature creature, byte spell) => RemoveSpell(creature, spell);
+    void IEffectHost<RoundCreature>.RemoveSpell(RoundCreature creature, byte spell) => RemoveSpell(creature, spell);
 
     public DamagingWeaponInfo? FindDamagingWeapon(RoundCreature creature)
     {

@@ -323,7 +323,7 @@ public sealed class ManualActionsTests
 
         var turned = Assert.Single(affected);
         Assert.True(turned.Destroyed);
-        Assert.Equal(Krynn.Core.Characters.CreatureStatus.Gone, undead.Character.Status);
+        Assert.Equal(ModernGoldBox.Core.Characters.CreatureStatus.Gone, undead.Character.Status);
         Assert.Equal(1, cleric.TurnAttempts);
         Assert.True(actions.TurnOver);
     }
@@ -367,7 +367,7 @@ public sealed class ManualActionsTests
         var creatures = new[] { yeller, near, foe };
         var arena = new CombatArena(Enumerable.Repeat((byte)5, CombatArena.Width * CombatArena.Height).ToArray());
         var finder = new TargetFinder(arena, creatures, new CombatRollsTests.Scripted([1]), new NoTargetVeto()) { YellTarget = () => yeller };
-        foe.Character = foe.Character.With(_w => { _w.Effects = [new DeathKnightsOfKrynn.Core.Characters.Effect(91, 0, 255, 0)]; });
+        foe.Character = foe.Character.With(_w => { _w.Effects = [new ModernGoldBox.Core.Characters.Effect(91, 0, 255, 0)]; });
 
         finder.CountTargets(foe, 255, false);
 

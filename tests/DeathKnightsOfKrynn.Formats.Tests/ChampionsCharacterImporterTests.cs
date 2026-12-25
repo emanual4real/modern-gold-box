@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Import;
 using System.Text;
 using ChampionsOfKrynn.Formats.Characters;

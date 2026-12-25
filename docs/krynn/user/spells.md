@@ -1242,7 +1242,7 @@ Spell 60. Mage, level 6. Combat only.
 - saving throw: negates
 - casting time: 6 initiative steps
 
-Disintegrate: the target dies unless it saves.
+Disintegrate: the target dies unless it saves. Despite the name, a party member it kills is ordinarily dead: the body stays on the battlefield and can be raised. Monsters leave no body, whatever kills them.
 
 What you see: "**disentegrates**" (spelled as the game does) when it dies.
 

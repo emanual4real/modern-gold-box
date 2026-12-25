@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 namespace DeathKnightsOfKrynn.Core.Characters;
 
@@ -116,7 +117,6 @@ public sealed partial class Item(
     IReadOnlyList<ScrollSpell>? ScrollSpells) { public string Name { get; set; } = Name; public byte Type { get; set; } = Type; public IReadOnlyList<byte> NameIds { get; set; } = NameIds; public sbyte Plus { get; set; } = Plus; public sbyte SaveBonus { get; set; } = SaveBonus; public bool Equipped { get; set; } = Equipped; public byte UnidentifiedMask { get; set; } = UnidentifiedMask; public bool Cursed { get; set; } = Cursed; public ushort Weight { get; set; } = Weight; public byte Quantity { get; set; } = Quantity; public ushort Value { get; set; } = Value; public byte Charges { get; set; } = Charges; public byte Effect { get; set; } = Effect; public byte Special { get; set; } = Special; public IReadOnlyList<ScrollSpell>? ScrollSpells { get; set; } = ScrollSpells; }
 
 /// <summary>types.pas (DKK), lines 121-129 (TEffect).</summary>
-public sealed partial class Effect(byte Id, ushort Duration, byte Strength, byte OnRemove) { public byte Id { get; set; } = Id; public ushort Duration { get; set; } = Duration; public byte Strength { get; set; } = Strength; public byte OnRemove { get; set; } = OnRemove; }
 
 public sealed class DeathKnightsCharacter(
     Identity Identity,

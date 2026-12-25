@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Presentation.Menus;
 using ModernGoldBox.Emulation.Audio.Effects;
@@ -1319,7 +1320,7 @@ public sealed class DkkGame : GoldBoxHost
             case ExplorationCommand.Cast:
                 // explore.pas:114: only a member who is Okay casts.
                 if (session.Party.Count > session.CurrentCharacter && session.CurrentCharacter >= 0
-                    && session.Party[session.CurrentCharacter].Status == Krynn.Core.Characters.CreatureStatus.Okay)
+                    && session.Party[session.CurrentCharacter].Status == ModernGoldBox.Core.Characters.CreatureStatus.Okay)
                 {
                     OpenExplorationOverlay(cast: true);
                 }

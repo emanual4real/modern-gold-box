@@ -57,7 +57,7 @@ public sealed partial class SpellBlock : ICharacterPart<SpellBlock>
 
 public sealed partial class ScrollSpell : ICharacterPart<ScrollSpell> { public ScrollSpell Clone() => (ScrollSpell)MemberwiseClone(); }
 
-public sealed partial class Item : ICharacterPart<Item>
+public sealed partial class Item : ICharacterPart<Item>, ModernGoldBox.Core.Combat.IEffectItem
 {
     public Item Clone()
     {
@@ -67,5 +67,3 @@ public sealed partial class Item : ICharacterPart<Item>
         return copy;
     }
 }
-
-public sealed partial class Effect : ICharacterPart<Effect> { public Effect Clone() => (Effect)MemberwiseClone(); }

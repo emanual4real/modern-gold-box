@@ -34,14 +34,16 @@ public sealed class CombatIncomingDamageEffectService
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
         var resolvedTarget = target;
         var resolvedEffect = pendingEffect;
-        // SOURCE DEFECT: fxengine.pas:355 CheckSpellResistance resists only
+        // DECIDED (user, 2026-12-25, EH-10): DKK's rule, magic resistance
+        // always applies to magical damage (DKK fxengine.pas:311-329).
+        // In CoK's source, fxengine.pas:355 CheckSpellResistance resists only
         // while GDVars.currentEffectId <> 0. ResolveSpell deals damage
         // before AddEffectWithMessage sets it (magic.pas:867-871,
         // fxengine.pas:1042), so for a damage-only spell such as Magic
         // Missile the test reads the id the last AddEffectWithMessage left
         // anywhere in the game; a successful resistance (line 363) and
         // NullifyAttack (effhndlr.pas:712-714) set it to 0.
-        // PORT DEFECT: the port does not track that global and resists a
+        // The port does not track that global and resists a
         // magical damage-only spell as if it were nonzero. It differs from
         // the source before the game's first AddEffectWithMessage, and
         // after a resistance or NullifyAttack zeroes it: there the source

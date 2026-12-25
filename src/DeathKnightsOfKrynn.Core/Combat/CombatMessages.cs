@@ -101,27 +101,6 @@ public static class CombatMessageText
     public const string Breathes = "breathes ";
 }
 
-/// <summary>
-/// The message service the screens fill in: charhlp.pas:PrintCreatureMessage (1009) and PrintNameStringAnim (1266). The rules say what
-/// is printed; the screen decides where, and waits for a key.
-/// </summary>
-public interface ICombatMessages
-{
-    /// <summary>PrintCreatureMessage: the creature's name and a message, with a pause when asked.</summary>
-    void CreatureMessage(RoundCreature creature, string text, bool pause);
-
-    /// <summary>PrintNameStringAnim: the creature's name and a message; <paramref name="effect"/> animates the creature too.</summary>
-    void NameAnimation(RoundCreature creature, bool effect, string text);
-
-    /// <summary>The bottom line of a cast in combat ("Spell:" and the spell name).</summary>
-    void SpellLine(string text);
-
-    /// <summary>TextRend.PauseOnly: the screen waits the text delay.</summary>
-    void Pause()
-    {
-    }
-}
-
 /// <summary>What a screen is to show of a message, in order: a creature's message, its flash, or the pause after them.</summary>
 /// <param name="Creature">The creature named, or null for a pause.</param>
 /// <param name="Text">The message.</param>
@@ -159,24 +138,6 @@ public sealed class CombatCueLog : ICombatMessages
     public void SpellLine(string text) => Cues.Add(new CombatCue(null, text, false, false, false));
 
     public void Pause() => Cues.Add(new CombatCue(null, string.Empty, false, false, true));
-}
-
-/// <summary>The messages with nobody to read them (tests, and the rules before a screen is attached).</summary>
-public sealed class NullCombatMessages : ICombatMessages
-{
-    public static readonly NullCombatMessages Instance = new();
-
-    public void CreatureMessage(RoundCreature creature, string text, bool pause)
-    {
-    }
-
-    public void NameAnimation(RoundCreature creature, bool effect, string text)
-    {
-    }
-
-    public void SpellLine(string text)
-    {
-    }
 }
 
 public static class CombatMessageRules

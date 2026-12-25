@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 // Developer tool: not present in the Pascal source (see DeveloperCommand.cs).
 

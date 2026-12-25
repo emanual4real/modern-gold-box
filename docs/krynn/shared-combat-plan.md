@@ -70,7 +70,7 @@ Each slice is finished (both games green) before the next starts.
 | C2 | Arena build and placement | `combatst` | Decided: each game keeps its wilderness generator and dungeon corner tiles (CS-1 to CS-3, CS-7, CS-8); DKK's placement for both, CoK with no direction flags so its monsters stay in one direction, demo distance per game (CS-4, 2026-12-25); DKK's duel rule for both, all duel code marked for possible removal (CS-5, 2026-12-25; the duel flag is never set in either game); quick-fight magic stays between fights, with Alt-M working in both games (CS-6, see the requirement below) |
 | C3 | Round start, order, attack rates, movement | `cbtacts` start, `combat` | Decided: `RecalcMovement`, haste first, no 1-96 limit (a safe cap in C#), boots, stored movement (CH-1 to CH-4); sweep budget = attack level (CH-5, CH-D2); Knight and Ranger caster levels at full level and the Paladin level counted (CH-6, CH-7, CH-D4) |
 | C4 | Attacks, damage, ranged, flee, turn undead, guard | `cbtacts` | Decided in `cbtacts.md` CB-1 to CB-14 (DKK rules, with CoK's computer item use and `FindCureTarget`, CB-8a and CB-8f); weapon reach from the item table (CB-11); effect 51 counts as helpless in both (CH-11); ally target lists (CH-12) |
-| C5 | Effects engine and handlers, conditions 0 to 24 | `fxengine`, `effhndlr` | Decided in `effhndlr.md` EH-1 to EH-9 (DKK rules; acid pools CoK content and cloudkill DKK content; clouds are DKK's records with CoK's "Creates a noxious cloud" line kept, MG-5); per-game effect lists on the unified ids |
+| C5 | Effects engine and handlers, conditions 0 to 24 | `fxengine`, `effhndlr` | Decided in `effhndlr.md` EH-1 to EH-9 (DKK rules, except that disruption weapons stay per game, EH-4; acid pools CoK content and cloudkill DKK content; clouds are DKK's records with CoK's "Creates a noxious cloud" line kept, MG-5); per-game effect lists on the unified ids |
 | C6 | Combat spells and area shapes | `magic` | Decided in `magic.md` MG-1 to MG-14: the 13 spells CoK leaves empty get DKK's code in both games (MG-1; Feeblemind applies Feeblemind, MG-9; Restoration does nothing for CoK until a level drain exists, MG-13); DKK rules for Fear, class casting, clouds, Charm Monsters and one-side area spells (Bless drops adjacent targets, Curse does not, MG-8); Charm Person keeps both games' rules (MG-2); DKK lightning, scatter animations and spell lists (MG-10 to MG-12); one shared breath table (MG-14). Update `docs/krynn/user/spells.md` for every spell whose behavior changes |
 | C7 | AI | `combatai` | CoK 899 vs DKK 724 lines; item selection is a known SOURCE DEFECT in both; morale and approach pattern compared |
 | C8 | Post-combat | `postcbt` | Decided in `postcbt.md`: treasure line, no menu when nothing is left, level-up flag (PC-3, PC-4, PC-7); CoK's claim-treasure default, disarm return and NPC share per game (PC-1, PC-2, PC-5, PC-6); the cleared-effect list is DKK's plus CoK's two extras (PC-8) |
@@ -269,3 +269,18 @@ Done 2026-12-25 (C4b):
 Decided (user, 2026-12-25): weapon damage below 0 is 0 in both games, as DKK's port already did. Both sources keep the damage in a Byte (CoK `gdvars.pas:396`, DKK `gdvars.pas:415`), so a roll plus a penalty below 0 wrapped to about 250.
 
 Not checked by eye. Next: C5.
+
+## C5 progress
+
+Split into C5a (the engine), C5b (the handlers that behave the same in both games) and C5c (CoK onto the shared engine, retiring its separate effect services).
+
+Done 2026-12-25 (C5a):
+- `ModernGoldBox.Core.Combat.EffectEngine<TCreature>`: triggers, auras, spell resistance, adding and removing effects, granting an item's effect, non-weapon damage, healing, killing and the effects that end at 0 hit points. A game gives it `EffectTables` (condition lists, aura ranges, texts), an `IEffectHost` and creatures that are `IEffectSubject`.
+- `Krynn.Core.SavingThrows.EffectSavingThrows`: the saving throw with the condition 12 effects, the moons and Dancing (EH-8).
+- `Effect` and `CreatureStatus` moved to `ModernGoldBox.Core.Characters`; neither names anything of Krynn.
+- DKK's `EffectEngine` keeps only its lists (`DeathKnightsEffectTables`), its handlers, `RecalcAbility`, `ToggleItemEffect` and `YellTaunt`. CoK is not on the engine yet and plays as before.
+- DKK port defects closed (`fxengine.pas:208-227`, `1004-1064`; `cbtmap.pas:536-592`):
+  - a creature killed outright by a spell or effect (Slay Living, Disintegrate, poison, disruption, a draining death) now falls, sounds and pauses, and a party member leaves a body; it only vanished. Monsters never leave a body, and Disintegrate is no exception to either rule (`magic.pas:2118-2131`, `cbtmap.pas:573-582`, checked 2026-12-25);
+  - a creature dropped by spell or effect damage says so once; a second "goes down" was printed under it.
+- EH-10 (spell resistance) decided 2026-12-25: DKK's rule in both games. CoK's port already plays that way.
+- Not checked by eye. Next: C5b.

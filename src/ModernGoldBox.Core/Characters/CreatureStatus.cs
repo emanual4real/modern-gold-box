@@ -1,4 +1,4 @@
-namespace Krynn.Core.Characters;
+namespace ModernGoldBox.Core.Characters;
 
 /// <summary>
 /// Creature status values (c_status.pas). Removed and Exploded are CoK's additions (out of play, and died out of play

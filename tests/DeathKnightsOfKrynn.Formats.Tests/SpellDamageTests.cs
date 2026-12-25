@@ -224,13 +224,21 @@ public sealed class SpellDamageTests
         var (caster, engine, _, _) = Setup(others: foe);
         engine.State.SpellTargets.Add(foe);
         caster.SpellSlayLiving();
-        Assert.Equal(["is slain"], ((CombatCueLog)engine.Messages).Cues.Select(cue => cue.Text));
+        AssertDied("is slain", ((CombatCueLog)engine.Messages).Cues);
 
         var other = Target(1, 6, 10);
         var (caster2, engine2, _, _) = Setup(others: other);
         engine2.State.SpellTargets.Add(other);
         caster2.SpellDisintegrate();
-        Assert.Equal(["disentegrates"], ((CombatCueLog)engine2.Messages).Cues.Select(cue => cue.Text));
+        AssertDied("disentegrates", ((CombatCueLog)engine2.Messages).Cues);
+    }
+
+    // fxengine.pas:KillCreature 208-227: the text, then CreatureDowned (the fall), then PauseOnly.
+    private static void AssertDied(string text, List<CombatCue> cues)
+    {
+        Assert.Equal([text, "", ""], cues.Select(cue => cue.Text));
+        Assert.True(cues[1].Down);
+        Assert.True(cues[2].Pause);
     }
 
     [Fact]
