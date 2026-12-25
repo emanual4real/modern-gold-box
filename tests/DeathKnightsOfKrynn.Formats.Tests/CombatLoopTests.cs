@@ -236,4 +236,17 @@ public sealed class CombatLoopTests
         Assert.Equal(pending, services.Log.Contains("aging"));
         Assert.True(!pending || services.Log.IndexOf("aging") < services.Log.IndexOf("cleanup"));
     }
+
+    // effhndlr.pas:1057 and combat.pas:116, 182: a creature Haste aged brings on the aging deaths, once.
+    [Fact]
+    public void ACreatureHasteAgedBringsOnTheAgingDeaths()
+    {
+        var services = new Services();
+        var aged = Creature(0);
+        aged.Character.AgedSinceFight = true;
+        Loop([aged, Creature(1)], services, State(roundLimit: 1)).Run();
+
+        Assert.Contains("aging", services.Log);
+        Assert.False(aged.Character.AgedSinceFight);
+    }
 }

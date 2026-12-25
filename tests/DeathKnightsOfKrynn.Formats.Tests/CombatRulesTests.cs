@@ -19,7 +19,7 @@ public sealed class CombatRulesTests
         return member;
     }
 
-    private static IReadOnlyList<AgeEvent> Age(RoundCreature[] creatures, out List<RoundCreature> killed)
+    private static IReadOnlyList<Krynn.Core.Combat.AgeEvent<RoundCreature>> Age(RoundCreature[] creatures, out List<RoundCreature> killed)
     {
         var dead = new List<RoundCreature>();
         killed = dead;

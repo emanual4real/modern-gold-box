@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Presentation.Menus;
 using DeathKnightsOfKrynn.Core.Audio;
@@ -50,6 +51,7 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     public const string SpeedLabel = "game speed: ";
     public const string SpeedWords = "Faster Slower Exit";
     public const string LeadershipTitle = "  Using leadership ability ";
+    private const byte Yellow = 14;
     public const string PressToContinue = "Press button or enter to continue";
     public const string WantsToKill = "wants to kill ";
     public const string TurnsUndeadText = "turns undead...";
@@ -98,10 +100,13 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     private bool answerExtended;
 
     /// <summary>A menu or a message is waiting for the player.</summary>
-    public bool Waiting => announcing || menu.IsOpen || pause.IsWaiting;
+    public bool Waiting => announcing || Paging || menu.IsOpen || pause.IsWaiting;
 
     /// <summary>A message is up while the computer plays; the fight waits for it, as the source's delay does.</summary>
-    public bool Noticing => !InTurn && pause.IsWaiting;
+    public bool Noticing => Paging || (!InTurn && pause.IsWaiting);
+
+    /// <summary>A page of the aging deaths is up and waits for a key.</summary>
+    public bool Paging { get; private set; }
 
     /// <summary>
     /// combat.pas:346-350 (the player's turn) and combatai.pas:510-514 (the computer's): Alt-M turns the computer's casting for party
@@ -130,6 +135,11 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     /// <summary>A key for the open menu, or for the message that waits for one.</summary>
     public void PressKey(IndexedCanvas canvas, char key, bool extended)
     {
+        if (Paging)
+        {
+            Paging = false;
+            return;
+        }
         if (announcing)
         {
             Dismiss(canvas);
@@ -162,6 +172,11 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     /// </summary>
     public void PressClick(IndexedCanvas canvas, int column, int row)
     {
+        if (Paging)
+        {
+            Paging = false;
+            return;
+        }
         if (announcing)
         {
             Dismiss(canvas);
@@ -246,6 +261,35 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     {
         CanvasText.ClearRect(canvas, 0, 24, 39, 24);
         return YesNo(ContinueBattlePrompt, result);
+    }
+
+    /// <summary>combat.pas:AgingDeaths (148-178): each warning and death notice in the panel on the right, until a key.</summary>
+    public IEnumerable<bool> ShowAging(IReadOnlyList<AgingPage<RoundCreature>> pages)
+    {
+        var window = new MessageWindow(text);
+        foreach (var page in pages)
+        {
+            CanvasText.ClearRect(canvas, 23, 10, 38, 21);
+            CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+            if (page.Kind == AgingPageKind.Creature)
+            {
+                // charhlp.pas:PrintCreatureMessage (1009-1027).
+                panel.DisplayCreatureName(canvas, page.Creature.Character, 23, 10, false, InterfaceState.InCombat);
+                window.Print(canvas, 23, 11, 38, 21, LightGreen, Black, true, page.Text);
+            }
+            else
+            {
+                window.Print(canvas, 23, 14, 38, 21, page.Kind == AgingPageKind.Witness ? Yellow : White, Black, true, page.Text);
+            }
+            text.DisplayString(canvas, 0, 24, LightMagenta, Black, PressToContinue);
+            Paging = true;
+            while (Paging)
+            {
+                yield return true;
+            }
+        }
+        CanvasText.ClearRect(canvas, 23, 10, 38, 21);
+        CanvasText.ClearRect(canvas, 0, 24, 39, 24);
     }
 
     public IEnumerable<bool> Turn(RoundCreature creature, ManualActions actions)

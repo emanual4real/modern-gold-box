@@ -175,6 +175,12 @@ public sealed class DeathKnightsCharacter(
     public IReadOnlyList<Effect> Effects { get; set; } = Effects;
 
     /// <summary>A copy for a save, undo or before/after comparison; every part is copied, so editing one copy leaves the other as it was.</summary>
+    /// <summary>
+    /// Haste aged this character a year since the last fight (DKK GDVars.agePassFlag, effhndlr.pas:1057): the next fight ends with the
+    /// aging deaths. Not saved, as the source clears its flag on load (gameinit.pas:212, 322).
+    /// </summary>
+    public bool AgedSinceFight { get; set; }
+
     public DeathKnightsCharacter Clone() => new(
         Identity.Clone(),
         Status,
@@ -192,7 +198,10 @@ public sealed class DeathKnightsCharacter(
         Encumbrance,
         ItemCount,
         [.. Items.Select(i => i.Clone())],
-        [.. Effects.Select(e => e.Clone())]);
+        [.. Effects.Select(e => e.Clone())])
+    {
+        AgedSinceFight = AgedSinceFight,
+    };
 
     int Krynn.Core.Magic.ICasterLevelSubject.ClassLevel(int classId) => Progression.ClassLevels[classId];
 

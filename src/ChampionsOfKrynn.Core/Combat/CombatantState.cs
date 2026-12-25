@@ -172,6 +172,12 @@ public sealed class CombatantState : CombatCreature, IKrynnEffectSubject
         set => Character.Runtime.QuickFight = value ? (byte)1 : (byte)0;
     }
 
+    bool IKrynnEffectSubject.AgedSinceFight
+    {
+        get => Character.AgedSinceFight;
+        set => Character.AgedSinceFight = value;
+    }
+
     ushort IKrynnEffectSubject.Age
     {
         get => Character.Identity.Age;

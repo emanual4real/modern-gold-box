@@ -1975,6 +1975,26 @@ public sealed class CombatSessionTests
         Assert.True(ignored.Reached);
     }
 
+    // DECIDED (user, 2026-12-25, CB-10): DKK combat.pas:116, 123-185: a fight in which Haste aged someone ends with the aging deaths.
+    [Theory]
+    [InlineData(true, CreatureStatus.Gone, 4)]
+    [InlineData(false, CreatureStatus.Okay, 0)]
+    public void EndAndCleanupRunsTheAgingDeathsOnlyAfterHasteAgedSomeone(
+        bool aged, CreatureStatus expected, int pages)
+    {
+        var old = CreateCombatant(1, new(1, 1));
+        old.Character.Identity.Age = 121;
+        old.Character.AgedSinceFight = aged;
+        var session = new CombatSession([old], new FixedRandom(1));
+        session.Start();
+
+        var result = session.EndAndCleanup(CombatOutcome.PlayerVictory);
+
+        Assert.Equal(expected, old.Character.Status);
+        Assert.Equal(pages, result.AgingPages.Count);
+        Assert.False(old.Character.AgedSinceFight);
+    }
+
     private static CombatantState CreateCombatant(
         int id,
         CombatPosition position,

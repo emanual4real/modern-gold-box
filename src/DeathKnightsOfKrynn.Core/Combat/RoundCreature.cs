@@ -99,6 +99,12 @@ public sealed class RoundCreature(DeathKnightsCharacter character) : CombatCreat
         set => Character.Combat.QuickFight = (byte)(value ? 1 : 0);
     }
 
+    bool IKrynnEffectSubject.AgedSinceFight
+    {
+        get => Character.AgedSinceFight;
+        set => Character.AgedSinceFight = value;
+    }
+
     ushort IKrynnEffectSubject.Age
     {
         get => Character.Identity.Age;

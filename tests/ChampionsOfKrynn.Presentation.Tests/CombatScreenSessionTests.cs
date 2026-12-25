@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
 using Krynn.Core.Characters;
@@ -1205,6 +1206,42 @@ public sealed class CombatScreenSessionTests
                 screen.Actions,
                 action => action.Attack is not null);
         }
+    }
+
+    // DECIDED (user, 2026-12-25, CB-10): DKK combat.pas:116, 123-185: each aging message waits for a key, and the member dies
+    // after the second, before the battle is over.
+    [Fact]
+    public void AnAgedMemberPastTheLimitDiesAfterTheBattle()
+    {
+        var player = CreateCharacter(1, "Hero", Race.Human, 20);
+        var encounter = new EclEncounterState();
+        encounter.LoadMonster(7, 1, 3);
+        var screen = new CombatScreenSession(
+            new Party([player]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        player.Identity.Age = 121;
+        player.AgedSinceFight = true;
+
+        while (!screen.Completed && screen.Mode != CombatScreenMode.AgingDeaths)
+        {
+            SelectOption(screen, "Done");
+            SelectOption(screen, "Quit");
+        }
+
+        Assert.Equal(AgingPageKind.Window, screen.AgingPage!.Kind);
+        screen.Activate();
+        Assert.NotEqual(CreatureStatus.Gone, player.Status);
+        screen.Activate();
+        Assert.Equal(AgingPageKind.Witness, screen.AgingPage!.Kind);
+        Assert.Equal(CreatureStatus.Gone, player.Status);
+        Assert.Contains(
+            screen.RoundEvents.SelectMany(block => block.Events),
+            combatEvent => combatEvent is CombatCreatureDownedEvent);
+        screen.Activate();
+        Assert.True(screen.Completed);
     }
 
     [Fact]

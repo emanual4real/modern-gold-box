@@ -30,6 +30,8 @@ Fight-only effects wear off with the fight in both Krynn games, among them Snake
 Sleep, Confusion, Entangled, Dancing, Berserk, Fear and coughing from a Stinking Cloud (changed in Champions of Krynn on
 2026-12-25).
 
+If anyone was aged by Haste, in the fight or in camp since the last one, the fight also ends with a check for old age (see Haste).
+
 ## Mages and the moons
 
 A mage who belongs to a robe order (White, Red or Black) casts mage spells at
@@ -1088,6 +1090,8 @@ Spell 48. Mage, level 3. Camp or combat.
 - casting time: 3 initiative steps
 
 Haste: the targets act twice as often and move twice as far. Each hasted creature ages one year the first time the effect takes hold. Targets that are slowed lose the slowing instead.
+
+That year can be fatal. After the next fight, anyone in the party past their race's age limit dies of old age, and anyone within 10 years of it gets a warning (in both Krynn games; added to *Champions of Krynn* on 2026-12-25). The limits are 1600 for elves, 525 for dwarves, 325 for half-elves, 199 for kender and 120 for humans.
 
 ### Hold Person
 

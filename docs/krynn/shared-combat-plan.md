@@ -386,5 +386,11 @@ Done 2026-12-25 (C8, first part), all in CoK:
 - PC-3: no treasure menu when no money or items are left. PC-4: the summary says whether treasure was found.
 - PC-8: the end of a fight clears DKK's effects too, besides CoK's two extras.
 - PC-7 needed no change: CoK works out "ready to train" whenever it draws a name. PC-1, PC-2, PC-5 and PC-6 keep what each game already does.
-- Left in C8: CB-10 (aging deaths). DKK's port does not run them either (`FightServices.AgingDeaths` is empty).
+- Not checked by eye.
+
+Done 2026-12-25 (C8, second part), both games:
+- CB-10: aging deaths as DKK (`combat.pas:116`, `123-185`; `effhndlr.pas:1057`). The rule and its messages are `Krynn.Core.Combat.AgingDeaths` (in `Krynn.Core`, not `ModernGoldBox.Core` as Q2 foresaw: only the Krynn games use it so far).
+- The source's `agePassFlag` is kept on the character that aged (`AgedSinceFight`, not saved), so Haste cast in camp counts at the next fight.
+- Fixed (user, 2026-12-25): the source joins "he" or "she" to "breathes deeply" with no space (`combat.pas:160`).
+- The death happens between the second window and "dies from age", with the falling icon, as in the source.
 - Not checked by eye.

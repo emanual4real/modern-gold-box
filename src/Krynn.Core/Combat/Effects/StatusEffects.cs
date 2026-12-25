@@ -300,8 +300,9 @@ internal static class StatusEffects
             engine.Messages.CreatureMessage(call.Creature, engine.Texts.Ages, true);
             call.Creature.Age = unchecked((ushort)(call.Creature.Age + 1));
 
-            // DKK only (1057): Combat.AgingDeaths reads it.
+            // DKK (1057): Combat.AgingDeaths reads it, in both games (CB-10).
             engine.State.AgePassFlag = 1;
+            call.Creature.AgedSinceFight = true;
         }
 
         engine.State.AdjustedAttackRate = unchecked((byte)(engine.State.AdjustedAttackRate * 2));

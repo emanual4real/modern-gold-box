@@ -8,6 +8,12 @@ namespace ChampionsOfKrynn.Core.Characters;
 
 public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Core.Combat.ILeadershipSubject, ModernGoldBox.Core.Combat.ICombatCharacter
 {
+    /// <summary>
+    /// Haste aged this character a year since the last fight (DKK GDVars.agePassFlag, effhndlr.pas:1057): the next fight ends with the
+    /// aging deaths. Not saved, as the source clears its flag on load (gameinit.pas:212, 322).
+    /// </summary>
+    public bool AgedSinceFight { get; set; }
+
     // ICombatCharacter: what shared combat rules read.
     string ModernGoldBox.Core.Combat.ICombatCharacter.Name => Identity.Name;
     int ModernGoldBox.Core.Combat.ICombatCharacter.CurrentHitPoints => CurrentHitPoints;

@@ -25,6 +25,9 @@ public interface IKrynnEffectSubject : IEffectSubject
 
     ushort Age { get; set; }
 
+    /// <summary>GDVars.agePassFlag, kept on the creature that aged; <see cref="AgingDeaths"/> runs after the next fight.</summary>
+    bool AgedSinceFight { get; set; }
+
     int HighestLevel { get; }
 
     /// <summary>Empties the memorized slots still waiting for rest (bit 7 of the source's byte).</summary>

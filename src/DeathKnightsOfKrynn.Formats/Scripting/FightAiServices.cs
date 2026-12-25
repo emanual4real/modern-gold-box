@@ -70,10 +70,13 @@ internal sealed class FightAiServices(
     private CombatMap? map;
 
     /// <summary>The combat map rules (cbtmap.pas): slots, cells, clouds and bodies.</summary>
-    public CombatMap Map => map ??= new CombatMap(state, creatures, movement, creature =>
+    public CombatMap Map => map ??= new CombatMap(state, creatures, movement, IsNotPcNpc);
+
+    /// <summary>combat.notPcNpc = 1: a monster or ally that the party's roster does not hold.</summary>
+    public bool IsNotPcNpc(RoundCreature creature) =>
         state.Combatants.Count == creatures.Count && creatures.ToList().IndexOf(creature) is var index and >= 0
             ? !state.Combatants[index].IsPartyMember
-            : creature.Character.Combat.Side != PlayerSide);
+            : creature.Character.Combat.Side != PlayerSide;
     private AttackResolver? attackResolver;
 
     /// <summary>

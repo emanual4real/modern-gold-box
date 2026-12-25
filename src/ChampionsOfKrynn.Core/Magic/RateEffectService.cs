@@ -44,6 +44,7 @@ public sealed class RateEffectService
                     0x10))
             {
                 onAged?.Invoke();
+                character.AgedSinceFight = true;
                 character.Identity.Age = unchecked((ushort)(
                     character.Identity.Age + 1));
             }

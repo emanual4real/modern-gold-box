@@ -1162,7 +1162,7 @@ public sealed class DkkGame : GoldBoxHost
                 if (fight is not null)
                 {
                     // The player's keys go to the combat menu; the next frame plays on from the answer. A click does nothing yet.
-                    var computerTurn = control is not ({ InTurn: true } or { Announcing: true });
+                    var computerTurn = control is not ({ InTurn: true } or { Announcing: true } or { Paging: true });
                     if (computerTurn && !fightEnding && !press.IsClick && press.Key == '2')
                     {
                         // combatai.pas:CheckKeystroke: Alt-M, or a plain '2' (the source defect noted at CombatControl.ToggleMagic).

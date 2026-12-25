@@ -1,4 +1,5 @@
 using DeathKnightsOfKrynn.Core.Combat;
+using Krynn.Core.Combat;
 
 namespace DeathKnightsOfKrynn.Formats.Scripting;
 
@@ -17,6 +18,9 @@ public interface IManualControl
         answer(false);
         yield break;
     }
+
+    /// <summary>combat.pas:AgingDeaths (DKK 123-185): the warnings and death notices, each until a key.</summary>
+    IEnumerable<bool> ShowAging(IReadOnlyList<AgingPage<RoundCreature>> pages) => [];
 }
 
 /// <summary>Where a fight finds the player's control and the actions that control uses; the host sets <see cref="Control"/>.</summary>

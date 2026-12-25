@@ -80,6 +80,15 @@ public interface ICombatLoopServices : IRoundStartServices<RoundCreature>
 
     /// <summary>Combat.AgingDeaths, run after the fight when GDVars.agePassFlag is set.</summary>
     void AgingDeaths();
+
+    /// <summary>
+    /// The same as steps, for a screen that shows its messages: it yields while it waits. The default runs <see cref="AgingDeaths"/>.
+    /// </summary>
+    IEnumerable<bool> AgingDeathSteps()
+    {
+        AgingDeaths();
+        yield break;
+    }
 }
 
 /// <summary>
@@ -239,9 +248,19 @@ public sealed class CombatLoop(
             }
         }
 
-        if (AgePassPending)
+        if (AgePassPending || creatures.Any(creature => creature.Character.AgedSinceFight))
         {
-            services.AgingDeaths();
+            foreach (var wait in services.AgingDeathSteps())
+            {
+                yield return wait;
+            }
+
+            // combat.pas:182.
+            AgePassPending = false;
+            foreach (var creature in creatures)
+            {
+                creature.Character.AgedSinceFight = false;
+            }
         }
 
         DoneCleanup();

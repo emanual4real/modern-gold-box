@@ -9,7 +9,7 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 /// monsters' and party members' turns, all through <see cref="FightAiServices"/>.
 /// </summary>
 // Unimplemented: the displays the loop's services stand for (CbtMap.ScrollView, DisplayMapViewCentered, the creature's statistics, the "continue
-// the battle" menu, the messages), E2; combat.pas:AgingDeaths (123-): the age warnings and deaths after a fight in which someone aged; the free of
+// the battle" menu, the messages), E2; the free of
 // the clouds and the arena (the machine keeps neither once the fight ends).
 // PORT DEFECT: with no manual control supplied by the host (a test, or no screen) a party member's turn is CombatAi.CombatAiControl, as if the
 // player had quick-fighting on for everyone (combat.pas:239-266 would call ManualControl).
@@ -144,5 +144,41 @@ internal sealed class FightServices(
 
     public void AgingDeaths()
     {
+        _ = WalkAging().Count();
+        fight.Cues.Cues.Clear();
     }
+
+    public IEnumerable<bool> AgingDeathSteps()
+    {
+        if (manual.Control is null)
+        {
+            AgingDeaths();
+            yield break;
+        }
+
+        // What the last round said is shown first.
+        yield return true;
+        var pages = Krynn.Core.Combat.AgingDeaths.Pages(
+            WalkAging(), creature => creature.Character.Identity.Name, creature => creature.Character.Identity.Gender != 0);
+        foreach (var page in pages)
+        {
+            if (page.Kind == Krynn.Core.Combat.AgingPageKind.Death)
+            {
+                // fxengine.pas:208-222 KillCreature: its cues are the message and the fall, then PauseOnly.
+                fight.Cues.Cues.Add(new CombatCue(null, string.Empty, false, false, true));
+                yield return true;
+                continue;
+            }
+
+            foreach (var wait in manual.Control.ShowAging([page]))
+            {
+                yield return wait;
+            }
+        }
+    }
+
+    private IEnumerable<Krynn.Core.Combat.AgeEvent<RoundCreature>> WalkAging() => CombatRules.WalkAgingDeaths(
+        creatures,
+        fight.IsNotPcNpc,
+        (creature, status) => fight.Effects.KillCreature(creature, status, Krynn.Core.Combat.AgingDeaths.Death));
 }

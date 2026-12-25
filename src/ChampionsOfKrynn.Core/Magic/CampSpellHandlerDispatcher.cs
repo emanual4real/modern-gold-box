@@ -403,6 +403,7 @@ public sealed class CampSpellHandlerDispatcher
             {
                 messages.Add(TargetMessage(caster, target, spell, "ages"));
                 target.Identity.Age = unchecked((ushort)(target.Identity.Age + 1));
+                target.AgedSinceFight = true;
             }
         }
 

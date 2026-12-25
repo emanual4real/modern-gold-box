@@ -1763,6 +1763,40 @@ public sealed class CombatSession
         }
     }
 
+    /// <summary>
+    /// The aging deaths' messages, made as they are asked for: a member dies between the second window and the death message, and
+    /// that step records the kill's events. A screen reads them before <see cref="EndAndCleanup"/>, which runs whatever is left.
+    /// </summary>
+    // DECIDED (user, 2026-12-25, CB-10): as Death Knights of Krynn (combat.pas:116, 123-185); CoK's source has no death from age.
+    public IEnumerable<AgingPage<CombatantState>> AgingDeathPages()
+    {
+        if (!combatants.Any(combatant => combatant.Character.AgedSinceFight))
+        {
+            yield break;
+        }
+
+        var events = AgingDeaths.Walk(
+            combatants,
+            combatant => combatant.IsPartyMember,
+            combatant => combatant.Character.Status,
+            combatant => (combatant.Character.Identity.Race, (int)combatant.Character.Identity.Age),
+            combatant => combatant.IsInPlay && combatant.Character.Status == CreatureStatus.Okay &&
+                combatant.Side != CombatSide.Enemy,
+            combatant => KillCreature(combatant, CreatureStatus.Gone, AgingDeaths.Death));
+        foreach (var page in AgingDeaths.Pages(
+            events,
+            combatant => combatant.Character.Identity.Name,
+            combatant => combatant.Character.Identity.Gender != 0))
+        {
+            yield return page;
+        }
+
+        foreach (var combatant in combatants)
+        {
+            combatant.Character.AgedSinceFight = false;
+        }
+    }
+
     public CombatEndResult EndAndCleanup(CombatOutcome outcome)
     {
         EnsureActive();
@@ -1773,6 +1807,8 @@ public sealed class CombatSession
                 nameof(outcome));
         }
 
+        // combat.pas:116 (DKK): the aging deaths come before the cleanup.
+        var agingPages = AgingDeathPages().ToList();
         var effectsRemoved = new Dictionary<CharacterId, IReadOnlyList<EffectId>>();
         terrain.ClearTransient();
         var enemyCount = CountInPlay(CombatSide.Enemy);
@@ -1805,6 +1841,7 @@ public sealed class CombatSession
         {
             ThrownTreasure = thrownTreasure.ToArray(),
             BankReturns = bankReturns,
+            AgingPages = agingPages,
         };
         End();
         return result;

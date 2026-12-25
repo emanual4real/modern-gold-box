@@ -30,4 +30,7 @@ public enum CombatScreenMode
     /// leaves the aim menu of a spell resolving after its cast delay.
     /// </summary>
     QueuedSpellAbort,
+
+    /// <summary>The aging deaths' messages (DKK combat.pas:123-185), after the battle and before it is left.</summary>
+    AgingDeaths,
 }

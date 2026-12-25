@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -16,6 +17,9 @@ public sealed record CombatEndResult(
     /// (<see cref="CombatSession.ThrownTreasure"/>), in throw order.
     /// </summary>
     public IReadOnlyList<Item> ThrownTreasure { get; init; } = [];
+
+    /// <summary>The aging deaths' messages (DKK combat.pas:123-185), shown one at a time before the battle is left.</summary>
+    public IReadOnlyList<AgingPage<CombatantState>> AgingPages { get; init; } = [];
 
     /// <summary>
     /// The weapons postcbt.pas:617-638 BankPoolClone gave back, or failed

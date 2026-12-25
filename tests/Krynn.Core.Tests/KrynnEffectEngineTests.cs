@@ -41,6 +41,7 @@ public sealed class KrynnEffectEngineTests
         public byte Npc { get; set; }
         public bool QuickFight { get; set; }
         public ushort Age { get; set; } = 20;
+        public bool AgedSinceFight { get; set; }
         public int HighestLevel { get; set; } = 1;
         public void ForgetPendingSpells() { }
         public int ClassLevel(CharacterClass characterClass) => characterClass == CharacterClass.Ranger ? 6 : 0;

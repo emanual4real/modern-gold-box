@@ -676,6 +676,7 @@ public sealed class MonoGameCombat
             DrawBattlefield(spriteBatch, screen);
         }
         DrawMessage(screen);
+        DrawAgingPage(screen);
         var rowLine = bottomLine is not null ||
             currentMessage?.BottomLine is not null ||
             session.ComputerMoveLine is not null;
@@ -706,7 +707,7 @@ public sealed class MonoGameCombat
                 0,
                 CombatOpeningLine.Text);
         }
-        else if (!session.Completed)
+        else if (!session.Completed && session.AgingPage is null)
         {
             // menucore.pas:ClearBottomLine. The source clears row 24 when
             // a menu ends, and actions then play with the row blank apart
@@ -1702,6 +1703,39 @@ public sealed class MonoGameCombat
     /// (viewchar.pas:784-786); after a cast line, "Spell:" and the spell's
     /// name (magic.pas:2609-2610).
     /// </summary>
+    // combat.pas:AgingDeaths (DKK 148-178): the warning and death notices in the panel on the right, each until a key.
+    private void DrawAgingPage(MonoGameTextScreen screen)
+    {
+        if (Presenting || session?.AgingPage is not { } page)
+        {
+            return;
+        }
+        for (var clear = 10; clear <= 21; clear++)
+        {
+            screen.Write(23, clear, 10, 0, new string(' ', 16));
+        }
+        var row = 14;
+        byte color = page.Kind == AgingPageKind.Witness ? (byte)14 : (byte)15;
+        if (page.Kind == AgingPageKind.Creature)
+        {
+            screen.Write(
+                23,
+                10,
+                CreatureNameColor.For(page.Creature.Character, false),
+                0,
+                Truncate(page.Creature.Character.Identity.Name, 16));
+            row = 11;
+            color = 10;
+        }
+        foreach (var line in textLayout.Wrap(page.Text, 16))
+        {
+            screen.Write(23, row++, color, 0, line);
+        }
+        BottomLine.Clear(screen);
+        // gdconsts.pas:pressToContinue (DKK 404), in light magenta.
+        screen.Write(0, BottomLine.Row, 13, 0, "Press button or enter to continue");
+    }
+
     private void DrawMessage(MonoGameTextScreen screen)
     {
         if (currentMessage is not { } message ||

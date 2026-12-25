@@ -210,6 +210,13 @@ public sealed class CombatScreenSession
 
     public bool Completed => result is not null;
 
+    private IEnumerator<AgingPage<CombatantState>>? aging;
+    private CombatOutcome agingOutcome;
+
+    /// <summary>The aging message that waits for a key, or null.</summary>
+    public AgingPage<CombatantState>? AgingPage =>
+        Mode == CombatScreenMode.AgingDeaths ? aging!.Current : null;
+
     public bool ReturnRequested { get; private set; }
 
     public CombatEncounterResult? Result => result;
@@ -491,6 +498,7 @@ public sealed class CombatScreenSession
             : Mode switch
         {
             CombatScreenMode.Commands => CommandOptions(),
+            CombatScreenMode.AgingDeaths => [],
             CombatScreenMode.View => [],
             CombatScreenMode.Done => DoneOptions(),
             CombatScreenMode.Speed => SpeedOptions(),
@@ -898,6 +906,12 @@ public sealed class CombatScreenSession
                 else
                 {
                     ExitManualTarget();
+                }
+                return;
+            case CombatScreenMode.AgingDeaths:
+                if (!NextAgingPage())
+                {
+                    FinishCombat(agingOutcome);
                 }
                 return;
             case CombatScreenMode.Complete:
@@ -1363,16 +1377,23 @@ public sealed class CombatScreenSession
             // A paced computer turn is still being shown.
             return;
         }
+        if (Mode == CombatScreenMode.AgingDeaths)
+        {
+            // The battle is over; its aging messages wait for keys.
+            return;
+        }
         while (combat!.IsActive)
         {
             var current = combat.Current;
             if (current is null)
             {
                 FinishRound();
-                // The battle ended, or 'Continue Battle:' waits for the
-                // player (combat.pas:395-397).
+                // The battle ended, its aging messages wait for a key, or
+                // 'Continue Battle:' waits for the player
+                // (combat.pas:395-397).
                 if (result is not null ||
-                    Mode == CombatScreenMode.ContinueBattleConfirmation)
+                    Mode is CombatScreenMode.AgingDeaths or
+                        CombatScreenMode.ContinueBattleConfirmation)
                 {
                     return;
                 }
@@ -1729,6 +1750,44 @@ public sealed class CombatScreenSession
     }
 
     private void CompleteCombat(CombatOutcome roundOutcome)
+    {
+        // combat.pas:116 (DKK): the aging deaths, a key at a time, before the battle is cleaned up.
+        if (!automatic)
+        {
+            aging = combat!.AgingDeathPages().GetEnumerator();
+            agingOutcome = roundOutcome;
+            if (NextAgingPage())
+            {
+                Mode = CombatScreenMode.AgingDeaths;
+                Selection = 0;
+                return;
+            }
+        }
+
+        FinishCombat(roundOutcome);
+    }
+
+    // The next message that waits for a key. A death is shown by the kill's own events: its message, then the fall (cbtmap.pas:CreatureDowned).
+    private bool NextAgingPage()
+    {
+        while (aging!.MoveNext())
+        {
+            var events = combat!.TakeEvents();
+            if (events.Count > 0)
+            {
+                roundEvents.Add(new(actions.Count, events));
+            }
+
+            if (aging.Current.Kind != AgingPageKind.Death)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void FinishCombat(CombatOutcome roundOutcome)
     {
         var outcome = combat!.EndAndCleanup(roundOutcome);
         result = new(

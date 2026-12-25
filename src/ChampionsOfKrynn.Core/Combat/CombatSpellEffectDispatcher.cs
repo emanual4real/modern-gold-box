@@ -1167,6 +1167,7 @@ public sealed class CombatSpellEffectDispatcher
                     Text: $"{target.Character.Identity.Name} ages"));
                 target.Character.Identity.Age = unchecked((ushort)(
                     target.Character.Identity.Age + 1));
+                target.Character.AgedSinceFight = true;
             }
         }
 

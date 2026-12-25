@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
@@ -5,85 +6,36 @@ using DeathKnightsOfKrynn.Core.Items;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
 
-/// <summary>What <see cref="CombatRules.AgingDeaths"/> found about one member: a warning, or a death from age with who saw it.</summary>
-/// <param name="Creature">The member.</param>
-/// <param name="Died">True when the member died of age (status Gone); false for a warning.</param>
-/// <param name="Witnesses">How many members the source counted watching; 0 for none, 1 for the witness, more for many.</param>
-/// <param name="Witness">The one witness when <paramref name="Witnesses"/> is 1 (the last counted otherwise).</param>
-public sealed record AgeEvent(RoundCreature Creature, bool Died, int Witnesses, RoundCreature? Witness);
-
 /// <summary>
 /// combat.pas and cbtacts.pas (DKK): the small rules of the combat commands: AgingDeaths (combat.pas:123), MeleeAttack (551),
 /// ClearTarget (591), the move menu's UndoMove (474) and VictoryCheat (cbtacts.pas:1890).
 /// </summary>
-// Unimplemented: the messages ("who is looking very old", the age-strain and last-breath windows, the witness line, "The Gods intervene!",
-// "Not with that weapon") and the map redraws; the caller shows them from what is returned.
+// Unimplemented: the messages ("The Gods intervene!", "Not with that weapon") and the map redraws; the caller shows them from what is
+// returned.
 public static class CombatRules
 {
-    /// <summary>
-    /// combat.pas:AgingDeaths: after a fight in which someone aged, a member (alive, on the party's roster) within 10 years of its race's age
-    /// limit is warned and one past it dies of age (status Gone), with a witness line by how many members still stand.
-    /// The limits: elves 1600, half-elves 325, dwarves 525, kender 199, humans 120.
-    /// </summary>
+    /// <summary>combat.pas:AgingDeaths over the fight's creatures; the rule both games share is <see cref="Krynn.Core.Combat.AgingDeaths"/>.</summary>
     /// <param name="creatures">The combatants in party-list order.</param>
     /// <param name="isNotPcNpc">combat.notPcNpc = 1: a monster or ally that the roster does not hold.</param>
     /// <param name="kill">FxEngine.KillCreature(creature, Gone).</param>
-    // SOURCE DEFECT: combat.pas:123-182 never zero `count`, the witness count: the Pascal starts from whatever the stack held and adds to
-    // it across deaths. C# starts it at 0 (C# requires a value) and, as the source does, does not reset it between deaths.
-    // PORT DEFECT: the source clears agePassFlag at the end (combat.pas:182); the caller (CombatLoop.AgePassPending) clears it.
-    public static IReadOnlyList<AgeEvent> AgingDeaths(
+    // PORT DEFECT: the source clears agePassFlag at the end (combat.pas:182); the caller (CombatLoop) clears it.
+    public static IReadOnlyList<AgeEvent<RoundCreature>> AgingDeaths(
+        IReadOnlyList<RoundCreature> creatures, Func<RoundCreature, bool> isNotPcNpc, Action<RoundCreature, CreatureStatus> kill) =>
+        WalkAgingDeaths(creatures, isNotPcNpc, kill).Where(found => !found.Collapsing).ToList();
+
+    /// <summary><see cref="AgingDeaths"/> as it goes, each death happening between its two events (<see cref="Krynn.Core.Combat.AgingDeaths.Walk"/>).</summary>
+    public static IEnumerable<AgeEvent<RoundCreature>> WalkAgingDeaths(
         IReadOnlyList<RoundCreature> creatures, Func<RoundCreature, bool> isNotPcNpc, Action<RoundCreature, CreatureStatus> kill)
     {
-        ArgumentNullException.ThrowIfNull(creatures);
         ArgumentNullException.ThrowIfNull(isNotPcNpc);
         ArgumentNullException.ThrowIfNull(kill);
-        var events = new List<AgeEvent>();
-        var count = 0;
-        foreach (var current in creatures)
-        {
-            if ((sbyte)current.Character.Status >= (sbyte)CreatureStatus.Dead || isNotPcNpc(current))
-            {
-                continue;
-            }
-
-            int age = current.Character.Identity.Age;
-            var (old, warning) = current.Character.Identity.Race switch
-            {
-                Race.QualinestiElf or Race.SilvanestiElf => (age > 1600, age > 1590),
-                Race.HalfElf => (age > 325, age > 315),
-                Race.MountainDwarf or Race.HillDwarf => (age > 525, age > 515),
-                Race.Kender => (age > 199, age > 189),
-                Race.Human => (age > 120, age > 110),
-                _ => (false, false),
-            };
-            if (old)
-            {
-                warning = false;
-            }
-
-            if (warning)
-            {
-                events.Add(new AgeEvent(current, false, 0, null));
-            }
-
-            if (old)
-            {
-                kill(current, CreatureStatus.Gone);
-                RoundCreature? witness = null;
-                foreach (var other in creatures)
-                {
-                    if (other.Character.Enabled && other.Character.Status == CreatureStatus.Okay && other.Character.Combat.Side != 1)
-                    {
-                        count++;
-                        witness = other;
-                    }
-                }
-
-                events.Add(new AgeEvent(current, true, count, witness));
-            }
-        }
-
-        return events;
+        return Krynn.Core.Combat.AgingDeaths.Walk(
+            creatures,
+            creature => !isNotPcNpc(creature),
+            creature => creature.Character.Status,
+            creature => (creature.Character.Identity.Race, (int)creature.Character.Identity.Age),
+            creature => creature.Character.Enabled && creature.Character.Status == CreatureStatus.Okay && creature.Character.Combat.Side != 1,
+            creature => kill(creature, CreatureStatus.Gone));
     }
 
     /// <summary>

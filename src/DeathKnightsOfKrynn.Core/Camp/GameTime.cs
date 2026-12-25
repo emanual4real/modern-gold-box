@@ -180,7 +180,12 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
                     member.Character.Identity.Age = unchecked((ushort)(member.Character.Identity.Age + 1));
                 }
 
+                // gametime.pas:161 clears agePassFlag.
                 AgePass = false;
+                foreach (var member in party)
+                {
+                    member.Character.AgedSinceFight = false;
+                }
             }
         }
     }
