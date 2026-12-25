@@ -40,7 +40,7 @@ internal sealed class WildernessArenaBuilder(IRandom random)
         set => cells[y * CombatArena.Width + x] = value;
     }
 
-    private bool IsOpen(int x, int y) => CombatTerrainTable.Get(this[x, y]).Code == OpenGroundCode;
+    private bool IsOpen(int x, int y) => CombatTerrainTable.Get(this[x, y]).TileId == OpenGroundCode;
 
     private int Roll(byte count, byte sides) => dice.Roll(count, sides);
 

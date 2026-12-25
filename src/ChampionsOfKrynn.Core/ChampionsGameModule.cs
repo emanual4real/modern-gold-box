@@ -16,5 +16,6 @@ public sealed class ChampionsGameModule : IGameModule
 
     public void Register(GameServices services)
     {
+        services.Register<ModernGoldBox.Core.Combat.ICombatPolicy>(new ChampionsOfKrynn.Core.Combat.ChampionsCombatPolicy());
     }
 }

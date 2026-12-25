@@ -1,19 +1,6 @@
+using ModernGoldBox.Core.Combat;
+
 namespace DeathKnightsOfKrynn.Core.Combat;
-
-/// <summary>
-/// A combat terrain (types.pas:TTerrain; gdconsts.pas:terrain, lines 1501-1560).
-/// A cell holds the terrain's number from 1 to 69, which is its tile plus one
-/// for the dungeon's tiles; <see cref="Code"/> is the tile the picture uses.
-/// </summary>
-/// <param name="MovementCost">What a step onto the cell costs; 255 cannot be entered.</param>
-/// <param name="Clearance">How much room the cell leaves for a large creature.</param>
-/// <param name="Blocking">0 open, 2 blocks sight and shots.</param>
-public readonly record struct CombatTerrain(byte MovementCost, byte Clearance, byte Blocking, byte Code)
-{
-    public const byte Impassable = 255;
-
-    public bool IsPassable => MovementCost != Impassable;
-}
 
 /// <summary>DKK's terrain table (it is not CoK's: the games' terrain ids cannot be shared).</summary>
 public static class CombatTerrainTable

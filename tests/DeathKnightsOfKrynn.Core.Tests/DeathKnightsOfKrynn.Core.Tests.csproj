@@ -22,4 +22,8 @@
     <ProjectReference Include="..\..\src\DeathKnightsOfKrynn.Core\DeathKnightsOfKrynn.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Using Include="ModernGoldBox.Core.Combat" />
+  </ItemGroup>
+
 </Project>

@@ -22,7 +22,7 @@ public sealed class CombatArena
         FillTerrain: DungeonFill,
         NorthWestDoorPassageTile: 0,
         NorthEastDoorOpenTile: 7,
-        IsFloor: id => CombatTerrainTable.Get(id).Code == FloorCode);
+        IsFloor: id => CombatTerrainTable.Get(id).TileId == FloorCode);
 
     private readonly byte[] cells;
 

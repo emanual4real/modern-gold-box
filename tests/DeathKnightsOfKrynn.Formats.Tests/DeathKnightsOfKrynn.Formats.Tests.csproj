@@ -24,4 +24,8 @@
     <ProjectReference Include="..\..\src\ModernGoldBox.Import\ModernGoldBox.Import.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Using Include="ModernGoldBox.Core.Combat" />
+  </ItemGroup>
+
 </Project>

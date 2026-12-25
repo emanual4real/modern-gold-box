@@ -16,5 +16,6 @@ public sealed class DeathKnightsGameModule : IGameModule
 
     public void Register(GameServices services)
     {
+        services.Register<ModernGoldBox.Core.Combat.ICombatPolicy>(new DeathKnightsOfKrynn.Core.Combat.DeathKnightsCombatPolicy());
     }
 }

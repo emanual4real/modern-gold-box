@@ -16,4 +16,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Using Include="ModernGoldBox.Core.Combat" />
+  </ItemGroup>
+
 </Project>

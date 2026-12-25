@@ -477,7 +477,7 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
         {
             terrain = OutsideTerrain;
         }
-        var code = CombatTerrainTable.Get(terrain).Code;
+        var code = CombatTerrainTable.Get(terrain).TileId;
         if (code == NoTile || code >= tiles.Count)
         {
             return;
@@ -486,7 +486,7 @@ public sealed class CombatView(DkkGraphics graphics, DkkFrames frames)
         // cbtmap.pas:193-216: under a cloud or a body the beneath terrain is drawn first, then the cloud's or the body's own picture over it.
         var raw = fight.State.Arena.TerrainId(arenaColumn, arenaRow);
         if (raw is >= 28 and <= 31 && !(raw == 31 && Dying.Any(creature => creature.X == arenaColumn && creature.Y == arenaRow))
-            && Overlay(CombatTerrainTable.Get(raw).Code) is { } overlay)
+            && Overlay(CombatTerrainTable.Get(raw).TileId) is { } overlay)
         {
             canvas.Draw(overlay.Pixels, overlay.Width, overlay.Height, Left + viewColumn * TilePixels, Top + viewRow * TilePixels, IconImage.Transparent);
         }

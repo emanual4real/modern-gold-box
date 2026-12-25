@@ -45,7 +45,7 @@ public sealed class CombatArenaStateTests
                 (byte)terrainId);
             var index = terrainId - 1;
             Assert.Equal(
-                new CombatTerrainDefinition(
+                new CombatTerrain(
                     movement[index],
                     clearance[index],
                     blocking[index],

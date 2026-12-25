@@ -2,7 +2,7 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 public static class SourceCombatTerrainCatalog
 {
-    public static CombatTerrainDefinition Get(byte terrainId)
+    public static CombatTerrain Get(byte terrainId)
     {
         if (terrainId is < 1 or > 65)
         {
@@ -14,7 +14,7 @@ public static class SourceCombatTerrainCatalog
         return Definitions[terrainId - 1];
     }
 
-    private static IReadOnlyList<CombatTerrainDefinition> Definitions { get; } =
+    private static IReadOnlyList<CombatTerrain> Definitions { get; } =
     [
         new(255, 1, 2, 0),
         new(255, 1, 2, 1),

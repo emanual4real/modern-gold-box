@@ -40,7 +40,7 @@ public sealed class CombatArenaTests
         var terrain = CombatTerrainTable.Get(id);
 
         Assert.Equal(cost, terrain.MovementCost);
-        Assert.Equal(code, terrain.Code);
+        Assert.Equal(code, terrain.TileId);
     }
 
     private sealed class Minimum : IRandom
