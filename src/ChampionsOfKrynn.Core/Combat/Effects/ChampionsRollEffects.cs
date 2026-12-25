@@ -100,7 +100,9 @@ internal static class ChampionsRollEffects
     // EffHolyWater (1963-1969): a vial of holy water does 1d6+1.
     private static void HolyWater(ChampionsEffectEngine engine, EffectCall<CombatantState> call)
     {
-        if (engine.State.CurrentCreature?.Character.Runtime.Equipped[0] is { } weapon && weapon.Type == KnownItemTypes.HolyWaterVial)
+        if (engine.State.CurrentCreature is { } attacker &&
+            engine.Session.ReadiedWeapon(attacker) is { } weapon &&
+            weapon.Type == KnownItemTypes.HolyWaterVial)
         {
             engine.State.CurrentDamage = (byte)(engine.RollDamageDice(1, 6) + 1);
         }

@@ -52,9 +52,7 @@ public sealed class CombatMoralePolicy
             morale = 0;
         }
 
-        morale = CombatEffectConditionService.ApplyMoraleCondition(
-            creature,
-            morale);
+        morale = AdjustMorale(creature, morale);
         var ownLoss = creature.Character.MaximumHitPoints == 0
             ? 100
             : 100 -
@@ -72,9 +70,7 @@ public sealed class CombatMoralePolicy
                 partyMovementModifier);
         }
 
-        var groupMorale = CombatEffectConditionService.ApplyMoraleCondition(
-            creature,
-            hostileHitPointPercent);
+        var groupMorale = AdjustMorale(creature, hostileHitPointPercent);
         var groupCheck = creature.Side == CombatSide.Enemy;
         if (groupCheck &&
             groupMorale != 0 &&
@@ -112,6 +108,10 @@ public sealed class CombatMoralePolicy
             ownLoss,
             partyMovementModifier);
     }
+
+    // Bless, Curse and Charm (condition 17). A creature outside a session has no effects running.
+    private static int AdjustMorale(CombatantState creature, int morale) =>
+        creature.EffectEngine is { } engine ? engine().AdjustMorale(creature, (byte)morale) : morale;
 
     private static CombatMoraleResult Complete(
         CombatantState creature,

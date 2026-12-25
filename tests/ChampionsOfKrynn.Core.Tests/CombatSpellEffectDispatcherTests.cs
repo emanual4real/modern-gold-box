@@ -785,10 +785,8 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.Equal(0, target.Character.Identity.Age);
         _ = session.TakeEvents();
 
-        _ = CombatEffectConditionService.ApplyRateCondition(
-            target, 2, EffectModifierKind.AttackRate);
-        _ = CombatEffectConditionService.ApplyRateCondition(
-            target, 2, EffectModifierKind.AttackRate);
+        _ = session.Effects.AdjustAttackRate(target, 2);
+        _ = session.Effects.AdjustAttackRate(target, 2);
 
         Assert.Equal(0x11, Assert.Single(
             target.Character.Effects,
@@ -802,8 +800,7 @@ public sealed class CombatSpellEffectDispatcherTests
             new([profile]),
             new FixedRandom(1))
             .Dispatch(session, outcome);
-        _ = CombatEffectConditionService.ApplyRateCondition(
-            target, 2, EffectModifierKind.AttackRate);
+        _ = session.Effects.AdjustAttackRate(target, 2);
         Assert.Equal(1, target.Character.Identity.Age);
         Assert.Equal(2, target.Character.Effects.Count(
             effect => effect.Id == KnownEffectIds.Hasted));
@@ -950,7 +947,7 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.True(target.Character.HasEffect(KnownEffectIds.Coughing));
         Assert.True(target.CanCast);
         Assert.True(target.CanUseItem);
-        Assert.Equal(5, target.GetRearArmorClass());
+        Assert.Equal(5, target.RearArmorClass);
         session.TakeEvents();
 
         new CombatEffectConditionService(new FixedRandom(1))
@@ -959,7 +956,7 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.False(target.CanCast);
         Assert.False(target.CanUseItem);
         Assert.Equal(5, target.FrontArmorClass);
-        Assert.Equal(7, target.GetRearArmorClass());
+        Assert.Equal(7, target.RearArmorClass);
         Assert.Contains(
             session.TakeEvents(),
             evt => evt is CombatCreatureMessageEvent

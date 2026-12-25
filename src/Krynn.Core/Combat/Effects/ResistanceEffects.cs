@@ -166,7 +166,8 @@ internal static class ResistanceEffects
 
     // EffProtNormalMissiles (CoK 1234-1238, DKK 1101-1106) with AvoidMissile (CoK 1206-1216, DKK 1071-1082): in combat, an attack from
     // beyond an adjacent cell with a weapon of no plus misses. The d100 against 100 is still rolled.
-    // Unimplemented: Dec(GDVars.hitsMade[1]); in DKK's source nothing reads it after RollAttacks resets it.
+    // SOURCE DEFECT: CoK effhndlr.pas:1215 takes the hit back from the first form even for a second-form hit.
+    // Unimplemented: Dec(GDVars.hitsMade[1]); nothing in either source reads it after RollAttacks resets it.
     private static void ProtectionFromMissiles<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
         where T : CombatCreature, IKrynnEffectSubject
     {

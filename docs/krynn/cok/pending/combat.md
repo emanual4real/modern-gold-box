@@ -96,9 +96,8 @@ only for context.
       `CombatEffectLifecycleService.RunCharmHandler`, shared with the spell
       dispatch: the first call on a node clears `Target` and moves `Side`
       (effhndlr.pas:835-856). Condition 17 (morale) does the same through the
-      combatant overload of `CombatEffectConditionService.ApplyMoraleCondition`
-      (`CombatMoralePolicy`, `CombatAiPolicy`); the character-only overload
-      remains for callers outside combat.
+      shared effect engine (`ChampionsEffectEngine.AdjustMorale`)
+      (`CombatMoralePolicy`, `CombatAiPolicy`).
 - [x] Audit of the explicit removal callers (2026-12-17). Removals that run
       the combat adapter (`CombatEffectLifecycleService.ApplyRemoval`): timed
       expiry, HP-zero cleanup (damage, `KillCreature`,

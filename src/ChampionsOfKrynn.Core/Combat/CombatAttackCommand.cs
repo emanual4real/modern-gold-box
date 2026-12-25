@@ -39,6 +39,8 @@ public sealed class CombatAttackCommand
         session.ExtendRoundLimit();
         var host = new CombatAttackHost(session, random);
         var rules = new AttackRules<CombatantState>(host, random);
+        // cbtacts.pas:913.
+        attacker.Target = defender;
         host.PrepareAttack(attacker, defender);
         var fromBehind = AttackRules<CombatantState>.IsFlanked(attacker, defender);
         var manner = rules.IsBackstab(attacker, defender)
@@ -59,7 +61,6 @@ public sealed class CombatAttackCommand
                 host.TriggerHitEffects(attacker, defender, 1);
             }
 
-            attacker.Target = defender;
             attacker.Attacked = true;
             AttackFacing.Note(attacker, defender);
             attacker.Facing = AttackFacing.Toward(attacker, defender);
@@ -79,11 +80,6 @@ public sealed class CombatAttackCommand
     /// AttackRoll(curChar, target, target^.acCur[0]) (fxengine.pas:562-587):
     /// the front armor class, with no flank or rear-armor choice.
     /// </summary>
-    // PORT DEFECT: effect 7's condition-10 handler (effhndlr.pas:784-806)
-    // measures the distance to the caster's combat target
-    // (combatAddr^.target), which a cast need not have set to this spell
-    // target; the port measures to this defender. EffDragonSlayer
-    // (effhndlr.pas:1637-1643) reads that target too.
     public bool RollSpellHit(
         CombatSession session,
         CombatantState attacker,
@@ -92,8 +88,15 @@ public sealed class CombatAttackCommand
         ValidateAttack(session, attacker, defender, melee: false);
         var host = new CombatAttackHost(session, random);
         host.PrepareAttack(attacker, defender);
-        return new AttackRules<CombatantState>(host, random)
+        var hit = new AttackRules<CombatantState>(host, random)
             .RollToHit(attacker, defender, host.FrontDefense(defender));
+        // What the effects printed goes back to the session, for the spell that asked to hand on.
+        foreach (var combatEvent in host.Events)
+        {
+            session.RecordEvent(combatEvent);
+        }
+
+        return hit;
     }
 
     public bool RollNoAttacker(
@@ -107,26 +110,41 @@ public sealed class CombatAttackCommand
             return false;
         }
 
-        var adjustedRoll = roll == 20 ? 100 : roll;
-        adjustedRoll =
-            CombatEffectConditionService
-                .ApplyDefenderAttackRollCondition(
-                    defender,
-                    null,
-                    adjustedRoll);
-        // fxengine.pas:548-559 AttackRollNoAttacker runs only the defender's
-        // condition 16; the defender's own attack modifiers (condition 10)
-        // do not apply.
-        // PORT DEFECT (effhndlr.pas:1275): EffDwarfGiantDefense reads
-        // GDVars.curChar^.charType, the party member current in the ECL
-        // script's context (eclvm.pas:1555). The port does not track
-        // curChar and passes no attacker, so effect 47 never lowers this
-        // roll; Invisibility likewise sees no Detect Invisibility.
+        var adjustedRoll = ApplyEffectsWithoutAttacker(defender, roll == 20 ? 100 : roll);
         // fxengine.pas:557: strictly above the stored acCur[0], which is
         // 60 - the decoded FrontArmorClass.
         return adjustedRoll >= 0 &&
             adjustedRoll + sixtyMinusThac0 >
             60 - defender.FrontArmorClass;
+    }
+
+    /// <summary>
+    /// The defender's condition 16 (25 Invisible, 37 Blinking, 47 and 89 Displaced, fxengine.pas:437-439) on a roll with no attacker.
+    /// Scripts make these outside a fight, where there is no <see cref="CombatSession"/> to run the effect engine.
+    /// </summary>
+    // PORT DEFECT (effhndlr.pas:985-992, 1275): Invisible and EffDwarfGiantDefense read GDVars.curChar, the party member current in the
+    // script's context (eclvm.pas:1555). The port does not track it here, so effect 47 never lowers this roll and nobody sees invisible.
+    private static int ApplyEffectsWithoutAttacker(CombatantState defender, int roll)
+    {
+        var character = defender.Character;
+        if (character.HasEffect(KnownEffectIds.Invisibility))
+        {
+            roll -= 4;
+        }
+
+        if (character.HasEffect(KnownEffectIds.Blinking) && unchecked((byte)defender.Initiative) == 0)
+        {
+            roll = -1;
+        }
+
+        if (character.HasEffect(KnownEffectIds.Displaced) &&
+            roll != 0 &&
+            character.TryMarkEffectStrengthBit(KnownEffectIds.Displaced, 0x10))
+        {
+            roll = -1;
+        }
+
+        return roll;
     }
 
     public CombatAttackResult ExecuteEquipped(
@@ -229,8 +247,7 @@ public sealed class CombatAttackCommand
         CombatAttackProfile profile,
         bool allowSameSide = false,
         bool missile = true,
-        ItemTypeId? missileType = null,
-        sbyte? damagingItemPlus = null) =>
+        ItemTypeId? missileType = null) =>
         ExecuteProfile(
             session,
             attacker,
@@ -239,8 +256,7 @@ public sealed class CombatAttackCommand
             fromBehind: false,
             allowSameSide,
             missile,
-            missileType,
-            damagingItemPlus);
+            missileType);
 
     private CombatAttackResult ExecuteProfile(
         CombatSession session,
@@ -250,8 +266,7 @@ public sealed class CombatAttackCommand
         bool fromBehind,
         bool allowSameSide,
         bool missile = false,
-        ItemTypeId? missileType = null,
-        sbyte? damagingItemPlus = null)
+        ItemTypeId? missileType = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
         profile.Validate();
@@ -270,7 +285,7 @@ public sealed class CombatAttackCommand
             attacker,
             defender,
             fromBehind,
-            new(session, random, profile, damagingItemPlus),
+            new(session, random, profile),
             missile,
             missileType);
     }
@@ -426,47 +441,5 @@ public sealed class CombatAttackCommand
         {
             throw new InvalidOperationException("The defender is not a valid melee target.");
         }
-    }
-
-    public bool TryParalyzeTarget(
-        Character defender,
-        ushort minutes,
-        Character? attacker = null)
-    {
-        // effhndlr.pas:691-698 ParalyzeTarget only rolls a type-0 save and
-        // then AddEffect(52): it never reads effect 97 and never runs
-        // condition 9. Effect 99 protects through that save, which
-        // condition 12 sets to 100 (effhndlr.pas:1946-1951).
-        ArgumentNullException.ThrowIfNull(defender);
-        if (new SavingThrowService(random, moon).Roll(
-            defender,
-            0,
-            0,
-            attacker).Saved)
-        {
-            return false;
-        }
-
-        defender.AddEffect(new(
-            KnownEffectIds.Paralyzed,
-            minutes,
-            12,
-            0));
-        return true;
-    }
-
-    public bool TryParalyzeTarget(
-        CombatantState defender,
-        ushort minutes,
-        Character? attacker = null)
-    {
-        ArgumentNullException.ThrowIfNull(defender);
-        if (!TryParalyzeTarget(defender.Character, minutes, attacker))
-        {
-            return false;
-        }
-
-        defender.EndActions();
-        return true;
     }
 }

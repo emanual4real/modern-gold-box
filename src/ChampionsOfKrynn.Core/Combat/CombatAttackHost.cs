@@ -10,23 +10,21 @@ using ModernGoldBox.Core;
 namespace ChampionsOfKrynn.Core.Combat;
 
 /// <summary>
-/// What the shared <see cref="AttackRules{TCreature}"/> ask of CoK for one MakeAttack call: the weapon profile, the effect
-/// services, and the events and totals the screens show.
+/// What the shared <see cref="AttackRules{TCreature}"/> ask of CoK for one MakeAttack call: the weapon profile, the effects (run by
+/// the session's <see cref="ChampionsEffectEngine"/>), and the events and totals the screens show.
 /// </summary>
 /// <param name="profile">The first form's dice, or null for the attacker's own current profile.</param>
-/// <param name="damagingItemPlus">The plus of the fired or thrown item; null means the readied weapon.</param>
 internal sealed class CombatAttackHost(
     CombatSession session,
     IRandom random,
-    CombatAttackProfile? profile = null,
-    sbyte? damagingItemPlus = null) : IAttackHost<CombatantState>
+    CombatAttackProfile? profile = null) : IAttackHost<CombatantState>
 {
     private const int ArmorClassOffset = 60;
     private const int Thief = (int)CharacterClass.Thief;
 
-    private readonly EffectModifierService effects = new();
     private readonly List<EffectId> effectsRemoved = [];
-    private byte damage;
+    private byte frontDefense;
+    private byte rearDefense;
     private int weaponDamage;
     private bool avoided;
     private int hits;
@@ -40,15 +38,20 @@ internal sealed class CombatAttackHost(
     /// <summary>The attack's observable steps, in source order.</summary>
     public List<CombatEvent> Events { get; } = [];
 
-    public int AttackRoll { get; set; }
+    /// <summary>GDVars.gAttackRoll, where the effects change it.</summary>
+    public int AttackRoll
+    {
+        get => session.EffectAttackRoll;
+        set => session.EffectAttackRoll = value;
+    }
 
     // DECIDED (user, 2026-12-25): damage below 0 is 0, in both games. The source's currentDamage is a Byte (gdvars.pas:396), so dice
     // plus a negative modifier below 0 wrap to about 250 before its ineffective test against 0 (cbtacts.pas:274-278).
     // SOURCE DEFECT: a backstab's product past 255 wraps (line 282).
     public int Damage
     {
-        get => damage;
-        set => damage = unchecked((byte)Math.Max(0, value));
+        get => session.EffectState.CurrentDamage;
+        set => session.EffectState.CurrentDamage = unchecked((byte)Math.Max(0, value));
     }
 
     public bool IsHelpless(CombatantState creature) => CombatActionPolicy.IsHelpless(creature);
@@ -64,13 +67,31 @@ internal sealed class CombatAttackHost(
             ? Math.Max(0, (int)attacker.Character.Progression.ClassLevels[Thief])
             : 0;
 
-    // The large-target dice are chosen in Dice.
-    public void PrepareAttack(CombatantState attacker, CombatantState defender) =>
-        CombatEffectLifecycleService.PrepareDefenderArmorClass(defender);
+    /// <summary>
+    /// cbtacts.pas:816-817, magic.pas:858-859: the defender's statistics are worked out again, then its condition 11 effects change the
+    /// stored armor class. The large-target dice are chosen in <see cref="Dice"/>.
+    /// </summary>
+    // SOURCE DEFECT (cbtacts.pas:817, magic.pas:859, fxengine.pas:568): what condition 11 does to gAttackRoll (Blind, protection from
+    // evil and good) is lost, because each attack roll starts afresh. Kept.
+    // PORT DEFECT: a session without an item catalog cannot work the statistics out again, so there the change is undone once the
+    // armor class has been read; otherwise each attack would add to it.
+    public void PrepareAttack(CombatantState attacker, CombatantState defender)
+    {
+        var runtime = defender.Character.Runtime;
+        defender.RecalculateStats();
+        var (front, rear) = (runtime.FrontArmorClass, runtime.RearArmorClass);
+        Trigger(EffectCondition.DefenderArmorClass, defender, attacker);
+        frontDefense = unchecked((byte)(ArmorClassOffset - defender.FrontArmorClass));
+        rearDefense = unchecked((byte)(ArmorClassOffset - defender.RearArmorClass));
+        if (defender.StatsRecalculation is null)
+        {
+            (runtime.FrontArmorClass, runtime.RearArmorClass) = (front, rear);
+        }
+    }
 
-    public byte FrontDefense(CombatantState defender) => unchecked((byte)(ArmorClassOffset - defender.FrontArmorClass));
+    public byte FrontDefense(CombatantState defender) => frontDefense;
 
-    public byte RearDefense(CombatantState defender) => unchecked((byte)(ArmorClassOffset - defender.GetRearArmorClass()));
+    public byte RearDefense(CombatantState defender) => rearDefense;
 
     public void RemoveInvisibility(CombatantState creature)
     {
@@ -80,24 +101,14 @@ internal sealed class CombatAttackHost(
     }
 
     /// <summary>
-    /// fxengine.pas:571-572. Of the attacker's condition 10 handlers (lines 419-421) only effect 7, first, and effect 75, last,
-    /// draw dice; the damage they set here is overwritten by CalcWeaponDamage (cbtacts.pas:274). Condition 11's own
-    /// gAttackRoll changes are not added: the source ran it before this roll replaced gAttackRoll (see
-    /// <see cref="CombatEffectConditionService.ApplyDefenderArmorClassCondition"/>).
+    /// fxengine.pas:571-572. The damage effects 7 and 75 set here is overwritten by CalcWeaponDamage (cbtacts.pas:274).
     /// </summary>
     public void ApplyAttackRollEffects(CombatantState attacker, CombatantState defender)
     {
-        _ = TriggerSetAttackDamage(attacker, defender);
-        _ = DragonSlayerReplacement(attacker.Character, defender.Character);
+        Trigger(EffectCondition.AttackRollAttacker, attacker, attacker);
+        Trigger(EffectCondition.AttackRollDefender, defender, attacker);
         // gAttackRoll is a ShortInt.
-        AttackRoll = unchecked((sbyte)CombatEffectConditionService.ApplyDefenderAttackRollCondition(
-            defender,
-            attacker.Character,
-            AttackRoll,
-            CombatEffectConditionService.ApplyAttackerAttackRollCondition(
-                attacker.Character,
-                defender.Character,
-                (attacker.Target as CombatantState)?.Character)));
+        AttackRoll = unchecked((sbyte)AttackRoll);
     }
 
     public int AttackBonus(CombatantState attacker) =>
@@ -134,18 +145,11 @@ internal sealed class CombatAttackHost(
     public void HitLanded(CombatantState attacker, CombatantState defender) =>
         Events.Add(new CombatSoundEvent(CombatSoundCue.Hit));
 
-    /// <summary>cbtacts.pas:279-280. Effect 7's die is drawn before effect 75's (fxengine.pas:388).</summary>
+    /// <summary>cbtacts.pas:279-280.</summary>
     public void ApplyDamageEffects(CombatantState attacker, CombatantState defender)
     {
-        var setAttackReplacement = TriggerSetAttackDamage(attacker, defender);
-        Damage = CombatEffectConditionService.ApplyWeaponDamageCondition(
-            attacker.Character,
-            Damage,
-            defender.Character,
-            DragonSlayerReplacement(attacker.Character, defender.Character),
-            setAttackReplacement);
+        Trigger(EffectCondition.WeaponDamageAttacker, attacker, attacker);
         weaponDamage = Damage;
-        Disrupt(attacker, defender);
         ApplyDefenderEffects(attacker, defender);
     }
 
@@ -158,22 +162,21 @@ internal sealed class CombatAttackHost(
     }
 
     /// <summary>cbtacts.pas:280: the defender's condition 5 on <see cref="Damage"/>.</summary>
-    public void ApplyDefenderEffects(CombatantState attacker, CombatantState defender)
+    private void ApplyDefenderEffects(CombatantState attacker, CombatantState defender)
     {
-        var defended = new CombatDefenderDamageEffectService(random).Apply(
-            session,
-            attacker,
-            defender,
-            Damage,
-            Events,
-            damagingItemPlus);
-        Damage = defended.Damage;
-        avoided = defended.MissileAvoided;
+        // effhndlr.pas:1213-1214 AvoidMissile: gAttackRoll := -1 and Dec(hitsMade[1]). The swing still prints its 0-point hit. No other
+        // condition 5 effect touches the roll, so it tells whether that happened.
+        var roll = AttackRoll;
+        AttackRoll = 0;
+        Trigger(EffectCondition.WeaponDamageDefender, defender, attacker);
+        avoided = AttackRoll < 0;
         if (avoided)
         {
-            // effhndlr.pas:1213-1214 AvoidMissile: gAttackRoll := -1 and Dec(hitsMade[1]). The swing still prints its 0-point hit.
             missilesAvoided++;
-            AttackRoll = -1;
+        }
+        else
+        {
+            AttackRoll = roll;
         }
     }
 
@@ -233,12 +236,15 @@ internal sealed class CombatAttackHost(
         Events.AddRange(session.TakeEvents());
     }
 
-    public void TriggerHitEffects(CombatantState attacker, CombatantState defender, int form) =>
-        targetParalyzed |= new CombatPostHitEffectService(random, session.RobeMoon).Apply(
-            session,
-            attacker,
-            defender,
-            (byte)(form + 1));
+    public void TriggerHitEffects(CombatantState attacker, CombatantState defender, int form)
+    {
+        var held = CountHeld(defender);
+        Trigger(form + 1, attacker, attacker);
+        targetParalyzed |= CountHeld(defender) > held;
+    }
+
+    private static int CountHeld(CombatantState creature) =>
+        creature.Character.Effects.Count(effect => effect.Id == KnownEffectIds.Paralyzed);
 
     public void EndActions(CombatantState creature) => creature.EndActions();
 
@@ -281,99 +287,16 @@ internal sealed class CombatAttackHost(
     }
 
     /// <summary>
-    /// effhndlr.pas:2086-2093 EffDisruption's leveled-undead branch, the last of the attacker's condition 4 effects
-    /// (fxengine.pas:387-391); the level-zero doubling is in <see cref="EffectModifierService.ModifyWeaponDamage"/>. KillCreature
-    /// (fxengine.pas:245-262) sets the defender Gone with "is disrupted". Its condition 5 effects still run afterwards
-    /// (cbtacts.pas:280), and RollAttacks skips ProcessAttackResult for it (line 840).
+    /// fxengine.pas TriggerEffectsWithCondition while the attacker is GDVars.curChar (cbtacts.pas:922-923); what the effects print
+    /// joins the attack's own events in order.
     /// </summary>
-    private void Disrupt(CombatantState attacker, CombatantState defender)
+    private void Trigger(int condition, CombatantState creature, CombatantState attacker)
     {
-        if (!attacker.Character.HasEffect(KnownEffectIds.Disruption) ||
-            (defender.Character.Identity.CharacterType & 0x02) == 0 ||
-            defender.Character.Runtime.LevelUndead == 0)
-        {
-            return;
-        }
-
-        session.KillCreature(defender, CreatureStatus.Gone, "is disrupted", attacker);
+        var state = session.EffectState;
+        var previous = state.CurrentCreature;
+        state.CurrentCreature = attacker;
+        session.EffectsFor(random).Trigger(condition, creature);
+        state.CurrentCreature = previous;
         Events.AddRange(session.TakeEvents());
-    }
-
-    /// <summary>
-    /// effhndlr.pas:1637-1643 EffDragonSlayer, from the attacker's
-    /// condition 10 (fxengine.pas:419-421, last) and condition 4 (line 388,
-    /// after effects 7 and 29). Against a target with targetFlags bit $01
-    /// it rolls RollDice(1, 12) * 3 + 4 + the Strength damage adjustment
-    /// (RollDice, so diceCount is untouched) and adds 2 to gAttackRoll.
-    /// The target is the wielder's, which MakeAttack sets to the defender
-    /// (cbtacts.pas:913). Returns null, drawing nothing, otherwise. The
-    /// effectScratch.other it writes is rewritten before every read.
-    /// The condition-10 +2 is <see cref="EffectModifierService.GetModifier"/>'s
-    /// attack-roll modifier; the condition-4 +2 lands after the hit test,
-    /// and nothing reads gAttackRoll again before the next roll
-    /// (fxengine.pas:552, 568), so the port omits it.
-    /// </summary>
-    private int? DragonSlayerReplacement(
-        Character attacker,
-        Character defender)
-    {
-        if (!attacker.HasEffect(KnownEffectIds.DragonSlayer) ||
-            (defender.Runtime.TargetFlags & 0x01) == 0)
-        {
-            return null;
-        }
-
-        var dice = random.Next(1, 12);
-        return checked(dice * 3 + 4 +
-            CharacterCombatAdjustments.StrengthDamage(attacker));
-    }
-
-    /// <summary>
-    /// effhndlr.pas:784-806 EffSetAttackDamage, run from the attacker's
-    /// condition 10 (fxengine.pas:419) and condition 4 (line 388). It reads
-    /// the wielder's target, which MakeAttack sets to the defender
-    /// (cbtacts.pas:913). Within two cells (CalcDistance &lt; 2) it rolls
-    /// 1d6 + Strength damage + 2 + the readied weapon's plus and sets
-    /// thac0Adj to thac0Base + the Strength to-hit adjustment; farther it
-    /// rolls 1d4 + 1 + the plus and uses the Dexterity missile adjustment.
-    /// thac0Adj stays set after the attack, dropping the weapon's magic
-    /// and racial bonuses until the next recalculation (charhlp.pas:
-    /// 340-369, 718-729). Both conditions draw the die; only condition 4
-    /// keeps the damage, as currentDamage, which the source stores as a
-    /// Byte (the replacement wraps in ModifyWeaponDamage). Returns null
-    /// without the effect.
-    /// PORT DEFECT: RollDamageDice also leaves GDVars.diceCount at 1
-    /// (fxengine.pas:633) for a later EffRingFireRes (effhndlr.pas:1386);
-    /// the port passes each damage roll's dice count explicitly.
-    /// </summary>
-    private int? TriggerSetAttackDamage(
-        CombatantState attacker,
-        CombatantState target)
-    {
-        if (!attacker.Character.HasEffect(KnownEffectIds.SetAttackDamage))
-        {
-            return null;
-        }
-
-        // effhndlr.pas:791-792: itemPlus is a Byte read from equipped[0],
-        // so a cursed -1 reads as 255; the Byte currentDamage wraps it
-        // back.
-        // SOURCE DEFECT (effhndlr.pas:787-792): with no readied weapon the
-        // local itemPlus is never set and holds whatever the stack held.
-        // C# has no uninitialized locals, so the port reads 0.
-        var itemPlus = unchecked((byte)(attacker.PrimaryWeapon?.Plus ?? 0));
-        var melee = session.Distance(attacker, target) < 2;
-        var character = attacker.Character;
-        character.Runtime.AdjustedThac0 = unchecked((byte)(
-            character.Progression.BaseThac0 +
-            (melee
-                ? CharacterCombatAdjustments.StrengthToHit(character)
-                : CharacterCombatAdjustments.DexterityMissile(character))));
-        return effects.GetSetAttackDamageReplacement(
-            character,
-            melee,
-            melee ? random.Next(1, 6) : 0,
-            melee ? 0 : random.Next(1, 4),
-            itemPlus);
     }
 }

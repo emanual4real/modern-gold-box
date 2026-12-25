@@ -245,13 +245,11 @@ public sealed class CharmPersonSpellTests
     public void CharmMoraleConditionFirstCallMovesTheSideAndClearsTheTarget()
     {
         var target = Target(2, "Guard", CombatSide.Enemy, hostile: 1);
-        var (_, caster) = CreateEncounter(target);
+        var (session, caster) = CreateEncounter(target);
         target.Target = caster;
         target.Character.AddEffect(new(KnownEffectIds.Charm, 0, 1, 1));
 
-        var morale = CombatEffectConditionService.ApplyMoraleCondition(
-            target,
-            10);
+        var morale = session.Effects.AdjustMorale(target, 10);
 
         Assert.Equal(100, morale);
         Assert.Equal(CombatSide.Player, target.Side);

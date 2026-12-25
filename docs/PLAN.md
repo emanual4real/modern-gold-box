@@ -320,7 +320,7 @@ See [krynn/dkk/remaining-work.md](./krynn/dkk/remaining-work.md) for everything 
   `ISavingThrower` that each game's character type implements). fxengine.pas RollSavingThrow is the same in CoK and
   DKK except DKK's Dancing effect (the DKK caller passes a roll of 1). CoK now applies the robe-order moon to a
   mage's throw (fxengine.pas:601-607, which the port had left unimplemented), the same fix as the caster level. Calls
-  with no combat session (a paralysis in `TryParalyzeTarget`) pass no moon. This is the first step of the
+  with no combat session pass no moon. This is the first step of the
   interface approach for the shared character rules (option 3); the next candidates are the caster-level rules and
   the deity effects.
 - Decided 2026-12-23 (user): the caster level takes DKK's knight and ranger levels in both games. CoK took 8 off the

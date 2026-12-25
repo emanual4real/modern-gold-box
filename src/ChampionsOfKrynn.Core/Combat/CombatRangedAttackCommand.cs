@@ -89,11 +89,7 @@ public sealed class CombatRangedAttackCommand
             missileType: ammunition?.Type ??
                 (weapon.ConsumesAmmunition || weapon.Throwable
                     ? weapon.ItemType
-                    : null),
-            // effhndlr.pas:1223-1232 FindDamagingWeapon: the fired or
-            // thrown item, else the readied weapon, whose plus
-            // EffProtNormalMissiles tests (lines 1234-1238).
-            damagingItemPlus: ammunition?.Plus);
+                    : null));
 
         // cbtacts.pas:925-947: MakeAttack spends the damaging item it was
         // given (FindDamagingRangedWeapon), whether arrows, quarrels or the

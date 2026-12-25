@@ -76,29 +76,14 @@ public sealed class CombatantState : CombatCreature, IKrynnEffectSubject
     /// Stored acCur[0] 57 (effhndlr.pas:894-895) as a decoded armor class.
     /// </summary>
     public const int ShieldArmorClass = 60 - 57;
+
+    /// <summary>60 less acCur[0], with what the effects have changed since the statistics were last worked out.</summary>
     public int FrontArmorClass
     {
-        get
-        {
-            // PORT DEFECT (effhndlr.pas:1331-1336, fxengine.pas:420,
-            // cbtacts.pas:816-817): EffCombatBonus (57) raises acCur only
-            // from the creature's own condition 10, and the RecalcStats
-            // before a defender's condition 11 (57 is not in it) clears
-            // that; the port applies 57's -2 whenever the armor class is
-            // read, so it also protects a defender. Blind's +4 matches the
-            // condition-11 write (effhndlr.pas:1059-1060), read after it.
-            var adjusted = GetFrontArmorClass() +
-                EffectModifiers.GetModifier(
-                    Character,
-                    EffectModifierKind.FrontArmorClass);
-            // effhndlr.pas:894-895 raises the stored acCur[0] to at least
-            // 57; this value is decoded (60 - acCur[0]), so Shield makes
-            // the armor class 3 or better.
-            return Character.HasEffect(KnownEffectIds.Shield)
-                ? Math.Min(adjusted, ShieldArmorClass)
-                : adjusted;
-        }
+        get => Character.Runtime.FrontArmorClass ?? Character.Progression.BaseArmorClass;
+        set => Character.Runtime.FrontArmorClass = value;
     }
+
     /// <summary>60 less acCur[1].</summary>
     public int RearArmorClass
     {
@@ -182,13 +167,6 @@ public sealed class CombatantState : CombatCreature, IKrynnEffectSubject
 
     byte IKrynnEffectSubject.Constitution => Character.Abilities[Ability.Constitution].Current;
 
-    // The stored one; the property of the same name adds the effects.
-    int IKrynnEffectSubject.FrontArmorClass
-    {
-        get => GetFrontArmorClass();
-        set => Character.Runtime.FrontArmorClass = value;
-    }
-
     byte IKrynnEffectSubject.BaseThac0 => Character.Progression.BaseThac0;
 
     byte IKrynnEffectSubject.AdjustedThac0
@@ -222,13 +200,6 @@ public sealed class CombatantState : CombatCreature, IKrynnEffectSubject
     internal void RecalculateStats() => StatsRecalculation?.Invoke(Character);
 
     public bool IsInPlay => Character.InPlay;
-    private static EffectModifierService EffectModifiers { get; } = new();
-
-    public int GetRearArmorClass() =>
-        RearArmorClass +
-        EffectModifiers.GetModifier(
-            Character,
-            EffectModifierKind.RearArmorClass);
 
     public int EffectiveThac0 =>
         Character.Runtime.AdjustedThac0 ??
@@ -374,10 +345,6 @@ public sealed class CombatantState : CombatCreature, IKrynnEffectSubject
         SetAttacksRemaining(phase, (byte)(left - 1));
         return true;
     }
-
-    private int GetFrontArmorClass() =>
-        Character.Runtime.FrontArmorClass ??
-        Character.Progression.BaseArmorClass;
 
     private static void ValidatePhase(int phase)
     {

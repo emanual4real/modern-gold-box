@@ -26,39 +26,6 @@ public static class CombatEffectLifecycleService
     }
 
     /// <summary>
-    /// cbtacts.pas:816-817 (RollAttacks) and magic.pas:858-859
-    /// (ResolveSpell): RecalcStats on the defender, then its condition 11
-    /// (DEFENDER_ARMOR_CLASS) handlers, before its armor class is read.
-    /// </summary>
-    /// <remarks>
-    /// Of the condition 11 handlers only EffCoughing (effhndlr.pas:1021-
-    /// 1031) runs here; Blind, Shield and
-    /// protection from evil/good are modifiers applied as the armor class
-    /// is read (CombatantState.FrontArmorClass,
-    /// CombatEffectConditionService.ApplyDefenderArmorClassCondition).
-    /// PORT DEFECT (effhndlr.pas:892-895): the port applies Shield's cap
-    /// after the cough whatever the order of the effects.
-    /// PORT DEFECT (cbtacts.pas:816, magic.pas:858): without an item
-    /// catalog nothing is recalculated, and the cough is not run again so
-    /// it does not worsen the armor class twice; its 'is coughing' message
-    /// (effhndlr.pas:1023-1024) is skipped with it.
-    /// </remarks>
-    public static void PrepareDefenderArmorClass(CombatantState defender)
-    {
-        ArgumentNullException.ThrowIfNull(defender);
-        if (defender.StatsRecalculation is null)
-        {
-            return;
-        }
-
-        defender.RecalculateStats();
-        if (defender.Character.HasEffect(KnownEffectIds.Coughing))
-        {
-            ApplyAddition(defender, KnownEffectIds.Coughing);
-        }
-    }
-
-    /// <summary>
     /// EffCharm (effhndlr.pas:835-856) on <paramref name="node"/> with
     /// removed False: the combat adapter of the portable handler. A first
     /// call on a node (strength bit 5 clear) also clears the creature's

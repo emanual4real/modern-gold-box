@@ -66,12 +66,10 @@ public sealed class CombatDefenderRecalcStatsTests
         defender.Character.AddEffect(new(KnownEffectIds.Coughing, 0, 0, 0));
         defender.CanUseItem = true;
 
-        Attack(session, attacker, defender);
-        var first = session.TakeEvents().Count(IsCoughMessage);
+        var first = Attack(session, attacker, defender).Events.Count(IsCoughMessage);
         attacker.AttacksLeft1 = 1;
         attacker.AttacksLeft2 = 0;
-        Attack(session, attacker, defender);
-        var second = session.TakeEvents().Count(IsCoughMessage);
+        var second = Attack(session, attacker, defender).Events.Count(IsCoughMessage);
 
         Assert.Equal(1, first);
         Assert.Equal(0, second);
@@ -98,11 +96,11 @@ public sealed class CombatDefenderRecalcStatsTests
         Assert.Equal(10, defender.Character.Runtime.FrontArmorClass);
     }
 
-    private static void Attack(
+    private static CombatAttackResult Attack(
         CombatSession session,
         CombatantState attacker,
         CombatantState defender) =>
-        _ = new CombatAttackCommand(new SequenceRandom(2, 2))
+        new CombatAttackCommand(new SequenceRandom(2, 2))
             .Execute(
                 session,
                 attacker,

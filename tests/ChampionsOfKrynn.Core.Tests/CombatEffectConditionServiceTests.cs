@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
@@ -580,13 +581,15 @@ public sealed class CombatEffectConditionServiceTests
     public void ConditionFourAppliesWeaponDamageEffectsInSourceOrder()
     {
         // fxengine.pas:383-386: 7,29,75,105,114,115,117.
-        var attacker = Encounter().Combatant.Character;
-        var defender = Combatant(
-                2,
-                CombatSide.Enemy,
-                new(2, 1),
-                characterType: 0x2a)
-            .Character;
+        var wielder = Combatant(1, CombatSide.Player, new(1, 1));
+        var target = Combatant(
+            2,
+            CombatSide.Enemy,
+            new(2, 1),
+            characterType: 0x2a);
+        var session = new CombatSession([wielder, target], new FixedRandom(1));
+        var attacker = wielder.Character;
+        var defender = target.Character;
         attacker.AddEffect(new(KnownEffectIds.Disruption, 0, 1, 0));
         attacker.AddEffect(new(KnownEffectIds.TypeDamageBonus, 0, 1, 0));
         attacker.AddEffect(new(KnownEffectIds.Dragonlance, 0, 1, 0));
@@ -601,13 +604,10 @@ public sealed class CombatEffectConditionServiceTests
         defender.Runtime.TargetFlags = 1;
         defender.Runtime.LevelUndead = 0;
 
-        var damage =
-            CombatEffectConditionService.ApplyWeaponDamageCondition(
-                attacker,
-                100,
-                defender,
-                dragonSlayerReplacement: 50,
-                setAttackReplacement: 80);
+        wielder.Target = target;
+        session.Effects.State.CurrentDamage = 100;
+        EffectTestRolls.Roll(session, EffectCondition.WeaponDamageAttacker, wielder, wielder);
+        var damage = session.Effects.State.CurrentDamage;
 
         Assert.Equal(20, damage);
     }
@@ -664,11 +664,7 @@ public sealed class CombatEffectConditionServiceTests
         var result = new CombatEffectConditionService(
             new FixedRandom(1))
             .Dispatch(session, defender, 11);
-        var modifier =
-            CombatEffectConditionService
-                .ApplyDefenderArmorClassCondition(
-                    defender.Character,
-                    attacker.Character);
+        var modifier = EffectTestRolls.Roll(session, EffectCondition.DefenderArmorClass, defender, attacker);
 
         Assert.Equal(
             [
@@ -700,11 +696,7 @@ public sealed class CombatEffectConditionServiceTests
         var result = new CombatEffectConditionService(
             new FixedRandom(1))
             .Dispatch(session, attacker, 10);
-        var modifier =
-            CombatEffectConditionService
-                .ApplyAttackerAttackRollCondition(
-                    attacker.Character,
-                    defender.Character);
+        var modifier = EffectTestRolls.AttackerModifier(session, attacker, defender);
 
         Assert.Equal(
             [
@@ -743,20 +735,17 @@ public sealed class CombatEffectConditionServiceTests
         attacker.Character.AddEffect(
             new(KnownEffectIds.DwarfHitBonus, 0, 1, 0));
 
-        var modifier = CombatEffectConditionService
-            .ApplyAttackerAttackRollCondition(
-                attacker.Character,
-                defender.Character,
-                combatTarget.Character);
+        var session = new CombatSession([attacker, defender, combatTarget], new FixedRandom(1));
+
+        var modifier = EffectTestRolls.AttackerModifier(session, attacker, combatTarget);
 
         Assert.Equal(expected, modifier);
     }
 
     [Fact]
-    public void DwarfHitBonusFallsBackToTheDefenderWithoutACombatTarget()
+    public void DwarfHitBonusNeedsACombatTarget()
     {
-        // SOURCE DEFECT (effhndlr.pas:999-1000): a nil combat target is read
-        // through; the port's defender stands in.
+        // SOURCE DEFECT (effhndlr.pas:999-1000): a nil combat target is read through; C# does nothing instead.
         var attacker = Combatant(1, CombatSide.Player, new(1, 1));
         var defender = Combatant(
             2,
@@ -765,13 +754,9 @@ public sealed class CombatEffectConditionServiceTests
             characterType: 0x80);
         attacker.Character.AddEffect(
             new(KnownEffectIds.DwarfHitBonus, 0, 1, 0));
+        var session = new CombatSession([attacker, defender], new FixedRandom(1));
 
-        Assert.Equal(
-            1,
-            CombatEffectConditionService
-                .ApplyAttackerAttackRollCondition(
-                    attacker.Character,
-                    defender.Character));
+        Assert.Equal(0, EffectTestRolls.Roll(session, EffectCondition.AttackRollAttacker, attacker, attacker));
     }
 
     [Theory]
@@ -879,12 +864,12 @@ public sealed class CombatEffectConditionServiceTests
             new FixedRandom(1))
             .Dispatch(session, combatant, 20);
         var failedSave =
-            CombatEffectConditionService.ApplyDamageCondition(
+            new ElementVulnerabilityService().Apply(
                 combatant.Character,
                 200,
                 element,
                 false);
-        var saved = CombatEffectConditionService.ApplyDamageCondition(
+        var saved = new ElementVulnerabilityService().Apply(
             combatant.Character,
             200,
             element,
@@ -895,7 +880,7 @@ public sealed class CombatEffectConditionServiceTests
         Assert.Equal(200, saved);
         Assert.Equal(
             200,
-            CombatEffectConditionService.ApplyDamageCondition(
+            new ElementVulnerabilityService().Apply(
                 combatant.Character,
                 200,
                 oppositeElement,
@@ -923,15 +908,9 @@ public sealed class CombatEffectConditionServiceTests
             new FixedRandom(1))
             .Dispatch(session, combatant, 18);
         var rate =
-            CombatEffectConditionService.ApplyRateCondition(
-                combatant.Character,
-                160,
-                EffectModifierKind.MovementRate);
+            session.Effects.AdjustAttackRate(combatant, 160);
         var repeated =
-            CombatEffectConditionService.ApplyRateCondition(
-                combatant.Character,
-                160,
-                EffectModifierKind.MovementRate);
+            session.Effects.AdjustAttackRate(combatant, 160);
 
         Assert.Equal(
             [KnownEffectIds.Hasted, KnownEffectIds.Slowed],
@@ -1110,12 +1089,11 @@ public sealed class CombatEffectConditionServiceTests
             1,
             CombatSide.Enemy,
             new(2, 1));
-        var attackerCharacter = Combatant(
+        var attacker = Combatant(
             2,
             CombatSide.Player,
-            new(1, 1))
-            .Character;
-        attackerCharacter.Identity.CharacterType =
+            new(1, 1));
+        attacker.Character.Identity.CharacterType =
             attackerCharacterType;
         defender.Character.AddEffect(new(
             KnownEffectIds.DwarfGiantDefense,
@@ -1123,12 +1101,9 @@ public sealed class CombatEffectConditionServiceTests
             1,
             0));
 
-        var roll =
-            CombatEffectConditionService
-                .ApplyDefenderAttackRollCondition(
-                    defender,
-                    attackerCharacter,
-                    10);
+        var session = new CombatSession([defender, attacker], new FixedRandom(1));
+
+        var roll = EffectTestRolls.Roll(session, EffectCondition.AttackRollDefender, defender, attacker, 10);
 
         Assert.Equal(expected, roll);
     }
@@ -1161,12 +1136,9 @@ public sealed class CombatEffectConditionServiceTests
             0,
             0));
 
-        var roll =
-            CombatEffectConditionService
-                .ApplyDefenderAttackRollCondition(
-                    defender,
-                    attacker.Character,
-                    20);
+        var session = new CombatSession([defender, attacker], new FixedRandom(1));
+
+        var roll = EffectTestRolls.Roll(session, EffectCondition.AttackRollDefender, defender, attacker, 100);
 
         Assert.Equal(-1, roll);
         Assert.Equal(0x10, Assert.Single(
@@ -1181,11 +1153,7 @@ public sealed class CombatEffectConditionServiceTests
         defender.Initiative = 1;
         Assert.Equal(
             10,
-            CombatEffectConditionService
-                .ApplyDefenderAttackRollCondition(
-                    defender,
-                    attacker.Character,
-                    10));
+            EffectTestRolls.Roll(session, EffectCondition.AttackRollDefender, defender, attacker, 10));
         Assert.Equal(0x10, defender.Character.Effects
             .Single(effect =>
                 effect.Id == KnownEffectIds.Displaced)
@@ -1216,10 +1184,7 @@ public sealed class CombatEffectConditionServiceTests
         var result = new CombatEffectConditionService(
             new FixedRandom(1))
             .Dispatch(session, combatant, 17);
-        var morale =
-            CombatEffectConditionService.ApplyMoraleCondition(
-                combatant.Character,
-                2);
+        var morale = session.Effects.AdjustMorale(combatant, 2);
 
         Assert.Equal(
             [
@@ -1239,15 +1204,13 @@ public sealed class CombatEffectConditionServiceTests
     {
         // TriggerEffect selects the first effect node only, and Curse
         // clamps morale below five to zero.
-        var character = Encounter().Combatant.Character;
+        var (session, combatant) = Encounter();
+        var character = combatant.Character;
         character.AddEffect(new(KnownEffectIds.Bless, 0, 1, 0));
         character.AddEffect(new(KnownEffectIds.Bless, 0, 1, 0));
         character.AddEffect(new(KnownEffectIds.Curse, 0, 1, 0));
 
-        var morale =
-            CombatEffectConditionService.ApplyMoraleCondition(
-                character,
-                0);
+        var morale = session.Effects.AdjustMorale(combatant, 0);
 
         Assert.Equal(0, morale);
     }

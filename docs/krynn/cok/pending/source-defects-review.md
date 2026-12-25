@@ -94,7 +94,7 @@ The source stores a value in one byte, so large values wrap. Most need large num
 | 19 | `AttackRules.cs:184` | Source defect: hpCur + 5 is passed as a Byte, so a defender with 251 or more hit points takes the wrapped 0-4 damage. | Keep |
 | 21 | `CombatAttackHost.cs:44` | Source defect: currentDamage is a Byte, so the product wraps. | Keep |
 | 22 | `CombatAttackHost.cs:266` | Source defect: shownDamage is a Byte parameter; larger damage prints wrapped. | Keep |
-| 29 | `CombatDefenderDamageEffectService.cs:193` | Source defect: currentDamage is a Byte, so twice the damage wraps. | Keep |
+| 29 | `Krynn.Core/Combat/Effects/DamageEffects.cs` | Source defect: currentDamage is a Byte, so twice the damage wraps. | Keep |
 | 34 | `CombatPoisonTarget.cs:49` | Source defect (effhndlr.pas:1423): a strength that takes saveMod past 127 wraps negative, and fxengine.pas:607 adds it to the Byte saveRoll, so a strong enough Poison Resistance lowers the save (4 + 250 is -2) instead of raising it. Kept. | Keep |
 | 35 | `CombatSession.cs:164` | Source defect: the Byte sum wraps once roundNumber passes 240, so an attack in round 242 or later sets a limit below the round number and the battle ends at that round's end. | Suggest fix |
 | 37 | `CombatSession.cs:952` | Source defect: the decrement is a Byte Dec with no floor, so a stack smaller than the attacks made wraps. RecalcAttacksLeft caps the attacks by the stack first (cbtacts.pas:579-588), so only a stack of 1 with more than one attack made can reach this; the port wraps too. A single item of quantity 0 is used up by any throw. | Keep |
@@ -204,7 +204,7 @@ Dead code, or a value that nothing reads.
 
 | # | Location | What differs | Proposed |
 |---:|---|---|---|
-| 28 | `CombatDefenderDamageEffectService.cs:138` | Source defect: hitsMade[1] is decremented even for a phase-2 hit; hitsMade is never read after RollAttacks resets it, so nothing observable follows. | Keep |
+| 28 | `Krynn.Core/Combat/Effects/ResistanceEffects.cs` | Source defect: hitsMade[1] is decremented even for a phase-2 hit; hitsMade is never read after RollAttacks resets it, so nothing observable follows. | Keep |
 | 62 | `CombatSpellEffectDispatcher.cs:2320` | Source defect (magic.pas:2029, 2037): the local source is never set before it is passed as the handler's data. EffPoisonAttack does not read it, so nothing depends on it. | Keep |
 | 73 | `CombatTerrainEffectService.cs:138` | Source defect (fxengine.pas:528-530): the cough handler is passed eff, left by the failed effect-99 search (nil), not eff2. EffCoughing does not read its handler data, so nothing depends on it. | Keep |
 | 131 | `EclEncounterState.cs:20` | Source defect: Champions of Krynn never sets GDVars.duelFlag nonzero. gameinit.pas:166,276 and eclvm.pas:994 only clear it; combatst.pas:777, postcbt.pas:57,177,181,290-319 and eclvm.pas:920 only read it. Every duel branch is unreachable in the original, so duels are not a game feature. The flag and its branches are kept, … | Keep |

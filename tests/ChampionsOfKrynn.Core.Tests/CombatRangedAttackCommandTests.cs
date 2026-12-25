@@ -187,8 +187,9 @@ public sealed class CombatRangedAttackCommandTests
     [Fact]
     public void PlusZeroDistantMissileIsAvoidedWithSourceEvents()
     {
+        var ammunition = CreateAmmunition(3);
         var (session, attacker, defender) =
-            CreateEncounter(new OpenArenaMap(), new(1, 1), new(5, 1));
+            CreateEncounter(new OpenArenaMap(), new(1, 1), new(5, 1), ammunition);
         attacker.SetPrimaryWeapon(new(
             2, 1, 6, Plus: 1, Range: 6, Ranged: true, ConsumesAmmunition: true));
         defender.Character.AddEffect(new(
@@ -196,7 +197,6 @@ public sealed class CombatRangedAttackCommandTests
             0,
             1,
             0));
-        var ammunition = CreateAmmunition(3);
 
         // d20 attack roll 20, d6 damage 4, d100 100 (<= chance 100).
         var result = new CombatRangedAttackCommand(
@@ -304,8 +304,9 @@ public sealed class CombatRangedAttackCommandTests
     [Fact]
     public void MagicalAmmunitionIsNotAvoided()
     {
+        var ammunition = CreateAmmunition(3, plus: 1);
         var (session, attacker, defender) =
-            CreateEncounter(new OpenArenaMap(), new(1, 1), new(5, 1));
+            CreateEncounter(new OpenArenaMap(), new(1, 1), new(5, 1), ammunition);
         attacker.SetPrimaryWeapon(new(
             2, 1, 6, Plus: 0, Range: 6, Ranged: true, ConsumesAmmunition: true));
         defender.Character.AddEffect(new(
@@ -313,7 +314,6 @@ public sealed class CombatRangedAttackCommandTests
             0,
             1,
             0));
-        var ammunition = CreateAmmunition(3, plus: 1);
 
         var result = new CombatRangedAttackCommand(
             new CombatAttackCommand(new SequenceRandom(20, 4)))
@@ -408,15 +408,31 @@ public sealed class CombatRangedAttackCommandTests
     private static (CombatSession, CombatantState, CombatantState) CreateEncounter(
         ICombatArenaMap arena,
         CombatPosition playerPosition,
-        CombatPosition enemyPosition)
+        CombatPosition enemyPosition,
+        Item? ammunition = null)
     {
         var player = CreateCombatant(1, playerPosition, CombatSide.Player);
         player.Character.Abilities[Ability.Dexterity] = new(25, 25);
         var enemy = CreateCombatant(2, enemyPosition, CombatSide.Enemy);
+        ReadiedItemQuery? items = null;
+        if (ammunition is not null)
+        {
+            // A bow (type 2) that fires the arrows (type 1) from slot 11: FindDamagingWeapon (effhndlr.pas:1223-1232) is then the arrows.
+            items = new(new BaseItemCatalog(
+            [
+                new(new(1), new(11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)),
+                new(new(2), new(0, 2, 0, 0, 0, 4, 0, 0, 0, 1, 6, 0, 6, 0, 0x09)),
+            ]));
+            ammunition.Equipped = true;
+            player.Character.AddItem(new Item(new(2), "Synthetic bow", new(2), new StandardItemData(0, 0, 0)) { Equipped = true });
+            player.Character.AddItem(ammunition);
+        }
+
         var session = new CombatSession(
             [player, enemy],
             new FixedRandom(1),
-            arenaMap: arena);
+            arenaMap: arena,
+            readiedItemQuery: items);
         session.Start();
         session.BeginRound();
         return (session, player, enemy);

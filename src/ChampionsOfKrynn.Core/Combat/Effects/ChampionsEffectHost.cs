@@ -2,6 +2,7 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 using Krynn.Core.Combat.Effects;
+using Krynn.Core.SavingThrows;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Magic;
@@ -12,8 +13,6 @@ namespace ChampionsOfKrynn.Core.Combat.Effects;
 internal sealed class ChampionsEffectHost(CombatSession session, IRandom random, EffectState<CombatantState> state)
     : IKrynnEffectHost<CombatantState>
 {
-    private readonly SavingThrowService savingThrows = new(random, session.RobeMoon);
-
     public IEnumerable<CombatantState> Party => session.Combatants;
 
     public byte CasterLevel(byte spell) => state.CurrentCreature is { } caster
@@ -40,12 +39,15 @@ internal sealed class ChampionsEffectHost(CombatSession session, IRandom random,
     // PORT DEFECT (charhlp.pas RecalcStats): nothing is recalculated in a session without an item catalog.
     public void RecalcStats(CombatantState creature) => creature.RecalculateStats();
 
-    public byte WeaponPlus(CombatantState creature) => creature.Character.Runtime.Equipped[0] is { } weapon ? (byte)weapon.Plus : (byte)0;
+    public byte WeaponPlus(CombatantState creature) => unchecked((byte)(session.ReadiedWeapon(creature)?.Plus ?? creature.PrimaryWeapon?.Plus ?? 0));
 
+    // A session without an item catalog knows only the readied weapon's profile.
     public DamagingWeaponInfo? FindDamagingWeapon(CombatantState creature) =>
-        session.ReadiedItems is { } items && items.FindDamagingWeapon(creature.Character) is { } weapon
-            ? new(weapon.Plus, items.BaseItems.Require(weapon.Type).DefenseFlags)
-            : null;
+        session.ReadiedItems is { } items
+            ? items.FindDamagingWeapon(creature.Character) is { } weapon
+                ? new(weapon.Plus, items.BaseItems.Require(weapon.Type).DefenseFlags)
+                : null
+            : creature.PrimaryWeapon is { } profile ? new(profile.Plus, profile.DefenseFlags) : null;
 
     public IReadOnlyList<CombatantState> BuildTargetList(CombatantState seeker, byte range) =>
     [
@@ -56,14 +58,8 @@ internal sealed class ChampionsEffectHost(CombatSession session, IRandom random,
     ];
 
     public bool RollSavingThrow(CombatantState creature, byte saveType, byte modifier) =>
-        savingThrows.Roll(
-            creature.Character,
-            saveType,
-            unchecked((sbyte)modifier),
-            state.CurrentCreature?.Character,
-            (state.ElementMask & 0x02) != 0 ? DamageElement.Cold
-                : (state.ElementMask & 0x01) != 0 ? DamageElement.Fire
-                : DamageElement.None).Saved;
+        EffectSavingThrows.Roll(
+            session.EffectsFor(random), creature, creature.Character, saveType, modifier, session.RobeMoon);
 
     public byte Distance(CombatantState creature, CombatantState? target) =>
         target is null ? byte.MaxValue : (byte)Math.Min(session.Distance(creature, target), byte.MaxValue);

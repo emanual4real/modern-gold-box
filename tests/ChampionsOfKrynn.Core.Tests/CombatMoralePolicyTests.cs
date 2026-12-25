@@ -109,6 +109,7 @@ public sealed class CombatMoralePolicyTests
         combatant.Character.CurrentHitPoints = 95;
         combatant.Character.MaximumHitPoints = 100;
 
+        _ = new CombatSession([combatant], new ModernGoldBox.Core.SystemRandom());
         var result = new CombatMoralePolicy().Check(combatant, 0, 0, 100);
 
         Assert.Equal(CombatMoraleOutcome.Holds, result.Outcome);
@@ -122,6 +123,7 @@ public sealed class CombatMoralePolicyTests
         combatant.Character.AddEffect(new(new(EffectKind.Charm), 0, 1, 0));
         combatant.Character.CurrentHitPoints = 0;
 
+        _ = new CombatSession([combatant], new ModernGoldBox.Core.SystemRandom());
         var result = new CombatMoralePolicy().Check(combatant, 0, 0, 100);
 
         Assert.Equal(CombatMoraleOutcome.Holds, result.Outcome);
@@ -136,6 +138,7 @@ public sealed class CombatMoralePolicyTests
         combatant.Character.AddEffect(new(new(EffectKind.Bless), 0, 1, 0));
         combatant.Character.AddEffect(new(new(EffectKind.Bless), 0, 1, 0));
 
+        _ = new CombatSession([combatant], new ModernGoldBox.Core.SystemRandom());
         var result = new CombatMoralePolicy().Check(combatant, 0, 0, 100);
 
         // combatai.pas:694-702: too slow to flee (12 < 100) and not

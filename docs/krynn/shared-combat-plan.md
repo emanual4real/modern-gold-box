@@ -302,3 +302,10 @@ Done 2026-12-25 (C5c, first part):
 - C#-required: Reflect Spell on an item taken off reflects nothing when no spell is being cast; the source acts on the spell cast last.
 - Left for C6: the Immolate spell path still deals damage of no element and shows no burst.
 - Not checked by eye.
+
+
+Done 2026-12-25 (C5c, second part):
+- CoK's attack roll, armor class, damage, on-hit, morale, attack rate and target refusal conditions (1 to 5, 10, 11, 16 to 18) run on the shared effect engine; saving throws made by effects use condition 12 on it. `CombatDefenderDamageEffectService` and `CombatPostHitEffectService` are gone.
+- CoK now follows its own source where the port had differed: half damage and the magic weapon test read the fired or thrown item; EffCombatBonus no longer protects a defender; a paralyzing hit no longer ends the target's actions at once (its turn start does); the shown armor class is the stored one.
+- Left for C6 with the spell dispatcher: conditions 6, 9 and 20 for spells, spell saving throws (`SavingThrowService`, `EffectModifierService`, `SavingThrowConditionService`, `RateEffectService`), and the dispatcher's own effect services.
+- Not checked by eye.

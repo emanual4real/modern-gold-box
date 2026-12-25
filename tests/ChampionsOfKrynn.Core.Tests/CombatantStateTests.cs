@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat;
 using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
@@ -161,10 +162,14 @@ public sealed class CombatantStateTests
         var combatant = CreateCombatant(1, CombatSide.Player, 12);
         combatant.Character.Runtime.FrontArmorClass = 8;
         combatant.Character.AddEffect(new(KnownEffectIds.Shield, 0, 1, 0));
+        var session = new CombatSession([combatant], new FixedRandom());
+
+        session.Effects.Trigger(EffectCondition.DefenderArmorClass, combatant);
 
         Assert.Equal(3, combatant.FrontArmorClass);
 
         combatant.Character.Runtime.FrontArmorClass = -2;
+        session.Effects.Trigger(EffectCondition.DefenderArmorClass, combatant);
 
         Assert.Equal(-2, combatant.FrontArmorClass);
     }
@@ -187,13 +192,12 @@ public sealed class CombatantStateTests
 
         Assert.Equal(0, combatant.FrontArmorClass);
         Assert.Equal(-2, combatant.RearArmorClass);
-        Assert.Equal(-2, combatant.GetRearArmorClass());
     }
 
     [Fact]
     public void DuplicateArmorClassEffectsApplyOnce()
     {
-        // fxengine.pas:418-422 and charhlp.pas:1293-1305 dispatch first 33/57.
+        // fxengine.pas:424-426: condition 11 runs Blind (33) once. CombatBonus (57) is not in it (effhndlr.pas:1331-1336).
         var combatant = CreateCombatant(1, CombatSide.Player, 12);
         combatant.RearArmorClass = 10;
         combatant.Character.Runtime.FrontArmorClass = 10;
@@ -202,8 +206,12 @@ public sealed class CombatantStateTests
         combatant.Character.AddEffect(new(new(EffectKind.CombatBonus), 0, 1, 0));
         combatant.Character.AddEffect(new(new(EffectKind.CombatBonus), 0, 1, 0));
 
-        Assert.Equal(12, combatant.FrontArmorClass);
-        Assert.Equal(12, combatant.GetRearArmorClass());
+        var session = new CombatSession([combatant], new FixedRandom());
+
+        session.Effects.Trigger(EffectCondition.DefenderArmorClass, combatant);
+
+        Assert.Equal(14, combatant.FrontArmorClass);
+        Assert.Equal(14, combatant.RearArmorClass);
     }
 
     [Fact]

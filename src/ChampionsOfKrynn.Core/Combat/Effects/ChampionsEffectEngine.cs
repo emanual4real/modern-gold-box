@@ -62,6 +62,37 @@ public sealed class ChampionsEffectEngine : KrynnEffectEngine<CombatantState>
 
     protected override byte PoisonResistance => (byte)EffectKind.PoisonResistance;
 
+    /// <summary>The creature's morale after its condition 17 effects (combatai.pas:681, 687); a Byte.</summary>
+    public byte AdjustMorale(CombatantState creature, byte morale)
+    {
+        State.MoraleValue = morale;
+        Trigger(EffectCondition.MoraleCheck, creature);
+        return State.MoraleValue;
+    }
+
+    /// <summary>The creature's attack rate after its condition 18 effects.</summary>
+    public byte AdjustAttackRate(CombatantState creature, byte rate)
+    {
+        State.AdjustedAttackRate = rate;
+        Trigger(EffectCondition.MoveAttackRate, creature);
+        return State.AdjustedAttackRate;
+    }
+
+    /// <summary>cbtacts.pas:654-674 CanTarget: whether an effect of the target keeps the attacker from choosing it.</summary>
+    // The source leaves gAttackRoll changed; the next attack rolls it afresh, so the port puts it back.
+    // PORT DEFECT: Invisible reads GDVars.curChar, the creature whose turn it is; the port asks for the attacker given. They are the
+    // same except in the free attacks of other creatures.
+    public bool RefusesTarget(CombatantState attacker, CombatantState target)
+    {
+        var (creature, roll) = (State.CurrentCreature, CurrentAttackRoll);
+        State.CurrentCreature = attacker;
+        State.TargetRefused = false;
+        Trigger(EffectCondition.TargetVeto, target);
+        State.CurrentCreature = creature;
+        CurrentAttackRoll = roll;
+        return State.TargetRefused;
+    }
+
     public override void RecalcAbility(CombatantState creature, int ability) =>
         new AbilityRecalculationService().Recalculate(creature.Character, (Ability)ability);
 

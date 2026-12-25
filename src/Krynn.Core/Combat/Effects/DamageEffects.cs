@@ -48,6 +48,7 @@ internal static class DamageEffects
 
     // EffZapAttacker (CoK 2048-2063, DKK 1767-1782): a creature that hits the one with the effect from an adjacent cell takes twice its
     // own damage as magical damage (no save); the damage and element in play are put back afterwards.
+    // SOURCE DEFECT: the damage is a Byte, so twice it wraps.
     private static void ShockAttacker<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
         where T : CombatCreature, IKrynnEffectSubject
     {

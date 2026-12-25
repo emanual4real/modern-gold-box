@@ -225,9 +225,7 @@ public sealed class CombatAiPolicy
             combatant.Character.Identity.Npc >= 0x80)
         {
             var groupMorale =
-                CombatEffectConditionService.ApplyMoraleCondition(
-                    combatant,
-                    hostileHitPointPercent);
+                session.Effects.AdjustMorale(combatant, (byte)hostileHitPointPercent);
             if (hostileHitPointPercent >
                 random.Next(1, 100) + groupMorale)
             {

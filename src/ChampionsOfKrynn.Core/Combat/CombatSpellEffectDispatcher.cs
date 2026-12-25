@@ -18,7 +18,6 @@ public sealed class CombatSpellEffectDispatcher
     private readonly IRandom random;
     private readonly DiceRoller dice;
     private readonly CombatAdjacencyEffectService adjacency;
-    private readonly EffectModifierService effects = new();
     private readonly IReadOnlyDictionary<EffectId, Action<CombatantState, CombatSpellProfile>> handlers =
         new Dictionary<EffectId, Action<CombatantState, CombatSpellProfile>>
         {

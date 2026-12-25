@@ -32,12 +32,9 @@ public sealed class CombatEffectAuraTests
         var enemy = Combatant(2, CombatSide.Enemy, new(enemyX, 1));
         enemy.Character.Runtime.Hostile = 1;
         carrier.Character.AddEffect(new(KnownEffectIds.Prayer, 0, 0, 0));
-        _ = Session(carrier, enemy);
+        var session = Session(carrier, enemy);
 
-        var modifier = CombatEffectConditionService
-            .ApplyAttackerAttackRollCondition(
-                enemy.Character,
-                carrier.Character);
+        var modifier = EffectTestRolls.AttackerModifier(session, enemy, carrier);
 
         Assert.Equal(expected, modifier);
     }
@@ -49,13 +46,11 @@ public sealed class CombatEffectAuraTests
         var ally = Combatant(2, CombatSide.Player, new(3, 1));
         var enemy = Combatant(3, CombatSide.Enemy, new(4, 1));
         carrier.Character.AddEffect(new(KnownEffectIds.Prayer, 0, 0, 0));
-        _ = Session(carrier, ally, enemy);
+        var session = Session(carrier, ally, enemy);
 
         Assert.Equal(
             1,
-            CombatEffectConditionService.ApplyAttackerAttackRollCondition(
-                ally.Character,
-                enemy.Character));
+            EffectTestRolls.AttackerModifier(session, ally, enemy));
     }
 
     [Fact]

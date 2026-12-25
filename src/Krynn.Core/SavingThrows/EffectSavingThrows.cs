@@ -21,7 +21,7 @@ public static class EffectSavingThrows
         ISavingThrower who,
         byte saveType,
         byte modifier,
-        IRobeMoonSource moon)
+        IRobeMoonSource? moon)
         where TCreature : CombatCreature, IEffectSubject
     {
         ArgumentNullException.ThrowIfNull(engine);

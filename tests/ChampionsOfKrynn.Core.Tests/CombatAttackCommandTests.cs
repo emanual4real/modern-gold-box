@@ -609,6 +609,8 @@ public sealed class CombatAttackCommandTests
     {
         // cbtacts.pas:343-350 inflicts damage before condition 2/3;
         // effhndlr.pas:1833-1836 then calls ParalyzeTarget and clears scratch.
+        // ParalyzeTarget (691-698) only adds effect 52: the target's actions
+        // end when its turn starts (condition 7), not at once.
         var (session, attacker, defender) = CreateEncounter();
         defender.Character.SavingThrows.Set(0, 20);
         defender.Initiative = 5;
@@ -628,9 +630,9 @@ public sealed class CombatAttackCommandTests
         Assert.True(defender.Character.HasEffect(KnownEffectIds.Paralyzed));
         Assert.True(result.TargetParalyzed);
         Assert.Equal(6, defender.Character.CurrentHitPoints);
-        Assert.Equal(0, defender.Initiative);
-        Assert.Equal(0, defender.Movement);
-        Assert.False(defender.Guarding);
+        Assert.Equal(5, defender.Initiative);
+        Assert.Equal(6, defender.Movement);
+        Assert.True(defender.Guarding);
     }
 
     [Fact]
@@ -666,8 +668,7 @@ public sealed class CombatAttackCommandTests
         defender.Character.SavingThrows.Set(0, 20);
         defender.Character.AddEffect(new(new(EffectKind.ImmuneHold), 0, 1, 0));
 
-        var applied = new CombatAttackCommand(new FixedRandom(10))
-            .TryParalyzeTarget(defender.Character, 100);
+        var applied = Paralyzes(defender.Character, new FixedRandom(10));
 
         Assert.True(applied);
         Assert.True(defender.Character.HasEffect(KnownEffectIds.Paralyzed));
@@ -693,10 +694,7 @@ public sealed class CombatAttackCommandTests
         mage.Progression.SetClassLevel(5, 3);
         mage.SavingThrows.Set(0, 10);
 
-        var applied = new CombatAttackCommand(
-                new FixedRandom(10),
-                new Krynn.Core.Moons.FuncRobeMoonSource(_ => phase))
-            .TryParalyzeTarget(mage, 100);
+        var applied = Paralyzes(mage, new FixedRandom(10), moon: new Krynn.Core.Moons.FuncRobeMoonSource(_ => phase));
 
         Assert.Equal(paralyzed, applied);
     }
@@ -710,8 +708,7 @@ public sealed class CombatAttackCommandTests
         defender.Character.SavingThrows.Set(0, 20);
         defender.Character.AddEffect(new(new(EffectKind.ImmunePoisonHold), 0, 1, 0));
 
-        var applied = new CombatAttackCommand(new FixedRandom(10))
-            .TryParalyzeTarget(defender.Character, 100);
+        var applied = Paralyzes(defender.Character, new FixedRandom(10));
 
         Assert.False(applied);
         Assert.False(defender.Character.HasEffect(KnownEffectIds.Paralyzed));
@@ -746,11 +743,7 @@ public sealed class CombatAttackCommandTests
         defender.Character.SavingThrows.Set(0, 12);
         defender.Character.AddEffect(new(EffectId.FromChampions(protectionId), 0, 1, 0));
 
-        var applied = new CombatAttackCommand(new FixedRandom(10))
-            .TryParalyzeTarget(
-                defender.Character,
-                100,
-                attacker);
+        var applied = Paralyzes(defender.Character, new FixedRandom(10), attacker);
 
         Assert.Equal(!saved, applied);
     }
@@ -2017,6 +2010,27 @@ public sealed class CombatAttackCommandTests
             side,
             position,
             side == CombatSide.Player);
+
+    // effhndlr.pas:691-698 ParalyzeTarget with the attacker as curChar.
+    private static bool Paralyzes(
+        Character target,
+        IRandom random,
+        Character? attacker = null,
+        Krynn.Core.Moons.IRobeMoonSource? moon = null)
+    {
+        var wielder = new CombatantState(
+            attacker ?? new Character(
+                new CharacterIdentity(new(98), "Wielder", Race.Human, CharacterClass.Fighter, 0, 0), new(), new()),
+            CombatSide.Player,
+            new(1, 1),
+            true);
+        var victim = new CombatantState(target, CombatSide.Enemy, new(2, 1), false);
+        var session = new CombatSession([wielder, victim], random, robeMoon: moon);
+        wielder.Target = victim;
+        session.Effects.State.CurrentCreature = wielder;
+        session.Effects.ParalyzeTarget(wielder, 100);
+        return target.HasEffect(KnownEffectIds.Paralyzed);
+    }
 
     private sealed class FixedRandom(int value) : IRandom
     {

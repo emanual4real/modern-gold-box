@@ -1037,7 +1037,7 @@ comparison). `SourceCombatSpellCatalog.PoisonProfile`: SpellPoison
 - PoisonTarget is one shared port, `CombatPoisonTarget`, since
   2026-12-16. The spell (`CombatSpellEffectDispatcher.PoisonTarget`) and
   the weapon effects 64, 65, 86 and 87
-  (`CombatPostHitEffectService.ApplyPoison`) both call it. MakeAttack sets
+  (shared engine `KrynnEffectEngine.PoisonTarget` since 2026-12-25) follow the same rule. MakeAttack sets
   the attacker's combat target to the defender (cbtacts.pas:913) and
   curChar to the attacker (cbtacts.pas:922-923), so the weapon path passes
   the defender as the target and the attacker as the opposing creature for
@@ -1236,10 +1236,9 @@ damage to 0.
     armor class for a flanked target, as a melee attack does.
   - Condition 11's gAttackRoll changes (Blind -4, protection from
     evil/good -2) are dropped: line 568 overwrites gAttackRoll with the
-    d20. Blind's acCur[0] - 4 still counts, through `FrontArmorClass`.
+    d20. Blind's acCur[0] - 4 still counts, on the stored armor class.
   - Condition 10 runs before condition 16
-    (`ApplyDefenderAttackRollCondition` takes the condition-10 modifier
-    as `attackerModifier`), and the miss test is `gAttackRoll >= 0` on the
+    (both change the one `gAttackRoll` on the shared effect engine), and the miss test is `gAttackRoll >= 0` on the
     adjusted ShortInt roll, after a natural 1 misses.
 - The same method serves every range-255 ResolveSpell, so spells that use
   that path get the same corrections.

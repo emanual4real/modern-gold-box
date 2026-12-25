@@ -33,7 +33,6 @@ public sealed class CombatSession
     private readonly CombatTerrainState terrain;
     private readonly ReadiedItemQuery? readiedItemQuery;
     private readonly IRandom random;
-    private readonly EffectModifierService effectModifiers = new();
     private readonly List<CharacterId> explosionQueue = [];
     private readonly List<CombatDownedBody> downedBodies = [];
     // Creatures whose icon CreatureDowned or PutOutOfPlayWithStatus has
@@ -130,7 +129,7 @@ public sealed class CombatSession
     public CombatTerrainState Terrain => terrain;
 
     /// <summary>The effect engine in use: the one the last caller asked for, else one on the session's own dice.</summary>
-    internal ChampionsEffectEngine Effects => EffectsFor(effects?.Random ?? random);
+    public ChampionsEffectEngine Effects => EffectsFor(effects?.Random ?? random);
 
     /// <summary>GDVars' effect globals, shared by every engine of the session.</summary>
     internal EffectState<CombatantState> EffectState { get; } = new();
@@ -139,6 +138,12 @@ public sealed class CombatSession
     internal int EffectAttackRoll { get; set; }
 
     internal ReadiedItemQuery? ReadiedItems => readiedItemQuery;
+
+    /// <summary>The creature's readied primary weapon, equipped[0].</summary>
+    internal Item? ReadiedWeapon(CombatantState creature) =>
+        readiedItemQuery is null
+            ? creature.Character.Runtime.Equipped[0]
+            : readiedItemQuery.GetReadiedWeapon(creature.Character);
 
     private ChampionsEffectEngine? effects;
 
@@ -1127,9 +1132,7 @@ public sealed class CombatSession
             return false;
         }
 
-        return !CombatEffectConditionService.IsTargetVetoed(
-            targetState,
-            actorState.Character);
+        return !Effects.RefusesTarget(actorState, targetState);
     }
 
     /// <summary>
@@ -1872,17 +1875,11 @@ public sealed class CombatSession
             session.RecalculatePrimaryAttacks(creature);
 
         public byte AdjustMoveAttackRate(CombatantState creature, byte rate) =>
-            AdjustAttackRate(creature, rate);
+            session.Effects.AdjustAttackRate(creature, rate);
 
         public byte RecalcMovement(CombatantState creature) =>
             creature.CalculateMovementRate(session.PartyMovementModifier);
     }
-
-    private static byte AdjustAttackRate(CombatantState combatant, byte rate) =>
-        (byte)CombatEffectConditionService.ApplyRateCondition(
-            combatant,
-            rate,
-            EffectModifierKind.AttackRate);
 
     // cbtacts.pas:556-592 RecalcAttacksLeft.
     private void RecalculatePrimaryAttacks(CombatantState combatant)
@@ -2000,7 +1997,7 @@ public sealed class CombatSession
             ammunitionLimit = damagingItem?.Quantity;
         }
 
-        var rate = AdjustAttackRate(combatant, primaryHalfAttackRate);
+        var rate = Effects.AdjustAttackRate(combatant, primaryHalfAttackRate);
         return (rate, ammunitionLimit);
     }
 
