@@ -3,13 +3,12 @@ using ModernGoldBox.Core;
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 /// <summary>
-/// The 50 by 25 arena a fight is played on (types.pas:TArena, cells[row, column]).
-/// Each cell holds a terrain number of <see cref="CombatTerrainTable"/>.
+/// DKK's arena: the shared <see cref="CombatArenaGrid"/> read through <see cref="CombatTerrainTable"/>, with DKK's dungeon
+/// and wilderness builders.
 /// </summary>
-public sealed class CombatArena
+public sealed class CombatArena : CombatArenaGrid
 {
-    public const int Width = DungeonArenaBuilder.Width;
-    public const int Height = DungeonArenaBuilder.Height;
+    private static readonly DeathKnightsCombatPolicy DeathKnightsPolicy = new();
 
     // combatst.pas:290: DKK starts a dungeon arena as terrain 22, a wall.
     private const byte DungeonFill = 22;
@@ -24,16 +23,9 @@ public sealed class CombatArena
         NorthEastDoorOpenTile: 7,
         IsFloor: id => CombatTerrainTable.Get(id).TileId == FloorCode);
 
-    private readonly byte[] cells;
-
     public CombatArena(byte[] cells)
+        : base(DeathKnightsPolicy, cells ?? throw new ArgumentNullException(nameof(cells)))
     {
-        ArgumentNullException.ThrowIfNull(cells);
-        if (cells.Length != Width * Height)
-        {
-            throw new ArgumentException($"An arena has {Width * Height} cells.", nameof(cells));
-        }
-        this.cells = [.. cells];
     }
 
     /// <summary>
@@ -51,27 +43,4 @@ public sealed class CombatArena
     /// </summary>
     public static CombatArena ForWilderness(byte combatDecor, IRandom random) =>
         new(new WildernessArenaBuilder(random).Build(combatDecor));
-
-    /// <summary>The terrain number of a cell.</summary>
-    public byte TerrainId(int x, int y) => cells[Index(x, y)];
-
-    public CombatTerrain Terrain(int x, int y) => CombatTerrainTable.Get(TerrainId(x, y));
-
-    /// <summary>Sets a cell, as a feature, a fire or a cloud does.</summary>
-    public void SetTerrain(int x, int y, byte terrainId)
-    {
-        _ = CombatTerrainTable.Get(terrainId);
-        cells[Index(x, y)] = terrainId;
-    }
-
-    public byte[] ToByteArray() => [.. cells];
-
-    private static int Index(int x, int y)
-    {
-        if (x is < 0 or >= Width || y is < 0 or >= Height)
-        {
-            throw new ArgumentOutOfRangeException(nameof(x), "The cell is off the arena.");
-        }
-        return y * Width + x;
-    }
 }

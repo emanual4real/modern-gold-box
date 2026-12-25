@@ -197,4 +197,9 @@ Done 2026-12-25 (C1a, the terrain probe):
 - Tests: four CoK probe cases and three downed-creature assertions follow the decided rule. Six new Core tests cover the shared probe.
 - Deferred: CM-5 moves to the cloud work, and CM-1, CM-2 and CM-7 to C10.
 
-Next (C1b): check that both games use the shared pathing and line walking, then share the arena grid.
+Done 2026-12-25 (C1b, pathing and the arena grid):
+- Pathing: both games already used Core's `GridLineWalker`, `GridPathStepper`, `GridTargetListBuilder` and `GridDirectionPolicy` (`pathing.md`: the unit is the same in both). DKK's unused copy, `PathingRules`, is removed. `GridDirectionPolicy.IsToward` now answers False for a direction from 9 to 254 instead of throwing, as P-D1 decided for both games; its tests moved to `GridDirectionPolicyTests`.
+- Arena: `ModernGoldBox.Core.Combat.CombatArenaGrid` holds the 50 by 25 cells (types.pas:TArena, the same in both) and reads them through the game's `ICombatPolicy`. DKK's `CombatArena` and CoK's `CombatArenaState` derive from it. CoK's acid pool, cloud and corpse numbers now come from its policy. No behavior changes: CoK still checks every cell it is given, and DKK still accepts blank arenas of terrain 0.
+- Wilderness builders stay per game (CS-1 to CS-3). The dungeon builder was already shared.
+
+C1 is complete apart from the parts deferred above (CM-5 to the cloud work; CM-1, CM-2 and CM-7 to C10). Next: C2.

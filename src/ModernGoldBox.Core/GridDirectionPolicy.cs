@@ -22,12 +22,12 @@ public static class GridDirectionPolicy
             return true;
         }
 
+        // DECIDED (user, 2026-12-23, P-D1, both games; the source's unset result gets a defined one in C#): pathing.pas:IsDirToward
+        // (CoK 211-243, DKK 202-239) leaves its result unset for a direction from 9 to 254, so the caller reads whatever the stack held.
+        // The port answers False.
         if (!Enum.IsDefined(direction))
         {
-            throw new ArgumentOutOfRangeException(
-                nameof(direction),
-                direction,
-                "Direction must be cardinal, intercardinal, center, or any.");
+            return false;
         }
 
         var next = Step(start, direction);

@@ -691,9 +691,9 @@ maptiles,FreeIconAnim,Not applicable,,,origin source/death-knights-of-krynn/src/
 maptiles,LoadIconAnim,Partial,"DkkGraphics (CPIC)",DkkGraphicsTests,origin source/death-knights-of-krynn/src/maptiles.pas:26,"Combat icon with second pose."
 maptiles,DrawIconAnimSprite,Partial,DkkGraphics; CombatView,,origin source/death-knights-of-krynn/src/maptiles.pas:35,"Drawn by the views; no direct test."
 mapview,DisplayMapView,Partial,,,origin source/death-knights-of-krynn/src/mapview.pas:13,"Tests derived from the Pascal. screen flow; deferred to F"
-mapview,HorizonUpperColorOf,Implemented,ViewColorRules.HorizonUpperColor,PathingRulesTests,origin source/death-knights-of-krynn/src/mapview.pas:25,"Tests derived from the Pascal. colors only"
-mapview,HorizonLowerColorOf,Implemented,ViewColorRules.HorizonLowerColor,PathingRulesTests,origin source/death-knights-of-krynn/src/mapview.pas:36,"Tests derived from the Pascal. colors only"
-mapview,FloorColorOf,Implemented,ViewColorRules.WallColor,PathingRulesTests,origin source/death-knights-of-krynn/src/mapview.pas:47,"Tests derived from the Pascal. colors only"
+mapview,HorizonUpperColorOf,Implemented,ViewColorRules.HorizonUpperColor,ViewColorRulesTests,origin source/death-knights-of-krynn/src/mapview.pas:25,"Tests derived from the Pascal. colors only"
+mapview,HorizonLowerColorOf,Implemented,ViewColorRules.HorizonLowerColor,ViewColorRulesTests,origin source/death-knights-of-krynn/src/mapview.pas:36,"Tests derived from the Pascal. colors only"
+mapview,FloorColorOf,Implemented,ViewColorRules.WallColor,ViewColorRulesTests,origin source/death-knights-of-krynn/src/mapview.pas:47,"Tests derived from the Pascal. colors only"
 menucore,MenuRowAt,Implemented,VerticalMenuList.RowAt,VerticalMenuListTests,origin source/death-knights-of-krynn/src/menucore.pas:19,"List rows are a managed list"
 menucore,AppendChoice,Implemented,HorizontalMenu.AppendChoice,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:24,"Tests derived from the Pascal. rule only"
 menucore,EnableChoices,Implemented,HorizontalMenu.EnableChoices,HorizontalMenuTests,origin source/death-knights-of-krynn/src/menucore.pas:28,"Tests derived from the Pascal. rule only"
@@ -770,10 +770,10 @@ music,StartMusic,Implemented,MusicSwitch.StartMusic,MusicSwitchTests,origin sour
 music,StopMusic,Implemented,MusicSwitch.StopMusic,MusicSwitchTests,origin source/death-knights-of-krynn/src/music.pas:23,Tests derived from the Pascal. driver calls are ISoundDrivers
 music,LoadDriverCode,Partial,DkkAudio.OpenMusic,,origin source/death-knights-of-krynn/src/music.pas:27,"MUSIC.DAX entry 0 read when the music opens; a missing file plays without music, where the source stops the game (PORT DEFECT). No unit test: it needs the audio device"
 music,LoadMusicBank,Partial,DkkMusic.StartDriver,,origin source/death-knights-of-krynn/src/music.pas:32,The block is read from MUSIC.DAX by entry; no unit test: it needs the audio device
-pathing,SignOf,Implemented,PathingRules.SignOf,PathingRulesTests,origin source/death-knights-of-krynn/src/pathing.pas:15,"Tests derived from the Pascal. Math.Sign"
+pathing,SignOf,Implemented,GridLineWalker.Walk; GridPathStepper,GridPathfinderTests; GridPathStepperTests,origin source/death-knights-of-krynn/src/pathing.pas:15,"Shared with CoK (pathing.md: same). Math.Sign inside the shared line walk and stepper."
 pathing,PathFind,Implemented,GridPathStepper ctor,GridPathStepperTests,origin source/death-knights-of-krynn/src/pathing.pas:20,"Tests derived from the Pascal. shared engine stepper"
 pathing,NextPathStep,Implemented,GridPathStepper.Next,GridPathStepperTests,origin source/death-knights-of-krynn/src/pathing.pas:26,"Tests derived from the Pascal. shared engine stepper"
-pathing,IsDirToward,Implemented,PathingRules.IsDirToward,PathingRulesTests,origin source/death-knights-of-krynn/src/pathing.pas:37,"Tests derived from the Pascal. out-of-range dir reads False"
+pathing,IsDirToward,Implemented,GridDirectionPolicy.IsToward,GridPathfinderTests; GridDirectionPolicyTests,origin source/death-knights-of-krynn/src/pathing.pas:37,"Shared with CoK (pathing.md: same). DECIDED (user, 2026-12-23, P-D1): a direction from 9 to 254 reads False."
 pathing,WalkLine,Implemented,GridLineWalker (via GridTargetListBuilder; CombatMovement.WalkLine),TargetFinderTests; CombatMovementTests,origin source/death-knights-of-krynn/src/pathing.pas:49,"The engine routine is shared with CoK. Called alone by AiMoveAttack through CombatMovement."
 pathing,BuildTargetList,Implemented,TargetFinder.BuildTargetList (GridTargetListBuilder),TargetFinderTests,origin source/death-knights-of-krynn/src/pathing.pas:61,"Tests derived from pathing.pas:241-311. PORT DEFECT: one start clearance for the whole icon."
 pathing,SortTargets,Implemented,GridTargetListBuilder,TargetFinderTests,origin source/death-knights-of-krynn/src/pathing.pas:76,"Shared with CoK."
@@ -869,7 +869,7 @@ view3d,Load3DMap,Not started,,,origin source/death-knights-of-krynn/src/view3d.p
 view3d,DrawAutoMap,Not started,,,origin source/death-knights-of-krynn/src/view3d.pas:71,
 view3d,DrawBackdrop,Partial,DkkViewRenderer,DkkViewRendererTests,origin source/death-knights-of-krynn/src/view3d.pas:120,EGA colours.
 view3d,DrawWallSlice,Partial,DkkViewRenderer,,origin source/death-knights-of-krynn/src/view3d.pas:154,Checked against real data by hand only.
-view3d,Valid3DCoords,Implemented,ViewColorRules.Valid3DCoords,PathingRulesTests,origin source/death-knights-of-krynn/src/view3d.pas:179,"Tests derived from the Pascal. rule only"
+view3d,Valid3DCoords,Implemented,ViewColorRules.Valid3DCoords,ViewColorRulesTests,origin source/death-knights-of-krynn/src/view3d.pas:179,"Tests derived from the Pascal. rule only"
 view3d,LoadBackdrop,Partial,DkkGraphics.LoadWallSet,,origin source/death-knights-of-krynn/src/view3d.pas:436,"The BACK picture is read opaque, so the sky colour used for its mask in the source is not needed."
 viewchar,DisplayChar,Partial,CampMenu.DisplayChar,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:12,"Camp screen built; not seen in a window; combat use of the sheet is partly left (see remaining-work.md D2)."
 viewchar,PrintCombatStats,Partial,CampMenu.PrintCombatStats,CampMenuTests,origin source/death-knights-of-krynn/src/viewchar.pas:16,"Camp screen built; not seen in a window; combat use of the sheet is partly left (see remaining-work.md D2)."

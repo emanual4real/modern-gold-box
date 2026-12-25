@@ -84,3 +84,7 @@ The four `Grid*` classes can serve both games unchanged. Only the terrain table 
 ## Not compared
 
 The callers, apart from the two points above, and `CbtMap` beyond `GetIconTileDelta`.
+
+## Implemented
+
+- 2026-12-25: both games use the shared `ModernGoldBox.Core` routines in the Summary table. DKK's duplicate `PathingRules` is removed. P-D1: `GridDirectionPolicy.IsToward` answers False for a direction from 9 to 254 in both games (`GridDirectionPolicyTests`).
