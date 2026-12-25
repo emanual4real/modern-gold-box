@@ -283,4 +283,12 @@ Done 2026-12-25 (C5a):
   - a creature killed outright by a spell or effect (Slay Living, Disintegrate, poison, disruption, a draining death) now falls, sounds and pauses, and a party member leaves a body; it only vanished. Monsters never leave a body, and Disintegrate is no exception to either rule (`magic.pas:2118-2131`, `cbtmap.pas:573-582`, checked 2026-12-25);
   - a creature dropped by spell or effect damage says so once; a second "goes down" was printed under it.
 - EH-10 (spell resistance) decided 2026-12-25: DKK's rule in both games. CoK's port already plays that way.
-- Not checked by eye. Next: C5b.
+- Not checked by eye.
+
+Done 2026-12-25 (C5b):
+- `Krynn.Core.Combat.Effects.KrynnEffectEngine<TCreature>` holds the handlers that behave the same in both games, with EH-1 (Silence), EH-3 (coughing) and EH-5 (poison) as decided. They are in Krynn.Core because they read races, classes and flags. A game gives it `KrynnEffectTexts`, an `IKrynnEffectHost`, creatures that are `IKrynnEffectSubject`, and its own rule for the weapons effect 93 halves.
+- DKK's engine derives from it and registers only the handlers CoK does not have or does differently: Disruption (EH-4).
+- Constitution regeneration now says "is fully healed" or "is partially healed" in DKK (`charhlp.pas:1353-1363`); it said nothing.
+- CoK is not on the engine yet and plays as before.
+- EH-11 (DKK in both games) and EH-12 (Immolate: fire damage, small burst and sound in both, "immolates" in CoK only) decided 2026-12-25 and shared. DKK now shows the burst; CoK changes with C5c.
+- Not checked by eye. Next: C5c.

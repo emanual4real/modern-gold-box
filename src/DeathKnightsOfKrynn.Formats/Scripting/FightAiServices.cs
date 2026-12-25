@@ -1,3 +1,4 @@
+using Krynn.Core.Combat.Effects;
 using Krynn.Core.SavingThrows;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
@@ -338,7 +339,7 @@ internal sealed class FightAiServices(
     // fxengine.pas:631-663: the effects of condition 12 (SAVING_THROW) change the total, on the creature the throw is for.
     public bool RollSavingThrow(RoundCreature creature, byte modifier) => RollSavingThrow(creature, 0, modifier);
 
-    bool IEffectServices.RollSavingThrow(RoundCreature creature, byte saveType, byte modifier) =>
+    bool IKrynnEffectHost<RoundCreature>.RollSavingThrow(RoundCreature creature, byte saveType, byte modifier) =>
         RollSavingThrow(creature, saveType, modifier);
 
     private bool RollSavingThrow(RoundCreature creature, byte saveType, byte modifier) =>
@@ -542,7 +543,7 @@ internal sealed class FightAiServices(
     // ITerrainEffectServices. Without the ITEMS table the statistics are not worked out again.
     public AiProbe ProbeOwnCells(RoundCreature creature) => movement.Probe(creature, 8);
 
-    void IEffectServices.RecalcStats(RoundCreature creature) => RecalcStats(creature);
+    void IKrynnEffectHost<RoundCreature>.RecalcStats(RoundCreature creature) => RecalcStats(creature);
 
     BaseItemTable? IEffectServices.ItemTable => table;
 
@@ -756,7 +757,7 @@ internal sealed class FightAiServices(
         return new DamagingWeaponInfo(item.Plus, table[item.Type].WeaponClass);
     }
 
-    byte IEffectServices.Distance(RoundCreature creature, RoundCreature? target) => Targets.Distance(creature, target);
+    byte IKrynnEffectHost<RoundCreature>.Distance(RoundCreature creature, RoundCreature? target) => Targets.Distance(creature, target);
 
     public bool InRange(RoundCreature carrier, byte range, RoundCreature creature) =>
         Targets.BuildTargetList(carrier, range).Any(entry => ReferenceEquals(entry.Target, creature));
@@ -843,6 +844,9 @@ internal sealed class FightAiServices(
         lastFlight = flight;
         cuesAtLastFlight = made.Count;
     }
+
+    void IKrynnEffectHost<RoundCreature>.ShowImmolation(RoundCreature creature) =>
+        FlightPlanned(MissileFlight.PlanImmolation(creature.X, creature.Y));
 
     // cbtacts.pas:803, 849 and 864: a hit sounds as it lands, and an attack that hit nothing sounds as damage.
     // cbtacts.pas:ProcessAttackResult (330-370): the attacker's name and what it does, the defender's name, and how the attack went.

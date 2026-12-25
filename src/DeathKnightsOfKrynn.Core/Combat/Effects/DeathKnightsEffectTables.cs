@@ -1,3 +1,4 @@
+using Krynn.Core.Combat.Effects;
 using ModernGoldBox.Core.Magic;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
@@ -76,5 +77,33 @@ public static class DeathKnightsEffectTables
             FromAcid = CombatMessageText.FromAcid,
             FromMagic = CombatMessageText.FromMagic,
         },
+    };
+
+    /// <summary>The texts of the handlers CoK has too.</summary>
+    public static KrynnEffectTexts HandlerTexts { get; } = new()
+    {
+        Unaffected = CombatMessageText.Unaffected,
+        LostSpell = CombatMessageText.LostSpell,
+        FullyHealed = CombatMessageText.FullyHealed,
+        PartiallyHealed = CombatMessageText.PartiallyHealed,
+        Silenced = CombatMessageText.Silenced,
+        Coughing = CombatMessageText.Coughing,
+        FightingSnakes = CombatMessageText.FightingSnakes,
+        GainsItem = CombatMessageText.GainsItem,
+        LostImage = CombatMessageText.LostImage,
+        AvoidsIt = CombatMessageText.AvoidsIt,
+        ReflectsSpell = CombatMessageText.ReflectsSpell,
+        RunsAway = CombatMessageText.RunsAway,
+        Confused = CombatMessageText.Confused,
+        Berserk = CombatMessageText.Berserk,
+        Enraged = CombatMessageText.Enraged,
+        Ages = CombatMessageText.Ages,
+        Terrified = CombatMessageText.Terrified,
+        EvilStench = CombatMessageText.EvilStench,
+        AffectedByStench = CombatMessageText.AffectedName,
+        Paralyzed = CombatMessageText.Paralyzed,
+        Poisoned = CombatMessageText.Poisoned,
+        Zapped = CombatMessageText.Zapped,
+        PoisonCollapse = CombatMessageText.PoisonCollapse,
     };
 }

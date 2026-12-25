@@ -110,4 +110,24 @@ public sealed class ManualMissileTests
         Assert.Empty(second.After);
         Assert.Equal(["before the bolt", "hit by the second stretch"], services.Cues.Cues.Select(cue => cue.Text));
     }
+
+    // effhndlr.pas:1387-1402 with charhlp.pas:ScatterCombatIcon(1, 24, fireballSound): the small burst about the creature, no flight.
+    [Fact]
+    public void AnImmolatingCreatureShowsTheSmallBurstWithItsSoundAndBurnsItsNeighbor()
+    {
+        var burner = Fighter(1, 5);
+        burner.Character.Effects = [new ModernGoldBox.Core.Characters.Effect(70, 0, 255, 0)];
+        var neighbor = Fighter(0, 6);
+        var before = neighbor.Character.HitPoints.Current;
+        var services = Services(burner, neighbor);
+
+        services.Effects.Trigger(15, burner);
+
+        var flight = Assert.Single(services.Flights);
+        Assert.Empty(flight.Positions);
+        Assert.Equal(new ScatterBurst(24, 1, 5, 5, 11), flight.Burst);
+        Assert.Equal(before - 1, neighbor.Character.HitPoints.Current);
+        Assert.Contains(services.Cues.Cues, cue => cue.Text.Contains("from fire"));
+        Assert.DoesNotContain(services.Cues.Cues, cue => cue.Text == "immolates");
+    }
 }

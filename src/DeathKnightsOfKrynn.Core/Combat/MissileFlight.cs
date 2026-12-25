@@ -117,6 +117,9 @@ public sealed record MissileFlight(
             ?? new MissileFlight(Spinning(BoltCell), 30, [sound], []);
     }
 
+    /// <summary>effhndlr.pas:1392-1394 (EffImmolate): the small burst of flames about the creature's own cell, with no flight before it.</summary>
+    public static MissileFlight PlanImmolation(int x, int y) => new([], 0, [], [], new ScatterBurst(24, 1, x, y, FireballSound));
+
     /// <summary>
     /// magic.pas:1990 (LightningPath): one stretch of the bolt, four pictures at a pace of 50 from the cell it left to the cell it reached. The
     /// path builds the facings of animation cell 19 first (magic.pas:1958), so its stretches show the lightning pictures, not the cast bolt's cell 18.

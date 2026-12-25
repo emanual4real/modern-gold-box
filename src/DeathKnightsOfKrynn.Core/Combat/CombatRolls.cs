@@ -15,7 +15,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// shared <see cref="DiceRoller"/>: DKK's RollDice is CoK's.
 /// </summary>
 // Audited 2026-12-23: the effects of the saving-throw condition (12) run in FightAiServices.RollSavingThrow, and the attack-roll conditions
-// (10 and 16) in AttackResolver; RollEffectHandlers holds those handlers. Also unimplemented: the combat state InflictDamage keeps while a
+// (10 and 16) in AttackResolver; KrynnEffectEngine and RollEffectHandlers hold those handlers. Also unimplemented: the combat state InflictDamage keeps while a
 // fight is on (dying turns, team counts, initiative) is the caller's (FightAiServices).
 public sealed class CombatRolls(IRandom random)
 {

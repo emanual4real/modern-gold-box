@@ -1,28 +1,24 @@
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
+using Krynn.Core.Combat.Effects;
 using Krynn.Core.Moons;
 using ModernGoldBox.Core.Magic;
 using DeathKnightsOfKrynn.Core.Characters;
+using DeathKnightsOfKrynn.Core.Magic;
 using ModernGoldBox.Core;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
 
 public delegate void EffectHandler(EffectEngine engine, EffectCall call);
 
-/// <summary>The item FindDamagingWeapon returns: its magical plus and its weapon class (0 slashing, 1 piercing, $80 bashing).</summary>
-public readonly record struct DamagingWeaponInfo(int Plus, byte WeaponClass);
-
-/// <summary>What DKK's effects ask of the rest of the game, beyond what the shared engine asks.</summary>
+/// <summary>What DKK's effects ask of the rest of the game, beyond what the shared engines ask.</summary>
 /// <remarks>As an <see cref="IRobeMoonSource"/> it gives the moon phase of a mage's robe order (GDVars.zone0^.ecl[robeOrder + $4CF8]).</remarks>
-public interface IEffectServices : IEffectHost<RoundCreature>, IRobeMoonSource
+public interface IEffectServices : IKrynnEffectHost<RoundCreature>, IRobeMoonSource
 {
     void IEffectHost<RoundCreature>.EndActions(RoundCreature creature) => CombatAi.EndActions(creature);
 
     /// <summary>Everyone in the fight, party and monsters, in the order of the character chain (GDVars.partyHead and its next links).</summary>
     IEnumerable<RoundCreature> Creatures { get; }
-
-    /// <summary>CharHlp.RecalcStats.</summary>
-    void RecalcStats(RoundCreature creature);
 
     /// <summary>The ITEMS table (GDVars.baseItems), or null when it is not loaded; RecalcClassStats puts away items by it.</summary>
     DeathKnightsOfKrynn.Core.Items.BaseItemTable? ItemTable { get; }
@@ -30,38 +26,44 @@ public interface IEffectServices : IEffectHost<RoundCreature>, IRobeMoonSource
     /// <summary>GDConsts.spellTable[spell].saveType.</summary>
     byte SpellSaveType(byte spell);
 
-    /// <summary>The magical plus of the creature's readied weapon (equipped[0]^.plus); 0 with none.</summary>
-    byte WeaponPlus(RoundCreature creature);
+    EffectSpellInfo? IKrynnEffectHost<RoundCreature>.Spell(byte spell) =>
+        SpellTable.Get(spell) is { } row ? new EffectSpellInfo(row.Level, row.Targeting) : null;
 
-    /// <summary>
-    /// EffHndlr.FindDamagingWeapon(creature) (effhndlr.pas:1087-1100): the missile the readied weapon fires or throws, else the
-    /// readied weapon; null with nothing readied (equipped[0] = nil), which is also how a caller tests for a readied weapon.
-    /// </summary>
-    DamagingWeaponInfo? FindDamagingWeapon(RoundCreature creature);
+    bool IKrynnEffectHost<RoundCreature>.HasSpiritualHammer(RoundCreature creature) => creature.Character.Items.Any(IsSpiritualHammer);
 
-    /// <summary>
-    /// Pathing.BuildTargetList(cell, range, any direction, ...) for the creature: everything in the arena a line reaches within the
-    /// range, the creature itself first (GDVars.targetList[1]) and then the rest nearest first.
-    /// </summary>
-    IReadOnlyList<RoundCreature> BuildTargetList(RoundCreature seeker, byte range);
+    void IKrynnEffectHost<RoundCreature>.RemoveSpiritualHammer(RoundCreature creature)
+    {
+        if (creature.Character.Items.FirstOrDefault(IsSpiritualHammer) is { } hammer)
+        {
+            creature.Character.Items = [.. creature.Character.Items.Where(item => !ReferenceEquals(item, hammer))];
+        }
+    }
 
-    /// <summary>FxEngine.RollSavingThrow(creature, saveType, modifier): a saving throw of the given type, true when made.</summary>
-    bool RollSavingThrow(RoundCreature creature, byte saveType, byte modifier);
+    bool IKrynnEffectHost<RoundCreature>.GiveSpiritualHammer(RoundCreature creature)
+    {
+        if (creature.Character.Items.Count >= 16)
+        {
+            return false;
+        }
 
-    /// <summary>CharHlp.CalcDistance(creature, target).</summary>
-    byte Distance(RoundCreature creature, RoundCreature? target);
+        var hammer = new Item("", 6, [0, 6, 121], 1, 0, false, 0, false, 0, 0, 0, 0, (byte)EffectKind.SpiritualHammer, 0x80, null);
+        creature.Character.Items = [.. creature.Character.Items, hammer];
+        return true;
+    }
+
+    private static bool IsSpiritualHammer(Item item) => item.Type == 6 && item.NameIds[2] == 121;
 }
 
 /// <summary>
-/// The shared <see cref="EffectEngine{TCreature}"/> with DKK's effect lists (<see cref="DeathKnightsEffectTables"/>), its handlers, and
-/// the routines that read DKK's own character: RecalcAbility, ToggleItemEffect and YellTaunt.
+/// The shared <see cref="KrynnEffectEngine{TCreature}"/> with DKK's effect lists (<see cref="DeathKnightsEffectTables"/>), the handlers
+/// only DKK has, and the routines that read DKK's own character: RecalcAbility, ToggleItemEffect and YellTaunt.
 /// </summary>
-// Audited 2026-12-23: the handlers are registered by BasicEffectHandlers, StatusEffectHandlers, DamageEffectHandlers and the other
-// *EffectHandlers. Of the 113 numbered slots of effhndlr.pas:InitEffectHandlers, 24 have no registration here: EffNone (5, 12, 14, 16, 19, 38, 43,
+// Audited 2026-12-23: the handlers are registered by KrynnEffectEngine (those CoK has too) and the *EffectHandlers of this folder.
+// Of the 113 numbered slots of effhndlr.pas:InitEffectHandlers, 24 have no registration here: EffNone (5, 12, 14, 16, 19, 38, 43,
 // 44, 46, 51, 61, 82, 102, 116, 119, 120), EffNoneB (40), EffNoneC (56) or empty procedures (55 EffPoisoned, 91 EffWantsToKill, 109 EffLayOnHandsUsed,
 // 113 Frost Giant Strength, 9 EffMagicalBoots), so there is nothing to port; effect 6 (EffEndActions) was missing and is registered now.
 // Unimplemented: the callers of CallItemHandler (Magic's curse removal).
-public sealed class EffectEngine : EffectEngine<RoundCreature>
+public sealed class EffectEngine : KrynnEffectEngine<RoundCreature>
 {
     private const byte SpiritualHammerEffect = (byte)EffectKind.SpiritualHammer;
     private const byte WantsToKill = (byte)EffectKind.Effect91;
@@ -70,15 +72,13 @@ public sealed class EffectEngine : EffectEngine<RoundCreature>
     private readonly CombatState combat;
 
     public EffectEngine(IEffectServices services, CombatState combat, IRandom random, EffectState? state = null)
-        : base(services, DeathKnightsEffectTables.Tables, random, state)
+        : base(services, DeathKnightsEffectTables.Tables, DeathKnightsEffectTables.HandlerTexts, random, state)
     {
         this.services = services;
         this.combat = combat;
-        BasicEffectHandlers.Register(this);
         RollEffectHandlers.Register(this);
         ResistanceEffectHandlers.Register(this);
         DamageEffectHandlers.Register(this);
-        PoisonEffectHandlers.Register(this);
         StatusEffectHandlers.Register(this);
         SpellEffectHandlers.Register(this);
         DrainEffectHandlers.Register(this);
@@ -89,6 +89,20 @@ public sealed class EffectEngine : EffectEngine<RoundCreature>
     public CombatState Combat => combat;
 
     public override bool InCombat => combat.InCombat;
+
+    public override int CurrentAttackRoll
+    {
+        get => combat.CurrentAttackRoll;
+        set => combat.CurrentAttackRoll = value;
+    }
+
+    public override int RoundNumber => combat.RoundNumber;
+
+    /// <summary>
+    /// EffHalfDamageFromWeaponClass (effhndlr.pas:1597-1603): a slashing (0) or piercing (1) weapon, not a bashing one ($80). The source
+    /// tests Byte(wpnClass &lt;= 1) &lt;&gt; 0, which is just wpnClass &lt;= 1.
+    /// </summary>
+    public override bool IsHalvedByWeaponClass(DamagingWeaponInfo weapon) => weapon.WeaponClass <= 1;
 
     public IEffectServices Services => services;
 

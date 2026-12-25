@@ -4,9 +4,9 @@ using DeathKnightsOfKrynn.Core.Characters;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
 
-/// <summary>The remaining small effect handlers (effhndlr.pas, DKK).</summary>
+/// <summary>The remaining small handlers only DKK has (effhndlr.pas, DKK).</summary>
 // Empty procedures in the source, so they have no handler here (an effect with no handler does nothing when it fires): EffNone
-// (1824-1826, registered for 20 ids), EffNoneB (1064), EffNoneC (1162), EffMagicalBoots (766-772), EffLayOnHandsUsed (1744-1746) and
+// (1824-1826, registered for 20 ids), EffNoneB (1064), EffNoneC (1162), EffMagicalBoots (766-772), EffLayOnHandsUsed (1744-1746), EffPoisoned (1159-1160) and
 // EffWantsToKill (1588-1590).
 // EffGrantItemEffect (1828-1837) is the engine's item handler (EffectEngine.CallItemHandler), not a registered effect handler.
 // The messages are printed through engine.Messages (effhndlr.pas:1518, 1526, 1654, 1662).
@@ -14,16 +14,15 @@ internal static class MiscEffectHandlers
 {
     private const byte Highlighted = 13;
     private const byte Slowed = 42;
-    private const byte EvilStench = 79;
+    private const byte RegenerateThree = 84;
     private const byte ShockHealsFireSlows = 101;
     private const byte PaladinCureReset = 110;
-    private const byte EvilStenchPenalty = 118;
     private const int PaladinClass = 3;
 
     public static void Register(EffectEngine engine)
     {
-        engine.Register(Highlighted, (engine, call) => RollEffectHandlers.ChangeArmorClass(call.Creature, 2, 2));
-        engine.Register(EvilStench, EvilStenchHandler);
+        engine.Register(RegenerateThree, RegenerateThreeHandler);
+        engine.Register(Highlighted, (engine, call) => EffectEngine.ChangeArmorClass(call.Creature, 2, 2));
         engine.Register(ShockHealsFireSlows, ShockHealsFireSlowsHandler);
         engine.Register(PaladinCureReset, PaladinCureResetHandler);
     }
@@ -37,27 +36,6 @@ internal static class MiscEffectHandlers
         {
             var level = call.Creature.Character.Progression.ClassLevels[PaladinClass];
             call.Creature.Character.Identity.CureAbility = unchecked((byte)((level / 5) + 1));
-        }
-    }
-
-    // EffEvilStench (1513-1530): every adjacent creature of the other side that fails a type 4 save and has no stench penalty yet
-    // is affected.
-    // SOURCE DEFECT: the penalty (effect 118) is added to the creature with the stench, not to the affected target (1527), though the
-    // "affected" text names the target (1526); the port keeps that, so the stench's owner carries the penalty and the target is not
-    // changed.
-    private static void EvilStenchHandler(EffectEngine engine, EffectCall call)
-    {
-        var creature = call.Creature;
-        engine.Messages.CreatureMessage(creature, CombatMessageText.EvilStench, false);
-        foreach (var target in engine.Services.BuildTargetList(creature, 1).Skip(1))
-        {
-            if (target.Character.Combat.Side != creature.Character.Combat.Side &&
-                !engine.Services.RollSavingThrow(target, 4, 0) &&
-                EffectEngine.Find(target, EvilStenchPenalty) is null)
-            {
-                engine.Messages.NameAnimation(target, true, CombatMessageText.AffectedName);
-                EffectEngine.AddEffect(creature, EvilStenchPenalty, 0, 255, false);
-            }
         }
     }
 
@@ -82,5 +60,16 @@ internal static class MiscEffectHandlers
         }
 
         engine.NullifyAttack(0);
+    }
+
+    // EffRegenerateThree (1543-1550): 3 hit points a tick, up to the maximum.
+    private static void RegenerateThreeHandler(EffectEngine engine, EffectCall call)
+    {
+        var hitPoints = call.Creature.Character.HitPoints;
+        if (hitPoints.Current < hitPoints.Maximum)
+        {
+            var healed = unchecked((byte)(hitPoints.Current + 3));
+            call.Creature.Character.HitPoints = hitPoints.With(_w => { _w.Current = healed > hitPoints.Maximum ? hitPoints.Maximum : healed; });
+        }
     }
 }
