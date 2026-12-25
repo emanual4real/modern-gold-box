@@ -17,30 +17,23 @@ internal static class DamageEffects
     public static void Register<T>(KrynnEffectEngine<T> engine)
         where T : CombatCreature, IKrynnEffectSubject
     {
-        engine.Register((byte)EffectKind.ParalyzingTouch, (e, call) => ParalyzeTarget(e, call.Creature, 100));
+        engine.Register((byte)EffectKind.ParalyzingTouch, (e, call) => e.ParalyzeTarget(call.Creature, 100));
         engine.Register((byte)EffectKind.ParalyzeNonElves, ParalyzeNonElves);
         engine.Register((byte)EffectKind.ShockAttacker, ShockAttacker);
         engine.Register((byte)EffectKind.RangerBonusDamage, RangerBonusDamage);
         engine.Register((byte)EffectKind.BonusDamageVsType, BonusDamageVsType);
         engine.Register((byte)EffectKind.DamageEqualsHitPoints, DamageEqualsHitPoints);
-        engine.Register((byte)EffectKind.PoisonAttack, (e, call) => PoisonTarget(e, call.Creature, 0));
-        engine.Register((byte)EffectKind.StrongPoisonAttack, (e, call) => PoisonTarget(e, call.Creature, -2));
+        engine.Register((byte)EffectKind.PoisonAttack, (e, call) => e.PoisonTarget(call.Creature, 0));
+        engine.Register((byte)EffectKind.StrongPoisonAttack, (e, call) => e.PoisonTarget(call.Creature, -2));
         engine.Register((byte)EffectKind.SlowPoisonHit, SlowPoisonHit);
         engine.Register((byte)EffectKind.SlowPoisonEnd, SlowPoisonEnd);
         engine.Register((byte)EffectKind.BurstAroundSelf, Immolate);
         engine.Register((byte)EffectKind.ConstitutionRegeneration, ConstitutionRegeneration);
-    }
 
-    // ParalyzeTarget (CoK 691-698, DKK 633-642), by EffParalyzingHit (CoK 1517-1520, DKK 1382-1385): in combat, the target is held for
-    // the minutes unless it saves.
-    private static void ParalyzeTarget<T>(KrynnEffectEngine<T> engine, T creature, ushort minutes)
-        where T : CombatCreature, IKrynnEffectSubject
-    {
-        if (engine.InCombat && KrynnEffectEngine<T>.TargetOf(creature) is { } target && !engine.Host.RollSavingThrow(target, 0, 0))
-        {
-            engine.Messages.NameAnimation(target, true, engine.Texts.Paralyzed);
-            EffectEngine<T>.AddEffect(target, (byte)EffectKind.Held, minutes, 12, false);
-        }
+        // EffEnfeeble (CoK 1016-1019), EffWeakened (DKK 947-950): a quarter off the damage.
+        engine.Register(
+            (byte)EffectKind.Enfeeble,
+            (e, _) => e.State.CurrentDamage = (byte)(e.State.CurrentDamage - (e.State.CurrentDamage / 4)));
     }
 
     // EffGhoulPara (CoK 1880-1885, DKK 1572-1576): a hit that paralyzes a target that is not an elf (race above Qualinesti elf).
@@ -49,7 +42,7 @@ internal static class DamageEffects
     {
         if (KrynnEffectEngine<T>.TargetOf(call.Creature) is { } target && target.Race > Race.QualinestiElf)
         {
-            ParalyzeTarget(engine, call.Creature, 100);
+            engine.ParalyzeTarget(call.Creature, 100);
         }
     }
 
@@ -102,32 +95,6 @@ internal static class DamageEffects
         if (FightTarget(engine, call) is { } target && (target.ImmunityFlags & 0x01) != 0)
         {
             engine.State.CurrentDamage = call.Creature.HitPoints;
-        }
-    }
-
-    // PoisonTarget (CoK 1412-1428, DKK 1209-1225): in combat, the target saves (type 0) or dies of the poison. A target with effect 116
-    // saves with its strength added (a negative modifier becomes 0 instead).
-    // DECIDED (user, 2026-12-24, EH-5): DKK's rule in both games: immunity flag $08 stops it. CoK's source does not ask, and no CoK
-    // monster has the flag.
-    private static void PoisonTarget<T>(KrynnEffectEngine<T> engine, T creature, sbyte saveModifier)
-        where T : CombatCreature, IKrynnEffectSubject
-    {
-        if (!engine.InCombat || KrynnEffectEngine<T>.TargetOf(creature) is not { } target)
-        {
-            return;
-        }
-
-        if (EffectEngine<T>.Find(target, (byte)EffectKind.Effect116) is { } bonus)
-        {
-            saveModifier = saveModifier < 0 ? (sbyte)0 : unchecked((sbyte)(saveModifier + bonus.Strength));
-        }
-
-        if (!engine.Host.RollSavingThrow(target, 0, unchecked((byte)saveModifier)) && (target.ImmunityFlags & 0x08) == 0)
-        {
-            engine.Messages.CreatureMessage(target, engine.Texts.Poisoned, false);
-            engine.Messages.Pause();
-            EffectEngine<T>.AddEffect(target, Poisoned, 0, 255, false);
-            engine.KillCreature(target, CreatureStatus.Dead);
         }
     }
 

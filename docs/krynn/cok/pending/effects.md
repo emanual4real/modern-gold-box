@@ -8,6 +8,14 @@ Routine-level status, tests and source lines are in the
 [routine mapping](../pascal-routine-mapping.csv), including the handlers already
 **Implemented**. No row is **Verified**.
 
+## Shared engine (C5c, first part, 2026-12-25)
+
+In a fight, start-of-turn effects, end-of-round expiry, zero-hit-point effects
+and every removal now run on the engine CoK shares with DKK
+(`ChampionsEffectEngine`; plan: [shared-combat-plan.md](../../shared-combat-plan.md)).
+The table below names the older owner where the spell path or a condition not
+yet moved (1 to 6, 9 to 12, 14, 16, 18, 20) still uses it.
+
 ## Open: handlers
 
 67 routines of `effhndlr.pas` are **Partial**. The C# owner shown is the first
@@ -35,7 +43,7 @@ per-roll modifiers.
 | 15 | `EffSlowPoisonHit` | `CampSession.AdvanceTime` | Lock-aware general dispatch, combat, presentation |
 | 17 | `EffShield` | `EffectHandlerDispatcher` | Magic Missile cancellation |
 | 20 | `EffResistFire` | `EffectModifierService` | As effect 10 (effhndlr.pas:908-914), except the body is skipped when `removed` |
-| 22 | `EffSlowPoisonEnd` | `CampSession.AdvanceTime` | Cleanup callbacks, condition handlers, downed-creature side effects |
+| 22 | `EffSlowPoisonEnd` | `DamageEffects.SlowPoisonEnd` (`Krynn.Core`) | Not checked in the running game. DKK's rule since 2026-12-25 (EH-11): collapses, still poisoned |
 | 23 | `EffSpiritualHammer` | `SpiritualHammerService` | Message on condition 19; item-name resources |
 | 25 | `EffInvisible` | `CombatSpellEffectDispatcher` | Renewal, item context, shared movement-veto state |
 | 28 | `EffMirrorImage` | `CombatDefenderDamageEffectService` | currentSpell test on the weapon path |
@@ -46,18 +54,18 @@ per-roll modifiers.
 | 40 | `EffClearStinkingCloud` | `SideEffectRemovalHandler` | Base-map persistence, presentation |
 | 41 | `EffProtNormalMissiles` | `CombatDefenderDamageEffectService.Apply` | Free and single attack paths |
 | 42 | `EffSlow` | `RateEffectService` | Removal callback, other paths |
-| 48 | `EffImmolate` | `CombatAdjacencyEffectService` | Conditions 6 and 20; element mask (PORT DEFECT) |
+| 48 | `EffImmolate` | `DamageEffects.Immolate` (`Krynn.Core`) | The spell path (`CombatAdjacencyEffectService`) keeps element mask 0 and shows no burst until C6 |
 | 50 | `EffFireVulnerable` | `EffectModifierService` | The source tests the masks as `if $02 ... else if $01` (effhndlr.pas:1308-1314); `ElementVulnerabilityService` models one element, so a combined mask is not modeled |
 | 54 | `EffColdVulnerable` | `EffectModifierService` | As effect 50 (effhndlr.pas:1316-1322); the doubling reads `recentlySaved` instead of `saveResult`, a global the port does not track |
 | 56 | `EffRenewInvisibility` | `CombatSpellEffectDispatcher` | Other callers, presentation |
 | 57 | `EffCombatBonus` | `EffectModifierService` | One body (effhndlr.pas:1331-1336) adds 2 to `gAttackRoll` and `acCur[0..1]` under condition 10 only; the AC half is the PORT DEFECT in the mapping row (the port applies it whenever the AC is read) |
 | 58 | `EffEndTransformation` | `SideEffectRemovalHandler` | Combat transition timing, presentation |
-| 60 | `EffExplodeOnRemoval` | `SideEffectRemovalHandler` | Conditions 6 and 20, "is stunned", element mask (PORT DEFECT); the explosion save (`effhndlr.pas:1373`) reads a stale `curChar` the port does not track (PORT DEFECT, `CombatSession`) |
+| 60 | `EffExplodeOnRemoval` | `ChampionsDamageEffects` | Element mask 0 where the source reads a stale one (PORT DEFECT); the explosion save (`effhndlr.pas:1373`) reads a stale `curChar` the port does not track (PORT DEFECT, `CombatSession`) |
 | 61 | `EffRingFireRes` | `EffectModifierService` | One body (effhndlr.pas:1382-1392) under conditions 6 and 12: per-die damage reduction, +4 `saveRoll`, and `NullifyAttack` without mask `$08`; the reduction also runs in condition 12, which the port does not model |
 | 62 | `EffConRegeneration` | `CampSession.ApplyRegeneration` | Presentation |
 | 64 | `EffPoisonAttack` | `CombatPostHitEffectService` | Events trail the attack swing |
 | 65 | `EffWeakPoisonAttack` | `CombatPostHitEffectService` | Events trail the attack swing |
-| 66 | `EffZapNearbyEnemy` | `CombatAdjacencyEffectService` | Conditions 6 and 20; element mask (PORT DEFECT) |
+| 66 | `EffZapNearbyEnemy` | `ChampionsDamageEffects` | Element mask 0 where the source reads a stale one (PORT DEFECT) |
 | 67 | `EffDisarmAttacker` | `CombatHitPointZeroEffectService` | Noncombat spell contexts. User override (2026-12-21, CoK): 'is turned to stone' on the Baaz's death, and 'weapon is stuck in the stone' replaces 'loses his weapon' |
 | 68 | `EffQueueExplosion` | `CombatHitPointZeroEffectService` | Presentation, body and arena cleanup |
 | 69 | `EffParalyzingHit` | `CombatPostHitEffectService` | Message, complete helpless callback |
@@ -65,7 +73,7 @@ per-roll modifiers.
 | 71 | `EffReflectSpell` | `CombatSpellEffectDispatcher` | Presentation of `CombatReflectedSpellFlightEvent`; flight ends at the caster, not `spellTargets[1]` (PORT DEFECT) |
 | 73 | `EffImmuneBreath` | `CombatIncomingDamageEffectService` | Attack scratch and message |
 | 74 | `EffRandomDispelMagic` | `CombatSpellEffectDispatcher` | Cloud pass, message, per-target loop |
-| 76 | `EffGateInDeadAllies` | `CombatConditionFifteenTargetService` | Recentering, "gates in", CountTeams |
+| 76 | `EffGateInDeadAllies` | `CombatConditionFifteenTargetService` | Recentering |
 | 77 | `EffBerserk` | `BerserkEffectService` | Team/side sync, presentation |
 | 79 | `EffEvilStench` | `CombatConditionFifteenTargetService` | Repeated penalty nodes, messages |
 | 80 | `EffRemoveAcidPool` | `CampSession` | Base-map persistence, presentation |
@@ -86,7 +94,7 @@ per-roll modifiers.
 | 113 | `EffGiantStrength` | `StrengthRecalculationService` | Removal-time recalculation not re-verified |
 | – | `InitEffectHandlers` | `CombatSpellEffectDispatcher` | No table; dispatch is spread over services |
 | – | `PrimeEffHndlr` | `CombatSpellEffectDispatcher` | No overlays in .NET |
-| override | `EffGrantItemEffect` | `EquipmentItemEffect` | Removal handlers run in combat for every flagged effect (`CombatSession.ApplyItemRemovalOuterLayer`); scratch-only ones need no code. Outside combat the character views run `NoncombatItemRemoval` for 3, 13, 15, 18, 28, 71 and 95; the rest read combat state: see the item-removal notes below |
+| override | `EffGrantItemEffect` | `EquipmentItemEffect` | Removal handlers run in combat for every flagged effect (on the shared engine, through `Character.CombatRemovalHandler`); scratch-only ones need no code. Outside combat the character views run `NoncombatItemRemoval` for 3, 13, 15, 18, 28, 71 and 95; the rest read combat state: see the item-removal notes below |
 | – | `ParalyzeTarget` | `CombatAttackCommand.TryParalyzeTarget` | Message |
 | – | `NullifyAttack` | `CombatDamageService.NullifyAttack` | Remaining call sites |
 | – | `AvoidMissile` | `CombatDefenderDamageEffectService.AvoidMissile` | Footprint distance (PORT DEFECT), free-attack hit count |
@@ -123,7 +131,7 @@ source are recorded in code and in the mapping notes, not as open work:
 | Source ID | C# owner | Missing scope |
 |---|---|---|
 | 15 | `CampSession.ApplyPoisonDamageEnd` | Combat interruption and full damage callback ordering |
-| 22 | `CampSession.ApplySlowPoisonEnd` | Combat caller (`effhndlr.pas:929` in combat); the noncombat kill, including the `CreatureDowned` sound, is complete |
+| 22 | `CampSession.ApplySlowPoisonEnd` | Complete; in a fight the shared engine runs the handler (2026-12-25) |
 | 34, 43, 44 | `DiseaseEffectHandler` | Other removal callers and presentation |
 | 62 | `CampSession.ApplyRegeneration` | Full effect/clock dispatch outside camp aging |
 | 80 | `CombatTerrainState` through `CampSession` / `CombatSession` | Production base-arena and persistence ownership |

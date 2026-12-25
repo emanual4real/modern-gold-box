@@ -37,7 +37,7 @@ public static class EffectHandlerDispatcher
         // (viewchar.pas:598-602) tests the wielder's current or last target
         // and, when it is undead with a nonzero levelUndead, kills it with
         // 'is disrupted'; otherwise it doubles the scratch currentDamage.
-        // CombatSession.ApplyItemRemovalOuterLayer runs that combat part.
+        // The effect engine (ChampionsEffectEngine) runs that combat part.
         id == KnownEffectIds.Disruption;
 
     /// <summary>
@@ -217,8 +217,8 @@ public static class EffectHandlerDispatcher
     // out-of-range reads; C# has none, and the only writes are scratch, so
     // the port skips them. EffConSpellSave also leaves bonus uninitialized
     // for a Constitution outside 4..20.
-    // Outside combat (the character views, which do not call
-    // CombatSession.ApplyItemRemovalOuterLayer) the flagged handlers are
+    // Outside combat (in a fight the effect engine runs every
+    // removal handler) the flagged handlers are
     // not run here. NoncombatItemRemoval runs the lasting part of 3, 13,
     // 15, 18, 28, 71 and 95 for an item coming off (2026-12-19); the
     // rest read combat state that does not exist outside combat:
@@ -235,9 +235,8 @@ public static class EffectHandlerDispatcher
     // - 117: see above.
     // Not covered here: effects whose handler rolls dice, prints a message,
     // changes armor class, movement or morale scratch, or adds, removes or
-    // damages anything. They stay HandlerIncomplete, and
-    // CombatSession.ApplyItemRemovalOuterLayer runs every one of them in
-    // combat (none is left unported).
+    // damages anything. They stay HandlerIncomplete here; the effect
+    // engine runs every one of them in combat.
     private static bool IsRemovalHandledWithoutStateChange(EffectId id) =>
         id.ChampionsNumber is 1 or 2 or 5 or 6 or 7 or 8 or 9 or 10 or
             16 or 17 or 19 or 20 or 24 or 25 or 26 or 29 or 33 or 36 or 37 or 42 or 45 or

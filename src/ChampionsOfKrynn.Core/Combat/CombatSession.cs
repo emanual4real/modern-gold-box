@@ -7,8 +7,10 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Items.Shop;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Core.Combat.Effects;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Combat;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
@@ -31,7 +33,6 @@ public sealed class CombatSession
     private readonly CombatTerrainState terrain;
     private readonly ReadiedItemQuery? readiedItemQuery;
     private readonly IRandom random;
-    private readonly DiceRoller damageDice;
     private readonly EffectModifierService effectModifiers = new();
     private readonly List<CharacterId> explosionQueue = [];
     private readonly List<CombatDownedBody> downedBodies = [];
@@ -68,7 +69,6 @@ public sealed class CombatSession
         View3D = view3D;
         ArgumentNullException.ThrowIfNull(combatants);
         this.random = random ?? throw new ArgumentNullException(nameof(random));
-        damageDice = new(this.random);
         this.arenaMap = arenaMap;
         this.terrain = terrain ?? new(arenaMap);
         this.readiedItemQuery = readiedItemQuery;
@@ -86,6 +86,10 @@ public sealed class CombatSession
         foreach (var combatant in this.combatants)
         {
             combatant.EventSink = RecordEvent;
+            combatant.EffectEngine = () => Effects;
+            combatant.Character.CombatRemovalHandler = node =>
+                ChampionsEffectNodes.RecordOf(
+                    Effects.RunRemovalHandler(combatant, ChampionsEffectNodes.NodeOf(node)));
             previousAuraScopes.Add(combatant.Character.AuraScope);
             combatant.Character.AuraScope = auraScope;
         }
@@ -124,6 +128,30 @@ public sealed class CombatSession
     public IReadOnlyList<CombatantState> Order => order;
     public IReadOnlyList<CharacterId> ExplosionQueue => explosionQueue;
     public CombatTerrainState Terrain => terrain;
+
+    /// <summary>The effect engine in use: the one the last caller asked for, else one on the session's own dice.</summary>
+    internal ChampionsEffectEngine Effects => EffectsFor(effects?.Random ?? random);
+
+    /// <summary>GDVars' effect globals, shared by every engine of the session.</summary>
+    internal EffectState<CombatantState> EffectState { get; } = new();
+
+    /// <summary>GDVars.gAttackRoll as the effects see it.</summary>
+    internal int EffectAttackRoll { get; set; }
+
+    internal ReadiedItemQuery? ReadiedItems => readiedItemQuery;
+
+    private ChampionsEffectEngine? effects;
+
+    /// <summary>The effect engine that rolls the given dice; the state is the session's whichever it is.</summary>
+    internal ChampionsEffectEngine EffectsFor(IRandom dice)
+    {
+        if (effects is null || !ReferenceEquals(effects.Random, dice))
+        {
+            effects = new ChampionsEffectEngine(this, dice, EffectState);
+        }
+
+        return effects;
+    }
     public bool IsExplosionBusy { get; private set; }
     public byte ExplosionCount => checked((byte)explosionQueue.Count);
     public IReadOnlyList<CombatDownedBody> DownedBodies => downedBodies;
@@ -625,6 +653,8 @@ public sealed class CombatSession
             combatant.ClearTransientState();
         }
 
+        // combatst.pas:836.
+        EffectAttackRoll = 0;
         var conditionService =
             new CombatEffectConditionService(random);
         foreach (var combatant in combatants)
@@ -712,24 +742,17 @@ public sealed class CombatSession
             return new(conditions, false);
         }
 
+        // combat.pas:204.
+        EffectState.CurrentCreature = combatant;
+
         if (combatant.Initiative ==
             TurnFinishedInitiative)
         {
             combatant.Initiative = 19;
         }
-        // combat.pas:208: RecalcStats before condition 15, so a cough
-        // (effhndlr.pas:1026-1031) starts again from the recalculated
-        // armor class. The combatant's rear armor class is a copy of
-        // acCur[1] and is refreshed with it.
-        // PORT DEFECT (combat.pas:208): skipped when the session has no
-        // item catalog.
-        if (combatant.StatsRecalculation is { } recalculate)
-        {
-            recalculate(combatant.Character);
-            combatant.RearArmorClass =
-                combatant.Character.Runtime.RearArmorClass ??
-                combatant.Character.Progression.BaseArmorClass;
-        }
+        // combat.pas:208: RecalcStats before condition 15, so a cough (effhndlr.pas:1026) starts again from the recalculated armor class.
+        // PORT DEFECT (combat.pas:208): skipped when the session has no item catalog.
+        combatant.RecalculateStats();
         conditions.Add(conditionService.Dispatch(
             this,
             combatant,
@@ -813,7 +836,8 @@ public sealed class CombatSession
         {
             expiredEffects.AddRange(combatant.Character.TimeOutEffects(
                 1,
-                effect => ExpireEffect(combatant, effect),
+                // Each effect that asks for its handler gives it to the effect engine.
+                effect => effect,
                 out _));
         }
         // combat.pas:374 Inc(roundNumber) is BeginRound's Round++; then
@@ -881,33 +905,6 @@ public sealed class CombatSession
             // (combat.pas:120-127), and any left by earlier actions.
             Events = TakeEvents(),
         };
-    }
-
-    /// <summary>
-    /// One effect running out in TimeOutEffects: RemoveEffect calls its
-    /// handler only when the effect was added with onRemove set
-    /// (fxengine.pas:285-286), while the effect is still on the list.
-    /// </summary>
-    /// <remarks>
-    /// SOURCE DEFECT (inferred): EffTransformOnDeath adds effect 60 with
-    /// onRemove False (effhndlr.pas:1045), so an animated corpse's three
-    /// minutes run out without the explosion its removal handler causes.
-    /// </remarks>
-    private AgedEffect ExpireEffect(
-        CombatantState combatant,
-        AgedEffect effect)
-    {
-        if (effect.OnRemove == 0)
-        {
-            return effect;
-        }
-        var outerLayerHandled = ProcessExpiredTerrainEffect(effect);
-        outerLayerHandled |= ProcessExpiredRegeneration(combatant, effect);
-        outerLayerHandled |= ProcessExpiredDisease(combatant, effect);
-        return CombatEffectLifecycleService.ApplyExpired(
-            combatant,
-            effect,
-            outerLayerHandled);
     }
 
     /// <summary>
@@ -996,7 +993,6 @@ public sealed class CombatSession
         for (var index = charms.Length - 1; index >= 0; index--)
         {
             combatant.Character.RemoveEffect(KnownEffectIds.Charm, charms[index]);
-            CombatEffectLifecycleService.ApplyRemoval(combatant, charms[index]);
         }
     }
 
@@ -1176,10 +1172,7 @@ public sealed class CombatSession
             return null;
         }
 
-        combatant.Character.RemoveHitPointZeroEffects(effect =>
-            CombatEffectLifecycleService.ApplyRemoval(
-                combatant,
-                effect));
+        combatant.RemoveHitPointZeroEffects();
         var result = new CombatEffectConditionService(random).Dispatch(
             this,
             combatant,
@@ -1230,10 +1223,7 @@ public sealed class CombatSession
         iconRemoved.Add(combatant.Character.Identity.Id);
         if (combatant.EndActions())
         {
-            combatant.Character.RemoveHitPointZeroEffects(effect =>
-                CombatEffectLifecycleService.ApplyRemoval(
-                    combatant,
-                    effect));
+            combatant.RemoveHitPointZeroEffects();
         }
         return true;
     }
@@ -1755,10 +1745,13 @@ public sealed class CombatSession
         currentIndex = -1;
         for (var index = 0; index < combatants.Count; index++)
         {
+            // A newer session of the same characters keeps its own.
             if (ReferenceEquals(
                     combatants[index].Character.AuraScope,
                     auraScope))
             {
+                combatants[index].Character.CombatRemovalHandler = null;
+                combatants[index].EffectEngine = null;
                 combatants[index].Character.AuraScope =
                     previousAuraScopes[index];
             }
@@ -1787,7 +1780,7 @@ public sealed class CombatSession
                 combatant.Character.Status = CreatureStatus.Running;
             }
 
-            combatant.Character.RemoveHitPointZeroEffects();
+            combatant.RemoveHitPointZeroEffects();
             if (combatant.IsPartyMember)
             {
                 effectsRemoved[combatant.Character.Identity.Id] = [];
@@ -1911,39 +1904,22 @@ public sealed class CombatSession
         }
 
         IsExplosionBusy = true;
-        var queued = explosionQueue.ToArray();
-        foreach (var explosionId in queued)
+        EffectState.ElementMask = 0;
+        // fxengine.pas:1116-1137: a creature the explosions bring down can join the queue while it is worked through.
+        for (var index = 0; index < explosionQueue.Count; index++)
         {
-            var exploded = combatants.FirstOrDefault(
-                combatant => combatant.Character.Identity.Id == explosionId);
-            if (exploded is null)
-            {
-                continue;
-            }
+            var exploded = Find(explosionQueue[index]);
             // fxengine.pas:1123: PrintCreatureMessage with the pause.
             pendingEvents.Add(new CombatCreatureMessageEvent(
-                explosionId,
+                explosionQueue[index],
                 "explodes.",
                 Pause: true));
-
-            foreach (var nearby in combatants.Where(candidate =>
-                candidate.IsInPlay &&
-                !ReferenceEquals(candidate, exploded) &&
-                candidate.Character.Status != CreatureStatus.Exploded &&
-                CombatPositionGeometry.ChebyshevDistance(
-                    exploded.Position,
-                    candidate.Position) <= 1))
+            foreach (var nearby in Effects.Host.BuildTargetList(exploded, 1).Skip(1).ToList())
             {
-                var damage = RollDamage(1, 6);
-                // fxengine.pas:1129: InflictNonWeaponDamage(nearby, 1d6, 0,
-                // False) with the elementMask of 0 set at line 1115.
-                // Unimplemented: conditions 6 and 20 on the neighbour before the damage
-                // (fxengine.pas:978-986).
-                CombatNonWeaponDamageService.Inflict(
-                    this,
-                    nearby,
-                    damage,
-                    elementMask: 0);
+                if (nearby.Character.Status != CreatureStatus.Exploded)
+                {
+                    Effects.InflictNonWeaponDamage(nearby, Effects.RollDamageDice(1, 6), 0, false);
+                }
             }
 
             exploded.Character.Status = CreatureStatus.Dead;
@@ -1959,12 +1935,11 @@ public sealed class CombatSession
         IsExplosionBusy = false;
     }
 
-    private int RollDamage(byte count, byte sides)
-        => damageDice.RollDamage(count, sides);
-
     internal void QueueFeeblemindedExplosion(CombatantState combatant)
     {
+        // An effect that also runs its handler as it is removed is queued once.
         if (combatant.IsInPlay ||
+            combatant.Character.Status == CreatureStatus.Exploded ||
             !combatant.Character.HasEffect(KnownEffectIds.Feebleminded))
         {
             return;
@@ -2061,183 +2036,6 @@ public sealed class CombatSession
         return false;
     }
 
-    private bool ProcessExpiredTerrainEffect(AgedEffect effect)
-    {
-        if (effect.Id == KnownEffectIds.ClearStinkingCloud)
-        {
-            ClearStinkingCloud(effect.Character, effect.Strength);
-            return true;
-        }
-        else if (effect.Id == KnownEffectIds.RemoveAcidPool)
-        {
-            DrainAcidPool(effect.Character, effect.Strength);
-            return true;
-        }
-        else if (effect.Id == KnownEffectIds.ExplodeOnRemoval)
-        {
-            ProcessRemovalExplosion(effect.Character);
-            return true;
-        }
-        else if (effect.Id == KnownEffectIds.RecalcLevelBucket)
-        {
-            var combatant = Find(effect.Character);
-            CharacterDerivedStatCalculator.RecalculateLevelBucket(
-                combatant.Character);
-            return true;
-        }
-        return false;
-    }
-
-    /// <summary>
-    /// effhndlr.pas:1064-1068, 1245-1268: effects 34, 43 and 44 run their
-    /// handler when they run out (they are added with onRemove set). 34
-    /// runs 43 then 44. The Strength half renews effect 43 for 60 minutes
-    /// and takes a point of Strength with 'is weakened' (at 3 or below the
-    /// creature goes helpless); the hit-point half renews effect 44 for 10
-    /// minutes and runs InflictNonWeaponDamage(1) (at 1 hit point or below
-    /// the creature goes helpless).
-    /// </summary>
-    /// <remarks>
-    /// PORT DEFECT (effhndlr.pas:1262-1264): InflictNonWeaponDamage runs
-    /// condition 6 on the damage. The port applies only effect 59 (cancel
-    /// damage); a reflecting creature has no curChar to turn the damage
-    /// on, and the other condition-6 effects read the element mask, which
-    /// is 0.
-    /// </remarks>
-    private bool ProcessExpiredDisease(
-        CombatantState combatant,
-        AgedEffect effect)
-    {
-        if (effect.Id != KnownEffectIds.Diseased &&
-            effect.Id != KnownEffectIds.DiseaseStrength &&
-            effect.Id != KnownEffectIds.DiseaseHitPoints)
-        {
-            return false;
-        }
-
-        var messages = new List<CreatureMessage>();
-        DiseaseEffectHandler.Apply(
-            combatant.Character,
-            effect.Id,
-            effect.Strength,
-            effectLocked: false,
-            messages,
-            inflictDamage: character =>
-            {
-                if (character.HasEffect(KnownEffectIds.CancelDamage))
-                {
-                    return 0;
-                }
-
-                return CombatNonWeaponDamageService.Inflict(
-                    this,
-                    combatant,
-                    1,
-                    0)?.Applied ?? 0;
-            });
-        foreach (var message in messages)
-        {
-            // effhndlr.pas:1251: PrintCreatureMessage(creature, 'is
-            // weakened', 10, True).
-            RecordEvent(new CombatCreatureMessageEvent(
-                message.Character,
-                message.Text,
-                Pause: true));
-        }
-
-        return true;
-    }
-
-    private static bool ProcessExpiredRegeneration(
-        CombatantState combatant,
-        AgedEffect effect)
-    {
-        if (effect.Id != KnownEffectIds.Regeneration)
-        {
-            return false;
-        }
-        if (
-            combatant.Character.Abilities[Ability.Constitution].Current < 20 ||
-            combatant.Character.Status is not (
-                CreatureStatus.Okay or
-                CreatureStatus.Animated or
-                CreatureStatus.Unconscious or
-                CreatureStatus.Dying) ||
-            combatant.Character.CurrentHitPoints >=
-                combatant.Character.MaximumHitPoints)
-        {
-            return true;
-        }
-
-        combatant.Character.AddEffectIfNoLock(new(
-            KnownEffectIds.Regeneration,
-            60,
-            effect.Strength,
-            1));
-        combatant.Character.CurrentHitPoints = checked(
-            (byte)Math.Min(
-                combatant.Character.MaximumHitPoints,
-                combatant.Character.CurrentHitPoints + 1));
-        if (!combatant.Character.InPlay &&
-            combatant.Character.Status == CreatureStatus.Dying)
-        {
-            combatant.Character.Status = CreatureStatus.Unconscious;
-        }
-        combatant.Character.InPlay = true;
-        return true;
-    }
-
-    private void ProcessRemovalExplosion(CharacterId ownerId)
-    {
-        var owner = Find(ownerId);
-        // effhndlr.pas:1359-1365: the neighbours are listed first, then
-        // KillCreature(Gone, 'explodes!').
-        var neighbours = combatants.Where(candidate =>
-            candidate.IsInPlay &&
-            !ReferenceEquals(candidate, owner) &&
-            CombatPositionGeometry.ChebyshevDistance(owner.Position, candidate.Position) <= 1)
-            .ToArray();
-        KillCreature(owner, CreatureStatus.Gone, "explodes!");
-        owner.Target = null;
-        owner.Attacked = false;
-        owner.EndActions();
-
-        foreach (var nearby in neighbours.Where(candidate => candidate.IsInPlay))
-        {
-            var damage = RollDamage(3, 6);
-            // effhndlr.pas:1371: InflictNonWeaponDamage(nearby, 3d6, 0,
-            // False).
-            // Unimplemented: conditions 6 and 20 on the neighbour before the damage
-            // (fxengine.pas:978-986).
-            // PORT DEFECT: the source words the damage with whatever
-            // GDVars.elementMask the last writer left; the port uses mask 0, the value
-            // cbtacts.pas:286, magic.pas:873 and fxengine.pas:1115 leave.
-            CombatNonWeaponDamageService.Inflict(
-                this,
-                nearby,
-                damage,
-                elementMask: 0);
-
-            // PORT DEFECT: effhndlr.pas:1373 RollSavingThrow(nearby, 4, 0)
-            // reads curChar for effects 8/9/45/46 (effhndlr.pas:809-825):
-            // whatever creature last began a turn with initiative > 0
-            // (combat.pas:204) or whichever path removed effect 60. The port
-            // keeps no such stale global, so no opposing character is
-            // passed and those effects add nothing to this save.
-            var savingThrow = new SavingThrowService(random, RobeMoon).Roll(
-                nearby.Character,
-                4);
-            if (!savingThrow.Saved)
-            {
-                nearby.Character.AddEffect(new(
-                    KnownEffectIds.EndActions,
-                    0,
-                    255,
-                    0));
-            }
-        }
-    }
-
     /// <summary>
     /// The cells of the recorded bodies (GDVars.downedCreatures), which
     /// alone decide whether a drained pool or cleared cloud leaves a corpse
@@ -2245,372 +2043,6 @@ public sealed class CombatSession
     /// </summary>
     private IReadOnlyCollection<CombatPosition> GetDownedPositions() =>
         downedBodies.Select(body => body.Position).ToArray();
-
-    /// <summary>
-    /// The combat part of a removal handler that an item coming off ran
-    /// outside the combat layer (viewchar.pas:598-602, fxengine.pas:
-    /// 286-287). Returns true when the removal's combat part was run.
-    /// </summary>
-    /// <remarks>
-    /// Only effect 117 EffDisruption has a combat part ported
-    /// (effhndlr.pas:2086-2097): it ignores the removed flag, so it tests
-    /// the wielder's current or last target. An undead target (charType
-    /// bit $02) with a nonzero levelUndead is killed as Gone with 'is
-    /// disrupted'; any other undead target doubles currentDamage, a scratch
-    /// value each attack sets before reading (cbtacts.pas:274-282), so the
-    /// port skips the doubling.
-    /// Effect 89's gAttackRoll := -1 (effhndlr.pas:1887-1895) needs no
-    /// work here: nothing reads it before the next roll (see
-    /// EffectHandlerDispatcher). Unimplemented: the other outer-layer
-    /// removals the dispatcher flags.
-    /// SOURCE DEFECT (effhndlr.pas:2090): target is read with no nil
-    /// check; a wielder that never had a target reads a stale pointer.
-    /// C# has none, so no target means nothing happens.
-    /// </remarks>
-    public bool ApplyItemRemovalOuterLayer(
-        CombatantState wielder,
-        EffectRemovalResult? removal)
-    {
-        ArgumentNullException.ThrowIfNull(wielder);
-        if (removal is not { HandlerIncomplete: true, Effect: { } node })
-        {
-            return false;
-        }
-
-        if (node.Id == KnownEffectIds.MirrorImage)
-        {
-            // effhndlr.pas:1004-1013 EffMirrorImage ignores the removed
-            // flag: RollDice(1, strength div 16 + 1) above 1 loses an
-            // image, with NullifyAttack(0) on scratch, the 'lost an image'
-            // message (row 10, pause) and Dec(strength) on the node being
-            // freed. The die is spent whether or not it succeeds. A node
-            // with strength below 32 always rolls 1, so the decrement never
-            // reaches 0 and the nested RemoveEffect(28) (line 1011) cannot
-            // run on the node being removed.
-            // PORT DEFECT (effhndlr.pas:1006): the source also tests
-            // currentSpell <= 0 or multiTarget = 0, stale globals outside a
-            // spell; the port treats no spell as in progress.
-            if (random.Next(1, (node.Strength >> 4) + 1) > 1)
-            {
-                RecordEvent(new CombatCreatureMessageEvent(
-                    wielder.Character.Identity.Id,
-                    "lost an image",
-                    Pause: true));
-            }
-            return true;
-        }
-
-        if (node.Id == KnownEffectIds.EvilStench)
-        {
-            // effhndlr.pas:1747-1765 EffEvilStench ignores the removed
-            // flag: the wielder prints 'emits an evil stench' (row 10, no
-            // pause), then each adjacent enemy that fails a type 4 saving
-            // throw and lacks effect 118 adds effect 118 to the wielder
-            // (line 1762 names creature, not target, which the shared
-            // service follows).
-            // Unimplemented: the 'is affected' name animation
-            // (effhndlr.pas:1761).
-            // PORT DEFECT: CombatConditionFifteenTargetService.ApplyEvilStench
-            // does not print the 'emits an evil stench' line (effhndlr.pas:1752),
-            // so condition 15 shows it silently; here the line is recorded.
-            RecordEvent(new CombatCreatureMessageEvent(
-                wielder.Character.Identity.Id,
-                "emits an evil stench"));
-            new CombatConditionFifteenTargetService(random)
-                .ApplyEvilStench(this, wielder);
-            return true;
-        }
-
-        if (node.Id == KnownEffectIds.FrightenAllEnemies)
-        {
-            // effhndlr.pas:1839-1865 EffFrightenAllEnemies ignores the
-            // removed flag: every enemy of the wielder without effects 92,
-            // 111 or 119 is terrified (level 3 or below, effect 111, turned)
-            // or, failing a type 4 save, afraid (effect 119).
-            // The service prints 'is terrified' / 'is afraid' through
-            // AddEffectWithMessage (effhndlr.pas:1855, 1860). currentSpell
-            // is 0 here (PORT DEFECT: the port does not track the stale
-            // value the last spell left).
-            new FrightenAllEnemiesEffectService(random)
-                .Apply(this, wielder);
-            return true;
-        }
-
-        if (node.Id == KnownEffectIds.ParalyzingStrike)
-        {
-            // effhndlr.pas:1832-1836 EffParalyzingStrike ignores the removed
-            // flag: it zeroes currentDamage (scratch each attack resets) and
-            // ParalyzeTarget (effhndlr.pas:691-698) paralyzes the wielder's
-            // combat target for 100 minutes unless it saves (type 0).
-            // SOURCE DEFECT (effhndlr.pas:692): target is read with no nil
-            // check; a wielder that never had a target reads a stale
-            // pointer. C# has none, so no target means nothing happens.
-            // PORT DEFECT: no 'is Paralyzed' name animation
-            // (effhndlr.pas:695).
-            if (wielder.TargetId is { } paralyzeTargetId)
-            {
-                new CombatPostHitEffectService(random, RobeMoon)
-                    .TryParalyzeTarget(Find(paralyzeTargetId), wielder.Character);
-            }
-            return true;
-        }
-
-        if (node.Id == KnownEffectIds.StrongPoisonAttack)
-        {
-            // effhndlr.pas:1866-1869 EffStrongPoisonAttack ignores the
-            // removed flag: PoisonTarget(creature, -2) (effhndlr.pas:
-            // 1412-1428) makes the wielder's combat target save (type 0) or
-            // be poisoned and killed.
-            // SOURCE DEFECT (effhndlr.pas:1418): target is read with no nil
-            // check; a wielder that never had a target reads a stale
-            // pointer. C# has none, so no target means nothing happens.
-            if (wielder.TargetId is { } poisonTargetId)
-            {
-                CombatPoisonTarget.Apply(
-                    this,
-                    new SavingThrowService(random, RobeMoon),
-                    wielder,
-                    Find(poisonTargetId),
-                    -2);
-            }
-            return true;
-        }
-
-        if (node.Id == KnownEffectIds.SlightPoisonAttack)
-        {
-            // effhndlr.pas:1871-1874 EffSlightPoisonAttack ignores the
-            // removed flag: PoisonTarget(creature, 1) (effhndlr.pas:
-            // 1412-1428) makes the wielder's combat target save (type 0,
-            // +1) or be poisoned and killed.
-            // SOURCE DEFECT (effhndlr.pas:1418): target is read with no nil
-            // check; a wielder that never had a target reads a stale
-            // pointer. C# has none, so no target means nothing happens.
-            if (wielder.TargetId is { } slightPoisonTargetId)
-            {
-                CombatPoisonTarget.Apply(
-                    this,
-                    new SavingThrowService(random, RobeMoon),
-                    wielder,
-                    Find(slightPoisonTargetId),
-                    1);
-            }
-            return true;
-        }
-
-        if (node.Id == KnownEffectIds.GhoulParalysis)
-        {
-            // effhndlr.pas:1880-1885 EffGhoulPara ignores the removed flag:
-            // a wielder's combat target whose race is above Qualinesti elf
-            // is paralyzed for 100 minutes unless it saves (type 0)
-            // (ParalyzeTarget, effhndlr.pas:691-698).
-            // SOURCE DEFECT (effhndlr.pas:1881): target is read with no nil
-            // check; a wielder that never had a target reads a stale
-            // pointer. C# has none, so no target means nothing happens.
-            // PORT DEFECT: no 'is Paralyzed' name animation
-            // (effhndlr.pas:695).
-            if (wielder.TargetId is { } ghoulTargetId)
-            {
-                new CombatPostHitEffectService(random, RobeMoon)
-                    .ApplyGhoulParalysis(Find(ghoulTargetId), wielder.Character);
-            }
-            return true;
-        }
-
-        if (node.Id == KnownEffectIds.ZapAttacker)
-        {
-            // effhndlr.pas:2048-2063 EffZapAttacker ignores the removed
-            // flag and zaps GDVars.curChar when it is within distance 1 of
-            // the wielder. The item menu's curChar is the wielder (distance
-            // 0), so the wielder prints 'gets zapped' (row 10, pause) and
-            // InflictNonWeaponDamage(curChar, currentDamage * 2, 0, False)
-            // runs with element mask $08.
-            // PORT DEFECT: the port keeps no GDVars.currentDamage; it reads
-            // 0, the value each attack resets it to (cbtacts.pas:278,
-            // 793), so the damage is 0 and nothing is inflicted (lines
-            // 989-990). The source would double whatever the last attack
-            // left behind.
-            // Unimplemented: conditions 6 and 20 on the wielder
-            // (fxengine.pas:980-986), as in CombatDefenderDamageEffectService.
-            RecordEvent(new CombatCreatureMessageEvent(
-                wielder.Character.Identity.Id,
-                "gets zapped",
-                Pause: true));
-            CombatNonWeaponDamageService.Inflict(
-                this,
-                wielder,
-                0,
-                elementMask: 0x08,
-                attacker: wielder);
-            return true;
-        }
-
-        if (node.Id == KnownEffectIds.RemoveAcidPool)
-        {
-            // effhndlr.pas:1767-1800 EffRemoveAcidPool ignores the removed
-            // flag: it finds the wielder's pool whose instance id equals the
-            // node's strength, prints 'The acid drains away..' and puts back
-            // the terrain or a corpse. With no such pool it exits silently.
-            // Unimplemented: redrawing the remaining clouds and pools
-            // (effhndlr.pas:1800 onward) is presentation.
-            // PORT DEFECT: the expiry path (ProcessExpiredTerrainEffect)
-            // drains without printing the line (effhndlr.pas:1782); only
-            // this path records it.
-            if (DrainAcidPool(wielder.Character.Identity.Id, node.Strength))
-            {
-                RecordEvent(new CombatBottomLineEvent(
-                    "The acid drains away.."));
-            }
-            return true;
-        }
-
-        if (node.Id == KnownEffectIds.GateInDeadAllies)
-        {
-            // effhndlr.pas:1646-1724 EffGateInDeadAllies ignores the
-            // removed flag: below half its maximum hit points the wielder
-            // gates in the run of removed creatures, exactly as when the
-            // effect fires from condition 15.
-            // SOURCE DEFECT (effhndlr.pas:1721, fxengine.pas:274-302): the
-            // handler ends with RemoveEffect(76, nil). While the item's
-            // node is being removed it is still linked with onRemove True
-            // (viewchar.pas:598-602), so that call runs the handler again
-            // with the same hit points, which ends in the same call:
-            // endless recursion until the stack overflows. C# cannot
-            // follow that, so the port runs the handler once. The port's
-            // node is already unlinked, so the service's own removal of
-            // effect 76 only affects another node of the wielder's, if any.
-            new CombatConditionFifteenTargetService(random)
-                .GateInDeadAllies(this, wielder);
-            return true;
-        }
-
-        if (node.Id == KnownEffectIds.ReflectSpell)
-        {
-            // effhndlr.pas:1579-1597 EffReflectSpell ignores the removed
-            // flag: RollDice(1, 10) is spent, and on a 1 (with a spell area
-            // below 8) the creature prints 'reflects the spell' (row 10, no
-            // pause). The rest only rewrites scratch (targetX/Y,
-            // spellTargets, the local creature pointer) and animates the
-            // icon.
-            // PORT DEFECT (effhndlr.pas:1581-1582): the source tests
-            // spellTbl[currentSpell].area, a stale global outside a spell
-            // (area above 14 reflects whatever the die shows); the port
-            // treats no spell as in progress, area 0, so only a 1 reflects.
-            // Unimplemented: the icon animation (effhndlr.pas:1590-1594).
-            if (random.Next(1, 10) == 1)
-            {
-                RecordEvent(new CombatCreatureMessageEvent(
-                    wielder.Character.Identity.Id,
-                    "reflects the spell"));
-            }
-            return true;
-        }
-
-        if (node.Id == KnownEffectIds.HalfElfResistance ||
-            node.Id == KnownEffectIds.ElfResistance)
-        {
-            // effhndlr.pas:900-906 EffHalfElfResistance and 1922-1928
-            // EffElfResistance (threshold 90) ignore the removed flag:
-            // RollDice(1, 100) is spent, and a roll within the threshold
-            // (30 or 90) runs NullifyAttack(11) and NullifyAttack(53), which only zero
-            // the scratch currentDamage (and currentEffectId) that each
-            // attack sets again (cbtacts.pas:274-282; fxengine.pas:1042).
-            // The die is the only lasting result, so the port draws it.
-            random.Next(1, 100);
-            return true;
-        }
-
-        if (node.Id == KnownEffectIds.PoisonDamage)
-        {
-            // effhndlr.pas:879-888 EffSlowPoisonHit ignores the removed
-            // flag: AddEffectIfNoLock adds a fresh effect 15 (10 minutes,
-            // the node's strength, onRemove True), and when it was added
-            // and the wielder has more than 1 hit point, element mask 0 and
-            // 1 point of InflictNonWeaponDamage. The poison therefore
-            // outlives the item, as the source leaves it.
-            // Unimplemented: DisplayParty outside combat (line 886) is the
-            // camp's.
-            if (wielder.Character.AddEffectIfNoLock(new(
-                    KnownEffectIds.PoisonDamage,
-                    10,
-                    node.Strength,
-                    1)) &&
-                wielder.Character.CurrentHitPoints > 1)
-            {
-                CombatNonWeaponDamageService.Inflict(
-                    this,
-                    wielder,
-                    1,
-                    elementMask: 0);
-            }
-            return true;
-        }
-
-        if (node.Id == KnownEffectIds.ReviveAsMad)
-        {
-            // effhndlr.pas:860-873 EffReviveAsMad ignores the removed flag:
-            // a wielder whose status is not Okay is revived mad, as when
-            // condition 13 fires. An Okay wielder (the usual case) is left
-            // alone.
-            // SOURCE DEFECT (effhndlr.pas:872, fxengine.pas:274-296): the
-            // handler's RemoveEffect(13, handlerData) frees the node being
-            // removed, which the outer RemoveEffect then unlinks, walking
-            // off the list. C# has no freed node; the node is already gone
-            // and no other effect 13 is removed.
-            CombatHitPointZeroEffectService.ApplyReviveAsMad(
-                this,
-                wielder,
-                removeEffect: false);
-            return true;
-        }
-
-        if (node.Id == KnownEffectIds.SticksToSnakes)
-        {
-            // effhndlr.pas:767-781 EffSticksToSnakes ignores the removed
-            // flag: penalty (a Byte) is phase-one plus phase-two attacks
-            // left. A strength above it comes off the node being freed, a
-            // no-op. Otherwise RemoveEffect(3, nil) removes the first
-            // effect 3 (line 777), then 'is fighting with snakes' and
-            // EndActions run (lines 778-780).
-            // SOURCE DEFECT (effhndlr.pas:777, fxengine.pas:274-296): the
-            // item's node is appended last, so when it is also the first
-            // effect 3 the inner RemoveEffect frees it and the outer one
-            // then unlinks a freed node, walking off the list. C# has no
-            // freed node: the port removes nothing more. When another
-            // effect 3 comes first, that one is removed, as in the source.
-            var penalty = unchecked((byte)(
-                wielder.GetAttacksRemaining(1) +
-                wielder.GetAttacksRemaining(2)));
-            if (node.Strength <= penalty)
-            {
-                wielder.Character.RemoveEffect(KnownEffectIds.SticksToSnakes);
-            }
-            RecordEvent(new CombatEffectMessageEvent(
-                wielder.Character.Identity.Id,
-                "is fighting with snakes"));
-            wielder.EndActions();
-            return true;
-        }
-
-        if (node.Id != KnownEffectIds.Disruption)
-        {
-            return false;
-        }
-
-        if (wielder.TargetId is { } targetId)
-        {
-            var target = Find(targetId);
-            if ((target.Character.Identity.CharacterType & 0x02) != 0 &&
-                target.Character.Runtime.LevelUndead > 0)
-            {
-                KillCreature(
-                    target,
-                    CreatureStatus.Gone,
-                    "is disrupted",
-                    wielder);
-            }
-        }
-        return true;
-    }
 
     /// <summary>
     /// fxengine.pas:245-262 KillCreature in combat: the message (no pause),
@@ -2630,30 +2062,10 @@ public sealed class CombatSession
     {
         ArgumentNullException.ThrowIfNull(creature);
         ArgumentNullException.ThrowIfNull(message);
-        pendingEvents.Add(new CombatCreatureMessageEvent(
-            creature.Character.Identity.Id,
-            message));
-        if (creature.Character.Status is
-            CreatureStatus.Stoned or
-            CreatureStatus.Dead or
-            CreatureStatus.Gone)
-        {
-            return;
-        }
-        creature.Character.Status = status;
-        creature.Character.InPlay = false;
-        creature.Character.CurrentHitPoints = 0;
-        ResolveHitPointZeroEffects(
-            creature,
-            attacker,
-            creatureDowned: false);
-        if (!creature.IsInPlay &&
-            creature.Character.Status != CreatureStatus.Exploded)
-        {
-            CreatureDowned(creature);
-        }
-        pendingEvents.Add(new CombatPauseEvent());
-        pendingEvents.Add(new CombatMessageWindowClearedEvent());
+        var previous = EffectState.CurrentCreature;
+        EffectState.CurrentCreature = attacker;
+        Effects.KillCreature(creature, status, message);
+        EffectState.CurrentCreature = previous;
     }
 
     /// <summary>

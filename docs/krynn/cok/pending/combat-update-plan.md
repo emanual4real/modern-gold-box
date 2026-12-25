@@ -43,7 +43,8 @@ moves to the completed doc.
 
 ### Phase 6: downed creatures
 
-- [ ] The combat "dies from poison" caller.
+- [x] The combat end of Slow Poison. Done 2026-12-25 on the shared engine,
+      with DKK's "collapses from poison" (EH-11).
 - [ ] Turn undead's per-target scroll.
 - [ ] The outside-combat CreatureDowned branch.
 

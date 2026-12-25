@@ -208,7 +208,7 @@ public static class CombatAttackMessageBuilder
                 // nothing, so the sound goes with the step that follows.
                 sound = presentation.Spell.ChampionsNumber switch
                 {
-                    47 => KrynnSoundCommands.AlternateStep,
+                    47 => KrynnSoundCommands.Fireball,
                     51 => KrynnSoundCommands.SpellFiftyOne,
                     _ => KrynnSoundCommands.DefaultSpell,
                 };
@@ -498,6 +498,24 @@ public static class CombatAttackMessageBuilder
                         Color(message.Creature, inPlay: true),
                         message.Text);
                     lastCreature = message.Creature;
+                    break;
+
+                case CombatFireBurstEvent burst:
+                    if (sound is not null)
+                    {
+                        // A sound already started keeps its own start.
+                        Step(burst.Creature, 0);
+                    }
+                    steps.Add(new(
+                        burst.Creature,
+                        string.Empty,
+                        CombatFireBurst.Seconds,
+                        ItemLine: itemLine,
+                        Lines: panel.Snapshot(),
+                        SoundCommand: KrynnSoundCommands.Fireball,
+                        AttackFrameActor: attackFrame,
+                        SpellLine: spellLine,
+                        FireBurst: burst.Creature));
                     break;
 
                 case CombatCreatureDownedEvent downed:

@@ -93,16 +93,10 @@ internal static class EquipmentItemEffect
         EffectId effect)
     {
         ArgumentNullException.ThrowIfNull(character);
-        // Unimplemented: the parts of a removal handler that need the combat
-        // layer (EffectHandlerDispatcher.RemovalNeedsOuterLayer), and every
-        // removal handler the dispatcher does not port, are not run when an
-        // item comes off; the node is still removed and the result carries
-        // HandlerIncomplete. The combat AI's equipment pass and the player's
-        // combat item menu (CharacterViewSession) hand it to
-        // CombatSession.ApplyItemRemovalOuterLayer, which runs effect 117's
-        // combat part; the views outside combat read
-        // NoncombatHandlerIncomplete and run NoncombatItemRemoval for
-        // effects 3, 13, 15, 18, 28, 71 and 95 (viewchar.pas:598-602,
+        // In a fight the session's removal hook (Character.CombatRemovalHandler)
+        // runs the whole handler on the effect engine. Outside combat the
+        // views read NoncombatHandlerIncomplete and run NoncombatItemRemoval
+        // for effects 3, 13, 15, 18, 28, 71 and 95 (viewchar.pas:598-602,
         // effhndlr.pas:2111-2120, fxengine.pas:286-287).
         return character.RemoveEffectWithResult(effect, null);
     }

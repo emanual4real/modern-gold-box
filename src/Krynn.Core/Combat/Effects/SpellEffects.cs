@@ -27,7 +27,7 @@ internal static class SpellEffects
         var amount = unchecked((byte)(creature.AttacksLeft1 + creature.AttacksLeft2));
         if (call.Node is { } node && node.Strength > amount)
         {
-            RollEffects.SetStrength(creature, node, node.Strength - amount);
+            RollEffects.SetStrength(engine, creature, node, node.Strength - amount);
         }
         else
         {
@@ -76,7 +76,7 @@ internal static class SpellEffects
         engine.NullifyAttack(0);
         engine.Messages.CreatureMessage(call.Creature, engine.Texts.LostImage, true);
         var strength = unchecked((byte)(node.Strength - 1));
-        RollEffects.SetStrength(call.Creature, node, strength);
+        RollEffects.SetStrength(engine, call.Creature, node, strength);
         if (strength == 0)
         {
             engine.RemoveEffect(call.Creature, (byte)EffectKind.MirrorImage);

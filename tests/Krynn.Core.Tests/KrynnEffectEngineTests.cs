@@ -172,6 +172,20 @@ public sealed class KrynnEffectEngineTests
         Assert.Equal(["coughing", "recalc"], game.Log);
     }
 
+    // RemoveEffect (fxengine.pas, both games) takes the node itself out after its handler. EffDisplaced (CoK 1887-1895, DKK 1578-1586)
+    // ignores the removed flag and changes the node's strength, which must not leave a changed copy behind.
+    [Fact]
+    public void AnEffectThatChangesItsOwnStrengthAsItEndsIsStillRemoved()
+    {
+        var creature = new Subject { Effects = [new((byte)EffectKind.MagicCloak, 10, 0, 1), Node(EffectKind.Silence)] };
+        var engine = Make(new Game());
+
+        engine.RemoveEffect(creature, (byte)EffectKind.MagicCloak);
+
+        Assert.Equal([(byte)EffectKind.Silence], creature.Effects.Select(effect => effect.Id));
+        Assert.Equal(-1, engine.CurrentAttackRoll);
+    }
+
     // CoK 835-856, DKK 782-803.
     [Fact]
     public void CharmTurnsAMonsterAndGivesItBack()

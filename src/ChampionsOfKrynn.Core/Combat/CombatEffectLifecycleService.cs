@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Combat.Effects;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -10,9 +11,18 @@ public static class CombatEffectLifecycleService
         EffectId effect)
     {
         ArgumentNullException.ThrowIfNull(combatant);
-        ApplyAction(
+        if (combatant.EffectEngine is not { } engine)
+        {
+            ApplyAction(combatant, effect);
+            return;
+        }
+
+        var node = combatant.Character.Effects.FirstOrDefault(candidate => candidate.Id == effect);
+        engine().CallHandler(
+            (byte)effect.Kind,
             combatant,
-            effect);
+            node is null ? null : ChampionsEffectNodes.NodeOf(node),
+            removed: false);
     }
 
     /// <summary>
@@ -22,75 +32,30 @@ public static class CombatEffectLifecycleService
     /// </summary>
     /// <remarks>
     /// Of the condition 11 handlers only EffCoughing (effhndlr.pas:1021-
-    /// 1031) writes the armor class, so it runs here; Blind, Shield and
+    /// 1031) runs here; Blind, Shield and
     /// protection from evil/good are modifiers applied as the armor class
     /// is read (CombatantState.FrontArmorClass,
     /// CombatEffectConditionService.ApplyDefenderArmorClassCondition).
-    /// PORT DEFECT (effhndlr.pas:892-895, 1027-1031): the source runs the
-    /// handlers in effect order, so a cough after Shield replaces Shield's
-    /// acCur[0]; the port applies Shield's cap after the cough whatever the
-    /// order.
+    /// PORT DEFECT (effhndlr.pas:892-895): the port applies Shield's cap
+    /// after the cough whatever the order of the effects.
     /// PORT DEFECT (cbtacts.pas:816, magic.pas:858): without an item
     /// catalog nothing is recalculated, and the cough is not run again so
-    /// it does not drop the armor class twice; its 'is coughing' message
+    /// it does not worsen the armor class twice; its 'is coughing' message
     /// (effhndlr.pas:1023-1024) is skipped with it.
     /// </remarks>
     public static void PrepareDefenderArmorClass(CombatantState defender)
     {
         ArgumentNullException.ThrowIfNull(defender);
-        if (defender.StatsRecalculation is not { } recalculate)
+        if (defender.StatsRecalculation is null)
         {
             return;
         }
 
-        recalculate(defender.Character);
-        defender.RearArmorClass =
-            defender.Character.Runtime.RearArmorClass ??
-            defender.Character.Progression.BaseArmorClass;
+        defender.RecalculateStats();
         if (defender.Character.HasEffect(KnownEffectIds.Coughing))
         {
-            ApplyAction(defender, KnownEffectIds.Coughing);
+            ApplyAddition(defender, KnownEffectIds.Coughing);
         }
-    }
-
-    public static AgedEffect ApplyExpired(
-        CombatantState combatant,
-        AgedEffect effect,
-        bool outerLayerHandled = false)
-    {
-        ArgumentNullException.ThrowIfNull(combatant);
-        ArgumentNullException.ThrowIfNull(effect);
-        if (effect.OnRemove == 0)
-        {
-            return effect;
-        }
-
-        var handlerApplied = EffectHandlerDispatcher.Call(
-            combatant.Character,
-            effect.Id,
-            new(
-                effect.Id,
-                0,
-                effect.Strength,
-                effect.OnRemove),
-            removed: true);
-        ApplyRemoval(combatant, effect.Id);
-        SyncCharmSide(combatant, effect);
-        // effhndlr.pas:982: the hammer's RecalcStats ran in ApplyAction.
-        outerLayerHandled |=
-            effect.Id == KnownEffectIds.SpiritualHammer &&
-            combatant.StatsRecalculation is not null;
-        var completedCombatAction =
-            IsCombatActionEffect(effect.Id);
-        return effect with
-        {
-            HandlerApplied = handlerApplied || outerLayerHandled,
-            HandlerIncomplete =
-                !(handlerApplied || outerLayerHandled) ||
-                EffectHandlerDispatcher.RemovalNeedsOuterLayer(effect.Id) &&
-                !outerLayerHandled &&
-                !completedCombatAction,
-        };
     }
 
     /// <summary>
@@ -126,14 +91,6 @@ public static class CombatEffectLifecycleService
 
         return handled;
     }
-
-    /// <summary>
-    /// effhndlr.pas:1027-1030: the rear armor class after a cough. acCur
-    /// holds 60 minus the armor class, so acCur[1] above 52 dropping by 2
-    /// is an armor class below 8 rising by 2, and 50 is armor class 10.
-    /// </summary>
-    internal static int CoughedArmorClass(int rearArmorClass) =>
-        rearArmorClass < 8 ? rearArmorClass + 2 : 10;
 
     public static void ApplyRemoval(
         CombatantState combatant,
@@ -191,40 +148,19 @@ public static class CombatEffectLifecycleService
             }
             combatant.CanUseItem = false;
             combatant.CanCast = false;
-            // effhndlr.pas:1027-1031 EffCoughing: acCur[1] drops by 2 when
-            // above 52, else becomes 50, and acCur[0] takes it. acCur
-            // holds 60 minus the armor class; the port keeps the armor
-            // class, so above 52 is below 8, a drop of 2 raises it by 2,
-            // and 50 is armor class 10.
-            // effhndlr.pas:1026: RecalcStats first, so a cough run again
-            // (condition 11 or 15) starts from the recalculated value.
-            // PORT DEFECT (effhndlr.pas:1026): RecalcStats runs only when
-            // the session has an item catalog; without one the rule starts
-            // from the rear armor class the combatant holds, so a second
-            // cough drops it again.
-            if (combatant.StatsRecalculation is { } recalculate)
-            {
-                recalculate(combatant.Character);
-                combatant.RearArmorClass =
-                    combatant.Character.Runtime.RearArmorClass ??
-                    combatant.Character.Progression.BaseArmorClass;
-            }
-            var rear = CoughedArmorClass(combatant.RearArmorClass);
-            combatant.Character.Runtime.FrontArmorClass = rear;
-            combatant.Character.Runtime.RearArmorClass = rear;
-            combatant.RearArmorClass = rear;
-            // Unimplemented: effhndlr.pas:1032-1033, CombatPrintCreatureInfo
-            // when the creature is curChar (a CombatCreatureInfoEvent with
-            // MarkDirty false). The port does not track curChar, which the
-            // cloud trigger swaps for the creature at the cell
-            // (fxengine.pas:523-525, 531).
+            combatant.RecalculateStats();
+            // DECIDED (user, 2026-12-24, EH-3): 2 worse front and rear, as DKK (effhndlr.pas:952-964, DKK); CoK (1027-1031) sets both
+            // from the rear one.
+            combatant.Character.Runtime.FrontArmorClass =
+                (combatant.Character.Runtime.FrontArmorClass ?? combatant.Character.Progression.BaseArmorClass) + 2;
+            combatant.RearArmorClass += 2;
         }
         else if (effect == KnownEffectIds.Fear)
         {
             // effhndlr.pas:2037-2046 EffFear acts only when removed, so
             // callers must not run this on an addition; the port's Fear
             // callers (DragonFearEffectService, FrightenAllEnemiesEffect-
-            // Service, CombatConfusionEffectService) set Turned themselves
+            // Service) set Turned themselves
             // as their source spell handlers do. The npc/quickFight half
             // runs in SideEffectRemovalHandler.
             combatant.Panicked = false;

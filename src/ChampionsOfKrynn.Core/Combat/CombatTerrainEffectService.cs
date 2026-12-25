@@ -147,6 +147,15 @@ public sealed class CombatTerrainEffectService
                 CombatEffectLifecycleService.ApplyAddition(
                     combatant,
                     effect);
+                // DECIDED (user, 2026-12-24, EH-2): DKK's rule (fxengine.pas:543-548, DKK): a creature that starts to cough loses the
+                // spell it was casting. CoK (528-530) leaves it to be cast.
+                if (effect == KnownEffectIds.Coughing && combatant.SpellCast > 0)
+                {
+                    var engine = session.EffectsFor(random);
+                    engine.Messages.SpellLost(combatant, engine.Texts.LostSpell);
+                    engine.Host.RemoveSpell(combatant, combatant.SpellCast);
+                    engine.Host.EndActions(combatant);
+                }
             }
         }
 
@@ -154,19 +163,17 @@ public sealed class CombatTerrainEffectService
         var damageApplied = 0;
         if (inAcidPool)
         {
-            damageRolled = random.Next(1, 6);
             // fxengine.pas:542-543: InflictNonWeaponDamage(cr, 1d6, 0,
             // False).
-            // Unimplemented: conditions 6 and 20 on the creature before the damage
-            // (fxengine.pas:978-986).
             // PORT DEFECT: the source words the damage with whatever
             // GDVars.elementMask the last writer left; the port uses mask 0, the value
             // cbtacts.pas:286, magic.pas:873 and fxengine.pas:1115 leave.
-            damageApplied = CombatNonWeaponDamageService.Inflict(
-                session,
-                combatant,
-                damageRolled,
-                elementMask: 0)?.Applied ?? 0;
+            var engine = session.EffectsFor(random);
+            var hitPoints = combatant.HitPoints;
+            engine.State.ElementMask = 0;
+            damageRolled = engine.RollDamageDice(1, 6);
+            engine.InflictNonWeaponDamage(combatant, (byte)damageRolled, 0, false);
+            damageApplied = Math.Max(0, hitPoints - combatant.HitPoints);
         }
 
         return new(

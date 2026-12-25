@@ -20,6 +20,20 @@ public interface ICombatMessages<in TCreature>
     void Pause()
     {
     }
+
+    /// <summary>CharHlp.ClearMessageWindow: the message rows are cleared.</summary>
+    void ClearWindow()
+    {
+    }
+
+    /// <summary>The points of damage from a spell or an effect; <paramref name="text"/> says them.</summary>
+    void DamageTaken(TCreature creature, byte damage, byte elementMask, string text) => NameAnimation(creature, false, text);
+
+    /// <summary>A creature that damage from a spell or an effect took out of play.</summary>
+    void GoesDown(TCreature creature, string text) => CreatureMessage(creature, text, false);
+
+    /// <summary>A creature loses the spell it was casting.</summary>
+    void SpellLost(TCreature creature, string text) => CreatureMessage(creature, text, true);
 }
 
 /// <summary>The messages with nobody to read them (tests, and the rules before a screen is attached).</summary>

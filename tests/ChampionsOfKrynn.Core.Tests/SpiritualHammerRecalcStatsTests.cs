@@ -43,19 +43,19 @@ public sealed class SpiritualHammerRecalcStatsTests
         SpiritualHammerService.EnsureItem(character, null);
         character.AddEffect(new(KnownEffectIds.SpiritualHammer, 0, 1, 1));
         character.Runtime.AdjustedThac0 = 99;
-        var recalculation = new EquipmentRecalculationService(Catalog());
         var combatant = new CombatantState(
             character,
             CombatSide.Player,
             new(1, 1),
-            true)
-        {
-            StatsRecalculation = member => recalculation.Recalculate(member),
-        };
+            true);
+        _ = new CombatSession(
+            [combatant],
+            new FixedRandom(1),
+            readiedItemQuery: new(Catalog()));
 
-        var expired = CombatEffectLifecycleService.ApplyExpired(
-            combatant,
-            new(character.Identity.Id, KnownEffectIds.SpiritualHammer, 1, 1));
+        var expired = character.RemoveEffectWithResult(
+            KnownEffectIds.SpiritualHammer,
+            null);
 
         Assert.Null(SpiritualHammerService.FindItem(character));
         AssertRecalculated(character);

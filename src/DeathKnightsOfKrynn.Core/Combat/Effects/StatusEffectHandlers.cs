@@ -2,10 +2,9 @@ using DeathKnightsOfKrynn.Core.Characters;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
 
-/// <summary>The status handlers only DKK has: Weakened, Dancing and Smoke blinds (effhndlr.pas, DKK).</summary>
+/// <summary>The status handlers only DKK has: Dancing and Smoke blinds (effhndlr.pas, DKK).</summary>
 internal static class StatusEffectHandlers
 {
-    private const byte Weakened = 29;
     private const byte SmokeBlinds = 106;
     private const byte BlindedBySmoke = 108;
 
@@ -16,13 +15,8 @@ internal static class StatusEffectHandlers
     public static void Register(EffectEngine engine)
     {
         engine.Register(Dancing, (_, call) => EffectEngine.ChangeArmorClass(call.Creature, 4, 4));
-        engine.Register(Weakened, WeakenedHandler);
         engine.Register(SmokeBlinds, SmokeBlindsHandler);
     }
-
-    // EffWeakened (947-950): a quarter off the damage.
-    private static void WeakenedHandler(EffectEngine engine, EffectCall call) =>
-        engine.State.CurrentDamage = (byte)(engine.State.CurrentDamage - (engine.State.CurrentDamage / 4));
 
     // EffSmokeBlinds (1686-1715): the adjacent creature of the other side, not already blinded, that hits hardest (THAC0 plus its
     // attacks left times a die average and modifier of its first attack) is blinded by smoke unless it makes a type 3 save.

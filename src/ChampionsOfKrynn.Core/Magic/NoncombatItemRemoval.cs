@@ -9,7 +9,7 @@ namespace ChampionsOfKrynn.Core.Magic;
 /// <see cref="EffectHandlerDispatcher"/> leaves to the host: effects 3, 13,
 /// 15, 18, 28, 71 and 95. The source calls the handler with the removed
 /// flag set, and these ignore it, so they run as they do in combat
-/// (CombatSession.ApplyItemRemovalOuterLayer is the combat version).
+/// (the effect engine runs them there).
 /// </summary>
 public static class NoncombatItemRemoval
 {

@@ -174,12 +174,12 @@ internal static class RollEffects
 
         if (engine.RoundNumber == 0 && engine.CurrentAttackRoll == 0)
         {
-            SetStrength(call.Creature, node, node.Strength & 0x0F);
+            SetStrength(engine, call.Creature, node, node.Strength & 0x0F);
         }
         else if ((node.Strength & 0x10) == 0)
         {
             engine.CurrentAttackRoll = -1;
-            SetStrength(call.Creature, node, node.Strength | 0x10);
+            SetStrength(engine, call.Creature, node, node.Strength | 0x10);
         }
     }
 
@@ -208,7 +208,7 @@ internal static class RollEffects
         where T : CombatCreature, IKrynnEffectSubject => engine.CurrentAttackRoll -= 2;
 
     /// <summary>Changes the strength of the creature's effect.</summary>
-    internal static void SetStrength<T>(T creature, Effect node, int strength)
+    internal static void SetStrength<T>(KrynnEffectEngine<T> engine, T creature, Effect node, int strength)
         where T : CombatCreature, IKrynnEffectSubject =>
-        EffectEngine<T>.ReplaceNode(creature, node, node.With(copy => copy.Strength = unchecked((byte)strength)));
+        engine.ChangeNode(creature, node, node.With(copy => copy.Strength = unchecked((byte)strength)));
 }

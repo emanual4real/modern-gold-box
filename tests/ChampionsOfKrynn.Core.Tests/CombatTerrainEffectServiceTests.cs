@@ -53,9 +53,29 @@ public sealed class CombatTerrainEffectServiceTests
         Assert.Equal(4, Assert.Single(combatant.Character.Effects).Duration);
         Assert.False(combatant.CanCast);
         Assert.False(combatant.CanUseItem);
-        // effhndlr.pas:1027-1031: armor class 0 is acCur 60, above 52, so
-        // it drops by 2 to 58: armor class 2.
+        // EH-3 (user, 2026-12-24): 2 worse.
         Assert.Equal(2, combatant.Character.Runtime.FrontArmorClass);
+    }
+
+    // EH-2 (user, 2026-12-24), DKK's fxengine.pas:543-548: starting to cough
+    // loses the spell being cast; CoK's 528-530 leaves it.
+    [Fact]
+    public void StartingToCoughLosesTheSpellBeingCast()
+    {
+        var (session, combatant) = Encounter();
+        session.Terrain.CreateStinkingCloud(new(9), 1, combatant.Position);
+        var spell = new SpellId(SpellKind.BlessCleric);
+        combatant.Character.Spells.SetMemorized(0, spell);
+        combatant.QueuedSpell = spell;
+
+        new CombatTerrainEffectService(new SequenceRandom(20, 3))
+            .Resolve(session, combatant, allowCloudEffect: true);
+
+        Assert.Null(combatant.QueuedSpell);
+        Assert.True(combatant.Character.Spells.Memorized[0]!.Pending);
+        Assert.Contains(
+            session.TakeEvents(),
+            recorded => recorded is CombatSpellLostEvent);
     }
 
     [Fact]

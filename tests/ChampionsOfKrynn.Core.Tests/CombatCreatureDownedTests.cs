@@ -253,6 +253,75 @@ public sealed class CombatCreatureDownedTests
             round.Events);
     }
 
+    // fxengine.pas:1105-1130: a creature felled by an explosion that is
+    // itself feebleminded joins the queue and explodes in the same pass.
+    [Fact]
+    public void AnExplosionSetsOffTheNextOne()
+    {
+        var first = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        first.Character.Status = CreatureStatus.Dead;
+        first.Character.InPlay = false;
+        first.Character.AddEffect(new(KnownEffectIds.Feebleminded, 0, 255, 0));
+        var second = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        second.Character.MaximumHitPoints = 1;
+        second.Character.CurrentHitPoints = 1;
+        second.Character.AddEffect(new(KnownEffectIds.Feebleminded, 0, 255, 0));
+        var session = CreateSession(first, second);
+        session.ResolveHitPointZeroEffects(first);
+
+        var round = EndFirstRound(session);
+
+        Assert.Equal(
+            [First, Second],
+            round.Events
+                .OfType<CombatCreatureMessageEvent>()
+                .Where(message => message.Text == "explodes.")
+                .Select(message => message.Creature));
+    }
+
+    // EH-12 (user, 2026-12-25): "immolates", then DKK's burst, then fire
+    // damage: a creature that resists fire takes half (elementMask 1).
+    [Theory]
+    [InlineData(false, 6)]
+    [InlineData(true, 3)]
+    public void ImmolateBurstsAndDealsFireDamageAtTheTurnStart(
+        bool resistsFire,
+        int damage)
+    {
+        var burning = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        burning.Character.AddEffect(new(KnownEffectIds.Immolate, 0, 255, 0));
+        var nearby = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        nearby.Character.MaximumHitPoints = 30;
+        nearby.Character.CurrentHitPoints = 30;
+        if (resistsFire)
+        {
+            nearby.Character.AddEffect(new(new(EffectKind.ResistFire), 0, 255, 0));
+        }
+        var session = new CombatSession([burning, nearby], new HighRandom());
+        session.Start();
+        session.BeginRound();
+        while (session.Current != burning)
+        {
+            Assert.True(session.AdvanceTurn());
+        }
+        session.TakeEvents();
+
+        session.PrepareTurn(burning);
+
+        Assert.Equal(30 - damage, nearby.Character.CurrentHitPoints);
+        Assert.Equal(
+            [
+                new CombatCreatureMessageEvent(First, "immolates", Pause: true),
+                new CombatFireBurstEvent(First),
+            ],
+            session.TakeEvents().Take(2));
+    }
+
+    private sealed class HighRandom : IRandom
+    {
+        public int Next(int minimumInclusive, int maximumInclusive) => maximumInclusive;
+    }
+
     // effhndlr.pas:1365-1371: KillCreature(Gone, 'explodes!') before the
     // neighbours' 3d6 through InflictNonWeaponDamage; a neighbour downed by
     // it goes down after.
@@ -286,6 +355,9 @@ public sealed class CombatCreatureDownedTests
                     CreatureStatus.Unconscious),
                 new CombatCreatureDownedEvent(Second),
                 new CombatMessageWindowClearedEvent(),
+                // Lines 1372-1376: the save against stunning follows for a
+                // neighbour that fell too.
+                new CombatCreatureMessageEvent(Second, "is stunned", Pause: true),
             ],
             round.Events);
         Assert.Equal(CreatureStatus.Gone, owner.Character.Status);

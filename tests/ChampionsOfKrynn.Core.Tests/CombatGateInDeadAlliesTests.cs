@@ -274,13 +274,9 @@ public sealed class CombatGateInDeadAlliesTests
         var removed = Removed(3, new(40, 20));
         var session = Session(new CombatArenaState(), target, creature, removed);
 
-        Assert.True(session.ApplyItemRemovalOuterLayer(
-            creature,
-            new EffectRemovalResult(
-                true,
-                new(KnownEffectIds.GateInDeadAllies, 0, 255, 1),
-                true,
-                true)));
+        creature.Character.AddEffect(new(KnownEffectIds.GateInDeadAllies, 0, 255, 1));
+        Assert.True(creature.Character.RemoveEffect(KnownEffectIds.GateInDeadAllies));
+        Assert.False(creature.Character.HasEffect(KnownEffectIds.GateInDeadAllies));
 
         Assert.Equal(gated, removed.IsInPlay);
         Assert.Equal(

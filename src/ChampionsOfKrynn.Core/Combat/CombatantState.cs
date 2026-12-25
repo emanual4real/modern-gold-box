@@ -1,14 +1,17 @@
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core;
 using Krynn.Core.Combat;
+using Krynn.Core.Combat.Effects;
+using ModernGoldBox.Core.Combat;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat.Effects;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
-public sealed class CombatantState : CombatCreature
+public sealed class CombatantState : CombatCreature, IKrynnEffectSubject
 {
     public CombatantState(
         Character character,
@@ -21,9 +24,6 @@ public sealed class CombatantState : CombatCreature
         base.Side = side;
         Position = position;
         IsPartyMember = isPartyMember;
-        RearArmorClass =
-            character.Runtime.RearArmorClass ??
-            character.Progression.BaseArmorClass;
         // PORT DEFECT: the source has no movement calculation when a
         // combat record is built; BeginRound (cbtacts.pas:238-255) sets it.
         Movement = CalculateMovementRate();
@@ -99,7 +99,127 @@ public sealed class CombatantState : CombatCreature
                 : adjusted;
         }
     }
-    public int RearArmorClass { get; set; }
+    /// <summary>60 less acCur[1].</summary>
+    public int RearArmorClass
+    {
+        get => Character.Runtime.RearArmorClass ?? Character.Progression.BaseArmorClass;
+        set => Character.Runtime.RearArmorClass = value;
+    }
+
+    /// <summary>hostile: the side is the character's own, so a charm that changes one changes the other.</summary>
+    public override CombatSide Side
+    {
+        get => base.Side;
+        set
+        {
+            base.Side = value;
+            Character.Runtime.Hostile = (sbyte)value;
+        }
+    }
+
+    public CreatureStatus Status
+    {
+        get => Character.Status;
+        set => Character.Status = value;
+    }
+
+    public byte HitPoints
+    {
+        get => Character.CurrentHitPoints;
+        set => Character.CurrentHitPoints = value;
+    }
+
+    // IKrynnEffectSubject: what the shared effect handlers read and change.
+    IReadOnlyList<Effect> IEffectSubject.Effects
+    {
+        get => ChampionsEffectNodes.Of(Character);
+        set => ChampionsEffectNodes.Set(Character, value);
+    }
+
+    byte IEffectSubject.SpellResistance => Character.Runtime.MagicResistance;
+
+    bool IEffectSubject.InPlay
+    {
+        get => Character.InPlay;
+        set => Character.InPlay = value;
+    }
+
+    byte IEffectSubject.MaximumHitPoints => Character.MaximumHitPoints;
+
+    bool IEffectSubject.OnlyGoesDown => (Character.Runtime.TargetFlags & 0x08) != 0;
+
+    bool IEffectSubject.IsAnimatedMember => Character.Identity.Npc == 0xB3;
+
+    Race IKrynnEffectSubject.Race => Character.Identity.Race;
+
+    int IKrynnEffectSubject.Alignment => Character.Identity.Alignment;
+
+    byte IKrynnEffectSubject.TypeFlags => Character.Identity.CharacterType;
+
+    byte IKrynnEffectSubject.ImmunityFlags => Character.Runtime.TargetFlags;
+
+    byte IKrynnEffectSubject.Npc
+    {
+        get => Character.Identity.Npc;
+        set => Character.Identity.SetNpc(value);
+    }
+
+    bool IKrynnEffectSubject.QuickFight
+    {
+        get => Character.Runtime.QuickFight != 0;
+        set => Character.Runtime.QuickFight = value ? (byte)1 : (byte)0;
+    }
+
+    ushort IKrynnEffectSubject.Age
+    {
+        get => Character.Identity.Age;
+        set => Character.Identity.Age = value;
+    }
+
+    int IKrynnEffectSubject.HighestLevel => Character.Progression.HighestLevel;
+
+    int IKrynnEffectSubject.ClassLevel(CharacterClass characterClass) => Character.Progression.ClassLevels[(int)characterClass];
+
+    byte IKrynnEffectSubject.Constitution => Character.Abilities[Ability.Constitution].Current;
+
+    // The stored one; the property of the same name adds the effects.
+    int IKrynnEffectSubject.FrontArmorClass
+    {
+        get => GetFrontArmorClass();
+        set => Character.Runtime.FrontArmorClass = value;
+    }
+
+    byte IKrynnEffectSubject.BaseThac0 => Character.Progression.BaseThac0;
+
+    byte IKrynnEffectSubject.AdjustedThac0
+    {
+        get => Character.Runtime.AdjustedThac0 ?? Character.Progression.BaseThac0;
+        set => Character.Runtime.AdjustedThac0 = value;
+    }
+
+    int IKrynnEffectSubject.StrengthToHitAdjustment => CharacterCombatAdjustments.StrengthToHit(Character);
+
+    int IKrynnEffectSubject.StrengthDamageAdjustment => CharacterCombatAdjustments.StrengthDamage(Character);
+
+    /// <summary>The effect engine of the session the creature fights in; null outside one.</summary>
+    internal Func<ChampionsEffectEngine>? EffectEngine { get; set; }
+
+    /// <summary>
+    /// fxengine.pas:687-697 RemoveEffectsHp0; a berserk member of the party that the computer played is the player's again.
+    /// </summary>
+    internal IReadOnlyList<EffectId> RemoveHitPointZeroEffects()
+    {
+        var removed = Character.RemoveHitPointZeroEffects(effect => CombatEffectLifecycleService.ApplyRemoval(this, effect));
+        if (Character.Identity.Npc == 0xB3 && Character.HasEffect(KnownEffectIds.Berserk))
+        {
+            Side = CombatSide.Player;
+        }
+
+        return removed;
+    }
+
+    /// <summary>charhlp.pas RecalcStats; nothing without an item catalog.</summary>
+    internal void RecalculateStats() => StatsRecalculation?.Invoke(Character);
 
     public bool IsInPlay => Character.InPlay;
     private static EffectModifierService EffectModifiers { get; } = new();
@@ -129,7 +249,7 @@ public sealed class CombatantState : CombatCreature
         {
             throw new ArgumentOutOfRangeException(nameof(side));
         }
-        base.Side = side;
+        Side = side;
     }
 
     public void EndRound()

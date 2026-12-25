@@ -120,6 +120,37 @@ Charmed snakes show "**is charmed**" and can no longer act. They do not join
 your side. The spell needs no line of sight, magic resistance does not stop it,
 and it also affects snakes fighting for you.
 
+## Slow Poison
+
+Cleric, level 2. Camp only.
+
+- target: one party member
+- duration: 63 hours
+- saving throw: none
+- casting time: 1 initiative step
+
+A poisoned character is back on their feet with at least 1 hit point, and
+loses 1 hit point every 10 minutes, but never the last one. Cure the poison
+before the time is up. If you don't, the character "**collapses from poison**":
+they fall unconscious and are still poisoned, so they can still be cured (a
+change made 2026-12-25 to follow *Death Knights of Krynn*; before, they died).
+
+## Stinking Cloud
+
+Mage, level 2. Combat only.
+
+- cast range: 3
+- target: an area of 4 squares
+- duration: 1 round per caster level
+- saving throw: decides which effect takes hold
+- casting time: 2 initiative steps
+
+A creature in the cloud that fails its save is helpless for 2 to 5 rounds. One
+that saves coughs for 2 to 5 rounds: it cannot cast spells or use items, and
+its armor class is 2 worse, front and rear. If it was casting a spell when it
+started to cough, that spell is lost. The last two rules were changed
+2026-12-25 to follow *Death Knights of Krynn*. Undead are not affected.
+
 ## Read Magic
 
 Mage, level 1. Camp only: a memorized Read Magic can't be cast in combat.

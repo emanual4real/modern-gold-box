@@ -1844,7 +1844,8 @@ public sealed class CombatEffectConditionServiceTests
         service.Dispatch(session, combatant, 15);
         service.Dispatch(session, combatant, 15);
 
-        Assert.Equal(7, combatant.Character.Runtime.FrontArmorClass);
+        // EH-3 (user, 2026-12-24): 2 worse front and rear each.
+        Assert.Equal(5, combatant.Character.Runtime.FrontArmorClass);
         Assert.Equal(7, combatant.Character.Runtime.RearArmorClass);
         Assert.Equal(7, combatant.RearArmorClass);
     }
@@ -1992,11 +1993,15 @@ public sealed class CombatEffectConditionServiceTests
     }
 
     [Theory]
-    [InlineData(0, 0xb3)]
-    [InlineData(0xb4, 0xb2)]
+    // effhndlr.pas:1717-1745: the side is the nearest creature's, xor 1.
+    [InlineData(0, 0xb3, CombatSide.Enemy, 0)]
+    [InlineData(0xb4, 0xb2, CombatSide.Enemy, 0)]
+    [InlineData(0, 0xb3, CombatSide.Player, 1)]
     public void ConditionFifteenRunsBerserkNpcAndTargetBranches(
         byte npc,
-        byte expectedNpc)
+        byte expectedNpc,
+        CombatSide nearestSide,
+        sbyte expectedHostile)
     {
         var combatant = Combatant(
             1,
@@ -2004,10 +2009,9 @@ public sealed class CombatEffectConditionServiceTests
             new(1, 1));
         var enemy = Combatant(
             2,
-            CombatSide.Enemy,
+            nearestSide,
             new(2, 1));
         combatant.Character.Identity.SetNpc(npc);
-        enemy.Character.Runtime.Hostile = 0;
         combatant.Character.AddEffect(new(
             KnownEffectIds.Berserk,
             0,
@@ -2034,7 +2038,7 @@ public sealed class CombatEffectConditionServiceTests
         Assert.Equal(
             enemy.Character.Identity.Id,
             combatant.TargetId);
-        Assert.Equal(1, combatant.Character.Runtime.Hostile);
+        Assert.Equal(expectedHostile, combatant.Character.Runtime.Hostile);
     }
 
     [Fact]

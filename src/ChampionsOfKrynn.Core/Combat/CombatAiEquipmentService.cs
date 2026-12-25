@@ -115,7 +115,6 @@ public sealed class CombatAiEquipmentService
         // (viewchar.pas:665-674); err 3 prints only for a player-controlled
         // creature in combat.
         var changed = false;
-        var removals = new List<EffectRemovalResult>();
         // combatai.pas:852-855: no swap only when the readied weapon is the
         // pick or is cursed; with nothing readied the swap always runs.
         var weaponNeedsSwap =
@@ -126,7 +125,7 @@ public sealed class CombatAiEquipmentService
         {
             if (currentWeapon is not null)
             {
-                Toggle(character, currentWeapon, removals);
+                Toggle(character, currentWeapon);
             }
             // combatai.pas:860.
             recalculation.Recalculate(character);
@@ -141,7 +140,7 @@ public sealed class CombatAiEquipmentService
             }
             if (selectedWeapon is not null)
             {
-                Toggle(character, selectedWeapon, removals);
+                Toggle(character, selectedWeapon);
             }
             changed = true;
         }
@@ -166,12 +165,12 @@ public sealed class CombatAiEquipmentService
                 // dereferences nil; C# cannot, so nothing is toggled.
                 if (selectedWeapon is not null)
                 {
-                    Toggle(character, selectedWeapon, removals);
+                    Toggle(character, selectedWeapon);
                 }
             }
             else
             {
-                Toggle(character, equippedShield, removals);
+                Toggle(character, equippedShield);
             }
             changed = true;
         }
@@ -180,13 +179,13 @@ public sealed class CombatAiEquipmentService
         {
             if (equippedShield is not null)
             {
-                Toggle(character, equippedShield, removals);
+                Toggle(character, equippedShield);
             }
             // combatai.pas:888.
             recalculation.Recalculate(character);
             if (bestShield is not null)
             {
-                Toggle(character, bestShield, removals);
+                Toggle(character, bestShield);
             }
             changed = true;
         }
@@ -196,23 +195,16 @@ public sealed class CombatAiEquipmentService
         return new(
             character.Runtime.Equipped[0],
             character.Runtime.Equipped[1],
-            changed,
-            removals);
+            changed);
     }
 
     /// <summary>viewchar.pas:613-675 ToggleReadyItem.</summary>
+    // In a fight the character's removal hook runs the item effect's handler (fxengine.pas:286-287).
     private void Toggle(
         Character character,
-        Item item,
-        List<EffectRemovalResult> removals)
+        Item item)
     {
-        var result = equipment.Toggle(character, item, storedState: true);
-        // The coordinator hands removals with HandlerIncomplete to
-        // CombatSession.ApplyItemRemovalOuterLayer (fxengine.pas:286-287).
-        if (result.EffectRemoval is { HandlerIncomplete: true } removal)
-        {
-            removals.Add(removal);
-        }
+        equipment.Toggle(character, item, storedState: true);
     }
 
     private int Hands(Item? item) =>

@@ -84,16 +84,15 @@ public sealed class NoncombatEffectAgingTests
         Assert.True(
             EffectHandlerDispatcher.NoncombatRemovalNeedsOuterLayer(EffectId.FromChampions(id)));
 
-    // effhndlr.pas:1026-1031 EffCoughing: RecalcStats, then acCur[1] above
-    // 52 drops by 2 (armor class below 8 rises by 2), and acCur[0] takes it.
+    // effhndlr.pas:1026 EffCoughing: RecalcStats. EH-3 (user, 2026-12-24):
+    // DKK's cough (effhndlr.pas:952-964, DKK) worsens the armor class only in
+    // a fight, so CoK's lines 1027-1031 are not run in camp.
     [Theory]
-    [InlineData(4, 6)]
-    [InlineData(7, 9)]
-    [InlineData(8, 10)]
-    [InlineData(10, 10)]
-    public void CoughingExpiryRecalculatesThenWorsensArmorClass(
-        int recalculated,
-        int expected)
+    [InlineData(4)]
+    [InlineData(8)]
+    [InlineData(10)]
+    public void CoughingExpiryOnlyRecalculatesOutsideAFight(
+        int recalculated)
     {
         var character = CreateCharacter();
         character.AddEffect(new(KnownEffectIds.Coughing, 1, 0, 1));
@@ -113,8 +112,8 @@ public sealed class NoncombatEffectAgingTests
         var expired = Assert.Single(advance.ExpiredEffects);
         Assert.False(expired.HandlerIncomplete);
         Assert.Equal(1, recalculations);
-        Assert.Equal(expected, character.Runtime.RearArmorClass);
-        Assert.Equal(expected, character.Runtime.FrontArmorClass);
+        Assert.Equal(recalculated, character.Runtime.RearArmorClass);
+        Assert.Equal(recalculated, character.Runtime.FrontArmorClass);
         Assert.Empty(advance.Messages);
     }
 
@@ -128,16 +127,16 @@ public sealed class NoncombatEffectAgingTests
         var advance = new CampSession(new Party([character])).AdvanceTime(1);
 
         Assert.True(Assert.Single(advance.ExpiredEffects).HandlerIncomplete);
-        Assert.Equal(7, character.Runtime.RearArmorClass);
-        Assert.Equal(7, character.Runtime.FrontArmorClass);
+        // EH-3: outside a fight the cough only recalculates.
+        Assert.Equal(5, character.Runtime.RearArmorClass);
     }
 
     // fxengine.pas:254 RemoveEffectsHp0 removes 30 (gdconsts.pas:311),
-    // whose handler recalculates and adjusts the armor class.
+    // whose handler recalculates (EH-3: no more than that outside a fight).
     [Fact]
-    public void PoisonDeathRunsTheCoughRemovalWithTheItemCatalog()
+    public void PoisonCollapseRunsTheCoughRemovalWithTheItemCatalog()
     {
-        var character = PoisonedToDie();
+        var character = PoisonedToCollapse();
         character.AddEffect(new(KnownEffectIds.Coughing, 0, 0, 1));
         var recalculations = 0;
         var session = new CampSession(new Party([character]))
@@ -153,7 +152,7 @@ public sealed class NoncombatEffectAgingTests
 
         Assert.False(Assert.Single(advance.ExpiredEffects).HandlerIncomplete);
         Assert.Equal(1, recalculations);
-        Assert.Equal(5, character.Runtime.RearArmorClass);
+        Assert.Equal(3, character.Runtime.RearArmorClass);
         Assert.False(character.HasEffect(KnownEffectIds.Coughing));
     }
 
@@ -162,9 +161,9 @@ public sealed class NoncombatEffectAgingTests
     // combat (cbtmap.pas:616). The effect 32 trigger that follows
     // (fxengine.pas:440) finds the creature Okay and does nothing.
     [Fact]
-    public void PoisonDeathWithReviveAsMadRevivesTheMember()
+    public void PoisonCollapseWithReviveAsMadRevivesTheMember()
     {
-        var character = PoisonedToDie();
+        var character = PoisonedToCollapse();
         character.Spells.SetMemorized(0, new SpellId(SpellKind.BlessCleric));
         character.AddEffect(new(KnownEffectIds.ReviveAsMad, 0, 255, 0));
 
@@ -175,20 +174,22 @@ public sealed class NoncombatEffectAgingTests
         Assert.Equal(20, character.CurrentHitPoints);
         Assert.Equal(
             [
-                new CreatureMessage(character.Identity.Id, "dies from poison", true),
+                new CreatureMessage(character.Identity.Id, "collapses from poison", true),
                 new CreatureMessage(character.Identity.Id, "goes mad!", true),
             ],
             advance.Messages);
         Assert.Equal(
             new[]
             {
+                // EH-11: the poison stays.
+                KnownEffectIds.Poisoned,
                 KnownEffectIds.Animated,
                 KnownEffectIds.Immolate,
                 KnownEffectIds.CombatBonus,
                 KnownEffectIds.EndTransformation,
             },
             character.Effects.Select(effect => effect.Id));
-        var end = character.Effects[3];
+        var end = character.Effects[4];
         Assert.Equal(6, end.Duration);
         Assert.Equal(1, end.OnRemove);
         Assert.All(character.Spells.Memorized, Assert.Null);
@@ -197,9 +198,9 @@ public sealed class NoncombatEffectAgingTests
 
     // effhndlr.pas:1037-1055 EffTransformOnDeath.
     [Fact]
-    public void PoisonDeathWhileAnimatedArisesInANewForm()
+    public void PoisonCollapseWhileAnimatedArisesInANewForm()
     {
-        var character = PoisonedToDie();
+        var character = PoisonedToCollapse();
         character.AddEffect(new(KnownEffectIds.Animated, 0, 255, 0));
         character.AddEffect(new(KnownEffectIds.Immolate, 0, 255, 0));
 
@@ -213,12 +214,14 @@ public sealed class NoncombatEffectAgingTests
         Assert.Equal(
             new[]
             {
+                // EH-11: the poison stays.
+                KnownEffectIds.Poisoned,
                 KnownEffectIds.CancelDamage,
                 KnownEffectIds.ExplodeOnRemoval,
                 KnownEffectIds.ZapNearbyEnemy,
             },
             character.Effects.Select(effect => effect.Id));
-        var explode = character.Effects[1];
+        var explode = character.Effects[2];
         Assert.Equal(3, explode.Duration);
         Assert.Equal(0, explode.OnRemove);
     }
@@ -226,9 +229,9 @@ public sealed class NoncombatEffectAgingTests
     // effhndlr.pas:1503-1515 EffQueueExplosion: out of play, exploded, and
     // effect 68 removed; the queue is emptied at combat start.
     [Fact]
-    public void PoisonDeathWhileFeeblemindedExplodes()
+    public void PoisonCollapseWhileFeeblemindedExplodes()
     {
-        var character = PoisonedToDie();
+        var character = PoisonedToCollapse();
         character.AddEffect(new(KnownEffectIds.Feebleminded, 0, 255, 0));
 
         var advance = new CampSession(new Party([character])).AdvanceTime(10);
@@ -241,9 +244,9 @@ public sealed class NoncombatEffectAgingTests
     // effhndlr.pas:1522-1577 EffCreateAcidPool: effect 80 for 1d6 minutes
     // with onRemove set, and 'dissolves into acid!'.
     [Fact]
-    public void PoisonDeathWithAcidPoolAddsEffectEightyAndSaysSo()
+    public void PoisonCollapseWithAcidPoolAddsEffectEightyAndSaysSo()
     {
-        var character = PoisonedToDie();
+        var character = PoisonedToCollapse();
         character.AddEffect(new(KnownEffectIds.CreateAcidPool, 0, 255, 0));
         var random = new RecordingRandom(4);
         var session = new CampSession(new Party([character]))
@@ -267,9 +270,9 @@ public sealed class NoncombatEffectAgingTests
     }
 
     [Fact]
-    public void PoisonDeathWithAcidPoolAndNoRandomIsIncomplete()
+    public void PoisonCollapseWithAcidPoolAndNoRandomIsIncomplete()
     {
-        var character = PoisonedToDie();
+        var character = PoisonedToCollapse();
         character.AddEffect(new(KnownEffectIds.CreateAcidPool, 0, 255, 0));
 
         var advance = new CampSession(new Party([character])).AdvanceTime(10);
@@ -281,9 +284,9 @@ public sealed class NoncombatEffectAgingTests
     // effhndlr.pas:1477: the d20 is the first operand, so it is drawn even
     // though no attacker stands next to the creature outside combat.
     [Fact]
-    public void PoisonDeathWithDisarmAttackerDrawsTheDieOnly()
+    public void PoisonCollapseWithDisarmAttackerDrawsTheDieOnly()
     {
-        var character = PoisonedToDie();
+        var character = PoisonedToCollapse();
         character.AddEffect(new(KnownEffectIds.DisarmAttacker, 0, 255, 0));
         var random = new RecordingRandom(1);
         var session = new CampSession(new Party([character]))
@@ -294,7 +297,7 @@ public sealed class NoncombatEffectAgingTests
         var advance = session.AdvanceTime(10);
 
         Assert.Equal([(1, 20)], random.Calls);
-        Assert.Equal(CreatureStatus.Dead, character.Status);
+        Assert.Equal(CreatureStatus.Unconscious, character.Status);
         Assert.False(Assert.Single(advance.ExpiredEffects).HandlerIncomplete);
     }
 
@@ -304,7 +307,7 @@ public sealed class NoncombatEffectAgingTests
     [Fact]
     public void NoncombatAcidPoolDrainsWithItsBottomLine()
     {
-        var character = PoisonedToDie();
+        var character = PoisonedToCollapse();
         character.AddEffect(new(KnownEffectIds.CreateAcidPool, 0, 255, 0));
         var session = new CampSession(new Party([character]))
         {
@@ -327,7 +330,7 @@ public sealed class NoncombatEffectAgingTests
     [Fact]
     public void CombatStartDropsTheNoncombatAcidPool()
     {
-        var character = PoisonedToDie();
+        var character = PoisonedToCollapse();
         character.AddEffect(new(KnownEffectIds.CreateAcidPool, 0, 255, 0));
         var session = new CampSession(new Party([character]))
         {
@@ -366,7 +369,7 @@ public sealed class NoncombatEffectAgingTests
     [Fact]
     public void NoDownedSoundForAnExplodedMember()
     {
-        var character = PoisonedToDie();
+        var character = PoisonedToCollapse();
         character.AddEffect(new(KnownEffectIds.Feebleminded, 0, 255, 0));
 
         var advance = new CampSession(new Party([character])).AdvanceTime(10);
@@ -379,7 +382,7 @@ public sealed class NoncombatEffectAgingTests
     [Fact]
     public void NoDownedSoundForARevivedMember()
     {
-        var character = PoisonedToDie();
+        var character = PoisonedToCollapse();
         character.AddEffect(new(KnownEffectIds.Animated, 0, 255, 0));
 
         var advance = new CampSession(new Party([character])).AdvanceTime(10);
@@ -390,9 +393,9 @@ public sealed class NoncombatEffectAgingTests
     }
 
     [Fact]
-    public void PoisonDeathPlaysTheDownedSoundAfterTheConditionThirteenMessages()
+    public void PoisonCollapsePlaysTheDownedSoundAfterTheConditionThirteenMessages()
     {
-        var character = PoisonedToDie();
+        var character = PoisonedToCollapse();
         character.AddEffect(new(KnownEffectIds.CreateAcidPool, 0, 255, 0));
         var session = new CampSession(new Party([character]))
         {
@@ -407,7 +410,7 @@ public sealed class NoncombatEffectAgingTests
         Assert.Equal("dissolves into acid!", advance.Messages[1].Text);
     }
 
-    private static Character PoisonedToDie()
+    private static Character PoisonedToCollapse()
     {
         var character = CreateCharacter();
         character.CurrentHitPoints = 5;

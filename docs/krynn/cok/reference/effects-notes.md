@@ -185,7 +185,7 @@ carrier's node. Outside combat it is `Party`, where any member counts.
 | 18 | `EffHalfElfResistance` | 900 | 9 | 30% to resist sleep and charm. **Implemented** 2026-12-19 |
 | 20 | `EffResistFire` | 908 | 6, 12 | Fire: half damage, +3 save (not on removal) |
 | 21 | `EffSilence` | 916 | 15 | Prints "is silenced" while item use is allowed; no casting or item use this round. Only the flags gate casting, not the effect itself. **Implemented** 2026-12-19 |
-| 22 | `EffSlowPoisonEnd` | 924 | – | A still-poisoned creature dies; held-back damage effect removed |
+| 22 | `EffSlowPoisonEnd` | 924 | – | A still-poisoned creature dies; held-back damage effect removed. The port follows DKK (EH-11, 2026-12-25): it collapses unconscious, still poisoned |
 | 23 | `EffSpiritualHammer` | 937 | 19 | Adds (and readies) a +1 hammer; removal takes it. SOURCE DEFECT: search can ready the wrong item |
 | 25 | `EffInvisible` | 985 | 1, 16 | Without Detect Invisibility: cannot be targeted, -4 attack roll |
 | 26 | `EffDwarfHitBonus` | 994 | 10 | Dwarf +1 attack roll against character type bit 7. **Implemented** 2026-12-19 |

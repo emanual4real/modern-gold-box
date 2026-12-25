@@ -292,3 +292,13 @@ Done 2026-12-25 (C5b):
 - CoK is not on the engine yet and plays as before.
 - EH-11 (DKK in both games) and EH-12 (Immolate: fire damage, small burst and sound in both, "immolates" in CoK only) decided 2026-12-25 and shared. DKK now shows the burst; CoK changes with C5c.
 - Not checked by eye. Next: C5c.
+
+Done 2026-12-25 (C5c, first part):
+- C5c is split in two: start of turn, end of round, zero hit points and removal (this part); then the attack, damage, saving throw and movement conditions (1 to 6, 9 to 12, 14, 16, 18 and 20). The spell dispatcher's own effect services go with C6.
+- `ChampionsEffectEngine` derives from the shared engine and registers CoK's own handlers. Conditions 7, 8, 13, 15, 17, 19, 21 and 24, effects that run out, `KillCreature`, and every effect removed in a fight go through it. `CombatConfusionEffectService` and `CombatSession.ApplyItemRemovalOuterLayer` are gone.
+- In CoK as decided: EH-2 and EH-3 (coughing), EH-11 (end of Slow Poison, also in camp) and EH-12 (Immolate). CoK's burst uses its own fire picture, icon slot 23; DKK's slot 24 is the skull in CoK.
+- Fixed in the shared engine, so in DKK too: an effect whose handler changed its own strength as it was removed stayed on the creature.
+- Also new for the CoK player, all as in CoK's source: "goes mad!", "Arises in a new form", "gates in", "is stunned", "goes berserk", the evil stench and "The acid drains away.." lines show; a berserk creature turns on the nearest creature of either side; resistances count against explosions, zaps and acid pools; one explosion can set off the next; regeneration no longer stands a creature up during a fight.
+- C#-required: Reflect Spell on an item taken off reflects nothing when no spell is being cast; the source acts on the spell cast last.
+- Left for C6: the Immolate spell path still deals damage of no element and shows no burst.
+- Not checked by eye.

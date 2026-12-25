@@ -3103,7 +3103,7 @@ public sealed class CampScreenSessionTests
     public void RestShowsEffectHandlerMessages()
     {
         // gametime.pas:535 ages Slow Poison out on the first step;
-        // effhndlr.pas:929 KillCreature prints 'dies from poison' with
+        // EH-11 (user, 2026-12-25): KillCreature prints 'collapses from poison' with
         // PrintCreatureMessage (charhlp.pas:973-994) and pauses.
         var (screen, _, cleric) = CreateRestScreen();
         cleric.CurrentHitPoints = 5;
@@ -3118,7 +3118,7 @@ public sealed class CampScreenSessionTests
         Assert.Equal(
             new CampRestMessage(
                 CampRestMessageKind.CreatureMessage,
-                "dies from poison",
+                "collapses from poison",
                 "Cleric",
                 false),
             screen.RestMessage);
@@ -3129,7 +3129,7 @@ public sealed class CampScreenSessionTests
         Assert.Equal(
             new CampRestMessage(
                 CampRestMessageKind.Sound,
-                "dies from poison",
+                "collapses from poison",
                 "Cleric",
                 false,
                 Sound: 5),

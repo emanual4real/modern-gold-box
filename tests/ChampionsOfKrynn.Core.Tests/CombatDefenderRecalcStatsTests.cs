@@ -34,23 +34,23 @@ public sealed class CombatDefenderRecalcStatsTests
     [Fact]
     public void CoughingDefenderIsRecalculatedBeforeEachCough()
     {
-        // effhndlr.pas:1026-1031 at condition 11: RecalcStats, then a
-        // stored acCur[1] above 52 drops by 2 (else becomes 50) and acCur[0]
-        // takes it. Armor class 4 recalculates to rear 6 (stored 54), so
-        // the cough leaves both at 8 (stored 52) on every attack.
+        // EH-3 (user, 2026-12-24), DKK effhndlr.pas:952-964: the cough
+        // worsens front and rear by 2 each, with no floor.
+        // Armor class 4 recalculates to front 4 and rear 6, so every attack
+        // leaves front 6 and rear 8.
         var (session, attacker, defender) = Encounter(baseArmorClass: 4);
         defender.Character.AddEffect(new(KnownEffectIds.Coughing, 0, 0, 0));
 
         Attack(session, attacker, defender);
 
-        Assert.Equal(8, defender.Character.Runtime.FrontArmorClass);
+        Assert.Equal(6, defender.Character.Runtime.FrontArmorClass);
         Assert.Equal(8, defender.RearArmorClass);
 
         attacker.AttacksLeft1 = 1;
         attacker.AttacksLeft2 = 0;
         Attack(session, attacker, defender);
 
-        Assert.Equal(8, defender.Character.Runtime.FrontArmorClass);
+        Assert.Equal(6, defender.Character.Runtime.FrontArmorClass);
         Assert.Equal(8, defender.RearArmorClass);
         Assert.False(defender.CanUseItem);
         Assert.False(defender.CanCast);

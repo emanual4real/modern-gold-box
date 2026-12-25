@@ -1,19 +1,23 @@
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat.Effects;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Core.Items;
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Combat;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
+/// <summary>
+/// fxengine.pas:371-473 TriggerEffectsWithCondition for a <see cref="CombatSession"/>. The turn, round, start and zero-hit-point
+/// conditions run on the shared effect engine (<see cref="ChampionsEffectEngine"/>); the conditions of an attack, a save and a spell are
+/// still the static methods here and the services beside them.
+/// </summary>
 public sealed class CombatEffectConditionService
 {
-    private readonly CombatAdjacencyEffectService adjacency;
-    private readonly CombatConditionFifteenTargetService conditionFifteen;
-    private readonly FrightenAllEnemiesEffectService frightenAllEnemies;
-    private readonly CombatHitPointZeroEffectService hitPointZero;
-    private readonly CombatConfusionEffectService confusion;
+    private const byte MonsterSpecials = 14;
+
     private readonly CombatAiSpecialEffectService aiSpecialEffects;
     private readonly IRandom random;
 
@@ -21,11 +25,6 @@ public sealed class CombatEffectConditionService
     {
         this.random = random ??
             throw new ArgumentNullException(nameof(random));
-        adjacency = new(this.random);
-        conditionFifteen = new(this.random);
-        frightenAllEnemies = new(this.random);
-        hitPointZero = new(this.random);
-        confusion = new(this.random);
         aiSpecialEffects = new(this.random);
     }
 
@@ -48,36 +47,50 @@ public sealed class CombatEffectConditionService
         var encountered = new List<EffectId>();
         var applied = new List<EffectId>();
         var unsupported = new List<EffectId>();
-        ItemId? disarmedItemId = null;
+        var engine = session.EffectsFor(random);
+        var previous = session.EffectState.CurrentCreature;
+        engine.DisarmedItem = null;
+        session.EffectState.CurrentCreature = condition switch
+        {
+            // The creature that struck this one down (effhndlr.pas:1476).
+            EffectCondition.HitPointsZero => attacker,
+            // The creature whose turn it is (combat.pas:204).
+            15 or 21 => combatant,
+            _ => previous,
+        };
 
         foreach (var effectId in GetEffectIds(condition))
         {
             // fxengine.pas:309-342 TriggerEffect: the first own node, or for
             // Silence (condition 15), protection 10' (11, 12) and Prayer
             // (10, 12) the first in-range carrier's node.
-            var effect = combatant.Character.FindTriggerNode(effectId);
-            if (effect is null)
+            if (combatant.Character.FindTriggerNode(effectId) is null)
             {
                 continue;
             }
 
             encountered.Add(effectId);
-            if (TryDispatch(
-                    session,
-                    combatant,
-                    condition,
-                    effect,
-                    attacker,
-                    aiContext,
-                    out var dispatchedItemId))
-            {
-                applied.Add(effectId);
-                disarmedItemId ??= dispatchedItemId;
-            }
-            else
+            if (condition == MonsterSpecials && aiContext is null)
             {
                 unsupported.Add(effectId);
+                continue;
             }
+
+            if (condition == MonsterSpecials)
+            {
+                _ = aiSpecialEffects.Apply(session, combatant, effectId, aiContext!);
+            }
+            else if (condition is 7 or 8 or 13 or 15 or 17 or 19 or 21 or 24)
+            {
+                engine.TriggerEffect(combatant, (byte)effectId.Kind);
+            }
+
+            applied.Add(effectId);
+        }
+
+        if (condition == EffectCondition.HitPointsZero)
+        {
+            session.EffectState.CurrentCreature = previous;
         }
 
         return new(
@@ -86,40 +99,20 @@ public sealed class CombatEffectConditionService
             encountered,
             applied,
             unsupported,
-            disarmedItemId);
+            engine.DisarmedItem);
     }
 
+    private static readonly IReadOnlyDictionary<byte, IReadOnlyList<EffectId>> EffectIds =
+        ChampionsEffectTables.Tables.Conditions.ToDictionary(
+            entry => entry.Key,
+            entry => (IReadOnlyList<EffectId>)[.. entry.Value.Select(id => new EffectId((EffectKind)id))]);
+
     public static IReadOnlyList<EffectId> GetEffectIds(
-        byte condition) =>
-        condition switch
-        {
-            0 => [],
-            1 => [new(EffectKind.Blinking), new(EffectKind.Invisible)],
-            2 => [new(EffectKind.ParalyzeNonElves), new(EffectKind.SlightPoisonAttack), new(EffectKind.StrongPoisonAttack), new(EffectKind.ParalyzingStrike), new(EffectKind.ParalyzingTouch), new(EffectKind.PoisonAttack), new(EffectKind.WeakPoisonAttack)],
-            3 => [new(EffectKind.ParalyzingTouch), new(EffectKind.PoisonAttack), new(EffectKind.WeakPoisonAttack), new(EffectKind.ParalyzingStrike), new(EffectKind.StrongPoisonAttack), new(EffectKind.SlightPoisonAttack)],
-            4 => [new(EffectKind.FixedDiceAttack), new(EffectKind.Enfeeble), new(EffectKind.DragonSlayerWeapon), new(EffectKind.RangerBonusDamage), new(EffectKind.DamageEqualsHitPoints), new(EffectKind.BonusDamageVsType), new(EffectKind.Disruption)],
-            5 => [new(EffectKind.CancelDamage), new(EffectKind.MirrorImage), new(EffectKind.ProtectionFromMissiles), new(EffectKind.HalfSlashingPiercing), new(EffectKind.NeedsMagicWeapon), new(EffectKind.HalfDamageFromWeaponClass), new(EffectKind.HolyWaterVulnerability), new(EffectKind.ShockAttacker)],
-            6 => [new(EffectKind.ReflectSpell), new(EffectKind.CancelDamage), new(EffectKind.RingOfFireResistance), new(EffectKind.ResistCold), new(EffectKind.ResistFire), new(EffectKind.Effect102), new(EffectKind.Shield), new(EffectKind.MirrorImage), new(EffectKind.ImmuneCold), new(EffectKind.ImmuneDragonBreath), new(EffectKind.MinorGlobe)],
-            7 => [new(EffectKind.Effect51), new(EffectKind.Held), new(EffectKind.Sleep), new(EffectKind.Helpless), new(EffectKind.Snakes), new(EffectKind.Befuddled)],
-            8 => [new(EffectKind.FrightenAllEnemies), new(EffectKind.MagicCloak), new(EffectKind.RenewInvisibility)],
-            9 => [new(EffectKind.ReflectSpell), new(EffectKind.PoisonResistance), new(EffectKind.ImmuneFear), new(EffectKind.CancelDamage), new(EffectKind.ElfResistance), new(EffectKind.ImmuneCharmSleep), new(EffectKind.ImmuneHold), new(EffectKind.ImmuneCold), new(EffectKind.ImmunePoisonHold), new(EffectKind.HalfElfResistance), new(EffectKind.MinorGlobe)],
-            10 => [new(EffectKind.FixedDiceAttack), new(EffectKind.EvilStenchPenalty), new(EffectKind.MinusOneAttack), new(EffectKind.CombatBonus), new(EffectKind.Bless), new(EffectKind.Curse), new(EffectKind.Blind), new(EffectKind.Cursed), new(EffectKind.Prayer), new(EffectKind.DwarfThac0), new(EffectKind.DragonSlayerWeapon)],
-            11 => [new(EffectKind.Blind), new(EffectKind.Shield), new(EffectKind.ProtectionFromEvil), new(EffectKind.ProtectionFromGood), new(EffectKind.ProtectionFromEvilRadius), new(EffectKind.ProtectionFromGoodRadius), new(EffectKind.StinkingCough)],
-            12 => SavingThrowConditionService.EffectIds,
-            13 => [new(EffectKind.Feebleminded), new(EffectKind.DisarmAttacker), new(EffectKind.ReviveAsMad), new(EffectKind.AnimateDeadTransformation), new(EffectKind.AcidPoolOnFall)],
-            14 => [new(EffectKind.Entangled), new(EffectKind.BreathBolt), new(EffectKind.RegenerateThree), new(EffectKind.ResistColdElectricity), new(EffectKind.StoredFireball), new(EffectKind.RandomDispelMagic), new(EffectKind.DispellingEvil), new(EffectKind.Effect90), new(EffectKind.Effect104)],
-            15 => [new(EffectKind.EvilStench), new(EffectKind.GateInDeadAllies), new(EffectKind.FrightenAdjacent), new(EffectKind.ZapAdjacentEnemy), new(EffectKind.BurstAroundSelf), new(EffectKind.Silence), new(EffectKind.StinkingCough), new(EffectKind.Charm), new(EffectKind.Berserk)],
-            16 => [new(EffectKind.Invisible), new(EffectKind.Blinking), new(EffectKind.DwarfArmorClassVsGiants), new(EffectKind.MagicCloak)],
-            17 => [new(EffectKind.Bless), new(EffectKind.Curse), new(EffectKind.Charm)],
-            18 => [KnownEffectIds.Hasted, KnownEffectIds.Slowed],
-            19 => [new(EffectKind.SpiritualHammer), new(EffectKind.RenewInvisibility), new(EffectKind.Charm)],
-            20 => [new(EffectKind.FireShieldHot), new(EffectKind.FireShieldCold)],
-            21 => [new(EffectKind.Confused)],
-            22 or 23 => [],
-            24 => [new(EffectKind.FrightenAllEnemies)],
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(condition)),
-        };
+        byte condition)
+    {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(condition, (byte)24);
+        return EffectIds.GetValueOrDefault(condition, []);
+    }
 
     /// <summary>
     /// Condition 17 (MORALE) for a combatant: as the character overload,
@@ -444,278 +437,5 @@ public sealed class CombatEffectConditionService
             defender,
             dragonSlayerReplacement,
             setAttackReplacement);
-    }
-
-    private bool TryDispatch(
-        CombatSession session,
-        CombatantState combatant,
-        byte condition,
-        ActiveEffect effect,
-        CombatantState? attacker,
-        CombatAiSpecialEffectContext? aiContext,
-        out ItemId? disarmedItemId)
-    {
-        disarmedItemId = null;
-        if (condition == 14 &&
-            effect.Id.ChampionsNumber is 6 or 85 or 84 or 83 or 78 or 74 or 4 or 90 or 104)
-        {
-            if (aiContext is null)
-            {
-                return false;
-            }
-
-            _ = aiSpecialEffects.Apply(
-                    session,
-                    combatant,
-                    effect.Id,
-                    aiContext);
-            return true;
-        }
-
-        if (condition == 6 &&
-            effect.Id.ChampionsNumber is
-                71 or 59 or 61 or 10 or 20 or 102 or
-                17 or 28 or 98 or 73 or 63)
-        {
-            return true;
-        }
-
-        if (condition == 9 &&
-            effect.Id.ChampionsNumber is
-                71 or 116 or 92 or 59 or 95 or 96 or
-                97 or 98 or 99 or 18 or 63)
-        {
-            return true;
-        }
-
-        if (condition == 17 &&
-            effect.Id.ChampionsNumber is 1 or 2 or 11)
-        {
-            return combatant.Character.CallEffectHandler(
-                effect.Id,
-                effect,
-                removed: false);
-        }
-
-        if (condition == 1 &&
-            (effect.Id == KnownEffectIds.Blinking ||
-             effect.Id == KnownEffectIds.Invisibility))
-        {
-            return true;
-        }
-
-        if (condition is 2 or 3 &&
-            effect.Id.ChampionsNumber is 88 or 87 or 86 or 81 or 69 or 64 or 65)
-        {
-            return true;
-        }
-
-        if (condition == 4 &&
-            effect.Id.ChampionsNumber is 7 or 29 or 75 or 105 or 114 or 115 or 117)
-        {
-            return true;
-        }
-
-        if (condition == 5 &&
-            effect.Id.ChampionsNumber is 59 or 28 or 41 or 100 or 103 or 93 or 101 or 112)
-        {
-            return true;
-        }
-
-        if (condition == 10 &&
-            effect.Id.ChampionsNumber is
-                7 or 118 or 119 or 57 or 1 or 2 or
-                33 or 36 or 49 or 26 or 75)
-        {
-            return true;
-        }
-
-        if (condition == 11 &&
-            (effect.Id == KnownEffectIds.Blind ||
-             effect.Id == KnownEffectIds.Shield ||
-             effect.Id.ChampionsNumber is 8 or 9 or 45 or 46 ||
-             effect.Id == KnownEffectIds.Coughing))
-        {
-            return true;
-        }
-
-        if (condition == 12 &&
-            SavingThrowConditionService.EffectIds.Contains(
-                effect.Id))
-        {
-            return true;
-        }
-
-        if (condition == 18 &&
-            (effect.Id == KnownEffectIds.Hasted ||
-             effect.Id == KnownEffectIds.Slowed))
-        {
-            return true;
-        }
-
-        if (condition == 20 &&
-            (effect.Id == KnownEffectIds.FireVulnerable ||
-             effect.Id == KnownEffectIds.ColdVulnerable))
-        {
-            return true;
-        }
-
-        if (condition == 21 &&
-            effect.Id == KnownEffectIds.Confusion)
-        {
-            confusion.Trigger(session, combatant);
-            return true;
-        }
-
-        if (condition == 16 &&
-            effect.Id.ChampionsNumber is 25 or 37 or 47 or 89)
-        {
-            return true;
-        }
-
-        if (condition == 13 &&
-            effect.Id.ChampionsNumber is 68 or 67 or 13 or 32 or 70)
-        {
-            disarmedItemId = hitPointZero.Apply(
-                session,
-                combatant,
-                effect.Id,
-                attacker);
-            return true;
-        }
-
-        if (condition is 8 or 24 &&
-            effect.Id == KnownEffectIds.FrightenAllEnemies)
-        {
-            frightenAllEnemies.Apply(session, combatant);
-            return true;
-        }
-
-        if (condition == 8 &&
-            effect.Id == KnownEffectIds.Displaced)
-        {
-            combatant.Character.ClearEffectStrengthBit(
-                KnownEffectIds.Displaced,
-                0x10);
-            return true;
-        }
-
-        if ((condition == 8 || condition == 19) &&
-            effect.Id == KnownEffectIds.RenewInvisibility)
-        {
-            combatant.Character.AddEffect(new(
-                KnownEffectIds.Invisibility,
-                1,
-                12,
-                0));
-            return true;
-        }
-
-        if (condition == 7 &&
-            effect.Id == KnownEffectIds.SticksToSnakes)
-        {
-            // fxengine.pas:406 TriggerEffect(cr, 3) at the turn start
-            // (combat.pas:200 CreatureAction): EffSticksToSnakes
-            // (effhndlr.pas:767-781) on the first effect 3, with its
-            // 'is fighting with snakes' message, then EndActions.
-            session.RunSticksToSnakesHandler(combatant);
-            return true;
-        }
-
-        if (condition == 7 &&
-            effect.Id.ChampionsNumber is 27 or 31 or 51 or 52 or 53)
-        {
-            CombatEffectLifecycleService.ApplyAddition(
-                combatant,
-                effect.Id);
-            return true;
-        }
-
-        if (condition == 15 &&
-            effect.Id is var id &&
-            (id == KnownEffectIds.Silence ||
-             id == KnownEffectIds.Coughing))
-        {
-            CombatEffectLifecycleService.ApplyAddition(
-                combatant,
-                effect.Id);
-            return true;
-        }
-
-        if (condition == 15 &&
-            effect.Id ==
-            KnownEffectIds.ZapNearbyEnemy)
-        {
-            adjacency.ApplyZapNearbyEnemy(
-                session,
-                combatant);
-            return true;
-        }
-
-        if (condition == 15 &&
-            effect.Id == KnownEffectIds.DragonFear)
-        {
-            new DragonFearEffectService(random)
-                .Apply(session, combatant);
-            return true;
-        }
-
-        if (condition == 15 &&
-            effect.Id == KnownEffectIds.GateInDeadAllies)
-        {
-            conditionFifteen.GateInDeadAllies(
-                session,
-                combatant);
-            return true;
-        }
-
-        if (condition == 15 &&
-            effect.Id == KnownEffectIds.EvilStench)
-        {
-            conditionFifteen.ApplyEvilStench(
-                session,
-                combatant);
-            return true;
-        }
-
-        if (condition == 15 &&
-            effect.Id == KnownEffectIds.Berserk)
-        {
-            BerserkEffectService.Apply(
-                session,
-                combatant);
-            return true;
-        }
-
-        if (condition == 15 &&
-            effect.Id == KnownEffectIds.Immolate)
-        {
-            adjacency.ApplyImmolate(
-                session,
-                combatant);
-            return true;
-        }
-
-        if ((condition == 15 || condition == 19) &&
-            effect.Id == KnownEffectIds.Charm)
-        {
-            // effhndlr.pas:835-856: the first call on a node also clears
-            // the target and moves the side (CountTeams).
-            return CombatEffectLifecycleService.RunCharmHandler(
-                combatant,
-                effect);
-        }
-
-        if (condition == 19 &&
-            effect.Id ==
-            KnownEffectIds.SpiritualHammer)
-        {
-            SpiritualHammerService.EnsureItem(
-                combatant.Character,
-                combatant.StatsRecalculation);
-            return true;
-        }
-
-        return false;
     }
 }

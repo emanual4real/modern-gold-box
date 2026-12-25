@@ -7,7 +7,7 @@ using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
-public sealed class CombatConfusionEffectServiceTests
+public sealed class CombatConfusionEffectTests
 {
     [Theory]
     [InlineData(2, true)]
@@ -41,8 +41,8 @@ public sealed class CombatConfusionEffectServiceTests
         combatant.Character.AddEffect(new(new(EffectKind.ProtectionFromEvil), 0, 1, 0));
         combatant.Character.AddEffect(new(KnownEffectIds.Confusion, 5, 1, 0));
 
-        new CombatConfusionEffectService(new SequenceRandom(90, 10))
-            .Trigger(session, combatant);
+        new CombatEffectConditionService(new SequenceRandom(90, 10))
+            .Dispatch(session, combatant, 21);
 
         Assert.Equal(
             cured,

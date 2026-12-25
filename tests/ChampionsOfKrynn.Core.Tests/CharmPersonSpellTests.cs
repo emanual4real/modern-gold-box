@@ -175,13 +175,6 @@ public sealed class CharmPersonSpellTests
             candidate => candidate.Id == KnownEffectIds.Charm);
 
         target.Character.RemoveEffectWithResult(KnownEffectIds.Charm, effect);
-        CombatEffectLifecycleService.ApplyExpired(
-            target,
-            new AgedEffect(
-                target.Character.Identity.Id,
-                KnownEffectIds.Charm,
-                effect.Strength,
-                effect.OnRemove));
 
         Assert.Equal(CombatSide.Enemy, target.Side);
         Assert.Equal(1, target.Character.Runtime.Hostile);

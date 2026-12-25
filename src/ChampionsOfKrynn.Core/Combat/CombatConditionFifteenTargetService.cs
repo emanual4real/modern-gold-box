@@ -2,6 +2,7 @@ using ModernGoldBox.Core.Characters;
 using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Core;
 
@@ -83,12 +84,29 @@ public sealed class CombatConditionFifteenTargetService
     /// </summary>
     /// <returns>The creatures ReviveDeadCreature restored, in order.</returns>
     /// <remarks>
-    /// Unimplemented: ReviveDeadCreature's view recentering, "gates in"
-    /// message and CountTeams (fxengine.pas:1093-1100).
+    /// Unimplemented: ReviveDeadCreature's view recentering
+    /// (fxengine.pas:1093-1098). The teams are counted when asked.
     /// </remarks>
     public IReadOnlyList<CharacterId> GateInDeadAllies(
         CombatSession session,
-        CombatantState creature)
+        CombatantState creature) =>
+        GateInDeadAllies(
+            session,
+            creature,
+            revived => session.RecordEvent(new CombatEffectMessageEvent(
+                revived.Character.Identity.Id,
+                GatesInText)),
+            () => creature.Character.RemoveEffect(
+                KnownEffectIds.GateInDeadAllies));
+
+    /// <summary>The line of ReviveDeadCreature (effhndlr.pas:1702).</summary>
+    internal const string GatesInText = "gates in";
+
+    internal static IReadOnlyList<CharacterId> GateInDeadAllies(
+        CombatSession session,
+        CombatantState creature,
+        Action<CombatantState> announce,
+        Action removeEffect)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(creature);
@@ -213,6 +231,7 @@ public sealed class CombatConditionFifteenTargetService
                     {
                         revived = true;
                         gated.Add(walk.Character.Identity.Id);
+                        announce(walk);
                     }
                     walkIndex++;
                     if (walkIndex >= list.Count ||
@@ -228,8 +247,7 @@ public sealed class CombatConditionFifteenTargetService
         }
         while (!done && !ReferenceEquals(target, creature));
 
-        creature.Character.RemoveEffect(
-            KnownEffectIds.GateInDeadAllies);
+        removeEffect();
         return gated;
     }
 

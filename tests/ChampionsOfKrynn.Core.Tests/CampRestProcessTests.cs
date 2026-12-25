@@ -260,7 +260,7 @@ public sealed class CampRestProcessTests
         bool interactive)
     {
         // gametime.pas:535 AdvanceTime(5, 1) ages Slow Poison out;
-        // effhndlr.pas:929 prints 'dies from poison' before
+        // EH-11 (user, 2026-12-25) prints 'collapses from poison' before
         // gametime.pas:536 checks the heal. The handlers print whether or
         // not the rest is interactive (Fix rests silently).
         var caster = CreateCharacter(1);
@@ -281,14 +281,14 @@ public sealed class CampRestProcessTests
             [
                 new CampRestEvent(
                     CampRestEventKind.CreatureMessage,
-                    Message: new(caster.Identity.Id, "dies from poison", true)),
+                    Message: new(caster.Identity.Id, "collapses from poison", true)),
                 // fxengine.pas:256-257, cbtmap.pas:529-531: CreatureDowned.
                 new CampRestEvent(
                     CampRestEventKind.CreatureMessage,
                     Message: CreatureMessage.SoundCommand(caster.Identity.Id, 5)),
             ],
             events);
-        Assert.Equal(CreatureStatus.Dead, caster.Status);
+        Assert.Equal(CreatureStatus.Unconscious, caster.Status);
     }
 
     [Fact]

@@ -117,6 +117,31 @@ public static class CombatDamageService
             spellInterrupted = queuedSpell;
         }
 
+        var applied = TakeHitPoints(defender, damage);
+        IReadOnlyList<EffectId> removed = [];
+        if (!defender.Character.InPlay && defender.Character.Status is not (CreatureStatus.Okay or CreatureStatus.Animated))
+        {
+            removed = defender.RemoveHitPointZeroEffects();
+        }
+
+        return new(
+            applied,
+            removed,
+            spellInterrupted,
+            breathDamageCancelled,
+            ringFireDamageCancelled)
+        {
+            ModifiedDamage = damage,
+        };
+    }
+
+    /// <summary>
+    /// charhlp.pas InflictDamage: the damage comes off the hit points. One brought to 0 is unconscious, dying with up to 9 more, and
+    /// dead beyond that (an animated one at 0 already); it leaves play and loses its place in the turn order.
+    /// </summary>
+    /// <returns>The hit points taken.</returns>
+    internal static int TakeHitPoints(CombatantState defender, int damage)
+    {
         var hitPoints = defender.Character.CurrentHitPoints;
         var applied = Math.Min(hitPoints, damage);
         var excess = damage - applied;
@@ -144,32 +169,11 @@ public static class CombatDamageService
             defender.Character.InPlay = false;
             defender.Character.CurrentHitPoints = 0;
             defender.Initiative = 0;
-            var removed =
-                defender.Character.RemoveHitPointZeroEffects(effect =>
-                    CombatEffectLifecycleService.ApplyRemoval(
-                        defender,
-                        effect));
-            return new(
-                applied,
-                removed,
-                spellInterrupted,
-                breathDamageCancelled,
-                ringFireDamageCancelled)
-            {
-                ModifiedDamage = damage,
-            };
+            return applied;
         }
 
         defender.Character.CurrentHitPoints =
             checked((byte)(hitPoints - applied));
-        return new(
-            applied,
-            [],
-            spellInterrupted,
-            breathDamageCancelled,
-            ringFireDamageCancelled)
-        {
-            ModifiedDamage = damage,
-        };
+        return applied;
     }
 }

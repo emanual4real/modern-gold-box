@@ -1182,7 +1182,7 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
-    public void EndRoundUnknownOnRemoveRemainsIncomplete()
+    public void EndRoundEffectWithoutAHandlerJustEnds()
     {
         var combatant = CreateCombatant(1, new(1, 1));
         combatant.Character.AddEffect(new(new((EffectKind)254), 1, 1, 1));
@@ -1195,15 +1195,16 @@ public sealed class CombatSessionTests
 
         var expired = Assert.Single(session.EndRound().ExpiredEffects);
 
-        Assert.False(expired.HandlerApplied);
-        Assert.True(expired.HandlerIncomplete);
+        Assert.False(expired.HandlerIncomplete);
+        Assert.Empty(combatant.Character.Effects);
     }
 
     [Fact]
     public void EndRoundRegenerationRenewAndRestoresOneHitPoint()
     {
         // effhndlr.pas:1395-1399 renews effect 62 for 60 minutes
-        // at Constitution 20+ and restores 1 HP.
+        // at Constitution 20+ and restores 1 HP; fxengine.pas:1055-1083
+        // stands nobody up while a fight goes on.
         var combatant = CreateCombatant(1, new(1, 1));
         combatant.Character.Abilities[Ability.Constitution] = new(20, 20);
         combatant.Character.MaximumHitPoints = 10;
@@ -1225,7 +1226,7 @@ public sealed class CombatSessionTests
         var result = session.EndRound();
 
         Assert.Equal(10, combatant.Character.CurrentHitPoints);
-        Assert.True(combatant.Character.InPlay);
+        Assert.False(combatant.Character.InPlay);
         Assert.True(combatant.Character.HasEffect(KnownEffectIds.Regeneration));
         Assert.Equal(
             KnownEffectIds.Regeneration,

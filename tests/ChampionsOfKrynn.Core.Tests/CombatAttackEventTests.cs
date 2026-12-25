@@ -219,17 +219,7 @@ public sealed class CombatAttackEventTests
         defender.Character.Identity.SetCharacterType(characterType);
         defender.Character.Runtime.LevelUndead = levelUndead;
         attacker.Target = defender;
-        var removal = new EffectRemovalResult(
-            true,
-            new(KnownEffectIds.Disruption, 0, 255, 1),
-            true,
-            true);
-
-        Assert.True(session.ApplyItemRemovalOuterLayer(attacker, removal));
-        Assert.False(session.ApplyItemRemovalOuterLayer(
-            attacker,
-            removal with { Effect = new(KnownEffectIds.Berserk, 0, 255, 1) }));
-
+        TakeOff(attacker, new(KnownEffectIds.Disruption, 0, 255, 1));
         Assert.Equal(expected, defender.Character.Status);
         Assert.Equal(inPlay, defender.IsInPlay);
     }
@@ -247,13 +237,7 @@ public sealed class CombatAttackEventTests
         var session = new CombatSession(
             [attacker, CreateCombatant(2, new(2, 1), CombatSide.Enemy, 50)],
             new FixedRandom(50, draws));
-        var removal = new EffectRemovalResult(
-            true,
-            new(EffectId.FromChampions(effectId), 0, 255, 1),
-            true,
-            true);
-
-        Assert.True(session.ApplyItemRemovalOuterLayer(attacker, removal));
+        TakeOff(attacker, new(EffectId.FromChampions(effectId), 0, 255, 1));
 
         Assert.Equal([(1, 100)], draws);
         Assert.Empty(session.TakeEvents());
@@ -273,13 +257,7 @@ public sealed class CombatAttackEventTests
     {
         var (session, attacker, _) = CreateEncounter(defenderHitPoints: 50);
         attacker.Character.CurrentHitPoints = hitPoints;
-        var removal = new EffectRemovalResult(
-            true,
-            new(KnownEffectIds.PoisonDamage, 0, 255, 1),
-            true,
-            true);
-
-        Assert.True(session.ApplyItemRemovalOuterLayer(attacker, removal));
+        TakeOff(attacker, new(KnownEffectIds.PoisonDamage, 0, 255, 1));
 
         Assert.Equal(
             new ActiveEffect(KnownEffectIds.PoisonDamage, 10, 255, 1),
@@ -303,13 +281,7 @@ public sealed class CombatAttackEventTests
         attacker.Character.InPlay = status == CreatureStatus.Okay;
         attacker.Character.CurrentHitPoints = status == CreatureStatus.Okay ? (byte)10 : (byte)0;
         attacker.Character.AddEffect(new(KnownEffectIds.ReviveAsMad, 0, 255, 0));
-        var removal = new EffectRemovalResult(
-            true,
-            new(KnownEffectIds.ReviveAsMad, 0, 255, 1),
-            true,
-            true);
-
-        Assert.True(session.ApplyItemRemovalOuterLayer(attacker, removal));
+        TakeOff(attacker, new(KnownEffectIds.ReviveAsMad, 0, 255, 1));
 
         Assert.Equal(CreatureStatus.Okay, attacker.Character.Status);
         Assert.Equal(revived, attacker.Character.HasEffect(KnownEffectIds.Animated));
@@ -335,13 +307,7 @@ public sealed class CombatAttackEventTests
         attacker.Initiative = 5;
         attacker.Movement = 3;
         attacker.Character.AddEffect(new(KnownEffectIds.SticksToSnakes, 5, 200, 0));
-        var removal = new EffectRemovalResult(
-            true,
-            new(KnownEffectIds.SticksToSnakes, 0, strength, 1),
-            true,
-            true);
-
-        Assert.True(session.ApplyItemRemovalOuterLayer(attacker, removal));
+        TakeOff(attacker, new(KnownEffectIds.SticksToSnakes, 0, strength, 1));
 
         Assert.Equal(0, attacker.Initiative);
         Assert.Equal(0, attacker.Movement);
@@ -367,13 +333,7 @@ public sealed class CombatAttackEventTests
         var mirrored = new CombatSession(
             [attacker, CreateCombatant(2, new(2, 1), CombatSide.Enemy, 50)],
             new FixedRandom(roll, sides));
-        var removal = new EffectRemovalResult(
-            true,
-            new(KnownEffectIds.MirrorImage, 0, 255, 1),
-            true,
-            true);
-
-        Assert.True(mirrored.ApplyItemRemovalOuterLayer(attacker, removal));
+        TakeOff(attacker, new(KnownEffectIds.MirrorImage, 0, 255, 1));
 
         Assert.Equal([(1, 16)], sides);
         Assert.Equal(
@@ -384,31 +344,23 @@ public sealed class CombatAttackEventTests
     }
 
     // effhndlr.pas:1579-1597: unreadying an item that grants Reflect Spell
-    // in combat spends RollDice(1, 10); a 1 prints 'reflects the spell'.
+    // in combat spends RollDice(1, 10); with no spell being
+    // cast there is nothing to reflect, so a 1 does nothing either: the
+    // source would act on whatever spell was cast last.
     [Theory]
-    [InlineData(1, true)]
-    [InlineData(2, false)]
-    public void ReflectSpellItemRemovalRollsTheReflectDie(int roll, bool reflected)
+    [InlineData(1)]
+    [InlineData(2)]
+    public void ReflectSpellItemRemovalRollsTheReflectDie(int roll)
     {
         var attacker = CreateCombatant(1, new(1, 1), CombatSide.Player, 10);
         var sides = new List<(int Min, int Max)>();
         var session = new CombatSession(
             [attacker, CreateCombatant(2, new(2, 1), CombatSide.Enemy, 50)],
             new FixedRandom(roll, sides));
-        var removal = new EffectRemovalResult(
-            true,
-            new(KnownEffectIds.ReflectSpell, 0, 255, 1),
-            true,
-            true);
-
-        Assert.True(session.ApplyItemRemovalOuterLayer(attacker, removal));
+        TakeOff(attacker, new(KnownEffectIds.ReflectSpell, 0, 255, 1));
 
         Assert.Equal([(1, 10)], sides);
-        Assert.Equal(
-            reflected
-                ? [new CombatCreatureMessageEvent(AttackerId, "reflects the spell")]
-                : Array.Empty<CombatEvent>(),
-            session.TakeEvents());
+        Assert.Empty(session.TakeEvents());
     }
 
     // effhndlr.pas:1747-1765, viewchar.pas:598-602: unreadying an item that
@@ -427,13 +379,7 @@ public sealed class CombatAttackEventTests
             new FixedRandom(roll, []));
         session.Start();
 
-        Assert.True(session.ApplyItemRemovalOuterLayer(
-            attacker,
-            new EffectRemovalResult(
-                true,
-                new(KnownEffectIds.EvilStench, 0, 255, 1),
-                true,
-                true)));
+        TakeOff(attacker, new(KnownEffectIds.EvilStench, 0, 255, 1));
 
         Assert.Equal(
             penalized,
@@ -455,13 +401,7 @@ public sealed class CombatAttackEventTests
             new FixedRandom(10, []));
         session.Start();
 
-        Assert.True(session.ApplyItemRemovalOuterLayer(
-            attacker,
-            new EffectRemovalResult(
-                true,
-                new(KnownEffectIds.FrightenAllEnemies, 0, 255, 1),
-                true,
-                true)));
+        TakeOff(attacker, new(KnownEffectIds.FrightenAllEnemies, 0, 255, 1));
 
         Assert.True(enemy.Character.HasEffect(KnownEffectIds.Fear));
         Assert.True(enemy.Panicked);
@@ -480,13 +420,7 @@ public sealed class CombatAttackEventTests
         session.Start();
         session.Terrain.CreateAcidPool(attacker.Character.Identity.Id, 7, new(6, 5));
 
-        Assert.True(session.ApplyItemRemovalOuterLayer(
-            attacker,
-            new EffectRemovalResult(
-                true,
-                new(KnownEffectIds.RemoveAcidPool, 0, 7, 1),
-                true,
-                true)));
+        TakeOff(attacker, new(KnownEffectIds.RemoveAcidPool, 0, 7, 1));
 
         Assert.False(session.DrainAcidPool(attacker.Character.Identity.Id, 7));
         Assert.Contains(
@@ -511,13 +445,7 @@ public sealed class CombatAttackEventTests
         session.Start();
         attacker.Target = enemy;
 
-        Assert.True(session.ApplyItemRemovalOuterLayer(
-            attacker,
-            new EffectRemovalResult(
-                true,
-                new(KnownEffectIds.ParalyzingStrike, 0, 255, 1),
-                true,
-                true)));
+        TakeOff(attacker, new(KnownEffectIds.ParalyzingStrike, 0, 255, 1));
 
         Assert.Equal(
             paralyzed,
@@ -535,13 +463,7 @@ public sealed class CombatAttackEventTests
         session.Start();
         attacker.Target = null;
 
-        Assert.True(session.ApplyItemRemovalOuterLayer(
-            attacker,
-            new EffectRemovalResult(
-                true,
-                new(KnownEffectIds.ParalyzingStrike, 0, 255, 1),
-                true,
-                true)));
+        TakeOff(attacker, new(KnownEffectIds.ParalyzingStrike, 0, 255, 1));
 
         Assert.False(enemy.Character.HasEffect(KnownEffectIds.Paralyzed));
     }
@@ -563,13 +485,7 @@ public sealed class CombatAttackEventTests
         session.Start();
         attacker.Target = enemy;
 
-        Assert.True(session.ApplyItemRemovalOuterLayer(
-            attacker,
-            new EffectRemovalResult(
-                true,
-                new(KnownEffectIds.StrongPoisonAttack, 0, 255, 1),
-                true,
-                true)));
+        TakeOff(attacker, new(KnownEffectIds.StrongPoisonAttack, 0, 255, 1));
 
         Assert.Equal(
             poisoned,
@@ -594,13 +510,7 @@ public sealed class CombatAttackEventTests
         session.Start();
         attacker.Target = enemy;
 
-        Assert.True(session.ApplyItemRemovalOuterLayer(
-            attacker,
-            new EffectRemovalResult(
-                true,
-                new(KnownEffectIds.SlightPoisonAttack, 0, 255, 1),
-                true,
-                true)));
+        TakeOff(attacker, new(KnownEffectIds.SlightPoisonAttack, 0, 255, 1));
 
         Assert.Equal(
             poisoned,
@@ -632,13 +542,7 @@ public sealed class CombatAttackEventTests
         session.Start();
         attacker.Target = enemy;
 
-        Assert.True(session.ApplyItemRemovalOuterLayer(
-            attacker,
-            new EffectRemovalResult(
-                true,
-                new(KnownEffectIds.GhoulParalysis, 0, 255, 1),
-                true,
-                true)));
+        TakeOff(attacker, new(KnownEffectIds.GhoulParalysis, 0, 255, 1));
 
         Assert.Equal(
             paralyzed,
@@ -655,19 +559,30 @@ public sealed class CombatAttackEventTests
             [attacker, CreateCombatant(2, new(6, 5), CombatSide.Enemy, 50)],
             new FixedRandom(10, []));
         session.Start();
+        session.BeginRound();
+        while (session.Current != attacker)
+        {
+            Assert.True(session.AdvanceTurn());
+        }
+        session.PrepareTurn(attacker);
+        session.TakeEvents();
 
-        Assert.True(session.ApplyItemRemovalOuterLayer(
-            attacker,
-            new EffectRemovalResult(
-                true,
-                new(KnownEffectIds.ZapAttacker, 0, 255, 1),
-                true,
-                true)));
+        TakeOff(attacker, new(KnownEffectIds.ZapAttacker, 0, 255, 1));
 
         Assert.Equal(10, attacker.Character.CurrentHitPoints);
         Assert.Contains(
             new CombatCreatureMessageEvent(AttackerId, "gets zapped", Pause: true),
             session.TakeEvents());
+    }
+
+    // viewchar.pas:598-602 with fxengine.pas:274-302: the item's effect goes, and its handler runs with removed True.
+    private static void TakeOff(CombatantState wielder, ActiveEffect granted)
+    {
+        wielder.Character.AddEffect(granted);
+        var removal = wielder.Character.RemoveEffectWithResult(granted.Id, granted);
+        Assert.True(removal.Removed);
+        Assert.True(removal.HandlerApplied);
+        Assert.False(removal.HandlerIncomplete);
     }
 
     private sealed class FixedRandom(int value, List<(int Min, int Max)> draws) : IRandom

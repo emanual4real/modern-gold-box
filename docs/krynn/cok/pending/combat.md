@@ -87,8 +87,7 @@ only for context.
 ### Removal callbacks
 
 - [x] Charm removal in combat moves `CombatantState.Side` to the restored
-      hostile byte (`CombatEffectLifecycleService.ApplyExpired` and
-      `ApplyRemoval`; effhndlr.pas:835-843). Team counts are live, so they
+      hostile byte (the shared effect engine; effhndlr.pas:835-843). Team counts are live, so they
       follow `Side`. PORT DEFECT: like the source, removal does not clear
       the combat target.
 - [x] Confused Berserk removal in combat moves `Side` the same way
@@ -126,10 +125,9 @@ only for context.
 - [ ] PORT DEFECT: Neutralize Poison removes only one of a target's two
       effect 15 nodes; the source removes both, the 22 handler's and line
       2018's (`DispatchNeutralizePoison`).
-- [ ] Unimplemented: timed expiry in combat of effect 15 (re-adds itself and
-      deals 1 damage) and of 22 (kills a still-poisoned creature) runs no
-      handler (`CombatEffectLifecycleService.ApplyExpired`; only the camp
-      does, `CampSession.cs:323-330`).
+- [x] Timed expiry in combat of effect 15 (re-adds itself and deals 1
+      damage) and of 22 (a still-poisoned creature collapses, EH-11) runs on
+      the shared effect engine (2026-12-25).
 - [x] End-actions removal handlers (effects 27, 31, 51, 52, 53, 106;
       effhndlr.pas:734-740, 1989-1995) end the combatant's actions on every
       combat removal path: HP-zero cleanup, timed expiry, post-combat
@@ -168,7 +166,7 @@ only for context.
       combat the turned write goes through a nil or stale `combatAddr`
       (SOURCE DEFECT, see End-actions above); the NPC half still runs.
 - [x] Item-unready removal handlers of every flagged effect run in combat
-      (`CombatSession.ApplyItemRemovalOuterLayer`). Camp and post-combat
+      (the shared effect engine). Camp and post-combat
       views do not run them; see [character-items](character-items.md).
 
 ### Effect modifiers
@@ -242,7 +240,7 @@ only for context.
       the miss line, the out-of-play defender's condition-5 effects still
       run (`cbtacts.pas:280`, e.g. Zap Attacker), and `ProcessAttackResult`
       is skipped (line 840). The removal-time kill on unreadying the mace
-      is a kept SOURCE DEFECT (`CombatSession.ApplyItemRemovalOuterLayer`).
+      is a kept SOURCE DEFECT (`ChampionsDamageEffects`).
 - [x] Effect 7 (`SetAttackDamage`): `EffSetAttackDamage`
       (`effhndlr.pas:784-806`) runs from the attacker's condition 10 (a d20
       above 1, before condition 16) and condition 4, on every attack path.

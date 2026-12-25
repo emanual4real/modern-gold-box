@@ -357,8 +357,10 @@ public sealed class CampSessionTests
     }
 
     [Fact]
-    public void SlowPoisonExpiryKillsPoisonedCharacterAndClearsPoisonEffects()
+    public void SlowPoisonExpiryMakesAPoisonedCharacterCollapseStillPoisoned()
     {
+        // EH-11 (user, 2026-12-25), DKK effhndlr.pas:864-872: it collapses
+        // unconscious and stays poisoned.
         var character = CreateCharacter();
         character.CurrentHitPoints = 5;
         character.AddEffect(new(KnownEffectIds.SlowPoison, 10, 1, 1));
@@ -368,33 +370,34 @@ public sealed class CampSessionTests
 
         var advance = session.AdvanceTime(10);
 
-        Assert.Equal(CreatureStatus.Dead, character.Status);
+        Assert.Equal(CreatureStatus.Unconscious, character.Status);
         Assert.Equal(0, character.CurrentHitPoints);
         Assert.False(character.InPlay);
-        Assert.Empty(character.Effects);
+        Assert.Equal(KnownEffectIds.Poisoned, Assert.Single(character.Effects).Id);
         var expired = Assert.Single(advance.ExpiredEffects);
         Assert.True(expired.HandlerApplied);
         Assert.False(expired.HandlerIncomplete);
     }
 
     [Theory]
-    [InlineData(CreatureStatus.Okay, CreatureStatus.Dead, 0, false)]
-    [InlineData(CreatureStatus.Animated, CreatureStatus.Dead, 0, false)]
-    [InlineData(CreatureStatus.Running, CreatureStatus.Dead, 0, false)]
-    [InlineData(CreatureStatus.Unconscious, CreatureStatus.Dead, 0, false)]
-    [InlineData(CreatureStatus.Dying, CreatureStatus.Dead, 0, false)]
+    [InlineData(CreatureStatus.Okay, CreatureStatus.Unconscious, 0, false)]
+    [InlineData(CreatureStatus.Animated, CreatureStatus.Unconscious, 0, false)]
+    [InlineData(CreatureStatus.Running, CreatureStatus.Unconscious, 0, false)]
+    [InlineData(CreatureStatus.Unconscious, CreatureStatus.Unconscious, 0, false)]
+    [InlineData(CreatureStatus.Dying, CreatureStatus.Unconscious, 0, false)]
     [InlineData(CreatureStatus.Dead, CreatureStatus.Dead, 5, true)]
     [InlineData(CreatureStatus.Stoned, CreatureStatus.Stoned, 5, true)]
     [InlineData(CreatureStatus.Gone, CreatureStatus.Gone, 5, true)]
-    [InlineData(CreatureStatus.Removed, CreatureStatus.Dead, 0, false)]
-    [InlineData(CreatureStatus.Exploded, CreatureStatus.Dead, 0, false)]
+    [InlineData(CreatureStatus.Removed, CreatureStatus.Unconscious, 0, false)]
+    [InlineData(CreatureStatus.Exploded, CreatureStatus.Unconscious, 0, false)]
     public void SlowPoisonExpiryUsesKillCreatureStatusGuard(
         CreatureStatus initialStatus,
         CreatureStatus expectedStatus,
         byte expectedHitPoints,
         bool expectedInPlay)
     {
-        // effhndlr.pas:924-934 removes poison even when KillCreature is a no-op;
+        // EH-11 (user, 2026-12-25), DKK effhndlr.pas:864-872: it collapses
+        // unconscious and stays poisoned.
         // fxengine.pas:245-256 skips dead, stoned, and gone statuses.
         var character = CreateCharacter();
         character.Status = initialStatus;
@@ -409,14 +412,14 @@ public sealed class CampSessionTests
         Assert.Equal(expectedStatus, character.Status);
         Assert.Equal(expectedHitPoints, character.CurrentHitPoints);
         Assert.Equal(expectedInPlay, character.InPlay);
-        Assert.Empty(character.Effects);
+        Assert.Equal(KnownEffectIds.Poisoned, Assert.Single(character.Effects).Id);
         var expired = Assert.Single(advance.ExpiredEffects);
         Assert.True(expired.HandlerApplied);
         Assert.False(expired.HandlerIncomplete);
     }
 
     [Fact]
-    public void SlowPoisonDeathRemovesFirstHitPointZeroEffects()
+    public void SlowPoisonCollapseRemovesFirstHitPointZeroEffects()
     {
         // fxengine.pas:250-256,687-695 and gdconsts.pas:310-311:
         // KillCreature removes the first matching node for each HP-zero effect.
@@ -432,17 +435,17 @@ public sealed class CampSessionTests
 
         var advance = new CampSession(new Party([character])).AdvanceTime(10);
 
-        Assert.Equal(CreatureStatus.Dead, character.Status);
-        Assert.Equal(new[] { KnownEffectIds.Helpless, new EffectId(EffectKind.DetectMagic) },
+        Assert.Equal(CreatureStatus.Unconscious, character.Status);
+        Assert.Equal(new[] { KnownEffectIds.Poisoned, KnownEffectIds.Helpless, new EffectId(EffectKind.DetectMagic) },
             character.Effects.Select(effect => effect.Id));
-        Assert.Equal(2, character.Effects[0].Strength);
+        Assert.Equal(2, character.Effects[1].Strength);
         var expired = Assert.Single(advance.ExpiredEffects);
         Assert.True(expired.HandlerApplied);
         Assert.False(expired.HandlerIncomplete);
     }
 
     [Fact]
-    public void SlowPoisonDeathRunsSideRemovalCallbacks()
+    public void SlowPoisonCollapseRunsSideRemovalCallbacks()
     {
         // fxengine.pas:250-256, 286-287 and gdconsts.pas:310-311.
         var character = CreateCharacter();
@@ -456,7 +459,7 @@ public sealed class CampSessionTests
 
         var result = new CampSession(new Party([character])).RestFor(5);
 
-        Assert.Equal(CreatureStatus.Dead, character.Status);
+        Assert.Equal(CreatureStatus.Unconscious, character.Status);
         Assert.Equal(2, character.Runtime.Hostile);
         Assert.Equal(0, character.Identity.Npc);
         Assert.Equal(0, character.Runtime.QuickFight);
@@ -599,7 +602,7 @@ public sealed class CampSessionTests
     [InlineData(111)]
     [InlineData(118)]
     [InlineData(119)]
-    public void SlowPoisonDeathCleansEachSourceHitPointZeroEffect(byte effectId)
+    public void SlowPoisonCollapseCleansEachSourceHitPointZeroEffect(byte effectId)
     {
         // gdconsts.pas:310-311 supplies all 16 IDs for fxengine.pas:687-692.
         var character = CreateCharacter();
@@ -625,12 +628,14 @@ public sealed class CampSessionTests
 
         var advance = new CampSession(new Party([character])).AdvanceTime(10);
 
-        Assert.Equal(KnownEffectIds.Helpless, Assert.Single(character.Effects).Id);
+        Assert.Equal(
+            new[] { KnownEffectIds.Poisoned, KnownEffectIds.Helpless },
+            character.Effects.Select(effect => effect.Id));
         Assert.False(Assert.Single(advance.ExpiredEffects).HandlerIncomplete);
     }
 
     [Fact]
-    public void SlowPoisonExpiryRemovesOnlyFirstMatchingPoisonNodes()
+    public void SlowPoisonExpiryRemovesOnlyTheFirstPoisonDamageNode()
     {
         // fxengine.pas:276-283 removes the first matching node when passed nil;
         // effhndlr.pas:928-934 locks the poison-damage removal handler.
@@ -644,9 +649,9 @@ public sealed class CampSessionTests
 
         new CampSession(new Party([character])).AdvanceTime(10);
 
-        Assert.Equal(CreatureStatus.Dead, character.Status);
-        Assert.Equal(new byte[] { 2, 4 }, character.Effects.Select(effect => effect.Strength));
-        Assert.Equal(new[] { KnownEffectIds.Poisoned, KnownEffectIds.PoisonDamage },
+        Assert.Equal(CreatureStatus.Unconscious, character.Status);
+        Assert.Equal(new byte[] { 1, 2, 4 }, character.Effects.Select(effect => effect.Strength));
+        Assert.Equal(new[] { KnownEffectIds.Poisoned, KnownEffectIds.Poisoned, KnownEffectIds.PoisonDamage },
             character.Effects.Select(effect => effect.Id));
     }
 

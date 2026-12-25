@@ -59,6 +59,8 @@ public sealed class MonoGameCombat
     private readonly Dictionary<CharacterId, (CombatPosition Position, byte TerrainId)> heldTerrain = [];
     private double animationRemaining;
     private CombatMovingIconPlan? currentFlight;
+    private CombatFireBurst? currentBurst;
+    private readonly IRandom burstRandom = new SystemRandom();
     private readonly CombatCreatureInfoPanel infoPanel = new();
     private object? livePanelKey;
     private (Keys Key, bool Alternate)? bufferedComputerTurnKey;
@@ -839,6 +841,7 @@ public sealed class MonoGameCombat
             spriteBatch,
             size,
             size);
+        DrawFireBurst(spriteBatch);
         DrawDownedAnimation(
             spriteBatch,
             size,
@@ -1599,6 +1602,33 @@ public sealed class MonoGameCombat
         }
     }
 
+    // EH-12: the pictures of an immolating creature's burst so far.
+    private void DrawFireBurst(SpriteBatch spriteBatch)
+    {
+        if (currentMessage?.FireBurst is null ||
+            currentBurst is not { } burst)
+        {
+            return;
+        }
+        foreach (var picture in burst.PicturesAt(messageElapsed))
+        {
+            if (ProjectileTexture(CombatFireBurst.IconSlot, picture.Half)
+                is not { } texture)
+            {
+                continue;
+            }
+            DrawClippedToView(
+                spriteBatch,
+                texture,
+                new Rectangle(
+                    (1 + picture.ThirdX) * MonoGameTextScreen.CharacterWidth,
+                    (1 + picture.ThirdY) * MonoGameTextScreen.CharacterHeight,
+                    3 * MonoGameTextScreen.CharacterWidth,
+                    3 * MonoGameTextScreen.CharacterHeight),
+                picture.Mirror);
+        }
+    }
+
     /// <summary>
     /// The flight's blit shown <see cref="messageElapsed"/> seconds in:
     /// each blit stays for its Delay.
@@ -2162,7 +2192,22 @@ public sealed class MonoGameCombat
         currentMessage = message;
         messageElapsed = 0;
         currentFlight = null;
+        currentBurst = null;
         var seconds = message.Seconds;
+        if (message.FireBurst is { } burstId &&
+            session?.Combatants.FirstOrDefault(
+                combatant =>
+                    combatant.Character.Identity.Id ==
+                    burstId) is { } burning)
+        {
+            // ScatterCombatIcon centres the view on the cell first.
+            viewport.ScrollTo(burning.Position, byte.MaxValue);
+            currentBurst = CombatFireBurst.Plan(
+                burning.Position,
+                viewport.OriginX,
+                viewport.OriginY,
+                burstRandom);
+        }
         if (message.Missile is { } missile)
         {
             if (!viewport.Initialized)

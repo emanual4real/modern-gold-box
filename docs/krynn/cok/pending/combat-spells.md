@@ -154,8 +154,8 @@ Delayed spells are aimed when they resolve since 2026-12-16; see the
 ## Confusion leftovers
 
 - [ ] Check whether the AI's aim avoids its own side (aiRadius 0).
-- [ ] Re-verify effect 35's per-round behavior: the EffConfusion row
-      (condition 21, `CombatConfusionEffectService`), still Partial.
+- [x] Effect 35's per-round behavior (condition 21) runs in the shared
+      handler since 2026-12-25, read again against `effhndlr.pas:1070-1105`.
 
 **Notes**
 

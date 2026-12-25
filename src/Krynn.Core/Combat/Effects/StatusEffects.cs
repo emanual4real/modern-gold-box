@@ -59,7 +59,7 @@ internal static class StatusEffects
         StopItemsAndCasting(engine, creature, engine.Texts.Silenced);
         if (creature.SpellCast > 0)
         {
-            engine.Messages.CreatureMessage(creature, engine.Texts.LostSpell, true);
+            engine.Messages.SpellLost(creature, engine.Texts.LostSpell);
             engine.Host.RemoveSpell(creature, creature.SpellCast);
             engine.Host.EndActions(creature);
         }
@@ -114,7 +114,7 @@ internal static class StatusEffects
         if ((node.Strength & 0x20) == 0)
         {
             var strength = unchecked((byte)(node.Strength + 0x20 + ((int)creature.Side * 0x40)));
-            RollEffects.SetStrength(creature, node, strength);
+            RollEffects.SetStrength(engine, creature, node, strength);
             creature.Side = (CombatSide)(strength / 0x80);
             LetComputerPlay(creature);
         }
@@ -269,7 +269,7 @@ internal static class StatusEffects
 
         if (call.Node is { } node && (node.Strength & 0x10) == 0)
         {
-            RollEffects.SetStrength(call.Creature, node, node.Strength + 0x10);
+            RollEffects.SetStrength(engine, call.Creature, node, node.Strength + 0x10);
             engine.Messages.CreatureMessage(call.Creature, engine.Texts.Ages, true);
             call.Creature.Age = unchecked((ushort)(call.Creature.Age + 1));
 

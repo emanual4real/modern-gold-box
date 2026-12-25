@@ -17,9 +17,10 @@ public sealed class TimedEffectMessageTests
     private const string Damage = "takes 1 point of damage from Magic";
 
     [Fact]
-    public void SlowPoisonEndingOnAPoisonedMemberSaysDiesFromPoison()
+    public void SlowPoisonEndingOnAPoisonedMemberSaysCollapsesFromPoison()
     {
-        // effhndlr.pas:929 KillCreature(..., 'dies from poison');
+        // EH-11 (user, 2026-12-25), DKK effhndlr.pas:864-872: KillCreature(...,
+        // Unconscious, 'collapses from poison'), still poisoned.
         // fxengine.pas:247 prints it before the status changes, so the
         // name is drawn as in play. fxengine.pas:256-257 then runs
         // CreatureDowned, which outside combat plays soundIds[1] (5) and
@@ -34,11 +35,12 @@ public sealed class TimedEffectMessageTests
 
         Assert.Equal(
             [
-                new CreatureMessage(character.Identity.Id, "dies from poison", true),
+                new CreatureMessage(character.Identity.Id, "collapses from poison", true),
                 CreatureMessage.SoundCommand(character.Identity.Id, 5),
             ],
             advance.Messages);
-        Assert.Equal(CreatureStatus.Dead, character.Status);
+        Assert.Equal(CreatureStatus.Unconscious, character.Status);
+        Assert.True(character.HasEffect(KnownEffectIds.Poisoned));
     }
 
     [Fact]
@@ -69,7 +71,7 @@ public sealed class TimedEffectMessageTests
         var advance = session.AdvanceTime(1, GameClockUnit.TenMinutes);
 
         Assert.Equal(
-            [new CreatureMessage(character.Identity.Id, "dies from poison", false)],
+            [new CreatureMessage(character.Identity.Id, "collapses from poison", false)],
             advance.Messages);
     }
 

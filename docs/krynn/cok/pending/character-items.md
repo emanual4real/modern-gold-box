@@ -38,7 +38,7 @@ These affect rules or what a player can do, not only how a screen looks:
       special effect in the shipped ITEM1-3.DAX is covered. Every removal
       handler runs in combat (effects 3, 13, 15, 18, 28, 71, 76, 79, 80, 81,
       82, 86, 87, 88, 95, 112 and 117 through
-      `CombatSession.ApplyItemRemovalOuterLayer`, when the combat AI or the
+      the shared effect engine, when the combat AI or the
       player's combat item menu unreadies the item); the 27 scratch-only
       ones (26, 29, 33, 37, 42, 57, 73, 45-47, 49, 50, 54, 59, 61, 63, 75,
       93, 94, 96-101, 103, 105) need no code. Effect 89's stale

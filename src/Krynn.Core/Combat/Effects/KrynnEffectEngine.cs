@@ -1,5 +1,7 @@
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
+using ModernGoldBox.Core.Magic;
 
 namespace Krynn.Core.Combat.Effects;
 
@@ -74,4 +76,46 @@ public abstract class KrynnEffectEngine<TCreature> : EffectEngine<TCreature>
             NullifyAttack(0);
         }
     }
+
+    /// <summary>
+    /// EffHndlr.ParalyzeTarget (CoK 691-698, DKK 633-642): in combat, the creature's target is held for the minutes unless it saves.
+    /// </summary>
+    public void ParalyzeTarget(TCreature creature, ushort minutes)
+    {
+        if (InCombat && TargetOf(creature) is { } target && !Host.RollSavingThrow(target, 0, 0))
+        {
+            Messages.NameAnimation(target, true, Texts.Paralyzed);
+            AddEffect(target, (byte)EffectKind.Held, minutes, 12, false);
+        }
+    }
+
+    /// <summary>
+    /// EffHndlr.PoisonTarget (CoK 1412-1428, DKK 1209-1225): in combat, the creature's target saves (type 0) or dies of the poison. A
+    /// target with effect 116 saves with its strength added (a negative modifier becomes 0 instead).
+    /// </summary>
+    // DECIDED (user, 2026-12-24, EH-5): DKK's rule in both games: immunity flag $08 stops it. CoK's source does not ask, and no CoK
+    // monster has the flag.
+    public void PoisonTarget(TCreature creature, sbyte saveModifier)
+    {
+        if (!InCombat || TargetOf(creature) is not { } target)
+        {
+            return;
+        }
+
+        if (Find(target, PoisonResistance) is { } bonus)
+        {
+            saveModifier = saveModifier < 0 ? (sbyte)0 : unchecked((sbyte)(saveModifier + bonus.Strength));
+        }
+
+        if (!Host.RollSavingThrow(target, 0, unchecked((byte)saveModifier)) && (target.ImmunityFlags & 0x08) == 0)
+        {
+            Messages.CreatureMessage(target, Texts.Poisoned, false);
+            Messages.Pause();
+            AddEffect(target, (byte)EffectKind.Poisoned, 0, 255, false);
+            KillCreature(target, CreatureStatus.Dead);
+        }
+    }
+
+    /// <summary>The effect that helps against poison: 116 in DKK; CoK's own has a number of its own.</summary>
+    protected virtual byte PoisonResistance => (byte)EffectKind.Effect116;
 }

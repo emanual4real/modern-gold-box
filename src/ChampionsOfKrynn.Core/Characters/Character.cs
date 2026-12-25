@@ -81,6 +81,13 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
     /// while it runs. Null means no other creature is searched.
     /// </summary>
     public IEffectAuraScope? AuraScope { get; set; }
+
+    /// <summary>
+    /// Runs the handler of an effect that is being taken away while the character still has it (fxengine.pas:285-286). A combat
+    /// session sets it to its effect engine; without one <see cref="EffectHandlerDispatcher"/> runs the part that needs no fight.
+    /// </summary>
+    /// <returns>The node to take out, which a handler may have replaced with a changed copy.</returns>
+    internal Func<ActiveEffect, ActiveEffect>? CombatRemovalHandler { get; set; }
     public byte CurrentHitPoints { get; set; }
     public byte MaximumHitPoints { get; set; }
     public IReadOnlyList<Item> Inventory => inventory;
@@ -185,6 +192,16 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
         AddEffect(effect);
         return CallEffectHandler(effect.Id, effect, false);
     }
+
+    /// <summary>Puts a new list in the place of the effects; it holds each node once.</summary>
+    internal void ReplaceEffects(IReadOnlyList<ActiveEffect> replacement)
+    {
+        effects.Clear();
+        effects.AddRange(replacement);
+    }
+
+    private int IndexOfNode(ActiveEffect node) =>
+        effects.FindIndex(effect => ReferenceEquals(effect, node));
 
     public void ReplaceEffectNode(
         ActiveEffect original,
@@ -349,11 +366,24 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
                 var previous = effects[index == 0 ? 0 : index - 1];
                 var savedNext = index + 1 < effects.Count ? effects[index + 1] : null;
                 var aged = new AgedEffect(Identity.Id, effect.Id, effect.Strength, effect.OnRemove);
-                var result = onExpire(aged);
-                index = effects.FindIndex(candidate => ReferenceEquals(candidate, effect));
-                if (index < 0)
+                AgedEffect result;
+                if (effect.OnRemove != 0 && CombatRemovalHandler is { } runHandler)
+                {
+                    effect = runHandler(effect);
+                    result = aged with { HandlerApplied = true };
+                }
+                else
+                {
+                    result = onExpire(aged);
+                }
+
+                index = IndexOfNode(effect);
+                // SOURCE DEFECT (C# requirement): a handler in combat may take away its own node (effhndlr.pas:872), which
+                // RemoveEffect then unlinks and frees again. It is simply gone here.
+                if (index >= 0)
+                    effects.RemoveAt(index);
+                else if (CombatRemovalHandler is null)
                     throw new InvalidOperationException("An effect handler removed the effect currently being aged.");
-                effects.RemoveAt(index);
                 RecalculateAfterRemoval(effect.Id);
                 expired.Add(result);
                 // TimeOutEffects revisits the head when the second node expires.
@@ -401,21 +431,35 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
         EffectId id,
         ActiveEffect? node)
     {
+        // A node the caller copied stands for the first equal one.
         var selected = node is null
             ? effects.FirstOrDefault(effect => effect.Id == id)
-            : effects.Contains(node) && node.Id == id ? node : null;
+            : node.Id != id ? null
+            : IndexOfNode(node) >= 0 ? node
+            : effects.FirstOrDefault(effect => effect == node);
         if (selected is null)
         {
             return new(false, null, false, false);
         }
 
         var handlerApplied = false;
-        if (selected.OnRemove != 0)
+        var current = selected;
+        var inCombat = CombatRemovalHandler is not null && EffectHandlerOverride is null;
+        if (selected.OnRemove != 0 && inCombat)
+        {
+            current = CombatRemovalHandler!(selected);
+            handlerApplied = true;
+        }
+        else if (selected.OnRemove != 0)
         {
             handlerApplied = CallEffectHandler(id, selected, true);
         }
 
-        effects.Remove(selected);
+        if (IndexOfNode(current) is >= 0 and var index)
+        {
+            effects.RemoveAt(index);
+        }
+
         RecalculateAfterRemoval(id);
 
         return new(
@@ -423,6 +467,7 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
             selected,
             handlerApplied,
             selected.OnRemove != 0 &&
+            !inCombat &&
             (!handlerApplied ||
              EffectHandlerDispatcher.RemovalNeedsOuterLayer(id)));
     }
@@ -496,7 +541,7 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
             var effect = effects.FirstOrDefault(candidate => candidate.Id == effectId);
             if (effect is not null)
             {
-                if (effect.OnRemove != 0)
+                if (effect.OnRemove != 0 && CombatRemovalHandler is null)
                 {
                     onRemoving?.Invoke(effect);
                 }

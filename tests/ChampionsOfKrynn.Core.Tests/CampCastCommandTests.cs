@@ -654,11 +654,11 @@ public sealed class CampCastCommandTests
     }
 
     [Fact]
-    public void DispelMagicRemovingCoughingRunsItsArmorClassChange()
+    public void DispelMagicRemovingCoughingLeavesTheArmorClassInCamp()
     {
-        // magic.pas:1650 RemoveEffect runs EffCoughing (effhndlr.pas:
-        // 1026-1031): RecalcStats, then an armor class below 8 rises by 2.
-        // Without an item catalog the stored armor class is used.
+        // magic.pas:1650 RemoveEffect runs EffCoughing, which outside a
+        // fight only recalculates (EH-3, user 2026-12-24). Without an item
+        // catalog the stored armor class stays.
         var caster = CreateCaster(1, CharacterClass.Cleric);
         var target = CreateCaster(2, CharacterClass.Fighter);
         target.Runtime.RearArmorClass = 5;
@@ -671,8 +671,7 @@ public sealed class CampCastCommandTests
         Assert.True(result.Succeeded, result.FailureReason);
         Assert.Equal(1, result.EffectsRemoved);
         Assert.False(target.HasEffect(KnownEffectIds.Coughing));
-        Assert.Equal(7, target.Runtime.RearArmorClass);
-        Assert.Equal(7, target.Runtime.FrontArmorClass);
+        Assert.Equal(5, target.Runtime.RearArmorClass);
     }
 
     [Theory]

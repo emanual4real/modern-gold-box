@@ -925,8 +925,8 @@ public sealed class CombatSpellEffectDispatcherTests
         // only adds the node. EffCoughing (effhndlr.pas:1021-1032) runs at
         // the turn start through condition 15 (fxengine.pas:450): it
         // prints 'is coughing' while item use is allowed, clears cast/item
-        // use, and acCur[1] 55 (armor class 5) is above 52, so it drops by
-        // 2 to 53 (armor class 7) and acCur[0] takes it.
+        // use, and front and rear armor class worsen by 2 each (EH-3, user
+        // 2026-12-24: DKK's cough).
         var profile = new CombatSpellProfile(
             new(SpellKind.Invisibility),
             0,
@@ -958,7 +958,7 @@ public sealed class CombatSpellEffectDispatcherTests
 
         Assert.False(target.CanCast);
         Assert.False(target.CanUseItem);
-        Assert.Equal(7, target.FrontArmorClass);
+        Assert.Equal(5, target.FrontArmorClass);
         Assert.Equal(7, target.GetRearArmorClass());
         Assert.Contains(
             session.TakeEvents(),

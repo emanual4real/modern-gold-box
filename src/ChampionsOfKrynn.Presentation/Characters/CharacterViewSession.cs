@@ -30,7 +30,6 @@ public sealed class CharacterViewSession
     // Receives a removal whose handler the core could not finish, so the
     // combat host can run its combat part (viewchar.pas:598-602,
     // fxengine.pas:286-287).
-    private readonly Action<EffectRemovalResult>? itemEffectRemoved;
     private readonly IRandom? random;
     private readonly bool itemUseAllowed;
     private readonly bool antiMagic;
@@ -53,11 +52,9 @@ public sealed class CharacterViewSession
         bool itemUseAllowed = false,
         bool itemMenuOnly = false,
         bool antiMagic = false,
-        Action<EffectRemovalResult>? itemEffectRemoved = null,
         Action<CoinType, long>? moneyDropped = null,
         IRandom? random = null)
     {
-        this.itemEffectRemoved = itemEffectRemoved;
         this.random = random;
         // money.pas:387-393 DropMoney: in the LOOT and SHOP_TEMPLE
         // interface states the dropped coins go into treasureMoney, the
@@ -890,17 +887,8 @@ public sealed class CharacterViewSession
                 return;
             }
             // The handler runs inside ToggleItemEffect, before the
-            // RecalcStats that ends UseItemMenu (viewchar.pas:565). Outside
-            // combat the combat-only layers have nothing to act on, so the
-            // noncombat test decides (EffectRemovalResult
-            // .NoncombatHandlerIncomplete).
-            if (result.EffectRemoval is { } removal &&
-                (inCombat
-                    ? removal.HandlerIncomplete
-                    : removal.NoncombatHandlerIncomplete))
-            {
-                itemEffectRemoved?.Invoke(removal);
-            }
+            // RecalcStats that ends UseItemMenu (viewchar.pas:565). In a
+            // fight the session's effect engine has run it already.
             var removalMessages = !inCombat &&
                 result.EffectRemoval is { } removed &&
                 removed.NoncombatHandlerIncomplete &&

@@ -14,7 +14,7 @@ public delegate void EffectHandler<TCreature>(EffectEngine<TCreature> engine, Ef
 /// <see cref="EffectTables"/>; what each does is a handler, registered by id. Line numbers below are DKK's unless they say CoK.
 /// </summary>
 /// <remarks>Decided (docs/krynn/dkk/compare/effhndlr.md): EH-6, a creature that only goes down is never "dying" or "killed".</remarks>
-// Unimplemented: ClearMessageWindow after a message (the screen's), and DisplayParty outside combat (the host redraws the party).
+// Unimplemented: DisplayParty outside combat (the host redraws the party).
 public abstract class EffectEngine<TCreature>
     where TCreature : CombatCreature, IEffectSubject
 {
@@ -22,6 +22,8 @@ public abstract class EffectEngine<TCreature>
     private const byte Invisible = (byte)EffectKind.Invisible;
 
     private readonly Dictionary<byte, EffectHandler<TCreature>> handlers = [];
+    // The nodes whose removal handler is running, each with the node that stands in the list for it now.
+    private readonly Dictionary<Effect, Effect> ending = new(ReferenceEqualityComparer.Instance);
     private readonly EffectTables tables;
     private readonly DiceRoller dice;
 
@@ -82,6 +84,9 @@ public abstract class EffectEngine<TCreature>
 
     /// <summary>GDVars.effectServices.handlers[effectId] := handler.</summary>
     public void Register(byte effectId, EffectHandler<TCreature> handler) => handlers[effectId] = handler;
+
+    /// <summary>The handler registered for an effect, for a game that adds to a shared one.</summary>
+    protected EffectHandler<TCreature>? HandlerOf(byte effectId) => handlers.GetValueOrDefault(effectId);
 
     /// <summary>CharHlp.HasEffect: the creature's first node of the effect.</summary>
     public static Effect? Find(TCreature creature, byte effectId) =>
@@ -237,6 +242,22 @@ public abstract class EffectEngine<TCreature>
     public static void ReplaceNode(TCreature creature, Effect node, Effect replacement) =>
         creature.Effects = [.. creature.Effects.Select(effect => ReferenceEquals(effect, node) ? replacement : effect)];
 
+    /// <summary>
+    /// <see cref="ReplaceNode"/> for a handler: when the node is being removed, the changed copy is what the removal takes out.
+    /// </summary>
+    public void ChangeNode(TCreature creature, Effect node, Effect replacement)
+    {
+        ReplaceNode(creature, node, replacement);
+        foreach (var (removed, current) in ending)
+        {
+            if (ReferenceEquals(current, node))
+            {
+                ending[removed] = replacement;
+                break;
+            }
+        }
+    }
+
     /// <summary>fxengine.pas:AddEffect: a new node at the end of the creature's list.</summary>
     public static void AddEffect(TCreature creature, byte effectId, ushort minutes, byte strength, bool onRemove) =>
         creature.Effects = [.. creature.Effects, new Effect(effectId, minutes, strength, (byte)(onRemove ? 1 : 0))];
@@ -253,11 +274,7 @@ public abstract class EffectEngine<TCreature>
             return;
         }
 
-        if (node.OnRemove != 0)
-        {
-            CallHandler(effectId, creature, node, true);
-        }
-
+        node = RunRemovalHandler(creature, node);
         var effects = creature.Effects.ToList();
         var index = effects.FindIndex(effect => ReferenceEquals(effect, node));
         if (index >= 0)
@@ -270,6 +287,32 @@ public abstract class EffectEngine<TCreature>
         if (tables.AbilityAfterRemoval.TryGetValue(effectId, out var ability))
         {
             RecalcAbility(creature, ability);
+        }
+    }
+
+    /// <summary>
+    /// The first half of RemoveEffect: a node that asks for it has its handler run, while the creature still has the node.
+    /// </summary>
+    // SOURCE DEFECT (C# requirement): some handlers end by removing their own effect (CoK effhndlr.pas:777, 872, 1721). The node being
+    // removed is still in the list, so in both sources (CoK fxengine.pas:285-286) its handler is called again, without end when nothing
+    // it tests has changed. A node whose handler is running is not given to it again.
+    /// <returns>The node to take out: the one given, or the copy the handler put in its place.</returns>
+    public Effect RunRemovalHandler(TCreature creature, Effect node)
+    {
+        if (node.OnRemove == 0 || ending.Any(entry => ReferenceEquals(entry.Key, node) || ReferenceEquals(entry.Value, node)))
+        {
+            return node;
+        }
+
+        ending.Add(node, node);
+        try
+        {
+            CallHandler(node.Id, creature, node, true);
+            return ending[node];
+        }
+        finally
+        {
+            ending.Remove(node);
         }
     }
 
@@ -368,14 +411,18 @@ public abstract class EffectEngine<TCreature>
             return;
         }
 
-        Messages.NameAnimation(creature, false, tables.Texts.DamageMessage(State.CurrentDamage, State.ElementMask));
+        Messages.DamageTaken(
+            creature,
+            State.CurrentDamage,
+            State.ElementMask,
+            tables.Texts.DamageMessage(State.CurrentDamage, State.ElementMask));
         Host.InflictDamage(creature, State.CurrentDamage);
         if (InCombat)
         {
             creature.CanCast = false;
             if (creature.SpellCast > 0)
             {
-                Messages.CreatureMessage(creature, tables.Texts.LostSpell, true);
+                Messages.SpellLost(creature, tables.Texts.LostSpell);
                 Host.RemoveSpell(creature, creature.SpellCast);
                 Host.EndActions(creature);
             }
@@ -383,13 +430,15 @@ public abstract class EffectEngine<TCreature>
 
         if (creature.InPlay)
         {
+            Messages.ClearWindow();
             return;
         }
 
-        Messages.CreatureMessage(creature, DownMessage(creature), false);
+        Messages.GoesDown(creature, DownMessage(creature));
         if (!InCombat)
         {
             Messages.Pause();
+            Messages.ClearWindow();
             return;
         }
 
@@ -403,6 +452,8 @@ public abstract class EffectEngine<TCreature>
         {
             Messages.Pause();
         }
+
+        Messages.ClearWindow();
     }
 
     // CoK 1014-1018, DKK 1041-1050.
@@ -493,5 +544,6 @@ public abstract class EffectEngine<TCreature>
         }
 
         Messages.Pause();
+        Messages.ClearWindow();
     }
 }

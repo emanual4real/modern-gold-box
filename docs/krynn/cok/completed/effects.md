@@ -29,12 +29,11 @@ handlers appeared unimplemented only during camp aging.
 
 Unreadying an item that grants an effect runs the effect's handler with the
 removed flag ignored by the source. The port runs it in combat through
-`CombatSession.ApplyItemRemovalOuterLayer` (the combat AI's equipment pass and
-the player's combat item menu): 3, 13, 15, 18, 28, 71, 76, 79, 80, 81, 82, 86,
+the shared effect engine (`Character.CombatRemovalHandler`, since 2026-12-25;
+used by the combat AI's equipment pass and the player's combat item menu): 3, 13, 15, 18, 28, 71, 76, 79, 80, 81, 82, 86,
 87, 88, 95, 112 and 117. PORT DEFECTS: 73 and 112 read `currentDamage` and the
-element mask as 0 (the port keeps no such globals); 81 and 88 honor the
-paralysis immunities; 82 prints no "is terrified" or "is afraid"; 80's
-expiry path prints no "The acid drains away..". SOURCE DEFECT: 81, 86, 87, 88
+element mask as 0 when no damage is being dealt; 81 and 88 honor the
+paralysis immunities. SOURCE DEFECT: 81, 86, 87, 88
 and 117 read the wielder's target with no nil check; with no target, nothing
 happens.
 

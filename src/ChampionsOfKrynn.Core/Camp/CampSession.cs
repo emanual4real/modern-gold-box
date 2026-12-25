@@ -662,6 +662,9 @@ public sealed class CampSession : IGameTime
         NoncombatRemovalLayer.Apply(member, id, StatsRecalculation);
 
     // effhndlr.pas:924-935 EffSlowPoisonEnd.
+    // DECIDED (user, 2026-12-25, EH-11): a member still poisoned collapses
+    // unconscious and stays poisoned, as in DKK (effhndlr.pas:864-872, DKK).
+    // CoK's kills it ("dies from poison") and takes the poison away.
     private bool ApplySlowPoisonEnd(
         Character member,
         List<CreatureMessage> messages)
@@ -669,13 +672,11 @@ public sealed class CampSession : IGameTime
         var incomplete = false;
         if (member.HasEffect(KnownEffectIds.Poisoned))
         {
-            // effhndlr.pas:929 KillCreature(..., 'dies from poison').
             incomplete = KillOutsideCombat(
                 member,
-                CreatureStatus.Dead,
-                "dies from poison",
+                CreatureStatus.Unconscious,
+                "collapses from poison",
                 messages);
-            member.RemoveEffect(KnownEffectIds.Poisoned);
         }
 
         member.RemoveEffect(KnownEffectIds.PoisonDamage);

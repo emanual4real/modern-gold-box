@@ -991,7 +991,7 @@ public sealed class CombatSpellEffectDispatcher
                         casterLevel,
                         effect.Strength & 0x0F))
                 {
-                    RemoveEffectInCombat(session, target, effect);
+                    target.Character.RemoveEffect(effect.Id, effect);
                     dispelled.Add(effect.Id);
                     removed = true;
                 }
@@ -1060,7 +1060,7 @@ public sealed class CombatSpellEffectDispatcher
                             candidate.Strength / 16 == node.InstanceId);
                     if (effect is not null)
                     {
-                        RemoveEffectInCombat(session, owner, effect);
+                        owner.Character.RemoveEffect(effect.Id, effect);
                         dispelled.Add(effect.Id);
                     }
                 }
@@ -1093,34 +1093,6 @@ public sealed class CombatSpellEffectDispatcher
         var ownerLevel = unchecked((byte)progression.ClassLevels[(int)CharacterClass.Mage]);
         return random.Next(1, 100) <=
             DispelMagicRules.Chance(casterLevel, ownerLevel);
-    }
-
-    /// <summary>
-    /// fxengine.pas:274-301 RemoveEffect on a given node: the handler with
-    /// removed = True when onRemove is set, the unlink, and the combat
-    /// state the handler changes. Effect 40's handler clears its cloud
-    /// (effhndlr.pas:1138-1205, CombatSession.ClearStinkingCloud).
-    /// </summary>
-    private static void RemoveEffectInCombat(
-        CombatSession session,
-        CombatantState combatant,
-        ActiveEffect effect)
-    {
-        var removal = combatant.Character.RemoveEffectWithResult(
-            effect.Id,
-            effect);
-        if (!removal.Removed)
-        {
-            return;
-        }
-        CombatEffectLifecycleService.ApplyRemoval(combatant, effect);
-        if (effect.Id == KnownEffectIds.ClearStinkingCloud &&
-            effect.OnRemove != 0)
-        {
-            session.ClearStinkingCloud(
-                combatant.Character.Identity.Id,
-                effect.Strength);
-        }
     }
 
     /// <summary>
@@ -1191,7 +1163,6 @@ public sealed class CombatSpellEffectDispatcher
             session.RecordEvent(new CombatCreatureMessageEvent(picks[index], "is Cured", Pause: true));
             curedMessages.Add(TargetMessage(cast, picks[index], $"{target.Character.Identity.Name} is Cured"));
             target.Character.RemoveEffectWithResult(opposing, first);
-            CombatEffectLifecycleService.ApplyRemoval(target, first);
             cured++;
         }
 
