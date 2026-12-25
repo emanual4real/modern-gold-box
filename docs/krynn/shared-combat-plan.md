@@ -316,6 +316,14 @@ Done 2026-12-25 (C6, first part):
 - Left in C6: spell damage, effects and saves onto the shared engine (conditions 6, 9 and 20), the MG-1 spells, MG-5, MG-7 to MG-11, MG-13, MG-14 and the Immolate spell path.
 - Not checked by eye.
 
+Done 2026-12-25 (C6, seventh part):
+- MG-14: both games' cone breaths run `Krynn.Core.Combat.Effects.BreathAttacks` with a table per game. CoK's breaths now take a cone (before, every enemy), dragons and acid spare their own side, and lightning breath follows the bolt's path.
+- CoK's blinding breath and energy bolts (effect 4) keep their own routine.
+- `CombatIncomingDamageEffectService` now has no caller outside tests and can be retired.
+- MG-10 was already built: CoK uses the shared Choose Spell and Keep lists; slot and level limits stay per game.
+- Left in C6: Dispel Evil and the Immolate spell path.
+- Not checked by eye.
+
 Done 2026-12-25 (C6, sixth part):
 - MG-11: CoK's fireballs, Ice Storm, Stinking Cloud and Cloud Kill show DKK's burst after the bolt. CoK has no ice or cloud pictures, so only the fireballs use the fire burst (icon slot 23); the others use the sparkles (slot 22).
 - MG-8, MG-12 and MG-13 were already built.

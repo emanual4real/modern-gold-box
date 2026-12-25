@@ -53,7 +53,8 @@ public sealed class CombatEffectConditionServiceTests
             0));
         var session = new CombatSession(
             [creature, target],
-            new FixedRandom(1));
+            new FixedRandom(1),
+            arenaMap: new CombatArenaState(23));
         session.Start();
         creature.Initiative = 5;
         creature.Movement = 10;
@@ -256,7 +257,8 @@ public sealed class CombatEffectConditionServiceTests
             0));
         var session = new CombatSession(
             [creature, target],
-            new FixedRandom(1));
+            new FixedRandom(1),
+            arenaMap: new CombatArenaState(23));
         session.Start();
         creature.Initiative = 5;
 

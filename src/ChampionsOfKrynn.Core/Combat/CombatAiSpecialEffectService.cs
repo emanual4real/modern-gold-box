@@ -3,6 +3,7 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Core;
+using Krynn.Core.Combat.Effects;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
@@ -39,19 +40,20 @@ public sealed class CombatAiSpecialEffectService
             return ApplyFireball(session, creature);
         }
 
+        // The breaths aim for themselves (castTargetMenu), as EffThrowFireball does.
+        if (effectId.ChampionsNumber == LightningBreath)
+        {
+            return ApplyLightningBreath(session, creature, effect);
+        }
+
+        if (Breaths.TryGetValue(effectId.ChampionsNumber, out var breath))
+        {
+            return ApplyBreath(session, creature, effect, breath);
+        }
+
         if (context.Targets.Count == 0)
         {
             return false;
-        }
-
-        if (effectId.ChampionsNumber is 6 or 83 or 104 or 84 or 85 or 90)
-        {
-            return ApplyBreath(
-                session,
-                creature,
-                effect,
-                context.Targets,
-                effectId);
         }
 
         if (effectId == new EffectId(EffectKind.DispellingEvil))
@@ -77,52 +79,136 @@ public sealed class CombatAiSpecialEffectService
         return false;
     }
 
+    private const byte LightningBreath = 85;
+    private const byte LightningBoltSpell = 51;
+
+    // magic.pas:EffBreathePoison, EffBreatheAcid and EffDragonBreath (CoK), for the shared routine (decision MG-14). Effects
+    // 6, 83 and 104 are the dragon breaths; 84 poisons an area 3 cells on without looking for allies.
+    private static readonly Dictionary<byte, BreathAttack> Breaths = new()
+    {
+        [6] = new(0x22, 3, 8, 1, 61, "breathes cold"),
+        [83] = new(0x22, 3, 7, 3, 61, "breathes cold"),
+        [104] = new(0x21, 3, 9, 3, 61, "breathes Fire"),
+        [84] = new(0x20, 255, 3, 3, 36, "breathes poison", SparesAllies: false),
+        [90] = new(0x30, 1, 6, 3, 61, "breathes acid"),
+    };
+
     private bool ApplyBreath(
         CombatSession session,
         CombatantState creature,
         ActiveEffect effect,
-        IReadOnlyList<CombatantState> targets,
-        EffectId effectId)
+        BreathAttack breath)
     {
-        var strength = effect.Strength;
-        if (session.Round <= 1 || strength > 3)
-        {
-            strength = effectId.ChampionsNumber == 6 ? (byte)1 : (byte)3;
-        }
-
-        if (strength == 0)
+        // EffDragonBreath also refills a count above 3, as a monster record may hold.
+        var refillAbove = effect.Id.ChampionsNumber is 6 or 83 or 104;
+        var node = SetBreathsAtStart(session, creature, effect, breath.Uses, refillAbove);
+        if (node.Strength == 0)
         {
             return false;
         }
 
-        byte mask = effectId.ChampionsNumber switch
+        var host = new BreathHost(session, random);
+        if (!BreathAttacks.Breathe(host, creature, breath))
         {
-            6 or 83 => (byte)0x22,
-            104 => 0x21,
-            84 => 0x20,
-            85 => 0x24,
-            90 => 0x30,
-            _ => throw new InvalidOperationException(),
-        };
-        foreach (var target in targets.Where(candidate =>
-                     candidate.IsInPlay &&
-                     candidate.Side != creature.Side))
-        {
-            ApplyBreathDamage(
-                session,
-                creature,
-                target,
-                mask);
+            return false;
         }
 
-        creature.Character.ReplaceEffectNode(
-            effect,
-            effect with
-            {
-                Strength = unchecked((byte)(strength - 1)),
-            });
+        SetStrength(creature, node, unchecked((byte)(node.Strength - 1)));
+        return true;
+    }
+
+    // magic.pas:EffBreatheLightning (CoK): the bolt of Lightning Bolt, for the breather's maximum hit points.
+    private bool ApplyLightningBreath(
+        CombatSession session,
+        CombatantState creature,
+        ActiveEffect effect)
+    {
+        var node = SetBreathsAtStart(session, creature, effect, 3, refillAbove: false);
+        var host = new BreathHost(session, random);
+        if (node.Strength == 0 || !host.Aim(creature, LightningBoltSpell))
+        {
+            return false;
+        }
+
+        session.RecordEvent(new CombatCreatureMessageEvent(
+            creature.Character.Identity.Id,
+            "Breathes!",
+            Pause: true));
+        const byte mask = 0x24;
+        var spell = KnownSpellDefinitions.All.Single(
+            definition => definition.Id == new SpellId(SpellKind.LightningBolt));
+        // hpMax is a Byte.
+        var damage = unchecked((byte)creature.Character.MaximumHitPoints);
+        var aimed = host.Aimed;
+        var first = new LightningAttackService(random).AttackAt(
+            session, creature, spell, aimed.X, aimed.Y, damage, 3, mask,
+            excluded: null, previouslyBlocked: false, multiTarget: false);
+        new LightningPathService(random).Execute(
+            session, creature, spell, first.Reflected ? creature.Position : aimed, 10, damage, 3, mask, bounce: false);
+        SetStrength(creature, node, unchecked((byte)(node.Strength - 1)));
         creature.EndActions();
         return true;
+    }
+
+    private static ActiveEffect SetBreathsAtStart(
+        CombatSession session,
+        CombatantState creature,
+        ActiveEffect effect,
+        byte uses,
+        bool refillAbove) =>
+        session.Round <= 1 || refillAbove && effect.Strength > 3
+            ? SetStrength(creature, effect, uses)
+            : effect;
+
+    private static ActiveEffect SetStrength(CombatantState creature, ActiveEffect effect, byte strength)
+    {
+        var replacement = effect with { Strength = strength };
+        creature.Character.ReplaceEffectNode(effect, replacement);
+        return replacement;
+    }
+
+    private sealed class BreathHost(CombatSession session, IRandom random) : IBreathHost<CombatantState>
+    {
+        public CombatPosition Aimed { get; private set; }
+
+        public bool Aim(CombatantState breather, byte aimSpell)
+        {
+            // cbtacts.pas:1083-1101: a computer caster's pick for an area spell, as ApplyFireball makes it.
+            var spell = KnownSpellDefinitions.All.Single(definition => definition.Id == SpellId.FromChampions(aimSpell));
+            var range = MagicSpellRules.CalculateSpellRange(breather.Character, spell, moon: session.RobeMoon);
+            if (!new CombatTargetAcquisitionService(random).Acquire(
+                    session, breather, range, relaxed: false, forceNew: true) ||
+                breather.TargetId is not { } picked)
+            {
+                return false;
+            }
+
+            Aimed = session.GetCombatant(picked).Position;
+            return true;
+        }
+
+        public IReadOnlyList<CombatantState> Cone(CombatantState breather, byte width, byte reach) =>
+            new CombatSpellConeTargetCollector().Collect(session, breather, Aimed, width, reach).Targets;
+
+        public bool IsOwnSide(CombatantState breather, CombatantState target) => target.Side == breather.Side;
+
+        // Unimplemented: the breather's facing and the flight of the icon (magic.pas:EffDragonBreath, CombatAnimateMovingIcon).
+        public void Announce(CombatantState breather, string text, CombatantState first) =>
+            session.RecordEvent(new CombatCreatureMessageEvent(breather.Character.Identity.Id, text, Pause: true));
+
+        public void Strike(CombatantState breather, CombatantState target, byte elementMask)
+        {
+            var effects = session.EffectsFor(random);
+            var previous = (effects.State.CurrentCreature, effects.State.ElementMask);
+            effects.State.CurrentCreature = breather;
+            effects.State.ElementMask = elementMask;
+            var saved = effects.RollSave(target, 3, 0, breather).Saved;
+            effects.InflictNonWeaponDamage(
+                target, unchecked((byte)breather.Character.MaximumHitPoints), 2, saved);
+            (effects.State.CurrentCreature, effects.State.ElementMask) = previous;
+        }
+
+        public void EndActions(CombatantState breather) => breather.EndActions();
     }
 
     private bool ApplyBlindBreathOrBolt(
@@ -261,40 +347,6 @@ public sealed class CombatAiSpecialEffectService
             multiTarget: true);
         creature.Character.RemoveEffect(new EffectId(EffectKind.StoredFireball));
         return true;
-    }
-
-    private void ApplyBreathDamage(
-        CombatSession session,
-        CombatantState creature,
-        CombatantState target,
-        byte elementMask)
-    {
-        var spell = new SpellDefinition(
-            new(0),
-            0,
-            Area: 15);
-        var saved = session.EffectsFor(random)
-            .RollSave(target, 3, 0, creature, elementMask).Saved;
-        var incoming =
-            new CombatIncomingDamageEffectService(random).Apply(
-                target,
-                creature,
-                spell,
-                creature.Character.MaximumHitPoints,
-                0,
-                elementMask,
-                null,
-                creature.Character.Progression.HighestLevel,
-                saved,
-                true,
-                session);
-        var damage = saved
-            ? incoming.Damage / 2
-            : incoming.Damage;
-        CombatDamageService.Apply(
-            incoming.Target,
-            damage);
-        session.ResolveHitPointZeroEffects(incoming.Target);
     }
 
     // PORT DEFECT: effhndlr.pas:1632-1634 EffRandomDispelMagic runs

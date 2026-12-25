@@ -36,6 +36,22 @@ public sealed class CombatAiPolicyTests
         Assert.True(outsideCone.IsInPlay);
     }
 
+    // Decision MG-14: magic.pas:EffDragonBreath does not breathe when one of its own side is in the cone.
+    [Fact]
+    public void ADragonDoesNotBreatheOverItsOwnSide()
+    {
+        var actor = CreateCombatant(1, new(10, 10), CombatSide.Enemy);
+        var ally = CreateCombatant(2, new(11, 10), CombatSide.Enemy);
+        var target = CreateCombatant(3, new(13, 10), CombatSide.Player);
+        actor.Character.AddEffect(new(new(EffectKind.ResistColdElectricity), 0, 3, 0));
+        var session = CreateSession(actor, ally, target);
+
+        new CombatAiPolicy(new FixedRandom(1)).Decide(session, actor, 100);
+
+        Assert.True(ally.IsInPlay);
+        Assert.True(target.IsInPlay);
+    }
+
     [Fact]
     public void SelectsMeleeAgainstNearestAdjacentEnemy()
     {
@@ -344,7 +360,7 @@ public sealed class CombatAiPolicyTests
 
     private static CombatSession CreateSession(params CombatantState[] combatants)
     {
-        var session = new CombatSession(combatants, new FixedRandom(1));
+        var session = new CombatSession(combatants, new FixedRandom(1), arenaMap: new CombatArenaState(23));
         session.Start();
         session.BeginRound();
         return session;

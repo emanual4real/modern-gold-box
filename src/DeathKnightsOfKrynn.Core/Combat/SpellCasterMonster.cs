@@ -1,6 +1,7 @@
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
+using Krynn.Core.Combat.Effects;
 using ModernGoldBox.Core;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
@@ -8,7 +9,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 // magic.pas (DKK): the effect handlers of monster attacks that cast spells: Stored Fireball (78), Gaze Charm (81), the lightning breath
 // (85) and the dragon breaths (90 acid, 100 death, 104 fire).
 // Unimplemented: CharHlp.CombatPrintCreatureInfo.
-public sealed partial class SpellCaster
+public sealed partial class SpellCaster : IBreathHost<RoundCreature>
 {
     private const byte StoredFireballEffect = 78;
     private const byte GazeCharmEffect = 81;
@@ -19,6 +20,14 @@ public sealed partial class SpellCaster
     private const byte CharmPersonMageSpell = 10;
     private const byte LightningBoltSpell = 51;
     private const byte DragonBreathAimSpell = 36;
+
+    // magic.pas:2710-2760 (DKK) EffDragonBreath's three breaths, for the shared routine (decision MG-14).
+    private static readonly Dictionary<byte, BreathAttack> Breaths = new()
+    {
+        [AcidBreathEffect] = new(0x30, 1, 6, 3, DragonBreathAimSpell, CombatMessageText.Breathes + "acid"),
+        [DeathBreathEffect] = new(0x60, 1, 8, 3, DragonBreathAimSpell, CombatMessageText.Breathes + "death"),
+        [FireBreathEffect] = new(0x21, 3, 9, 3, DragonBreathAimSpell, CombatMessageText.Breathes + "fire"),
+    };
 
     /// <summary>spellServices.selectTargets(spell, 1, selected): picks the monster's targets for a spell (filling the spell's targets and the aimed cell); true when it did.</summary>
     public Func<byte, bool>? SelectTargets { get; set; }
@@ -146,24 +155,22 @@ public sealed partial class SpellCaster
     }
 
     /// <summary>
-    /// magic.pas:EffDragonBreath (2710): the acid (90, a 1-ray cone 6 long), death (100, 1 ray 8 long) and fire (104, 3 rays 9 long)
-    /// breaths of a monster. It breathes only when every creature in the cone is of the other side; each takes the monster's maximum hit
-    /// points in damage, a save (type 3) halving it; 3 breaths, set at round 0.
+    /// magic.pas:EffDragonBreath (2710): the acid (90), death (100) and fire (104) breaths of a monster
+    /// (<see cref="BreathAttacks"/>); 3 breaths, set at round 0.
     /// </summary>
     // SOURCE DEFECT: magic.pas:2733-2738 read the cone's targets as characters and compare their side without a nil check; a nil target
-    // (C# requires a skip) is left out of the comparison.
+    // (C# requires a skip) is left out.
     public void EffDragonBreath(EffectCall call)
     {
-        if (call.Node is not { } node)
+        if (call.Node is not { } node || !Breaths.TryGetValue(node.Id, out var breath))
         {
             return;
         }
 
-        var shapes = Shapes ?? throw new InvalidOperationException("A dragon's breath needs the arena's shapes.");
         var character = call.Creature;
         if (engine.Combat.RoundNumber == 0)
         {
-            node = SetStrength(character, node, 3);
+            node = SetStrength(character, node, breath.Uses);
         }
 
         if (node.Strength == 0)
@@ -171,60 +178,41 @@ public sealed partial class SpellCaster
             return;
         }
 
-        byte kind;
-        byte range;
-        string breathName;
-        switch (node.Id)
+        State.ElementMask = breath.ElementMask;
+        if (BreathAttacks.Breathe(this, character, breath))
         {
-            case AcidBreathEffect: State.ElementMask = 0x30; kind = 1; range = 6; breathName = "acid"; break;
-            case DeathBreathEffect: State.ElementMask = 0x60; kind = 1; range = 8; breathName = "death"; break;
-            case FireBreathEffect: State.ElementMask = 0x21; kind = 3; range = 9; breathName = "fire"; break;
-            default: return;
+            SetStrength(character, node, (byte)(node.Strength - 1));
         }
+    }
 
-        if (!Select(DragonBreathAimSpell))
-        {
-            return;
-        }
+    bool IBreathHost<RoundCreature>.Aim(RoundCreature breather, byte aimSpell) => Select(aimSpell);
 
-        var slot = (byte)(Array.IndexOf(engine.Services.Creatures.ToArray(), character) + 1);
+    IReadOnlyList<RoundCreature> IBreathHost<RoundCreature>.Cone(RoundCreature breather, byte width, byte reach)
+    {
+        var shapes = Shapes ?? throw new InvalidOperationException("A dragon's breath needs the arena's shapes.");
+        var slot = (byte)(Array.IndexOf(engine.Services.Creatures.ToArray(), breather) + 1);
         var slots = shapes.CollectConeTargets(
-            slot, unchecked((byte)character.X), unchecked((byte)character.Y), unchecked((byte)State.TargetX),
-            unchecked((byte)State.TargetY), kind, range);
+            slot, unchecked((byte)breather.X), unchecked((byte)breather.Y), unchecked((byte)State.TargetX),
+            unchecked((byte)State.TargetY), width, reach);
         State.SpellTargets.Clear();
         State.SpellTargets.AddRange(slots.Select(CreatureOfSlot));
-        var aimed = true;
-        foreach (var target in State.SpellTargets)
-        {
-            if (target is not null && target.Character.Combat.Side != CharacterRules.EnemyTeam(character.Character))
-            {
-                aimed = false;
-            }
-        }
-
-        if (State.SpellTargets.Count == 0 || !aimed)
-        {
-            return;
-        }
-
-        engine.Messages.CreatureMessage(character, CombatMessageText.Breathes + breathName, true);
-        FaceTarget(character);
-        if (State.SpellTargets[0] is { } first)
-        {
-            Show(MissileFlight.PlanAimed(18, 1, 30, character.X, character.Y, first.X, first.Y));
-        }
-        var damage = character.Character.HitPoints.Maximum;
-        foreach (var target in State.SpellTargets.ToList())
-        {
-            if (target is not null)
-            {
-                engine.InflictNonWeaponDamage(target, damage, 2, engine.Services.RollSavingThrow(target, 3, 0));
-            }
-        }
-
-        SetStrength(character, node, (byte)(node.Strength - 1));
-        CombatAi.EndActions(character);
+        return State.SpellTargets.OfType<RoundCreature>().ToList();
     }
+
+    bool IBreathHost<RoundCreature>.IsOwnSide(RoundCreature breather, RoundCreature target) =>
+        target.Character.Combat.Side != CharacterRules.EnemyTeam(breather.Character);
+
+    void IBreathHost<RoundCreature>.Announce(RoundCreature breather, string text, RoundCreature first)
+    {
+        engine.Messages.CreatureMessage(breather, text, true);
+        FaceTarget(breather);
+        Show(MissileFlight.PlanAimed(18, 1, 30, breather.X, breather.Y, first.X, first.Y));
+    }
+
+    void IBreathHost<RoundCreature>.Strike(RoundCreature breather, RoundCreature target, byte elementMask) =>
+        engine.InflictNonWeaponDamage(target, breather.Character.HitPoints.Maximum, 2, engine.Services.RollSavingThrow(target, 3, 0));
+
+    void IBreathHost<RoundCreature>.EndActions(RoundCreature breather) => CombatAi.EndActions(breather);
 
     private static Effect SetStrength(RoundCreature creature, Effect node, byte strength)
     {
