@@ -17,13 +17,13 @@ public sealed class EmptySourceHandlerSpellTests
 {
     // spellDispatch entry and handler body lines in magic.pas:
     // 36, 90 SpellAnimateDead 1556-1558; 56 SpellRestoration 1929-1931;
-    // 71 SpellCureCriticalWounds 2052-2057; 72 2059; 73 2061; 74 2063;
-    // 76 SpellSlayLiving 2072-2077; 78 SpellEntangle 2079-2088; 79 2090;
-    // 80 2092; 91 SpellCloudkill 2233-2254; 92 SpellConeOfCold 2256-2265;
+    // 72 2059; 73 2061; 91 SpellCloudkill 2233-2254;
     // 93 SpellFeeblemind 2267-2276; 98 SpellConeBlast 2293-2304.
+    // DECIDED (user, 2026-12-24, MG-1): 71, 74, 76, 78, 79, 80 and 92 take DKK's
+    // handlers; see DeathKnightsSharedSpellTests.
     public static TheoryData<byte> EmptyHandlerSpells { get; } =
     [
-        36, 56, 71, 72, 73, 74, 76, 78, 79, 80, 90, 91, 92, 93, 98,
+        36, 56, 72, 73, 90, 91, 93, 98,
     ];
 
     [Theory]
@@ -53,7 +53,7 @@ public sealed class EmptySourceHandlerSpellTests
     public void DispatchChangesNothingAndDrawsNoRandomNumber(byte spell)
     {
         var (session, caster, target) = CreateEncounter();
-        // A Minor Globe on a level-1 druid spell's target (78, 79, 80)
+        // A Minor Globe on a level-1 druid spell's target (78)
         // would otherwise be reported as nullifying it; an empty handler
         // never reaches the globe check.
         target.Character.AddEffect(

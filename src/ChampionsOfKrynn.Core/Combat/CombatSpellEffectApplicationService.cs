@@ -141,12 +141,13 @@ public sealed class CombatSpellEffectApplicationService
         IReadOnlyList<CombatantState> targets,
         byte effectStrength,
         string? targetMessage = null,
-        bool usedItem = false)
+        bool usedItem = false,
+        EffectId? namedEffect = null)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targets);
         var definition = RequireDefinition(spell);
-        var effect = new EffectId(definition.Effect);
+        var effect = namedEffect ?? new EffectId(definition.Effect);
         // Condition 9's magic resistance reads GetCasterLevel
         // (CheckSpellResistance, fxengine.pas:348-365), whatever strength
         // the effect gets.
@@ -185,7 +186,9 @@ public sealed class CombatSpellEffectApplicationService
                 targetMessage,
                 // fxengine.pas:637-655 AddEffect runs no handler.
                 callHandlerOnAdd: false,
-                [], usedItem: usedItem));
+                [],
+                namedEffect: namedEffect is not null,
+                usedItem: usedItem));
         }
 
         return applications;

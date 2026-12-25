@@ -60,6 +60,8 @@ for unified, (_, name) in EFFECT_ONLY_COK.items():
     effects[unified] = name
 effects[109] = "LayOnHandsUsed"  # effhndlr.pas (DKK) 1943-1944 handler names
 effects[110] = "PaladinCureReset"
+# DQK's effect 69 (effects.c:667-673, DQK). The number 69 is the paralyzing touch in CoK and DKK, so it gets one of its own.
+effects[153] = "InvisibleToAnimals"
 effects = unique(effects)
 
 def cok_effect_numbers():
@@ -77,6 +79,8 @@ cok_effect_map = {n: n for n in sorted(cok_effect_numbers())}
 for unified, (cok, _) in EFFECT_ONLY_COK.items():
     cok_effect_map[cok] = unified
 cok_effect_map.update(EFFECT_RENUMBERED)
+# Effects CoK's source does not have, which its spells now add (DECIDED, user, 2026-12-25): CoK numbers past its own, for saves.
+cok_effect_map.update({120: 13, 121: 153})
 
 # ---- spells
 SPELL_COK_ONLY = {  # unified: (CoK number, name)

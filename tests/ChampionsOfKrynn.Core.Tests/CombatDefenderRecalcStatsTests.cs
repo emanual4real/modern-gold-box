@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Magic;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
@@ -95,6 +96,29 @@ public sealed class CombatDefenderRecalcStatsTests
 
         Assert.Equal(10, defender.Character.Runtime.FrontArmorClass);
     }
+
+    // DECIDED (user, 2026-12-25): Invisibility to Animals takes 4 off an attacker with one of the type bits $45; DQK
+    // effects.c:667-673 tested the protected creature's.
+    [Theory]
+    [InlineData(0x00, 0x04, 1)]
+    [InlineData(0x04, 0x00, 0)]
+    public void InvisibilityToAnimalsTestsTheAttackersType(int attackerType, int defenderType, int hitsAsOften)
+    {
+        var (session, attacker, defender) = Encounter(baseArmorClass: 10);
+        var plain = Hits(session, attacker, defender);
+        attacker.Character.Identity.SetCharacterType((byte)attackerType);
+        defender.Character.Identity.SetCharacterType((byte)defenderType);
+        defender.Character.AddEffect(new(new EffectId(EffectKind.InvisibleToAnimals), 10, 1, 0));
+
+        var warded = Hits(session, attacker, defender);
+
+        Assert.Equal(hitsAsOften == 1 ? plain : plain - 4, warded);
+    }
+
+    // How many of the twenty rolls hit.
+    private static int Hits(CombatSession session, CombatantState attacker, CombatantState defender) =>
+        Enumerable.Range(2, 18).Count(roll =>
+            new CombatAttackCommand(new SequenceRandom(roll)).RollSpellHit(session, attacker, defender));
 
     private static CombatAttackResult Attack(
         CombatSession session,

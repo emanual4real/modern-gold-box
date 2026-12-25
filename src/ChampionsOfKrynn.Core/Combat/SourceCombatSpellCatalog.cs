@@ -296,6 +296,7 @@ public static class SourceCombatSpellCatalog
                 EffectMessage: "is friendly"),
             .. ResolveSpellProfiles(),
             .. EmptyHandlerProfiles(),
+            .. FromDeathKnightsProfiles(),
             .. CampOnlyProfiles(),
             DimensionDoorProfile(),
             SleepProfile(),
@@ -738,42 +739,60 @@ public static class SourceCombatSpellCatalog
     /// spent to no effect. Cast time and range are the spellTbl values
     /// (gdconsts.pas:605-); a range of 255 (touch) is stored as 1.
     /// </summary>
+    /// <summary>
+    /// The spells CoK's source leaves empty that have DKK's handler. DECIDED (user, 2026-12-24, MG-1): DKK code for both games.
+    /// </summary>
+    private static IEnumerable<CombatSpellProfile> FromDeathKnightsProfiles() =>
+    [
+        // magic.pas:2227-2236 (DKK) SpellCureCriticalWounds: 3d8 plus 3, plus 1d8 for deity 4. CoK magic.pas:2052-2057 is empty.
+        new(
+            new(SpellKind.CureCriticalWounds),
+            8,
+            1,
+            EffectKind: CombatSpellEffectKind.Heal,
+            DiceCount: 3,
+            DiceSides: 8,
+            Modifier: 3,
+            DeityBonus: true,
+            AnnounceHealStatus: true),
+        // magic.pas:2260-2263 (DKK) SpellFlameStrike: 6d8 magical fire, save for half. CoK magic.pas:2063 is empty.
+        new(
+            new(SpellKind.FlameStrike),
+            8,
+            6,
+            DiceCount: 6,
+            DiceSides: 8,
+            ElementMask: 0x09,
+            TargetMode: CombatSpellTargetMode.ResolvedSingle),
+        // magic.pas:2286-2303 (DKK) SpellSlayLiving. CoK magic.pas:2072-2077 is empty.
+        new(new(SpellKind.SlayLiving), 10, 3, TargetMode: CombatSpellTargetMode.SlayLiving),
+        // magic.pas:2305-2318 (DKK) SpellEntangle. CoK magic.pas:2079-2088 is empty.
+        new(new(SpellKind.Entangle), 3, 8, TargetMode: CombatSpellTargetMode.Entangle, EffectMessage: "is entangled"),
+        // DECIDED (user, 2026-12-25, MG-1): DKK's Faerie Fire (magic.pas:2320-2323, DKK); CoK magic.pas:2090 is empty.
+        new(new(SpellKind.FaerieFire), 3, 8, TargetMode: CombatSpellTargetMode.EffectToTargets, EffectMessage: "is highlighted"),
+        // DECIDED (user, 2026-12-25, MG-1): DKK's Invisibility to Animals (magic.pas:2325-2328, DKK); CoK magic.pas:2092 is empty.
+        new(new(SpellKind.InvisibilityToAnimals), 4, 1, TargetMode: CombatSpellTargetMode.ResolvedSingle, EffectMessage: "is invisible"),
+        // magic.pas:2479-2491 (DKK) SpellConeOfCold. CoK magic.pas:2256-2265 is empty.
+        new(new(SpellKind.ConeOfCold), 5, 6, ElementMask: 0x0A, TargetMode: CombatSpellTargetMode.ConeOfCold),
+    ];
+
     private static IEnumerable<CombatSpellProfile> EmptyHandlerProfiles() =>
     [
         // SOURCE DEFECT: magic.pas:1556-1558 SpellAnimateDead has an empty
         // body (spellDispatch 36 and 90, magic.pas:2664, 2718).
         EmptyHandler(36, 0, 5),
         EmptyHandler(90, 5, 1),
-        // SOURCE DEFECT: magic.pas:1929-1931 SpellRestoration has an empty
-        // body.
+        // DECIDED (user, 2026-12-24, MG-13): DKK's Restoration (magic.pas:1459-1516, DKK) in both games. It gives back a drained level,
+        // and nothing drains one in CoK, so it does nothing here; CoK's handler (magic.pas:1929-1931) is empty.
         EmptyHandler(56, 6, 0),
-        // SOURCE DEFECT: magic.pas:2052-2057 SpellCureCriticalWounds has
-        // an empty body.
-        EmptyHandler(71, 8, 0),
         // SOURCE DEFECT: magic.pas:2059 SpellCauseCriticalWounds has an
         // empty body.
         EmptyHandler(72, 8, 1),
         // SOURCE DEFECT: magic.pas:2061 SpellDispelEvil has an empty body.
         EmptyHandler(73, 8, 0),
-        // SOURCE DEFECT: magic.pas:2063 SpellFlameStrike has an empty body.
-        EmptyHandler(74, 8, 6),
-        // SOURCE DEFECT: magic.pas:2072-2077 SpellSlayLiving has an empty
-        // body.
-        EmptyHandler(76, 10, 3),
-        // SOURCE DEFECT: magic.pas:2079-2088 SpellEntangle has an empty
-        // body.
-        EmptyHandler(78, 3, 8),
-        // SOURCE DEFECT: magic.pas:2090 SpellFaerieFire has an empty body.
-        EmptyHandler(79, 3, 8),
-        // SOURCE DEFECT: magic.pas:2092 SpellInvisibilityToAnimals has an
-        // empty body.
-        EmptyHandler(80, 4, 1),
         // SOURCE DEFECT: magic.pas:2233-2254 SpellCloudkill has an empty
         // body, so no cloud is placed.
         EmptyHandler(91, 5, 2),
-        // SOURCE DEFECT: magic.pas:2256-2265 SpellConeOfCold has an empty
-        // body.
-        EmptyHandler(92, 5, 6),
         // SOURCE DEFECT: magic.pas:2267-2276 SpellFeeblemind has an empty
         // body.
         EmptyHandler(93, 5, 16),
@@ -829,9 +848,8 @@ public static class SourceCombatSpellCatalog
             7,
             0,
             TargetMode: CombatSpellTargetMode.NeutralizePoison)),
-        // SOURCE DEFECT: magic.pas:2065-2070 SpellRaiseDead has an empty
-        // body (spellDispatch 75, magic.pas:2703), so the spell is cast
-        // and spent to no effect, in camp too.
+        // magic.pas:2265-2284 (DKK) SpellRaiseDead acts on a dead creature, which the camp picks (MG-1); through an item in a
+        // fight its area 0 takes the living caster, so nothing happens.
         CampOnly(EmptyHandler(75, 10, 0)),
     ];
 

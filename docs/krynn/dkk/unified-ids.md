@@ -19,7 +19,7 @@ CoK has new numbers above them. Both lists then fit in a byte.
 |---|---|---|
 | Highest DKK number | 114 | 120 |
 | CoK entries that need a new number | 12 | 32 |
-| Highest unified number | 126 | 152 |
+| Highest unified number | 126 | 153 |
 
 One list means one **identity** per number. Each game still keeps its own spell
 table and rules, because the same spell can differ.
@@ -103,6 +103,10 @@ vulnerability (50, 54) are DKK's hot and cold Fire Shield.
 | 150 | 108 | Lasting invisibility |
 | 151 | 116 | Poison resistance |
 | 152 | 119 | -1 attack |
+| 153 | 121 (port) | Invisible to animals: DQK's effect 69, added by spell 80 (decided 2026-12-25) |
+
+The port also gives unified 13 (Magically Highlighted, DQK's Faerie Fire effect)
+the CoK number 120. CoK's source and data use neither 120 nor 121.
 
 **Compared 2026-12-21** (handlers in `effhndlr.pas` of both games)
 

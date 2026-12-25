@@ -112,8 +112,8 @@ public sealed class CombatCampOnlySpellTests
     public void KnockAndRaiseDeadAreSpentToNoEffect()
     {
         // magic.pas:1421-1424 SpellKnock: spellTbl[31] has effect 0, so
-        // ResolveSpell adds and prints nothing. SOURCE DEFECT:
-        // magic.pas:2065-2070 SpellRaiseDead is empty.
+        // ResolveSpell adds and prints nothing. A combat scroll of Raise
+        // Dead targets its living reader (area 0), so nobody is raised.
         foreach (var spell in new[] { 31, 75 })
         {
             var (session, caster, target) = CreateEncounter();

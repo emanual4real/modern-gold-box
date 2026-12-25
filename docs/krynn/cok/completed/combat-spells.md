@@ -78,6 +78,14 @@ The problems are described in
       `CombatScreenSessionTests.WeightedSpellLeftBeforeAnyPickIsSpentOnNoTarget`
       now casts Faerie Fire instead of reporting a missing profile. The AI's
       `HasCombatProfile` check no longer declines these spells.
+- [x] Decided 2026-12-25 (MG-1): 71 Cure Critical Wounds, 74 Flame Strike,
+      76 Slay Living, 78 Entangle and 92 Cone of Cold run DKK's handlers in
+      combat, and 71 and 75 Raise Dead in camp. They replace the no-op
+      profiles above. Tests: `DeathKnightsSharedSpellTests`,
+      `CampCastCommandTests`, `SpellCureWoundsTests`.
+- [x] Decided 2026-12-25: 79 Faerie Fire (combat) and 80 Invisibility to
+      Animals (camp and combat) run DKK's handlers and add DQK's effects, in
+      CoK and DKK. The last Faerie Fire pick is never affected (source).
 - [x] No-op profile for 79 Faerie Fire.
 - [x] Move the mapping rows above from Partial once combat can cast them.
       2026-12-14: Implemented (not Verified; no runtime comparison).

@@ -27,6 +27,28 @@ internal static class RollEffects
         engine.Register((byte)EffectKind.MagicCloak, Displaced);
         engine.Register((byte)EffectKind.ConstitutionSaveBonus, ConstitutionSaveBonus);
         engine.Register((byte)EffectKind.EvilStenchPenalty, EvilStenchPenalty);
+        engine.Register((byte)EffectKind.Highlighted, Highlighted);
+        engine.Register((byte)EffectKind.InvisibleToAnimals, InvisibleToAnimals);
+    }
+
+    // EffMagicallyHighlighted (DKK effhndlr.pas:805-809, DQK effects.c:696-703): armor class 2 worse, front and rear.
+    private static void Highlighted<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IKrynnEffectSubject =>
+        KrynnEffectEngine<T>.ChangeArmorClass(call.Creature, 2, 2);
+
+    // DECIDED (user, 2026-12-25): DQK's effect (effects.c:667-673, DQK) in CoK and DKK: an attacker with one of the type bits $45
+    // that does not see invisible loses 4 on the attack roll.
+    // DECIDED (user, 2026-12-25): DQK effects.c:671 tests the protected creature's type and See Invisible, which is what the
+    // handler is given (fxcore.c:494, DQK), so the spell did nothing for the party. The port tests the attacker's.
+    private static void InvisibleToAnimals<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IKrynnEffectSubject
+    {
+        const byte SeeInvisible = (byte)EffectKind.Effect24;
+        if (!call.Removed && engine.State.CurrentCreature is { } attacker && (attacker.TypeFlags & 0x45) != 0 &&
+            EffectEngine<T>.Find(attacker, SeeInvisible) is null)
+        {
+            engine.CurrentAttackRoll -= 4;
+        }
     }
 
     // EffBless (CoK 752-756, DKK 695-699): 5 more morale and 1 more on the attack roll.

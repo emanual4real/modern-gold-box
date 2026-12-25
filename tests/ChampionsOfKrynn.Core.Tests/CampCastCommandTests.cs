@@ -712,7 +712,6 @@ public sealed class CampCastCommandTests
     [Theory]
     [InlineData(36)]
     [InlineData(75)]
-    [InlineData(80)]
     [InlineData(90)]
     public void ReconstructedEmptyCampSpellsRemainNoOps(byte spellId)
     {
@@ -978,20 +977,58 @@ public sealed class CampCastCommandTests
     }
 
     [Fact]
-    public void CureCriticalPreservesSourceNoOpDefect()
+    public void CureCriticalHealsThreeDiceAndThree()
     {
+        // DECIDED (user, 2026-12-24, MG-1): DKK magic.pas:2227-2236.
         var caster = CreateCharacter(1);
         caster.Spells.SetMemorized(0, new(SpellKind.CureCriticalWounds));
         var target = CreateCharacter(2);
         target.CurrentHitPoints = 5;
 
-        var result = new CampCastCommand(new FixedRandom(8))
+        var result = new CampCastCommand(new FixedRandom(2))
             .Execute(caster, target, new(SpellKind.CureCriticalWounds));
 
         Assert.True(result.Succeeded);
-        Assert.Equal(0, result.HealingRolled);
-        Assert.Equal(5, target.CurrentHitPoints);
+        Assert.Equal(9, result.HealingRolled);
         Assert.All(caster.Spells.Memorized, slot => Assert.True(slot is null or { Pending: true }));
+    }
+
+    [Fact]
+    public void InvisibilityToAnimalsAddsDarkQueensEffectInCamp()
+    {
+        // DECIDED (user, 2026-12-25): DKK magic.pas:2325-2328 with DQK's effect.
+        var caster = CreateCaster(1, CharacterClass.Ranger);
+        caster.Progression.SetClassLevel((int)CharacterClass.Ranger, 9);
+        caster.Spells.SetMemorized(0, new(SpellKind.InvisibilityToAnimals));
+        var target = CreateCharacter(2);
+
+        var result = new CampCastCommand(new FixedRandom(20))
+            .Execute(caster, target, new(SpellKind.InvisibilityToAnimals));
+
+        Assert.True(result.Succeeded);
+        Assert.True(target.HasEffect(new EffectId(EffectKind.InvisibleToAnimals)));
+    }
+
+    [Fact]
+    public void RaiseDeadRestoresOneHitPointAndTakesConstitution()
+    {
+        // DECIDED (user, 2026-12-24, MG-1): DKK magic.pas:2265-2284.
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(SpellKind.RaiseDead));
+        var target = CreateCharacter(2);
+        target.Abilities[Ability.Constitution] = new(12, 12);
+        target.Status = CreatureStatus.Dead;
+        target.InPlay = false;
+        target.CurrentHitPoints = 0;
+
+        var result = new CampCastCommand(new FixedRandom(2))
+            .Execute(caster, target, new(SpellKind.RaiseDead));
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(CreatureStatus.Okay, target.Status);
+        Assert.True(target.InPlay);
+        Assert.Equal(1, target.CurrentHitPoints);
+        Assert.Equal(11, target.Abilities[Ability.Constitution].Base);
     }
 
     [Fact]

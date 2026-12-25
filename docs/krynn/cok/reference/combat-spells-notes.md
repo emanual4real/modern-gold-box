@@ -87,6 +87,9 @@ Evidence that the shipped game has these empty handlers (2026-12-13):
 - Not verified: runtime observation in the original game, and whether normal
   play can reach these spells at all (for example through level limits).
 
+The port no longer leaves all of these empty. Decided 2026-12-25 (MG-1): 71,
+74, 76, 78, 79, 80 and 92 (and Raise Dead, 75, in camp) run DKK's handlers.
+
 | Spell | Handler | Source |
 |---|---|---|
 | 71 Cure Critical Wounds | `SpellCureCriticalWounds` | magic.pas:2052-2057 |

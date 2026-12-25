@@ -78,9 +78,9 @@ public sealed class CampSpellHandlerDispatcher
             [new(SpellKind.ReflectSpellItem)] = CastProtection,
             [new(SpellKind.NeutralizePoison)] = CastNeutralizePoison,
             [new(SpellKind.CureCriticalWounds)] = CastCureCriticalWounds,
-            [new(SpellKind.RaiseDead)] = CastNoOp,
+            [new(SpellKind.RaiseDead)] = CastRaiseDead,
             [new(SpellKind.DetectMagicDruid)] = CastDetection,
-            [new(SpellKind.InvisibilityToAnimals)] = CastNoOp,
+            [new(SpellKind.InvisibilityToAnimals)] = CastProtection,
             [new(SpellKind.FireShield)] = CastNoOp,
             [new(SpellKind.MinorGlobeOfInvulnerability)] = CastProtection,
             [new(SpellKind.RemoveCurse)] = CastRemoveCurse,
@@ -213,7 +213,8 @@ public sealed class CampSpellHandlerDispatcher
         {
             19 => "is shielded",
             24 => "is fire resistant",
-            30 or 63 => "is invisible",
+            // 80 is DKK's handler (DECIDED, MG-1); see SourceCombatSpellCatalog.
+            30 or 63 or 80 => "is invisible",
             95 or 96 or 97 => "",
             _ => "is protected",
         };
@@ -726,13 +727,46 @@ public sealed class CampSpellHandlerDispatcher
             spell,
             Roll(2, 8) + 1 + (DeityRules.HealsBonus(caster.Identity.Deity) ? Roll(1, 8) : 0));
 
-    private static CampCastResult CastCureCriticalWounds(
+    // DECIDED (user, 2026-12-24, MG-1): DKK's Cure Critical Wounds (magic.pas:2227-2236, DKK): 3d8 plus 3, plus 1d8 for deity 4.
+    // CoK magic.pas:2052-2057 is empty.
+    private CampCastResult CastCureCriticalWounds(
         Character caster,
         IReadOnlyList<Character> targets,
         SpellId spell)
     {
-        // SOURCE DEFECT: the original routine has no effect.
-        return CampCastResult.Success(spell, 0);
+        var bonus = DeityRules.HealsBonus(caster.Identity.Deity) ? Roll(1, 8) + 3 : 3;
+        return CastHealing(
+            caster,
+            targets[0],
+            spell,
+            bonus + Roll(3, 8));
+    }
+
+    // DECIDED (user, 2026-12-24, MG-1): DKK's Raise Dead (magic.pas:2265-2284, DKK); CoK magic.pas:2065-2070 is empty. A dead or
+    // animated creature with Constitution to spare, and no Silvanesti or Qualinesti elf, gets up with 1 hit point and 1 less base
+    // Constitution.
+    private static CampCastResult CastRaiseDead(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        var target = targets[0];
+        var constitution = target.Abilities[Ability.Constitution];
+        if (target.Status is not (CreatureStatus.Dead or CreatureStatus.Animated) ||
+            constitution.Base == 0 ||
+            target.Identity.Race is Race.SilvanestiElf or Race.QualinestiElf)
+        {
+            return CampCastResult.Success(spell, 0, 0);
+        }
+
+        target.RemoveEffect(KnownEffectIds.Poisoned);
+        target.Status = CreatureStatus.Okay;
+        target.InPlay = true;
+        target.Abilities[Ability.Constitution] = constitution.With(edit => edit.Base--);
+        new AbilityRecalculationService().Recalculate(target, Ability.Constitution);
+        target.CurrentHitPoints = 1;
+        return CampCastResult.Success(spell, 1, 1)
+            .WithPresentationEvents(TargetMessage(caster, target, spell, "is raised"));
     }
 
     private static SpellPresentationEvent TargetMessage(
@@ -967,8 +1001,18 @@ public sealed class CampSpellHandlerDispatcher
             candidate => candidate.Id == spell);
         if (definition.RangeBase == 255)
         {
-            throw new InvalidOperationException(
-                $"Spell {spell.ChampionsNumber} needs an attack roll, which camp casting does not model.");
+            if (definition.SaveEffect != 0)
+            {
+                throw new InvalidOperationException(
+                    $"Spell {spell.ChampionsNumber} needs an attack roll, which camp casting does not model.");
+            }
+            // magic.pas:857-864 rolls a touch attack here too. With no save effect and no damage a miss changes nothing, so
+            // only the draw and AttackRoll's end of the caster's invisibility (fxengine.pas:562-587) remain.
+            // Unimplemented: the attack-roll effect conditions (fxengine.pas:562-587) in camp.
+            while (caster.RemoveEffect(KnownEffectIds.Invisibility))
+            {
+            }
+            _ = random.Next(1, 20);
         }
         var casterLevel = checked((byte)CasterLevelRules.Calculate(
             caster,

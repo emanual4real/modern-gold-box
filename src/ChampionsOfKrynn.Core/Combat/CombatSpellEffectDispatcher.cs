@@ -153,6 +153,24 @@ public sealed class CombatSpellEffectDispatcher
                 cast,
                 DispatchFear(session, cast, profile));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.ConeOfCold)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchConeOfCold(session, cast, profile, spell!));
+        }
+        if (profile.TargetMode == CombatSpellTargetMode.SlayLiving)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchSlayLiving(session, cast, spell!));
+        }
+        if (profile.TargetMode == CombatSpellTargetMode.Entangle)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchEntangle(session, cast, profile));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.Fumble)
         {
             return WithPresentationEvents(
@@ -2554,6 +2572,123 @@ public sealed class CombatSpellEffectDispatcher
                 .Where(application => application.EffectApplied)
                 .Select(application => (EffectId?)application.Effect)
                 .LastOrDefault(),
+            SideApplications: applications);
+    }
+
+    /// <summary>
+    /// magic.pas:2479-2491 (DKK) SpellConeOfCold: a cone of two rays and (level + 1) / 2 reach, then ResolveSpell with a d4 and
+    /// one point a level of magical cold damage.
+    /// </summary>
+    private CombatSpellEffectResult DispatchConeOfCold(
+        CombatSession session,
+        CombatSpellCastOutcome cast,
+        CombatSpellProfile profile,
+        SpellDefinition spell)
+    {
+        var caster = session.GetCombatant(cast.Caster);
+        var aimed = cast.TargetPosition ??
+            session.GetCombatant(cast.Target).Position;
+        var level = (byte)CasterLevel(caster.Character, spell, cast, session);
+        var targets = new CombatSpellConeTargetCollector()
+            .Collect(session, caster, aimed, rays: 2, reach: (byte)Math.Max(1, (level + 1) / 2))
+            .Targets;
+        var damage = unchecked((byte)(Roll(level, 4) + level));
+        var applications = new ResolveSpellService(random, session)
+            .Resolve(
+                caster,
+                cast.Spell,
+                targets,
+                damage: damage,
+                elementMask: profile.ElementMask,
+                usedItem: IsItemCast(cast),
+                diceCount: level,
+                multiTarget: true)
+            .Applications;
+        return new(
+            cast,
+            null,
+            damage,
+            applications.Sum(application => application.DamageApplied),
+            null,
+            SideApplications: applications);
+    }
+
+    /// <summary>
+    /// magic.pas:2286-2303 (DKK) SpellSlayLiving. Condition 9 runs with currentDamage 67, which a resistance or an immunity
+    /// zeroes. Else a failed type 4 save kills, unless the target has immunity flag $08; otherwise it takes 2d8+1.
+    /// </summary>
+    private CombatSpellEffectResult DispatchSlayLiving(
+        CombatSession session,
+        CombatSpellCastOutcome cast,
+        SpellDefinition spell)
+    {
+        var caster = session.GetCombatant(cast.Caster);
+        var engine = session.EffectsFor(random);
+        using var casting = engine.Casting(caster, spell, 0x40, IsItemCast(cast));
+        engine.State.CurrentDamage = 67;
+        var target = engine.Trigger(EffectCondition.EffectAdded, session.GetCombatant(cast.Target));
+        if (engine.State.CurrentDamage == 0)
+        {
+            session.RecordEvent(new CombatCreatureMessageEvent(
+                target.Character.Identity.Id,
+                "is unaffected",
+                Pause: true));
+            return new(cast, null, 0, 0, null);
+        }
+
+        var save = engine.RollSave(target, 4, 0, caster);
+        if (!save.Saved && (target.Character.Runtime.TargetFlags & 0x08) == 0)
+        {
+            session.KillCreature(target, CreatureStatus.Dead, "is slain", caster);
+            return new(cast, save, 0, 1, null);
+        }
+
+        engine.State.ElementMask = 0x08;
+        var damage = unchecked((byte)(engine.RollDamageDice(2, 8) + 1));
+        var (_, dealt) = engine.InflictNonWeaponDamage(target, damage, 0, false);
+        return new(cast, save, damage, dealt, null);
+    }
+
+    /// <summary>
+    /// magic.pas:2305-2318 (DKK) SpellEntangle: outside a dungeon each picked creature saves (type 4) or is entangled.
+    /// </summary>
+    private CombatSpellEffectResult DispatchEntangle(
+        CombatSession session,
+        CombatSpellCastOutcome cast,
+        CombatSpellProfile profile)
+    {
+        if (session.View3D)
+        {
+            return new(cast, null, 0, 0, null);
+        }
+
+        var applications = new CombatSpellEffectApplicationService(random, session)
+            .ApplyInPickOrder(
+                session.GetCombatant(cast.Caster),
+                cast.Spell,
+                (cast.AreaTargets ?? [cast.Target]).Select(session.GetCombatant).ToArray(),
+                effectStrength: 0,
+                profile.EffectMessage,
+                usedItem: IsItemCast(cast),
+                namedEffect: new EffectId(EffectKind.Entangled))
+            .Select(application => new ResolveSpellApplication(
+                application.Target,
+                application.Saved,
+                AttackHit: true,
+                DamageApplied: 0,
+                application.Applied,
+                application.Effect,
+                application.Duration,
+                application.Strength,
+                application.PresentationEvents ?? []))
+            .ToArray();
+        var applied = applications.Count(application => application.EffectApplied);
+        return new(
+            cast,
+            null,
+            0,
+            applied,
+            applied > 0 ? new EffectId(EffectKind.Entangled) : null,
             SideApplications: applications);
     }
 

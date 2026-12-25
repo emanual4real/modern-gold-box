@@ -9,7 +9,8 @@ public static class DeathKnightsEffectTables
     // gdconsts/fxengine.pas:331-514: the effects each condition fires, in order (conditions 0, 13 and 22-24 fire none).
     private static readonly Dictionary<byte, byte[]> Conditions = new()
     {
-        [1] = [25, 32, 37],
+        // DECIDED (user, 2026-12-25): 153 (Invisible to Animals) fires after Invisible, as in DQK fxcore.c:204-206, 311-313.
+        [1] = [25, 153, 32, 37],
         [2] = [2, 64, 67, 68, 69, 74, 86, 88],
         [3] = [64, 67, 68, 69, 74, 86],
         [4] = [7, 29, 34, 105, 108, 114, 115, 117],
@@ -23,7 +24,7 @@ public static class DeathKnightsEffectTables
         [12] = [8, 10, 17, 20, 33, 36, 45, 48, 49, 50, 54, 57, 94, 99],
         [14] = [81, 85, 78, 90, 100, 104, 106],
         [15] = [11, 21, 30, 61, 70, 72, 79, 77, 84],
-        [16] = [25, 32, 37, 47, 89],
+        [16] = [25, 153, 32, 37, 47, 89],
         [17] = [1, 11],
         [18] = [9, 39, 42],
         [19] = [11, 23],

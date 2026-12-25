@@ -74,10 +74,10 @@ public sealed class SpellCureWoundsTests
     }
 
     [Fact]
-    public void CureCriticalWoundsIsSpentToNoEffect()
+    public void CureCriticalWoundsHealsThreeDiceAndThree()
     {
-        // SOURCE DEFECT: magic.pas:2052-2057 SpellCureCriticalWounds has
-        // an empty body.
+        // DECIDED (user, 2026-12-24, MG-1): DKK magic.pas:2227-2236 rolls
+        // 3d8 and adds 3; CoK magic.pas:2052-2057 is empty.
         var (session, caster, fallen) = CreateEncounter(0);
         caster.Character.Progression.SetClassLevel(
             (int)CharacterClass.Cleric,
@@ -85,16 +85,12 @@ public sealed class SpellCureWoundsTests
 
         var result = new CombatSpellEffectDispatcher(
             SourceCombatSpellCatalog.Create(),
-            new SequenceRandom(8, 8, 8))
+            new SequenceRandom(4, 5, 6))
             .Dispatch(
                 session,
                 Cast(session, caster, fallen, new(SpellKind.CureCriticalWounds)));
 
-        Assert.Equal(0, result.AmountApplied);
-        Assert.Equal(0, fallen.Character.CurrentHitPoints);
-        Assert.Equal(
-            CreatureStatus.Dying,
-            fallen.Character.Status);
+        Assert.Equal(18, result.AmountRolled);
     }
 
     private static CombatSpellCastOutcome Cast(

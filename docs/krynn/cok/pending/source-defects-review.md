@@ -69,20 +69,20 @@ Each spell is cast and spent with no effect in the source. Fixing means designin
 | # | Location | What differs | Proposed |
 |---:|---|---|---|
 | 84 | `SourceCombatSpellCatalog.cs:749` | Source defect: magic.pas:1556-1558 SpellAnimateDead has an empty body (spellDispatch 36 and 90, magic.pas:2664, 2718). | Decide |
-| 85 | `SourceCombatSpellCatalog.cs:753` | Source defect: magic.pas:1929-1931 SpellRestoration has an empty body. | Decide |
-| 86 | `SourceCombatSpellCatalog.cs:756` | Source defect: magic.pas:2052-2057 SpellCureCriticalWounds has an empty body. | Decide |
+| 85 | `SourceCombatSpellCatalog.cs:753` | Source defect: magic.pas:1929-1931 SpellRestoration has an empty body. | Decided 2026-12-24 (MG-13): DKK rule |
+| 86 | `SourceCombatSpellCatalog.cs:756` | Source defect: magic.pas:2052-2057 SpellCureCriticalWounds has an empty body. | Decided 2026-12-25 (MG-1): DKK code |
 | 87 | `SourceCombatSpellCatalog.cs:759` | Source defect: magic.pas:2059 SpellCauseCriticalWounds has an empty body. | Decide |
 | 88 | `SourceCombatSpellCatalog.cs:762` | Source defect: magic.pas:2061 SpellDispelEvil has an empty body. | Decide |
-| 89 | `SourceCombatSpellCatalog.cs:764` | Source defect: magic.pas:2063 SpellFlameStrike has an empty body. | Decide |
-| 90 | `SourceCombatSpellCatalog.cs:766` | Source defect: magic.pas:2072-2077 SpellSlayLiving has an empty body. | Decide |
-| 91 | `SourceCombatSpellCatalog.cs:769` | Source defect: magic.pas:2079-2088 SpellEntangle has an empty body. | Decide |
-| 92 | `SourceCombatSpellCatalog.cs:772` | Source defect: magic.pas:2090 SpellFaerieFire has an empty body. | Decide |
-| 93 | `SourceCombatSpellCatalog.cs:774` | Source defect: magic.pas:2092 SpellInvisibilityToAnimals has an empty body. | Decide |
+| 89 | `SourceCombatSpellCatalog.cs:764` | Source defect: magic.pas:2063 SpellFlameStrike has an empty body. | Decided 2026-12-25 (MG-1): DKK code |
+| 90 | `SourceCombatSpellCatalog.cs:766` | Source defect: magic.pas:2072-2077 SpellSlayLiving has an empty body. | Decided 2026-12-25 (MG-1): DKK code |
+| 91 | `SourceCombatSpellCatalog.cs:769` | Source defect: magic.pas:2079-2088 SpellEntangle has an empty body. | Decided 2026-12-25 (MG-1): DKK code |
+| 92 | `SourceCombatSpellCatalog.cs:772` | Source defect: magic.pas:2090 SpellFaerieFire has an empty body. | Decided 2026-12-25 (MG-1): DKK code, DQK effect |
+| 93 | `SourceCombatSpellCatalog.cs:774` | Source defect: magic.pas:2092 SpellInvisibilityToAnimals has an empty body. | Decided 2026-12-25 (MG-1): DKK code |
 | 94 | `SourceCombatSpellCatalog.cs:777` | Source defect: magic.pas:2233-2254 SpellCloudkill has an empty body, so no cloud is placed. | Decide |
-| 95 | `SourceCombatSpellCatalog.cs:780` | Source defect: magic.pas:2256-2265 SpellConeOfCold has an empty body. | Decide |
+| 95 | `SourceCombatSpellCatalog.cs:780` | Source defect: magic.pas:2256-2265 SpellConeOfCold has an empty body. | Decided 2026-12-25 (MG-1): DKK code |
 | 96 | `SourceCombatSpellCatalog.cs:783` | Source defect: magic.pas:2267-2276 SpellFeeblemind has an empty body. | Decide |
 | 97 | `SourceCombatSpellCatalog.cs:786` | Source defect: magic.pas:2293-2304 SpellConeBlast (item spell 98) has an empty body. | Decide |
-| 98 | `SourceCombatSpellCatalog.cs:838` | Source defect: magic.pas:2065-2070 SpellRaiseDead has an empty body (spellDispatch 75, magic.pas:2703), so the spell is cast and spent to no effect, in camp too. | Decide |
+| 98 | `SourceCombatSpellCatalog.cs:838` | Source defect: magic.pas:2065-2070 SpellRaiseDead has an empty body (spellDispatch 75, magic.pas:2703), so the spell is cast and spent to no effect, in camp too. | Decided 2026-12-25 (MG-1): DKK code |
 
 ## Number overflow (a Pascal Byte wraps) (16)
 

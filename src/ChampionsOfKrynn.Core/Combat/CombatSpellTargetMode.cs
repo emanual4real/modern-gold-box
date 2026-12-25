@@ -201,4 +201,13 @@ public enum CombatSpellTargetMode
     /// unaffected'.
     /// </summary>
     NeutralizePoison,
+
+    /// <summary>A cone of cold damage from the caster toward the aimed cell (DKK magic.pas:2479-2491).</summary>
+    ConeOfCold,
+
+    /// <summary>Death on a failed save, else 2d8+1 damage (DKK magic.pas:2286-2303).</summary>
+    SlayLiving,
+
+    /// <summary>Entangles each picked creature that fails its save, outdoors only (DKK magic.pas:2305-2318).</summary>
+    Entangle,
 }

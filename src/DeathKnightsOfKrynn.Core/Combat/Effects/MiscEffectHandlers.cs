@@ -12,7 +12,6 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 // The messages are printed through engine.Messages (effhndlr.pas:1518, 1526, 1654, 1662).
 internal static class MiscEffectHandlers
 {
-    private const byte Highlighted = 13;
     private const byte Slowed = 42;
     private const byte RegenerateThree = 84;
     private const byte ShockHealsFireSlows = 101;
@@ -22,12 +21,9 @@ internal static class MiscEffectHandlers
     public static void Register(EffectEngine engine)
     {
         engine.Register(RegenerateThree, RegenerateThreeHandler);
-        engine.Register(Highlighted, (engine, call) => EffectEngine.ChangeArmorClass(call.Creature, 2, 2));
         engine.Register(ShockHealsFireSlows, ShockHealsFireSlowsHandler);
         engine.Register(PaladinCureReset, PaladinCureResetHandler);
     }
-
-    // EffMagicallyHighlighted (805-809): armor class 2 worse, front and rear.
 
     // EffPaladinCureReset (1748-1754): when it ends, the paladin's cures come back: one, and one more for each 5 levels.
     private static void PaladinCureResetHandler(EffectEngine engine, EffectCall call)

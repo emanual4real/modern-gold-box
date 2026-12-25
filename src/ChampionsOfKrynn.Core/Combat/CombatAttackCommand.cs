@@ -85,7 +85,8 @@ public sealed class CombatAttackCommand
         CombatantState attacker,
         CombatantState defender)
     {
-        ValidateAttack(session, attacker, defender, melee: false);
+        // magic.pas:857-864 rolls against whoever was picked, so a touch spell for a friend (Invisibility to Animals) can miss.
+        ValidateAttack(session, attacker, defender, melee: false, allowSameSide: true);
         var host = new CombatAttackHost(session, random);
         host.PrepareAttack(attacker, defender);
         var hit = new AttackRules<CombatantState>(host, random)

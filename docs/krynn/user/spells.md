@@ -49,6 +49,15 @@ A change made 2026-12-25 to follow *Death Knights of Krynn*:
   level and can wear armor. A character with neither can no longer cast mage
   spells from scrolls or items.
 
+## Spells the original left empty
+
+A change made 2026-12-25 to follow *Death Knights of Krynn*: Cure Critical
+Wounds, Flame Strike, Raise Dead, Slay Living, Entangle, Cone of Cold and
+Faerie Fire and Invisibility to Animals now work as their entries below
+describe. The original *Champions of Krynn* casts and spends each of them to
+no effect. Faerie Fire and Invisibility to Animals use the effects of *The
+Dark Queen of Krynn*, in *Death Knights of Krynn* too.
+
 ## Haste, Slow and movement
 
 Haste doubles a creature's movement and Slow halves it. The character sheet
@@ -559,7 +568,7 @@ Spell 75. Cleric, level 5. Camp only.
 - saving throw: none
 - casting time: 10 initiative steps
 
-Raise Dead: brings a dead or animated target back at 1 hit point, cured of poison, at the cost of one point of base Constitution. It fails on elves. Camp only.
+Raise Dead: brings a dead or animated target back at 1 hit point, cured of poison, at the cost of one point of base Constitution. It fails on Silvanesti and Qualinesti elves and on a character with no Constitution left to lose. Camp only.
 
 ### Slay Living
 
@@ -570,7 +579,7 @@ Spell 76. Cleric, level 5. Combat only.
 - saving throw: negates
 - casting time: 10 initiative steps
 
-Slay Living: the target dies unless it saves, and then takes 2d8+1 instead; immune creatures are unaffected.
+Slay Living: the target dies unless it saves. A target that saves, or cannot be slain outright, takes 2d8+1 instead. A target that resists the spell is unaffected.
 
 What you see: "**is slain**" when it dies.
 
@@ -656,9 +665,9 @@ Spell 79. Ranger, level 1. Combat only.
 - saving throw: negates
 - casting time: 3 initiative steps
 
-Faerie Fire: the targets are Magically Highlighted (the last one without a save).
+Faerie Fire: the targets are Magically Highlighted: their armor class is 2 worse, front and rear. The **last creature you pick is never affected**, so casting it on a single creature does nothing.
 
-What you see: "**is highlighted**" for each target; the last target in the list never saves, and a target that "saves" with an effect that a save cancels shows "**is unaffected**".
+What you see: "**is highlighted**" for each target that fails its save, and "**is unaffected**" for the others, the last one always included.
 
 ### Invisibility to Animals
 
@@ -670,7 +679,7 @@ Spell 80. Ranger, level 1. Camp or combat.
 - saving throw: none
 - casting time: 4 initiative steps
 
-Invisibility to Animals: the target is hidden from animals for the duration.
+Invisibility to Animals: attacks on the target by an animal, or another creature of certain kinds, are 4 worse, unless the attacker can see invisible. In *The Dark Queen of Krynn* the game checks the protected creature instead, so there the spell does nothing for your party; this port checks the attacker.
 
 ### Barkskin
 

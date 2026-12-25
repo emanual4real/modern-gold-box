@@ -316,6 +316,12 @@ Done 2026-12-25 (C6, first part):
 - Left in C6: spell damage, effects and saves onto the shared engine (conditions 6, 9 and 20), the MG-1 spells, MG-5, MG-7 to MG-11, MG-13, MG-14 and the Immolate spell path.
 - Not checked by eye.
 
+Done 2026-12-25 (C6, fourth part):
+- MG-1, the handlers that need nothing else: CoK's Cure Critical Wounds, Flame Strike, Slay Living, Entangle, Cone of Cold and (in camp) Raise Dead run DKK's code.
+- Left of MG-1: Cause Critical Wounds and Cone blast keep CoK's content (no DKK handler to take), Animate Dead has none, Cloudkill goes with MG-5, Dispel Evil needs DKK's effect 4 and 34 handlers shared, and Feeblemind waits for a decision on its effect.
+- Faerie Fire and Invisibility to Animals add DQK's effects in CoK and DKK (decided 2026-12-25). DQK's code tests the protected creature's type for the second one; the port tests the attacker's (decided 2026-12-25).
+- Not checked by eye.
+
 Done 2026-12-25 (C6, third part):
 - In CoK fights, saving throws run condition 12 on the shared engine. Dragon breath saves now carry the element, so fire and cold resistance add to them. `SavingThrowService` is left for camp casts, yells and scripts.
 - Not checked by eye.

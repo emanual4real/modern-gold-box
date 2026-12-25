@@ -99,8 +99,10 @@ public static class SpellTable
         new(0, 5, 3, 0, 0, 0, 4, 0, 1, 4, 0, 1, 10, 6, 1, 0), // 76 Slay Living
         new(1, 1, 3, 0, 12, 0, 0, 1, 0, 4, 5, 2, 3, 0, 0, 0), // 77 Detect Magic
         new(1, 1, 8, 0, 10, 0, 11, 0, 1, 4, 0, 1, 3, 2, 1, 0), // 78 Entangle
-        new(1, 1, 8, 0, 0, 4, 5, 0, 1, 4, 7, 1, 3, 1, 1, 0), // 79 Faerie Fire
-        new(1, 1, 255, 0, 10, 1, 4, 2, 0, 4, 69, 2, 4, 0, 1, 0), // 80 Invisibility to Animals
+        // DECIDED (user, 2026-12-25): DQK's effects for 79 (13, magically highlighted) and 80 (153, invisible to animals);
+        // gdconsts.pas gives 7, which replaces the target's attacks, and 69, a paralyzing touch.
+        new(1, 1, 8, 0, 0, 4, 5, 0, 1, 4, 13, 1, 3, 1, 1, 0), // 79 Faerie Fire
+        new(1, 1, 255, 0, 10, 1, 4, 2, 0, 4, 153, 2, 4, 0, 1, 0), // 80 Invisibility to Animals
         new(3, 4, 6, 0, 0, 0, 5, 0, 1, 4, 11, 1, 4, 6, 1, 0), // 81 Charm Monsters
         new(3, 4, 12, 0, 2, 1, 11, 0, 1, 4, 35, 1, 4, 5, 1, 0), // 82 Confusion
         new(3, 4, 0, 3, 0, 0, 8, 0, 0, 4, 0, 1, 1, 0, 1, 0), // 83 Dimension Door

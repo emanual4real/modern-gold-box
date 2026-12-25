@@ -14,7 +14,9 @@ public static class ChampionsEffectTables
     // fxengine.pas:371-473 TriggerEffectsWithCondition: the effects each condition fires, in order (0, 22 and 23 fire none).
     private static readonly Dictionary<byte, byte[]> Conditions = Translate(new()
     {
-        [1] = [37, 25],
+        // DECIDED (user, 2026-12-25): 120 (Highlighted, condition 11) and 121 (Invisible to Animals, conditions 1 and 16) are the
+        // port's CoK numbers for DQK's Faerie Fire and Invisibility to Animals effects.
+        [1] = [37, 25, 121],
         [2] = [88, 87, 86, 81, 69, 64, 65],
         [3] = [69, 64, 65, 81, 86, 87],
         [4] = [7, 29, 75, 105, 114, 115, 117],
@@ -24,12 +26,12 @@ public static class ChampionsEffectTables
         [8] = [82, 89, 56],
         [9] = [71, 116, 92, 59, 95, 96, 97, 98, 99, 18, 63],
         [10] = [7, 118, 119, 57, 1, 2, 33, 36, 49, 26, 75],
-        [11] = [33, 17, 8, 9, 45, 46, 30],
+        [11] = [33, 120, 17, 8, 9, 45, 46, 30],
         [12] = [94, 8, 9, 10, 17, 20, 33, 36, 45, 46, 49, 61, 99, 50, 54],
         [13] = [68, 67, 13, 32, 70],
         [14] = [6, 85, 84, 83, 78, 74, 4, 90, 104],
         [15] = [79, 76, 72, 66, 48, 21, 30, 11, 77],
-        [16] = [25, 37, 47, 89],
+        [16] = [25, 121, 37, 47, 89],
         [17] = [1, 2, 11],
         [18] = [39, 42],
         [19] = [23, 56, 11],

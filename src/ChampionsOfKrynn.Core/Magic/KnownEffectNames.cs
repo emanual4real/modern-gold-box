@@ -63,6 +63,8 @@ public static class KnownEffectNames
             [73] = "protected from dragon breath",
             [77] = "berserk",
             [89] = "Displaced",
+            [120] = "Magically Highlighted",
+            [121] = "Invisible to Animals",
         };
 
     public static IReadOnlyDictionary<byte, string> All => Names;
