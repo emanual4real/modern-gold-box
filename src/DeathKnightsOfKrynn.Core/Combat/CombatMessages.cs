@@ -78,7 +78,6 @@ public static class CombatMessageText
     public const string GainsItem = "gains an item";
     public const string Paralyzed = "is paralyzed";
     public const string FightingSnakes = "is fighting with snakes";
-    public const string ResistsDispelEvil = "resists dispel evil";
     public const string EvilStench = "emits an evil stench";
     public const string AffectedName = "Affected";
     public const string IsSlowed = "is Slowed"; // gdconsts.pas:1556 isText + effectNames[SLOWED]

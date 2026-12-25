@@ -204,7 +204,7 @@ public sealed class CampSessionTests
         // transformation and remove effects 4, 32, 48, and 57.
         var character = CreateCharacter();
         character.AddEffect(new(KnownEffectIds.EndTransformation, 6, 255, 1));
-        character.AddEffect(new(new(EffectKind.DispellingEvil), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.BlindBreathOrBolt), 0, 1, 0));
         character.AddEffect(new(KnownEffectIds.Animated, 0, 255, 0));
         character.AddEffect(new(new(EffectKind.BurstAroundSelf), 0, 255, 0));
         character.AddEffect(new(new(EffectKind.CombatBonus), 0, 255, 0));
@@ -218,7 +218,7 @@ public sealed class CampSessionTests
         Assert.True(character.HasEffect(KnownEffectIds.ExplodeOnRemoval));
         Assert.Equal(3, Assert.Single(character.Effects,
             effect => effect.Id == KnownEffectIds.ExplodeOnRemoval).Duration);
-        Assert.False(character.HasEffect(new(EffectKind.DispellingEvil)));
+        Assert.False(character.HasEffect(new(EffectKind.BlindBreathOrBolt)));
         Assert.False(character.HasEffect(KnownEffectIds.Animated));
         Assert.False(character.HasEffect(new(EffectKind.BurstAroundSelf)));
         Assert.False(character.HasEffect(new(EffectKind.CombatBonus)));

@@ -54,7 +54,7 @@ per-roll modifiers.
 | 40 | `EffClearStinkingCloud` | `SideEffectRemovalHandler` | Unused: a cloud is its own record (MG-5, 2026-12-25) and no spell adds effect 40 |
 | 41 | `EffProtNormalMissiles` | Shared engine handler | Free and single attack paths |
 | 42 | `EffSlow` | `RateEffectService` | Removal callback, other paths |
-| 48 | `EffImmolate` | `DamageEffects.Immolate` (`Krynn.Core`) | The spell path (`CombatAdjacencyEffectService`) keeps element mask 0 and shows no burst until C6 |
+| 48 | `EffImmolate` | `DamageEffects.Immolate` (`Krynn.Core`) | No CoK spell has this effect |
 | 50 | `EffFireVulnerable` | `EffectModifierService` | The source tests the masks as `if $02 ... else if $01` (effhndlr.pas:1308-1314); `ElementVulnerabilityService` models one element, so a combined mask is not modeled |
 | 54 | `EffColdVulnerable` | `EffectModifierService` | As effect 50 (effhndlr.pas:1316-1322); the doubling reads `recentlySaved` instead of `saveResult`, a global the port does not track |
 | 56 | `EffRenewInvisibility` | `CombatSpellEffectDispatcher` | Other callers, presentation |

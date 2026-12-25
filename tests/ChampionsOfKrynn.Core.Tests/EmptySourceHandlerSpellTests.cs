@@ -23,7 +23,7 @@ public sealed class EmptySourceHandlerSpellTests
     // handlers, and 91 DKK's cloud; see DeathKnightsSharedSpellTests and StinkingCloudSpellTests.
     public static TheoryData<byte> EmptyHandlerSpells { get; } =
     [
-        36, 56, 72, 73, 90, 98,
+        36, 56, 72, 90, 98,
     ];
 
     [Theory]

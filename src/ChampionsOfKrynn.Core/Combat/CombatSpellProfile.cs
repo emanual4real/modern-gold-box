@@ -30,6 +30,8 @@ public sealed record CombatSpellProfile(
     CombatSpellStrengthMode StrengthMode =
         CombatSpellStrengthMode.CasterLevel,
     bool GrantsSpiritualHammer = false,
+    // An effect the caster gets before the spell is resolved on its targets, for the spell's duration.
+    ModernGoldBox.Core.Magic.EffectKind? CasterEffect = null,
     bool EmptySourceHandler = false,
     bool TeleportsCaster = false,
     CombatSpellTargetFilter TargetFilter =

@@ -161,4 +161,5 @@ public enum EffectKind : byte
     MinusOneAttack = 152,
     InvisibleToAnimals = 153,
     ExplodeWhenDowned = 154,
+    BlindBreathOrBolt = 155,
 }

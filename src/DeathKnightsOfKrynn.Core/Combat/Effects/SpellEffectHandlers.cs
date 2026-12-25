@@ -9,9 +9,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 internal static class SpellEffectHandlers
 {
     private const byte MajorGlobe = 59;
-    private const byte DispellingEvil = 4;
     private const byte Charm = 11;
-    private const byte DispelEvil = 34;
     private const byte Confused = 35;
     private const byte Slowed = 42;
     private const byte Held = 52;
@@ -24,46 +22,11 @@ internal static class SpellEffectHandlers
 
     public static void Register(EffectEngine engine)
     {
-        engine.Register(DispellingEvil, DispelEvilHandler);
-        engine.Register(DispelEvil, DispelEvilTouch);
         engine.Register(MindBlank, MindBlankHandler);
         engine.Register(IronSkin, IronSkinHandler);
         engine.Register(FireHealsShockSlows, IronGolem);
         engine.Register(Disruption, DisruptionHandler);
         engine.Register(MajorGlobe, (e, _) => e.CancelSpellBelow(5));
-    }
-
-    // EffDispelEvil (726-730), for the effect Dispelling evil: 7 off the attack roll against an attacker of the evil kind ($01).
-    // The current character is the attacker, not the creature with the effect.
-    private static void DispelEvilHandler(EffectEngine engine, EffectCall call)
-    {
-        if (!call.Removed && engine.State.CurrentCreature is { } attacker && (attacker.Character.Identity.TypeFlags & 0x01) != 0)
-        {
-            engine.Combat.CurrentAttackRoll -= 7;
-        }
-    }
-
-    // EffDispelEvilTouch (984-998): in combat, a touch on a target of the evil kind that fails a type 4 save sends it away (status
-    // Gone) and spends both dispel effects.
-    // SOURCE DEFECT (C# requirement): the source dereferences a nil target (987-989); C# does nothing for a creature with none.
-    private static void DispelEvilTouch(EffectEngine engine, EffectCall call)
-    {
-        if (call.Removed || !engine.Combat.InCombat || call.Creature.Target is not { } target)
-        {
-            return;
-        }
-
-        if ((target.Character.Identity.TypeFlags & 0x01) != 0 && !engine.Services.RollSavingThrow(target, 4, 0))
-        {
-            engine.KillCreature(target, CreatureStatus.Gone, CombatMessageText.Dispelled);
-            engine.RemoveEffect(call.Creature, DispellingEvil);
-            engine.RemoveEffect(call.Creature, DispelEvil);
-        }
-        else
-        {
-            engine.Messages.CreatureMessage(target, CombatMessageText.ResistsDispelEvil, true);
-            engine.Messages.Pause();
-        }
     }
 
     // EffMindBlank (1171-1178): charm, confusion, hold, feeblemind and fear are refused.

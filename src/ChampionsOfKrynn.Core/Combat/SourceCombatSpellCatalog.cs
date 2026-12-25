@@ -752,6 +752,9 @@ public static class SourceCombatSpellCatalog
             Modifier: 3,
             DeityBonus: true,
             AnnounceHealStatus: true),
+        // DECIDED (user, 2026-12-24, MG-1): DKK's Dispel Evil (magic.pas:2253-2258, DKK), its spell table's effect 34 included; CoK
+        // magic.pas:2061 is empty.
+        Resolved(73, 8, 0, "is affected") with { CasterEffect = EffectKind.DispellingEvil },
         // magic.pas:2260-2263 (DKK) SpellFlameStrike: 6d8 magical fire, save for half. CoK magic.pas:2063 is empty.
         new(
             new(SpellKind.FlameStrike),
@@ -787,8 +790,6 @@ public static class SourceCombatSpellCatalog
         // SOURCE DEFECT: magic.pas:2059 SpellCauseCriticalWounds has an
         // empty body.
         EmptyHandler(72, 8, 1),
-        // SOURCE DEFECT: magic.pas:2061 SpellDispelEvil has an empty body.
-        EmptyHandler(73, 8, 0),
         // DECIDED (user, 2026-12-24, MG-1): magic.pas:2233-2254 SpellCloudkill is empty in CoK; DKK's cloud (magic.pas
         // SpellStinkingCloud, DKK, 9 cells) is cast instead.
         StinkingCloudProfile() with { Spell = new(SpellKind.Cloudkill) },

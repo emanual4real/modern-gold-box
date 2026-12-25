@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Magic;
 
@@ -16,6 +17,45 @@ internal static class SpellEffects
         // EffMinorGlobe (CoK 1402-1406, DKK 1199-1203).
         engine.Register((byte)EffectKind.MinorGlobe, (e, _) => e.CancelSpellBelow(4));
         engine.Register((byte)EffectKind.ReflectSpell, ReflectSpell);
+        engine.Register((byte)EffectKind.DispellingEvil, DispellingEvil);
+        engine.Register((byte)EffectKind.DispelEvil, DispelEvilTouch);
+    }
+
+    // DECIDED (user, 2026-12-24, MG-1): Dispel Evil is DKK's in both games. CoK's spell is empty (magic.pas:2061) and has neither
+    // effect.
+    // EffDispelEvil (effhndlr.pas:726-730, DKK), for the effect Dispelling evil: 7 off the attack roll against an attacker of the evil
+    // kind ($01). The current character is the attacker, not the creature with the effect.
+    private static void DispellingEvil<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IKrynnEffectSubject
+    {
+        if (!call.Removed && engine.State.CurrentCreature is { } attacker && (attacker.TypeFlags & 0x01) != 0)
+        {
+            engine.CurrentAttackRoll -= 7;
+        }
+    }
+
+    // EffDispelEvilTouch (effhndlr.pas:984-998, DKK): in combat, a touch on a target of the evil kind that fails a type 4 save sends
+    // it away (status Gone) and spends both dispel effects.
+    // SOURCE DEFECT (C# requirement): the source dereferences a nil target (987-989); C# does nothing for a creature with none.
+    private static void DispelEvilTouch<T>(KrynnEffectEngine<T> engine, EffectCall<T> call)
+        where T : CombatCreature, IKrynnEffectSubject
+    {
+        if (call.Removed || !engine.InCombat || KrynnEffectEngine<T>.TargetOf(call.Creature) is not { } target)
+        {
+            return;
+        }
+
+        if ((target.TypeFlags & 0x01) != 0 && !engine.Host.RollSavingThrow(target, 4, 0))
+        {
+            engine.KillCreature(target, CreatureStatus.Gone, engine.Texts.Dispelled);
+            engine.RemoveEffect(call.Creature, (byte)EffectKind.DispellingEvil);
+            engine.RemoveEffect(call.Creature, (byte)EffectKind.DispelEvil);
+        }
+        else
+        {
+            engine.Messages.CreatureMessage(target, engine.Texts.ResistsDispelEvil, true);
+            engine.Messages.Pause();
+        }
     }
 
     // EffSticksToSnakes (CoK 767-782, DKK 711-724): the snakes fight in place of the creature's attacks: each round they use up its

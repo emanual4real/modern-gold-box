@@ -15,50 +15,7 @@ public sealed class CombatAdjacencyEffectServiceTests
     // InflictNonWeaponDamage(1d6) on each neighbour still in play: the
     // damage line (fxengine.pas:991-1003, mask 0 in the port) and the
     // clear (line 1031).
-    [Fact]
-    public void ImmolateRecordsMessageThenNeighbourDamageEvents()
-    {
-        var (session, _, neighbour) = Encounter(neighbourHitPoints: 20);
-        var emitter = session.GetCombatant(EmitterId);
-
-        var damage = new CombatAdjacencyEffectService(new FixedRandom(2))
-            .ApplyImmolate(session, emitter);
-
-        Assert.Equal(2, damage[NeighbourId]);
-        Assert.Equal(18, neighbour.Character.CurrentHitPoints);
-        Assert.Equal(
-            [
-                new CombatCreatureMessageEvent(
-                    EmitterId,
-                    "immolates",
-                    Pause: true),
-                new CombatNonWeaponDamageEvent(NeighbourId, 2, 0),
-                new CombatMessageWindowClearedEvent(),
-            ],
-            session.TakeEvents());
-    }
-
     // effhndlr.pas:1287: the message prints even with no neighbour.
-    [Fact]
-    public void ImmolateWithoutNeighboursRecordsOnlyTheMessage()
-    {
-        var (session, emitter, neighbour) = Encounter(neighbourHitPoints: 20);
-        neighbour.Character.InPlay = false;
-
-        var damage = new CombatAdjacencyEffectService(new FixedRandom(2))
-            .ApplyImmolate(session, emitter);
-
-        Assert.Empty(damage);
-        Assert.Equal(
-            [
-                new CombatCreatureMessageEvent(
-                    EmitterId,
-                    "immolates",
-                    Pause: true),
-            ],
-            session.TakeEvents());
-    }
-
     // effhndlr.pas:1465-1467 EffZapNearbyEnemy: 'gets zapped!' with the
     // pause, InflictNonWeaponDamage(2d6), then EndActions on the emitter.
     [Fact]

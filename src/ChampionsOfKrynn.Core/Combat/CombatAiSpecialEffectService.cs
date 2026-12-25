@@ -56,7 +56,7 @@ public sealed class CombatAiSpecialEffectService
             return false;
         }
 
-        if (effectId == new EffectId(EffectKind.DispellingEvil))
+        if (effectId == new EffectId(EffectKind.BlindBreathOrBolt))
         {
             return ApplyBlindBreathOrBolt(
                 session,

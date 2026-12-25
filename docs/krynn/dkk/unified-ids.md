@@ -123,6 +123,8 @@ the CoK number 120. CoK's source and data use neither 120 nor 121.
 | 109 | **Same.** Both handlers do nothing (CoK `EffNoneC`, DKK `EffLayOnHandsUsed`); the effect is only a marker for a used daily ability. |
 | 110 | **Same.** Knight's level bucket in CoK, paladin's cure-disease uses in DKK, both one per five levels; the class differs, the effect is one "reset daily uses". |
 
+CoK's 4 is a monster's blinding breath or energy bolt, so it has its own number, 155; 4 is DKK's Dispelling Evil.
+
 So CoK 68 becomes 61 in the translation, and CoK's own 61 (ring of fire
 resistance) is 135 as listed above. No other new numbers.
 

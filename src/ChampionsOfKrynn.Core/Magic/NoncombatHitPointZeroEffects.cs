@@ -146,7 +146,7 @@ internal static class NoncombatHitPointZeroEffects
         creature.AddEffect(new(KnownEffectIds.ExplodeOnRemoval, 3, 255, 0));
         creature.AddEffect(new(KnownEffectIds.ZapNearbyEnemy, 0, 255, 0));
         creature.RemoveEffect(KnownEffectIds.Animated);
-        creature.RemoveEffect(new(EffectKind.DispellingEvil));
+        creature.RemoveEffect(new(EffectKind.BlindBreathOrBolt));
         creature.RemoveEffect(KnownEffectIds.Immolate);
         creature.RemoveEffect(KnownEffectIds.CombatBonus);
         creature.RemoveEffect(KnownEffectIds.EndTransformation);

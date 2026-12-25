@@ -160,7 +160,7 @@ internal static class SideEffectRemovalHandler
         {
             character.AddEffect(new(KnownEffectIds.CancelDamage, 0, 255, 0));
             character.AddEffect(new(KnownEffectIds.ExplodeOnRemoval, 3, 255, 1));
-            character.RemoveEffect(new(EffectKind.DispellingEvil));
+            character.RemoveEffect(new(EffectKind.BlindBreathOrBolt));
             character.RemoveEffect(KnownEffectIds.Animated);
             character.RemoveEffect(new(EffectKind.BurstAroundSelf));
             character.RemoveEffect(new(EffectKind.CombatBonus));

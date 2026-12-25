@@ -1393,7 +1393,7 @@ public sealed class CombatEffectConditionServiceTests
         combatant.Character.InPlay = false;
         combatant.Character.CurrentHitPoints = 0;
         combatant.Character.AddEffect(new(KnownEffectIds.Animated, 0, 1, 0));
-        combatant.Character.AddEffect(new(new(EffectKind.DispellingEvil), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(EffectKind.BlindBreathOrBolt), 0, 1, 0));
         combatant.Character.AddEffect(new(KnownEffectIds.Immolate, 0, 1, 0));
         combatant.Character.AddEffect(new(KnownEffectIds.CombatBonus, 0, 1, 0));
         combatant.Character.AddEffect(new(
@@ -1410,7 +1410,7 @@ public sealed class CombatEffectConditionServiceTests
         Assert.Equal(20, combatant.Character.CurrentHitPoints);
         Assert.False(combatant.Character.HasEffect(
             KnownEffectIds.Animated));
-        Assert.False(combatant.Character.HasEffect(new(EffectKind.DispellingEvil)));
+        Assert.False(combatant.Character.HasEffect(new(EffectKind.BlindBreathOrBolt)));
         Assert.False(combatant.Character.HasEffect(
             KnownEffectIds.Immolate));
         Assert.False(combatant.Character.HasEffect(

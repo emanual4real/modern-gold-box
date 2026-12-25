@@ -50,6 +50,11 @@ public sealed record KrynnEffectTexts
 
     public required string PoisonCollapse { get; init; }
 
+    /// <summary>Said of an evil creature Dispel Evil sends away; DKK's words, which CoK takes with the spell.</summary>
+    public string Dispelled { get; init; } = "is dispelled";
+
+    public string ResistsDispelEvil { get; init; } = "resists dispel evil";
+
     /// <summary>Said of a creature that burns those around it; null for a game that prints nothing.</summary>
     public string? Immolates { get; init; }
 }

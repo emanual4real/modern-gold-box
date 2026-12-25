@@ -550,7 +550,11 @@ Spell 73. Cleric, level 5. Combat only.
 - saving throw: none
 - casting time: 8 initiative steps
 
-Dispel Evil: the caster is Dispelling Evil for the duration.
+For the duration the caster is Dispelling Evil:
+
+- Evil attackers have 7 less on their attack rolls against the caster.
+- When the caster hits with a weapon, an evil creature they are attacking must save or is dispelled: it leaves the fight, and the
+  spell ends. One that saves "resists dispel evil" and the spell stays.
 
 ### Flame Strike
 

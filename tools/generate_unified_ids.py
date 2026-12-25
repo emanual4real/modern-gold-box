@@ -51,6 +51,8 @@ EFFECT_ONLY_COK = {  # unified: (CoK number, name); unified-ids.md "Only in CoK"
     145: (82, "FrightenAllEnemies"), 146: (87, "SlightPoisonAttack"), 147: (100, "HalfSlashingPiercing"),
     148: (101, "HolyWaterVulnerability"), 149: (106, "Stunned"), 150: (108, "LastingInvisibility"),
     151: (116, "PoisonResistance"), 152: (119, "MinusOneAttack"),
+    # CoK's 4 is a monster's blinding breath or energy bolt (magic.pas:2736); 4 is DKK's Dispelling Evil.
+    155: (4, "BlindBreathOrBolt"),
 }
 EFFECT_RENUMBERED = {48: 70}  # CoK number -> unified (same meaning, other number)
 
@@ -82,7 +84,7 @@ for unified, (cok, _) in EFFECT_ONLY_COK.items():
     cok_effect_map[cok] = unified
 cok_effect_map.update(EFFECT_RENUMBERED)
 # Effects CoK's source does not have, which its spells now add (DECIDED, user, 2026-12-25): CoK numbers past its own, for saves.
-cok_effect_map.update({68: 154, 120: 13, 121: 153, 122: 61})
+cok_effect_map.update({68: 154, 120: 13, 121: 153, 122: 61, 123: 4, 124: 34})
 
 # ---- spells
 SPELL_COK_ONLY = {  # unified: (CoK number, name)

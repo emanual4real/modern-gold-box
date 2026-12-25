@@ -112,7 +112,7 @@ internal static class ChampionsStatusEffects
         ChampionsEffectEngine.Add(creature, EffectKind.ExplodeOnEnd, 3, 255);
         ChampionsEffectEngine.Add(creature, EffectKind.ZapAdjacentEnemy, 0, 255);
         engine.Remove(creature, EffectKind.AnimateDeadTransformation);
-        engine.Remove(creature, EffectKind.DispellingEvil);
+        engine.Remove(creature, EffectKind.BlindBreathOrBolt);
         engine.Remove(creature, EffectKind.BurstAroundSelf);
         engine.Remove(creature, EffectKind.CombatBonus);
         engine.Remove(creature, EffectKind.TransformationEnd);
@@ -129,7 +129,7 @@ internal static class ChampionsStatusEffects
         var creature = call.Creature;
         ChampionsEffectEngine.Add(creature, EffectKind.CancelDamage, 0, 255);
         ChampionsEffectEngine.Add(creature, EffectKind.ExplodeOnEnd, 3, 255, onRemove: true);
-        engine.Remove(creature, EffectKind.DispellingEvil);
+        engine.Remove(creature, EffectKind.BlindBreathOrBolt);
         engine.Remove(creature, EffectKind.AnimateDeadTransformation);
         engine.Remove(creature, EffectKind.BurstAroundSelf);
         engine.Remove(creature, EffectKind.CombatBonus);

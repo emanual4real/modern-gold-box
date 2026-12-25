@@ -550,6 +550,19 @@ public sealed class CombatSpellEffectDispatcher
             var attackRoll = spell is { RangeBase: 255 }
                 ? new CombatAttackCommand(random, session.RobeMoon)
                 : null;
+            if (profile.CasterEffect is { } own)
+            {
+                var caster = session.GetCombatant(cast.Caster);
+                session.EffectsFor(random).AddEffectWithMessage(
+                    caster,
+                    (byte)own,
+                    MagicSpellRules.CalculateSpellDuration(
+                        caster.Character, cast.Spell, random, inCombat: true, session.RobeMoon, usedItem),
+                    strength: 0,
+                    onRemove: false,
+                    saveNegates: false,
+                    saved: false);
+            }
             var applications = new ResolveSpellService(
                 random,
                 session,
@@ -3312,15 +3325,6 @@ public sealed class CombatSpellEffectDispatcher
                         KnownSpellDefinitions.Find(cast.Spell));
             return new(cast, save, 0, 1, effect,
                 FrightenedCharacterIds: affected);
-        }
-
-        if (effect == KnownEffectIds.Immolate)
-        {
-            var damage = adjacency.ApplyImmolate(
-                session,
-                target);
-            return new(cast, save, 0, 1, effect,
-                ImmolateDamage: damage);
         }
 
         if (effect == KnownEffectIds.ZapNearbyEnemy)

@@ -21,7 +21,6 @@ public sealed record CombatSpellEffectResult(
     IReadOnlyList<EffectId>? DispelledEffectIds = null,
     IReadOnlyList<CharacterId>? GatedInCharacterIds = null,
     IReadOnlyList<CharacterId>? StenchAffectedCharacterIds = null,
-    IReadOnlyDictionary<CharacterId, int>? ImmolateDamage = null,
     CharacterId? ZapNearbyTarget = null,
     int ZapNearbyDamage = 0,
     CombatPosition? AcidPoolPosition = null,
