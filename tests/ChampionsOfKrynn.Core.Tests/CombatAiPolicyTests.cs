@@ -223,7 +223,7 @@ public sealed class CombatAiPolicyTests
     }
 
     [Fact]
-    public void NpcSelectsMemorizedSpellThroughSourcePriorityBands()
+    public void NpcCastsTheBestSpellWorthCasting()
     {
         var actor = CreateCombatant(
             1,
@@ -239,7 +239,7 @@ public sealed class CombatAiPolicyTests
         var session = CreateSession(actor, target);
 
         var decision = new CombatAiPolicy(
-            new FixedRandom(7))
+            new FixedRandom(1))
             .Decide(session, actor, 100);
 
         Assert.Equal(CombatAiIntent.CastSpell, decision.Intent);
@@ -259,45 +259,32 @@ public sealed class CombatAiPolicyTests
                 100,
                 hasCombatProfile: _ => false);
 
-        // The setup of NpcSelectsMemorizedSpellThroughSourcePriorityBands,
-        // where the source casts spell 6 (combatai.pas:283-287). Without a
+        // The setup of NpcCastsTheBestSpellWorthCasting,
+        // where the source casts spell 6 (combatai.pas:224-249, DKK, CB-8b). Without a
         // profile the port turns it down and the creature acts without it.
         Assert.NotEqual(CombatAiIntent.CastSpell, decision.Intent);
         Assert.Null(decision.Spell);
     }
 
     [Fact]
-    public void SpellWithoutCombatProfileUsesTheSourceDrawsOfADeclinedPick()
+    public void SpellWithoutCombatProfileRollsNoSpellDice()
     {
-        // combatai.pas:275-291 SelectSpellToCast draws 1d7 bands, then
-        // three 1d(spellCount) picks per band, each checked by
-        // DecideCastSpell (line 286). Spell 5 has AiPriority 0, below every
-        // band's minimum priority (7 down to 1), so the source declines
-        // every pick. Spell 6 without a profile must be declined in the
-        // same way, with the same draws.
+        // combatai.pas:238-245 (DKK, CB-8c) rolls only for a picked spell. One passed over for lack of a profile is not picked, so the
+        // draws are those of a caster with nothing to cast.
         var unprofiledRandom = new CountingRandom(7);
         var (unprofiledSession, unprofiledActor) =
             CreateLoneCaster(new(SpellKind.ProtectionFromEvil));
         var unprofiled = new CombatAiPolicy(unprofiledRandom)
-            .Decide(
-                unprofiledSession,
-                unprofiledActor,
-                100,
-                hasCombatProfile: _ => false);
-        var declinedRandom = new CountingRandom(7);
-        var (declinedSession, declinedActor) =
+            .Decide(unprofiledSession, unprofiledActor, 100, hasCombatProfile: _ => false);
+        var emptyRandom = new CountingRandom(7);
+        var (emptySession, emptyActor) =
             CreateLoneCaster(new(SpellKind.DetectMagicCleric));
-        var declined = new CombatAiPolicy(declinedRandom)
-            .Decide(
-                declinedSession,
-                declinedActor,
-                100,
-                hasCombatProfile: _ => true);
+        var empty = new CombatAiPolicy(emptyRandom)
+            .Decide(emptySession, emptyActor, 100, hasCombatProfile: _ => false);
 
-        Assert.Equal(declined.Intent, unprofiled.Intent);
+        Assert.Equal(empty.Intent, unprofiled.Intent);
         Assert.Null(unprofiled.Spell);
-        Assert.Null(declined.Spell);
-        Assert.Equal(declinedRandom.Draws, unprofiledRandom.Draws);
+        Assert.Equal(emptyRandom.Draws, unprofiledRandom.Draws);
     }
 
     [Fact]

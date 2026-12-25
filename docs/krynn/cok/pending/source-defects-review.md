@@ -140,7 +140,7 @@ Player-visible in combat, usually in unusual situations.
 | # | Location | What differs | Proposed |
 |---:|---|---|---|
 | 12 | `CombatAiItemSelectionService.cs:59` | Source defect: the priority check and the cast use different spell ids for effects above 56. | Keep |
-| 15 | `CombatAiSpellDecisionService.cs:174` | Source defect (cbtacts.pas:1030, cbtmap.pas:558-559, magic.pas:1500-1502): a body under a stinking cloud lies on cloud terrain, so FindCureTarget skips it until the cloud clears (see CombatTerrainState.MarkCorpse). Kept as in the source. | Keep |
+| 15 | `ChampionsComputerSpells.FindCureTarget` | Source defect (cbtacts.pas:1030, cbtmap.pas:558-559, magic.pas:1500-1502): a body under a stinking cloud lies on cloud terrain, so FindCureTarget skips it until the cloud clears (see CombatTerrainState.MarkCorpse). Kept as in the source. | Keep |
 | 16 | `CombatAttackCommand.cs:194` | Source defect: RollAttacks starts at attackPhase, so the first swept target also takes any remaining phase-2 swings; later targets start at phase 1 (line 833). | Keep |
 | 27 | `CombatConditionFifteenTargetService.cs:202` | Source defect: walk is not checked for REMOVED again. After a failed revive the next creature in the list is tried at the next cell even when it is not removed, so a living or dead creature can be moved there and set to Okay at full hit points. | Keep |
 | 32 | `CombatEncounterCoordinator.cs:634` | reads spell 44 or 52 (effect less 23; the Source defect noted in CombatAiItemSelectionService); every camp-only spell below 57 has aiPriority 0, which its priority bands never accept. | Keep |

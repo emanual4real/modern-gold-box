@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using Krynn.Core.Combat.Effects;
 using Krynn.Core.SavingThrows;
 using ModernGoldBox.Core.Characters;
@@ -148,7 +149,7 @@ internal sealed class FightAiServices(
     private CombatSpellActions BuildSpells()
     {
         var rating = new SpellRating(Targets, spell => SpellRules.CalcSpellRange(spell, CasterLevel(spell), false),
-            () => Effects.State.CurrentCreature);
+            () => Effects.State.CurrentCreature) { Cure = CureTarget };
         return new CombatSpellActions(Effects, Caster, rating, Targets, Shapes, random) { CureTarget = CureTarget };
     }
 
@@ -239,12 +240,7 @@ internal sealed class FightAiServices(
             ? SpellPicker.Pick(block, spell => WorthCasting(creature, spell))
             : (byte)0;
 
-    // Cure Light Wounds is worth casting when FindCureTarget finds someone (CB-8f); any other spell when RateSpell says so.
-    private const byte CureLightWounds = 3;
-
-    private bool WorthCasting(RoundCreature creature, byte spell) => spell == CureLightWounds
-        ? CureTarget(creature) is not null
-        : unchecked((sbyte)Spells.Rating.RateSpell(creature, spell)) > 0;
+    private bool WorthCasting(RoundCreature creature, byte spell) => ComputerSpells.WorthCasting(Spells.Rating, creature, spell);
 
     private RoundCreature? CureTarget(RoundCreature caster) => Map.FindCureTarget(caster, state.Downed);
 

@@ -365,5 +365,11 @@ Done 2026-12-25 (C7, first part):
 - CB-12: a CoK creature fleeing in panic keeps effects 74 and 75. CB-13: CoK computer creatures flee one direction step on, as DKK.
 - CB-8a: DKK's computer uses items, with CoK's `SelectItemToUse`. CB-8f: DKK's computer picks Cure Light Wounds targets with CoK's `FindCureTarget`.
 - DKK gaps: a body placed when the fight began is not considered for healing; an item used by the computer shows no "Item:" line.
-- Left in C7: CB-8b to CB-8e (CoK takes DKK's spell choice and aiming), CH-12 (ally target lists) and Alt-M in DKK.
+- Left in C7 after the first part: CB-8b to CB-8e, CH-12 and Alt-M in DKK.
+- Not checked by eye.
+
+Done 2026-12-25 (C7, second part):
+- CB-8b to CB-8d and CH-12: CoK takes DKK's spell choice. The rating, the priority sort, the casting dice and the creature pick are `Krynn.Core.Combat.ComputerSpells`, used by both games over their own spell tables; CoK's two old services and their tests are gone.
+- CoK items (CB-8a) are judged by the same rating.
+- Left in C7: CB-8e (area aiming; a CoK area spell still takes one random enemy, or the caster when friendly) and Alt-M in DKK.
 - Not checked by eye.

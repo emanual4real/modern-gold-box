@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Magic;
 using ModernGoldBox.Core;
@@ -77,7 +78,7 @@ public sealed class CombatSpellActions(
             current.Target = found?.Target;
         }
         // DECIDED (user, 2026-12-24, CB-8f): the computer's Cure Light Wounds goes where CoK's FindCureTarget says, in both games.
-        else if (spellId == SpellRating.CureLight && CureTarget is not null)
+        else if (spellId == ComputerSpells.CureLight && CureTarget is not null)
         {
             found = CureTarget(current) is { } hurt ? new AimResult(hurt, hurt.X, hurt.Y) : null;
             current.Target = found?.Target;

@@ -119,7 +119,7 @@ Delayed spells are aimed when they resolve since 2026-12-16; see the
 ## Sleep leftovers
 
 - [ ] Check in play: the AI's choice of Sleep target
-      (`CombatAiSpellDecisionService`, aiRadius 1) and how the sleeping effect
+      (now `ComputerSpells`, DKK's rules) and how the sleeping effect
       53 then plays out in later turns.
 
 ## Hold leftovers

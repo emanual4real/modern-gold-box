@@ -1,5 +1,6 @@
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
+using Krynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Characters;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Magic;
@@ -391,12 +392,7 @@ public sealed class CombatAi(ICombatAiServices services, IRandom random)
 
         var outcome = false;
         var spell = services.PickCastableSpell(creature);
-        var levels = character.Progression.ClassLevels;
-        // The sum and the product are Bytes (range checks are off), so they wrap.
-        var score = unchecked((byte)((byte)levels[(int)CharacterClass.Fighter] + (byte)levels[(int)CharacterClass.Knight] +
-            (byte)levels[(int)CharacterClass.Paladin] + (byte)levels[(int)CharacterClass.Ranger]));
-        score = unchecked((byte)(score * 4));
-        if (spell != 0 && dice.Roll(1, 100) > score && services.SpellAiPriority(spell) >= dice.Roll(1, 5))
+        if (ComputerSpells.Casts(creature, spell, services.SpellAiPriority(spell), random))
         {
             outcome = services.CastSpellCombat(creature, spell);
         }

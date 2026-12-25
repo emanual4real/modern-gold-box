@@ -2,96 +2,63 @@ using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
+using Krynn.Core.Combat;
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
-public sealed class CombatAiSpellDecisionService
+/// <summary>
+/// CoK's fight as the shared computer spell rules see it (<see cref="ComputerSpells"/>). A spell is judged and aimed with DKK's rules
+/// over CoK's own spell table (decisions CB-8b to CB-8d).
+/// </summary>
+/// <param name="castByItem">The range is the one of a spell cast through an item.</param>
+public sealed class ChampionsComputerSpells(CombatSession session, IRandom random, bool castByItem = false)
+    : IComputerSpellHost<CombatantState>
 {
-    private readonly IRandom random;
+    private const int MemorizedSlots = 58;
 
-    public CombatAiSpellDecisionService(IRandom random)
-    {
-        this.random = random ??
-            throw new ArgumentNullException(nameof(random));
-    }
+    public ComputerSpell Spell(byte spell) => KnownSpellDefinitions.Find(new SpellId((SpellKind)spell)) is { } row
+        ? new(row.Level, row.Area, (byte)row.Effect, row.Offensive != 0, row.AiPriority, row.CombatOk != 0)
+        : default;
 
-    public bool Decide(
-        CombatSession session,
-        CombatantState caster,
-        SpellId spell,
-        int minimumPriority,
-        bool castByItem = false)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(caster);
-        var definition = KnownSpellDefinitions.Find(spell) ??
-            throw new ArgumentOutOfRangeException(
-                nameof(spell),
-                "The spell has no source definition.");
-        if (definition.AiPriority < minimumPriority)
-        {
-            return false;
-        }
+    public byte SpellRange(CombatantState caster, byte spell) =>
+        KnownSpellDefinitions.Find(new SpellId((SpellKind)spell)) is { } row
+            ? (byte)MagicSpellRules.CalculateSpellRange(caster.Character, row, castByItem: castByItem, moon: session.RobeMoon)
+            : (byte)0;
 
-        if (definition.Id.ChampionsNumber == 3)
-        {
-            return FindCureTarget(session, caster) is not null;
-        }
-        if (definition.Offensive == 0)
-        {
-            return true;
-        }
+    public int CountEnemies(CombatantState creature, int range) =>
+        TargetList(creature, range).Count(other => other.Side != creature.Side);
 
-        // charhlp.pas:1389-1390 CountTargets: BuildTargetList from the
-        // caster's cell with GetIconSize(character), so a large caster
-        // measures the range from every cell its icon covers.
-        var candidates = session.CollectSpellTargets(
-                caster.Position,
-                CombatSession.GetIconSize(caster),
-                MagicSpellRules.CalculateSpellRange(
-                    caster.Character,
-                    definition,
-                    castByItem,
-            moon: session.RobeMoon))
+    public IReadOnlyList<CombatantState> TargetList(CombatantState seeker, int range) =>
+    [
+        .. session.CollectSpellTargets(seeker.Position, CombatSession.GetIconSize(seeker), range)
             .Select(entry => entry.Target)
-            .Where(target =>
-                target.IsInPlay &&
-                target.Side != caster.Side)
+            .Where(target => target.IsInPlay),
+    ];
+
+    // Port guard: CombatSpellCommand checks each pick's line of sight, which AcquireTarget's range scan does not; a pick it would refuse
+    // counts as none.
+    public bool AcquireTarget(CombatantState caster, byte range, bool allies) =>
+        new CombatTargetAcquisitionService(random).Acquire(session, caster, range, relaxed: false, forceNew: true, allies: allies)
+        && caster.TargetId is { } target
+        && (target == caster.Character.Identity.Id
+            || session.WalkLine(caster.Character.Identity.Id, session.GetCombatant(target).Position, range).Reached);
+
+    public CombatantState? CureTarget(CombatantState caster) => FindCureTarget(session, caster);
+
+    /// <summary>The spell the computer would try for this caster, or 0: combatai.pas:PickCastableSpell.</summary>
+    public byte Pick(CombatantState caster, Func<SpellId, bool>? canCast = null)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        var slots = caster.Character.Spells.Memorized
+            .Take(MemorizedSlots)
+            .Select(entry => entry is null ? (byte)0 : (byte)((byte)entry.Spell.Kind | (entry.Pending ? 0x80 : 0)))
             .ToArray();
-        if (candidates.Length == 0)
-        {
-            return false;
-        }
-        if (definition.AiRadius == 0)
-        {
-            return true;
-        }
-
-        var friendlySaveModifier =
-            caster.IsPartyMember ? -2 : 8;
-        foreach (var candidate in candidates)
-        {
-            var affected = session.CollectSpellTargets(
-                candidate.Position,
-                1,
-                definition.AiRadius);
-            foreach (var friendly in affected
-                         .Select(entry => entry.Target)
-                         .Where(target =>
-                             target.IsInPlay &&
-                             target.Side == caster.Side))
-            {
-                if (definition.SaveEffect != 1 &&
-                    !session.EffectsFor(random).RollSave(
-                        friendly, definition.SaveType, friendlySaveModifier, caster).Saved)
-                {
-                    return false;
-                }
-            }
-        }
-
-        return true;
+        return ComputerSpells.Pick(
+            slots,
+            Spell,
+            spell => (canCast?.Invoke(new SpellId((SpellKind)spell)) ?? true) && ComputerSpells.WorthCasting(this, caster, spell));
     }
 
     /// <summary>

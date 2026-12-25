@@ -379,7 +379,8 @@ public sealed class CombatEncounterCoordinatorTests
         // (combatai.pas:283-287 SelectSpellToCast), so the production run
         // below reaches the same choice.
         var (profiledSession, profiledCaster) = CreateUnprofiledSpellCaster();
-        var profiled = CreateUnprofiledSpellCoordinator(WithSyntheticUnprofiledSpellProfile())
+        // A d5 of 4 meets Slow's AI priority, 4.
+        var profiled = CreateUnprofiledSpellCoordinator(WithSyntheticUnprofiledSpellProfile(), roll: 4)
             .Run(profiledSession, new(MaximumRounds: 1));
         Assert.Contains(
             profiled.Actions,
@@ -1061,9 +1062,10 @@ public sealed class CombatEncounterCoordinatorTests
     }
 
     private static CombatEncounterCoordinator CreateUnprofiledSpellCoordinator(
-        CombatSpellCatalog spells) =>
+        CombatSpellCatalog spells,
+        int roll = 7) =>
         new(
-            new CombatAttackCommand(new FixedRandom(7)),
+            new CombatAttackCommand(new FixedRandom(roll)),
             spells,
             baseItems: new BaseItemCatalog(
             [

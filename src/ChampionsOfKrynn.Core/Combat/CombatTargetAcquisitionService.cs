@@ -17,7 +17,8 @@ public sealed class CombatTargetAcquisitionService
         CombatantState actor,
         int range,
         bool relaxed = false,
-        bool forceNew = false)
+        bool forceNew = false,
+        bool allies = false)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(actor);
@@ -51,7 +52,8 @@ public sealed class CombatTargetAcquisitionService
                 .Select(entry => entry.Target)
                 .Where(candidate =>
                     candidate.IsInPlay &&
-                    candidate.Side != actor.Side)
+                    // DECIDED (user, 2026-12-24, CH-12): allies lists the actor's own side, as DKK's CountTargets can.
+                    (candidate.Side == actor.Side) == allies)
                 .ToArray();
             var exhausted = new bool[candidates.Length];
             for (var tries = 20;
@@ -74,7 +76,8 @@ public sealed class CombatTargetAcquisitionService
                 if ((relaxed && ignoreTerrain) ||
                     session.CanTarget(
                         actor.Character.Identity.Id,
-                        target.Character.Identity.Id))
+                        target.Character.Identity.Id,
+                        allowSameSide: allies))
                 {
                     actor.Target = target;
                     return true;

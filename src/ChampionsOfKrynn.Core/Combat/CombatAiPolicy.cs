@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Magic;
 using Krynn.Core.Combat;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
@@ -9,8 +10,6 @@ namespace ChampionsOfKrynn.Core.Combat;
 public sealed class CombatAiPolicy
 {
     private readonly CombatEffectConditionService conditions;
-    private readonly CombatAiSpellSelectionService spellSelection;
-    private readonly CombatAiSpellDecisionService spellDecision;
     private readonly CombatTargetAcquisitionService targetAcquisition;
     private readonly IRandom random;
 
@@ -22,10 +21,26 @@ public sealed class CombatAiPolicy
     public CombatAiPolicy(IRandom random)
     {
         conditions = new(random);
-        spellSelection = new(random);
-        spellDecision = new(random);
         targetAcquisition = new(random);
         this.random = random;
+    }
+
+    // DECIDED (user, 2026-12-24, CB-8b and CB-8c): DKK's SelectSpellToCast (combatai.pas:224-249, DKK) in place of CoK's
+    // (combatai.pas:251-298): the best-priority spell worth casting, cast when its dice allow.
+    private SpellId? SelectSpell(CombatSession session, CombatantState caster, bool magicEnabled, Func<SpellId, bool>? hasCombatProfile)
+    {
+        if (!CombatActionPolicy.CanCast(caster) || (caster.Character.Identity.Npc < 0x7F && !magicEnabled))
+        {
+            return null;
+        }
+
+        var spells = new ChampionsComputerSpells(session, random);
+        // Unimplemented: combat profiles for some spells. The source would cast one; the port passes it over in the sorted list.
+        // Remove this with the profile guard (docs/krynn/cok/pending/combat-spells.md).
+        var picked = spells.Pick(caster, hasCombatProfile);
+        return ComputerSpells.Casts(caster, picked, spells.Spell(picked).AiPriority, random)
+            ? new SpellId((SpellKind)picked)
+            : null;
     }
 
     /// <summary>
@@ -146,28 +161,7 @@ public sealed class CombatAiPolicy
                 turnTarget.Character.Identity.Id);
         }
 
-        availableSpell ??= CombatActionPolicy.CanCast(combatant)
-            ? spellSelection.Select(
-                combatant.Character,
-                magicEnabled:
-                    magicEnabled ||
-                    combatant.Character.Identity.Npc > 0x7f,
-                hasEnemies: session.Combatants.Any(candidate =>
-                    candidate.IsInPlay &&
-                    candidate.Side != combatant.Side),
-                // Unimplemented: combat profiles for some spells.
-                // combatai.pas:245-301 SelectSpellToCast would cast one; the port turns it
-                // down here, as a failed pick, so the selection's random draws stay in
-                // source order. Remove this with the profile guard
-                // (docs/krynn/cok/pending/combat-spells.md).
-                (spell, priority) =>
-                    (hasCombatProfile?.Invoke(spell) ?? true) &&
-                    spellDecision.Decide(
-                        session,
-                        combatant,
-                        spell,
-                        priority))
-            : null;
+        availableSpell ??= SelectSpell(session, combatant, magicEnabled, hasCombatProfile);
         if (availableSpell is not null && CombatActionPolicy.CanCast(combatant))
         {
             return new(

@@ -16,7 +16,6 @@ public sealed class CombatEncounterCoordinator
     private readonly CombatAiStepService aiSteps;
     private readonly CombatTargetAcquisitionService targetAcquisition;
     private readonly CombatAiItemSelectionService itemSelection;
-    private readonly CombatAiSpellDecisionService itemSpellDecision;
     private readonly bool itemUseAvailable;
     private readonly CombatMoveCommand move;
     private readonly CombatAttackCommand attack;
@@ -48,7 +47,6 @@ public sealed class CombatEncounterCoordinator
         aiSteps = new(attack.Random);
         targetAcquisition = new(attack.Random);
         itemSelection = new(attack.Random);
-        itemSpellDecision = new(attack.Random);
         this.spells = spells;
         move = new(attack);
         ranged = new(attack);
@@ -660,13 +658,7 @@ public sealed class CombatEncounterCoordinator
                     candidate.IsInPlay &&
                     candidate.Side != actor.Side),
                 options.AntiMagic,
-                (candidate, priority) =>
-                    itemSpellDecision.Decide(
-                        session,
-                        actor,
-                        candidate,
-                        priority,
-                        castByItem: true),
+                (candidate, priority) => AcceptsItemSpell(session, actor, candidate, priority),
                 HasItemProfile) is { } selectedItem)
         {
             return ExecuteItem(
@@ -1025,12 +1017,6 @@ public sealed class CombatEncounterCoordinator
                     usedItem: usedItem,
             moon: session.RobeMoon)
                 : 0);
-        var range = MagicSpellRules.CalculateSpellRange(
-            actor.Character,
-            definition,
-            castByItem: usedItem,
-            moon: session.RobeMoon);
-        var acquisition = new CombatTargetAcquisitionService(attack.Random);
         var pick = firstPick;
         while (!selection.Complete)
         {
@@ -1044,12 +1030,7 @@ public sealed class CombatEncounterCoordinator
             {
                 break;
             }
-            pick = ComputerSpellPick(
-                session,
-                actor,
-                definition,
-                range,
-                acquisition);
+            pick = ComputerSpellPick(session, actor, definition, usedItem);
         }
         return selection;
     }
@@ -1139,58 +1120,46 @@ public sealed class CombatEncounterCoordinator
         {
             // cbtacts.pas:1077-1078: Cure Light Wounds takes
             // FindCureTarget's pick.
-            return CombatAiSpellDecisionService.FindCureTarget(session, actor);
+            return ChampionsComputerSpells.FindCureTarget(session, actor);
         }
-        return ComputerSpellPick(
-            session,
-            actor,
-            definition,
-            MagicSpellRules.CalculateSpellRange(
-                actor.Character,
-                definition,
-                castByItem: source?.Kind == SpellCastSourceKind.Item,
-            moon: session.RobeMoon),
-            new CombatTargetAcquisitionService(attack.Random));
+        return ComputerSpellPick(session, actor, definition, source?.Kind == SpellCastSourceKind.Item);
     }
 
-    /// <summary>cbtacts.pas:1074-1098, SelectSpellTarget's computer branch
-    /// for a spell other than Cure Light Wounds.</summary>
-    private static CombatantState? ComputerSpellPick(
+    /// <summary>
+    /// SelectSpellTarget's computer branch for a spell other than Cure Light Wounds. A spell that picks creatures takes DKK's
+    /// PickSpellTarget, allies for a friendly one (decisions CB-8d and CH-12).
+    /// </summary>
+    // Unimplemented: DKK's area aiming (decision CB-8e). An area spell still takes CoK's one pick (cbtacts.pas:1074-1098): itself when
+    // friendly, else a random enemy in range.
+    private CombatantState? ComputerSpellPick(
         CombatSession session,
         CombatantState actor,
         SpellDefinition definition,
-        int range,
-        CombatTargetAcquisitionService acquisition)
+        bool castByItem)
     {
+        var spells = new ChampionsComputerSpells(session, attack.Random, castByItem);
+        var spell = (byte)definition.Id.Kind;
+        if ((definition.Area & 0x0F) < 8)
+        {
+            return ComputerSpells.PickTarget(spells, actor, spell);
+        }
+
         if (definition.Offensive == 0)
         {
             return actor;
         }
-        if (!acquisition.Acquire(
-                session,
-                actor,
-                range,
-                relaxed: false,
-                forceNew: true) ||
-            actor.TargetId is not { } targetId)
-        {
-            return null;
-        }
-        var candidate = session.GetCombatant(targetId);
-        // Port guard: CombatSpellCommand.Begin checks each pick's line of
-        // sight, which AcquireTarget's range scan does not; a pick it would
-        // refuse ends the picks as a failed SelectSpellTarget does.
-        if (!session.WalkLine(
-                actor.Character.Identity.Id,
-                candidate.Position,
-                range).Reached)
-        {
-            return null;
-        }
-        return CombatActionPolicy.IsHelpless(candidate) &&
-            definition.Effect is EffectKind.Effect51 or EffectKind.Held or EffectKind.Sleep or EffectKind.Helpless
-                ? null
-                : candidate;
+
+        return spells.AcquireTarget(actor, spells.SpellRange(actor, spell), allies: false) && actor.TargetId is { } target
+            ? session.GetCombatant(target)
+            : null;
+    }
+
+    // combatai.pas:DecideCastSpell's place (CB-8a, 8d): at least this priority, and worth casting now.
+    private bool AcceptsItemSpell(CombatSession session, CombatantState actor, SpellId spell, int minimumPriority)
+    {
+        var spells = new ChampionsComputerSpells(session, attack.Random, castByItem: true);
+        var row = spells.Spell((byte)spell.Kind);
+        return row.AiPriority >= minimumPriority && ComputerSpells.WorthCasting(spells, actor, (byte)spell.Kind);
     }
 
     private CombatEncounterAction ExecuteItem(

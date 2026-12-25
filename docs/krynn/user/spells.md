@@ -9,6 +9,16 @@ The same is true of the class list (including the Knight class) and the six
 ability scores: the Krynn games share one copy, and no spell's use of a class
 or ability changed (2026-12-23).
 
+## How the computer casts
+
+This covers monsters, allies and quick-fight party members, in both Krynn games (changed in Champions of Krynn on 2026-12-25).
+
+- It tries its memorized spells from the most important down, and takes the first that would do something: not Sleep on a sleeper
+  or a high-level creature, not a bolt on one immune to it, not Bless on one already blessed, not a spell a globe would stop.
+- It then casts it only some of the time: fighting classes (Knights, Paladins, Rangers and Fighters) cast less often the higher
+  their level, and less important spells are cast less often.
+- Friendly spells that pick creatures can be given to allies.
+
 ## Mages and the moons
 
 A mage who belongs to a robe order (White, Red or Black) casts mage spells at
