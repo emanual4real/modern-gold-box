@@ -308,12 +308,12 @@ public sealed partial class SpellCaster
     }
 
     /// <summary>
-    /// magic.pas:SpellDispelMagic (1760): each effect on the first target (the source asks for it once per target) with a strength under 255
+    /// magic.pas:SpellDispelMagic (1760): each effect on each target with a strength under 255
     /// is removed on a d100 against 50, plus 5 a caster level above its low nibble and minus 2 a level below; the clouds on the 9 cells
     /// around the aimed one are dispelled the same way and then go.
     /// </summary>
-    // SOURCE DEFECT: magic.pas:1790 take targets[1] on every pass of the loop, so with several targets the first is dispelled
-    // that many times and the others never. Ported as written.
+    // DECIDED (user, 2026-12-25): each target is dispelled, as DQK (spellfx.c spell_dispel_magic); DKK (magic.pas:1790) took targets[1]
+    // on every pass of the loop, so the first was dispelled once per target and the others never.
     // Unimplemented: CbtMap.ScrollView of the cloud.
     public void SpellDispelMagic()
     {
@@ -321,7 +321,7 @@ public sealed partial class SpellCaster
         var roll = Level;
         for (var index = 0; index < State.SpellTargets.Count; index++)
         {
-            if (State.SpellTargets[0] is not { } character)
+            if (State.SpellTargets[index] is not { } character)
             {
                 continue;
             }

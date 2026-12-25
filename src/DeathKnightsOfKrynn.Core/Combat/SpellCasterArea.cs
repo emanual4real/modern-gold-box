@@ -1,3 +1,4 @@
+using Krynn.Core.Magic;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
@@ -202,22 +203,12 @@ public sealed partial class SpellCaster
 
     /// <summary>
     /// magic.pas:CloudDispelled (the nested function of SpellDispelMagic, 1775-): whether a cloud cast at <paramref name="value"/> is
-    /// dispelled by a caster of level <paramref name="roll"/>: a d100 against 50, plus 5 a level above and minus 2 a level below
-    /// (the last spell's cost, GDVars.spellCost, is used for the level below).
+    /// dispelled by a caster of level <paramref name="roll"/>: a d100 against <see cref="DispelMagicRules.Chance"/>, which fixes the
+    /// source's odds for a caster below the cloud's level.
     /// </summary>
-    // SOURCE DEFECT: magic.pas:1778-1780 take the "below" case from GDVars.spellCost (what a spell last charged), not from the cloud's
-    // level, so the chance depends on an earlier spell; it is kept in <see cref="EffectState.SpellCost"/>.
     public bool CloudDispelled(byte roll, byte value)
     {
-        unchecked
-        {
-            State.SpellBudget = roll > value
-                ? (byte)((roll - value) * 5 + 50)
-                : roll < value
-                    ? (byte)(50 - (State.SpellCost - roll) * 2)
-                    : (byte)50;
-        }
-
+        State.SpellBudget = DispelMagicRules.Chance(roll, value);
         return engine.Roll(1, 100) <= State.SpellBudget;
     }
 }

@@ -480,26 +480,17 @@ comparison).
 - spellTbl[41] and [46] (gdconsts.pas:726-728, 741-743): cast time 4 and 3,
   range base 6 and 12, area 9 (ground aim, radius 1 target list,
   cbtacts.pas:1201-1210), combatOk 2, aiPriority 1, offensive 1, aiRadius 1.
-- Lines 1635-1657: once per entry of spellTargets, each effect of
-  spellTargets[1] with strength below 255 is removed (RemoveEffect, handler
-  included) on d100 <= 50 + 5 per caster level above `strength and $0F`,
-  or 50 - 2 per level below (`DispelMagicRules.Chance`, Byte). A pass that
-  removed any flashes 'is affected'. SOURCE DEFECT kept: every pass reads
-  spellTargets[1], so the first target is dispelled once per target and
-  the others keep their effects.
-- Lines 1658-1697: for the aimed cell, then N, NE, E, SE, S, SW, W, NW,
-  when the terrain is a stinking cloud (30), every cloud node with any of
-  its four cells (live or not) there and `spent = 0` rolls the same formula
-  against its owner's magic-user level (CloudDispelled, lines 1618-1630).
-  Dispelled: the owner's first effect 40 with `strength div 16` equal to
-  the node's number is removed, and its handler clears the cloud with
-  'The air clears a little...' (effhndlr.pas:1159); with no such effect
-  nothing happens and the node stays unspent. Resisting: `spent := 1`,
-  so the node draws no more rolls on its other cells or in later dispels
-  (`CombatStinkingCloudNode.Spent`).
-- SOURCE DEFECT kept (lines 1620-1622): the owner's earlier-class mage
-  levels count when the caster's EarlierClassActive is true, not the
-  owner's.
+- Lines 1635-1657: each effect of a target with strength below 255 is
+  removed (RemoveEffect, handler included) on d100 <= 50 + 5 per caster
+  level above `strength and $0F`, or 50 - 2 per level below
+  (`DispelMagicRules.Chance`, Byte). A target that lost any flashes
+  'is affected'. DECIDED (user, 2026-12-25): every target is rolled for, as
+  DQK; CoK read spellTargets[1] on every pass.
+- Lines 1658-1697: for the aimed cell and the 8 around it, when the terrain
+  is a cloud. DECIDED (user, 2026-12-25): every cloud with a square there
+  rolls against the level it was cast at, one roll per square, and a
+  success removes it; nothing is remembered of a failure. CoK compared with
+  the owner's magic-user level and marked a resisting cloud spent.
 - SOURCE DEFECT, C# required: EffClearStinkingCloud frees the node the
   walk holds, and `node := node^.next` then reads freed memory. The port
   goes on with the node that followed it. Likewise an effect already
@@ -514,8 +505,8 @@ comparison).
   without a profile now use Haste (48), also a ground aim (area 10).
 
 Tests: `CombatDispelMagicTests` (profiles, target-effect odds and
-skips, first target every pass, the 3x3 reach, spent clouds, missing
-effect 40, the caster-dual-class owner level, the target's own effect 40).
+skips, every target, the 3x3 reach, a roll per cloud square, missing
+effect 40, the cast level).
 
 ## "Message only" catalog entries (5, 6, 7, 8, 11, 16, 17, 52, 53, 69, 101, 103)
 
@@ -1160,7 +1151,7 @@ an item spell with no combat profile now uses 55 Slow instead of 34.
 (`CombatCloudNode`), counted down each round; effect 40, the cloud numbers, the
 saved terrain per cell and the saved cloud under a body described above and
 below are gone. Cloud Kill (spell 91) lays the same cloud on nine cells (MG-1).
-Dispel Magic still rolls and marks `Spent` as CoK did; a dispelled cloud is
+Dispel Magic takes DKK's rolls (decided 2026-12-25); a dispelled cloud is
 removed directly.
 
 **Leftovers** (2026-12-16, static source reading and unit tests only):

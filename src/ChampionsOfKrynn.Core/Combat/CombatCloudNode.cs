@@ -21,11 +21,4 @@ public sealed class CombatCloudNode(
     public IEnumerable<CombatPosition> CoveredCells => Enumerable.Range(0, CellCount)
         .Where(index => Covered[index])
         .Select(index => new CombatPosition(Cell(index).X, Cell(index).Y));
-
-    /// <summary>
-    /// types.pas:214 TCloudNode.spent: set by SpellDispelMagic when the cloud
-    /// resists (magic.pas:1692), after which the dispel skips it
-    /// (magic.pas:1678). Nothing clears it again.
-    /// </summary>
-    public bool Spent { get; set; }
 }

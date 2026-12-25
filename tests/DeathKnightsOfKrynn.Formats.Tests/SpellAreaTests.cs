@@ -309,15 +309,16 @@ public sealed class SpellAreaTests
         Assert.Equal(budget, engine.State.SpellBudget);
     }
 
+    // Decision (user, 2026-12-25): the source (magic.pas:1778-1780) used GDVars.spellCost here; the cloud's level counts instead.
     [Fact]
-    public void ALowerLevelUsesWhateverSpellCostWasLeftOver()
+    public void ALowerLevelLosesTwoForEachLevelBelowTheCloud()
     {
         var (caster, engine, _, _) = Setup();
         engine.State.SpellCost = 10;
 
-        caster.CloudDispelled(4, 7); // 50 - (10 - 4) * 2
+        caster.CloudDispelled(4, 7); // 50 - (7 - 4) * 2
 
-        Assert.Equal(38, engine.State.SpellBudget);
+        Assert.Equal(44, engine.State.SpellBudget);
     }
 
     [Fact]

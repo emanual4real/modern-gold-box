@@ -340,7 +340,7 @@ Done 2026-12-25 (C6, fifth part):
 - MG-1: CoK's Cloud Kill lays DKK's nine-cell cloud, with DKK's kill rule and computer-movement check. CoK has no art for it, so it uses the stinking cloud tile (arena terrain 66, the port's own number).
 - CM-5: a body in a CoK cloud saves the ground beneath.
 - EH-9: the record names the caster.
-- Still CoK's own: how Dispel Magic rolls against a cloud (one resisted roll protects it for the rest of the fight). DKK rolls on every cell.
+- Dispel Magic (user, 2026-12-25), both games: DKK's and DQK's cloud rolls (one for each cloud square in the 3x3, a resisting cloud can be tried again) against the cloud's cast level, with their odds bug below that level fixed; and DQK's rolling of every target, where CoK and DKK rolled the first target once per target.
 - Not checked by eye.
 
 Done 2026-12-25 (C6, fourth part):

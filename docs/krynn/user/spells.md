@@ -454,7 +454,7 @@ Spell 41. Cleric, level 3. Camp or combat.
 - saving throw: none
 - casting time: 4 initiative steps
 
-Dispel Magic: each effect on the target with a strength under 255 is removed on a d100 roll against 50, plus 5 per caster level above the effect's level and minus 2 per level below. Clouds on the aimed square and the 8 around it are dispelled the same way.
+Dispel Magic: each effect on the target with a strength under 255 is removed on a d100 roll against 50, plus 5 per caster level above the effect's level and minus 2 per level below. Every creature the spell catches is rolled for. Each cloud square on the aimed square or the 8 around it gets its own roll against the level the cloud was cast at, and one success removes the whole cloud. A cloud that resists can be tried again.
 
 ### Prayer
 
@@ -1058,7 +1058,7 @@ Spell 46. Mage, level 3. Camp or combat.
 - saving throw: none
 - casting time: 3 initiative steps
 
-Dispel Magic: each effect on the target with a strength under 255 is removed on a d100 roll against 50, plus 5 per caster level above the effect's level and minus 2 per level below. Clouds on the aimed square and the 8 around it are dispelled the same way.
+Dispel Magic: each effect on the target with a strength under 255 is removed on a d100 roll against 50, plus 5 per caster level above the effect's level and minus 2 per level below. Every creature the spell catches is rolled for. Each cloud square on the aimed square or the 8 around it gets its own roll against the level the cloud was cast at, and one success removes the whole cloud. A cloud that resists can be tried again.
 
 ### Fireball
 

@@ -85,19 +85,16 @@ public sealed class CombatDispelMagicTests
     }
 
     /// <summary>
-    /// SOURCE DEFECT magic.pas:1635-1637: every pass of the target loop
-    /// reads spellTargets[1], so with two targets the first is dispelled
-    /// twice and the second keeps its effects.
+    /// Decision (user, 2026-12-25): every target in the list is dispelled, as DQK spellfx.c spell_dispel_magic.
     /// </summary>
     [Fact]
-    public void EveryPassDispelsTheFirstTarget()
+    public void EveryTargetIsDispelled()
     {
         var (session, _, enemy, other) = Arena();
         enemy.Character.AddEffect(new(new(EffectKind.ResistCold), 5, 0x03, 0));
         enemy.Character.AddEffect(new(new(EffectKind.Enlarge), 5, 0x03, 0));
         other.Character.AddEffect(new(new(EffectKind.ResistCold), 5, 0x03, 0));
-        // Pass 1: effect 10 removed, effect 12 resists; pass 2: effect 12
-        // removed.
+        // The first target keeps effect 12; the second loses its effect.
         var random = new SequenceRandom(1, 100, 1);
 
         var result = Dispatch(
@@ -110,11 +107,11 @@ public sealed class CombatDispelMagicTests
         Assert.Equal(
             [
                 new CombatEffectMessageEvent(EnemyId, "is affected"),
-                new CombatEffectMessageEvent(EnemyId, "is affected"),
+                new CombatEffectMessageEvent(OtherId, "is affected"),
             ],
             result.Events);
-        Assert.Empty(enemy.Character.Effects);
-        Assert.Single(other.Character.Effects);
+        Assert.Single(enemy.Character.Effects);
+        Assert.Empty(other.Character.Effects);
         Assert.True(random.Exhausted);
     }
 
@@ -176,28 +173,43 @@ public sealed class CombatDispelMagicTests
     }
 
     /// <summary>
-    /// Line 1692: a cloud that resists is marked spent; line 1678 skips it
-    /// on the other cells it covers and in every later dispel.
+    /// Decision (user, 2026-12-25): DKK's rolls, one for each cloud square in the 3x3, with nothing remembered of a failure.
     /// </summary>
     [Fact]
-    public void ResistingCloudIsSpentAndNotTriedAgain()
+    public void EachCloudSquareRollsAndAResistingCloudCanBeTriedAgain()
     {
         var (session, _, enemy, _) = Arena();
-        var node = AddCloud(session, enemy, CloudCell);
-        // Aimed at the cloud's origin: all four of its cells are in the
-        // 3x3, but only the first draws a roll.
-        var first = new SequenceRandom(51);
+        AddCloud(session, enemy, CloudCell);
+        // Aimed at the cloud's origin: all four of its squares are in the 3x3.
+        var first = new SequenceRandom(51, 51, 51, 51);
 
-        var result = Dispatch(session, first, 46, [], CloudCell);
+        Dispatch(session, first, 46, [], CloudCell);
 
-        Assert.Empty(result.Events);
-        Assert.True(node.Spent);
         Assert.Single(session.Terrain.Clouds);
         Assert.True(first.Exhausted);
 
-        var second = new SequenceRandom();
+        var second = new SequenceRandom(51, 50);
         Dispatch(session, second, 46, [], CloudCell);
-        Assert.Single(session.Terrain.Clouds);
+        Assert.Empty(session.Terrain.Clouds);
+        Assert.True(second.Exhausted);
+    }
+
+    /// <summary>
+    /// Decision (user, 2026-12-25): the cloud's cast level counts (5 here, so 46 for a level 3 caster), not its owner's mage level (3).
+    /// </summary>
+    [Theory]
+    [InlineData(46, 0)]
+    [InlineData(47, 1)]
+    public void TheCloudsCastLevelSetsTheChance(int roll, int left)
+    {
+        var (session, _, enemy, _) = Arena();
+        session.CreateCloud(enemy.Character.Identity.Id, CombatTerrainKind.StinkingCloud, CloudCell, 5);
+        // Aimed so that only the cloud's origin is in the 3x3.
+        var aimed = new CombatPosition(CloudCell.X - 1, CloudCell.Y - 1);
+
+        Dispatch(session, new SequenceRandom(roll), 46, [], aimed);
+
+        Assert.Equal(left, session.Terrain.Clouds.Count);
     }
 
     private static CombatCloudNode AddCloud(

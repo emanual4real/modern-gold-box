@@ -1,6 +1,6 @@
-using ChampionsOfKrynn.Core.Magic;
+using Krynn.Core.Magic;
 
-namespace ChampionsOfKrynn.Core.Tests;
+namespace Krynn.Core.Tests;
 
 public sealed class DispelMagicRulesTests
 {

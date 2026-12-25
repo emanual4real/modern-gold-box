@@ -1,3 +1,4 @@
+using DispelMagicRules = Krynn.Core.Magic.DispelMagicRules;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using Krynn.Core.Moons;
@@ -511,27 +512,27 @@ public sealed class CampSpellHandlerDispatcher
         IReadOnlyList<Character> targets,
         SpellId spell)
     {
-        var target = targets[0];
         var casterLevel = CasterLevelRules.Calculate(
             caster,
             KnownSpellDefinitions.All.Single(
                 candidate => candidate.Id == spell),
             moon: moon);
         var removed = 0;
-        foreach (var effect in target.Effects
-                     .Where(effect =>
-                         effect.Strength < 255)
-                     .ToArray())
+        var messages = new List<SpellPresentationEvent>();
+        // DECIDED (user, 2026-12-25): each target is dispelled, as DQK (spellfx.c spell_dispel_magic); CoK (magic.pas:1635-1637) read
+        // spellTargets[1] on every pass.
+        foreach (var target in targets)
         {
-            var effectLevel = effect.Strength & 0x0f;
-            var chance = casterLevel > effectLevel
-                ? (casterLevel - effectLevel) * 5 + 50
-                : casterLevel < effectLevel
-                    ? 50 - (effectLevel - casterLevel) * 2
-                    : 50;
-            if (random.Next(1, 100) <=
-                unchecked((byte)chance))
+            var before = removed;
+            foreach (var effect in target.Effects
+                         .Where(effect => effect.Strength < 255)
+                         .ToArray())
             {
+                if (random.Next(1, 100) > DispelMagicRules.Chance(casterLevel, effect.Strength & 0x0f))
+                {
+                    continue;
+                }
+
                 // magic.pas:1650 RemoveEffect(tgt, eff^.id, eff) runs the
                 // node's removal handler. Outside combat the combat-only
                 // layers have nothing to act on, and 23 and 30 still need
@@ -551,15 +552,15 @@ public sealed class CampSpellHandlerDispatcher
                 }
                 removed++;
             }
+            if (removed > before)
+            {
+                messages.Add(TargetMessage(caster, target, spell, "is affected"));
+            }
         }
+        var result = CampCastResult.Success(spell, removed);
         return removed > 0
-            ? CampCastResult.Success(spell, removed)
-                .WithPresentationEvents(TargetMessage(
-                    caster,
-                    target,
-                    spell,
-                    "is affected"))
-            : CampCastResult.Success(spell, 0);
+            ? result.WithPresentationEvents([.. messages])
+            : result;
     }
 
     /// <summary>

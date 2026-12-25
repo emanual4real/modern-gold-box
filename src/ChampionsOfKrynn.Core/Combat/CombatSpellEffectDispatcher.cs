@@ -1,3 +1,4 @@
+using DispelMagicRules = Krynn.Core.Magic.DispelMagicRules;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.SavingThrows;
 using Krynn.Core.Characters;
@@ -937,12 +938,9 @@ public sealed class CombatSpellEffectDispatcher
     /// caster level above the effect level (strength and $0F), or 50 - 2
     /// per level below; a pass that removed any flashes 'is affected'.
     /// Lines 1658-1697: for each of the nine cells around targetX/targetY
-    /// whose terrain is a stinking cloud, every unspent cloud node with
-    /// one of its four cells there rolls the same way against its owner's
-    /// magic-user level (CloudDispelled, lines 1618-1630). A dispelled
-    /// cloud loses its owner's first effect 40 numbered for it, whose
-    /// handler clears the cloud (effhndlr.pas:1138-1205); a cloud that
-    /// resists is marked spent.
+    /// whose terrain is a cloud, every cloud with one of its cells there
+    /// rolls the same way against the level it was cast at, and goes on a
+    /// success (see the DECIDED comments below).
     /// </summary>
     /// <remarks>
     /// targetX/targetY is the ground cell picked (cast.TargetPosition), or
@@ -963,12 +961,11 @@ public sealed class CombatSpellEffectDispatcher
         var targets = cast.AreaTargets ?? [cast.Target];
         var dispelled = new List<EffectId>();
         var presentation = new List<SpellPresentationEvent>();
-        // SOURCE DEFECT (magic.pas:1635-1637): every pass reads
-        // spellTargets[1], so the first target is dispelled once per
-        // target in the list and the others keep their effects.
-        for (var pass = 0; pass < targets.Count; pass++)
+        // DECIDED (user, 2026-12-25): each target in the list is dispelled, as DQK (spellfx.c spell_dispel_magic); CoK
+        // (magic.pas:1635-1637) and DKK (magic.pas:1790) read spellTargets[1] on every pass.
+        foreach (var id in targets)
         {
-            var target = session.GetCombatant(targets[0]);
+            var target = session.GetCombatant(id);
             var removed = false;
             // Line 1640 keeps eff^.next before the removal. An effect
             // already gone when the walk reaches it (taken by an earlier
@@ -1027,15 +1024,14 @@ public sealed class CombatSpellEffectDispatcher
                     var cell = node.Cell(index);
                     if (x != cell.X ||
                         y != cell.Y ||
-                        node.Spent ||
                         node.Countdown == CombatCloud.Dispelled)
                     {
                         continue;
                     }
-                    var owner = session.GetCombatant(node.Owner);
-                    if (!CloudDispelled(caster, owner, casterLevel))
+                    // DECIDED (user, 2026-12-25): DKK's and DQK's rolls (magic.pas:SpellDispelMagic, DKK): one for each cloud
+                    // square in the 3x3, and a cloud that resists can be tried again; CoK (magic.pas:1692) marked it spent.
+                    if (random.Next(1, 100) > DispelMagicRules.Chance(casterLevel, node.CasterLevel))
                     {
-                        node.Spent = true;
                         continue;
                     }
                     // DECIDED (user, 2026-12-24, MG-5): DKK's record is marked and removed (magic.pas:SpellDispelMagic,
@@ -1054,24 +1050,6 @@ public sealed class CombatSpellEffectDispatcher
             null,
             DispelledEffectIds: dispelled,
             PresentationEvents: presentation);
-    }
-
-    /// <summary>
-    /// magic.pas:1618-1630 CloudDispelled: the cloud owner's magic-user
-    /// level against the caster level, with the effect formula.
-    /// </summary>
-    private bool CloudDispelled(
-        CombatantState caster,
-        CombatantState owner,
-        byte casterLevel)
-    {
-        var progression = owner.Character.Progression;
-        // DECIDED (user decision 2026-12-23): magic.pas:1620-1622 add the owner's earlier-class mage levels
-        // when EarlierClassActive(curChar) is true; no CoK code ever sets them (dual classing never occurs), so
-        // they are not counted. spellTemp2 is a Byte.
-        var ownerLevel = unchecked((byte)progression.ClassLevels[(int)CharacterClass.Mage]);
-        return random.Next(1, 100) <=
-            DispelMagicRules.Chance(casterLevel, ownerLevel);
     }
 
     /// <summary>
