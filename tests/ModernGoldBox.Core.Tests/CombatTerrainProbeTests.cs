@@ -33,6 +33,8 @@ public sealed class CombatTerrainProbeTests
         public byte Dexterity => 10;
         public byte SecondaryAttackRate => 0;
         public byte AttackLevel => 1;
+
+        public byte IconDimensions => 1;
     }
 
     private sealed class Cells(Dictionary<(int, int), byte> terrain, Dictionary<(int, int), CombatCreature> creatures)

@@ -213,20 +213,18 @@ public sealed class CombatSweepAttackCommandTests
     }
 
     [Fact]
-    public void UnconfiguredWeaponWithNoDamageRollsDoesNotSweep()
+    public void UnconfiguredWeaponWithNoDamageRollsSweepsForItsModifier()
     {
-        // Unimplemented: the source sweeps for curMod[1] alone
-        // (cbtacts.pas:272-278); a profile with no rolls is not
-        // representable, so the port does not sweep.
+        // cbtacts.pas:272-278: with no rolls the damage is curMod[1] alone.
         var (session, attacker, weak, other) = CreateSweep();
         attacker.Character.Runtime.SetCurrentProfile(0, 1, 0, 0, 1);
 
         var result = new CombatAttackCommand(new FixedRandom(20))
             .ExecuteSweep(session, attacker, weak);
 
-        Assert.Null(result);
-        Assert.Equal(10, weak.Character.CurrentHitPoints);
-        Assert.Equal(10, other.Character.CurrentHitPoints);
+        Assert.NotNull(result);
+        Assert.Equal(9, weak.Character.CurrentHitPoints);
+        Assert.Equal(9, other.Character.CurrentHitPoints);
     }
 
     private static (

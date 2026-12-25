@@ -65,6 +65,8 @@ public sealed class KrynnWorldLayoutTests
         memory.WriteWord(KrynnZone1Registers.SearchFlags, 16);
         memory.WriteWord(KrynnZone1Registers.SurpriseMask, 17);
         memory.WriteWord(KrynnZone1Registers.PartyMovementModifier, 18);
+        memory.WriteWord(KrynnZone1Registers.PartyThac0Modifier, 0xFFFE);
+        memory.WriteWord(KrynnZone1Registers.MonsterThac0Modifier, 3);
         memory.WriteWord(KrynnZone1Registers.AttackedAlly, 1);
 
         Assert.True(world.AntiMagic);
@@ -82,6 +84,7 @@ public sealed class KrynnWorldLayoutTests
         Assert.Equal(16, world.SearchFlags);
         Assert.Equal(17, world.SurpriseMask);
         Assert.Equal(18, world.PartyMovementModifier);
+        Assert.Equal((-2, 3), (world.ZoneThac0.Party, world.ZoneThac0.Monsters));
         Assert.True(world.AttackedAlly);
     }
 

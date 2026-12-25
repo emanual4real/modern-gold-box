@@ -14,6 +14,7 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
     byte ModernGoldBox.Core.Combat.ICombatCharacter.Dexterity => Abilities[Ability.Dexterity].Current;
     byte ModernGoldBox.Core.Combat.ICombatCharacter.SecondaryAttackRate => Runtime.SecondaryAttacks;
     byte ModernGoldBox.Core.Combat.ICombatCharacter.AttackLevel => Runtime.AttackLevel;
+    byte ModernGoldBox.Core.Combat.ICombatCharacter.IconDimensions => Appearance.IconDimensions;
 
     private static readonly byte[] HitPointZeroEffectIds =
     [

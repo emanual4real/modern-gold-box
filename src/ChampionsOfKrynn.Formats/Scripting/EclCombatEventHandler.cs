@@ -163,7 +163,12 @@ public sealed class EclCombatEventHandler : IEclEventHandler
                     (ushort)(KrynnZone0Registers.BankFlag +
                         order * sizeof(ushort)));
                 return phase <= byte.MaxValue ? (byte)phase : (byte)0;
-            }));
+            }))
+        {
+            ZoneThac0 = ZoneThac0Modifiers.FromWords(
+                session.Memory.ReadWord(KrynnZone1Registers.PartyThac0Modifier),
+                session.Memory.ReadWord(KrynnZone1Registers.MonsterThac0Modifier)),
+        };
         LastTerrain = combat.Terrain;
         var coordinator = new CombatEncounterCoordinator(
             new CombatAttackCommand(random, combat.RobeMoon),

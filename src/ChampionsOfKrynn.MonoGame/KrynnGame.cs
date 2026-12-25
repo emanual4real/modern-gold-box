@@ -472,7 +472,8 @@ public sealed class KrynnGame : GoldBoxHost
                     exploration.Clock,
                     exploration.AdvanceTopJunctions,
                     developerUnlocked,
-                    exploration.CombatAntiMagic);
+                    exploration.CombatAntiMagic,
+                    exploration.CombatThac0Modifiers);
                 combat.SetTiles(
                     exploration.DungeonCombatTiles,
                     exploration.WildernessCombatTiles,

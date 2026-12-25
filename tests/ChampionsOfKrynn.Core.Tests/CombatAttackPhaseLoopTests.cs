@@ -217,7 +217,8 @@ public sealed class CombatAttackPhaseLoopTests
         Assert.Equal(2, result.AttacksAttempted);
         Assert.Equal(1, result.PhaseOneAttacksAttempted);
         Assert.Equal(0, attacker.GetAttacksRemaining(2));
-        Assert.Equal(1, attacker.GetAttacksRemaining(1));
+        // Lines 587-590: curAtt[1] itself is lowered to the limit, so none is left over.
+        Assert.Equal(0, attacker.GetAttacksRemaining(1));
     }
 
     private static IReadOnlyList<CombatEvent> Swings(CombatAttackResult result) =>

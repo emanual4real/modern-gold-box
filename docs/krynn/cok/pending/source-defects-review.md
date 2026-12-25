@@ -90,10 +90,10 @@ The source stores a value in one byte, so large values wrap. Most need large num
 
 | # | Location | What differs | Proposed |
 |---:|---|---|---|
-| 18 | `CombatAttackCommand.cs:499` | Source defect: currentDamage is a Pascal Byte. A negative expression wraps before the source's ineffective < 0 test. | Keep |
-| 19 | `CombatAttackCommand.cs:642` | Source defect: hpCur + 5 is passed as a Byte, so a defender with 251 or more hit points takes the wrapped 0-4 damage. | Keep |
-| 21 | `CombatAttackCommand.cs:1477` | Source defect: currentDamage is a Byte, so the product wraps. | Keep |
-| 22 | `CombatAttackCommand.cs:1535` | Source defect: shownDamage is a Byte parameter; larger damage prints wrapped. | Keep |
+| 18 | `CombatAttackHost.cs:44` | Source defect: currentDamage is a Pascal Byte. A negative expression wraps before the source's ineffective < 0 test. | Fixed 2026-12-25 (user): 0 in both games |
+| 19 | `AttackRules.cs:184` | Source defect: hpCur + 5 is passed as a Byte, so a defender with 251 or more hit points takes the wrapped 0-4 damage. | Keep |
+| 21 | `CombatAttackHost.cs:44` | Source defect: currentDamage is a Byte, so the product wraps. | Keep |
+| 22 | `CombatAttackHost.cs:266` | Source defect: shownDamage is a Byte parameter; larger damage prints wrapped. | Keep |
 | 29 | `CombatDefenderDamageEffectService.cs:193` | Source defect: currentDamage is a Byte, so twice the damage wraps. | Keep |
 | 34 | `CombatPoisonTarget.cs:49` | Source defect (effhndlr.pas:1423): a strength that takes saveMod past 127 wraps negative, and fxengine.pas:607 adds it to the Byte saveRoll, so a strong enough Poison Resistance lowers the save (4 + 250 is -2) instead of raising it. Kept. | Keep |
 | 35 | `CombatSession.cs:164` | Source defect: the Byte sum wraps once roundNumber passes 240, so an attack in round 242 or later sets a limit below the round number and the battle ends at that round's end. | Suggest fix |
@@ -141,7 +141,7 @@ Player-visible in combat, usually in unusual situations.
 |---:|---|---|---|
 | 12 | `CombatAiItemSelectionService.cs:59` | Source defect: the priority check and the cast use different spell ids for effects above 56. | Keep |
 | 15 | `CombatAiSpellDecisionService.cs:174` | Source defect (cbtacts.pas:1030, cbtmap.pas:558-559, magic.pas:1500-1502): a body under a stinking cloud lies on cloud terrain, so FindCureTarget skips it until the cloud clears (see CombatTerrainState.MarkCorpse). Kept as in the source. | Keep |
-| 16 | `CombatAttackCommand.cs:223` | Source defect: RollAttacks starts at attackPhase, so the first swept target also takes any remaining phase-2 swings; later targets start at phase 1 (line 833). | Keep |
+| 16 | `CombatAttackCommand.cs:194` | Source defect: RollAttacks starts at attackPhase, so the first swept target also takes any remaining phase-2 swings; later targets start at phase 1 (line 833). | Keep |
 | 27 | `CombatConditionFifteenTargetService.cs:202` | Source defect: walk is not checked for REMOVED again. After a failed revive the next creature in the list is tried at the next cell even when it is not removed, so a living or dead creature can be moved there and set to Okay at full hit points. | Keep |
 | 32 | `CombatEncounterCoordinator.cs:634` | reads spell 44 or 52 (effect less 23; the Source defect noted in CombatAiItemSelectionService); every camp-only spell below 57 has aiPriority 0, which its priority bands never accept. | Keep |
 | 38 | `CombatSession.cs:1016` | Source defect (cbtacts.pas:1648, cbtmap.pas:558-559, magic.pas:1500-1502): a body under a stinking cloud lies on cloud terrain, so the cursor does not find it until the cloud clears (see MarkCorpse). Kept as in the source. | Keep |
@@ -235,8 +235,8 @@ Per CLAUDE.md these are not decisions: C# cannot reproduce them. Each stays as a
 | 4 | `CampSession.cs:506` | Source defect: effhndlr.pas:1362-1364 builds the target list from the combat arena, which CombatDoneCleanup (combat.pas:64-96) has freed; the neighbour damage and 'is stunned' of lines 1366-1377 read that freed memory. C# cannot read it, so outside combat no neighbour is hit. effhndlr.pas:1365 KillCreature(..., GONE, … | Forced |
 | 10 | `CombatAddEffectWithMessageService.cs:36` | Source defect (effhndlr.pas:1582-1583, charhlp.pas:1468-1516): with currentSpell 0, EffReflectSpell reads spellTbl[0].area and CheckSpellResistance's GetCasterLevel reads spellTbl[0].castClass, both outside spellTbl[1..107] (gdconsts.pas:605). C# requires a defined value, so the port reads a zeroed record: area 0 (a d10 roll of … | Forced |
 | 11 | `CombatAiEquipmentService.cs:165` | Source defect (combatai.pas:879): with no pick the source dereferences nil; C# cannot, so nothing is toggled. | Forced |
-| 17 | `CombatAttackCommand.cs:359` | Source defect: the source reads equipped[0]^.itemType without a nil check, so an attacker with no primary weapon reads through a nil pointer; the port treats that (an unarmed profile, no item type) as no second missile. | Forced |
-| 20 | `CombatAttackCommand.cs:1356` | Source defect (effhndlr.pas:787-792): with no readied weapon the local itemPlus is never set and holds whatever the stack held. C# has no uninitialized locals, so the port reads 0. | Forced |
+| 17 | `CombatAttackCommand.cs:392` | Source defect: the source reads equipped[0]^.itemType without a nil check, so an attacker with no primary weapon reads through a nil pointer; the port treats that (an unarmed profile, no item type) as no second missile. | Forced |
+| 20 | `CombatAttackHost.cs:359` | Source defect (effhndlr.pas:787-792): with no readied weapon the local itemPlus is never set and holds whatever the stack held. C# has no uninitialized locals, so the port reads 0. | Forced |
 | 23 | `CombatConditionFifteenTargetService.cs:125` | Source defect: line 1678 reads target^.hostile through nil when the last creature of the list was a target. What follows depends on the bytes at 0000:0000: done with the creature as the target, or one search round around the cell CombatCellX/Y(nil) reads before that. The port takes the first. | Forced |
 | 24 | `CombatConditionFifteenTargetService.cs:156` | Source defect: with no creature of the other side, lines 1689-1690 search around CombatCellX/Y(nil), a cell read from whatever slot the nil record gives. The port skips that round; the next one searches around the creature. | Forced |
 | 26 | `CombatConditionFifteenTargetService.cs:194` | Source defect: after a failed revive of the last creature in the list, walk is nil but the search goes on (line 1711), and the next empty terrain-23 cell writes arenaLoc[CombatSlot(nil)] (lines 1698-1701). The port stops here. | Forced |

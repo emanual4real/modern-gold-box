@@ -620,7 +620,7 @@ internal sealed class FightAiServices(
     public bool SweepAttack(RoundCreature creature, RoundCreature target) => Attacks is not null && Special.SweepAttack(creature, target);
 
     public void NoteAttackDirection(RoundCreature creature, RoundCreature target) =>
-        AttackResolver.NoteAttackDirection(creature, target);
+        AttackFacing.Note(creature, target);
 
     // SOURCE DEFECT: combatai.pas:468-470 sets weapon to nil after looking for the ranged weapon and so always passes nil, which
     // leaves a shooter's ammunition as it was; the port passes nil as well and ignores <paramref name="ranged"/>.

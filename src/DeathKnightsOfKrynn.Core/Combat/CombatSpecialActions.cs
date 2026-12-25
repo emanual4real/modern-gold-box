@@ -143,7 +143,7 @@ public sealed class CombatSpecialActions(TargetFinder finder, AttackResolver att
             if (available > 0 && list[index]!.Character.Progression.HighestLevel == 0)
             {
                 var target = list[index]!;
-                AttackResolver.NoteAttackDirection(character, target);
+                AttackFacing.Note(character, target);
                 character.AttacksLeft1 = 1;
                 AttackDone = attacks.MakeAttack(character, target, false, null);
                 available--;

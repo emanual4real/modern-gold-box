@@ -17,6 +17,7 @@ public sealed class CombatDefenderDamageEffectServiceTests
         var attacker = CreateCombatant(1, new(1, 1), CombatSide.Player);
         attacker.SetPrimaryWeapon(new(2, 1, 6, Range: 4, Ranged: true));
         var defender = CreateCombatant(2, new(3, 1), CombatSide.Enemy);
+        var session = new CombatSession([attacker, defender], new RecordingRandom(1));
         for (var chance = 0; chance <= byte.MaxValue; chance++)
         {
             for (var d100 = 1; d100 <= 100; d100++)
@@ -25,7 +26,7 @@ public sealed class CombatDefenderDamageEffectServiceTests
                 var random = new RecordingRandom(d100);
 
                 var avoided = new CombatDefenderDamageEffectService(random)
-                    .AvoidMissile(attacker, defender, (byte)chance, events);
+                    .AvoidMissile(session, attacker, defender, (byte)chance, events);
 
                 Assert.Equal(d100 <= chance, avoided);
                 Assert.Equal([(1, 100)], random.Requests);
@@ -60,9 +61,24 @@ public sealed class CombatDefenderDamageEffectServiceTests
         var events = new List<CombatEvent>();
 
         Assert.False(new CombatDefenderDamageEffectService(random)
-            .AvoidMissile(attacker, defender, 100, events));
+            .AvoidMissile(new([attacker, defender], random), attacker, defender, 100, events));
         Assert.Empty(random.Requests);
         Assert.Empty(events);
+    }
+
+    // charhlp.pas:1421-1436 CalcDistance measures from the nearest cell of a 2x2 attacker, here at (2, 1).
+    [Fact]
+    public void AvoidMissileMeasuresFromTheNearestCellOfALargeAttacker()
+    {
+        var attacker = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        attacker.Character.Appearance = new() { IconDimensions = 4 };
+        attacker.SetPrimaryWeapon(new(2, 1, 6, Range: 4, Ranged: true));
+        var defender = CreateCombatant(2, new(3, 1), CombatSide.Enemy);
+        var random = new RecordingRandom(1);
+
+        Assert.False(new CombatDefenderDamageEffectService(random)
+            .AvoidMissile(new([attacker, defender], random), attacker, defender, 100, []));
+        Assert.Empty(random.Requests);
     }
 
     [Fact]
@@ -74,7 +90,7 @@ public sealed class CombatDefenderDamageEffectServiceTests
         var events = new List<CombatEvent>();
 
         Assert.False(new CombatDefenderDamageEffectService(random)
-            .AvoidMissile(attacker, defender, 100, events));
+            .AvoidMissile(new([attacker, defender], random), attacker, defender, 100, events));
         Assert.Empty(random.Requests);
         Assert.Empty(events);
     }

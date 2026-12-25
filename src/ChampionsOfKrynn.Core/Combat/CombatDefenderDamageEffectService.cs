@@ -75,7 +75,7 @@ public sealed class CombatDefenderDamageEffectService
                 // damaging item lets the defender avoid it at chance 100.
                 if (attacker.PrimaryWeapon is { } weapon &&
                     (damagingItemPlus ?? weapon.Plus) == 0 &&
-                    AvoidMissile(attacker, defender, 100, events))
+                    AvoidMissile(session, attacker, defender, 100, events))
                 {
                     damage = 0;
                     missileAvoided = true;
@@ -117,9 +117,7 @@ public sealed class CombatDefenderDamageEffectService
                 damage = ApplyHolyWater(attacker, defender, damage);
             }
             else if (effectId == KnownEffectIds.ZapAttacker &&
-                CombatPositionGeometry.ChebyshevDistance(
-                    attacker.Position,
-                    defender.Position) < 2)
+                session.Distance(attacker, defender) < 2)
             {
                 ZapAttacker(session, attacker, damage, events);
             }
@@ -140,24 +138,20 @@ public sealed class CombatDefenderDamageEffectService
     /// SOURCE DEFECT: hitsMade[1] is decremented even for a phase-2 hit;
     /// hitsMade is never read after RollAttacks resets it, so nothing
     /// observable follows.
-    /// PORT DEFECT: CalcDistance (charhlp.pas:1421-1436) takes the target
-    /// list's doubled distance from the attacker's footprint, ignoring
-    /// terrain; the port measures cell to cell, which matches only for
-    /// one-cell icons.
     /// </summary>
     public bool AvoidMissile(
+        CombatSession session,
         CombatantState attacker,
         CombatantState defender,
         byte chance,
         ICollection<CombatEvent> events)
     {
+        ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(attacker);
         ArgumentNullException.ThrowIfNull(defender);
         ArgumentNullException.ThrowIfNull(events);
         if (attacker.PrimaryWeapon is null ||
-            CombatPositionGeometry.ChebyshevDistance(
-                attacker.Position,
-                defender.Position) <= 1 ||
+            session.Distance(attacker, defender) <= 1 ||
             random.Next(1, 100) > chance)
         {
             return false;

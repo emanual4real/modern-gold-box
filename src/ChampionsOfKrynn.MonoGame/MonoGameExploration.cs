@@ -125,6 +125,8 @@ public sealed class MonoGameExploration
             byte.MaxValue);
     public byte CombatMovementModifier =>
         session?.CombatMovementModifier ?? 0;
+    public ZoneThac0Modifiers CombatThac0Modifiers =>
+        session?.CombatThac0Modifiers ?? default;
     public bool CombatReviveZone =>
         session?.CombatReviveZone ?? false;
     public bool CombatDuel => session?.CombatDuel ?? false;

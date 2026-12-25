@@ -15,6 +15,8 @@ public sealed class CombatRoundStartTests
         public byte Dexterity { get; init; } = 10;
         public byte SecondaryAttackRate { get; init; } = 3;
         public byte AttackLevel => 5;
+
+        public byte IconDimensions => 1;
     }
 
     private sealed class FixedRoll(int roll) : IRandom

@@ -201,7 +201,8 @@ public sealed class MonoGameCombat
         Func<(int First, int Second, int Third)>? advanceTopJunctions =
             null,
         bool developerUnlocked = false,
-        bool antiMagic = false)
+        bool antiMagic = false,
+        ZoneThac0Modifiers zoneThac0 = default)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         // combatst.pas:829-830 (ClearBottomLine and pauseOnly) ran before
@@ -231,7 +232,8 @@ public sealed class MonoGameCombat
                 : () => this.topJunctions = advanceTopJunctions(),
             developerUnlocked,
             antiMagic,
-            quickFightMagic);
+            quickFightMagic,
+            zoneThac0);
         activeWilderness = overland;
         baseItems = itemCatalog;
         viewToast.Reset();

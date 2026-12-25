@@ -112,7 +112,7 @@ public static class CombatRules
             return true;
         }
 
-        AttackResolver.NoteAttackDirection(attacker, foe);
+        AttackFacing.Note(attacker, foe);
         return attacks.MakeAttack(attacker, foe, false, null);
     }
 

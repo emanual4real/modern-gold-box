@@ -31,6 +31,9 @@ All answered by the user on 2026-12-24 unless marked. DKK is the shared behavior
 | CB-9 | Knight leadership (`UseLeadership`, DKK `cbtacts.pas:2179`) | None | At the start of combat each Knight rolls (d100 under 20, 40 or 80 by order, +5 per Charisma above 13) to take manual control of each healthy NPC ally | CoK Knights gain leadership | **DKK**. Built 2026-12-25 (C4a); CoK party members also leave quick fight as each fight starts, as in DKK (user, 2026-12-25) |
 | CB-10 | Aging deaths (`AgingDeaths`, DKK `combat.pas:123`) | None | After a fight, a member near the race's age limit is warned and one past it dies of age | CoK characters can die of old age after combat | **DKK** |
 
+Built 2026-12-25 (C4b): the attack and damage routines are shared (`ModernGoldBox.Core.Combat.AttackRules`); see "C4 progress" in the plan.
+Decided (user, 2026-12-25), both games: weapon damage below 0 is 0; both sources wrap it to about 250.
+
 Notes for the implementation: CB-9 and CB-10 add behavior to CoK (a `Krynn.Core` rule, since both are Krynn games); CB-1 and CB-5
 remove CoK behavior. Each gets a `DECIDED (user, 2026-12-24, CB-n)` comment where the code differs from CoK's Pascal.
 

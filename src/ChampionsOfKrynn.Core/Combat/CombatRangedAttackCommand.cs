@@ -68,13 +68,14 @@ public sealed class CombatRangedAttackCommand
         // valid when just phase 2 is left.
         var profile = weapon.ToAttackProfile(
             (byte)Math.Max((int)attackCount, 1));
-        var penalty = RangePenalty(line.DoubledDistance, weapon.Range);
+        var penalty = AttackRules<CombatantState>.RangePenalty(
+            session.Distance(attacker, defender),
+            weapon.Range);
         var result = attack.ExecuteRanged(
             session,
             attacker,
             defender,
             profile,
-            penalty,
             allowSameSide,
             // cbtacts.pas:915-916: MakeAttack flies the weapon's missile
             // only when FindDamagingRangedWeapon found an item; a sling
@@ -113,25 +114,5 @@ public sealed class CombatRangedAttackCommand
             penalty,
             consumed,
             ItemRemoved: removed);
-    }
-
-    public static int RangePenalty(int doubledDistance, byte range)
-    {
-        var distance = (doubledDistance + 1) / 2;
-        var band = (range - 1) / 3;
-        var remainder = distance - band;
-        var penalty = 0;
-        if (remainder > 0)
-        {
-            penalty += 2;
-            remainder -= band;
-        }
-
-        if (remainder > 0)
-        {
-            penalty += 3;
-        }
-
-        return penalty;
     }
 }

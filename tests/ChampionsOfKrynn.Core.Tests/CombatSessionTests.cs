@@ -1361,15 +1361,29 @@ public sealed class CombatSessionTests
         var attacker = CreateCombatant(1, new(0, 0));
         var defender = CreateCombatant(2, new(1, 0), CombatSide.Enemy);
         defender.Facing = GridDirection.South;
-        var session = new CombatSession([attacker, defender], new FixedRandom(1));
-
-        session.RecordAttackDirection(
-            attacker.Character.Identity.Id,
-            defender.Character.Identity.Id);
+        AttackFacing.Note(attacker, defender);
+        AttackFacing.Turn(attacker, defender, fromBehind: false, defenderVisible: true);
 
         Assert.Equal(1, defender.AttacksTaken);
         Assert.Equal(2, defender.AttackAngles);
         Assert.Equal(GridDirection.East, attacker.Facing);
+    }
+
+    // charhlp.pas:1421-1436 CalcDistance measures between the nearest cells of the icons, and halves a doubled
+    // distance in which a diagonal step counts 3.
+    [Theory]
+    [InlineData(1, 5, 5, 4)]
+    [InlineData(1, 5, 8, 5)]
+    [InlineData(4, 5, 5, 3)]
+    public void DistanceIsBetweenTheNearestCells(byte iconDimensions, int x, int y, int expected)
+    {
+        var large = CreateCombatant(1, new(1, 5));
+        large.Character.Appearance = new() { IconDimensions = iconDimensions };
+        var other = CreateCombatant(2, new(x, y), CombatSide.Enemy);
+        var session = new CombatSession([large, other], new FixedRandom(1));
+
+        Assert.Equal(expected, session.Distance(large, other));
+        Assert.Equal(expected, session.Distance(other, large));
     }
 
     [Fact]

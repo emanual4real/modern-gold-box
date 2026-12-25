@@ -23,4 +23,7 @@ public interface ICombatCharacter
 
     /// <summary>The level that sets how many level-0 enemies a sweep may strike (CoK <c>attackLevel</c>).</summary>
     byte AttackLevel { get; }
+
+    /// <summary>The size of its icon: bits 0 to 2 the width, bit 7 a separate flag of large creatures.</summary>
+    byte IconDimensions { get; }
 }

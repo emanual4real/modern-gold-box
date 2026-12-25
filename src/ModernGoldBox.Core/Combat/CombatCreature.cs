@@ -47,6 +47,29 @@ public class CombatCreature(ICombatCharacter character)
     /// <summary>attacksLeft[2].</summary>
     public byte AttacksLeft2 { get; set; }
 
+    /// <summary>attacksLeft[form]; a form is 1 or 2.</summary>
+    public byte AttacksLeft(int form) => form switch
+    {
+        1 => AttacksLeft1,
+        2 => AttacksLeft2,
+        _ => throw new ArgumentOutOfRangeException(nameof(form), "An attack form is 1 or 2."),
+    };
+
+    public void SetAttacksLeft(int form, byte attacks)
+    {
+        switch (form)
+        {
+            case 1:
+                AttacksLeft1 = attacks;
+                break;
+            case 2:
+                AttacksLeft2 = attacks;
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(form), "An attack form is 1 or 2.");
+        }
+    }
+
     /// <summary>combat.dyingTurns: rounds spent dying; past 9 the creature dies.</summary>
     public byte DyingTurns { get; set; }
 

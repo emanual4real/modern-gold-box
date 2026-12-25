@@ -1,7 +1,7 @@
 using ModernGoldBox.Core;
-using Krynn.Core.Combat;
+using ModernGoldBox.Core.Combat;
 
-namespace Krynn.Core.Tests;
+namespace ModernGoldBox.Core.Tests;
 
 public sealed class CombatGeometryTests
 {

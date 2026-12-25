@@ -15,10 +15,7 @@ public static class CombatSweepRules
         ArgumentNullException.ThrowIfNull(adjacentTargets);
         var attacks = attacker.GetAttacksRemaining(1);
         if (attacks >= attacker.SweepTargets ||
-            defender.Character.Progression.HighestLevel != 0 ||
-            CombatPositionGeometry.ChebyshevDistance(
-                attacker.Position,
-                defender.Position) != 1)
+            defender.Character.Progression.HighestLevel != 0)
         {
             return [];
         }
@@ -28,6 +25,13 @@ public static class CombatSweepRules
             .ToList();
         var defenderIndex = ordered.FindIndex(
             target => ReferenceEquals(target, defender));
+        // cbtacts.pas:621: CalcDistance must be 1.
+        if (defenderIndex >= 0 &&
+            adjacentTargets[defenderIndex].DoubledDistance / 2 != 1)
+        {
+            return [];
+        }
+
         if (defenderIndex < 0)
         {
             // SOURCE DEFECT: cbtacts.pas:623-633 sets defenderPos only when

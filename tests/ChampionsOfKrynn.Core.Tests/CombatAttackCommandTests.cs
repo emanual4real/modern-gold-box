@@ -124,10 +124,10 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
-    public void WeaponDamagePreservesSourceByteUnderflowDefect()
+    public void WeaponDamageIsNeverBelowZero()
     {
-        // cbtacts.pas:272-286 assigns the expression to Byte currentDamage,
-        // making the following negative-total test ineffective.
+        // Decided by the user 2026-12-25: 1 - 2 is 0 damage. The source's
+        // Byte currentDamage wraps to 255 (cbtacts.pas:272-286).
         var (session, attacker, defender) = CreateEncounter();
         attacker.SetPrimaryWeapon(new(
             2,
@@ -143,8 +143,8 @@ public sealed class CombatAttackCommandTests
                 defender);
 
         Assert.True(result.Hit);
-        Assert.Equal(255, result.DamageRolled);
-        Assert.Equal(10, result.DamageApplied);
+        Assert.Equal(0, result.DamageRolled);
+        Assert.Equal(0, result.DamageApplied);
     }
 
     [Fact]
@@ -1703,6 +1703,80 @@ public sealed class CombatAttackCommandTests
         Assert.Equal(8, result.DamageRolled);
     }
 
+    // cbtacts.pas:384-386, 913: GuardersAttack does not restore the target.
+    [Fact]
+    public void GuardAttackKeepsTheMoverAsTarget()
+    {
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.Target = CombatSessionTestCreatures.Absent(99);
+        attacker.Guarding = true;
+        attacker.SetPrimaryWeapon(new(2, 1, 4));
+
+        _ = new CombatAttackCommand(new SequenceRandom(1))
+            .ExecuteGuard(session, attacker, defender);
+
+        Assert.Same(defender, attacker.Target);
+        Assert.False(attacker.Guarding);
+    }
+
+    // cbtacts.pas:370-389: unlike AttacksOfOpportunity (line 499),
+    // GuardersAttack does not ask CanTarget.
+    [Fact]
+    public void GuardAttackStrikesACreatureThatCannotBeTargeted()
+    {
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.SetPrimaryWeapon(new(2, 1, 4));
+        defender.Character.AddEffect(new(KnownEffectIds.Invisibility, 0, 0, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 3))
+            .ExecuteGuard(session, attacker, defender);
+
+        Assert.True(result.Hit);
+    }
+
+    // cbtacts.pas:852-856, 870-872: an attacker that goes down loses the
+    // attacks left in that form, and its actions end.
+    [Fact]
+    public void AttackerDownedByItsOwnHitStopsAttacking()
+    {
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.AttacksLeft1 = 3;
+        attacker.AttacksLeft2 = 0;
+        attacker.Character.CurrentHitPoints = 2;
+        defender.Character.AddEffect(new(KnownEffectIds.ZapAttacker, 0, 0, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 3))
+            .Execute(session, attacker, defender, new CombatAttackProfile(3, 1, 8));
+
+        Assert.Equal(1, result.AttacksAttempted);
+        Assert.False(attacker.IsInPlay);
+        Assert.Equal(0, attacker.AttacksLeft1);
+        Assert.Equal(7, defender.Character.CurrentHitPoints);
+    }
+
+    // fxengine.pas:573-585: the zone's modifier for the attacker's side.
+    [Theory]
+    [InlineData(CombatSide.Player, true)]
+    [InlineData(CombatSide.Enemy, false)]
+    public void ZoneThac0ModifierAppliesToItsSide(CombatSide side, bool hits)
+    {
+        var attacker = CreateCombatant(1, new(1, 1), side);
+        var defender = CreateCombatant(
+            2,
+            new(2, 1),
+            side == CombatSide.Player ? CombatSide.Enemy : CombatSide.Player);
+        attacker.SetPrimaryWeapon(new(2, 1, 4));
+        var session = new CombatSession([attacker, defender], new FixedRandom(1))
+        {
+            ZoneThac0 = ZoneThac0Modifiers.FromWords(100, 0xFF9C),
+        };
+
+        var result = new CombatAttackCommand(new SequenceRandom(10, 3))
+            .ExecuteOpportunity(session, attacker, defender);
+
+        Assert.Equal(hits, result.Hit);
+    }
+
     [Fact]
     public void OpportunityAttackIsFreeAndRestoresPreviousTarget()
     {
@@ -1769,11 +1843,11 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
-    public void OpportunityAttackWrapsNegativeDamageAsByteBeforeEnfeeblement()
+    public void OpportunityAttackDamageIsNeverBelowZero()
     {
-        // cbtacts.pas:846 runs CalcWeaponDamage (lines 274-279): 1d2 rolling 1, - 3, is
-        // -2 in the Byte currentDamage (gdvars.pas:396), so 254; then
-        // EffEnfeeble (effhndlr.pas:1016-1018) subtracts 63.
+        // Decided by the user 2026-12-25: 1d2 rolling 1, - 3, is 0 damage, before
+        // EffEnfeeble (effhndlr.pas:1016-1018). The source's Byte wraps to 254
+        // (cbtacts.pas:274-279).
         var (session, attacker, defender) = CreateEncounter();
         attacker.SetPrimaryWeapon(new(2, 1, 2, DamageModifier: -3));
         attacker.Character.AddEffect(new(KnownEffectIds.Enfeebled, 0, 1, 0));
@@ -1782,7 +1856,7 @@ public sealed class CombatAttackCommandTests
             .ExecuteOpportunity(session, attacker, defender);
 
         Assert.True(result.Hit);
-        Assert.Equal(191, result.DamageRolled);
+        Assert.Equal(0, result.DamageRolled);
     }
 
     [Fact]

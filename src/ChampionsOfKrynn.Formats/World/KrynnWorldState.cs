@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Combat;
 using Krynn.Core.Moons;
 namespace ChampionsOfKrynn.Formats.World;
 
@@ -226,6 +227,11 @@ public sealed class KrynnWorldState : IKrynnWorld
 
     public byte PartyMovementModifier =>
         unchecked((byte)ReadWord(zone1, KrynnWorldLayout.Zone1.PartyMovementModifier));
+
+    /// <summary>zone1^.modPartyThac0 and modMonThac0.</summary>
+    public ZoneThac0Modifiers ZoneThac0 => ZoneThac0Modifiers.FromWords(
+        ReadWord(zone1, KrynnWorldLayout.Zone1.PartyThac0Modifier),
+        ReadWord(zone1, KrynnWorldLayout.Zone1.MonsterThac0Modifier));
 
     public void SetEncounterDistance(ushort value) =>
         WriteWord(zone1, KrynnWorldLayout.Zone1.EncounterDistance, value);

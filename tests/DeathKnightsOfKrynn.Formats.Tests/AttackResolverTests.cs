@@ -150,12 +150,12 @@ public sealed class AttackResolverTests
         var defender = At(1, 10);
         defender.Facing = GridDirection.North;
 
-        AttackResolver.NoteAttackDirection(At(0, 12), defender);
+        AttackFacing.Note(At(0, 12), defender);
         Assert.Equal(1, defender.AttacksTaken);
         Assert.Equal(2, defender.AttackAngles);
 
         // From the west the turn is 6, which counts as 8 - 6 = 2 more.
-        AttackResolver.NoteAttackDirection(At(0, 8), defender);
+        AttackFacing.Note(At(0, 8), defender);
         Assert.Equal(4, defender.AttackAngles);
     }
 
@@ -174,7 +174,7 @@ public sealed class AttackResolverTests
         Assert.Equal(0, attacker.AttacksLeft1);
         Assert.Equal(0, attacker.Initiative);
         Assert.True(attacker.Attacked);
-        Assert.Equal(1, resolver.HitsMade[1]);
+        Assert.Equal(1, resolver.LastOutcome.PrimaryHits);
         Assert.Contains("show 0 7 True", services.Log);
     }
 
@@ -238,8 +238,8 @@ public sealed class AttackResolverTests
         var done = resolver.RollAttacks(attacker, defender, false);
 
         Assert.True(done);
-        Assert.Equal(1, resolver.AttacksMade[1]);
-        Assert.Equal(1, resolver.AttacksMade[2]);
+        Assert.Equal(1, resolver.LastOutcome.PrimaryAttacks);
+        Assert.Equal(1, resolver.LastOutcome.SecondaryAttacks);
         Assert.Equal(1, attacker.AttackForm);
     }
 
@@ -311,7 +311,7 @@ public sealed class AttackResolverTests
 
         resolver.RollAttacks(attacker, defender, false);
 
-        Assert.Equal(hits ? 1 : 0, resolver.HitsMade[1]);
+        Assert.Equal(hits ? 1 : 0, resolver.LastOutcome.PrimaryHits);
     }
 
     [Fact]

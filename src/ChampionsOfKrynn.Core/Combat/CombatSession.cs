@@ -181,6 +181,19 @@ public sealed class CombatSession
 
     public ushort PartyMovementModifier { get; }
 
+    /// <summary>zone1^.modPartyThac0 and modMonThac0 (fxengine.pas:573-582), added to every attack roll of a side.</summary>
+    public ZoneThac0Modifiers ZoneThac0 { get; init; }
+
+    /// <summary>charhlp.pas:1421-1436 CalcDistance: cells between the nearest cells of two icons, ignoring terrain.</summary>
+    // SOURCE DEFECT: a creature that is not in the list gets the last entry's distance.
+    public int Distance(CombatantState from, CombatantState to)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        var list = CollectSpellTargets(from.Position, GetIconSize(from), 255, ignoreTerrain: true);
+        var entry = list.FirstOrDefault(candidate => ReferenceEquals(candidate.Target, to)) ?? list.LastOrDefault();
+        return entry is null ? 0 : entry.DoubledDistance / 2;
+    }
+
     /// <summary>
     /// zone0^.view3dFlag (zone0 offset $1CC): nonzero when the battle is
     /// fought on a 3D (dungeon) map. magic.pas:1755 SpellFireball rebuilds
@@ -1274,24 +1287,6 @@ public sealed class CombatSession
         }
     }
 
-    public void RecordAttackDirection(
-        CharacterId attacker,
-        CharacterId defender)
-    {
-        var attackerState = Find(attacker);
-        var defenderState = Find(defender);
-        var attackDirection = CombatPositionGeometry.DirectionToward(
-            defenderState.Position,
-            attackerState.Position);
-        defenderState.AttacksTaken = checked((byte)(defenderState.AttacksTaken + 1));
-        defenderState.AttackAngles = checked((byte)(
-            (defenderState.AttackAngles +
-                CombatGeometry.FacingAngle(defenderState.Facing, attackDirection)) & 7));
-        attackerState.Facing = CombatPositionGeometry.DirectionToward(
-            attackerState.Position,
-            defenderState.Position);
-    }
-
     /// <summary>
     /// The movement a one-cell step to <paramref name="destination"/> costs
     /// (combat.pas:467-482): ProbeDirection's terrain cost times 3
@@ -1552,6 +1547,8 @@ public sealed class CombatSession
                 !attacker.Panicked &&
                 !CombatActionPolicy.IsHelpless(attacker) &&
                 !attacker.Character.HasEffect(new(EffectKind.Entangled)) &&
+                // cbtacts.pas:499: CanTarget.
+                CanTarget(attacker.Character.Identity.Id, moverId) &&
                 attacker.PrimaryWeapon is not { Range: > 1, Throwable: false } &&
                 (attacker.Initiative > 0 ||
                  attacker.AttacksTaken == 0 ||

@@ -145,6 +145,7 @@ public sealed class DeathKnightsCharacter(
     byte ModernGoldBox.Core.Combat.ICombatCharacter.Dexterity => Abilities[(int)DeathKnightsOfKrynn.Core.Combat.AbilityIndex.Dexterity].Current;
     byte ModernGoldBox.Core.Combat.ICombatCharacter.SecondaryAttackRate => Combat.SecondaryAttackRate;
     byte ModernGoldBox.Core.Combat.ICombatCharacter.AttackLevel => Krynn.Core.Combat.AttackLevelRules.Calculate(Progression.ClassLevels, Identity.Race);
+    byte ModernGoldBox.Core.Combat.ICombatCharacter.IconDimensions => Appearance.IconDimensions;
 
     // IPartyMember, as charhlp.pas:DisplayCreatureName (1040-1053), PrintArmorClass and PrintHitPoints read the record.
     string ModernGoldBox.Core.Characters.IPartyMember.Name => Identity.Name;

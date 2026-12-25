@@ -232,6 +232,9 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     public byte CombatMovementModifier =>
         worldState?.PartyMovementModifier ?? 0;
 
+    public ZoneThac0Modifiers CombatThac0Modifiers =>
+        worldState?.ZoneThac0 ?? default;
+
     public bool CombatReviveZone =>
         worldMemory.ReadWord(KrynnZone1Registers.ReviveFlag) != 0;
     public bool CombatDuel => encounter.Duel;

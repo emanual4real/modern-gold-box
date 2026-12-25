@@ -1,9 +1,8 @@
-using ModernGoldBox.Core;
 
-namespace Krynn.Core.Combat;
+namespace ModernGoldBox.Core.Combat;
 
 /// <summary>
-/// Combat-grid direction math the Krynn games share (charhlp.pas DirTowardTarget in CoK, line 1743, and DKK, line 1720:
+/// Combat-grid direction math (charhlp.pas DirTowardTarget in CoK, line 1743, and DKK, line 1720:
 /// the same cone test with the same constants, c_dir.pas OCTANT_STEEP 618 and OCTANT_SHALLOW 106).
 /// </summary>
 public static class CombatGeometry

@@ -13,6 +13,8 @@ public sealed class CombatCreatureTests
         public byte Dexterity { get; set; } = 10;
         public byte SecondaryAttackRate { get; set; }
         public byte AttackLevel { get; set; } = 1;
+
+        public byte IconDimensions => 1;
     }
 
     [Fact]

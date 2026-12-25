@@ -148,8 +148,8 @@ the systems every playthrough touches first.
       (`encounter-setup.md:151-153`; `character-items.md:246`;
       `combat-update-plan.md:42`). Likely covered by `CombatViewportState`;
       confirm, then map.
-- [ ] Zone THAC0 and `GDVars.currentEffectId` (`CombatAttackCommand.cs:82`,
-      `1055`; `combat-update-plan.md:68`).
+- [ ] `GDVars.currentEffectId` (`combat-update-plan.md:68`). Zone THAC0 was
+      done 2026-12-25.
 - [ ] Conditions 6 and 20 before non-weapon damage (seven `Unimplemented:`
       comments in `Combat*` and `CombatSession.cs`).
 - [ ] Turn undead, ammunition selection, thrown-item cleanup

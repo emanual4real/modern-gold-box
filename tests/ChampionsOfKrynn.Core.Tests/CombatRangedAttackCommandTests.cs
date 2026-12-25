@@ -402,7 +402,7 @@ public sealed class CombatRangedAttackCommandTests
     {
         Assert.Equal(
             expected,
-            CombatRangedAttackCommand.RangePenalty(doubledDistance, range));
+            AttackRules<CombatantState>.RangePenalty(doubledDistance / 2, range));
     }
 
     private static (CombatSession, CombatantState, CombatantState) CreateEncounter(

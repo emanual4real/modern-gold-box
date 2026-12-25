@@ -24,6 +24,7 @@ public sealed class CombatScreenSession
     private readonly bool automatic;
     private readonly byte hostileMoraleBase;
     private readonly byte partyMovementModifier;
+    private readonly ZoneThac0Modifiers zoneThac0;
     private readonly IEclCreatureCatalog catalog;
     private readonly IRandom random;
     private readonly ExplorationMapState? mapState;
@@ -110,8 +111,10 @@ public sealed class CombatScreenSession
         Action? clockHourCarried = null,
         bool developerUnlocked = false,
         bool antiMagic = false,
-        QuickFightMagic? quickFightMagic = null)
+        QuickFightMagic? quickFightMagic = null,
+        ZoneThac0Modifiers zoneThac0 = default)
     {
+        this.zoneThac0 = zoneThac0;
         this.quickFightMagic = quickFightMagic ?? new();
         this.clock = clock;
         // c_gbvm.pas:ANTI_MAGIC ($4BE5), read by viewchar.pas:485 and
@@ -1276,7 +1279,10 @@ public sealed class CombatScreenSession
             // (cbtacts.pas:556-592) read the readied items for the ranged
             // rate of fire and the ammunition cap.
             readiedItemQuery: readiedItems,
-            clock: clock);
+            clock: clock)
+        {
+            ZoneThac0 = zoneThac0,
+        };
         combat.WeaponCatalog = weapons;
         // DECIDED (user, 2026-12-25, CS-5; DUEL CODE): duelFlag is never set nonzero in the source (see
         // EclEncounterState.Duel), so combat here is never a duel.
@@ -2348,10 +2354,7 @@ public sealed class CombatScreenSession
     {
         var current = Current!;
         CombatAttackResult outcome;
-        var distance =
-            CombatPositionGeometry.ChebyshevDistance(
-                current.Position,
-                target.Position);
+        var distance = combat!.Distance(current, target);
         var usedRangedAttack = current.PrimaryWeapon is
             { Ranged: true } rangedWeapon &&
             (distance > 1 || !rangedWeapon.Throwable);

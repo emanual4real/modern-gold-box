@@ -181,7 +181,7 @@ Still on CoK's own representation, not yet shared (step 2b): `Initiative` (int; 
 
 Done 2026-12-24 (step 2b): the rest of CoK's per-fight state shares the base storage.
 
-- **Facing**: `Krynn.Core.Combat.CombatFacing` is gone; CoK, `CombatGeometry` and their tests use `ModernGoldBox.Core.GridDirection` (the same eight values, c_dir.pas). CoK's `Facing` is the base property.
+- **Facing**: `Krynn.Core.Combat.CombatFacing` is gone; CoK, `CombatGeometry` (in `ModernGoldBox.Core.Combat` since C4b) and their tests use `ModernGoldBox.Core.GridDirection` (the same eight values, c_dir.pas). CoK's `Facing` is the base property.
 - **Position**: `CombatantState.Position` is now read and written through the base `X` and `Y`.
 - **Queued spell**: `QueuedSpell` (a `SpellId`) reads and writes the base `SpellCast` byte as the shared spell number; `QueuedSpellSource` stays CoK's.
 - **Initiative**: the base signed byte, as both Pascal sources (ShortInt). Two CoK writes gained a cast; their values are already bounded (0 to 20, and 1 or more). The test `BlinkVetoesTargetingOnlyWhenTargetHasNoInitiative` set 256 to check the `Byte()` wrap in `EffBlinking` (`effhndlr.pas:1116-1121`); a ShortInt cannot hold 256, so it now sets -1, which reads as 255 and does not veto (expectation changed after re-reading the Pascal).
@@ -254,4 +254,18 @@ Decided (user, 2026-12-25): CoK's party members leave quick fight as each fight 
 
 Decided (user, 2026-12-25): undead of level 12 stay immune to turning in CoK only; DKK keeps its own table, which turns them from column 8. In the game data the only one is the Skeletal Dragon (`MON2CHA` 56, undead level 12), and one script loads it: `ECL2` script 67, four of them in the Test of Battle in Sir Dargaard's tomb. The next highest is the Skeletal Knight, level 9. CoK clerics stop at level 8, so DKK's table would turn the dragons on 19 or more, or 16 or more for a level 7 or 8 cleric of Majere.
 
-Not checked by eye. Next: C4b.
+Done 2026-12-25 (C4b):
+- `ModernGoldBox.Core.Combat.AttackRules`: the attack roll, the swings of both attack forms, weapon damage, backstab and the range penalty, used by both games. Each game answers its own questions through `IAttackHost` (`AttackResolver` for DKK, `CombatAttackHost` for CoK). `AttackFacing` holds the attack direction and the turn to face, and `CombatGeometry` moved from `Krynn.Core` because it names nothing of Krynn.
+- CoK's normal, sweep, ranged, free and guard attacks now go through one `MakeAttack`, as in the source.
+- CoK port defects closed; both Pascal sources agree on each:
+  - a zone's attack modifiers count, one for the party and one for the monsters (`fxengine.pas:573-582`);
+  - an attacker that goes down during its attack loses the attacks left in that form and its actions end (`cbtacts.pas:853-856`);
+  - after a guard attack the guarded creature stays the target (`cbtacts.pas:385-386`, `913`);
+  - free and guard attacks slay helpless defenders, and every attack notices a defender that becomes helpless midway;
+  - a guard attack on a creature that cannot be targeted, such as an invisible one, is made (it raised an error), and a free attack on one is skipped (`cbtacts.pas:499`);
+  - distances for the sweep, backstab, range penalty, effect 7, Zap Attacker and missile avoidance run between the nearest cells of large creatures (`charhlp.pas:1421-1436`), and the range penalty applies to every attack;
+  - a guard attack no longer gets a swing when none are left, and a sweep works with a weapon that rolls no dice.
+
+Decided (user, 2026-12-25): weapon damage below 0 is 0 in both games, as DKK's port already did. Both sources keep the damage in a Byte (CoK `gdvars.pas:396`, DKK `gdvars.pas:415`), so a roll plus a penalty below 0 wrapped to about 250.
+
+Not checked by eye. Next: C5.

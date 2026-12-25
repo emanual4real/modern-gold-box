@@ -26,6 +26,8 @@ public sealed class TurnUndeadRulesTests
         public byte Dexterity => 10;
         public byte SecondaryAttackRate => 0;
         public byte AttackLevel => 1;
+
+        public byte IconDimensions => 1;
     }
 
     private sealed class Host(params int[] levels) : ITurnUndeadHost<CombatCreature>
