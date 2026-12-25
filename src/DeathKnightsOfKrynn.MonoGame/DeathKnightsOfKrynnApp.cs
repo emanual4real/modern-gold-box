@@ -5,6 +5,7 @@ using DeathKnightsOfKrynn.Formats.Saves;
 using DeathKnightsOfKrynn.Formats.Scripting;
 using DeathKnightsOfKrynn.Presentation;
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Formats;
 
 namespace DeathKnightsOfKrynn.MonoGame;
@@ -43,7 +44,8 @@ public static class DeathKnightsOfKrynnApp
 
     public static void Run(string contentDirectory, DkkOptions options)
     {
-        var host = new DkkGame(contentDirectory, options, Start(contentDirectory, options));
+        var magic = new QuickFightMagic();
+        var host = new DkkGame(contentDirectory, options, Start(contentDirectory, options, magic), magic);
         host.Run();
     }
 
@@ -51,8 +53,9 @@ public static class DeathKnightsOfKrynnApp
     /// Continues a saved game when asked to, or readies the new game script,
     /// which the window plays.
     /// </summary>
+    /// <param name="quickFightMagic">The setting every session of this run shares (CS-6).</param>
     /// <param name="demo">The attract demo (fixmain.pas:69-72): a session of its own, with no party, that plays disk 5's script 2 at text delay 9.</param>
-    public static DkkSession Start(string contentDirectory, DkkOptions options, bool demo = false)
+    public static DkkSession Start(string contentDirectory, DkkOptions options, QuickFightMagic quickFightMagic, bool demo = false)
     {
         var archives = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         byte[] Read(string name)
@@ -82,7 +85,10 @@ public static class DeathKnightsOfKrynnApp
         var machine = new ScriptMachine(
             id => dax.ReadEntry(Read($"ECL{currentDisk}.DAX"), id, MaximumScriptLength).Data,
             id => LoadMap(Read, id),
-            new SystemRandom());
+            new SystemRandom())
+        {
+            QuickFightMagic = quickFightMagic,
+        };
         machine.SetDisk(disk);
         machine.DiskChanged += swapped =>
         {

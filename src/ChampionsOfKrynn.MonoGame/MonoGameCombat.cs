@@ -23,6 +23,8 @@ public sealed class MonoGameCombat
 {
     private readonly MonoGameFrameRenderer frameRenderer;
     private CombatScreenSession? session;
+    // Kept for as long as the game runs (CS-6).
+    private readonly QuickFightMagic quickFightMagic = new();
     private readonly InputEdgeTracker<Keys> input = new();
     private GraphicsDevice? graphics;
     private Texture2D? dungeonTileAtlas;
@@ -228,7 +230,8 @@ public sealed class MonoGameCombat
                 ? null
                 : () => this.topJunctions = advanceTopJunctions(),
             developerUnlocked,
-            antiMagic);
+            antiMagic,
+            quickFightMagic);
         activeWilderness = overland;
         baseItems = itemCatalog;
         viewToast.Reset();

@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat;
 using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Combat.Events;
@@ -1103,6 +1104,23 @@ public sealed class CombatScreenSessionTests
             waits++;
         }
         return (waits, screen, magicBefore);
+    }
+
+    [Fact]
+    public void QuickFightMagicStaysAsSetForTheNextFight()
+    {
+        // CS-6 (user, 2026-12-24): DKK's rule; CoK's source clears it (combatst.pas:832).
+        var magic = new QuickFightMagic();
+        CombatScreenSession Fight() => new(
+            new Party([CreateCharacter(1, "Hero", Race.Human, 20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20),
+            quickFightMagic: magic);
+
+        Fight().ToggleMagic();
+
+        Assert.True(Fight().MagicEnabled);
     }
 
     [Fact]

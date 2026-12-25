@@ -162,8 +162,12 @@ internal sealed class FightAiServices(
     /// <summary>zone0^.antiMagic (types.pas:338, $4BE5): no casting, no item use; the machine reads it when the fight is made.</summary>
     public bool AntiMagic { get; set; }
 
-    // Unimplemented: GDVars.magicOn, which only the Alt-M key sets.
-    public bool MagicOn => false;
+    /// <summary>The setting the machine keeps between fights (CS-6).</summary>
+    // Unimplemented: the Alt-M key that turns it on and off (combat.pas:346-350, combatai.pas:510-514; shared-combat-plan.md C7),
+    // so it stays off.
+    public QuickFightMagic QuickFightMagic { get; set; } = new();
+
+    public bool MagicOn => QuickFightMagic.IsOn;
 
     public byte HostileHpPercent => (byte)state.HostileHpPercent;
 

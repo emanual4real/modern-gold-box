@@ -581,6 +581,7 @@ public sealed class ScriptMachine
         services.InDungeon = Memory[InDungeonAddress] != 0;
         services.ColumnOffset = Memory[ColumnOffsetAddress];
         services.AntiMagic = Memory[AntiMagicAddress] > 0;
+        services.QuickFightMagic = QuickFightMagic;
         var hook = new ManualHook();
         var fightServices = new FightServices(fighters, services, start, ai, new ZoneClock(Memory), hook);
         fightServices.PrepareFight();
@@ -712,12 +713,11 @@ public sealed class ScriptMachine
 
         var everyone = party.Concat(monsters).ToList();
         var settings = new PlacementSettings(
-            (int)Memory.Facing,
+            (GridDirection)(int)Memory.Facing,
             Memory[MonsterDistanceAddress],
             CombatDirectionFlags,
             DuelFlag,
             DemoMode,
-            overland,
             overland ? null : new GeoDungeonArenaSource(Map!),
             OntoMap(Memory.X),
             OntoMap(Memory.Y));
@@ -1019,6 +1019,9 @@ public sealed class ScriptMachine
             yield return item;
         }
     }
+
+    /// <summary>GDVars.magicOn: every fight of the machine reads and changes this one; a host that makes a new machine carries it over.</summary>
+    public QuickFightMagic QuickFightMagic { get; set; } = new();
 
     /// <summary>GDVars.demoMode: the computer plays the attract demo (fixmain.pas:64, 69-72).</summary>
     public bool DemoMode { get; set; }

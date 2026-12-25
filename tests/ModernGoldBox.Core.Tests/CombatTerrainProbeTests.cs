@@ -9,6 +9,8 @@ public sealed class CombatTerrainProbeTests
 
     private sealed class Policy : ICombatPolicy
     {
+        public int? DemoMonsterDistance => null;
+
         public int TerrainCount => 31;
 
         public CombatTerrain GetTerrain(byte terrainId) => terrainId switch

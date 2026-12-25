@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Presentation.Menus;
 using ModernGoldBox.Emulation.Audio.Effects;
 using Microsoft.Xna.Framework.Audio;
@@ -22,6 +23,7 @@ namespace DeathKnightsOfKrynn.MonoGame;
 public sealed class DkkGame : GoldBoxHost
 {
     private readonly DkkOptions options;
+    private readonly QuickFightMagic quickFightMagic;
     private DkkSession session;
     private readonly IndexedCanvas canvas = new(DkkViewRenderer.ScreenWidth, DkkViewRenderer.ScreenHeight);
     private readonly DkkViewRenderer renderer = new();
@@ -56,12 +58,13 @@ public sealed class DkkGame : GoldBoxHost
     // The camp a script asked for (PROGRAM 9): the script is held, and the keys go to the camp menu.
     private bool scriptCampActive;
 
-    public DkkGame(string contentDirectory, DkkOptions options, DkkSession session)
+    public DkkGame(string contentDirectory, DkkOptions options, DkkSession session, QuickFightMagic quickFightMagic)
         : base("Death Knights of Krynn", "death-knights-of-krynn", LoadFont(contentDirectory))
     {
         this.contentDirectory = contentDirectory;
         this.options = options;
         this.session = session;
+        this.quickFightMagic = quickFightMagic;
         if (LoadFont(contentDirectory) is { } font)
         {
             text = new CanvasText(font);
@@ -153,12 +156,12 @@ public sealed class DkkGame : GoldBoxHost
         {
             // fixmain.pas:64, 69-72: demoMode, text delay 9, and the demo script in place of the party menu.
             titleTimeout = TitleMenu.AfterDemoTimeoutMilliseconds;
-            Attach(DeathKnightsOfKrynnApp.Start(contentDirectory, options, demo: true));
+            Attach(DeathKnightsOfKrynnApp.Start(contentDirectory, options, quickFightMagic, demo: true));
         }
         else if (session.IsDemo)
         {
             // fixmain.pas:96-97: the menu after a demo answered Play; the game's own session replaces the demo's.
-            Attach(DeathKnightsOfKrynnApp.Start(contentDirectory, options));
+            Attach(DeathKnightsOfKrynnApp.Start(contentDirectory, options, quickFightMagic));
         }
     }
 
@@ -1486,7 +1489,7 @@ public sealed class DkkGame : GoldBoxHost
         try
         {
             player?.Cancel();
-            Attach(DeathKnightsOfKrynnApp.Start(contentDirectory, options with { LoadPath = path }));
+            Attach(DeathKnightsOfKrynnApp.Start(contentDirectory, options with { LoadPath = path }, quickFightMagic));
             wasActive = false;
             camp = null;
             townActive = false;

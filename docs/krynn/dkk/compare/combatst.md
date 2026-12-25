@@ -146,11 +146,10 @@ CS-D1 is a case where C# requires a difference: the port cannot write past an ar
   and CoK's is left as it was. Nothing in the port calls it yet; the fight setup will, with the zone's `combatDecor`.
 - Done 2026-12-22: the square search is shared, `ModernGoldBox.Core.PlacementSearch` (`QuadFullyOff`, `FindPlacement`
   and the ring, quadrant and band tables, equal in both games' `gdconsts.pas`). It takes a probe for one square, so
-  `TryPlaceAt` (arena cost and occupancy) and `PlaceAllCreatures` stay with each game. CoK's
-  `CombatPlacementService` calls it; its tests are unchanged and pass. The monster distance (set by the encounter menu
+  `TryPlaceAt` (arena cost and occupancy) and `PlaceAllCreatures` were left with each game until 2026-12-25 (see
+  "Shared placement"). The monster distance (set by the encounter menu
   and APPROACH) reaches placement only through `PlaceAllCreatures`, so the shared search cannot affect wait/advance.
 - Wilderness generation needs a per-game profile: fill terrain, river shape, tree chance and feature bands.
-- Placement needs a list of monster directions. CoK is the case with one.
 - The two games' terrain tables are separate, so terrain ids cannot be shared between them.
 
 ## Not compared
@@ -170,9 +169,23 @@ The two flags, and what reads them:
 
 `zone0^.mirrorDuel` is a different flag. Scripts can set it; it withholds experience and, in CoK, shows the bank message (PC-5). It is not duel code.
 
+## Shared placement (2026-12-25)
+
+`ModernGoldBox.Core.Combat.CombatPlacement` places the creatures of both games (CS-4, CS-5); DKK's own class and CoK's
+`CombatPlacementService` are gone.
+
+- CoK passes no direction flags. `ChampionsPlacement` copies the result onto its combatants, and
+  `CombatSession.RecordStartingBodies` still lays the bodies. DKK's `CombatStart` lays its own.
+- The demo distance is `ICombatPolicy.DemoMonsterDistance`: 2 in DKK, none in CoK.
+- The Removed status exists only in CoK, so CoK marks such a creature (`PlacementCreature.LosesIcon`); DKK never does.
+- CoK still gives an icon size of 0 one cell, as the rest of its port does; in DKK it covers none, as in the source.
+- The zone's base morale for an ally without one is shared too (`CombatEntryRules.NpcOnEntry`).
+- CS-6: `QuickFightMagic` holds the setting outside the fight. CoK keeps it while the program runs. DKK's fights read the same
+  kind of setting, shared by every session of a run, but its Alt-M key is still to do (slice C7).
+
 ## Done: DKK placement (2026-12-22)
 
-`DeathKnightsOfKrynn.Core.Combat.CombatPlacement.PlaceAll` ports `PlaceAllCreatures`, `PrepareCombatOccupancy` and
+`CombatPlacement.PlaceAll` (first DKK's own, now shared) ports `PlaceAllCreatures`, `PrepareCombatOccupancy` and
 `TryPlaceAt` over the shared `PlacementSearch`. Facts worth knowing:
 
 - Each monster takes the next allowed direction in turn, starting after north: `rotation` is increased before it is

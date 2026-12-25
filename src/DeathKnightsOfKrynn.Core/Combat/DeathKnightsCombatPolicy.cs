@@ -9,4 +9,7 @@ public sealed class DeathKnightsCombatPolicy : ICombatPolicy
 
     // c_terr.pas (DKK), lines 8-12: TERRAIN_CLOUDKILL 28, TERRAIN_STINKING_CLOUD 29, TERRAIN_CORPSE 31; DKK has no acid pool.
     public CombatSpecialTerrains SpecialTerrains { get; } = new(StinkingCloud: 29, Corpse: 31, AcidPool: null, Cloudkill: 28);
+
+    // combatst.pas:705.
+    public int? DemoMonsterDistance => 2;
 }

@@ -15,6 +15,12 @@ public interface ICombatPolicy
 
     /// <summary>The terrain numbers of the clouds and the corpse, which the terrain probe and the downed rules test.</summary>
     CombatSpecialTerrains SpecialTerrains { get; }
+
+    /// <summary>
+    /// How far ahead a demo fight's monsters start, in map cells; null when a demo uses the distance the script asked for
+    /// (decision CS-4: per game).
+    /// </summary>
+    int? DemoMonsterDistance { get; }
 }
 
 /// <summary>

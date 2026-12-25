@@ -154,6 +154,8 @@ alignment and menu decisions, and the shared screens rule of 2026-12-24.
 
 The quick-fight magic setting (`magicEnabled` in CoK, `magicOn` in DKK) stays as the player set it from one fight to the next (DKK rule; CoK cleared it at the start of each fight, `combatst.pas:832`). Alt-M (scan code 50) toggles it, shows "Magic On" or "Magic Off", and must work on a manual turn (`combat.pas` CoK 282-286, DKK 346-350) and during a computer turn (`combatai.pas` CoK 619-626, DKK 510-514).
 
+Since 2026-12-25 the setting lives above the fight in both games (`QuickFightMagic`), so CoK's stays between fights. DKK's Alt-M key is still to do (C7).
+
 State when written:
 - CoK: Alt-M is wired in both places (`MonoGameCombat.cs:462` manual, `ComputerTurnKey` computer). The flag is per `CombatScreenSession`, so it starts off every fight; it needs to live above the fight.
 - DKK: `FightAiServices.MagicOn` returns false (`FightAiServices.cs:166`) and nothing toggles it. Alt-M does nothing in DKK yet.
@@ -203,3 +205,15 @@ Done 2026-12-25 (C1b, pathing and the arena grid):
 - Wilderness builders stay per game (CS-1 to CS-3). The dungeon builder was already shared.
 
 C1 is complete apart from the parts deferred above (CM-5 to the cloud work; CM-1, CM-2 and CM-7 to C10). Next: C2.
+
+## C2 progress
+
+Done 2026-12-25 (C2 complete):
+- Placement: `ModernGoldBox.Core.Combat.CombatPlacement` is shared and both games use it (CS-4, CS-5). Details are under "Shared placement" in `compare/combatst.md`.
+- Ally morale on entering a fight: `CombatEntryRules.NpcOnEntry`, shared. CoK now applies it even when a fight has no arena map, which closes a `PORT DEFECT`.
+- Quick-fight magic: `QuickFightMagic` lives above the fight in both games (CS-6). CoK is finished; DKK still needs the Alt-M key and its message (C7).
+- Arena builders: the dungeon builder was already shared, and the wilderness builders stay per game (CS-1 to CS-3).
+- Tests: the placement rules are tested once in `ModernGoldBox.Core.Tests`, with a few composition tests per game.
+- Not checked by eye.
+
+Next: C3.

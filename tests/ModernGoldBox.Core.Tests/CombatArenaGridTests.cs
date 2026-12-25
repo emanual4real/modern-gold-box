@@ -8,6 +8,8 @@ public sealed class CombatArenaGridTests
 {
     private sealed class TestPolicy : ICombatPolicy
     {
+        public int? DemoMonsterDistance => null;
+
         public int TerrainCount => 3;
 
         public CombatTerrain GetTerrain(byte terrainId) => terrainId switch

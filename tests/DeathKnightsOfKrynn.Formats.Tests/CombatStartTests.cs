@@ -1,5 +1,7 @@
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
+using ModernGoldBox.Core;
+using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Import;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
@@ -15,7 +17,7 @@ public sealed class CombatStartTests
     private static CombatArena Arena(byte terrain = 23) =>
         new(Enumerable.Repeat(terrain, CombatArena.Width * CombatArena.Height).ToArray());
 
-    private static readonly PlacementSettings Overland = new(0, 2, 0, false, false, true);
+    private static readonly PlacementSettings Overland = new(GridDirection.North, 2);
 
     private static DeathKnightsCharacter Creature(sbyte side, byte hitPoints = 10, bool enabled = true, byte morale = 0)
     {
@@ -95,5 +97,18 @@ public sealed class CombatStartTests
 
         var body = Assert.Single(state.Bodies);
         Assert.Equal(31, state.Arena.TerrainId(body.X, body.Y));
+    }
+
+    [Fact]
+    public void ADemosMonstersStartTwoCellsAhead()
+    {
+        // combatst.pas:705: demoMode sets the distance to 2 whatever the script asked for.
+        CombatState Begin(int distance, bool demo) => CombatStart.Begin(
+            Arena(), [Creature(0), Creature(1)], 1, new(GridDirection.North, distance, DemoMode: demo), 40);
+
+        var demo = Begin(0, demo: true).Combatants[1];
+        var two = Begin(2, demo: false).Combatants[1];
+
+        Assert.Equal((two.X, two.Y), (demo.X, demo.Y));
     }
 }

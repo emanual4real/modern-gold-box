@@ -13,11 +13,6 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 // DECIDED (user, 2026-12-23, Fix): the port loads them when needed, which is a host matter.
 public static class CombatStart
 {
-    private const int PlayerSide = 0;
-    private const int NonPlayerFlag = 0x80;
-    private const int MoraleMask = 0x7F;
-    private const int HighestMorale = 102;
-
     /// <param name="arena">The arena, built by <see cref="CombatArena"/>. Bodies are laid on it.</param>
     /// <param name="characters">Every creature of the fight in list order: the party first, then monsters and allies.</param>
     /// <param name="partySize">zone1^.partySize: creatures after this many are not party members.</param>
@@ -39,17 +34,23 @@ public static class CombatStart
         {
             var character = characters[index];
             var isPartyMember = index + 1 <= partySize;
-            var morale = character.Identity.Npc & MoraleMask;
-            if (character.Combat.Side == PlayerSide && !isPartyMember && (morale == 0 || morale > HighestMorale))
-            {
-                character.Identity.Npc = (byte)(moraleBase + NonPlayerFlag);
-            }
-            creatures.Add(new PlacementCreature(character, isPartyMember, index));
+            var side = (CombatSide)character.Combat.Side;
+            character.Identity.Npc = CombatEntryRules.NpcOnEntry(character.Identity.Npc, side, isPartyMember, moraleBase);
+            creatures.Add(new PlacementCreature(
+                side,
+                character.Enabled,
+                (byte)(character.Appearance.IconDimensions & 0x07),
+                isPartyMember,
+                index));
         }
 
         var placement = CombatPlacement.PlaceAll(arena, creatures, settings);
+        foreach (var body in placement.Bodies)
+        {
+            arena.SetTerrain(body.X, body.Y, arena.Policy.SpecialTerrains.Corpse);
+        }
         var combatants = placement.Creatures
-            .Select(c => new Combatant(c.Creature.Character, c.Creature.IsPartyMember, c.Placed, c.X, c.Y, c.IconSize, c.Facing, c.Creature.Index))
+            .Select(c => new Combatant(characters[c.Creature.Index], c.Creature.IsPartyMember, c.Placed, c.X, c.Y, c.IconSize, c.Facing, c.Creature.Index))
             .ToList();
 
         // CombatStart: round 0, no cloud, no target, nobody attacked.
@@ -57,7 +58,7 @@ public static class CombatStart
             arena,
             combatants,
             placement.Bodies,
-            placement.Removed.Select(r => r.Character).ToList(),
+            placement.Removed.Select(r => characters[r.Index]).ToList(),
             placement.Removed.Select(r => r.Index).ToList())
         {
             RoundNumber = 0,

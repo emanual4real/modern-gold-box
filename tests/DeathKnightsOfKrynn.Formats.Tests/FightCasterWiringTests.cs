@@ -40,4 +40,20 @@ public sealed class FightCasterWiringTests
         ];
         Assert.Empty(source.Where(spell => !handlers.ContainsKey(spell)));
     }
+
+    [Fact]
+    public void QuickFightMagicIsTheSettingKeptOutsideTheFight()
+    {
+        // GDVars.magicOn is cleared only when the program starts (gameinit.pas:235; CS-6).
+        var arena = new CombatArena(Enumerable.Repeat((byte)5, CombatArena.Width * CombatArena.Height).ToArray());
+        var magic = new ModernGoldBox.Core.Combat.QuickFightMagic();
+        FightAiServices Fight() => new([], new CombatState(arena, [], [], [], []), null, 0, 0, 0, new CombatRollsTests.Scripted([1]))
+        {
+            QuickFightMagic = magic,
+        };
+
+        Assert.False(Fight().MagicOn);
+        magic.IsOn = true;
+        Assert.True(Fight().MagicOn);
+    }
 }

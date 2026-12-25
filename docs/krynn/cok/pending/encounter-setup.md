@@ -96,7 +96,7 @@ play.
 - [ ] `combatst.CombatStart`: start combat (Partial, `CombatSession.Start`).
       Open: effect priming and cleanup.
 - [ ] `combatst.InitCreatureCombatData`: per-creature combat state (Partial,
-      `CombatSession.Start`, `CombatPlacementService`). Open: morale, which
+      `CombatSession.Start`, `CombatPlacement`). Open: morale, which
       the arena-less fallback skips.
 - [ ] `combatst.BuildDungeonArena`: dungeon arena (Partial,
       `DungeonArenaGenerator`). Open: reference comparison.
@@ -113,9 +113,9 @@ play.
       `CombatArenaState`). Open: the mapping note names no open rule gap;
       confirm and test.
 - [ ] `combatst.FindPlacement`: find a free cell (Partial,
-      `CombatPlacementService`). Open: wall-state traversal coverage.
+      `CombatPlacement`). Open: wall-state traversal coverage.
 - [ ] `combatst.PlaceAllCreatures`: place both sides (Partial,
-      `CombatPlacementService`). Open: character-list changes.
+      `CombatPlacement`). Open: character-list changes.
 
 ## Arena map and view
 

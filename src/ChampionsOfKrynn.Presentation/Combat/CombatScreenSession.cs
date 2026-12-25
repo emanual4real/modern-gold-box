@@ -85,6 +85,7 @@ public sealed class CombatScreenSession
     private CombatPosition manualStartPosition;
     private readonly GameClock? clock;
     private readonly bool antiMagic;
+    private readonly QuickFightMagic quickFightMagic;
     private readonly Action? clockHourCarried;
     private CombatRoundResult? pendingContinueRound;
     private CombatSpellTargetSelection? spellPicks;
@@ -108,8 +109,10 @@ public sealed class CombatScreenSession
         GameClock? clock = null,
         Action? clockHourCarried = null,
         bool developerUnlocked = false,
-        bool antiMagic = false)
+        bool antiMagic = false,
+        QuickFightMagic? quickFightMagic = null)
     {
+        this.quickFightMagic = quickFightMagic ?? new();
         this.clock = clock;
         // c_gbvm.pas:ANTI_MAGIC ($4BE5), read by viewchar.pas:485 and
         // combatai.pas:193; no combat path changes it.
@@ -227,7 +230,11 @@ public sealed class CombatScreenSession
 
     public bool AttackedAlly { get; private set; }
 
-    public bool MagicEnabled { get; private set; }
+    public bool MagicEnabled
+    {
+        get => quickFightMagic.IsOn;
+        private set => quickFightMagic.IsOn = value;
+    }
 
     public int EnemyCount => encounter.CreatureCount;
 
@@ -1188,6 +1195,16 @@ public sealed class CombatScreenSession
                 recalculation.Recalculate(combatant.Character);
             }
         }
+        // combatst.pas:537-540 InitCreatureCombatData.
+        foreach (var combatant in expanded)
+        {
+            combatant.Character.Identity.SetNpc(
+                CombatEntryRules.NpcOnEntry(
+                    combatant.Character.Identity.Npc,
+                    combatant.Side,
+                    combatant.IsPartyMember,
+                    hostileMoraleBase));
+        }
         foreach (var combatant in expanded)
         {
             combatant.SetPrimaryWeapon(
@@ -1217,28 +1234,19 @@ public sealed class CombatScreenSession
             weapons: weapons);
         var generated = new CombatArenaState();
         ICombatArenaMap activeArena = generated;
-        // combatst.pas:537-540 InitCreatureCombatData: a player-side
-        // non-party creature with no morale, or one above 102, takes
-        // zone1^.moraleBase, the same field passed in as hostileMoraleBase.
-        // PORT DEFECT: the source applies this to every creature before the
-        // arena is built (combatst.pas:519-542); here it runs inside
-        // PlaceAll, so the arena-less fallback (no map state, not overland)
-        // skips it.
         IReadOnlyList<CombatantState> unplaced = [];
         if (overland)
         {
             generated = new WildernessArenaGenerator(random)
                 .Generate(15);
             activeArena = generated;
-            unplaced = new CombatPlacementService(
-                    activeArena,
-                    overland: true)
-                .PlaceAll(
-                    combatants,
+            unplaced = ChampionsPlacement.PlaceAll(
+                generated,
+                combatants,
+                new PlacementSettings(
                     (GridDirection)(
                         overlandFacing ?? OverlandFacing.North),
-                    encounter.Distance,
-                    hostileMoraleBase);
+                    encounter.Distance));
         }
         else if (mapState is not null)
         {
@@ -1250,17 +1258,15 @@ public sealed class CombatScreenSession
                     mapState.X,
                     mapState.Y);
             activeArena = generated;
-            unplaced = new CombatPlacementService(
-                    activeArena,
-                    dungeon,
-                    mapState.X,
-                    mapState.Y,
-                    overland: false)
-                .PlaceAll(
-                    combatants,
+            unplaced = ChampionsPlacement.PlaceAll(
+                generated,
+                combatants,
+                new PlacementSettings(
                     (GridDirection)mapState.Facing,
                     encounter.Distance,
-                    hostileMoraleBase);
+                    Map: dungeon,
+                    PartyX: mapState.X,
+                    PartyY: mapState.Y));
         }
         RemoveUnplaced(unplaced);
         arena = generated;

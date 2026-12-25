@@ -30,8 +30,8 @@ public delegate bool PlacementProbe(int quadX, int quadY, int baseX, int baseY, 
 /// <summary>
 /// The search for a free square for a creature (combatst.pas:QuadFullyOff, TryPlaceAt and FindPlacement). Champions of
 /// Krynn (combatst.pas:549-715) and Death Knights of Krynn (combatst.pas:510-672) share the search and its tables
-/// (checked against gdconsts.pas of both games). What differs, and stays with each game, is the test of one square
-/// (<see cref="PlacementProbe"/>), how teams are set up, and <c>PlaceAllCreatures</c>.
+/// (checked against gdconsts.pas of both games). <see cref="Combat.CombatPlacement"/> sets up the teams
+/// and tests each square (<see cref="PlacementProbe"/>).
 /// </summary>
 public static class PlacementSearch
 {

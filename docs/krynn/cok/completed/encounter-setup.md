@@ -21,8 +21,8 @@ in the pending file was checked against the C# code. No row is **Verified**.
 | `combatst.PlaceTrees` | Trees | `WildernessArenaGenerator.PlaceTrees` |
 | `combatst.ScatterFeatures` | Scatter features | `WildernessArenaGenerator.ScatterFeatures` |
 | `combatst.ScatterOneCell` | Scatter one cell | `WildernessArenaGenerator.ScatterFeatures` |
-| `combatst.QuadFullyOff` | Off-grid test | `CombatPlacementService.QuadFullyOff` |
-| `combatst.TryPlaceAt` | Try a cell | `CombatPlacementService` |
+| `combatst.QuadFullyOff` | Off-grid test | `PlacementSearch.QuadFullyOff` |
+| `combatst.TryPlaceAt` | Try a cell | `CombatPlacement` (shared) |
 
 ## Arena map and view
 
