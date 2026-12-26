@@ -14,25 +14,35 @@ namespace ChampionsOfKrynn.Core.Combat.Effects;
 
 /// <summary>
 /// The shared <see cref="KrynnEffectEngine{TCreature}"/> with CoK's effect lists (<see cref="ChampionsEffectTables"/>) and the handlers
-/// only CoK has, for one <see cref="CombatSession"/>.
+/// only CoK has, for one fight.
 /// </summary>
 // Unimplemented: effect 74, EffRandomDispelMagic (effhndlr.pas:1632-1635), and the rest of condition 14 are run by
 // CombatAiSpecialEffectService, with the monster's choice of target.
 public sealed class ChampionsEffectEngine : KrynnEffectEngine<CombatantState>
 {
-    private readonly CombatSession session;
+    private readonly IChampionsFight fight;
 
     internal ChampionsEffectEngine(CombatSession session, IRandom random, EffectState<CombatantState> state)
+        : this(session, new ChampionsEffectHost(session, random, state), new SessionCombatMessages(session), random, state)
+    {
+    }
+
+    internal ChampionsEffectEngine(
+        IChampionsFight fight,
+        IKrynnEffectHost<CombatantState> host,
+        ICombatMessages<CombatantState> messages,
+        IRandom random,
+        EffectState<CombatantState> state)
         : base(
-            new ChampionsEffectHost(session, random, state),
+            host,
             ChampionsEffectTables.Tables,
             ChampionsEffectTables.HandlerTexts,
             random,
             state)
     {
-        this.session = session;
+        this.fight = fight;
         Random = random;
-        Messages = new SessionCombatMessages(session);
+        Messages = messages;
         ChampionsRollEffects.Register(this);
         ChampionsDamageEffects.Register(this);
         ChampionsStatusEffects.Register(this);
@@ -44,9 +54,7 @@ public sealed class ChampionsEffectEngine : KrynnEffectEngine<CombatantState>
         {
             if (State.Redirect is { } caster)
             {
-                session.RecordEvent(new CombatReflectedSpellFlightEvent(
-                    call.Creature.Character.Identity.Id,
-                    caster.Character.Identity.Id));
+                fight.ShowReflection(call.Creature, caster);
             }
         });
     }
@@ -78,7 +86,7 @@ public sealed class ChampionsEffectEngine : KrynnEffectEngine<CombatantState>
         State.CurrentCreature = opposing;
         State.ElementMask = elementMask ?? State.ElementMask;
         var result = EffectSavingThrows.Resolve(
-            this, target, target.Character, (byte)saveType, unchecked((byte)modifier), session.RobeMoon);
+            this, target, target.Character, (byte)saveType, unchecked((byte)modifier), fight.RobeMoon);
         (State.CurrentCreature, State.ElementMask) = previous;
         return result;
     }
@@ -92,7 +100,8 @@ public sealed class ChampionsEffectEngine : KrynnEffectEngine<CombatantState>
             (state.CurrentCreature, state.CurrentSpellIndex, state.ElementMask, state.UsingItem, state.AreaSpellActive) = previous;
     }
 
-    public CombatSession Session => session;
+    /// <summary>The fight the handlers work in.</summary>
+    internal IChampionsFight Fight => fight;
 
     /// <summary>The dice of this engine, for the services of the game that roll their own.</summary>
     internal IRandom Random { get; }
@@ -105,11 +114,11 @@ public sealed class ChampionsEffectEngine : KrynnEffectEngine<CombatantState>
     /// <summary>GDVars.gAttackRoll.</summary>
     public override int CurrentAttackRoll
     {
-        get => session.EffectAttackRoll;
-        set => session.EffectAttackRoll = value;
+        get => fight.EffectAttackRoll;
+        set => fight.EffectAttackRoll = value;
     }
 
-    public override int RoundNumber => Math.Max(0, session.Round - 1);
+    public override int RoundNumber => Math.Max(0, fight.Round - 1);
 
     /// <summary>EffHalfPierceBash (effhndlr.pas:1899-1905): a weapon with bit $01 or $80 of its item type's flags.</summary>
     public override bool IsHalvedByWeaponClass(DamagingWeaponInfo weapon) => (weapon.WeaponClass & 0x81) != 0;

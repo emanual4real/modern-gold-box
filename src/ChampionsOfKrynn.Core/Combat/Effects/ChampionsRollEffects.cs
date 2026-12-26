@@ -101,7 +101,7 @@ internal static class ChampionsRollEffects
     private static void HolyWater(ChampionsEffectEngine engine, EffectCall<CombatantState> call)
     {
         if (engine.State.CurrentCreature is { } attacker &&
-            engine.Session.ReadiedWeapon(attacker) is { } weapon &&
+            engine.Fight.ReadiedWeapon(attacker) is { } weapon &&
             weapon.Type == KnownItemTypes.HolyWaterVial)
         {
             engine.State.CurrentDamage = (byte)(engine.RollDamageDice(1, 6) + 1);

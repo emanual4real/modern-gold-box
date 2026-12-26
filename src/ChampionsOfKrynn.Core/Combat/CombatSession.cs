@@ -14,7 +14,7 @@ using ModernGoldBox.Core.Combat;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
-public sealed class CombatSession
+public sealed class CombatSession : IChampionsFight
 {
     public const int TurnFinishedInitiative = 20;
 
@@ -136,6 +136,30 @@ public sealed class CombatSession
 
     /// <summary>GDVars.gAttackRoll as the effects see it.</summary>
     internal int EffectAttackRoll { get; set; }
+
+    // IChampionsFight: what is not already a public member.
+    int IChampionsFight.EffectAttackRoll
+    {
+        get => EffectAttackRoll;
+        set => EffectAttackRoll = value;
+    }
+
+    Item? IChampionsFight.ReadiedWeapon(CombatantState creature) => ReadiedWeapon(creature);
+
+    bool IChampionsFight.HasItemData => HasItemData;
+
+    void IChampionsFight.RefreshDisarmed(CombatantState combatant) => RefreshDisarmed(combatant);
+
+    void IChampionsFight.QueueDownedExplosion(CombatantState combatant) => QueueDownedExplosion(combatant);
+
+    void IChampionsFight.DissolveIntoAcid(CombatantState creature, IRandom random) =>
+        new CombatHitPointZeroEffectService(random).ApplyCreateAcidPool(this, creature);
+
+    void IChampionsFight.GateInDeadAllies(CombatantState creature, Action<CombatantState> revived, Action spent) =>
+        CombatConditionFifteenTargetService.GateInDeadAllies(this, creature, revived, spent);
+
+    void IChampionsFight.ShowReflection(CombatantState reflecting, CombatantState caster) =>
+        RecordEvent(new CombatReflectedSpellFlightEvent(reflecting.Character.Identity.Id, caster.Character.Identity.Id));
 
     internal ReadiedItemQuery? ReadiedItems => readiedItemQuery;
 

@@ -16,12 +16,12 @@ internal static class ChampionsArenaEffects
         engine.Register(EffectKind.DisarmAttacker, DisarmAttacker);
 
         // EffQueueExplosion (1503-1516).
-        engine.Register(EffectKind.ExplodeWhenDowned, (e, call) => e.Session.QueueDownedExplosion(call.Creature));
+        engine.Register(EffectKind.ExplodeWhenDowned, (e, call) => e.Fight.QueueDownedExplosion(call.Creature));
 
         // EffCreateAcidPool (1518-1577) and EffRemoveAcidPool (1767-1830).
         engine.Register(
             EffectKind.AcidPoolOnFall,
-            (e, call) => new CombatHitPointZeroEffectService(e.Random).ApplyCreateAcidPool(e.Session, call.Creature));
+            (e, call) => e.Fight.DissolveIntoAcid(call.Creature, e.Random));
         engine.Register(EffectKind.DrainAcidPool, DrainAcidPool);
 
         // DECIDED (user, 2026-12-24, MG-5): EffClearStinkingCloud (1138-1205) has nothing to clear; a cloud is its own record
@@ -31,8 +31,7 @@ internal static class ChampionsArenaEffects
         // EffGateInDeadAllies (1646-1724).
         engine.Register(
             EffectKind.GateInDeadAllies,
-            (e, call) => CombatConditionFifteenTargetService.GateInDeadAllies(
-                e.Session,
+            (e, call) => e.Fight.GateInDeadAllies(
                 call.Creature,
                 revived => e.Messages.NameAnimation(revived, true, CombatConditionFifteenTargetService.GatesInText),
                 () => e.Remove(call.Creature, EffectKind.GateInDeadAllies)));
@@ -40,7 +39,7 @@ internal static class ChampionsArenaEffects
 
     private static void DrainAcidPool(ChampionsEffectEngine engine, EffectCall<CombatantState> call)
     {
-        if (engine.Session.DrainAcidPool(call.Creature.Character.Identity.Id, call.Node?.Strength ?? 0))
+        if (engine.Fight.DrainAcidPool(call.Creature.Character.Identity.Id, call.Node?.Strength ?? 0))
         {
             engine.Messages.SpellLine("The acid drains away..");
         }
@@ -53,7 +52,7 @@ internal static class ChampionsArenaEffects
     {
         engine.Messages.CreatureMessage(call.Creature, "is turned to stone", true);
         if (engine.State.CurrentCreature is not { } attacker ||
-            engine.Session.IsExplosionBusy ||
+            engine.Fight.IsExplosionBusy ||
             attacker.QueuedSpell is not null ||
             attacker.PrimaryWeapon is { Ranged: true } ||
             CombatPositionGeometry.ChebyshevDistance(attacker.Position, call.Creature.Position) != 1)
@@ -76,8 +75,8 @@ internal static class ChampionsArenaEffects
 
         weapon.Equipped = false;
         attacker.Character.RemoveItem(weapon.Id);
-        engine.Session.BankDisarmedWeapon(attacker.Character.Identity.Id, weapon);
-        engine.Session.RefreshDisarmed(attacker);
+        engine.Fight.BankDisarmedWeapon(attacker.Character.Identity.Id, weapon);
+        engine.Fight.RefreshDisarmed(attacker);
         engine.DisarmedItem ??= weapon.Id;
     }
 
@@ -87,6 +86,6 @@ internal static class ChampionsArenaEffects
     {
         var readied = attacker.Character.Runtime.Equipped[0];
         return attacker.Character.Inventory.FirstOrDefault(item =>
-            item.Equipped && (readied == item || (readied is null && !engine.Session.HasItemData)));
+            item.Equipped && (readied == item || (readied is null && !engine.Fight.HasItemData)));
     }
 }

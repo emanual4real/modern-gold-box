@@ -147,7 +147,7 @@ internal static class ChampionsStatusEffects
 
         creature.Character.Status = CreatureStatus.Okay;
         creature.Character.InPlay = true;
-        if (!engine.Session.TryRestoreToArena(creature, moving: true))
+        if (!engine.Fight.TryRestoreToArena(creature, moving: true))
         {
             return false;
         }

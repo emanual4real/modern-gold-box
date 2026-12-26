@@ -93,7 +93,7 @@ internal static class ChampionsDamageEffects
             }
         }
 
-        engine.Session.ProcessExplosionQueue();
+        engine.Fight.ProcessExplosionQueue();
     }
 
     // EffDiseaseStrength (1245-1255): each hour a point of Strength; at 3 the creature is helpless.

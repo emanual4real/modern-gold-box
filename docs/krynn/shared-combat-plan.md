@@ -453,6 +453,8 @@ Done 2026-12-26 (no behavior change): of the computer turn's services, weapon ra
 
 CoK's side of the shared loop is being built in `ChampionsOfKrynn.Core/Combat/Shared`; nothing in the game uses it until the switch. Done 2026-12-26: its fight state and attack (`ChampionsAttackResolver`: items, ammunition and thrown weapons, large targets, backstab, `InflictDamage`). `CombatantState` is already the shared loop's creature.
 
+Done 2026-12-26 (no behavior change): CoK's effect engine and its CoK-only handlers ask `IChampionsFight` for the fight, not `CombatSession`, and take their effect host and messages as arguments, so the fight on the shared loop can run them. Next: that fight class, with the arena effects only CoK has (acid pools, explosions, disarming, gating in the dead).
+
 ### CoK behavior the shared code must keep
 
 These work in CoK today and are missing or different in DKK, so moving CoK across would lose them unless the shared code gains them first. Each is added to the shared code, which also gives it to DKK.
