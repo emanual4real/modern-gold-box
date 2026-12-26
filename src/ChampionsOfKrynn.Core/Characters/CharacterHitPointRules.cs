@@ -6,15 +6,6 @@ namespace ChampionsOfKrynn.Core.Characters;
 
 public static class CharacterHitPointRules
 {
-    private static readonly byte[] HitDiceLimits =
-        [10, 15, 10, 10, 11, 12, 11, 10];
-    private static readonly byte[] HitDice =
-        [2, 1, 1, 1, 2, 1, 1, 2];
-    private static readonly byte[] HitDieSides =
-        [8, 8, 10, 10, 8, 4, 6, 10];
-    private static readonly byte[] ClassBits =
-        [0x02, 0x02, 0x08, 0x10, 0x20, 0x01, 0x04, 0x10];
-
     public static byte HitDiceLimitForClass(int classIndex)
     {
         if (classIndex is < 0 or > 7)
@@ -22,7 +13,7 @@ public static class CharacterHitPointRules
             throw new ArgumentOutOfRangeException(nameof(classIndex));
         }
 
-        return HitDiceLimits[classIndex];
+        return KrynnClassTables.FirstFixedHpLevel[classIndex];
     }
 
     public static sbyte ConstitutionBonus(
@@ -144,7 +135,7 @@ public static class CharacterHitPointRules
             }
 
             classCount++;
-            if (level < HitDiceLimits[classIndex])
+            if (level < KrynnClassTables.FirstFixedHpLevel[classIndex])
             {
                 var bonus = ConstitutionBonus(
                     character,
@@ -164,7 +155,7 @@ public static class CharacterHitPointRules
                 continue;
             }
 
-            var overCap = level - HitDiceLimits[classIndex] + 1;
+            var overCap = level - KrynnClassTables.FirstFixedHpLevel[classIndex] + 1;
             total += classIndex switch
             {
                 0 => overCap * 2 + 72,
@@ -196,26 +187,26 @@ public static class CharacterHitPointRules
         {
             var level = character.Progression.ClassLevels[classIndex];
             if (level <= 0 ||
-                (ClassBits[classIndex] & classMask) == 0)
+                (KrynnClassTables.TrainingClassBits[classIndex] & classMask) == 0)
             {
                 continue;
             }
 
-            if (level < HitDiceLimits[classIndex])
+            if (level < KrynnClassTables.FirstFixedHpLevel[classIndex])
             {
                 var diceCount =
                     level > 1 ||
                     classIndex == 0 && !DeityRules.FollowsGoodGod(character.Identity.Deity)
                         ? 1
-                        : HitDice[classIndex];
+                        : KrynnClassTables.FirstLevelHitDice[classIndex];
                 var first = Roll(
                     random,
                     diceCount,
-                    HitDieSides[classIndex]);
+                    KrynnClassTables.HitDieSides[classIndex]);
                 var second = Roll(
                     random,
                     diceCount,
-                    HitDieSides[classIndex]);
+                    KrynnClassTables.HitDieSides[classIndex]);
                 sum += Math.Max(first, second);
                 bonusSum += diceCount *
                     ClassConstitutionBonus(character, classIndex);
@@ -260,9 +251,9 @@ public static class CharacterHitPointRules
             }
 
             classCount++;
-            var bonusLevels = level < HitDiceLimits[classIndex]
+            var bonusLevels = level < KrynnClassTables.FirstFixedHpLevel[classIndex]
                 ? level + (classIndex == 4 ? 1 : 0)
-                : HitDiceLimits[classIndex] - 1;
+                : KrynnClassTables.FirstFixedHpLevel[classIndex] - 1;
             bonusTotal += ConstitutionBonus(character, classIndex) *
                 bonusLevels;
         }

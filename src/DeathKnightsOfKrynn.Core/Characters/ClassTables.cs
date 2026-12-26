@@ -13,20 +13,16 @@ public static class ClassTables
     public static readonly byte[] ClassMaskBits = [.. Krynn.Core.Characters.KrynnNames.ClassMaskBits];
 
     /// <summary>GDConsts.trainingClassBits: array[0..7].</summary>
-    public static readonly byte[] TrainingClassBits = [
-    0x02, 0x02, 0x08, 0x10, 0x20, 0x01, 0x04, 0x10];
+    public static readonly byte[] TrainingClassBits = Krynn.Core.Characters.KrynnClassTables.TrainingClassBits;
 
     /// <summary>GDConsts.firstFixedHpLevel: array[0..7].</summary>
-    public static readonly byte[] FirstFixedHpLevel = [
-    10, 15, 10, 10, 11, 12, 11, 10];
+    public static readonly byte[] FirstFixedHpLevel = Krynn.Core.Characters.KrynnClassTables.FirstFixedHpLevel;
 
     /// <summary>GDConsts.firstLevelHitDice: array[0..7].</summary>
-    public static readonly byte[] FirstLevelHitDice = [
-    2, 1, 1, 1, 2, 1, 1, 2];
+    public static readonly byte[] FirstLevelHitDice = Krynn.Core.Characters.KrynnClassTables.FirstLevelHitDice;
 
     /// <summary>GDConsts.hitDieSides: array[0..7].</summary>
-    public static readonly byte[] HitDieSides = [
-    8, 8, 10, 10, 8, 4, 6, 10];
+    public static readonly byte[] HitDieSides = Krynn.Core.Characters.KrynnClassTables.HitDieSides;
 
     /// <summary>GDConsts.constitutionHitPointTable: array[3..25].</summary>
     public static readonly sbyte[] ConstitutionHitPoints = [

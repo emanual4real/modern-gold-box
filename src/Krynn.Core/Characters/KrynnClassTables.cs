@@ -18,6 +18,21 @@ public static class KrynnClassTables
     [40, 40, 40, 40, 40, 41, 41, 41, 41, 44, 44, 44, 44, 45, 45, 45, 45, 46, 46],
     [40, 40, 40, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 56]];
 
+    // The four class hit point tables, each array[0..7] by class. CoK's gdconsts.pas names them classBits (945-946, its first 8),
+    // hitDiceLimit (948-949), hpDice (281-282) and hpSides (284-285).
+
+    /// <summary>GDConsts.trainingClassBits: each class's bit in a training or class mask.</summary>
+    public static readonly byte[] TrainingClassBits = [0x02, 0x02, 0x08, 0x10, 0x20, 0x01, 0x04, 0x10];
+
+    /// <summary>GDConsts.firstFixedHpLevel: the first level that gives fixed hit points instead of a die.</summary>
+    public static readonly byte[] FirstFixedHpLevel = [10, 15, 10, 10, 11, 12, 11, 10];
+
+    /// <summary>GDConsts.firstLevelHitDice: the dice rolled at level 1.</summary>
+    public static readonly byte[] FirstLevelHitDice = [2, 1, 1, 1, 2, 1, 1, 2];
+
+    /// <summary>GDConsts.hitDieSides.</summary>
+    public static readonly byte[] HitDieSides = [8, 8, 10, 10, 8, 4, 6, 10];
+
     /// <summary>GDConsts.thiefSkillBase: array[1..18, 1..8].</summary>
     public static readonly byte[][] ThiefSkillBase = [
     [30, 25, 20, 15, 10, 10, 85, 0], [35, 29, 25, 21, 15, 10, 86, 0],

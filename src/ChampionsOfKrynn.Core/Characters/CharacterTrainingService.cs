@@ -7,9 +7,6 @@ namespace ChampionsOfKrynn.Core.Characters;
 
 public sealed class CharacterTrainingService
 {
-    private static readonly byte[] ClassBits =
-        [0x02, 0x02, 0x08, 0x10, 0x20, 0x01, 0x04, 0x10];
-
     private static readonly int[][] ExperienceThresholds =
     [
         [4000, 7500, 15250, 25000, 40000, 90000, 160000, -1, -1, -1, -1],
@@ -57,7 +54,7 @@ public sealed class CharacterTrainingService
         {
             var level = character.Progression.ClassLevels[classIndex];
             if (level <= 0 ||
-                (ClassBits[classIndex] & trainableClassMask) == 0 ||
+                (KrynnClassTables.TrainingClassBits[classIndex] & trainableClassMask) == 0 ||
                 !HasExperienceTable(character, classIndex) ||
                 IsAtKenderLimit(character, classIndex, level))
             {
@@ -132,7 +129,7 @@ public sealed class CharacterTrainingService
             }
 
             activeMask = checked((byte)(
-                activeMask | ClassBits[classIndex]));
+                activeMask | KrynnClassTables.TrainingClassBits[classIndex]));
             var suborder =
                 ClassSuborderRules.GetIndex(character, classIndex);
             lastLevel = level;
@@ -159,7 +156,7 @@ public sealed class CharacterTrainingService
             }
 
             eligibleMask = checked((byte)(
-                eligibleMask | ClassBits[classIndex]));
+                eligibleMask | KrynnClassTables.TrainingClassBits[classIndex]));
             maximumExperience = TrimmedExperience(
                 maximumExperience,
                 FollowingLevelExperience(suborder, level),
@@ -173,7 +170,7 @@ public sealed class CharacterTrainingService
             var bestExperience = 0;
             for (var classIndex = 0; classIndex < 8; classIndex++)
             {
-                if ((ClassBits[classIndex] & eligibleMask) == 0)
+                if ((KrynnClassTables.TrainingClassBits[classIndex] & eligibleMask) == 0)
                 {
                     continue;
                 }
@@ -277,7 +274,7 @@ public sealed class CharacterTrainingService
         for (var classIndex = 0; classIndex < 8; classIndex++)
         {
             if (character.Progression.ClassLevels[classIndex] > 0 &&
-                (ClassBits[classIndex] & trainedMask) != 0)
+                (KrynnClassTables.TrainingClassBits[classIndex] & trainedMask) != 0)
             {
                 indexes.Add(classIndex);
             }
