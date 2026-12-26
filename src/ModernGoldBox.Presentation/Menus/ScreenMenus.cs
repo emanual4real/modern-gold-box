@@ -32,6 +32,9 @@ public sealed record ScreenMenu(ScreenMenuKind Kind, object State, string Query,
     /// <summary>A list adds Exit to its words.</summary>
     public bool WithExit { get; init; }
 
+    /// <summary>A row reads the digits 1 to 9 as keypad scan codes (menucore.pas:MenuHorizontal's reinterpret).</summary>
+    public bool Reinterpret { get; init; } = true;
+
     public byte LabelColor { get; init; } = 13;
 
     public byte ItemColor { get; init; } = 10;
@@ -151,7 +154,7 @@ public sealed class ScreenMenus(CanvasText text, InterfaceState interfaceState)
         }
         row.Menu.SelectedChoice = menu.Selection + 1;
         row.Menu.EnableChoices((byte)(words - 1));
-        row.Open(canvas, menu.Query, menu.Words, allowExitKeys: true);
+        row.Open(canvas, menu.Query, menu.Words, allowExitKeys: menu.Reinterpret);
     }
 
     /// <summary>One key; null while the menu goes on.</summary>

@@ -44,6 +44,8 @@ public sealed class MonoGameCamp
     private MouseState mouseState;
     // The left button went down this frame.
     private bool clicked;
+    private (int Column, int Row)? clickedCell;
+    private readonly AppearanceCanvasMenu? appearanceMenu;
     private (int X, int Y, int Width, int Height) viewport;
 
     public bool Started => session is not null;
@@ -160,6 +162,7 @@ public sealed class MonoGameCamp
     {
         canvas = menuCanvas ?? new IndexedCanvas(MonoGameTextScreen.Width, MonoGameTextScreen.Height);
         rosterPanel = menuText is null ? null : new PartyRosterPanel(menuText);
+        appearanceMenu = menuText is null ? null : new AppearanceCanvasMenu(menuText);
         alter = new(canvas, menuText);
         viewCanvas = new CharacterViewCanvas(
             canvas,
@@ -263,6 +266,9 @@ public sealed class MonoGameCamp
                 ? alter.Regions.Where(r => r.Y != 24 * CanvasText.CellSize)
                 : alter.Regions,
             .. alter.RuleBookRegions,
+            .. AppearanceOnCanvas is not null
+                ? new[] { (0, 24 * CanvasText.CellSize, canvas.Width, CanvasText.CellSize, false) }
+                : [],
             .. viewCanvas.Regions(viewToast.IsShowing)];
 
     public void Update(
@@ -277,7 +283,8 @@ public sealed class MonoGameCamp
         mouseState = mouse;
         viewCanvas.TrackPointer(mouse);
         viewport = (viewportX, viewportY, viewportWidth, viewportHeight);
-        clicked = pointer.Click(mouse, viewport) is not null;
+        clickedCell = pointer.Click(mouse, viewport);
+        clicked = clickedCell is not null;
         if (textInputChangedMode)
         {
             // A typed hotkey (e.g. View's E for Exit) already ran and
@@ -356,6 +363,12 @@ public sealed class MonoGameCamp
             alter.Update(session, input.IsPressed, mouseState, viewport.X, viewport.Y, viewport.Width, viewport.Height);
             return;
         }
+        if (AppearanceOnCanvas is { } appearance)
+        {
+            UpdateAppearance(appearance);
+            return;
+        }
+        appearanceMenu?.Reset();
         if (session.CastMessages.Count > 0)
         {
             if (!castMessagePause.IsWaiting)
@@ -646,6 +659,33 @@ public sealed class MonoGameCamp
 
     }
 
+    /// <summary>The icon editor whose menu is the shared one, or null.</summary>
+    private CharacterAppearanceSession? AppearanceOnCanvas =>
+        appearanceMenu is not null && session is { Mode: CampScreenMode.Icon } ? session.Appearance : null;
+
+    private void UpdateAppearance(CharacterAppearanceSession appearance)
+    {
+        appearanceMenu!.Sync(appearance, canvas);
+        int? answer = null;
+        if (clickedCell is { } cell)
+        {
+            answer = appearanceMenu.PressClick(canvas, cell.Column, cell.Row);
+        }
+        else if (SharedMenuKeys.Of(input.IsPressed) is { } key)
+        {
+            answer = appearanceMenu.PressKey(canvas, key.Character, key.Extended);
+        }
+        if (answer == AppearanceCanvasMenu.Cancel)
+        {
+            session!.Cancel();
+        }
+        else if (answer is { } chosen)
+        {
+            session!.MoveSelection(chosen - appearance.Selection);
+            session.Activate();
+        }
+    }
+
     public void OnTextInput(
         object? sender,
         TextInputEventArgs args)
@@ -654,7 +694,7 @@ public sealed class MonoGameCamp
         {
             return;
         }
-        if (alter.IsShown || viewCanvas.TakesKeys)
+        if (alter.IsShown || viewCanvas.TakesKeys || AppearanceOnCanvas is not null)
         {
             // The shared menus take their keys themselves.
             return;
@@ -1299,6 +1339,12 @@ public sealed class MonoGameCamp
         if (alter.IsShown)
         {
             // The Alter menu is the shared one, in the canvas (SharedMenuRegions).
+            return;
+        }
+        if (AppearanceOnCanvas is { } edited)
+        {
+            // The menu is the shared one, in the canvas (SharedMenuRegions).
+            appearanceMenu!.Sync(edited, canvas);
             return;
         }
         if (session!.Mode == CampScreenMode.Display)

@@ -38,6 +38,7 @@ public sealed class MonoGameMainMenu
     private PartyPickMenu? pickMenu;
     private bool pickShown;
     private YesNoPrompt? yesNoPrompt;
+    private AppearanceCanvasMenu? appearanceMenu;
     private readonly CharacterViewCanvas viewCanvas;
     private bool yesNoShown;
     private PartyRosterPanel? rosterPanel;
@@ -288,6 +289,13 @@ public sealed class MonoGameMainMenu
             UpdatePartyPick(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
             return;
         }
+
+        if (AppearanceOnCanvas is { } edited)
+        {
+            UpdateAppearance(edited, keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
+            return;
+        }
+        appearanceMenu?.Reset();
 
         if (session.CharacterCreation is { } creation)
         {
@@ -556,9 +564,9 @@ public sealed class MonoGameMainMenu
         object? sender,
         TextInputEventArgs args)
     {
-        if (viewCanvas.TakesKeys)
+        if (viewCanvas.TakesKeys || AppearanceOnCanvas is not null)
         {
-            // The shared menus of View Character read the key themselves.
+            // The shared menus of View Character and of the icon editor read the key themselves.
             return;
         }
         session.Type(args.Character);
@@ -761,6 +769,10 @@ public sealed class MonoGameMainMenu
             {
                 return viewRegions;
             }
+            if (AppearanceOnCanvas is not null)
+            {
+                return [(0, 24 * cell, menuCanvas.Width, cell, false)];
+            }
             if (playDemoVisible && playDemoMenu is not null)
             {
                 return [(0, 24 * cell, menuCanvas.Width, cell, false)];
@@ -913,6 +925,45 @@ public sealed class MonoGameMainMenu
     /// Keeps the Yes/No prompt (menucore.pas:YesNoMenu) in step with the session while it asks a confirmation on the bottom line:
     /// drop, quit, overwrite a character file, train. False when it does not apply.
     /// </summary>
+    /// <summary>The icon editor whose menu is the shared one, or null.</summary>
+    private CharacterAppearanceSession? AppearanceOnCanvas =>
+        menuText is not null && !playDemoVisible &&
+        session.CharacterCreation is { Step: CharacterCreationStep.Appearance } creation
+            ? creation.Appearance
+            : null;
+
+    private void UpdateAppearance(
+        CharacterAppearanceSession appearance,
+        KeyboardState keyboard,
+        MouseState mouse,
+        int viewportX,
+        int viewportY,
+        int viewportWidth,
+        int viewportHeight)
+    {
+        appearanceMenu ??= new AppearanceCanvasMenu(menuText!);
+        appearanceMenu.Sync(appearance, menuCanvas);
+        int? answer = null;
+        if (pointer.IsPressed(true) &&
+            pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
+        {
+            answer = appearanceMenu.PressClick(menuCanvas, column, row);
+        }
+        else if (MenuKeyOf(keyboard) is { } key)
+        {
+            answer = appearanceMenu.PressKey(menuCanvas, key.Character, key.Extended);
+        }
+        if (answer == AppearanceCanvasMenu.Cancel)
+        {
+            session.Cancel();
+        }
+        else if (answer is { } chosen)
+        {
+            session.CharacterCreation!.MoveSelection(chosen - appearance.Selection);
+            session.SubmitCharacterCreation();
+        }
+    }
+
     private bool SyncYesNo()
     {
         if (menuText is null || playDemoVisible || session.CharacterCreation is not null ||
@@ -2048,6 +2099,13 @@ public sealed class MonoGameMainMenu
         CharacterAppearanceSession appearance)
     {
         appearanceRenderer.Draw(spriteBatch, screen, appearance);
+        if (menuText is not null)
+        {
+            // The menu is the shared one, in the canvas (SharedMenuRegions).
+            appearanceMenu ??= new AppearanceCanvasMenu(menuText);
+            appearanceMenu.Sync(appearance, menuCanvas);
+            return;
+        }
         if (appearance.Mode ==
             CharacterAppearanceMode.Confirmation)
         {

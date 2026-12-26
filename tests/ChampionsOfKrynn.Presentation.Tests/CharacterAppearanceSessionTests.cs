@@ -59,7 +59,7 @@ public sealed class CharacterAppearanceSessionTests
         Assert.True(session.Completed);
     }
 
-    private static Character CreateCharacter()
+    internal static Character CreateCharacter()
     {
         var character = new Character(
             new(
