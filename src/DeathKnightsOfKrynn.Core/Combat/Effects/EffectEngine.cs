@@ -66,7 +66,6 @@ public interface IEffectServices : IKrynnEffectHost<RoundCreature>, IRobeMoonSou
 public sealed class EffectEngine : KrynnEffectEngine<RoundCreature>
 {
     private const byte SpiritualHammerEffect = (byte)EffectKind.SpiritualHammer;
-    private const byte WantsToKill = (byte)EffectKind.Effect91;
 
     private readonly IEffectServices services;
     private readonly CombatState combat;
@@ -140,26 +139,8 @@ public sealed class EffectEngine : KrynnEffectEngine<RoundCreature>
     /// FxEngine.YellTaunt (192-206): the yeller becomes the yell target, and every okay creature of Intelligence above 3 on another
     /// side that is not helpless and fails a type 4 saving throw "wants to kill" it (effect 91, no end, strength 255).
     /// </summary>
-    // The message is a TString40 (fxengine.pas:152): 'wants to kill ' plus the name, cut at 40 characters.
-    public void YellTaunt(RoundCreature yeller)
-    {
-        State.YellTarget = yeller;
-        foreach (var candidate in services.Creatures.ToList())
-        {
-            if (candidate.Character.Status == CreatureStatus.Okay
-                && candidate.Character.Abilities[(int)AbilityIndex.Intelligence].Current > 3
-                && candidate.Character.Combat.Side != yeller.Character.Combat.Side
-                && !IsHelpless(candidate)
-                && !services.RollSavingThrow(candidate, 4, 0))
-            {
-                var text = CombatMessageText.WantsToKill + yeller.Character.Identity.Name;
-                if (text.Length > 40)
-                {
-                    text = text[..40];
-                }
-
-                AddEffectWithMessage(candidate, WantsToKill, 0, 255, false, false, false, text);
-            }
-        }
-    }
+    public void YellTaunt(RoundCreature yeller) =>
+        Krynn.Core.Combat.KenderTaunt.Yell(
+            this, services.Creatures, yeller, yeller.Character.Identity.Name,
+            candidate => candidate.Character.Abilities[(int)AbilityIndex.Intelligence].Current, IsHelpless);
 }

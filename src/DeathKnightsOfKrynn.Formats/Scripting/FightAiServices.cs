@@ -72,7 +72,11 @@ internal sealed class FightAiServices(
     private CombatMap? map;
 
     /// <summary>The combat map rules (cbtmap.pas): slots, cells, clouds and bodies.</summary>
-    public CombatMap Map => map ??= new CombatMap(state, creatures, movement, IsNotPcNpc);
+    public CombatMap Map => map ??= new CombatMap(state, creatures, movement, IsNotPcNpc)
+    {
+        // charhlp.pas:BandageDying: PrintCreatureMessage(member, 'is bandaged', 10, True).
+        Bandaged = creature => Cues.CreatureMessage(creature, "is bandaged", true),
+    };
 
     /// <summary>combat.notPcNpc = 1: a monster or ally that the party's roster does not hold.</summary>
     public bool IsNotPcNpc(RoundCreature creature) =>

@@ -490,6 +490,11 @@ little..." when a cloud goes and "your teammate is dying" at the end of a round
 has to supply the screen hooks (`ManualTurn`, `ContinueBattle`, `ShowAging`),
 place the starting bodies and show "(Silenced)" on the turn's panel.
 
+Done 2026-12-26 (player's menu): `ChampionsManualActions` answers the shared combat menu (`ICombatCommands`) for CoK: the command choices,
+moving, attacking, aiming, casting, items and scrolls, turning undead, the Kender's yell, bandaging and the victory cheat. The yell is
+now `Krynn.Core.Combat.KenderTaunt` for both games, and both say "is bandaged" (DKK had no message). Still for the switch: the CoK
+screen over `CombatControl`, which supplies `ItemName` and the `ManualTurn` hook.
+
 ### CoK behavior the shared code must keep
 
 These work in CoK today and are missing or different in DKK, so moving CoK across would lose them unless the shared code gains them first. Each is added to the shared code, which also gives it to DKK.

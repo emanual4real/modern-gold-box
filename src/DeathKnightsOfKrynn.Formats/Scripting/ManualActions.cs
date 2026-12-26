@@ -54,6 +54,8 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
     }
 
     /// <summary>viewchar.pas:799-808: whether the creature may cast from a scroll (a thief's chance is rolled here, once); the caller prints "oops!" on false.</summary>
+    // DECIDED (user, 2026-12-26): after 'oops!' the source still ends the turn and takes the spell off the scroll when it is a combat spell
+    // (viewchar.pas:UseItem, CoK and DKK alike); here nothing is spent.
     public bool MayCastFromItem(RoundCreature creature, int itemIndex)
     {
         fight.Effects.State.CurrentCreature = creature;

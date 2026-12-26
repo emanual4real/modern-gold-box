@@ -374,11 +374,13 @@ public sealed class CombatMap<TCreature>(
         creature.Guarding = false;
     }
 
+    /// <summary>Shows "is bandaged" for the creature <see cref="BandageDying"/> bandaged.</summary>
+    public Action<TCreature>? Bandaged { get; set; }
+
     /// <summary>
     /// CharHlp.BandageDying (charhlp.pas:1635-): whether a party creature of the player's side lies dying; with <paramref name="apply"/>
     /// the first of them is bandaged: it becomes unconscious and stops dying.
     /// </summary>
-    // Unimplemented: the bandage message (CharHlp.PrintCreatureMessage).
     public bool BandageDying(bool apply)
     {
         var found = false;
@@ -391,6 +393,7 @@ public sealed class CombatMap<TCreature>(
                 {
                     creature.Character.Status = CreatureStatus.Unconscious;
                     creature.DyingTurns = 0;
+                    Bandaged?.Invoke(creature);
                     apply = false;
                 }
             }

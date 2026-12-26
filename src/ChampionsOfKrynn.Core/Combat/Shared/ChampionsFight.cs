@@ -57,10 +57,13 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
         this.movement = movement;
         Map = new CombatMap<CombatantState>(State, creatures, movement, creature => !creature.IsPartyMember);
         var veto = new Veto(this);
-        Targets = new TargetFinder<CombatantState>(arena, creatures, random, veto);
+        Targets = new YellTargetFinder(arena, creatures, random, veto);
         Effects = new ChampionsEffectEngine(this, this, Cues, random, new EffectState<CombatantState>());
         Attacks = new ChampionsAttackResolver(State, Targets, items, random, this);
         Report = new AttackReport<CombatantState>(Cues, sounds);
+        Targets.YellTarget = () => Effects.State.YellTarget;
+        // DECIDED (user, 2026-12-26): DKK's lowercase wording (DKK gdconsts.pas:1063); CoK writes 'is bandaged' too (charhlp.pas:1674).
+        Map.Bandaged = creature => Cues.CreatureMessage(creature, "is bandaged", true);
         Terrain = new TerrainEffects<CombatantState>(this, Effects);
     }
 
@@ -397,8 +400,17 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
         CombatantState attacker, CombatantState defender, int manner, byte shownDamage, bool hit) =>
         Report.Attack(attacker, defender, manner, shownDamage, hit);
 
-    private static void Forget(CombatantState creature, byte spell) =>
+    internal static void Forget(CombatantState creature, byte spell) =>
         creature.Character.Spells.ExpendMemorized(new SpellId((SpellKind)spell));
+
+    // charhlp.pas and cbtacts.pas: a creature that wants to kill the yeller (effect 91) picks the yeller first.
+    private sealed class YellTargetFinder(
+        CombatArenaGrid arena, IReadOnlyList<CombatantState> creatures, IRandom random, ITargetVeto<CombatantState> veto)
+        : TargetFinder<CombatantState>(arena, creatures, random, veto)
+    {
+        protected override bool HasYellEffect(CombatantState creature) =>
+            creature.Character.HasEffect(new EffectId(EffectKind.Effect91));
+    }
 
     internal static SpellDefinition? Definition(byte spell) =>
         spell == 0 ? null : KnownSpellDefinitions.All.FirstOrDefault(row => row.Id.Kind == (SpellKind)spell);
