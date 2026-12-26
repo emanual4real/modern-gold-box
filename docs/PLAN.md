@@ -61,6 +61,7 @@ is new.
 | 2026-12-23 | `CarryingRules` and `PlacementSearch` stay in `ModernGoldBox.Core`: the user expects the same rules in all Gold Box games |
 | 2026-12-26 | One word wrap for both games (`TextWindowFlow`, textrend.pas:DisplayMessageWindow): CoK's second routine, which kept a word ending on the right column before a space, is gone, so CoK wraps as its source does |
 | 2026-12-26 | Death Knights of Krynn uses the shared `GameClock`, with CoK's fix: the year wraps at 256 and the party is aged once (replaces DKK's source behavior) |
+| 2026-12-26 | Strength and Dexterity past the source tables give no bonus in both games (`StrengthRules`, `DexterityRules`): CoK no longer stops with an error on Strength above 25 or gives +6 armor for Dexterity above 25 |
 | 2026-12-24 | Shared screens, tested once: the menus, the main (party) menu, camp and combat become shared code that each game configures, so a feature is written, unit-tested and accepted once. Built from DKK's screens (the newer game); CoK moves onto them as well, system by system. Order: menu widgets, main menu, camp, combat. Acceptance: see "Shared screens" and "Status values". Plan below |
 
 Where DKK differs from CoK, DKK's behavior is the proposed default and the user

@@ -11,33 +11,11 @@ public static class CharacterMovement
     private const int StrengthIndex = 0;
     private const byte BodySlot = 2;
 
-    /// <summary>
-    /// charhlp.pas:TranslatedStrength (lines 868-885): Strength on one scale: 0..17 as is; 18 by exceptional Strength
-    /// (none 18, 1-50 19, 51-75 20, 76-90 21, 91-99 22, 100 23); 19..25 as 24..30.
-    /// </summary>
-    // SOURCE DEFECT: charhlp.pas:868-885 leaves the result undefined for a Strength above 25 and for an 18 with an
-    // exceptional Strength above 100, since the case has no else; the function then returns whatever the register held.
-    // C# has no such value, so those return 0, which WeightAllowance and the Strength adjustments treat as no bonus.
+    /// <summary>charhlp.pas:TranslatedStrength (lines 868-885), shared: <see cref="StrengthRules.Translated"/>.</summary>
     public static byte TranslatedStrength(DeathKnightsCharacter character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var strength = character.Abilities[StrengthIndex].Current;
-        return strength switch
-        {
-            <= 17 => strength,
-            18 => character.ExceptionalStrength switch
-            {
-                0 => 18,
-                <= 50 => 19,
-                <= 75 => 20,
-                <= 90 => 21,
-                <= 99 => 22,
-                100 => 23,
-                _ => 0,
-            },
-            <= 25 => (byte)(strength + 5),
-            _ => 0,
-        };
+        return StrengthRules.Translated(character.Abilities[StrengthIndex].Current, character.ExceptionalStrength);
     }
 
     /// <summary>charhlp.pas:WeightAllowance (lines 922-940).</summary>

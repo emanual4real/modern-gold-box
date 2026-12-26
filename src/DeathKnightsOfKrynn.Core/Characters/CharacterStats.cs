@@ -17,61 +17,20 @@ public static class CharacterStats
     private const int ArrowsSlot = 11;
 
     /// <summary>charhlp.pas:836-850.</summary>
-    public static sbyte DexterityArmorAdjustment(byte dexterity) => dexterity switch
-    {
-        >= 1 and <= 3 => -4,
-        >= 4 and <= 6 => (sbyte)(dexterity - 7),
-        >= 15 and <= 18 => (sbyte)(dexterity - 14),
-        19 or 20 => 4,
-        >= 21 and <= 23 => 5,
-        24 or 25 => 6,
-        _ => 0,
-    };
+    public static sbyte DexterityArmorAdjustment(byte dexterity) => DexterityRules.ArmorAdjustment(dexterity);
 
     /// <summary>charhlp.pas:888-904. Zero unless the character takes Strength bonuses.</summary>
     public static sbyte StrToHitAdjust(DeathKnightsCharacter character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        if (!character.Combat.UsesStrength)
-        {
-            return 0;
-        }
-
-        var strength = CharacterMovement.TranslatedStrength(character);
-        return strength switch
-        {
-            >= 1 and <= 3 => -3,
-            4 or 5 => -2,
-            6 or 7 => -1,
-            >= 17 and <= 19 => 1,
-            >= 20 and <= 22 => 2,
-            >= 23 and <= 25 => 3,
-            26 or 27 => 4,
-            >= 28 and <= 30 => (sbyte)(strength - 23),
-            _ => 0,
-        };
+        return character.Combat.UsesStrength ? StrengthRules.ToHitAdjustment(CharacterMovement.TranslatedStrength(character)) : (sbyte)0;
     }
 
     /// <summary>charhlp.pas:906-924. Zero unless the character takes Strength bonuses.</summary>
     public static sbyte StrDamageAdjust(DeathKnightsCharacter character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        if (!character.Combat.UsesStrength)
-        {
-            return 0;
-        }
-
-        var strength = CharacterMovement.TranslatedStrength(character);
-        return strength switch
-        {
-            1 or 2 => -2,
-            >= 3 and <= 5 => -1,
-            16 => 1,
-            >= 17 and <= 19 => (sbyte)(strength - 16),
-            >= 20 and <= 29 => (sbyte)(strength - 17),
-            30 => 14,
-            _ => 0,
-        };
+        return character.Combat.UsesStrength ? StrengthRules.DamageAdjustment(CharacterMovement.TranslatedStrength(character)) : (sbyte)0;
     }
 
     /// <summary>

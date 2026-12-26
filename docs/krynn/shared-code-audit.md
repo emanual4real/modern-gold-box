@@ -63,6 +63,7 @@ The developer console executors also share 33 text strings.
 
 ## 3. Already shared or scheduled
 
+- Strength and Dexterity adjustments (`StrengthRules`, `DexterityRules`): shared.
 - Money (`PartyMoneyRules`), saving throws, class tables (with the hit point tables), names, moons, deities, Knight rules: shared.
 - Combat loop, AI, movement, attacks, manual actions, combat view and menus: shared, used by DKK. CoK
   switches in C9a and C10, which also retires most of its own effect handlers.
