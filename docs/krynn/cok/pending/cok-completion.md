@@ -138,42 +138,20 @@ the systems every playthrough touches first.
 
 ### B3. Combat
 
-- [x] Scale the computer-step pause with the game-speed setting 0-9 (A5;
-      `CombatTiming.ComputerStepSeconds(gameDelay)`, 25 ms per speed step:
-      0 at speed 0, 100 ms at the default 4, 225 ms at 9).
-- [ ] Arena generation for dungeon and wilderness, tile sets, placement
-      (`encounter-setup.md:96-146`; `combat.md:47-50`).
-- [ ] Not started combat-map routines: `RedrawArenaCell`,
-      `UpdateCombatMapTile`, `CalcGridDeltas`, `DisplayCombatInterface`
-      (`encounter-setup.md:151-153`; `character-items.md:246`;
-      `combat-update-plan.md:42`). Likely covered by `CombatViewportState`;
-      confirm, then map.
-- [ ] `GDVars.currentEffectId` (`combat-update-plan.md:68`). Zone THAC0 was
-      done 2026-12-25.
-- [ ] Conditions 6 and 20 before non-weapon damage (seven `Unimplemented:`
-      comments in `Combat*` and `CombatSession.cs`).
-- [ ] Turn undead, ammunition selection, thrown-item cleanup
-      (`combat.md:455-461`; `combat-update-plan.md:40-48`).
-- [ ] Combat AI: spells without profiles, item selection, yell preference,
-      ground-cell selection (`combat-spells.md:19`; `combat.md:428-477`;
-      `CombatAiPolicy.cs:163`).
-- [ ] Missing animations and messages: "is affected" name animation, the
-      effect icon animation, cloud and pool redraws, reflect-spell message
-      (`CombatSession.cs:2295-2482`; `combat-spells.md:248-283`).
-- [ ] Death animation not visible; large-creature attack and move; Flee; kill a
-      helpless enemy; the free-attack crash (`User Acceptance.md`, Combat).
+Reconciled 2026-12-26: CoK runs on the shared combat loop. The open items are in
+[combat.md](./combat.md).
+
+- [x] Scale the computer-step pause with the game-speed setting 0-9 (A5).
+- [ ] The open items of [combat.md](./combat.md).
+- [ ] Retest the combat defects recorded before the rewrite (`User Acceptance.md`,
+      Combat).
 
 ### B4. Magic and effects
 
-- [ ] The remaining `effhndlr` routines (67 Partial) and `fxengine` (20).
-      Work from `docs/krynn/cok/pending/effects.md` and `combat-spells.md`.
-- [ ] Saving throws: robe-order adjustment and `saveType` (`fxengine.pas:601-610`;
-      `SavingThrowService.cs:35`), full condition-12 list (`combat.md:169`).
-- [ ] Spell-specific differences in `combat-spells.md` marked `PORT DEFECT`:
-      cast delay and target-pick order, area 8-14 ground choice, Minor Globe
-      pre-check for Enlarge and Reduce, Charm side/target and morale,
-      Neutralize Poison, effect 15 expiry.
-- [ ] Camp 'Abort spell?' prompt (`combat-spells.md:99`).
+- [ ] The open items of [combat-spells.md](./combat-spells.md) and
+      [effects.md](./effects.md).
+- [ ] Camp 'Abort spell?' and add handlers: the prompt is built; the camp still
+      runs effects' add handlers (`CampSpellHandlerDispatcher.cs`).
 
 ### B5. Camp, items and characters
 
@@ -194,11 +172,8 @@ the systems every playthrough touches first.
 
 ### B6. Post-combat
 
-- [ ] Summary, loot menu, take and pool, NPC treasure share, `BankPoolClone`
-      and "OverLoaded" lines (`encounter-setup.md:158-181`; `combat.md:366-386`;
-      `EclCombatEventHandler.cs:196`).
-- [ ] Post-combat effect cleanup and team-list synchronization
-      (`combat.md:63-64`).
+- [ ] The "After the fight" items of [combat.md](./combat.md) and the screens in
+      [encounter-setup.md](./encounter-setup.md).
 
 ### B7. Save and load
 

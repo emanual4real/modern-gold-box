@@ -7,22 +7,12 @@ and the post-combat and loot screens. Sources: `combatst.pas`, `cbtmap.pas`,
 `postcbt.pas` and the encounter commands of `eclvm.pas`.
 
 Statuses come from the [routine mapping](../pascal-routine-mapping.csv), which
-holds the full notes, tests and source lines. Only the production wiring listed
-in the pending file was checked against the C# code. No row is **Verified**.
+holds the full notes, tests and source lines. Combat setup and view were reconciled
+with the shared combat code on 2026-12-26. No row is **Verified**.
 
 Each `- [ ]` box is one open item; for a routine, the text after "Open:" is
 what remains. `- [x]` marks a finished item kept until it moves to the
 completed doc.
-
-## Summary
-
-| Area | Implemented | Partial | Not started |
-|---|---|---|---|
-| Encounter script commands | 0 | 9 | 0 |
-| Arena generation and placement | 13 | 10 | 0 |
-| Arena map and view | 2 | 12 | 3 |
-| Post-combat and loot screens | 1 | 11 | 0 |
-| **Total** | 16 | 42 | 3 |
 
 ## Gameplay gaps to take first
 
@@ -34,8 +24,8 @@ completed doc.
       [combat.md](combat.md).
 - [x] **Non-party morale.** Loaded creatures now take their side from the
       record's hostile byte, so friendly records (Sir Ringwald, Maya, Kildirf
-      and others in `MON*CHA.DAX`) fight with the party, and `CombatScreenSession`
-      passes the zone base morale to `PlaceAll` (`combatst.pas:537-540`).
+      and others in `MON*CHA.DAX`) fight with the party, and the fight setup
+      applies the zone base morale (`combatst.pas:537-540`).
 - [x] **Enemy hit-point scaling.** Enemies loaded by LOAD MONSTER have their
       hit points scaled by (zone0 `dungeonLevel` + 1) div 4 on levels 1–5,
       read when the group loads (`eclvm.pas:258-265`). `dungeonLevel` is the
@@ -47,24 +37,13 @@ completed doc.
       Down change the character in the Take menu; the item list pages with
       Next/Prev.
 
-## Two setup paths
+## Setup path
 
-`CombatScreenSession` (MonoGame) and `EclCombatEventHandler` (headless, used by
-`UnifiedGameLoopAcceptanceTests`) each set up encounters. In `CombatScreenSession`
-these are connected:
-
-- Weapon profiles and readied items from the loaded item catalog. Without a
-  catalog it falls back to fixed profiles.
-- Equipment recalculation for every combatant before combat.
-- Surprise mask, zone base morale for hostiles and non-party allies,
-  movement modifier and flee direction from the ECL and exploration state.
-- Each loaded creature's side from its record's hostile byte.
-- Dungeon arenas from the current GEO map and overland arenas with source
-  terrain class 15.
-
-`EclCombatEventHandler` takes its arena and placement policies from the caller,
-so gaps recorded against it in [ecl-map.md](ecl-map.md) do not always apply to
-play.
+The game builds every fight in `ChampionsEncounter.Create`
+(`ChampionsOfKrynn.Presentation/Combat`): recalculated statistics, sides and
+morale from the records and zone, dungeon arenas from the GEO map, overland
+arenas with terrain class 15, placement, then a `ChampionsFightSession` on the
+shared `CombatLoop`.
 
 ## Encounter script commands
 
@@ -90,69 +69,34 @@ play.
 - [ ] `eclvm.EclTreasure`: scripted treasure (Partial, `DaxItemBlockCodec`).
       Open: runtime acceptance.
 - [ ] `eclvm.EclCombat`: run the fight and apply the result (Partial,
-      `EclCombatEventHandler`). Open: acceptance; post-fight redraws.
+      `ChampionsEncounter`). Open: acceptance; post-fight redraws.
 
 ## Arena generation and placement
 
-- [ ] `combatst.CombatStart`: start combat (Partial, `CombatSession.Start`).
-      Open: effect priming and cleanup.
-- [ ] `combatst.InitCreatureCombatData`: per-creature combat state (Partial,
-      `CombatSession.Start`, `CombatPlacement`). Open: morale, which
-      the arena-less fallback skips.
-- [ ] `combatst.BuildDungeonArena`: dungeon arena (Partial,
-      `DungeonArenaGenerator`). Open: reference comparison.
-- [ ] `combatst.DecorateCell`: dungeon decoration (Partial,
-      `DungeonArenaGenerator`). Open: wall-corner combinations, observation.
-- [ ] `combatst.FillCornerNorthWest`: dungeon corner (Partial,
-      `DungeonArenaGenerator`). Open: tests beyond the representative paths.
-- [ ] `combatst.FillCornerNorthEast`: dungeon corner (Partial,
-      `DungeonArenaGenerator`). Open: reference comparison, corner coverage.
-- [ ] `combatst.BuildWildernessArena`: overland arena (Partial,
-      `WildernessArenaGenerator.Generate`). Open: persistence and resource
-      loading.
-- [ ] `combatst.LoadCombatTileSet`: terrain table and tiles (Partial,
-      `CombatArenaState`). Open: the mapping note names no open rule gap;
-      confirm and test.
-- [ ] `combatst.FindPlacement`: find a free cell (Partial,
-      `CombatPlacement`). Open: wall-state traversal coverage.
-- [ ] `combatst.PlaceAllCreatures`: place both sides (Partial,
-      `CombatPlacement`). Open: character-list changes.
+All ten `combatst.pas` routines listed here before are still **Partial** in the
+routine mapping. Arenas come from `DungeonArenaGenerator` and
+`WildernessArenaGenerator`; placement from `ChampionsPlacement` and the shared
+`CombatPlacement`.
+
+- [ ] Overland zone terrain selection (always class 15).
+- [ ] `combatst.InitCreatureCombatData` and `PlaceAllCreatures`: an unplaced
+      party member; `columnOffset` (see [combat.md](./combat.md)).
+- [ ] Compare the dungeon and wilderness generators with the original, including
+      the wall-corner combinations (`DecorateCell`, `FillCornerNorthWest`,
+      `FillCornerNorthEast`).
 
 ## Arena map and view
 
-- [ ] `cbtmap.BuildArenaArrays`: creature grid (Partial,
-      `CombatCreatureGrid.Build`). Open: view coordinates, unplaced party
-      member.
-- [ ] `cbtmap.CreatureDowned`: body and skull (Partial,
-      `CombatSession.CreatureDowned`). Open: outside-combat branch, reference
-      capture.
-- [ ] `cbtmap.IsValidCreatureLoc`: can a creature stand here (Partial,
-      `CombatSession.CanOccupyCurrentPosition`). Open: use it for gate-in.
-- [ ] `cbtmap.GetIconSize`: icon size (Partial, `CombatSession.GetIconSize`).
-      Open: production record assignments.
-- [ ] `cbtmap.GetIconTileDelta`: footprint tiles (Partial,
-      `GridIconFootprint`). Open: source index defects.
-- [ ] `cbtmap.ViewCoordsValid`: inside the view (Partial,
-      `CombatViewportState.Contains`). Open: display-buffer spans.
-- [ ] `cbtmap.CombatIconVisible`: is an icon visible (Partial,
-      `CombatViewportState`). Open: view-buffer spans.
-- [ ] `cbtmap.ScrollView`: scroll the view (Partial, `CombatViewportState`).
-      Open: repaint and cursor drawing.
-- [ ] `cbtmap.BuildViewBuffer`: draw the view (Partial,
-      `CombatViewportState`). Open: tile blit buffers.
-- [ ] `cbtmap.SetCreatureFacing`: facing (Partial,
-      `CombatScreenSession.MoveCurrent`). Open: erase/redraw spans.
-- [ ] `cbtmap.DisplayMapViewCentered`: centre on a creature (Partial,
-      `CombatViewportState`). Open: cursor size, info panel.
-- [ ] `cbtmap.DrawCursorCell`: cursor (Partial,
-      `CombatScreenSession.FocusedPosition`). Open: original cursor and
-      underlay.
-- [x] `cbtmap.SetCombatPalette`: Not applicable (2026-12-20); reason in the routine mapping.
-- [x] `cbtmap.SetNoncombatPalette`: Not applicable (2026-12-20); reason in the routine mapping.
-- [ ] `cbtmap.RedrawArenaCell`: redraw a cell (Not started). Open: map it.
-- [ ] `cbtmap.UpdateCombatMapTile`: update a tile (Not started). Open: map it.
-- [ ] `cbtmap.CalcGridDeltas`: view deltas (Not started). Open: map it.
-- [x] `cbtmap.PrimeCbtMap`: Not applicable (2026-12-20); reason in the routine mapping.
+The `cbtmap.pas` routines are now the shared `CombatMap`, `CombatScroll` and
+`ModernGoldBox.Presentation.CombatView`.
+
+- [ ] `cbtmap.CombatIconVisible`: not connected for CoK's rules.
+- [ ] `cbtmap.CreatureDowned`: the sound and pause outside a fight.
+- [ ] Update the routine mapping: 12 rows are **Partial** and `RedrawArenaCell`,
+      `UpdateCombatMapTile` and `CalcGridDeltas` are Not started, though the
+      shared view may cover them.
+- [x] `cbtmap.SetCombatPalette`, `SetNoncombatPalette`, `PrimeCbtMap`: Not
+      applicable (2026-12-20); reason in the routine mapping.
 
 ## Post-combat and loot screens
 
@@ -168,7 +112,7 @@ play.
 - [ ] `postcbt.NpcTreasureShare`: nPC shares (Partial,
       `NpcTreasureShareService`). Open: comparison with the original screen.
 - [ ] `postcbt.BankPoolClone`: return disarmed weapons (Partial,
-      `CombatSession.BankDisarmedWeapon`). Open: copy-failure path.
+      `ChampionsFightSession`). Open: copy-failure path.
 - [ ] `postcbt.PostCombatSummary`: summary screen (Partial,
       `PostCombatScreenSession.SummaryLines`). Open: comparison with the
       original screen.

@@ -13,6 +13,50 @@ where long), and a proposed disposition.
 alone, without re-reading the Pascal source. The proposals are a starting
 point. Change any row you disagree with.
 
+## Reconciled with the shared combat code (2026-12-26)
+
+72 rows cited files that no longer exist and were taken out of the tables
+below. Row numbers are unchanged, and the counts in the headings and above are
+those of the original list. The removed text is in git history.
+
+Status of the removed rows that were proposed as fixes:
+
+| # | Now |
+|---:|---|
+| 13 | Fixed: runs the whole SpellDispelMagic |
+| 14 | Fixed: measures to the combat target |
+| 15 | Still open outside a fight: `ScriptAttackRoll.cs` |
+| 16 | Fixed: compares 60 - armor class |
+| 17 | Not rechecked |
+| 18 | Fixed: shared CalcDistance |
+| 21 | Fixed: reads FindDamagingWeapon |
+| 22 | Fixed: reads FindDamagingWeapon |
+| 23 | Fixed: shared CalcDistance |
+| 31 | Fixed: the cast picks its own target |
+| 32 | Fixed: items cast at once |
+| 34 | Fixed 2026-12-21 |
+| 37 | Fixed: the explosion queue runs after each turn |
+| 38 | Fixed: charges the destination cell |
+| 39 | Fixed: the icon leaves the grid |
+| 42 | Fixed: condition 6 runs on the shared engine |
+| 53 | Fixed: items cast at once |
+| 54 | Still open: see combat-spells.md |
+| 55 | Fixed: no separate Minor Globe check |
+| 58 | Fixed: both effect 15 nodes go |
+| 60 | Fixed: the icon leaves the grid |
+| 61 | Fixed: runs the whole SpellDispelMagic |
+| 65 | Gone with the weapon catalog |
+| 66 | Fixed: the yell target is picked first |
+| 69 | Fixed: uses BuildTargetList |
+| 75 | Still open: `ChampionsEffectEngine.cs` |
+| 141 | Gone with the old aim screen |
+| 142 | Gone: a fight needs its map |
+| 143 | Fixed: turn-start conditions run first |
+| 146 | Fixed: 'Abort Spell?' is asked |
+| 147 | Fixed: the icon leaves the grid |
+
+The other removed rows described the old code and were not rechecked: 36, 41, 101, 148, 11, 30, 57, 145, 6, 8, 9, 10, 20, 33, 35, 43, 44, 45, 47, 50, 52, 59, 62, 70, 71, 73, 7, 29, 46, 48, 49, 51, 83, 122, 123, 144, 12, 19, 40, 56, 72.
+
 ## How to answer
 
 Reply with the dispositions you want, by group or by number. Examples: "accept
@@ -43,50 +87,19 @@ wrongly stops Enlarge and Reduce).
 
 | # | Location | What differs | Proposed |
 |---:|---|---|---|
-| 13 | `CombatAiSpecialEffectService.cs:304` | Port defect: effhndlr.pas:1632-1634 EffRandomDispelMagic runs spellDispatch[41], the whole of SpellDispelMagic (magic.pas: 1602-1698). This copy does only the target pass, once, with no 'is affected' message and no 3x3 cloud pass (CombatSpellEffectDispatcher.DispatchDispelMagic). | Fix |
-| 14 | `CombatAttackCommand.cs:82` | Port defect: effect 7's condition-10 handler (effhndlr.pas:784-806) measures the distance to the caster's combat target (combatAddr^.target), which a cast need not have set to this spell target; the port measures to this defender. EffDragonSlayer (effhndlr.pas:1637-1643) reads that target too. | Fix |
-| 15 | `CombatAttackCommand.cs:120` | Port defect (effhndlr.pas:1275): EffDwarfGiantDefense reads GDVars.curChar^.charType, the party member current in the ECL script's context (eclvm.pas:1555). The port does not track curChar and passes no attacker, so effect 47 never lowers this roll; Invisibility likewise sees no Detect Invisibility. | Fix |
-| 16 | `CombatAttackCommand.cs:119` | Port defect: FrontArmorClass is decoded (60 - acCur[0]), but it is compared here as the stored acCur[0]; RollHits converts with 60 - armorClass. As written these rolls hit far too often. | Fixed 2026-12-21 |
-| 18 | `CombatAttackCommand.cs:1336` | Port defect: CalcDistance (charhlp.pas:1421-1436) halves the target list's distance from the attacker's footprint, ignoring terrain; the port measured cell to cell, which matches only for one-cell icons. | Fixed 2026-12-25 |
-| 21 | `CombatDefenderDamageEffectService.cs:84` | Port defect: effhndlr.pas:1956-1960 and 1902-1904 read the defense flags of FindDamagingWeapon's item (the ammunition when one is fired) and halve nothing when it is nil; the port reads the readied weapon's flags and treats no weapon as flags 0, which halves here. | Fixed 2026-12-25 (C5c) |
-| 22 | `CombatDefenderDamageEffectService.cs:104` | Port defect: effhndlr.pas:1976-1977 tests the plus of FindDamagingWeapon's item (the fired or thrown ammunition when there is one); NeedsMagicWeapon tests the readied weapon and ignores damagingItemPlus. | Fixed 2026-12-25 (C5c) |
-| 23 | `CombatDefenderDamageEffectService.cs:141` | Port defect: CalcDistance (charhlp.pas:1421-1436) takes the target list's doubled distance from the attacker's footprint, ignoring terrain; the port measured cell to cell, which matches only for one-cell icons. | Fixed 2026-12-25 |
-| 31 | `CombatEncounterCoordinator.cs:980` | Port defect: for a spell with no cast delay the source's first pick is SelectSpellTarget's own AcquireTarget (cbtacts.pas:1087) inside CastSpell; the port keeps the AI's chosen target as the first pick. A delayed spell makes every pick when it resolves (ResumeComputerSpell), as the source does. | Fix |
-| 32 | `CombatEncounterCoordinator.cs:1182` | cbtacts.pas:1288-1300 (see the item Port defect in CombatSpellCommand.Queue): no aim until the spell resolves. | Fix |
-| 34 | `CombatRangedAttackCommand.cs:59` | Port defect: the source gates MakeAttack's RollAttacks on curAtt[1] or curAtt[2] (cbtacts.pas:921); the port refuses a ranged attack with only phase-2 attacks left. | Fixed 2026-12-21 |
-| 37 | `CombatSession.cs:816` | Port defect: EndOfRound does not process the explosion queue; the source runs ProcessExplodingCreatures after every creature's action (combat.pas:126), so a creature queued here explodes after the first action of the next round, or never when the battle ends. The port has no per-action call yet and processes the queue here instead. | Fix |
-| 42 | `CombatSession.cs:2080` | Port defect (effhndlr.pas:1262-1264): InflictNonWeaponDamage runs condition 6 on the damage. The port applies only effect 59 (cancel damage); a reflecting creature has no curChar to turn the damage on, and the other condition-6 effects read the element mask, which is 0. | Fix |
-| 53 | `CombatSpellCommand.cs:461` | Port defect: an item or scroll cast is delayed here too. The source delays only CastSpellCombat's casts (cbtacts.pas:1284-1300); UseItem calls Magic.CastSpell at once (viewchar.pas:795-806, combatai.pas:240), so an item's spell never "Begins Casting". | Fix |
-| 55 | `CombatSpellEffectDispatcher.cs:390` | Port defect: the source has no Minor Globe check outside condition 9. SpellEnlarge (magic.pas:1255-1280) and SpellReduce (magic.pas:1282-1296) never run condition 9, so a globe does not stop them there; this pre-check stops both (AbilityEffect profiles 12 and 13). The other profiles it covers have not been checked against their handlers. | Fix |
-| 58 | `CombatSpellEffectDispatcher.cs:2143` | Port defect (effhndlr.pas:933): when effect 22 is present, its handler removes the first effect 15 and line 2018 then removes a second one, if the target has two (Slow Poison cast twice adds a plain 15 each time, magic.pas:1386). The port removes one of each. | Fix |
-| 61 | `CombatSpellEffectDispatcher.cs:3321` | Port defect: effhndlr.pas:1632-1634 EffRandomDispelMagic runs spellDispatch[41], the whole of SpellDispelMagic (magic.pas: 1602-1698). This copy does only the target pass, once, with no 'is affected' message and no 3x3 cloud pass (CombatSpellEffectDispatcher.DispatchDispelMagic). | Fix |
-| 66 | `CombatYellCommand.cs:41` | Port defect: YellTaunt (lines 230-243) does not set the target; AcquireTarget's first try picks the yell target only when CountTargets put it first (cbtacts.pas:1931-1936). The port's acquisition has no yell preference, so the target is locked to the yeller instead. | Fix |
-| 69 | `DragonFearEffectService.cs:23` | Port defect (effhndlr.pas:1600-1606): the source builds a range-1 target list around the creature (Pathing.BuildTargetList) and compares the hostile byte of each entry from the second on. The port takes the session's adjacent opposing targets, and when it finds none, every in-play creature of another side within one cell (Chebyshev … | Fix |
-| 143 | `CombatScreenSession.cs:1354` | Port defect: CreatureAction fires condition 7 and 15 (combat.pas:200 and 211) before ManualControl casts the queued spell; this path skips PrepareTurn, so they do not run. Effect 3 cannot reach here (its EndActions clears spellCast), but effects 51, 52, 53, 31, 27 and the condition-15 effects can. Fixed 2026-12-21: the path now calls PrepareTurn. | Fixed |
-| 146 | `CombatScreenSession.cs:1879` | Port defect: for a spell with no cast delay the source is already in CastSpell here (cbtacts.pas:1285-1287), so a failed pick also asks 'Abort Spell? ' (magic.pas: 982-988); the port returns to the command menu and keeps the spell. | Fix |
 
 ## Small differences I propose to fix when the system is next touched (20)
 
 | # | Location | What differs | Proposed |
 |---:|---|---|---|
-| 17 | `CombatAttackCommand.cs:981` | Port defect: only AttacksOfOpportunity saves and restores the attacker's target around MakeAttack (cbtacts.pas:519-522). GuardersAttack does not (cbtacts.pas:385-386), so after a guard attack the target stays the guarded creature, as MakeAttack set it (cbtacts.pas:913); the port restores it for both. | Fixed 2026-12-25 |
 | 24 | `CombatEffectLifecycleService.cs:29` | Port defect (effhndlr.pas:892-895, 1027-1031): the source runs the handlers in effect order, so a cough after Shield replaces Shield's acCur[0]; the port applies Shield's cap after the cough whatever the order. | Fixed 2026-12-25 (C5c) |
-| 38 | `CombatSession.cs:1329` | Port defect: lines 407-410 charge the terrain cost of the destination anchor cell (arena^.cells[ny, nx]); the port charges ProbeDirection's highest cost over the shifted footprint, which MoveMenu only uses to refuse the step (combat.pas:477-481). The two differ for a larger icon over mixed terrain and for a cloud or acid-pool anchor cell. | Fix (minor) |
-| 39 | `CombatSession.cs:1432` | Port defect: line 594 zeroes the icon size, taking the creature off the grid. The port derives grid membership from in-play state (CombatCreatureGrid), and the revive handlers (effhndlr.pas:862-865) set the creature in play before this check, so after a failure it still covers its cells. | Fix (minor) |
-| 54 | `CombatSpellCommand.cs:722` | Port defect: magic.pas:943-944 prints 'casts' before the target pick (line 946); the port returns that line with the facing and flight, after the pick. | Fix (minor) |
-| 60 | `CombatSpellEffectDispatcher.cs:2847` | Port defect: on failure cbtmap.pas:594 zeroes the icon size, so the next BuildArenaArrays leaves the caster in play but off the grid; the port keeps it on the grid at the rejected cell (see CombatSession.TryRestoreToArena), where it can share cells with the creature that blocked it. | Fix (minor) |
 | 63 | `CombatTerrainState.cs:91` | Port defect: the source overwrites whatever the cell holds, including a live acid pool (29) or stinking cloud (30). The port keeps those as separate overlays, which still take precedence over the written terrain until they drain or clear. | Fix (minor) |
-| 65 | `CombatWeaponCatalog.cs:58` | Port defect: a current profile with no dice, or one-sided dice, is not a valid CombatWeaponProfile; the source still rolls it (cbtacts.pas:274-276: 0 dice give only curMod[1], a 1-sided die gives 1 a roll). This catalog-wide profile is used instead. | Fix (minor) |
 | 67 | `CombatantState.cs:24` | Port defect: the source has no movement calculation when a combat record is built; BeginRound (cbtacts.pas:238-255) sets it. The port seeds Movement here without condition 18's Haste aging, so the first real trigger still ages and prints 'ages'. | Fix (minor) |
 | 68 | `CombatantState.cs:91` | Port defect (effhndlr.pas:1331-1336, fxengine.pas:420, cbtacts.pas:816-817): EffCombatBonus (57) raises acCur only from the creature's own condition 10, and the RecalcStats before a defender's condition 11 (57 is not in it) clears that; the port applies 57's -2 whenever the armor class is read, so it also protects a defender. Blind's +4 … | Fixed 2026-12-25 (C5c) |
-| 75 | `ReflectSpellEffect.cs:15` | Port defect (effhndlr.pas:1590-1594): the flight ends at spellTargets[1]. The port reflects one target at a time, so the flight always ends at the caster; the source ends it at another creature when the reflecting one was not the first target of an area spell. | Fix (minor) |
 | 82 | `CampSpellHandlerDispatcher.cs:1042` | Port defect: fxengine.pas:637-655 AddEffect runs no handler. The camp runs the effect's add handler, as it always has, so what the handler sets (Shield's armor class 57, Friends' Charisma) shows at once instead of at the next recalculation. | Fix (minor) |
 | 95 | `SavingThrowService.cs:42` | Port defect: fxengine.pas:589-616 reads the element from a single DamageElement argument instead of GDVars.elementMask, so combined masks are not represented. | Fix (minor) |
 | 116 | `EclSavedCharacter.cs:70` | Port defect: the same check keeps the current character when savedChar was nil (an empty party at the save) and members were added since; the source makes curChar nil. | Fix (minor) |
 | 139 | `CampScreenSession.cs:3604` | Port defect: the port moves the highlight to the next spell after each scribe; the source keeps it on the spell scribed (camp.pas:547-583, menuIndex is not changed). | Fix (minor) |
-| 141 | `CombatScreenSession.cs:1035` | Port defect: for any other aim the port shows the target the cursor started from again. In the source, Target would then confirm nil: a weapon attack on nil (ConfirmAttackTarget, line 1868), or a spell pick of nil that SelectCombatTargets keeps as a target (cbtacts.pas:1217-1247). | Fix (minor) |
-| 142 | `CombatScreenSession.cs:1205` | Port defect: the source applies this to every creature before the arena is built (combatst.pas:519-542); here it runs inside PlaceAll, so the arena-less fallback (no map state, not overland) skips it. | Fix (minor) |
-| 147 | `CombatScreenSession.cs:2633` | Port defect: cbtmap.pas:594 zeroes the icon size, so after the next BuildArenaArrays the source grid no longer holds the creature although it stays in play; the port's grid takes membership from in-play state and keeps it on its start cells (see CombatSession.TryRestoreToArena). | Fix (minor) |
 | 152 | `PostCombatScreenSession.cs:970` | Port defect: Item does not keep the record's inUse byte (types.pas:22). MenuVertical (menucore.pas:500, 568-591) draws a treasure item whose inUse is set as a label and skips it; here every treasure item is a selectable member. | Fix (minor) |
 | 160 | `ExplorationSession.cs:1412` | Port defect: a defeat in the pre-camp script ends camp entry (campEntryPending is cleared in SubmitCombat and SubmitInteraction), so the port goes straight to the defeat handling without the camp menu. | Fix (minor) |
 
@@ -99,14 +112,11 @@ wrongly stops Enlarge and Reduce).
 | 25 | `CombatEffectLifecycleService.cs:33` | Port defect (cbtacts.pas:816, magic.pas:858): without an item catalog nothing is recalculated, and the cough is not run again so it does not drop the armor class twice; its 'is coughing' message (effhndlr.pas:1023-1024) is skipped with it. | Fixed 2026-12-25 (C5c) |
 | 26 | `CombatEffectLifecycleService.cs:188` | Port defect (effhndlr.pas:1026): RecalcStats runs only when the session has an item catalog; without one the rule starts from the rear armor class the combatant holds, so a second cough drops it again. | Verify wiring |
 | 27 | `CombatEffectLifecycleService.cs:223` | Port defect: skipped when the session has no item catalog. | Verify wiring |
-| 36 | `CombatSession.cs:699` | Port defect (combat.pas:208): skipped when the session has no item catalog. | Verify wiring |
-| 41 | `CombatSession.cs:1789` | Port defect (shop.pas:105-124): without a base-item catalog the session cannot run CannotCarryItem or RecalcStats, so the weapon is always returned and the owner's stats are not recomputed. | Verify wiring |
 | 76 | `SpiritualHammerService.cs:80` | Port defect: skipped when the caller has no item catalog. | Verify wiring |
 | 93 | `NoncombatRemovalLayer.cs:24` | (effhndlr.pas:982); Port defect: skipped without an item catalog. - 30 EffCoughing (effhndlr.pas:1026-1031): RecalcStats, then acCur[1] drops by 2 when above 52, else becomes 50, and acCur[0] takes it, as CombatEffectLifecycleService does in combat. | Verify wiring |
 | 94 | `NoncombatRemovalLayer.cs:32` | Port defect (effhndlr.pas:1026): without an item catalog the armor class is adjusted from the stored value, not a recalculated one. | Verify wiring |
 | 97 | `SavedCharacterAdditionService.cs:62` | Port defect (line 511): RecalcStats is skipped without an item catalog. | Verify wiring |
 | 100 | `ExplorationMoveCommandService.cs:47` | Port defect: without a game-time owner (gametime.pas:195-210) only the clock advances: no year aging, ornament steps or effect aging. Production callers pass the camp session. | Verify wiring |
-| 101 | `EclCombatEventHandler.cs:217` | Port defect: postcbt.pas:659 runs RecalcStats unconditionally; the port skips it without a readied-item query's catalog. | Verify wiring |
 | 106 | `EclPartyEventHandler.cs:21` | Port defect: without it, ADD NPC skips the recalculation. | Verify wiring |
 | 113 | `EclPartyEventHandler.cs:387` | Port defect: eclvm.pas:1880. Without an item catalog the item is unreadied without ToggleReadyItem, so a special item's effect is not removed (viewchar.pas:625-628). | Verify wiring |
 | 114 | `EclPartyEventHandler.cs:422` | Port defect: eclvm.pas:1663 and 1885 call CharHlp.RecalcStats unconditionally; the port skips it without an item catalog. | Verify wiring |
@@ -118,7 +128,6 @@ wrongly stops Enlarge and Reduce).
 | # | Location | What differs | Proposed |
 |---:|---|---|---|
 | 124 | `KrynnGame.cs:Update` | Port defect: in the source the demo reads no keys (gameio.pas:149-150) and ends only with its script; the port lets Escape or Q leave it. | Decided: keep, works from every demo screen (2026-12-20) |
-| 148 | `CombatTiming.cs:27` | Port defect: the source has no Delay here (combatai.pas:443-455, cbtacts.pas:391-435); this stands in for the time the original machines took to redraw the view. | Decide |
 
 ## Already decided by you (2)
 
@@ -131,37 +140,15 @@ wrongly stops Enlarge and Reduce).
 
 | # | Location | What differs | Proposed |
 |---:|---|---|---|
-| 11 | `CombatAiPolicy.cs:190` | Port defect: AcquireTarget and condition 14 run here before TurnUndeadAi and SelectSpellToCast; the source runs them after, so their random draws and target lock come in a different order. | Accept |
-| 30 | `CombatEncounterCoordinator.cs:759` | Port defect: the source bandages before AiMoveStep's CheckKeystroke (line 384); here the Move/Flee key check above comes first. | Accept |
-| 57 | `CombatSpellEffectDispatcher.cs:1267` | Port defect: a caster with quickfight 0 and no answer (only the all-computer demo shell reaches this) flips the coin as a quick-fight caster would; the source shows it the menu (magic.pas:2182). | Accept |
 | 74 | `PostCombatExperienceCalculator.cs:69` | 200). Port defect: the port awards nothing instead of stopping the game. | Accept |
 | 96 | `SavedCharacterAdditionService.cs:54` | Port defect: chargen.pas, line 1218 bounds an NPC by the party-size word only, and a player character by the six player characters; the port's party holds at most eight. | Accept |
 | 107 | `EclPartyEventHandler.cs:264` | Port defect: saveload.pas, line 585 tests only the party-size word; when it has fallen below the member count the source adds a ninth member. The port's party holds at most eight and adds no one, leaving the NPC byte unchanged. | Accept |
 | 115 | `EclPortraitSlots.cs:94` | Port defect: daxio.pas:LoadDax on a missing archive is not modeled; the port treats an unconfigured archive (the game ships no HEAD1 or BODY1) like a missing entry. | Accept |
-| 145 | `CombatScreenSession.cs:1484` | Port defect: the port buffers only the first key typed since the last CheckKeystroke; any later keys still in the source's BIOS buffer would also reach the menu, but are dropped here. | Accept |
 
 ## Reads a stale or uninitialized Pascal global that the port does not keep; I propose to accept (25)
 
 | # | Location | What differs | Proposed |
 |---:|---|---|---|
-| 6 | `CombatAddEffectWithMessageService.cs:42` | Port defect (fxengine.pas:355-357, effhndlr.pas:1941-1944): the source's magic-resistance roll is skipped when the global currentDamage is not 0 and elementMask has no bit $08, and Immune Cold reads elementMask; ConsiderTerrainEffects sets neither, so both keep whatever the last attack or spell left. The port keeps no currentDamage and … | Stale global |
-| 8 | `CombatAddEffectWithMessageService.cs:67` | Port defect (fxengine.pas:524-526): a cloud cell with no node gives FindCreatureAtCell no owner, and curChar is then read through. The port's owner falls back to the first party member (Resolve), and with none to the creature itself. | Stale global |
-| 9 | `CombatAdjacencyEffectService.cs:49` | Port defect: the source words the damage with whatever GDVars.elementMask the last writer left; the port uses mask 0, the value cbtacts.pas:286, magic.pas:873 and fxengine.pas:1115 leave. | Stale global |
-| 10 | `CombatAdjacencyEffectService.cs:95` | Port defect: the source words the damage with whatever GDVars.elementMask the last writer left; the port uses mask 0, the value cbtacts.pas:286, magic.pas:873 and fxengine.pas:1115 leave. | Stale global |
-| 20 | `CombatConfusionEffectService.cs:29` | Port defect (effhndlr.pas:1075-1099): curChar, the caster condition 9 reads inside AddEffectWithMessage, is not tracked; condition 21 runs on the confused creature's own turn, so it stands in (as it does for the save below). | Stale global |
-| 33 | `CombatIncomingDamageEffectService.cs:43` | Port defect: the port does not track that global and resists a magical damage-only spell as if it were nonzero. It differs from the source before the game's first AddEffectWithMessage, and after a resistance or NullifyAttack zeroes it: there the source lets the next damage-only spell through. ResolveSpell calls this only when damage > 0 … | Stale global |
-| 35 | `CombatSession.cs:191` | Port defect: the source global keeps its value from one combat to the next; each port combat starts with it False (the program-start value). | Stale global |
-| 43 | `CombatSession.cs:2191` | Port defect: the source words the damage with whatever GDVars.elementMask the last writer left; the port uses mask 0, the value cbtacts.pas:286, magic.pas:873 and fxengine.pas:1115 leave. | Stale global |
-| 44 | `CombatSession.cs:2200` | Port defect: effhndlr.pas:1373 RollSavingThrow(nearby, 4, 0) reads curChar for effects 8/9/45/46 (effhndlr.pas:809-825): whatever creature last began a turn with initiative > 0 (combat.pas:204) or whichever path removed effect 60. The port keeps no such stale global, so no opposing character is passed and those effects add nothing to … | Stale global |
-| 45 | `CombatSession.cs:2274` | Port defect (effhndlr.pas:1006): the source also tests currentSpell <= 0 or multiTarget = 0, stale globals outside a spell; the port treats no spell as in progress. | Stale global |
-| 47 | `CombatSession.cs:2316` | is 0 here (Port defect: the port does not track the stale value the last spell left). | Stale global |
-| 50 | `CombatSession.cs:2411` | Port defect: the port keeps no GDVars.currentDamage; it reads 0, the value each attack resets it to (cbtacts.pas:278, 793), so the damage is 0 and nothing is inflicted (lines 989-990). The source would double whatever the last attack left behind. | Stale global |
-| 52 | `CombatSession.cs:2478` | Port defect (effhndlr.pas:1581-1582): the source tests spellTbl[currentSpell].area, a stale global outside a spell (area above 14 reflects whatever the die shows); the port treats no spell as in progress, area 0, so only a 1 reflects. | Stale global |
-| 59 | `CombatSpellEffectDispatcher.cs:2330` | Port defect (fxengine.pas:355-356): CheckSpellResistance skips the magic-resistance roll when the global currentDamage is not 0 and elementMask has no bit $08. ResolveSpell leaves elementMask 0 (magic.pas:873) and SpellPoison does not set currentDamage, so the source skips the roll whenever an earlier attack or spell left currentDamage … | Stale global |
-| 62 | `CombatTerrainEffectService.cs:161` | Port defect: the source words the damage with whatever GDVars.elementMask the last writer left; the port uses mask 0, the value cbtacts.pas:286, magic.pas:873 and fxengine.pas:1115 leave. | Stale global |
-| 70 | `DragonFearEffectService.cs:30` | Port defect (effhndlr.pas:1613): the saving throw's caster is the dragon, not curChar, which the port does not track. Effect 71's reflection of the Fear records its message and icon flight in condition 9 (ReflectSpellEffect). | Stale global |
-| 71 | `DragonFearEffectService.cs:76` | Port defect: curChar (the caster condition 9 reads and reflection returns to) is not tracked; the dragon stands in. | Stale global |
-| 73 | `FrightenAllEnemiesEffectService.cs:28` | Port defect (effhndlr.pas:1855, 1860): curChar, the caster condition 9 reads and reflection returns to, is not tracked; the emitter stands in. Effect 71's reflection records its message and icon flight in condition 9 (ReflectSpellEffect). | Stale global |
 | 84 | `EffectHandlerDispatcher.cs:147` | Port defect (effhndlr.pas:1887-1895): an effect 89 removal in combat whose node had bit $10 cleared leaves gAttackRoll at -1 until the next attack roll; the port keeps no gAttackRoll global. Nothing can observe the stale value: the only reader that is not preceded by an assignment is EffDisplaced's 'gAttackRoll = 0' test (effhndlr.pas: … | Stale global |
 | 85 | `EffectHandlerDispatcher.cs:187` | node's removal leaves nothing to run. Port defect: the -4 that would show between the handler and that recalculation is not kept. - 37 EffBlinking (effhndlr.pas:1116-1122) sets movementFlags[1] and gAttackRoll to -1 when combatAddr^.initiative is 0. CanTarget clears movementFlags[1] before its target-veto trigger reads it … | Stale global |
 | 86 | `EffectHandlerDispatcher.cs:193` | 89's (see the Port defect above). - 42 EffSlow (effhndlr.pas:1240-1243) halves moveAttackMultiplier. Every reader sets it first and then triggers MOVE_ATTACK_RATE (cbtacts.pas:223-226, 252-255, 565-578), so a stale value is never read. - 73 EffImmuneBreath (effhndlr.pas:1624-1630) tests GDVars.elementMask for bit $20 and, when set, … | Stale global |
@@ -175,18 +162,9 @@ wrongly stops Enlarge and Reduce).
 | # | Location | What differs | Proposed |
 |---:|---|---|---|
 | 1 | `CampSession.cs:597` | Port defect: for a creature already dead, stoned or gone, fxengine.pas:248-249 skips the pause and the window clear of fxengine.pas:258-259; here every message is shown for the same pause. CreatureDowned outside combat (fxengine.pas:256-257, cbtmap.pas:529-531) plays soundIds[1] and pauses, for a creature still out of play and not … | Display |
-| 7 | `CombatAddEffectWithMessageService.cs:49` | Port defect (charhlp.pas:1503-1507): GetCasterLevel's mage-robe adjustment is taken as 0, as CombatSpellEffectDispatcher takes it for Stinking Cloud itself. Effect 71's message and icon flight (effhndlr.pas:1584, 1590-1594) are recorded by condition 9 (ReflectSpellEffect). | Display |
-| 29 | `CombatEncounterCoordinator.cs:600` | port delays prints "Begins Casting" instead (see the Port defect in CombatSpellCommand). | Display |
-| 46 | `CombatSession.cs:2297` | Port defect: CombatConditionFifteenTargetService.ApplyEvilStench does not print the 'emits an evil stench' line (effhndlr.pas:1752), so condition 15 shows it silently; here the line is recorded. | Display |
-| 48 | `CombatSession.cs:2332` | Port defect: no 'is Paralyzed' name animation (effhndlr.pas:695). | Display |
-| 49 | `CombatSession.cs:2393` | Port defect: no 'is Paralyzed' name animation (effhndlr.pas:695). | Display |
-| 51 | `CombatSession.cs:2439` | Port defect: the expiry path (ProcessExpiredTerrainEffect) drains without printing the line (effhndlr.pas:1782); only this path records it. | Display |
 | 81 | `CampSpellHandlerDispatcher.cs:835` | Port defect: each RemoveEffectWithMessage (fxengine.pas:706-716) that finds its effect prints 'is Cured', so a target with both effect 34 and effect 43 prints it twice; the camp port prints it once. CombatSpellEffectDispatcher.DispatchCureDisease prints each. | Display |
-| 83 | `EffectCureService.cs:14` | Port defect: fxengine.pas:712 prints 'is Cured' with a capital C. No production caller uses this service; combat records the message as a CombatCreatureMessageEvent instead. | Display |
 | 120 | `KrynnGame.cs:523` | Port defect: an interrupted camp ends inside a sub-menu (rest, fix, magic) whose shared horizontalChoice the port does not track, so the map keeps its highlight (camp.pas:1137-1197). | Display |
 | 121 | `MonoGameCamp.cs:782` | Port defect: a cast's or scribe's outcome is a status line here, where the source prints creature messages and bottom lines (camp.pas:304, 553-583, magic.pas). The spell list fills rows 5-22 (18 rows, magic.pas:523), so the line goes below it, not over it. | Display |
-| 122 | `MonoGameCombat.cs:209` | Port defect: combatst.pas:831-851: the source shows the line over the screen before the battle while the combat tiles, creatures and placement load. The port loads within one frame, so the line first shows on the combat screen. | Display |
-| 123 | `MonoGameCombat.cs:1423` | Port defect: the Move menu shows no cursor. The source leaves the command menu's cursor up until the creature first turns or steps (combat.pas:MoveMenu, lines 449-495). | Display |
 | 127 | `MonoGamePresentationHelpers.cs:170` | Port defect: charhlp.pas:552-557 puts an AC of -100 or below (acCur 160 and up) at column 32, ending in column 35; the port ends every AC in column 34. | Display |
 | 131 | `CampPictureLoadSounds.cs:20` | Port defect: portrait.pas:122 skips the load, and its sounds, when PIC 59 is already the loaded animation (GDVars.picArcName/picArcId, for example a second camp straight after one whose earlier picture was not a PIC). The port does not track the loaded animation, so the pair is always sent. | Display |
 | 132 | `CampPictureLoadSounds.cs:34` | Port defect: camp.pas:1143-1144 saves GDVars.picArcName, the last animation loaded, which stays set after the picture leaves the screen; the caller can only report whether exploration still shows a PICTURE (eclvm.pas:361, eclmenu.pas:416, charhlp.pas:1556), so a PIC loaded and then cleared before camp sends nothing here. | Display |
@@ -195,7 +173,6 @@ wrongly stops Enlarge and Reduce).
 | 137 | `CampScreenSession.cs:2287` | Port defect: in camp, camp.pas:304 prints 'has no spells memorized' with PrintCreatureMessage; the camp menu shows a status line instead. | Display |
 | 138 | `CampScreenSession.cs:2437` | Port defect: the source's messages are 'Can''t save. No room on this disk.' and 'Unexpected error during save: ' with the DOS error code (saveload.pas:774, 785); the port shows the .NET error, which has no DOS code. | Display |
 | 140 | `CharacterViewSession.cs:839` | Port defect: the source prints each handler message in the creature message window with a pause (effhndlr.pas:775-779, 868, 1008-1010, 1588; charhlp.pas:973-994); the view shows them as one status line. | Display |
-| 144 | `CombatScreenSession.cs:1379` | Port defect: the source's highlight is the shared horizontalChoice, left by whatever menu ran last; the port starts on Hot. | Display |
 | 151 | `PostCombatScreenSession.cs:210` | Port defect (postcbt.pas:649): the source prints these before the results are worked out and over the combat screen; the port shows them over the first post-combat screen, taking no input until they have passed. | Display |
 | 153 | `EclEncounterMessageWindow.cs:86` | Port defect: the screens type SceneText from its start whenever it changes, so the characters left from the earlier text are retyped with the message; the source types only the message (textrend.pas:PrintCharInWindow, lines 344-352). A row the message starts with a space (the source skips leading spaces only after a wrap, lines 354-358, … | Display |
 | 154 | `ExplorationEclEventHandler.cs:204` | Port defect: eclvm.pas:367-368 redraws only when eclGraphics or spriteShown is set; the port clears the picture here whenever the event arrives. | Display |
@@ -216,13 +193,8 @@ wrongly stops Enlarge and Reduce).
 | 2 | `CampSession.cs:625` | Port defect (fxengine.pas:692-693): the port runs those recalculations after the whole list is removed, in list order, where the source runs each inside its own RemoveEffect. The later removals (31-119 in gdconsts.pas:311) change no value RecalcStats reads, so the result is the same. | Internal |
 | 4 | `Party.cs:63` | Port defect: AddCharToParty makes the added character current (line 606); Add keeps the current character, and the callers that need the source's choice select it (ADD NPC, the add- character menu; LoadGame selects the head, line 699). | Internal |
 | 5 | `Party.cs:67` | Port defect: the order slot (lines 607-619) is not kept: the port has no order-numbered icon slots, and combat builds each icon from the character's appearance. | Internal |
-| 12 | `CombatAiSpecialEffectService.cs:209` | Port defect (shared, CombatSession.CollectSpellTargets): the list is taken from the in-play combatants, not from the arena arrays (pathing.pas:245-300). Line 2386's ScrollView, line 2388's BuildIconFacings and lines 2389-2391's icon flight are presentation and are not modelled. | Internal |
-| 19 | `CombatAttackHost.cs:343` | Port defect: RollDamageDice also leaves GDVars.diceCount at 1 (fxengine.pas:633) for a later EffRingFireRes (effhndlr.pas:1386); the port passes each damage roll's dice count explicitly. | Fixed 2026-12-25 (C5c) |
 | 28 | `CombatEffectLifecycleService.cs:255` | Port defect: the source's removal does not clear the combat target (only the start does, effhndlr.pas:849), and neither does the port. | Internal |
-| 40 | `CombatSession.cs:1459` | Port defect: the source zeroes a cleared entry in place (creature nil at cell (0,0), terrain 0) and keeps downedCount; the port removes it. They differ only at cell (0,0): there a zeroed entry after a real body makes cbtacts.pas:1650-1653 ManualAimCursor find no one, and effhndlr.pas:1566-1569 an acid pool record terrain 0. | Internal |
-| 56 | `CombatSpellEffectDispatcher.cs:778` | Port defect: the source builds the list from the arena arrays (pathing.pas:245-300); the port collects the in-play creatures, as CombatSpellCommand's area list does. | Internal |
 | 64 | `CombatTerrainState.cs:168` | Port defect (shared, CombatSession.ClearBodiesAndRestoreCell): the source keeps zeroed entries at cell (0,0) with terrain 0 (cbtmap.pas:603); the port removes them, so a corpse at (0,0) never reads a zeroed entry's terrain 0. | Internal |
-| 72 | `FrightenAllEnemiesEffectService.cs:24` | Port defect (effhndlr.pas:1846-1848): the source walks every creature of the party list and compares the hostile byte; the port walks the in-play combatants and compares Side. | Internal |
 | 77 | `OverlandMovementState.cs:92` | Port defect: eclmenu.pas:689, 693 store any ShortInt in mapState; the port keeps the overland position on the map, as Move does. | Internal |
 | 78 | `CampSpellHandlerDispatcher.cs:193` | Port defect: magic.pas:1984-1987 SpellDustOfDisappearance (63) resolves every target in the list; the camp keeps only the caster's side. Party members share one hostile byte in camp, so the two agree there. | Internal |
 | 79 | `CampSpellHandlerDispatcher.cs:288` | Port defect: SpellPrayer resolves every target in the list; the camp keeps only the caster's side. Party members share one hostile byte in camp, so the two agree there. | Internal |

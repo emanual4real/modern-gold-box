@@ -56,31 +56,10 @@ These affect rules or what a player can do, not only how a screen looks:
       `CharacterViewSessionTests.UnreadyingASlowPoisonItemOutsideCombatRunsItsHandler`.
 - [ ] PORT DEFECT: the noncombat item-removal messages above are one status
       line, not a creature message window with a pause each.
-- [x] Give camp-only scroll spells used in combat the source behavior
-      (`viewchar.UseItem`). Done 2026-12-17: UseItem never reads combatOk,
-      so a scroll's camp-only spell (14, 18, 22, 26, 31, 35, 39, 67, 75) is
-      cast at once through the combat targeting and its source handler
-      (`SourceCombatSpellCatalog.CampOnlyProfiles`, new
-      `CombatSpellEffectDispatcher` modes for 26, 35, 39 and 67). The
-      scroll spell is spent and the turn ends, but EndActions is skipped
-      (viewchar.pas:807-809), so the caster keeps its initiative and
-      movement for the round (`CombatSpellCommand.Finish`). An effect-74
-      miscast spends nothing and shows the item menu again
-      (`CombatScreenSession.EndCampOnlyItemCast`). Tests:
-      `CombatCampOnlySpellTests`,
-      `CombatScreenSessionTests.CampOnlyScrollSpellIsCastAndEndsTheTurn`
-      and `MiscastCampOnlyScrollSpellReturnsToTheItemMenu`.
-- [x] Camp-only spells of non-scroll effect items in combat
-      (`viewchar.UseItem`). Done 2026-12-17: the player's Use offers them
-      (`CombatScreenSession.ItemUseEntries`) and a miscast returns to the
-      item menu. The AI reaches one only through item effect 67 or 75,
-      whose priority check reads spell 44 or 52 (the existing SOURCE
-      DEFECT, effect less 23); it casts and then ends its actions
-      (combatai.pas:95-96; `CombatEncounterCoordinator.HasItemProfile`
-      and `ExecuteItem`). Test:
-      `CombatScreenSessionTests.CampOnlyItemSpellIsCastAndEndsTheTurn`.
-- [ ] Test the AI path for camp-only spells of non-scroll effect items
-      (item effects 67 and 75).
+- [x] Camp-only spells of scrolls and effect items in combat: the shared
+      `CombatSpellActions` cast them since the rewrite. Effect-74 miscasts are
+      covered in [combat-spells.md](./combat-spells.md).
+- [ ] Check in play: the computer's and player's use of item effects 67 and 75.
 - [x] Use the source take-money flow on the loot screen (`money.TakeMoneyMenu`).
       Done 2026-12-17: `PostCombatScreenSession` lists coins Jewelry first,
       prompts "How Many/How much <type> will you take?" with bounded entry,
@@ -149,8 +128,8 @@ against the DOS runtime.
 - [ ] `viewchar.ToggleItemEffect`: special item effects (Partial,
       `EquipmentItemEffect`). Open: removal handlers for effects no shipped
       item grants; combat parts of 89 and 117.
-- [ ] `viewchar.UseItem`: use an item (Partial, `CombatSpellCommand`). Open:
-      action-state behavior.
+- [ ] `viewchar.UseItem`: use an item (Partial, `ChampionsManualActions`,
+      `CombatSpellActions`). Open: see [combat-spells.md](./combat-spells.md).
 - [ ] `viewchar.ItemTradeMenu`: trade an item (Partial,
       `ItemInventoryService`). Open: mouse, acceptance.
 - [ ] `viewchar.CheckItemAvail`: can the item be given up (Partial,
@@ -194,16 +173,11 @@ against the DOS runtime.
 
 ## Shared combat and roster helpers (charhlp.pas)
 
-- [ ] `charhlp.InflictDamage`: apply damage (Partial, `CombatDamageService`).
-      Open: noncombat status handling.
-- [ ] `charhlp.CountTargets`: target list (Partial, `CombatTargetListRules`).
-      Open: the combat path traversal in the mapping notes.
-- [ ] `charhlp.CalcDistance`: distance (Partial,
-      `CombatTargetListRules.DistanceTo`). Open: combat-session wiring.
-- [ ] `charhlp.Guard`: guard (Partial, `CombatantState.Guard`). Open:
-      announcement.
-- [ ] `charhlp.BandageDying`: bandage (Partial, `BandageDyingService`). Open:
-      announcement.
+Combat damage, target lists, distance, guard and bandage now run on the shared
+combat rules; see [combat.md](./combat.md). The mapping rows stay Partial until
+compared again.
+
+- [ ] `charhlp.InflictDamage`: noncombat status handling.
 - [ ] `charhlp.SelectChar`: pick a spell target (Partial, `CampScreenSession
       (CastTarget)`). Open: callers other than camp, mouse.
 
@@ -218,33 +192,25 @@ against the DOS runtime.
 - [ ] `charhlp.DisplayCreatureName`: name text (Partial,
       `CombatMessagePanel.NameColor`). Open: possessive form, noncombat
       callers.
-- [ ] `charhlp.CombatPrintCreatureInfo`: combat info panel (Partial,
-      `CombatCreatureInfoSnapshot`). Open: turn-undead target, weapon name
-      timing.
-- [ ] `charhlp.PrintCreatureMessage`: creature message (Partial,
-      `CombatMessagePanel.PrintCreatureMessage`). Open: spell/effect messages,
+- [ ] `charhlp.CombatPrintCreatureInfo`: combat info panel (Partial, shared
+      `CombatCreaturePanel`). Open: turn-undead target.
+- [ ] `charhlp.PrintCreatureMessage`: creature message (Partial). Open:
       noncombat branch.
-- [ ] `charhlp.ClearMessageWindow`: clear messages (Partial,
-      `CombatMessagePanel.Clear`). Open: noncombat rows.
-- [ ] `charhlp.PrintBottomLine`: bottom line (Partial,
-      `CombatScreenSession.TakeBottomLine`). Open: remaining combat and all
-      noncombat callers.
-- [ ] `charhlp.PrintNameStringAnim`: message with flash (Partial,
-      `CombatActionMessageBuilder`). Open: noncombat branch, timing.
+- [ ] `charhlp.ClearMessageWindow`: clear messages (Partial). Open: noncombat
+      rows.
+- [ ] `charhlp.PrintBottomLine`: bottom line (Partial). Open: noncombat
+      callers.
+- [ ] `charhlp.PrintNameStringAnim`: message with flash (Partial). Open:
+      noncombat branch, timing.
 - [ ] `charhlp.PrintPositionAndTime`: position and time (Partial,
       `PositionAndTimeLine`). Open: 3D and other call sites, redraw on clock
       change.
-- [ ] `charhlp.CopyIconFacing`: icon facing (Partial,
-      `MonoGameCombat.DrawEffectFlash`). Open: missile callers.
-- [ ] `charhlp.BuildIconFacings`: icon facings (Partial,
-      `MonoGameCombat.DrawEffectFlash`). Open: the moving-icon animation uses
-      two frames.
-- [ ] `charhlp.CombatAnimateMovingIcon`: moving icon (Partial,
-      `CombatMovingIconAnimation`). Open: reference timing.
+- [ ] `charhlp.CopyIconFacing`, `BuildIconFacings`, `CombatAnimateMovingIcon`
+      (Partial, shared combat view). Open: reference timing.
 - [ ] `charhlp.DisplayNoncombatInterface`: noncombat frame (Partial,
       `NoncombatInterface`). Open: see its routine mapping row.
-- [ ] `charhlp.DisplayCombatInterface`: combat frame (Not started). Open: map
-      it.
+- [ ] `charhlp.DisplayCombatInterface`: the shared combat screen draws the
+      frame; update its mapping row.
 - [x] `charhlp.Int32Str`: Not applicable (2026-12-20); reason in the routine mapping.
 - [x] `charhlp.Uint16Str`: Not applicable (2026-12-20); reason in the routine mapping.
 - [x] `charhlp.Uint8Str`: Not applicable (2026-12-20); reason in the routine mapping.
