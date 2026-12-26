@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
+using Krynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Magic;
 
@@ -28,30 +29,20 @@ public sealed class CampScribeCommand
             return CampScribeResult.Failure($"Unknown spell ID {spellId.ChampionsNumber}.");
         }
 
-        if (spellId.ChampionsNumber > 0 && character.Spells.Known[spellId.ChampionsNumber - 1])
+        var refusal = CampSpellRules.ScribeRefusal(
+            spellId.ChampionsNumber > 0 && character.Spells.Known[spellId.ChampionsNumber - 1],
+            () => character.Inventory.Any(item => item.Variant is ScrollData scroll && HasPending(scroll, spellId)),
+            // The special list and the levels past the fifth have no slot row, so nothing of theirs is scribed.
+            () => definition.CastClass is not 2 and < 4 && definition.Level is >= 1 and <= 5 &&
+                character.SpellSlots.Get(definition.CastClass, definition.Level) > 0);
+        if (refusal is { } why)
         {
-            return CampScribeResult.Failure("you already know that spell");
-        }
-
-        foreach (var item in character.Inventory)
-        {
-            if (item.Variant is not ScrollData scroll)
+            return CampScribeResult.Failure(why switch
             {
-                continue;
-            }
-
-            if (HasPending(scroll, spellId))
-            {
-                return CampScribeResult.Failure("you are already scribing that spell");
-            }
-        }
-
-        if (definition.CastClass == 2 ||
-            definition.Level is < 1 or > 5 ||
-            definition.CastClass >= 4 ||
-            character.SpellSlots.Get(definition.CastClass, definition.Level) == 0)
-        {
-            return CampScribeResult.Failure("you can not scribe that spell");
+                ScribeResult.AlreadyKnown => CampSpellRules.AlreadyKnows,
+                ScribeResult.AlreadyScribing => CampSpellRules.AlreadyScribing,
+                _ => CampSpellRules.CannotScribe,
+            });
         }
 
         if (sourceScroll is not null)

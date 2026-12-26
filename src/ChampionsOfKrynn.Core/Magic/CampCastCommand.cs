@@ -1,3 +1,4 @@
+using Krynn.Core.Magic;
 using Krynn.Core.Moons;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;

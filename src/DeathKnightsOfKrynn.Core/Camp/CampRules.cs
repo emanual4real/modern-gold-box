@@ -4,29 +4,10 @@ using Krynn.Core.Characters;
 using Krynn.Core.Deities;
 using Krynn.Core.Moons;
 using DeathKnightsOfKrynn.Core.Characters;
+using Krynn.Core.Magic;
 using DeathKnightsOfKrynn.Core.Magic;
 
 namespace DeathKnightsOfKrynn.Core.Camp;
-
-/// <summary>camp.pas: what a character is doing with spells (CanDoSpellActivity).</summary>
-public enum SpellActivity : byte
-{
-    Cast = 1,
-    Memorize = 2,
-    Scribe = 3,
-}
-
-/// <summary>What marking a spell for scribing did (CampScribeMenu).</summary>
-public enum ScribeResult
-{
-    AlreadyKnown,
-    AlreadyScribing,
-    CannotScribe,
-    Marked,
-
-    /// <summary>The character may scribe it, but no item holds the spell: nothing happens and nothing is said.</summary>
-    NotOnAnItem,
-}
 
 /// <summary>The free spell slots DisplaySpellSlots draws: a row per spell type (0 cleric, 1 druid, 2 special, 3 magic-user), a column per level.</summary>
 /// <param name="Any">True when the character has any slots or bonus to show.</param>
@@ -39,11 +20,6 @@ public sealed record SlotDisplay(bool Any, bool[] Available, string[][] Text, in
 public static class CampRules
 {
     public const string SpellPrepMessageNone = "";
-    public const string AntiMagicMessage = "cannot cast spells in this are";
-    public const string IncapacitatedPrefix = "is in no condition t";
-    public const string CastingSuffix = "cast any spells";
-    public const string MemorizingSuffix = "memorize spells";
-    public const string ScribingSuffix = "scribe any scolls";
     public const string HasBeenSelected = "has been selected";
     public const string FarewellEnabled = "bids you farewell";
     public const string FarewellDisabled = "is dumped in a ditch";
@@ -157,21 +133,10 @@ public static class CampRules
         var memorized = MemorizedBytes(block);
         if (spellClass == 2)
         {
-            byte count = 0;
-            if (character.Progression.ClassLevels[Cleric] > 0)
-            {
-                count = (byte)DeityRules.SpecialListAllowance(character.Identity.Deity);
-            }
-
-            foreach (var value in memorized)
-            {
-                if ((value & 0x7F) is > 100 and < 108)
-                {
-                    count = unchecked((byte)(count - 1));
-                }
-            }
-
-            return count;
+            return unchecked((byte)CampSpellRules.SpecialSlotsRemaining(
+                character.Progression.ClassLevels[Cleric] > 0,
+                character.Identity.Deity,
+                memorized.Select(value => value & 0x7F)));
         }
 
         byte taken = 0;
@@ -204,22 +169,8 @@ public static class CampRules
     // Unimplemented: printing the message (CharHlp.PrintCreatureMessage, row 10, with a pause).
     public static string? CanDoSpellActivity(DeathKnightsCharacter character, SpellActivity activity, bool antiMagic)
     {
-        if (activity == SpellActivity.Cast && antiMagic)
-        {
-            return AntiMagicMessage;
-        }
-
-        if (character.Status == CreatureStatus.Animated || !character.Enabled)
-        {
-            return IncapacitatedPrefix + activity switch
-            {
-                SpellActivity.Cast => CastingSuffix,
-                SpellActivity.Memorize => MemorizingSuffix,
-                _ => ScribingSuffix,
-            };
-        }
-
-        return null;
+        return CampSpellRules.ActivityRefusal(
+            activity, antiMagic, character.Status == CreatureStatus.Animated, character.Enabled);
     }
 
     /// <summary>
@@ -272,26 +223,14 @@ public static class CampRules
         var bonus = 0;
         if (character.Progression.ClassLevels[Mage] > 0 && character.Identity.RobeOrder > 0)
         {
-            bonus = MoonCalendar.BonusSpells(robeMoonPhase);
-            if (bonus > 0)
-            {
-                for (var level = 1; level <= 8; level++)
+            bonus = CampSpellRules.RemainingBonusSpells(
+                MoonCalendar.BonusSpells(robeMoonPhase),
+                8,
+                level =>
                 {
-                    var mageSlots = Slots(block, 3, level);
                     SpellSlotsRemaining(character, level, 3, out var mageUsed);
-                    if (mageSlots < mageUsed)
-                    {
-                        if (mageUsed - mageSlots > bonus)
-                        {
-                            bonus = 0;
-                        }
-                        else
-                        {
-                            bonus -= mageUsed - mageSlots;
-                        }
-                    }
-                }
-            }
+                    return (Slots(block, 3, level), mageUsed);
+                });
 
             if (bonus > 0)
             {
@@ -335,17 +274,7 @@ public static class CampRules
         }
 
         var bytes = MemorizedBytes(block);
-        for (var i = 0; i <= 72; i++)
-        {
-            for (var j = i; j <= 73; j++)
-            {
-                if ((bytes[i] & 0x7F) > (bytes[j] & 0x7F))
-                {
-                    (bytes[i], bytes[j]) = (bytes[j], bytes[i]);
-                }
-            }
-        }
-
+        CampSpellRules.SortMemorized(bytes, value => value & 0x7F);
         character.Spells = WithMemorized(block, bytes);
     }
 
@@ -390,24 +319,15 @@ public static class CampRules
             return ScribeResult.CannotScribe;
         }
 
-        if (spellId >= 1 && spellId <= block.Known.Count && block.Known[spellId - 1] != 0)
-        {
-            return ScribeResult.AlreadyKnown;
-        }
-
-        foreach (var item in character.Items)
-        {
-            if (ItemRules.ItemReadable(item) && item.ScrollSpells is { } list
-                && list.Take(3).Any(s => s.Pending && (s.Spell & 0x7F) == spellId))
-            {
-                return ScribeResult.AlreadyScribing;
-            }
-        }
-
         var row = SpellTable.Get(spellId) ?? default;
-        if (Slots(block, row.CastClass, row.Level) == 0)
+        var refusal = CampSpellRules.ScribeRefusal(
+            spellId >= 1 && spellId <= block.Known.Count && block.Known[spellId - 1] != 0,
+            () => character.Items.Any(item => ItemRules.ItemReadable(item) && item.ScrollSpells is { } list
+                && list.Take(3).Any(s => s.Pending && (s.Spell & 0x7F) == spellId)),
+            () => Slots(block, row.CastClass, row.Level) > 0);
+        if (refusal is { } why)
         {
-            return ScribeResult.CannotScribe;
+            return why;
         }
 
         var items = character.Items.ToList();

@@ -1,5 +1,5 @@
 using Krynn.Core.Characters;
-using Krynn.Core.Deities;
+using Krynn.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 
 namespace ChampionsOfKrynn.Core.Magic;
@@ -84,16 +84,11 @@ public sealed class SpellSlotCalculator
             throw new InvalidOperationException("The special list requires positive cleric levels.");
         }
 
-        var allowance = DeityRules.SpecialListAllowance(character.Identity.Deity);
-        foreach (var slot in character.Spells.Memorized)
-        {
-            if (slot?.Spell.ChampionsNumber is >= 101 and <= 107)
-            {
-                allowance = Math.Max(0, allowance - 1);
-            }
-        }
-
-        return new(checked((byte)allowance), priorUsedSlots);
+        var remaining = CampSpellRules.SpecialSlotsRemaining(
+            hasClericLevels: true,
+            character.Identity.Deity,
+            character.Spells.Memorized.Where(slot => slot is not null).Select(slot => (int)slot!.Spell.ChampionsNumber));
+        return new(checked((byte)Math.Max(0, remaining)), priorUsedSlots);
     }
 
     private SpellDefinition GetSpell(SpellId id)

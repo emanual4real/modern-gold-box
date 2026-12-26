@@ -1,3 +1,4 @@
+using Krynn.Core.Magic;
 using Krynn.Core.Deities;
 using Krynn.Core.Characters;
 using Krynn.Core.Moons;
@@ -727,26 +728,14 @@ public sealed class CampScreenSession
         // words rather than having no bonus.
         var bonus = Session.GetOrCreateKrynnWorld().MageRobeBonusSpells(
             character.Identity.RobeOrder);
-        foreach (var level in Enumerable.Range(1, 5))
-        {
-            var availability =
-                new SpellSlotCalculator(KnownSpellDefinitions.All)
-                    .Calculate(
-                        character,
-                        (byte)level,
-                        3);
-            var baseSlots = character.SpellSlots.Get(
-                3,
-                (byte)level);
-            if (baseSlots < availability.Used)
-            {
-                bonus = (byte)Math.Max(
-                    0,
-                    bonus -
-                    (availability.Used - baseSlots));
-            }
-        }
-        return checked((byte)bonus);
+        var calculator = new SpellSlotCalculator(KnownSpellDefinitions.All);
+        var remaining = CampSpellRules.RemainingBonusSpells(
+            bonus,
+            5,
+            level => (
+                character.SpellSlots.Get(3, (byte)level),
+                calculator.Calculate(character, (byte)level, 3).Used));
+        return checked((byte)remaining);
     }
 
     /// <summary>A spell list the shared vertical menu shows: its lines, window, question, word and where the highlight and page stand.</summary>

@@ -1,3 +1,4 @@
+using Krynn.Core.Magic;
 using ModernGoldBox.Presentation.Menus;
 using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;
@@ -24,9 +25,9 @@ public sealed partial class CampMenu
     public const string ScribeConfirm = "scribe these spells? ";
     public const string CannotMemorize = "cannot memorize any spells";
     public const string NoCopyable = "has no copyable scrolls";
-    public const string AlreadyKnows = "you already know that spell";
-    public const string AlreadyScribing = "you are already scribing that spell";
-    public const string CannotScribe = "you can not scribe that spell";
+    public const string AlreadyKnows = CampSpellRules.AlreadyKnows;
+    public const string AlreadyScribing = CampSpellRules.AlreadyScribing;
+    public const string CannotScribe = CampSpellRules.CannotScribe;
     private const string ClericLabel = "    Cleric :";
     private const string DruidLabel = "     Druid :";
     private const string SpecialLabel = "   Special :";

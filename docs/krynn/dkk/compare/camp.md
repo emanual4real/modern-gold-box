@@ -192,6 +192,7 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | CA-22 | Escape at the rule-book question (CoK `textrend.pas:438`, DKK `textrend.pas` ReadString): the source ends the input and submits what was typed as a try | Port: Escape abandons the check and the save (user, 2026-12-18) | Port: Escape submits the typed text as a try (the source) | Escape abandons the check and the save in both games (user, 2026-12-24); DKK now returns to its camp menu |
 | CA-23 | Combat-only "Lose it? " lines (CoK `camp.pas:298`, DKK 288 clear rows 17 to 22 first) | Cleared | Cleared in the source; the DKK port did not | Clear in both (user, 2026-12-24) |
 | CA-9 | Copy protection | 25 words | 5 headings of 5 words | Both (user, 2026-12-24): the rule-book check stays on in both games; one `appsettings.json` setting, `developer.skipCopyProtection` (or `--skip-copy-protection`), turns the rule-book check and the DKK startup question off for both, with no developer mode (the old `skipSaveRuleBookCheck` and `--skip-save-check` are gone). Each game keeps its own word table |
+| CA-24 | Camp activity messages (`CanDoSpellActivity`) | Full text | Cut off or misspelled: "…in this are", "is in no condition t", "scribe any scolls" (DKK `gdconsts.pas:1097-1105`) | CoK (user, 2026-12-26) |
 
 ### Source defects
 

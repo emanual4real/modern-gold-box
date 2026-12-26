@@ -1,3 +1,4 @@
+using Krynn.Core.Magic;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Camp;
@@ -123,10 +124,11 @@ public sealed class CampRulesTests
     {
         var c = Caster();
         Assert.Null(CampRules.CanDoSpellActivity(c, SpellActivity.Cast, false));
-        Assert.Equal(CampRules.AntiMagicMessage, CampRules.CanDoSpellActivity(c, SpellActivity.Cast, true));
+        // DECIDED (user, 2026-12-26): the full messages, not DKK's cut-off ones (gdconsts.pas:1097-1105).
+        Assert.Equal("cannot cast spells in this area", CampRules.CanDoSpellActivity(c, SpellActivity.Cast, true));
         Assert.Null(CampRules.CanDoSpellActivity(c, SpellActivity.Memorize, true));
-        Assert.Equal("is in no condition tmemorize spells", CampRules.CanDoSpellActivity(c.With(_w => { _w.Enabled = false; }), SpellActivity.Memorize, false));
-        Assert.Equal("is in no condition tscribe any scolls", CampRules.CanDoSpellActivity(c.With(_w => { _w.Status = CreatureStatus.Animated; }), SpellActivity.Scribe, false));
+        Assert.Equal("is in no condition to memorize spells", CampRules.CanDoSpellActivity(c.With(_w => { _w.Enabled = false; }), SpellActivity.Memorize, false));
+        Assert.Equal("is in no condition to scribe any scrolls", CampRules.CanDoSpellActivity(c.With(_w => { _w.Status = CreatureStatus.Animated; }), SpellActivity.Scribe, false));
     }
 
     [Fact]

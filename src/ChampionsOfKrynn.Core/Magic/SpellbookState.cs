@@ -1,3 +1,4 @@
+using Krynn.Core.Magic;
 namespace ChampionsOfKrynn.Core.Magic;
 
 public sealed class SpellbookState
@@ -83,18 +84,6 @@ public sealed class SpellbookState
         return false;
     }
 
-    public void SortMemorized()
-    {
-        for (var left = 0; left < memorized.Length - 1; left++)
-        {
-            for (var right = left; right < memorized.Length; right++)
-            {
-                if ((memorized[left]?.Spell.ChampionsNumber ?? 0) >
-                    (memorized[right]?.Spell.ChampionsNumber ?? 0))
-                {
-                    (memorized[left], memorized[right]) = (memorized[right], memorized[left]);
-                }
-            }
-        }
-    }
+    public void SortMemorized() =>
+        CampSpellRules.SortMemorized(memorized, slot => slot?.Spell.ChampionsNumber ?? 0);
 }
