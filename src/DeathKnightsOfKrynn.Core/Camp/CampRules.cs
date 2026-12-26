@@ -1,4 +1,5 @@
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using Krynn.Core.Characters;
 using Krynn.Core.Deities;
 using Krynn.Core.Moons;
@@ -83,21 +84,14 @@ public static class CampRules
     /// <returns>The time in minutes; the character's spellPrep is set in place.</returns>
     public static ushort SpellPrepTime(DeathKnightsCharacter character)
     {
-        byte maxMem = 0, maxScroll = 0, countMem = 0, countScroll = 0;
-        if (character.Spells is { } block)
+        var time = new SpellPreparationTime();
+        if (character.Spells is { } block && character.Enabled)
         {
             foreach (var spell in block.Memorized)
             {
-                if (spell.Pending && character.Enabled)
+                if (spell.Pending)
                 {
-                    var level = (byte)LevelOf(spell.Spell);
-                    if (level == 0)
-                    {
-                        level = 1;
-                    }
-
-                    maxMem = Math.Max(maxMem, level);
-                    countMem = unchecked((byte)(countMem + level));
+                    time.AddMemorized(LevelOf(spell.Spell));
                 }
             }
         }
@@ -113,26 +107,13 @@ public static class CampRules
             {
                 if (scroll.Pending)
                 {
-                    var level = (byte)LevelOf(scroll.Spell);
-                    maxScroll = Math.Max(maxScroll, level);
-                    countScroll = unchecked((byte)(countScroll + level));
+                    time.AddScribed(LevelOf(scroll.Spell));
                 }
             }
         }
 
-        byte baseHours = 0;
-        if (countMem > 0 || countScroll > 0)
-        {
-            baseHours = 4;
-        }
-
-        if (maxMem > 2 || maxScroll > 2)
-        {
-            baseHours = 6;
-        }
-
-        character.SpellPreparation = baseHours;
-        return unchecked((ushort)(baseHours * 60 + countMem * 15 + countScroll * 15));
+        character.SpellPreparation = time.BaseHours;
+        return unchecked((ushort)time.Minutes);
     }
 
     /// <summary>camp.pas:ResetMemorize (168-): drops the pending spells and the preparation time.</summary>

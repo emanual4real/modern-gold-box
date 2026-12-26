@@ -136,7 +136,7 @@ without reference comparison or user acceptance.
 | `camp` | `CampMainMenu` | Partial | CampMenu, CampRules.CountSave, DkkGame.ApplyCamp | CampMenuTests | `origin source/death-knights-of-krynn/src/camp.pas:12` | Menu, Save with the quit question and Exit work. View, Magic, Rest, Alter, Fix and member selection are Unimplemented; rule-book check skipped (D1 decision). |
 | `camp` | `NoncombatCastMenu` | Partial | CampMenu.CastFlow | CampMenuTests; SpellCasterTests | `origin source/death-knights-of-krynn/src/camp.pas:17` | Works through CampMenu and CampCastFlow, including casting from an item (castingFromItem); the spell animations are not shown; not seen in a window. |
 | `camp` | `Smaller` | Implemented | CampRules.Smaller | CampRulesTests | `origin source/death-knights-of-krynn/src/camp.pas:42` | Tests derived from the Pascal. ok |
-| `camp` | `CampSpellPrepTime` | Implemented | CampRules.SpellPrepTime | CampRulesTests | `origin source/death-knights-of-krynn/src/camp.pas:54` | Tests derived from the Pascal. ok |
+| `camp` | `CampSpellPrepTime` | Implemented | SpellPreparationTime; CampRules.SpellPrepTime | CampRulesTests | `origin source/death-knights-of-krynn/src/camp.pas:54` | Tests derived from the Pascal. ok |
 | `camp` | `RuleBookCheck` | Implemented | RuleBookSession;CampMenu.StartRuleBook | RuleBookSessionTests;CampMenuTests | `origin source/death-knights-of-krynn/src/camp.pas:98` |  |
 | `camp` | `DecodeAnswer` | Implemented | RuleBookSession.Decode | RuleBookSessionTests | `origin source/death-knights-of-krynn/src/camp.pas:101` |  |
 | `camp` | `ResetMemorize` | Implemented | CampRules.ResetMemorize | CampRulesTests | `origin source/death-knights-of-krynn/src/camp.pas:168` | Tests derived from the Pascal. ok |
