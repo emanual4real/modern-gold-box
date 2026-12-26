@@ -122,8 +122,8 @@ public static class PostCombatResolver
         ArgumentNullException.ThrowIfNull(resolution);
         var remaining = RemainingCombatants(party, combatants).ToArray();
         var removedCreatures = remaining.Where(IsRemovedCreature).ToArray();
-        var defeated = CountDefeatedCreatures(remaining);
-        var bankFlagRaised = removedCreatures.FirstOrDefault() is { Character.InPlay: false };
+        var (defeated, bankFlagRaised, anyRunning) = AfterCombatRules.CountRemoved(
+            removedCreatures.Select(combatant => (combatant.Character.Status, combatant.Character.InPlay)));
         var result = resolution.PartyDestroyed
             ? (ushort)0x80
             : resolution.PartyFled
@@ -131,13 +131,12 @@ public static class PostCombatResolver
                 : (duel || reviveZone && removedCreatures.Length != 0) &&
                   resolution.Outcome != CombatOutcome.PlayerVictory
                     ? (ushort)0x80
-                    : removedCreatures.Any(combatant =>
-                        combatant.Character.Status == CreatureStatus.Running)
+                    : anyRunning
                         ? (ushort)1
                         : (ushort)0;
         party.RemoveWhere(member => member.Runtime.Hostile == 1);
         party.TrySelectIndex(0);
-        return (result, defeated, bankFlagRaised);
+        return (result, checked((ushort)defeated), bankFlagRaised);
     }
 
     public static bool ShouldRaiseBankFlag(

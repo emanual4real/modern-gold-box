@@ -1,3 +1,4 @@
+using Krynn.Core.Treasure;
 using ModernGoldBox.Presentation.Menus;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Input;
@@ -21,10 +22,6 @@ public sealed partial class CampMenu
     public const string ExperiencePoints = "experience points.";
     public const string TreasureLeft1 = "there is still treasure left. ";
     public const string TreasureLeft2 = "do you want to go back and claim your treasure?";
-
-    // gdconsts.pas:C_Spell.DETECT_MAGIC_CLERIC, _MAGE, _DRUID and _GIFT: the spell ids named Detect Magic.
-    public static readonly byte[] DetectMagicSpellIds = [5, 11, 77, 103];
-    private static byte[] DetectMagicSpells => DetectMagicSpellIds;
 
     /// <summary>postcbt.pas:PostCombat (545-560): the summary, then the treasure menu when anything was found.</summary>
     public void BeginLoot(IndexedCanvas canvas, PostCombatEvent settled)
@@ -88,25 +85,18 @@ public sealed partial class CampMenu
     }
 
     private byte? DetectSpell() =>
-        state.Current is { Enabled: true, Spells: { } block } && block.Memorized.FirstOrDefault(spell => DetectMagicSpells.Contains(spell.Spell)) is { Spell: > 0 } found
-            ? found.Spell
+        state.Current is { Spells: { } block } current
+            ? LootMenuRules.DetectSpell(block.Memorized.Select(spell => (spell.Spell, spell.Pending)), current.Enabled)
             : null;
 
-    // postcbt.pas:421-446: Take with treasure, Share with money, Detect with a Detect Magic memorized and items to look at.
     private void ReopenLoot(IndexedCanvas canvas, bool coins, bool items, HorizontalMenu table, ref byte count)
     {
-        for (byte i = 0; i <= 5; i++)
+        var canDetect = DetectSpell() is not null;
+        foreach (var choice in Enum.GetValues<LootChoice>())
         {
-            var offered = i switch
+            if (LootMenuRules.Offers(choice, coins, items, canDetect))
             {
-                1 => coins || items,
-                3 => coins,
-                4 => items && DetectSpell() is not null,
-                _ => true,
-            };
-            if (offered)
-            {
-                table.AppendChoice(i, ref count);
+                table.AppendChoice((byte)choice, ref count);
             }
         }
         table.SelectedChoice = townChoice;

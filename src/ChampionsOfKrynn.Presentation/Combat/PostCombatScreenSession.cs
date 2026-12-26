@@ -1,3 +1,4 @@
+using Krynn.Core.Treasure;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
@@ -342,27 +343,11 @@ public sealed class PostCombatScreenSession
         }
     }
 
-    /// <summary>
-    /// postcbt.pas:LootMenu, lines 467-486: Take while treasure is left,
-    /// Share while money is left, Detect for a current character in play
-    /// with a detect spell memorized while items are left.
-    /// </summary>
-    public IReadOnlyList<string> MenuOptions
-    {
-        get
-        {
-            var tail = LootSession.CanDetectMagic
-                ? new[] { "Detect", "Exit" }
-                : new[] { "Exit" };
-            if (HasMoney)
-            {
-                return ["View", "Take", "Pool", "Share", .. tail];
-            }
-            return HasItems
-                ? ["View", "Take", "Pool", .. tail]
-                : ["View", "Pool", "Exit"];
-        }
-    }
+    /// <summary>postcbt.pas:LootMenu, lines 467-486: <see cref="LootMenuRules"/>.</summary>
+    public IReadOnlyList<string> MenuOptions =>
+        [.. Enum.GetValues<LootChoice>()
+            .Where(choice => LootMenuRules.Offers(choice, HasMoney, HasItems, LootSession.CanDetectMagic))
+            .Select(choice => choice.ToString())];
 
     public IReadOnlyList<string> TakeKindOptions { get; } =
         ["Money", "Items", "Exit"];

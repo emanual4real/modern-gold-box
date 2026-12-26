@@ -210,6 +210,17 @@ public sealed class ChampionsSpellRoutineTests
         Assert.NotEqual(0, target.Character.Runtime.QuickFight);
     }
 
+    // magic.pas:SpellRayOfEnfeeblement (1435-1438): the spell's effect on a target that fails its save.
+    [Fact]
+    public void SpellRayOfEnfeeblement()
+    {
+        var (fight, caster, _, target) = Setup(new Ones());
+
+        Cast(fight, caster, SpellKind.RayOfEnfeeblement, target, () => { });
+
+        Assert.True(Has(target, EffectKind.Enfeeble));
+    }
+
     // magic.pas:SpellFumble (2204-2221): a failed save makes it clumsy, a made one slow.
     [Theory]
     [InlineData(false, 27)]

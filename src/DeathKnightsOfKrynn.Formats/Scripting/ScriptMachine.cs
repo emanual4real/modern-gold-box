@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using ModernGoldBox.Core.Scripting;
 using Krynn.Core.Scripting;
 using ModernGoldBox.Core.Characters;
@@ -892,23 +893,16 @@ public sealed class ScriptMachine
     // monster still running makes the result 1 ("one got away").
     private void CleanUpMonsters()
     {
-        Memory[MonstersDefeatedAddress] = 0;
-        var first = true;
-        foreach (var monster in monsters)
+        var (defeated, firstDown, anyRunning) =
+            AfterCombatRules.CountRemoved(monsters.Select(monster => (monster.Status, monster.Enabled)));
+        Memory[MonstersDefeatedAddress] = unchecked((byte)defeated);
+        if (firstDown)
         {
-            if (!monster.Enabled)
-            {
-                Memory[MonstersDefeatedAddress]++;
-                if (first)
-                {
-                    Memory[FirstMonsterDownAddress] = 1;
-                }
-            }
-            if (monster.Status == CreatureStatus.Running && Memory[CombatResultAddress] == 0)
-            {
-                Memory[CombatResultAddress] = 1;
-            }
-            first = false;
+            Memory[FirstMonsterDownAddress] = 1;
+        }
+        if (anyRunning && Memory[CombatResultAddress] == 0)
+        {
+            Memory[CombatResultAddress] = 1;
         }
         monsters.Clear();
         combatIcons.Clear();

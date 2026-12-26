@@ -108,6 +108,28 @@ public sealed class ChampionsEffectRoutineTests
         Assert.Equal(35, fight.State.HostileHpPercent);
     }
 
+    // effhndlr.pas:1963-1969 EffHolyWater: when the attacker has a vial of holy water readied, the damage is 1d6+1.
+    [Theory]
+    [InlineData(true, 2)]
+    [InlineData(false, 9)]
+    public void EffHolyWater(bool vial, int damage)
+    {
+        var (fight, _, party, monster) = Setup(new Ones());
+        if (vial)
+        {
+            var item = new Item(new(1), "Holy Water", KnownItemTypes.HolyWaterVial, new StandardItemData(0, 0, 0)) { Equipped = true };
+            party.Character.AddItem(item);
+            party.Character.Runtime.SetEquipped(0, item);
+        }
+
+        fight.Effects.State.CurrentCreature = party;
+        fight.Effects.State.CurrentDamage = 9;
+
+        fight.Effects.CallHandler((byte)EffectKind.HolyWaterVulnerability, monster, null, false);
+
+        Assert.Equal(damage, fight.Effects.State.CurrentDamage);
+    }
+
     private static (ChampionsFight Fight, ChampionsManualActions Actions, CombatantState Party, CombatantState Monster) Setup(
         IRandom dice)
     {

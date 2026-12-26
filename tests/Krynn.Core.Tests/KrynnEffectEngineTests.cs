@@ -190,6 +190,88 @@ public sealed class KrynnEffectEngineTests
         Assert.Equal(-1, engine.CurrentAttackRoll);
     }
 
+    // CoK 994-1002, DKK 924-933: in combat, 1 on the attack roll against a target of the kind flag $80.
+    [Theory]
+    [InlineData(0x80, true, 1)]
+    [InlineData(0x7F, true, 0)]
+    [InlineData(0x80, false, 0)]
+    public void ADwarfHitsItsKindOfFoeBetter(int flags, bool inCombat, int bonus)
+    {
+        var creature = new Subject { Target = new Subject { TypeFlags = (byte)flags } };
+        var engine = Make(new Game(), inCombat);
+
+        Run(engine, EffectKind.DwarfThac0, creature);
+
+        Assert.Equal(bonus, engine.CurrentAttackRoll);
+    }
+
+    // CoK 1016-1019, DKK 947-950: the damage loses a quarter, rounded down.
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(3, 3)]
+    [InlineData(11, 9)]
+    [InlineData(255, 192)]
+    public void EnfeeblementTakesAQuarterOffTheDamage(int damage, int left)
+    {
+        var engine = Make(new Game());
+        engine.State.CurrentDamage = (byte)damage;
+
+        Run(engine, EffectKind.Enfeeble, new Subject());
+
+        Assert.Equal(left, engine.State.CurrentDamage);
+    }
+
+    // CoK 1941-1944: element bit $02 is cold.
+    [Theory]
+    [InlineData(0x02, 0)]
+    [InlineData(0x0A, 0)]
+    [InlineData(0x01, 12)]
+    public void ImmunityToColdStopsOnlyColdDamage(int element, int left)
+    {
+        var engine = Make(new Game());
+        engine.State.ElementMask = (byte)element;
+        engine.State.CurrentDamage = 12;
+
+        Run(engine, EffectKind.ImmuneCold, new Subject());
+
+        Assert.Equal(left, engine.State.CurrentDamage);
+    }
+
+    // CoK 1982-1987 and 2076-2082, DKK 1677-1684 and 1798-1805: ranger levels (6 here) against flag $08, 3 against flag $20.
+    [Theory]
+    [InlineData(EffectKind.RangerBonusDamage, 0x08, true, 16)]
+    [InlineData(EffectKind.RangerBonusDamage, 0x20, true, 10)]
+    [InlineData(EffectKind.RangerBonusDamage, 0x08, false, 10)]
+    [InlineData(EffectKind.BonusDamageVsType, 0x20, true, 13)]
+    [InlineData(EffectKind.BonusDamageVsType, 0x08, true, 10)]
+    [InlineData(EffectKind.BonusDamageVsType, 0x20, false, 10)]
+    public void DamageBonusesNeedTheirKindOfTargetInAFight(EffectKind effect, int flags, bool inCombat, int damage)
+    {
+        var creature = new Subject { Target = new Subject { TypeFlags = (byte)flags } };
+        var engine = Make(new Game(), inCombat);
+        engine.State.CurrentDamage = 10;
+
+        Run(engine, effect, creature);
+
+        Assert.Equal(damage, engine.State.CurrentDamage);
+    }
+
+    // CoK 2067-2074 EffDragonlance: against target flag $01 the damage is the wielder's hit points.
+    [Theory]
+    [InlineData(0x01, true, 17)]
+    [InlineData(0x02, true, 10)]
+    [InlineData(0x01, false, 10)]
+    public void ADragonlanceDoesItsWieldersHitPoints(int flags, bool inCombat, int damage)
+    {
+        var creature = new Subject { HitPoints = 17, Target = new Subject { ImmunityFlags = (byte)flags } };
+        var engine = Make(new Game(), inCombat);
+        engine.State.CurrentDamage = 10;
+
+        Run(engine, EffectKind.DamageEqualsHitPoints, creature);
+
+        Assert.Equal(damage, engine.State.CurrentDamage);
+    }
+
     // CoK 835-856, DKK 782-803.
     [Fact]
     public void CharmTurnsAMonsterAndGivesItBack()

@@ -1,3 +1,4 @@
+using Krynn.Core.Treasure;
 using Krynn.Core.Spells;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
@@ -14,13 +15,6 @@ public sealed class PostCombatLootSession
 {
     private static readonly CoinType[] CoinTypes =
         Enum.GetValues<CoinType>();
-    private static readonly SpellId[] DetectSpells =
-    [
-        new(SpellKind.DetectMagicCleric),
-        new(SpellKind.DetectMagicMage),
-        new(SpellKind.DetectMagicDruid),
-        new(KrynnSpells.DetectMagicGift),
-    ];
 
     private readonly Party party;
     private readonly PartyMoneyService money = new();
@@ -254,19 +248,16 @@ public sealed class PostCombatLootSession
 
     private SpellId? FindDetectSpell()
     {
-        if (party.Current is not { InPlay: true } current)
+        if (party.Current is not { } current)
         {
             return null;
         }
-        foreach (var memorized in current.Spells.Memorized)
-        {
-            if (memorized is { Pending: false } &&
-                DetectSpells.Contains(memorized.Spell))
-            {
-                return memorized.Spell;
-            }
-        }
-        return null;
+
+        var memorized = current.Spells.Memorized.OfType<MemorizedSpell>().ToArray();
+        var found = LootMenuRules.DetectSpell(
+            memorized.Select(slot => ((byte)slot.Spell.ChampionsNumber, slot.Pending)),
+            current.InPlay);
+        return found is { } number ? memorized.First(slot => slot.Spell.ChampionsNumber == number).Spell : null;
     }
 
     private static int MoveSelection(

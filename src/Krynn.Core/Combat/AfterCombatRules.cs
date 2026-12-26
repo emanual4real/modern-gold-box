@@ -80,6 +80,20 @@ public static class AfterCombatRules
     }
 
     /// <summary>
+    /// postcbt.pas:PostCombatCreatureCleanup (CoK 523-556, DKK 486-518), over the creatures that leave the party's list: those not
+    /// in play count as defeated, the first one's state sets the first-monster-down flag, and a runner makes "one got away".
+    /// </summary>
+    public static (int Defeated, bool FirstDown, bool AnyRunning) CountRemoved(IEnumerable<(CreatureStatus Status, bool InPlay)> removed)
+    {
+        ArgumentNullException.ThrowIfNull(removed);
+        var creatures = removed.ToList();
+        return (
+            creatures.Count(creature => !creature.InPlay),
+            creatures.Count > 0 && !creatures[0].InPlay,
+            creatures.Any(creature => creature.Status == CreatureStatus.Running));
+    }
+
+    /// <summary>
     /// The experience of the pooled steel, gems and jewelry and of the magical items: 2, 250 and 2,200 a coin and 400 a plus.
     /// </summary>
     public static long TreasureExperience(long steel, long gems, long jewelry, IEnumerable<int> itemPluses)

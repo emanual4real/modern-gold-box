@@ -58,9 +58,9 @@ Fixed 2026-12-26. The screen changes are not yet checked by eye.
 | Items and character view | `viewchar` 16, parts of `charhlp` 13 | Sheet contents (item effects, sell, identify, ready checks, stacking, view menu, targeting and Lay on Hands rules are shared) |
 | Creation and modification | `chargen` 11 | Creation and modification rules, the training screens (the class and hit point tables, training, level hit points and Knight promotion rules are shared) |
 | Temple | `temple` 10 | The menus, fees and Raise Dead, which differ (cure rules are shared) |
-| Loot after combat | `postcbt` 9 | Loot collection and the take and share menus (the verdict, restoring survivors and experience are shared) |
+| Loot after combat | `postcbt` 9 | Loot collection and the take and share screens (the verdict, restoring survivors, experience, the treasure menu's choices and the monster count are shared) |
 | Frames | `border` 8 | Every screen border; the frames differ between the games |
-| Save, load, roster | `saveload` 6 | Character files and file names (who may join the party is shared) |
+| Save, load, roster | `saveload` 6 | Character files, save games and file names. Each game has its own formats, so little here can be shared (who may join the party is) |
 | Exploration and 3D view | `explore` 5, `view3d` 3 | Movement, wall and backdrop drawing (the slice tables and sky colors are shared) |
 | Shop | `shop` 2 | The menus and screens (prices and payment are shared) |
 | Names and tables | not counted | Spell table and effect names (item name words and spell names are shared) |
@@ -96,6 +96,9 @@ The developer console executors also share 33 text strings.
 - Sale price and identification (`ModernGoldBox.Core.Items.ItemServiceRules`).
 - Ready-item checks (`Krynn.Core.Items.ReadyItemRules`).
 - Item stacking (`ModernGoldBox.Core.Items.ItemStackRules`): halve, join, the carry limit and the removal check.
+- The treasure menu after a fight (`Krynn.Core.Treasure.LootMenuRules`): its choices and the Detect Magic spell. Sharing it
+  fixed DKK, which offered Detect for a spell still waiting on a rest.
+- The monsters left after a fight (`Krynn.Core.Combat.AfterCombatRules.CountRemoved`).
 - Temple cure rules (`Krynn.Core.Temple.TempleCureRules`): poison, petrification, who can be raised, healing amounts
   (T-1 to T-10, user 2026-12-26).
 - Lay on Hands and the other Paladin rules (`PaladinRules`), item name words (`KrynnItemWords`), spell names
@@ -108,10 +111,9 @@ The developer console executors also share 33 text strings.
 ## Suggested order
 
 1. The computer's weapon and armor choice. It is small.
-2. Loot, save and roster (item actions, camp, rest, training, class recalculation and temple rules are done).
-3. The script VM. It is the largest, no longer waits for the combat switch, and some opcodes mean different
+2. The script VM. It is the largest, no longer waits for the combat switch, and some opcodes mean different
    things in the two games.
-4. Frames and the 3D view, where the games differ most in what is drawn.
+3. Frames and the 3D view, where the games differ most in what is drawn.
 
 Merging two copies may show that they behave differently. Each such difference needs a decision before
 either game changes.
