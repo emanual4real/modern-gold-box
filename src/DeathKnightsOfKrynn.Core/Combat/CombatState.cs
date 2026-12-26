@@ -21,7 +21,7 @@ public sealed record Combatant(
 }
 
 /// <summary>The state of a fight as <see cref="CombatStart"/> leaves it (combatst.pas:CombatStart, GDVars).</summary>
-public sealed class CombatState
+public sealed class CombatState : ICombatRoundState
 {
     /// <summary>combat.pas: the round limit is 15 in both games (combatst.pas:834).</summary>
     public const int DefaultRoundLimit = 15;

@@ -25,6 +25,8 @@ public sealed class CombatTerrainProbeTests
 
     private sealed class Character : ICombatCharacter
     {
+        public ModernGoldBox.Core.Characters.CreatureStatus Status { get; set; }
+
         public string Name => "C";
         public bool InPlay => true;
         public int CurrentHitPoints => 1;

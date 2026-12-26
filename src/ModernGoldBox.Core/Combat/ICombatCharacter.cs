@@ -11,6 +11,8 @@ public interface ICombatCharacter
     /// <summary>It can act: CoK <c>inPlay</c>, DKK <c>enabled</c>.</summary>
     bool InPlay { get; }
 
+    ModernGoldBox.Core.Characters.CreatureStatus Status { get; set; }
+
     int CurrentHitPoints { get; }
 
     int MaximumHitPoints { get; }

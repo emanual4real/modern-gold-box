@@ -19,6 +19,8 @@ public sealed class TurnUndeadRulesTests
 
     private sealed class Body : ICombatCharacter
     {
+        public ModernGoldBox.Core.Characters.CreatureStatus Status { get; set; }
+
         public string Name => "Undead";
         public bool InPlay => true;
         public int CurrentHitPoints => 1;

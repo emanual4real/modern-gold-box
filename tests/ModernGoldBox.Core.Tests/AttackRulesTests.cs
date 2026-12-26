@@ -9,6 +9,8 @@ public sealed class AttackRulesTests
 {
     private sealed class Body : ICombatCharacter
     {
+        public ModernGoldBox.Core.Characters.CreatureStatus Status { get; set; }
+
         public string Name => "Body";
         public bool InPlay { get; set; } = true;
         public int CurrentHitPoints { get; set; } = 20;

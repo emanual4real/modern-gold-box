@@ -402,3 +402,34 @@ Done 2026-12-26:
 - DKK now recalculates every member after a fight or a settle step (`postcbt.pas:540-546`), as CoK already did.
 - The vault (DKK) and the overlay and sound-driver calls (CoK) stay per game. Running CoK's fights through the shared loop is C9a.
 - Not checked by eye.
+
+## C9a progress
+
+Done 2026-12-26 (step 1 of the move, no behavior change): the fight loop is `ModernGoldBox.Core.Combat.CombatLoop<TCreature>` with `ICombatLoopServices<TCreature>`; DKK uses it for `RoundCreature`. `ICombatCharacter` gained `Status`, and `CombatState` implements `ICombatRoundState`. Charm and the aging flag are asked of the game's services.
+
+### What stands between CoK and the shared loop
+
+CoK's combat cannot switch to the loop until the parts below are shared. Sizes are DKK's code today.
+
+| Part | Where it is | To do |
+|---|---|---|
+| Movement, map, targets, attacks, AI, round rules (about 2,500 lines) | `DeathKnightsOfKrynn.Core.Combat` | Make generic over the creature and move down |
+| Spell casting (about 2,800 lines) | `DeathKnightsOfKrynn.Core.Combat` | Move to `Krynn.Core` |
+| Services and manual actions (about 1,800 lines) | `DeathKnightsOfKrynn.Formats.Scripting` | Move out of the script project |
+| Screens (about 2,000 lines) | `DeathKnightsOfKrynn.Presentation` | Move to `ModernGoldBox.Presentation` (C10) |
+
+### CoK behavior the shared code must keep
+
+These work in CoK today and are missing or different in DKK, so moving CoK across would lose them unless the shared code gains them first. Each is added to the shared code, which also gives it to DKK.
+
+- Messages appear as each thing happens. DKK shows them after the turn (PORT DEFECT).
+- A computer turn is shown pass by pass, and keys pressed during it are read (space, Alt-M, `2`). DKK works the turn out in one piece.
+- Using an item from the character sheet in a fight, and the Ready, Drop, Halve and Join choices.
+- Combat start: stats recalculated, and item and spell effects that begin with a fight. DKK does neither.
+- The "is dying" suffix, the falling animation on every death, the view following a long shot, and the four-cell cursor on a large creature.
+- After each turn, explosions are processed (`combat.pas`, CoK); DKK has no such step.
+
+### Decisions (user, 2026-12-26)
+
+- CoK ends a fight as DKK does: as soon as a side is gone, not only at the end of the round. It takes effect when CoK moves onto the shared loop.
+- Order: DKK's parts are shared first, then CoK's rules and screens switch together. CoK's old screens are never adapted to the loop, so C9a and C10 finish together.

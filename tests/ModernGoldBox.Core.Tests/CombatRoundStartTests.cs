@@ -8,6 +8,8 @@ public sealed class CombatRoundStartTests
 {
     private sealed class TestCharacter : ICombatCharacter
     {
+        public ModernGoldBox.Core.Characters.CreatureStatus Status { get; set; }
+
         public string Name => "Test";
         public bool InPlay { get; init; } = true;
         public int CurrentHitPoints => 10;

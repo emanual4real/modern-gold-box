@@ -15,6 +15,8 @@ public sealed class EffectSavingThrowsTests
 
     private sealed class Body : ICombatCharacter, ISavingThrower
     {
+        public ModernGoldBox.Core.Characters.CreatureStatus Status { get; set; }
+
         public string Name => "Body";
         public bool InPlay => true;
         public int CurrentHitPoints => 1;

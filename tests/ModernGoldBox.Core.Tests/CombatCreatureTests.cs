@@ -6,6 +6,8 @@ public sealed class CombatCreatureTests
 {
     private sealed class TestCharacter : ICombatCharacter
     {
+        public ModernGoldBox.Core.Characters.CreatureStatus Status { get; set; }
+
         public string Name { get; init; } = "Test";
         public bool InPlay { get; set; } = true;
         public int CurrentHitPoints { get; set; } = 10;

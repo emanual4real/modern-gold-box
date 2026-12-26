@@ -14,6 +14,8 @@ public sealed class KrynnEffectEngineTests
 {
     private sealed class Body : ICombatCharacter
     {
+        public ModernGoldBox.Core.Characters.CreatureStatus Status { get; set; }
+
         public string Name => "Body";
         public bool InPlay => true;
         public int CurrentHitPoints => 0;
