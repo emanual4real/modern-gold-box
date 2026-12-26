@@ -1,65 +1,31 @@
 using ChampionsOfKrynn.Core.Items;
+using ModernGoldBox.Core.Items;
 
 namespace ChampionsOfKrynn.Core.Items.Shop;
 
+// DECIDED (user, 2026-12-26; SH-1 and SH-2): a stack costs its value times its quantity over 20, as it sells
+// (viewchar.pas:836-846), and nothing costs less than 1. The source charges an item's value once, whatever its quantity, and a
+// price may be 0 (shop.pas:154-163); it also wraps a multiplied price at 16 bits, which is not done here.
 public static class ShopPricingRules
 {
-    public static ushort ListingPrice(Item item, byte priceLevel)
+    /// <summary>A stackable item's value is the price of this many.</summary>
+    private const byte UnitsPerValue = 20;
+
+    public static int ListingPrice(Item item, byte priceLevel)
     {
         ArgumentNullException.ThrowIfNull(item);
-        var value = item.EnsureShopValue();
-        return priceLevel switch
-        {
-            1 => (ushort)(value / 16),
-            2 => (ushort)(value / 8),
-            4 => (ushort)(value / 4),
-            8 => (ushort)(value / 2),
-            32 => Multiply(value, 2),
-            64 => Multiply(value, 4),
-            128 => Multiply(value, 8),
-            _ => value,
-        };
+        return ShopPriceLevels.Price(item.EnsureShopValue(), item.Quantity, priceLevel, UnitsPerValue);
     }
 
+    /// <summary>False, with no price, for a price level outside the table: this game sells nothing at it.</summary>
     public static bool TryPurchasePrice(
         Item item,
         byte priceLevel,
-        out ushort price)
+        out int price)
     {
         ArgumentNullException.ThrowIfNull(item);
-        var value = item.EnsureShopValue();
-        switch (priceLevel)
-        {
-            case 1:
-                price = (ushort)(value / 16);
-                return true;
-            case 2:
-                price = (ushort)(value / 8);
-                return true;
-            case 4:
-                price = (ushort)(value / 4);
-                return true;
-            case 8:
-                price = (ushort)(value / 2);
-                return true;
-            case 16:
-                price = value;
-                return true;
-            case 32:
-                price = Multiply(value, 2);
-                return true;
-            case 64:
-                price = Multiply(value, 4);
-                return true;
-            case 128:
-                price = Multiply(value, 8);
-                return true;
-            default:
-                price = 0;
-                return false;
-        }
+        var known = ShopPriceLevels.TryScale(item.EnsureShopValue(), priceLevel, out _);
+        price = known ? ListingPrice(item, priceLevel) : 0;
+        return known;
     }
-
-    private static ushort Multiply(ushort value, int multiplier) =>
-        unchecked((ushort)(value * multiplier));
 }

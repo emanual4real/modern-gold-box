@@ -104,9 +104,9 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 
 | ID | Difference | CoK | DKK | Decision |
 | --- | --- | --- | --- | --- |
-| SH-1 | Price of a stack | Value once | Value times quantity | |
-| SH-2 | Smallest price | 0 | 1 | |
-| SH-3 | Paying from buyer and pool together | No | Yes | |
+| SH-1 | Price of a stack | Value once | Value times quantity | Both: by quantity. DKK value × quantity; CoK value × quantity ÷ 20, as its items sell (user, 2026-12-26) |
+| SH-2 | Smallest price | 0 | 1 | DKK for both (user, 2026-12-26) |
+| SH-3 | Paying from buyer and pool together | No | Yes | DKK for both (user, 2026-12-26) |
 | SH-4 | Coins used to pay | All coin types, change in steel | Steel only | |
 | SH-5 | Funds shown while buying | No | Yes | |
 | SH-6 | Bought stacks join matching ones | No | Yes | |
@@ -124,7 +124,7 @@ Fill in **Decision** with Keep or Fix. Line numbers are in `shop.pas` unless ano
 | --- | --- | --- | --- |
 | SH-D1 | A price level other than the eight leaves the price unset when buying, although the list shows the value (CoK `154-163`, DKK `128-137`) | Both | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
 | SH-D2 | The buyer's funds are cut to 16 bits, and so is the pool left after a purchase, so steel above 65,535 is lost (`137`, `164`, `181`, `money.pas:187`) | CoK | Keep (user, 2026-12-23); revisit with M-D1 |
-| SH-D3 | Price times quantity wraps at 16 bits (`66`, `138`) | DKK | Fix (user, 2026-12-23): the price is worked out in 32 bits |
+| SH-D3 | Price times quantity wraps at 16 bits (`66`, `138`) | DKK | Fix (user, 2026-12-23): the price is worked out in 32 bits. Applies to CoK too since it uses DKK's price (2026-12-26) |
 | SH-D4 | A stack bought by a character with no items is joined through a pointer that was never set (`93-100`) | DKK | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
 | SH-D5 | A full item pool is not checked for (`95`, `98`) | DKK | Fix (user, 2026-12-23): a buyer with 16 items is refused (Overloaded) and keeps the money |
 | SH-D6 | The redraw tied to Appraise's result is on choice 3, which is Pool (`217-220`) | DKK | Fix (user, 2026-12-23): already so; Pool does not redraw |

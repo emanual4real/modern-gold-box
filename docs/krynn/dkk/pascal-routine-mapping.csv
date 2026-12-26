@@ -812,8 +812,8 @@ saveload,SaveSize,Implemented,SaveRules.SaveSize,SaveRulesTests,origin source/de
 shop,ShopMainMenu,Partial,"ShopRules.MenuChoices, LeaveNeedsQuestion",TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:13,"Tests derived from the Pascal. menu, Take, Pool, Share, Exit and View in CampTownMenu.cs; Buy in CampShopBuy.cs"
 shop,GiveItemCopyToCreature,Implemented,ShopRules.GiveItemCopy,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:20,"Tests derived from the Pascal. ok"
 shop,DisplayShopMoney,Partial,"ShopRules.GoldLabel, PoolLabel",TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:24,Tests derived from the Pascal. drawn in CampShopBuy.cs
-shop,ShopBuyItemSelection,Partial,ShopRules.Price,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:42,"Tests derived from the Pascal. list rows in CampShopBuy.cs"
-shop,ShopBuyMenu,Partial,ShopRules.Buy,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:108,"Tests derived from the Pascal. list and messages in CampShopBuy.cs"
+shop,ShopBuyItemSelection,Partial,ShopPriceLevels; ShopRules.Price,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:42,"Tests derived from the Pascal. list rows in CampShopBuy.cs"
+shop,ShopBuyMenu,Partial,ShopPriceLevels; ShopPaymentRules; ShopRules.Buy,TownRulesTests,origin source/death-knights-of-krynn/src/shop.pas:108,"Tests derived from the Pascal. list and messages in CampShopBuy.cs"
 sounddrv,SoundCommand,Partial,DkkSoundEffects.Send; DeathKnightsSoundDriver,DeathKnightsSoundDriverTests,origin source/death-knights-of-krynn/src/sounddrv.pas:12,"Commands 0, 1, 2-14 and 255; 15 (the forced-exit countdown) does nothing"
 sounddrv,StartSound,Partial,DkkGame.StartSound,,origin source/death-knights-of-krynn/src/sounddrv.pas:17,Sound off installs no driver; the timer is the player's
 sounddrv,InstallSoundTimer,Not applicable,,,origin source/death-knights-of-krynn/src/sounddrv.pas:26,INT 8 hook and PIT reprogramming: the shared SoundDriverPlayer is the timer

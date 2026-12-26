@@ -1,5 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 
+using ModernGoldBox.Core.Items;
+
 namespace ChampionsOfKrynn.Core.Items.Shop;
 
 public sealed class ShopPurchaseService
@@ -41,11 +43,13 @@ public sealed class ShopPurchaseService
 
         var characterValue = unchecked(
             (ushort)MoneyRules.CoinValueInSteel(buyer.Money));
+        // DECIDED (user, 2026-12-26; SH-3): a buyer who is short pays all they have and the pool pays the rest, as in Death
+        // Knights of Krynn. In the source the pool then pays the whole price (shop.pas:173-187).
         var payFromPool = characterValue < price;
         var poolValue = payFromPool
             ? MoneyRules.CoinValueInSteel(pool)
             : 0;
-        if (payFromPool && poolValue < price)
+        if (!ShopPaymentRules.TryPay(price, characterValue, poolValue, out var buyerLeft, out var poolLeft))
         {
             return new(
                 ShopPurchaseOutcome.InsufficientFunds,
@@ -65,17 +69,15 @@ public sealed class ShopPurchaseService
 
         if (payFromPool)
         {
-            pool = MoneyRules.CoinsInSteel(
-                pool,
-                unchecked((ushort)(poolValue - price)));
+            pool = MoneyRules.CoinsInSteel(pool, unchecked((ushort)poolLeft));
         }
-        else
+
+        // A buyer with less than a steel piece keeps their small coins.
+        if (buyerLeft != characterValue)
         {
             MoneyRules.SetCharacterMoney(
                 buyer,
-                MoneyRules.CoinsInSteel(
-                    buyer.Money,
-                    unchecked((ushort)(characterValue - price))));
+                MoneyRules.CoinsInSteel(buyer.Money, unchecked((ushort)buyerLeft)));
         }
 
         return new(ShopPurchaseOutcome.Bought, pool, price, copy);

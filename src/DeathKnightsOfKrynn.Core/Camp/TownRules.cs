@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
@@ -43,27 +44,8 @@ public static class ShopRules
     // the list (shop.pas:56-66) shows the item's plain value; the plain value is the price here.
     // DECIDED (user, 2026-12-23, Fix; SH-D3): shop.pas:66 and 138 multiply the price and the quantity in 16 bits, so a dear stack wraps to a low
     // price (and a value times 8 does too); the port works the price out in 32 bits and charges it whole.
-    public static int Price(ushort itemValue, byte quantity, byte priceLevel)
-    {
-        int value = itemValue == 0 ? 1 : itemValue;
-        var price = priceLevel switch
-        {
-            1 => value / 16,
-            2 => value / 8,
-            4 => value / 4,
-            8 => value / 2,
-            0x20 => value * 2,
-            0x40 => value * 4,
-            0x80 => value * 8,
-            _ => value,
-        };
-        if (quantity > 1)
-        {
-            price *= quantity;
-        }
-
-        return price == 0 ? 1 : price;
-    }
+    public static int Price(ushort itemValue, byte quantity, byte priceLevel) =>
+        ShopPriceLevels.Price(itemValue, quantity, priceLevel);
 
     /// <summary>
     /// shop.pas:GiveItemCopyToCreature (20-): a copy of the item goes at the end of the character's items, joins a stackable item into matching
@@ -101,30 +83,19 @@ public static class ShopRules
         var price = Price(item.Value, item.Quantity, priceLevel);
         var gold = character.Money.Steel;
         var pooled = pool.Coins[MoneyRules.Steel];
-        if (price <= gold)
+        if (!ShopPaymentRules.TryPay(price, gold, pooled, out var goldLeft, out var pooledLeft))
         {
-            if (GiveItemCopy(character, item, table, partyMoveModifier))
-            {
-                return BuyResult.Overloaded;
-            }
-
-            MoneyRules.SetCoins(character, MoneyRules.Steel, unchecked((ushort)(gold - price)));
-            return BuyResult.Bought;
+            return BuyResult.NotEnoughMoney;
         }
 
-        if (price <= gold + pooled)
+        if (GiveItemCopy(character, item, table, partyMoveModifier))
         {
-            if (GiveItemCopy(character, item, table, partyMoveModifier))
-            {
-                return BuyResult.Overloaded;
-            }
-
-            MoneyRules.SetCoins(character, MoneyRules.Steel, 0);
-            pool.Coins[MoneyRules.Steel] -= price - gold;
-            return BuyResult.BoughtWithPool;
+            return BuyResult.Overloaded;
         }
 
-        return BuyResult.NotEnoughMoney;
+        MoneyRules.SetCoins(character, MoneyRules.Steel, unchecked((ushort)goldLeft));
+        pool.Coins[MoneyRules.Steel] = (int)pooledLeft;
+        return price <= gold ? BuyResult.Bought : BuyResult.BoughtWithPool;
     }
 
     private static readonly byte[] StockStart = [1, 16, 23, 29, 31, 34, 37, 40];
