@@ -535,12 +535,14 @@ Poison: the target is poisoned unless it saves. The caster's own target is also 
 Spell 69. Cleric, level 4. Camp or combat.
 
 - cast range: 3
-- target: your side within 10 feet
+- target: one creature (it shares the protection with those beside it)
 - duration: 10 rounds per caster level
 - saving throw: none
 - casting time: 7 initiative steps
 
-Everyone within 10 feet of the caster is Protected from Evil (10' radius) for the duration.
+You pick one creature, and the protection is placed on it. It covers that creature and, in combat, everyone in a square touching it (diagonals too), friend or foe, and moves with it. Cast it on the caster to cover the allies around the caster, or on a front-line fighter to cover the line. Outside combat, one carrier covers the whole party.
+
+Only the creature you picked lists the effect and shows "**is protected**"; the others are covered while they stay beside it.
 
 ### Sticks to Snakes
 
@@ -749,12 +751,14 @@ Spells a deity grants. The caster needs the cleric rules above and must have the
 Spell 101. Divine gift, no level. Camp or combat.
 
 - cast range: touch (1 square)
-- target: your side within 10 feet
+- target: one creature (it shares the protection with those beside it)
 - duration: 2 rounds per caster level
 - saving throw: none
 - casting time: 3 initiative steps
 
-Everyone within 10 feet of the caster is Protected from Evil (10' radius) for the duration.
+You pick one creature, and the protection is placed on it. It covers that creature and, in combat, everyone in a square touching it (diagonals too), friend or foe, and moves with it. Cast it on the caster to cover the allies around the caster, or on a front-line fighter to cover the line. Outside combat, one carrier covers the whole party.
+
+Only the creature you picked lists the effect and shows "**is protected**"; the others are covered while they stay beside it.
 
 ### Silence 15' radius
 
@@ -1132,12 +1136,14 @@ Lightning Bolt: caster-level d6 electrical damage along the bolt, first on the a
 Spell 52. Mage, level 3. Camp or combat.
 
 - cast range: touch (1 square)
-- target: your side within 10 feet
+- target: one creature (it shares the protection with those beside it)
 - duration: 2 rounds per caster level
 - saving throw: none
 - casting time: 3 initiative steps
 
-Everyone within 10 feet of the caster is Protected from Evil (10' radius) for the duration.
+You pick one creature, and the protection is placed on it. It covers that creature and, in combat, everyone in a square touching it (diagonals too), friend or foe, and moves with it. Cast it on the caster to cover the allies around the caster, or on a front-line fighter to cover the line. Outside combat, one carrier covers the whole party.
+
+Only the creature you picked lists the effect and shows "**is protected**"; the others are covered while they stay beside it.
 
 ### Protection From Normal Missiles
 

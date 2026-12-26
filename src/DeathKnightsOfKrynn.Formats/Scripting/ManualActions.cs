@@ -1,3 +1,4 @@
+using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
@@ -212,7 +213,9 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
     protected override bool CanTargetAllowingAllies(RoundCreature creature, RoundCreature target) =>
         fight.CanTargetAllowingAllies(creature, target);
 
-    protected override int HalfSquares(RoundCreature creature, RoundCreature target) => fight.Distance(creature, target);
+    // cbtacts.pas:1415-1424 AimTargetMenu: WalkLine from the aimer's cell to the target's with terrain ignored (distMode 1); the doubled distance.
+    protected override int HalfSquares(RoundCreature creature, RoundCreature target) =>
+        GridLineWalker.Walk(new GridPoint(creature.X, creature.Y), new GridPoint(target.X, target.Y), 255, 0, _ => 0).DoubledDistance;
 
     protected override int CountTargets(RoundCreature creature, byte range) => fight.CountTargets(creature, range);
 

@@ -411,6 +411,22 @@ public sealed class ManualActionsTests
         Assert.Same(yeller, finder.TargetIndices[0]);
     }
 
+    // cbtacts.pas:1415-1437 AimTargetMenu: the distance is the walk's doubled distance div 2, and Target is offered only within range.
+    [Theory]
+    [InlineData(6, 5, 1, true)]
+    [InlineData(6, 6, 1, true)]
+    [InlineData(7, 5, 2, false)]
+    [InlineData(8, 5, 3, false)]
+    public void TheAimDistanceIsInSquares(int x, int y, int squares, bool attackable)
+    {
+        var aimer = Creature(0, 5);
+        var foe = Creature(1, x, y);
+        var actions = Actions(aimer, foe);
+
+        Assert.Equal(squares, actions.Distance(aimer, foe));
+        Assert.Equal(attackable, actions.CanAimAt(aimer, foe));
+    }
+
     // cbtacts.pas:1517-1620 ManualAimCursor: a creature in a clear line within range may be chosen, and the creature under the cursor is found.
     [Fact]
     public void TheCursorFindsACreatureWithinRange()
