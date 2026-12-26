@@ -109,8 +109,8 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | SH-3 | Paying from buyer and pool together | No | Yes | DKK for both (user, 2026-12-26) |
 | SH-4 | Coins used to pay | All coin types, change in steel | Steel only | |
 | SH-5 | Funds shown while buying | No | Yes | |
-| SH-6 | Bought stacks join matching ones | No | Yes | |
-| SH-7 | Buying past 16 items into a stack | No | Yes | |
+| SH-6 | Bought stacks join matching ones | No | Yes | DKK for both: VC-5 of [viewchar.md](viewchar.md), built 2026-12-26 |
+| SH-7 | Buying past 16 items into a stack | No | Yes | DKK for both: VC-5 of [viewchar.md](viewchar.md), built 2026-12-26 |
 | SH-8 | Escape at the shop menu | Ignored | Leaves | |
 | SH-9 | Stock command with fixed lists | No | Yes | |
 

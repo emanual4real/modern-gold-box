@@ -91,6 +91,24 @@ public sealed class ShopPurchaseServiceTests
     }
 
     [Fact]
+    public void ABoughtStackJoinsAMatchingOnePastTheItemLimit()
+    {
+        // VC-5 (user, 2026-12-24): as DKK's shop (shop.pas:81-90 there).
+        var character = CreateCharacter();
+        character.Money = MoneyRules.CoinsInSteel(1_000);
+        for (var index = 0; index < 16; index++)
+        {
+            character.AddItem(CreateStack(index, index == 0 ? 5 : 0));
+        }
+
+        var result = CreateService().Buy(character, CreateStack(30, 3), Money.Empty, priceLevel: 16);
+
+        Assert.Equal(ShopPurchaseOutcome.Bought, result.Outcome);
+        Assert.Equal(16, character.Inventory.Count);
+        Assert.Equal(8, result.PurchasedItem!.Quantity);
+    }
+
+    [Fact]
     public void UnsupportedPurchasePriceLevelDoesNotChargeOrAddItem()
     {
         var character = CreateCharacter();
@@ -131,6 +149,13 @@ public sealed class ShopPurchaseServiceTests
         Assert.Single(character.Inventory);
         Assert.Equal(1, character.Runtime.ItemCount);
     }
+
+    private static Item CreateStack(int id, int quantity) =>
+        new(new(id), "Arrows", new(1), new StandardItemData(0, 0, 0))
+        {
+            Quantity = (byte)quantity,
+            Value = 1,
+        };
 
     private static ShopPurchaseService CreateService()
     {

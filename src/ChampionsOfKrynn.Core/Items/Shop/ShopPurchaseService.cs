@@ -90,13 +90,21 @@ public sealed class ShopPurchaseService
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(item);
-        if (inventory.CannotCarry(owner, item))
+        if (inventory.CannotCarry(owner, item, mayStack: true))
         {
             copy = null;
             return false;
         }
 
+        // DECIDED (user, 2026-12-24; VC-5): CoK's shop.pas:100-126 leaves a bought stack separate; as DKK's (shop.pas:81-90
+        // there) it takes in the matching stacks.
+        var hadItems = owner.Inventory.Count > 0;
         copy = inventory.AddCopy(owner, item);
+        if (copy.Quantity > 0 && hadItems)
+        {
+            inventory.JoinStacks(owner, copy);
+        }
+
         equipment.Recalculate(owner);
         return true;
     }

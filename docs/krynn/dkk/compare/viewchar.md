@@ -71,3 +71,11 @@ it belongs to the shop slice, which compares `money.pas` and the shop screens, a
 | VC-10 | Trade with Whom? opens on the current character when there is no earlier target, as DKK. | DKK | DKK behavior (user, 2026-12-24). Not built yet. |
 | VC-13 | `DisplayChar` and the CoK dual-class levels (`classLevels2`, `CurrentDualClassLevel`). | Drop them from the sheet. | Dual class was never completed in CoK; the shared sheet does not show it (user, 2026-12-24). The other dual-class code in CoK's core is not touched by this decision. |
 | VC-14 | After "oops!" (a thief fails to read a scroll), both sources still end the turn and take the spell off the scroll when it is a combat spell (viewchar.pas:UseItem). Restore that in CoK and DKK? | Restore the source behavior. | Leave as the port is: nothing is spent (user, 2026-12-26). |
+
+### Stacking rules shared (2026-12-26)
+
+`ModernGoldBox.Core.Items.ItemStackRules` holds Halve, Join, the carry limit and CheckItemAvail for both games.
+
+- Join ignores weight in both games (user, 2026-12-21 for CoK, 2026-12-26 for DKK); the merged stack keeps the chosen
+  item's weight and value. The "will this join a carried stack?" test of CannotCarryItem follows it.
+- VC-5 is now built in CoK: a bought stack joins matching ones and may pass the 15-item limit.

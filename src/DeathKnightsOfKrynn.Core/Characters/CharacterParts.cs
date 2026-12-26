@@ -57,8 +57,12 @@ public sealed partial class SpellBlock : ICharacterPart<SpellBlock>
 
 public sealed partial class ScrollSpell : ICharacterPart<ScrollSpell> { public ScrollSpell Clone() => (ScrollSpell)MemberwiseClone(); }
 
-public sealed partial class Item : ICharacterPart<Item>, ModernGoldBox.Core.Combat.IEffectItem
+public sealed partial class Item : ICharacterPart<Item>, ModernGoldBox.Core.Combat.IEffectItem, ModernGoldBox.Core.Items.IStackableItem
 {
+    int ModernGoldBox.Core.Items.IStackableItem.NameKey => NameIds[0] | (NameIds[1] << 8) | (NameIds[2] << 16);
+
+    byte ModernGoldBox.Core.Items.IStackableItem.BaseType => Type;
+
     public Item Clone()
     {
         var copy = (Item)MemberwiseClone();
