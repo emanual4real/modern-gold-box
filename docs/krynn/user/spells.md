@@ -496,7 +496,7 @@ Spell 44. Cleric, level 3. Combat only.
 - saving throw: negates
 - casting time: 6 initiative steps
 
-Bestow Curse: the target is Accursed unless it saves.
+Bestow Curse: the caster must first hit the target with a touch attack. A target that is hit and fails its save is Accursed: -4 to its attack rolls and -4 to its saving throws. Remove Curse lifts it, and Dispel Magic can.
 
 ### Cure Serious Wounds
 
@@ -1277,13 +1277,13 @@ Remove Curse: lifts Bestow Curse from the target. If there is none, the target's
 
 Spell 100. Mage, level 4. Combat only.
 
-- cast range: touch (1 square)
+- cast range: 3 squares
 - target: one creature
-- duration: 10 rounds per caster level
+- duration: 3 rounds per caster level
 - saving throw: negates
 - casting time: 4 initiative steps
 
-Bestow Curse: the target is Accursed unless it saves.
+Bestow Curse: the target is Accursed unless it saves: -4 to its attack rolls and -4 to its saving throws. No touch attack is needed. Remove Curse lifts it, and Dispel Magic can. (In the original games this mage version did nothing; the port follows *The Dark Queen of Krynn* (changed 2026-12-26).)
 
 ### Iron Skin
 

@@ -697,10 +697,10 @@ public static class SourceCombatSpellCatalog
             strength: CombatSpellStrengthMode.CasterLevelPlusSide),
         // magic.pas:1735-1738 SpellBestowCurse.
         Resolved(44, 6, 1, "has been cursed!"),
-        // SOURCE DEFECT: spellTbl[100] (gdconsts.pas:903-905) has effect
-        // 0, so ResolveSpell (magic.pas:868) adds nothing and prints
-        // nothing: the second Bestow Curse is cast and spent to no effect.
-        Resolved(100, 4, 0, "has been cursed!"),
+        // DECIDED (user, 2026-12-26): spellTbl[100] (gdconsts.pas:903-905)
+        // has effect 0 and range 0; the port curses at range 3, as DQK does
+        // (spelltab.c:273), and shows the message DQK leaves out.
+        Resolved(100, 4, 3, "has been cursed!"),
         // magic.pas:1740-1743 SpellBlink.
         Resolved(45, 1, 0, "is blinking"),
         // magic.pas:1222-1225 SpellProtection.

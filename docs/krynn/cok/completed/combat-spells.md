@@ -209,9 +209,10 @@ Behavior changes outside the new profiles:
   Globe, which prints "is Unaffected". Before, camp used strength 0 and
   onRemove 0. Tests: `CampCastCommandTests`.
 
-Source defect preserved: `spellTbl[100]` (the second Bestow Curse) has effect 0
-(gdconsts.pas:903-905), so the spell is cast and spent with no effect and no
-message.
+Decided (user, 2026-12-26): `spellTbl[100]` (the mage's Bestow Curse) has effect
+0 and range 0 (gdconsts.pas:903-905), so in the source it is spent with no
+effect. The port now curses, at range 3, for 3 a caster level, as DQK does
+(spelltab.c:273), in both games, and shows the curse message.
 
 ## Silence no-creature fallback (25, 102)
 

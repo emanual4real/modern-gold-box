@@ -365,24 +365,20 @@ public sealed class CombatResolveSpellProfileTests
     }
 
     /// <summary>
-    /// SOURCE DEFECT: spellTbl[100] has effect 0 (gdconsts.pas:903-905), so
-    /// ResolveSpell adds no effect and prints nothing (magic.pas:868),
-    /// though the spell is spent.
+    /// DECIDED (user, 2026-12-26): spellTbl[100] has effect 0 (gdconsts.pas:903-905); the port curses as DQK does
+    /// (spelltab.c:273), for 3 a caster level.
     /// </summary>
     [Fact]
-    public void SecondBestowCurseIsSpentWithoutEffect()
+    public void SecondBestowCurseCurses()
     {
-        var (session, caster, enemy) = Arena();
+        var (session, caster, _) = Arena();
         caster.Character.Spells.SetMemorized(0, new(SpellKind.BestowCurse2));
 
         var result = Cast(session, caster, caster, 100, new FixedRandom(1));
 
-        Assert.Empty(caster.Character.Effects);
-        Assert.Empty(enemy.Character.Effects);
-        Assert.Empty(TargetMessages(result));
-        Assert.DoesNotContain(
-            caster.Character.Spells.Memorized,
-            slot => slot is { Pending: false } && slot.Spell == new SpellId(SpellKind.BestowCurse2));
+        var effect = Assert.Single(caster.Character.Effects);
+        Assert.Equal(EffectKind.Cursed, (EffectKind)effect.Id.ChampionsNumber);
+        Assert.NotEmpty(TargetMessages(result));
     }
 
     /// <summary>

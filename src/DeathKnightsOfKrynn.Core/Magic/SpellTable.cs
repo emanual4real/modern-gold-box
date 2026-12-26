@@ -123,7 +123,9 @@ public static class SpellTable
         new(4, 6, 0, 0, 6, 0, 0, 1, 0, 4, 25, 2, 0, 0, 0, 0), // 97 (no name)
         new(3, 5, 0, 0, 0, 1, 4, 2, 0, 4, 74, 2, 6, 4, 0, 0), // 98 Fire Touch
         new(4, 6, 0, 0, 0, 0, 0, 1, 0, 4, 0, 2, 0, 0, 0, 0), // 99 (no name)
-        new(3, 4, 0, 0, 0, 10, 4, 0, 1, 4, 0, 1, 4, 3, 1, 0), // 100 Bestow Curse
+        // DECIDED (user, 2026-12-26): gdconsts.pas:1964-1966 (DKK) gives the mage's Bestow Curse (100) effect id 0, range 0 and 10 a
+        // level, so it curses no one. The port uses DQK's row (spelltab.c:273): it curses (36), at range 3, for 3 a caster level.
+        new(3, 4, 3, 0, 0, 3, 4, 0, 1, 4, 36, 1, 4, 3, 1, 0), // 100 Bestow Curse
         new(2, 0, 0, 0, 0, 2, 4, 2, 0, 4, 45, 2, 3, 1, 0, 0), // 101 Protection From Evil 10' Radius
         new(2, 0, 12, 0, 0, 2, 31, 0, 1, 4, 21, 1, 5, 1, 1, 1), // 102 Silence 15' radius
         new(2, 0, 0, 0, 10, 0, 0, 1, 0, 4, 5, 2, 0, 0, 0, 0), // 103 Detect Magic
