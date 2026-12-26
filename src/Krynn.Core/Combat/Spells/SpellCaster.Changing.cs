@@ -1,17 +1,25 @@
-using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
-using DeathKnightsOfKrynn.Core.Characters;
-using DeathKnightsOfKrynn.Core.Magic;
+using Krynn.Core.Combat.Effects;
+using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Combat;
 
-namespace DeathKnightsOfKrynn.Core.Combat;
+namespace Krynn.Core.Combat.Spells;
 
-// magic.pas (DKK): the spells that change a creature: Enlarge, Reduce, Strength, Giant Strength, Friends, Youth, the invisibility
-// spells, Ray of Enfeeblement, Poison, Slow Poison, Bestow Curse, Dispel Magic, Dispel Evil, Fumble and the detection spells.
-// The messages of Enlarge, Reduce, Giant Strength, Youth and Dispel Magic are printed through engine.Messages. Unimplemented: the messages of the other spells here (their effects pass none to AddEffectWithMessage) and CbtMap.ScrollView in Dispel Magic.
-public sealed partial class SpellCaster
+// magic.pas (DKK line numbers): the spells that change a creature: Enlarge, Reduce, Strength, Giant Strength, Friends, Youth, the
+// invisibility spells, Ray of Enfeeblement, Poison, Slow Poison, Bestow Curse, Dispel Magic, Dispel Evil, Fumble and the detection spells.
+// The messages of Enlarge, Reduce, Giant Strength, Youth and Dispel Magic are printed through engine.Messages. Unimplemented: the messages
+// of the other spells here (their effects pass none to AddEffectWithMessage) and CbtMap.ScrollView in Dispel Magic.
+public abstract partial class SpellCaster<TCreature>
 {
-    private const byte CloudkillTerrain = 28;
-    private const byte StinkingCloudTerrain = 29;
+    // What the Strength spells ask of the game's character.
+
+    /// <summary>charhlp.pas:AdjustForNewStrength: the effect strength when the score beats the creature's own, else null.</summary>
+    protected abstract byte? NewStrength(TCreature creature, byte strength, byte exceptional);
+
+    /// <summary>The current Strength score.</summary>
+    protected abstract byte Strength(TCreature creature);
+
+    protected abstract byte ExceptionalStrength(TCreature creature);
 
     private const byte EnlargeEffect = 12;
     private const byte StrengthSpellEffect = 38;
@@ -66,17 +74,17 @@ public sealed partial class SpellCaster
     }
 
     /// <summary>magic.pas:SpellDetection (1345) and the plain Invisibility, Ray of Enfeeblement, Bestow Curse, Invisibility to Animals and Turn Invisible: the spell's effect on its targets.</summary>
-    public void SpellDetection() => ResolveCurrent(0, CombatMessageText.IsAffected);
+    public void SpellDetection() => ResolveCurrent(0, SpellTexts.IsAffected);
 
-    public void SpellInvisibility() => ResolveCurrent(0, CombatMessageText.Invisible);
+    public void SpellInvisibility() => ResolveCurrent(0, SpellTexts.Invisible);
 
-    public void SpellRayOfEnfeeblement() => ResolveCurrent(0, CombatMessageText.Weakened);
+    public void SpellRayOfEnfeeblement() => ResolveCurrent(0, SpellTexts.Weakened);
 
-    public void SpellBestowCurse() => ResolveCurrent(0, CombatMessageText.Cursed);
+    public void SpellBestowCurse() => ResolveCurrent(0, SpellTexts.Cursed);
 
-    public void SpellInvisibilityToAnimals() => ResolveCurrent(0, CombatMessageText.Invisible);
+    public void SpellInvisibilityToAnimals() => ResolveCurrent(0, SpellTexts.Invisible);
 
-    public void SpellTurnInvisible() => ResolveCurrent(0, CombatMessageText.Invisible);
+    public void SpellTurnInvisible() => ResolveCurrent(0, SpellTexts.Invisible);
 
     /// <summary>
     /// magic.pas:SpellEnlarge (1401): Strength 18 with exceptional Strength 0 to 100 by caster level (levels 1 to 6), then Strength 19 to
@@ -108,35 +116,35 @@ public sealed partial class SpellCaster
 
         State.SpellBudget = budget;
         State.SpellCost = cost;
-        if (StrengthEffects.AdjustForNewStrength(target.Character, budget, cost) is { } result)
+        if (NewStrength(target, budget, cost) is { } result)
         {
-            engine.Messages.CreatureMessage(target, CombatMessageText.Stronger, true);
-            EffectEngine.AddEffect(
-                target, EnlargeEffect, SpellRules.CalcSpellDuration(State.CurrentSpellIndex, Level, engine.Roll), result, true);
+            engine.Messages.CreatureMessage(target, SpellTexts.Stronger, true);
+            EffectEngine<TCreature>.AddEffect(
+                target, EnlargeEffect, Duration(State.CurrentSpellIndex, Level), result, true);
             engine.RecalcAbility(target, StrengthAbility);
         }
         else
         {
-            engine.Messages.CreatureMessage(target, CombatMessageText.Unaffected, true);
+            engine.Messages.CreatureMessage(target, SpellTexts.Unaffected, true);
         }
     }
 
     /// <summary>magic.pas:SpellReduce (1429): a target with Enlarge that fails its save loses the effect.</summary>
     public void SpellReduce()
     {
-        if (First is { } target && State.SpellTargets.Count > 0 && !engine.Services.RollSavingThrow(target, 4, 0)
-            && CharacterRules.HasEffect(target.Character, EnlargeEffect) is not null)
+        if (First is { } target && State.SpellTargets.Count > 0 && !engine.Host.RollSavingThrow(target, 4, 0)
+            && EffectEngine<TCreature>.Find(target, EnlargeEffect) is not null)
         {
             engine.RemoveEffect(target, EnlargeEffect);
             engine.RecalcAbility(target, StrengthAbility);
-            engine.Messages.CreatureMessage(target, CombatMessageText.Reduced, true);
+            engine.Messages.CreatureMessage(target, SpellTexts.Reduced, true);
         }
     }
 
     /// <summary>magic.pas:SpellFriends (1443): 2d4 as the effect's strength, and the caster's Charisma is worked out again.</summary>
     public void SpellFriends()
     {
-        ResolveSpell(State.CurrentSpellIndex, engine.Roll(2, 4), true, 0, 0, CombatMessageText.Friendly);
+        ResolveSpell(State.CurrentSpellIndex, engine.Roll(2, 4), true, 0, 0, SpellTexts.Friendly);
         engine.RecalcAbility(Caster, CharismaAbility);
     }
 
@@ -155,14 +163,13 @@ public sealed partial class SpellCaster
         {
             State.SpellTargets[0] = null;
         }
-        else if (CharacterRules.HasEffect(target.Character, PoisonedEffect) is not null)
+        else if (EffectEngine<TCreature>.Find(target, PoisonedEffect) is not null)
         {
-            var hit = target.Character.HitPoints;
-            target.Character.HitPoints = hit.Current == 0 ? hit.With(_w => { _w.Current = 1; }) : hit;
+            GiveAHitPointIfNone(target);
             target.Character.Status = CreatureStatus.Okay;
-            target.Character.Enabled = true;
-            ResolveSpell(State.CurrentSpellIndex, 255, true, 0, 0, CombatMessageText.IsAffected);
-            EffectEngine.AddEffect(target, SlowPoisonHitEffect, 10, 255, true);
+            PutBackInPlay(target);
+            ResolveSpell(State.CurrentSpellIndex, 255, true, 0, 0, SpellTexts.IsAffected);
+            EffectEngine<TCreature>.AddEffect(target, SlowPoisonHitEffect, 10, 255, true);
         }
     }
 
@@ -180,15 +187,15 @@ public sealed partial class SpellCaster
             return;
         }
 
-        var levels = target.Character.Progression.ClassLevels;
-        var fighterType = levels[2] > 0 || levels[4] > 0 || levels[7] > 0 || levels[3] > 0;
+        bool Has(CharacterClass characterClass) => target.ClassLevel(characterClass) > 0;
+        var fighterType = Has(CharacterClass.Fighter) || Has(CharacterClass.Ranger) || Has(CharacterClass.Knight) || Has(CharacterClass.Paladin);
         byte bonus = 0;
-        if (levels[5] > 0)
+        if (Has(CharacterClass.Mage))
         {
             bonus = engine.Roll(1, 4);
         }
 
-        if (levels[0] > 0 || levels[6] > 0)
+        if (Has(CharacterClass.Cleric) || Has(CharacterClass.Thief))
         {
             bonus = engine.Roll(1, 6);
         }
@@ -200,13 +207,13 @@ public sealed partial class SpellCaster
 
         unchecked
         {
-            var value = (byte)(target.Character.Abilities[StrengthAbility].Current + bonus);
+            var value = (byte)(Strength(target) + bonus);
             byte percentage = 0;
             if (value > 18)
             {
                 if (fighterType)
                 {
-                    percentage = (byte)(target.Character.ExceptionalStrength + (value - 18) * 10);
+                    percentage = (byte)(ExceptionalStrength(target) + (value - 18) * 10);
                     if (percentage > 100)
                     {
                         percentage = 100;
@@ -216,10 +223,10 @@ public sealed partial class SpellCaster
                 value = 18;
             }
 
-            if (StrengthEffects.AdjustForNewStrength(target.Character, value, percentage) is not null)
+            if (NewStrength(target, value, percentage) is not null)
             {
-                EffectEngine.AddEffect(
-                    target, StrengthSpellEffect, SpellRules.CalcSpellDuration(State.CurrentSpellIndex, Level, engine.Roll),
+                EffectEngine<TCreature>.AddEffect(
+                    target, StrengthSpellEffect, Duration(State.CurrentSpellIndex, Level),
                     (byte)(bonus + 100), true);
                 engine.RecalcAbility(target, StrengthAbility);
             }
@@ -236,13 +243,13 @@ public sealed partial class SpellCaster
             return;
         }
 
-        var adjusted = StrengthEffects.AdjustForNewStrength(target.Character, 21, 0);
+        var adjusted = NewStrength(target, 21, 0);
         if (adjusted is not null)
         {
-            engine.Messages.CreatureMessage(target, CombatMessageText.Stronger, true);
+            engine.Messages.CreatureMessage(target, SpellTexts.Stronger, true);
         }
         var result = adjusted ?? 0;
-        EffectEngine.AddEffect(target, FrostGiantStrengthEffect, unchecked((ushort)(engine.Roll(1, 4) * 10 + 40)), result, true);
+        EffectEngine<TCreature>.AddEffect(target, FrostGiantStrengthEffect, unchecked((ushort)(engine.Roll(1, 4) * 10 + 40)), result, true);
         engine.RecalcAbility(target, StrengthAbility);
     }
 
@@ -255,7 +262,7 @@ public sealed partial class SpellCaster
     public void SpellPoison()
     {
         ResolveSpell(State.CurrentSpellIndex, 0, false, 0, 0x08);
-        if (Caster.Target is not { } target)
+        if ((TCreature?)Caster.Target is not { } target)
         {
             return;
         }
@@ -272,8 +279,8 @@ public sealed partial class SpellCaster
     public void SpellDispelEvil()
     {
         engine.AddEffectWithMessage(
-            Caster, DispellingEvilEffect, SpellRules.CalcSpellDuration(DispelEvilSpell, Level, engine.Roll), 0, false, false, false);
-        ResolveCurrent(0, CombatMessageText.IsAffected);
+            Caster, DispellingEvilEffect, Duration(DispelEvilSpell, Level), 0, false, false, false);
+        ResolveCurrent(0, SpellTexts.IsAffected);
     }
 
     /// <summary>
@@ -288,26 +295,25 @@ public sealed partial class SpellCaster
         }
 
         State.ElementMask = 0x40;
-        var effect = engine.Services.RollSavingThrow(target, 4, 0) ? SlowedEffectId : BefuddledEffect;
+        var effect = engine.Host.RollSavingThrow(target, 4, 0) ? SlowedEffectId : BefuddledEffect;
         engine.AddEffectWithMessage(
-            target, effect, SpellRules.CalcSpellDuration(FumbleSpell, Level, engine.Roll), 0, false, false, false,
-            effect == BefuddledEffect ? CombatMessageText.Clumsy : CombatMessageText.SlowedText);
-        if (CharacterRules.HasEffect(target.Character, effect) is not null)
+            target, effect, Duration(FumbleSpell, Level), 0, false, false, false,
+            effect == BefuddledEffect ? SpellTexts.Clumsy : SpellTexts.SlowedText);
+        if (EffectEngine<TCreature>.Find(target, effect) is not null)
         {
             engine.CallHandler(effect, target, null, false);
         }
 
-        ResolveSpell(State.CurrentSpellIndex, 0, true, 0, 0, CombatMessageText.Clumsy);
+        ResolveSpell(State.CurrentSpellIndex, 0, true, 0, 0, SpellTexts.Clumsy);
     }
 
     /// <summary>magic.pas:SpellYouth (2517): the caster is 1d4 + 1 years younger, and never under 18.</summary>
     public void SpellYouth()
     {
-        var identity = Caster.Character.Identity;
-        var age = identity.Age - (engine.Roll(1, 4) + 1);
-        Caster.Character.Identity = identity.With(_w => { _w.Age = (ushort)Math.Max(age, 18); });
+        var age = Caster.Age - (engine.Roll(1, 4) + 1);
+        Caster.Age = (ushort)Math.Max(age, 18);
         engine.Messages.CreatureMessage(
-            Caster, age < 18 ? CombatMessageText.EighteenYearsOld : CombatMessageText.Younger, true);
+            Caster, age < 18 ? SpellTexts.EighteenYearsOld : SpellTexts.Younger, true);
     }
 
     /// <summary>
@@ -330,7 +336,7 @@ public sealed partial class SpellCaster
             }
 
             var removed = false;
-            foreach (var link in character.Character.Effects.ToList())
+            foreach (var link in character.Effects.ToList())
             {
                 if (link.Strength >= 255)
                 {
@@ -352,7 +358,7 @@ public sealed partial class SpellCaster
 
             if (removed)
             {
-                engine.Messages.NameAnimation(character, true, CombatMessageText.IsAffected);
+                engine.Messages.NameAnimation(character, true, SpellTexts.IsAffected);
             }
         }
 
@@ -362,13 +368,14 @@ public sealed partial class SpellCaster
             var x = (sbyte)State.TargetX + StepX[direction];
             var y = (sbyte)State.TargetY + StepY[direction];
             var cell = shapes.Contents(x, y).Terrain;
-            if (cell != StinkingCloudTerrain && cell != CloudkillTerrain)
+            var terrains = Field.Arena.Policy.SpecialTerrains;
+            if (cell != terrains.StinkingCloud && cell != terrains.Cloudkill)
             {
                 continue;
             }
 
-            var count = cell == StinkingCloudTerrain ? 4 : 9;
-            foreach (var cloud in engine.Combat.Clouds)
+            var count = cell == terrains.StinkingCloud ? 4 : 9;
+            foreach (var cloud in Field.Clouds)
             {
                 for (var index = 0; index < count; index++)
                 {
@@ -382,6 +389,6 @@ public sealed partial class SpellCaster
             }
         }
 
-        AreaEffects.CountDownAreaEffects(engine.Combat, true);
+        AreaEffects.CountDownAreaEffects(Field, true);
     }
 }

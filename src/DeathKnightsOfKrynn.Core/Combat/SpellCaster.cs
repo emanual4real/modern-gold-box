@@ -97,7 +97,6 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
             Register(spell, SpellCharmPerson);
         }
 
-        RegisterChanging();
         RegisterMonsterAttacks();
     }
 
@@ -157,6 +156,13 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
         target.Character.Enabled = true;
         target.Character.HitPoints.Current = 1;
     }
+
+    protected override byte? NewStrength(RoundCreature creature, byte strength, byte exceptional) =>
+        StrengthEffects.AdjustForNewStrength(creature.Character, strength, exceptional);
+
+    protected override byte Strength(RoundCreature creature) => creature.Character.Abilities[(int)AbilityIndex.Strength].Current;
+
+    protected override byte ExceptionalStrength(RoundCreature creature) => creature.Character.ExceptionalStrength;
 
     protected override IEnumerable<RoundCreature> AllCreatures => engine.Services.Creatures;
 

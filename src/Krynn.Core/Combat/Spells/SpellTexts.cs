@@ -41,4 +41,14 @@ public static class SpellTexts
     public const string SmashesFlat = "smashes them flat";
     public const string Teleports = "teleports";
     public const string TurnedToStone = "is turned to stone";
+    public const string Clumsy = "is clumsy";
+    public const string Cursed = "is cursed";
+    public const string EighteenYearsOld = "is now 18 years old";
+    public const string Friendly = "is friendly";
+    public const string Invisible = "is invisible";
+    public const string IsAffected = "is affected";
+    public const string Reduced = "has been reduced";
+    public const string Stronger = "is stronger";
+    public const string Weakened = "is weakened";
+    public const string Younger = "becomes younger";
 }
