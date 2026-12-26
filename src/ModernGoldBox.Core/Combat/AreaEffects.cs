@@ -3,7 +3,7 @@ using ModernGoldBox.Core;
 namespace ModernGoldBox.Core.Combat;
 
 /// <summary>fxengine.pas (DKK): RefreshExplosionMap (1113-1125) and CountDownAreaEffects (1127-1183): the spell clouds on the arena.</summary>
-// Unimplemented: the "the air clears a little..." message when a cloud ends (CharHlp.PrintBottomLine).
+// The caller prints "the air clears a little..." (CharHlp.PrintBottomLine) when a cloud goes.
 // SOURCE DEFECT (C# requirement): fxengine.pas:1113-1183 write the arena cells of a cloud at the edge of the arena without a range check
 // (into the memory beside the arena). Cells outside the arena are skipped here.
 public static class AreaEffects

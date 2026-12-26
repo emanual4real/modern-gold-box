@@ -55,6 +55,8 @@ public sealed class CombatCueLog<TCreature> : ICombatMessages<TCreature>
         }
     }
 
+    public void BottomLine(string text) => Add(new CombatCue<TCreature>(default, text, false, false, true, BottomLine: true));
+
     public void CreatureMessage(TCreature creature, string text, bool pause) => Add(new CombatCue<TCreature>(creature, text, false, false, pause));
 
     public void NameAnimation(TCreature creature, bool effect, string text) => Add(new CombatCue<TCreature>(creature, text, true, effect, false));

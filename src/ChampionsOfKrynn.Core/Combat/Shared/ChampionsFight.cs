@@ -18,7 +18,7 @@ namespace ChampionsOfKrynn.Core.Combat.Shared;
 /// A CoK fight on the shared combat rules: the arena, the target lists, the effect engine and the attacks, what the effect handlers
 /// ask (<see cref="IChampionsFight"/>) and what the attacks report. Messages go to <see cref="Cues"/> for the shared screen.
 /// </summary>
-// Unimplemented: the player's commands and the fight loop's hooks come next; until the switch the game runs CombatSession.
+// Unimplemented: the player's commands come next; until the switch the game runs CombatSession.
 public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantState>, IAttackServices<CombatantState, Item>,
     ITerrainEffectServices<CombatantState>
 {
@@ -97,6 +97,8 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
     internal CombatMovement<CombatantState> Movement => movement;
 
     internal ReadiedItemQuery Items => items;
+
+    internal void RecalcStats(CombatantState creature) => recalculation.Recalculate(creature.Character);
 
     /// <summary>cbtacts.pas:556-592 RecalcAttacksLeft: the first form's attacks for the round.</summary>
     public void RecalcAttacksLeft(CombatantState creature)

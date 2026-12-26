@@ -16,6 +16,11 @@ public interface ICombatMessages<in TCreature>
     /// <summary>The bottom line of a cast in combat ("Spell:" and the spell name).</summary>
     void SpellLine(string text);
 
+    /// <summary>CharHlp.PrintBottomLine: a line at the foot of the screen, cleared after a pause.</summary>
+    void BottomLine(string text)
+    {
+    }
+
     /// <summary>TextRend.PauseOnly: the screen waits the text delay.</summary>
     void Pause()
     {

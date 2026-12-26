@@ -1714,7 +1714,8 @@ public sealed class CombatScreenSession
         {
             // combat.pas:388-389: BandageDying(False) finds a dying party
             // member.
-            bottomLines.Enqueue("Your Teammate is Dying");
+            // DECIDED (user, 2026-12-26): DKK's lowercase wording; CoK writes 'Your Teammate is Dying' (combat.pas:389).
+            bottomLines.Enqueue("your teammate is dying");
         }
         if (round.ClockAdvance is { HourCarries: > 0 } advance)
         {

@@ -482,6 +482,14 @@ destroyed", "guarding"). CoK's current combat and the new one both do. DKK now
 prints the computer turn's panic, forced-to-flee and guarding lines, which were
 missing.
 
+Done 2026-12-26 (loop hooks): `ChampionsFightServices` runs CoK's fight on the
+shared `CombatLoop` (leadership, turns, explosions after each turn, the end of a
+round, aging deaths, cleanup). Both games now print "the air clears a
+little..." when a cloud goes and "your teammate is dying" at the end of a round
+(user, 2026-12-26: DKK's wording); DKK's port printed neither. The switch still
+has to supply the screen hooks (`ManualTurn`, `ContinueBattle`, `ShowAging`),
+place the starting bodies and show "(Silenced)" on the turn's panel.
+
 ### CoK behavior the shared code must keep
 
 These work in CoK today and are missing or different in DKK, so moving CoK across would lose them unless the shared code gains them first. Each is added to the shared code, which also gives it to DKK.

@@ -103,7 +103,14 @@ internal sealed class FightServices(
     public void AdvanceRound() =>
         new GameTime(fight.Effects, creatures) { Backing = clock }.AdvanceTime(1, 1);
 
-    public void CountDownAreaEffects() => AreaEffects.CountDownAreaEffects(state, false);
+    // fxengine.pas:1178-1180.
+    public void CountDownAreaEffects()
+    {
+        if (AreaEffects.CountDownAreaEffects(state, false))
+        {
+            fight.Cues.BottomLine(Krynn.Core.Combat.RoundTexts.AirClears);
+        }
+    }
 
     // cbtacts.pas:1342-1361.
     public void UpdateHostileHpPercent()
@@ -126,7 +133,17 @@ internal sealed class FightServices(
 
     public void ConsiderTerrainEffects(RoundCreature creature) => fight.TerrainEffectsAt(creature, 0);
 
-    public bool BandageDying() => fight.Map.BandageDying(false);
+    // combat.pas:442.
+    public bool BandageDying()
+    {
+        var dying = fight.Map.BandageDying(false);
+        if (dying)
+        {
+            fight.Cues.BottomLine(Krynn.Core.Combat.RoundTexts.TeammateDying);
+        }
+
+        return dying;
+    }
 
     public void CenterView()
     {

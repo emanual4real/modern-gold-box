@@ -389,6 +389,9 @@ public abstract partial class SpellCaster<TCreature>
             }
         }
 
-        AreaEffects.CountDownAreaEffects(Field, true);
+        if (AreaEffects.CountDownAreaEffects(Field, true))
+        {
+            engine.Messages.BottomLine(RoundTexts.AirClears);
+        }
     }
 }

@@ -145,7 +145,7 @@ public sealed class CombatDispelMagicTests
             enemy.Character.Effects,
             effect => effect.Id == KnownEffectIds.ClearStinkingCloud);
         Assert.Equal(
-            [new CombatBottomLineEvent("The air clears a little...")],
+            [new CombatBottomLineEvent("the air clears a little...")],
             result.Events);
         Assert.True(random.Exhausted);
     }

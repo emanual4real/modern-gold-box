@@ -637,8 +637,9 @@ public sealed class CombatSession : IChampionsFight
     {
         if (terrain.CountDownClouds(immediate, GetDownedPositions()))
         {
+            // DECIDED (user, 2026-12-26): DKK's lowercase wording; CoK writes 'The air clears a little...' (effhndlr.pas:1159).
             pendingEvents.Add(new CombatBottomLineEvent(
-                "The air clears a little..."));
+                "the air clears a little..."));
         }
     }
 
