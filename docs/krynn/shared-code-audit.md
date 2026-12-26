@@ -52,7 +52,7 @@ Fixed 2026-12-26, except the open row. The screen changes are not yet checked by
 | Script VM | `eclvm` 44, `eclmenu` 19 | The interpreter, its memory windows and commands (only the comparison flags are shared) |
 | Camp, rest and time | `camp` 22, `gametime` 10, parts of `magic` 9 | Memorize and scribe menus and storage, finishing a spell (the slot, bonus spell, sorting and refusal rules, rest step, rest timers, preparation time and Fix rules are shared) |
 | Items and character view | `viewchar` 16, parts of `charhlp` 13 | Halve, join, trade, ready, sheet contents (view menu, targeting and Lay on Hands rules are shared) |
-| Creation, modification, training | `chargen` 11 | Creation, modification and training rules (the class and hit point tables are shared) |
+| Creation and modification | `chargen` 11 | Creation and modification rules, the training screens (the class and hit point tables, training, level hit points and Knight promotion rules are shared) |
 | Temple | `temple` 10 | Every cure and the menus; the games charge differently |
 | Loot after combat | `postcbt` 9 | Experience, take and share menus |
 | Frames | `border` 8 | Every screen border; the frames differ between the games |
@@ -81,6 +81,8 @@ The developer console executors also share 33 text strings.
 - The theft roll for each item of a robbery (`ModernGoldBox.Core.Items.RobberyRules`).
 - The script comparison flags (`ModernGoldBox.Core.Scripting.ScriptComparison`); the virtual machines themselves are still separate.
 - Money (`PartyMoneyRules`), saving throws (with the class save table and its calculation; CoK's Paladins now save as DKK's do, user 2026-12-26), class tables (with the hit point tables), names, moons, deities, Knight rules: shared.
+- Training (`Krynn.Core.Characters.TrainingRules`, `LevelHitPoints`) and Knight promotion (`Krynn.Core.Knights.KnightPromotionRules`);
+  experience tables and level limits come from each game (TR-1 to TR-4, user 2026-12-26).
 - Lay on Hands and the other Paladin rules (`PaladinRules`), item name words (`KrynnItemWords`), spell names
   (`KrynnSpellNames`), the 3D view's sky colors and wall slice tables (`DungeonViewTables`), Fix, rest time
   and turning undead: shared.
@@ -90,7 +92,7 @@ The developer console executors also share 33 text strings.
 
 ## Suggested order
 
-1. Camp and rest rules, then training, class recalculation and temple.
+1. Class recalculation and temple (camp, rest and training rules are done).
 2. Item actions, loot, save and roster.
 3. The script VM. It is the largest, no longer waits for the combat switch, and some opcodes mean different
    things in the two games.

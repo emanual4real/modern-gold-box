@@ -537,24 +537,7 @@ public static class CharacterCreation
     // chargen.pas:1646-1816 with GDVars.autoTraining set, testTrainMode 0, the train mask $FF and a conscious character.
     private static (DeathKnightsCharacter Character, bool Done) TrainOnce(DeathKnightsCharacter character, CombatRolls rolls, BaseItemTable? table)
     {
-        var levels = character.Progression.ClassLevels.ToArray();
-        var race = (int)character.Identity.Race;
-        byte ready = 0;
-        for (var index = 0; index < 8; index++)
-        {
-            if (levels[index] <= 0)
-            {
-                continue;
-            }
-            var capped = ClassTables.RacialLevelCaps[race][index] <= levels[index];
-            var row = ClassTables.ClassProgression[ClassCalculator.ClassSuborderIndex(character, (byte)index)];
-            // The progression's experience starts at level 2, so the next level's is at the level minus 1.
-            var needed = levels[index] >= 18 ? 0 : row.Experience[levels[index] - 1];
-            if (!capped && needed <= character.Progression.Experience && needed > 0)
-            {
-                ready += ClassTables.TrainingClassBits[index];
-            }
-        }
+        var ready = CharacterTraining.Readiness(character).Ready;
         if (ready == 0)
         {
             return (character, true);

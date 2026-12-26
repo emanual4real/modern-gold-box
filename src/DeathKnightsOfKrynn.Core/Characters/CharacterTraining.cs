@@ -31,18 +31,15 @@ public static class CharacterTraining
 
     // classProgression's experience for the level after <level> (the table starts at level 2); 0 where the table ends (the source reads past
     // the array for a level of 18 or more).
-    private static int Needed(DeathKnightsCharacter character, int classLevel, int level)
-    {
-        var row = ClassTables.ClassProgression[classLevel];
-        return level is >= 1 and <= 17 ? row.Experience[level - 1] : 0;
-    }
+    internal static int Needed(DeathKnightsCharacter character, int classIndex, int level) =>
+        level is >= 1 and <= 17
+            ? ClassTables.ClassProgression[ClassCalculator.ClassSuborderIndex(character, (byte)classIndex)].Experience[level - 1]
+            : 0;
 
     /// <summary>
     /// chargen.pas:1668-1739: the classes ready to train, and, so a character gains a level at a time, the experience lowered to just under
     /// the level after next.
     /// </summary>
-    // SOURCE DEFECT: chargen.pas:1704-1721 choose the class to ready, and the experience to keep, with abilityLevel and classLevel as the first
-    // loop left them (those of the last class held), not those of each class; kept as it is.
     // SOURCE DEFECT: chargen.pas:1734-1737 lower the experience before testing whether a class can train here, so a visit to a trainer who
     // does not train the class still costs the experience; kept as it is.
     public static TrainingPlan Plan(DeathKnightsCharacter character, byte mask)
@@ -51,77 +48,32 @@ public static class CharacterTraining
         {
             return new TrainingPlan(TrainingOutcome.Unconscious, character, 0);
         }
-        var levels = character.Progression.ClassLevels;
-        var race = (int)character.Identity.Race;
-        long experience = character.Progression.Experience;
-        byte ready = 0;
-        byte held = 0;
-        long words = 0;
-        var lastLevel = 0;
-        var lastClassLevel = 0;
-        unchecked
+        var readiness = Readiness(character);
+        if (readiness.Trim > 0)
         {
-            for (var index = 0; index < 8; index++)
-            {
-                if (levels[index] <= 0)
-                {
-                    continue;
-                }
-                held += ClassTables.TrainingClassBits[index];
-                lastLevel = levels[index];
-                lastClassLevel = ClassCalculator.ClassSuborderIndex(character, (byte)index);
-                var capped = ClassTables.RacialLevelCaps[race][index] <= levels[index];
-                var needed = Needed(character, lastClassLevel, lastLevel);
-                if (!capped && needed <= experience && needed > 0)
-                {
-                    ready += ClassTables.TrainingClassBits[index];
-                    var next = Needed(character, lastClassLevel, lastLevel + 1);
-                    if (next > 0 && experience >= next && next > words)
-                    {
-                        words = next - 1;
-                    }
-                }
-            }
-
-            var best = 0;
-            var chosen = 0;
-            for (var index = 0; index < 8; index++)
-            {
-                if ((ClassTables.TrainingClassBits[index] & ready) != 0 && Needed(character, lastClassLevel, lastLevel) > best)
-                {
-                    best = Needed(character, lastClassLevel, lastLevel);
-                    chosen = index;
-                }
-            }
-            if (best > 0)
-            {
-                ready |= ClassTables.TrainingClassBits[chosen];
-                var next = Needed(character, lastClassLevel, lastLevel + 1);
-                if (next > 0 && experience >= next && next > words)
-                {
-                    words = next - 1;
-                }
-            }
+            character.Progression.Experience = readiness.Trim;
         }
-        if (words > 0)
-        {
-            character.Progression.Experience = (int)words;
-        }
-        if ((held & mask) == 0)
+        if ((readiness.Held & mask) == 0)
         {
             return new TrainingPlan(TrainingOutcome.ClassNotTrained, character, 0);
         }
-        if ((ready & mask) == 0)
+        if ((readiness.Ready & mask) == 0)
         {
             return new TrainingPlan(TrainingOutcome.NotEnoughExperience, character, 0);
         }
-        return new TrainingPlan(TrainingOutcome.Ready, character, (byte)(ready & mask));
+        return new TrainingPlan(TrainingOutcome.Ready, character, (byte)(readiness.Ready & mask));
     }
+
+    internal static TrainingReadiness Readiness(DeathKnightsCharacter character) => TrainingRules.Find(
+        character.Progression.ClassLevels,
+        character.Progression.Experience,
+        false,
+        (classIndex, level) => TrainingRules.RacialCapReached(character.Identity.Race, classIndex, level),
+        (classIndex, level) => Needed(character, classIndex, level));
 
     /// <summary>The classes that will gain a level, as the screen lists them: class id and the level it will be.</summary>
     public static IReadOnlyList<(int ClassId, int Level)> Becoming(DeathKnightsCharacter character, byte allowed) =>
-        [.. Enumerable.Range(0, 8)
-            .Where(index => character.Progression.ClassLevels[index] > 0 && (ClassTables.TrainingClassBits[index] & allowed) > 0)
+        [.. TrainingRules.AdvancingClasses(character.Progression.ClassLevels, allowed)
             .Select(index => (index, character.Progression.ClassLevels[index] + 1))];
 
     /// <summary>
@@ -134,17 +86,10 @@ public static class CharacterTraining
         var mageBefore = character.Progression.ClassLevels[CharacterCreation.Mage];
         var rangerBefore = character.Progression.ClassLevels[CharacterCreation.Ranger];
         var levels = character.Progression.ClassLevels.ToArray();
-        byte classCount = 0;
-        for (var index = 0; index < 8; index++)
+        var classCount = (byte)levels.Take(8).Count(level => level > 0);
+        foreach (var index in TrainingRules.AdvancingClasses(levels, allowed))
         {
-            if (levels[index] > 0)
-            {
-                classCount++;
-                if ((ClassTables.TrainingClassBits[index] & allowed) > 0)
-                {
-                    levels[index]++;
-                }
-            }
+            levels[index]++;
         }
         var result = character;
         result.Progression.ClassLevels = levels;

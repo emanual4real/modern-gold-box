@@ -5,20 +5,6 @@ using DeathKnightsOfKrynn.Core.Items;
 
 namespace DeathKnightsOfKrynn.Core.Characters;
 
-/// <summary>What a knight's petition for the next order finds (KnightPromotionMenu).</summary>
-public enum KnightPromotion
-{
-    /// <summary>Not a knight, or already of the Rose: the menu is not shown.</summary>
-    None,
-
-    TooInexperienced,
-
-    DoesNotQualify,
-
-    /// <summary>"may become a Knight of the Sword (or Rose)".</summary>
-    MayBecome,
-}
-
 /// <summary>chargen.pas (DKK): the rules under the party menu: removing a member, the default icon, the hit-point floor, the starting kit and a knight's order.</summary>
 public static class CharGenRules
 {
@@ -195,31 +181,22 @@ public static class CharGenRules
     }
 
     /// <summary>chargen.pas:KnightPromotionMenu (1914-): what the petition for the next order finds for a knight of the Crown (1) or the Sword (2).</summary>
-    public static KnightPromotion Petition(DeathKnightsCharacter character)
+    public static KnightPetition Petition(DeathKnightsCharacter character)
     {
-        var level = character.Progression.ClassLevels[Knight];
-        var order = character.Identity.KnightOrder;
-        if (level == 0 || order is not (1 or 2))
-        {
-            return KnightPromotion.None;
-        }
-
-        var minimumLevel = KnightRules.PetitionMinimumLevel(order);
-        var experienceRow = KnightRules.PromotionExperienceRow(order);
-        var experienceIndex = order == 1 ? 2 : 3;
-        if (level < minimumLevel || character.Progression.Experience < ClassTables.ClassProgression[experienceRow].Experience[experienceIndex])
-        {
-            return KnightPromotion.TooInexperienced;
-        }
-
         var baseScores = new int[6];
         for (var stat = 0; stat < 6; stat++)
         {
             baseScores[stat] = character.Abilities[stat].Base;
         }
 
-        return KnightRules.MeetsPromotionRequirements(order, baseScores) ? KnightPromotion.MayBecome : KnightPromotion.DoesNotQualify;
+        return KnightPromotionRules.Petition(
+            character.Progression.ClassLevels[Knight], character.Identity.KnightOrder, character.Progression.Experience,
+            baseScores, ExperienceFor);
     }
+
+    // GDConsts.classProgression[row].experience[level] (levels 2..18); 0 outside the table.
+    private static int ExperienceFor(int row, int level) =>
+        level is >= 2 and <= 18 ? ClassTables.ClassProgression[row].Experience[level - 2] : 0;
 
     /// <summary>
     /// chargen.pas:AdvanceKnightOrder (1882-): takes a knight back a level when its experience no longer reaches it for its order, with the hit
@@ -230,23 +207,12 @@ public static class CharGenRules
     public static void AdvanceKnightOrder(DeathKnightsCharacter character, BaseItemTable? table)
     {
         var oldLevel = character.Progression.ClassLevels[Knight];
-        var thresholdClass = KnightRules.PromotionExperienceRow(character.Identity.KnightOrder);
-        if (oldLevel is >= 1 and <= 17 && ClassTables.ClassProgression[thresholdClass].Experience[oldLevel - 1] > character.Progression.Experience)
+        if (KnightPromotionRules.LosesLevel(oldLevel, character.Identity.KnightOrder, character.Progression.Experience, ExperienceFor))
         {
             var levels = character.Progression.ClassLevels.ToArray();
             levels[Knight]--;
-            byte loss;
-            int adjustment;
-            if (oldLevel > 9)
-            {
-                loss = 2;
-                adjustment = 0;
-            }
-            else
-            {
-                loss = (byte)(character.HitPoints.BaseMaximum / (oldLevel + 1));
-                adjustment = ClassCalculator.ClassConAdj(character, Knight);
-            }
+            var (loss, adjustment) = KnightPromotionRules.LostLevelHitPoints(
+                oldLevel, character.HitPoints.BaseMaximum, () => ClassCalculator.ClassConAdj(character, Knight));
 
             var hp = character.HitPoints.With(_w => {
                 _w.BaseMaximum = unchecked((byte)(character.HitPoints.BaseMaximum - loss));

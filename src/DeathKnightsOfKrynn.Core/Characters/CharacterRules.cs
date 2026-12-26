@@ -65,25 +65,12 @@ public static class CharacterRules
     // SOURCE DEFECT (C# requirement): the race table is array[0..6]; a monster race (7) reads past it and counts as capped here.
     public static bool CanLevelUp(DeathKnightsCharacter character)
     {
-        var levels = character.Progression.ClassLevels;
-        var race = (int)character.Identity.Race;
-        for (var classId = 0; classId <= 7; classId++)
-        {
-            int level = levels[classId];
-            if (level is < 1 or >= 18)
-            {
-                continue;
-            }
-
-            var required = ClassTables.ClassProgression[ClassCalculator.ClassSuborderIndex(character, (byte)classId)].Experience[level - 1];
-            var capped = race is < 0 or > 6 || ClassTables.RacialLevelCaps[race][classId] <= level;
-            if (character.Progression.Experience >= required && required > 0 && !capped)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return TrainingRules.HasEarnedLevel(
+            character.Progression.ClassLevels,
+            character.Progression.Experience,
+            byte.MaxValue,
+            (classId, level) => TrainingRules.RacialCapReached(character.Identity.Race, classId, level),
+            (classId, level) => CharacterTraining.Needed(character, classId, level));
     }
 
     /// <summary>

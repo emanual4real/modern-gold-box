@@ -56,3 +56,21 @@ User, 2026-12-26, for both games:
 | IC-2 | The closing question starts on Yes (DKK) | CoK: starts on No |
 | IC-3 | "Is this icon ok? " (CoK) | DKK's lowercase wording |
 | IC-4 | A Paladin starts with body 24 (DKK) | CoK: body 5 |
+
+### Training and Knight promotion
+
+User, 2026-12-26:
+
+| # | Decided | Replaces |
+| --- | --- | --- |
+| TR-1 | Kender Fighters and Rangers stop at DKK's racial cap, level 5 | CoK: level 6 with Strength 17, 7 with 18 (a Kender has at most 16, so nothing changes in play) |
+| TR-2 | CoK keeps its own limits for every other race (the end of its experience table) | DKK's whole cap table, which would stop a CoK Mountain Dwarf Thief at 8 instead of 9 |
+| TR-3 | A negative Constitution bonus shared among classes stays negative, in both games | Both sources hold it in a Byte, gaining about 127 hit points (DKK's port did the same) |
+| TR-4 | DKK reads "not enough experience" | The cut-off "not enough experienc" |
+
+The classes ready to train (`Krynn.Core.Characters.TrainingRules`), the hit points of a level (`LevelHitPoints`) and the Knight petition
+and promotion (`Krynn.Core.Knights.KnightPromotionRules`) are shared. Experience tables, spell-choice conditions, new-character spells,
+CoK's free training and drained-level recovery, and the screens stay with each game.
+
+Fixed while sharing: DKK's Knight petition and promotion read the experience table one level too high (`chargen.pas:1894`, `1945`, `1964`),
+so a petition needed the experience of the level above and a promotion could take a level the knight had earned.

@@ -147,66 +147,30 @@ public static class ClassCalculator
     {
         unchecked
         {
-            byte total = 0;
-            byte secondary = 0;
-            var levels = character.Progression.ClassLevels;
-            for (var index = 0; index < 8; index++)
-            {
-                if (levels[index] <= 0 || (ClassTables.TrainingClassBits[index] & classMask) == 0)
-                {
-                    continue;
-                }
-
-                if ((byte)levels[index] < ClassTables.FirstFixedHpLevel[index])
-                {
-                    byte dice;
-                    if (levels[index] > 1 || (index == 0 && !DeityRules.FollowsGoodGod(character.Identity.Deity)))
-                    {
-                        dice = 1;
-                    }
-                    else
-                    {
-                        dice = ClassTables.FirstLevelHitDice[index];
-                    }
-
-                    var first = roll(dice, ClassTables.HitDieSides[index]);
-                    var second = roll(dice, ClassTables.HitDieSides[index]);
-                    total += second > first ? second : first;
-                    secondary += (byte)(dice * ClassConHpBonus(character, (byte)index));
-                }
-                else
-                {
-                    total = index switch
-                    {
-                        Fighter or Paladin or Knight => 3,
-                        Ranger or 0 or Thief => 2,
-                        Mage => 1,
-                        _ => total,
-                    };
-                }
-            }
-
             var hit = character.HitPoints;
             if (divisor > 0)
             {
-                total = (byte)(total / divisor);
-                if (total < 1)
-                {
-                    total = 1;
-                }
-
-                secondary = (byte)(secondary / divisor);
+                var (rolled, bonus) = LevelHitPoints.Roll(
+                    character.Progression.ClassLevels,
+                    classMask,
+                    divisor,
+                    DeityRules.FollowsGoodGod(character.Identity.Deity),
+                    index => ClassConHpBonus(character, (byte)index),
+                    (dice, sides) => roll(dice, sides));
+                var total = (byte)rolled;
                 var missing = (byte)(hit.Maximum - hit.Current);
                 if (gaining)
                 {
                     hit = hit.With(_w => {
                         _w.BaseMaximum = (byte)(hit.BaseMaximum + total);
-                        _w.Maximum = (byte)(hit.Maximum + total + secondary);
+                        _w.Maximum = (byte)(hit.Maximum + total + bonus);
                      });
                 }
                 else
                 {
-                    var amount = (byte)(total + secondary);
+                    // SOURCE DEFECT: viewchar.pas:1281-1401 keep the amount lost in a Byte, so a Constitution penalty larger than the
+                    // hit points rolled wraps to about 254 and leaves the character with none; kept as it is.
+                    var amount = (byte)(total + bonus);
                     var cap = HitPointCap(character);
                     if (hit.Maximum - amount > cap)
                     {

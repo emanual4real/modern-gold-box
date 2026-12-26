@@ -20,36 +20,21 @@ public sealed class KnightPromotionService
             throw new ArgumentNullException(nameof(recalculator));
     }
 
-    public KnightPromotionEligibility Eligibility(Character character)
+    public KnightPetition Eligibility(Character character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var level = character.Progression.ClassLevels[7];
-        if (level <= 0 ||
-            character.Identity.KnightOrder is not (1 or 2))
-        {
-            return KnightPromotionEligibility.Unavailable;
-        }
-
-        var order = character.Identity.KnightOrder - 1;
-        var minimumLevel = KnightRules.PetitionMinimumLevel(character.Identity.KnightOrder);
-        var experience = ExperienceForLevel(order, minimumLevel);
-        if (level < minimumLevel ||
-            character.Progression.Experience < experience)
-        {
-            return KnightPromotionEligibility.Inexperienced;
-        }
-
         var baseScores = new int[6];
         for (var ability = 0; ability < 6; ability++)
         {
             baseScores[ability] = character.Abilities[(Ability)ability].Base;
         }
 
-        return KnightRules.MeetsPromotionRequirements(
+        return KnightPromotionRules.Petition(
+            character.Progression.ClassLevels[7],
             character.Identity.KnightOrder,
-            baseScores)
-            ? KnightPromotionEligibility.Qualified
-            : KnightPromotionEligibility.Unqualified;
+            character.Progression.Experience,
+            baseScores,
+            ExperienceFor);
     }
 
     public bool Advance(Character character)
@@ -73,20 +58,23 @@ public sealed class KnightPromotionService
                 "Knight level is outside the promotion table.");
         }
 
-        var lostLevel = ExperienceForLevel(
-            character.Identity.KnightOrder - 1,
-            oldLevel) > character.Progression.Experience;
+        var lostLevel = KnightPromotionRules.LosesLevel(
+            oldLevel,
+            character.Identity.KnightOrder,
+            character.Progression.Experience,
+            ExperienceFor);
         if (lostLevel)
         {
             character.Progression.SetClassLevel(
                 7,
                 checked((sbyte)(oldLevel - 1)));
-            var hpLoss = character.Progression.RolledHitPoints /
-                (oldLevel + 1);
+            var (hpLoss, adjustment) = KnightPromotionRules.LostLevelHitPoints(
+                oldLevel,
+                character.Progression.RolledHitPoints,
+                () => CharacterHitPointRules.ConstitutionBonus(character, 7));
             character.Progression.RolledHitPoints = checked(
                 (byte)(character.Progression.RolledHitPoints - hpLoss));
-            var maximumLoss = hpLoss +
-                CharacterHitPointRules.ConstitutionBonus(character, 7);
+            var maximumLoss = hpLoss + adjustment;
             character.MaximumHitPoints = checked(
                 (byte)(character.MaximumHitPoints - maximumLoss));
             if (character.CurrentHitPoints > character.MaximumHitPoints)
@@ -100,6 +88,7 @@ public sealed class KnightPromotionService
         return lostLevel;
     }
 
-    private static int ExperienceForLevel(int order, int level) =>
-        OrderExperience[order][level - 2];
+    // Rows 4 (Sword) and 5 (Rose) are the ones a petition reads.
+    private static int ExperienceFor(int row, int level) =>
+        OrderExperience[row - 4][level - 2];
 }

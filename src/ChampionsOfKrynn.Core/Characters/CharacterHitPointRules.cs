@@ -180,51 +180,13 @@ public static class CharacterHitPointRules
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(random);
-        ArgumentOutOfRangeException.ThrowIfZero(divisor);
-        var sum = 0;
-        var bonusSum = 0;
-        for (var classIndex = 0; classIndex < 8; classIndex++)
-        {
-            var level = character.Progression.ClassLevels[classIndex];
-            if (level <= 0 ||
-                (KrynnClassTables.TrainingClassBits[classIndex] & classMask) == 0)
-            {
-                continue;
-            }
-
-            if (level < KrynnClassTables.FirstFixedHpLevel[classIndex])
-            {
-                var diceCount =
-                    level > 1 ||
-                    classIndex == 0 && !DeityRules.FollowsGoodGod(character.Identity.Deity)
-                        ? 1
-                        : KrynnClassTables.FirstLevelHitDice[classIndex];
-                var first = Roll(
-                    random,
-                    diceCount,
-                    KrynnClassTables.HitDieSides[classIndex]);
-                var second = Roll(
-                    random,
-                    diceCount,
-                    KrynnClassTables.HitDieSides[classIndex]);
-                sum += Math.Max(first, second);
-                bonusSum += diceCount *
-                    ClassConstitutionBonus(character, classIndex);
-            }
-            else
-            {
-                sum = classIndex switch
-                {
-                    2 or 7 => 3,
-                    4 or 0 or 6 => 2,
-                    5 => 1,
-                    _ => sum,
-                };
-            }
-        }
-
-        var rolledGain = Math.Max(1, sum / divisor);
-        var bonusGain = bonusSum / divisor;
+        var (rolledGain, bonusGain) = LevelHitPoints.Roll(
+            character.Progression.ClassLevels,
+            classMask,
+            divisor,
+            DeityRules.FollowsGoodGod(character.Identity.Deity),
+            classIndex => ClassConstitutionBonus(character, classIndex),
+            (dice, sides) => Roll(random, dice, sides));
         var damageTaken =
             character.MaximumHitPoints - character.CurrentHitPoints;
         character.Progression.RolledHitPoints = checked(

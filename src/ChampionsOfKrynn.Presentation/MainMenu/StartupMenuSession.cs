@@ -79,7 +79,7 @@ public sealed class StartupMenuSession
     private char pendingPartySlot;
     private int dropConfirmation;
     private int exitConfirmation;
-    private KnightPromotionEligibility knightPromotionEligibility;
+    private KnightPetition knightPromotionEligibility;
     private int partyPickMenuSelection;
     public int PartyPickActionSelection { get; private set; }
     public IReadOnlyList<string> TrainingLines { get; private set; } = [];
@@ -238,7 +238,7 @@ public sealed class StartupMenuSession
                 StartupMenuMode.ConfirmExit => ["Yes", "No"],
                 StartupMenuMode.ConfirmKnightPromotion =>
                     knightPromotionEligibility ==
-                        KnightPromotionEligibility.Qualified
+                        KnightPetition.MayBecome
                         ? ["Change", "Exit"]
                         : ["Exit"],
             _ => [],
@@ -423,7 +423,7 @@ public sealed class StartupMenuSession
                 return;
             case StartupMenuMode.ConfirmKnightPromotion:
                 if (knightPromotionEligibility ==
-                        KnightPromotionEligibility.Qualified &&
+                        KnightPetition.MayBecome &&
                     Selection == 0)
                 {
                     var character = selectedCharacter!;
@@ -594,7 +594,7 @@ public sealed class StartupMenuSession
             var normalized = char.ToUpperInvariant(character);
             if (normalized == 'C' &&
                 knightPromotionEligibility ==
-                    KnightPromotionEligibility.Qualified)
+                    KnightPetition.MayBecome)
             {
                 Selection = 0;
                 Activate();
@@ -1608,22 +1608,22 @@ public sealed class StartupMenuSession
         var eligibility = promotion.Eligibility(character);
         switch (eligibility)
         {
-            case KnightPromotionEligibility.Unavailable:
+            case KnightPetition.Unavailable:
                 ReturnToMainMenu();
                 return;
-            case KnightPromotionEligibility.Inexperienced:
+            case KnightPetition.TooInexperienced:
                 knightPromotionEligibility = eligibility;
                 Mode = StartupMenuMode.ConfirmKnightPromotion;
                 Selection = 0;
                 Status = $"{character.Identity.Name} is too inexperienced.";
                 return;
-            case KnightPromotionEligibility.Unqualified:
+            case KnightPetition.DoesNotQualify:
                 knightPromotionEligibility = eligibility;
                 Mode = StartupMenuMode.ConfirmKnightPromotion;
                 Selection = 0;
                 Status = $"{character.Identity.Name} does not qualify.";
                 return;
-            case KnightPromotionEligibility.Qualified:
+            case KnightPetition.MayBecome:
                 knightPromotionEligibility = eligibility;
                 Mode = StartupMenuMode.ConfirmKnightPromotion;
                 Selection = 0;

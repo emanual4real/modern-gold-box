@@ -1,3 +1,4 @@
+using Krynn.Core.Knights;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
@@ -10,13 +11,13 @@ public sealed class KnightPromotionServiceTests
     // classProgression[4].nextLevelXp[3], which is 12000 (gdconsts.pas:1054;
     // the array starts at level 2, types.pas:75).
     [Theory]
-    [InlineData(2, 12000, KnightPromotionEligibility.Inexperienced)]
-    [InlineData(3, 11999, KnightPromotionEligibility.Inexperienced)]
-    [InlineData(3, 12000, KnightPromotionEligibility.Qualified)]
+    [InlineData(2, 12000, KnightPetition.TooInexperienced)]
+    [InlineData(3, 11999, KnightPetition.TooInexperienced)]
+    [InlineData(3, 12000, KnightPetition.MayBecome)]
     public void SwordEligibilityUsesLevelExperienceAndRequirements(
         sbyte level,
         int experience,
-        KnightPromotionEligibility expected)
+        KnightPetition expected)
     {
         var knight = CreateKnight(level, experience, 1);
         SetAbilities(knight, [12, 9, 13, 9, 10, 3]);
@@ -27,13 +28,13 @@ public sealed class KnightPromotionServiceTests
     // chargen.pas:1960-1961: the Rose needs Knight level 4 and
     // classProgression[5].nextLevelXp[4], which is 27000 (gdconsts.pas:1057).
     [Theory]
-    [InlineData(3, 27000, KnightPromotionEligibility.Inexperienced)]
-    [InlineData(4, 26999, KnightPromotionEligibility.Inexperienced)]
-    [InlineData(4, 27000, KnightPromotionEligibility.Qualified)]
+    [InlineData(3, 27000, KnightPetition.TooInexperienced)]
+    [InlineData(4, 26999, KnightPetition.TooInexperienced)]
+    [InlineData(4, 27000, KnightPetition.MayBecome)]
     public void RoseEligibilityUsesLevelAndExperience(
         sbyte level,
         int experience,
-        KnightPromotionEligibility expected)
+        KnightPetition expected)
     {
         var knight = CreateKnight(level, experience, 2);
         SetAbilities(knight, [15, 10, 13, 12, 15, 3]);
@@ -48,12 +49,12 @@ public sealed class KnightPromotionServiceTests
         SetAbilities(knight, [12, 9, 13, 9, 10, 3]);
 
         Assert.Equal(
-            KnightPromotionEligibility.Unqualified,
+            KnightPetition.DoesNotQualify,
             CreateService().Eligibility(knight));
 
         SetAbilities(knight, [15, 10, 13, 12, 15, 3]);
         Assert.Equal(
-            KnightPromotionEligibility.Qualified,
+            KnightPetition.MayBecome,
             CreateService().Eligibility(knight));
     }
 
@@ -64,10 +65,10 @@ public sealed class KnightPromotionServiceTests
         var rose = CreateKnight(10, 999999, 3);
 
         Assert.Equal(
-            KnightPromotionEligibility.Unavailable,
+            KnightPetition.Unavailable,
             CreateService().Eligibility(nonKnight));
         Assert.Equal(
-            KnightPromotionEligibility.Unavailable,
+            KnightPetition.Unavailable,
             CreateService().Eligibility(rose));
     }
 

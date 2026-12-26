@@ -9,12 +9,13 @@ namespace DeathKnightsOfKrynn.Presentation;
 
 /// <summary>chargen.pas:TrainingMenu (1646-1816): the party menu's Train Character, one level at a time for the classes the trainer teaches.</summary>
 // PORT DEFECT: chargen.pas:1673-1675, 1732 and 1736 print their message in yellow and wait; the port uses the bottom line's own colour.
-// SOURCE DEFECT: gdconsts.pas:575 declares notEnoughExperienceText as String[20] and gives it 21 characters, so it reads "not enough experienc".
+// DECIDED (user, 2026-12-26): gdconsts.pas:575 declares notEnoughExperienceText as String[20] and gives it 21 characters, so it reads
+// "not enough experienc"; the port shows the whole word.
 public sealed partial class CampMenu
 {
     public const string ConsciousTrainingMessage = "we only train conscious people";
     public const string ClassTrainingMessage = "we don't train that class here";
-    public const string NotEnoughExperience = "not enough experienc";
+    public const string NotEnoughExperience = "not enough experience";
     public const string WillBecome = " will become:";
     public const string ALevel = "    a level ";
     public const string AndALevel = "and a level ";

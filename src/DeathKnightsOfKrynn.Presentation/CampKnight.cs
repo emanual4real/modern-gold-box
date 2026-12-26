@@ -1,3 +1,4 @@
+using Krynn.Core.Knights;
 using DeathKnightsOfKrynn.Core.Characters;
 using ModernGoldBox.Presentation;
 
@@ -30,7 +31,7 @@ public sealed partial class CampMenu
         }
         frames.DrawWindowFrame(canvas, DkkFrames.WindowLayout.Full, state.MoonPhases);
         var petition = CharGenRules.Petition(character);
-        if (petition == KnightPromotion.None)
+        if (petition == KnightPetition.Unavailable)
         {
             yield break;
         }
@@ -43,10 +44,10 @@ public sealed partial class CampMenu
         var first = order == 1 ? 19 : 20;
         switch (petition)
         {
-            case KnightPromotion.TooInexperienced:
+            case KnightPetition.TooInexperienced:
                 text.DisplayString(canvas, first - (name.Length + 21) / 2, 9, LightGreen, 0, name + TooInexperiencedText);
                 break;
-            case KnightPromotion.DoesNotQualify:
+            case KnightPetition.DoesNotQualify:
                 text.DisplayString(canvas, first - (name.Length + 18) / 2, 9, LightGreen, 0, name + DoesNotQualifyText);
                 break;
             default:

@@ -1,3 +1,4 @@
+using Krynn.Core.Knights;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ModernGoldBox.Import;
@@ -140,14 +141,34 @@ public sealed class CharGenRulesTests
     [Fact]
     public void PetitionChecksLevelExperienceAndStats()
     {
-        Assert.Equal(KnightPromotion.None, CharGenRules.Petition(Person("A", (2, 5))));
-        Assert.Equal(KnightPromotion.None, CharGenRules.Petition(KnightOf(3, 9, 9999999)));
-        Assert.Equal(KnightPromotion.TooInexperienced, CharGenRules.Petition(KnightOf(1, 2, 9999999)));
-        Assert.Equal(KnightPromotion.TooInexperienced, CharGenRules.Petition(KnightOf(1, 3, 0)));
-        Assert.Equal(KnightPromotion.DoesNotQualify, CharGenRules.Petition(KnightOf(1, 3, 9999999, stat: 3)));
-        Assert.Equal(KnightPromotion.MayBecome, CharGenRules.Petition(KnightOf(1, 3, 9999999)));
-        Assert.Equal(KnightPromotion.TooInexperienced, CharGenRules.Petition(KnightOf(2, 3, 9999999)));
-        Assert.Equal(KnightPromotion.MayBecome, CharGenRules.Petition(KnightOf(2, 4, 9999999)));
+        Assert.Equal(KnightPetition.Unavailable, CharGenRules.Petition(Person("A", (2, 5))));
+        Assert.Equal(KnightPetition.Unavailable, CharGenRules.Petition(KnightOf(3, 9, 9999999)));
+        Assert.Equal(KnightPetition.TooInexperienced, CharGenRules.Petition(KnightOf(1, 2, 9999999)));
+        Assert.Equal(KnightPetition.TooInexperienced, CharGenRules.Petition(KnightOf(1, 3, 0)));
+        Assert.Equal(KnightPetition.DoesNotQualify, CharGenRules.Petition(KnightOf(1, 3, 9999999, stat: 3)));
+        Assert.Equal(KnightPetition.MayBecome, CharGenRules.Petition(KnightOf(1, 3, 9999999)));
+        Assert.Equal(KnightPetition.TooInexperienced, CharGenRules.Petition(KnightOf(2, 3, 9999999)));
+        Assert.Equal(KnightPetition.MayBecome, CharGenRules.Petition(KnightOf(2, 4, 9999999)));
+    }
+
+    // chargen.pas:1945 and 1964: experience[3] and experience[4] of rows 4 and 5, in an array that starts at level 2.
+    [Theory]
+    [InlineData(1, 3, 11999, KnightPetition.TooInexperienced)]
+    [InlineData(1, 3, 12000, KnightPetition.MayBecome)]
+    [InlineData(2, 4, 26999, KnightPetition.TooInexperienced)]
+    [InlineData(2, 4, 27000, KnightPetition.MayBecome)]
+    public void PetitionNeedsTheExperienceOfTheMinimumLevel(byte order, sbyte level, int experience, KnightPetition expected)
+        => Assert.Equal(expected, CharGenRules.Petition(KnightOf(order, level, experience)));
+
+    // chargen.pas:1894: the level is lost when experience[oldLevel] is more than the knight has.
+    [Theory]
+    [InlineData(23999, 3)]
+    [InlineData(24000, 4)]
+    public void AdvancingKeepsTheLevelItsExperienceStillReaches(int experience, int level)
+    {
+        var knight = KnightOf(1, 4, experience);
+        CharGenRules.AdvanceKnightOrder(knight, ResistanceEffectTests.Table());
+        Assert.Equal(level, knight.Progression.ClassLevels[7]);
     }
 
     [Fact]

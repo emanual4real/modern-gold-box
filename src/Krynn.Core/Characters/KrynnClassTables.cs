@@ -33,6 +33,14 @@ public static class KrynnClassTables
     /// <summary>GDConsts.hitDieSides.</summary>
     public static readonly byte[] HitDieSides = [8, 8, 10, 10, 8, 4, 6, 10];
 
+    /// <summary>DKK GDConsts.racialLevelCaps: array[0..6, 0..7] (race, then class). CoK reads only the Kender Fighter and Ranger caps.</summary>
+    public static readonly byte[][] RacialLevelCaps = [
+    [14, 0, 10, 12, 14, 14, 0, 0], [14, 0, 14, 0, 14, 14, 18, 0],
+    [14, 0, 9, 0, 11, 10, 18, 10],
+    [10, 0, 14, 8, 0, 0, 8, 0], [10, 0, 14, 0, 8, 0, 10, 0],
+    [12, 0, 5, 0, 5, 0, 18, 0],
+    [14, 0, 14, 14, 14, 14, 18, 14]];
+
     /// <summary>GDConsts.thiefSkillBase: array[1..18, 1..8].</summary>
     public static readonly byte[][] ThiefSkillBase = [
     [30, 25, 20, 15, 10, 10, 85, 0], [35, 29, 25, 21, 15, 10, 86, 0],
