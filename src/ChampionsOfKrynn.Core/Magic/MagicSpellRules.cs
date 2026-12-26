@@ -2,6 +2,7 @@ using Krynn.Core.Characters;
 using Krynn.Core.Moons;
 using ChampionsOfKrynn.Core.Characters;
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Magic;
 
@@ -75,29 +76,7 @@ public static class MagicSpellRules
     {
         ArgumentNullException.ThrowIfNull(character);
         var definition = KnownSpellDefinitions.Find(spell);
-        if (definition is null)
-        {
-            return 0;
-        }
-
-        if (castByItem)
-        {
-            var itemRange = unchecked((byte)(
-                definition.RangePerLevel * 6 +
-                definition.RangeBase));
-            return itemRange == 255
-                ? (byte)1
-                : NormalizeRange(itemRange, definition.Area);
-        }
-
-        var casterLevel = CasterLevelRules.Calculate(
-            character,
-            definition,
-            moon);
-        var range = unchecked((byte)(
-            definition.RangePerLevel * casterLevel +
-            definition.RangeBase));
-        return NormalizeRange(range, definition.Area);
+        return definition is null ? (byte)0 : CalculateSpellRange(character, definition, castByItem, moon);
     }
 
     public static byte CalculateSpellRange(
@@ -108,22 +87,11 @@ public static class MagicSpellRules
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(definition);
-        if (castByItem)
-        {
-            var itemRange = unchecked((byte)(
-                definition.RangePerLevel * 6 +
-                definition.RangeBase));
-            return NormalizeRange(itemRange, definition.Area);
-        }
-
-        var casterLevel = CasterLevelRules.Calculate(
-            character,
-            definition,
-            moon);
-        var range = unchecked((byte)(
-            definition.RangePerLevel * casterLevel +
-            definition.RangeBase));
-        return NormalizeRange(range, definition.Area);
+        return SpellRangeRules.Calculate(
+            definition.RangeBase,
+            definition.RangePerLevel,
+            definition.Area,
+            castByItem ? SpellRangeRules.ItemCasterLevel : unchecked((byte)CasterLevelRules.Calculate(character, definition, moon)));
     }
 
     public static ushort CalculateSpellDuration(
@@ -273,13 +241,6 @@ public static class MagicSpellRules
                 nameof(definition));
         }
     }
-
-    private static byte NormalizeRange(byte range, byte area) =>
-        range == 0 && area != 0
-            ? (byte)1
-            : range == 255
-                ? (byte)1
-                : range;
 
     private static int Roll(
         IRandom random,

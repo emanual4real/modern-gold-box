@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Magic;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Items;
@@ -69,23 +70,10 @@ public static class SpellRules
     // SOURCE DEFECT (C# requirement): a spell outside the table reads outside spellTable (magic.pas:874); it has range 0 here.
     public static byte CalcSpellRange(byte spell, byte casterLevel, bool usingItem)
     {
-        if (SpellTable.Get(spell) is not { } info)
-        {
-            return 0;
-        }
-
-        unchecked
-        {
-            var resolved = usingItem
-                ? (byte)(info.RangePerLevel * 6 + info.Range)
-                : (byte)(info.Range + info.RangePerLevel * casterLevel);
-            if (resolved == 0 && info.Targeting != 0)
-            {
-                resolved = 1;
-            }
-
-            return resolved == 255 ? (byte)1 : resolved;
-        }
+        return SpellTable.Get(spell) is { } info
+            ? SpellRangeRules.Calculate(info.Range, info.RangePerLevel, info.Targeting,
+                usingItem ? SpellRangeRules.ItemCasterLevel : casterLevel)
+            : (byte)0;
     }
 
     /// <summary>

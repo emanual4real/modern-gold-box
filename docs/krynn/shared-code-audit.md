@@ -66,6 +66,7 @@ The developer console executors also share 33 text strings.
 - Strength and Dexterity adjustments (`StrengthRules`, `DexterityRules`): shared.
 - Giving hit points back: `ModernGoldBox.Core.Combat.HitPointRestoration`, used by the effect engine and by CoK's rest, fix, temple, regeneration and Lay on Hands. CoK's camp healing spells (`CampSpellHandlerDispatcher`) still have their own copy.
 - Strength: the to-hit and damage tables, and how an effect stores a Strength (`ModernGoldBox.Core.Combat.StrengthRules`).
+- Spell range arithmetic (`ModernGoldBox.Core.Magic.SpellRangeRules`); each game keeps its spell table.
 - Money (`PartyMoneyRules`), saving throws (with the class save table and its calculation; CoK's Paladins now save as DKK's do, user 2026-12-26), class tables (with the hit point tables), names, moons, deities, Knight rules: shared.
 - Combat loop, AI, movement, attacks, manual actions, combat view and menus: shared, used by DKK. CoK
   switches in C9a and C10, which also retires most of its own effect handlers.

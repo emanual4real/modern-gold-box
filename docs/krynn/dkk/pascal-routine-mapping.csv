@@ -567,7 +567,7 @@ joystick,CalibrateJoystick,Not applicable,,,origin source/death-knights-of-krynn
 joystick,ReadJoystick,Not applicable,,,origin source/death-knights-of-krynn/src/joystick.pas:43,"Tests derived from the Pascal. game port read; no game port on the host"
 magic,SpellSelection,Partial,"SpellList; CampMagicMenu",,origin source/death-knights-of-krynn/src/magic.pas:16,"Camp half; the combat spell list screen is not shown."
 magic,GenerateSpellList,Implemented,SpellRules.GenerateSpellList,SpellListTests,origin source/death-knights-of-krynn/src/magic.pas:24,"Tests derived from the Pascal. The menu itself (SpellSelection) is a screen."
-magic,CalcSpellRange,Implemented,SpellRules.CalcSpellRange,SpellRulesTests,origin source/death-knights-of-krynn/src/magic.pas:30,"Tests derived from the Pascal."
+magic,CalcSpellRange,Implemented,SpellRangeRules.Calculate; SpellRules.CalcSpellRange,SpellRulesTests,origin source/death-knights-of-krynn/src/magic.pas:30,"Tests derived from the Pascal."
 magic,NoncombatCastTargetMenu,Implemented,"CampMenu.CastOne, TargetAnswer",CampMenuTests; SpellCasterTests,origin source/death-knights-of-krynn/src/magic.pas:37,"Targets 1, 2 and 3 through CampMenu."
 magic,CastSpell,Partial,"SpellCaster.CastSpell, CampMenu.CastOne",CampMenuTests; SpellCasterTests,origin source/death-knights-of-krynn/src/magic.pas:47,"Camp half on the screen; the combat half (facing, sound, icon animation) is Unimplemented."
 magic,ItemReadable,Implemented,ItemRules.ItemReadable,ItemRulesTests,origin source/death-knights-of-krynn/src/magic.pas:52,"Tests derived from the Pascal."
