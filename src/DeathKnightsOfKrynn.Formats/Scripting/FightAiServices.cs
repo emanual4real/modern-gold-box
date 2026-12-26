@@ -32,7 +32,8 @@ internal sealed class FightAiServices(
     sbyte monsterThac0Modifier = 0,
     int mapFacing = 0,
     Func<byte, byte>? robeMoonPhase = null) : ICombatAiServices, ICreatureEquipmentHost, IAttackServices, ITerrainEffectServices,
-    IEffectServices, IMoveReactionServices<RoundCreature>
+    IEffectServices, IMoveReactionServices<RoundCreature>,
+    IKrynnFightHost<RoundCreature>
 {
     private readonly TargetFinder targetFinder = new(state.Arena, creatures, random, new NoTargetVeto()) { YellTarget = () => null };
     private readonly CombatRolls rolls = new(random);
@@ -367,11 +368,16 @@ internal sealed class FightAiServices(
     // fxengine.pas:631-663: the effects of condition 12 (SAVING_THROW) change the total, on the creature the throw is for.
     public bool RollSavingThrow(RoundCreature creature, byte modifier) => RollSavingThrow(creature, 0, modifier);
 
-    bool IKrynnEffectHost<RoundCreature>.RollSavingThrow(RoundCreature creature, byte saveType, byte modifier) =>
-        RollSavingThrow(creature, saveType, modifier);
-
     private bool RollSavingThrow(RoundCreature creature, byte saveType, byte modifier) =>
-        EffectSavingThrows.Roll(Effects, creature, creature.Character, saveType, modifier, this);
+        ((IKrynnEffectHost<RoundCreature>)this).RollSavingThrow(creature, saveType, modifier);
+
+    TargetFinder<RoundCreature> IKrynnFightHost<RoundCreature>.EffectTargets => Targets;
+
+    EffectEngine<RoundCreature> IKrynnFightHost<RoundCreature>.EffectRules => Effects;
+
+    Krynn.Core.Moons.IRobeMoonSource IKrynnFightHost<RoundCreature>.SaveMoons => this;
+
+    Krynn.Core.SavingThrows.ISavingThrower IKrynnFightHost<RoundCreature>.SaveSubject(RoundCreature creature) => creature.Character;
 
     public void ShowMovePrompt(int steps)
     {
@@ -660,9 +666,6 @@ internal sealed class FightAiServices(
     public byte WeaponPlus(RoundCreature creature) =>
         table is not null && EquippedSlots.Of(creature.Character, table)[0] is { } weapon ? unchecked((byte)weapon.Plus) : (byte)0;
 
-    public IReadOnlyList<RoundCreature> BuildTargetList(RoundCreature seeker, byte range) =>
-        [.. Targets.BuildTargetList(seeker, range).Select(entry => entry.Target)];
-
     void IEffectHost<RoundCreature>.InflictDamage(RoundCreature creature, byte damage) =>
         AttackResolver.InflictDamage(creature, damage, state.InCombat, ((IAttackServices)this).TeamMemberDown);
 
@@ -684,11 +687,6 @@ internal sealed class FightAiServices(
             : held;
         return new DamagingWeaponInfo(item.Plus, table[item.Type].WeaponClass);
     }
-
-    byte IKrynnEffectHost<RoundCreature>.Distance(RoundCreature creature, RoundCreature? target) => Targets.Distance(creature, target);
-
-    public bool InRange(RoundCreature carrier, byte range, RoundCreature creature) =>
-        Targets.BuildTargetList(carrier, range).Any(entry => ReferenceEquals(entry.Target, creature));
 
     void IAttackServices<RoundCreature, Item>.RemoveSpell(RoundCreature creature, byte spell) => RemoveSpell(creature, spell);
 

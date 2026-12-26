@@ -205,7 +205,7 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
 
     protected override bool MakeManualAttack(RoundCreature attacker, RoundCreature foe) => fight.MakeManualAttack(attacker, foe);
 
-    protected override IEnumerable<RoundCreature> BuildTargetList(RoundCreature creature, byte range) => fight.BuildTargetList(creature, range);
+    protected override IEnumerable<RoundCreature> BuildTargetList(RoundCreature creature, byte range) => ((Krynn.Core.Combat.Effects.IKrynnEffectHost<RoundCreature>)fight).BuildTargetList(creature, range);
 
     protected override bool CanTarget(RoundCreature creature, RoundCreature target) => fight.CanTarget(creature, target);
 

@@ -445,6 +445,8 @@ CoK's combat cannot switch to the loop until the parts below are shared. Sizes a
 
 Done 2026-12-26 (no behavior change): the free attacks, the guarders, the step, the flight and the enemies' highest movement are `ModernGoldBox.Core.Combat.CombatMoveReactions<TCreature>` over `IMoveReactionServices`, after comparing both games' `cbtacts.pas`; DKK's `FightAiServices` uses it. More of that class is rules that read the creature and should move the same way before CoK writes its services.
 
+Done 2026-12-26 (no behavior change): the effect host's target lists, ranges, distance and saving throw are default members of `Krynn.Core.Combat.Effects.IKrynnFightHost<TCreature>`; DKK's `FightAiServices` implements it. The caster level was already shared (`Krynn.Core.Magic.CasterLevelRules`). `InflictDamage` is the same in both games' `charhlp.pas` and moves with the attack reporting.
+
 ### CoK behavior the shared code must keep
 
 These work in CoK today and are missing or different in DKK, so moving CoK across would lose them unless the shared code gains them first. Each is added to the shared code, which also gives it to DKK.
