@@ -4,36 +4,9 @@ using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Magic;
 
+using ModernGoldBox.Core.Combat;
+
 namespace DeathKnightsOfKrynn.Formats.Scripting;
-
-/// <summary>What one arrow of the move menu did (combat.pas:MoveMenu, 450-540).</summary>
-public enum MoveOutcome
-{
-    /// <summary>The creature stepped, or stays put because it was helpless or fell; <see cref="ManualActions.TurnOver"/> says whether its turn is over.</summary>
-    Stepped,
-
-    /// <summary>The step costs more than the movement left: the bottom line "cant go there".</summary>
-    CantGoThere,
-
-    /// <summary>The arrow points off the arena: the question "flee ?".</summary>
-    AskFlee,
-
-    /// <summary>A creature stands there: the move attacks it (<see cref="ManualActions.Foe"/>).</summary>
-    Foe,
-}
-
-/// <summary>What an attack on a creature did (combat.pas:MeleeAttack, 543-560; cbtacts.pas:ConfirmAttackTarget).</summary>
-public enum AttackOutcome
-{
-    /// <summary>The attack was made.</summary>
-    Made,
-
-    /// <summary>A ranged weapon that cannot be thrown: the bottom line "not with that weapon".</summary>
-    NotWithWeapon,
-
-    /// <summary>The target is an ally of the attacker: the question "attack ally? ".</summary>
-    AskAttackAlly,
-}
 
 /// <summary>
 /// What the player's turn does to the fight, with no screen: the choices of the combat menu (combat.pas:CombatMenu, 330-372), the move menu's
@@ -41,29 +14,17 @@ public enum AttackOutcome
 /// </summary>
 // Audited 2026-12-23: Use, Cast, Turn, Yell, View, Speed and the aim menu's manual cursor are built (CombatControl drives them).
 // Unimplemented: the attack-of-opportunity and missile animations (E3).
-public sealed class ManualActions
+public sealed class ManualActions : ModernGoldBox.Core.Combat.ManualActions<RoundCreature>
 {
-    private const int NorthEast = 1;
-    private const int Cell = 2;
     private readonly FightAiServices fight;
-    private readonly CombatLoop loop;
     private readonly IReadOnlyList<RoundCreature> creatures;
 
     internal ManualActions(FightAiServices fight, CombatLoop loop, IReadOnlyList<RoundCreature> creatures)
+        : base(loop, creatures, new DeathKnightsCombatPolicy())
     {
         this.fight = fight;
-        this.loop = loop;
         this.creatures = creatures;
     }
-
-    /// <summary>The creature a move bumped into (<see cref="MoveOutcome.Foe"/>).</summary>
-    public RoundCreature? Foe { get; private set; }
-
-    /// <summary>The creature's turn is over after the last action (MoveMenu's done).</summary>
-    public bool TurnOver { get; private set; }
-
-    /// <summary>combat.pas:ManualControl (293, 321-370): each command starts with done = False; a command that does not end the turn (Done, Exit, Speed) leaves it so.</summary>
-    public void BeginCommand() => TurnOver = false;
 
     /// <summary>
     /// combat.pas:CombatMenu (330-372): the indices of the commands the creature can use now, of "Move Aim Use Cast Turn Guard Quick Delay
@@ -100,7 +61,7 @@ public sealed class ManualActions
         }
         choices.Add(6);
         choices.Add(7);
-        if (fight.Map.BandageDying(false))
+        if (BandageDying(false))
         {
             choices.Add(8);
         }
@@ -112,227 +73,8 @@ public sealed class ManualActions
         return choices;
     }
 
-    /// <summary>
-    /// The creature's place when a move menu opens, for <see cref="Undo"/> (combat.pas:MoveMenu, 478-486): its movement, facing and cell.
-    /// </summary>
-    public sealed record MoveStart(byte Movement, ModernGoldBox.Core.GridDirection Facing, int X, int Y);
-
-    public MoveStart BeginMove(RoundCreature creature) => new(creature.Movement, creature.Facing, creature.X, creature.Y);
-
-    /// <summary>combat.pas:MoveMenu's UndoMove (469-477): the creature goes back to where the menu opened, with its movement and facing.</summary>
-    public void Undo(RoundCreature creature, MoveStart start)
-    {
-        creature.Movement = start.Movement;
-        creature.X = start.X;
-        creature.Y = start.Y;
-        creature.Facing = start.Facing;
-        TurnOver = false;
-    }
-
-    /// <summary>
-    /// combat.pas:MoveMenu (450-540), one arrow: the creature turns that way and, by what lies there, bumps a creature, asks to flee off the arena,
-    /// is refused for the cost, or takes its attacks of opportunity and steps.
-    /// </summary>
-    public MoveOutcome Move(RoundCreature creature, int direction)
-    {
-        TurnOver = false;
-        Foe = null;
-        creature.Facing = (ModernGoldBox.Core.GridDirection)direction;
-        var probe = fight.Probe(creature, direction);
-        if (probe.CreatureIndex > 0)
-        {
-            Foe = creatures[probe.CreatureIndex - 1];
-            return MoveOutcome.Foe;
-        }
-        if (probe.Terrain == 0)
-        {
-            return MoveOutcome.AskFlee;
-        }
-        var terrain = CombatTerrainTable.Get(probe.Terrain);
-        var cost = terrain.MovementCost == CombatTerrain.Impassable ? 255 : terrain.MovementCost * ((direction & 1) != 0 ? 3 : 2);
-        if (cost > creature.Movement)
-        {
-            return MoveOutcome.CantGoThere;
-        }
-        fight.BeginStep(creature, direction, false);
-        if (!creature.Character.Enabled)
-        {
-            TurnOver = CombatAi.EndActions(creature);
-            return MoveOutcome.Stepped;
-        }
-        if (creature.Movement > 0)
-        {
-            // The move menu draws the player's own step and scrolls the view itself.
-            fight.ShowTurn = false;
-            fight.MoveCreature(creature);
-        }
-        if (!creature.Character.Enabled)
-        {
-            TurnOver = CombatAi.EndActions(creature);
-        }
-        fight.ConsiderTerrainEffectsAfterStep(creature);
-        if (fight.IsHelpless(creature))
-        {
-            TurnOver = CombatAi.EndActions(creature);
-        }
-        return MoveOutcome.Stepped;
-    }
-
-    /// <summary>The end of the move menu (combat.pas:536): under 2 movement left counts as none.</summary>
-    public static void EndMove(RoundCreature creature)
-    {
-        if (creature.Movement < 2)
-        {
-            creature.Movement = 0;
-        }
-    }
-
-    /// <summary>cbtacts.pas:AttemptFlee, for the answer yes to "flee ?": the turn is over either way.</summary>
-    public bool Flee(RoundCreature creature) => TurnOver = fight.AttemptFlee(creature);
-
-    /// <summary>
-    /// combat.pas:MeleeAttack (543-560): refused with a ranged weapon that cannot be thrown; an ally asks first (<paramref name="allyConfirmed"/>
-    /// is the answer to that question); then the attack is made.
-    /// </summary>
-    public AttackOutcome MeleeAttack(RoundCreature attacker, RoundCreature foe, bool allyConfirmed)
-    {
-        TurnOver = false;
-        if (fight.HasRangedWeapon(attacker) && !fight.HasThrowableWeapon(attacker))
-        {
-            return AttackOutcome.NotWithWeapon;
-        }
-        return Attack(attacker, foe, allyConfirmed, sweep: true);
-    }
-
-    /// <summary>cbtacts.pas:ConfirmAttackTarget (aim menu, attack mode): the attack on the chosen target.</summary>
-    public AttackOutcome AimAttack(RoundCreature attacker, RoundCreature target, bool allyConfirmed) =>
-        Attack(attacker, target, allyConfirmed, sweep: true);
-
-    // cbtacts.pas:CheckAttackAlly (1382-): a creature of the other side, or any attack by a quick-fighting one, needs no question; an attack on
-    // an ally records that the party attacked one. Then SweepAttack, else NoteAttackDirection and MakeAttack.
-    private AttackOutcome Attack(RoundCreature attacker, RoundCreature foe, bool allyConfirmed, bool sweep)
-    {
-        var enemy = CharacterRules.EnemyTeam(foe.Character) == attacker.Character.Combat.Side;
-        if (!enemy && attacker.Character.Combat.QuickFight == 0)
-        {
-            if (!allyConfirmed)
-            {
-                return AttackOutcome.AskAttackAlly;
-            }
-            fight.Effects.Combat.AttackedAlly = true;
-        }
-        attacker.Target = foe;
-        if (sweep && fight.SweepAttack(attacker, foe))
-        {
-            TurnOver = true;
-            return AttackOutcome.Made;
-        }
-        fight.NoteAttackDirection(attacker, foe);
-        TurnOver = fight.MakeManualAttack(attacker, foe);
-        return AttackOutcome.Made;
-    }
-
-    /// <summary>
-    /// cbtacts.pas:CombatAimMenu's BuildAimTargets (1721-1745): the creatures the aimer may target, nearest first (the aimer itself is first at
-    /// distance 0), and the index of its current target (0 when it has none).
-    /// </summary>
-    public (IReadOnlyList<RoundCreature> Targets, int Selected) AimTargets(RoundCreature creature)
-    {
-        var targets = fight.BuildTargetList(creature, 255).Where(candidate => fight.CanTarget(creature, candidate)).ToList();
-        var selected = Math.Max(0, targets.FindIndex(candidate => ReferenceEquals(candidate, creature.Target)));
-        return (targets, selected);
-    }
-
-    /// <summary>The weapon's range, or 1 (cbtacts.pas:1700-1707).</summary>
-    public byte AimRange(RoundCreature creature)
-    {
-        var range = fight.WeaponRange(creature);
-        return range is 0 or 255 ? (byte)1 : range;
-    }
-
-    /// <summary>The distance in whole squares from the creature to another (the aim menu's "range = ").</summary>
-    public int Distance(RoundCreature creature, RoundCreature target) => fight.Distance(creature, target) / Cell;
-
-    /// <summary>cbtacts.pas:AimTargetMenu (3): whether Target is offered: in range, and a ranged weapon that can fire.</summary>
-    public bool CanAimAt(RoundCreature creature, RoundCreature target)
-    {
-        if (ReferenceEquals(creature, target) || AimRange(creature) < Distance(creature, target))
-        {
-            return false;
-        }
-        if (!fight.HasRangedWeapon(creature))
-        {
-            return true;
-        }
-        return fight.FindDamagingRangedWeapon(creature) && (fight.CountTargets(creature, 1) == 0 || fight.HasThrowableWeapon(creature));
-    }
-
-    /// <summary>cbtacts.pas:VictoryCheat (1890-1913) once the password is right: every enemy is dead and off the map, and every creature's actions end.</summary>
-    public void VictoryCheat() => CombatRules.VictoryCheat(creatures, true);
-
     /// <summary>The name of the readied weapon (equipped[0]), or null when there is none (charhlp.pas:CombatPrintCreatureInfo, 665-671), as PrintItemString builds it from the name ids (the stored Name field is not kept current).</summary>
     public string? WeaponName(RoundCreature creature) => fight.ReadiedWeapon(creature) is { } weapon ? Core.Items.ItemNames.Build(weapon, false, false) : null;
-
-    /// <summary>charhlp.pas:Guard (1455-1462): the creature's actions end and it guards.</summary>
-    public bool Guard(RoundCreature creature) => TurnOver = CombatAi.Guard(creature, fight);
-
-    /// <summary>charhlp.pas:EndActions.</summary>
-    public bool End(RoundCreature creature) => TurnOver = CombatAi.EndActions(creature);
-
-    /// <summary>charhlp.pas:BandageDying(True) and EndActions.</summary>
-    public bool Bandage(RoundCreature creature)
-    {
-        fight.Map.BandageDying(true);
-        return End(creature);
-    }
-
-    /// <summary>combat.pas:ClearTarget and the Quick command (368-374): the creature goes on quick-fight and its AI plays out the turn.</summary>
-    public void Quick(RoundCreature creature)
-    {
-        SetQuickFight(creature);
-        fight.Ai?.Control(creature);
-        TurnOver = true;
-    }
-
-    /// <summary>
-    /// combat.pas:ManualControl, Alt-Q and Alt-A (352-357): every creature goes on quick-fight (ClearTarget) and the creature's turn is played again by the computer.
-    /// </summary>
-    public void QuickAll(RoundCreature creature)
-    {
-        creature.Initiative = 20;
-        foreach (var other in creatures)
-        {
-            SetQuickFight(other);
-        }
-        fight.Ai?.Control(creature);
-        TurnOver = true;
-    }
-
-    /// <summary>combat.pas:ClearTarget (437-446): quick-fight on, and a target of its own side dropped.</summary>
-    public static void SetQuickFight(RoundCreature creature)
-    {
-        creature.Character.Combat.QuickFight = 1;
-        if (creature.Target is { } target && target.Character.Combat.Side == creature.Character.Combat.Side)
-        {
-            creature.Target = null;
-        }
-    }
-
-    /// <summary>combat.pas:ManualControl, Delay (375-385).</summary>
-    public void Delay(RoundCreature creature)
-    {
-        loop.DelayToEnd(creature);
-        TurnOver = true;
-    }
-
-    /// <summary>combat.pas:ManualControl, the space bar (395-401): every player character stops quick-fighting.</summary>
-    public void StopQuickFighting()
-    {
-        foreach (var creature in creatures.Where(c => c.Character.Identity.Npc < 128))
-        {
-            creature.Character.Combat.QuickFight = 0;
-        }
-    }
 
     private const byte FireShieldSpell = 85;
 
@@ -586,66 +328,71 @@ public sealed class ManualActions
     /// <summary>combat.pas:ManualControl, View (#10, 333-336): after the character sheet, CbtActs.RecalcAttacksLeft(cr).</summary>
     public void AfterView(RoundCreature creature) => fight.RecalcAttacksLeft(creature);
 
-    /// <summary>What lies under the aim cursor (see <see cref="CursorAt"/>).</summary>
-    /// <param name="InLine">A clear line reaches the cell.</param>
-    /// <param name="TargetOk">The cell may be chosen.</param>
-    /// <param name="Target">The creature, or the one lying there, on the cell.</param>
-    /// <param name="Distance">The distance in squares.</param>
-    public readonly record struct CursorCell(bool InLine, bool TargetOk, RoundCreature? Target, int Distance);
+    /// <summary>cbtacts.pas:VictoryCheat (1890-1913) once the password is right: every enemy is dead and off the map, and every creature's actions end.</summary>
+    public void VictoryCheat() => CombatRules.VictoryCheat(creatures, true);
 
-    /// <summary>
-    /// cbtacts.pas:ManualAimCursor (1517-1620), the rules for one cell: it is a valid target when a clear line reaches it, it is within
-    /// <paramref name="range"/>, it can be entered, and it holds a creature the aimer may target (or open ground, when
-    /// <paramref name="emptyOk"/>). For an attack the aimer itself, a corpse, and a creature its ranged weapon cannot fire at are not.
-    /// </summary>
-    public CursorCell CursorAt(RoundCreature creature, int x, int y, byte range, bool attackMode, bool emptyOk, bool creatureOk)
+    /// <summary>combat.pas:ClearTarget for a creature of a fight, with no player's turn under way.</summary>
+    public static void SetQuickFight(RoundCreature creature) => CombatRules.ClearTarget(creature);
+
+    protected override AiProbe Probe(RoundCreature creature, int direction) => fight.Probe(creature, direction);
+
+    protected override void BeginStep(RoundCreature creature, int direction) => fight.BeginStep(creature, direction, false);
+
+    protected override void MoveOwnStep(RoundCreature creature)
     {
-        ushort walked = 255;
-        var inLine = fight.WalkLine(creature, x, y, ref walked);
-        var ok = inLine;
-        var (slot, terrain) = fight.Map.GetArenaContents(x, y);
-        RoundCreature? target = null;
-        if (inLine)
-        {
-            if (slot > 0)
-            {
-                target = creatures[slot - 1];
-            }
-            else if (terrain == CorpseTerrain)
-            {
-                target = fight.Downed.FirstOrDefault(body => body.X == x && body.Y == y)?.Creature;
-            }
-        }
-        var distance = walked / 2;
-        if (range < distance || !CombatTerrainTable.Get(terrain).IsPassable)
-        {
-            ok = false;
-        }
-        if (target is not null)
-        {
-            if (!fight.CanTargetAllowingAllies(creature, target) || !creatureOk)
-            {
-                ok = false;
-            }
-            if (attackMode)
-            {
-                if (ReferenceEquals(creature, target) || (slot == 0 && terrain == CorpseTerrain))
-                {
-                    ok = false;
-                }
-                else if (fight.HasRangedWeapon(creature)
-                    && (!fight.FindDamagingRangedWeapon(creature) || (fight.CountTargets(creature, 1) > 0 && !fight.HasThrowableWeapon(creature))))
-                {
-                    ok = false;
-                }
-            }
-        }
-        else if (!emptyOk)
-        {
-            ok = false;
-        }
-        return new CursorCell(inLine, ok, target, distance);
+        fight.ShowTurn = false;
+        fight.MoveCreature(creature);
     }
 
-    private const byte CorpseTerrain = 31;
+    protected override void ConsiderTerrainEffects(RoundCreature creature) => fight.ConsiderTerrainEffectsAfterStep(creature);
+
+    protected override bool IsHelpless(RoundCreature creature) => fight.IsHelpless(creature);
+
+    protected override bool AttemptFlee(RoundCreature creature) => fight.AttemptFlee(creature);
+
+    protected override bool HasRangedWeapon(RoundCreature creature) => fight.HasRangedWeapon(creature);
+
+    protected override bool HasThrowableWeapon(RoundCreature creature) => fight.HasThrowableWeapon(creature);
+
+    protected override bool FindDamagingRangedWeapon(RoundCreature creature) => fight.FindDamagingRangedWeapon(creature);
+
+    protected override byte WeaponRange(RoundCreature creature) => fight.WeaponRange(creature);
+
+    protected override bool SweepAttack(RoundCreature attacker, RoundCreature foe) => fight.SweepAttack(attacker, foe);
+
+    protected override void NoteAttackDirection(RoundCreature attacker, RoundCreature foe) => fight.NoteAttackDirection(attacker, foe);
+
+    protected override bool MakeManualAttack(RoundCreature attacker, RoundCreature foe) => fight.MakeManualAttack(attacker, foe);
+
+    protected override IEnumerable<RoundCreature> BuildTargetList(RoundCreature creature, byte range) => fight.BuildTargetList(creature, range);
+
+    protected override bool CanTarget(RoundCreature creature, RoundCreature target) => fight.CanTarget(creature, target);
+
+    protected override bool CanTargetAllowingAllies(RoundCreature creature, RoundCreature target) =>
+        fight.CanTargetAllowingAllies(creature, target);
+
+    protected override int HalfSquares(RoundCreature creature, RoundCreature target) => fight.Distance(creature, target);
+
+    protected override int CountTargets(RoundCreature creature, byte range) => fight.CountTargets(creature, range);
+
+    protected override bool WalkLine(RoundCreature creature, int x, int y, ref ushort walked) => fight.WalkLine(creature, x, y, ref walked);
+
+    protected override (byte Creature, byte Terrain) ArenaContents(int x, int y) => fight.Map.GetArenaContents(x, y);
+
+    protected override RoundCreature? LyingAt(int x, int y) => fight.Downed.FirstOrDefault(body => body.X == x && body.Y == y)?.Creature;
+
+    protected override bool IsQuickFighting(RoundCreature creature) => creature.Character.Combat.QuickFight != 0;
+
+    protected override void SetQuickFighting(RoundCreature creature, bool quick) =>
+        creature.Character.Combat.QuickFight = (byte)(quick ? 1 : 0);
+
+    protected override bool IsPlayerCharacter(RoundCreature creature) => creature.Character.Identity.Npc < 128;
+
+    protected override void NoteAllyAttacked() => fight.Effects.Combat.AttackedAlly = true;
+
+    protected override bool GuardCreature(RoundCreature creature) => CombatAi.Guard(creature, fight);
+
+    protected override bool BandageDying(bool bandage) => fight.Map.BandageDying(bandage);
+
+    protected override void PlayByComputer(RoundCreature creature) => fight.Ai?.Control(creature);
 }
