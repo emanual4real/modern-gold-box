@@ -18,6 +18,7 @@ public abstract class CombatCuePlayer<TCreature>(CanvasText text, PartyRosterPan
     private const int LastColumn = 38;
     private const int LastRow = 21;
     private const int SpellRow = 23;
+    private const int BottomRow = 24;
     private const double FlashFrameMilliseconds = 70;
     private const byte EffectCell = 22;
     private const byte DamageCell = 24;
@@ -128,6 +129,10 @@ public abstract class CombatCuePlayer<TCreature>(CanvasText text, PartyRosterPan
                     }
                     budget -= waitRemaining;
                     phase = Phase.Idle;
+                    if (current is { BottomLine: true })
+                    {
+                        CanvasText.ClearRect(canvas, 0, BottomRow, 39, BottomRow);
+                    }
                     // charhlp.pas:1023-1026: PrintCreatureMessage with a pause clears the window after it. An attack's own report
                     // only pauses (cbtacts.pas:364-376), so that what became of the defender is written under it.
                     if (current is { Creature: not null, Pause: true, ClearFirst: true })
@@ -189,7 +194,12 @@ public abstract class CombatCuePlayer<TCreature>(CanvasText text, PartyRosterPan
             // A sound alone.
             return;
         }
-        if (cue.Plain)
+        if (cue.BottomLine)
+        {
+            CanvasText.ClearRect(canvas, 0, BottomRow, 39, BottomRow);
+            text.DisplayString(canvas, 0, BottomRow, LightGreen, 0, cue.Text);
+        }
+        else if (cue.Plain)
         {
             // TextRend.DisplayString(23, row, ...): a line on the panel with no name above it.
             text.DisplayString(canvas, PanelColumn, cue.Row, LightGreen, 0, cue.Text);

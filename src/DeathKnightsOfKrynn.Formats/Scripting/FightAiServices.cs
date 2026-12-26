@@ -32,7 +32,7 @@ internal sealed class FightAiServices(
     sbyte monsterThac0Modifier = 0,
     int mapFacing = 0,
     Func<byte, byte>? robeMoonPhase = null) : ICombatAiServices, ICreatureEquipmentHost, IAttackServices, ITerrainEffectServices,
-    IEffectServices
+    IEffectServices, IMoveReactionServices<RoundCreature>
 {
     private readonly TargetFinder targetFinder = new(state.Arena, creatures, random, new NoTargetVeto()) { YellTarget = () => null };
     private readonly CombatRolls rolls = new(random);
@@ -326,38 +326,25 @@ internal sealed class FightAiServices(
         return Effects.State.MoraleValue;
     }
 
-    // cbtacts.pas:1363-1380: the highest of the enabled enemies' movement, each RecalcMovement div 2.
-    public byte HighestEnemyMovement(RoundCreature creature)
-    {
-        byte highest = 0;
-        foreach (var other in creatures)
-        {
-            if (Team(other) != Team(creature) && other.Character.Enabled)
-            {
-                var movement = (byte)(RecalcMovement(other) / 2);
-                if (movement > highest)
-                {
-                    highest = movement;
-                }
-            }
-        }
-
-        return highest;
-    }
+    public byte HighestEnemyMovement(RoundCreature creature) => Reactions.HighestEnemyMovement(creature);
 
     // Without the ITEMS table the character's own movement is doubled, as the last line of RecalcMovement does.
     public byte RecalcMovement(RoundCreature creature) => table is null
         ? (byte)Math.Min(255, creature.Character.Combat.CurrentMovement * 2)
         : CharacterMovement.Recalculate(creature.Character, table, partyMoveModifier);
 
-    // effhndlr/fxengine.pas:PutOutOfPlayWithStatus (704-722) without the display and the arena upkeep.
+    // fxengine.pas:PutOutOfPlayWithStatus (704-722). Its two messages are combatai.pas:569 and cbtacts.pas:559.
     // Unimplemented: the map view and FxEngine.RemoveEffectsHp0.
+    // PORT DEFECT: the screen draws the message after the creature is out of play, so its name is red, not its own color.
     public void Surrender(RoundCreature creature, CreatureStatus status)
     {
         if (!creature.Character.Enabled)
         {
             return;
         }
+
+        // gdconsts.pas:1023 and 1083: "surrenders" and "got away".
+        Cues.Add(new CombatCue(creature, status == CreatureStatus.Running ? "got away" : "surrenders", false, false, true));
 
         // fxengine.pas:717: arenaLoc[slot].size := 0, so the creature leaves the arena.
         creature.IconSize = 0;
@@ -400,30 +387,7 @@ internal sealed class FightAiServices(
             ? CombatDirections.DirTowardTarget(creature.X, creature.Y, 0, 0)
             : CombatDirections.DirTowardTarget(creature, target);
 
-    // cbtacts.pas:541-562 AttemptFlee: with no enemy in reach the creature gets away; otherwise when the fastest enemy is slower
-    // than it, or as fast and a die of two comes up 1. Getting away puts it out of play as Running; either way its actions end.
-    // Unimplemented: the "escape blocked" bottom line (CharHlp.PrintBottomLine).
-    public bool AttemptFlee(RoundCreature creature)
-    {
-        var escaped = false;
-        if (Targets.CountTargets(creature, 255, false) == 0)
-        {
-            escaped = true;
-        }
-        else
-        {
-            var own = (byte)(RecalcMovement(creature) / 2);
-            var enemy = HighestEnemyMovement(creature);
-            escaped = enemy < own || (enemy == own && new DiceRoller(random).Roll(1, 2) == 1);
-        }
-
-        if (escaped)
-        {
-            Surrender(creature, CreatureStatus.Running);
-        }
-
-        return CombatAi.EndActions(creature);
-    }
+    public bool AttemptFlee(RoundCreature creature) => Reactions.AttemptFlee(creature);
 
     // combatai.pas:367-372: GDVars.showTurn, CbtMap.SetCreatureFacing (which always writes combat.direction) and
     // CbtActs.AttacksOfOpportunity in the new facing.
@@ -432,7 +396,7 @@ internal sealed class FightAiServices(
         // combatai.pas:367-369: GDVars.showTurn, which decides whether the move is drawn.
         ShowTurn = movementOption || Map.CombatIconVisible(creature, false) || Team(creature) == 0;
         creature.Facing = (ModernGoldBox.Core.GridDirection)direction;
-        AttacksOfOpportunity(creature, direction);
+        Reactions.AttacksOfOpportunity(creature, direction);
     }
 
     private const byte EntangledEffect = 6;
@@ -440,139 +404,34 @@ internal sealed class FightAiServices(
     private const int MonsterSpecial = 14;
     private const int MoraleCheck = 17;
 
-    // cbtacts.pas:474-558 AttacksOfOpportunity: each adjacent enemy that is neither helpless, panicked nor entangled and that
-    // the step takes the creature out of reach of gets a free attack from behind on it.
-    // Unimplemented: the display (combatInfoDirty, showTurn, CombatPrintCreatureInfo). Without the ITEMS table nothing can be
-    // attacked with, so no free attack is made.
-    private void AttacksOfOpportunity(RoundCreature creature, int direction)
+    private CombatMoveReactions<RoundCreature>? reactions;
+
+    // The free attacks, the guards, the step and the flight (CombatMoveReactions).
+    private CombatMoveReactions<RoundCreature> Reactions => reactions ??= new(creatures, Targets, movement, this, random);
+
+    public void MoveCreature(RoundCreature creature) => Reactions.MoveCreature(creature);
+
+    bool IMoveReactionServices<RoundCreature>.IsEntangled(RoundCreature creature) =>
+        creature.Character.Effects.Any(effect => effect.Id == EntangledEffect);
+
+    bool IMoveReactionServices<RoundCreature>.HasNoFirstAttack(RoundCreature creature) => creature.Character.Combat.AttackRate == 0;
+
+    // Without the ITEMS table nothing can be attacked with, so no free attack is made.
+    void IMoveReactionServices<RoundCreature>.MeleeAttack(RoundCreature attacker, RoundCreature defender, bool fromBehind) =>
+        Attacks?.MakeAttack(attacker, defender, fromBehind, null);
+
+    // cbtacts.pas:561, gdconsts.pas:1085.
+    void IMoveReactionServices<RoundCreature>.EscapeBlocked() =>
+        Cues.Add(new CombatCue(null, "escape is blocked", false, false, true, BottomLine: true));
+
+    void IMoveReactionServices<RoundCreature>.GetAway(RoundCreature creature) => Surrender(creature, CreatureStatus.Running);
+
+    void IMoveReactionServices<RoundCreature>.Stepped(RoundCreature creature, int fromX, int fromY)
     {
-        var count = Targets.CountTargets(creature, 1, false);
-        var candidates = new List<RoundCreature?>();
-        for (var scan = 0; scan < count; scan++)
-        {
-            if (Targets.TargetIndices[scan] is { } foe && !IsHelpless(foe) && !foe.Panicked &&
-                !foe.Character.Effects.Any(effect => effect.Id == EntangledEffect))
-            {
-                candidates.Add(foe);
-            }
-        }
-
-        // A foe still adjacent from the cell the step reaches is not being left, so it gets no free attack.
-        var (dx, dy) = CombatMovement.Delta(direction);
-        creature.X += dx;
-        creature.Y += dy;
-        Targets.CountTargets(creature, 1, false);
-        creature.X -= dx;
-        creature.Y -= dy;
-        for (var index = 0; index < candidates.Count; index++)
-        {
-            if (Targets.TargetIndices.Any(still => ReferenceEquals(still, candidates[index])))
-            {
-                candidates[index] = null;
-            }
-        }
-
-        foreach (var attacker in candidates)
-        {
-            if (attacker is null || !creature.Character.Enabled)
-            {
-                continue;
-            }
-
-            if (!Targets.CanTarget(attacker, creature, false) ||
-                (HasRangedWeapon(attacker) && !HasThrowableWeapon(attacker)))
-            {
-                continue;
-            }
-
-            for (var scan = (int)attacker.Facing + 6; scan <= (int)attacker.Facing + 10; scan++)
-            {
-                if (attacker.Initiative > 0 || attacker.AttacksTaken == 0 ||
-                    GridDirectionPolicy.IsToward(
-                        new GridPoint(attacker.X, attacker.Y),
-                        new GridPoint(creature.X, creature.Y),
-                        (ModernGoldBox.Core.GridDirection)(scan % 8)))
-                {
-                    FreeAttack(attacker, creature);
-                    break;
-                }
-            }
-        }
-    }
-
-    // cbtacts.pas:507-529: the attacker uses the attack form that has attacks left (the second when it has no attack rate
-    // or both have), makes the attack from behind and gets its target back.
-    private void FreeAttack(RoundCreature attacker, RoundCreature creature)
-    {
-        if (Attacks is not { } resolver)
-        {
-            return;
-        }
-
-        var phase = attacker.Character.Combat.AttackRate == 0 ? 2 : 1;
-        if (attacker.AttacksLeft1 > 0)
-        {
-            phase = 1;
-        }
-
-        if (attacker.AttacksLeft2 > 0)
-        {
-            phase = 2;
-        }
-
-        if (phase == 1 && attacker.AttacksLeft1 == 0)
-        {
-            attacker.AttacksLeft1 = 1;
-        }
-        else if (phase == 2 && attacker.AttacksLeft2 == 0)
-        {
-            attacker.AttacksLeft2 = 1;
-        }
-
-        attacker.AttackForm = (byte)phase;
-        var saved = attacker.Target;
-        resolver.MakeAttack(attacker, creature, true, null);
-        attacker.Target = saved;
-    }
-
-    // cbtacts.pas:425-472 CombatMoveCreature in its facing: the step, then GuardersAttack, then the helpless end the move.
-    public void MoveCreature(RoundCreature creature)
-    {
-        var (fromX, fromY) = (creature.X, creature.Y);
-        movement.Step(creature, (int)creature.Facing);
         if (ShowTurn)
         {
             MoveSteps.Add(new MoveStep(creature, fromX, fromY, creature.X, creature.Y, creature.Character.Combat.QuickFight != 0));
             Present?.Invoke();
-        }
-        GuardersAttack(creature);
-        if (!creature.Character.Enabled || IsHelpless(creature))
-        {
-            creature.Movement = 0;
-        }
-    }
-
-    // cbtacts.pas:402-423 GuardersAttack: each adjacent enemy that is guarding and not helpless spends its guard on a free
-    // attack on the mover, while the mover stays up.
-    // Unimplemented: the scroll of the view to the mover.
-    private void GuardersAttack(RoundCreature creature)
-    {
-        var count = Targets.CountTargets(creature, 1, false);
-        for (var index = 0; index < count; index++)
-        {
-            if (!creature.Character.Enabled)
-            {
-                continue;
-            }
-
-            if (Targets.TargetIndices[index] is not { } guarder || !guarder.Guarding || IsHelpless(guarder))
-            {
-                continue;
-            }
-
-            guarder.Guarding = false;
-            NoteAttackDirection(guarder, creature);
-            MakeAttack(guarder, creature, false);
         }
     }
 

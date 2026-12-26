@@ -24,6 +24,24 @@ public sealed class CombatCuePlayerTests
         Assert.False(RowDrawn(canvas, 23));
     }
 
+    // charhlp.pas:1001-1007 (DKK) PrintBottomLine: the text is on row 24 for the text delay, then cleared.
+    [Fact]
+    public void ABottomLineIsClearedAfterTheTextDelay()
+    {
+        var font = new byte[CanvasText.GlyphCount * 8];
+        Array.Fill(font, (byte)0xFF);
+        var text = new CanvasText(font);
+        var player = new CombatCuePlayer(text, new PartyPanel(text), null!);
+        var canvas = new IndexedCanvas(320, 200);
+
+        player.Queue([new CombatCue(null, "escape is blocked", false, false, true, BottomLine: true)]);
+        player.Advance(canvas, null!, 0);
+        Assert.True(RowDrawn(canvas, 24));
+
+        player.Advance(canvas, null!, 10_000);
+        Assert.False(RowDrawn(canvas, 24));
+    }
+
     private static bool RowDrawn(IndexedCanvas canvas, int row)
     {
         for (var y = row * 8; y < (row + 1) * 8; y++)

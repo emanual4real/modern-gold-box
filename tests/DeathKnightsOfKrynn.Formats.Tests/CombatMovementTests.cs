@@ -429,6 +429,8 @@ public sealed class CombatMovementTests
         Assert.Equal(CreatureStatus.Running, runner.Character.Status);
         Assert.Equal(0, runner.IconSize);
         Assert.Equal(0, runner.Initiative);
+        var cue = Assert.Single(services.Cues.Cues);
+        Assert.Equal(("got away", true), (cue.Text, cue.Pause));
     }
 
     [Fact]
@@ -440,6 +442,8 @@ public sealed class CombatMovementTests
         Assert.True(runner.Character.Enabled);
         Assert.Equal(1, runner.IconSize);
         Assert.Equal(0, runner.Initiative);
+        var cue = Assert.Single(services.Cues.Cues);
+        Assert.Equal(("escape is blocked", true), (cue.Text, cue.BottomLine));
     }
 
     [Theory]

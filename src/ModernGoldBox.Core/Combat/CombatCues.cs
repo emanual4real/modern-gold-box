@@ -12,6 +12,7 @@ namespace ModernGoldBox.Core.Combat;
 /// <param name="Down">The creature has just gone down: its cell shows the falling animation (cbtmap.pas:CreatureDowned 551-561), nothing is written.</param>
 /// <param name="DownSize">The icon size the creature had when it went down: its footprint for the falling picture, which the arena no longer holds (cbtmap.pas:562-569 reads it before arenaLoc.size is zeroed at 584).</param>
 /// <param name="Clear">The message window is cleared and the poses end (charhlp.pas:ClearMessageWindow); nothing else is shown.</param>
+/// <param name="BottomLine">The text goes on the bottom line, which is cleared after the pause (charhlp.pas:PrintBottomLine 1001-1007).</param>
 /// <param name="ClearFirst">Whether the panel from <paramref name="Row"/> down is cleared before the name (Border.ClearBox, charhlp.pas:1011).</param>
 public sealed record CombatCue<TCreature>(
     TCreature? Creature,
@@ -26,7 +27,8 @@ public sealed record CombatCue<TCreature>(
     bool Down = false,
     byte DownSize = 0,
     bool Clear = false,
-    bool Plain = false)
+    bool Plain = false,
+    bool BottomLine = false)
     where TCreature : CombatCreature;
 
 /// <summary>The messages of a fight kept as <see cref="CombatCue{TCreature}"/>s for the screen.</summary>
