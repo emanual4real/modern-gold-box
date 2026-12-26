@@ -57,7 +57,7 @@ game's own projects.
 | Frames (`border`) | 8 | 550 | 230 | Every screen border |
 | Loot after combat | 9 | not sized | not sized | Experience, take and share menus |
 | Save, load, roster | 6 | not sized | not sized | Character files; the name checks have the same error texts |
-| Names and tables | n/a | 170+ | 330 | Item name parts, spell names, spell table, effect names |
+| Names and tables | n/a | 170+ | 330 | Spell names, spell table, effect names (item name words are shared since 2026-12-26) |
 
 The developer console executors also share 33 text strings.
 
