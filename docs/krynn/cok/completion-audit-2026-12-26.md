@@ -15,8 +15,9 @@ the code. It is not a line-by-line comparison with the Pascal.
 
 ## A. Missing features
 
-- [ ] Mouse in exploration and the map menu, shop, temple, post-combat,
-      character creation and modify, and level-up spell choice.
+- [ ] Mouse in exploration and the map menu, character creation and modify,
+      and level-up spell choice. Shop, temple, post-combat, loot and the camp
+      leftovers were built 2026-12-26 (not yet checked by eye).
 - [ ] Initialize Mouse (on/off) in the party menu (user TODO, 2026-12-23).
 - [ ] Window icon (A9).
 - [ ] Confirm before closing the window (A9).

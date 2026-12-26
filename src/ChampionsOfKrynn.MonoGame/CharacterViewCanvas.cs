@@ -27,6 +27,8 @@ internal sealed class CharacterViewCanvas(
     private ViewCharacterMenu? viewMenu;
     private ItemListMenu? itemMenu;
     private CoinListMenu? coinMenu;
+    private SpellListMenu? spellList;
+    private bool spellListShown;
     private YesNoPrompt? questionPrompt;
     private PartyTargetPrompt? targetPrompt;
     private bool targetShown;
@@ -50,6 +52,17 @@ internal sealed class CharacterViewCanvas(
     public bool ItemsOn => View is { Mode: CharacterViewMode.Items } view && view.ItemRows.Count > 0;
 
     public bool CoinsOn => View is { Mode: CharacterViewMode.MoneyTypes };
+
+    /// <summary>Spells in Memory is up: its title and list are the canvas's, the frame the text grid's.</summary>
+    public bool SpellsOn => View is { Mode: CharacterViewMode.Spells, SpellMenu: not null };
+
+    /// <summary>
+    /// True while one of the canvas's menus is up and reads the keys itself; the typed text of the same key must not reach the view as
+    /// well. The amount prompt is the exception: it takes typed digits.
+    /// </summary>
+    public bool TakesKeys =>
+        (viewMenuShown || itemMenuShown || coinMenuShown || targetShown || questionShown || spellListShown) &&
+        View?.AcceptsTextInput != true;
 
     /// <summary>The question after an item action (Drop It? / Is It a Deal? / is it Okay to lose it?), once its message has been shown.</summary>
     public bool QuestionOn => View is { Mode: CharacterViewMode.Confirmation, SelectedItem: not null } && confirmationShown();
@@ -76,6 +89,10 @@ internal sealed class CharacterViewCanvas(
         if (View is null)
         {
             viewMenu?.ResetChoice();
+        }
+        if (spellListShown && !SpellsOn)
+        {
+            spellListShown = false;
         }
         if (coinMenuShown && !CoinsOn)
         {
@@ -107,6 +124,21 @@ internal sealed class CharacterViewCanvas(
         if (view is null)
         {
             return false;
+        }
+        if (SpellsOn)
+        {
+            spellList ??= new SpellListMenu(text!);
+            if (!spellListShown || !spellList.IsOpen)
+            {
+                spellList.Open(
+                    canvas,
+                    view.Character.Identity.Name,
+                    CreatureNameColor.For(view.Character),
+                    view.Title,
+                    view.SpellMenu!.Members.Select(member => new VerticalMenuRow(member.Text, member.IsLabel)).ToArray());
+            }
+            spellListShown = true;
+            return true;
         }
         if (CoinsOn)
         {
@@ -197,6 +229,16 @@ internal sealed class CharacterViewCanvas(
             pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out column, out row);
         }
         var key = clicked ? null : SharedMenuKeys.Of(pressed);
+        if (spellListShown && SpellsOn)
+        {
+            var left = clicked ? spellList!.PressClick(canvas, column, row)
+                : key is { } k && spellList!.PressKey(canvas, k.Character, k.Extended);
+            if (left)
+            {
+                cancel();
+            }
+            return;
+        }
         if (coinMenuShown && CoinsOn)
         {
             var result = clicked ? coinMenu!.PressClick(canvas, column, row)
@@ -294,6 +336,11 @@ internal sealed class CharacterViewCanvas(
     public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> Regions(bool toastShowing)
     {
         var cell = CanvasText.CellSize;
+        if (spellListShown && SpellsOn)
+        {
+            var body = (cell, cell, 38 * cell, 22 * cell, true);
+            return toastShowing ? [body] : [body, (0, 24 * cell, canvas.Width, cell, false)];
+        }
         if (itemMenuShown && itemMenu is { IsOpen: true } && ItemsOn)
         {
             var itemRegions = new List<(int X, int Y, int Width, int Height, bool Transparent)>

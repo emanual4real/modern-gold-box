@@ -349,7 +349,52 @@ internal sealed class MonoGameCampMenus
             kind = wanted;
             open = true;
         }
+        SetPartyPanel(session, wanted);
         return true;
+    }
+
+    // menucore.pas:232-263 (DKK HandlePartyClick): a click on the roster beside the camp picture, in the menus where a member can be
+    // chosen. The roster's rows start at 4 (charhlp.pas:DisplayParty).
+    private void SetPartyPanel(CampScreenSession session, Kind shown)
+    {
+        var count = session.Session.Party.Members.Count;
+        context.PartyCount = count;
+        context.CurrentIndex = IndexOf(session, shown == Kind.Target ? session.CastTargetHighlight : session.Session.Party.Current);
+        context.PartyPanel = shown is Kind.Commands or Kind.Magic or Kind.Target ? (17, 38, 4, 3 + count) : default;
+    }
+
+    private static int IndexOf(CampScreenSession session, ChampionsOfKrynn.Core.Characters.Character? member)
+    {
+        var members = session.Session.Party.Members;
+        for (var index = 0; index < members.Count; index++)
+        {
+            if (ReferenceEquals(members[index], member))
+            {
+                return index;
+            }
+        }
+        return -1;
+    }
+
+    private void ClickMember(CampScreenSession session, int index)
+    {
+        if (kind == Kind.Target)
+        {
+            session.MoveSelection(index - context.CurrentIndex);
+            OpenTarget(canvas);
+        }
+        else if (session.Session.Party.TrySelectIndex(index))
+        {
+            if (kind == Kind.Magic)
+            {
+                magicMenu!.Open(canvas);
+            }
+            else
+            {
+                commandMenu!.Open(canvas);
+            }
+        }
+        SetPartyPanel(session, kind);
     }
 
     private void OpenTarget(IndexedCanvas canvas)
@@ -443,7 +488,14 @@ internal sealed class MonoGameCampMenus
             viewportWidth > 0 &&
             pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
         {
-            answer = view.PressClick(canvas, column, row, context)?.Value;
+            var click = view.PressClick(canvas, column, row, context);
+            if (click?.PartyIndex is { } member)
+            {
+                session.NoteMenuInput();
+                ClickMember(session, member);
+                return;
+            }
+            answer = click?.Value;
         }
         else if (SharedMenuKeys.Of(pressed) is { } key)
         {

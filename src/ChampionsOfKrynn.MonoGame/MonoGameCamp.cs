@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Core.Items;
@@ -10,6 +11,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Graphics;
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.MonoGame;
@@ -40,6 +42,8 @@ public sealed class MonoGameCamp
     private readonly MonoGameCampMenus alter;
     private readonly CharacterViewCanvas viewCanvas;
     private MouseState mouseState;
+    // The left button went down this frame.
+    private bool clicked;
     private (int X, int Y, int Width, int Height) viewport;
 
     public bool Started => session is not null;
@@ -139,6 +143,12 @@ public sealed class MonoGameCamp
         alter.Reset();
     }
 
+    private readonly IndexedCanvas canvas;
+    private readonly PartyRosterPanel? rosterPanel;
+    private readonly CanvasPointer pointer = new();
+    // True when the last frame drew the roster on the canvas.
+    private bool rosterOnCanvas;
+
     public MonoGameCamp(
         DaxPicture? borderSymbols = null,
         Func<byte, DaxPicture>? pictureLoader = null,
@@ -148,7 +158,8 @@ public sealed class MonoGameCamp
         IndexedCanvas? menuCanvas = null,
         CanvasText? menuText = null)
     {
-        var canvas = menuCanvas ?? new IndexedCanvas(MonoGameTextScreen.Width, MonoGameTextScreen.Height);
+        canvas = menuCanvas ?? new IndexedCanvas(MonoGameTextScreen.Width, MonoGameTextScreen.Height);
+        rosterPanel = menuText is null ? null : new PartyRosterPanel(menuText);
         alter = new(canvas, menuText);
         viewCanvas = new CharacterViewCanvas(
             canvas,
@@ -222,6 +233,7 @@ public sealed class MonoGameCamp
     public void Reset()
     {
         session = null;
+        rosterOnCanvas = false;
         alter.Reset();
         mapBackdrop = null;
         mapPositionAndTime = null;
@@ -240,6 +252,13 @@ public sealed class MonoGameCamp
     /// <summary>The parts of the frame (pixels) that shared menus draw in the canvas, over the text grid.</summary>
     public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> SharedMenuRegions =>
         [
+            .. rosterOnCanvas
+                ? new[]
+                {
+                    (17 * CanvasText.CellSize, 2 * CanvasText.CellSize, 22 * CanvasText.CellSize,
+                        (session!.Session.Party.Members.Count + 3) * CanvasText.CellSize, false),
+                }
+                : [],
             .. spellToast.IsShowing
                 ? alter.Regions.Where(r => r.Y != 24 * CanvasText.CellSize)
                 : alter.Regions,
@@ -258,6 +277,7 @@ public sealed class MonoGameCamp
         mouseState = mouse;
         viewCanvas.TrackPointer(mouse);
         viewport = (viewportX, viewportY, viewportWidth, viewportHeight);
+        clicked = pointer.Click(mouse, viewport) is not null;
         if (textInputChangedMode)
         {
             // A typed hotkey (e.g. View's E for Exit) already ran and
@@ -320,6 +340,12 @@ public sealed class MonoGameCamp
         // A view left by a typed hotkey never answered its menu, which would stay "open" with its pixels gone once the camp menu draws
         // over the bottom line; forget it every frame so the next View draws its menu again.
         viewCanvas.Forget();
+        // textrend.pas:DisplayAndPause (465-473): any key, and so a click, clears the message.
+        if (clicked && session.SaveMessage is not null)
+        {
+            session.Activate();
+            return;
+        }
         // Before the menus: when the question ends it clears its reply line, which the camp menu then draws over.
         alter.SyncRuleBook(session);
         var menuUp = alter.Sync(session);
@@ -368,7 +394,7 @@ public sealed class MonoGameCamp
                 {
                     session.Activate();
                 }
-                else if (input.AnyPressed)
+                else if (input.AnyPressed || clicked)
                 {
                     session.InterruptRest();
                 }
@@ -628,7 +654,7 @@ public sealed class MonoGameCamp
         {
             return;
         }
-        if (alter.IsShown)
+        if (alter.IsShown || viewCanvas.TakesKeys)
         {
             // The shared menus take their keys themselves.
             return;
@@ -651,6 +677,7 @@ public sealed class MonoGameCamp
         }
 
         screen.Clear();
+        rosterOnCanvas = false;
         // An effect item's combat-only prompt stays over the item sheet.
         var itemUseSheet = session.ItemUseSheet;
         var spellMenu = itemUseSheet is null && session.Mode is
@@ -732,10 +759,19 @@ public sealed class MonoGameCamp
             appearanceRenderer.Draw(spriteBatch, screen, appearance);
         }
         else if (session.Mode == CampScreenMode.View && session.CharacterView is { } canvasView &&
-                 (viewCanvas.ItemsOn || viewCanvas.SheetOn))
+                 (viewCanvas.ItemsOn || viewCanvas.SheetOn || viewCanvas.SpellsOn))
         {
             // The sheet and the item list are the shared ones, in the canvas; the frame is the text grid's.
-            if (viewCanvas.ItemsOn)
+            if (viewCanvas.SpellsOn)
+            {
+                frameRenderer.DrawTitleInset(
+                    spriteBatch,
+                    screen,
+                    session.TopJunctions.First,
+                    session.TopJunctions.Second,
+                    session.TopJunctions.Third);
+            }
+            else if (viewCanvas.ItemsOn)
             {
                 frameRenderer.DrawTitleInset(
                     spriteBatch,
@@ -1171,15 +1207,17 @@ public sealed class MonoGameCamp
     private void DrawParty(
         MonoGameTextScreen screen)
     {
-        MonoGamePresentationHelpers.DrawPartyRoster(
-            screen,
-            session!.Session.Party,
-            // charhlp.pas:SelectChar line 1700 redraws the roster with
-            // the target cursor highlighted, not the caster.
-            session.CastTargetHighlight ??
-                session.Session.Party.Current,
-            baseItems,
-            panelColumn: 17);
+        // charhlp.pas:SelectChar line 1700 redraws the roster with
+        // the target cursor highlighted, not the caster.
+        var highlighted = session!.CastTargetHighlight ?? session.Session.Party.Current;
+        if (rosterPanel is null)
+        {
+            MonoGamePresentationHelpers.DrawPartyRoster(screen, session.Session.Party, highlighted, baseItems, panelColumn: 17);
+        }
+        else
+        {
+            DrawRosterOnCanvas(highlighted);
+        }
         screen.Write(
             17,
             15,
@@ -1199,6 +1237,28 @@ public sealed class MonoGameCamp
                 0,
                 "The party makes camp...");
         }
+    }
+
+    private void DrawRosterOnCanvas(Character? highlighted)
+    {
+        var party = session!.Session.Party;
+        MonoGamePresentationHelpers.RecalculatePartyEquipment(party, baseItems);
+        CanvasText.ClearRect(canvas, 17, 2, 38, 14);
+        var highlight = -1;
+        for (var index = 0; index < party.Members.Count; index++)
+        {
+            if (ReferenceEquals(party.Members[index], highlighted))
+            {
+                highlight = index;
+            }
+        }
+        rosterPanel!.DisplayParty(
+            canvas,
+            party.Members.Select(member => (IPartyMember)new PartyMemberView(member)).ToArray(),
+            highlight,
+            ModernGoldBox.Presentation.Menus.InterfaceState.Camping,
+            false);
+        rosterOnCanvas = true;
     }
 
     private void DrawCampPicture(SpriteBatch spriteBatch)

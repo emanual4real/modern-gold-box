@@ -556,6 +556,11 @@ public sealed class MonoGameMainMenu
         object? sender,
         TextInputEventArgs args)
     {
+        if (viewCanvas.TakesKeys)
+        {
+            // The shared menus of View Character read the key themselves.
+            return;
+        }
         session.Type(args.Character);
     }
 
@@ -1842,6 +1847,17 @@ public sealed class MonoGameMainMenu
         BaseItemCatalog? baseItems,
         (int First, int Second, int Third) topJunctions)
     {
+        if (viewCanvas.SpellsOn)
+        {
+            // The title and the list are the canvas's.
+            frameRenderer.DrawTitleInset(
+                spriteBatch,
+                screen,
+                topJunctions.First,
+                topJunctions.Second,
+                topJunctions.Third);
+            return;
+        }
         if (viewCanvas.ItemsOn)
         {
             frameRenderer.DrawTitleInset(

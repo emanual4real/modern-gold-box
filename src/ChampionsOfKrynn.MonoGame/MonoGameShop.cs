@@ -39,8 +39,6 @@ public sealed class MonoGameShop : IDisposable
     private readonly ShopCanvasMenus? menus;
     private readonly CharacterViewCanvas? viewCanvas;
     private readonly CanvasPointer pointer = new();
-    // True while the character view's own menu is up on the canvas, which then takes the letter keys.
-    private bool viewMenuUp;
 
     /// <param name="menuCanvas">The canvas the shared menus draw into.</param>
     /// <param name="menuText">Its font; without one the menus stay on the text grid and take no mouse.</param>
@@ -121,7 +119,6 @@ public sealed class MonoGameShop : IDisposable
             gameDelay);
         viewToast.Reset();
         menus?.Reset();
-        viewMenuUp = false;
         input.Reset(keyboard.GetPressedKeys());
     }
 
@@ -142,7 +139,6 @@ public sealed class MonoGameShop : IDisposable
             gameDelay);
         viewToast.Reset();
         menus?.Reset();
-        viewMenuUp = false;
         input.Reset(keyboard.GetPressedKeys());
     }
 
@@ -159,7 +155,7 @@ public sealed class MonoGameShop : IDisposable
     {
         if (session?.Mode == ShopScreenMode.TakeAmount ||
             (session?.Mode == ShopScreenMode.View &&
-             (!viewMenuUp || session.CharacterView?.AcceptsTextInput == true)))
+             viewCanvas?.TakesKeys != true))
         {
             var before = session.Mode;
             session.Type(args.Character);
@@ -282,7 +278,6 @@ public sealed class MonoGameShop : IDisposable
     private bool UpdateSharedMenus(
         ShopScreenSession shop, MouseState mouse, (int X, int Y, int Width, int Height) frame, (int Column, int Row)? click)
     {
-        viewMenuUp = false;
         if (menus is null)
         {
             return false;
@@ -290,7 +285,7 @@ public sealed class MonoGameShop : IDisposable
         if (shop.Mode == ShopScreenMode.View)
         {
             menus.Reset();
-            viewMenuUp = viewCanvas!.Sync();
+            var viewMenuUp = viewCanvas!.Sync();
             if (viewMenuUp)
             {
                 viewCanvas.Update(input.IsPressed, mouse, frame.X, frame.Y, frame.Width, frame.Height);

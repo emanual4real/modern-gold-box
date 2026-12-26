@@ -817,8 +817,10 @@ public sealed class CampScreenSessionTests
         Assert.Equal(1, screen.Selection);
         Assert.Same(view, screen.ItemUseSheet);
         Assert.Equal(string.Empty, screen.Status);
+        // The question is the shared Yes/No over the sheet.
+        Assert.Equal(("Use it? ", 1), screen.SharedQuestion);
 
-        Assert.True(screen.ActivateHotkey('Y'));
+        screen.ChooseYesNo(true);
 
         Assert.Equal(CampScreenMode.View, screen.Mode);
         Assert.Same(view, screen.CharacterView);
