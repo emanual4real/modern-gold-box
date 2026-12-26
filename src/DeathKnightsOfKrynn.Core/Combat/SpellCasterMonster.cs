@@ -93,10 +93,7 @@ public sealed partial class SpellCaster : IBreathHost<RoundCreature>
         FaceTarget(call.Creature);
         Show(MissileFlight.PlanAimed(18, 4, 50, call.Creature.X, call.Creature.Y, State.TargetX, State.TargetY));
         State.CurrentSpellIndex = CharmPersonMageSpell;
-        if (handlers.TryGetValue(CharmPersonMageSpell, out var handler))
-        {
-            handler();
-        }
+        RunHandler(CharmPersonMageSpell);
     }
 
     /// <summary>

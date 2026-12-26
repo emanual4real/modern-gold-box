@@ -415,10 +415,10 @@ public sealed partial class SpellCaster
     public void SpellWandOfParalyzation() => ResolveCurrent(0, CombatMessageText.Paralyzed);
 
     /// <summary>magic.pas:SpellHaste: the caster's own side, those slowed only lose the slowing.</summary>
-    public void SpellHaste() => HasteSlowLogic(SlowedEffect, Caster.Character.Combat.Side, CombatMessageText.HastedText);
+    public void SpellHaste() => HasteSlowLogic(SlowedEffect, Caster.Side, CombatMessageText.HastedText);
 
     /// <summary>magic.pas:SpellSlow: the caster's enemies, those hasted only lose the haste.</summary>
-    public void SpellSlow() => HasteSlowLogic(HastedEffect, (sbyte)CharacterRules.EnemyTeam(Caster.Character), CombatMessageText.SlowedText);
+    public void SpellSlow() => HasteSlowLogic(HastedEffect, (CombatSide)CharacterRules.EnemyTeam(Caster.Character), CombatMessageText.SlowedText);
 
     /// <summary>magic.pas:SpellPotionOfSpeed: removes Slow from the first target, or else gives it the potion's effect.</summary>
     public void SpellPotionOfSpeed()

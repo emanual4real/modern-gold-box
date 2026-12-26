@@ -413,13 +413,15 @@ Done 2026-12-26 (step 3, no behavior change): the computer turn is `ModernGoldBo
 
 Done 2026-12-26 (step 4, no behavior change): the attack is `ModernGoldBox.Core.Combat.AttackResolver<TCreature, TWeapon>` (MakeAttack and ProcessAttackResult over `AttackRules`). DKK derives from it to read its characters, weapons and ammunition. `TerrainEffects` calls DKK's effect engine, so it moves with the spells; the move menu's rules (`CombatRules`) move with the manual actions.
 
+Done 2026-12-26 (step 5, spells part 1, no behavior change): the casting core and the protection spells are `Krynn.Core.Combat.Spells.SpellCaster<TCreature>`. DKK's `SpellCaster` derives from it for its spell table, screens and items, and still holds the healing, damage, disabling, area, changing and monster families, which move one at a time.
+
 ### What stands between CoK and the shared loop
 
 CoK's combat cannot switch to the loop until the parts below are shared. Sizes are DKK's code today.
 
 | Part | Where it is | To do |
 |---|---|---|
-| Spell casting (about 2,800 lines) | `DeathKnightsOfKrynn.Core.Combat` | Move to `Krynn.Core` |
+| Spell families (healing, damage, disabling, area, changing, monster attacks) | `DeathKnightsOfKrynn.Core.Combat` | Move to `Krynn.Core` |
 | Services and manual actions (about 1,800 lines) | `DeathKnightsOfKrynn.Formats.Scripting` | Move out of the script project |
 | Screens (about 2,000 lines) | `DeathKnightsOfKrynn.Presentation` | Move to `ModernGoldBox.Presentation` (C10) |
 
