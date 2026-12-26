@@ -409,13 +409,15 @@ Done 2026-12-26 (step 1 of the move, no behavior change): the fight loop is `Mod
 
 Done 2026-12-26 (step 2, no behavior change): `CombatMovement`, `CombatMap`, `TargetFinder`, `AimTargetList`, `AreaEffects` and their records (`AiProbe`, `DownedBody`, `SpellCloud`) are in `ModernGoldBox.Core.Combat`, generic over the creature. The map and cloud rules see a fight through `ICombatField<TCreature>`. The yell (effect 91) is a DKK override of `TargetFinder`. DKK's projects keep the old names through `global using` aliases.
 
+Done 2026-12-26 (step 3, no behavior change): the computer turn is `ModernGoldBox.Core.Combat.CombatAi<TCreature>`. `ICombatAiServices<TCreature>` also answers what the turn reads of a character; DKK's answers are default members of its `ICombatAiServices`.
+
 ### What stands between CoK and the shared loop
 
 CoK's combat cannot switch to the loop until the parts below are shared. Sizes are DKK's code today.
 
 | Part | Where it is | To do |
 |---|---|---|
-| Attacks, AI, round rules | `DeathKnightsOfKrynn.Core.Combat` | Make generic over the creature and move down |
+| Attacks, round rules | `DeathKnightsOfKrynn.Core.Combat` | Make generic over the creature and move down |
 | Spell casting (about 2,800 lines) | `DeathKnightsOfKrynn.Core.Combat` | Move to `Krynn.Core` |
 | Services and manual actions (about 1,800 lines) | `DeathKnightsOfKrynn.Formats.Scripting` | Move out of the script project |
 | Screens (about 2,000 lines) | `DeathKnightsOfKrynn.Presentation` | Move to `ModernGoldBox.Presentation` (C10) |
