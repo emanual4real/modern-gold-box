@@ -92,6 +92,25 @@ public abstract class EffectEngine<TCreature>
     public static Effect? Find(TCreature creature, byte effectId) =>
         creature.Effects.FirstOrDefault(effect => effect.Id == effectId);
 
+    /// <summary>
+    /// The morale after the MORALE_CHECK effects (condition 17: Bless adds 5, Charm makes it 100) ran on it (combatai.pas:555-562,
+    /// DKK).
+    /// </summary>
+    public byte AdjustMorale(TCreature creature, byte morale)
+    {
+        State.MoraleValue = morale;
+        Trigger(17, creature);
+        return State.MoraleValue;
+    }
+
+    /// <summary>The attack rate after the MOVE_ATTACK_RATE effects (condition 18) ran on it (cbtacts.pas:565-598, DKK).</summary>
+    public byte AdjustMoveAttackRate(TCreature creature, byte rate)
+    {
+        State.AdjustedAttackRate = rate;
+        Trigger(18, creature);
+        return State.AdjustedAttackRate;
+    }
+
     /// <summary>fxengine.pas:TriggerEffectsWithCondition.</summary>
     /// <returns>The creature the caller goes on with: <paramref name="creature"/>, or the one a handler put in its place.</returns>
     // SOURCE DEFECT: none; but a condition the table does not list (22 to 24, or anything above) fires nothing, as the case

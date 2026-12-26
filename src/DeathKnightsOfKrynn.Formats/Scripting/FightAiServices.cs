@@ -191,19 +191,7 @@ internal sealed class FightAiServices(
     // The screen records the space bar as it is pressed (CombatState.ReleaseRequested), as the DOS keyboard buffer did, and the next check takes it.
     // The screen handles its '2' (magic on or off) key.
     // Unimplemented: its '-' (victory cheat) key.
-    public bool CheckKeystroke(RoundCreature creature)
-    {
-        if (!TakeRelease())
-        {
-            return false;
-        }
-        if (creature.Character.Combat.QuickFight == 0)
-        {
-            creature.Initiative = 20;
-            return true;
-        }
-        return false;
-    }
+    public bool CheckKeystroke(RoundCreature creature) => TakeRelease() && QuickFightRelease.CutsTurnShort(creature);
 
     /// <summary>Takes a recorded space bar, if there is one: every player character is the player's again.</summary>
     public bool TakeRelease()
@@ -213,10 +201,7 @@ internal sealed class FightAiServices(
             return false;
         }
         state.ReleaseRequested = false;
-        foreach (var other in creatures.Where(c => c.Character.Identity.Npc < 128 && c.Character.Status != CreatureStatus.Animated))
-        {
-            other.Character.Combat.QuickFight = 0;
-        }
+        QuickFightRelease.Apply(creatures);
         return true;
     }
 
@@ -261,24 +246,11 @@ internal sealed class FightAiServices(
     public bool AcceptsItemSpell(RoundCreature creature, byte spell, byte minimumPriority) =>
         SpellAiPriority(spell) >= minimumPriority && WorthCasting(creature, spell);
 
-    // viewchar.pas:UseItem (781-830) for a computer creature: the spell is cast through the item, which is spent when the cast is done.
-    // Unimplemented: the "Item:" line and the combat interface (viewchar.pas:785-787, 817-820).
+    // viewchar.pas:UseItem (781-830): the item is spent when the cast is done.
     public void UseItem(RoundCreature creature, int itemIndex)
     {
         var spell = ItemUseRules.EffectSpell(creature.Character.Items[itemIndex]);
-        Effects.State.CurrentCreature = creature;
-        Effects.State.UsingItem = true;
-        try
-        {
-            if (Caster.CastSpell(spell, true, true, () => Spells.SelectCombatTargets(spell, true), () => false, () => { }, () => false))
-            {
-                ItemUseRules.Spend(creature.Character, itemIndex, spell);
-            }
-        }
-        finally
-        {
-            Effects.State.UsingItem = false;
-        }
+        Spells.UseItem(creature, spell, () => ItemUseRules.Spend(creature.Character, itemIndex, spell));
     }
 
     public byte SpellAiPriority(byte spell) => SpellTable.Get(spell)?.AiPriority ?? 0;
@@ -318,14 +290,7 @@ internal sealed class FightAiServices(
     {
     }
 
-    // combatai.pas:555-562: GDVars.moraleValue is set, the MORALE_CHECK effects (Bless adds 5, Charm makes it 100) run on it, and
-    // what is left is the morale.
-    public byte AdjustMorale(RoundCreature creature, byte morale)
-    {
-        Effects.State.MoraleValue = morale;
-        Effects.Trigger(MoraleCheck, creature);
-        return Effects.State.MoraleValue;
-    }
+    public byte AdjustMorale(RoundCreature creature, byte morale) => Effects.AdjustMorale(creature, morale);
 
     public byte HighestEnemyMovement(RoundCreature creature) => Reactions.HighestEnemyMovement(creature);
 
@@ -408,7 +373,6 @@ internal sealed class FightAiServices(
     private const byte EntangledEffect = 6;
     private const int SavingThrow = 12;
     private const int MonsterSpecial = 14;
-    private const int MoraleCheck = 17;
 
     private CombatMoveReactions<RoundCreature>? reactions;
 
@@ -476,15 +440,7 @@ internal sealed class FightAiServices(
     // combatai.pas:411: CharHlp.BandageDying(True).
     public bool BandageDyingForAi() => Map.BandageDying(true);
 
-    public byte WeaponRange(RoundCreature creature)
-    {
-        if (table is null || EquippedSlots.Of(creature.Character, table)[0] is not { } weapon)
-        {
-            return 1;
-        }
-
-        return table[weapon.Type].Range;
-    }
+    public byte WeaponRange(RoundCreature creature) => Attacks?.WeaponRange(creature) ?? 1;
 
     public bool CanTarget(RoundCreature creature, RoundCreature target) => Targets.CanTarget(creature, target, false);
 
@@ -519,42 +475,12 @@ internal sealed class FightAiServices(
     public void NoteAttackDirection(RoundCreature creature, RoundCreature target) =>
         AttackFacing.Note(creature, target);
 
-    // combatai.pas:468-474: a shooter passes the weapon FindDamagingRangedWeapon finds (weaponItem is absolute weapon, line 398), whose flight
-    // is shown and whose quantity the attack uses up; <paramref name="ranged"/> is false for none, and for a thrown weapon at point-blank range.
     // Without the ITEMS table the attack is not made and the creature's actions end.
-    public bool MakeAttack(RoundCreature creature, RoundCreature target, bool ranged)
-    {
-        Item? weapon = null;
-        if (ranged && table is not null)
-        {
-            RangedWeapons.FindDamagingRangedWeapon(creature.Character, table, out weapon);
-        }
-        return MakeAttack(creature, target, weapon);
-    }
+    public bool MakeAttack(RoundCreature creature, RoundCreature target, bool ranged) =>
+        Attacks?.MakeComputerAttack(creature, target, ranged) ?? CombatAi.EndActions(creature);
 
-    /// <summary>
-    /// cbtacts.pas:1488-1493 (AimTargetMenu, attack mode): the attack a player makes. The ranged weapon FindDamagingRangedWeapon finds (the thrown
-    /// weapon itself, or its arrows or quarrels) is passed to MakeAttack, unless a throwable weapon is used at point-blank range; it is the item
-    /// whose flight is shown (AnimateMissile) and whose quantity the attack uses up.
-    /// </summary>
-    public bool MakeManualAttack(RoundCreature creature, RoundCreature target)
-    {
-        Item? selected = null;
-        if (table is not null && RangedWeapons.HasRangedWeapon(creature.Character, table)
-            && RangedWeapons.FindDamagingRangedWeapon(creature.Character, table, out selected)
-            && RangedWeapons.HasThrowableWeapon(creature.Character, table)
-            && Targets.Distance(creature, target) == 1)
-        {
-            selected = null;
-        }
-        return MakeAttack(creature, target, selected);
-    }
-
-    private bool MakeAttack(RoundCreature creature, RoundCreature target, Item? weapon)
-    {
-        var done = Attacks?.MakeAttack(creature, target, false, weapon) ?? CombatAi.EndActions(creature);
-        return done;
-    }
+    public bool MakeManualAttack(RoundCreature creature, RoundCreature target) =>
+        Attacks?.MakePlayerAttack(creature, target) ?? CombatAi.EndActions(creature);
 
     /// <summary>The creatures that took their second pose (an attack or a spell) since the screen last asked.</summary>
     public List<RoundCreature> Posed { get; } = [];
@@ -596,16 +522,7 @@ internal sealed class FightAiServices(
 
     bool ICreatureEquipmentHost.InCombat => state.InCombat;
 
-    // c_cond.pas: MOVE_ATTACK_RATE (SpellCaster.MoveAttackRate).
-    private const int MoveAttackRateCondition = 18;
-
-    /// <summary>cbtacts.pas:565-598: GDVars.adjustedAttackRate is the rate, the MOVE_ATTACK_RATE effects change it, and the result is read back.</summary>
-    public byte AdjustMoveAttackRate(RoundCreature creature, byte rate)
-    {
-        Effects.State.AdjustedAttackRate = rate;
-        Effects.Trigger(MoveAttackRateCondition, creature);
-        return Effects.State.AdjustedAttackRate;
-    }
+    public byte AdjustMoveAttackRate(RoundCreature creature, byte rate) => Effects.AdjustMoveAttackRate(creature, rate);
 
     // cbtacts.pas:RecalcAttacksLeft.
     void ICreatureEquipmentHost.RecalcAttacksLeft(RoundCreature creature)

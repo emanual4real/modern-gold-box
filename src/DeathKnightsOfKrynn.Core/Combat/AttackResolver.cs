@@ -46,6 +46,13 @@ public sealed class AttackResolver(
     protected override byte? ReadiedRange(RoundCreature creature) =>
         Readied(creature) is { } weapon ? table[weapon.Type].Range : null;
 
+    protected override bool HasRangedWeapon(RoundCreature creature) => RangedWeapons.HasRangedWeapon(creature.Character, table);
+
+    protected override bool HasThrowableWeapon(RoundCreature creature) => RangedWeapons.HasThrowableWeapon(creature.Character, table);
+
+    protected override bool FindDamagingRangedWeapon(RoundCreature creature, out Item? weapon) =>
+        RangedWeapons.FindDamagingRangedWeapon(creature.Character, table, out weapon);
+
     // cbtacts.pas:1262-1268: no weapon, or a small blade (item types 3, 4, 17..19) or the hoopak.
     protected override int BackstabLevel(RoundCreature attacker) =>
         Readied(attacker) is null or { Type: Hoopak or 3 or 4 or (> 16 and < 20) }

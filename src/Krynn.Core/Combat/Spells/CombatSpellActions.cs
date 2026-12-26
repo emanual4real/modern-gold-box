@@ -258,6 +258,30 @@ public abstract class CombatSpellActions<TCreature>(
     }
 
     /// <summary>
+    /// viewchar.pas:UseItem (DKK 781-830) for a computer creature: the item's spell is cast through it, and
+    /// <paramref name="spend"/> is called when the cast is done.
+    /// </summary>
+    // Unimplemented: the "Item:" line and the combat interface (viewchar.pas:785-787, 817-820).
+    public void UseItem(TCreature creature, byte spell, Action spend)
+    {
+        ArgumentNullException.ThrowIfNull(spend);
+        var state = engine.State;
+        state.CurrentCreature = creature;
+        state.UsingItem = true;
+        try
+        {
+            if (caster.CastSpell(spell, true, true, () => SelectCombatTargets(spell, true), () => false, () => { }, () => false))
+            {
+                spend();
+            }
+        }
+        finally
+        {
+            state.UsingItem = false;
+        }
+    }
+
+    /// <summary>
     /// cbtacts.pas:CastSpellCombat: casts a spell in combat (a player picks when <paramref name="spellId"/> is 0, and a camp-only spell
     /// is refused). A spell with casting time under 3 is cast at once and ends the caster's actions; a longer one is begun: the spell is
     /// noted, the initiative drops by a third of the casting time (to 1 at least) and the caster takes a later place in the round's

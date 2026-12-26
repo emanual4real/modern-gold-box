@@ -449,6 +449,8 @@ Done 2026-12-26 (no behavior change): the effect host's target lists, ranges, di
 
 Done 2026-12-26 (no behavior change): the report of an attack, "goes down" and the fall are `ModernGoldBox.Core.Combat.AttackReport<TCreature>`, and the damage rule of `InflictDamage` is `HitPointDamage`. Decided by the user 2026-12-26: CoK uses DKK's wording ("attacks", "-backstabs-", "and misses", "(from behind)", ", and is dying") where its source writes "Attacks", "-Backstabs-", "and Misses", "(from behind) " and "and is Dying". It takes effect at the switch, including the dying line of `ChampionsEffectTables`. CoK has no immunity flag that hides the dying and killed lines.
 
+Done 2026-12-26 (no behavior change): of the computer turn's services, weapon range and the computer's and player's choice of attack are in `AttackResolver`, item use in `CombatSpellActions`, the morale and move-rate effects in `EffectEngine`, and the space-bar takeover in `Krynn.Core.Combat.QuickFightRelease`. The item tables, the memorized-spell slots and spending an item stay per game.
+
 ### CoK behavior the shared code must keep
 
 These work in CoK today and are missing or different in DKK, so moving CoK across would lose them unless the shared code gains them first. Each is added to the shared code, which also gives it to DKK.

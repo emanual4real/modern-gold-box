@@ -101,6 +101,50 @@ public abstract class AttackResolver<TCreature, TWeapon> : IAttackHost<TCreature
     /// <summary>The table range of the readied weapon, or null when nothing is readied.</summary>
     protected abstract byte? ReadiedRange(TCreature creature);
 
+    /// <summary>CharHlp.HasRangedWeapon.</summary>
+    protected abstract bool HasRangedWeapon(TCreature creature);
+
+    /// <summary>CharHlp.HasThrowableWeapon.</summary>
+    protected abstract bool HasThrowableWeapon(TCreature creature);
+
+    /// <summary>CharHlp.FindDamagingRangedWeapon: the thrown weapon itself, or its arrows or quarrels.</summary>
+    protected abstract bool FindDamagingRangedWeapon(TCreature creature, out TWeapon? weapon);
+
+    /// <summary>How far the creature attacks: the readied weapon's table range (decision CB-11), 1 with nothing readied.</summary>
+    public byte WeaponRange(TCreature creature) => ReadiedRange(creature) ?? 1;
+
+    /// <summary>
+    /// The attack the computer makes (combatai.pas:468-474, DKK): a shooter passes the weapon FindDamagingRangedWeapon finds, whose
+    /// flight is shown and whose quantity the attack uses up; <paramref name="ranged"/> is false for none, and for a thrown weapon at
+    /// point-blank range.
+    /// </summary>
+    public bool MakeComputerAttack(TCreature attacker, TCreature target, bool ranged)
+    {
+        TWeapon? weapon = null;
+        if (ranged)
+        {
+            FindDamagingRangedWeapon(attacker, out weapon);
+        }
+
+        return MakeAttack(attacker, target, false, weapon);
+    }
+
+    /// <summary>
+    /// The attack a player makes (cbtacts.pas:1488-1493, AimTargetMenu's attack mode): the ranged weapon FindDamagingRangedWeapon
+    /// finds is passed to MakeAttack, unless a throwable weapon is used at point-blank range.
+    /// </summary>
+    public bool MakePlayerAttack(TCreature attacker, TCreature target)
+    {
+        TWeapon? weapon = null;
+        if (HasRangedWeapon(attacker) && FindDamagingRangedWeapon(attacker, out weapon)
+            && HasThrowableWeapon(attacker) && finder.Distance(attacker, target) == 1)
+        {
+            weapon = null;
+        }
+
+        return MakeAttack(attacker, target, false, weapon);
+    }
+
     /// <summary>The thief level the creature backstabs with, or 0.</summary>
     protected abstract int BackstabLevel(TCreature attacker);
 
