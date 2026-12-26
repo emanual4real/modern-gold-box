@@ -70,6 +70,7 @@ The developer console executors also share 33 text strings.
 - The shop's price of an item and paying for it (`ModernGoldBox.Core.Items.ShopPriceLevels`, `ShopPaymentRules`), shared by both games (SH-1 to SH-3, user 2026-12-26); CoK's stack value covers 20.
 - The preparation time tally (`ModernGoldBox.Core.Magic.SpellPreparationTime`).
 - The rest timers for memorizing and scribing (`ModernGoldBox.Core.Magic.SpellPreparationTimers`); finishing a spell stays per game, since the spell books and scrolls differ.
+- The terrain score and feature bands of wilderness battle maps (`ModernGoldBox.Core.Combat.WildernessFeatureBands`); rivers, trees and tiles stay per game (CS-1 to CS-3).
 - Money (`PartyMoneyRules`), saving throws (with the class save table and its calculation; CoK's Paladins now save as DKK's do, user 2026-12-26), class tables (with the hit point tables), names, moons, deities, Knight rules: shared.
 - Combat loop, AI, movement, attacks, manual actions, combat view and menus: shared, used by DKK. CoK
   switches in C9a and C10, which also retires most of its own effect handlers.

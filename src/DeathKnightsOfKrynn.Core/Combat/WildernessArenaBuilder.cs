@@ -1,4 +1,5 @@
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Combat;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
 
@@ -171,42 +172,7 @@ internal sealed class WildernessArenaBuilder(IRandom random)
     // combatst.pas:ScatterFeatures, lines 390-430.
     private void ScatterFeatures()
     {
-        var score = 50;
-        if ((TerrainClass & 0x10) != 0)
-        {
-            score += 10;
-        }
-        if ((TerrainClass & 0x20) != 0)
-        {
-            score += 30;
-        }
-        if ((TerrainClass & 0x40) != 0)
-        {
-            score += 20;
-        }
-        if ((TerrainClass & 0x04) != 0)
-        {
-            score -= 10;
-        }
-        if ((TerrainClass & 0x02) != 0)
-        {
-            score -= 20;
-        }
-        if ((TerrainClass & 0x80) != 0)
-        {
-            score -= 50;
-        }
-
-        var bands = score switch
-        {
-            >= -30 and <= 9 => (0, 0, 0, 30, 15),
-            >= 10 and <= 29 => (0, 1, 5, 20, 10),
-            >= 30 and <= 69 => (0, 2, 5, 10, 5),
-            >= 70 and <= 89 => (10, 2, 10, 10, 1),
-            >= 90 and <= 110 => (15, 5, 15, 10, 1),
-            _ => ((int, int, int, int, int)?)null,
-        };
-        if (bands is not { } b)
+        if (WildernessFeatureBands.For(TerrainClass) is not { } b)
         {
             return;
         }
@@ -217,7 +183,7 @@ internal sealed class WildernessArenaBuilder(IRandom random)
             {
                 if (IsOpen(x, y))
                 {
-                    ScatterOneCell(x, y, b.Item1, b.Item2, b.Item3, b.Item4, b.Item5);
+                    ScatterOneCell(x, y, b.First, b.Second, b.Third, b.Fourth, b.Fifth);
                 }
             }
         }
