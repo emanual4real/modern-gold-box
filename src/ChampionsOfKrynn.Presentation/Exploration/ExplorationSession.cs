@@ -1,3 +1,4 @@
+using Krynn.Core.Scripting;
 using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;

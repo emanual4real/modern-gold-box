@@ -394,3 +394,11 @@ Done 2026-12-25 (C8, second part), both games:
 - Fixed (user, 2026-12-25): the source joins "he" or "she" to "breathes deeply" with no space (`combat.pas:160`).
 - The death happens between the second window and "dies from age", with the falling icon, as in the source.
 - Not checked by eye.
+
+## C9 progress
+
+Done 2026-12-26:
+- The choice `$24` makes (fight, vault, shop, temple or settle) is shared: `Krynn.Core.Scripting.EclCombatRouting`, used by CoK's `EclCombatRouter` and DKK's `ScriptMachine`. CoK passes no vault.
+- DKK now recalculates every member after a fight or a settle step (`postcbt.pas:540-546`), as CoK already did.
+- The vault (DKK) and the overlay and sound-driver calls (CoK) stay per game. Running CoK's fights through the shared loop is C9a.
+- Not checked by eye.

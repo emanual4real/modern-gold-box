@@ -1,3 +1,4 @@
+using Krynn.Core.Scripting;
 using ChampionsOfKrynn.Formats.Scripting;
 
 namespace ChampionsOfKrynn.Formats.Tests;

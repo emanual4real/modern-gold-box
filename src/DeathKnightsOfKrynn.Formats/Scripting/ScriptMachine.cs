@@ -1,3 +1,4 @@
+using Krynn.Core.Scripting;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Camp;
@@ -495,26 +496,31 @@ public sealed class ScriptMachine
     // each overlay (CoK only; DKK has none), which the port does not have.
     private void Combat()
     {
-        if (!MonstersLoaded && !DuelFlag)
+        var route = EclCombatRouting.Choose(
+            MonstersLoaded,
+            DuelFlag,
+            vault: Memory[EnterVaultAddress] == 1,
+            shop: Memory[EnterShopAddress] == 1,
+            temple: Memory[EnterTempleAddress] == 1);
+        if (route != EclCombatRoute.Fight)
         {
-            if (Memory[EnterVaultAddress] == 1)
+            switch (route)
             {
-                Memory[EnterVaultAddress] = 0;
-                pending.Enqueue(new VaultEvent());
-            }
-            else if (Memory[EnterShopAddress] == 1)
-            {
-                Memory[EnterShopAddress] = 0;
-                pending.Enqueue(new ShopEvent(TreasureAsItems()));
-            }
-            else if (Memory[EnterTempleAddress] == 1)
-            {
-                Memory[EnterTempleAddress] = 0;
-                pending.Enqueue(new TempleEvent());
-            }
-            else
-            {
-                PostCombat();
+                case EclCombatRoute.Vault:
+                    Memory[EnterVaultAddress] = 0;
+                    pending.Enqueue(new VaultEvent());
+                    break;
+                case EclCombatRoute.Shop:
+                    Memory[EnterShopAddress] = 0;
+                    pending.Enqueue(new ShopEvent(TreasureAsItems()));
+                    break;
+                case EclCombatRoute.Temple:
+                    Memory[EnterTempleAddress] = 0;
+                    pending.Enqueue(new TempleEvent());
+                    break;
+                default:
+                    PostCombat();
+                    break;
             }
         }
         else
@@ -742,7 +748,6 @@ public sealed class ScriptMachine
     }
 
     // postcbt.pas:PostCombat (520-575) and PostCombatCreatureCleanup (486-518).
-    // Unimplemented: RecalcStats of each member.
     // PORT DEFECT: postcbt.pas:DetermineCombatResults (140-232) removes the whole party when it is defeated and zeroes the party size;
     // the machine keeps the members (the game is over then, "the monsters rejoice" is shown) so the host can end the game.
     private void PostCombat()
@@ -756,6 +761,15 @@ public sealed class ScriptMachine
         }
         var settled = SettleFight();
         CleanUpMonsters();
+        // postcbt.pas:540-546: every member is recalculated, whatever the outcome, before the zone's modifiers are cleared.
+        // PORT DEFECT: skipped without the ITEMS table; the source always has it.
+        if (BaseItems is not null)
+        {
+            foreach (var member in party)
+            {
+                CharacterStats.Recalculate(member, BaseItems, Memory[ModPartyMoveAddress]);
+            }
+        }
         if (!PartyDefeated || DuelFlag)
         {
             pending.Enqueue(settled);

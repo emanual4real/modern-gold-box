@@ -91,7 +91,7 @@ Unimplemented:
   for real; `StandInCombatServices` is gone.
 - `DetermineCombatResults` (`postcbt.pas:140-232`): who ran, who lives and revives, the
   party's defeat, experience and loot. `PartyDefeated` is only what `$2E` set.
-- `RecalcStats` of each member, the loot menu, the vault, shop and temple screens.
+- The loot menu, the vault, shop and temple screens.
 - The interface state, redraws and the overland cursor, which the host owns.
 
 Done 2026-12-22 (equipping): `WeaponAndArmorEquipper.Equip` ports `EquipWeaponAndArmor` (`combatai.pas:608-722`): the

@@ -646,6 +646,20 @@ public sealed class ScriptMachineTests
         Assert.Equal(flag == 0x4C40 ? 1 : 0, machine.Memory[(ushort)flag]);
     }
 
+    // postcbt.pas:540-546 (DKK): every member is recalculated after a fight or a settle step; a stale encumbrance shows it.
+    [Fact]
+    public void ThePartyIsRecalculatedAfterTheSettleStep()
+    {
+        var machine = Machine((16, Main([0x24, 0x00])));
+        machine.BaseItems = new DeathKnightsOfKrynn.Core.Items.BaseItemTable([]);
+        machine.Party = [Member(true)];
+        machine.Party[0].Encumbrance = 999;
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.NotEqual(999, machine.Party[0].Encumbrance);
+    }
+
     private static DeathKnightsOfKrynn.Core.Characters.Item?[] Templates()
     {
         var templates = new DeathKnightsOfKrynn.Core.Characters.Item?[128];
