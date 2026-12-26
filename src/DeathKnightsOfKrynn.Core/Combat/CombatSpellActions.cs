@@ -5,314 +5,37 @@ using ModernGoldBox.Core;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
 
-/// <summary>Where an aim landed (cbtacts.pas:TAimResult): the creature, if any, and the cell.</summary>
-public readonly record struct AimResult(RoundCreature? Target, int X, int Y);
-
-/// <summary>
-/// cbtacts.pas (DKK): casting a spell in combat. SelectSpellTarget (995), SelectCombatTargets (1053), CastSpellCombat (1187),
-/// CheckAttackAlly (1382) and AimAreaSpell (2063).
-/// </summary>
+/// <summary>The shared casting in combat (<see cref="Krynn.Core.Combat.Spells.CombatSpellActions{T}"/>) with DKK's spell table and characters.</summary>
 /// <param name="engine">The effect engine (the spell targets, the aimed cell, the caster).</param>
 /// <param name="caster">The spell handlers and CastSpell.</param>
 /// <param name="rating">How the computer judges targets.</param>
 /// <param name="finder">Finds targets and runs the aim.</param>
 /// <param name="shapes">The creatures around a cell.</param>
 /// <param name="random">The random numbers.</param>
-// Unimplemented: the messages ("Camp Only Spell", "Begins Casting", "Already been targeted", "Cannot target yourself"), the arena redraws and
-// the combat interface of a manual cast, and the table of effect-on-cell-redraw (CbtMap.RedrawArenaCell).
 public sealed class CombatSpellActions(
     EffectEngine engine, SpellCaster caster, SpellRating rating, TargetFinder finder, SpellShapes shapes, IRandom random)
+    : Krynn.Core.Combat.Spells.CombatSpellActions<RoundCreature>(engine, caster, shapes)
 {
-    private const byte FaerieFire = 79;
-    private const byte HoldCleric = 23;
-    private const byte HoldMage = 49;
-    private const byte DimensionDoor = 83;
-
-    private readonly DiceRoller dice = new(random);
-
-    /// <summary>The player's aim: ViewChar's aim menu (CbtActs.CombatAimMenu); null when it is abandoned. Ground is whether an empty cell may be chosen.</summary>
-    public Func<byte, bool, AimResult?>? ManualAim { get; set; }
-
-    /// <summary>cbtacts.pas:FindCureTarget (1001-1047, CoK): who the computer's Cure Light Wounds goes to; null for no one.</summary>
-    public Func<RoundCreature, RoundCreature?>? CureTarget { get; set; }
-
-    /// <summary>ViewChar.SpellMenu: the spell the player picks, 0 for none.</summary>
-    public Func<byte>? ChooseSpell { get; set; }
-
-    /// <summary>The "abort the spell" question of a failed aim (see <see cref="SpellCaster.CastSpell"/>).</summary>
-    public Func<bool>? ConfirmAbort { get; set; }
-
-    /// <summary>MenuCore.YesNoMenu(attackAllyPrompt): whether the player wants to attack an ally.</summary>
-    public Func<bool>? ConfirmAttackAlly { get; set; }
-
-    /// <summary>The combat loop's DelayTurn: moves the caster later in the round.</summary>
-    public Action<RoundCreature>? DelayTurn { get; set; }
-
     /// <summary>How the computer judges targets (cbtacts.pas:RateSpell).</summary>
     public SpellRating Rating => rating;
 
-    private RoundCreature Current => engine.State.CurrentCreature ?? throw new InvalidOperationException("No creature is acting.");
+    /// <summary>Finds targets and runs the aim.</summary>
+    public TargetFinder Finder => finder;
 
-    private RoundCreature? CreatureOfSlot(byte slot) => engine.Services.Creatures.ElementAtOrDefault(slot - 1);
+    protected override IEnumerable<RoundCreature> AllCreatures => engine.Services.Creatures;
 
-    private byte SpellRange(byte spell) =>
-        SpellRules.CalcSpellRange(spell, engine.Services.CasterLevel(spell), engine.State.UsingItem);
+    protected override byte Targeting(byte spell) => (SpellTable.Get(spell) ?? default).Targeting;
 
-    /// <summary>
-    /// cbtacts.pas:SelectSpellTarget: a player aims through the aim menu (a spell other than Dimension Door may pick a creature); the
-    /// computer picks the nearest suitable creature, or for an area spell the best cell. Sets the aimed cell; null when none is chosen.
-    /// </summary>
-    public AimResult? SelectSpellTarget(byte spellId, bool aiControlled, bool groundOk)
-    {
-        var current = Current;
-        AimResult? found;
-        if (!aiControlled)
-        {
-            found = ManualAim?.Invoke(spellId, groundOk);
-            current.Target = found?.Target;
-        }
-        // DECIDED (user, 2026-12-24, CB-8f): the computer's Cure Light Wounds goes where CoK's FindCureTarget says, in both games.
-        else if (spellId == ComputerSpells.CureLight && CureTarget is not null)
-        {
-            found = CureTarget(current) is { } hurt ? new AimResult(hurt, hurt.X, hurt.Y) : null;
-            current.Target = found?.Target;
-        }
-        else if (!groundOk || (SpellTable.Get(spellId) ?? default).Targeting == 8)
-        {
-            found = rating.PickSpellTarget(current, spellId) is { } target ? new AimResult(target, target.X, target.Y) : null;
-        }
-        else
-        {
-            found = AimAreaSpell(spellId);
-        }
+    protected override bool UsableInCombat(byte spell) => (SpellTable.Get(spell) ?? default).CombatOk != 0;
 
-        if (found is { } result)
-        {
-            engine.State.TargetX = unchecked((byte)result.X);
-            engine.State.TargetY = unchecked((byte)result.Y);
-        }
+    protected override byte CastingTime(byte spell) => (SpellTable.Get(spell) ?? default).CastingTime;
 
-        return found;
-    }
+    protected override RoundCreature? PickSpellTarget(RoundCreature creature, byte spell) => rating.PickSpellTarget(creature, spell);
 
-    /// <summary>
-    /// cbtacts.pas:SelectCombatTargets: chooses the targets of a spell by its targeting kind (its low four bits): 0 the caster, 5 up to
-    /// a pool of creatures (Faerie Fire by the caster level and the icon sizes, the others 2d4 against the levels), 8 to 14 an area
-    /// round the aimed cell, 15 the one creature aimed at or else an area, and the rest 1 to 4 creatures picked one at a time. Fills the
-    /// spell's targets and the aimed cell; false when none was chosen.
-    /// </summary>
-    public bool SelectCombatTargets(byte spellId, bool aiMode)
-    {
-        var state = engine.State;
-        var current = Current;
-        var targeting = (SpellTable.Get(spellId) ?? default).Targeting;
-        var outcome = true;
-        state.SpellTargets.Clear();
-        state.OverBudgetPick = null;
-        state.AreaSpellActive = 0;
-        state.TargetX = unchecked((byte)current.X);
-        state.TargetY = unchecked((byte)current.Y);
-        switch (targeting & 0x0F)
-        {
-            case 0:
-                state.SpellTargets.Add(current);
-                break;
-            case 5:
-                SelectPool(spellId, aiMode);
-                break;
-            case >= 8 and <= 14:
-                if (SelectSpellTarget(spellId, aiMode, true) is not null)
-                {
-                    AddCreaturesNear(targeting & 0x07);
-                    state.AreaSpellActive = 1;
-                }
-                else
-                {
-                    outcome = false;
-                }
+    protected override (int X, int Y)? AimArea(RoundCreature creature, byte spell) =>
+        ComputerSpells.AimArea(rating, creature, spell, caster.InDungeon, random) is { } cell ? (cell.X, cell.Y) : null;
 
-                break;
-            case 15:
-                if (SelectSpellTarget(spellId, aiMode, false) is not null)
-                {
-                    if (current.Target is { } aimed)
-                    {
-                        state.SpellTargets.Add(aimed);
-                    }
-                    else
-                    {
-                        AddCreaturesNear(targeting >> 4);
-                        state.AreaSpellActive = 1;
-                    }
-                }
-                else
-                {
-                    outcome = false;
-                }
+    protected override void SpendSpell(RoundCreature creature, byte spell) => CharacterRules.RemoveSpell(creature.Character, spell);
 
-                break;
-            default:
-                outcome = SelectOneByOne(spellId, aiMode, (targeting & 0x03) + 1);
-                break;
-        }
-
-        return outcome;
-    }
-
-    private void AddCreaturesNear(int range)
-    {
-        foreach (var slot in shapes.CreaturesNear(engine.State.TargetX, engine.State.TargetY, range))
-        {
-            engine.State.SpellTargets.Add(CreatureOfSlot(slot));
-        }
-    }
-
-    // SOURCE DEFECT (C# requirement): cbtacts.pas:1086-1103 read the picked creature without a nil check; a manual aim of an empty cell
-    // (nil) ends the loop here.
-    private void SelectPool(byte spellId, bool aiMode)
-    {
-        var state = engine.State;
-        byte cost = 0;
-        var threshold = spellId == FaerieFire ? engine.Services.CasterLevel(FaerieFire) : engine.Roll(2, 4);
-        var done = false;
-        do
-        {
-            if (SelectSpellTarget(spellId, aiMode, false) is { Target: { } target })
-            {
-                if (!state.SpellTargets.Contains(target))
-                {
-                    state.SpellTargets.Add(target);
-                    state.TargetX = unchecked((byte)target.X);
-                    state.TargetY = unchecked((byte)target.Y);
-                    unchecked
-                    {
-                        cost += spellId != FaerieFire
-                            ? target.Character.Progression.HighestLevel switch { 0 or 1 => (byte)1, 2 => (byte)2, 3 => (byte)4, _ => (byte)8 }
-                            : target.IconSize switch { 1 => (byte)1, 2 or 3 => (byte)2, 4 => (byte)4, _ => (byte)0 };
-                    }
-
-                    if (state.SpellTargets.Count > 1 && cost > threshold)
-                    {
-                        state.OverBudgetPick = target;
-                        done = true;
-                    }
-                }
-                else if (aiMode)
-                {
-                    threshold = unchecked((byte)(threshold - 1));
-                }
-            }
-            else
-            {
-                done = true;
-            }
-        }
-        while (!done && threshold != 0);
-    }
-
-    private bool SelectOneByOne(byte spellId, bool aiMode, int total)
-    {
-        var state = engine.State;
-        var current = Current;
-        while (total > 0)
-        {
-            if (SelectSpellTarget(spellId, aiMode, false) is { Target: { } target })
-            {
-                var duplicate = state.SpellTargets.Contains(target)
-                    || (spellId is HoldCleric or HoldMage && ReferenceEquals(target, current));
-                if (!duplicate)
-                {
-                    state.SpellTargets.Add(target);
-                    total--;
-                    state.TargetX = unchecked((byte)target.X);
-                    state.TargetY = unchecked((byte)target.Y);
-                }
-                else if (aiMode)
-                {
-                    total--;
-                }
-            }
-            else
-            {
-                total = 0;
-            }
-        }
-
-        if (state.SpellTargets.Count == 0)
-        {
-            return false;
-        }
-
-        var last = state.SpellTargets[^1]!;
-        state.TargetX = unchecked((byte)last.X);
-        state.TargetY = unchecked((byte)last.Y);
-        return true;
-    }
-
-    /// <summary>
-    /// cbtacts.pas:CastSpellCombat: casts a spell in combat (a player picks when <paramref name="spellId"/> is 0, and a camp-only spell
-    /// is refused). A spell with casting time under 3 is cast at once and ends the caster's actions; a longer one is begun: the spell is
-    /// noted, the initiative drops by a third of the casting time (to 1 at least) and the caster takes a later place in the round's
-    /// order. True when a spell was cast or begun.
-    /// </summary>
-    // PORT DEFECT: cbtacts.pas:1187-1245 draw the combat interface and print "Camp Only Spell" and "Begins Casting"; only the rules are ported.
-    public bool CastSpellCombat(byte spellId, bool aiMode)
-    {
-        var current = Current;
-        var kind = spellId;
-        if (kind == 0)
-        {
-            kind = ChooseSpell?.Invoke() ?? 0;
-        }
-
-        if (kind > 0 && (SpellTable.Get(kind) ?? default).CombatOk == 0)
-        {
-            kind = 0;
-        }
-
-        if (kind == 0)
-        {
-            return false;
-        }
-
-        var remainder = (byte)((SpellTable.Get(kind) ?? default).CastingTime / 3);
-        if (remainder == 0)
-        {
-            caster.CastSpell(
-                kind, true, aiMode, () => SelectCombatTargets(kind, aiMode), () => ConfirmAbort?.Invoke() ?? false,
-                () => CharacterRules.RemoveSpell(current.Character, kind), () => false);
-            return CombatAi.EndActions(current);
-        }
-
-        current.SpellCast = kind;
-        current.Initiative = current.Initiative > remainder ? (sbyte)(current.Initiative - remainder) : (sbyte)1;
-        DelayTurn?.Invoke(current);
-        return true;
-    }
-
-    /// <summary>
-    /// cbtacts.pas:CheckAttackAlly: attacking a creature of the other side, or any attack by a quick-fight creature, is allowed; an attack on
-    /// an ally asks the player, and a yes records that the party attacked an ally.
-    /// </summary>
-    public bool CheckAttackAlly(RoundCreature attacker, RoundCreature defender)
-    {
-        if (CharacterRules.EnemyTeam(defender.Character) == attacker.Character.Combat.Side || attacker.Character.Combat.QuickFight != 0)
-        {
-            return true;
-        }
-
-        if (!(ConfirmAttackAlly?.Invoke() ?? false))
-        {
-            return false;
-        }
-
-        engine.Combat.AttackedAlly = true;
-        return true;
-    }
-
-    /// <summary>cbtacts.pas:AimAreaSpell (2063): the computer's cell for an area spell (<see cref="ComputerSpells.AimArea{T}"/>).</summary>
-    public AimResult? AimAreaSpell(byte spellId) =>
-        ComputerSpells.AimArea(rating, Current, spellId, caster.InDungeon, random) is { } cell
-            ? new AimResult(null, unchecked((byte)cell.X), unchecked((byte)cell.Y))
-            : null;
+    protected override void NoteAllyAttacked() => engine.Combat.AttackedAlly = true;
 }

@@ -425,13 +425,15 @@ Done 2026-12-26 (step 9, spells part 5, no behavior change): the changing spells
 
 Done 2026-12-26 (step 10, manual actions part 1, no behavior change): the move menu, the attack, the aim menu's targets and cursor, and the commands that end a turn are `ModernGoldBox.Core.Combat.ManualActions<TCreature>`. DKK's `ManualActions` derives from it and still holds the command list, casting, items, turn undead and yell. `FightAiServices` and `FightServices` are DKK's wiring of the shared hooks, so they stay; CoK writes its own.
 
+Done 2026-12-26 (step 11, manual actions part 2, no behavior change): spell targeting in a fight is `Krynn.Core.Combat.Spells.CombatSpellActions<TCreature>`, and the combat menu's commands, casting, turn undead and yell are `Krynn.Core.Combat.ManualActions<TCreature>` over the shared one. DKK's classes derive from them. Still DKK's alone: item use (its item records), the sweep and computer turn undead (`CombatSpecialActions`), and weapon and armor choice.
+
 ### What stands between CoK and the shared loop
 
 CoK's combat cannot switch to the loop until the parts below are shared. Sizes are DKK's code today.
 
 | Part | Where it is | To do |
 |---|---|---|
-| Manual casting, items, turn undead and yell | `DeathKnightsOfKrynn.Formats.Scripting` | Share the parts CoK uses |
+| Item use, sweep, computer turn undead, weapon and armor choice | `DeathKnightsOfKrynn` projects | Share the parts CoK uses |
 | Screens (about 2,000 lines) | `DeathKnightsOfKrynn.Presentation` | Move to `ModernGoldBox.Presentation` (C10) |
 
 ### CoK behavior the shared code must keep
