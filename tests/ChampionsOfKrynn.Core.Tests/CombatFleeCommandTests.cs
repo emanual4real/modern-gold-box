@@ -40,7 +40,7 @@ public sealed class CombatFleeCommandTests
         new CombatFleeCommand(new FixedRandom(2)).Execute(session, mover);
 
         Assert.Equal(
-            [new CombatCreatureRemovedEvent(mover.Character.Identity.Id, "Got Away")],
+            [new CombatCreatureRemovedEvent(mover.Character.Identity.Id, "got away")],
             session.TakeEvents());
     }
 
@@ -57,7 +57,7 @@ public sealed class CombatFleeCommandTests
         new CombatFleeCommand(new FixedRandom(1)).Execute(session, mover);
 
         Assert.Equal(
-            [new CombatBottomLineEvent("Escape is blocked")],
+            [new CombatBottomLineEvent("escape is blocked")],
             session.TakeEvents());
     }
 

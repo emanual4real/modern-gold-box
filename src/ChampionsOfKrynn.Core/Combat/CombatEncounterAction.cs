@@ -45,7 +45,7 @@ public sealed record CombatEncounterAction(
     /// <summary>
     /// Session events recorded during the action that no command took into
     /// its own events (<see cref="CombatSession.TakeEvents"/>): a flee's
-    /// "Got Away", and downs from spells, terrain and effects.
+    /// "got away", and downs from spells, terrain and effects.
     /// </summary>
     public IReadOnlyList<CombatEvent> TrailingEvents { get; init; } = [];
 

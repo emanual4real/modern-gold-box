@@ -216,21 +216,15 @@ internal sealed class FightAiServices(
     {
     }
 
-    public void PrintPanic(RoundCreature creature)
-    {
-    }
+    // combatai.pas:64 and 553, and charhlp.pas:1460 (which the player's Guard command goes through too).
+    public void PrintPanic(RoundCreature creature) => Cues.CreatureMessage(creature, CombatMessageText.Panics, true);
 
-    public void PrintForcedToFlee(RoundCreature creature)
-    {
-    }
+    public void PrintForcedToFlee(RoundCreature creature) => Cues.CreatureMessage(creature, CombatMessageText.ForcedToFlee, true);
 
-    public void PrintGuarding()
-    {
-    }
+    public void PrintGuarding() =>
+        Cues.Add(new CombatCue(null, CombatMessageText.Guarding, false, false, true, BottomLine: true));
 
-    public void CastSpell(RoundCreature creature)
-    {
-    }
+    public void CastSpell(RoundCreature creature) => Spells.CastBegun(creature);
 
     public bool FindTurnUndeadTarget(RoundCreature creature, sbyte best)
     {

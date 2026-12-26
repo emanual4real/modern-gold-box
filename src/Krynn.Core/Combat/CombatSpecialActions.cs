@@ -24,6 +24,9 @@ public abstract class CombatSpecialActions<TCreature>(TargetFinder<TCreature> fi
 
     protected abstract int UndeadLevel(TCreature creature);
 
+    /// <summary>The turning table.</summary>
+    protected virtual TurnUndeadTable Table => TurnUndeadTable.Default;
+
     /// <summary>A destroyed creature is out of play.</summary>
     protected abstract void TakeOutOfPlay(TCreature creature);
 
@@ -65,7 +68,7 @@ public abstract class CombatSpecialActions<TCreature>(TargetFinder<TCreature> fi
         Message?.Invoke(creature, "turns undead...", true);
         creature.TurnAttempts++;
         var column = TurnColumn(creature);
-        var (_, any) = TurnUndeadRules.Resolve(column, TurnUndeadTable.Default, dice, new TurnHost(this, creature));
+        var (_, any) = TurnUndeadRules.Resolve(column, Table, dice, new TurnHost(this, creature));
         if (!any)
         {
             Message?.Invoke(null, "nothing happens", false);

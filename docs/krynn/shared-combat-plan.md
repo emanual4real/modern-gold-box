@@ -468,6 +468,20 @@ pool; `ChampionsFight.Terrain` serves it and the Stinking Cloud cast calls it.
 The same step gave CoK's breaths 6, 83 and 84 their own numbers (see
 `dkk/unified-ids.md`) and put CoK's Entangle under condition 7.
 
+Done 2026-12-26 (computer turn): `ChampionsAiServices` runs the shared
+`CombatAi` for CoK (decisions CB-2 to CB-15), with `ChampionsSpecialActions` for
+turning undead and sweeping. Both games cast a begun spell with
+`CombatSpellActions.CastBegun`; until now DKK's computer creatures began a slow
+spell and never cast it (`FightAiServices.CastSpell` was empty, against DKK
+`combatai.pas:67-72`). The switch has to pass the fight's settings
+(`ChampionsAiSettings`) and show `ChampionsAiServices.Steps`.
+
+Decided 2026-12-26 (user): both games use DKK's lowercase combat messages
+("got away", "escape is blocked", "surrenders", "nothing happens", "is
+destroyed", "guarding"). CoK's current combat and the new one both do. DKK now
+prints the computer turn's panic, forced-to-flee and guarding lines, which were
+missing.
+
 ### CoK behavior the shared code must keep
 
 These work in CoK today and are missing or different in DKK, so moving CoK across would lose them unless the shared code gains them first. Each is added to the shared code, which also gives it to DKK.

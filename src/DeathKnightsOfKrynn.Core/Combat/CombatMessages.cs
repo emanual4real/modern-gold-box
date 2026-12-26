@@ -12,6 +12,11 @@ public static class CombatMessageText
 
     // gdconsts.pas:729-755.
     public const string LostSpell = "lost a spell";
+
+    // gdconsts.pas:1019, 1021 and 1055. The source's panic text starts with a space, which the message's own line does not need.
+    public const string Panics = "flees in panic";
+    public const string ForcedToFlee = "is forced to flee";
+    public const string Guarding = "guarding";
     public const string StartsCoughing = "starts to cough";
     public const string ChokesFromNausea = "chokes and gags from nausea";
     public const string TakesPrefix = "takes ";

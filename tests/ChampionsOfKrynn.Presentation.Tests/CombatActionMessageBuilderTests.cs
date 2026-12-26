@@ -270,8 +270,8 @@ public sealed class CombatActionMessageBuilderTests
     }
 
     [Theory]
-    [InlineData("Escape is blocked")]
-    [InlineData("Nothing Happens...")]
+    [InlineData("escape is blocked")]
+    [InlineData("nothing happens")]
     public void FailedEscapeAndTurnPrintOnTheBottomLine(string text)
     {
         // cbtacts.pas:552 and 729-730 PrintBottomLine: row 24 for

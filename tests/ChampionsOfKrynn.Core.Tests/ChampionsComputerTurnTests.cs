@@ -1,0 +1,93 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Shared;
+using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
+using Krynn.Core.Characters;
+using ModernGoldBox.Core;
+using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Combat;
+using ModernGoldBox.Core.Magic;
+
+namespace ChampionsOfKrynn.Core.Tests;
+
+public sealed class ChampionsComputerTurnTests
+{
+    // combatai.pas:AiMoveAttack: a monster walks to its enemy and attacks it.
+    [Fact]
+    public void AMonsterClosesAndAttacks()
+    {
+        var (fight, ai, monster, fighter) = Setup(distance: 5);
+
+        ai.Ai.Control(monster);
+
+        Assert.Equal(1, fight.Targets.Distance(monster, fighter));
+        Assert.NotEmpty(ai.Steps);
+        Assert.True(monster.Attacked || fighter.AttacksTaken > 0);
+        Assert.Equal(0, monster.Initiative);
+    }
+
+    // combatai.pas:108-112 (CoK): a spell begun in an earlier round goes off on the caster's next turn.
+    [Fact]
+    public void ABegunSpellIsCast()
+    {
+        var (_, ai, monster, fighter) = Setup(distance: 3);
+        monster.Character.Spells.SetMemorized(0, new SpellId(SpellKind.MagicMissile));
+        monster.SpellCast = (byte)SpellKind.MagicMissile;
+
+        ai.Ai.Control(monster);
+
+        Assert.True(fighter.Character.CurrentHitPoints < 100);
+        // DECIDED: the spent slot is queued to be memorized again, as in DKK (SpellbookState.ExpendMemorized).
+        Assert.True(monster.Character.Spells.Memorized[0]!.Pending);
+        Assert.Equal(0, monster.SpellCast);
+    }
+
+    // combatai.pas:193-243 (CoK) SelectItemToUse: an equipped item's spell is cast and a charge spent.
+    [Fact]
+    public void AnEquippedWandIsUsed()
+    {
+        var (_, ai, monster, fighter) = Setup(distance: 3);
+        var wand = new Item(new(1), "wand", new(20), new StandardItemData(3, 15, 0));
+        wand.Equipped = true;
+        monster.Character.AddItem(wand);
+        monster.CanUseItem = true;
+
+        Assert.True(ai.Ai.SelectItemToUse(monster));
+
+        Assert.True(fighter.Character.CurrentHitPoints < 100);
+        Assert.Equal(2, ((StandardItemData)wand.Variant).Charges);
+    }
+
+    private static (ChampionsFight Fight, ChampionsAiServices Ai, CombatantState Monster, CombatantState Fighter) Setup(int distance)
+    {
+        var fighter = Creature(1, CombatSide.Player, 10);
+        var monster = Creature(2, CombatSide.Enemy, 10 + distance);
+        var fight = new ChampionsFight(
+            [fighter, monster], new CombatArenaGrid(new ChampionsCombatPolicy(), 23),
+            new ReadiedItemQuery(new BaseItemCatalog([])), new Highest(), new AttackSounds(1, 2, 3));
+        var spells = new ChampionsCombatSpellActions(fight, new ChampionsSpellCaster(fight));
+        var ai = new ChampionsAiServices(fight, spells, new ChampionsAiSettings { MoraleBase = 100 });
+        monster.Initiative = 5;
+        monster.Movement = 24;
+        fight.Effects.State.CurrentCreature = monster;
+        return (fight, ai, monster, fighter);
+    }
+
+    private static CombatantState Creature(int id, CombatSide side, int x)
+    {
+        var character = new Character(
+            new CharacterIdentity(new(id), $"C{id}", Race.Human, CharacterClass.Fighter, 0, 0), new(), new())
+        {
+            CurrentHitPoints = 100,
+            MaximumHitPoints = 100,
+            Progression = new() { BaseThac0 = 20, BaseArmorClass = 10, MovementBase = 12 },
+        };
+        return new CombatantState(character, side, new(x, 10), side == CombatSide.Player) { IconSize = 1, AttackForm = 1 };
+    }
+
+    private sealed class Highest : IRandom
+    {
+        public int Next(int minimumInclusive, int maximumInclusive) => maximumInclusive;
+    }
+}

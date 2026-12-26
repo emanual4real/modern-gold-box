@@ -323,6 +323,25 @@ public abstract class CombatSpellActions<TCreature>(
     }
 
     /// <summary>
+    /// combatai.pas CombatAiControl (CoK 108-112, DKK 67-72): the computer's turn casts the spell the creature began in an earlier
+    /// round (<c>Magic.CastSpell(spellCast, 1, 1)</c>). The caller ends the creature's actions.
+    /// </summary>
+    public void CastBegun(TCreature creature)
+    {
+        ArgumentNullException.ThrowIfNull(creature);
+        var spell = creature.SpellCast;
+        if (spell == 0)
+        {
+            return;
+        }
+
+        engine.State.CurrentCreature = creature;
+        caster.CastSpell(
+            spell, true, true, () => SelectCombatTargets(spell, true), () => false,
+            () => SpendSpell(creature, spell), () => false);
+    }
+
+    /// <summary>
     /// cbtacts.pas:CheckAttackAlly: attacking a creature of the other side, or any attack by a quick-fight creature, is allowed; an attack on
     /// an ally asks the player, and a yes records that the party attacked an ally.
     /// </summary>

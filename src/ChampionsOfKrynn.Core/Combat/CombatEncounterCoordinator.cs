@@ -338,7 +338,9 @@ public sealed class CombatEncounterCoordinator
         session.PutOutOfPlayWithStatus(
             current,
             CreatureStatus.Unconscious,
-            "Surrenders");
+            // DECIDED (user, 2026-12-26): DKK's lowercase wording (DKK gdconsts.pas:1023-1095) in both games; CoK writes
+            // 'Surrenders' (combatai.pas:701).
+            "surrenders");
         current.EndActions();
         return true;
     }

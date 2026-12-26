@@ -24,7 +24,7 @@ public static class CombatActionMessageBuilder
     /// (<see cref="CombatEncounterAction.Events"/>): weapon attacks,
     /// "uses an item" and the item line, the spell's steps, "lost a spell",
     /// "goes down", CreatureDowned, a yell's taunts, "Begins Casting",
-    /// "Escape is blocked" and "Nothing Happens...".
+    /// "escape is blocked" and "nothing happens".
     /// </summary>
     public static IReadOnlyList<CombatMessageStep> Build(
         CombatEncounterAction action,

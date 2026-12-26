@@ -30,6 +30,12 @@ public sealed class ChampionsFightState(CombatArenaGrid arena) : ICombatField<Co
     /// <summary>GDVars.gAttackRoll.</summary>
     public int CurrentAttackRoll { get; set; }
 
+    /// <summary>GDVars.hostileHpPercent: what the monsters have left, in steps of 5.</summary>
+    public byte HostileHpPercent { get; set; }
+
+    /// <summary>The space bar was pressed while the computer played; the next check takes it.</summary>
+    public bool ReleaseRequested { get; set; }
+
     /// <summary>The used-up thrown weapons, which join the treasure (GDVars.treasureItems, cbtacts.pas:930-946).</summary>
     public List<Item> ThrownTreasure { get; } = [];
 }

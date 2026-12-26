@@ -18,8 +18,7 @@ namespace ChampionsOfKrynn.Core.Combat.Shared;
 /// A CoK fight on the shared combat rules: the arena, the target lists, the effect engine and the attacks, what the effect handlers
 /// ask (<see cref="IChampionsFight"/>) and what the attacks report. Messages go to <see cref="Cues"/> for the shared screen.
 /// </summary>
-// Unimplemented: the spells, the computer turn, the player's commands and the fight loop's hooks come next; until the switch the game
-// runs CombatSession.
+// Unimplemented: the player's commands and the fight loop's hooks come next; until the switch the game runs CombatSession.
 public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantState>, IAttackServices<CombatantState, Item>,
     ITerrainEffectServices<CombatantState>
 {
@@ -91,6 +90,36 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
     public IRobeMoonSource? RobeMoon { get; }
 
     public ZoneThac0Modifiers ZoneThac0 { get; }
+
+    /// <summary>The zone's change to the party's movement.</summary>
+    public ushort PartyMovementModifier { get; init; }
+
+    internal CombatMovement<CombatantState> Movement => movement;
+
+    internal ReadiedItemQuery Items => items;
+
+    /// <summary>cbtacts.pas:556-592 RecalcAttacksLeft: the first form's attacks for the round.</summary>
+    public void RecalcAttacksLeft(CombatantState creature)
+    {
+        ArgumentNullException.ThrowIfNull(creature);
+        var previous = creature.AttacksLeft1;
+        var rate = creature.Character.Runtime.Attacks ?? 2;
+        // The source first sets attacksLeft[1] to the attack rate, which the effects can see.
+        creature.AttacksLeft1 = rate;
+        byte? ammunition = null;
+        if (items.HasRangedWeapon(creature.Character))
+        {
+            if (items.CanDamageAtRange(creature.Character) && items.GetReadiedWeapon(creature.Character) is { } weapon)
+            {
+                rate = Math.Max(items.BaseItems.Require(weapon.Type).RateOfFire, AttackRateRules.MinimumRateOfFire);
+            }
+
+            ammunition = items.FindDamagingRangedWeapon(creature.Character)?.Quantity;
+        }
+
+        creature.AttacksLeft1 = AttackRateRules.AttacksLeft(
+            Effects.AdjustMoveAttackRate(creature, rate), State.RoundNumber, ammunition, creature.Attacked, previous);
+    }
 
     /// <summary>The creatures that took their second pose since the screen last asked.</summary>
     public List<CombatantState> Posed { get; } = [];

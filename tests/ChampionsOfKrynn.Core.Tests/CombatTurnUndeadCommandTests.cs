@@ -39,7 +39,7 @@ public sealed class CombatTurnUndeadCommandTests
     }
 
     // cbtacts.pas:690-733: "turns undead..." and PauseOnly; for each
-    // creature affected, its side-panel print, then "Is destroyed" with
+    // creature affected, its side-panel print, then "is destroyed" with
     // CreatureDowned while still in play (713-714) or PutOutOfPlayWithStatus
     // 'is turned' (711), and ClearMessageWindow (725); a final clear (733).
     [Fact]
@@ -65,7 +65,7 @@ public sealed class CombatTurnUndeadCommandTests
             [
                 new CombatCreatureMessageEvent(Id(cleric), "turns undead..."),
                 new CombatPauseEvent(),
-                new CombatCreatureMessageEvent(Id(first), "Is destroyed"),
+                new CombatCreatureMessageEvent(Id(first), "is destroyed"),
                 new CombatCreatureDownedEvent(Id(first)),
                 new CombatMessageWindowClearedEvent(),
                 new CombatCreatureRemovedEvent(Id(second), "is turned"),
@@ -103,7 +103,7 @@ public sealed class CombatTurnUndeadCommandTests
                     cleric.Character.Identity.Id,
                     "turns undead..."),
                 new CombatPauseEvent(),
-                new CombatBottomLineEvent("Nothing Happens..."),
+                new CombatBottomLineEvent("nothing happens"),
                 new CombatMessageWindowClearedEvent(),
             ],
             result.Events);
@@ -130,7 +130,7 @@ public sealed class CombatTurnUndeadCommandTests
         Assert.True(undead.IsInPlay);
         Assert.Equal(
             [
-                new CombatBottomLineEvent("Nothing Happens..."),
+                new CombatBottomLineEvent("nothing happens"),
                 new CombatMessageWindowClearedEvent(),
             ],
             result.Events.Skip(2));

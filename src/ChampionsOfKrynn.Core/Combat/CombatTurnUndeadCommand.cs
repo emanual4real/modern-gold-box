@@ -61,7 +61,9 @@ public sealed class CombatTurnUndeadCommand
         if (!any)
         {
             // Lines 729-730.
-            host.Events.Add(new CombatBottomLineEvent("Nothing Happens..."));
+            // DECIDED (user, 2026-12-26): DKK's lowercase wording (DKK gdconsts.pas:1023-1095) in both games; CoK writes
+            // 'Nothing Happens...' (cbtacts.pas:730).
+            host.Events.Add(new CombatBottomLineEvent("nothing happens"));
         }
         cleric.EndActions();
         // Line 733.
@@ -115,7 +117,9 @@ public sealed class CombatTurnUndeadCommand
             // target is still in play, then Gone and out of play.
             Events.Add(new CombatCreatureMessageEvent(
                 target.Character.Identity.Id,
-                "Is destroyed"));
+                // DECIDED (user, 2026-12-26): DKK's lowercase wording (DKK gdconsts.pas:1023-1095) in both games; CoK writes
+                // 'Is destroyed' (cbtacts.pas:713).
+                "is destroyed"));
             session.CreatureDowned(target);
             Events.AddRange(session.TakeEvents());
             target.Character.Status = CreatureStatus.Gone;

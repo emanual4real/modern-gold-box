@@ -218,7 +218,7 @@ public sealed class CombatAiTurnTests
             [
                 new CombatCreatureRemovedEvent(
                     enemy.Character.Identity.Id,
-                    "Surrenders"),
+                    "surrenders"),
             ],
             action.LeadingEvents.Skip(1));
         Assert.False(enemy.IsInPlay);

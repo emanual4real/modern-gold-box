@@ -84,6 +84,13 @@ public interface ICombatAiServices<TCreature>
     /// <summary>Whether a spell has at least this AI priority and would be worth casting now (combatai.pas:DecideCastSpell, CoK).</summary>
     bool AcceptsItemSpell(TCreature creature, byte spell, byte minimumPriority);
 
+    /// <summary>
+    /// The spell SelectItemToUse judges for an item that casts <paramref name="spell"/>: an effect above 56 is judged as the
+    /// spell 23 lower. A game whose own spell numbers are not these overrides it.
+    /// </summary>
+    // SOURCE DEFECT: combatai.pas:236-240 (CoK) judges one spell and the item casts another (viewchar.pas:772).
+    byte JudgedItemSpell(byte spell) => (byte)(spell > 56 ? spell - 23 : spell);
+
     /// <summary>ViewChar.UseItem: casts the item's spell under computer control and spends the item.</summary>
     void UseItem(TCreature creature, int itemIndex);
 
@@ -377,10 +384,7 @@ public class CombatAi<TCreature>(ICombatAiServices<TCreature> services, ICombatP
                     continue;
                 }
 
-                // SOURCE DEFECT: combatai.pas:236-240 judges an effect above 56 as the spell 23 lower, but the item casts effect and
-                // $7F (viewchar.pas:772).
-                var judged = (byte)(effect > 56 ? effect - 23 : effect);
-                if (services.AcceptsItemSpell(creature, judged, (byte)minimumPriority))
+                if (services.AcceptsItemSpell(creature, services.JudgedItemSpell(effect), (byte)minimumPriority))
                 {
                     services.UseItem(creature, index);
                     return true;

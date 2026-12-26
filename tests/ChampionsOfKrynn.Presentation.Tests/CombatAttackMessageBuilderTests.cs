@@ -272,7 +272,7 @@ public sealed class CombatAttackMessageBuilderTests
         // with the effect flag while the icon is drawn (name in its in-play
         // colour), PauseOnly and ClearMessageWindow, then the icon goes.
         var steps = Build(
-            new CombatCreatureRemovedEvent(Draconian, "Got Away"),
+            new CombatCreatureRemovedEvent(Draconian, "got away"),
             new CombatPauseEvent());
 
         Assert.Equal(2, steps.Count);
@@ -283,7 +283,7 @@ public sealed class CombatAttackMessageBuilderTests
         Assert.Equal(
             [
                 AttackerName,
-                new CombatPanelLine(23, 11, CombatMessagePanel.LightGreen, "Got Away"),
+                new CombatPanelLine(23, 11, CombatMessagePanel.LightGreen, "got away"),
             ],
             steps[0].Lines);
         Assert.Empty(steps[1].Lines!);
@@ -293,12 +293,12 @@ public sealed class CombatAttackMessageBuilderTests
     public void TurnUndeadShowsTheMessageThenEachDestroyedSkull()
     {
         // cbtacts.pas:690-692: "turns undead..." through PauseOnly;
-        // 713-714: "Is destroyed" stays up through CreatureDowned's flash
+        // 713-714: "is destroyed" stays up through CreatureDowned's flash
         // and pause; 725: ClearMessageWindow with no further pause.
         var steps = Build(
             new CombatCreatureMessageEvent(Goldmoon, "turns undead..."),
             new CombatPauseEvent(),
-            new CombatCreatureMessageEvent(Draconian, "Is destroyed"),
+            new CombatCreatureMessageEvent(Draconian, "is destroyed"),
             new CombatCreatureDownedEvent(Draconian),
             new CombatMessageWindowClearedEvent(),
             new CombatMessageWindowClearedEvent());
@@ -319,7 +319,7 @@ public sealed class CombatAttackMessageBuilderTests
         Assert.Equal(
             [
                 AttackerName,
-                new CombatPanelLine(23, 11, CombatMessagePanel.LightGreen, "Is destroyed"),
+                new CombatPanelLine(23, 11, CombatMessagePanel.LightGreen, "is destroyed"),
             ],
             steps[1].Lines);
     }
@@ -401,10 +401,10 @@ public sealed class CombatAttackMessageBuilderTests
         // charhlp.pas:965-971 PrintBottomLine: row 24, PauseOnly, clear.
         var step = CombatActionMessageBuilder.BottomLine(
             Draconian,
-            "Escape is blocked",
+            "escape is blocked",
             GameDelay);
 
-        Assert.Equal("Escape is blocked", step.BottomLine);
+        Assert.Equal("escape is blocked", step.BottomLine);
         Assert.Equal(0.3, step.Seconds, 6);
     }
 

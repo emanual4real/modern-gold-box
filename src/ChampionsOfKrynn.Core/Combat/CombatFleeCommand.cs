@@ -48,7 +48,9 @@ public sealed class CombatFleeCommand
             if (session.PutOutOfPlayWithStatus(
                     combatant,
                     CreatureStatus.Running,
-                    "Got Away"))
+                    // DECIDED (user, 2026-12-26): DKK's lowercase wording (DKK gdconsts.pas:1023-1095) in both games; CoK writes
+                    // 'Got Away' and 'Escape is blocked' (cbtacts.pas:550-552).
+                    "got away"))
             {
                 combatant.Fleeing = true;
             }
@@ -59,7 +61,7 @@ public sealed class CombatFleeCommand
             // cbtacts.pas:552: PrintBottomLine('Escape is blocked'), in
             // order with the session's other events.
             session.RecordEvent(
-                new CombatBottomLineEvent("Escape is blocked"));
+                new CombatBottomLineEvent("escape is blocked"));
             combatant.EndActions();
         }
         return new(escaped, creatureMovement, enemyMovement);

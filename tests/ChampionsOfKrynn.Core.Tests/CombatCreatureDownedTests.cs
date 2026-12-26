@@ -140,16 +140,16 @@ public sealed class CombatCreatureDownedTests
         Assert.True(session.PutOutOfPlayWithStatus(
             creature,
             CreatureStatus.Running,
-            "Got Away"));
+            "got away"));
         session.ResolveHitPointZeroEffects(creature);
 
         Assert.Equal(
-            [new CombatCreatureRemovedEvent(First, "Got Away")],
+            [new CombatCreatureRemovedEvent(First, "got away")],
             session.TakeEvents());
         Assert.False(session.PutOutOfPlayWithStatus(
             creature,
             CreatureStatus.Running,
-            "Got Away"));
+            "got away"));
         Assert.Empty(session.TakeEvents());
     }
 
@@ -373,7 +373,7 @@ public sealed class CombatCreatureDownedTests
         session.PutOutOfPlayWithStatus(
             creature,
             CreatureStatus.Running,
-            "Got Away");
+            "got away");
         var turn = new CombatTurnResult(1, 0, false, [], [])
         {
             Events = [new CombatPauseEvent()],
@@ -389,7 +389,7 @@ public sealed class CombatCreatureDownedTests
         Assert.Equal(
             [
                 new CombatPauseEvent(),
-                new CombatCreatureRemovedEvent(First, "Got Away"),
+                new CombatCreatureRemovedEvent(First, "got away"),
             ],
             action.Events);
         Assert.Same(action, action.WithSessionEvents(session));
