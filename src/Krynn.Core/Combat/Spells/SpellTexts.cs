@@ -10,6 +10,8 @@ public static class SpellTexts
     public const string Duplicated = "is duplicated";
     public const string Blinking = "is blinking";
     public const string Blessed = "is Blessed"; // gdconsts.pas:1556, 1573 isText + effectNames[BLESS]
+    public const string Praying = "is praying"; // DKK gdconsts.pas:849
+    public const string Barkskin = "is toughened from barkskin"; // DKK gdconsts.pas:1556, 1581 isText + effectNames[BARKSKIN]
     public const string CanSee = "can see";
     public const string RegainsIntellect = "regains intellect";
     public const string Healed = "is healed";

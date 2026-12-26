@@ -118,7 +118,8 @@ public static class CombatMessageRules
     // Unimplemented: outside combat the source prints the name, the source text and the spell name, then pauses; the screen does that.
     public static void PrintCastSpellMessage(ICombatMessages messages, RoundCreature caster, string spellName)
     {
-        messages.CreatureMessage(caster, CombatMessageText.CastsSpell, false);
+        // magic.pas:2813 passes pause True: the line is held for the text delay, or a spell with nothing more to show would not be seen.
+        messages.CreatureMessage(caster, CombatMessageText.CastsSpell, true);
         messages.SpellLine($"{CombatMessageText.SpellLabel} {spellName}");
     }
 }

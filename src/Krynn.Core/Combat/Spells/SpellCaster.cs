@@ -440,7 +440,7 @@ public abstract partial class SpellCaster<TCreature>(KrynnEffectEngine<TCreature
     public void SpellBless() => CastOneSide(Caster.Side, engine.InCombat, SpellTexts.Blessed);
 
     /// <summary>magic.pas:SpellBarkskin.</summary>
-    public void SpellBarkskin() => ResolveCurrent();
+    public void SpellBarkskin() => ResolveCurrent(0, SpellTexts.Barkskin);
 
     /// <summary>magic.pas:SpellProtection (the protection from evil, good and the like).</summary>
     public void SpellProtection() => ResolveCurrent(0, SpellTexts.IsProtected);
@@ -479,7 +479,8 @@ public abstract partial class SpellCaster<TCreature>(KrynnEffectEngine<TCreature
 
     /// <summary>magic.pas:SpellPrayer: the casting level plus 16 for the caster's side (bit 4).</summary>
     public void SpellPrayer() =>
-        ResolveCurrent(unchecked((byte)(engine.Host.CasterLevel(State.CurrentSpellIndex) + (int)Caster.Side * 16)));
+        ResolveCurrent(
+            unchecked((byte)(engine.Host.CasterLevel(State.CurrentSpellIndex) + (int)Caster.Side * 16)), SpellTexts.Praying);
 
     /// <summary>
     /// magic.pas:SpellFireShield: the caster picks a hot or a cold shield (a quick-fight character rolls 1d2 - 1), and gets the shield's

@@ -48,7 +48,24 @@ public sealed class CombatMessagesTests
     {
         var log = new Log();
         CombatMessageRules.PrintCastSpellMessage(log, Hurt(1, 1), "Sleep");
-        Assert.Equal(["msg:casts a spell:False", "line:Spell: Sleep"], log.Lines);
+        Assert.Equal(["msg:casts a spell:True", "line:Spell: Sleep"], log.Lines);
+    }
+
+    // magic.pas:SpellPrayer (DKK 1833-1839): the caster is shown "is praying".
+    [Fact]
+    public void PrayerAnnouncesTheCasterPraying()
+    {
+        var self = ResistanceEffectTests.Creature(0, 5);
+        var engine = ResistanceEffectTests.Engine(true, 1, self);
+        engine.State.CurrentCreature = self;
+        var log = new Log();
+        engine.Messages = log;
+        var caster = new SpellCaster(engine, (_, _) => true, _ => false);
+        caster.InitSpellFns();
+
+        caster.CastSpell(42, true, true, () => { engine.State.SpellTargets.Add(self); return true; }, () => false, () => { }, () => false);
+
+        Assert.Equal(["msg:casts a spell:True", "line:Spell: Prayer", "anim:is praying:True"], log.Lines);
     }
 
     [Fact]
@@ -84,9 +101,9 @@ public sealed class CombatMessagesTests
         engine.Messages = log;
         var caster = new SpellCaster(engine, (_, _) => true, _ => false);
         caster.CastSpell(1, true, true, () => true, () => false, () => { }, () => false);
-        Assert.Contains("msg:casts a spell:False", log.Lines);
+        Assert.Contains("msg:casts a spell:True", log.Lines);
         log.Lines.Clear();
         caster.CastSpell(1, false, true, () => true, () => false, () => { }, () => false);
-        Assert.DoesNotContain("msg:casts a spell:False", log.Lines);
+        Assert.DoesNotContain("msg:casts a spell:True", log.Lines);
     }
 }
