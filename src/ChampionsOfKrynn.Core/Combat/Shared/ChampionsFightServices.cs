@@ -135,7 +135,7 @@ public sealed class ChampionsFightServices(ChampionsFight fight, ChampionsAiServ
                 creature.Character.Identity.Age = checked((ushort)(creature.Character.Identity.Age + years));
             }
 
-            creature.Character.TimeOutEffects(1, effect => effect, out _);
+            creature.Character.TimeOutEffects(1, (_, effect) => effect, out _);
         }
     }
 

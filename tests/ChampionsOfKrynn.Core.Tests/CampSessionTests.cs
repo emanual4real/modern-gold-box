@@ -1037,7 +1037,8 @@ public sealed class CampSessionTests
     [Fact]
     public void ConstitutionRegenerationCoversEveryConstitutionAndHealDomain()
     {
-        // effhndlr.pas:1395-1399 renews for Constitution 20+ and restores 1 HP.
+        // effhndlr.pas:1395-1400 renews and restores 1 HP without testing the Constitution (DKK 1192-1197 the same); fxengine.pas:954-958
+        // is what takes effect 62 from a creature whose Constitution falls below 20.
         for (var constitution = 0; constitution <= byte.MaxValue; constitution++)
         {
             for (var hp = 0; hp <= 20; hp++)
@@ -1059,19 +1060,11 @@ public sealed class CampSessionTests
 
                 new CampSession(new Party([character])).AdvanceTime(60);
 
-                if (constitution >= 20)
-                {
-                    Assert.Equal(
-                        hp >= 20 ? 20 : hp + 1,
-                        character.CurrentHitPoints);
-                    Assert.True(character.InPlay);
-                    Assert.Equal(60, Assert.Single(character.Effects).Duration);
-                }
-                else
-                {
-                    Assert.Empty(character.Effects);
-                    Assert.Equal(hp, character.CurrentHitPoints);
-                }
+                Assert.Equal(
+                    hp >= 20 ? 20 : hp + 1,
+                    character.CurrentHitPoints);
+                Assert.True(character.InPlay);
+                Assert.Equal(60, Assert.Single(character.Effects).Duration);
             }
         }
     }

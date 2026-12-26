@@ -30,12 +30,13 @@ Owners of the 699 paired Pascal routines, from the two mapping files (approximat
 
 ## 1. Shared code exists, but one game bypasses it
 
-Fixed 2026-12-26, except the two open rows. The screen changes are not yet checked by eye.
+Fixed 2026-12-26, except the open rows. The screen changes are not yet checked by eye.
 
 | Area | State |
 |---|---|
 | Camp spell effects | **Open.** CoK has its own `CampSpellHandlerDispatcher` (about 1,100 lines); DKK casts through `Krynn.Core` `SpellCaster<TCreature>` |
-| Effects ending outside combat | Open. CoK's camp, rest and temple use their own handlers (`EffectHandlerDispatcher`, `SideEffectRemovalHandler`, `DiseaseEffectHandler` and the `Noncombat*` classes) |
+| Effects running out on the clock | Both games run them through the shared effect engine; CoK's host outside combat is `CampEffects` |
+| Effects removed outside combat by an action | **Open.** CoK's temple, camp spells and item removal use `EffectHandlerDispatcher`, `SideEffectRemovalHandler`, `DiseaseEffectHandler` and the `Noncombat*` classes |
 | Message window paging | One layout, `TextWindowFlow`, under `MessageWindow`, `TextWindowLayout` and `TextWindowPager` |
 | Character sheet's bottom line | Both games use `ViewCharacterMenu` |
 | Choosing a party member | Both games use `PartyTargetPrompt`, DKK for spell targets too |
@@ -87,7 +88,7 @@ The developer console executors also share 33 text strings.
 
 ## Suggested order
 
-1. CoK's camp spells and effects outside combat onto the shared spell caster and effect engine. Both are
+1. CoK's camp spells and the remaining effect removals outside combat onto the shared spell caster and effect engine. Both are
    already written and tested, and CoK uses them in combat.
 2. Camp and rest rules, then training, class recalculation and temple.
 3. Item actions, loot, save and roster.

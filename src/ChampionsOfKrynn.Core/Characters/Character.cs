@@ -340,7 +340,7 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
     /// </param>
     internal IReadOnlyList<AgedEffect> TimeOutEffects(
         int minutes,
-        Func<AgedEffect, AgedEffect> onExpire,
+        Func<ActiveEffect, AgedEffect, AgedEffect> onExpire,
         out bool hasTimedEffects)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(minutes);
@@ -388,16 +388,14 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
                 }
                 else
                 {
-                    result = onExpire(aged);
+                    result = onExpire(effect, aged);
                 }
 
                 index = IndexOfNode(effect);
-                // SOURCE DEFECT (C# requirement): a handler in combat may take away its own node (effhndlr.pas:872), which
-                // RemoveEffect then unlinks and frees again. It is simply gone here.
+                // SOURCE DEFECT (C# requirement): a handler may take away its own node (effhndlr.pas:872), which RemoveEffect then
+                // unlinks and frees again. It is simply gone here.
                 if (index >= 0)
                     effects.RemoveAt(index);
-                else if (CombatRemovalHandler is null)
-                    throw new InvalidOperationException("An effect handler removed the effect currently being aged.");
                 RecalculateAfterRemoval(effect.Id);
                 expired.Add(result);
                 // TimeOutEffects revisits the head when the second node expires.

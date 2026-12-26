@@ -11,6 +11,9 @@ namespace ChampionsOfKrynn.Core.Combat;
 /// </summary>
 internal interface IChampionsFight
 {
+    /// <summary>False for the camp clock, which ends effects with no fight on.</summary>
+    bool InCombat { get; }
+
     IRobeMoonSource? RobeMoon { get; }
 
     /// <summary>GDVars.gAttackRoll.</summary>

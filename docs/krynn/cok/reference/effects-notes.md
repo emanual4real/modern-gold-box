@@ -72,20 +72,16 @@ noncombat removal has nothing to act on (writes through a nil or stale
 `RecalcStats` and 60 its kill; `CampSession` supplies them. Camp-clock
 expiry (`CampSession.AdvanceTime`, the Rest loop) uses this test.
 
-`KillCreature` outside combat (`CampSession.KillOutsideCombat`) now runs
-condition 13 (`fxengine.pas:255`, effects 68, 67, 13, 32, 70) through
-`NoncombatHitPointZeroEffects`, and the `RecalcStats` of 23 and 30 after
-`RemoveEffectsHp0`. Outside combat `ReviveDeadCreature` always succeeds
-(`cbtmap.pas:586, 616`), so 13 and 32 revive the creature. 67 draws its d20
-and stops (the distance reads the freed arena, SOURCE DEFECT). 70 links a pool
-node into `CampSession.NoncombatAcidPools` (owner and instance id only;
-its cell and terrain come from the freed arena, SOURCE DEFECT), adds effect
-80 and prints "dissolves into acid!". A later effect 80 expiry outside
-combat finds the node and prints the bottom line "The acid drains away.."
-(`effhndlr.pas:1787`); combat start drops the list (`combatst.pas:839`,
-`CampSession.BeginCombat`). A creature the kill leaves out of play and not
-exploded gets `CreatureDowned`'s sound, `soundIds[1]` = 5, and a pause
-(`fxengine.pas:256-257`, `cbtmap.pas:529-531`).
+Since 2026-12-26 the camp clock ends effects with the shared effect engine
+(`CampEffects`, the engine's host outside combat), so the paragraph above about
+`CampSession` supplying 23, 30 and 60 is history. `KillCreature` outside combat
+is the engine's: condition 13 (effects 68, 67, 13, 32, 70) and the downed
+sound, `soundIds[1]` = 5. `CampEffects` keeps what differs without an arena:
+no neighbours or target; 13 and 32 always revive (`cbtmap.pas:586, 616`); 67
+only draws its d20 and 70 lists its pool in `CampSession.NoncombatAcidPools`
+(owner and instance id only; SOURCE DEFECT, the freed arena). Removals that are
+not on the clock (temple, camp spells, items) still use
+`EffectHandlerDispatcher`.
 
 `CreatureMessage.Kind` carries these in order with the creature
 messages: `BottomLine` (`charhlp.pas:965-971`, drawn on row 24) and `Sound`

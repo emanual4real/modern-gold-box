@@ -160,6 +160,8 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
     }
 
     // IChampionsFight.
+    bool IChampionsFight.InCombat => true;
+
     int IChampionsFight.EffectAttackRoll
     {
         get => State.CurrentAttackRoll;

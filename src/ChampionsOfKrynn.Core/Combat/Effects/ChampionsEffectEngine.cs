@@ -101,7 +101,7 @@ public sealed class ChampionsEffectEngine : KrynnEffectEngine<CombatantState>
     /// <summary>The weapon the last creature that turned to stone took from its attacker.</summary>
     internal ItemId? DisarmedItem { get; set; }
 
-    public override bool InCombat => true;
+    public override bool InCombat => fight.InCombat;
 
     /// <summary>GDVars.gAttackRoll.</summary>
     public override int CurrentAttackRoll

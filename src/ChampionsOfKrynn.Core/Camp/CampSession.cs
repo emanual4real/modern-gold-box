@@ -20,13 +20,13 @@ public sealed class CampSession : IGameTime
     private GameClock clock;
     private readonly CombatTerrainState terrain;
     private readonly NoncombatAcidPoolList noncombatAcidPools = new();
-    // GDConsts.soundIds[1] (gdconsts.pas:465-466), CreatureDowned's sound.
-    private const ushort CreatureDownedSound = 5;
+    private readonly CampEffects effects;
 
     public CampSession(Party party, CombatTerrainState? terrain = null)
     {
         Party = party ?? throw new ArgumentNullException(nameof(party));
         this.terrain = terrain ?? new();
+        effects = new(this);
         clock = new();
         RestTime = new(
             () => WorldState?.AdvanceTopJunctions());
@@ -367,193 +367,10 @@ public sealed class CampSession : IGameTime
         List<CreatureMessage> messages,
         out bool hasTimedEffects)
     {
-        return member.TimeOutEffects(step, expired =>
-        {
-            if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.SlowPoison)
-            {
-                var incomplete = ApplySlowPoisonEnd(member, messages);
-                return expired with { HandlerApplied = true, HandlerIncomplete = incomplete };
-            }
-            else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.PoisonDamage)
-            {
-                var damage = ApplyPoisonDamageEnd(member, expired, messages);
-                return expired with
-                {
-                    HandlerApplied = true,
-                    DamageApplied = damage,
-                };
-            }
-            else if (expired.OnRemove != 0 &&
-                (expired.Id == KnownEffectIds.Diseased ||
-                 expired.Id == KnownEffectIds.DiseaseStrength ||
-                 expired.Id == KnownEffectIds.DiseaseHitPoints))
-            {
-                var damage = DiseaseEffectHandler.Apply(
-                    member,
-                    expired.Id,
-                    expired.Strength,
-                    effectLocked: false,
-                    messages);
-                return expired with
-                {
-                    HandlerApplied = true,
-                    DamageApplied = damage,
-                };
-            }
-            else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.Regeneration)
-            {
-                if (ApplyRegeneration(member, expired.Strength))
-                {
-                    // effhndlr.pas:1398-1399 announces the heal;
-                    // charhlp.pas:1341-1352 AnnounceHealStatus.
-                    messages.Add(new(
-                        member.Identity.Id,
-                        member.CurrentHitPoints == member.MaximumHitPoints
-                            ? "is fully healed"
-                            : "is partially healed",
-                        member.InPlay));
-                }
-                return expired with { HandlerApplied = true };
-            }
-            else if (expired.OnRemove != 0 &&
-                     expired.Id == KnownEffectIds.RemoveAcidPool)
-            {
-                // effhndlr.pas:1767-1787 EffRemoveAcidPool: the owner's node
-                // with the strength as its instance id; with none the
-                // handler exits silently (line 1784), else it prints its
-                // bottom line. Outside combat only a node EffCreateAcidPool
-                // linked in after the last battle can be there.
-                // SOURCE DEFECT (effhndlr.pas:1788-1797, 1806-1832): the
-                // corpse check and the arena writes read and write the freed
-                // combat arena; C# cannot, so nothing else is done.
-                var drained =
-                    terrain.DrainAcidPool(member.Identity.Id, expired.Strength) |
-                    noncombatAcidPools.TryDrain(
-                        member.Identity.Id,
-                        expired.Strength);
-                if (drained)
-                {
-                    messages.Add(CreatureMessage.BottomLine(
-                        member.Identity.Id,
-                        "The acid drains away.."));
-                }
-                return expired with { HandlerApplied = true };
-            }
-            else if (expired.OnRemove != 0 &&
-                     expired.Id == KnownEffectIds.SpiritualHammer)
-            {
-                // effhndlr.pas:951-952 removes the hammer, then line 982
-                // runs RecalcStats.
-                // PORT DEFECT: skipped without an item catalog, which
-                // leaves the removal incomplete.
-                var handlerApplied = EffectHandlerDispatcher.Call(
-                    member,
-                    expired.Id,
-                    new(
-                        expired.Id,
-                        0,
-                        expired.Strength,
-                        expired.OnRemove),
-                    removed: true);
-                var recalculated = ApplyNoncombatRemovalLayer(member, expired.Id);
-                return expired with
-                {
-                    HandlerApplied = handlerApplied,
-                    HandlerIncomplete = !handlerApplied || !recalculated,
-                };
-            }
-            else if (expired.OnRemove != 0 &&
-                     expired.Id == KnownEffectIds.Coughing)
-            {
-                // effhndlr.pas:1021-1035 EffCoughing ignores the removed
-                // flag. SideEffectRemovalHandler covers the combatAddr^
-                // half; the RecalcStats and armor class half runs here.
-                var handlerApplied = EffectHandlerDispatcher.Call(
-                    member,
-                    expired.Id,
-                    new(
-                        expired.Id,
-                        0,
-                        expired.Strength,
-                        expired.OnRemove),
-                    removed: true);
-                var recalculated = ApplyNoncombatRemovalLayer(member, expired.Id);
-                return expired with
-                {
-                    HandlerApplied = handlerApplied,
-                    HandlerIncomplete = !handlerApplied || !recalculated,
-                };
-            }
-            else if (expired.OnRemove != 0 &&
-                     expired.Id == KnownEffectIds.EndTransformation &&
-                     SideEffectRemovalHandler.TryApply(member, expired.Id, expired.Strength))
-            {
-                return expired with { HandlerApplied = true };
-            }
-            else if (expired.OnRemove != 0 &&
-                     expired.Id == KnownEffectIds.ExplodeOnRemoval)
-            {
-                // effhndlr.pas:1356-1380 EffExplodeOnRemoval, as it runs
-                // when effect 60 times out outside combat (the end of a
-                // transformation, effhndlr.pas:1342, outlasting the battle).
-                // SOURCE DEFECT: effhndlr.pas:1362-1364 builds the target
-                // list from the combat arena, which CombatDoneCleanup
-                // (combat.pas:64-96) has freed; the neighbour damage and
-                // 'is stunned' of lines 1366-1377 read that freed memory.
-                // C# cannot read it, so outside combat no neighbour is hit.
-                // effhndlr.pas:1365 KillCreature(..., GONE, 'explodes!').
-                var incomplete = KillOutsideCombat(
-                    member,
-                    CreatureStatus.Gone,
-                    "explodes!",
-                    messages);
-                return expired with
-                {
-                    HandlerApplied = true,
-                    HandlerIncomplete = incomplete,
-                };
-            }
-            else if (expired.OnRemove != 0)
-            {
-                // No removal handler that reaches this branch outside combat
-                // prints. The timed effects the source adds with onRemove
-                // set are 11, 12, 14, 15, 22, 27, 34, 38, 40, 43, 44, 58,
-                // 60, 62, 77, 80, 111, 113 and 23 (the Spiritual Hammer)
-                // (effhndlr.pas:730, 870, 1085, 1095, 1342, 1546;
-                // fxengine.pas:956; the ResolveSpell calls of magic.pas with
-                // onRemove True, and magic.pas:1277, 1386, 1468, 1551,
-                // 1960, 2161). Those that print outside combat are handled
-                // above. 11, 14, 27, 77 and 111 print nothing when removed
-                // (effhndlr.pas:734-740, 1738-1744, 2039-2045). 40 and 80,
-                // handled above, print their bottom-line texts
-                // (effhndlr.pas:1159, 1787) only for a cloud or pool still
-                // listed. CombatDoneCleanup (combat.pas:71-80) empties both
-                // lists when a battle ends; outside combat only
-                // EffCreateAcidPool adds to one (NoncombatAcidPoolList).
-                var handlerApplied = EffectHandlerDispatcher.Call(
-                    member,
-                    expired.Id,
-                    new(
-                        expired.Id,
-                        0,
-                        expired.Strength,
-                        expired.OnRemove),
-                    removed: true);
-                // The combat-only half of 11, 21, 27, 31, 51-53, 106, 107
-                // and 111 has nothing to act on here
-                // (EffectHandlerDispatcher.NoncombatRemovalNeedsOuterLayer).
-                return expired with
-                {
-                    HandlerApplied = handlerApplied,
-                    HandlerIncomplete =
-                        !handlerApplied ||
-                        EffectHandlerDispatcher
-                            .NoncombatRemovalNeedsOuterLayer(expired.Id),
-                };
-            }
-
-            return expired;
-        }, out hasTimedEffects);
+        return member.TimeOutEffects(
+            step,
+            (record, aged) => aged.OnRemove != 0 ? effects.Expire(member, record, aged, messages) : aged,
+            out hasTimedEffects);
     }
 
     public void RestoreModernState(
@@ -578,100 +395,6 @@ public sealed class CampSession : IGameTime
         }
         naturalHealingElapsedMinutes = healingElapsedMinutes;
         SaveCountSinceChallenge = saveCountSinceChallenge;
-    }
-
-    // fxengine.pas:245-264 KillCreature outside combat. The message comes
-    // first, whatever the status (fxengine.pas:247); a creature already
-    // stoned, dead or gone is left as it is (lines 248-249). Then
-    // RemoveEffectsHp0 (fxengine.pas:254, 687-697) and the condition-13
-    // triggers (fxengine.pas:255) run. Returns true when part of that could
-    // not run: a RecalcStats without an item catalog, or a condition-13
-    // die without EffectRandom.
-    // PORT DEFECT: for a creature already dead, stoned or gone,
-    // fxengine.pas:248-249 skips the pause and the window clear of
-    // fxengine.pas:258-259; here every message is shown for the same pause.
-    // CreatureDowned outside combat (fxengine.pas:256-257,
-    // cbtmap.pas:529-531) plays soundIds[1] and pauses, for a creature
-    // still out of play and not exploded; it is reported as a Sound
-    // message.
-    // Unimplemented: DisplayParty (fxengine.pas:260-261); the host redraws
-    // the party after the messages.
-    private bool KillOutsideCombat(
-        Character member,
-        CreatureStatus status,
-        string text,
-        List<CreatureMessage> messages)
-    {
-        messages.Add(new(member.Identity.Id, text, member.InPlay));
-        if (member.Status is CreatureStatus.Dead or
-            CreatureStatus.Stoned or
-            CreatureStatus.Gone)
-        {
-            return false;
-        }
-
-        member.Status = status;
-        member.CurrentHitPoints = 0;
-        member.InPlay = false;
-        // RemoveEffectsHp0 removes 23 and 30, whose handlers call
-        // RecalcStats (effhndlr.pas:982, 1026).
-        // PORT DEFECT (fxengine.pas:692-693): the port runs those
-        // recalculations after the whole list is removed, in list order,
-        // where the source runs each inside its own RemoveEffect. The later
-        // removals (31-119 in gdconsts.pas:311) change no value RecalcStats
-        // reads, so the result is the same.
-        var recalculations = new List<EffectId>();
-        member.RemoveHitPointZeroEffects(effect =>
-        {
-            if (effect.Id == KnownEffectIds.SpiritualHammer ||
-                effect.Id == KnownEffectIds.Coughing)
-            {
-                recalculations.Add(effect.Id);
-            }
-        });
-        var incomplete = false;
-        foreach (var id in recalculations)
-        {
-            incomplete |= !ApplyNoncombatRemovalLayer(member, id);
-        }
-        incomplete |= NoncombatHitPointZeroEffects.Trigger(
-            member,
-            EffectRandom,
-            noncombatAcidPools,
-            messages);
-        if (!member.InPlay && member.Status != CreatureStatus.Exploded)
-        {
-            messages.Add(CreatureMessage.SoundCommand(
-                member.Identity.Id,
-                CreatureDownedSound));
-        }
-        return incomplete;
-    }
-
-    // NoncombatRemovalLayer with this session's item catalog.
-    private bool ApplyNoncombatRemovalLayer(Character member, EffectId id) =>
-        NoncombatRemovalLayer.Apply(member, id, StatsRecalculation);
-
-    // effhndlr.pas:924-935 EffSlowPoisonEnd.
-    // DECIDED (user, 2026-12-25, EH-11): a member still poisoned collapses
-    // unconscious and stays poisoned, as in DKK (effhndlr.pas:864-872, DKK).
-    // CoK's kills it ("dies from poison") and takes the poison away.
-    private bool ApplySlowPoisonEnd(
-        Character member,
-        List<CreatureMessage> messages)
-    {
-        var incomplete = false;
-        if (member.HasEffect(KnownEffectIds.Poisoned))
-        {
-            incomplete = KillOutsideCombat(
-                member,
-                CreatureStatus.Unconscious,
-                "collapses from poison",
-                messages);
-        }
-
-        member.RemoveEffect(KnownEffectIds.PoisonDamage);
-        return incomplete;
     }
 
     private void AdvanceNaturalHealing(int minutes, List<NaturalHealing> restored)
@@ -710,32 +433,6 @@ public sealed class CampSession : IGameTime
                 }
             }
         }
-    }
-
-    // effhndlr.pas:879-888 EffSlowPoisonHit, the effect 15 handler.
-    private static int ApplyPoisonDamageEnd(
-        Character member,
-        AgedEffect expired,
-        List<CreatureMessage> messages)
-    {
-        member.AddEffectIfNoLock(new(
-            KnownEffectIds.PoisonDamage, 10, expired.Strength, 1));
-        var damage = RecurringNoncombatDamage.Apply(member);
-        NoncombatDamageMessages.Add(messages, member, damage);
-        return damage;
-    }
-
-    // effhndlr.pas:1395-1400 EffConRegeneration. Returns whether
-    // fxengine.pas:1058 RestoreHitPoints healed the member.
-    private static bool ApplyRegeneration(Character member, byte strength)
-    {
-        if (member.Abilities[Ability.Constitution].Current < 20)
-        {
-            return false;
-        }
-        member.AddEffectIfNoLock(
-            new(KnownEffectIds.Regeneration, 60, strength, 1));
-        return NoncombatHitPointRestoration.Restore(member, 1, onlyWhenHurt: true);
     }
 
 }
