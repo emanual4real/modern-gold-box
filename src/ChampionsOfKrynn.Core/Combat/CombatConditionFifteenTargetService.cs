@@ -106,6 +106,28 @@ public sealed class CombatConditionFifteenTargetService
         Action removeEffect)
     {
         ArgumentNullException.ThrowIfNull(session);
+        return GateInDeadAllies(
+            creature,
+            session.Combatants,
+            (x, y) =>
+            {
+                var contents = session.GetArenaContents(x, y);
+                return (contents.Occupant is not null, contents.TerrainId);
+            },
+            (walk, position) => session.TryRestoreToArena(walk, position, moving: true),
+            announce,
+            removeEffect);
+    }
+
+    /// <summary>The same over any fight: <paramref name="contents"/> reads a cell and <paramref name="place"/> puts a creature on one.</summary>
+    internal static IReadOnlyList<CharacterId> GateInDeadAllies(
+        CombatantState creature,
+        IReadOnlyList<CombatantState> list,
+        Func<int, int, (bool Occupied, byte? TerrainId)> contents,
+        Func<CombatantState, CombatPosition, bool> place,
+        Action<CombatantState> announce,
+        Action removeEffect)
+    {
         ArgumentNullException.ThrowIfNull(creature);
         if (creature.Character.CurrentHitPoints >=
             creature.Character.MaximumHitPoints / 2)
@@ -113,7 +135,6 @@ public sealed class CombatConditionFifteenTargetService
             return [];
         }
 
-        var list = session.Combatants;
         // Lines 1666-1669: target is the first creature of the other side
         // and walk the first removed creature; -1 stands for nil.
         var targetIndex = IndexOf(list, 0, candidate =>
@@ -196,15 +217,15 @@ public sealed class CombatConditionFifteenTargetService
                     continue;
                 }
 
-                var contents = session.GetArenaContents(x, y);
-                if (contents.TerrainId is not { } terrainId)
+                var cell = contents(x, y);
+                if (cell.TerrainId is not { } terrainId)
                 {
                     throw new InvalidOperationException(
                         "Gate-in needs the arena's raw terrain IDs " +
                         "(effhndlr.pas:1697), and the arena map does " +
                         "not model them.");
                 }
-                if (contents.Occupant is null &&
+                if (!cell.Occupied &&
                     terrainId == GateTerrainId)
                 {
                     if (walkIndex >= list.Count)
@@ -224,7 +245,7 @@ public sealed class CombatConditionFifteenTargetService
                     // there and set to Okay at full hit points.
                     var walk = list[walkIndex];
                     var position = new CombatPosition(x, y);
-                    if (ReviveDeadCreature(session, walk, position))
+                    if (ReviveDeadCreature(place, walk, position))
                     {
                         revived = true;
                         gated.Add(walk.Character.Identity.Id);
@@ -261,11 +282,11 @@ public sealed class CombatConditionFifteenTargetService
     /// CombatantState, CombatPosition, bool)"/> applies the second.
     /// </remarks>
     private static bool ReviveDeadCreature(
-        CombatSession session,
+        Func<CombatantState, CombatPosition, bool> place,
         CombatantState walk,
         CombatPosition position)
     {
-        if (!session.TryRestoreToArena(walk, position, moving: true))
+        if (!place(walk, position))
         {
             return false;
         }

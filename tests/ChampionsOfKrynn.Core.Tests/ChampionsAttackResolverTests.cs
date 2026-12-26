@@ -87,7 +87,7 @@ public sealed class ChampionsAttackResolverTests
             Resolver = new ChampionsAttackResolver(State, finder, items, new OnesRandom(), Services);
         }
 
-        public ChampionsFightState State { get; } = new();
+        public ChampionsFightState State { get; } = new(new CombatArenaGrid(new ChampionsCombatPolicy(), 1));
 
         public RecordingServices Services { get; } = new();
 

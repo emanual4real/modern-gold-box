@@ -148,6 +148,8 @@ public sealed class CombatSession : IChampionsFight
 
     bool IChampionsFight.HasItemData => HasItemData;
 
+    bool IChampionsFight.ShootsFromAfar(CombatantState creature) => creature.PrimaryWeapon is { Ranged: true };
+
     void IChampionsFight.RefreshDisarmed(CombatantState combatant) => RefreshDisarmed(combatant);
 
     void IChampionsFight.QueueDownedExplosion(CombatantState combatant) => QueueDownedExplosion(combatant);

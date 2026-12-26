@@ -25,6 +25,9 @@ internal interface IChampionsFight
     /// <summary>There are item records, so the readied slots are known.</summary>
     bool HasItemData { get; }
 
+    /// <summary>The readied weapon shoots or is thrown, so its wielder is not disarmed.</summary>
+    bool ShootsFromAfar(CombatantState creature);
+
     /// <summary>effhndlr.pas:1471-1501: the weapon stuck in the stone is kept for the treasure.</summary>
     void BankDisarmedWeapon(CharacterId ownerId, Item item);
 

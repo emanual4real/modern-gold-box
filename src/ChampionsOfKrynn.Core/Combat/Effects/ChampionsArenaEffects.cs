@@ -54,7 +54,7 @@ internal static class ChampionsArenaEffects
         if (engine.State.CurrentCreature is not { } attacker ||
             engine.Fight.IsExplosionBusy ||
             attacker.QueuedSpell is not null ||
-            attacker.PrimaryWeapon is { Ranged: true } ||
+            engine.Fight.ShootsFromAfar(attacker) ||
             CombatPositionGeometry.ChebyshevDistance(attacker.Position, call.Creature.Position) != 1)
         {
             return;

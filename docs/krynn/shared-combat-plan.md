@@ -455,6 +455,8 @@ CoK's side of the shared loop is being built in `ChampionsOfKrynn.Core/Combat/Sh
 
 Done 2026-12-26 (no behavior change): CoK's effect engine and its CoK-only handlers ask `IChampionsFight` for the fight, not `CombatSession`, and take their effect host and messages as arguments, so the fight on the shared loop can run them. Next: that fight class, with the arena effects only CoK has (acid pools, explosions, disarming, gating in the dead).
 
+Done 2026-12-26: `ChampionsOfKrynn.Core.Combat.Shared.ChampionsFight` is CoK's fight on the shared rules: target lists and vetoes, the effect engine, attacks and their reports, acid pools, exploding creatures, disarming and gating in the dead. Still to write: spells (with CoK's monster spells) and item use, the computer turn's and player's commands, and the loop's hooks. Unchecked until then: the fight as a whole runs only in tests.
+
 ### CoK behavior the shared code must keep
 
 These work in CoK today and are missing or different in DKK, so moving CoK across would lose them unless the shared code gains them first. Each is added to the shared code, which also gives it to DKK.

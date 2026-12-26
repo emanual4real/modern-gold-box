@@ -7,8 +7,17 @@ namespace ChampionsOfKrynn.Core.Combat.Shared;
 /// The state of a CoK fight on the shared combat loop: the source's globals the shared routines keep outside the creatures. This and
 /// the types beside it replace <see cref="CombatSession"/> once the fight runs on them; until then nothing in the game uses them.
 /// </summary>
-public sealed class ChampionsFightState : ICombatRoundState
+public sealed class ChampionsFightState(CombatArenaGrid arena) : ICombatField<CombatantState>
 {
+    public CombatArenaGrid Arena => arena;
+
+    /// <summary>The bodies placed as the fight began.</summary>
+    public IReadOnlyList<PlacedBody> Bodies { get; init; } = [];
+
+    public List<SpellCloud<CombatantState>> Clouds { get; } = [];
+
+    public List<DownedBody<CombatantState>> Downed { get; } = [];
+
     public bool InCombat { get; set; } = true;
 
     public int RoundNumber { get; set; }
