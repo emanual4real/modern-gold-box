@@ -138,6 +138,12 @@ public sealed class TempleHealSession
     /// </summary>
     public TempleMessageWindow? Window { get; private set; }
 
+    /// <summary>
+    /// The name and hit points are shown on row 19 unless a creature message has that row.
+    /// </summary>
+    // DECIDED (user, 2026-12-26): temple.pas:HealMenu (CoK 355-409) shows no hit points; this is DKK's line (temple.pas:203-276 there).
+    public bool ShowsHitPoints => Window?.CreatureName is null;
+
     /// <summary>True while "is cured." holds input (lines 76 and 987-989).</summary>
     public bool ShowingCured => Mode == TempleHealMode.Cured;
 

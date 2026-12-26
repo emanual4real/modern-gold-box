@@ -1,5 +1,6 @@
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
+using Krynn.Core.Temple;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
@@ -128,25 +129,19 @@ public sealed class TempleService
                 return TempleServiceOutcome.PartiallyApplied;
 
             case TempleServiceKind.CureLightWounds:
-                healingAmount = RollDice(1, 8);
+                healingAmount = TempleCureRules.WoundCure(1, RollDice);
                 break;
 
             case TempleServiceKind.CureSeriousWounds:
-                healingAmount = RollDice(2, 8) + 1;
+                healingAmount = TempleCureRules.WoundCure(2, RollDice);
                 break;
 
             case TempleServiceKind.CureCriticalWounds:
-                healingAmount = RollDice(3, 8) + 3;
+                healingAmount = TempleCureRules.WoundCure(3, RollDice);
                 break;
 
             case TempleServiceKind.Heal:
-                var remainder = RollDice(1, 4);
-                healingAmount = character.CurrentHitPoints + remainder >
-                    character.MaximumHitPoints
-                    ? 0
-                    : character.MaximumHitPoints -
-                        character.CurrentHitPoints -
-                        remainder;
+                healingAmount = TempleCureRules.HealAmount(character.CurrentHitPoints, character.MaximumHitPoints, RollDice);
                 NoncombatHitPointRestoration.Restore(character, healingAmount);
                 character.RemoveEffect(KnownEffectIds.Blind);
                 foreach (var effect in DiseaseEffects)
@@ -160,25 +155,9 @@ public sealed class TempleService
                 return TempleServiceOutcome.PartiallyApplied;
 
             case TempleServiceKind.NeutralizePoison:
-                if (!character.HasEffect(KnownEffectIds.Poisoned))
-                {
-                    return TempleServiceOutcome.NoEffect;
-                }
-
-                if (character.CurrentHitPoints == 0)
-                {
-                    character.CurrentHitPoints = 1;
-                }
-
-                using (character.LockEffects())
-                {
-                    character.RemoveEffect(KnownEffectIds.Poisoned);
-                    character.RemoveEffect(KnownEffectIds.SlowPoison);
-                    character.RemoveEffect(KnownEffectIds.PoisonDamage);
-                }
-                character.InPlay = true;
-                character.Status = CreatureStatus.Okay;
-                return TempleServiceOutcome.Applied;
+                return TempleCureRules.NeutralizePoison(new Patient(character))
+                    ? TempleServiceOutcome.Applied
+                    : TempleServiceOutcome.NoEffect;
 
             case TempleServiceKind.RaiseDead:
                 return RaiseDead(character);
@@ -198,15 +177,9 @@ public sealed class TempleService
                 return TempleServiceOutcome.PartiallyApplied;
 
             case TempleServiceKind.StoneToFlesh:
-                if (character.Status != CreatureStatus.Stoned)
-                {
-                    return TempleServiceOutcome.NoEffect;
-                }
-
-                character.Status = CreatureStatus.Okay;
-                character.InPlay = true;
-                character.CurrentHitPoints = 1;
-                return TempleServiceOutcome.Applied;
+                return TempleCureRules.StoneToFlesh(new Patient(character))
+                    ? TempleServiceOutcome.Applied
+                    : TempleServiceOutcome.NoEffect;
 
             default:
                 throw new ArgumentOutOfRangeException(
@@ -223,10 +196,7 @@ public sealed class TempleService
     /// <summary>temple.pas:RaiseDead; the camp's Fix raises a member the same way.</summary>
     public static TempleServiceOutcome RaiseDead(Character character)
     {
-        var wasDead = character.Status is
-            CreatureStatus.Dead or CreatureStatus.Animated;
-        var cannotRaise = character.Identity.Race < Race.HalfElf;
-        if (!wasDead || cannotRaise)
+        if (!TempleCureRules.CanBeRaised(new Patient(character)))
         {
             return TempleServiceOutcome.NoEffect;
         }
@@ -306,23 +276,16 @@ public sealed class TempleService
         TempleServiceKind service)
     {
         ArgumentNullException.ThrowIfNull(character);
+        var patient = new Patient(character);
         return service switch
         {
-            TempleServiceKind.CureBlindness =>
-                character.HasEffect(KnownEffectIds.Blind),
+            TempleServiceKind.CureBlindness => patient.IsBlind,
             TempleServiceKind.CureDisease =>
                 DiseaseEffects.Any(character.HasEffect),
-            TempleServiceKind.NeutralizePoison =>
-                character.HasEffect(KnownEffectIds.Poisoned),
-            TempleServiceKind.RaiseDead =>
-                (character.Status is CreatureStatus.Dead or
-                    CreatureStatus.Animated) &&
-                character.Identity.Race >= Race.HalfElf,
-            TempleServiceKind.RemoveCurse =>
-                character.HasEffect(KnownEffectIds.Cursed) ||
-                character.Inventory.Any(item => item.Cursed),
-            TempleServiceKind.StoneToFlesh =>
-                character.Status == CreatureStatus.Stoned,
+            TempleServiceKind.NeutralizePoison => patient.IsPoisoned,
+            TempleServiceKind.RaiseDead => TempleCureRules.CanBeRaised(patient),
+            TempleServiceKind.RemoveCurse => patient.IsCursed,
+            TempleServiceKind.StoneToFlesh => TempleCureRules.IsStoned(patient),
             TempleServiceKind.CureLightWounds or
             TempleServiceKind.CureSeriousWounds or
             TempleServiceKind.CureCriticalWounds or
@@ -354,8 +317,34 @@ public sealed class TempleService
                 "Unknown temple service."),
         };
 
-    private int RollDice(int count, int sides) =>
-        dice.Roll(
-            checked((byte)count),
-            checked((byte)sides));
+    private int RollDice(byte count, byte sides) => dice.Roll(count, sides);
+
+    private sealed class Patient(Character character) : ITemplePatient
+    {
+        public CreatureStatus Status { get => character.Status; set => character.Status = value; }
+
+        public bool InPlay { get => character.InPlay; set => character.InPlay = value; }
+
+        public byte HitPoints { get => character.CurrentHitPoints; set => character.CurrentHitPoints = value; }
+
+        public byte MaximumHitPoints => character.MaximumHitPoints;
+
+        public Race Race => character.Identity.Race;
+
+        public bool IsBlind => character.HasEffect(KnownEffectIds.Blind);
+
+        public bool IsPoisoned => character.HasEffect(KnownEffectIds.Poisoned);
+
+        public bool IsCursed => character.HasEffect(KnownEffectIds.Cursed) || character.Inventory.Any(item => item.Cursed);
+
+        public void RemovePoisonEffects()
+        {
+            using (character.LockEffects())
+            {
+                character.RemoveEffect(KnownEffectIds.Poisoned);
+                character.RemoveEffect(KnownEffectIds.SlowPoison);
+                character.RemoveEffect(KnownEffectIds.PoisonDamage);
+            }
+        }
+    }
 }

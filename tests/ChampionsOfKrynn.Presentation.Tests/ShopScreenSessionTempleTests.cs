@@ -80,6 +80,30 @@ public sealed class ShopScreenSessionTempleTests
     }
 
     [Fact]
+    public void EscapeOnTheMainMenuLeavesTheTemple()
+    {
+        // User decision 2026-12-26: as DKK's temple (temple.pas:278-339 there).
+        var temple = CreateTemple([CreateCharacter(1)]);
+
+        temple.Cancel();
+
+        Assert.True(temple.ExitRequested);
+    }
+
+    [Fact]
+    public void HitPointsShowUnlessACreatureMessageHasTheRow()
+    {
+        // User decision 2026-12-26: DKK's name and hit point line in the Heal menu.
+        var temple = CreateTemple([CreateCharacter(1)]);
+        temple.ActivateHotkey('H');
+        Assert.True(temple.Heal!.ShowsHitPoints);
+
+        temple.ActivateHotkey('H'); // Cure Blindness on a character who is not blind.
+
+        Assert.False(temple.Heal.ShowsHitPoints);
+    }
+
+    [Fact]
     public void NotEnoughMoneyIsABottomLineMessage()
     {
         var temple = CreateTemple([CreateCharacter(1)]);

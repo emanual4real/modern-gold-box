@@ -538,6 +538,14 @@ public sealed class MonoGameShop : IDisposable
         {
             DrawMessageWindow(screen, window);
         }
+        if (heal.ShowsHitPoints)
+        {
+            var patient = heal.Character;
+            var current = patient.CurrentHitPoints.ToString();
+            screen.Write(1, 19, 15, 0, patient.Identity.Name);
+            screen.Write(18, 19, patient.CurrentHitPoints != patient.MaximumHitPoints ? (byte)13 : (byte)15, 0, current);
+            screen.Write(18 + current.Length, 19, 15, 0, "/" + patient.MaximumHitPoints);
+        }
     }
 
     /// <summary>

@@ -1,6 +1,7 @@
 using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
+using Krynn.Core.Temple;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Items;
@@ -187,7 +188,7 @@ public sealed class TempleServices(EffectEngine engine, ITempleHost host)
     /// <summary>temple.pas:CureBlindness (26-): removes the blindness, asking first when the character is not blind.</summary>
     public void CureBlindness(RoundCreature creature)
     {
-        if (Has(creature, Blind) || host.ConfirmCureAnyway(creature, NotBlind))
+        if (new Patient(engine, creature).IsBlind || host.ConfirmCureAnyway(creature, NotBlind))
         {
             engine.RemoveEffect(creature, Blind);
         }
@@ -206,20 +207,12 @@ public sealed class TempleServices(EffectEngine engine, ITempleHost host)
     {
         switch (kind)
         {
-            case 1:
-                engine.RestoreHitPoints(creature, engine.Roll(1, 8), false);
-                break;
-            case 2:
-                engine.RestoreHitPoints(creature, (byte)(engine.Roll(2, 8) + 1), false);
-                break;
-            case 3:
-                engine.RestoreHitPoints(creature, (byte)(engine.Roll(3, 8) + 3), false);
+            case 1 or 2 or 3:
+                engine.RestoreHitPoints(creature, (byte)TempleCureRules.WoundCure(kind, Roll), false);
                 break;
             case 4:
-                var roll = engine.Roll(1, 4);
                 var hp = creature.Character.HitPoints;
-                var restore = hp.Current + roll > hp.Maximum ? (byte)0 : (byte)(hp.Maximum - hp.Current - roll);
-                engine.RestoreHitPoints(creature, restore, false);
+                engine.RestoreHitPoints(creature, (byte)TempleCureRules.HealAmount(hp.Current, hp.Maximum, Roll), false);
                 engine.RemoveEffect(creature, Blind);
                 engine.RecalcAbility(creature, Intelligence);
                 engine.RecalcAbility(creature, Wisdom);
@@ -233,8 +226,9 @@ public sealed class TempleServices(EffectEngine engine, ITempleHost host)
     /// </summary>
     public void RaiseDead(RoundCreature creature)
     {
-        var wasDead = creature.Character.Status is CreatureStatus.Dead or CreatureStatus.Animated;
-        var cannotRaise = (int)creature.Character.Identity.Race < (int)Race.HalfElf;
+        var patient = new Patient(engine, creature);
+        var wasDead = TempleCureRules.IsDead(patient);
+        var cannotRaise = !TempleCureRules.RaceCanBeRaised(patient.Race);
         var yes = true;
         if (!wasDead || cannotRaise)
         {
@@ -253,32 +247,17 @@ public sealed class TempleServices(EffectEngine engine, ITempleHost host)
     /// </summary>
     public void NeutralizePoison(RoundCreature creature)
     {
-        var found = Has(creature, Poisoned);
-        var yes = found || host.ConfirmCureAnyway(creature, NotPoisoned);
-        if (!yes || !found)
+        var patient = new Patient(engine, creature);
+        if (patient.IsPoisoned || host.ConfirmCureAnyway(creature, NotPoisoned))
         {
-            return;
+            TempleCureRules.NeutralizePoison(patient);
         }
-
-        if (creature.Character.HitPoints.Current == 0)
-        {
-            creature.Character.HitPoints.Current = 1;
-        }
-
-        engine.State.EffectLock = 1;
-        engine.RemoveEffect(creature, Poisoned);
-        engine.RemoveEffect(creature, SlowPoisonEnd);
-        engine.RemoveEffect(creature, SlowPoisonHit);
-        engine.State.EffectLock = 0;
-        creature.Character.Enabled = true;
-        creature.Character.Status = CreatureStatus.Okay;
     }
 
     /// <summary>temple.pas:RemoveCurse (140-): Remove Curse on the character, asking first when it has no cursed item and no curse effect.</summary>
     public void RemoveCurse(RoundCreature creature)
     {
-        var cursed = creature.Character.Items.Any(item => item.Cursed) || Has(creature, Cursed);
-        if (cursed || host.ConfirmCureAnyway(creature, NotCursed))
+        if (new Patient(engine, creature).IsCursed || host.ConfirmCureAnyway(creature, NotCursed))
         {
             host.RemoveCurseSpell(creature);
         }
@@ -287,12 +266,10 @@ public sealed class TempleServices(EffectEngine engine, ITempleHost host)
     /// <summary>temple.pas:StoneToFlesh (164-): returns a petrified character to play with one hit point, asking first when it is not petrified (a Yes then changes nothing).</summary>
     public void StoneToFlesh(RoundCreature creature)
     {
-        var stoned = creature.Character.Status == CreatureStatus.Stoned;
-        if ((stoned || host.ConfirmCureAnyway(creature, NotStoned)) && stoned)
+        var patient = new Patient(engine, creature);
+        if (TempleCureRules.IsStoned(patient) || host.ConfirmCureAnyway(creature, NotStoned))
         {
-            creature.Character.Status = CreatureStatus.Okay;
-            creature.Character.Enabled = true;
-            creature.Character.HitPoints.Current = 1;
+            TempleCureRules.StoneToFlesh(patient);
         }
     }
 
@@ -329,6 +306,38 @@ public sealed class TempleServices(EffectEngine engine, ITempleHost host)
         }
 
         return false;
+    }
+
+    private int Roll(byte count, byte sides) => engine.Roll(count, sides);
+
+    private sealed class Patient(EffectEngine engine, RoundCreature creature) : ITemplePatient
+    {
+        private DeathKnightsCharacter Character => creature.Character;
+
+        public CreatureStatus Status { get => Character.Status; set => Character.Status = value; }
+
+        public bool InPlay { get => Character.Enabled; set => Character.Enabled = value; }
+
+        public byte HitPoints { get => Character.HitPoints.Current; set => Character.HitPoints.Current = value; }
+
+        public byte MaximumHitPoints => Character.HitPoints.Maximum;
+
+        public Race Race => (Race)(int)Character.Identity.Race;
+
+        public bool IsBlind => Has(creature, Blind);
+
+        public bool IsPoisoned => Has(creature, Poisoned);
+
+        public bool IsCursed => Character.Items.Any(item => item.Cursed) || Has(creature, Cursed);
+
+        public void RemovePoisonEffects()
+        {
+            engine.State.EffectLock = 1;
+            engine.RemoveEffect(creature, Poisoned);
+            engine.RemoveEffect(creature, SlowPoisonEnd);
+            engine.RemoveEffect(creature, SlowPoisonHit);
+            engine.State.EffectLock = 0;
+        }
     }
 }
 

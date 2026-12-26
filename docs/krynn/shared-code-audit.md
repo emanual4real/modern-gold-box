@@ -53,7 +53,7 @@ Fixed 2026-12-26, except the open row. The screen changes are not yet checked by
 | Camp, rest and time | `camp` 22, `gametime` 10, parts of `magic` 9 | Memorize and scribe menus and storage, finishing a spell (the slot, bonus spell, sorting and refusal rules, rest step, rest timers, preparation time and Fix rules are shared) |
 | Items and character view | `viewchar` 16, parts of `charhlp` 13 | Halve, join, trade, ready, sheet contents (view menu, targeting and Lay on Hands rules are shared) |
 | Creation and modification | `chargen` 11 | Creation and modification rules, the training screens (the class and hit point tables, training, level hit points and Knight promotion rules are shared) |
-| Temple | `temple` 10 | Every cure and the menus; the games charge differently |
+| Temple | `temple` 10 | The menus, fees and Raise Dead, which differ (cure rules are shared) |
 | Loot after combat | `postcbt` 9 | Experience, take and share menus |
 | Frames | `border` 8 | Every screen border; the frames differ between the games |
 | Save, load, roster | `saveload` 6 | Character files and the name checks |
@@ -84,6 +84,8 @@ The developer console executors also share 33 text strings.
   experience tables and level limits come from each game (TR-1 to TR-4, user 2026-12-26).
 - Class recalculation (`Krynn.Core.Characters.ClassRecalculation`): class stats, spell slots, thief skills and the progression
   table; known spells and CoK's item specials stay with each game (CC-1 to CC-18, user 2026-12-26).
+- Temple cure rules (`Krynn.Core.Temple.TempleCureRules`): poison, petrification, who can be raised, healing amounts
+  (T-1 to T-10, user 2026-12-26).
 - Lay on Hands and the other Paladin rules (`PaladinRules`), item name words (`KrynnItemWords`), spell names
   (`KrynnSpellNames`), the 3D view's sky colors and wall slice tables (`DungeonViewTables`), Fix, rest time
   and turning undead: shared.
@@ -93,11 +95,10 @@ The developer console executors also share 33 text strings.
 
 ## Suggested order
 
-1. Temple (camp, rest, training and class recalculation rules are done).
-2. Item actions, loot, save and roster.
-3. The script VM. It is the largest, no longer waits for the combat switch, and some opcodes mean different
+1. Item actions, loot, save and roster (camp, rest, training, class recalculation and temple rules are done).
+2. The script VM. It is the largest, no longer waits for the combat switch, and some opcodes mean different
    things in the two games.
-4. Frames and the 3D view, where the games differ most in what is drawn.
+3. Frames and the 3D view, where the games differ most in what is drawn.
 
 Merging two copies may show that they behave differently. Each such difference needs a decision before
 either game changes.

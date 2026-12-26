@@ -1,5 +1,10 @@
 # Temple (`temple.pas`)
 
+## Changes decided 2026-12-26
+
+From DKK's temple: the Heal menu shows the character's name and hit points, and Escape on the main menu exits. The
+shared cure rules are `Krynn.Core.Temple.TempleCureRules`. See [temple.md](../dkk/compare/temple.md).
+
 ## Open
 
 ### Partially implemented

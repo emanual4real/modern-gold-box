@@ -562,8 +562,8 @@ public sealed class ShopScreenSession
     }
 
     /// <summary>
-    /// Escape. The main menu ignores it, as MenuHorizontal returns no key
-    /// the shop handles; the lists close; the amount prompt takes 0; a
+    /// Escape. The shop's main menu ignores it, as MenuHorizontal returns no
+    /// key the shop handles; the temple's leaves like Exit; the lists close; the amount prompt takes 0; a
     /// valued gem or jewel is sold (money.pas:AppraiseMenu, lines 813-829).
     /// </summary>
     public void Cancel()
@@ -571,6 +571,11 @@ public sealed class ShopScreenSession
         Message = null;
         switch (Mode)
         {
+            // DECIDED (user, 2026-12-26): temple.pas:TempleMainMenu (CoK 437-463) ignores Escape; as in DKK (temple.pas:278-339) it
+            // acts as Exit.
+            case ShopScreenMode.Menu when IsTemple:
+                Choose('E');
+                break;
             case ShopScreenMode.Buy:
             case ShopScreenMode.TakeCoin:
             case ShopScreenMode.Appraise:

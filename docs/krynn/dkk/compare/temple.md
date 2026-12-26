@@ -158,13 +158,19 @@ spell (id 17, `magic.pas:1459-1516`) on the current character. The spell gives b
 lost class whose next level needs the least experience, with a share of the lost hit points. After a "Yes"
 for a character with nothing lost, it restores nothing.
 
-CoK has a Restoration spell but its temple does not offer it.
+CoK's temple does not offer it. CoK's own Restoration spell (56) does nothing (`magic.pas:1929-1931` there), and no
+CoK Pascal was found that drains a level.
 
 ## Callers
 
 Both are reached from the script's combat opcode with no monsters loaded, through the `enterTemple` flag.
 CoK primes the overlay first (`eclvm.pas:938-942`). DKK reads the flag through `enterTempleIndex` and checks
 the vault and shop flags before it (`eclvm.pas:965-976`).
+
+## Shared in C#
+
+`Krynn.Core.Temple.TempleCureRules` (2026-12-26): the poison and petrification cures, who can be raised, and the
+healing amounts. Fees, the diseases, the service lists, the raise itself and the menus stay per game.
 
 ## Implications for sharing
 
@@ -185,16 +191,16 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 
 | ID | Difference | CoK | DKK | Decision |
 | --- | --- | --- | --- | --- |
-| T-1 | Service fees | Charged | Free | |
-| T-2 | Cure Disease | Removes six diseases | Does nothing | |
-| T-3 | Heal removes diseases | Yes | No | |
-| T-4 | Heal removes Feebleminded | Yes | No (see T-D2) | |
-| T-5 | Restoration service | Not offered | Offered | |
-| T-6 | Raise Dead | Temple's own rules | Casts the spell | |
-| T-7 | Greeting and hit points in the Heal menu | Greeting only | Also name and hit points | |
-| T-8 | Escape on the main menu | Does nothing | Exits | |
-| T-9 | Leave question starts on | Yes (go back) | No (leave) | |
-| T-10 | Priest's notice | "a priest says" | "a man says" | |
+| T-1 | Service fees | Charged | Free | Each keeps its own (user, 2026-12-26) |
+| T-2 | Cure Disease | Removes six diseases | Does nothing | Each keeps its own: diseases are CoK content (2026-12-26) |
+| T-3 | Heal removes diseases | Yes | No | Each keeps its own (2026-12-26) |
+| T-4 | Heal removes Feebleminded | Yes | No (see T-D2) | Each keeps its own (2026-12-26; see T-D2) |
+| T-5 | Restoration service | Not offered | Offered | CoK stays at ten services (user, 2026-12-26): its Restoration spell is empty and nothing there drains levels |
+| T-6 | Raise Dead | Temple's own rules | Casts the spell | Each keeps its own (user, 2026-12-26) |
+| T-7 | Greeting and hit points in the Heal menu | Greeting only | Also name and hit points | DKK: CoK now shows the name and hit points (user, 2026-12-26) |
+| T-8 | Escape on the main menu | Does nothing | Exits | DKK: Escape exits CoK's temple too (user, 2026-12-26) |
+| T-9 | Leave question starts on | Yes (go back) | No (leave) | Each keeps its own (user, 2026-12-26) |
+| T-10 | Priest's notice | "a priest says" | "a man says" | Each keeps its own (user, 2026-12-26) |
 
 T-2 and T-3 go together: diseases either exist in a game or they do not.
 
