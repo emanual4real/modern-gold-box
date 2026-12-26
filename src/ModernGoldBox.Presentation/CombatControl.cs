@@ -236,7 +236,7 @@ public abstract class CombatControl<TCreature>(
     // combat.pas:446-448: MenuCore.YesNoMenu(continueBattle, noKey), asked when the party has won.
     public IEnumerable<bool> ContinueBattle(Action<bool> result)
     {
-        CanvasText.ClearRect(Canvas, 0, 24, 39, 24);
+        CanvasText.ClearRect(Canvas, 0, 23, 39, 24);
         return YesNo(ContinueBattlePrompt, result);
     }
 
@@ -304,6 +304,8 @@ public abstract class CombatControl<TCreature>(
                 {
                     yield return wait;
                 }
+                // combat.pas:408 (DKK): both rows of the menu are cleared after any answer, the keys that end the turn at once included.
+                CanvasText.ClearRect(Canvas, 0, 23, 39, 24);
                 if (answerExtended)
                 {
                     if (answer == ' ')
@@ -341,7 +343,6 @@ public abstract class CombatControl<TCreature>(
                     break;
                 }
             }
-            CanvasText.ClearRect(Canvas, 0, 23, 39, 24);
             // The previous command's (or turn's) ending must not leak into this one: a Move closed with Done would lose the turn.
             actions.BeginCommand();
             switch (chosen)

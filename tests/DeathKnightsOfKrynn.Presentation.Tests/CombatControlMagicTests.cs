@@ -26,4 +26,22 @@ public sealed class CombatControlMagicTests
         control.ToggleMagic(canvas);
         Assert.False(magic.IsOn);
     }
+
+    // combat.pas:408 and 446-448 (DKK): the two rows of the combat menu are gone when "continue battle?" is asked.
+    [Fact]
+    public void ContinueBattleLeavesNothingOfTheCombatMenu()
+    {
+        var font = new byte[CanvasText.GlyphCount * 8];
+        Array.Fill(font, (byte)0xFF);
+        var text = new CanvasText(font);
+        var control = new CombatControl(text, new PartyPanel(text), new HorizontalMenuView(text, new HorizontalMenu()), null!, null!);
+        var canvas = new IndexedCanvas(320, 200);
+        control.Attach(canvas);
+        text.DisplayString(canvas, 0, 23, 10, 0, new string('M', 40));
+
+        using var asking = control.ContinueBattle(_ => { }).GetEnumerator();
+        Assert.True(asking.MoveNext());
+
+        Assert.All(canvas.Pixels.Skip(23 * 8 * 320).Take(8 * 320), pixel => Assert.Equal(0, pixel));
+    }
 }
