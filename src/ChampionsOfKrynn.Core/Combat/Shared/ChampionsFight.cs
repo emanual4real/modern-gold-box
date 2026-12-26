@@ -97,6 +97,9 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
     /// <summary>The bodies of the fallen as the fight began (combatst.pas:776-787), which the arena already shows.</summary>
     public IReadOnlyList<PlacedBody> Bodies { get => State.Bodies; init => State.Bodies = value; }
 
+    /// <summary>zone0^.view3dFlag: the fight is on a dungeon map, so walls turn a bolt and a fireball takes the targets chosen.</summary>
+    public bool InDungeon { get; init; }
+
     /// <summary>The zone's change to the party's movement.</summary>
     public ushort PartyMovementModifier { get; init; }
 

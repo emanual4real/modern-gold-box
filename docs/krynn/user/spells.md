@@ -1264,7 +1264,7 @@ Spell 87. Mage, level 4. Combat only.
 - saving throw: none
 - casting time: 4 initiative steps
 
-Ice Storm: 3d10 cold damage. A burst shows where it lands, as sparkles in *Champions of Krynn* (added 2026-12-25 from *Death Knights of Krynn*).
+Ice Storm: 3d10 cold damage. Resist Cold halves it in both games (a change made 2026-12-26 to *Death Knights of Krynn*, where it did not). A burst shows where it lands, as sparkles in *Champions of Krynn* (added 2026-12-25 from *Death Knights of Krynn*).
 
 ### Minor Globe Of Invulnerability
 

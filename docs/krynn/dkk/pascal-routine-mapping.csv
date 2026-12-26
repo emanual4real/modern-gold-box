@@ -647,7 +647,7 @@ magic,SpellDimensionDoor,Implemented,SpellCasterArea.SpellDimensionDoor,SpellAre
 magic,SpellFear,Implemented,SpellCaster.SpellFear,SpellDisablingTests,origin source/death-knights-of-krynn/src/magic.pas:314,"Tests derived from the Pascal. Messages not ported."
 magic,SpellFireShield,Implemented,SpellCaster.SpellFireShield,SpellProtectionTests,origin source/death-knights-of-krynn/src/magic.pas:318,"Tests derived from the Pascal. The menu is the FlameChoice and ConfirmFlameAbort callbacks; with none the spell is abandoned."
 magic,SpellFumble,Implemented,SpellCasterChanging.SpellFumble,SpellChangingTests,origin source/death-knights-of-krynn/src/magic.pas:323,"Tests derived from the Pascal."
-magic,SpellIceStorm,Implemented,SpellCaster.SpellIceStorm,SpellDamageTests,origin source/death-knights-of-krynn/src/magic.pas:326,"Tests derived from the Pascal."
+magic,SpellIceStorm,Implemented,SpellCaster.SpellIceStorm,SpellDamageTests,origin source/death-knights-of-krynn/src/magic.pas:326,"Tests derived from the Pascal. DECIDED (user, 2026-12-26, MG-16): element 10, so Resist Cold counts; the source passes 8."
 magic,SpellMinorGlobeOfInvulnerability,Implemented,SpellCaster.SpellMinorGlobeOfInvulnerability,SpellProtectionTests,origin source/death-knights-of-krynn/src/magic.pas:329,"Tests derived from the Pascal."
 magic,SpellIronSkin,Implemented,SpellCaster.SpellIronSkin,SpellProtectionTests,origin source/death-knights-of-krynn/src/magic.pas:332,"Tests derived from the Pascal."
 magic,SpellConeOfCold,Implemented,SpellCaster.SpellConeOfCold,SpellDamageTests,origin source/death-knights-of-krynn/src/magic.pas:336,"Tests derived from the Pascal."

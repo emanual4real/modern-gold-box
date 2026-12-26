@@ -18,6 +18,8 @@ public abstract partial class SpellCaster<TCreature>
     protected abstract void ReturnFromStone(TCreature target);
 
     private const byte Snakes = 3;
+    private const byte SnakeType = 0x10;
+    private const byte SnakeCharmed = 51;
     private const byte SpiritualHammer = 23;
     private const byte StinkingCloudSpell = 34;
     private const byte Stoned = 7;
@@ -49,9 +51,27 @@ public abstract partial class SpellCaster<TCreature>
         Register(83, SpellDimensionDoor);
     }
 
-    /// <summary>magic.pas:SpellSnakeCharm: does nothing.</summary>
-    public static void SpellSnakeCharm()
+    /// <summary>
+    /// magic.pas:SpellSnakeCharm (1390-1407, CoK): snakes, on either side and at any distance, are charmed in the creature order while
+    /// their hit points fit in the caster's; one that does not fit is passed over.
+    /// </summary>
+    // DECIDED (user, 2026-12-21): both games use CoK's spell; DKK's handler (magic.pas:1596-1598, DKK) is empty.
+    public void SpellSnakeCharm()
     {
+        int budget = Caster.Character.CurrentHitPoints;
+        State.SpellTargets.Clear();
+        foreach (var creature in AllCreatures)
+        {
+            var points = creature.Character.CurrentHitPoints;
+            if ((creature.TypeFlags & SnakeType) != 0 && creature.Character.InPlay
+                && EffectEngine<TCreature>.Find(creature, SnakeCharmed) is null && budget >= points)
+            {
+                budget -= points;
+                State.SpellTargets.Add(creature);
+            }
+        }
+
+        ResolveCurrent(0, SpellTexts.CharmedText);
     }
 
     /// <summary>magic.pas:SpellKnock.</summary>

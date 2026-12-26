@@ -79,7 +79,9 @@ public abstract partial class SpellCaster<TCreature>
         ResolveSpell(State.CurrentSpellIndex, 0, false, unchecked((byte)(engine.RollDamageDice(2, 4) + 2)), 0x08);
 
     /// <summary>magic.pas:SpellIceStorm: 3d10 cold damage.</summary>
-    public void SpellIceStorm() => ResolveSpell(State.CurrentSpellIndex, 0, false, engine.RollDamageDice(3, 10), 0x08);
+    // DECIDED (user, 2026-12-26): cold protection counts against Ice Storm in both games, as CoK's element 10 (magic.pas:2225, CoK)
+    // does; DKK passes 8 (magic.pas:2464-2467, DKK), magic damage with no cold.
+    public void SpellIceStorm() => ResolveSpell(State.CurrentSpellIndex, 0, false, engine.RollDamageDice(3, 10), 0x0A);
 
     /// <summary>magic.pas:SpellFireTouch: resolved with no damage.</summary>
     public void SpellFireTouch() => ResolveSpell(State.CurrentSpellIndex, 0, false, 0, 0, SpellTexts.CoveredInFlame);

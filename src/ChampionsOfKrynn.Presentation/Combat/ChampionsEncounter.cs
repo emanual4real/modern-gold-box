@@ -120,6 +120,7 @@ public static class ChampionsEncounter
         {
             PartyMovementModifier = setup.PartyMovementModifier,
             Bodies = bodies,
+            InDungeon = !setup.Overland,
         };
         fight.State.RoundLimit = RoundLimit;
         // Unimplemented: zone0^.columnOffset, which moves the turning table's column (the old CombatSession leaves it out too).

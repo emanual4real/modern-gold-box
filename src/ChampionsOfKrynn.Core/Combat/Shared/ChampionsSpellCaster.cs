@@ -34,6 +34,7 @@ public sealed partial class ChampionsSpellCaster : SpellCaster<CombatantState>
     {
         this.fight = fight;
         Map = fight.Map;
+        InDungeon = fight.InDungeon;
         Shapes = new SpellShapes(
             fight.State.Arena,
             (x, y) => fight.Map.GetArenaContents(x, y).CreatureSlot,
