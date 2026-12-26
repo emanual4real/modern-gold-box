@@ -490,10 +490,19 @@ public abstract class CombatView<TCreature>(ICombatArt art)
         for (var slot = 0; slot < fight.Creatures.Count; slot++)
         {
             var creature = fight.Creatures[slot];
-            if (creature.X == x && creature.Y == y && creature.Character.InPlay && creature.IconSize > 0
-                && fight.Map.CombatIconVisible(creature, false))
+            if (creature.X != x || creature.Y != y)
+            {
+                continue;
+            }
+            if (creature.Character.InPlay && creature.IconSize > 0 && fight.Map.CombatIconVisible(creature, false))
             {
                 DrawIcon(canvas, creature, fight.Map.GridX[slot], fight.Map.GridY[slot]);
+            }
+            else if (Dying.Contains(creature))
+            {
+                // The turn is worked out before it is shown, so the creature whose turn begins may already be down: it stays on the cursor
+                // until its fall is shown, as in the source, which draws the cursor while it still stands (combat.pas:254).
+                DrawIcon(canvas, creature, column, row);
             }
         }
     }
