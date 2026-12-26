@@ -9,8 +9,6 @@ namespace ModernGoldBox.Presentation;
 /// the creature's name and its message in the panel on the right, an icon flashing over the creature as it shows, and the text delay after it.
 /// It never blocks: <see cref="Advance"/> is the clock.
 /// </summary>
-// PORT DEFECT: the source shows each message as the effect happens, in the middle of the turn; they are shown once the turn is done, after its
-// moves, attack pose and missile.
 public abstract class CombatCuePlayer<TCreature>(CanvasText text, PartyRosterPanel panel, CombatView<TCreature> view)
     where TCreature : CombatCreature
 {
@@ -79,18 +77,6 @@ public abstract class CombatCuePlayer<TCreature>(CanvasText text, PartyRosterPan
                 case Phase.Idle:
                     if (!queue.TryDequeue(out var cue))
                     {
-                        if (messageUp)
-                        {
-                            // charhlp.pas:ClearMessageWindow (1029-1035).
-                            CanvasText.ClearRect(canvas, PanelColumn, FirstRow, LastColumn, LastRow);
-                            messageUp = false;
-                        }
-                        if (spellLineUp)
-                        {
-                            // magic.pas:1079-1081 (DKK): the "Spell:" line goes once the spell is done.
-                            CanvasText.ClearRect(canvas, 0, SpellRow, 39, SpellRow);
-                            spellLineUp = false;
-                        }
                         return;
                     }
                     Begin(canvas, fight, cue);
@@ -142,8 +128,29 @@ public abstract class CombatCuePlayer<TCreature>(CanvasText text, PartyRosterPan
                     }
                     budget -= waitRemaining;
                     phase = Phase.Idle;
+                    // charhlp.pas:1023-1026: PrintCreatureMessage with a pause clears the window after it. An attack's own report
+                    // only pauses (cbtacts.pas:364-376), so that what became of the defender is written under it.
+                    if (current is { Creature: not null, Pause: true, ClearFirst: true })
+                    {
+                        ClearWindow(canvas);
+                    }
                     break;
             }
+        }
+    }
+
+    private void ClearWindow(IndexedCanvas canvas)
+    {
+        if (messageUp)
+        {
+            CanvasText.ClearRect(canvas, PanelColumn, FirstRow, LastColumn, LastRow);
+            messageUp = false;
+        }
+        if (spellLineUp)
+        {
+            // magic.pas:1079-1081 (DKK): the "Spell:" line goes once the spell is done.
+            CanvasText.ClearRect(canvas, 0, SpellRow, 39, SpellRow);
+            spellLineUp = false;
         }
     }
 
@@ -153,6 +160,17 @@ public abstract class CombatCuePlayer<TCreature>(CanvasText text, PartyRosterPan
     private void Begin(IndexedCanvas canvas, ICombatScene<TCreature> fight, CombatCue<TCreature> cue)
     {
         current = cue;
+        if (cue.Clear)
+        {
+            ClearWindow(canvas);
+            // cbtacts.pas:956-957: the attacker takes its first pose again.
+            if (view is { Posed.Count: > 0 })
+            {
+                view.Posed = [];
+                view.Draw(canvas, fight);
+            }
+            return;
+        }
         if (cue.Sound != 0)
         {
             view.Sound?.Invoke(cue.Sound);

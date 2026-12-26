@@ -15,7 +15,6 @@ public interface ICombatArt
 /// (DrawTerrainCell, ScrollView, MapTiles.DrawIconAnimSprite), and the missiles, bursts, flashes, falls and steps shown over them. The
 /// line numbers are DKK's. The game draws the frame round the view and loads the tiles and icons.
 /// </summary>
-// PORT DEFECT: cbtacts.pas:914-918 fly the missile before the attack is rolled; the flight is shown once the turn's step is done.
 public abstract class CombatView<TCreature>(ICombatArt art)
     where TCreature : CombatCreature
 {
@@ -379,7 +378,7 @@ public abstract class CombatView<TCreature>(ICombatArt art)
     /// <summary>
     /// cbtacts.pas:CombatMoveCreature (425-472): each queued step in turn. A quick-fighting creature whose new cell is out of the view first scrolls
     /// the view to the cell it leaves (delta 2); the view then follows the creature (delta 1, or 3 for a quick fighter) and the creature is drawn on
-    /// its new cell. The creature is drawn where the step puts it; the fight itself has finished the turn.
+    /// its new cell. The creature is drawn where the step puts it.
     /// </summary>
     public void AdvanceSteps(IndexedCanvas canvas, ICombatScene<TCreature> fight, double milliseconds)
     {
@@ -413,9 +412,6 @@ public abstract class CombatView<TCreature>(ICombatArt art)
 
     private (TCreature Creature, int X, int Y)? moverAt;
 
-    /// <summary>The steps of the parts of a turn not yet queued: their creatures are drawn where those steps start.</summary>
-    public IReadOnlyList<MoveStep<TCreature>> Ahead { get; set; } = [];
-
     // Where a creature the screen has not yet walked to its cell stands, or null when it stands where the fight has it.
     private (int X, int Y)? HeldAt(TCreature creature)
     {
@@ -423,7 +419,7 @@ public abstract class CombatView<TCreature>(ICombatArt art)
         {
             return (mover.X, mover.Y);
         }
-        var next = steps.Concat(Ahead).FirstOrDefault(step => ReferenceEquals(step.Creature, creature));
+        var next = steps.FirstOrDefault(step => ReferenceEquals(step.Creature, creature));
         return next is null ? null : (next.FromX, next.FromY);
     }
 

@@ -12,11 +12,6 @@ public sealed record MissileFlight(
     IReadOnlyList<MissileFrame> Frames, int Pace, IReadOnlyList<ushort> Sounds, IReadOnlyList<(int X, int Y)> Positions, ScatterBurst? Burst = null)
     : FlightPath(Frames, Pace, Sounds, Positions, Burst)
 {
-    /// <summary>
-    /// What the spell did to the creatures it struck once this stretch had flown (the bolt strikes each creature as it reaches it,
-    /// magic.pas:1990-1991); the screen shows these before the next flight.
-    /// </summary>
-    public List<CombatCue> After { get; } = [];
 
     /// <summary>gdconsts.pas:spellSound, fireballSound and lightningSound (1426-1444).</summary>
     public const ushort SpellSound = 2;

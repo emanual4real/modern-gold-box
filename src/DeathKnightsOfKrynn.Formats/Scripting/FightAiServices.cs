@@ -106,7 +106,7 @@ internal sealed class FightAiServices(
         ColumnOffset = ColumnOffset,
         PutOutOfPlay = Surrender,
         CreatureDowned = Fall,
-        Message = (creature, text, pause) => Cues.Cues.Add(new CombatCue(creature, text, false, false, pause)),
+        Message = (creature, text, pause) => Cues.Add(new CombatCue(creature, text, false, false, pause)),
     };
 
     private SpellCaster? spellCaster;
@@ -128,8 +128,8 @@ internal sealed class FightAiServices(
             // magic.pas:SpellStinkingCloud: FxEngine.ConsiderTerrainEffects(creature, 1) for each creature the cloud catches.
             ConsiderTerrainEffects = ConsiderTerrainEffectsAfterStep,
             InDungeon = InDungeon,
-            Posed = Posed.Add,
-            Flew = FlightPlanned,
+            Posed = Pose,
+            Flew = Fly,
         };
         created.InitSpellFns();
         return created;
@@ -143,7 +143,7 @@ internal sealed class FightAiServices(
         (x, y, range) => [.. Targets.BuildTargetList(x, y, 1, range)
             .Select(entry => (byte)(creatures.ToList().IndexOf(entry.Target) + 1))])
     {
-        Flew = FlightPlanned,
+        Flew = Fly,
     };
 
     /// <summary>cbtacts.pas:CastSpellCombat and its target selection (SelectCombatTargets), for the player or the computer.</summary>
@@ -187,8 +187,8 @@ internal sealed class FightAiServices(
 
     // combatai.pas:CheckKeystroke (501-532): the space bar, pressed while the computer plays, puts every player character (not an animated
     // one) back under the player's control; when the creature acting is one of them its turn is cut short with its initiative at 20, to be taken by hand.
-    // PORT DEFECT: the source reads the keyboard at this moment; the screen records the space bar (CombatState.ReleaseRequested) and the next check takes it,
-    // because the computer's turn is played in one piece and shown afterwards. The screen handles its '2' (magic on or off) key.
+    // The screen records the space bar as it is pressed (CombatState.ReleaseRequested), as the DOS keyboard buffer did, and the next check takes it.
+    // The screen handles its '2' (magic on or off) key.
     // Unimplemented: its '-' (victory cheat) key.
     public bool CheckKeystroke(RoundCreature creature)
     {
@@ -542,9 +542,8 @@ internal sealed class FightAiServices(
         movement.Step(creature, (int)creature.Facing);
         if (ShowTurn)
         {
-            // cbtacts.pas:CombatMoveCreature draws a step when it is made, after the attacks and messages that came before it.
-            EndPart();
             MoveSteps.Add(new MoveStep(creature, fromX, fromY, creature.X, creature.Y, creature.Character.Combat.QuickFight != 0));
+            Present?.Invoke();
         }
         GuardersAttack(creature);
         if (!creature.Character.Enabled || IsHelpless(creature))
@@ -689,17 +688,36 @@ internal sealed class FightAiServices(
     private bool MakeAttack(RoundCreature creature, RoundCreature target, Item? weapon)
     {
         var done = Attacks?.MakeAttack(creature, target, false, weapon) ?? CombatAi.EndActions(creature);
-        // cbtacts.pas:911: the attacker takes its second pose (SetCreatureFacing(attacker, direction, 1, 0)); the screen shows it.
-        if (Attacks is not null)
-        {
-            Posed.Add(creature);
-        }
-
         return done;
     }
 
     /// <summary>The creatures that took their second pose (an attack or a spell) since the screen last asked.</summary>
     public List<RoundCreature> Posed { get; } = [];
+
+    private void Pose(RoundCreature creature)
+    {
+        Posed.Add(creature);
+        Present?.Invoke();
+    }
+
+    void IAttackServices<RoundCreature, Item>.ShowPose(RoundCreature attacker) => Pose(attacker);
+
+    void IAttackServices<RoundCreature, Item>.AttackReported() => Cues.ClearWindow();
+
+    private Action? present;
+
+    /// <summary>Set by a screen that shows each thing as it happens: called after each step, pose, missile and message.</summary>
+    public Action? Present
+    {
+        get => present;
+        set => Cues.Added = present = value;
+    }
+
+    private void Fly(MissileFlight flight)
+    {
+        Flights.Add(flight);
+        Present?.Invoke();
+    }
 
     // ICreatureEquipmentHost: the bottom line and the redraw are not ported.
     int ICreatureEquipmentHost.CountAdjacentTargets(RoundCreature creature) => Targets.CountTargets(creature, 1, false);
@@ -831,33 +849,33 @@ internal sealed class FightAiServices(
     // cbtmap.pas:549, 561: the fall of a creature sounds as it goes.
     void IAttackServices<RoundCreature, Item>.CreatureDowned(RoundCreature creature)
     {
-        Fall(creature);
         // cbtacts.pas:378-388: "goes down" under the attack's message and, for one that is dead, stoned or gone, "is killed" two rows lower.
         // Unimplemented: the dying suffix (cbtacts.pas:383-384).
-        Cues.Cues.Add(new CombatCue(creature, "goes down", false, false, false, 0, Row: (byte)Math.Min(attackMessageRow, 19)));
+        Cues.Add(new CombatCue(creature, "goes down", false, false, false, 0, Row: (byte)Math.Min(attackMessageRow, 19)));
         if ((creature.Character.Identity.ImmunityFlags & 0x08) == 0
             && creature.Character.Status is CreatureStatus.Dead or CreatureStatus.Stoned or CreatureStatus.Gone)
         {
-            Cues.Cues.Add(new CombatCue(creature, "is killed", false, false, false, 0, Row: (byte)Math.Min(attackMessageRow + 2, 20)));
+            Cues.Add(new CombatCue(creature, "is killed", false, false, false, 0, Row: (byte)Math.Min(attackMessageRow + 2, 20)));
         }
+        // cbtacts.pas:392-393: the fall, under those lines.
+        Fall(creature);
     }
 
-    // cbtmap.pas:CreatureDowned (536-575): the sound, and the creature's cell flashing the falling picture; shown with the turn's cues.
-    // PORT DEFECT: the source runs this as the creature falls, in the middle of the turn.
+    // cbtmap.pas:CreatureDowned (536-575): the sound, and the creature's cell flashing the falling picture.
     private void Fall(RoundCreature creature)
     {
         var inFight = Map.IsInFight;
         var size = creature.IconSize;
         Map.CreatureDowned(creature);
-        Cues.Cues.Add(new CombatCue(inFight ? creature : null, string.Empty, false, false, false, SoundCommands.Downed, Down: inFight, DownSize: size));
+        Cues.Add(new CombatCue(inFight ? creature : null, string.Empty, false, false, false, SoundCommands.Downed, Down: inFight, DownSize: size));
     }
 
-    // cbtacts.pas:AnimateMissile: the flight is planned here and played by the screen, which asks for it with the poses.
+    // cbtacts.pas:AnimateMissile: the flight is planned here and played by the screen.
     void IAttackServices<RoundCreature, Item>.AnimateMissile(RoundCreature attacker, RoundCreature defender, Item weapon)
     {
         if (MissileFlight.Plan(weapon.Type, attacker, defender) is { } flight)
         {
-            Flights.Add(flight);
+            Fly(flight);
         }
     }
 
@@ -876,54 +894,15 @@ internal sealed class FightAiServices(
     /// <summary>The missile flights made since the screen last asked.</summary>
     public List<MissileFlight> Flights { get; } = [];
 
-    /// <summary>The parts of turns closed by a later step, and to be shown before what the lists above hold.</summary>
-    public List<TurnPart> EarlierParts { get; } = [];
-
-    private void EndPart()
-    {
-        if (Cues.Cues.Count == 0 && Flights.Count == 0 && Posed.Count == 0)
-        {
-            return;
-        }
-        EarlierParts.Add(new TurnPart([.. MoveSteps], [.. Posed.Distinct()], [.. Flights], [.. Cues.Cues]));
-        MoveSteps.Clear();
-        Posed.Clear();
-        Flights.Clear();
-        Cues.Cues.Clear();
-        lastFlight = null;
-        cuesAtLastFlight = 0;
-    }
-
-    private MissileFlight? lastFlight;
-    private int cuesAtLastFlight;
-
-    // magic.pas:1990-1991 (LightningPath) shows each stretch and then strikes the creature it reached, so the cues made since the previous flight
-    // belong after that flight, not after the whole spell.
-    // PORT DEFECT: the spell is worked out in one step; the cues are grouped by the flight they follow so the screen can show them in the source's order.
-    private void FlightPlanned(MissileFlight flight)
-    {
-        var made = Cues.Cues;
-        var from = Math.Min(cuesAtLastFlight, made.Count);
-        if (lastFlight is not null && Flights.Contains(lastFlight))
-        {
-            lastFlight.After.AddRange(made.Skip(from));
-            made.RemoveRange(from, made.Count - from);
-        }
-        Flights.Add(flight);
-        lastFlight = flight;
-        cuesAtLastFlight = made.Count;
-    }
-
     void IKrynnEffectHost<RoundCreature>.ShowImmolation(RoundCreature creature) =>
-        FlightPlanned(MissileFlight.PlanImmolation(creature.X, creature.Y));
+        Fly(MissileFlight.PlanImmolation(creature.X, creature.Y));
 
     // cbtacts.pas:803, 849 and 864: a hit sounds as it lands, and an attack that hit nothing sounds as damage.
     // cbtacts.pas:ProcessAttackResult (330-370): the attacker's name and what it does, the defender's name, and how the attack went.
-    // PORT DEFECT: the source prints these as the attack resolves; they are shown with the turn's other messages once it is done.
     void IAttackServices<RoundCreature, Item>.ShowAttack(RoundCreature attacker, RoundCreature defender, int manner, byte shownDamage, bool hit)
     {
-        Cues.Cues.Add(new CombatCue(null, string.Empty, false, false, false, hit ? SoundCommands.Hit : SoundCommands.Damage));
-        Cues.Cues.Add(new CombatCue(attacker, manner switch { 2 => "-backstabs-", 3 => "slays helpless", _ => "attacks" }, false, false, false));
+        Cues.Add(new CombatCue(null, string.Empty, false, false, false, hit ? SoundCommands.Hit : SoundCommands.Damage));
+        Cues.Add(new CombatCue(attacker, manner switch { 2 => "-backstabs-", 3 => "slays helpless", _ => "attacks" }, false, false, false));
         var message = manner == 1 ? "(from behind)" : string.Empty;
         if (hit)
         {
@@ -936,7 +915,7 @@ internal sealed class FightAiServices(
             message += "and misses";
         }
         // The defender's name is on row 12 and its message in the box under it, rows 13 to 16 (cbtacts.pas:350-362).
-        Cues.Cues.Add(new CombatCue(defender, message, false, false, true, 0, Row: 12, LastRow: 16, ClearFirst: false));
+        Cues.Add(new CombatCue(defender, message, false, false, true, 0, Row: 12, LastRow: 16, ClearFirst: false));
         attackMessageRow = 13 + Math.Min(4, WrappedLines(message, 16));
     }
 

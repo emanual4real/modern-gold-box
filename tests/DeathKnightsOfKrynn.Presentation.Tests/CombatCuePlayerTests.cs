@@ -15,7 +15,7 @@ public sealed class CombatCuePlayerTests
         var player = new CombatCuePlayer(text, new PartyPanel(text), null!);
         var canvas = new IndexedCanvas(320, 200);
 
-        player.Queue([new CombatCue(null, "Spell: Shield", false, false, false), new CombatCue(null, string.Empty, false, false, true)]);
+        player.Queue([new CombatCue(null, "Spell: Shield", false, false, false), new CombatCue(null, string.Empty, false, false, true), new CombatCue(null, string.Empty, false, false, false, Clear: true)]);
         player.Advance(canvas, null!, 0);
         Assert.True(RowDrawn(canvas, 23));
         Assert.False(RowDrawn(canvas, 24));

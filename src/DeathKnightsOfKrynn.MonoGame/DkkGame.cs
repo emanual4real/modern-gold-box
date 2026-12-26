@@ -592,6 +592,7 @@ public sealed class DkkGame : GoldBoxHost
     private void StartFight(FightSession played)
     {
         fight = played;
+        fight.ShowAsItHappens = true;
         fightTimer = 0;
         combatView = new CombatView(session.Graphics, new DkkFrames(session.Graphics)) { Sound = PlaySound };
         combatView.Open(canvas, played, !session.Movement.Overland, session.Scene?.MoonPhases ?? [0, 0, 0]);
@@ -678,87 +679,36 @@ public sealed class DkkGame : GoldBoxHost
     private const double PoseMilliseconds = 100;
     private double poseTimer;
     private CombatCuePlayer? cuePlayer;
-    private readonly List<DeathKnightsOfKrynn.Core.Combat.RoundCreature> pendingPoses = [];
-    private readonly Queue<DeathKnightsOfKrynn.Core.Combat.MissileFlight> flightsToPlay = new();
-    private DeathKnightsOfKrynn.Core.Combat.MissileFlight? playingFlight;
-    // The turn's cues, shown once its flights have flown (each flight's own cues come after it).
-    private readonly List<ModernGoldBox.Core.Combat.CombatCue<DeathKnightsOfKrynn.Core.Combat.RoundCreature>> heldCues = [];
     private const double FightEndMilliseconds = 1000;
-    private readonly Queue<TurnPart> partsToPlay = new();
 
+    // The fight stops after each thing to be shown, so only one of these has something to play at a time.
     private void AdvanceFight(double elapsed)
     {
         control?.Advance(canvas, elapsed);
-        // cbtacts.pas:CombatMoveCreature: the steps of the turn are shown first, the view following the creature.
+        // cbtacts.pas:CombatMoveCreature: a step, the view following the creature.
         if (combatView!.Stepping)
         {
             combatView.AdvanceSteps(canvas, fight!, elapsed);
-            if (combatView.Stepping)
-            {
-                return;
-            }
-            if (pendingPoses.Count > 0)
-            {
-                combatView.Posed = pendingPoses.ToList();
-                pendingPoses.Clear();
-                combatView.Draw(canvas, fight!);
-                poseTimer = PoseMilliseconds;
-            }
             return;
         }
         if (poseTimer > 0)
         {
-            // cbtacts.pas:912, Delay(100): the attacker holds its second pose, then takes the first again (cbtacts.pas:956-957).
+            // cbtacts.pas:912, Delay(100): the attacker's second pose is seen before the attack goes on.
             poseTimer -= elapsed;
-            if (poseTimer > 0)
-            {
-                return;
-            }
-            combatView!.Posed = [];
-            combatView.Draw(canvas, fight!);
+            return;
         }
-        // cbtacts.pas:914-918: after the pose, the missile flies from the attacker to the defender, one after another.
-        if (combatView!.Flying || flightsToPlay.Count > 0)
+        if (combatView.Flying)
         {
-            if (!combatView.Flying && cuePlayer!.Busy)
-            {
-                // What a bolt did to the creature it reached is shown before the next stretch flies.
-                cuePlayer.Advance(canvas, fight!, elapsed);
-                return;
-            }
-            if (!combatView.Flying)
-            {
-                playingFlight = flightsToPlay.Dequeue();
-                combatView.BeginFlight(canvas, fight!, playingFlight);
-            }
             if (!combatView.AdvanceFlight(canvas, fight!, elapsed))
             {
-                if (playingFlight is { } done)
-                {
-                    cuePlayer!.Queue(done.After);
-                    playingFlight = null;
-                }
-                if (flightsToPlay.Count == 0 && !cuePlayer!.Busy)
-                {
-                    combatView.Draw(canvas, fight!);
-                }
+                combatView.Draw(canvas, fight!);
             }
             return;
         }
-        if (heldCues.Count > 0)
-        {
-            cuePlayer!.Queue(heldCues);
-            heldCues.Clear();
-        }
-        // charhlp.pas:PrintCreatureMessage and PrintNameStringAnim: what the turn's effects said, and the flashes over the creatures.
+        // charhlp.pas:PrintCreatureMessage and PrintNameStringAnim: a message, and the flash over its creature.
         if (cuePlayer!.Busy)
         {
             cuePlayer.Advance(canvas, fight!, elapsed);
-            return;
-        }
-        if (partsToPlay.Count > 0)
-        {
-            BeginPart(partsToPlay.Dequeue());
             return;
         }
         if (control is { Announcing: true } or { Noticing: true })
@@ -774,36 +724,14 @@ public sealed class DkkGame : GoldBoxHost
             }
             return;
         }
-        if (fightTimer < FightStepMilliseconds)
+        // The source waits between turns only; inside one it goes straight on.
+        if (!fight!.Showing && fightTimer < FightStepMilliseconds)
         {
             return;
         }
         fightTimer = 0;
-        var more = fight!.Step();
-        List<TurnPart> parts = [.. fight.TakeEarlierParts(), new TurnPart(fight.TakeMoves(), fight.TakePoses(), fight.TakeFlights(), fight.TakeCues())];
-        // A creature that went down keeps its icon until its fall is shown (cbtmap.pas:CreatureDowned), including while the view is redrawn.
-        foreach (var cue in parts.SelectMany(part => part.Cues.Concat(part.Flights.SelectMany(flight => flight.After))))
-        {
-            if (cue is { Down: true, Creature: { } falling })
-            {
-                combatView!.Dying.Add(falling);
-            }
-        }
-        var turnCursor = fight.TakeTurnCursor();
-        foreach (var part in parts)
-        {
-            partsToPlay.Enqueue(part);
-        }
-        var first = partsToPlay.Dequeue();
-        BeginPart(first);
-        if (parts.Count == 1 && first.Posed.Count == 0 && control is not { InTurn: true } && !combatView!.Stepping && turnCursor is { } shown)
-        {
-            // combat.pas:CreatureAction (254): the turn's creature wears the cursor until the view is drawn again.
-            // PORT DEFECT: combat.pas:254 puts the cursor on the creature where its turn begins, and the creature then walks off it; the port works
-            // out a computer-played turn in one step, so the cursor is drawn where the turn ended, and a turn with moves shows none (the walk
-            // redraws the view).
-            combatView.DrawCursor(canvas, fight, shown.X, shown.Y, 2);
-        }
+        var more = fight.Step();
+        ShowWhatHappened();
         if (!more)
         {
             fightEnding = true;
@@ -815,38 +743,33 @@ public sealed class DkkGame : GoldBoxHost
         }
     }
 
-    // One part of a turn: its steps, then the pose, the missiles and the messages, which AdvanceFight plays in that order.
-    private void BeginPart(TurnPart part)
+    private void ShowWhatHappened()
     {
-        heldCues.AddRange(part.Cues);
-        foreach (var missile in part.Flights)
+        // combat.pas:CreatureAction (254): the turn's creature wears the cursor until the view is drawn again.
+        if (fight!.TakeTurnCursor() is { } shown && control is not { InTurn: true })
         {
-            flightsToPlay.Enqueue(missile);
+            combatView!.DrawCursor(canvas, fight, shown.X, shown.Y, 2);
         }
-        combatView!.Ahead = [.. partsToPlay.SelectMany(later => later.Moves)];
-        combatView.QueueSteps(part.Moves);
-        // PORT DEFECT: cbtacts.pas:911-912 draw the pose as the attack starts, before its rolls; it is shown here once the turn's step is done.
-        if (part.Posed.Count == 0)
+        combatView!.QueueSteps(fight.TakeMoves());
+        var posed = fight.TakePoses();
+        if (posed.Count > 0)
         {
-            return;
-        }
-        if (combatView.Stepping)
-        {
-            pendingPoses.AddRange(part.Posed);
-        }
-        else
-        {
-            combatView.Posed = part.Posed.ToList();
-            combatView.Draw(canvas, fight!);
+            combatView.Posed = [.. combatView.Posed, .. posed];
+            combatView.Draw(canvas, fight);
             poseTimer = PoseMilliseconds;
         }
+        foreach (var missile in fight.TakeFlights())
+        {
+            combatView.BeginFlight(canvas, fight, missile);
+        }
+        cuePlayer!.Queue(fight.TakeCues());
     }
 
     private void EndFight()
     {
+        fight?.Dispose();
         fight = null;
         fightEnding = false;
-        partsToPlay.Clear();
         combatView = null;
         cuePlayer = null;
         control = null;

@@ -447,8 +447,8 @@ CoK's combat cannot switch to the loop until the parts below are shared. Sizes a
 
 These work in CoK today and are missing or different in DKK, so moving CoK across would lose them unless the shared code gains them first. Each is added to the shared code, which also gives it to DKK.
 
-- Messages appear as each thing happens. DKK shows them after the turn (PORT DEFECT).
-- A computer turn is shown pass by pass, and keys pressed during it are read (space, Alt-M, `2`). DKK works the turn out in one piece.
+- Messages appear as each thing happens. Done 2026-12-26: the shared loop stops for the screen after each step, pose, missile and message (`PausableSteps`).
+- A computer turn is shown pass by pass, and keys pressed during it are read (space, Alt-M, `2`). Done 2026-12-26, with the same mechanism.
 - Using an item from the character sheet in a fight, and the Ready, Drop, Halve and Join choices.
 - Combat start: stats recalculated, and item and spell effects that begin with a fight. DKK does neither.
 - The "is dying" suffix, the falling animation on every death, the view following a long shot, and the four-cell cursor on a large creature.

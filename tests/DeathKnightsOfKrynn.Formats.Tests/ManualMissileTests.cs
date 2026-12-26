@@ -103,26 +103,29 @@ public sealed class ManualMissileTests
         Assert.Empty(services.Flights);
     }
 
+    // magic.pas:1990-1991 (LightningPath) shows each stretch and then strikes the creature it reached.
     [Fact]
     public void WhatABoltDidToACreatureFollowsTheStretchThatReachedIt()
     {
         var caster1 = Fighter(0, 1);
         var victim = Fighter(1, 8);
         var services = Services(caster1, victim);
-        var first = MissileFlight.PlanStretch(1, 5, 4, 5)!;
-        var second = MissileFlight.PlanStretch(4, 5, 8, 5)!;
         var caster = services.Caster;
+        List<string> shown = [];
+        var (flights, cues) = (0, 0);
+        services.Present = () =>
+        {
+            shown.Add(services.Flights.Count > flights ? "flight" : services.Cues.Cues[^1].Text);
+            (flights, cues) = (services.Flights.Count, services.Cues.Cues.Count);
+        };
 
         services.Cues.CreatureMessage(caster1, "before the bolt", false);
-        caster.Flew!(first);
+        caster.Flew!(MissileFlight.PlanStretch(1, 5, 4, 5)!);
         services.Cues.CreatureMessage(victim, "hit by the first stretch", false);
-        caster.Flew!(second);
+        caster.Flew!(MissileFlight.PlanStretch(4, 5, 8, 5)!);
         services.Cues.CreatureMessage(victim, "hit by the second stretch", false);
 
-        // The first stretch's strike comes before the second flies; the last strike follows the last stretch with the spell's own cues.
-        Assert.Equal(["hit by the first stretch"], first.After.Select(cue => cue.Text));
-        Assert.Empty(second.After);
-        Assert.Equal(["before the bolt", "hit by the second stretch"], services.Cues.Cues.Select(cue => cue.Text));
+        Assert.Equal(["before the bolt", "flight", "hit by the first stretch", "flight", "hit by the second stretch"], shown);
     }
 
     // effhndlr.pas:1387-1402 with charhlp.pas:ScatterCombatIcon(1, 24, fireballSound): the small burst about the creature, no flight.

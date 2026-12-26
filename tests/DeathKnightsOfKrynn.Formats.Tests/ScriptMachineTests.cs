@@ -879,6 +879,57 @@ public sealed class ScriptMachineTests
         Assert.Equal(fight!.State.RoundLimit, fight.State.RoundNumber);
     }
 
+    // For a screen that shows each thing as it happens the fight also stops in the middle of turns, and goes the same way: the party's
+    // turns are still the player's, and the monsters' steps and attacks are each a stop.
+    [Fact]
+    public void AFightShownAsItHappensStopsInsideTurnsAndGoesTheSameWay()
+    {
+        var plain = PlayAttack(shown: false);
+        var paced = PlayAttack(shown: true);
+
+        Assert.Equal(0, plain.Shown);
+        Assert.True(paced.Shown > 0);
+        Assert.True(paced.Said > 0);
+        Assert.Equal(plain.Turns, paced.Turns);
+        Assert.Equal(plain.HitPoints, paced.HitPoints);
+        Assert.Equal(plain.Rounds, paced.Rounds);
+    }
+
+    private static (int Shown, int Said, int Turns, int[] HitPoints, int Rounds) PlayAttack(bool shown)
+    {
+        var machine = Machine((16, Main([
+            0x09, .. Byte(0), .. At(ScriptMachine.InDungeonAddress),
+            0x0B, .. Byte(5), .. Byte(2), .. Byte(20),
+            0x24,
+            0x00])));
+        machine.MonsterSource = id => Monster(id, side: 1, hitPoints: 10);
+        machine.Party = [Member(true)];
+        var control = new Scripted((creature, actions, _) =>
+        {
+            actions.End(creature);
+            return [];
+        });
+        var (stops, said) = (0, 0);
+        FightSession? fight = null;
+
+        foreach (var item in machine.StartNewGame())
+        {
+            if (item is CombatEvent { Fight: { } played })
+            {
+                fight = played;
+                fight.Manual = control;
+                fight.ShowAsItHappens = shown;
+                while (fight.Step())
+                {
+                    stops += fight.Showing ? 1 : 0;
+                    said += fight.TakeCues().Count;
+                }
+            }
+        }
+
+        return (stops, said, control.Turns.Count, [.. fight!.Creatures.Select(c => (int)c.Character.HitPoints.Current)], fight.State.RoundNumber);
+    }
+
     // The character sheet works on the party's own list: the fight writes its members into it and takes them back.
     [Fact]
     public void TheFightCanHandItsPartyMembersToTheSheetAndTakeThemBack()

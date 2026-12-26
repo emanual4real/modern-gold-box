@@ -41,6 +41,16 @@ public interface IAttackServices<TCreature, in TWeapon>
     /// <summary>CbtActs.AnimateMissile.</summary>
     void AnimateMissile(TCreature attacker, TCreature defender, TWeapon weapon);
 
+    /// <summary>cbtacts.pas:911: the attacker takes its second pose as the attack starts.</summary>
+    void ShowPose(TCreature attacker)
+    {
+    }
+
+    /// <summary>cbtacts.pas:397: ProcessAttackResult is over, and its messages are cleared.</summary>
+    void AttackReported()
+    {
+    }
+
     /// <summary>The report of one attack (CbtActs.ProcessAttackResult's text) and its sound.</summary>
     void ShowAttack(TCreature attacker, TCreature defender, int manner, byte shownDamage, bool hit);
 }
@@ -262,6 +272,8 @@ public abstract class AttackResolver<TCreature, TWeapon> : IAttackHost<TCreature
                 services.CreatureDowned(defender);
             }
         }
+
+        services.AttackReported();
     }
 
     /// <summary>
@@ -282,6 +294,7 @@ public abstract class AttackResolver<TCreature, TWeapon> : IAttackHost<TCreature
         state.RoundLimit = state.RoundNumber + 15;
         AttackFacing.Turn(attacker, defender, fromBehind, services.IconVisible(defender));
         attacker.Target = defender;
+        services.ShowPose(attacker);
         if (weapon is not null)
         {
             services.AnimateMissile(attacker, defender, weapon);

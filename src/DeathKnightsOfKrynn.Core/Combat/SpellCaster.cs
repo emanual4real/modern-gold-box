@@ -25,7 +25,7 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
     public Action<MissileFlight>? Flew { get; set; }
 
     // magic.pas:1033-1062: the bolt to the aimed cell, then the burst of an area spell. The caster keeps the pose of the cast.
-    // PORT DEFECT: magic.pas:1033-1034 (and 1262-1264) show the bolt before the spell's rules run; it is shown after the turn.
+    // magic.pas:1033-1034 (and 1262-1264): the bolt is shown before the spell's rules run.
     private void ShowBolt(byte spellId)
     {
         if (Flew is null)

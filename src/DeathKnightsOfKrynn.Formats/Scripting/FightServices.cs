@@ -61,6 +61,7 @@ internal sealed class FightServices(
         {
             fight.Map.ScrollViewTo(creature.X, creature.Y, 2);
             fight.TurnCursor = creature;
+            fight.Present?.Invoke();
         }
         else
         {
@@ -83,12 +84,17 @@ internal sealed class FightServices(
         if (combat.Side != 0 || combat.QuickFight != 0 || manual.Control is null || manual.Actions is null)
         {
             Act(creature);
-            yield break;
         }
-        foreach (var wait in manual.Control.Turn(creature, manual.Actions))
+        else
         {
-            yield return wait;
+            foreach (var wait in manual.Control.Turn(creature, manual.Actions))
+            {
+                yield return wait;
+            }
         }
+
+        // What the turn's last effects said goes before the next creature's turn.
+        fight.Cues.ClearWindow();
     }
 
     // combat.pas:420: GameTime.AdvanceTime(1, 1) on the zone's clock, which times the creatures' effects out.
@@ -169,7 +175,7 @@ internal sealed class FightServices(
             if (page.Kind == Krynn.Core.Combat.AgingPageKind.Death)
             {
                 // fxengine.pas:208-222 KillCreature: its cues are the message and the fall, then PauseOnly.
-                fight.Cues.Cues.Add(new CombatCue(null, string.Empty, false, false, true));
+                fight.Cues.Add(new CombatCue(null, string.Empty, false, false, true));
                 yield return true;
                 continue;
             }

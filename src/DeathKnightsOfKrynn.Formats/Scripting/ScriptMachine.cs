@@ -666,12 +666,7 @@ public sealed class ScriptMachine
                 services.Flights.Clear();
                 return flights;
             },
-            TakeEarlierParts = () =>
-            {
-                var parts = services.EarlierParts.ToList();
-                services.EarlierParts.Clear();
-                return parts;
-            },
+            Shown = shown => services.Present = shown,
             PushParty = () =>
             {
                 foreach (var (combatant, slot) in members)

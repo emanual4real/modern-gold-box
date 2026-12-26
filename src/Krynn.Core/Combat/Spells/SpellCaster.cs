@@ -359,6 +359,8 @@ public abstract partial class SpellCaster<TCreature>(KrynnEffectEngine<TCreature
             }
         }
 
+        // magic.pas:CastSpell ends by clearing the message window and, in a fight, the "Spell:" line.
+        engine.Messages.ClearWindow();
         return cast;
     }
 

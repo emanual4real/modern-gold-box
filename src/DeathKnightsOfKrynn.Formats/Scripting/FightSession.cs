@@ -3,19 +3,12 @@ using DeathKnightsOfKrynn.Core.Combat;
 namespace DeathKnightsOfKrynn.Formats.Scripting;
 
 /// <summary>
-/// What a turn showed up to a step that came after it: the steps, then the creatures that posed, the missiles and the messages. A screen
-/// plays the parts in order, so that nothing walks on before what happened ahead of the walk has been shown.
-/// </summary>
-public sealed record TurnPart(
-    IReadOnlyList<MoveStep> Moves, IReadOnlyList<RoundCreature> Posed, IReadOnlyList<MissileFlight> Flights, IReadOnlyList<CombatCue> Cues);
-
-/// <summary>
 /// A fight in progress (combat.pas:CombatMain, 98-136): the host plays it a step at a time with <see cref="Step"/>, showing each turn,
 /// or leaves it, and the machine plays it out when it goes on. The creatures are in the order CombatStart placed them.
 /// </summary>
-public sealed class FightSession : ModernGoldBox.Core.Combat.ICombatScene<RoundCreature>
+public sealed class FightSession : ModernGoldBox.Core.Combat.ICombatScene<RoundCreature>, IDisposable
 {
-    private readonly IEnumerator<bool> steps;
+    private readonly ModernGoldBox.Core.Combat.PausableSteps steps;
     private readonly Action finish;
     private readonly ManualHook manual;
 
@@ -27,7 +20,7 @@ public sealed class FightSession : ModernGoldBox.Core.Combat.ICombatScene<RoundC
         Creatures = creatures;
         State = state;
         this.finish = finish;
-        steps = loop.Steps().GetEnumerator();
+        steps = new(loop.Steps());
     }
 
     /// <summary>The loop, for its team counts and turn.</summary>
@@ -78,11 +71,6 @@ public sealed class FightSession : ModernGoldBox.Core.Combat.ICombatScene<RoundC
     /// <summary>The missiles that flew (cbtacts.pas:AnimateMissile) since this was last called, in order.</summary>
     public Func<IReadOnlyList<MissileFlight>> TakeFlights { get; internal init; } = () => [];
 
-    /// <summary>
-    /// The earlier parts of the turns played since this was last called, oldest first; what the other Take members return comes after them.
-    /// </summary>
-    public Func<IReadOnlyList<TurnPart>> TakeEarlierParts { get; internal init; } = () => [];
-
     /// <summary>Writes the party members of the fight into the party's own list.</summary>
     public Action PushParty { get; internal init; } = () => { };
 
@@ -92,7 +80,27 @@ public sealed class FightSession : ModernGoldBox.Core.Combat.ICombatScene<RoundC
     /// <summary>The fight has ended and the party and monsters have taken back what it changed.</summary>
     public bool Finished { get; private set; }
 
-    /// <summary>Plays to the next pause: the end of a creature's turn, or a wait for the player. False once the fight is over.</summary>
+    /// <summary>
+    /// Makes <see cref="Step"/> also stop at each thing a screen shows (a step, a pose, a missile, a message), as the source draws it and
+    /// goes on; <see cref="Showing"/> is true at such a stop. Set before the first <see cref="Step"/>.
+    /// </summary>
+    public bool ShowAsItHappens
+    {
+        set => Shown(value ? steps.Pause : null);
+    }
+
+    /// <summary>True when the last <see cref="Step"/> stopped in the middle of a turn to have something shown.</summary>
+    public bool Showing => steps.Paused;
+
+    internal Action<Action?> Shown { get; init; } = _ => { };
+
+    /// <summary>Gives up a fight the screen leaves unfinished.</summary>
+    public void Dispose() => steps.Dispose();
+
+    /// <summary>
+    /// Plays to the next stop: the end of a creature's turn, a wait for the player, or with <see cref="ShowAsItHappens"/> something to
+    /// show. False once the fight is over.
+    /// </summary>
     public bool Step()
     {
         if (Finished)
