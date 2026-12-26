@@ -23,4 +23,18 @@ public static class SpellTexts
     public const string DropsDead = "drops dead";
     public const string FullyHealed = "is fully healed";
     public const string PartiallyHealed = "is partially healed";
+    public const string BlindText = "is blind";
+    public const string CharmedText = "is charmed";
+    public const string Confused = "is confused";
+    public const string Dancing = "begins to dance wildly";
+    public const string Entangled = "is entangled";
+    public const string FallsAsleep = "falls asleep";
+    public const string HastedText = "is hasted";
+    public const string Held = "is held";
+    public const string Highlighted = "is highlighted";
+    public const string Paralyzed = "is paralyzed";
+    public const string RunsAway = "runs away";
+    public const string Silenced = "is silenced";
+    public const string SlowedText = "is slowed";
+    public const string Stunned = "is stunned";
 }

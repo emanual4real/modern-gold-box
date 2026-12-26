@@ -1,35 +1,39 @@
-using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
-using DeathKnightsOfKrynn.Core.Characters;
-using DeathKnightsOfKrynn.Core.Magic;
+using Krynn.Core.Combat.Effects;
+using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Combat;
 
-namespace DeathKnightsOfKrynn.Core.Combat;
+namespace Krynn.Core.Combat.Spells;
 
-// magic.pas (DKK): the disabling spells: charm, hold, sleep, fear, confusion, blindness and the like.
+// magic.pas (DKK line numbers): the disabling spells: hold, sleep, fear, confusion, blindness and the like. The two Charm Person
+// spells stay each game's own (decision MG-2).
 // The messages are printed through engine.Messages (audited 2026-12-23). Unimplemented: the pauses after them.
-public sealed partial class SpellCaster
+public abstract partial class SpellCaster<TCreature>
 {
-    private const byte Entangled = 6;
-    private const byte Charm = 11;
-    private const byte Dancing = 57;
-    private const byte Sleep = 53;
-    private const byte Confused = 35;
-    private const byte Fear = 111;
-    private const byte FearSpell = 84;
-    private const byte ConfusionSpell = 82;
-    private const byte EntangleSpell = 78;
-    private const byte IrresistibleDance = 113;
-    private const byte AnimatedPlayer = 0xB3;
-    private const byte DefenderArmorClass = 11;
+    // What the disabling spells ask of the game's character.
+
+    protected abstract CharacterClass ClassOf(TCreature creature);
+
+    /// <summary>saves[4], the save against spells.</summary>
+    protected abstract byte SaveAgainstSpells(TCreature creature);
+
+    protected abstract void SetSaveAgainstSpells(TCreature creature, byte value);
+
+    protected const byte Entangled = 6;
+    protected const byte Charm = 11;
+    protected const byte Dancing = 57;
+    protected const byte Sleep = 53;
+    protected const byte Confused = 35;
+    protected const byte Fear = 111;
+    protected const byte FearSpell = 84;
+    protected const byte ConfusionSpell = 82;
+    protected const byte EntangleSpell = 78;
+    protected const byte IrresistibleDance = 113;
+    protected const byte AnimatedPlayer = 0xB3;
+    protected const byte DefenderArmorClass = 11;
 
     private void RegisterDisabling()
     {
-        Register(4, SpellCharmPersonOrMammal);
-        foreach (var spell in new byte[] { 10, 106 })
-        {
-            Register(spell, SpellCharmPerson);
-        }
-
         Register(21, SpellSleep);
         foreach (var spell in new byte[] { 23, 49, 94 })
         {
@@ -58,61 +62,23 @@ public sealed partial class SpellCaster
         Register(114, SpellPowerWordBlind);
     }
 
-    private void RunHandlerIfAffected(RoundCreature creature, byte effect)
+    protected void RunHandlerIfAffected(TCreature creature, byte effect)
     {
-        if (CharacterRules.HasEffect(creature.Character, effect) is { } node)
+        if (EffectEngine<TCreature>.Find(creature, effect) is { } node)
         {
             engine.CallHandler(effect, creature, node, false);
         }
     }
 
-    private byte CasterSideStrength(int multiplier) =>
-        unchecked((byte)(Level + Caster.Character.Combat.Side * multiplier));
-
-    /// <summary>magic.pas:SpellCharmPersonOrMammal: a person (any race but monster) or a monster with flag $10 is charmed for the caster's side.</summary>
-    public void SpellCharmPersonOrMammal()
-    {
-        if (First is not { } target)
-        {
-            return;
-        }
-
-        if (target.Character.Identity.Race < Race.Monster || (target.Character.Identity.TypeFlags & 0x10) != 0)
-        {
-            ResolveSpell(State.CurrentSpellIndex, CasterSideStrength(128), true, 0, 0, CombatMessageText.Charmed);
-            RunHandlerIfAffected(target, Charm);
-        }
-        else
-        {
-            engine.Messages.CreatureMessage(target, CombatMessageText.NotCharmed, true);
-        }
-    }
-
-    /// <summary>magic.pas:SpellCharmPerson: a monster without the charmable flag ($02), or one bigger than one combat cell, is unaffected.</summary>
-    public void SpellCharmPerson()
-    {
-        if (First is not { } target)
-        {
-            return;
-        }
-
-        var identity = target.Character.Identity;
-        if ((identity.Race == Race.Monster && (identity.TypeFlags & 0x02) == 0) || target.Character.Appearance.IconDimensions > 1)
-        {
-            engine.Messages.CreatureMessage(target, CombatMessageText.Unaffected, true);
-            return;
-        }
-
-        ResolveSpell(State.CurrentSpellIndex, CasterSideStrength(128), true, 0, 0, CombatMessageText.CharmedText);
-        RunHandlerIfAffected(target, Charm);
-    }
+    protected byte CasterSideStrength(int multiplier) =>
+        unchecked((byte)(Level + (int)Caster.Side * multiplier));
 
     /// <summary>magic.pas:SpellCharmMonsters: gives each target that fails its save the charm effect and runs its handler.</summary>
     // SOURCE DEFECT (C# requirement): magic.pas:2330-2339 look for the effect on targets that may be nil (a dropped target); those are skipped.
     public void SpellCharmMonsters()
     {
-        ApplyEffectToTargets(0, CombatMessageText.CharmedText);
-        foreach (var target in State.SpellTargets.OfType<RoundCreature>())
+        ApplyEffectToTargets(0, SpellTexts.CharmedText);
+        foreach (var target in State.SpellTargets.OfType<TCreature>())
         {
             RunHandlerIfAffected(target, Charm);
         }
@@ -134,21 +100,21 @@ public sealed partial class SpellCaster
                 continue;
             }
 
-            if ((current.Character.Identity.TypeFlags & 0x02) == 0 || current.Character.Appearance.IconDimensions > 1)
+            if ((current.TypeFlags & 0x02) == 0 || current.Character.IconDimensions > 1)
             {
-                engine.Messages.CreatureMessage(current, CombatMessageText.Unaffected, true);
+                engine.Messages.CreatureMessage(current, SpellTexts.Unaffected, true);
                 continue;
             }
 
-            var state = (byte)current.Character.Progression.HighestLevel;
+            var state = (byte)current.HighestLevel;
             if (state + total <= limit)
             {
                 total = unchecked((byte)(total + state));
                 done = total == limit;
                 var level = Level;
                 engine.AddEffectWithMessage(
-                    current, Charm, SpellRules.CalcSpellDuration(State.CurrentSpellIndex, level, engine.Roll),
-                    unchecked((byte)(level + Caster.Character.Combat.Side * 0x80)), true, true, engine.Services.RollSavingThrow(current, 4, 0), CombatMessageText.CharmedText);
+                    current, Charm, Duration(State.CurrentSpellIndex, level),
+                    unchecked((byte)(level + (int)Caster.Side * 0x80)), true, true, engine.Host.RollSavingThrow(current, 4, 0), SpellTexts.CharmedText);
                 RunHandlerIfAffected(current, Charm);
             }
         }
@@ -167,7 +133,7 @@ public sealed partial class SpellCaster
             2 => 255,
             _ => 0,
         };
-        ApplyEffectToTargets(value, CombatMessageText.Held);
+        ApplyEffectToTargets(value, SpellTexts.Held);
     }
 
     /// <summary>
@@ -186,17 +152,17 @@ public sealed partial class SpellCaster
                 continue;
             }
 
-            var cost = target.Character.Progression.HighestLevel switch
+            var cost = target.HighestLevel switch
             {
                 0 or 1 => 1,
                 2 => 2,
                 3 => 4,
                 4 => 6,
-                5 => target.Character.Identity.Race == Race.Monster ? 10 : 20,
+                5 => target.Race == Race.Monster ? 10 : 20,
                 _ => 20,
             };
             State.SpellCost = (byte)cost;
-            if (target.Character.Status != CreatureStatus.Animated && CharacterRules.HasEffect(target.Character, Sleep) is null && budget >= cost)
+            if (target.Character.Status != CreatureStatus.Animated && EffectEngine<TCreature>.Find(target, Sleep) is null && budget >= cost)
             {
                 budget -= cost;
                 State.SpellBudget = (byte)budget;
@@ -207,7 +173,7 @@ public sealed partial class SpellCaster
             }
         }
 
-        ResolveSpell(State.CurrentSpellIndex, 0, false, 0, 0, CombatMessageText.FallsAsleep);
+        ResolveSpell(State.CurrentSpellIndex, 0, false, 0, 0, SpellTexts.FallsAsleep);
     }
 
     /// <summary>magic.pas:SpellConfusion: at most 2d8 targets, each confused unless it saves.</summary>
@@ -219,12 +185,12 @@ public sealed partial class SpellCaster
             State.SpellTargets.RemoveRange(maximum, State.SpellTargets.Count - maximum);
         }
 
-        foreach (var target in State.SpellTargets.OfType<RoundCreature>().ToList())
+        foreach (var target in State.SpellTargets.OfType<TCreature>().ToList())
         {
-            var saved = engine.Services.RollSavingThrow(target, 4, 0);
+            var saved = engine.Host.RollSavingThrow(target, 4, 0);
             engine.AddEffectWithMessage(
-                target, Confused, SpellRules.CalcSpellDuration(ConfusionSpell, engine.Services.CasterLevel(ConfusionSpell), engine.Roll),
-                0, false, true, saved, CombatMessageText.Confused);
+                target, Confused, Duration(ConfusionSpell, engine.Host.CasterLevel(ConfusionSpell)),
+                0, false, true, saved, SpellTexts.Confused);
         }
     }
 
@@ -236,27 +202,30 @@ public sealed partial class SpellCaster
     {
         var shapes = Shapes ?? throw new InvalidOperationException("Fear needs the arena's shapes.");
         var caster = Caster;
-        var casterSlot = (byte)(Array.IndexOf(engine.Services.Creatures.ToArray(), caster) + 1);
+        var casterSlot = (byte)(Array.IndexOf(AllCreatures.ToArray(), caster) + 1);
         var slots = shapes.CollectConeTargets(
             casterSlot, (byte)caster.X, (byte)caster.Y, unchecked((byte)State.TargetX), unchecked((byte)State.TargetY), 3, 6);
         State.SpellTargets.Clear();
         State.SpellTargets.AddRange(slots.Select(CreatureOfSlot));
-        foreach (var current in State.SpellTargets.OfType<RoundCreature>().ToList())
+        foreach (var current in State.SpellTargets.OfType<TCreature>().ToList())
         {
-            if (engine.Services.RollSavingThrow(current, 4, 0))
+            if (engine.Host.RollSavingThrow(current, 4, 0))
             {
-                engine.Messages.CreatureMessage(current, CombatMessageText.Unaffected, true);
+                engine.Messages.CreatureMessage(current, SpellTexts.Unaffected, true);
                 continue;
             }
 
             engine.AddEffectWithMessage(
-                current, Fear, SpellRules.CalcSpellDuration(FearSpell, engine.Services.CasterLevel(FearSpell), engine.Roll), 0, true, true, false, CombatMessageText.RunsAway);
-            if (CharacterRules.HasEffect(current.Character, Fear) is not null)
+                current, Fear, Duration(FearSpell, engine.Host.CasterLevel(FearSpell)), 0, true, true, false, SpellTexts.RunsAway);
+            if (EffectEngine<TCreature>.Find(current, Fear) is not null)
             {
                 current.Panicked = true;
-                var identity = current.Character.Identity;
-                current.Character.Combat.QuickFight = 1;
-                current.Character.Identity = identity.Npc <= 0x7F ? identity.With(_w => { _w.Npc = AnimatedPlayer; }) : identity;
+                current.QuickFight = true;
+                if (current.Npc <= 0x7F)
+                {
+                    current.Npc = AnimatedPlayer;
+                }
+
                 current.Target = null;
             }
         }
@@ -274,29 +243,25 @@ public sealed partial class SpellCaster
             return;
         }
 
-        var saves = target.Character.Combat.SavingThrows.ToArray();
-        var saved = saves[4];
+        var saved = SaveAgainstSpells(target);
         unchecked
         {
-            saves[4] = target.Character.Identity.CharacterClass switch
+            SetSaveAgainstSpells(target, ClassOf(target) switch
             {
-                CharacterClass.Cleric => (byte)(saves[4] - 1),
-                CharacterClass.Mage => (byte)(saves[4] + 4),
-                _ => (byte)(saves[4] + 2),
-            };
+                CharacterClass.Cleric => (byte)(saved - 1),
+                CharacterClass.Mage => (byte)(saved + 4),
+                _ => (byte)(saved + 2),
+            });
         }
 
-        target.Character.Combat.SavingThrows = saves;
         ResolveSpell(State.CurrentSpellIndex, 0, false, 0, 0);
         // DECIDED (user, 2026-12-24 MG-9 and 2026-12-25): Feeblemind, with DQK's handler, not the source's two-level drain.
-        if (CharacterRules.HasEffect(target.Character, Feebleminded) is not null)
+        if (EffectEngine<TCreature>.Find(target, Feebleminded) is not null)
         {
             engine.CallHandler(Feebleminded, target, null, false);
         }
 
-        var restored = target.Character.Combat.SavingThrows.ToArray();
-        restored[4] = saved;
-        target.Character.Combat.SavingThrows = restored;
+        SetSaveAgainstSpells(target, saved);
     }
 
     /// <summary>
@@ -310,15 +275,15 @@ public sealed partial class SpellCaster
             return;
         }
 
-        var value = target.Character.HitPoints.Current switch
+        var value = target.Character.CurrentHitPoints switch
         {
             >= 1 and <= 30 => engine.Roll(4, 4),
             >= 31 and <= 60 => engine.Roll(2, 4),
             >= 61 and <= 90 => engine.Roll(1, 4),
             _ => (byte)0,
         };
-        var row = SpellTable.Get(State.CurrentSpellIndex) ?? default;
-        engine.AddEffectWithMessage(target, row.EffectId, value, Level, false, row.SaveEffect == 1, false, CombatMessageText.Stunned);
+        var row = Row(State.CurrentSpellIndex);
+        engine.AddEffectWithMessage(target, row.EffectId, value, Level, false, row.SaveEffect == 1, false, SpellTexts.Stunned);
     }
 
     /// <summary>
@@ -328,9 +293,9 @@ public sealed partial class SpellCaster
     public void SpellPowerWordBlind()
     {
         var total = 0;
-        foreach (var target in State.SpellTargets.OfType<RoundCreature>())
+        foreach (var target in State.SpellTargets.OfType<TCreature>())
         {
-            var maximum = target.Character.HitPoints.Maximum;
+            var maximum = target.Character.MaximumHitPoints;
             if (total > 100)
             {
                 break;
@@ -344,25 +309,25 @@ public sealed partial class SpellCaster
 
         engine.Roll(1, 4);
         total = 0;
-        foreach (var target in State.SpellTargets.OfType<RoundCreature>().ToList())
+        foreach (var target in State.SpellTargets.OfType<TCreature>().ToList())
         {
             if (total > 100)
             {
                 break;
             }
 
-            var maximum = target.Character.HitPoints.Maximum;
+            var maximum = target.Character.MaximumHitPoints;
             if (maximum <= 100 && maximum + total <= 100)
             {
                 total += maximum;
                 engine.AddEffectWithMessage(
-                    target, 33, SpellRules.CalcSpellDuration(State.CurrentSpellIndex, Level, engine.Roll), 0, false, false, false, CombatMessageText.BlindText);
+                    target, 33, Duration(State.CurrentSpellIndex, Level), 0, false, false, false, SpellTexts.BlindText);
             }
         }
     }
 
     /// <summary>magic.pas:SpellFaerieFire: the spell's effect on the targets that fail their save.</summary>
-    public void SpellFaerieFire() => ApplyEffectToTargets(0, CombatMessageText.Highlighted);
+    public void SpellFaerieFire() => ApplyEffectToTargets(0, SpellTexts.Highlighted);
 
     /// <summary>magic.pas:SpellEntangle: outside a dungeon only, each target is entangled unless it saves.</summary>
     public void SpellEntangle()
@@ -372,12 +337,12 @@ public sealed partial class SpellCaster
             return;
         }
 
-        foreach (var target in State.SpellTargets.OfType<RoundCreature>().ToList())
+        foreach (var target in State.SpellTargets.OfType<TCreature>().ToList())
         {
-            var saved = engine.Services.RollSavingThrow(target, 4, 0);
+            var saved = engine.Host.RollSavingThrow(target, 4, 0);
             engine.AddEffectWithMessage(
-                target, Entangled, SpellRules.CalcSpellDuration(EntangleSpell, engine.Services.CasterLevel(EntangleSpell), engine.Roll),
-                0, false, true, saved, CombatMessageText.Entangled);
+                target, Entangled, Duration(EntangleSpell, engine.Host.CasterLevel(EntangleSpell)),
+                0, false, true, saved, SpellTexts.Entangled);
         }
     }
 
@@ -392,40 +357,40 @@ public sealed partial class SpellCaster
             return;
         }
 
-        engine.Services.RecalcStats(target);
+        engine.Host.RecalcStats(target);
         engine.Trigger(DefenderArmorClass, target);
-        if (!attackRoll(Caster, target))
+        if (!AttackRoll(Caster, target))
         {
             return;
         }
 
-        var level = engine.Services.CasterLevel(IrresistibleDance);
-        var duration = SpellRules.CalcSpellDuration(IrresistibleDance, level, engine.Roll);
+        var level = engine.Host.CasterLevel(IrresistibleDance);
+        var duration = Duration(IrresistibleDance, level);
         engine.AddEffectWithMessage(target, Entangled, duration, level, false, false, false);
-        engine.AddEffectWithMessage(target, Dancing, duration, level, false, false, false, CombatMessageText.Dancing);
+        engine.AddEffectWithMessage(target, Dancing, duration, level, false, false, false, SpellTexts.Dancing);
     }
 
     /// <summary>magic.pas:SpellSilence.</summary>
-    public void SpellSilence() => ResolveCurrent(0, CombatMessageText.Silenced);
+    public void SpellSilence() => ResolveCurrent(0, SpellTexts.Silenced);
 
     /// <summary>magic.pas:SpellCauseBlindness.</summary>
-    public void SpellCauseBlindness() => ResolveCurrent(0, CombatMessageText.BlindText);
+    public void SpellCauseBlindness() => ResolveCurrent(0, SpellTexts.BlindText);
 
     /// <summary>magic.pas:SpellWandOfParalyzation.</summary>
-    public void SpellWandOfParalyzation() => ResolveCurrent(0, CombatMessageText.Paralyzed);
+    public void SpellWandOfParalyzation() => ResolveCurrent(0, SpellTexts.Paralyzed);
 
     /// <summary>magic.pas:SpellHaste: the caster's own side, those slowed only lose the slowing.</summary>
-    public void SpellHaste() => HasteSlowLogic(SlowedEffect, Caster.Side, CombatMessageText.HastedText);
+    public void SpellHaste() => HasteSlowLogic(SlowedEffect, Caster.Side, SpellTexts.HastedText);
 
     /// <summary>magic.pas:SpellSlow: the caster's enemies, those hasted only lose the haste.</summary>
-    public void SpellSlow() => HasteSlowLogic(HastedEffect, (CombatSide)CharacterRules.EnemyTeam(Caster.Character), CombatMessageText.SlowedText);
+    public void SpellSlow() => HasteSlowLogic(HastedEffect, Caster.Side == CombatSide.Player ? CombatSide.Enemy : CombatSide.Player, SpellTexts.SlowedText);
 
     /// <summary>magic.pas:SpellPotionOfSpeed: removes Slow from the first target, or else gives it the potion's effect.</summary>
     public void SpellPotionOfSpeed()
     {
         if (First is { } target && !engine.RemoveEffectWithMessage(target, SlowedEffect))
         {
-            ResolveCurrent(0, CombatMessageText.HastedText);
+            ResolveCurrent(0, SpellTexts.HastedText);
         }
     }
 }

@@ -25,14 +25,14 @@ public static class CombatMessageText
     public const string ColdResistant = Krynn.Core.Combat.Spells.SpellTexts.ColdResistant;
     public const string FireResistant = Krynn.Core.Combat.Spells.SpellTexts.FireResistant;
     public const string Shielded = Krynn.Core.Combat.Spells.SpellTexts.Shielded;
-    public const string FallsAsleep = "falls asleep";
+    public const string FallsAsleep = Krynn.Core.Combat.Spells.SpellTexts.FallsAsleep;
     public const string Invisible = "is invisible";
     public const string Duplicated = Krynn.Core.Combat.Spells.SpellTexts.Duplicated;
     public const string Weakened = "is weakened";
-    public const string BlindText = "is blind";
+    public const string BlindText = Krynn.Core.Combat.Spells.SpellTexts.BlindText;
     public const string Cursed = "is cursed";
     public const string Blinking = Krynn.Core.Combat.Spells.SpellTexts.Blinking;
-    public const string HastedText = "is hasted";
+    public const string HastedText = Krynn.Core.Combat.Spells.SpellTexts.HastedText;
     public const string Clumsy = "is clumsy";
     public const string CoveredInFlame = Krynn.Core.Combat.Spells.SpellTexts.CoveredInFlame;
     public const string Friendly = "is friendly";
@@ -40,12 +40,12 @@ public static class CombatMessageText
     public const string Blessed = Krynn.Core.Combat.Spells.SpellTexts.Blessed; // gdconsts.pas:1556, 1573 isText + effectNames[BLESS]
     public const string Charmed = "is Charmed"; // isText + effectNames[CHARM]
     public const string NotCharmed = "is not Charmed"; // isText + notText + effectNames[CHARM]
-    public const string CharmedText = "is charmed";
-    public const string Held = "is held";
-    public const string Highlighted = "is highlighted";
-    public const string Entangled = "is entangled";
-    public const string Dancing = "begins to dance wildly";
-    public const string SlowedText = "is slowed";
+    public const string CharmedText = Krynn.Core.Combat.Spells.SpellTexts.CharmedText;
+    public const string Held = Krynn.Core.Combat.Spells.SpellTexts.Held;
+    public const string Highlighted = Krynn.Core.Combat.Spells.SpellTexts.Highlighted;
+    public const string Entangled = Krynn.Core.Combat.Spells.SpellTexts.Entangled;
+    public const string Dancing = Krynn.Core.Combat.Spells.SpellTexts.Dancing;
+    public const string SlowedText = Krynn.Core.Combat.Spells.SpellTexts.SlowedText;
     public const string WantsToKill = "wants to kill ";
     public const string PoisonCollapse = "collapses from poison";
     public const string Dispelled = "is dispelled";
@@ -61,11 +61,11 @@ public static class CombatMessageText
     public const string GoesDown = "goes down";
 
     // gdconsts.pas:767-811 (effects).
-    public const string Silenced = "is silenced";
-    public const string Stunned = "is stunned";
-    public const string Confused = "is confused";
+    public const string Silenced = Krynn.Core.Combat.Spells.SpellTexts.Silenced;
+    public const string Stunned = Krynn.Core.Combat.Spells.SpellTexts.Stunned;
+    public const string Confused = Krynn.Core.Combat.Spells.SpellTexts.Confused;
     public const string Enraged = "is enraged";
-    public const string RunsAway = "runs away";
+    public const string RunsAway = Krynn.Core.Combat.Spells.SpellTexts.RunsAway;
     public const string Berserk = "goes berserk";
     public const string Terrified = "is terrified";
     public const string BlindedBySmoke = "is blinded by smoke";
@@ -76,7 +76,7 @@ public static class CombatMessageText
     public const string LostImage = "lost an image";
     public const string ReflectsSpell = "reflects the spell";
     public const string GainsItem = "gains an item";
-    public const string Paralyzed = "is paralyzed";
+    public const string Paralyzed = Krynn.Core.Combat.Spells.SpellTexts.Paralyzed;
     public const string FightingSnakes = "is fighting with snakes";
     public const string EvilStench = "emits an evil stench";
     public const string AffectedName = "Affected";

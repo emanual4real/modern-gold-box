@@ -417,13 +417,15 @@ Done 2026-12-26 (step 5, spells part 1, no behavior change): the casting core an
 
 Done 2026-12-26 (step 6, spells part 2, no behavior change): the healing and damage spells are in the shared `SpellCaster<TCreature>`, over `ISpellShapes` for the arena. Restoration stays a DKK override (MG-13: nothing for CoK until a level drain exists).
 
+Done 2026-12-26 (step 7, spells part 3, no behavior change): the disabling spells are in the shared `SpellCaster<TCreature>`. The two Charm Person spells stay DKK's, because each game keeps its own rule (MG-2).
+
 ### What stands between CoK and the shared loop
 
 CoK's combat cannot switch to the loop until the parts below are shared. Sizes are DKK's code today.
 
 | Part | Where it is | To do |
 |---|---|---|
-| Spell families (disabling, area, changing, monster attacks) | `DeathKnightsOfKrynn.Core.Combat` | Move to `Krynn.Core` |
+| Spell families (area, changing, monster attacks) | `DeathKnightsOfKrynn.Core.Combat` | Move to `Krynn.Core` |
 | Services and manual actions (about 1,800 lines) | `DeathKnightsOfKrynn.Formats.Scripting` | Move out of the script project |
 | Screens (about 2,000 lines) | `DeathKnightsOfKrynn.Presentation` | Move to `ModernGoldBox.Presentation` (C10) |
 

@@ -91,10 +91,64 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
 
     protected override void RegisterGameSpells()
     {
-        RegisterDisabling();
+        Register(4, SpellCharmPersonOrMammal);
+        foreach (var spell in new byte[] { 10, 106 })
+        {
+            Register(spell, SpellCharmPerson);
+        }
+
         RegisterArea();
         RegisterChanging();
         RegisterMonsterAttacks();
+    }
+
+    /// <summary>magic.pas:SpellCharmPersonOrMammal: a person (any race but monster) or a monster with flag $10 is charmed for the caster's side.</summary>
+    public void SpellCharmPersonOrMammal()
+    {
+        if (First is not { } target)
+        {
+            return;
+        }
+
+        if (target.Character.Identity.Race < Race.Monster || (target.Character.Identity.TypeFlags & 0x10) != 0)
+        {
+            ResolveSpell(State.CurrentSpellIndex, CasterSideStrength(128), true, 0, 0, CombatMessageText.Charmed);
+            RunHandlerIfAffected(target, Charm);
+        }
+        else
+        {
+            engine.Messages.CreatureMessage(target, CombatMessageText.NotCharmed, true);
+        }
+    }
+
+    /// <summary>magic.pas:SpellCharmPerson: a monster without the charmable flag ($02), or one bigger than one combat cell, is unaffected.</summary>
+    public void SpellCharmPerson()
+    {
+        if (First is not { } target)
+        {
+            return;
+        }
+
+        var identity = target.Character.Identity;
+        if ((identity.Race == Race.Monster && (identity.TypeFlags & 0x02) == 0) || target.Character.Appearance.IconDimensions > 1)
+        {
+            engine.Messages.CreatureMessage(target, CombatMessageText.Unaffected, true);
+            return;
+        }
+
+        ResolveSpell(State.CurrentSpellIndex, CasterSideStrength(128), true, 0, 0, CombatMessageText.CharmedText);
+        RunHandlerIfAffected(target, Charm);
+    }
+
+    protected override CharacterClass ClassOf(RoundCreature creature) => creature.Character.Identity.CharacterClass;
+
+    protected override byte SaveAgainstSpells(RoundCreature creature) => creature.Character.Combat.SavingThrows[4];
+
+    protected override void SetSaveAgainstSpells(RoundCreature creature, byte value)
+    {
+        var saves = creature.Character.Combat.SavingThrows.ToArray();
+        saves[4] = value;
+        creature.Character.Combat.SavingThrows = saves;
     }
 
     protected override IEnumerable<RoundCreature> AllCreatures => engine.Services.Creatures;
