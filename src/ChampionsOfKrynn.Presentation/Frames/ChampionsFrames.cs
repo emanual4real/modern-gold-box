@@ -1,0 +1,72 @@
+using ChampionsOfKrynn.Formats.Presentation;
+using ModernGoldBox.Presentation;
+
+namespace ChampionsOfKrynn.Presentation.Frames;
+
+/// <summary>border.pas's frames drawn into a canvas, from the border symbols (8x8 pictures 20 to 37).</summary>
+public sealed class ChampionsFrames(DaxPicture? symbols)
+{
+    private const int FirstSymbol = 20;
+    private const int Cell = 8;
+
+    /// <summary>The moons' places on the top edge.</summary>
+    public (int First, int Second, int Third) Junctions { get; set; }
+
+    /// <summary>The frame round the arena and the side panel (charhlp.pas:DisplayCombatInterface).</summary>
+    public void DrawCombatFrame(IndexedCanvas canvas)
+    {
+        CanvasText.ClearRect(canvas, 0, 0, 39, 23);
+        DrawTop(canvas);
+        for (var row = 0; row <= 22; row++)
+        {
+            var tile = OriginalFrameLayout.CombatSideTile(row);
+            Put(canvas, 0, row, tile);
+            Put(canvas, 22, row, tile);
+            Put(canvas, 39, row, tile);
+        }
+
+        DrawRow(canvas, 22);
+    }
+
+    /// <summary>The outer frame with a rule across row 2, for the full-screen spell lists (border.pas:DrawTitleInset).</summary>
+    public void DrawTitleInset(IndexedCanvas canvas)
+    {
+        CanvasText.ClearRect(canvas, 0, 0, 39, 23);
+        DrawTop(canvas);
+        DrawRow(canvas, 23);
+        for (var row = 0; row < 24; row++)
+        {
+            var tile = OriginalFrameLayout.WindowSideTile(row);
+            Put(canvas, 0, row, tile);
+            Put(canvas, 39, row, tile);
+        }
+
+        DrawRow(canvas, 2);
+        Put(canvas, 0, 3, 3);
+        Put(canvas, 39, 3, 3);
+    }
+
+    private void DrawTop(IndexedCanvas canvas)
+    {
+        for (var column = 0; column < 40; column++)
+        {
+            Put(canvas, column, 0, OriginalFrameLayout.WindowTopTile(column, Junctions.First, Junctions.Second, Junctions.Third));
+        }
+    }
+
+    private void DrawRow(IndexedCanvas canvas, int row)
+    {
+        for (var column = 0; column < 40; column++)
+        {
+            Put(canvas, column, row, 0);
+        }
+    }
+
+    private void Put(IndexedCanvas canvas, int column, int row, int tile)
+    {
+        if (symbols is not null && FirstSymbol + tile < symbols.Frames.Count)
+        {
+            canvas.Draw(symbols.Frames[FirstSymbol + tile], Cell, Cell, column * Cell, row * Cell);
+        }
+    }
+}

@@ -2,6 +2,8 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Shared;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Presentation.Combat;
 using Krynn.Core.Characters;
 using Krynn.Core.Combat;
@@ -41,6 +43,26 @@ public sealed class ChampionsFightScreenTests
 
         Assert.True(screen.Control.InTurn);
         Assert.True(screen.Control.Waiting);
+    }
+
+    // cbtacts.pas:1206-1207: the full-screen list; Cast picks the highlighted spell and Escape none.
+    [Theory]
+    [InlineData('c', SpellKind.CureLightWounds)]
+    [InlineData((char)27, (SpellKind)0)]
+    public void TheSpellListGivesThePickedSpell(char key, SpellKind expected)
+    {
+        using var screen = Screen(quickFight: false, out var party, out _);
+        party.Character.Abilities[Ability.Wisdom] = new(16, 16);
+        party.Character.Progression.SetClassLevel((int)CharacterClass.Cleric, 3);
+        party.Character.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
+        var got = byte.MaxValue;
+        using var pick = screen.Control.PickSpell!(party, spell => got = spell).GetEnumerator();
+
+        Assert.True(pick.MoveNext());
+        screen.PressKey(key, false);
+
+        Assert.False(pick.MoveNext());
+        Assert.Equal((byte)expected, got);
     }
 
     private static void Play(ChampionsFightScreen screen)

@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Audio;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Shared;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Items;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
@@ -20,6 +21,11 @@ public sealed record ChampionsFightScreenSetup
 
     /// <summary>charhlp.pas:DisplayCombatInterface's frame round the view and the panel.</summary>
     public required Action<IndexedCanvas> DrawCombatFrame { get; init; }
+
+    /// <summary>The frame of the full-screen spell lists (border.pas:DrawTitleInset).</summary>
+    public Action<IndexedCanvas> DrawListFrame { get; init; } = _ => { };
+
+    public BaseItemCatalog? BaseItems { get; init; }
 
     /// <summary>The window of the leadership announcement.</summary>
     public required Action<IndexedCanvas> DrawWindow { get; init; }
@@ -47,6 +53,7 @@ public sealed class ChampionsFightScreen : IDisposable
     private readonly ChampionsCombatView view;
     private readonly ChampionsCombatCuePlayer cues;
     private readonly Queue<ModernGoldBox.Core.Combat.FlightPath> flights = new();
+    private readonly ChampionsFightSpellList spellList;
     private double timer;
     private double poseTimer;
     private bool ending;
@@ -67,6 +74,9 @@ public sealed class ChampionsFightScreen : IDisposable
         Control.TextDelayChanged = delay => cues.TextDelay = delay;
         Control.AnnouncementClosed = Open;
         session.ShowAsItHappens = true;
+        spellList = new(text, setup.BaseItems, setup.DrawListFrame);
+        Control.PickSpell = (creature, picked) => SpellList(creature, null, picked);
+        Control.PickScrollSpell = (creature, item, picked) => SpellList(creature, creature.Character.Inventory[item], picked);
         session.Services.ManualTurn = creature => Control.Turn(creature, session.Actions);
         session.Services.ContinueBattle = Control.ContinueBattle;
         session.Services.ShowAging = Control.ShowAging;
@@ -94,8 +104,26 @@ public sealed class ChampionsFightScreen : IDisposable
             canvas, session, art.LoadTiles(setup.Wilderness), creature => art.LoadIcon(creature, setup.MonsterPicture(creature)),
             () => setup.DrawCombatFrame(canvas));
 
+    // cbtacts.pas:CastSpellCombat (1206-1218) and viewchar.pas:UseItem: the list takes the screen, then the fight is drawn again.
+    private IEnumerable<bool> SpellList(CombatantState caster, Item? scroll, Action<byte> picked)
+    {
+        foreach (var wait in spellList.Pick(canvas, caster, scroll, picked))
+        {
+            yield return wait;
+        }
+
+        Open();
+        view.DrawCursor(canvas, session, caster.X, caster.Y, 3, caster.IconSize);
+    }
+
     public void PressKey(char key, bool extended)
     {
+        if (spellList.IsOpen)
+        {
+            spellList.PressKey(canvas, key, extended);
+            return;
+        }
+
         // combatai.pas:503-514: while the computer plays, the space bar takes the party back and Alt-M turns its magic on or off.
         if (!Control.InTurn && !Control.Waiting)
         {
@@ -114,7 +142,17 @@ public sealed class ChampionsFightScreen : IDisposable
         Control.PressKey(canvas, key, extended);
     }
 
-    public void PressClick(int column, int row) => Control.PressClick(canvas, column, row);
+    public void PressClick(int column, int row)
+    {
+        if (spellList.IsOpen)
+        {
+            spellList.PressClick(canvas, column, row);
+        }
+        else
+        {
+            Control.PressClick(canvas, column, row);
+        }
+    }
 
     // The fight stops after each thing to be shown, so only one of these has something to play at a time.
     public void Advance(double milliseconds)

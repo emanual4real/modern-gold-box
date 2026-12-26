@@ -512,6 +512,8 @@ item list and spell lists (`Control.ViewSheet`, `PickItem`, `PickSpell`, `PickSc
 
 **Done (encounter setup and result).** `ChampionsEncounter.Create` (combatst.pas CombatStart) makes a `ChampionsFightSession` from the party, the script's monsters and the map or overland: statistics recalculated, everyone placed with an icon, the fallen's bodies laid. `ChampionsFightSession.Result` gives the screens after the fight the outcome, the thrown weapons and the banked weapons given back. Left: the MonoGame host, then deleting the old combat.
 
+**Done (spell lists and frames).** The fight screen shows the full-screen spell lists itself (`ChampionsFightSpellList`), and `ChampionsFrames` draws the combat and list frames into a canvas. Left for the MonoGame host: the canvas layer, input, sound, the character sheet and item list (`CharacterViewCanvas`), and the end of the fight.
+
 ### CoK behavior the shared code must keep
 
 These work in CoK today and are missing or different in DKK, so moving CoK across would lose them unless the shared code gains them first. Each is added to the shared code, which also gives it to DKK.
