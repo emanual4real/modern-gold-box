@@ -1,5 +1,7 @@
 # Camp: pending work
 
+> 2026-12-26: CoK's camp spells now run on the shared spell caster (`CampCastCommand`, `ChampionsCampCaster`). `CampSpellHandlerDispatcher`, `AbilityEffectSpellService`, `NoncombatRemovalLayer` and `CombatEffectApplicationConditionService` are gone; text below naming them is history.
+
 Related: [completed](../completed/camp.md), [notes and defects](../reference/camp-notes.md).
 
 Each `- [ ]` box is one open item. `- [x]` marks a finished item kept until it

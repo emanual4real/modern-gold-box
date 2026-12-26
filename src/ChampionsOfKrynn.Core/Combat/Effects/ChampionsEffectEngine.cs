@@ -165,6 +165,25 @@ public sealed class ChampionsEffectEngine : KrynnEffectEngine<CombatantState>
         }));
     }
 
+    /// <summary>
+    /// Replaces the shared handler of an effect while no spell is being cast; during a cast the shared one runs.
+    /// </summary>
+    internal void RegisterOutsideCasting(EffectKind effect, Action<EffectCall<CombatantState>> otherwise)
+    {
+        var shared = HandlerOf((byte)effect);
+        Register((byte)effect, (KrynnEffectHandler<CombatantState>)((engine, call) =>
+        {
+            if (State.CurrentSpellIndex == 0)
+            {
+                otherwise(call);
+            }
+            else
+            {
+                shared?.Invoke(engine, call);
+            }
+        }));
+    }
+
     internal static bool Has(CombatantState creature, EffectKind effect) => Find(creature, (byte)effect) is not null;
 
     internal static void Add(CombatantState creature, EffectKind effect, ushort minutes, byte strength, bool onRemove = false) =>

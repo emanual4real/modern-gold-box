@@ -84,6 +84,11 @@ public abstract partial class SpellCaster<TCreature>(KrynnEffectEngine<TCreature
     // Remove Curse (43 and 89) was missing and is registered now. Unimplemented: the camp target selector.
     public void Register(byte spell, Action handler) => handlers[spell] = handler;
 
+    public bool Handles(byte spell) => handlers.ContainsKey(spell);
+
+    /// <summary>False for a caster outside a fight, which has no arena cells or clouds.</summary>
+    protected virtual bool InArena => true;
+
     /// <summary>Runs a spell's handler, when it has one (a monster's effect casting that spell).</summary>
     protected void RunHandler(byte spell)
     {

@@ -4,7 +4,7 @@ Related: [pending](../pending/combat-spells.md), [completed](../completed/combat
 
 Survey date: 2026-12-13. Scope: *Champions of Krynn* source
 (`origin source/champions-of-krynn/src`), combat casting only. Camp casting
-goes through `CampSpellHandlerDispatcher` and is not covered here.
+is not covered here. (Since 2026-12-26 both run on the shared `SpellCaster`; the port notes below describe the code at the survey.)
 
 ## How a combat spell resolves
 

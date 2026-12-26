@@ -105,24 +105,12 @@ public sealed partial class ChampionsSpellCaster : ChampionsSpellCasterBase
         Register((byte)SpellKind.CauseLightWounds, SpellCauseLightWounds);
         Register((byte)SpellKind.CauseSeriousWounds, SpellCauseSeriousWounds);
         Register((byte)SpellKind.CauseDisease, SpellCauseDisease);
-        foreach (var spell in new[] { SpellKind.ProtectionFromGoodCleric, SpellKind.ProtectionFromGoodMage, SpellKind.ProtectionFromGoodRadius })
-        {
-            Register((byte)spell, SpellProtection);
-        }
-
         Register((byte)SpellKind.CharmPersonMage, SpellCharmPerson);
         Register(CharmPersonGift, SpellCharmPerson);
         Register((byte)SpellKind.ItemSpell60, SpellJavelinOfLightning);
-        Register((byte)SpellKind.ReflectSpellItem, SpellDustOfDisappearance);
 
-        // CoK's 96 is Immune to Paralysis; the shared number is DKK's Youth.
-        Register((byte)SpellKind.Spell96, SpellImmuneBreath);
-
-        // magic.pas (CoK) 1556, 2059 and 2293: Animate Dead, Cause Critical Wounds and the cone blast are empty.
-        foreach (var spell in new[]
-                 {
-                     SpellKind.AnimateDead, SpellKind.AnimateDeadDruid, SpellKind.CauseCriticalWounds, SpellKind.ItemSpell98,
-                 })
+        // magic.pas (CoK) 2059 and 2293: Cause Critical Wounds and the cone blast are empty.
+        foreach (var spell in new[] { SpellKind.CauseCriticalWounds, SpellKind.ItemSpell98 })
         {
             Register((byte)spell, SpellNoEffect);
         }
@@ -196,9 +184,6 @@ public sealed partial class ChampionsSpellCaster : ChampionsSpellCasterBase
         State.TargetX = targetX;
         State.TargetY = targetY;
     }
-
-    /// <summary>magic.pas:SpellDustOfDisappearance (1984, CoK).</summary>
-    public void SpellDustOfDisappearance() => ResolveCurrent(0, SpellTexts.Invisible);
 
     // DECIDED (user, 2026-12-26): both games use DKK's words (magic.pas:2813, DKK). CoK's magic.pas:2608-2610 writes
     // "Casts a Spell" and "Spell:" with no space.

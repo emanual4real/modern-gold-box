@@ -1,5 +1,7 @@
 # Shared combat plan (CoK and DKK)
 
+> 2026-12-26: CoK's camp spells now run on the shared spell caster (`CampCastCommand`, `ChampionsCampCaster`). `CampSpellHandlerDispatcher`, `AbilityEffectSpellService`, `NoncombatRemovalLayer` and `CombatEffectApplicationConditionService` are gone; text below naming them is history.
+
 Status: proposed 2026-12-24; decisions 1, 2, 3, 5, 6 and 7 answered, 4 open per feature (section 6). This is PLAN.md "Shared screens"
 slice 4. No code moves until the comparisons are written and answered in one batch (decision 6).
 

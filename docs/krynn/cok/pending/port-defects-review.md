@@ -57,6 +57,8 @@ Status of the removed rows that were proposed as fixes:
 
 The other removed rows described the old code and were not rechecked: 36, 41, 101, 148, 11, 30, 57, 145, 6, 8, 9, 10, 20, 33, 35, 43, 44, 45, 47, 50, 52, 59, 62, 70, 71, 73, 7, 29, 46, 48, 49, 51, 83, 122, 123, 144, 12, 19, 40, 56, 72.
 
+Another 6 rows went when CoK's camp spells moved to the shared caster.
+
 ## How to answer
 
 Reply with the dispositions you want, by group or by number. Examples: "accept
@@ -96,7 +98,7 @@ wrongly stops Enlarge and Reduce).
 | 63 | `CombatTerrainState.cs:91` | Port defect: the source overwrites whatever the cell holds, including a live acid pool (29) or stinking cloud (30). The port keeps those as separate overlays, which still take precedence over the written terrain until they drain or clear. | Fix (minor) |
 | 67 | `CombatantState.cs:24` | Port defect: the source has no movement calculation when a combat record is built; BeginRound (cbtacts.pas:238-255) sets it. The port seeds Movement here without condition 18's Haste aging, so the first real trigger still ages and prints 'ages'. | Fix (minor) |
 | 68 | `CombatantState.cs:91` | Port defect (effhndlr.pas:1331-1336, fxengine.pas:420, cbtacts.pas:816-817): EffCombatBonus (57) raises acCur only from the creature's own condition 10, and the RecalcStats before a defender's condition 11 (57 is not in it) clears that; the port applies 57's -2 whenever the armor class is read, so it also protects a defender. Blind's +4 … | Fixed 2026-12-25 (C5c) |
-| 82 | `CampSpellHandlerDispatcher.cs:1042` | Port defect: fxengine.pas:637-655 AddEffect runs no handler. The camp runs the effect's add handler, as it always has, so what the handler sets (Shield's armor class 57, Friends' Charisma) shows at once instead of at the next recalculation. | Fix (minor) |
+| 82 | `CampEffects.cs` | Port defect: fxengine.pas:637-655 AddEffect runs no handler. The camp runs the effect's add handler, as it always has, so what the handler sets (Shield's armor class 57, Friends' Charisma) shows at once instead of at the next recalculation. | Fix (minor) |
 | 95 | `SavingThrowService.cs:42` | Port defect: fxengine.pas:589-616 reads the element from a single DamageElement argument instead of GDVars.elementMask, so combined masks are not represented. | Fix (minor) |
 | 116 | `EclSavedCharacter.cs:70` | Port defect: the same check keeps the current character when savedChar was nil (an empty party at the save) and members were added since; the source makes curChar nil. | Fix (minor) |
 | 139 | `CampScreenSession.cs:3604` | Port defect: the port moves the highlight to the next spell after each scribe; the source keeps it on the spell scribed (camp.pas:547-583, menuIndex is not changed). | Fix (minor) |
@@ -113,8 +115,6 @@ wrongly stops Enlarge and Reduce).
 | 26 | `CombatEffectLifecycleService.cs:188` | Port defect (effhndlr.pas:1026): RecalcStats runs only when the session has an item catalog; without one the rule starts from the rear armor class the combatant holds, so a second cough drops it again. | Verify wiring |
 | 27 | `CombatEffectLifecycleService.cs:223` | Port defect: skipped when the session has no item catalog. | Verify wiring |
 | 76 | `SpiritualHammerService.cs:80` | Port defect: skipped when the caller has no item catalog. | Verify wiring |
-| 93 | `NoncombatRemovalLayer.cs:24` | (effhndlr.pas:982); Port defect: skipped without an item catalog. - 30 EffCoughing (effhndlr.pas:1026-1031): RecalcStats, then acCur[1] drops by 2 when above 52, else becomes 50, and acCur[0] takes it, as CombatEffectLifecycleService does in combat. | Verify wiring |
-| 94 | `NoncombatRemovalLayer.cs:32` | Port defect (effhndlr.pas:1026): without an item catalog the armor class is adjusted from the stored value, not a recalculated one. | Verify wiring |
 | 97 | `SavedCharacterAdditionService.cs:62` | Port defect (line 511): RecalcStats is skipped without an item catalog. | Verify wiring |
 | 100 | `ExplorationMoveCommandService.cs:47` | Port defect: without a game-time owner (gametime.pas:195-210) only the clock advances: no year aging, ornament steps or effect aging. Production callers pass the camp session. | Verify wiring |
 | 106 | `EclPartyEventHandler.cs:21` | Port defect: without it, ADD NPC skips the recalculation. | Verify wiring |
@@ -162,7 +162,6 @@ wrongly stops Enlarge and Reduce).
 | # | Location | What differs | Proposed |
 |---:|---|---|---|
 | 1 | `CampSession.cs:597` | Port defect: for a creature already dead, stoned or gone, fxengine.pas:248-249 skips the pause and the window clear of fxengine.pas:258-259; here every message is shown for the same pause. CreatureDowned outside combat (fxengine.pas:256-257, cbtmap.pas:529-531) plays soundIds[1] and pauses, for a creature still out of play and not … | Display |
-| 81 | `CampSpellHandlerDispatcher.cs:835` | Port defect: each RemoveEffectWithMessage (fxengine.pas:706-716) that finds its effect prints 'is Cured', so a target with both effect 34 and effect 43 prints it twice; the camp port prints it once. CombatSpellEffectDispatcher.DispatchCureDisease prints each. | Display |
 | 120 | `KrynnGame.cs:523` | Port defect: an interrupted camp ends inside a sub-menu (rest, fix, magic) whose shared horizontalChoice the port does not track, so the map keeps its highlight (camp.pas:1137-1197). | Display |
 | 121 | `MonoGameCamp.cs:782` | Port defect: a cast's or scribe's outcome is a status line here, where the source prints creature messages and bottom lines (camp.pas:304, 553-583, magic.pas). The spell list fills rows 5-22 (18 rows, magic.pas:523), so the line goes below it, not over it. | Display |
 | 127 | `MonoGamePresentationHelpers.cs:170` | Port defect: charhlp.pas:552-557 puts an AC of -100 or below (acCur 160 and up) at column 32, ending in column 35; the port ends every AC in column 34. | Display |
@@ -196,9 +195,6 @@ wrongly stops Enlarge and Reduce).
 | 28 | `CombatEffectLifecycleService.cs:255` | Port defect: the source's removal does not clear the combat target (only the start does, effhndlr.pas:849), and neither does the port. | Internal |
 | 64 | `CombatTerrainState.cs:168` | Port defect (shared, CombatSession.ClearBodiesAndRestoreCell): the source keeps zeroed entries at cell (0,0) with terrain 0 (cbtmap.pas:603); the port removes them, so a corpse at (0,0) never reads a zeroed entry's terrain 0. | Internal |
 | 77 | `OverlandMovementState.cs:92` | Port defect: eclmenu.pas:689, 693 store any ShortInt in mapState; the port keeps the overland position on the map, as Move does. | Internal |
-| 78 | `CampSpellHandlerDispatcher.cs:193` | Port defect: magic.pas:1984-1987 SpellDustOfDisappearance (63) resolves every target in the list; the camp keeps only the caster's side. Party members share one hostile byte in camp, so the two agree there. | Internal |
-| 79 | `CampSpellHandlerDispatcher.cs:288` | Port defect: SpellPrayer resolves every target in the list; the camp keeps only the caster's side. Party members share one hostile byte in camp, so the two agree there. | Internal |
-| 80 | `CampSpellHandlerDispatcher.cs:316` | Port defect: SpellInvisibility resolves every target in the list; the camp keeps only the caster's side. Party members share one hostile byte in camp, so the two agree there. | Internal |
 | 89 | `EffectHandlerDispatcher.cs:285` | Port defect: the source writes the global GDVars.effectScratch.morale (effhndlr.pas:854), the scratch CheckMorale (combatai.pas:677-689) and the movement test (combatai.pas:390) read; the port keeps it per character in Runtime.Morale. CombatEffectConditionService sets its own morale for condition 17. | Internal |
 | 90 | `EffectModifierService.cs:146` | Port defect (fxengine.pas:394-397, 464-466): this summary walks every node in effect-list order, so a duplicate resistance halves twice and the order is the list's, not condition 6's or 20's. No combat or ECL path calls it: condition 6 is CombatIncomingDamageEffectService (source order, first node per ID) and condition 20 is … | Internal |
 | 98 | `ExplorationGbvmMapWindow.cs:12` | Port defect: eclmenu.pas:ReadGbvm/WriteGbvm (lines 687-695, 767-768) always read and write mapState.x and mapState.y, which on the overland is the 3D map's position; the overland cursor is zone0^.partyX/partyY ($4BC3/$4BC4, explore.pas:294-302). While the overland is the current view the port answers $C04B/$C04C from the overland cursor … | Internal |

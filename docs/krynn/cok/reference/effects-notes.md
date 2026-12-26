@@ -1,5 +1,7 @@
 # Effects: notes and handler catalog
 
+> 2026-12-26: CoK's camp spells now run on the shared spell caster (`CampCastCommand`, `ChampionsCampCaster`). `CampSpellHandlerDispatcher`, `AbilityEffectSpellService`, `NoncombatRemovalLayer` and `CombatEffectApplicationConditionService` are gone; text below naming them is history.
+
 Related: [pending](../pending/effects.md), [completed](../completed/effects.md).
 
 ## Notes: removal scope and ownership

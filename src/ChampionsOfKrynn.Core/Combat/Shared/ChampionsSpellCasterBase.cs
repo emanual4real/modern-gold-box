@@ -101,7 +101,27 @@ public abstract class ChampionsSpellCasterBase(ChampionsEffectEngine effects) : 
 
     /// <summary>The spells CoK answers for itself wherever they are cast; registered over the shared ones.</summary>
     // DKK has no disease, so its Cure Disease (spell 39) does nothing; CoK's cures (magic.pas:1574-1595, CoK).
-    protected void RegisterChampionsSpells() => Register((byte)SpellKind.CureDisease, SpellCureChampionsDisease);
+    protected void RegisterChampionsSpells()
+    {
+        Register((byte)SpellKind.CureDisease, SpellCureChampionsDisease);
+        Register((byte)SpellKind.ReflectSpellItem, SpellDustOfDisappearance);
+
+        // CoK's numbers for Protection from Good, which DKK does not register.
+        foreach (var spell in new[] { SpellKind.ProtectionFromGoodCleric, SpellKind.ProtectionFromGoodMage, SpellKind.ProtectionFromGoodRadius })
+        {
+            Register((byte)spell, SpellProtection);
+        }
+
+        // CoK's 96 is Immune to Paralysis; the shared number is DKK's Youth.
+        Register((byte)SpellKind.Spell96, SpellImmuneBreath);
+
+        // magic.pas:SpellAnimateDead (1556, CoK) is empty.
+        Register((byte)SpellKind.AnimateDead, SpellNoEffect);
+        Register((byte)SpellKind.AnimateDeadDruid, SpellNoEffect);
+    }
+
+    /// <summary>magic.pas:SpellDustOfDisappearance (1984, CoK).</summary>
+    public void SpellDustOfDisappearance() => ResolveCurrent(0, SpellTexts.Invisible);
 
     /// <summary>
     /// magic.pas:SpellCureDisease and RemoveDiseaseEffects (1574-1595, CoK): with the effect lock set, the first target loses

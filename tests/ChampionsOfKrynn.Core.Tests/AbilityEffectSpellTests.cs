@@ -1,7 +1,7 @@
 using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
-using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Core;
 
@@ -36,8 +36,7 @@ public sealed class AbilityEffectSpellTests
                 checked((sbyte)level));
             var target = Character(2, strength: 3);
 
-            Assert.True(new AbilityEffectSpellService(new FixedRandom(1))
-                .ApplyEnlarge(caster, target, inCombat: false));
+            Cast(caster, target, SpellKind.Enlarge, 1);
             var effect = Assert.Single(target.Effects);
             Assert.Equal(KnownEffectIds.StrengthBonusTwelve, effect.Id);
             Assert.Equal((ushort)(level * 10), effect.Duration);
@@ -56,8 +55,9 @@ public sealed class AbilityEffectSpellTests
         target.Progression.BaseExceptionalStrength = 1;
         target.Progression.ExceptionalStrength = 1;
 
-        Assert.False(new AbilityEffectSpellService(new FixedRandom(1))
-            .ApplyEnlarge(caster, target, inCombat: false));
+        var result = Cast(caster, target, SpellKind.Enlarge, 1);
+
+        Assert.Equal("Character 2 is unaffected", result.PresentationEvents![^1].Text);
         Assert.Empty(target.Effects);
     }
 
@@ -67,13 +67,17 @@ public sealed class AbilityEffectSpellTests
         var caster = Character(1, mageLevel: 1);
         var target = Character(2, strength: 3);
 
-        Assert.True(new AbilityEffectSpellService(new FixedRandom(1))
-            .ApplyEnlarge(
-                caster,
-                target,
-                inCombat: false,
-                usedItem: true));
+        var scroll = new Item(new(1), "Scroll", new(39), new ScrollData(
+            new(new(SpellKind.Enlarge), false), new(new(0), false), new(new(0), false)));
+        caster.AddItem(scroll);
+        var result = new CampCastCommand(new FixedRandom(1)).Execute(
+            caster,
+            [target],
+            new(SpellKind.Enlarge),
+            SpellCastSource.FromItem(scroll),
+            new() { ScrollReadChecked = true });
 
+        Assert.True(result.Succeeded);
         Assert.Equal(18, target.Abilities[Ability.Strength].Current);
         Assert.Equal(100, target.Progression.ExceptionalStrength);
     }
@@ -88,8 +92,8 @@ public sealed class AbilityEffectSpellTests
             20,
             119,
             1));
-        Assert.False(new AbilityEffectSpellService(new FixedRandom(20))
-            .ApplyReduce(saved));
+        var caster = Character(9, mageLevel: 1);
+        Cast(caster, saved, SpellKind.Reduce, 20);
         Assert.True(saved.HasEffect(KnownEffectIds.StrengthBonusTwelve));
 
         var failed = Character(2, strength: 10);
@@ -98,8 +102,7 @@ public sealed class AbilityEffectSpellTests
             20,
             119,
             1));
-        Assert.True(new AbilityEffectSpellService(new FixedRandom(1))
-            .ApplyReduce(failed));
+        Cast(caster, failed, SpellKind.Reduce, 1);
         Assert.False(failed.HasEffect(KnownEffectIds.StrengthBonusTwelve));
         Assert.Equal(10, failed.Abilities[Ability.Strength].Current);
     }
@@ -141,11 +144,7 @@ public sealed class AbilityEffectSpellTests
             4,
             1));
 
-        var service = new AbilityEffectSpellService(new FixedRandom(2));
-        Assert.Equal(4, service.ApplyFriends(
-            caster,
-            caster,
-            inCombat: false));
+        Cast(caster, caster, SpellKind.Friends, 2);
 
         var effect = Assert.Single(caster.Effects);
         Assert.Equal(4, effect.Strength);
@@ -153,16 +152,17 @@ public sealed class AbilityEffectSpellTests
         Assert.Equal(14, caster.Abilities[Ability.Charisma].Current);
     }
 
-    private static CombatantState Combatant(
-        int id,
-        CombatSide side,
-        CombatPosition position,
-        byte strength = 3) =>
-        new(
-            Character(id, strength: strength),
-            side,
-            position,
-            side == CombatSide.Player);
+    private static CampCastResult Cast(Character caster, Character target, SpellKind spell, int roll)
+    {
+        caster.Spells.SetMemorized(0, new(spell));
+        var result = new CampCastCommand(new FixedRandom(roll)).Execute(
+            caster,
+            [target],
+            new(spell),
+            decision: new() { CampMenuChecked = true });
+        Assert.True(result.Succeeded, result.FailureReason);
+        return result;
+    }
 
     [Theory]
     [InlineData(2, false)]
@@ -178,6 +178,7 @@ public sealed class AbilityEffectSpellTests
                 CharacterClass.Mage, 0, casterAlignment),
             new(),
             new());
+        caster.Progression.SetClassLevel((int)CharacterClass.Mage, 1);
         var target = Character(1, strength: 10);
         target.SavingThrows.Set(4, 12);
         target.AddEffect(new(new(EffectKind.ProtectionFromEvil), 0, 1, 0));
@@ -187,8 +188,9 @@ public sealed class AbilityEffectSpellTests
             119,
             1));
 
-        Assert.Equal(reduced, new AbilityEffectSpellService(new FixedRandom(10))
-            .ApplyReduce(target, caster));
+        Cast(caster, target, SpellKind.Reduce, 10);
+
+        Assert.Equal(reduced, !target.HasEffect(KnownEffectIds.StrengthBonusTwelve));
     }
 
     private static Character Character(
@@ -228,13 +230,5 @@ public sealed class AbilityEffectSpellTests
     {
         public int Next(int minimumInclusive, int maximumInclusive) =>
             Math.Clamp(value, minimumInclusive, maximumInclusive);
-    }
-
-    private sealed class OpenArena : ICombatArenaMap
-    {
-        public int? GetMovementCost(CombatPosition position) => 1;
-        public int GetBlockingLevel(CombatPosition position) => 0;
-        public int GetClearance(CombatPosition position) => 1;
-        public bool IsStinkingCloud(CombatPosition position) => false;
     }
 }

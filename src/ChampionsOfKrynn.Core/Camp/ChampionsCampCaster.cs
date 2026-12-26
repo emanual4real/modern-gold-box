@@ -44,8 +44,16 @@ internal sealed class ChampionsCampCaster : ChampionsSpellCasterBase
 
     protected override IEnumerable<CombatantState> AllCreatures => State.SpellTargets.OfType<CombatantState>();
 
-    protected override bool AttackRoll(CombatantState attacker, CombatantState defender) =>
-        throw new InvalidOperationException("No camp spell makes an attack roll.");
+    // magic.pas:857-864 rolls a touch attack for a spell of range 255 (Invisibility to Animals) in camp too. It does no damage and
+    // allows no save, so only the die is drawn.
+    // Unimplemented: the attack-roll effect conditions (fxengine.pas:562-587) in camp.
+    protected override bool AttackRoll(CombatantState attacker, CombatantState defender)
+    {
+        dice.Next(1, 20);
+        return true;
+    }
+
+    protected override bool InArena => false;
 
     protected override bool IsNextToEnemy(CombatantState creature) => false;
 

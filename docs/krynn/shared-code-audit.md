@@ -34,7 +34,7 @@ Fixed 2026-12-26, except the open row. The screen changes are not yet checked by
 
 | Area | State |
 |---|---|
-| Camp spell effects | **In progress.** CoK's cures and healing run on `SpellCaster<TCreature>` (`ChampionsCampCaster`); its other camp spells are still in `CampSpellHandlerDispatcher`. DKK casts through `Krynn.Core` |
+| Camp spell effects | **Shared.** Both games cast camp spells through `Krynn.Core` `SpellCaster<TCreature>`; CoK's camp caster is `ChampionsCampCaster` |
 | Effects running out on the clock | Both games run them through the shared effect engine; CoK's host outside combat is `CampEffects` |
 | Effects removed outside combat by an action | Both games use the shared effect engine, and CoK's effects added outside combat do too |
 | Message window paging | One layout, `TextWindowFlow`, under `MessageWindow`, `TextWindowLayout` and `TextWindowPager` |
@@ -88,12 +88,11 @@ The developer console executors also share 33 text strings.
 
 ## Suggested order
 
-1. CoK's remaining camp spells onto the shared spell caster (the cures and healing are done).
-2. Camp and rest rules, then training, class recalculation and temple.
-3. Item actions, loot, save and roster.
-4. The script VM. It is the largest, no longer waits for the combat switch, and some opcodes mean different
+1. Camp and rest rules, then training, class recalculation and temple.
+2. Item actions, loot, save and roster.
+3. The script VM. It is the largest, no longer waits for the combat switch, and some opcodes mean different
    things in the two games.
-5. Frames and the 3D view, where the games differ most in what is drawn.
+4. Frames and the 3D view, where the games differ most in what is drawn.
 
 Merging two copies may show that they behave differently. Each such difference needs a decision before
 either game changes.

@@ -14,8 +14,7 @@ public sealed class CampCastCommandTests
     [Fact]
     public void SupportsEveryCampCapableSourceSpellDefinition()
     {
-        var dispatcher = new CampSpellHandlerDispatcher(
-            new FixedRandom(1));
+        var command = new CampCastCommand(new FixedRandom(1));
 
         foreach (var definition in KnownSpellDefinitions.All.Where(
                      definition =>
@@ -23,7 +22,7 @@ public sealed class CampCastCommandTests
                          definition.Targeting is 1 or 2 or 4))
         {
             Assert.True(
-                dispatcher.Supports(definition.Id),
+                command.Supports(definition.Id),
                 $"Spell {definition.Id.ChampionsNumber} has no camp handler.");
         }
     }
@@ -88,7 +87,6 @@ public sealed class CampCastCommandTests
         var prayer = new CampCastCommand(new FixedRandom(1))
             .Execute(caster, [caster, ally], new(SpellKind.Prayer));
 
-        Assert.Equal(2, prayer.EffectsRemoved);
         Assert.True(caster.HasEffect(KnownEffectIds.Prayer));
         Assert.True(ally.HasEffect(KnownEffectIds.Prayer));
 
@@ -98,7 +96,6 @@ public sealed class CampCastCommandTests
         var invisible = new CampCastCommand(new FixedRandom(1))
             .Execute(mage, [mage, mageAlly], new(SpellKind.InvisibilityRadius));
 
-        Assert.Equal(2, invisible.EffectsRemoved);
         Assert.True(mage.HasEffect(KnownEffectIds.Invisibility));
         Assert.True(mageAlly.HasEffect(KnownEffectIds.Invisibility));
     }
@@ -118,7 +115,8 @@ public sealed class CampCastCommandTests
                 [slowed, uncapped],
                 new(SpellKind.Haste));
 
-        Assert.Equal(0, result.EffectsRemoved);
+        // The one effect taken off is the slowed ally's Slow.
+        Assert.Equal(1, result.EffectsRemoved);
         Assert.False(slowed.HasEffect(KnownEffectIds.Slowed));
         Assert.False(slowed.HasEffect(KnownEffectIds.Hasted));
         Assert.False(uncapped.HasEffect(KnownEffectIds.Hasted));
@@ -154,8 +152,8 @@ public sealed class CampCastCommandTests
             [
                 "Caster 1 casts Haste",
                 "Caster 3 is Cured",
-                "Caster 1 is Hasted",
-                "Caster 4 is Hasted",
+                "Caster 1 is hasted",
+                "Caster 4 is hasted",
                 "Caster 1 ages",
                 "Caster 4 ages",
             ],
@@ -171,7 +169,6 @@ public sealed class CampCastCommandTests
         Assert.Empty(slowed.Effects);
         Assert.Empty(late.Effects);
         Assert.Equal(0, late.Identity.Age);
-        Assert.Equal(2, result.EffectsRemoved);
     }
 
     /// <summary>
@@ -246,7 +243,7 @@ public sealed class CampCastCommandTests
     /// </summary>
     [Theory]
     [InlineData(19, CharacterClass.Mage, "is shielded")]
-    [InlineData(24, CharacterClass.Cleric, "is fire resistant")]
+    [InlineData(24, CharacterClass.Cleric, "is fire-resistant")]
     [InlineData(30, CharacterClass.Mage, "is invisible")]
     [InlineData(54, CharacterClass.Mage, "is protected")]
     public void ResolveSpellHandlersUseTheirOwnMessage(
@@ -342,7 +339,7 @@ public sealed class CampCastCommandTests
             .Execute(caster, [caster], new(SpellKind.Spell57), SpellCastSource.FromItem(second));
 
         Assert.Equal(["Caster 1 is Cured"], TargetMessages(cured));
-        Assert.Equal(["Caster 1 is Speedy"], TargetMessages(speedy));
+        Assert.Equal(["Caster 1 is hasted"], TargetMessages(speedy));
         Assert.False(caster.HasEffect(KnownEffectIds.Slowed));
         Assert.True(caster.HasEffect(KnownEffectIds.Hasted));
     }

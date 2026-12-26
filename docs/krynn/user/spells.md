@@ -1058,7 +1058,7 @@ Spell 35. Mage, level 2. Camp only.
 - saving throw: none
 - casting time: 10 initiative steps
 
-Strength: adds 1d4 (mage), 1d6 (cleric, thief) or 1d8 (fighter, ranger, knight, paladin) to the target's Strength, by the last class it holds. A fighter type past 18 gains exceptional Strength. It lasts only if it beats the target's own Strength.
+Strength: adds 1d4 (mage), 1d6 (cleric, thief) or 1d8 (fighter, ranger, knight, paladin) to the target's Strength, by the last class it holds. A fighter type past 18 gains exceptional Strength. It lasts only if it beats the target's own Strength. Knights and Rangers get the 1d8 without any Fighter levels, in camp too.
 
 ### Blink
 
@@ -1241,7 +1241,7 @@ Spell 85. Mage, level 4. Camp or combat.
 - saving throw: none
 - casting time: 4 initiative steps
 
-Fire Shield: choose a hot or a cold shield (a quick-fight character picks at random). The caster gets the shield and Shock Attacker for the duration. Any other answer asks whether to abort the spell. The caster is shown "is protected" when the shield goes up (in Champions of Krynn, only for the hot shield, as in the original).
+Fire Shield: choose a hot or a cold shield (a quick-fight character picks at random). The caster gets the shield and Shock Attacker for the duration. Any other answer asks whether to abort the spell. The caster is shown "is protected" when the shield goes up.
 
 ### Fumble
 
@@ -1526,7 +1526,7 @@ Spell 57. Item or monster, level 6. Camp or combat.
 - saving throw: none
 - casting time: 0 initiative steps
 
-Potion of Speed: removes Slow, or else makes the target Hasted for 5d4.
+Potion of Speed: removes Slow, or else makes the target Hasted for 5d4 ("is hasted").
 
 ### Potion of Giant Strength
 

@@ -76,7 +76,7 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
         // 14 reflects on any roll); the port treats no spell as in progress. Unimplemented: the target and icon animation
         // (effhndlr.pas:1587-1594), which read the arena.
         // PORT DEFECT (effhndlr.pas:1006): EffMirrorImage, on the shared handler, also tests the stale currentSpell in the source.
-        engine.Register(EffectKind.ReflectSpell, (_, call) =>
+        engine.RegisterOutsideCasting(EffectKind.ReflectSpell, call =>
         {
             if (Dice is { } random && random.Next(1, 10) == 1)
             {
@@ -174,26 +174,58 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
         return InSourceTable(record.Id.ChampionsNumber);
     }
 
+    /// <summary>Whether a spell has a handler outside a fight.</summary>
+    public static bool Handles(byte spell, IRandom random)
+    {
+        var effects = new CampEffects(null, null, random);
+        return new ChampionsCampCaster(effects.engine, effects, null).Handles(spell);
+    }
+
     /// <summary>
     /// magic.pas:CastSpell's camp half once the targets are chosen: runs a spell's handler on the shared casting core
     /// (<see cref="ChampionsCampCaster"/>) and returns what it printed.
     /// </summary>
+    /// <param name="flameChoice">The Fire Shield menu's answer: 0 hot, 1 cold.</param>
     public static IReadOnlyList<CreatureMessage> Cast(
         Character caster,
         IReadOnlyList<Character> targets,
         byte spell,
+        bool usedItem,
+        int? flameChoice,
         IRandom random,
         Action<Character>? recalculation,
         IRobeMoonSource? moon)
     {
         Character[] present = [.. targets.Prepend(caster).Distinct()];
+        var before = present.SelectMany(member => member.Effects).ToHashSet<ActiveEffect>(ReferenceEqualityComparer.Instance);
         var effects = new CampEffects(null, caster, random, recalculation, moon, present);
         var self = effects.Begin(caster, []);
         var state = effects.engine.State;
         state.CurrentCreature = self;
+        state.UsingItem = usedItem;
         state.SpellTargets.AddRange(targets.Select(target => ReferenceEquals(target, caster) ? self : Creature(target)));
-        new ChampionsCampCaster(effects.engine, effects, moon).Cast(spell);
-        return effects.messages;
+        var casting = new ChampionsCampCaster(effects.engine, effects, moon);
+        if (flameChoice is { } choice)
+        {
+            casting.FlameChoice = () => choice;
+        }
+
+        casting.Cast(spell);
+        var printed = effects.messages;
+
+        // PORT DEFECT: fxengine.pas:637-655 AddEffect runs no handler. The camp runs Shield's as it is added, as it always has, so
+        // the armor class shows at once instead of at the next recalculation.
+        foreach (var member in present)
+        {
+            foreach (var added in member.Effects
+                         .Where(effect => effect.Id.Kind == EffectKind.Shield && !before.Contains(effect))
+                         .ToArray())
+            {
+                Add(member, added);
+            }
+        }
+
+        return printed;
     }
 
     private CombatantState Begin(Character member, List<CreatureMessage> log)
@@ -386,7 +418,9 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
 
     // SOURCE DEFECT (C# requirement): effhndlr.pas:1582-1583 reads spellTbl[currentSpell] with no spell being cast; C# reads a zeroed
     // record, as ChampionsFight does.
-    EffectSpellInfo? IKrynnEffectHost<CombatantState>.Spell(byte spell) => spell == 0 ? new(0, 0) : null;
+    EffectSpellInfo? IKrynnEffectHost<CombatantState>.Spell(byte spell) => spell == 0
+        ? new(0, 0)
+        : KnownSpellDefinitions.Find(new SpellId((SpellKind)spell)) is { } row ? new(row.Level, checked((byte)row.Area)) : null;
 
     bool IKrynnEffectHost<CombatantState>.HasSpiritualHammer(CombatantState creature) =>
         SpiritualHammerService.FindItem(creature.Character) is not null;
@@ -395,5 +429,5 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
         SpiritualHammerService.RemoveItem(creature.Character);
 
     bool IKrynnEffectHost<CombatantState>.GiveSpiritualHammer(CombatantState creature) =>
-        SpiritualHammerService.Grant(creature.Character, recalculate: null);
+        SpiritualHammerService.Grant(creature.Character, Recalculation);
 }

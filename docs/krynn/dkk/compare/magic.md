@@ -72,6 +72,7 @@ healing reads, `fxengine.pas:677`; that is already part of the effects decisions
 | MG-15 | Mage Bestow Curse, spell 100 (`gdconsts.pas` CoK 903-905, DKK 1964-1966) | Effect 0, range 0: curses no one | The same | The spell now works: cursed (-4 attack and saves), range 3, 3 a caster level, save negates | DQK (`spelltab.c:273`), with the curse message | **Decided** (user, 2026-12-26): as DQK, in both games, with the message |
 | MG-16 | Ice Storm damage (`SpellIceStorm`, CoK 2223, DKK 2464) | Element 10: magic and cold | Element 8: magic only | Resist Cold halves it in CoK and does nothing in DKK | DKK | **Decided** (user, 2026-12-26): CoK, in both games |
 | MG-17 | Remove Curse's message in camp (CoK `magic.pas:1714`, DKK 1846) | "is un-cursed" | "is uncursed" | Wording only; CoK combat already used DKK's | DKK | **Decided** (user, 2026-12-26): DKK, in both games |
+| MG-18 | The wording and rules of CoK's other camp spells | "is fire resistant", "is Hasted", Potion of Speed "is Speedy"; Strength gives a Knight or Ranger no die (the camp refused); cold Fire Shield and Turn Invisible silent | "is fire-resistant", "is hasted" for both; Knights and Rangers get 1d8; "is protected" and "is invisible" | CoK combat already behaves this way | DKK | **Decided** (user, 2026-12-26): DKK, in both games. A spell an effect refuses still says "is Unaffected" |
 
 ### DKK spells not yet compared
 

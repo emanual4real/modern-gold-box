@@ -362,6 +362,11 @@ public abstract partial class SpellCaster<TCreature>
             }
         }
 
+        if (!InArena)
+        {
+            return;
+        }
+
         var shapes = Shapes ?? throw new InvalidOperationException("Dispel Magic needs the arena's shapes.");
         for (var direction = 0; direction <= 8; direction++)
         {

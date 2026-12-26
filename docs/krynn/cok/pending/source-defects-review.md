@@ -25,6 +25,8 @@ Removing a row does not mean the Pascal defect is handled differently now: the
 quirk may live on in the shared code under a new comment, or a later combat
 decision (MG, CB, EH) may have replaced it. Removed rows: 0, 10, 12, 13, 14, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 75, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 146, 149, 150, 152, 153, 154, 155, 156, 157, 158, 159.
 
+Another 4 rows went when CoK's camp spells moved to the shared caster.
+
 ## How to answer
 
 Per group or per number. Examples: "fix 9, 8 and 102", "keep everything in
@@ -56,7 +58,6 @@ Player-visible. Each is a spell or effect that works differently from what its n
 
 | # | Location | What differs | Proposed |
 |---:|---|---|---|
-| 107 | `CampSpellHandlerDispatcher.cs:720` | Source defect: the original routine has no effect. | Decide |
 
 ## Spells whose source routine is empty (15)
 
@@ -176,8 +177,6 @@ Per CLAUDE.md these are not decisions: C# cannot reproduce them. Each stays as a
 | 3 | `CampSession.cs:424` | Source defect (effhndlr.pas:1788-1797, 1806-1832): the corpse check and the arena writes read and write the freed combat arena; C# cannot, so nothing else is done. | Forced |
 | 4 | `CampSession.cs:506` | Source defect: effhndlr.pas:1362-1364 builds the target list from the combat arena, which CombatDoneCleanup (combat.pas:64-96) has freed; the neighbour damage and 'is stunned' of lines 1366-1377 read that freed memory. C# cannot read it, so outside combat no neighbour is hit. effhndlr.pas:1365 KillCreature(..., GONE, … | Forced |
 | 11 | `CombatAiEquipmentService.cs:165` | Source defect (combatai.pas:879): with no pick the source dereferences nil; C# cannot, so nothing is toggled. | Forced |
-| 103 | `AbilityEffectSpellService.cs:83` | Source defect: magic.pas:1954, 1959 and fxengine.pas:757-762: when the target's base Strength is already 21 or more, AdjustForNewStrength leaves effStrength unassigned and the effect stores whatever the uninitialized local held. C# requires a defined value, so the port stores StrengthModifier(21, 0) = 121 either way; … | Forced |
-| 104 | `AbilityEffectSpellService.cs:172` | Source defect: magic.pas:1526-1537 leaves the die (hd) unassigned when the target has none of those classes, so the spell adds whatever the uninitialized local held. C# requires a defined value: the port refuses the spell for such a target (NoHitDie). | Forced |
 | 111 | `EffectHandlerDispatcher.cs:52` | 2044) write through combatAddr^. Source defect: outside combat that pointer is nil or stale; C# has no such pointer, so nothing is written (see SideEffectRemovalHandler). - 40 EffClearStinkingCloud (effhndlr.pas:1138-1160) exits on the empty cloud list CombatDoneCleanup leaves (combat.pas:71-75). - 117 EffDisruption does … | Forced |
 | 112 | `EffectHandlerDispatcher.cs:157` | Source defect (effhndlr.pas:2070, 2079): 114 and 115 read combatAddr^.target, which outside combat is a stale or nil pointer; C# has no such pointer, and the only write is to currentDamage, so the port skips the read. Effects no shipped item grants, whose handlers ignore the removed flag and write only per-attack scratch … | Forced |
 | 113 | `EffectHandlerDispatcher.cs:213` | Source defect (those that read combatAddr^.target, curChar or spellTbl[currentSpell]): outside combat these are nil, stale or out-of-range reads; C# has none, and the only writes are scratch, so the port skips them. EffConSpellSave also leaves bonus uninitialized for a Constitution outside 4..20. Outside combat (the character … | Forced |
@@ -191,7 +190,6 @@ Per CLAUDE.md these are not decisions: C# cannot reproduce them. Each stays as a
 | 121 | `NoncombatItemRemoval.cs:39` | printed. Source defect (effhndlr.pas:777, fxengine.pas:274-296): when the item's node is also the first effect 3, the inner RemoveEffect frees it and the outer one unlinks a freed node. C# has no freed node: only another effect 3 is removed. | Forced |
 | 122 | `NoncombatItemRemoval.cs:43` | Source defect (effhndlr.pas:780, charhlp.pas:1439-1446): EndActions writes through combatAddr^, nil or stale outside combat; C# cannot write through it, so it is not run. - 13 EffReviveAsMad (effhndlr.pas:860-873): the revival the death | Forced |
 | 123 | `NoncombatItemRemoval.cs:47` | path runs (NoncombatHitPointZeroEffects). Source defect (effhndlr.pas:872, fxengine.pas:274-296): RemoveEffect(13, handlerData) frees the node being removed, which the outer RemoveEffect then unlinks; the node is already gone, so no other effect 13 is removed. - 15 EffSlowPoisonHit (effhndlr.pas:879-888): a fresh effect 15 (10 … | Forced |
-| 124 | `NoncombatRemovalLayer.cs:28` | Source defect (effhndlr.pas:1023-1025): 'is coughing' is printed when combatAddr^.itemUseAllowed is nonzero, and both writes go through combatAddr^, a nil or stale pointer outside combat; C# has no such pointer, so there is no message. | Forced |
 | 125 | `SideEffectRemovalHandler.cs:81` | Source defect: outside combat combatAddr is nil or stale; C# has no such pointer, so nothing is written there. | Forced |
 | 126 | `SideEffectRemovalHandler.cs:99` | Source defect (charhlp.pas:1440-1443): outside combat combatAddr is nil or stale, so the source writes through a bad pointer; C# has no such write, so the port runs no combatant step there. EffectHandlerDispatcher.RemovalNeedsOuterLayer flags these ids for the combat layer; NoncombatRemovalNeedsOuterLayer does not. A removal … | Forced |
 | 127 | `SpellSlotCalculator.cs:27` | Source defect: camp.pas:243-250 (SpellSlotsRemaining) indexes slots[spellClass, spellLevel], and slots is array[0..3, 1..5] (types.pas:336). Restoration (spell 56) is class 0 but level 7, so the Pascal read runs into the next class's row, and class 4 spells never reach it (magic.pas:485). C# cannot read past the array; the port … | Forced |

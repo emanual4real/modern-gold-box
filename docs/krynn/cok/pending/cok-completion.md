@@ -1,5 +1,7 @@
 # Champions of Krynn: completion checklist for Milestone 1
 
+> 2026-12-26: CoK's camp spells now run on the shared spell caster (`CampCastCommand`, `ChampionsCampCaster`). `CampSpellHandlerDispatcher`, `AbilityEffectSpellService`, `NoncombatRemovalLayer` and `CombatEffectApplicationConditionService` are gone; text below naming them is history.
+
 Related: [PORTING_README.md, Milestone 1](../PORTING_README.md#completion-milestones),
 [User Acceptance.md](../../../../User%20Acceptance.md),
 [port status](./port-status.md), [routine tracker](../pascal-function-implementation-tracker.md).
