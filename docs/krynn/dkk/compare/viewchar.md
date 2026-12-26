@@ -79,3 +79,9 @@ it belongs to the shop slice, which compares `money.pas` and the shop screens, a
 - Join ignores weight in both games (user, 2026-12-21 for CoK, 2026-12-26 for DKK); the merged stack keeps the chosen
   item's weight and value. The "will this join a carried stack?" test of CannotCarryItem follows it.
 - VC-5 is now built in CoK: a bought stack joins matching ones and may pass the 15-item limit.
+
+### Ready-item checks shared (2026-12-26)
+
+`Krynn.Core.Items.ReadyItemRules` decides whether an item may be readied, for both games. CoK takes DKK's rule for a
+mage scroll (item 39) of the wrong order: "Thief Level Too Low" for a thief of level 1 to 9 (user, 2026-12-26). The
+occupied-slot line now reads "already using ..." in CoK, as its source does. Unreadying and item effects stay per game.

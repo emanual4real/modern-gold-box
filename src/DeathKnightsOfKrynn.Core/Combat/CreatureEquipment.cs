@@ -1,3 +1,4 @@
+using Krynn.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
@@ -40,10 +41,6 @@ public interface ICreatureEquipmentHost
 public sealed class CreatureEquipment : IEquipmentServices
 {
     private const int ThiefClass = (int)CharacterClass.Thief;
-    private const byte LeatherRobe = 39;
-    private const byte Hoopak = 67;
-    private const byte Arrows = 30;
-    private const byte Quarrels = 12;
 
     private readonly RoundCreature creature;
     private readonly BaseItemTable table;
@@ -167,93 +164,28 @@ public sealed class CreatureEquipment : IEquipmentServices
 
         var info = table[item.Type];
         var character = creature.Character;
-        var error = 0;
-        var errorSlot = (int)info.Slot;
-        if (handsEquipped + info.Hands > 2)
+        var (refusal, refusedSlot) = ReadyItemRules.Check(
+            new(item.Type, info.Slot, info.Hands, info.ClassMask, item.UnidentifiedMask),
+            new(
+                handsEquipped,
+                character.Identity.RobeOrder,
+                character.Progression.ClassLevels[ThiefClass],
+                character.Identity.Race == Race.Kender,
+                character.Combat.ClassMask),
+            slot => cache[slot] is not null);
+        if (refusal == ReadyRefusal.None)
         {
-            error = 3;
-        }
-
-        if (info.Slot <= 8)
-        {
-            if (cache[info.Slot] is not null)
+            readied[index] = true;
+            Store();
+            if (hasSpecial)
             {
-                error = 2;
+                host.ToggleItemEffect(creature, item, true);
             }
         }
-        else if (info.Slot == 9 && cache[10] is not null)
+        else if (refusal != ReadyRefusal.HandsFull || !host.InCombat || character.Combat.QuickFight == 0)
         {
-            error = 2;
-        }
-
-        if (item.Type == LeatherRobe)
-        {
-            var order = character.Identity.RobeOrder;
-            var allowed = (order == 1 && (item.UnidentifiedMask & 0x20) != 0) ||
-                (order == 2 && (item.UnidentifiedMask & 0x10) != 0);
-            var thief = character.Progression.ClassLevels[ThiefClass];
-            if (!allowed && thief <= 9)
-            {
-                error = thief > 0 ? 6 : 4;
-            }
-        }
-
-        if (item.Type == Hoopak && character.Identity.Race != Race.Kender)
-        {
-            error = 5;
-        }
-
-        if (item.Type == Arrows && cache[11] is not null)
-        {
-            error = 2;
-            errorSlot = 11;
-        }
-
-        if (item.Type == Quarrels && cache[12] is not null)
-        {
-            error = 2;
-            errorSlot = 12;
-        }
-
-        if ((info.ClassMask & character.Combat.ClassMask) == 0)
-        {
-            error = 1;
-        }
-
-        switch (error)
-        {
-            case 0:
-                readied[index] = true;
-                Store();
-                if (hasSpecial)
-                {
-                    host.ToggleItemEffect(creature, item, true);
-                }
-
-                break;
-            case 1:
-                host.PrintBottomLine("Wrong Class");
-                break;
-            case 2:
-                // The source prints the name of the item in the way; nothing in the way is a nil read it cannot survive.
-                host.PrintBottomLine("already using " + (cache[errorSlot]?.Name ?? string.Empty));
-                break;
-            case 3:
-                if (!host.InCombat || character.Combat.QuickFight == 0)
-                {
-                    host.PrintBottomLine("Your hands are full!");
-                }
-
-                break;
-            case 4:
-                host.PrintBottomLine("Wrong Magical Order");
-                break;
-            case 5:
-                host.PrintBottomLine("Usable Only By Kender");
-                break;
-            case 6:
-                host.PrintBottomLine("Thief Level Too Low");
-                break;
+            // The source prints the name of the item in the way; nothing in the way is a nil read it cannot survive.
+            host.PrintBottomLine(ReadyItemRules.Message(refusal, cache[refusedSlot]?.Name ?? string.Empty));
         }
     }
 

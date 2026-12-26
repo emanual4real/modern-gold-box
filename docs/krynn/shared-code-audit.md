@@ -51,7 +51,7 @@ Fixed 2026-12-26, except the open row. The screen changes are not yet checked by
 |---|---|---|
 | Script VM | `eclvm` 44, `eclmenu` 19 | The interpreter, its memory windows and commands (only the comparison flags are shared) |
 | Camp, rest and time | `camp` 22, `gametime` 10, parts of `magic` 9 | Memorize and scribe menus and storage, finishing a spell (the slot, bonus spell, sorting and refusal rules, rest step, rest timers, preparation time and Fix rules are shared) |
-| Items and character view | `viewchar` 16, parts of `charhlp` 13 | Ready, sell, identify, sheet contents (stacking, view menu, targeting and Lay on Hands rules are shared) |
+| Items and character view | `viewchar` 16, parts of `charhlp` 13 | Unready and item effects, sell, identify, sheet contents (ready checks, stacking, view menu, targeting and Lay on Hands rules are shared) |
 | Creation and modification | `chargen` 11 | Creation and modification rules, the training screens (the class and hit point tables, training, level hit points and Knight promotion rules are shared) |
 | Temple | `temple` 10 | The menus, fees and Raise Dead, which differ (cure rules are shared) |
 | Loot after combat | `postcbt` 9 | Experience, take and share menus |
@@ -84,6 +84,7 @@ The developer console executors also share 33 text strings.
   experience tables and level limits come from each game (TR-1 to TR-4, user 2026-12-26).
 - Class recalculation (`Krynn.Core.Characters.ClassRecalculation`): class stats, spell slots, thief skills and the progression
   table; known spells and CoK's item specials stay with each game (CC-1 to CC-18, user 2026-12-26).
+- Ready-item checks (`Krynn.Core.Items.ReadyItemRules`).
 - Item stacking (`ModernGoldBox.Core.Items.ItemStackRules`): halve, join, the carry limit and the removal check.
 - Temple cure rules (`Krynn.Core.Temple.TempleCureRules`): poison, petrification, who can be raised, healing amounts
   (T-1 to T-10, user 2026-12-26).

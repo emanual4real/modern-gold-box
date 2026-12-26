@@ -1,3 +1,4 @@
+using Krynn.Core.Items;
 using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
@@ -871,22 +872,21 @@ public sealed class CharacterViewSession
                 .Toggle(Character, item);
             if (!result.Succeeded)
             {
-                Status = result.Failure switch
-                {
-                    EquipmentToggleFailure.Cursed =>
-                        "It's Cursed",
-                    EquipmentToggleFailure.WrongClass =>
-                        "Wrong Class",
-                    EquipmentToggleFailure.SlotOccupied =>
-                        $"Already using {FormatItemName(FindItem(result.OccupyingItem))}",
-                    EquipmentToggleFailure.HandsFull =>
-                        "Your hands are full!",
-                    EquipmentToggleFailure.WrongMagicalOrder =>
-                        "Wrong Magical Order",
-                    EquipmentToggleFailure.KenderOnly =>
-                        "Usable Only By Kender",
-                    _ => "The item could not be readied.",
-                };
+                Status = result.Failure == EquipmentToggleFailure.Cursed
+                    ? "It's Cursed"
+                    : ReadyItemRules.Message(
+                        result.Failure switch
+                        {
+                            EquipmentToggleFailure.WrongClass => ReadyRefusal.WrongClass,
+                            EquipmentToggleFailure.SlotOccupied => ReadyRefusal.SlotOccupied,
+                            EquipmentToggleFailure.HandsFull => ReadyRefusal.HandsFull,
+                            EquipmentToggleFailure.WrongMagicalOrder => ReadyRefusal.WrongMagicalOrder,
+                            EquipmentToggleFailure.KenderOnly => ReadyRefusal.KenderOnly,
+                            _ => ReadyRefusal.ThiefLevelTooLow,
+                        },
+                        result.Failure == EquipmentToggleFailure.SlotOccupied
+                            ? FormatItemName(FindItem(result.OccupyingItem))
+                            : string.Empty);
                 return;
             }
             // The handler runs inside ToggleItemEffect, before the

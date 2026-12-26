@@ -593,7 +593,8 @@ public sealed class CharacterViewSessionTests
         session.Activate();
 
         Assert.Equal(
-            "Already using 1 Longsword",
+            // viewchar.pas:ToggleReadyItem prints 'already using ' and the name (charhlp.pas:PrintBottomLine keeps the case).
+            "already using 1 Longsword",
             session.Status);
     }
 
