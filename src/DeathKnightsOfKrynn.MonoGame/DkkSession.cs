@@ -192,6 +192,9 @@ public sealed class DkkSession(
     /// <summary>The camp's view of the game (camp.pas Alter menu): the party, its order, the difficulty and the text delay.</summary>
     public ICampState Camp => new CampState(this, machine);
 
+    // GDVars.interfaceState is one global: it is kept here, because each read of Camp is a new view of the game.
+    private InterfaceState campInterface = InterfaceState.Camping;
+
     private sealed class CampState(DkkSession session, ScriptMachine machine) : ICampState
     {
         public IReadOnlyList<DeathKnightsCharacter> Party => machine.Party;
@@ -274,7 +277,11 @@ public sealed class DkkSession(
 
         public DkkViewScene? Scene => session.Scene;
 
-        public InterfaceState Interface { get; set; } = InterfaceState.Camping;
+        public InterfaceState Interface
+        {
+            get => session.campInterface;
+            set => session.campInterface = value;
+        }
 
         public (int Steel, int Gems, int Jewelry) PooledMoney
         {
