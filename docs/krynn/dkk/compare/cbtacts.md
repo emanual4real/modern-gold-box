@@ -65,3 +65,8 @@ Other differences found in `combatai.pas` (less visible):
 Same in both: `AiCanStep` (the effects checked are the same ids, 32, 30, 99 and 63, under different names), `CalcWeaponPriority`,
 `EquipWeaponAndArmor`'s logic, `FinishRound`, the approach pattern roll, the 20-pass limit in `AiMoveAttack`, `CheckKeystroke`
 (the magic toggle is key 2 / Alt-M in both). The dual-class terms disappear (already decided).
+
+## Thrown Spiritual Hammer
+
+Decided by the user on 2026-12-26, for CoK and DKK: a thrown Spiritual Hammer comes back and stays readied. It replaces the behavior of
+`MakeAttack` (CoK `cbtacts.pas:925-949`, DKK `:927-956`), which removes it after one throw without dropping it into the treasure.

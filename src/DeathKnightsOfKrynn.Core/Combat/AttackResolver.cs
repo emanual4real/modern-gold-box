@@ -111,6 +111,13 @@ public sealed class AttackResolver(
     // cbtacts.pas:926-957: the primary attacks made use up the weapon's quantity; one that is used up leaves the character.
     protected override void SpendWeapon(RoundCreature attacker, Item weapon)
     {
+        // DECIDED (user, 2026-12-26): a thrown Spiritual Hammer comes back and stays readied. cbtacts.pas:927-956 (DKK) removes it like any
+        // used-up thrown item, only without dropping it into the treasure.
+        if (weapon.Effect == SpiritualHammer)
+        {
+            return;
+        }
+
         var character = attacker.Character;
         var hoopak = EquippedSlots.Of(character, table)[0] is { Type: Hoopak };
         if (hoopak)
@@ -134,7 +141,7 @@ public sealed class AttackResolver(
             return;
         }
 
-        if (RangedWeapons.HasThrowableWeapon(character, table) && current.Effect != SpiritualHammer)
+        if (RangedWeapons.HasThrowableWeapon(character, table))
         {
             state.Treasure.Drop(current.With(_w => { _w.Equipped = false; }));
         }

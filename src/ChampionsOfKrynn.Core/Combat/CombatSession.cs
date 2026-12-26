@@ -1010,8 +1010,8 @@ public sealed class CombatSession
     /// arrows or quarrels). Unless the attacker's readied weapon is a hoopak:
     /// a stack (quantity above 0) loses the attacks made in phase 1; an item
     /// left at quantity 0 is removed from the attacker, and when the readied
-    /// weapon is throwable and the item's effect is not 23, a copy, no longer
-    /// readied, first joins the thrown treasure. RecalcStats follows.
+    /// weapon is throwable, a copy, no longer readied, first joins the thrown
+    /// treasure. RecalcStats follows. A Spiritual Hammer is never spent.
     /// </summary>
     /// <returns>True when the item left the attacker's inventory.</returns>
     /// <remarks>
@@ -1029,7 +1029,9 @@ public sealed class CombatSession
         ArgumentNullException.ThrowIfNull(attacker);
         ArgumentNullException.ThrowIfNull(item);
         ArgumentOutOfRangeException.ThrowIfNegative(phaseOneAttacksMade);
-        if (IsReadiedHoopak(attacker))
+        // DECIDED (user, 2026-12-26): a thrown Spiritual Hammer (effect 23) comes back and stays readied, as in DKK. cbtacts.pas:925-949
+        // removes it like any used-up thrown item, only without a treasure copy (line 930).
+        if (item.Variant is StandardItemData { Effect: 23 } || IsReadiedHoopak(attacker))
         {
             return false;
         }
@@ -1041,10 +1043,7 @@ public sealed class CombatSession
         var removed = false;
         if (item.Quantity == 0)
         {
-            var effect = item.Variant is StandardItemData standard
-                ? standard.Effect
-                : 0;
-            if (HasThrowableWeapon(attacker) && effect != 23)
+            if (HasThrowableWeapon(attacker))
             {
                 thrownTreasure.Add(item.Copy(
                     item.Id,

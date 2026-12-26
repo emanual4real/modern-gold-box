@@ -419,7 +419,9 @@ Spell 28. Cleric, level 2. Camp or combat.
 - saving throw: none
 - casting time: 5 initiative steps
 
-Spiritual Hammer: the caster is given a spiritual hammer as an item for the duration.
+Spiritual Hammer: the caster is given a spiritual hammer as an item for the duration. Ready it from the item list; it does not ready itself.
+
+Attack a creature next to the caster to strike with it, or one farther away (up to range 4) to throw it. A thrown hammer comes straight back and stays readied, in both Champions and Death Knights of Krynn (changed 2026-12-26; in the originals it is gone after one throw).
 
 ### Cure Blindness
 

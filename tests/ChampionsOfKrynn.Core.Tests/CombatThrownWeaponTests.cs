@@ -66,14 +66,15 @@ public sealed class CombatThrownWeaponTests
         Assert.Single(session.ThrownTreasure);
     }
 
-    // Line 930: an item with effect 23 is removed without a copy.
+    // DECIDED (user, 2026-12-26): a thrown Spiritual Hammer comes back; the source (cbtacts.pas:930) removes it.
     [Fact]
-    public void EffectTwentyThreeLeavesNoCopy()
+    public void AThrownSpiritualHammerStaysReadied()
     {
         var (session, attacker) = Start(Dagger);
         var dagger = Add(attacker, quantity: 1, effect: 23);
 
-        Assert.True(session.SpendRangedItem(attacker, dagger, 1));
+        Assert.False(session.SpendRangedItem(attacker, dagger, 1));
+        Assert.True(Assert.Single(attacker.Character.Inventory).Equipped);
         Assert.Empty(session.ThrownTreasure);
     }
 

@@ -521,8 +521,9 @@ public sealed class AttackResolverTests
         Assert.Empty(state.Treasure.Items);
     }
 
+    // DECIDED (user, 2026-12-26): the hammer comes back after a throw; the source (cbtacts.pas:927-956) removes it.
     [Fact]
-    public void ASpiritualHammerVanishesWithoutDropping()
+    public void AThrownSpiritualHammerStaysReadied()
     {
         var hammer = It(Spear, quantity: 1, effect: 23);
         var attacker = At(0, 10, items: hammer);
@@ -530,7 +531,7 @@ public sealed class AttackResolverTests
 
         resolver.MakeAttack(attacker, attacker.Target ?? At(1, 13), false, attacker.Character.Items[0]);
 
-        Assert.Empty(attacker.Character.Items);
+        Assert.True(Assert.Single(attacker.Character.Items).Equipped);
         Assert.Empty(state.Treasure.Items);
     }
 
