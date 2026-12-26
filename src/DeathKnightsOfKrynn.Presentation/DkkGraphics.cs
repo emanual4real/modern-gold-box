@@ -1,6 +1,7 @@
 using DeathKnightsOfKrynn.Formats.Graphics;
 using DeathKnightsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Formats;
+using ModernGoldBox.Presentation;
 
 namespace DeathKnightsOfKrynn.Presentation;
 
@@ -9,7 +10,7 @@ namespace DeathKnightsOfKrynn.Presentation;
 /// symbol rows, the backdrop and the sky pictures (gameinit.pas, lines
 /// 224-229; view3d.pas:LoadWallSet, lines 444-500).
 /// </summary>
-public sealed class DkkGraphics
+public sealed class DkkGraphics : ICombatArt
 {
     public const int SymbolSize = 8;
     public const int BorderSetFirst = 256;
@@ -302,10 +303,4 @@ public sealed class DkkGraphics
         }
         return result;
     }
-}
-
-/// <summary>A combat icon pose: width and height in pixels, and the colors with <see cref="Transparent"/> where nothing is drawn.</summary>
-public sealed record IconImage(int Width, int Height, byte[] Pixels)
-{
-    public const byte Transparent = 255;
 }

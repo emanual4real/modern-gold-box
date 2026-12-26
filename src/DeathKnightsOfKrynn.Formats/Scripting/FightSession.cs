@@ -6,7 +6,7 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 /// A fight in progress (combat.pas:CombatMain, 98-136): the host plays it a step at a time with <see cref="Step"/>, showing each turn,
 /// or leaves it, and the machine plays it out when it goes on. The creatures are in the order CombatStart placed them.
 /// </summary>
-public sealed class FightSession
+public sealed class FightSession : ModernGoldBox.Core.Combat.ICombatScene<RoundCreature>
 {
     private readonly IEnumerator<bool> steps;
     private readonly Action finish;
@@ -30,6 +30,9 @@ public sealed class FightSession
     public IReadOnlyList<RoundCreature> Creatures { get; }
 
     public CombatState State { get; }
+
+    /// <summary>The arena, as the view reads it.</summary>
+    public ModernGoldBox.Core.Combat.CombatArenaGrid Arena => State.Arena;
 
     /// <summary>
     /// The player's control of the party's turns (combat.pas:ManualControl); with none the computer plays every turn. Set before the first

@@ -11,3 +11,4 @@ global using SpellCloud = ModernGoldBox.Core.Combat.SpellCloud<DeathKnightsOfKry
 global using ITargetVeto = ModernGoldBox.Core.Combat.ITargetVeto<DeathKnightsOfKrynn.Core.Combat.RoundCreature>;
 global using NoTargetVeto = ModernGoldBox.Core.Combat.NoTargetVeto<DeathKnightsOfKrynn.Core.Combat.RoundCreature>;
 global using AimResult = Krynn.Core.Combat.Spells.AimResult<DeathKnightsOfKrynn.Core.Combat.RoundCreature>;
+global using MoveStep = ModernGoldBox.Core.Combat.MoveStep<DeathKnightsOfKrynn.Core.Combat.RoundCreature>;
