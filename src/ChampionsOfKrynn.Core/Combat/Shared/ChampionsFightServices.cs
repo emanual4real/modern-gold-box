@@ -19,6 +19,9 @@ public sealed class ChampionsFightServices(ChampionsFight fight, ChampionsAiServ
 {
     private bool prepared;
 
+    /// <summary>Told each time the clock's hours carry into a new day, when the moons on the frame move (gametime.pas:174).</summary>
+    public Action? HourCarried { get; set; }
+
     /// <summary>The player's turn, a step at a time.</summary>
     public Func<CombatantState, IEnumerable<bool>>? ManualTurn { get; set; }
 
@@ -118,7 +121,13 @@ public sealed class ChampionsFightServices(ChampionsFight fight, ChampionsAiServ
     // combat.pas:373: GameTime.AdvanceTime(1, 1): a minute on the clock, which ages every creature's effects.
     public void AdvanceRound()
     {
-        var years = clock?.Advance(GameClockUnit.Minute, 1).YearBoundaryCrossings ?? 0;
+        var advance = clock?.Advance(GameClockUnit.Minute, 1);
+        for (long carry = 0; carry < (advance?.HourCarries ?? 0); carry++)
+        {
+            HourCarried?.Invoke();
+        }
+
+        var years = advance?.YearBoundaryCrossings ?? 0;
         foreach (var creature in fight.Creatures)
         {
             if (years > 0)

@@ -3,6 +3,8 @@ using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Combat;
 using Microsoft.Xna.Framework;
+using ModernGoldBox.Core;
+using ModernGoldBox.Core.Combat;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.MonoGame;
@@ -24,7 +26,9 @@ public sealed class KrynnGame : GoldBoxHost
     private readonly MonoGameMainMenu menu;
     private readonly MonoGameExploration exploration;
     private readonly MonoGameCamp camp;
-    private readonly MonoGameCombat combat;
+    private readonly MonoGameFight combat;
+    // Quick-fight magic, kept from fight to fight.
+    private readonly QuickFightMagic quickFightMagic = new();
     private readonly MonoGamePostCombat postCombat;
     private readonly MonoGameShop shop;
     private readonly MonoGameExplorationStart? explorationStart;
@@ -135,7 +139,6 @@ public sealed class KrynnGame : GoldBoxHost
         menu.Initialize(GraphicsDevice);
         titleSequence.Initialize(GraphicsDevice);
         exploration.Initialize(GraphicsDevice);
-        combat.Initialize(GraphicsDevice);
         menu.Reset();
         if (loadedCamp is not null)
         {
@@ -201,7 +204,7 @@ public sealed class KrynnGame : GoldBoxHost
         }
         else if (combat.Started)
         {
-            combat.Update(gameTime, keyboard);
+            combat.Update(gameTime, keyboard, WindowPointer.GetState(), FrameBounds());
             if (combat.ReturnRequested)
             {
                 exploration.SetCombatGameDelay(
@@ -453,33 +456,47 @@ public sealed class KrynnGame : GoldBoxHost
                 // created outside combat. The no-monster path above skips
                 // combat setup (eclvm.pas:954-966), so it keeps them.
                 menu.CampSession.BeginCombat();
+                var sprites = exploration.CombatSprites;
                 combat.Start(
-                    exploration.CombatParty,
-                    exploration.CombatEncounter,
-                    exploration.CreatureCatalog ??
-                        throw new InvalidOperationException(
-                            "Combat requires an injected creature catalog."),
-                    exploration.CombatMapState,
-                    exploration.ItemCatalog,
+                    new ChampionsEncounterSetup(
+                        exploration.CombatParty,
+                        exploration.CombatEncounter,
+                        exploration.CreatureCatalog ??
+                            throw new InvalidOperationException(
+                                "Combat requires an injected creature catalog."),
+                        exploration.ItemCatalog ??
+                            throw new InvalidOperationException(
+                                "Combat requires an injected item catalog."),
+                        new SystemRandom())
+                    {
+                        Map = exploration.CombatMapState,
+                        Overland = exploration.CombatOverland,
+                        OverlandFacing = exploration.CombatOverlandFacing,
+                        HostileMoraleBase = exploration.CombatMorale,
+                        PartyMovementModifier = exploration.CombatMovementModifier,
+                        AntiMagic = exploration.CombatAntiMagic,
+                        ZoneThac0 = exploration.CombatThac0Modifiers,
+                        RobeMoon = exploration.RobeMoon,
+                        Clock = exploration.Clock,
+                        QuickFightMagic = quickFightMagic,
+                        DemoMode = menu.IsDemo,
+                    },
+                    new ChampionsCombatPictures
+                    {
+                        Head = sprites?.HeadLoader,
+                        Body = sprites?.BodyLoader,
+                        Monster = sprites?.EnemyLoader,
+                        Sprite = sprites?.GenericLoader,
+                        DungeonTiles = exploration.DungeonCombatTiles,
+                        WildernessTiles = exploration.WildernessCombatTiles,
+                        RandomTiles = exploration.RandomCombatTiles,
+                    },
+                    MenuText ?? throw new InvalidOperationException("Combat requires the game's font."),
                     keyboard,
-                    menu.IsDemo,
                     exploration.CombatGameDelay,
-                    exploration.CombatMorale,
-                    exploration.CombatMovementModifier,
-                    exploration.CombatOverland,
-                    exploration.CombatOverlandFacing,
-                    exploration.TopJunctions,
-                    exploration.Clock,
-                    exploration.AdvanceTopJunctions,
                     developerUnlocked,
-                    exploration.CombatAntiMagic,
-                    exploration.CombatThac0Modifiers);
-                combat.SetTiles(
-                    exploration.DungeonCombatTiles,
-                    exploration.WildernessCombatTiles,
-                    exploration.RandomCombatTiles);
-                combat.SetSprites(
-                    exploration.CombatSprites);
+                    exploration.TopJunctions,
+                    exploration.AdvanceTopJunctions);
                 return;
             }
             exploration.Update(gameTime, keyboard);
@@ -674,7 +691,8 @@ public sealed class KrynnGame : GoldBoxHost
         {
             if (titleSequence.Complete && combat.Started)
             {
-                combat.Draw(spriteBatch, Screen);
+                // The fight is drawn on its own canvas, over the text grid.
+                Screen.Clear();
             }
             else if (titleSequence.Complete && shop.Started)
             {
@@ -743,7 +761,11 @@ public sealed class KrynnGame : GoldBoxHost
         try
         {
             Screen.Draw(spriteBatch);
-            if (titleSequence.Complete)
+            if (titleSequence.Complete && combat.Started)
+            {
+                combat.Draw(GraphicsDevice, spriteBatch);
+            }
+            else if (titleSequence.Complete)
             {
                 // The shared menus' parts of the frame, over the text grid (the rest of the canvas is not shown).
                 foreach (var (x, y, width, height, transparent) in

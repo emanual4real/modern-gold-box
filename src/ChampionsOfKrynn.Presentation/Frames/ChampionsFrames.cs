@@ -46,6 +46,29 @@ public sealed class ChampionsFrames(DaxPicture? symbols)
         Put(canvas, 39, 3, 3);
     }
 
+    /// <summary>The frame of the character sheet (border.pas:DrawCharacterSheetFrame).</summary>
+    public void DrawCharacterSheetFrame(IndexedCanvas canvas)
+    {
+        CanvasText.ClearRect(canvas, 0, 0, 39, 23);
+        DrawTop(canvas);
+        foreach (var row in new[] { 8, 16, 20, 23 })
+        {
+            DrawRow(canvas, row);
+        }
+
+        for (var row = 0; row <= 22; row++)
+        {
+            var tile = OriginalFrameLayout.SheetSideTile(row);
+            Put(canvas, 0, row, tile);
+            Put(canvas, 39, row, tile);
+        }
+
+        for (var row = 9; row <= 19; row++)
+        {
+            Put(canvas, 19, row, OriginalFrameLayout.SheetDividerTile(row));
+        }
+    }
+
     private void DrawTop(IndexedCanvas canvas)
     {
         for (var column = 0; column < 40; column++)

@@ -514,6 +514,8 @@ item list and spell lists (`Control.ViewSheet`, `PickItem`, `PickSpell`, `PickSc
 
 **Done (spell lists and frames).** The fight screen shows the full-screen spell lists itself (`ChampionsFightSpellList`), and `ChampionsFrames` draws the combat and list frames into a canvas. Left for the MonoGame host: the canvas layer, input, sound, the character sheet and item list (`CharacterViewCanvas`), and the end of the fight.
 
+**Done (game window).** CoK's window now plays fights on the shared screens (`MonoGameFight`): its own canvases, the keys and mouse, the character sheet and item list, and the hand-over to the screens after the fight. **Not yet seen in a running game.** The old `MonoGameCombat`, `CombatScreenSession` and `CombatSession` are no longer used by the game but remain until the user has tried a fight. Not shown yet: the reflected-spell effect.
+
 ### CoK behavior the shared code must keep
 
 These work in CoK today and are missing or different in DKK, so moving CoK across would lose them unless the shared code gains them first. Each is added to the shared code, which also gives it to DKK.
