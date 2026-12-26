@@ -138,9 +138,7 @@ public sealed class MonoGamePostCombat : IDisposable
                 0,
                 combatants.Length,
                 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
-            [],
-            []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
         Start(
             party,
             result,

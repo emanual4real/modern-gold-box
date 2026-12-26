@@ -3,6 +3,8 @@ using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Shared;
+using ModernGoldBox.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Core;
@@ -48,10 +50,12 @@ public sealed class SpiritualHammerRecalcStatsTests
             CombatSide.Player,
             new(1, 1),
             true);
-        _ = new CombatSession(
-            [combatant],
-            new FixedRandom(1),
-            readiedItemQuery: new(Catalog()));
+        var fight = new ChampionsFight(
+            [combatant], new CombatArenaGrid(new ChampionsCombatPolicy(), 23),
+            new ReadiedItemQuery(Catalog()), new FixedRandom(1), new AttackSounds(1, 2, 3));
+        var spells = new ChampionsCombatSpellActions(fight, new ChampionsSpellCaster(fight));
+        var ai = new ChampionsAiServices(fight, spells, new ChampionsAiSettings { MoraleBase = 100 });
+        new ChampionsFightServices(fight, ai).PrepareFight();
 
         var expired = character.RemoveEffectWithResult(
             KnownEffectIds.SpiritualHammer,

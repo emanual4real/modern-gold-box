@@ -23,27 +23,4 @@ public sealed class CastOneSideTargetSelector
                     : null)
             .ToArray();
     }
-
-    public IReadOnlyList<CombatantState?> Select(
-        CombatSession session,
-        IReadOnlyList<CombatantState> targets,
-        SpellId spell,
-        CombatSide side)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(targets);
-        return targets
-            .Select(target =>
-                target.Side == side &&
-                (spell.ChampionsNumber is not (1 or 105) ||
-                 !targets.Any(enemy =>
-                     enemy.Side != target.Side &&
-                     enemy.IsInPlay &&
-                     CombatPositionGeometry.ChebyshevDistance(
-                         enemy.Position,
-                         target.Position) <= 1))
-                    ? target
-                    : null)
-            .ToArray();
-    }
 }

@@ -46,6 +46,23 @@ public sealed class EffectEngineTests
         return calls;
     }
 
+    // fxengine.pas:282-301 walks partyHead, which in a fight holds the monsters too: a monster's Silence reaches its neighbor.
+    [Theory]
+    [InlineData(1, 11, 1)]
+    [InlineData(0, 11, 1)]
+    [InlineData(1, 12, 0)]
+    public void AnAuraCarrierOnEitherSideReachesTheCreatureBesideIt(sbyte side, int carrierX, int calls)
+    {
+        var creature = Creature(0, 10);
+        var carrier = Creature(side, carrierX, new Effect(21, 0, 0, 0));
+        var engine = Services(true, creature, carrier).Effects;
+        var called = Record(engine, 21);
+
+        engine.TriggerEffect(creature, 21);
+
+        Assert.Equal(calls, called.Count);
+    }
+
     [Fact]
     public void ACreatureWithAnEffectOfTheConditionHasItsHandlerCalled()
     {

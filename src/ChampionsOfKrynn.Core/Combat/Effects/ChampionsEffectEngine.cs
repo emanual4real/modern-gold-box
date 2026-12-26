@@ -1,6 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
-using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 using Krynn.Core.Characters;
 using Krynn.Core.Combat.Effects;
@@ -16,16 +15,9 @@ namespace ChampionsOfKrynn.Core.Combat.Effects;
 /// The shared <see cref="KrynnEffectEngine{TCreature}"/> with CoK's effect lists (<see cref="ChampionsEffectTables"/>) and the handlers
 /// only CoK has, for one fight.
 /// </summary>
-// Unimplemented: effect 74, EffRandomDispelMagic (effhndlr.pas:1632-1635), and the rest of condition 14 are run by
-// CombatAiSpecialEffectService, with the monster's choice of target.
 public sealed class ChampionsEffectEngine : KrynnEffectEngine<CombatantState>
 {
     private readonly IChampionsFight fight;
-
-    internal ChampionsEffectEngine(CombatSession session, IRandom random, EffectState<CombatantState> state)
-        : this(session, new ChampionsEffectHost(session, random, state), new SessionCombatMessages(session), random, state)
-    {
-    }
 
     internal ChampionsEffectEngine(
         IChampionsFight fight,
@@ -179,31 +171,4 @@ public sealed class ChampionsEffectEngine : KrynnEffectEngine<CombatantState>
         AddEffect(creature, (byte)effect, minutes, strength, onRemove);
 
     internal void Remove(CombatantState creature, EffectKind effect) => RemoveEffect(creature, (byte)effect);
-}
-
-/// <summary>The messages of the rules as the events a <see cref="CombatSession"/> records for the screen.</summary>
-internal sealed class SessionCombatMessages(CombatSession session) : ICombatMessages<CombatantState>
-{
-    public void CreatureMessage(CombatantState creature, string text, bool pause) =>
-        session.RecordEvent(new CombatCreatureMessageEvent(IdOf(creature), text, pause));
-
-    public void NameAnimation(CombatantState creature, bool effect, string text) =>
-        session.RecordEvent(new CombatEffectMessageEvent(IdOf(creature), text));
-
-    public void SpellLine(string text) => session.RecordEvent(new CombatBottomLineEvent(text));
-
-    public void Pause() => session.RecordEvent(new CombatPauseEvent());
-
-    public void ClearWindow() => session.RecordEvent(new CombatMessageWindowClearedEvent());
-
-    public void DamageTaken(CombatantState creature, byte damage, byte elementMask, string text) =>
-        session.RecordEvent(new CombatNonWeaponDamageEvent(IdOf(creature), damage, elementMask));
-
-    public void GoesDown(CombatantState creature, string text) =>
-        session.RecordEvent(new CombatNonWeaponGoesDownEvent(IdOf(creature), creature.Character.Status));
-
-    public void SpellLost(CombatantState creature, string text) =>
-        session.RecordEvent(new CombatSpellLostEvent(IdOf(creature)));
-
-    private static CharacterId IdOf(CombatantState creature) => creature.Character.Identity.Id;
 }

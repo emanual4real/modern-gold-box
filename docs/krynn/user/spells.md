@@ -475,7 +475,7 @@ Spell 42. Cleric, level 3. Camp or combat.
 - saving throw: none
 - casting time: 6 initiative steps
 
-Prayer: your side is Praying for the duration: your side gets +1 to attack rolls and saving throws, and the enemy gets -1. In combat the caster "casts a spell", then flashes with "is praying".
+Prayer: your side is Praying for the duration: your side gets +1 to attack rolls and saving throws, and the enemy gets -1. In combat the caster "casts a spell", then flashes with "is praying". In a fight it reaches only creatures within 6 squares of the caster, and an enemy cleric's Prayer works the same way against you.
 
 ### Remove Curse
 

@@ -18,7 +18,6 @@ namespace ChampionsOfKrynn.Core.Combat.Shared;
 /// A CoK fight on the shared combat rules: the arena, the target lists, the effect engine and the attacks, what the effect handlers
 /// ask (<see cref="IChampionsFight"/>) and what the attacks report. Messages go to <see cref="Cues"/> for the shared screen.
 /// </summary>
-// Unimplemented: the player's commands come next; until the switch the game runs CombatSession.
 public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantState>, IAttackServices<CombatantState, Item>,
     ITerrainEffectServices<CombatantState>
 {
@@ -272,7 +271,7 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
     }
 
     public void GateInDeadAllies(CombatantState creature, Action<CombatantState> revived, Action spent) =>
-        CombatConditionFifteenTargetService.GateInDeadAllies(
+        GateInDeadAlliesRules.GateInDeadAllies(
             creature,
             creatures,
             (x, y) =>
@@ -311,7 +310,7 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
             .Any(cell => cloud.Cell(cell) == new GridPoint(creature.X, creature.Y)))?.Caster ?? creatures.FirstOrDefault();
 
     // The effect host.
-    IEnumerable<CombatantState> IEffectHost<CombatantState>.Party => creatures.Where(creature => creature.IsPartyMember);
+    IEnumerable<CombatantState> IEffectHost<CombatantState>.Party => creatures;
 
     byte IEffectHost<CombatantState>.CasterLevel(byte spell) => Effects.State.CurrentCreature is { } caster
         ? (byte)CasterLevelRules.Calculate(

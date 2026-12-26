@@ -127,7 +127,7 @@ public sealed class ChampionsFightSession : ICombatScene<CombatantState>, IDispo
             ThrownTreasure = [.. Fight.State.ThrownTreasure],
             BankReturns = ReturnDisarmedWeapons(),
         };
-        return new(end, [], []);
+        return new(end);
     }
 
     private int CountInPlay(CombatSide side) => Creatures.Count(creature => creature.Side == side && creature.IsInPlay);

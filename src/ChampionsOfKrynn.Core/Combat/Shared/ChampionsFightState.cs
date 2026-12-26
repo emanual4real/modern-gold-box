@@ -4,8 +4,7 @@ using ModernGoldBox.Core.Combat;
 namespace ChampionsOfKrynn.Core.Combat.Shared;
 
 /// <summary>
-/// The state of a CoK fight on the shared combat loop: the source's globals the shared routines keep outside the creatures. This and
-/// the types beside it replace <see cref="CombatSession"/> once the fight runs on them; until then nothing in the game uses them.
+/// The state of a CoK fight on the shared combat loop: the source's globals the shared routines keep outside the creatures.
 /// </summary>
 public sealed class ChampionsFightState(CombatArenaGrid arena) : ICombatField<CombatantState>
 {

@@ -36,7 +36,10 @@ public interface IEffectSubject
 public interface IEffectHost<TCreature>
     where TCreature : CombatCreature, IEffectSubject
 {
-    /// <summary>The creatures of the party's list; an aura may be carried by one of them.</summary>
+    /// <summary>
+    /// The creatures of the party's list, which an aura may be carried by. In a fight the list holds every creature, monsters
+    /// too (CoK fxengine.pas:318-337, DKK fxengine.pas:282-301 walk partyHead).
+    /// </summary>
     IEnumerable<TCreature> Party { get; }
 
     /// <summary>CharHlp.GetCasterLevel(spell) for the current character.</summary>

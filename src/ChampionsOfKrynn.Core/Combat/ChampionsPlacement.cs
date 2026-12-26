@@ -6,8 +6,7 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 /// <summary>
 /// Puts CoK's combatants on the arena through the shared <see cref="CombatPlacement"/> (combatst.pas:721-813
-/// PlaceAllCreatures). The old <see cref="CombatSession"/> lays the bodies of fallen members itself
-/// (<see cref="CombatSession.RecordStartingBodies"/>).
+/// PlaceAllCreatures).
 /// </summary>
 public static class ChampionsPlacement
 {

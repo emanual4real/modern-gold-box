@@ -570,10 +570,7 @@ internal sealed class FightAiServices(
     void IAttackServices<RoundCreature, Item>.RemoveEffectsAtZeroHitPoints(RoundCreature creature) => Effects.RemoveEffectsAtZeroHitPoints(creature);
 
     // IEffectServices.
-    public IEnumerable<RoundCreature> Party =>
-        state.Combatants.Count == creatures.Count
-            ? creatures.Where((_, index) => state.Combatants[index].IsPartyMember)
-            : creatures.Where(creature => creature.Character.Combat.Side == PlayerSide);
+    public IEnumerable<RoundCreature> Party => creatures;
 
     // CharHlp.GetCasterLevel for GDVars.currentCharacter. SOURCE DEFECT (C# requirement): with no current character the source
     // reads nil; 6 stands in, which it gives a character with no casting class.

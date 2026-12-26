@@ -1,5 +1,4 @@
 using ChampionsOfKrynn.Core.Combat.Effects;
-using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -73,17 +72,7 @@ public static class CombatEffectLifecycleService
     {
         if (effect == KnownEffectIds.Silence)
         {
-            // effhndlr.pas:918-921 EffSilence ignores `removed`, so a
-            // removal prints the message too, while item use is still
-            // allowed.
-            if (combatant.CanUseItem)
-            {
-                combatant.EventSink?.Invoke(
-                    new CombatCreatureMessageEvent(
-                        combatant.Character.Identity.Id,
-                        "is silenced",
-                        Pause: true));
-            }
+            // effhndlr.pas:918-921 EffSilence ignores `removed`.
             combatant.CanUseItem = false;
             combatant.CanCast = false;
             combatant.SilenceBlocked = true;
@@ -93,26 +82,13 @@ public static class CombatEffectLifecycleService
             // DKK. CoK (effhndlr.pas:916-922) leaves it to be cast.
             if (combatant.QueuedSpell is { } queuedSpell)
             {
-                combatant.EventSink?.Invoke(
-                    new CombatSpellLostEvent(
-                        combatant.Character.Identity.Id));
                 combatant.Character.Spells.ExpendMemorized(queuedSpell);
                 combatant.EndActions();
             }
         }
         else if (effect == KnownEffectIds.Coughing)
         {
-            // effhndlr.pas:1022-1024 EffCoughing ignores `removed`, so every
-            // run (condition 11 or 15, the cloud, a removal) prints the
-            // message while item use is still allowed.
-            if (combatant.CanUseItem)
-            {
-                combatant.EventSink?.Invoke(
-                    new CombatCreatureMessageEvent(
-                        combatant.Character.Identity.Id,
-                        "is coughing",
-                        Pause: true));
-            }
+            // effhndlr.pas:1022-1024 EffCoughing ignores `removed`.
             combatant.CanUseItem = false;
             combatant.CanCast = false;
             combatant.RecalculateStats();

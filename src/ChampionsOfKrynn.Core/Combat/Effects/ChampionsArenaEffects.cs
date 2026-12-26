@@ -33,7 +33,7 @@ internal static class ChampionsArenaEffects
             EffectKind.GateInDeadAllies,
             (e, call) => e.Fight.GateInDeadAllies(
                 call.Creature,
-                revived => e.Messages.NameAnimation(revived, true, CombatConditionFifteenTargetService.GatesInText),
+                revived => e.Messages.NameAnimation(revived, true, GateInDeadAlliesRules.GatesInText),
                 () => e.Remove(call.Creature, EffectKind.GateInDeadAllies)));
     }
 

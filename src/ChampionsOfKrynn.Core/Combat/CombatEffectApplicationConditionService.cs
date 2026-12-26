@@ -2,6 +2,7 @@ using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Core;
+using ChampionsOfKrynn.Core.Combat.Effects;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
@@ -10,6 +11,9 @@ namespace ChampionsOfKrynn.Core.Combat;
 /// </summary>
 public sealed class CombatEffectApplicationConditionService
 {
+    private static readonly IReadOnlyList<EffectId> ConditionNine =
+        [.. ChampionsEffectTables.Tables.Conditions[9].Select(id => new EffectId((EffectKind)id))];
+
     private readonly IRandom random;
 
     public CombatEffectApplicationConditionService(IRandom random)
@@ -54,7 +58,7 @@ public sealed class CombatEffectApplicationConditionService
         }
 
         foreach (var effectId in
-                 CombatEffectConditionService.GetEffectIds(9))
+                 ConditionNine)
         {
             if (!resolvedTarget.HasEffect(effectId))
             {

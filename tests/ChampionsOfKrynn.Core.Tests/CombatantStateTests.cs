@@ -3,6 +3,9 @@ using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Shared;
+using ChampionsOfKrynn.Core.Items;
+using ModernGoldBox.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Core;
 
@@ -114,12 +117,9 @@ public sealed class CombatantStateTests
             new(1, 1),
             true);
 
-        var session = new CombatSession([combatant], new FixedRandom());
-        session.Start();
-        session.BeginRound();
+        Fight(combatant).RecalcAttacksLeft(combatant);
 
-        Assert.Equal(0, combatant.PrimaryHalfAttackRate);
-        Assert.Equal(0, combatant.GetAttacksRemaining(1));
+        Assert.Equal(0, combatant.AttacksLeft1);
     }
 
     [Fact]
@@ -162,14 +162,14 @@ public sealed class CombatantStateTests
         var combatant = CreateCombatant(1, CombatSide.Player, 12);
         combatant.Character.Runtime.FrontArmorClass = 8;
         combatant.Character.AddEffect(new(KnownEffectIds.Shield, 0, 1, 0));
-        var session = new CombatSession([combatant], new FixedRandom());
+        var fight = Fight(combatant);
 
-        session.Effects.Trigger(EffectCondition.DefenderArmorClass, combatant);
+        fight.Effects.Trigger(EffectCondition.DefenderArmorClass, combatant);
 
         Assert.Equal(3, combatant.FrontArmorClass);
 
         combatant.Character.Runtime.FrontArmorClass = -2;
-        session.Effects.Trigger(EffectCondition.DefenderArmorClass, combatant);
+        fight.Effects.Trigger(EffectCondition.DefenderArmorClass, combatant);
 
         Assert.Equal(-2, combatant.FrontArmorClass);
     }
@@ -206,9 +206,7 @@ public sealed class CombatantStateTests
         combatant.Character.AddEffect(new(new(EffectKind.CombatBonus), 0, 1, 0));
         combatant.Character.AddEffect(new(new(EffectKind.CombatBonus), 0, 1, 0));
 
-        var session = new CombatSession([combatant], new FixedRandom());
-
-        session.Effects.Trigger(EffectCondition.DefenderArmorClass, combatant);
+        Fight(combatant).Effects.Trigger(EffectCondition.DefenderArmorClass, combatant);
 
         Assert.Equal(14, combatant.FrontArmorClass);
         Assert.Equal(14, combatant.RearArmorClass);
@@ -218,15 +216,13 @@ public sealed class CombatantStateTests
     public void HasteWrapsAttackRateBeforeRoundAttackConversion()
     {
         var combatant = CreateCombatant(1, CombatSide.Player, 12);
-        combatant.PrimaryHalfAttackRate = 128;
+        combatant.Character.Runtime.Attacks = 128;
         combatant.Character.AddEffect(
             new(KnownEffectIds.Hasted, 0, 1, 0));
-        var session = new CombatSession([combatant], new FixedRandom());
 
-        session.Start();
-        session.BeginRound();
+        Fight(combatant).RecalcAttacksLeft(combatant);
 
-        Assert.Equal(0, combatant.GetAttacksRemaining(1));
+        Assert.Equal(0, combatant.AttacksLeft1);
     }
 
     [Fact]
@@ -234,15 +230,13 @@ public sealed class CombatantStateTests
     {
         // cbtacts.pas:573-578 applies condition 18 before attacks-from-rate conversion.
         var combatant = CreateCombatant(1, CombatSide.Player, 12);
-        combatant.PrimaryHalfAttackRate = 2;
+        combatant.Character.Runtime.Attacks = 2;
         combatant.Character.AddEffect(new(KnownEffectIds.Hasted, 0, 0, 0));
         combatant.Character.AddEffect(new(KnownEffectIds.Hasted, 0, 0, 0));
-        var session = new CombatSession([combatant], new FixedRandom());
 
-        session.Start();
-        session.BeginRound();
+        Fight(combatant).RecalcAttacksLeft(combatant);
 
-        Assert.Equal(2, combatant.GetAttacksRemaining(1));
+        Assert.Equal(2, combatant.AttacksLeft1);
     }
 
     [Fact]
@@ -250,17 +244,25 @@ public sealed class CombatantStateTests
     {
         var player = CreateCombatant(1, CombatSide.Player, 12);
         var enemy = CreateCombatant(2, CombatSide.Enemy, 12);
-        var session = new CombatSession(
-            [player, enemy],
-            new FixedRandom(),
-            partyMovementModifier: 3);
+        var fight = new ChampionsFight(
+            [player, enemy], new CombatArenaGrid(new ChampionsCombatPolicy(), 23),
+            new ReadiedItemQuery(new BaseItemCatalog([])), new FixedRandom(), new AttackSounds(1, 2, 3))
+        {
+            PartyMovementModifier = 3,
+        };
+        var spells = new ChampionsCombatSpellActions(fight, new ChampionsSpellCaster(fight));
+        var services = new ChampionsFightServices(
+            fight, new ChampionsAiServices(fight, spells, new ChampionsAiSettings { MoraleBase = 100 }));
+        services.PrepareFight();
 
-        session.Start();
-        session.BeginRound();
-
-        Assert.Equal(30, player.Movement);
-        Assert.Equal(24, enemy.Movement);
+        Assert.Equal(30, services.RecalcMovement(player));
+        Assert.Equal(24, services.RecalcMovement(enemy));
     }
+
+    private static ChampionsFight Fight(CombatantState combatant) =>
+        new(
+            [combatant], new CombatArenaGrid(new ChampionsCombatPolicy(), 23),
+            new ReadiedItemQuery(new BaseItemCatalog([])), new FixedRandom(), new AttackSounds(1, 2, 3));
 
     private static CombatantState CreateCombatant(
         int id,

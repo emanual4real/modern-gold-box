@@ -2,12 +2,15 @@ using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Shared;
+using ChampionsOfKrynn.Core.Items;
+using ModernGoldBox.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
-public sealed class CombatGateInDeadAlliesTests
+public sealed class GateInDeadAlliesRulesTests
 {
     // A passable terrain that is not the plain floor (23).
     private const byte OtherTerrain = 25;
@@ -36,9 +39,9 @@ public sealed class CombatGateInDeadAlliesTests
         var removed = Removed(3, new(40, 20));
         creature.Character.CurrentHitPoints = current;
         creature.Character.MaximumHitPoints = maximum;
-        var session = Session(new CombatArenaState(), target, creature, removed);
+        var fight = Fight(Arena(), target, creature, removed);
 
-        var gated = Gate(session, creature);
+        var gated = Gate(fight, creature);
 
         var expected = current < maximum / 2;
         Assert.Equal(
@@ -55,15 +58,15 @@ public sealed class CombatGateInDeadAlliesTests
     {
         // Line 1697: the cell must be empty and terrain 23. Directions run
         // 0 north, 1 north-east, 2 east (gdconsts.pas:482-486).
-        var arena = new CombatArenaState();
-        arena.SetTerrainId(new(10, 9), OtherTerrain);
+        var arena = Arena();
+        arena.SetTerrain(10, 9, OtherTerrain);
         var target = Combatant(1, CombatSide.Player, new(10, 10));
         var occupant = Combatant(2, CombatSide.Enemy, new(11, 9));
         var creature = LowCreature(3, new(30, 10));
         var removed = Removed(4, new(40, 20));
-        var session = Session(arena, target, occupant, creature, removed);
+        var fight = Fight(arena, target, occupant, creature, removed);
 
-        var gated = Gate(session, creature);
+        var gated = Gate(fight, creature);
 
         Assert.Equal([removed.Character.Identity.Id], gated);
         Assert.Equal(new CombatPosition(11, 10), removed.Position);
@@ -80,13 +83,14 @@ public sealed class CombatGateInDeadAlliesTests
         // free cell (direction 5); the search then moves to the next
         // creature of the other side and goes on from direction 0 after
         // each revive. The run of removed creatures ends at a living one.
-        var arena = new CombatArenaState();
+        var arena = Arena();
         var first = new CombatPosition(10, 10);
         for (var direction = 0; direction < 8; direction++)
         {
             if (direction != 5)
             {
-                arena.SetTerrainId(Step(first, direction), OtherTerrain);
+                var cell = Step(first, direction);
+                arena.SetTerrain(cell.X, cell.Y, OtherTerrain);
             }
         }
         var targetA = Combatant(1, CombatSide.Player, first);
@@ -97,7 +101,7 @@ public sealed class CombatGateInDeadAlliesTests
         var removed3 = Removed(6, new(40, 5));
         var living = Combatant(7, CombatSide.Enemy, new(40, 20));
         var removedAfterLiving = Removed(8, new(40, 7));
-        var session = Session(
+        var fight = Fight(
             arena,
             targetA,
             targetB,
@@ -108,7 +112,7 @@ public sealed class CombatGateInDeadAlliesTests
             living,
             removedAfterLiving);
 
-        var gated = Gate(session, creature);
+        var gated = Gate(fight, creature);
 
         Assert.Equal(
             [
@@ -130,19 +134,20 @@ public sealed class CombatGateInDeadAlliesTests
         // Lines 1677-1682: the next creature in the list is on the
         // creature's side, so the creature becomes the target and done is
         // set; one round runs around it, and a revive ends the handler.
-        var arena = new CombatArenaState();
+        var arena = Arena();
         var first = new CombatPosition(10, 10);
         for (var direction = 0; direction < 8; direction++)
         {
-            arena.SetTerrainId(Step(first, direction), OtherTerrain);
+            var cell = Step(first, direction);
+            arena.SetTerrain(cell.X, cell.Y, OtherTerrain);
         }
         var target = Combatant(1, CombatSide.Player, first);
         var creature = LowCreature(2, new(30, 10));
         var removed1 = Removed(3, new(40, 1));
         var removed2 = Removed(4, new(40, 3));
-        var session = Session(arena, target, creature, removed1, removed2);
+        var fight = Fight(arena, target, creature, removed1, removed2);
 
-        var gated = Gate(session, creature);
+        var gated = Gate(fight, creature);
 
         Assert.Equal([removed1.Character.Identity.Id], gated);
         Assert.Equal(new CombatPosition(30, 9), removed1.Position);
@@ -156,13 +161,13 @@ public sealed class CombatGateInDeadAlliesTests
         var target = Combatant(1, CombatSide.Player, new(10, 10));
         var creature = LowCreature(2, new(30, 10));
         var removed = Removed(3, new(40, 20));
-        var session = Session(
-            new CombatArenaState(OtherTerrain),
+        var fight = Fight(
+            Arena(OtherTerrain),
             target,
             creature,
             removed);
 
-        var gated = Gate(session, creature);
+        var gated = Gate(fight, creature);
 
         Assert.Empty(gated);
         Assert.False(removed.IsInPlay);
@@ -183,15 +188,15 @@ public sealed class CombatGateInDeadAlliesTests
         var wide = Removed(3, new(40, 1), iconDimensions: 3);
         var removed = Removed(4, new(40, 3));
         var blocker = Combatant(5, CombatSide.Enemy, new(11, 9));
-        var session = Session(
-            new CombatArenaState(),
+        var fight = Fight(
+            Arena(),
             target,
             creature,
             wide,
             removed,
             blocker);
 
-        var gated = Gate(session, creature);
+        var gated = Gate(fight, creature);
 
         Assert.Equal([removed.Character.Identity.Id], gated);
         Assert.Equal(new CombatPosition(10, 9), wide.Position);
@@ -213,15 +218,15 @@ public sealed class CombatGateInDeadAlliesTests
         var living = Combatant(4, CombatSide.Enemy, new(40, 20));
         living.Character.CurrentHitPoints = 3;
         var blocker = Combatant(5, CombatSide.Enemy, new(11, 9));
-        var session = Session(
-            new CombatArenaState(),
+        var fight = Fight(
+            Arena(),
             target,
             creature,
             wide,
             living,
             blocker);
 
-        var gated = Gate(session, creature);
+        var gated = Gate(fight, creature);
 
         Assert.Equal([living.Character.Identity.Id], gated);
         Assert.Equal(new CombatPosition(11, 10), living.Position);
@@ -237,26 +242,12 @@ public sealed class CombatGateInDeadAlliesTests
         var target = Combatant(1, CombatSide.Player, new(10, 0));
         var creature = LowCreature(2, new(30, 10));
         var removed = Removed(3, new(40, 20));
-        var session = Session(new CombatArenaState(), target, creature, removed);
+        var fight = Fight(Arena(), target, creature, removed);
 
-        var gated = Gate(session, creature);
+        var gated = Gate(fight, creature);
 
         Assert.Equal([removed.Character.Identity.Id], gated);
         Assert.Equal(new CombatPosition(11, 0), removed.Position);
-    }
-
-    [Fact]
-    public void RejectsAnArenaWithoutRawTerrainIds()
-    {
-        // Line 1697 needs the raw terrain index; a map that does not model
-        // it is rejected rather than guessed.
-        var target = Combatant(1, CombatSide.Player, new(10, 10));
-        var creature = LowCreature(2, new(30, 10));
-        var removed = Removed(3, new(40, 20));
-        var session = Session(new NoTerrainIdArena(), target, creature, removed);
-
-        Assert.Throws<InvalidOperationException>(
-            () => Gate(session, creature));
     }
 
     // effhndlr.pas:1646-1724, viewchar.pas:598-602: unreadying an item that
@@ -272,7 +263,10 @@ public sealed class CombatGateInDeadAlliesTests
         var creature = Combatant(2, CombatSide.Enemy, new(30, 10));
         creature.Character.CurrentHitPoints = current;
         var removed = Removed(3, new(40, 20));
-        var session = Session(new CombatArenaState(), target, creature, removed);
+        var fight = Fight(Arena(), target, creature, removed);
+        var spells = new ChampionsCombatSpellActions(fight, new ChampionsSpellCaster(fight));
+        var ai = new ChampionsAiServices(fight, spells, new ChampionsAiSettings { MoraleBase = 100 });
+        new ChampionsFightServices(fight, ai).PrepareFight();
 
         creature.Character.AddEffect(new(KnownEffectIds.GateInDeadAllies, 0, 255, 1));
         Assert.True(creature.Character.RemoveEffect(KnownEffectIds.GateInDeadAllies));
@@ -284,11 +278,15 @@ public sealed class CombatGateInDeadAlliesTests
             removed.Character.Status);
     }
 
-    private static IReadOnlyList<CharacterId> Gate(
-        CombatSession session,
-        CombatantState creature) =>
-        new CombatConditionFifteenTargetService(new FixedRandom(1))
-            .GateInDeadAllies(session, creature);
+    private static IReadOnlyList<CharacterId> Gate(ChampionsFight fight, CombatantState creature)
+    {
+        var gated = new List<CharacterId>();
+        fight.GateInDeadAllies(
+            creature,
+            revived => gated.Add(revived.Character.Identity.Id),
+            () => creature.Character.RemoveEffect(KnownEffectIds.GateInDeadAllies));
+        return gated;
+    }
 
     private static CombatPosition Step(CombatPosition origin, int direction)
     {
@@ -297,17 +295,11 @@ public sealed class CombatGateInDeadAlliesTests
         return new(origin.X + dx[direction], origin.Y + dy[direction]);
     }
 
-    private static CombatSession Session(
-        ICombatArenaMap arena,
-        params CombatantState[] combatants)
-    {
-        var session = new CombatSession(
-            combatants,
-            new FixedRandom(1),
-            arenaMap: arena);
-        session.Start();
-        return session;
-    }
+    private static CombatArenaGrid Arena(byte fill = 23) => new(new ChampionsCombatPolicy(), fill);
+
+    private static ChampionsFight Fight(CombatArenaGrid arena, params CombatantState[] combatants) =>
+        new(
+            combatants, arena, new ReadiedItemQuery(new BaseItemCatalog([])), new FixedRandom(1), new AttackSounds(1, 2, 3));
 
     private static CombatantState LowCreature(int id, CombatPosition position)
     {
@@ -334,6 +326,7 @@ public sealed class CombatGateInDeadAlliesTests
         removed.Character.CurrentHitPoints = 0;
         removed.Character.Status = CreatureStatus.Removed;
         removed.Character.InPlay = false;
+        removed.IconSize = 0;
         return removed;
     }
 
@@ -363,15 +356,10 @@ public sealed class CombatGateInDeadAlliesTests
             },
             side,
             position,
-            side == CombatSide.Player);
-
-    private sealed class NoTerrainIdArena : ICombatArenaMap
-    {
-        public int? GetMovementCost(CombatPosition position) => 1;
-        public int GetBlockingLevel(CombatPosition position) => 0;
-        public int GetClearance(CombatPosition position) => 1;
-        public bool IsStinkingCloud(CombatPosition position) => false;
-    }
+            side == CombatSide.Player)
+        {
+            IconSize = iconDimensions,
+        };
 
     private sealed class FixedRandom(int value) : IRandom
     {

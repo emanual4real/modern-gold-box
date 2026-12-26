@@ -7,7 +7,7 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 /// <summary>
 /// What CoK's effect handlers ask of the fight they run in, beyond the effect host and the messages: the arena effects only CoK has
-/// and what the source keeps in globals. <see cref="CombatSession"/> answers it; so will the fight on the shared loop.
+/// and what the source keeps in globals. <see cref="Shared.ChampionsFight"/> answers it.
 /// </summary>
 internal interface IChampionsFight
 {

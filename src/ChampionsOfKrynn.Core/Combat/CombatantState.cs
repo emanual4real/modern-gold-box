@@ -6,7 +6,6 @@ using ModernGoldBox.Core.Combat;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Effects;
-using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -60,13 +59,6 @@ public sealed class CombatantState : CombatCreature, IKrynnEffectSubject
     /// </summary>
     public CombatantState? OverBudgetPick { get; set; }
 
-    /// <summary>
-    /// Where the effect handlers print their creature messages
-    /// (charhlp.pas PrintCreatureMessage); the owning
-    /// <see cref="CombatSession"/> sets it so static handler ports need no
-    /// session argument. Null for a combatant outside a session.
-    /// </summary>
-    internal Action<CombatEvent>? EventSink { get; set; }
     public byte PrimaryHalfAttackRate { get; set; } = 2;
     public CombatWeaponProfile? PrimaryWeapon { get; private set; }
     public CharacterId? TargetId => (Target as CombatantState)?.Character.Identity.Id;

@@ -25,7 +25,7 @@ public sealed class PostCombatScreenSessionTests
         };
         var combat = new CombatEncounterResult(
             new(CombatOutcome.PlayerDefeat, 1, 0, 1,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
 
         var screen = new PostCombatScreenSession(party, combat, combatants, duel: true);
 
@@ -60,9 +60,7 @@ public sealed class PostCombatScreenSessionTests
                     new(hero.Identity.Id, weapon, Failed: false),
                     new(hero.Identity.Id, weapon, Failed: true),
                 ],
-            },
-            [],
-            []);
+            });
 
         var screen = new PostCombatScreenSession(
             new Party([hero]), combat, combatants);
@@ -99,9 +97,7 @@ public sealed class PostCombatScreenSessionTests
                 new Dictionary<CharacterId, IReadOnlyList<EffectId>>())
             {
                 BankReturns = [new(enemy.Identity.Id, weapon, Failed: false)],
-            },
-            [],
-            []);
+            });
 
         var screen = new PostCombatScreenSession(
             new Party([hero]), combat, combatants, duel: true);
@@ -127,7 +123,7 @@ public sealed class PostCombatScreenSessionTests
         };
         var combat = new CombatEncounterResult(
             new(CombatOutcome.PlayerVictory, 1, 1, 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
 
         _ = new PostCombatScreenSession(
             party,
@@ -155,7 +151,7 @@ public sealed class PostCombatScreenSessionTests
         };
         var combat = new CombatEncounterResult(
             new(CombatOutcome.PlayerDefeat, 1, 0, 1,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
 
         var screen = new PostCombatScreenSession(party, combat, combatants, reviveZone: true);
 
@@ -182,7 +178,7 @@ public sealed class PostCombatScreenSessionTests
         };
         var combat = new CombatEncounterResult(
             new(CombatOutcome.PlayerDefeat, 1, 0, 1,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
 
         var screen = new PostCombatScreenSession(party, combat, combatants);
 
@@ -211,8 +207,7 @@ public sealed class PostCombatScreenSessionTests
             party,
             new CombatEncounterResult(
                 new(CombatOutcome.PlayerVictory, 0, 2, 0,
-                    new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
-                [], []),
+                    new Dictionary<CharacterId, IReadOnlyList<EffectId>>())),
             [
                 new CombatantState(first, CombatSide.Player, new(1, 1), true),
                 new CombatantState(second, CombatSide.Player, new(1, 2), true),
@@ -264,9 +259,7 @@ public sealed class PostCombatScreenSessionTests
                 1,
                 1,
                 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
-            [],
-            []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
         var screen = new PostCombatScreenSession(
             new Party([hero]),
             combat,
@@ -323,9 +316,7 @@ public sealed class PostCombatScreenSessionTests
                 1,
                 1,
                 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
-            [],
-            []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
 
         var screen = new PostCombatScreenSession(
             new Party([hero]), combat, combatants);
@@ -423,9 +414,7 @@ public sealed class PostCombatScreenSessionTests
                 1,
                 1,
                 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
-            [],
-            []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
 
         var screen = new PostCombatScreenSession(
             new Party([hero, npc]), combat, combatants);
@@ -471,9 +460,7 @@ public sealed class PostCombatScreenSessionTests
                 1,
                 1,
                 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
-            [],
-            []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
 
         var screen = new PostCombatScreenSession(
             new Party([hero, npc]),
@@ -510,9 +497,7 @@ public sealed class PostCombatScreenSessionTests
                 1,
                 1,
                 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
-            [],
-            []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
 
         var screen = new PostCombatScreenSession(
             new Party([hero]),
@@ -608,9 +593,7 @@ public sealed class PostCombatScreenSessionTests
                     0,
                     1,
                     0,
-                    new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
-                [],
-                []),
+                    new Dictionary<CharacterId, IReadOnlyList<EffectId>>())),
             [new CombatantState(hero, CombatSide.Player, new(1, 1), true)],
             withholdExperience: withholdExperience,
             pendingTreasure: treasure);
@@ -635,9 +618,7 @@ public sealed class PostCombatScreenSessionTests
                 1,
                 1,
                 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
-            [],
-            []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
         var pending = new PostCombatLoot(
             Money.Empty with { Silver = 100 },
             [new(
@@ -678,7 +659,7 @@ public sealed class PostCombatScreenSessionTests
         };
         var combat = new CombatEncounterResult(
             new(CombatOutcome.PlayerVictory, 1, 1, 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
         var screen = new PostCombatScreenSession(
             new Party([hero]), combat, combatants);
         screen.Activate();
@@ -713,7 +694,7 @@ public sealed class PostCombatScreenSessionTests
         hero.AddEffect(new(KnownEffectIds.RandomDispelMagic, 0, 0, 0));
         var combat = new CombatEncounterResult(
             new(CombatOutcome.PlayerVictory, 1, 1, 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
         var screen = new PostCombatScreenSession(
             new Party([hero]),
             combat,
@@ -753,7 +734,7 @@ public sealed class PostCombatScreenSessionTests
         var second = CreateCharacter(2, "Second", CreatureStatus.Okay, 20);
         var combat = new CombatEncounterResult(
             new(CombatOutcome.PlayerVictory, 1, 1, 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
         var screen = new PostCombatScreenSession(
             new Party([first, second]),
             combat,
@@ -799,7 +780,7 @@ public sealed class PostCombatScreenSessionTests
         };
         var combat = new CombatEncounterResult(
             new(CombatOutcome.PlayerVictory, 1, 1, 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
         var screen = new PostCombatScreenSession(
             new Party([hero]), combat, combatants);
         screen.Activate();
@@ -883,9 +864,7 @@ public sealed class PostCombatScreenSessionTests
                     0,
                     1,
                     0,
-                    new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
-                [],
-                []),
+                    new Dictionary<CharacterId, IReadOnlyList<EffectId>>())),
             [new CombatantState(hero, CombatSide.Player, new(1, 1), true)],
             itemCatalog: new BaseItemCatalog([]),
             pendingTreasure: new(Money.Empty, items));

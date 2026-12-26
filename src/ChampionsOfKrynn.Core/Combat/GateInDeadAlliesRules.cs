@@ -1,71 +1,15 @@
 using ModernGoldBox.Core.Characters;
-using Krynn.Core.Combat;
 using Krynn.Core.Characters;
+using Krynn.Core.Combat;
 using ChampionsOfKrynn.Core.Characters;
-using ChampionsOfKrynn.Core.Combat.Events;
-using ChampionsOfKrynn.Core.Magic;
-using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
-public sealed class CombatConditionFifteenTargetService
+/// <summary>Effect 76, the creatures that gate in their dead allies.</summary>
+public static class GateInDeadAlliesRules
 {
-
-    private readonly IRandom random;
-
-    public CombatConditionFifteenTargetService(IRandom random)
-    {
-        this.random = random;
-        ArgumentNullException.ThrowIfNull(random);
-    }
-
-    public IReadOnlyList<CharacterId> ApplyEvilStench(
-        CombatSession session,
-        CombatantState emitter)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(emitter);
-        var affected = new List<CharacterId>();
-        var adjacent = session
-            .GetAdjacentEnemyTargets(
-                emitter.Character.Identity.Id)
-            .Select(entry => entry.Target)
-            .ToList();
-        if (adjacent.Count == 0)
-        {
-            adjacent = session.Combatants
-                .Where(candidate =>
-                    candidate.IsInPlay &&
-                    candidate.Side != emitter.Side &&
-                    CombatPositionGeometry.ChebyshevDistance(
-                        emitter.Position,
-                        candidate.Position) <= 1)
-                .ToList();
-        }
-
-        foreach (var target in adjacent)
-        {
-            if (target.Character.HasEffect(
-                    KnownEffectIds.AttackPenaltyTwo) ||
-                session.EffectsFor(random).RollSave(target, 4, 0, emitter).Saved)
-            {
-                continue;
-            }
-
-            if (!emitter.Character.HasEffect(
-                    KnownEffectIds.AttackPenaltyTwo))
-            {
-                emitter.Character.AddEffect(new(
-                    KnownEffectIds.AttackPenaltyTwo,
-                    0,
-                    255,
-                    0));
-            }
-            affected.Add(target.Character.Identity.Id);
-        }
-
-        return affected;
-    }
+    /// <summary>The line of ReviveDeadCreature (effhndlr.pas:1702).</summary>
+    internal const string GatesInText = "gates in";
 
     /// <summary>
     /// effhndlr.pas:1646-1724 EffGateInDeadAllies. Below half its maximum
@@ -84,43 +28,7 @@ public sealed class CombatConditionFifteenTargetService
     /// Unimplemented: ReviveDeadCreature's view recentering
     /// (fxengine.pas:1093-1098). The teams are counted when asked.
     /// </remarks>
-    public IReadOnlyList<CharacterId> GateInDeadAllies(
-        CombatSession session,
-        CombatantState creature) =>
-        GateInDeadAllies(
-            session,
-            creature,
-            revived => session.RecordEvent(new CombatEffectMessageEvent(
-                revived.Character.Identity.Id,
-                GatesInText)),
-            () => creature.Character.RemoveEffect(
-                KnownEffectIds.GateInDeadAllies));
-
-    /// <summary>The line of ReviveDeadCreature (effhndlr.pas:1702).</summary>
-    internal const string GatesInText = "gates in";
-
-    internal static IReadOnlyList<CharacterId> GateInDeadAllies(
-        CombatSession session,
-        CombatantState creature,
-        Action<CombatantState> announce,
-        Action removeEffect)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        return GateInDeadAllies(
-            creature,
-            session.Combatants,
-            (x, y) =>
-            {
-                var contents = session.GetArenaContents(x, y);
-                return (contents.Occupant is not null, contents.TerrainId);
-            },
-            (walk, position) => session.TryRestoreToArena(walk, position, moving: true),
-            announce,
-            removeEffect);
-    }
-
-    /// <summary>The same over any fight: <paramref name="contents"/> reads a cell and <paramref name="place"/> puts a creature on one.</summary>
-    internal static IReadOnlyList<CharacterId> GateInDeadAllies(
+    public static IReadOnlyList<CharacterId> GateInDeadAllies(
         CombatantState creature,
         IReadOnlyList<CombatantState> list,
         Func<int, int, (bool Occupied, byte? TerrainId)> contents,
@@ -278,8 +186,7 @@ public sealed class CombatConditionFifteenTargetService
     /// <remarks>
     /// Line 1699 sets the arena size from iconDimensions and $07, and
     /// IsValidCreatureLoc then from iconDimensions and $7F
-    /// (cbtmap.pas:589); <see cref="CombatSession.TryRestoreToArena(
-    /// CombatantState, CombatPosition, bool)"/> applies the second.
+    /// (cbtmap.pas:589); <paramref name="place"/> applies the second.
     /// </remarks>
     private static bool ReviveDeadCreature(
         Func<CombatantState, CombatPosition, bool> place,

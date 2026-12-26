@@ -11,14 +11,12 @@ public sealed class EclDamageService
 {
     private readonly IRandom random;
     private readonly SavingThrowService savingThrows;
-    private readonly CombatAttackCommand attack;
 
     public EclDamageService(IRandom random)
     {
         this.random =
             random ?? throw new ArgumentNullException(nameof(random));
         savingThrows = new(random);
-        attack = new(random);
     }
 
     public IReadOnlyList<EclDamageApplication> Apply(
@@ -139,7 +137,8 @@ public sealed class EclDamageService
                     CombatSide.Player,
                     new(0, 0),
                     isPartyMember: true);
-                var hit = attack.RollNoAttacker(
+                var hit = ScriptAttackRoll.Roll(
+                    random,
                     combatant,
                     saveFlags);
                 ApplyDamage(

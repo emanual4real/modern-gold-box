@@ -14,7 +14,7 @@ public sealed record CombatEndResult(
 {
     /// <summary>
     /// Copies of thrown weapons used up during the battle
-    /// (<see cref="CombatSession.ThrownTreasure"/>), in throw order.
+    /// (cbtacts.pas ThrownTreasure), in throw order.
     /// </summary>
     public IReadOnlyList<Item> ThrownTreasure { get; init; } = [];
 

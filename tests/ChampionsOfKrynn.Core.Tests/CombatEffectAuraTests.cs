@@ -2,167 +2,41 @@ using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Shared;
+using ChampionsOfKrynn.Core.Items;
+using ModernGoldBox.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
 /// <summary>
-/// fxengine.pas:309-342 TriggerEffect: effects 21, 45, 46 and 49 also run
-/// from a carrier whose aura reaches the creature: in combat the first
-/// carrier in partyHead order whose BuildTargetList (range 6 for Prayer,
-/// else 1) holds the creature; outside combat any party carrier. The
-/// handler gets the carrier's node.
+/// fxengine.pas:309-342 TriggerEffect: effects 21, 45, 46 and 49 also run from a carrier whose aura reaches the creature: in
+/// combat the first carrier in partyHead order whose BuildTargetList (range 6 for Prayer, else 1) holds the creature; outside
+/// combat any party carrier.
 /// </summary>
 public sealed class CombatEffectAuraTests
 {
-    private static readonly EffectId ProtectionFromEvilAura = new(EffectKind.ProtectionFromEvilRadius);
-    private static readonly EffectId SilenceAura = KnownEffectIds.Silence;
-
+    // partyHead holds the monsters too, so a monster's Silence reaches the party member beside it.
     [Theory]
-    [InlineData(7, -1)]
-    [InlineData(8, 0)]
-    public void PrayerAuraReachesSixCellsWithTheCarriersSide(
-        int enemyX,
-        int expected)
+    [InlineData(CombatSide.Enemy, 2, false)]
+    [InlineData(CombatSide.Player, 2, false)]
+    [InlineData(CombatSide.Enemy, 3, true)]
+    public void ASilenceCarrierOnEitherSideReachesTheCreatureBesideIt(CombatSide side, int carrierX, bool canCast)
     {
-        // effhndlr.pas:1296-1305: the carrier's node has side bit $10 = 0;
-        // the enemy is hostile 1, so it loses 1.
-        var carrier = Combatant(1, CombatSide.Player, new(1, 1));
-        var enemy = Combatant(2, CombatSide.Enemy, new(enemyX, 1));
-        enemy.Character.Runtime.Hostile = 1;
-        carrier.Character.AddEffect(new(KnownEffectIds.Prayer, 0, 0, 0));
-        var session = Session(carrier, enemy);
-
-        var modifier = EffectTestRolls.AttackerModifier(session, enemy, carrier);
-
-        Assert.Equal(expected, modifier);
-    }
-
-    [Fact]
-    public void PrayerAuraGivesAlliesTheBonus()
-    {
-        var carrier = Combatant(1, CombatSide.Player, new(1, 1));
-        var ally = Combatant(2, CombatSide.Player, new(3, 1));
-        var enemy = Combatant(3, CombatSide.Enemy, new(4, 1));
-        carrier.Character.AddEffect(new(KnownEffectIds.Prayer, 0, 0, 0));
-        var session = Session(carrier, ally, enemy);
-
-        Assert.Equal(
-            1,
-            EffectTestRolls.AttackerModifier(session, ally, enemy));
-    }
-
-    [Fact]
-    public void FirstInRangeCarrierInCombatantOrderSuppliesTheNode()
-    {
-        // fxengine.pas:324-338: a carrier out of range is passed over; the
-        // first carrier that reaches the creature stops the search.
-        var far = Combatant(1, CombatSide.Player, new(20, 10));
-        var near = Combatant(2, CombatSide.Enemy, new(2, 1));
-        var later = Combatant(3, CombatSide.Player, new(3, 2));
-        var creature = Combatant(4, CombatSide.Player, new(1, 1));
-        far.Character.AddEffect(new(KnownEffectIds.Prayer, 0, 0, 0));
-        near.Character.AddEffect(new(KnownEffectIds.Prayer, 0, 0x10, 0));
-        later.Character.AddEffect(new(KnownEffectIds.Prayer, 0, 0, 0));
-        _ = Session(far, near, later, creature);
-
-        Assert.Equal(
-            0x10,
-            creature.Character.FindTriggerNode(KnownEffectIds.Prayer)!
-                .Strength);
-    }
-
-    [Fact]
-    public void OwnNodeWinsOverAura()
-    {
-        var carrier = Combatant(1, CombatSide.Player, new(1, 1));
-        var creature = Combatant(2, CombatSide.Player, new(2, 1));
-        carrier.Character.AddEffect(new(KnownEffectIds.Prayer, 0, 0x10, 0));
-        creature.Character.AddEffect(new(KnownEffectIds.Prayer, 0, 0, 0));
-        _ = Session(carrier, creature);
-
-        Assert.Equal(
-            0,
-            creature.Character.FindTriggerNode(KnownEffectIds.Prayer)!
-                .Strength);
-    }
-
-    [Fact]
-    public void OutOfPlayCarrierOrCreatureHasNoAura()
-    {
-        // combatst.pas:776, cbtmap.pas:566: icon size 0 builds no list and
-        // is never listed.
-        var carrier = Combatant(1, CombatSide.Player, new(1, 1));
-        var creature = Combatant(2, CombatSide.Player, new(2, 1));
-        carrier.Character.AddEffect(new(KnownEffectIds.Prayer, 0, 0, 0));
-        _ = Session(carrier, creature);
-
-        carrier.Character.InPlay = false;
-        Assert.Null(
-            creature.Character.FindTriggerNode(KnownEffectIds.Prayer));
-        carrier.Character.InPlay = true;
-        creature.Character.InPlay = false;
-        Assert.Null(
-            creature.Character.FindTriggerNode(KnownEffectIds.Prayer));
-    }
-
-    [Fact]
-    public void OnlyTheFourAuraEffectsSearchCarriers()
-    {
-        var carrier = Combatant(1, CombatSide.Player, new(1, 1));
-        var creature = Combatant(2, CombatSide.Player, new(2, 1));
-        carrier.Character.AddEffect(new(KnownEffectIds.Bless, 0, 0, 0));
-        _ = Session(carrier, creature);
-
-        Assert.Null(
-            creature.Character.FindTriggerNode(KnownEffectIds.Bless));
-    }
-
-    [Theory]
-    [InlineData(2, 12)]
-    [InlineData(3, 10)]
-    public void ProtectionFromEvilAuraAddsToAdjacentSaves(
-        int creatureX,
-        int expected)
-    {
-        // effhndlr.pas:809-816 against an evil (alignment 2) opponent;
-        // range 1 for effect 45 (fxengine.pas:330).
-        var carrier = Combatant(1, CombatSide.Player, new(1, 1));
-        var creature = Combatant(2, CombatSide.Player, new(creatureX, 1));
-        var evil = Combatant(3, CombatSide.Enemy, new(10, 10), alignment: 2);
-        carrier.Character.AddEffect(new(ProtectionFromEvilAura, 0, 0, 0));
-        _ = Session(carrier, creature, evil);
-
-        var adjusted = new SavingThrowConditionService().Apply(
-            creature.Character,
-            10,
-            saveType: 4,
-            opposingCharacter: evil.Character);
-
-        Assert.Equal(expected, adjusted);
-    }
-
-    [Fact]
-    public void SilenceAuraRunsOnAdjacentCreatureAtTurnStart()
-    {
-        var carrier = Combatant(1, CombatSide.Enemy, new(2, 1));
-        var creature = Combatant(2, CombatSide.Player, new(1, 1));
-        carrier.Character.AddEffect(new(SilenceAura, 0, 0, 0));
-        var session = Session(carrier, creature);
-        creature.CanUseItem = true;
+        var creature = Combatant(1, CombatSide.Player, new(1, 1));
+        var carrier = Combatant(2, side, new(carrierX, 1));
+        carrier.Character.AddEffect(new(KnownEffectIds.Silence, 0, 0, 0));
+        var fight = Fight(creature, carrier);
         creature.CanCast = true;
 
-        var result = new CombatEffectConditionService(new FixedRandom(1))
-            .Dispatch(session, creature, 15);
+        fight.Effects.TriggerEffect(creature, (byte)EffectKind.Silence);
 
-        Assert.Equal([SilenceAura], result.Applied);
-        Assert.False(creature.CanUseItem);
-        Assert.False(creature.CanCast);
+        Assert.Equal(canCast, creature.CanCast);
     }
 
     [Fact]
-    public void PartyAuraReachesAnyMemberOutsideCombatAndReturnsAfterIt()
+    public void APartyAuraReachesAnyMemberOutsideCombat()
     {
         // fxengine.pas:335-336: outside combat any carrier counts.
         var carrier = Combatant(1, CombatSide.Player, new(1, 1));
@@ -171,15 +45,7 @@ public sealed class CombatEffectAuraTests
         carrier.Character.AddEffect(new(KnownEffectIds.Prayer, 0, 0, 0));
 
         Assert.Same(party, creature.Character.AuraScope);
-        Assert.NotNull(
-            creature.Character.FindTriggerNode(KnownEffectIds.Prayer));
-
-        var session = Session(carrier, creature);
-        Assert.Null(
-            creature.Character.FindTriggerNode(KnownEffectIds.Prayer));
-
-        session.End();
-        Assert.Same(party, creature.Character.AuraScope);
+        Assert.NotNull(creature.Character.FindTriggerNode(KnownEffectIds.Prayer));
     }
 
     [Fact]
@@ -195,12 +61,10 @@ public sealed class CombatEffectAuraTests
         Assert.Same(party, first.AuraScope);
     }
 
-    private static CombatSession Session(params CombatantState[] combatants)
-    {
-        var session = new CombatSession(combatants, new FixedRandom(1));
-        session.Start();
-        return session;
-    }
+    private static ChampionsFight Fight(params CombatantState[] combatants) =>
+        new(
+            combatants, new CombatArenaGrid(new ChampionsCombatPolicy(), 23),
+            new ReadiedItemQuery(new BaseItemCatalog([])), new FixedRandom(1), new AttackSounds(1, 2, 3));
 
     private static CombatantState Combatant(
         int id,
@@ -228,7 +92,10 @@ public sealed class CombatEffectAuraTests
             },
             side,
             position,
-            side == CombatSide.Player);
+            side == CombatSide.Player)
+        {
+            IconSize = 1,
+        };
 
     private sealed class FixedRandom(int value) : IRandom
     {
