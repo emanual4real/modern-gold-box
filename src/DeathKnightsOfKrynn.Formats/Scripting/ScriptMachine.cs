@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Scripting;
 using Krynn.Core.Scripting;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
@@ -1576,8 +1577,7 @@ public sealed class ScriptMachine
         switch (raised)
         {
             case YesNoEvent answer:
-                Array.Clear(comparison);
-                comparison[answer.Yes ? 0 : 1] = true;
+                ScriptComparison.SetMatch(comparison, answer.Yes);
                 break;
             case InputNumberEvent number:
                 Store(instruction.Operands[1], number.Value);
@@ -1740,21 +1740,14 @@ public sealed class ScriptMachine
     /// </summary>
     private void FindItem(byte itemType)
     {
-        Array.Clear(comparison);
-        comparison[1] = true;
-        if (Party.Any(member => member.Items.Any(item => item.Type == itemType)))
-        {
-            comparison[0] = true;
-            comparison[1] = false;
-        }
+        ScriptComparison.SetMatch(comparison, Party.Any(member => member.Items.Any(item => item.Type == itemType)));
     }
 
     /// <summary>FIND SPECIAL ($3F, eclvm.pas:EclFindSpecial 1453-1464): whether the current character has the effect.</summary>
     private void FindSpecial(byte effectId)
     {
-        Array.Clear(comparison);
         var has = CurrentCharacter is { } current && CharacterRules.HasEffect(current, effectId) is not null;
-        comparison[has ? 0 : 1] = true;
+        ScriptComparison.SetMatch(comparison, has);
     }
 
     /// <summary>
@@ -2087,22 +2080,12 @@ public sealed class ScriptMachine
                 ? strings[0] == strings[1]
                 : Value(operands[2]) == Value(operands[3]);
         }
-        Array.Clear(comparison);
-        comparison[first && second ? 0 : 1] = true;
+        ScriptComparison.SetMatch(comparison, first && second);
     }
 
     private void Compare(int left, int right) => SetFlags(left.CompareTo(right));
 
     private void CompareStrings(string left, string right) => SetFlags(string.CompareOrdinal(left, right));
 
-    // eclmenu.pas:EclCompareStr and EclCompareInt, lines 803-823.
-    private void SetFlags(int order)
-    {
-        comparison[0] = order == 0;
-        comparison[1] = order != 0;
-        comparison[2] = order < 0;
-        comparison[3] = order > 0;
-        comparison[4] = order <= 0;
-        comparison[5] = order >= 0;
-    }
+    private void SetFlags(int order) => ScriptComparison.Set(comparison, order);
 }

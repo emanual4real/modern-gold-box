@@ -405,8 +405,8 @@ without reference comparison or user acceptance.
 | `eclmenu` | `WriteGbvmString` | Partial | ScriptMachine | ScriptMachineTests | `origin source/death-knights-of-krynn/src/eclmenu.pas:81` | No current character name. |
 | `eclmenu` | `MenuHorizontalCharacterSelect` | Partial | ScriptPlayer | ScriptPlayerTests | `origin source/death-knights-of-krynn/src/eclmenu.pas:93` | The arrow-key party selection needs the portraits (A5). |
 | `eclmenu` | `EclVerticalMenu` | Implemented | ScriptPlayer; VerticalMenuView | ScriptPlayerTests | `origin source/death-knights-of-krynn/src/eclmenu.pas:111` |  |
-| `eclmenu` | `EclCompareStr` | Partial | ScriptMachine | ScriptMachineTests | `origin source/death-knights-of-krynn/src/eclmenu.pas:118` | Ported in ScriptMachine for the opening; not every path is tested yet. |
-| `eclmenu` | `EclCompareInt` | Partial | ScriptMachine | ScriptMachineTests | `origin source/death-knights-of-krynn/src/eclmenu.pas:123` | Ported in ScriptMachine for the opening; not every path is tested yet. |
+| `eclmenu` | `EclCompareStr` | Partial | ScriptComparison.Set; ScriptMachine | ScriptMachineTests | `origin source/death-knights-of-krynn/src/eclmenu.pas:118` | Ported in ScriptMachine for the opening; not every path is tested yet. |
+| `eclmenu` | `EclCompareInt` | Partial | ScriptComparison.Set; ScriptMachine | ScriptMachineTests | `origin source/death-knights-of-krynn/src/eclmenu.pas:123` | Ported in ScriptMachine for the opening; not every path is tested yet. |
 | `eclmenu` | `EclGosub` | Partial | ScriptMachine | ScriptMachineTests | `origin source/death-knights-of-krynn/src/eclmenu.pas:127` | Ported in ScriptMachine for the opening; not every path is tested yet. |
 | `eclmenu` | `EclMoveForward` | Partial | ScriptMachine | ScriptMachineTests | `origin source/death-knights-of-krynn/src/eclmenu.pas:131` | Ported in ScriptMachine for the opening; not every path is tested yet. |
 | `eclmenu` | `RobMoney` | Implemented | ScriptRobberyRules.RobMoney | ScriptRobberyRulesTests | `origin source/death-knights-of-krynn/src/eclmenu.pas:136` | Tests derived from the Pascal. rule only |
