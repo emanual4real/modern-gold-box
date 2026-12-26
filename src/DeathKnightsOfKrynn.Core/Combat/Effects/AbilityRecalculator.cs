@@ -169,7 +169,7 @@ internal static class AbilityRecalculator
                     var exceptional = character.ExceptionalStrength;
                     if (AbilityEffect(character, StrengthEffect) is { } strength)
                     {
-                        (candidateBase, candidateExceptional) = StrengthEffects.ToStrength(strength.Strength);
+                        (candidateBase, candidateExceptional) = StrengthRules.FromEffectStrength(strength.Strength);
                         if (bestBase <= 18 && bestExceptional < 100)
                         {
                             candidateBase = (byte)(bestBase + candidateBase);
@@ -196,7 +196,7 @@ internal static class AbilityRecalculator
                     {
                         if (AbilityEffect(character, id) is { } node)
                         {
-                            (candidateBase, candidateExceptional) = StrengthEffects.ToStrength(node.Strength);
+                            (candidateBase, candidateExceptional) = StrengthRules.FromEffectStrength(node.Strength);
                             StrClamp();
                         }
                     }

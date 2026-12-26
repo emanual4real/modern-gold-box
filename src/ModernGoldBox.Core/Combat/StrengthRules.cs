@@ -3,6 +3,8 @@ namespace ModernGoldBox.Core.Combat;
 /// <summary>
 /// charhlp.pas TranslatedStrength (CoK 834-849, DKK 872-886), StrToHitAdjust (CoK 851-868, DKK 888-904) and StrDamageAdjust
 /// (CoK 870-885, DKK 906-920): the same tables in both games. Whether a character gets the bonuses at all is the caller's check.
+/// Also fxengine.pas StrengthModifier (CoK 723-728, DKK 768-773), StrengthEffectToStrength (CoK 735-744, DKK 780-789) and the
+/// test of AdjustForNewStrength (CoK 746-763, DKK 791-803).
 /// </summary>
 public static class StrengthRules
 {
@@ -29,6 +31,27 @@ public static class StrengthRules
         <= 25 => (byte)(strength + 5),
         _ => 0,
     };
+
+    /// <summary>
+    /// How an effect stores a Strength: 18 with exceptional Strength as the exceptional value + 1 (1 to 101), any other base
+    /// Strength as the base + 100. A Byte sum, so it wraps.
+    /// </summary>
+    public static byte ToEffectStrength(byte strength, byte exceptional) =>
+        strength == 18 ? unchecked((byte)(exceptional + 1)) : unchecked((byte)(strength + 100));
+
+    /// <summary>
+    /// The Strength an effect stores: bit 7 is ignored; up to 101 is Strength 18 with exceptional Strength of the value less 1,
+    /// above that Strength of the value less 100 with no exceptional Strength.
+    /// </summary>
+    public static (byte Strength, byte Exceptional) FromEffectStrength(byte effectStrength)
+    {
+        var value = (byte)(effectStrength & 0x7F);
+        return value <= 101 ? ((byte)18, unchecked((byte)(value - 1))) : (unchecked((byte)(value - 100)), (byte)0);
+    }
+
+    /// <summary>True when a new Strength beats the character's own: a higher base, or 18 with higher exceptional Strength.</summary>
+    public static bool Improves(byte strength, byte exceptional, byte baseStrength, byte baseExceptional) =>
+        strength > baseStrength || (strength == 18 && exceptional > baseExceptional);
 
     /// <summary>What a translated Strength adds to THAC0.</summary>
     public static sbyte ToHitAdjustment(byte translated) => translated switch

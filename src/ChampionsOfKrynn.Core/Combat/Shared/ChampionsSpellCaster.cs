@@ -208,9 +208,9 @@ public sealed partial class ChampionsSpellCaster : SpellCaster<CombatantState>
 
     // The Strength spells.
     protected override byte? NewStrength(CombatantState creature, byte strength, byte exceptional) =>
-        strength > creature.Character.Abilities[Ability.Strength].Base
-            || (strength == 18 && exceptional > creature.Character.Progression.BaseExceptionalStrength)
-            ? AbilityEffectSpellService.EncodeStrength(strength, exceptional)
+        StrengthRules.Improves(strength, exceptional, creature.Character.Abilities[Ability.Strength].Base,
+                creature.Character.Progression.BaseExceptionalStrength)
+            ? StrengthRules.ToEffectStrength(strength, exceptional)
             : null;
 
     protected override byte Strength(CombatantState creature) => creature.Character.Abilities[Ability.Strength].Current;

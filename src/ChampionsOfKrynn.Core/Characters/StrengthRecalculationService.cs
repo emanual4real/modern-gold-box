@@ -1,6 +1,7 @@
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
+using ModernGoldBox.Core.Combat;
 
 namespace ChampionsOfKrynn.Core.Characters;
 
@@ -62,7 +63,7 @@ public sealed class StrengthRecalculationService
         var effect38 = character.Effects.FirstOrDefault(effect => effect.Id.ChampionsNumber == 38);
         if (effect38 is not null)
         {
-            (candidate, candidateExceptional) = DecodeStrength(effect38.Strength);
+            (candidate, candidateExceptional) = StrengthRules.FromEffectStrength(effect38.Strength);
             if (value <= 18 && exceptional < 100)
             {
                 candidate = unchecked((byte)(value + candidate));
@@ -87,20 +88,12 @@ public sealed class StrengthRecalculationService
             if (effect is null)
                 continue;
 
-            (candidate, candidateExceptional) = DecodeStrength(effect.Strength);
+            (candidate, candidateExceptional) = StrengthRules.FromEffectStrength(effect.Strength);
             Clamp();
         }
 
         character.Abilities[Ability.Strength] = strength.With(_w => { _w.Current = overrideValue ?? value; });
         character.Progression.ExceptionalStrength = overrideValue.HasValue ? (byte)0 : exceptional;
-    }
-
-    private static (byte Strength, byte Exceptional) DecodeStrength(byte encoded)
-    {
-        var value = encoded & 0x7F;
-        return value <= 101
-            ? ((byte)18, unchecked((byte)(value - 1)))
-            : ((byte)(value - 100), (byte)0);
     }
 
     private static bool HasWarriorLevel(CharacterProgression progression) =>

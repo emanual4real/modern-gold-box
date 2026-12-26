@@ -3,6 +3,7 @@ using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using Xunit;
+using ModernGoldBox.Core.Combat;
 
 namespace DeathKnightsOfKrynn.Formats.Tests;
 
@@ -39,7 +40,7 @@ public sealed class AbilityRecalcTests
     [InlineData(22, 50, 122)]
     public void StrengthIsEncodedForAnEffect(int strength, int exceptional, int encoded)
     {
-        Assert.Equal(encoded, StrengthEffects.StrengthModifier((byte)strength, (byte)exceptional));
+        Assert.Equal(encoded, StrengthRules.ToEffectStrength((byte)strength, (byte)exceptional));
     }
 
     [Theory]
@@ -49,7 +50,7 @@ public sealed class AbilityRecalcTests
     [InlineData(0x80 | 117, 17, 0)] // bit 7 is ignored
     public void AnEffectStrengthIsDecoded(int effect, int strength, int exceptional)
     {
-        Assert.Equal(((byte)strength, (byte)exceptional), StrengthEffects.ToStrength((byte)effect));
+        Assert.Equal(((byte)strength, (byte)exceptional), StrengthRules.FromEffectStrength((byte)effect));
     }
 
     [Fact]

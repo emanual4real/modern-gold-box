@@ -4,6 +4,7 @@ using Krynn.Core.Moons;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Combat;
 
 namespace ChampionsOfKrynn.Core.Magic;
 
@@ -69,7 +70,7 @@ public sealed class AbilityEffectSpellService
                 inCombat,
                 usedItem: usedItem,
             moon: moon),
-            EncodeStrength(strength, exceptional),
+            StrengthRules.ToEffectStrength(strength, exceptional),
             1));
         new AbilityRecalculationService()
             .Recalculate(target, Ability.Strength);
@@ -104,7 +105,7 @@ public sealed class AbilityEffectSpellService
         target.AddEffect(new(
             KnownEffectIds.GiantStrength,
             checked((ushort)duration),
-            EncodeStrength(21, 0),
+            StrengthRules.ToEffectStrength(21, 0),
             1));
         new AbilityRecalculationService()
             .Recalculate(target, Ability.Strength);
@@ -276,11 +277,6 @@ public sealed class AbilityEffectSpellService
 
     private static SpellDefinition Definition(SpellId spell) =>
         KnownSpellDefinitions.All.Single(candidate => candidate.Id == spell);
-
-    public static byte EncodeStrength(byte strength, byte exceptional) =>
-        strength == 18
-            ? checked((byte)(exceptional + 1))
-            : checked((byte)(strength + 100));
 }
 
 /// <summary>What <see cref="AbilityEffectSpellService.ApplyStrength"/> did.</summary>
