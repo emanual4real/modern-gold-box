@@ -867,6 +867,8 @@ public abstract class CombatControl<TCreature>(
             {
                 yield return wait;
             }
+            // The list's "Cast Exit" is on the bottom row, which drawing the combat frame again (rows 0 to 23) leaves.
+            CanvasText.ClearRect(Canvas, 0, 24, 39, 24);
             PrintInfo(creature, actions);
             if (got == 0)
             {

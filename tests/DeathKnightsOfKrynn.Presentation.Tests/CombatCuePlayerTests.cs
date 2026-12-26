@@ -1,0 +1,41 @@
+using DeathKnightsOfKrynn.Presentation;
+using ModernGoldBox.Presentation;
+
+namespace DeathKnightsOfKrynn.Presentation.Tests;
+
+public sealed class CombatCuePlayerTests
+{
+    // magic.pas:2813-2815 and 1079-1081 (DKK): "Spell:" and the name are printed on row 23 of a cleared row, and cleared when the spell is done.
+    [Fact]
+    public void TheSpellLineIsOnRow23UntilTheSpellIsDone()
+    {
+        var font = new byte[CanvasText.GlyphCount * 8];
+        Array.Fill(font, (byte)0xFF);
+        var text = new CanvasText(font);
+        var player = new CombatCuePlayer(text, new PartyPanel(text), null!);
+        var canvas = new IndexedCanvas(320, 200);
+
+        player.Queue([new CombatCue(null, "Spell: Shield", false, false, false), new CombatCue(null, string.Empty, false, false, true)]);
+        player.Advance(canvas, null!, 0);
+        Assert.True(RowDrawn(canvas, 23));
+        Assert.False(RowDrawn(canvas, 24));
+
+        player.Advance(canvas, null!, 10_000);
+        Assert.False(RowDrawn(canvas, 23));
+    }
+
+    private static bool RowDrawn(IndexedCanvas canvas, int row)
+    {
+        for (var y = row * 8; y < (row + 1) * 8; y++)
+        {
+            for (var x = 0; x < 320; x++)
+            {
+                if (canvas.Pixels[y * 320 + x] != 0)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+}

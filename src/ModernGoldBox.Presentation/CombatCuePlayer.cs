@@ -15,11 +15,11 @@ public abstract class CombatCuePlayer<TCreature>(CanvasText text, PartyRosterPan
     where TCreature : CombatCreature
 {
     private const byte LightGreen = 10;
-    private const byte White = 15;
     private const int PanelColumn = 23;
     private const int FirstRow = 10;
     private const int LastColumn = 38;
     private const int LastRow = 21;
+    private const int SpellRow = 23;
     private const double FlashFrameMilliseconds = 70;
     private const byte EffectCell = 22;
     private const byte DamageCell = 24;
@@ -48,6 +48,7 @@ public abstract class CombatCuePlayer<TCreature>(CanvasText text, PartyRosterPan
     private double waitRemaining;
     private int drawnFrame;
     private bool messageUp;
+    private bool spellLineUp;
 
     /// <summary>GDVars.textDelay: a pause is this times 100 milliseconds, and an effect flash goes round this many times more than once.</summary>
     public byte TextDelay { get; set; } = 4;
@@ -83,6 +84,12 @@ public abstract class CombatCuePlayer<TCreature>(CanvasText text, PartyRosterPan
                             // charhlp.pas:ClearMessageWindow (1029-1035).
                             CanvasText.ClearRect(canvas, PanelColumn, FirstRow, LastColumn, LastRow);
                             messageUp = false;
+                        }
+                        if (spellLineUp)
+                        {
+                            // magic.pas:1079-1081 (DKK): the "Spell:" line goes once the spell is done.
+                            CanvasText.ClearRect(canvas, 0, SpellRow, 39, SpellRow);
+                            spellLineUp = false;
                         }
                         return;
                     }
@@ -177,7 +184,10 @@ public abstract class CombatCuePlayer<TCreature>(CanvasText text, PartyRosterPan
         }
         else if (cue.Text.Length > 0)
         {
-            text.DisplayString(canvas, 0, MessageWindow.MessageRow, White, 0, cue.Text);
+            // magic.pas:PrintCastSpellMsg (DKK 2813-2815): "Spell:" and the name on row 23, light green.
+            CanvasText.ClearRect(canvas, 0, SpellRow, 39, SpellRow);
+            text.DisplayString(canvas, 0, SpellRow, LightGreen, 0, cue.Text);
+            spellLineUp = true;
         }
         if (cue.Flash && cue.Creature is not null)
         {
