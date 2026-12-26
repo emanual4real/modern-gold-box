@@ -10,6 +10,9 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 // The messages of Enlarge, Reduce, Giant Strength, Youth and Dispel Magic are printed through engine.Messages. Unimplemented: the messages of the other spells here (their effects pass none to AddEffectWithMessage) and CbtMap.ScrollView in Dispel Magic.
 public sealed partial class SpellCaster
 {
+    private const byte CloudkillTerrain = 28;
+    private const byte StinkingCloudTerrain = 29;
+
     private const byte EnlargeEffect = 12;
     private const byte StrengthSpellEffect = 38;
     private const byte FrostGiantStrengthEffect = 113;

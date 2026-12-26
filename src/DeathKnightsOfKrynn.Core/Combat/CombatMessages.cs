@@ -52,7 +52,7 @@ public static class CombatMessageText
     public const string DrainDeath = "dies from drainning";
     public const string DrainCollapse = "collapses from drainning";
     public const string Disrupted = "is disrupted";
-    public const string TurnedToStone = "is turned to stone";
+    public const string TurnedToStone = Krynn.Core.Combat.Spells.SpellTexts.TurnedToStone;
     public const string DropsDead = Krynn.Core.Combat.Spells.SpellTexts.DropsDead;
     public const string Disintegrates = Krynn.Core.Combat.Spells.SpellTexts.Disintegrates;
     public const string Slain = Krynn.Core.Combat.Spells.SpellTexts.Slain;
@@ -94,9 +94,9 @@ public static class CombatMessageText
     public const string EighteenYearsOld = "is now 18 years old";
     public const string Younger = "becomes younger";
     public const string IsAffected = "is affected";
-    public const string SmashesFlat = "smashes them flat";
-    public const string Teleports = "teleports";
-    public const string CreatesNoxiousCloud = "Creates a noxious cloud";
+    public const string SmashesFlat = Krynn.Core.Combat.Spells.SpellTexts.SmashesFlat;
+    public const string Teleports = Krynn.Core.Combat.Spells.SpellTexts.Teleports;
+    public const string CreatesNoxiousCloud = Krynn.Core.Combat.Spells.SpellTexts.CreatesNoxiousCloud;
     public const string Gazes = "gazes!";
     public const string Breathes = "breathes ";
 }

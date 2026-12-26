@@ -97,7 +97,6 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
             Register(spell, SpellCharmPerson);
         }
 
-        RegisterArea();
         RegisterChanging();
         RegisterMonsterAttacks();
     }
@@ -149,6 +148,14 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
         var saves = creature.Character.Combat.SavingThrows.ToArray();
         saves[4] = value;
         creature.Character.Combat.SavingThrows = saves;
+    }
+
+    protected override ICombatField<RoundCreature> Field => engine.Combat;
+
+    protected override void ReturnFromStone(RoundCreature target)
+    {
+        target.Character.Enabled = true;
+        target.Character.HitPoints.Current = 1;
     }
 
     protected override IEnumerable<RoundCreature> AllCreatures => engine.Services.Creatures;

@@ -419,13 +419,15 @@ Done 2026-12-26 (step 6, spells part 2, no behavior change): the healing and dam
 
 Done 2026-12-26 (step 7, spells part 3, no behavior change): the disabling spells are in the shared `SpellCaster<TCreature>`. The two Charm Person spells stay DKK's, because each game keeps its own rule (MG-2).
 
+Done 2026-12-26 (step 8, spells part 4, no behavior change): the area and summoning spells are in the shared `SpellCaster<TCreature>`, over `ICombatField<TCreature>`; cloud terrain numbers come from the game's `ICombatPolicy`.
+
 ### What stands between CoK and the shared loop
 
 CoK's combat cannot switch to the loop until the parts below are shared. Sizes are DKK's code today.
 
 | Part | Where it is | To do |
 |---|---|---|
-| Spell families (area, changing, monster attacks) | `DeathKnightsOfKrynn.Core.Combat` | Move to `Krynn.Core` |
+| Spell families (changing, monster attacks) | `DeathKnightsOfKrynn.Core.Combat` | Move to `Krynn.Core` |
 | Services and manual actions (about 1,800 lines) | `DeathKnightsOfKrynn.Formats.Scripting` | Move out of the script project |
 | Screens (about 2,000 lines) | `DeathKnightsOfKrynn.Presentation` | Move to `ModernGoldBox.Presentation` (C10) |
 

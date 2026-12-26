@@ -37,4 +37,8 @@ public static class SpellTexts
     public const string Silenced = "is silenced";
     public const string SlowedText = "is slowed";
     public const string Stunned = "is stunned";
+    public const string CreatesNoxiousCloud = "Creates a noxious cloud";
+    public const string SmashesFlat = "smashes them flat";
+    public const string Teleports = "teleports";
+    public const string TurnedToStone = "is turned to stone";
 }

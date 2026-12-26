@@ -1,33 +1,37 @@
+using Krynn.Core.Combat.Effects;
 using Krynn.Core.Magic;
 using ModernGoldBox.Core.Characters;
-using Krynn.Core.Characters;
-using DeathKnightsOfKrynn.Core.Characters;
+using ModernGoldBox.Core.Combat;
 
-namespace DeathKnightsOfKrynn.Core.Combat;
+namespace Krynn.Core.Combat.Spells;
 
-// magic.pas (DKK): the area and summoning spells: the clouds, Snake Charm, Sticks to Snakes, Spiritual Hammer, Dimension Door, Knock, and the
-// stoning spells.
+// magic.pas (DKK line numbers): the area and summoning spells: the clouds, Snake Charm, Sticks to Snakes, Spiritual Hammer, Dimension
+// Door, Knock, and the stoning spells.
 // Unimplemented: the message "no longer stone", the view scroll (CbtMap.ScrollView), the redraw of the
 // cell a teleporting caster leaves (CbtMap.UpdateCombatMapTile) and the Camping branch of Stone to Flesh, which is empty in the source.
-public sealed partial class SpellCaster
+public abstract partial class SpellCaster<TCreature>
 {
+    /// <summary>The fight's arena, clouds and downed bodies.</summary>
+    protected abstract ICombatField<TCreature> Field { get; }
+
+    /// <summary>Stone to Flesh: in play with 1 hit point.</summary>
+    protected abstract void ReturnFromStone(TCreature target);
+
     private const byte Snakes = 3;
     private const byte SpiritualHammer = 23;
     private const byte StinkingCloudSpell = 34;
-    private const byte CloudkillTerrain = 28;
-    private const byte StinkingCloudTerrain = 29;
     private const byte Stoned = 7;
 
     // gdconsts.pas:1624: patchDir, the order a cloud covers its cells in (a direction by index 1..9).
     private static readonly int[] PatchDir = [8, 2, 3, 4, 5, 6, 7, 0, 1];
-    private static readonly int[] StepX = [0, 1, 1, 1, 0, -1, -1, -1, 0];
-    private static readonly int[] StepY = [-1, -1, 0, 1, 1, 1, 0, -1, 0];
+    protected static readonly int[] StepX = [0, 1, 1, 1, 0, -1, -1, -1, 0];
+    protected static readonly int[] StepY = [-1, -1, 0, 1, 1, 1, 0, -1, 0];
 
     /// <summary>The map rules (cell terrain under a cloud or a body, the placement of a creature); set with the fight.</summary>
-    public CombatMap? Map { get; set; }
+    public CombatMap<TCreature>? Map { get; set; }
 
     /// <summary>FxEngine.ConsiderTerrainEffects(creature, 1): what a cloud does to a creature standing in it; set with the fight.</summary>
-    public Action<RoundCreature>? ConsiderTerrainEffects { get; set; }
+    public Action<TCreature>? ConsiderTerrainEffects { get; set; }
 
     private void RegisterArea()
     {
@@ -74,14 +78,14 @@ public sealed partial class SpellCaster
             return;
         }
 
-        if (target.Character.Progression.HighestLevel >= 6)
+        if (target.HighestLevel >= 6)
         {
-            engine.Messages.CreatureMessage(target, CombatMessageText.SmashesFlat, true);
+            engine.Messages.CreatureMessage(target, SpellTexts.SmashesFlat, true);
             return;
         }
 
         ResolveSpell(State.CurrentSpellIndex, Level, false, 0, 0x08);
-        if (CharacterRules.HasEffect(target.Character, Snakes) is { } node)
+        if (EffectEngine<TCreature>.Find(target, Snakes) is { } node)
         {
             engine.CallHandler(Snakes, target, node, false);
         }
@@ -95,12 +99,14 @@ public sealed partial class SpellCaster
     {
         var shapes = Shapes ?? throw new InvalidOperationException("A cloud needs the arena's shapes.");
         var map = Map ?? throw new InvalidOperationException("A cloud needs the combat map.");
-        var arena = engine.Combat.Arena;
+        var arena = Field.Arena;
         var candidates = new byte[10];
         var level = Level;
         var count = State.CurrentSpellIndex == StinkingCloudSpell ? 4 : 9;
-        var terrain = State.CurrentSpellIndex == StinkingCloudSpell ? StinkingCloudTerrain : CloudkillTerrain;
-        var cloud = new SpellCloud(State.TargetX, State.TargetY, count, level) { Caster = Caster, Terrain = terrain };
+        var terrain = State.CurrentSpellIndex == StinkingCloudSpell
+            ? arena.Policy.SpecialTerrains.StinkingCloud
+            : arena.Policy.SpecialTerrains.Cloudkill!.Value;
+        var cloud = new SpellCloud<TCreature>(State.TargetX, State.TargetY, count, level) { Caster = Caster, Terrain = terrain };
         for (var index = 1; index <= count; index++)
         {
             var (cellX, cellY) = (cloud.Cell(index - 1).X, cloud.Cell(index - 1).Y);
@@ -117,7 +123,7 @@ public sealed partial class SpellCaster
 
                 candidates[index] = neighbor;
                 var cell = map.ResolveTerrain(cellX, cellY);
-                cloud.Covered[index - 1] = cell > 0 && CombatTerrainTable.Get(cell).MovementCost < 255;
+                cloud.Covered[index - 1] = cell > 0 && arena.Policy.GetTerrain(cell).MovementCost < CombatTerrain.Impassable;
                 cloud.Under[index - 1] = cell;
                 if (cloud.Covered[index - 1])
                 {
@@ -126,10 +132,10 @@ public sealed partial class SpellCaster
             }
         }
 
-        engine.Combat.Clouds.Insert(0, cloud);
+        Field.Clouds.Insert(0, cloud);
         // DECIDED (user, 2026-12-24, MG-5): CoK's "Creates a noxious cloud" line and its pause (magic.pas:1504-1507, CoK)
         // are shown here too; DKK (magic.pas:SpellStinkingCloud) prints nothing.
-        engine.Messages.CreatureMessage(Caster, CombatMessageText.CreatesNoxiousCloud, true);
+        engine.Messages.CreatureMessage(Caster, SpellTexts.CreatesNoxiousCloud, true);
         for (var index = 1; index <= count; index++)
         {
             if (candidates[index] > 0 && CreatureOfSlot(candidates[index]) is { } creature)
@@ -147,7 +153,7 @@ public sealed partial class SpellCaster
     {
         var map = Map ?? throw new InvalidOperationException("Dimension Door needs the combat map.");
         _ = map.IsValidCreatureLoc(Caster, State.TargetX, State.TargetY, false);
-        engine.Messages.CreatureMessage(Caster, CombatMessageText.Teleports, true);
+        engine.Messages.CreatureMessage(Caster, SpellTexts.Teleports, true);
     }
 
     /// <summary>
@@ -163,9 +169,9 @@ public sealed partial class SpellCaster
         State.ElementMask = 0x40;
         State.CurrentDamage = 255;
         engine.Trigger(EffectAdded, target);
-        if (State.CurrentDamage != 0 && !engine.Services.RollSavingThrow(target, 4, 0))
+        if (State.CurrentDamage != 0 && !engine.Host.RollSavingThrow(target, 4, 0))
         {
-            engine.KillCreature(target, CreatureStatus.Stoned, CombatMessageText.TurnedToStone);
+            engine.KillCreature(target, CreatureStatus.Stoned, SpellTexts.TurnedToStone);
         }
     }
 
@@ -182,15 +188,14 @@ public sealed partial class SpellCaster
         if (First is { } target && target.Character.Status == CreatureStatus.Stoned)
         {
             target.Character.Status = CreatureStatus.Okay;
-            target.Character.Enabled = true;
-            target.Character.HitPoints.Current = 1;
-            if (engine.Combat.InCombat)
+            ReturnFromStone(target);
+            if (Field.InCombat)
             {
-                var downed = engine.Combat.Downed;
+                var downed = Field.Downed;
                 var at = downed.FindIndex(body => ReferenceEquals(body.Creature, target));
                 if (at >= 0)
                 {
-                    engine.Combat.Arena.SetTerrain(downed[at].X, downed[at].Y, downed[at].Terrain);
+                    Field.Arena.SetTerrain(downed[at].X, downed[at].Y, downed[at].Terrain);
                     downed.RemoveAt(at);
                 }
 
