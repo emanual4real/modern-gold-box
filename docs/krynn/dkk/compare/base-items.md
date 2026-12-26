@@ -32,7 +32,7 @@ DKK owns its record and table (`DeathKnightsOfKrynn.Core.Items.BaseItem`, `BaseI
 `BaseItemRecordCodec`: the layout is the same, but the two games name bytes 6-8 differently and this comparison did not
 settle what each means in play. Sharing the reader waits until a second use shows the fields are the same.
 
-Done 2026-12-22: the reader; `WeaponPriority.Calculate` (`combatai.pas:CalcWeaponPriority`, 583-601). A kind past 128 is
+Done 2026-12-22: the reader; `combatai.pas:CalcWeaponPriority` (583-601, now `Krynn.Core` `WeaponAndArmorRules.WeaponScore`). A kind past 128 is
 an error in C#; the source reads past the array (SOURCE DEFECT, noted in `BaseItemTable`).
 
 Done 2026-12-22: `EquippedSlots` (the `equipped[0..12]` array and `handsEquipped`, filled from the items as

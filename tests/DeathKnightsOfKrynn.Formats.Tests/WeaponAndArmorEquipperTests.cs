@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
@@ -43,7 +44,7 @@ public sealed class WeaponAndArmorEquipperTests
          });
 
     // The services keep the equipped items, and RecalcStats totals their hands, as charhlp.pas:709-745 does.
-    private sealed class FakeEquipment(BaseItemTable table, IEnumerable<Item> worn, int adjacent = 0) : IEquipmentServices
+    private sealed class FakeEquipment(BaseItemTable table, IEnumerable<Item> worn, int adjacent = 0) : IEquipmentServices<Item>
     {
         public List<Item> Worn { get; } = [.. worn];
         public List<string> Log { get; } = [];

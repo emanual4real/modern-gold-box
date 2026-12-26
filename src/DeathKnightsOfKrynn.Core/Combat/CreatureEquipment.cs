@@ -1,3 +1,4 @@
+using Krynn.Core.Combat;
 using Krynn.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
@@ -38,7 +39,7 @@ public interface ICreatureEquipmentHost
 // The items keep their identity for the whole run: the equipper compares them by reference, as the source compares
 // pointers, so the services hand out the items as they were when the run began and write the readied flags back to the
 // creature's character as new items.
-public sealed class CreatureEquipment : IEquipmentServices
+public sealed class CreatureEquipment : IEquipmentServices<Item>
 {
     private const int ThiefClass = (int)CharacterClass.Thief;
 

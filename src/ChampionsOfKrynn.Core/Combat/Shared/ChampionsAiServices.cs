@@ -45,7 +45,6 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
     private readonly ChampionsAiSettings settings;
     private readonly IRandom random;
     private readonly ItemUseService itemUse;
-    private readonly CombatAiEquipmentService equipment;
 
     public ChampionsAiServices(ChampionsFight fight, ChampionsCombatSpellActions spells, ChampionsAiSettings settings)
     {
@@ -57,7 +56,6 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
         Spells = spells;
         random = fight.Dice;
         itemUse = new(new ItemInventoryService(new CharacterInventoryCalculator(fight.Items.BaseItems)));
-        equipment = new(fight.Items.BaseItems);
         Reactions = new(fight.Creatures, fight.Targets, fight.Movement, this, random);
         Special = new(fight)
         {
@@ -197,11 +195,11 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
 
     public void EquipWeaponAndArmor(CombatantState creature)
     {
-        equipment.Apply(
+        ChampionsEquipmentServices.EquipWeaponAndArmor(
             creature,
-            fight.Targets.CountTargets(creature, 1, false) > 0,
-            creature.Target is CombatantState { UndeadLevel: > 0 });
-        fight.RecalcAttacksLeft(creature);
+            fight.Items.BaseItems,
+            () => fight.Targets.CountTargets(creature, 1, false),
+            () => fight.RecalcAttacksLeft(creature));
     }
 
     public bool AiMoveAttack(CombatantState creature) => Ai.AiMoveAttack(creature);

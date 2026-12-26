@@ -8,7 +8,6 @@ First written 2026-12-26 at `e375ec73`; reviewed the same day after the slices u
 Combat, including the loop, AI, effects in a fight and combat spells, is shared, and CoK has switched to it.
 Camp spells, effects on the clock and many of the rules outside combat are shared too. Still written twice: the
 script virtual machine, character creation, loot collection, saving, and most menus and screens outside combat.
-The computer's choice of weapon and armor also has two copies (section 2).
 
 Owners of the 699 paired Pascal routines, from the two mapping files (approximate, see "Method and limits"):
 
@@ -53,7 +52,6 @@ Fixed 2026-12-26. The screen changes are not yet checked by eye.
 | Area | Pascal units (own copies) | What is still duplicated |
 |---|---|---|
 | Script VM | `eclvm` 44, `eclmenu` 19 | The interpreter, its memory windows and commands (only the comparison flags are shared) |
-| Computer's weapon and armor | `combatai` `CalcWeaponPriority`, `EquipWeaponAndArmor` | CoK `CombatWeaponPriorityService` and `CombatAiEquipmentService`; DKK `WeaponPriority` and `WeaponAndArmorEquipper` |
 | Camp, rest and time | `camp` 22, `gametime` 10, parts of `magic` 9 | Memorize and scribe menus and storage, finishing a spell (the slot, bonus spell, sorting and refusal rules, rest step, rest timers, preparation time and Fix rules are shared) |
 | Items and character view | `viewchar` 16, parts of `charhlp` 13 | Sheet contents (item effects, sell, identify, ready checks, stacking, view menu, targeting and Lay on Hands rules are shared) |
 | Creation and modification | `chargen` 11 | Creation and modification rules, the training screens (the class and hit point tables, training, level hit points and Knight promotion rules are shared) |
@@ -105,15 +103,16 @@ The developer console executors also share 33 text strings.
   (`KrynnSpellNames`), the 3D view's sky colors and wall slice tables (`DungeonViewTables`), Fix, rest time
   and turning undead: shared.
 - Combat loop, AI, movement, attacks, manual actions, combat spells, combat view and menus: shared and used
-  by both games (C9a and C10 done for CoK). The AI's weapon and armor choice is not (section 2).
+  by both games (C9a and C10 done for CoK).
+- The computer's choice of weapon and armor (`Krynn.Core.Combat.WeaponAndArmorRules`); each game describes its own items.
+  Sharing it fixed CoK where its copy had drifted from a source identical to DKK's.
 - Sound effect drivers: shared; the data tables are per game.
 
 ## Suggested order
 
-1. The computer's weapon and armor choice. It is small.
-2. The script VM. It is the largest, no longer waits for the combat switch, and some opcodes mean different
+1. The script VM. It is the largest, no longer waits for the combat switch, and some opcodes mean different
    things in the two games.
-3. Frames and the 3D view, where the games differ most in what is drawn.
+2. Frames and the 3D view, where the games differ most in what is drawn.
 
 Merging two copies may show that they behave differently. Each such difference needs a decision before
 either game changes.
@@ -127,8 +126,8 @@ either game changes.
   70 DKK rows by a simple name search, some of them not real types). Treat the counts as a guide to where to
   look, not as a measure of progress. They were not recomputed in the last review.
 - The reviews checked by name search that the shared classes of section 3 are used by both games, directly
-  or through a shared class. The last review read the code behind the first two rows of section 1 and the
-  weapon choice row. The other rows of section 2 come from the counts and were not each re-read in the source, so
+  or through a shared class. The last review read the code behind the first two rows of section 1.
+  The rows of section 2 come from the counts and were not each re-read in the source, so
   there may be more duplicates.
 - Pascal routines that differ in text may still behave the same, and the reverse. No behavior was compared
   for this audit.

@@ -76,7 +76,7 @@ kept flat, so the next row's first byte, or the tail byte, is read as before), a
 (here a missing target counts as one that is not enabled). Not ported:
 `PickCastableSpell` with its sort helpers (the spell table), and `CheckKeystroke`. A monster's turn in `$24` now runs `CombatAi.Control` (see below); a party member's turn is still the stand-in.
 
-Done 2026-12-22 (items): `RangedWeapons`, `AttackRates.RecalcAttacksLeft` and `WeaponPriority` now answer the AI's
+Done 2026-12-22 (items): `RangedWeapons`, `AttackRates.RecalcAttacksLeft` and `WeaponPriority` (now `WeaponAndArmorRules`) now answer the AI's
 `HasRangedWeapon`, `HasThrowableWeapon`, `FindDamagingRangedWeapon` and `RecalcAttacksLeft` calls once the host passes them
 the base-item table; see [base-items.md](base-items.md).
 

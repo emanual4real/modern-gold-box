@@ -3,10 +3,11 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
+using Krynn.Core.Combat;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
-public sealed class CombatWeaponPriorityServiceTests
+public sealed class ChampionsEquipmentServicesTests
 {
     [Fact]
     public void CalculatesBasePlusModifierRateAndHandBonuses()
@@ -26,7 +27,7 @@ public sealed class CombatWeaponPriorityServiceTests
             properties: 0x08);
 
         var priority =
-            new CombatWeaponPriorityService().Calculate(
+            Score(
                 character,
                 item,
                 definition,
@@ -57,7 +58,7 @@ public sealed class CombatWeaponPriorityServiceTests
             properties: 0);
 
         var priority =
-            new CombatWeaponPriorityService().Calculate(
+            Score(
                 character,
                 item,
                 definition,
@@ -92,7 +93,7 @@ public sealed class CombatWeaponPriorityServiceTests
             properties: 0);
 
         var priority =
-            new CombatWeaponPriorityService().Calculate(
+            Score(
                 character,
                 item,
                 definition,
@@ -106,13 +107,99 @@ public sealed class CombatWeaponPriorityServiceTests
     {
         var character = CreateCharacter();
         character.Runtime.HandsEquipped = 2;
-        var priority = new CombatWeaponPriorityService().Calculate(
+        var priority = Score(
             character,
             Weapon(0, 0, 0),
             Definition(2, 3, 4, 0, 1, 0),
             targetIsUndead: false);
 
         Assert.Equal(0, priority);
+    }
+
+    // combatai.pas:839-896: a bow with arrows scores 8 against the dagger's 7, but is not a true ranged weapon, so an enemy
+    // beside the creature makes it take the dagger and the shield.
+    [Theory]
+    [InlineData(0, 2, false)]
+    [InlineData(1, 1, true)]
+    public void ReadiesTheBowOnlyWithNoEnemyBesideIt(int adjacent, int weaponType, bool shielded)
+    {
+        var (combatant, catalog) = Armed(Dagger, Bow, Shield, Arrows);
+        var counts = 0;
+        var attacks = 0;
+
+        ChampionsEquipmentServices.EquipWeaponAndArmor(
+            combatant,
+            catalog,
+            () =>
+            {
+                counts++;
+                return adjacent;
+            },
+            () => attacks++);
+
+        var equipped = combatant.Character.Runtime.Equipped;
+        Assert.Equal(weaponType == 1 ? Dagger : Bow, equipped[0]?.Type);
+        Assert.Equal(shielded, equipped[1] is not null);
+        Assert.Equal(1, counts);
+        Assert.Equal(1, attacks);
+    }
+
+    // combatai.pas:839: the enemies are counted only when a ranged weapon could be chosen.
+    [Fact]
+    public void DoesNotCountEnemiesWithoutARangedWeapon()
+    {
+        var (combatant, catalog) = Armed(Dagger, Shield);
+
+        ChampionsEquipmentServices.EquipWeaponAndArmor(
+            combatant,
+            catalog,
+            () => throw new InvalidOperationException("counted"),
+            () => { });
+
+        Assert.Equal(Dagger, combatant.Character.Runtime.Equipped[0]?.Type);
+        Assert.Equal(Shield, combatant.Character.Runtime.Equipped[1]?.Type);
+    }
+
+    private static readonly ItemTypeId Dagger = new(1);
+    private static readonly ItemTypeId Bow = new(2);
+    private static readonly ItemTypeId Shield = new(3);
+    private static readonly ItemTypeId Arrows = new(30);
+
+    private static (CombatantState, BaseItemCatalog) Armed(params ItemTypeId[] types)
+    {
+        var catalog = new BaseItemCatalog(new Dictionary<ItemTypeId, BaseItemDefinition>
+        {
+            [Dagger] = Definition(1, 1, 4, 0, 0, 0),
+            [Bow] = Definition(2, 1, 6, 0, 2, 0x09) with { Range = 9 },
+            [Shield] = Definition(1, 0, 0, 0, 0, 0) with { Slot = 1 },
+            [Arrows] = Definition(0, 0, 0, 0, 0, 0) with { Slot = 8 },
+        });
+        var character = CreateCharacter();
+        character.Runtime.ClassMask = 0xff;
+        character.Runtime.SetUnarmedProfile(0, 1, 2, 0);
+        var id = 0;
+        foreach (var type in types)
+        {
+            var item = new Item(new(++id), "Item", type, new StandardItemData(0, 0, 0));
+            character.AddItem(item);
+            if (type == Arrows)
+            {
+                item.Equipped = true;
+                character.Runtime.SetEquipped(11, item);
+            }
+        }
+
+        return (new CombatantState(character, CombatSide.Player, new(1, 1), true), catalog);
+    }
+
+    private static byte Score(Character character, Item item, BaseItemDefinition definition, bool targetIsUndead)
+    {
+        var catalog = new BaseItemCatalog(new Dictionary<ItemTypeId, BaseItemDefinition> { [item.Type] = definition });
+        return WeaponAndArmorRules.WeaponScore(
+            ChampionsEquipmentServices.Describe(catalog, item),
+            character.Runtime.HandsEquipped,
+            unchecked((byte)character.Identity.Alignment),
+            targetIsUndead);
     }
 
     private static Character CreateCharacter() =>
