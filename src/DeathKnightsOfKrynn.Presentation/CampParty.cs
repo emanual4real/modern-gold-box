@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ModernGoldBox.Presentation.Menus;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Input;
@@ -383,7 +384,7 @@ public sealed partial class CampMenu
         {
             yield break;
         }
-        if (member.Identity.Npc < PartyLimits.NonPlayer)
+        if (member.Identity.Npc < PartyAdditionRules.NonPlayer)
         {
             state.Roster?.Save(member);
             state.RemoveCurrent();
@@ -442,16 +443,22 @@ public sealed partial class CampMenu
             added[coinResult] = true;
             var candidate = entries[coinResult].Character;
             var result = PartyLimits.CanAdd(state.Party, candidate);
-            if (result == AddToPartyResult.Added)
+            if (result == PartyAdditionFailure.None)
             {
                 state.AddMember(candidate);
             }
-            else if (result == AddToPartyResult.TooManyRangers)
+            else if (result is PartyAdditionFailure.RangerLimit or PartyAdditionFailure.PaladinWithEvil or PartyAdditionFailure.EvilWithPaladin)
             {
-                BeginBottomLine(canvas, TooManyRangers);
+                BeginBottomLine(canvas, result switch
+                {
+                    PartyAdditionFailure.RangerLimit => TooManyRangers,
+                    PartyAdditionFailure.PaladinWithEvil => PartyAdditionRules.PaladinWithEvilText,
+                    _ => PartyAdditionRules.NoEvilText(state.Party.First(member =>
+                        member.Progression.ClassLevels[(int)CharacterClass.Paladin] > 0).Identity.Name),
+                });
                 yield return true;
             }
-            var players = state.Party.Count(member => member.Identity.Npc < PartyLimits.NonPlayer);
+            var players = state.Party.Count(member => member.Identity.Npc < PartyAdditionRules.NonPlayer);
             if (players > 5 || state.Party.Count > 7)
             {
                 yield break;

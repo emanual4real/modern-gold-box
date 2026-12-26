@@ -74,3 +74,20 @@ CoK's free training and drained-level recovery, and the screens stay with each g
 
 Fixed while sharing: DKK's Knight petition and promotion read the experience table one level too high (`chargen.pas:1894`, `1945`, `1964`),
 so a petition needed the experience of the level above and a promotion could take a level the knight had earned.
+
+## Joining the party (2026-12-26)
+
+`Krynn.Core.Characters.PartyAdditionRules` is used by both games' Add Character, and by DKK's party import.
+
+| Difference | CoK | DKK source | Decision |
+| --- | --- | --- | --- |
+| A Paladin and an evil character in one party | Refused, with a message | Allowed | Both refuse (user, 2026-12-26) |
+
+Importing a party applies neither refusal to anyone (user, 2026-12-26): its members were already travelling together.
+The other limits still apply, and the Add Character menu applies all of them.
+
+An evil NPC is outside both refusals in both games (user, 2026-12-26): it does not keep a Paladin out, and a Paladin
+does not keep it out.
+
+CoK creates no Paladins, so its refusals need one brought in from outside. Neither Krynn game lets a player create an
+evil character.

@@ -1206,14 +1206,13 @@ public sealed class StartupMenuSession
         failure switch
         {
             PartyAdditionFailure.PaladinWithEvil =>
-                "paladins do not join with evil scum",
+                PartyAdditionRules.PaladinWithEvilText,
             PartyAdditionFailure.RangerLimit =>
                 "too many rangers in party",
             PartyAdditionFailure.EvilWithPaladin =>
-                $"{Party.Members.First(member =>
+                PartyAdditionRules.NoEvilText(Party.Members.First(member =>
                     member.Progression.ClassLevels[3] > 0)
-                    .Identity.Name} " +
-                "will tolerate no evil!",
+                    .Identity.Name),
             _ => string.Empty,
         };
 

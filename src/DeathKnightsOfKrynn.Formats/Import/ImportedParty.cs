@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
 
 namespace DeathKnightsOfKrynn.Formats.Import;
@@ -17,5 +18,5 @@ public sealed record ImportedParty(
     ushort VaultFunds)
 {
     /// <summary>Characters the party limits refused (see <see cref="PartyLimits"/>), with the reason.</summary>
-    public IReadOnlyList<(string Name, AddToPartyResult Reason)> Refused { get; init; } = [];
+    public IReadOnlyList<(string Name, PartyAdditionFailure Reason)> Refused { get; init; } = [];
 }

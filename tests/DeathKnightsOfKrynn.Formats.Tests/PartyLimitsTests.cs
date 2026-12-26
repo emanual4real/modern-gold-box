@@ -26,22 +26,22 @@ public sealed class PartyLimitsTests
 
     [Fact]
     public void TheFirstCharacterAlwaysJoins() =>
-        Assert.Equal(AddToPartyResult.Added, PartyLimits.CanAdd([], Who("A", ranger: true)));
+        Assert.Equal(PartyAdditionFailure.None, PartyLimits.CanAdd([], Who("A", ranger: true)));
 
     [Fact]
     public void ASecondCopyIsRefused() =>
-        Assert.Equal(AddToPartyResult.AlreadyInParty, PartyLimits.CanAdd([Who("A")], Who("A")));
+        Assert.Equal(PartyAdditionFailure.Duplicate, PartyLimits.CanAdd([Who("A")], Who("A")));
 
     [Fact]
     public void ASameNameWithAnotherIdentityIsAnotherCharacter() =>
-        Assert.Equal(AddToPartyResult.Added, PartyLimits.CanAdd([Who("A", id: 1)], Who("A", id: 2)));
+        Assert.Equal(PartyAdditionFailure.None, PartyLimits.CanAdd([Who("A", id: 1)], Who("A", id: 2)));
 
     [Fact]
     public void SixPlayersAtMost()
     {
         var (party, refused) = PartyLimits.Fill(Enumerable.Range(1, 7).Select(i => Who($"P{i}")));
         Assert.Equal(6, party.Count);
-        Assert.Equal(AddToPartyResult.TooManyPlayers, Assert.Single(refused).Reason);
+        Assert.Equal(PartyAdditionFailure.PlayerLimit, Assert.Single(refused).Reason);
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public sealed class PartyLimitsTests
         var (party, refused) = PartyLimits.Fill(Enumerable.Range(1, 6).Select(i => Who($"P{i}")).Concat(npcs));
         Assert.Equal(8, party.Count);
         Assert.Equal(3, refused.Count);
-        Assert.All(refused, r => Assert.Equal(AddToPartyResult.PartyFull, r.Reason));
+        Assert.All(refused, r => Assert.Equal(PartyAdditionFailure.PartyLimit, r.Reason));
     }
 
     [Fact]
@@ -59,7 +59,22 @@ public sealed class PartyLimitsTests
     {
         // five players and three NPCs make eight; the member count is not checked for a player (chargen.pas:1259-1263)
         var party = Enumerable.Range(1, 5).Select(i => Who($"P{i}")).Concat(Enumerable.Range(1, 3).Select(i => Who($"N{i}", npc: 0x81))).ToList();
-        Assert.Equal(AddToPartyResult.Added, PartyLimits.CanAdd(party, Who("P6")));
+        Assert.Equal(PartyAdditionFailure.None, PartyLimits.CanAdd(party, Who("P6")));
+    }
+
+    [Fact]
+    public void ImportingKeepsAPaladinAndAnEvilCharacterInEitherOrder()
+    {
+        // User decision 2026-12-26: the Paladin refusals apply to the Add Character menu, not to importing a party.
+        var paladin = Who("P");
+        paladin.Progression.ClassLevels = [0, 0, 0, 3, 0, 0, 0, 0];
+        var evil = Who("E");
+        evil.Identity.Alignment = 2;
+
+        Assert.Empty(PartyLimits.Fill([paladin, evil]).Refused);
+        Assert.Empty(PartyLimits.Fill([evil, paladin]).Refused);
+        Assert.Equal(PartyAdditionFailure.EvilWithPaladin, PartyLimits.CanAdd([paladin], evil));
+        Assert.Equal(PartyAdditionFailure.PaladinWithEvil, PartyLimits.CanAdd([evil], paladin));
     }
 
     [Fact]
@@ -67,7 +82,7 @@ public sealed class PartyLimitsTests
     {
         var (party, refused) = PartyLimits.Fill(Enumerable.Range(1, 4).Select(i => Who($"R{i}", ranger: true)));
         Assert.Equal(3, party.Count);
-        Assert.Equal(AddToPartyResult.TooManyRangers, Assert.Single(refused).Reason);
+        Assert.Equal(PartyAdditionFailure.RangerLimit, Assert.Single(refused).Reason);
     }
 }
 
@@ -98,6 +113,6 @@ public sealed class PartyLoaderLimitsTests : IDisposable
         var party = new DeathKnightsOfKrynn.Formats.Import.PartyFileLoader([new ChampionsPartyImporter()]).Load(directory);
         Assert.Equal(6, party.Members.Count);
         Assert.Equal(["Hero7", "Hero8"], party.Refused.Select(r => r.Name));
-        Assert.All(party.Refused, r => Assert.Equal(AddToPartyResult.TooManyPlayers, r.Reason));
+        Assert.All(party.Refused, r => Assert.Equal(PartyAdditionFailure.PlayerLimit, r.Reason));
     }
 }

@@ -56,7 +56,7 @@ Fixed 2026-12-26, except the open row. The screen changes are not yet checked by
 | Temple | `temple` 10 | The menus, fees and Raise Dead, which differ (cure rules are shared) |
 | Loot after combat | `postcbt` 9 | Loot collection and the take and share menus (the verdict, restoring survivors and experience are shared) |
 | Frames | `border` 8 | Every screen border; the frames differ between the games |
-| Save, load, roster | `saveload` 6 | Character files and the name checks |
+| Save, load, roster | `saveload` 6 | Character files and file names (who may join the party is shared) |
 | Exploration and 3D view | `explore` 5, `view3d` 3 | Movement, wall and backdrop drawing (the slice tables and sky colors are shared) |
 | Shop | `shop` 2 | The menus and screens (prices and payment are shared) |
 | Names and tables | not counted | Spell table and effect names (item name words and spell names are shared) |
@@ -85,6 +85,8 @@ The developer console executors also share 33 text strings.
 - Class recalculation (`Krynn.Core.Characters.ClassRecalculation`): class stats, spell slots, thief skills and the progression
   table; known spells and CoK's item specials stay with each game (CC-1 to CC-18, user 2026-12-26).
 - What readying or unreadying an item sets off (`ModernGoldBox.Core.Items.ItemToggleRules`); the handlers stay per game.
+- Who may join the party (`Krynn.Core.Characters.PartyAdditionRules`), with the Paladin and evil refusals in both games
+  (not for evil NPCs, and not when importing a party; user, 2026-12-26).
 - Settling a fight (`Krynn.Core.Combat.AfterCombatRules`, `AfterCombatTally`): who fled, won or lost, restoring survivors
   and the experience formulas.
 - Sale price and identification (`ModernGoldBox.Core.Items.ItemServiceRules`).
