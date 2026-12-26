@@ -1,4 +1,4 @@
-namespace DeathKnightsOfKrynn.Core.Combat;
+namespace ModernGoldBox.Core.Combat;
 
 /// <summary>
 /// cbtacts.pas (DKK): the creatures a player's aim may cycle through (ManualAimCursor's nested BuildAimTargets, 1718, and
@@ -6,14 +6,15 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// </summary>
 // Unimplemented: the moving icon between the old and the new selection (CharHlp.CombatAnimateMovingIcon) and the menu choice BuildAimTargets
 // presets (GDVars.menuResetByte and selectedChoice).
-public sealed class AimTargetList(TargetFinder finder)
+public sealed class AimTargetList<TCreature>(TargetFinder<TCreature> finder)
+    where TCreature : CombatCreature
 {
-    private readonly List<RoundCreature> targets = [];
+    private readonly List<TCreature> targets = [];
     private int selectedIndex = 1;
-    private RoundCreature? aimer;
+    private TCreature? aimer;
 
     /// <summary>The creatures that can be aimed at, nearest first.</summary>
-    public IReadOnlyList<RoundCreature> Targets => targets;
+    public IReadOnlyList<TCreature> Targets => targets;
 
     /// <summary>The 1-based index of the selection.</summary>
     public int SelectedIndex => selectedIndex;
@@ -25,7 +26,7 @@ public sealed class AimTargetList(TargetFinder finder)
     /// BuildAimTargets: lists every creature in the arena the aimer may target (CanTarget, never an ally), starting the selection at its
     /// current target, then selects it (AdvanceAimTarget(0)) and returns it; the aimer itself when the list holds no one else.
     /// </summary>
-    public RoundCreature Build(RoundCreature character)
+    public TCreature Build(TCreature character)
     {
         ArgumentNullException.ThrowIfNull(character);
         aimer = character;
@@ -52,7 +53,7 @@ public sealed class AimTargetList(TargetFinder finder)
     /// </summary>
     // SOURCE DEFECT (C# requirement): cbtacts.pas:1697 ends the game (GameIo.ExitGame) when the list is empty, which the aimer itself
     // always prevents (a creature may always target itself); an InvalidOperationException is raised instead.
-    public RoundCreature Advance(int delta)
+    public TCreature Advance(int delta)
     {
         if (targets.Count < 1 || aimer is null)
         {

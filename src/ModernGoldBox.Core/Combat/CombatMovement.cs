@@ -1,21 +1,23 @@
 using ModernGoldBox.Core;
 
-namespace DeathKnightsOfKrynn.Core.Combat;
+namespace ModernGoldBox.Core.Combat;
+
+/// <summary>What a probe of the cells beside a creature found: the creature (its slot, from 1), the terrain and the clouds.</summary>
+public readonly record struct AiProbe(byte CreatureIndex, byte Terrain, bool StinkingCloud, bool Cloudkill);
 
 /// <summary>
 /// The arena side of a creature's move: cbtmap.pas (DKK) ProbeDirection 495-534 and BuildArenaArrays 269-286,
 /// pathing.pas WalkLine 166-200, and the rules part of cbtacts.pas CombatMoveCreature 425-472 (the step's cost, the new
-/// cell and the attack counters). Over the creatures' places the fight keeps on <see cref="RoundCreature"/>.
+/// cell and the attack counters). Over the creatures' places the fight keeps on <see cref="TCreature"/>.
 /// </summary>
 // Unimplemented: the display of the step (UpdateCombatMapTile, ScrollView, the quick-fight scroll, GDVars.showTurn) and the
 // step sound (Music.SendSoundCommand(stepSound)); the view is not ported. GuardersAttack is the caller's.
-public sealed class CombatMovement(CombatArena arena, IReadOnlyList<RoundCreature> creatures)
+public sealed class CombatMovement<TCreature>(CombatArenaGrid arena, IReadOnlyList<TCreature> creatures)
+    where TCreature : CombatCreature
 {
     // gdconsts.pas:directionX, directionY: the cell offsets of the compass directions 0..7 and of 8, the center.
     private static readonly sbyte[] DirectionX = [0, 1, 1, 1, 0, -1, -1, -1, 0];
     private static readonly sbyte[] DirectionY = [-1, -1, 0, 1, 1, 1, 0, -1, 0];
-
-    private static readonly DeathKnightsCombatPolicy Policy = new();
 
     /// <summary>
     /// cbtmap.pas:ProbeDirection: each cell of the creature's icon shifted one step in <paramref name="direction"/> (0..7,
@@ -25,7 +27,7 @@ public sealed class CombatMovement(CombatArena arena, IReadOnlyList<RoundCreatur
     /// </summary>
     // DKK keeps testing the cloud flags on the cells after an off-arena one (docs/krynn/dkk/compare/cbtmap.md); the shared
     // probe is DKK's rule.
-    public AiProbe Probe(RoundCreature creature, int direction)
+    public AiProbe Probe(TCreature creature, int direction)
     {
         ArgumentNullException.ThrowIfNull(creature);
         var probe = CombatTerrainProbe.Probe(
@@ -33,28 +35,28 @@ public sealed class CombatMovement(CombatArena arena, IReadOnlyList<RoundCreatur
             GridIconFootprint.GetTiles(new GridPoint(creature.X, creature.Y), creature.IconSize),
             direction,
             new CellReader(this, arena, creatures),
-            Policy);
-        var occupant = probe.Occupant is RoundCreature found ? SlotOf(found) : (byte)0;
+            arena.Policy);
+        var occupant = probe.Occupant is TCreature found ? SlotOf(found) : (byte)0;
         return new AiProbe(occupant, probe.TerrainId ?? 0, probe.StinkingCloud, probe.Cloudkill);
     }
 
-    private sealed class CellReader(CombatMovement movement, CombatArena arena, IReadOnlyList<RoundCreature> creatures) : ICombatCellReader
+    private sealed class CellReader(CombatMovement<TCreature> movement, CombatArenaGrid arena, IReadOnlyList<TCreature> creatures) : ICombatCellReader
     {
         public CombatCreature? OccupantAt(int x, int y) =>
             movement.CreatureAt(x, y) is var slot and > 0 ? creatures[slot - 1] : null;
 
         // cbtmap.pas:GetArenaContents: off the arena there is no creature and terrain 0.
         public byte? TerrainIdAt(int x, int y) =>
-            x is >= 0 and < CombatArena.Width && y is >= 0 and < CombatArena.Height ? arena.TerrainId(x, y) : (byte)0;
+            x is >= 0 and < CombatArenaGrid.Width && y is >= 0 and < CombatArenaGrid.Height ? arena.TerrainId(x, y) : (byte)0;
 
-        public int MovementCostAt(int x, int y) => CombatTerrainTable.Get(arena.TerrainId(x, y)).MovementCost;
+        public int MovementCostAt(int x, int y) => arena.Terrain(x, y).MovementCost;
     }
 
     /// <summary>
     /// pathing.pas:WalkLine from the creature's cell to the target's with the terrain blocking (distMode 0) and the range
     /// <paramref name="distance"/>; leaves the doubled distance walked in it. True when the line is clear.
     /// </summary>
-    public bool WalkLine(RoundCreature creature, RoundCreature target, ref ushort distance)
+    public bool WalkLine(TCreature creature, TCreature target, ref ushort distance)
     {
         ArgumentNullException.ThrowIfNull(creature);
         ArgumentNullException.ThrowIfNull(target);
@@ -63,7 +65,7 @@ public sealed class CombatMovement(CombatArena arena, IReadOnlyList<RoundCreatur
             new GridPoint(target.X, target.Y),
             distance,
             arena.Terrain(creature.X, creature.Y).Clearance,
-            point => point.X is < 0 or >= CombatArena.Width || point.Y is < 0 or >= CombatArena.Height
+            point => point.X is < 0 or >= CombatArenaGrid.Width || point.Y is < 0 or >= CombatArenaGrid.Height
                 ? null
                 : arena.Terrain(point.X, point.Y).Blocking);
         distance = (ushort)result.DoubledDistance;
@@ -71,7 +73,7 @@ public sealed class CombatMovement(CombatArena arena, IReadOnlyList<RoundCreatur
     }
 
     /// <summary>pathing.pas:WalkLine from the creature's cell to a cell: the same walk, for the aim cursor.</summary>
-    public bool WalkLine(RoundCreature creature, int x, int y, ref ushort distance)
+    public bool WalkLine(TCreature creature, int x, int y, ref ushort distance)
     {
         ArgumentNullException.ThrowIfNull(creature);
         var result = GridLineWalker.Walk(
@@ -79,7 +81,7 @@ public sealed class CombatMovement(CombatArena arena, IReadOnlyList<RoundCreatur
             new GridPoint(x, y),
             distance,
             arena.Terrain(creature.X, creature.Y).Clearance,
-            point => point.X is < 0 or >= CombatArena.Width || point.Y is < 0 or >= CombatArena.Height
+            point => point.X is < 0 or >= CombatArenaGrid.Width || point.Y is < 0 or >= CombatArenaGrid.Height
                 ? null
                 : arena.Terrain(point.X, point.Y).Blocking);
         distance = (ushort)result.DoubledDistance;
@@ -93,7 +95,7 @@ public sealed class CombatMovement(CombatArena arena, IReadOnlyList<RoundCreatur
     /// </summary>
     // SOURCE DEFECT: cbtacts.pas:433-436 indexes the terrain table with the cell the step reaches without checking it is on
     // the arena or can be entered; the AI probes first, so it never steps off. C# throws for a cell off the arena.
-    public void Step(RoundCreature creature, int direction)
+    public void Step(TCreature creature, int direction)
     {
         ArgumentNullException.ThrowIfNull(creature);
         var x = creature.X + DirectionX[direction];
@@ -127,7 +129,7 @@ public sealed class CombatMovement(CombatArena arena, IReadOnlyList<RoundCreatur
         return found;
     }
 
-    private byte SlotOf(RoundCreature creature)
+    private byte SlotOf(TCreature creature)
     {
         for (var index = 0; index < creatures.Count; index++)
         {

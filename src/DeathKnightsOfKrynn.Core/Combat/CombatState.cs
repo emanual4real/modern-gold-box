@@ -21,7 +21,7 @@ public sealed record Combatant(
 }
 
 /// <summary>The state of a fight as <see cref="CombatStart"/> leaves it (combatst.pas:CombatStart, GDVars).</summary>
-public sealed class CombatState : ICombatRoundState
+public sealed class CombatState : ICombatField<RoundCreature>
 {
     /// <summary>combat.pas: the round limit is 15 in both games (combatst.pas:834).</summary>
     public const int DefaultRoundLimit = 15;
@@ -37,6 +37,8 @@ public sealed class CombatState : ICombatRoundState
     }
 
     public CombatArena Arena { get; }
+
+    CombatArenaGrid ICombatField<RoundCreature>.Arena => Arena;
 
     /// <summary>Everyone still in the fight, in party-list order.</summary>
     public IReadOnlyList<Combatant> Combatants { get; }
@@ -83,20 +85,4 @@ public sealed class CombatState : ICombatRoundState
 
     /// <summary>The space bar was pressed while the computer played: the next <c>CombatAi.CheckKeystroke</c> takes it (combatai.pas:508-526).</summary>
     public bool ReleaseRequested { get; set; }
-}
-
-/// <summary>types.pas:TDownedRec: a creature lying on a cell, and the terrain it covers.</summary>
-public sealed record DownedBody(RoundCreature? Creature, int X, int Y, byte Terrain);
-
-/// <summary>types.pas (DKK):TCloudNode: a spell cloud on the arena.</summary>
-public sealed class SpellCloud(int x, int y, int cellCount, byte casterLevel) : CombatCloud(x, y, cellCount, casterLevel)
-{
-    /// <summary>caster.</summary>
-    public RoundCreature? Caster { get; init; }
-
-    /// <summary>under[1..9]: the terrain each cell had, cells by patchDir (index 0 is the first).</summary>
-    public byte[] Under { get; } = new byte[9];
-
-    /// <summary>terrain: the arena code the cloud draws as, 28 (Cloud Kill) or 29 (Stinking Cloud).</summary>
-    public required byte Terrain { get; init; }
 }

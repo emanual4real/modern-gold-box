@@ -1,11 +1,9 @@
 using ModernGoldBox.Core.Characters;
-using Krynn.Core.Characters;
-using DeathKnightsOfKrynn.Core.Characters;
 
-namespace DeathKnightsOfKrynn.Core.Combat;
+namespace ModernGoldBox.Core.Combat;
 
 /// <summary>
-/// cbtmap.pas (DKK): the combat map rules without the drawing: CombatSlot, CombatCellX and CombatCellY, GetIconSize,
+/// cbtmap.pas (DKK line numbers): the combat map rules without the drawing: CombatSlot, CombatCellX and CombatCellY, GetIconSize,
 /// ViewCoordsValid, GetIconTileDelta, CalcGridDeltas, ResolveTerrain, IsValidCreatureLoc and the bookkeeping of CreatureDowned; and
 /// charhlp.pas:ClampIconPosition.
 /// </summary>
@@ -16,8 +14,9 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 // Unimplemented: CbtMap.BuildArenaArrays after a creature is placed or goes down, the scroll, the animation, the sound and the
 // pauses of CreatureDowned (Music.SendSoundCommand, Blit, TextRend.PauseOnly), and the sound and pause when it is called outside a
 // fight.
-public sealed class CombatMap(
-    CombatState state, IReadOnlyList<RoundCreature> creatures, CombatMovement movement, Func<RoundCreature, bool> isNotPcNpc)
+public sealed class CombatMap<TCreature>(
+    ICombatField<TCreature> state, IReadOnlyList<TCreature> creatures, CombatMovement<TCreature> movement, Func<TCreature, bool> isNotPcNpc)
+    where TCreature : CombatCreature
 {
     private const byte CorpseTerrain = 31;
     private const byte CloudkillTerrain = 28;
@@ -50,7 +49,7 @@ public sealed class CombatMap(
     public int[] GridY { get; private set; } = [];
 
     /// <summary>CbtMap.CombatSlot: the creature's place in the fight, from 1; 0 when it is not in it.</summary>
-    public byte CombatSlot(RoundCreature creature)
+    public byte CombatSlot(TCreature creature)
     {
         for (var index = 0; index < creatures.Count; index++)
         {
@@ -64,13 +63,13 @@ public sealed class CombatMap(
     }
 
     /// <summary>CbtMap.CombatCellX: the column of the creature's cell.</summary>
-    public static int CombatCellX(RoundCreature creature) => creature.X;
+    public static int CombatCellX(TCreature creature) => creature.X;
 
     /// <summary>CbtMap.CombatCellY.</summary>
-    public static int CombatCellY(RoundCreature creature) => creature.Y;
+    public static int CombatCellY(TCreature creature) => creature.Y;
 
     /// <summary>CbtMap.GetIconSize: the size of the creature's icon, 0 when it is out of the arena.</summary>
-    public static byte GetIconSize(RoundCreature creature) => creature.IconSize;
+    public static byte GetIconSize(TCreature creature) => creature.IconSize;
 
     /// <summary>CbtMap.ViewCoordsValid: a cell of the 7 by 7 view.</summary>
     public static bool ViewCoordsValid(int x, int y) => x is >= 0 and <= 6 && y is >= 0 and <= 6;
@@ -105,12 +104,12 @@ public sealed class CombatMap(
     /// </summary>
     // SOURCE DEFECT: cbtacts.pas:1030, a body under a cloud lies on cloud terrain, so it is passed over until the cloud clears.
     // Unimplemented: a body placed when the fight began has no creature here, so it is not considered.
-    public RoundCreature? FindCureTarget(RoundCreature caster, IReadOnlyList<DownedBody> downed)
+    public TCreature? FindCureTarget(TCreature caster, IReadOnlyList<DownedBody<TCreature>> downed)
     {
         ReadOnlySpan<int> deltaX = [0, 1, 1, 1, 0, -1, -1, -1, 0];
         ReadOnlySpan<int> deltaY = [-1, -1, 0, 1, 1, 1, 0, -1, 0];
-        RoundCreature? best = null;
-        RoundCreature? body = null;
+        TCreature? best = null;
+        TCreature? body = null;
         var lowest = 255;
         for (var direction = 0; direction <= 8; direction++)
         {
@@ -120,8 +119,8 @@ public sealed class CombatMap(
             if (slot > 0)
             {
                 var target = creatures[slot - 1];
-                var points = target.Character.HitPoints;
-                if (target.Character.Combat.Side == caster.Character.Combat.Side && points.Current < points.Maximum
+                var points = (Current: target.Character.CurrentHitPoints, Maximum: target.Character.MaximumHitPoints);
+                if (target.Side == caster.Side && points.Current < points.Maximum
                     && (points.Current < lowest || (ReferenceEquals(target, caster) && points.Current < points.Maximum / 2)))
                 {
                     best = target;
@@ -150,7 +149,7 @@ public sealed class CombatMap(
     /// </summary>
     public (byte CreatureSlot, byte Terrain) GetArenaContents(int x, int y)
     {
-        if (x is < 0 or > CombatArena.Width - 1 || y is < 0 or > CombatArena.Height - 1)
+        if (x is < 0 or > CombatArenaGrid.Width - 1 || y is < 0 or > CombatArenaGrid.Height - 1)
         {
             return (0, 0);
         }
@@ -183,7 +182,7 @@ public sealed class CombatMap(
     /// </summary>
     // DECIDED (user, 2026-12-23, Keep; the source's unset or out-of-range read gets a defined result in C#): cbtmap.pas:346 takes the slot of a creature not in the fight as 0 and reads arenaLoc[0]; such a
     // creature is not visible here.
-    public bool CombatIconVisible(RoundCreature creature, bool whole)
+    public bool CombatIconVisible(TCreature creature, bool whole)
     {
         var slot = CombatSlot(creature);
         if (slot == 0 || creature.IconSize == 0 || slot > GridX.Length)
@@ -275,7 +274,7 @@ public sealed class CombatMap(
 
     /// <summary>charhlp.pas:ClampIconPosition (1111-): an arena position kept inside the arena.</summary>
     public static (int X, int Y) ClampIconPosition(int x, int y) =>
-        (Math.Clamp(x, 0, CombatArena.Width - 1), Math.Clamp(y, 0, CombatArena.Height - 1));
+        (Math.Clamp(x, 0, CombatArenaGrid.Width - 1), Math.Clamp(y, 0, CombatArenaGrid.Height - 1));
 
     /// <summary>
     /// CbtMap.ResolveTerrain: the terrain of a cell as it lies under a cloud (the terrain that cloud covered) or a body (the terrain
@@ -321,18 +320,18 @@ public sealed class CombatMap(
     /// </summary>
     // DECIDED (user, 2026-12-23, Keep; the source's unset or out-of-range read gets a defined result in C#): cbtmap.pas takes the slot of a creature that is not in the fight as 0 and writes arenaLoc[0]; such a
     // creature is just placed here.
-    public bool IsValidCreatureLoc(RoundCreature creature, int x, int y, bool moving)
+    public bool IsValidCreatureLoc(TCreature creature, int x, int y, bool moving)
     {
         if (!state.InCombat)
         {
             return true;
         }
 
-        creature.IconSize = (byte)(creature.Character.Appearance.IconDimensions & 0x7F);
+        creature.IconSize = (byte)(creature.Character.IconDimensions & 0x7F);
         creature.X = x;
         creature.Y = y;
         var probe = movement.Probe(creature, 8);
-        if (probe.CreatureIndex != 0 || probe.Terrain == 0 || CombatTerrainTable.Get(probe.Terrain).MovementCost == Impassable)
+        if (probe.CreatureIndex != 0 || probe.Terrain == 0 || state.Arena.Policy.GetTerrain(probe.Terrain).MovementCost == Impassable)
         {
             creature.IconSize = 0;
             return false;
@@ -372,7 +371,7 @@ public sealed class CombatMap(
     /// <summary>Whether CreatureDowned has anything to do: the fight is on.</summary>
     public bool IsInFight => state.InCombat;
 
-    public void CreatureDowned(RoundCreature creature)
+    public void CreatureDowned(TCreature creature)
     {
         if (!state.InCombat)
         {
@@ -394,7 +393,7 @@ public sealed class CombatMap(
                 state.Arena.SetTerrain(x, y, CorpseTerrain);
             }
 
-            state.Downed.Add(new DownedBody(creature, x, y, terrain));
+            state.Downed.Add(new DownedBody<TCreature>(creature, x, y, terrain));
         }
 
         creature.IconSize = 0;
@@ -413,7 +412,7 @@ public sealed class CombatMap(
         var found = false;
         foreach (var creature in creatures)
         {
-            if (!isNotPcNpc(creature) && creature.Character.Combat.Side == 0 && creature.Character.Status == CreatureStatus.Dying)
+            if (!isNotPcNpc(creature) && creature.Side == CombatSide.Player && creature.Character.Status == CreatureStatus.Dying)
             {
                 found = true;
                 if (apply)

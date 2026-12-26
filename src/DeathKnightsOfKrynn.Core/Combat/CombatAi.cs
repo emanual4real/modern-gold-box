@@ -180,12 +180,6 @@ public interface ICombatAiServices
     bool MakeAttack(RoundCreature creature, RoundCreature target, bool ranged);
 }
 
-/// <summary>What CbtMap.ProbeDirection finds one step from a creature: who stands there and what the ground is.</summary>
-/// <param name="CreatureIndex">The combat slot of the creature there; 0 for none.</param>
-/// <param name="Terrain">The cell's terrain; 0 outside the arena.</param>
-/// <param name="StinkingCloud">A cell of the icon holds a stinking cloud.</param>
-/// <param name="Cloudkill">A cell of the icon holds a cloudkill.</param>
-public readonly record struct AiProbe(byte CreatureIndex, byte Terrain, bool StinkingCloud, bool Cloudkill);
 
 /// <summary>combatai.pas (DKK): a turn under computer control, for monsters and for party members on quick-fight.</summary>
 public sealed class CombatAi(ICombatAiServices services, IRandom random)

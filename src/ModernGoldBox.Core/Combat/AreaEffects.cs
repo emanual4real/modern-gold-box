@@ -1,7 +1,6 @@
 using ModernGoldBox.Core;
-using ModernGoldBox.Core.Combat;
 
-namespace DeathKnightsOfKrynn.Core.Combat;
+namespace ModernGoldBox.Core.Combat;
 
 /// <summary>fxengine.pas (DKK): RefreshExplosionMap (1113-1125) and CountDownAreaEffects (1127-1183): the spell clouds on the arena.</summary>
 // Unimplemented: the "the air clears a little..." message when a cloud ends (CharHlp.PrintBottomLine).
@@ -12,7 +11,8 @@ public static class AreaEffects
     private const byte CorpseTerrain = 31;
 
     /// <summary>FxEngine.RefreshExplosionMap: paints each cloud's covered cells on the arena.</summary>
-    public static void RefreshExplosionMap(CombatState state)
+    public static void RefreshExplosionMap<TCreature>(ICombatField<TCreature> state)
+        where TCreature : CombatCreature
     {
         foreach (var cloud in state.Clouds)
         {
@@ -32,7 +32,8 @@ public static class AreaEffects
     /// for clearing (-1, as dispelling does) go and none count down; otherwise a cloud goes at 1 or less and the others count
     /// down by 1. True when a cloud was removed.
     /// </summary>
-    public static bool CountDownAreaEffects(CombatState state, bool immediate)
+    public static bool CountDownAreaEffects<TCreature>(ICombatField<TCreature> state, bool immediate)
+        where TCreature : CombatCreature
     {
         var removed = CombatClouds.CountDown(state.Clouds, immediate);
         foreach (var cloud in removed)
@@ -59,9 +60,10 @@ public static class AreaEffects
         return removed.Count > 0;
     }
 
-    private static void Set(CombatState state, GridPoint cell, byte terrain)
+    private static void Set<TCreature>(ICombatField<TCreature> state, GridPoint cell, byte terrain)
+        where TCreature : CombatCreature
     {
-        if (cell.X is >= 0 and < CombatArena.Width && cell.Y is >= 0 and < CombatArena.Height)
+        if (cell.X is >= 0 and < CombatArenaGrid.Width && cell.Y is >= 0 and < CombatArenaGrid.Height)
         {
             state.Arena.SetTerrain(cell.X, cell.Y, terrain);
         }
