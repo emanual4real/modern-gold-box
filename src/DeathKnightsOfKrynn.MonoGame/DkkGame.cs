@@ -629,6 +629,7 @@ public sealed class DkkGame : GoldBoxHost
     // The turn's cues, shown once its flights have flown (each flight's own cues come after it).
     private readonly List<ModernGoldBox.Core.Combat.CombatCue<DeathKnightsOfKrynn.Core.Combat.RoundCreature>> heldCues = [];
     private const double FightEndMilliseconds = 1000;
+    private readonly Queue<TurnPart> partsToPlay = new();
 
     private void AdvanceFight(double elapsed)
     {
@@ -700,6 +701,11 @@ public sealed class DkkGame : GoldBoxHost
             cuePlayer.Advance(canvas, fight!, elapsed);
             return;
         }
+        if (partsToPlay.Count > 0)
+        {
+            BeginPart(partsToPlay.Dequeue());
+            return;
+        }
         if (control is { Announcing: true } or { Noticing: true })
         {
             return;
@@ -719,49 +725,29 @@ public sealed class DkkGame : GoldBoxHost
         }
         fightTimer = 0;
         var more = fight!.Step();
-        heldCues.AddRange(fight.TakeCues());
-        foreach (var missile in fight.TakeFlights())
-        {
-            flightsToPlay.Enqueue(missile);
-        }
-        // A creature that went down keeps its icon until its fall is shown (cbtmap.pas:CreatureDowned), including while the flights redraw the view.
-        foreach (var cue in heldCues.Concat(flightsToPlay.SelectMany(flight => flight.After)))
+        List<TurnPart> parts = [.. fight.TakeEarlierParts(), new TurnPart(fight.TakeMoves(), fight.TakePoses(), fight.TakeFlights(), fight.TakeCues())];
+        // A creature that went down keeps its icon until its fall is shown (cbtmap.pas:CreatureDowned), including while the view is redrawn.
+        foreach (var cue in parts.SelectMany(part => part.Cues.Concat(part.Flights.SelectMany(flight => flight.After))))
         {
             if (cue is { Down: true, Creature: { } falling })
             {
                 combatView!.Dying.Add(falling);
             }
         }
-        // PORT DEFECT: cbtacts.pas:911-912 draw the pose as the attack starts, before its rolls; it is shown here once the turn's step is done.
         var turnCursor = fight.TakeTurnCursor();
-        combatView!.QueueSteps(fight.TakeMoves());
-        if (fight.TakePoses() is { Count: > 0 } posed)
+        foreach (var part in parts)
         {
-            if (combatView.Stepping)
-            {
-                pendingPoses.AddRange(posed);
-            }
-            else
-            {
-                combatView.Posed = posed.ToList();
-                combatView.Draw(canvas, fight);
-                poseTimer = PoseMilliseconds;
-            }
+            partsToPlay.Enqueue(part);
         }
-        else if (control is not { InTurn: true } && !combatView.Stepping)
+        var first = partsToPlay.Dequeue();
+        BeginPart(first);
+        if (parts.Count == 1 && first.Posed.Count == 0 && control is not { InTurn: true } && !combatView!.Stepping && turnCursor is { } shown)
         {
             // combat.pas:CreatureAction (254): the turn's creature wears the cursor until the view is drawn again.
             // PORT DEFECT: combat.pas:254 puts the cursor on the creature where its turn begins, and the creature then walks off it; the port works
             // out a computer-played turn in one step, so the cursor is drawn where the turn ended, and a turn with moves shows none (the walk
             // redraws the view).
-            if (turnCursor is { } shown)
-            {
-                combatView!.DrawCursor(canvas, fight, shown.X, shown.Y, 2);
-            }
-            else
-            {
-                combatView!.Draw(canvas, fight);
-            }
+            combatView.DrawCursor(canvas, fight, shown.X, shown.Y, 2);
         }
         if (!more)
         {
@@ -769,10 +755,38 @@ public sealed class DkkGame : GoldBoxHost
         }
     }
 
+    // One part of a turn: its steps, then the pose, the missiles and the messages, which AdvanceFight plays in that order.
+    private void BeginPart(TurnPart part)
+    {
+        heldCues.AddRange(part.Cues);
+        foreach (var missile in part.Flights)
+        {
+            flightsToPlay.Enqueue(missile);
+        }
+        combatView!.Ahead = [.. partsToPlay.SelectMany(later => later.Moves)];
+        combatView.QueueSteps(part.Moves);
+        // PORT DEFECT: cbtacts.pas:911-912 draw the pose as the attack starts, before its rolls; it is shown here once the turn's step is done.
+        if (part.Posed.Count == 0)
+        {
+            return;
+        }
+        if (combatView.Stepping)
+        {
+            pendingPoses.AddRange(part.Posed);
+        }
+        else
+        {
+            combatView.Posed = part.Posed.ToList();
+            combatView.Draw(canvas, fight!);
+            poseTimer = PoseMilliseconds;
+        }
+    }
+
     private void EndFight()
     {
         fight = null;
         fightEnding = false;
+        partsToPlay.Clear();
         combatView = null;
         cuePlayer = null;
         control = null;

@@ -177,9 +177,10 @@ public abstract class CombatView<TCreature>(ICombatArt art)
     public void DrawFlash(IndexedCanvas canvas, ICombatScene<TCreature> fight, TCreature creature, byte cell, int frame)
     {
         var map = fight.Map;
-        if (!map.CombatIconVisible(creature, true))
+        var (x, y) = At(creature);
+        if (HeldAt(creature) is null ? !map.CombatIconVisible(creature, true) : !InView(map, x, y))
         {
-            map.ScrollViewTo(creature.X, creature.Y, 3);
+            map.ScrollViewTo(x, y, 3);
         }
         Draw(canvas, fight);
         var picture = FlightPath.Spinning(cell)[frame % 4];
@@ -193,8 +194,8 @@ public abstract class CombatView<TCreature>(ICombatArt art)
             picture.Mirror ? Mirror(pose) : pose.Pixels,
             pose.Width,
             pose.Height,
-            Left + (creature.X - map.ViewOriginX) * TilePixels,
-            Top + (creature.Y - map.ViewOriginY) * TilePixels);
+            Left + (x - map.ViewOriginX) * TilePixels,
+            Top + (y - map.ViewOriginY) * TilePixels);
     }
 
     /// <summary>
@@ -204,9 +205,10 @@ public abstract class CombatView<TCreature>(ICombatArt art)
     public void DrawDown(IndexedCanvas canvas, ICombatScene<TCreature> fight, TCreature creature, int frame, byte size)
     {
         var map = fight.Map;
-        if (!map.CombatIconVisible(creature, true))
+        var (x, y) = At(creature);
+        if (HeldAt(creature) is null ? !map.CombatIconVisible(creature, true) : !InView(map, x, y))
         {
-            map.ScrollViewTo(creature.X, creature.Y, 3);
+            map.ScrollViewTo(x, y, 3);
         }
         Draw(canvas, fight);
         if (FlashPose(new MissileFrame(23, (byte)(frame % 2), false)) is { } pose)
@@ -222,11 +224,11 @@ public abstract class CombatView<TCreature>(ICombatArt art)
                     continue;
                 }
                 tiles++;
-                DrawClipped(canvas, pose.Pixels, pose.Width, pose.Height, Left + (creature.X + dx - map.ViewOriginX) * TilePixels, Top + (creature.Y + dy - map.ViewOriginY) * TilePixels);
+                DrawClipped(canvas, pose.Pixels, pose.Width, pose.Height, Left + (x + dx - map.ViewOriginX) * TilePixels, Top + (y + dy - map.ViewOriginY) * TilePixels);
             }
             if (tiles == 0)
             {
-                DrawClipped(canvas, pose.Pixels, pose.Width, pose.Height, Left + (creature.X - map.ViewOriginX) * TilePixels, Top + (creature.Y - map.ViewOriginY) * TilePixels);
+                DrawClipped(canvas, pose.Pixels, pose.Width, pose.Height, Left + (x - map.ViewOriginX) * TilePixels, Top + (y - map.ViewOriginY) * TilePixels);
             }
         }
     }
@@ -411,6 +413,22 @@ public abstract class CombatView<TCreature>(ICombatArt art)
 
     private (TCreature Creature, int X, int Y)? moverAt;
 
+    /// <summary>The steps of the parts of a turn not yet queued: their creatures are drawn where those steps start.</summary>
+    public IReadOnlyList<MoveStep<TCreature>> Ahead { get; set; } = [];
+
+    // Where a creature the screen has not yet walked to its cell stands, or null when it stands where the fight has it.
+    private (int X, int Y)? HeldAt(TCreature creature)
+    {
+        if (moverAt is { } mover && ReferenceEquals(mover.Creature, creature))
+        {
+            return (mover.X, mover.Y);
+        }
+        var next = steps.Concat(Ahead).FirstOrDefault(step => ReferenceEquals(step.Creature, creature));
+        return next is null ? null : (next.FromX, next.FromY);
+    }
+
+    private (int X, int Y) At(TCreature creature) => HeldAt(creature) ?? (creature.X, creature.Y);
+
     /// <summary>The terrain of every view cell, then each creature's icon that shows in it.</summary>
     public void Draw(IndexedCanvas canvas, ICombatScene<TCreature> fight)
     {
@@ -426,12 +444,12 @@ public abstract class CombatView<TCreature>(ICombatArt art)
         for (var slot = 0; slot < fight.Creatures.Count; slot++)
         {
             var creature = fight.Creatures[slot];
-            // A creature shown mid-walk is drawn on the cell of its step, not where the turn left it.
-            if (moverAt is { } mover && ReferenceEquals(mover.Creature, creature))
+            // A creature still walking is drawn on the cell it has been shown to reach, not where the turn left it.
+            if (HeldAt(creature) is { } held)
             {
-                if (creature.Character.InPlay && creature.IconSize > 0)
+                if ((creature.Character.InPlay && creature.IconSize > 0) || Dying.Contains(creature))
                 {
-                    DrawIcon(canvas, creature, mover.X - map.ViewOriginX, mover.Y - map.ViewOriginY);
+                    DrawIcon(canvas, creature, held.X - map.ViewOriginX, held.Y - map.ViewOriginY);
                 }
             }
             else if (creature.Character.InPlay && creature.IconSize > 0 && map.CombatIconVisible(creature, false))

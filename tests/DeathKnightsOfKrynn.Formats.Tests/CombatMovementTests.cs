@@ -239,6 +239,28 @@ public sealed class CombatMovementTests
         Assert.False(step.Quick);
     }
 
+    // cbtacts.pas:CombatMoveCreature (425-472) draws each step when it is made, so what was said before a step is shown before it.
+    [Fact]
+    public void AStepAfterAMessageStartsANewPartOfTheTurn()
+    {
+        var monster = Creature(1, 10, 10);
+        monster.Movement = 12;
+        var services = new FightAiServices([monster, Creature(0, 20, 10)], new CombatState(Arena(), [], [], [], []), null, 0, 0, 0,
+            new CombatRollsTests.Scripted([1]));
+        services.BeginStep(monster, 2, true);
+        services.MoveCreature(monster);
+        services.Cues.CreatureMessage(monster, "attacks", false);
+
+        services.BeginStep(monster, 2, true);
+        services.MoveCreature(monster);
+
+        var earlier = Assert.Single(services.EarlierParts);
+        Assert.Equal(11, Assert.Single(earlier.Moves).ToX);
+        Assert.Equal("attacks", Assert.Single(earlier.Cues).Text);
+        Assert.Equal(12, Assert.Single(services.MoveSteps).ToX);
+        Assert.Empty(services.Cues.Cues);
+    }
+
     [Fact]
     public void AStepOutOfSightIsNotKept()
     {

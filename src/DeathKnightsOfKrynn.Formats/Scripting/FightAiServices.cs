@@ -532,6 +532,8 @@ internal sealed class FightAiServices(
         movement.Step(creature, (int)creature.Facing);
         if (ShowTurn)
         {
+            // cbtacts.pas:CombatMoveCreature draws a step when it is made, after the attacks and messages that came before it.
+            EndPart();
             MoveSteps.Add(new MoveStep(creature, fromX, fromY, creature.X, creature.Y, creature.Character.Combat.QuickFight != 0));
         }
         GuardersAttack(creature);
@@ -855,6 +857,24 @@ internal sealed class FightAiServices(
 
     /// <summary>The missile flights made since the screen last asked.</summary>
     public List<MissileFlight> Flights { get; } = [];
+
+    /// <summary>The parts of turns closed by a later step, and to be shown before what the lists above hold.</summary>
+    public List<TurnPart> EarlierParts { get; } = [];
+
+    private void EndPart()
+    {
+        if (Cues.Cues.Count == 0 && Flights.Count == 0 && Posed.Count == 0)
+        {
+            return;
+        }
+        EarlierParts.Add(new TurnPart([.. MoveSteps], [.. Posed.Distinct()], [.. Flights], [.. Cues.Cues]));
+        MoveSteps.Clear();
+        Posed.Clear();
+        Flights.Clear();
+        Cues.Cues.Clear();
+        lastFlight = null;
+        cuesAtLastFlight = 0;
+    }
 
     private MissileFlight? lastFlight;
     private int cuesAtLastFlight;

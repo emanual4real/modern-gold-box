@@ -3,6 +3,13 @@ using DeathKnightsOfKrynn.Core.Combat;
 namespace DeathKnightsOfKrynn.Formats.Scripting;
 
 /// <summary>
+/// What a turn showed up to a step that came after it: the steps, then the creatures that posed, the missiles and the messages. A screen
+/// plays the parts in order, so that nothing walks on before what happened ahead of the walk has been shown.
+/// </summary>
+public sealed record TurnPart(
+    IReadOnlyList<MoveStep> Moves, IReadOnlyList<RoundCreature> Posed, IReadOnlyList<MissileFlight> Flights, IReadOnlyList<CombatCue> Cues);
+
+/// <summary>
 /// A fight in progress (combat.pas:CombatMain, 98-136): the host plays it a step at a time with <see cref="Step"/>, showing each turn,
 /// or leaves it, and the machine plays it out when it goes on. The creatures are in the order CombatStart placed them.
 /// </summary>
@@ -70,6 +77,11 @@ public sealed class FightSession : ModernGoldBox.Core.Combat.ICombatScene<RoundC
 
     /// <summary>The missiles that flew (cbtacts.pas:AnimateMissile) since this was last called, in order.</summary>
     public Func<IReadOnlyList<MissileFlight>> TakeFlights { get; internal init; } = () => [];
+
+    /// <summary>
+    /// The earlier parts of the turns played since this was last called, oldest first; what the other Take members return comes after them.
+    /// </summary>
+    public Func<IReadOnlyList<TurnPart>> TakeEarlierParts { get; internal init; } = () => [];
 
     /// <summary>Writes the party members of the fight into the party's own list.</summary>
     public Action PushParty { get; internal init; } = () => { };
