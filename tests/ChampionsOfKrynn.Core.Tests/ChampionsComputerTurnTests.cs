@@ -18,6 +18,8 @@ public sealed class ChampionsComputerTurnTests
     public void AMonsterClosesAndAttacks()
     {
         var (fight, ai, monster, fighter) = Setup(distance: 5);
+        // combat.pas:204-208 (CoK): the view is on the creature whose turn it is, so its steps are shown.
+        fight.Map.ScrollViewTo(monster.X, monster.Y, 2);
 
         ai.Ai.Control(monster);
 

@@ -79,9 +79,12 @@ public sealed class ChampionsFightServices(ChampionsFight fight, ChampionsAiServ
     public void BeginTurn(CombatantState creature)
     {
         fight.Effects.State.CurrentCreature = creature;
+        fight.TurnCursor = null;
         if (creature.Side == CombatSide.Player || fight.Map.CombatIconVisible(creature, false))
         {
             fight.Map.ScrollViewTo(creature.X, creature.Y, 2);
+            fight.TurnCursor = creature;
+            fight.Present?.Invoke();
         }
 
         fight.RecalcStats(creature);

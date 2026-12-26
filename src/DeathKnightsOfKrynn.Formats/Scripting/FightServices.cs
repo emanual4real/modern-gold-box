@@ -191,7 +191,7 @@ internal sealed class FightServices(
             WalkAging(), creature => creature.Character.Identity.Name, creature => creature.Character.Identity.Gender != 0);
         foreach (var page in pages)
         {
-            if (page.Kind == Krynn.Core.Combat.AgingPageKind.Death)
+            if (page.Kind == ModernGoldBox.Core.Combat.AgingPageKind.Death)
             {
                 // fxengine.pas:208-222 KillCreature: its cues are the message and the fall, then PauseOnly.
                 fight.Cues.Add(new CombatCue(null, string.Empty, false, false, true));

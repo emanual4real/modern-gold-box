@@ -204,7 +204,12 @@ public sealed class ChampionsManualActions : Krynn.Core.Combat.ManualActions<Com
 
     protected override void BeginStep(CombatantState creature, int direction) => ai.BeginStep(creature, direction, false);
 
-    protected override void MoveOwnStep(CombatantState creature) => ai.MoveCreature(creature);
+    // The move menu draws the player's own step itself.
+    protected override void MoveOwnStep(CombatantState creature)
+    {
+        ai.ShowTurn = false;
+        ai.MoveCreature(creature);
+    }
 
     protected override void ConsiderTerrainEffects(CombatantState creature) => ai.ConsiderTerrainEffectsAfterStep(creature);
 

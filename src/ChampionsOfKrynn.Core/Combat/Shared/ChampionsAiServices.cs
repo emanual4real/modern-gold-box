@@ -79,8 +79,11 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
 
     public ChampionsSpecialActions Special { get; }
 
-    /// <summary>The steps made since the screen last asked: the creature and the cell it left.</summary>
-    public List<(CombatantState Creature, int FromX, int FromY)> Steps { get; } = [];
+    /// <summary>The steps made, and to be shown (GDVars.showTurn), since the screen last asked.</summary>
+    public List<MoveStep<CombatantState>> Steps { get; } = [];
+
+    /// <summary>GDVars.showTurn: the creature moving can be seen, so its steps are shown.</summary>
+    public bool ShowTurn { get; set; }
 
     public bool HasEffect(CombatantState creature, EffectKind kind) => creature.Character.HasEffect(new EffectId(kind));
 
@@ -245,6 +248,7 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
 
     public void BeginStep(CombatantState creature, int direction, bool movementOption)
     {
+        ShowTurn = movementOption || creature.Side == CombatSide.Player || fight.Map.CombatIconVisible(creature, false);
         creature.Facing = (GridDirection)direction;
         Reactions.AttacksOfOpportunity(creature, direction);
     }
@@ -295,8 +299,14 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
 
     void IMoveReactionServices<CombatantState>.GetAway(CombatantState creature) => Surrender(creature, CreatureStatus.Running);
 
-    void IMoveReactionServices<CombatantState>.Stepped(CombatantState creature, int fromX, int fromY) =>
-        Steps.Add((creature, fromX, fromY));
+    void IMoveReactionServices<CombatantState>.Stepped(CombatantState creature, int fromX, int fromY)
+    {
+        if (ShowTurn)
+        {
+            Steps.Add(new(creature, fromX, fromY, creature.X, creature.Y, creature.Character.Runtime.QuickFight != 0));
+            fight.Present?.Invoke();
+        }
+    }
 
     // fxengine.pas:658-677 PutOutOfPlayWithStatus.
     private void PutOutOfPlay(CombatantState creature, CreatureStatus status, string message)

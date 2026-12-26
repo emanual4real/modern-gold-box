@@ -495,6 +495,12 @@ moving, attacking, aiming, casting, items and scrolls, turning undead, the Kende
 now `Krynn.Core.Combat.KenderTaunt` for both games, and both say "is bandaged" (DKK had no message). Still for the switch: the CoK
 screen over `CombatControl`, which supplies `ItemName` and the `ManualTurn` hook.
 
+Done 2026-12-26 (switch, part 1): `ChampionsFightSession` wires a CoK fight on the shared loop for a screen to step through, with
+`ChampionsCombatControl`, `ChampionsCombatView` and `ChampionsCombatCuePlayer` over the shared screens. The aging-death pages and their
+screen moved to `ModernGoldBox.*`, so both games use one. The game still runs the old combat. Left for the switch: CoK's tiles and
+icons as `ICombatArt`, the missile and spell flights (`TakeMissiles` is raw), the leadership window, the MonoGame host on an indexed
+canvas, setting up an encounter as a `ChampionsFight`, and the after-fight flow; then the old code goes.
+
 ### CoK behavior the shared code must keep
 
 These work in CoK today and are missing or different in DKK, so moving CoK across would lose them unless the shared code gains them first. Each is added to the shared code, which also gives it to DKK.

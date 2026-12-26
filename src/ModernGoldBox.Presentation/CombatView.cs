@@ -50,6 +50,9 @@ public abstract class CombatView<TCreature>(ICombatArt art)
     /// <summary>The sound of one step of a creature.</summary>
     protected abstract ushort StepSound { get; }
 
+    /// <summary>True when the cell's number is one of the terrain table's, so that its tile can be drawn.</summary>
+    protected virtual bool HasTerrain(byte terrain, ICombatPolicy policy) => terrain != 0 && terrain <= policy.TerrainCount;
+
     /// <summary>True when the terrain is drawn as the terrain beneath it with its own picture over it: a cloud or a body.</summary>
     protected abstract bool HasOverlay(byte terrain);
 
@@ -521,7 +524,7 @@ public abstract class CombatView<TCreature>(ICombatArt art)
             return;
         }
         var terrain = fight.Map.ResolveTerrain(arenaColumn, arenaRow);
-        if (terrain == 0 || terrain > fight.Arena.Policy.TerrainCount)
+        if (!HasTerrain(terrain, fight.Arena.Policy))
         {
             terrain = OutsideTerrain;
         }

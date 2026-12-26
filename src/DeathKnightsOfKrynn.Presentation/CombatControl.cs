@@ -46,35 +46,6 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
         AwaitAnnouncement();
     }
 
-    /// <summary>combat.pas:AgingDeaths (148-178): each warning and death notice in the panel on the right, until a key.</summary>
-    public IEnumerable<bool> ShowAging(IReadOnlyList<AgingPage<RoundCreature>> pages)
-    {
-        var window = new MessageWindow(text);
-        foreach (var page in pages)
-        {
-            CanvasText.ClearRect(Canvas, 23, 10, 38, 21);
-            CanvasText.ClearRect(Canvas, 0, 24, 39, 24);
-            if (page.Kind == AgingPageKind.Creature)
-            {
-                // charhlp.pas:PrintCreatureMessage (1009-1027).
-                panel.DisplayCreatureName(Canvas, page.Creature.Character, 23, 10, false, InterfaceState.InCombat);
-                window.Print(Canvas, 23, 11, 38, 21, LightGreen, Black, true, page.Text);
-            }
-            else
-            {
-                window.Print(Canvas, 23, 14, 38, 21, page.Kind == AgingPageKind.Witness ? Yellow : White, Black, true, page.Text);
-            }
-            text.DisplayString(Canvas, 0, 24, LightMagenta, Black, PressToContinue);
-            Paging = true;
-            while (Paging)
-            {
-                yield return true;
-            }
-        }
-        CanvasText.ClearRect(Canvas, 23, 10, 38, 21);
-        CanvasText.ClearRect(Canvas, 0, 24, 39, 24);
-    }
-
     protected override IPartyMember Member(RoundCreature creature) => creature.Character;
 
     protected override string? CreatureState(RoundCreature creature) =>

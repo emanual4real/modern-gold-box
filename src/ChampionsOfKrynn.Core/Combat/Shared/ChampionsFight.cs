@@ -129,6 +129,16 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
     /// <summary>The creatures that took their second pose since the screen last asked.</summary>
     public List<CombatantState> Posed { get; } = [];
 
+    /// <summary>Told when there is something to show (a message, a pose, a missile, a step), so that a screen can show it as it happens.</summary>
+    public Action? Present
+    {
+        get => Cues.Added;
+        set => Cues.Added = value;
+    }
+
+    /// <summary>The creature whose turn began and is shown (combat.pas:204-208), until the screen takes it.</summary>
+    public CombatantState? TurnCursor { get; set; }
+
     /// <summary>The missile flights asked for since the screen last asked: the thrower, the target and the item.</summary>
     public List<(CombatantState Attacker, CombatantState Defender, Item Weapon)> Missiles { get; } = [];
 
@@ -389,10 +399,17 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
         Report.Fall(creature, Map);
     }
 
-    void IAttackServices<CombatantState, Item>.AnimateMissile(CombatantState attacker, CombatantState defender, Item weapon) =>
+    void IAttackServices<CombatantState, Item>.AnimateMissile(CombatantState attacker, CombatantState defender, Item weapon)
+    {
         Missiles.Add((attacker, defender, weapon));
+        Present?.Invoke();
+    }
 
-    void IAttackServices<CombatantState, Item>.ShowPose(CombatantState attacker) => Posed.Add(attacker);
+    void IAttackServices<CombatantState, Item>.ShowPose(CombatantState attacker)
+    {
+        Posed.Add(attacker);
+        Present?.Invoke();
+    }
 
     void IAttackServices<CombatantState, Item>.AttackReported() => Cues.ClearWindow();
 
