@@ -11,7 +11,7 @@ public interface ICombatRoundState
     /// <summary>GDVars.roundNumber: the rounds completed.</summary>
     int RoundNumber { get; set; }
 
-    int RoundLimit { get; }
+    int RoundLimit { get; set; }
 }
 
 /// <summary>

@@ -719,7 +719,7 @@ internal sealed class FightAiServices(
 
     // IAttackServices: the effects engine, the zone's modifiers and the displays are not ported.
     // The weapon damage conditions (4 and 5) work on the attack's damage, which the resolver keeps.
-    void IAttackServices.TriggerEffects(RoundCreature creature, int condition)
+    void IAttackServices<RoundCreature, Item>.TriggerEffects(RoundCreature creature, int condition)
     {
         if (condition is 4 or 5 && attackResolver is { } resolver)
         {
@@ -732,16 +732,16 @@ internal sealed class FightAiServices(
         Effects.Trigger(condition, creature);
     }
 
-    RoundCreature? IAttackServices.SetCurrentCreature(RoundCreature? creature)
+    RoundCreature? IAttackServices<RoundCreature, Item>.SetCurrentCreature(RoundCreature? creature)
     {
         var previous = Effects.State.CurrentCreature;
         Effects.State.CurrentCreature = creature;
         return previous;
     }
 
-    void IAttackServices.RemoveInvisibility(RoundCreature creature) => Effects.RemoveInvisibility(creature);
+    void IAttackServices<RoundCreature, Item>.RemoveInvisibility(RoundCreature creature) => Effects.RemoveInvisibility(creature);
 
-    void IAttackServices.RemoveEffectsAtZeroHitPoints(RoundCreature creature) => Effects.RemoveEffectsAtZeroHitPoints(creature);
+    void IAttackServices<RoundCreature, Item>.RemoveEffectsAtZeroHitPoints(RoundCreature creature) => Effects.RemoveEffectsAtZeroHitPoints(creature);
 
     // IEffectServices.
     public IEnumerable<RoundCreature> Party =>
@@ -793,23 +793,23 @@ internal sealed class FightAiServices(
     public bool InRange(RoundCreature carrier, byte range, RoundCreature creature) =>
         Targets.BuildTargetList(carrier, range).Any(entry => ReferenceEquals(entry.Target, creature));
 
-    void IAttackServices.RemoveSpell(RoundCreature creature, byte spell) => RemoveSpell(creature, spell);
+    void IAttackServices<RoundCreature, Item>.RemoveSpell(RoundCreature creature, byte spell) => RemoveSpell(creature, spell);
 
-    sbyte IAttackServices.PartyThac0Modifier => partyThac0Modifier;
+    sbyte IAttackServices<RoundCreature, Item>.PartyThac0Modifier => partyThac0Modifier;
 
-    sbyte IAttackServices.MonsterThac0Modifier => monsterThac0Modifier;
+    sbyte IAttackServices<RoundCreature, Item>.MonsterThac0Modifier => monsterThac0Modifier;
 
     // GDVars.teamCount: the loop counts the teams again at the end of every round (CombatLoop.CountTeams).
     // The count that falls during a turn is not kept: every reader here (EnemyTeamCount) counts the enabled creatures when it asks.
-    void IAttackServices.TeamMemberDown(int side)
+    void IAttackServices<RoundCreature, Item>.TeamMemberDown(int side)
     {
     }
 
     // Unimplemented: CbtMap.CombatIconVisible; the view is not ported, so every icon counts as in view.
-    bool IAttackServices.IconVisible(RoundCreature creature) => true;
+    bool IAttackServices<RoundCreature, Item>.IconVisible(RoundCreature creature) => true;
 
     // cbtmap.pas:549, 561: the fall of a creature sounds as it goes.
-    void IAttackServices.CreatureDowned(RoundCreature creature)
+    void IAttackServices<RoundCreature, Item>.CreatureDowned(RoundCreature creature)
     {
         Fall(creature);
         // cbtacts.pas:378-388: "goes down" under the attack's message and, for one that is dead, stoned or gone, "is killed" two rows lower.
@@ -833,7 +833,7 @@ internal sealed class FightAiServices(
     }
 
     // cbtacts.pas:AnimateMissile: the flight is planned here and played by the screen, which asks for it with the poses.
-    void IAttackServices.AnimateMissile(RoundCreature attacker, RoundCreature defender, Item weapon)
+    void IAttackServices<RoundCreature, Item>.AnimateMissile(RoundCreature attacker, RoundCreature defender, Item weapon)
     {
         if (MissileFlight.Plan(weapon.Type, attacker, defender) is { } flight)
         {
@@ -882,7 +882,7 @@ internal sealed class FightAiServices(
     // cbtacts.pas:803, 849 and 864: a hit sounds as it lands, and an attack that hit nothing sounds as damage.
     // cbtacts.pas:ProcessAttackResult (330-370): the attacker's name and what it does, the defender's name, and how the attack went.
     // PORT DEFECT: the source prints these as the attack resolves; they are shown with the turn's other messages once it is done.
-    void IAttackServices.ShowAttack(RoundCreature attacker, RoundCreature defender, int manner, byte shownDamage, bool hit)
+    void IAttackServices<RoundCreature, Item>.ShowAttack(RoundCreature attacker, RoundCreature defender, int manner, byte shownDamage, bool hit)
     {
         Cues.Cues.Add(new CombatCue(null, string.Empty, false, false, false, hit ? SoundCommands.Hit : SoundCommands.Damage));
         Cues.Cues.Add(new CombatCue(attacker, manner switch { 2 => "-backstabs-", 3 => "slays helpless", _ => "attacks" }, false, false, false));

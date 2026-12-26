@@ -411,13 +411,14 @@ Done 2026-12-26 (step 2, no behavior change): `CombatMovement`, `CombatMap`, `Ta
 
 Done 2026-12-26 (step 3, no behavior change): the computer turn is `ModernGoldBox.Core.Combat.CombatAi<TCreature>`. `ICombatAiServices<TCreature>` also answers what the turn reads of a character; DKK's answers are default members of its `ICombatAiServices`.
 
+Done 2026-12-26 (step 4, no behavior change): the attack is `ModernGoldBox.Core.Combat.AttackResolver<TCreature, TWeapon>` (MakeAttack and ProcessAttackResult over `AttackRules`). DKK derives from it to read its characters, weapons and ammunition. `TerrainEffects` calls DKK's effect engine, so it moves with the spells; the move menu's rules (`CombatRules`) move with the manual actions.
+
 ### What stands between CoK and the shared loop
 
 CoK's combat cannot switch to the loop until the parts below are shared. Sizes are DKK's code today.
 
 | Part | Where it is | To do |
 |---|---|---|
-| Attacks, round rules | `DeathKnightsOfKrynn.Core.Combat` | Make generic over the creature and move down |
 | Spell casting (about 2,800 lines) | `DeathKnightsOfKrynn.Core.Combat` | Move to `Krynn.Core` |
 | Services and manual actions (about 1,800 lines) | `DeathKnightsOfKrynn.Formats.Scripting` | Move out of the script project |
 | Screens (about 2,000 lines) | `DeathKnightsOfKrynn.Presentation` | Move to `ModernGoldBox.Presentation` (C10) |
