@@ -1,0 +1,23 @@
+using ChampionsOfKrynn.Core.Items;
+using ModernGoldBox.Core.Combat;
+
+namespace ChampionsOfKrynn.Core.Combat.Shared;
+
+/// <summary>
+/// The state of a CoK fight on the shared combat loop: the source's globals the shared routines keep outside the creatures. This and
+/// the types beside it replace <see cref="CombatSession"/> once the fight runs on them; until then nothing in the game uses them.
+/// </summary>
+public sealed class ChampionsFightState : ICombatRoundState
+{
+    public bool InCombat { get; set; } = true;
+
+    public int RoundNumber { get; set; }
+
+    public int RoundLimit { get; set; }
+
+    /// <summary>GDVars.gAttackRoll.</summary>
+    public int CurrentAttackRoll { get; set; }
+
+    /// <summary>The used-up thrown weapons, which join the treasure (GDVars.treasureItems, cbtacts.pas:930-946).</summary>
+    public List<Item> ThrownTreasure { get; } = [];
+}

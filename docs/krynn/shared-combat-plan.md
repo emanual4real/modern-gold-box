@@ -451,6 +451,8 @@ Done 2026-12-26 (no behavior change): the report of an attack, "goes down" and t
 
 Done 2026-12-26 (no behavior change): of the computer turn's services, weapon range and the computer's and player's choice of attack are in `AttackResolver`, item use in `CombatSpellActions`, the morale and move-rate effects in `EffectEngine`, and the space-bar takeover in `Krynn.Core.Combat.QuickFightRelease`. The item tables, the memorized-spell slots and spending an item stay per game.
 
+CoK's side of the shared loop is being built in `ChampionsOfKrynn.Core/Combat/Shared`; nothing in the game uses it until the switch. Done 2026-12-26: its fight state and attack (`ChampionsAttackResolver`: items, ammunition and thrown weapons, large targets, backstab, `InflictDamage`). `CombatantState` is already the shared loop's creature.
+
 ### CoK behavior the shared code must keep
 
 These work in CoK today and are missing or different in DKK, so moving CoK across would lose them unless the shared code gains them first. Each is added to the shared code, which also gives it to DKK.
