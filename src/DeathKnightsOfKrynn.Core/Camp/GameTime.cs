@@ -1,4 +1,5 @@
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Magic;
 using Krynn.Core.Time;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
@@ -435,8 +436,6 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     /// gametime.pas:CheckMemorizeDone (334-): the first pending memorized spell (bit 7) is marked memorized and announced when
     /// <paramref name="done"/> is false (then it is set), or its level is returned when it is true; 0 while campRestActive is set.
     /// </summary>
-    // SOURCE DEFECT: gametime.pas:344-356 the loop ends only when a level was found, which the finishing form never sets, so one call
-    // finishes every pending spell, not the first; ported as it is.
     public byte CheckMemorizeDone(RoundCreature creature, ref bool done, ICampRestHost host)
     {
         if (CampRestActive)
@@ -479,7 +478,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     /// or its level is returned.
     /// </summary>
     // SOURCE DEFECT: gametime.pas:366-405 while campRestActive is set the function exits without setting its result (0 here, which C#
-    // requires); and the loops end only when a level was found, so one finishing call scribes every pending scroll spell.
+    // requires).
     // SOURCE DEFECT (C# requirement): gametime.pas:392-396 go on to the next item after RemoveSpellFromScroll has freed a used-up
     // scroll; here the item now at that place is next.
     public byte CheckScribeDone(RoundCreature creature, ref bool done, ICampRestHost host)
@@ -549,61 +548,30 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     /// </summary>
     public void AdvanceSpellPrep(ICampRestHost host)
     {
-        for (var i = 0; i < party.Count; i++)
-        {
-            var member = party[i];
-            if (SpellPrepTimers[i + 1] > 0)
-            {
-                SpellPrepTimers[i + 1]--;
-            }
-
-            if (SpellPrepTimers[i + 1] == 0 && member.Character.SpellPreparation == 0)
-            {
-                var done = false;
-                var level = CheckScribeDone(member, ref done, host);
-                if (level == 0)
-                {
-                    level = CheckMemorizeDone(member, ref done, host);
-                }
-
-                SpellPrepTimers[i + 1] = unchecked((byte)(level * 3));
-            }
-        }
+        SpellPreparationTimers.Advance(new PreparingParty(this, host), SpellPrepTimers.AsSpan(1));
     }
 
     /// <summary>
     /// gametime.pas:AdvanceSpellPrepBase (432-): counts rest steps; every twelfth, each member's preparation wait drops by one, and at
     /// zero the member's timer starts at three times the level of the next spell to scribe or memorize.
     /// </summary>
-    public void AdvanceSpellPrepBase(ref byte tick, ICampRestHost host)
+    public void AdvanceSpellPrepBase(ref byte tick, ICampRestHost host) =>
+        SpellPreparationTimers.AdvanceWaits(new PreparingParty(this, host), SpellPrepTimers.AsSpan(1), ref tick);
+
+    private sealed class PreparingParty(GameTime time, ICampRestHost host) : ISpellPreparationParty
     {
-        tick++;
-        if (tick < 12)
-        {
-            return;
-        }
+        public int MemberCount => time.Members.Count;
 
-        tick = 0;
-        for (var i = 0; i < party.Count; i++)
-        {
-            var member = party[i];
-            if (member.Character.SpellPreparation > 0)
-            {
-                member.Character.SpellPreparation = (short)(member.Character.SpellPreparation - 1);
-                if (member.Character.SpellPreparation == 0)
-                {
-                    var done = true;
-                    var level = CheckScribeDone(member, ref done, host);
-                    if (level == 0)
-                    {
-                        level = CheckMemorizeDone(member, ref done, host);
-                    }
+        public int PreparationWait(int member) => time.Members[member].Character.SpellPreparation;
 
-                    SpellPrepTimers[i + 1] = unchecked((byte)(level * 3));
-                }
-            }
-        }
+        public void SetPreparationWait(int member, int wait) => time.Members[member].Character.SpellPreparation = (short)wait;
+
+        public byte CheckScribeDone(int member, ref bool done) => time.CheckScribeDone(time.Members[member], ref done, host);
+
+        public byte CheckMemorizeDone(int member, ref bool done) => time.CheckMemorizeDone(time.Members[member], ref done, host);
     }
+
+    private IReadOnlyList<RoundCreature> Members => party;
 
     private bool RestLeft => RestTime[4] > 0 || RestTime[3] > 0 || RestTime[2] > 0 || RestTime[1] > 0;
 

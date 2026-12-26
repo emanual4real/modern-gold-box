@@ -2,6 +2,7 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Camp;
 
@@ -108,8 +109,9 @@ public sealed class CampRestProcess
                 PartyChanged: healed));
         }
 
-        AdvanceSpellPreparation(events);
-        AdvanceSpellPreparationBase();
+        var preparing = new PreparingParty(this, events);
+        SpellPreparationTimers.Advance(preparing, preparationTimers);
+        SpellPreparationTimers.AdvanceWaits(preparing, preparationTimers, ref baseTick);
         if (session.CheckRestInterruption(random))
         {
             events.Add(new(CampRestEventKind.RestTimeDisplayed));
@@ -121,74 +123,26 @@ public sealed class CampRestProcess
         return events;
     }
 
-    private void AdvanceSpellPreparation(List<CampRestEvent> events)
+    private sealed class PreparingParty(CampRestProcess rest, List<CampRestEvent> events) : ISpellPreparationParty
     {
-        var members = session.Party.Members;
-        for (var index = 0; index < members.Count; index++)
-        {
-            if (preparationTimers[index] > 0)
-            {
-                preparationTimers[index]--;
-            }
-            if (preparationTimers[index] != 0 ||
-                members[index].Spells.SpellPreparation != 0)
-            {
-                continue;
-            }
+        public int MemberCount => rest.session.Party.Members.Count;
 
-            var done = false;
-            var level = CheckScribeDone(members[index], ref done, events);
-            if (level == 0)
-            {
-                level = CheckMemorizeDone(
-                    members[index],
-                    ref done,
-                    events);
-            }
-            preparationTimers[index] = unchecked((byte)(level * 3));
-        }
-    }
+        public int PreparationWait(int member) => rest.session.Party.Members[member].Spells.SpellPreparation;
 
-    private void AdvanceSpellPreparationBase()
-    {
-        baseTick = unchecked((byte)(baseTick + 1));
-        if (baseTick < 12)
-        {
-            return;
-        }
+        public void SetPreparationWait(int member, int wait) =>
+            rest.session.Party.Members[member].Spells.SpellPreparation = (short)wait;
 
-        baseTick = 0;
-        var members = session.Party.Members;
-        for (var index = 0; index < members.Count; index++)
-        {
-            var spells = members[index].Spells;
-            if (spells.SpellPreparation <= 0)
-            {
-                continue;
-            }
-            spells.SpellPreparation--;
-            if (spells.SpellPreparation != 0)
-            {
-                continue;
-            }
+        public byte CheckScribeDone(int member, ref bool done) =>
+            rest.CheckScribeDone(rest.session.Party.Members[member], ref done, events);
 
-            var done = true;
-            var level = CheckScribeDone(members[index], ref done, null);
-            if (level == 0)
-            {
-                level = CheckMemorizeDone(
-                    members[index],
-                    ref done,
-                    null);
-            }
-            preparationTimers[index] = unchecked((byte)(level * 3));
-        }
+        public byte CheckMemorizeDone(int member, ref bool done) =>
+            rest.CheckMemorizeDone(rest.session.Party.Members[member], ref done, events);
     }
 
     private byte CheckMemorizeDone(
         Character character,
         ref bool done,
-        List<CampRestEvent>? events)
+        List<CampRestEvent> events)
     {
         // DECIDED: user override (CoK). Fix's rest does not memorize, as
         // in DKK (camp.pas:1265-1280, campRestActive); otherwise queued
@@ -216,7 +170,7 @@ public sealed class CampRestProcess
             }
 
             character.Spells.SetMemorized(slot, pending.Spell);
-            events!.Add(new(CampRestEventKind.RestTimeDisplayed));
+            events.Add(new(CampRestEventKind.RestTimeDisplayed));
             events.Add(new(
                 CampRestEventKind.SpellCompleted,
                 new(
@@ -231,7 +185,7 @@ public sealed class CampRestProcess
     private byte CheckScribeDone(
         Character character,
         ref bool done,
-        List<CampRestEvent>? events)
+        List<CampRestEvent> events)
     {
         byte level = 0;
         foreach (var item in character.Inventory.ToArray())
@@ -263,7 +217,7 @@ public sealed class CampRestProcess
                     character,
                     item,
                     entry.Spell);
-                events!.Add(new(CampRestEventKind.RestTimeDisplayed));
+                events.Add(new(CampRestEventKind.RestTimeDisplayed));
                 events.Add(new(
                     CampRestEventKind.SpellCompleted,
                     new(
