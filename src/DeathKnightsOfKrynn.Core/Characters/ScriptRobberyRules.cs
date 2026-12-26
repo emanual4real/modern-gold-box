@@ -1,3 +1,5 @@
+using ModernGoldBox.Core.Items;
+
 namespace DeathKnightsOfKrynn.Core.Characters;
 
 /// <summary>eclmenu.pas (DKK): the script commands that take a character's money and items, and two small menu helpers.</summary>
@@ -9,13 +11,9 @@ public static class ScriptRobberyRules
         (ushort)Math.Truncate(character.Money.Gems * fraction),
         (ushort)Math.Truncate(character.Money.Jewelry * fraction));
 
-    /// <summary>
-    /// eclmenu.pas:RobItems (859): takes each item with a chance in percent, unreadying an equipped one first. An item heavier than 255
-    /// lowers the chance by 90 and one heavier than 24 by 50, to no less than 0.
-    /// </summary>
+    /// <summary>eclmenu.pas:RobItems (859): takes each item on <see cref="RobberyRules.Takes"/>, unreadying an equipped one first.</summary>
     /// <param name="roll">FxEngine.RollDice(1, 100).</param>
     /// <param name="unready">ViewChar.ToggleReadyItem; unreadies the item in place.</param>
-    // SOURCE DEFECT: eclmenu.pas:867-873 lower `chance` itself, so the reduction carries over to every item after a heavy one.
     // PORT DEFECT: CharHlp.RemoveItem (charhlp.pas:957-977) only unlinks the item; the item count and the weight are left as the source
     // leaves them, so the caller's RecalcStats settles them.
     public static void RobItems(DeathKnightsCharacter character, byte chance, Func<int> roll, Action<DeathKnightsCharacter, Item> unready)
@@ -25,15 +23,7 @@ public static class ScriptRobberyRules
         for (var n = 0; n < remaining; n++)
         {
             var item = character.Items[position];
-            if (item.Weight > 255)
-            {
-                chance = chance > 90 ? (byte)(chance - 90) : (byte)0;
-            }
-            else if (item.Weight > 24)
-            {
-                chance = chance > 50 ? (byte)(chance - 50) : (byte)0;
-            }
-            if (roll() <= chance)
+            if (RobberyRules.Takes(ref chance, item.Weight, roll))
             {
                 if (item.Equipped)
                 {

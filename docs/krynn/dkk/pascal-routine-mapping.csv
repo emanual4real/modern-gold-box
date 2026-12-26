@@ -312,7 +312,7 @@ eclmenu,EclCompareInt,Partial,ScriptMachine,ScriptMachineTests,origin source/dea
 eclmenu,EclGosub,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:127,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclmenu,EclMoveForward,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:131,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclmenu,RobMoney,Implemented,ScriptRobberyRules.RobMoney,ScriptRobberyRulesTests,origin source/death-knights-of-krynn/src/eclmenu.pas:136,"Tests derived from the Pascal. rule only"
-eclmenu,RobItems,Implemented,ScriptRobberyRules.RobItems,ScriptRobberyRulesTests,origin source/death-knights-of-krynn/src/eclmenu.pas:143,"Tests derived from the Pascal. unready and roll are callbacks"
+eclmenu,RobItems,Implemented,RobberyRules.Takes; ScriptRobberyRules.RobItems,ScriptRobberyRulesTests,origin source/death-knights-of-krynn/src/eclmenu.pas:143,"Tests derived from the Pascal. unready and roll are callbacks"
 eclmenu,SkipEclCmd,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:146,Ported in ScriptMachine for the opening; not every path is tested yet.
 eclmenu,EclInflictDamage,Partial,ScriptMachine.Hurt,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:153,"Tests derived from eclmenu.pas:900-925. Unimplemented: message paging and the party redraw."
 eclmenu,UpdateEclDisplay,Partial,ScriptMachine,ScriptMachineTests,origin source/death-knights-of-krynn/src/eclmenu.pas:157,Refreshes the map registers only.

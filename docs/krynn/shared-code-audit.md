@@ -73,6 +73,7 @@ The developer console executors also share 33 text strings.
 - The terrain score and feature bands of wilderness battle maps (`ModernGoldBox.Core.Combat.WildernessFeatureBands`); rivers, trees and tiles stay per game (CS-1 to CS-3).
 - Gem and jewelry appraisal values (`ModernGoldBox.Core.Items.AppraisalValues`).
 - Who may cast a spell (`Krynn.Core.Spells.KrynnCastingRules`, DKK's rule, MG-4).
+- The theft roll for each item of a robbery (`ModernGoldBox.Core.Items.RobberyRules`).
 - Money (`PartyMoneyRules`), saving throws (with the class save table and its calculation; CoK's Paladins now save as DKK's do, user 2026-12-26), class tables (with the hit point tables), names, moons, deities, Knight rules: shared.
 - Combat loop, AI, movement, attacks, manual actions, combat view and menus: shared, used by DKK. CoK
   switches in C9a and C10, which also retires most of its own effect handlers.

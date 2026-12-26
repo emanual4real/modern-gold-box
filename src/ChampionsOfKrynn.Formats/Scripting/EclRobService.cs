@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Items;
 
 namespace ChampionsOfKrynn.Formats.Scripting;
 
@@ -70,19 +71,7 @@ public sealed class EclRobService
         foreach (var item in
                  character.Inventory.ToArray())
         {
-            if (item.Weight > 255)
-            {
-                chance = chance > 90
-                    ? checked((byte)(chance - 90))
-                    : (byte)0;
-            }
-            else if (item.Weight > 24)
-            {
-                chance = chance > 50
-                    ? checked((byte)(chance - 50))
-                    : (byte)0;
-            }
-            if (random.Next(1, 100) <= chance &&
+            if (RobberyRules.Takes(ref chance, item.Weight, () => random.Next(1, 100)) &&
                 RemoveItem(character, item))
             {
                 removed.Add(item.Id);
