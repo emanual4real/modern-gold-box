@@ -293,24 +293,6 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
         return true;
     }
 
-    internal bool TryMarkEffectStrengthBit(EffectId id, byte bit)
-    {
-        var index = effects.FindIndex(effect => effect.Id == id);
-        if (index < 0)
-        {
-            return false;
-        }
-
-        var effect = effects[index];
-        if ((effect.Strength & bit) != 0)
-        {
-            return false;
-        }
-
-        effects[index] = effect with { Strength = (byte)(effect.Strength | bit) };
-        return true;
-    }
-
     public bool ClearEffectStrengthBit(EffectId id, byte bit)
     {
         var index = effects.FindIndex(effect => effect.Id == id);

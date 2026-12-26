@@ -1,13 +1,13 @@
 using ChampionsOfKrynn.Core.Characters;
-using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Core;
-using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using Krynn.Core.Characters;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
-public sealed class ScriptAttackRollTests
+public sealed class ScriptAttackTests
 {
     [Theory]
     [InlineData(1, false)]
@@ -17,12 +17,12 @@ public sealed class ScriptAttackRollTests
         bool expected)
     {
         var defender = Defender();
-        defender.Character.Progression = new()
+        defender.Progression = new()
         {
             BaseArmorClass = 10,
         };
 
-        var result = ScriptAttackRoll.Roll(new FixedRandom(roll), defender, 20);
+        var result = Attack(new FixedRandom(roll), defender, 20);
 
         Assert.Equal(expected, result);
     }
@@ -35,19 +35,19 @@ public sealed class ScriptAttackRollTests
     public void AttackerlessRollUsesStrictComparisonAndOnlyConditionSixteen()
     {
         var defender = Defender();
-        defender.Character.Progression = new()
+        defender.Progression = new()
         {
             BaseArmorClass = 30,
         };
-        defender.Character.AddEffect(new(
+        defender.AddEffect(new(
             KnownEffectIds.AttackPenaltyTwo,
             0,
             1,
             0));
         var dice = new FixedRandom(12);
 
-        Assert.False(ScriptAttackRoll.Roll(dice, defender, 18));
-        Assert.True(ScriptAttackRoll.Roll(dice, defender, 19));
+        Assert.False(Attack(dice, defender, 18));
+        Assert.True(Attack(dice, defender, 19));
     }
 
     // fxengine.pas:557: AC 10 is stored as 50, so 12 + 38 is not above it
@@ -56,26 +56,45 @@ public sealed class ScriptAttackRollTests
     public void AttackerlessRollComparesAgainstTheStoredArmorClass()
     {
         var defender = Defender();
-        defender.Character.Progression = new()
+        defender.Progression = new()
         {
             BaseArmorClass = 10,
         };
         var dice = new FixedRandom(12);
 
-        Assert.False(ScriptAttackRoll.Roll(dice, defender, 38));
-        Assert.True(ScriptAttackRoll.Roll(dice, defender, 39));
+        Assert.False(Attack(dice, defender, 38));
+        Assert.True(Attack(dice, defender, 39));
     }
 
-    private static CombatantState Defender()
+    // effhndlr.pas:985-992 EffInvisible: the current character (curChar) loses 4 unless it sees invisible. 12 - 4 + 45 = 53.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void InvisibilityLowersTheRollUnlessTheCurrentCharacterSeesIt(bool sees, bool expected)
     {
-        var character = new Character(
-            new CharacterIdentity(new(2), "Defender", Race.Human, CharacterClass.Fighter, 0, 0), new(), new())
+        var defender = Defender();
+        defender.Progression = new() { BaseArmorClass = 5 };
+        defender.AddEffect(new(KnownEffectIds.Invisibility, 0, 1, 0));
+        var current = Defender(3);
+        if (sees)
+        {
+            current.AddEffect(new(new(EffectKind.Effect24), 0, 1, 0));
+        }
+
+        var rules = new ScriptDamageRules(new Party([current, defender]), new FixedRandom(12));
+
+        Assert.Equal(expected, rules.Attack(defender, current, 45));
+    }
+
+    private static bool Attack(IRandom random, Character defender, byte bonus) =>
+        new ScriptDamageRules(new Party([defender]), random).Attack(defender, defender, bonus);
+
+    private static Character Defender(int id = 2) =>
+        new(new CharacterIdentity(new(id), "Defender", Race.Human, CharacterClass.Fighter, 0, 0), new(), new())
         {
             CurrentHitPoints = 10,
             MaximumHitPoints = 10,
         };
-        return new CombatantState(character, CombatSide.Enemy, new(2, 1), isPartyMember: false);
-    }
 
     private sealed class FixedRandom(int value) : IRandom
     {

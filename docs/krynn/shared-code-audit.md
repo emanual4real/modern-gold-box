@@ -1,13 +1,14 @@
 # Shared code audit (CoK and DKK)
 
-First written 2026-12-26 at `e375ec73`; reviewed and corrected the same day, after the slices up to `92fff886`
-and the uncommitted script comparison flags.
+First written 2026-12-26 at `e375ec73`; reviewed the same day after the slices up to `92fff886`, and again at
+`ae32b94b`.
 
 ## Summary
 
-Combat, including the loop, AI, effects in a fight and combat spells, is shared: CoK has switched to it and
-its old combat is removed. Much of what happens outside combat is still written twice: the script virtual
-machine, camp and rest, effects and spells outside combat, training and temple, and the screens around them.
+Combat, including the loop, AI, effects in a fight and combat spells, is shared, and CoK has switched to it.
+Camp spells, effects on the clock and many of the rules outside combat are shared too. Still written twice: the
+script virtual machine, character creation, loot collection, saving, and most menus and screens outside combat.
+The computer's choice of weapon and armor also has two copies (section 2).
 
 Owners of the 699 paired Pascal routines, from the two mapping files (approximate, see "Method and limits"):
 
@@ -30,10 +31,12 @@ Owners of the 699 paired Pascal routines, from the two mapping files (approximat
 
 ## 1. Shared code exists, but one game bypasses it
 
-Fixed 2026-12-26, except the open row. The screen changes are not yet checked by eye.
+Fixed 2026-12-26. The screen changes are not yet checked by eye.
 
 | Area | State |
 |---|---|
+| Damage and saving throws from CoK scripts | **Shared.** `ScriptDamageRules` runs the save and attack rolls on the effect engine and takes hit points with `HitPointDamage`; the second set of effect classes is removed |
+| CoK's weight allowance | **Shared.** It uses `StrengthRules.Translated` |
 | Camp spell effects | **Shared.** Both games cast camp spells through `Krynn.Core` `SpellCaster<TCreature>`; CoK's camp caster is `ChampionsCampCaster` |
 | Effects running out on the clock | Both games run them through the shared effect engine; CoK's host outside combat is `CampEffects` |
 | Effects removed outside combat by an action | Both games use the shared effect engine, and CoK's effects added outside combat do too |
@@ -50,6 +53,7 @@ Fixed 2026-12-26, except the open row. The screen changes are not yet checked by
 | Area | Pascal units (own copies) | What is still duplicated |
 |---|---|---|
 | Script VM | `eclvm` 44, `eclmenu` 19 | The interpreter, its memory windows and commands (only the comparison flags are shared) |
+| Computer's weapon and armor | `combatai` `CalcWeaponPriority`, `EquipWeaponAndArmor` | CoK `CombatWeaponPriorityService` and `CombatAiEquipmentService`; DKK `WeaponPriority` and `WeaponAndArmorEquipper` |
 | Camp, rest and time | `camp` 22, `gametime` 10, parts of `magic` 9 | Memorize and scribe menus and storage, finishing a spell (the slot, bonus spell, sorting and refusal rules, rest step, rest timers, preparation time and Fix rules are shared) |
 | Items and character view | `viewchar` 16, parts of `charhlp` 13 | Sheet contents (item effects, sell, identify, ready checks, stacking, view menu, targeting and Lay on Hands rules are shared) |
 | Creation and modification | `chargen` 11 | Creation and modification rules, the training screens (the class and hit point tables, training, level hit points and Knight promotion rules are shared) |
@@ -98,15 +102,16 @@ The developer console executors also share 33 text strings.
   (`KrynnSpellNames`), the 3D view's sky colors and wall slice tables (`DungeonViewTables`), Fix, rest time
   and turning undead: shared.
 - Combat loop, AI, movement, attacks, manual actions, combat spells, combat view and menus: shared and used
-  by both games (C9a and C10 done for CoK).
+  by both games (C9a and C10 done for CoK). The AI's weapon and armor choice is not (section 2).
 - Sound effect drivers: shared; the data tables are per game.
 
 ## Suggested order
 
-1. Item actions, loot, save and roster (camp, rest, training, class recalculation and temple rules are done).
-2. The script VM. It is the largest, no longer waits for the combat switch, and some opcodes mean different
+1. The computer's weapon and armor choice. It is small.
+2. Loot, save and roster (item actions, camp, rest, training, class recalculation and temple rules are done).
+3. The script VM. It is the largest, no longer waits for the combat switch, and some opcodes mean different
    things in the two games.
-3. Frames and the 3D view, where the games differ most in what is drawn.
+4. Frames and the 3D view, where the games differ most in what is drawn.
 
 Merging two copies may show that they behave differently. Each such difference needs a decision before
 either game changes.
@@ -116,11 +121,13 @@ either game changes.
 - `tools/pascal_routine_compare.py` paired the Pascal routines, and the two
   `pascal-routine-mapping.csv` files gave each routine's C# owner.
 - The counts barely moved after the slices above, probably because the mapping's owner column was mostly not
-  updated to the shared classes. The column also names types that no longer exist (37 CoK rows and 69 DKK
-  rows by a simple name search, some of them not real types). Treat the counts as a guide to where to look,
-  not as a measure of progress.
-- The review checked that each shared class named in section 3 is used by both games, directly or through
-  a shared class. The rows of section 2 come from the counts and were not each re-read in the source.
+  updated to the shared classes. The column also names types that no longer exist (roughly 30 CoK rows and
+  70 DKK rows by a simple name search, some of them not real types). Treat the counts as a guide to where to
+  look, not as a measure of progress. They were not recomputed in the last review.
+- The reviews checked by name search that the shared classes of section 3 are used by both games, directly
+  or through a shared class. The last review read the code behind the first two rows of section 1 and the
+  weapon choice row. The other rows of section 2 come from the counts and were not each re-read in the source, so
+  there may be more duplicates.
 - Pascal routines that differ in text may still behave the same, and the reverse. No behavior was compared
   for this audit.
 - A text similarity search over method bodies found little, because the two ports were written

@@ -1,4 +1,3 @@
-using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ModernGoldBox.Core;
 
@@ -27,12 +26,7 @@ public static class MoneyRules
     public static int WeightAllowance(Character character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var strength = character.Abilities[Ability.Strength];
-        var exceptional = character.Progression.ExceptionalStrength;
-        var translated = TranslateStrength(
-            strength.Current,
-            exceptional);
-        return ModernGoldBox.Core.CarryingRules.WeightAllowance(translated);
+        return ModernGoldBox.Core.CarryingRules.WeightAllowance(CharacterCombatAdjustments.TranslatedStrength(character));
     }
 
     public static long CarryingCapacity(Character character) =>
@@ -115,35 +109,5 @@ public static class MoneyRules
     {
         ArgumentNullException.ThrowIfNull(random);
         return random.Next(1, 10) == 10 ? (sbyte)2 : (sbyte)1;
-    }
-
-    private static int TranslateStrength(
-        byte strength,
-        byte exceptional)
-    {
-        if (strength is >= 0 and <= 17)
-        {
-            return strength;
-        }
-
-        if (strength is >= 19 and <= 25)
-        {
-            return strength + 5;
-        }
-
-        if (strength != 18)
-        {
-            return 0;
-        }
-
-        return exceptional switch
-        {
-            100 => 23,
-            >= 91 => 22,
-            >= 76 => 21,
-            >= 51 => 20,
-            >= 1 => 19,
-            _ => 18,
-        };
     }
 }

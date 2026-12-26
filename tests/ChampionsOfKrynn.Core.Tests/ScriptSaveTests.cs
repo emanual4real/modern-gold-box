@@ -2,17 +2,18 @@ using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Core.Camp;
 using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
-public sealed class SavingThrowServiceTests
+public sealed class ScriptSaveTests
 {
     [Fact]
     public void NaturalOneAlwaysFails()
     {
-        var result = new SavingThrowService(new FixedRandom(1))
-            .Roll(CreateCharacter(), 0);
+        var result = Rules(1)
+            .Save(CreateCharacter(), CreateCharacter(), 0, 0);
 
         Assert.False(result.Saved);
     }
@@ -20,8 +21,8 @@ public sealed class SavingThrowServiceTests
     [Fact]
     public void NaturalTwentyAlwaysSucceeds()
     {
-        var result = new SavingThrowService(new FixedRandom(20))
-            .Roll(CreateCharacter(), 0);
+        var result = Rules(20)
+            .Save(CreateCharacter(), CreateCharacter(), 0, 0);
 
         Assert.True(result.Saved);
     }
@@ -35,8 +36,8 @@ public sealed class SavingThrowServiceTests
         target.AddEffect(new(new(EffectKind.ProtectionFromEvil), 0, 1, 0));
         var attacker = CreateCharacter(2);
 
-        var result = new SavingThrowService(new FixedRandom(10))
-            .Roll(target, 0, opposingCharacter: attacker);
+        var result = Rules(10)
+            .Save(target, attacker, 0, 0);
 
         Assert.True(result.Saved);
         Assert.Equal(12, result.AdjustedRoll);
@@ -51,7 +52,7 @@ public sealed class SavingThrowServiceTests
         character.AddEffect(new(KnownEffectIds.Shield, 0, 1, 0));
         character.AddEffect(new(KnownEffectIds.Shield, 0, 1, 0));
 
-        var result = new SavingThrowService(new FixedRandom(10)).Roll(character, 0);
+        var result = Rules(10).Save(character, character, 0, 0);
 
         Assert.False(result.Saved);
         Assert.Equal(11, result.AdjustedRoll);
@@ -66,7 +67,7 @@ public sealed class SavingThrowServiceTests
         character.Runtime.FrontArmorClass = 7;
         character.AddEffect(new(KnownEffectIds.Shield, 0, 1, 0));
 
-        new SavingThrowService(new FixedRandom(10)).Roll(character, 0);
+        Rules(10).Save(character, character, 0, 0);
 
         Assert.Equal(3, character.Runtime.FrontArmorClass);
     }
@@ -78,54 +79,9 @@ public sealed class SavingThrowServiceTests
         character.Runtime.FrontArmorClass = 1;
         character.AddEffect(new(KnownEffectIds.Shield, 0, 1, 0));
 
-        new SavingThrowService(new FixedRandom(10)).Roll(character, 0);
+        Rules(10).Save(character, character, 0, 0);
 
         Assert.Equal(1, character.Runtime.FrontArmorClass);
-    }
-
-    [Fact]
-    public void ConditionTwelveAppliesElementalModifiersAfterImmunity()
-    {
-        // fxengine.pas:432-437: 99 sets 100 before 54's Fire-save modifier.
-        var character = CreateCharacter();
-        character.AddEffect(new(
-            KnownEffectIds.ImmuneParalysisPoison,
-            0,
-            1,
-            0));
-        character.AddEffect(new(
-            KnownEffectIds.ColdVulnerable,
-            0,
-            1,
-            0));
-
-        var result = new SavingThrowService(new FixedRandom(10))
-            .Roll(
-                character,
-                0,
-                element: DamageElement.Fire);
-
-        Assert.Equal(102, result.AdjustedRoll);
-    }
-
-    [Fact]
-    public void ConditionTwelveAppliesResistanceThenVulnerability()
-    {
-        var character = CreateCharacter();
-        character.AddEffect(new(KnownEffectIds.ResistCold, 0, 1, 0));
-        character.AddEffect(new(
-            KnownEffectIds.FireVulnerable,
-            0,
-            1,
-            0));
-
-        var result = new SavingThrowService(new FixedRandom(10))
-            .Roll(
-                character,
-                0,
-                element: DamageElement.Cold);
-
-        Assert.Equal(15, result.AdjustedRoll);
     }
 
     [Theory]
@@ -143,7 +99,7 @@ public sealed class SavingThrowServiceTests
         character.AddEffect(new(KnownEffectIds.ImmuneParalysisPoison, 0, 1, 0));
         character.AddEffect(new(KnownEffectIds.ImmuneParalysisPoison, 0, 1, 0));
 
-        var result = new SavingThrowService(new FixedRandom(2)).Roll(character, saveType);
+        var result = Rules(2).Save(character, character, (byte)saveType, 0);
 
         Assert.Equal(shouldSucceed, result.Saved);
         Assert.Equal(shouldSucceed ? 100 : 2, result.AdjustedRoll);
@@ -161,7 +117,7 @@ public sealed class SavingThrowServiceTests
         character.SavingThrows.Set(0, byte.MaxValue);
         character.AddEffect(new(KnownEffectIds.ImmuneParalysisPoison, 0, 1, 0));
 
-        var result = new SavingThrowService(new FixedRandom(roll)).Roll(character, 0);
+        var result = Rules(roll).Save(character, character, 0, 0);
 
         Assert.Equal(shouldSucceed, result.Saved);
         Assert.Equal(roll, result.AdjustedRoll);
@@ -176,13 +132,13 @@ public sealed class SavingThrowServiceTests
         character.Runtime.Hostile = 1;
         character.AddEffect(new(KnownEffectIds.Prayer, 0, 16, 0));
 
-        var result = new SavingThrowService(new FixedRandom(10)).Roll(character, 0);
+        var result = Rules(10).Save(character, character, 0, 0);
 
         Assert.True(result.Saved);
         Assert.Equal(11, result.AdjustedRoll);
 
         character.Runtime.Hostile = 0;
-        result = new SavingThrowService(new FixedRandom(10)).Roll(character, 0);
+        result = Rules(10).Save(character, character, 0, 0);
         Assert.False(result.Saved);
         Assert.Equal(9, result.AdjustedRoll);
     }
@@ -194,8 +150,8 @@ public sealed class SavingThrowServiceTests
         character.SavingThrows.Bonus = 2;
         character.SavingThrows.Set(2, 12);
 
-        var result = new SavingThrowService(new FixedRandom(8))
-            .Roll(character, 2, 2);
+        var result = Rules(8)
+            .Save(character, character, 2, 2);
 
         Assert.True(result.Saved);
         Assert.Equal(12, result.AdjustedRoll);
@@ -210,7 +166,7 @@ public sealed class SavingThrowServiceTests
         character.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
         character.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
 
-        var result = new SavingThrowService(new FixedRandom(10)).Roll(character, 0);
+        var result = Rules(10).Save(character, character, 0, 0);
 
         Assert.True(result.Saved);
         Assert.Equal(6, result.AdjustedRoll);
@@ -225,14 +181,14 @@ public sealed class SavingThrowServiceTests
 
         for (var roll = 2; roll < 20; roll++)
         {
-            var service = new SavingThrowService(new FixedRandom(roll));
+            var service = Rules(roll);
             for (var bonus = (int)sbyte.MinValue; bonus <= sbyte.MaxValue; bonus++)
             {
                 character.SavingThrows.Bonus = (sbyte)bonus;
                 for (var modifier = (int)sbyte.MinValue; modifier <= sbyte.MaxValue; modifier++)
                 {
                     var expected = (roll + bonus + modifier + 512) % 256;
-                    var result = service.Roll(character, 0, (sbyte)modifier);
+                    var result = service.Save(character, character, 0, unchecked((byte)modifier));
 
                     Assert.Equal(expected, result.AdjustedRoll);
                     Assert.Equal(expected >= 128, result.Saved);
@@ -253,8 +209,8 @@ public sealed class SavingThrowServiceTests
         character.SavingThrows.Set(0, 10);
         character.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
 
-        var result = new SavingThrowService(new FixedRandom(roll))
-            .Roll(character, 0, modifier);
+        var result = Rules(roll)
+            .Save(character, character, 0, unchecked((byte)modifier));
 
         Assert.Equal(expected, result.AdjustedRoll);
         Assert.Equal(saved, result.Saved);
@@ -268,8 +224,8 @@ public sealed class SavingThrowServiceTests
         var character = CreateCharacter();
         character.SavingThrows.Set(0, 20);
 
-        var result = new SavingThrowService(new FixedRandom(10))
-            .Roll(character, 0, 4 + 255);
+        var result = Rules(10)
+            .Save(character, character, 0, unchecked((byte)(4 + 255)));
 
         Assert.Equal(13, result.AdjustedRoll);
         Assert.False(result.Saved);
@@ -286,12 +242,30 @@ public sealed class SavingThrowServiceTests
         character.SavingThrows.Set(0, byte.MaxValue);
         character.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
 
-        var result = new SavingThrowService(new FixedRandom(roll))
-            .Roll(character, 0, sbyte.MinValue);
+        var result = Rules(roll)
+            .Save(character, character, 0, unchecked((byte)sbyte.MinValue));
 
         Assert.Equal(saved, result.Saved);
         Assert.Equal(roll, result.AdjustedRoll);
     }
+
+    // effhndlr.pas:1907-1920: on save types 0, 2 and 4 a Constitution of 14 to 17 adds 4.
+    [Theory]
+    [InlineData(0, 14)]
+    [InlineData(1, 10)]
+    [InlineData(4, 14)]
+    public void ConstitutionSaveBonusAppliesToItsSaveTypes(int saveType, int expected)
+    {
+        var character = CreateCharacter();
+        character.Abilities[Ability.Constitution] = new(16, 16);
+        character.AddEffect(new(new(EffectKind.ConstitutionSaveBonus), 0, 1, 0));
+
+        var result = Rules(10).Save(character, character, (byte)saveType, 0);
+
+        Assert.Equal(expected, result.AdjustedRoll);
+    }
+
+    private static ScriptDamageRules Rules(int roll) => new(new Party([CreateCharacter()]), new FixedRandom(roll));
 
     private static Character CreateCharacter(sbyte alignment = 0) =>
         new(

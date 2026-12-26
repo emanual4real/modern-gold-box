@@ -33,7 +33,8 @@ public sealed class EclPartyEventHandler : IEclEventHandler
         Action<EclEvent, EclSession>? damageCompleted = null,
         EquipmentCommand? equipment = null,
         EquipmentRecalculationService? recalculation = null,
-        CharacterDerivedStatCalculator? classStats = null)
+        CharacterDerivedStatCalculator? classStats = null,
+        Krynn.Core.Moons.IRobeMoonSource? moon = null)
     {
         this.classStats = classStats;
         this.party = party ?? throw new ArgumentNullException(nameof(party));
@@ -45,7 +46,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
         this.recalculation = recalculation;
         var sourceRandom =
             random ?? new SystemRandom();
-        damage = new(sourceRandom);
+        damage = new(sourceRandom, moon);
         rob = new(sourceRandom, equipment);
         treasure = new(
             sourceRandom,

@@ -140,6 +140,69 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
         return (ChampionsEffectNodes.RecordOf(node), effects.messages, true, effects.incomplete);
     }
 
+    /// <summary>
+    /// fxengine.pas:589-616 RollSavingThrow for a script's DAMAGE (eclvm.pas:1528-1541). <paramref name="current"/> is curChar, whose
+    /// alignment protection from evil and good read.
+    /// </summary>
+    // PORT DEFECT (effhndlr.pas:829-836, 938-945): the resistances to cold and fire read GDVars.elementMask as the last spell or
+    // attack left it; the port keeps no such value outside a fight and reads 0, so they add nothing to a script's save.
+    public static SavingThrowResult ScriptSave(
+        Character target,
+        Character current,
+        IReadOnlyList<Character> party,
+        byte saveType,
+        byte modifier,
+        IRandom random,
+        IRobeMoonSource? moon)
+    {
+        var effects = new CampEffects(null, target, random, moon: moon, present: party);
+        var creature = effects.Begin(target, []);
+        var opposing = ReferenceEquals(current, target) ? creature : Creature(current);
+        return effects.engine.RollSave(creature, saveType, modifier, opposing, elementMask: 0);
+    }
+
+    /// <summary>
+    /// fxengine.pas:547-560 AttackRollNoAttacker for a script's DAMAGE (eclvm.pas:1555): a 1 misses, a 20 counts as 100, the
+    /// defender's condition 16 effects change the roll, and the total must beat the stored armor class (60 - the armor class).
+    /// </summary>
+    // SOURCE DEFECT (C# requirement): effhndlr.pas:1116-1122 EffBlinking reads combatAddr^.initiative, which outside a fight is nil or
+    // freed; C# cannot, so blinking does nothing to a script's attack.
+    // PORT DEFECT (effhndlr.pas:1889): EffDisplaced reads GDVars.roundNumber as the last fight left it; the port reads 0, so a roll
+    // that Invisible brings to exactly 0 readies the cloak again.
+    public static bool ScriptAttack(
+        Character defender,
+        Character current,
+        IReadOnlyList<Character> party,
+        byte sixtyMinusThac0,
+        IRandom random)
+    {
+        var effects = new CampEffects(null, defender, random, present: party);
+        var creature = effects.Begin(defender, []);
+        effects.engine.State.CurrentCreature = ReferenceEquals(current, defender) ? creature : Creature(current);
+        var roll = effects.engine.Roll(1, 20);
+        if (roll == 1)
+        {
+            return false;
+        }
+
+        effects.EffectAttackRoll = roll == 20 ? 100 : roll;
+        effects.engine.Trigger(EffectCondition.AttackRollDefender, creature);
+        return effects.EffectAttackRoll >= 0 && effects.EffectAttackRoll + sixtyMinusThac0 > 60 - creature.FrontArmorClass;
+    }
+
+    /// <summary>charhlp.pas:InflictDamage (1308-1339) outside combat. It runs no effect.</summary>
+    public static void InflictDamage(Character character, byte damage)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var result = HitPointDamage.Apply(character.CurrentHitPoints, damage, character.Status);
+        character.Status = result.Status;
+        character.CurrentHitPoints = (byte)result.HitPoints;
+        if (result.IsOut)
+        {
+            character.InPlay = false;
+        }
+    }
+
     // The ids effhndlr.pas:2183 onward give a handler; one with none in the port's engine has nothing to run.
     private static bool InSourceTable(int id) => id is > 0 and < 120 and not (4 or 6 or 78 or 83 or 84 or 85 or 90 or 104);
 
@@ -370,18 +433,7 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
     {
     }
 
-    // charhlp.pas:InflictDamage (1308-1339) outside combat.
-    void IEffectHost<CombatantState>.InflictDamage(CombatantState creature, byte damage)
-    {
-        var character = creature.Character;
-        var result = HitPointDamage.Apply(character.CurrentHitPoints, damage, character.Status);
-        character.Status = result.Status;
-        character.CurrentHitPoints = (byte)result.HitPoints;
-        if (result.IsOut)
-        {
-            character.InPlay = false;
-        }
-    }
+    void IEffectHost<CombatantState>.InflictDamage(CombatantState creature, byte damage) => InflictDamage(creature.Character, damage);
 
     // fxengine.pas:256-257 CreatureDowned outside combat (cbtmap.pas:529-531) plays soundIds[1].
     void IEffectHost<CombatantState>.CreatureDowned(CombatantState creature) =>

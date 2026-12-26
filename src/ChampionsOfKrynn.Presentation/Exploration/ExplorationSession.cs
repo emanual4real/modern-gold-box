@@ -584,7 +584,8 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
                 : new EquipmentRecalculationService(itemCatalog),
             fixedTreasureLoader: fixedTreasureLoader,
             classStats: new CharacterDerivedStatCalculator(
-                itemCatalog?.ToClassMasks()));
+                itemCatalog?.ToClassMasks()),
+            moon: worldState);
         worldMemory.CharacterWindow = partyHandler.CharacterWindow;
         // eclmenu.pas:ReadGbvm/WriteGbvm (lines 741-742, 754-778, 684-712):
         // the script's $C04B..$C04F registers are the party position.

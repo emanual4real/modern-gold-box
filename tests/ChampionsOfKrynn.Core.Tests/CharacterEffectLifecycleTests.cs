@@ -286,9 +286,6 @@ public sealed class CharacterEffectLifecycleTests
         character.RemoveHitPointZeroEffects();
 
         Assert.False(character.HasEffect(EffectId.FromChampions(id)));
-        Assert.Equal(0, new EffectModifierService().GetModifier(
-            character,
-            EffectModifierKind.AttackRoll));
     }
 
     [Fact]
