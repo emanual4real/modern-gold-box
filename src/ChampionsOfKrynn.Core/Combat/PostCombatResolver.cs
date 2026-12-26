@@ -1,5 +1,6 @@
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
+using Krynn.Core.Combat;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -167,43 +168,25 @@ public static class PostCombatResolver
         IReadOnlyList<CombatantState>? combatants = null,
         List<CharacterId>? experienceRecipients = null)
     {
-        var partyFled = party.Members.Any(
-            member => member.Status == CreatureStatus.Running);
         var alive = (combatants is null
             ? party.Members
             : combatants.Select(combatant => combatant.Character)).Any(member =>
-            member.InPlay ||
-            member.Status is
-                CreatureStatus.Unconscious or
-                CreatureStatus.Running or
-                CreatureStatus.Dying);
-        var partyDefeated = !duel &&
-            !(reviveZone && alive);
-        var combatWon = false;
+            AfterCombatRules.IsAlive(member.Status, member.InPlay));
+        var tally = new AfterCombatTally(
+            duel,
+            reviveZone,
+            alive,
+            party.Members.Any(member => member.Status == CreatureStatus.Running));
 
         foreach (var member in party.Members)
         {
-            if (member.Status is (
-                    CreatureStatus.Running or
-                    CreatureStatus.Animated or
-                    CreatureStatus.Okay) &&
-                    member.Runtime.Hostile == 0 &&
-                member.Identity.Npc < 0x80)
-            {
-                partyDefeated = false;
-            }
-            if (member.Status is CreatureStatus.Animated or CreatureStatus.Okay)
-            {
-                combatWon = true;
-                partyFled = false;
-            }
+            tally.Count(member.Status, member.Runtime.Hostile == 0, member.Identity.Npc);
             // postcbt.pas:205-206 counts nonAnimCount here, before this
             // member's effects go and before survivors are restored, and
             // AwardExperience (lines 115-121) runs before that restoration
             // too: a member unconscious, dying or running at the end of the
             // fight earns nothing and is not in the divisor.
-            if (member.InPlay &&
-                member.Status != CreatureStatus.Animated)
+            if (AfterCombatRules.EarnsExperience(member.Status, member.InPlay))
             {
                 experienceRecipients?.Add(member.Identity.Id);
             }
@@ -221,7 +204,7 @@ public static class PostCombatResolver
             }
         }
 
-        return (partyFled, partyDefeated, combatWon);
+        return (tally.Fled, tally.Defeated, tally.Won);
     }
 
     private static void RestoreSurvivors(
@@ -230,38 +213,7 @@ public static class PostCombatResolver
     {
         foreach (var member in party.Members)
         {
-            switch (member.Status)
-            {
-                case CreatureStatus.Running:
-                    member.Status = CreatureStatus.Okay;
-                    member.InPlay = true;
-                    break;
-                case CreatureStatus.Dying:
-                    if (reviveZone)
-                    {
-                        member.Status = CreatureStatus.Okay;
-                        member.InPlay = true;
-                        member.CurrentHitPoints = 1;
-                    }
-                    else
-                    {
-                        member.Status = CreatureStatus.Unconscious;
-                    }
-                    break;
-                case CreatureStatus.Unconscious:
-                    if (member.CurrentHitPoints > 0)
-                    {
-                        member.Status = CreatureStatus.Okay;
-                        member.InPlay = true;
-                    }
-                    else if (reviveZone)
-                    {
-                        member.Status = CreatureStatus.Okay;
-                        member.InPlay = true;
-                        member.CurrentHitPoints = 1;
-                    }
-                    break;
-            }
+            AfterCombatRules.RestoreSurvivor(member, reviveZone);
         }
     }
 }

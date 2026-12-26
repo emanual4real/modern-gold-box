@@ -54,7 +54,7 @@ Fixed 2026-12-26, except the open row. The screen changes are not yet checked by
 | Items and character view | `viewchar` 16, parts of `charhlp` 13 | Sheet contents (item effects, sell, identify, ready checks, stacking, view menu, targeting and Lay on Hands rules are shared) |
 | Creation and modification | `chargen` 11 | Creation and modification rules, the training screens (the class and hit point tables, training, level hit points and Knight promotion rules are shared) |
 | Temple | `temple` 10 | The menus, fees and Raise Dead, which differ (cure rules are shared) |
-| Loot after combat | `postcbt` 9 | Experience, take and share menus |
+| Loot after combat | `postcbt` 9 | Loot collection and the take and share menus (the verdict, restoring survivors and experience are shared) |
 | Frames | `border` 8 | Every screen border; the frames differ between the games |
 | Save, load, roster | `saveload` 6 | Character files and the name checks |
 | Exploration and 3D view | `explore` 5, `view3d` 3 | Movement, wall and backdrop drawing (the slice tables and sky colors are shared) |
@@ -85,6 +85,8 @@ The developer console executors also share 33 text strings.
 - Class recalculation (`Krynn.Core.Characters.ClassRecalculation`): class stats, spell slots, thief skills and the progression
   table; known spells and CoK's item specials stay with each game (CC-1 to CC-18, user 2026-12-26).
 - What readying or unreadying an item sets off (`ModernGoldBox.Core.Items.ItemToggleRules`); the handlers stay per game.
+- Settling a fight (`Krynn.Core.Combat.AfterCombatRules`, `AfterCombatTally`): who fled, won or lost, restoring survivors
+  and the experience formulas.
 - Sale price and identification (`ModernGoldBox.Core.Items.ItemServiceRules`).
 - Ready-item checks (`Krynn.Core.Items.ReadyItemRules`).
 - Item stacking (`ModernGoldBox.Core.Items.ItemStackRules`): halve, join, the carry limit and the removal check.

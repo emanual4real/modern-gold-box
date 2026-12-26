@@ -1,5 +1,6 @@
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
+using Krynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Characters;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
@@ -77,8 +78,6 @@ public sealed class PostCombat(
     /// <summary>Whether the effects of a creature were cleared; the party's side is 0 (C_Side.PLAYER).</summary>
     private const int Player = 0;
 
-    private const byte NonPlayer = 0x80;
-
     /// <summary>
     /// postcbt.pas:DetermineLootExp: each member's share. A duel gives the current character's highest level x 100. Otherwise every
     /// downed monster (enemy side, not Okay or Running) adds its experience award plus its hit dice x its base maximum hit points, its
@@ -122,21 +121,11 @@ public sealed class PostCombat(
             }
         }
 
-        total += state.PooledMoney[0] * 2;
-        total += state.PooledMoney[1] * 250;
-        total += state.PooledMoney[2] * 2200;
-        foreach (var item in state.Treasure.Items)
-        {
-            if (ReferenceEquals(item, state.Treasure.Previous))
-            {
-                break;
-            }
-
-            if (item.Plus > 0)
-            {
-                total += item.Plus * 400;
-            }
-        }
+        total += AfterCombatRules.TreasureExperience(
+            state.PooledMoney[0],
+            state.PooledMoney[1],
+            state.PooledMoney[2],
+            state.Treasure.Items.TakeWhile(item => !ReferenceEquals(item, state.Treasure.Previous)).Select(item => (int)item.Plus));
 
         var divisor = state.PartySize - state.NonAnimCount;
         return divisor == 0 ? 0 : total / divisor;
@@ -165,22 +154,8 @@ public sealed class PostCombat(
                 continue;
             }
 
-            var abilities = character.Abilities;
-            bool Over(int ability, int limit) => abilities[ability].Current > limit;
-            var bonus = xp / 10 + xp;
-            var share = character.Identity.CharacterClass switch
-            {
-                CharacterClass.Cleric => Over(2, 14) ? bonus : xp,
-                CharacterClass.Fighter => Over(0, 15) ? bonus : xp,
-                CharacterClass.Paladin => Over(0, 15) && Over(2, 15) ? bonus : xp,
-                CharacterClass.Ranger => Over(0, 15) && Over(1, 15) && Over(2, 15) ? bonus : xp,
-                CharacterClass.Mage => Over(1, 15) ? bonus : xp,
-                CharacterClass.Thief => Over(3, 15) ? bonus : xp,
-                CharacterClass.ClericFighter or CharacterClass.ClericRanger or CharacterClass.ClericMage or CharacterClass.ClericThief
-                    or CharacterClass.FighterMage or CharacterClass.FighterThief or CharacterClass.MageThief => xp / 2,
-                CharacterClass.ClericFighterMage or CharacterClass.FighterMageThief => xp / 3,
-                _ => xp,
-            };
+            var share = AfterCombatRules.MemberExperience(
+                character.Identity.CharacterClass, ability => character.Abilities[(int)ability].Current, xp);
             character.Progression.Experience = (int)(character.Progression.Experience + share);
             character.Progression.LevelUpReady = CharacterRules.CanLevelUp(character) ? (byte)1 : (byte)0;
         }
@@ -197,40 +172,21 @@ public sealed class PostCombat(
     public void DetermineCombatResults(RoundCreature current)
     {
         state.NonAnimCount = 0;
-        state.PartyDefeated = true;
-        state.PartyFled = false;
         var party = creatures.TakeWhile(creature => !isNotPcNpc(creature)).ToList();
-        if (party.Any(member => member.Character.Status == CreatureStatus.Running))
-        {
-            state.PartyFled = true;
-        }
-
-        var alive = creatures.Any(member =>
-            member.Character.Enabled || member.Character.Status is CreatureStatus.Unconscious or CreatureStatus.Running or CreatureStatus.Dying);
-        if (state.Duel || (state.Revive && alive))
-        {
-            state.PartyDefeated = false;
-        }
-
+        var alive = creatures.Any(member => AfterCombatRules.IsAlive(member.Character.Status, member.Character.Enabled));
+        var tally = new AfterCombatTally(
+            state.Duel, state.Revive, alive, party.Any(member => member.Character.Status == CreatureStatus.Running));
+        state.PartyDefeated = tally.Defeated;
+        state.PartyFled = tally.Fled;
         state.CombatWon = false;
         if (!state.Duel || !state.DemoMode)
         {
             foreach (var member in party)
             {
                 var status = member.Character.Status;
-                if (status is CreatureStatus.Running or CreatureStatus.Animated or CreatureStatus.Okay
-                    && member.Character.Combat.Side == Player && member.Character.Identity.Npc < NonPlayer)
-                {
-                    state.PartyDefeated = false;
-                }
-
-                if (status is CreatureStatus.Animated or CreatureStatus.Okay)
-                {
-                    state.CombatWon = true;
-                    state.PartyFled = false;
-                }
-
-                if (!member.Character.Enabled || status == CreatureStatus.Animated)
+                tally.Count(status, member.Character.Combat.Side == Player, member.Character.Identity.Npc);
+                (state.PartyDefeated, state.PartyFled, state.CombatWon) = (tally.Defeated, tally.Fled, tally.Won);
+                if (!AfterCombatRules.EarnsExperience(status, member.Character.Enabled))
                 {
                     state.NonAnimCount++;
                 }
@@ -253,7 +209,7 @@ public sealed class PostCombat(
                 {
                     if (!state.PartyFled)
                     {
-                        Revive(member);
+                        AfterCombatRules.RestoreSurvivor(member, state.Revive);
                     }
                     else
                     {
@@ -304,35 +260,6 @@ public sealed class PostCombat(
                     member.Character.Status = CreatureStatus.Unconscious;
                 }
             }
-        }
-    }
-
-    private void Revive(RoundCreature member)
-    {
-        var character = member.Character;
-        switch (character.Status)
-        {
-            case CreatureStatus.Running:
-                member.Character.Status = CreatureStatus.Okay;
-                member.Character.Enabled = true;
-                break;
-            case CreatureStatus.Dying when state.Revive:
-                member.Character.Status = CreatureStatus.Okay;
-                member.Character.Enabled = true;
-                member.Character.HitPoints = character.HitPoints.With(_w => { _w.Current = 1; });
-                break;
-            case CreatureStatus.Dying:
-                member.Character.Status = CreatureStatus.Unconscious;
-                break;
-            case CreatureStatus.Unconscious when character.HitPoints.Current > 0:
-                member.Character.Status = CreatureStatus.Okay;
-                member.Character.Enabled = true;
-                break;
-            case CreatureStatus.Unconscious when state.Revive:
-                member.Character.Status = CreatureStatus.Okay;
-                member.Character.Enabled = true;
-                member.Character.HitPoints = character.HitPoints.With(_w => { _w.Current = 1; });
-                break;
         }
     }
 

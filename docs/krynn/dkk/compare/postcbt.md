@@ -98,6 +98,12 @@ With the menu skipped, DKK gives no chance to view characters or share after a f
 - **`BankPoolClone`:** gives back the weapons that disarming removed (`effhndlr.pas:1481-1488`). A search found
   no disarm list in DKK.
 
+## Shared in C#
+
+`Krynn.Core.Combat.AfterCombatRules` and `AfterCombatTally` (2026-12-26): the verdict, restoring survivors, the experience
+of treasure and each class's part of the share. Collecting the monsters' money and items, the removed effects and the
+screens stay per game.
+
 ## Decisions
 
 Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
