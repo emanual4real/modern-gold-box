@@ -2,6 +2,7 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Camp;
@@ -15,7 +16,7 @@ public sealed class CampRestProcess
         new byte[Party.MaximumMembers];
     private readonly bool memorizeSpells;
     private byte baseTick;
-    private byte displayCounter;
+    private int stepsShown;
     private bool stopped;
 
     public CampRestProcess(
@@ -79,43 +80,10 @@ public sealed class CampRestProcess
         }
 
         var events = new List<CampRestEvent>();
-        session.RestTime.Decrement(5, RestTime.MinuteComponent);
         ElapsedMinutes = checked(ElapsedMinutes + 5);
-        displayCounter = unchecked((byte)(displayCounter + 1));
-        if (Interactive && displayCounter >= 5)
+        if (RestStep.Run(
+                new RestingParty(this, events), Interactive, preparationTimers, ref baseTick, ref stepsShown))
         {
-            events.Add(new(CampRestEventKind.RestTimeDisplayed));
-            displayCounter = 0;
-        }
-
-        // gametime.pas:535 AdvanceTime(5, 1): the effect handlers that run
-        // as effects time out print their messages here, before the heal
-        // check, whether or not the rest is interactive (the handlers do
-        // not look at it).
-        foreach (var message in session.AdvanceRestStep().Messages)
-        {
-            events.Add(new(
-                CampRestEventKind.CreatureMessage,
-                Message: message));
-        }
-        if (session.CheckRestingHeal() is { } healed)
-        {
-            if (Interactive)
-            {
-                events.Add(new(CampRestEventKind.RestTimeDisplayed));
-            }
-            events.Add(new(
-                CampRestEventKind.PartyHealed,
-                PartyChanged: healed));
-        }
-
-        var preparing = new PreparingParty(this, events);
-        SpellPreparationTimers.Advance(preparing, preparationTimers);
-        SpellPreparationTimers.AdvanceWaits(preparing, preparationTimers, ref baseTick);
-        if (session.CheckRestInterruption(random))
-        {
-            events.Add(new(CampRestEventKind.RestTimeDisplayed));
-            events.Add(new(CampRestEventKind.Interrupted));
             stopped = true;
             Interrupted = true;
         }
@@ -123,7 +91,7 @@ public sealed class CampRestProcess
         return events;
     }
 
-    private sealed class PreparingParty(CampRestProcess rest, List<CampRestEvent> events) : ISpellPreparationParty
+    private sealed class RestingParty(CampRestProcess rest, List<CampRestEvent> events) : IRestingParty
     {
         public int MemberCount => rest.session.Party.Members.Count;
 
@@ -137,6 +105,41 @@ public sealed class CampRestProcess
 
         public byte CheckMemorizeDone(int member, ref bool done) =>
             rest.CheckMemorizeDone(rest.session.Party.Members[member], ref done, events);
+
+        public void CountDownRestTime() => rest.session.RestTime.Decrement(5, RestTime.MinuteComponent);
+
+        public void ShowRestTime() => events.Add(new(CampRestEventKind.RestTimeDisplayed));
+
+        // gametime.pas:535 AdvanceTime(5, 1): the effect handlers that run as effects time out print their messages here, before
+        // the heal check, whether or not the rest is interactive (the handlers do not look at it).
+        public void AdvanceClock()
+        {
+            foreach (var message in rest.session.AdvanceRestStep().Messages)
+            {
+                events.Add(new(CampRestEventKind.CreatureMessage, Message: message));
+            }
+        }
+
+        public bool CountHealingStep() => rest.session.CountHealingStep();
+
+        public bool HealEveryone() => rest.session.HealEveryone();
+
+        public void AnnounceHealing(bool anyHealed) =>
+            events.Add(new(CampRestEventKind.PartyHealed, PartyChanged: anyHealed));
+
+        public int RestPeriod => rest.session.WorldState?.RestPeriod ?? 0;
+
+        public int RestTicks
+        {
+            get => rest.session.RestTicks;
+            set => rest.session.RestTicks = unchecked((ushort)value);
+        }
+
+        public int InterruptPercent => rest.session.WorldState!.RestInterruptChance;
+
+        public int RollPercent() => rest.random.Next(1, 100);
+
+        public void AnnounceInterruption() => events.Add(new(CampRestEventKind.Interrupted));
     }
 
     private byte CheckMemorizeDone(

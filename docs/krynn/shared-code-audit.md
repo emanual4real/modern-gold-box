@@ -50,7 +50,7 @@ Fixed 2026-12-26, except the open row. The screen changes are not yet checked by
 | Area | Pascal units (own copies) | What is still duplicated |
 |---|---|---|
 | Script VM | `eclvm` 44, `eclmenu` 19 | The interpreter, its memory windows and commands (only the comparison flags are shared) |
-| Camp, rest and time | `camp` 22, `gametime` 10, parts of `magic` 9 | Memorize and scribe flows, spell slots, finishing a spell, healing over time (the rest timers, preparation time and Fix rules are shared) |
+| Camp, rest and time | `camp` 22, `gametime` 10, parts of `magic` 9 | Memorize and scribe flows, spell slots, finishing a spell, healing over time (the rest step, rest timers, preparation time and Fix rules are shared) |
 | Items and character view | `viewchar` 16, parts of `charhlp` 13 | Halve, join, trade, ready, sheet contents (view menu, targeting and Lay on Hands rules are shared) |
 | Creation, modification, training | `chargen` 11 | Creation, modification and training rules (the class and hit point tables are shared) |
 | Temple | `temple` 10 | Every cure and the menus; the games charge differently |
@@ -71,6 +71,7 @@ The developer console executors also share 33 text strings.
 - Strength: the to-hit and damage tables, and how an effect stores a Strength (`ModernGoldBox.Core.Combat.StrengthRules`).
 - Spell range arithmetic (`ModernGoldBox.Core.Magic.SpellRangeRules`); each game keeps its spell table.
 - The shop's price of an item and paying for it (`ModernGoldBox.Core.Items.ShopPriceLevels`, `ShopPaymentRules`), shared by both games (SH-1 to SH-3, user 2026-12-26); CoK's stack value covers 20.
+- The five-minute rest step (`ModernGoldBox.Core.Camp.RestStep`): the clock, the day's healing, spell preparation and the interruption roll.
 - The preparation time tally (`ModernGoldBox.Core.Magic.SpellPreparationTime`).
 - The rest timers for memorizing and scribing (`ModernGoldBox.Core.Magic.SpellPreparationTimers`); finishing a spell stays per game, since the spell books and scrolls differ.
 - The terrain score and feature bands of wilderness battle maps (`ModernGoldBox.Core.Combat.WildernessFeatureBands`); rivers, trees and tiles stay per game (CS-1 to CS-3).

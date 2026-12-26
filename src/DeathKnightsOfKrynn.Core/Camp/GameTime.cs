@@ -406,12 +406,36 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     /// </summary>
     public void CheckRestingHeal(bool interactive, ICampRestHost host)
     {
-        HealTicks++;
-        if (HealTicks < 288)
+        if (!CountHealingStep())
         {
             return;
         }
 
+        var healed = HealEveryone();
+        if (interactive)
+        {
+            host.ShowRestTime(0);
+        }
+
+        host.PartyHealed(healed);
+    }
+
+    private bool CountHealingStep()
+    {
+        HealTicks++;
+        if (HealTicks < 288)
+        {
+            return false;
+        }
+
+        HealTicks = 0;
+        return true;
+    }
+
+    private byte RollPercent() => engine!.Roll(1, 100);
+
+    private bool HealEveryone()
+    {
         var healed = false;
         foreach (var member in party)
         {
@@ -421,13 +445,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
             }
         }
 
-        if (interactive)
-        {
-            host.ShowRestTime(0);
-        }
-
-        host.PartyHealed(healed);
-        HealTicks = 0;
+        return healed;
     }
 
     private static int LevelOf(byte spell) => SpellTable.Get((byte)(spell & 0x7F))?.Level ?? 0;
@@ -548,7 +566,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     /// </summary>
     public void AdvanceSpellPrep(ICampRestHost host)
     {
-        SpellPreparationTimers.Advance(new PreparingParty(this, host), SpellPrepTimers.AsSpan(1));
+        SpellPreparationTimers.Advance(new RestingParty(this, host), SpellPrepTimers.AsSpan(1));
     }
 
     /// <summary>
@@ -556,20 +574,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     /// zero the member's timer starts at three times the level of the next spell to scribe or memorize.
     /// </summary>
     public void AdvanceSpellPrepBase(ref byte tick, ICampRestHost host) =>
-        SpellPreparationTimers.AdvanceWaits(new PreparingParty(this, host), SpellPrepTimers.AsSpan(1), ref tick);
-
-    private sealed class PreparingParty(GameTime time, ICampRestHost host) : ISpellPreparationParty
-    {
-        public int MemberCount => time.Members.Count;
-
-        public int PreparationWait(int member) => time.Members[member].Character.SpellPreparation;
-
-        public void SetPreparationWait(int member, int wait) => time.Members[member].Character.SpellPreparation = (short)wait;
-
-        public byte CheckScribeDone(int member, ref bool done) => time.CheckScribeDone(time.Members[member], ref done, host);
-
-        public byte CheckMemorizeDone(int member, ref bool done) => time.CheckMemorizeDone(time.Members[member], ref done, host);
-    }
+        SpellPreparationTimers.AdvanceWaits(new RestingParty(this, host), SpellPrepTimers.AsSpan(1), ref tick);
 
     private IReadOnlyList<RoundCreature> Members => party;
 
@@ -639,33 +644,46 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     /// <returns>True when a wandering encounter interrupted the rest.</returns>
     public bool RestStep(bool interactive, ICampRestHost host)
     {
-        DecrementRestTime(5, 1);
-        restCount++;
-        if (interactive && restCount >= 5)
+        return ModernGoldBox.Core.Camp.RestStep.Run(
+            new RestingParty(this, host), interactive, SpellPrepTimers.AsSpan(1), ref restTick, ref restCount);
+    }
+
+    private sealed class RestingParty(GameTime time, ICampRestHost host) : ModernGoldBox.Core.Camp.IRestingParty
+    {
+        public int MemberCount => time.Members.Count;
+
+        public int PreparationWait(int member) => time.Members[member].Character.SpellPreparation;
+
+        public void SetPreparationWait(int member, int wait) => time.Members[member].Character.SpellPreparation = (short)wait;
+
+        public byte CheckScribeDone(int member, ref bool done) => time.CheckScribeDone(time.Members[member], ref done, host);
+
+        public byte CheckMemorizeDone(int member, ref bool done) => time.CheckMemorizeDone(time.Members[member], ref done, host);
+
+        public void CountDownRestTime() => time.DecrementRestTime(5, 1);
+
+        public void ShowRestTime() => host.ShowRestTime(0);
+
+        public void AdvanceClock() => time.AdvanceTime(5, 1);
+
+        public bool CountHealingStep() => time.CountHealingStep();
+
+        public bool HealEveryone() => time.HealEveryone();
+
+        public void AnnounceHealing(bool anyHealed) => host.PartyHealed(anyHealed);
+
+        public int RestPeriod => time.RestPeriod;
+
+        public int RestTicks
         {
-            host.ShowRestTime(0);
-            restCount = 0;
+            get => time.RestTicks;
+            set => time.RestTicks = value;
         }
 
-        AdvanceTime(5, 1);
-        CheckRestingHeal(interactive, host);
-        AdvanceSpellPrep(host);
-        AdvanceSpellPrepBase(ref restTick, host);
-        if (RestPeriod > 0)
-        {
-            RestTicks++;
-            if (RestTicks >= RestPeriod)
-            {
-                RestTicks = 0;
-                if (engine!.Roll(1, 100) <= InterruptPercent)
-                {
-                    host.ShowRestTime(0);
-                    host.Interrupted();
-                    return true;
-                }
-            }
-        }
+        public int InterruptPercent => time.InterruptPercent;
 
-        return false;
+        public int RollPercent() => time.RollPercent();
+
+        public void AnnounceInterruption() => host.Interrupted();
     }
 }

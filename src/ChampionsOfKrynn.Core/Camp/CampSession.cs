@@ -53,7 +53,7 @@ public sealed class CampSession : IGameTime
     public int SaveCountSinceChallenge { get; private set; }
     public int NaturalHealingElapsedMinutes => naturalHealingElapsedMinutes;
     public RestTime RestTime { get; }
-    public ushort RestTicks { get; private set; }
+    public ushort RestTicks { get; internal set; }
     public bool IsActive { get; private set; }
 
     /// <summary>
@@ -278,15 +278,24 @@ public sealed class CampSession : IGameTime
         return new(advance, expiredEffects, [], messages);
     }
 
-    public bool? CheckRestingHeal()
+    /// <summary>One rest step's check for the day's healing (<see cref="ModernGoldBox.Core.Camp.RestStep"/>).</summary>
+    public bool? CheckRestingHeal() => CountHealingStep() ? HealEveryone() : null;
+
+    internal bool CountHealingStep()
     {
         naturalHealingElapsedMinutes = checked(
             naturalHealingElapsedMinutes + RestStepMinutes);
         if (naturalHealingElapsedMinutes < NaturalHealingMinutes)
         {
-            return null;
+            return false;
         }
 
+        naturalHealingElapsedMinutes = 0;
+        return true;
+    }
+
+    internal bool HealEveryone()
+    {
         var healed = false;
         foreach (var member in Party.Members)
         {
@@ -295,26 +304,8 @@ public sealed class CampSession : IGameTime
                 healed = true;
             }
         }
-        naturalHealingElapsedMinutes = 0;
-        return healed;
-    }
 
-    public bool CheckRestInterruption(IRandom random)
-    {
-        ArgumentNullException.ThrowIfNull(random);
-        var period = WorldState?.RestPeriod ?? 0;
-        if (period == 0)
-        {
-            return false;
-        }
-        RestTicks = unchecked((ushort)(RestTicks + 1));
-        if (RestTicks < period)
-        {
-            return false;
-        }
-        RestTicks = 0;
-        return random.Next(1, 100) <=
-            WorldState!.RestInterruptChance;
+        return healed;
     }
 
     public CampTimeAdvance AdvanceTime(int minutes)
