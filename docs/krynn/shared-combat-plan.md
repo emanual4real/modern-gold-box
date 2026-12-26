@@ -505,6 +505,11 @@ Done 2026-12-26 (switch, part 2): `ChampionsCombatArt` gives the shared view CoK
 thrown weapons, spell bolts, lightning stretches, bursts and flames (`ChampionsFightSession.TakeFlights`). The flight path math moved to
 `FlightPath.Between` in `ModernGoldBox.Core` for both games. Not shown yet: a reflected spell (`ChampionsFight.Reflections`).
 
+Done 2026-12-26 (switch, part 3): `ChampionsFightScreen` runs a CoK fight on an indexed canvas over the shared screens, with no host:
+stepping, showing what happened, the player's keys and clicks, and the leadership window (now `CombatControl.Announce` for both games).
+Left for the host: the canvas in CoK's window, the combat frame and window frame (`ChampionsFightScreenSetup`), the character sheet,
+item list and spell lists (`Control.ViewSheet`, `PickItem`, `PickSpell`, `PickScrollSpell`).
+
 ### CoK behavior the shared code must keep
 
 These work in CoK today and are missing or different in DKK, so moving CoK across would lose them unless the shared code gains them first. Each is added to the shared code, which also gives it to DKK.

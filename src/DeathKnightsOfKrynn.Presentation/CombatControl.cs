@@ -14,8 +14,6 @@ namespace DeathKnightsOfKrynn.Presentation;
 public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalMenuView menu, CombatView view, FightSession fight, byte textDelay = 4)
     : CombatControl<RoundCreature>(text, panel, menu, view, fight, textDelay), IManualControl
 {
-    public const string LeadershipTitle = "  Using leadership ability ";
-
     private const byte LightGreen = 10;
     private const byte LightMagenta = 13;
     private const byte Yellow = 14;
@@ -29,22 +27,11 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
 
     public IEnumerable<bool> Turn(RoundCreature creature, ManualActions actions) => base.Turn(creature, actions);
 
-    /// <summary>
-    /// cbtacts.pas:UseLeadership (2229-2245): the window "Using leadership ability" with the first knight's "leads" line, until a key.
-    /// </summary>
-    // The window is shown only when a knight's LeadershipRoll succeeds (cbtacts.pas:2188-2205, 2219-2227), as in the source, and before the fight starts
-    // (combat.pas:81). PORT DEFECT: the text is written with DisplayString, not DisplayMessageWindow's wrapping (cbtacts.pas:2232-2234).
-    public void Announce(IndexedCanvas canvas, (RoundCreature Leader, RoundCreature Led) first, DkkFrames frames, IReadOnlyList<int> moonPhases)
-    {
-        frames.DrawWindowFrame(canvas, DkkFrames.WindowLayout.Full, moonPhases);
-        CanvasText.ClearRect(canvas, 1, 1, 38, 22);
-        text.DisplayString(canvas, 1, 1, LightMagenta, Black, LeadershipTitle);
-        text.DisplayString(canvas, 1, 3, White, Black, first.Leader.Character.Identity.Name + " leads " + first.Led.Character.Identity.Name + ".");
-        // textrend.pas:DisplayAndPause (439-447): the prompt goes on the status row (24, column 0) below the frame, whose bottom border is row 23.
-        text.PrintSpaces(canvas, 0, 24, Black, 40);
-        text.DisplayString(canvas, 0, 24, LightMagenta, Black, PressToContinue);
-        AwaitAnnouncement();
-    }
+    /// <summary>The leadership window of cbtacts.pas:UseLeadership, in DKK's window frame.</summary>
+    public void Announce(IndexedCanvas canvas, (RoundCreature Leader, RoundCreature Led) first, DkkFrames frames, IReadOnlyList<int> moonPhases) =>
+        Announce(
+            canvas, first.Leader.Character.Identity.Name, first.Led.Character.Identity.Name,
+            surface => frames.DrawWindowFrame(surface, DkkFrames.WindowLayout.Full, moonPhases));
 
     protected override IPartyMember Member(RoundCreature creature) => creature.Character;
 

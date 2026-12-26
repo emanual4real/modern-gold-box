@@ -124,6 +124,9 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
 
     public bool MagicOn => settings.Magic.IsOn;
 
+    /// <summary>Quick-fight magic, which Alt-M changes.</summary>
+    public QuickFightMagic Magic => settings.Magic;
+
     public byte HostileHpPercent => fight.State.HostileHpPercent;
 
     public byte MoraleBase => settings.MoraleBase;
