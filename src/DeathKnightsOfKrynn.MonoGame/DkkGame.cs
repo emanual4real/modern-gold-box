@@ -180,6 +180,31 @@ public sealed class DkkGame : GoldBoxHost
         }
     }
 
+    // eclvm.pas:GameLoop (1828-1834) removes the defeated party, and fixmain.pas:74-89 resets the game's state and goes round again: the
+    // party menu with no party, and the copy protection after it.
+    private void EndGame()
+    {
+        canvas.Clear(0);
+        sound?.Switch.StopMusic();
+        camp = null;
+        townActive = false;
+        campPending = false;
+        copyChecked = false;
+        lastPicture = null;
+        sprite = null;
+        spriteLoaded = false;
+        monsterPictureShown = false;
+        if (campPanel is not null)
+        {
+            campPanel.BigPictureShown = false;
+        }
+        if (menus is not null)
+        {
+            menus.Overland = false;
+        }
+        Attach(DeathKnightsOfKrynnApp.Start(contentDirectory, options with { PartyPath = null, LoadPath = null }, quickFightMagic));
+    }
+
     // fixmain.pas:57-59: the introduction comes first, with the opening music (intro.pas:70).
     private void StartIntro()
     {
@@ -1023,6 +1048,12 @@ public sealed class DkkGame : GoldBoxHost
             {
                 wasActive = false;
                 EndDemo();
+                return;
+            }
+            if (session.PartyDefeated)
+            {
+                wasActive = false;
+                EndGame();
                 return;
             }
             ScriptEnded();

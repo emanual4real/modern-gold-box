@@ -353,7 +353,10 @@ public sealed class ScriptMachine
     /// <summary>The party size byte at $7F3E (types.pas:partySize), which damage rolls its target by.</summary>
     public const ushort PartySizeAddress = 0x7F3E;
 
-    /// <summary>GDVars.partyDefeated: no member is in play after DAMAGE.</summary>
+    /// <summary>
+    /// GDVars.partyDefeated: no member is in play after DAMAGE, or the party lost a fight. No script runs any more (eclvm.pas:1690,
+    /// 1826-1834), and the host ends the game.
+    /// </summary>
     public bool PartyDefeated { get; private set; }
 
     // eclvm.pas:EclDamage, lines 1155-1246.
@@ -754,8 +757,8 @@ public sealed class ScriptMachine
     }
 
     // postcbt.pas:PostCombat (520-575) and PostCombatCreatureCleanup (486-518).
-    // PORT DEFECT: postcbt.pas:DetermineCombatResults (140-232) removes the whole party when it is defeated and zeroes the party size;
-    // the machine keeps the members (the game is over then, "the monsters rejoice" is shown) so the host can end the game.
+    // postcbt.pas:DetermineCombatResults (140-232) removes the whole party when it is defeated; here the members stay in the machine, and
+    // the host replaces the whole session once the script has stopped (see PartyDefeated).
     private void PostCombat()
     {
         Memory[CombatResultAddress] = 0;
@@ -784,6 +787,8 @@ public sealed class ScriptMachine
         {
             Memory[CombatResultAddress] = 0x80;
             pending.Enqueue(new TextEvent("the monsters rejoice for the party has been destroyed", NewPage: true));
+            // postcbt.pas:566: DisplayAndPause(pressAnyKey).
+            pending.Enqueue(new ContinueEvent());
         }
         Memory[ModMonsterThac0Address] = 0;
         Memory[ModPartyThac0Address] = 0;
@@ -1297,11 +1302,15 @@ public sealed class ScriptMachine
             // eclvm.pas:1707 (GameLoop): the character current as the script starts.
             savedIndex = CurrentIndex;
         }
+        if (PartyDefeated)
+        {
+            yield break;
+        }
         next = script.EntryPoints[(int)entry];
         stopped = false;
         // Scripts loop on their menus, so only a run with no event is bounded.
         var silent = 0;
-        while (!stopped)
+        while (!stopped && !PartyDefeated)
         {
             var instruction = codec.Decode(script, next, Value);
             next = (ushort)(next + instruction.Length);

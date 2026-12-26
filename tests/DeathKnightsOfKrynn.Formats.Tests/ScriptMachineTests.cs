@@ -1059,16 +1059,32 @@ public sealed class ScriptMachineTests
     [Fact]
     public void ADefeatedPartyGetsTheDefeatResultAndNoLoot()
     {
-        var machine = Machine((16, Main([
-            0x2E, .. Byte(0xE0), .. Byte(0), .. Byte(6), .. Byte(200), .. Byte(0),
-            0x24, 0x00])));
-        machine.Party = [Member(true)];
+        var machine = Machine((16, Main([0x24, 0x00])));
+        var fallen = Member(false);
+        fallen.Status = ModernGoldBox.Core.Characters.CreatureStatus.Dead;
+        machine.Party = [fallen];
 
         var events = machine.StartNewGame().ToArray();
 
         Assert.Equal(0x80, machine.CombatResult);
         Assert.Empty(events.OfType<PostCombatEvent>());
         Assert.Contains(events.OfType<TextEvent>(), t => t.Text.StartsWith("the monsters rejoice"));
+    }
+
+    // eclvm.pas:1690 and 1826-1827 (DKK): once the party is defeated no further instruction runs.
+    [Fact]
+    public void ADefeatedPartyStopsTheScript()
+    {
+        var machine = Machine((16, Main([
+            0x2E, .. Byte(0xE0), .. Byte(0), .. Byte(6), .. Byte(200), .. Byte(0),
+            0x09, .. Byte(7), .. At(0x7EC1),
+            0x00])));
+        machine.Party = [Member(true)];
+
+        _ = machine.StartNewGame().ToArray();
+
+        Assert.True(machine.PartyDefeated);
+        Assert.NotEqual(7, machine.Memory[0x7EC1]);
     }
 
     private static DeathKnightsCharacter Monster(byte id, sbyte side, byte hitPoints)

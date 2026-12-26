@@ -53,6 +53,9 @@ public sealed class DkkSession(
 
     public int Disk => machine.Disk;
 
+    /// <summary>GDVars.partyDefeated: the game is over.</summary>
+    public bool PartyDefeated => machine.PartyDefeated;
+
     /// <summary>The game as it stands, for saving.</summary>
     public DkkGameSave ToSave()
     {
