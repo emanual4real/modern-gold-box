@@ -77,6 +77,20 @@ public sealed class ManualMissileTests
         Assert.True(archer.Character.Items.First(item => item.Type == Arrows).Quantity < 10);
     }
 
+    // combatai.pas:398 and 468-474: the computer's shot passes the ranged weapon too (weaponItem is absolute weapon).
+    [Fact]
+    public void AComputerPlayedArcherShowsAnArrowInFlightAndUsesItUp()
+    {
+        var archer = Fighter(1, 1, It(Bow), It(Arrows, quantity: 10));
+        var target = Fighter(0, 8);
+        var services = Services(archer, target);
+
+        services.MakeAttack(archer, target, true);
+
+        Assert.Single(services.Flights);
+        Assert.True(archer.Character.Items.First(item => item.Type == Arrows).Quantity < 10);
+    }
+
     [Fact]
     public void AnUnarmedAttackerShowsNoMissile()
     {

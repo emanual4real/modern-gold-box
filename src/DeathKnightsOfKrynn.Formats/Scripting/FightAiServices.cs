@@ -655,10 +655,18 @@ internal sealed class FightAiServices(
     public void NoteAttackDirection(RoundCreature creature, RoundCreature target) =>
         AttackFacing.Note(creature, target);
 
-    // SOURCE DEFECT: combatai.pas:468-470 sets weapon to nil after looking for the ranged weapon and so always passes nil, which
-    // leaves a shooter's ammunition as it was; the port passes nil as well and ignores <paramref name="ranged"/>.
+    // combatai.pas:468-474: a shooter passes the weapon FindDamagingRangedWeapon finds (weaponItem is absolute weapon, line 398), whose flight
+    // is shown and whose quantity the attack uses up; <paramref name="ranged"/> is false for none, and for a thrown weapon at point-blank range.
     // Without the ITEMS table the attack is not made and the creature's actions end.
-    public bool MakeAttack(RoundCreature creature, RoundCreature target, bool ranged) => MakeAttack(creature, target, null);
+    public bool MakeAttack(RoundCreature creature, RoundCreature target, bool ranged)
+    {
+        Item? weapon = null;
+        if (ranged && table is not null)
+        {
+            RangedWeapons.FindDamagingRangedWeapon(creature.Character, table, out weapon);
+        }
+        return MakeAttack(creature, target, weapon);
+    }
 
     /// <summary>
     /// cbtacts.pas:1488-1493 (AimTargetMenu, attack mode): the attack a player makes. The ranged weapon FindDamagingRangedWeapon finds (the thrown
