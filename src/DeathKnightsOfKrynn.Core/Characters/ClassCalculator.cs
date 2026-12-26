@@ -3,6 +3,7 @@ using Krynn.Core.Characters;
 using Krynn.Core.Knights;
 using Krynn.Core.Deities;
 using Krynn.Core.Moons;
+using Krynn.Core.SavingThrows;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Items;
 using DeathKnightsOfKrynn.Core.Magic;
@@ -319,48 +320,12 @@ public static class ClassCalculator
     public static IReadOnlyList<byte> RecalcSaves(DeathKnightsCharacter character)
     {
         var found = character.Items.Any(item => item.Special > 0x80 && item.Equipped && (item.Special & 0x7F) == 6);
-        var levels = character.Progression.ClassLevels;
-        var race = character.Identity.Race;
-        var constitution = character.Abilities[ConstitutionIndex].Current;
-        var saves = new byte[5];
-        for (var index = 0; index < 5; index++)
-        {
-            saves[index] = 20;
-            for (var cls = 0; cls < 8; cls++)
-            {
-                if (levels[cls] is > 0 and <= 18 && saves[index] > ClassTables.SavingThrows[cls][levels[cls] - 1][index])
-                {
-                    saves[index] = ClassTables.SavingThrows[cls][levels[cls] - 1][index];
-                }
-            }
-
-            if (index == 0)
-            {
-                if (race is Race.MountainDwarf or Race.Kender or Race.HillDwarf || found)
-                {
-                    saves[0] += (byte)(constitution switch
-                    {
-                        >= 4 and <= 6 => 1,
-                        >= 7 and <= 10 => 2,
-                        >= 11 and <= 13 => 3,
-                        >= 14 and <= 17 => 4,
-                        18 => 5,
-                        _ => 0,
-                    });
-                }
-
-                saves[0] += (byte)(constitution switch
-                {
-                    19 or 20 => 1,
-                    21 or 22 => 2,
-                    23 or 24 => 3,
-                    25 => 4,
-                    _ => 0,
-                });
-            }
-        }
-
-        return saves;
+        return ClassSavingThrows.Calculate(
+            ClassTables.SavingThrows,
+            character.Progression.ClassLevels,
+            character.Identity.Race,
+            character.Abilities[ConstitutionIndex].Current,
+            found);
     }
 
     /// <summary>classcal.pas:RecalcThiefSkills: the base for the thief level plus the race adjustment, and for skills 1 to 5 Dexterity's.</summary>

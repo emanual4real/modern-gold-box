@@ -1,6 +1,7 @@
 using Krynn.Core.Characters;
 using Krynn.Core.Knights;
 using Krynn.Core.Deities;
+using Krynn.Core.SavingThrows;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Core.Items;
 
@@ -78,18 +79,6 @@ public sealed class CharacterDerivedStatCalculator
             (0,0,1,1,0),(0,0,0,0,0),(0,0,0,0,0),
             (0,0,0,0,0),(0,0,0,0,0)),
         EmptyProgression(),
-    ];
-
-    private static readonly byte[][][] SavingThrowTable =
-    [
-        Rows((10,13,14,16,15),(10,13,14,16,15),(10,13,14,16,15),(9,12,13,15,14),(9,12,13,15,14),(9,12,13,15,14),(7,10,11,13,12),(7,10,11,13,12),(7,10,11,13,12),(6,9,10,12,11),(6,9,10,12,11),(6,9,10,12,11)),
-        Rows((10,13,14,16,15),(10,13,14,16,15),(10,13,14,16,15),(9,12,13,15,14),(9,12,13,15,14),(9,12,13,15,14),(7,10,11,13,12),(7,10,11,13,12),(7,10,11,13,12),(6,9,10,12,11),(6,9,10,12,11),(6,9,10,12,11)),
-        Rows((14,15,16,17,17),(14,15,16,17,17),(13,14,15,16,16),(13,14,15,16,16),(11,12,13,13,14),(11,12,13,13,14),(10,11,12,12,13),(10,11,12,12,13),(8,9,10,9,11),(8,9,10,9,11),(7,8,9,8,10),(7,8,9,8,10)),
-        Rows((12,13,14,15,15),(12,13,14,15,15),(11,12,13,14,14),(11,12,13,14,14),(9,9,11,11,12),(9,9,11,11,12),(8,9,10,10,11),(9,9,10,10,11),(6,7,8,7,9),(6,7,8,7,9),(5,6,7,6,8),(5,6,7,6,8)),
-        Rows((14,15,16,17,17),(14,15,16,17,17),(13,14,15,16,16),(13,14,15,16,16),(11,12,13,13,14),(11,12,13,13,14),(10,11,12,12,13),(10,11,12,12,13),(8,9,10,9,11),(8,9,10,9,11),(7,8,9,8,10),(7,8,9,8,10)),
-        Rows((14,13,11,15,12),(14,13,11,15,12),(14,13,11,15,12),(14,13,11,15,12),(14,13,11,15,12),(13,11,9,13,10),(13,11,9,13,10),(13,11,9,13,10),(13,11,9,13,10),(13,11,9,13,10),(11,9,7,11,8),(11,9,7,11,8)),
-        Rows((13,12,14,16,15),(13,12,14,16,15),(13,12,14,16,15),(13,12,14,16,15),(12,11,12,15,13),(12,11,12,15,13),(12,11,12,15,13),(12,11,12,15,13),(11,10,10,14,11),(11,10,10,14,11),(11,10,10,14,11),(11,10,10,14,11)),
-        Rows((14,15,16,17,17),(14,15,16,17,17),(13,14,15,16,16),(13,14,15,16,16),(11,12,13,13,14),(11,12,13,13,14),(10,11,12,12,13),(10,11,12,12,13),(8,9,10,9,11),(8,9,10,9,11),(7,8,9,8,10),(7,8,9,8,10)),
     ];
 
     public void Recalculate(Character character)
@@ -457,51 +446,20 @@ public sealed class CharacterDerivedStatCalculator
             item.Variant is StandardItemData standard &&
             standard.Special > 0x80 &&
             (standard.Special & 0x7F) == 6);
-        for (byte save = 0; save < 5; save++)
+        // DECIDED (user, 2026-12-23): dual classing is removed, so the source's extra step for the last class's earlier level
+        // (classcal.pas:283-286) is left out, as in Death Knights of Krynn. In the source it gives a Knight a read of level 0,
+        // outside the table.
+        var saves = ClassSavingThrows.Calculate(
+            // DECIDED (user, 2026-12-26): Paladins save as in Death Knights of Krynn, with the Fighter's numbers. The source's
+            // Paladin rows are 2 better (gdconsts.pas:1086-1088), but this game's character creation makes no Paladins.
+            KrynnClassTables.SavingThrows,
+            character.Progression.ClassLevels,
+            character.Identity.Race,
+            character.Abilities[Ability.Constitution].Current,
+            hasBonusItem);
+        for (byte save = 0; save < ClassSavingThrows.Count; save++)
         {
-            var value = 20;
-            for (var classIndex = 0; classIndex < 8; classIndex++)
-            {
-                var level = character.Progression.ClassLevels[classIndex];
-                if (level > 0)
-                {
-                    value = Math.Min(
-                        value,
-                        SavingThrowTable[classIndex][level - 1][save]);
-                }
-            }
-
-            if (save == 0)
-            {
-                var constitution = character.Abilities[Ability.Constitution].Current;
-                if (character.Identity.Race is
-                        Race.MountainDwarf or
-                        Race.Kender or
-                        Race.HillDwarf ||
-                    hasBonusItem)
-                {
-                    value += constitution switch
-                    {
-                        >= 4 and <= 6 => 1,
-                        >= 7 and <= 10 => 2,
-                        >= 11 and <= 13 => 3,
-                        >= 14 and <= 17 => 4,
-                        18 => 5,
-                        _ => 0,
-                    };
-                }
-
-                value += constitution switch
-                {
-                    19 or 20 => 1,
-                    21 or 22 => 2,
-                    23 or 24 => 3,
-                    25 => 4,
-                    _ => 0,
-                };
-            }
-
-            character.SavingThrows.Set(save, checked((byte)value));
+            character.SavingThrows.Set(save, saves[save]);
         }
     }
 

@@ -51,7 +51,7 @@ game's own projects.
 | Camp, rest and time rules | 35 | 3,700 (includes the camp spells above) | 1,600 | Memorize, scribe, spell slots, rest, healing over time |
 | Creation, modification, training | 11 | 2,000 | 1,600 | Rules and tables: hit dice, hit die sides, fixed hit point levels are identical |
 | Items and character view | 18 | not sized | not sized | Halve, join, trade, ready, lay on hands, sheet contents |
-| Class recalculation (`classcal`) | 5 | 670 | 530 | Saves, thief skills, spell slots, class stats |
+| Class recalculation (`classcal`) | 5 | 670 | 530 | Thief skills, spell slots, class stats (saves are now shared; thief skills differ by CoK's item effects) |
 | Exploration and 3D view | 12 | not sized | not sized | Movement, wall and backdrop drawing (the slice tables and sky colors are shared since 2026-12-26) |
 | Temple and shop | 14 | 730 | 390 | Every cure, pricing, buying |
 | Frames (`border`) | 8 | 550 | 230 | Every screen border |
@@ -64,7 +64,7 @@ The developer console executors also share 33 text strings.
 ## 3. Already shared or scheduled
 
 - Strength and Dexterity adjustments (`StrengthRules`, `DexterityRules`): shared.
-- Money (`PartyMoneyRules`), saving throws, class tables (with the hit point tables), names, moons, deities, Knight rules: shared.
+- Money (`PartyMoneyRules`), saving throws (with the class save table and its calculation; CoK's Paladins now save as DKK's do, user 2026-12-26), class tables (with the hit point tables), names, moons, deities, Knight rules: shared.
 - Combat loop, AI, movement, attacks, manual actions, combat view and menus: shared, used by DKK. CoK
   switches in C9a and C10, which also retires most of its own effect handlers.
 - Sound effect drivers: shared; the data tables are per game.

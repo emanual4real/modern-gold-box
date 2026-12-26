@@ -150,7 +150,7 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | CC-6 | Ranger known druid spells above level 7 | All druid spells | Only levels that have a slot | |
 | CC-7 | Ranger slot progression (row 6) | All zero; no slots gained | Has slot gains | |
 | CC-8 | Mage progression, row 8 (levels 4, 5 and 7) | Differs from DKK | Same as DKK row 7 | |
-| CC-9 | Paladin saving throws | CoK table | 1 to 3 higher values | |
+| CC-9 | Paladin saving throws | CoK table | 1 to 3 higher values | DKK for both (user, 2026-12-26): CoK character creation makes no Paladins |
 | CC-10 | Table level range | 1 to 12 | Saves to 18 | |
 | CC-11 | Dual classing (saves, THAC0, attacks, class mask, thief skills) | Earlier class levels count once active | No such concept | Both: removed, no earlier class levels (user, 2026-12-23) |
 | CC-12 | Paladin attack rate 3 | No | Above level 6 | |
