@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Presentation.Menus;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
@@ -656,7 +657,7 @@ public sealed class CampMenuTests
         menu.PressKey(canvas, '\r', false); // Gems
         menu.PressKey(canvas, '\r', false); // Sell
         Assert.Equal(1, state.Machine!.Party[0].Money.Gems);
-        Assert.Equal(MoneyRules.GemValue(1), state.Machine.Party[0].Money.Steel);
+        Assert.Equal(AppraisalValues.Gem(1), state.Machine.Party[0].Money.Steel);
         menu.PressKey(canvas, 'E', false); // Exit
         Finish(menu, canvas);
     }

@@ -164,33 +164,6 @@ public static class MoneyRules
     public static (bool Coins, bool Items) DetermineTreasure(MoneyPool pool, bool treasureItems) =>
         (pool.Coins.Any(c => c != 0), treasureItems);
 
-    /// <summary>money.pas:AppraiseMenu (438-): a gem's value from a d100.</summary>
-    public static ushort GemValue(int roll) => roll switch
-    {
-        <= 25 => 5,
-        <= 50 => 25,
-        <= 70 => 50,
-        <= 90 => 250,
-        <= 99 => 500,
-        _ => 2500,
-    };
-
-    /// <summary>money.pas:AppraiseMenu (438-): a jewel's value from a d100 and Random(n).</summary>
-    public static ushort JewelValue(int roll, IRandom random)
-    {
-        var (spread, bonus) = roll switch
-        {
-            <= 10 => (450, 50),
-            <= 20 => (500, 100),
-            <= 40 => (750, 150),
-            <= 50 => (1250, 250),
-            <= 70 => (2500, 500),
-            <= 90 => (3000, 1000),
-            _ => (5000, 1000),
-        };
-        return (ushort)(random.Next(0, spread - 1) + bonus);
-    }
-
     /// <summary>The check at the top of the appraisal: nothing to appraise when no gem and no jewel is held (the "no gems" message).</summary>
     public static bool CanAppraise(DeathKnightsCharacter character) => character.Money.Gems != 0 || character.Money.Jewelry != 0;
 

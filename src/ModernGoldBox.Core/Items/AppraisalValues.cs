@@ -1,0 +1,33 @@
+namespace ModernGoldBox.Core.Items;
+
+/// <summary>What an appraised gem or jewel is worth in steel (money.pas:AppraiseMenu, CoK 809-866, DKK 495-551).</summary>
+public static class AppraisalValues
+{
+    /// <summary>A gem's value from a d100.</summary>
+    public static ushort Gem(int roll) => roll switch
+    {
+        <= 25 => 5,
+        <= 50 => 25,
+        <= 70 => 50,
+        <= 90 => 250,
+        <= 99 => 500,
+        _ => 2500,
+    };
+
+    /// <summary>A jewel's value from a d100, which picks the range, and a second roll within it.</summary>
+    public static ushort Jewel(int roll, IRandom random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        var (spread, bonus) = roll switch
+        {
+            <= 10 => (450, 50),
+            <= 20 => (500, 100),
+            <= 40 => (750, 150),
+            <= 50 => (1250, 250),
+            <= 70 => (2500, 500),
+            <= 90 => (3000, 1000),
+            _ => (5000, 1000),
+        };
+        return (ushort)(random.Next(0, spread - 1) + bonus);
+    }
+}

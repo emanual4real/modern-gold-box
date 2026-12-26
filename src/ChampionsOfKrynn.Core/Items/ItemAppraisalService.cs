@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ChampionsOfKrynn.Core.Characters;
 using ModernGoldBox.Core;
 
@@ -62,8 +63,8 @@ public sealed class ItemAppraisalService
                 : checked((ushort)(
                     character.Runtime.Encumbrance - 1));
         var value = kind == AppraisalKind.Gem
-            ? GemValue(Roll(1, 100))
-            : JewelryValue();
+            ? AppraisalValues.Gem(Roll(1, 100))
+            : AppraisalValues.Jewel(Roll(1, 100), random);
         var capacity = MoneyRules.CarryingCapacity(character);
         var mustSell =
             character.Runtime.Encumbrance + 1 > capacity ||
@@ -134,33 +135,6 @@ public sealed class ItemAppraisalService
             keep && !lost,
             lost,
             pool);
-    }
-
-    private ushort GemValue(int roll) =>
-        roll switch
-        {
-            <= 25 => 5,
-            <= 50 => 25,
-            <= 70 => 50,
-            <= 90 => 250,
-            <= 99 => 500,
-            _ => 2500,
-        };
-
-    private ushort JewelryValue()
-    {
-        var roll = Roll(1, 100);
-        return checked((ushort)(
-            roll switch
-            {
-                <= 10 => Roll(0, 449) + 50,
-                <= 20 => Roll(0, 499) + 100,
-                <= 40 => Roll(0, 749) + 150,
-                <= 50 => Roll(0, 1249) + 250,
-                <= 70 => Roll(0, 2499) + 500,
-                <= 90 => Roll(0, 2999) + 1000,
-                _ => Roll(0, 4999) + 1000,
-            }));
     }
 
     private int Roll(

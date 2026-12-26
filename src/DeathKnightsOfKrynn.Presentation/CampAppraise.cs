@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using DeathKnightsOfKrynn.Core.Characters;
 using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
@@ -84,7 +85,7 @@ public sealed partial class CampMenu
         }
         MoneyRules.TakeAppraisedCoin(character, gem);
         var roll = Random.Next(1, 100);
-        var value = gem ? MoneyRules.GemValue(roll) : MoneyRules.JewelValue(roll, Random);
+        var value = gem ? AppraisalValues.Gem(roll) : AppraisalValues.Jewel(roll, Random);
         text.DisplayString(canvas, 1, 12, White, 0, (gem ? GemValuePrefix : JewelValuePrefix) + value + GoldValueSuffix);
         // The stone may be kept only while the character can carry it and has fewer than sixteen items.
         var mustSell = !MoneyRules.MayKeepAppraised(character);

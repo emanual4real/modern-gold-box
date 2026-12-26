@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
@@ -201,7 +202,7 @@ public sealed class MoneyRulesTests
     [InlineData(91, 500)]
     [InlineData(99, 500)]
     [InlineData(100, 2500)]
-    public void GemValues(int roll, int value) => Assert.Equal(value, MoneyRules.GemValue(roll));
+    public void GemValues(int roll, int value) => Assert.Equal(value, AppraisalValues.Gem(roll));
 
     [Theory]
     [InlineData(1, 0, 50)]
@@ -213,7 +214,7 @@ public sealed class MoneyRulesTests
     [InlineData(71, 0, 1000)]
     [InlineData(100, 4999, 5999)]
     public void JewelValues(int roll, int random, int value) =>
-        Assert.Equal(value, MoneyRules.JewelValue(roll, new CombatRollsTests.Scripted([random])));
+        Assert.Equal(value, AppraisalValues.Jewel(roll, new CombatRollsTests.Scripted([random])));
 
     [Fact]
     public void AppraisedStoneIsKeptOrSold()

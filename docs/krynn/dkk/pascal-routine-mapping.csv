@@ -745,7 +745,7 @@ money,InputNumberMax,Partial,BoundedNumberInput,BoundedNumberInputTests,origin s
 money,TradeMoney,Partial,MoneyRules.TradeMoney,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:53,"Tests derived from the Pascal. overload message is a screen"
 money,DropMoney,Implemented,MoneyRules.DropMoney,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:60,"Tests derived from the Pascal. ok"
 money,DetermineTreasure,Implemented,MoneyRules.DetermineTreasure,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:65,"Tests derived from the Pascal. ok"
-money,AppraiseMenu,Partial,"MoneyRules.GemValue, JewelValue, ResolveAppraised",MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:72,Tests derived from the Pascal. screen in CampAppraise.cs; stone kept as an item; tested
+money,AppraiseMenu,Partial,"AppraisalValues, MoneyRules.ResolveAppraised",MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:72,Tests derived from the Pascal. screen in CampAppraise.cs; stone kept as an item; tested
 money,CarryingCapacity,Implemented,MoneyRules.CarryingCapacity,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:78,"Tests derived from the Pascal. ok"
 money,RemoveWeight,Implemented,MoneyRules.RemoveWeight,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:86,"Tests derived from the Pascal. ok"
 money,AddWeight,Implemented,MoneyRules.AddWeight,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:94,"Tests derived from the Pascal. ok"
