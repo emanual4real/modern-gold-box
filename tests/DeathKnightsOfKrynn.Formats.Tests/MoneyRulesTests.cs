@@ -192,26 +192,6 @@ public sealed class MoneyRulesTests
         Assert.True(MoneyRules.RefreshTreasureActive(pool));
     }
 
-    [Fact]
-    public void NumberInputCutsToMaximumAndHandlesBackspace()
-    {
-        var input = new NumberInput(50);
-        foreach (var k in "123") input.Press(k);
-        Assert.Equal("50", input.Text);
-        input.Press('\b');
-        Assert.Equal("5", input.Text);
-        input.Press('\r');
-        Assert.True(input.Done);
-        Assert.Equal(5, input.Result);
-        var esc = new NumberInput(50);
-        esc.Press('7');
-        esc.Press('\u001b');
-        Assert.Equal(0, esc.Result);
-        var empty = new NumberInput(9);
-        empty.Press('\r');
-        Assert.Equal(0, empty.Result);
-    }
-
     [Theory]
     [InlineData(1, 5)]
     [InlineData(25, 5)]

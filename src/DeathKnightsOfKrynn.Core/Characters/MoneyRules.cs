@@ -14,53 +14,6 @@ public sealed class MoneyPool
     public bool TreasureActive { get; set; }
 }
 
-/// <summary>The data of a keyed number prompt (money.pas:InputNumberMax, 134-181); the screen echoes what <see cref="Text"/> holds.</summary>
-public sealed class NumberInput(ushort maximum)
-{
-    private readonly string maxText = maximum.ToString();
-
-    /// <summary>The digits shown so far.</summary>
-    public string Text { get; private set; } = "";
-
-    /// <summary>True once Enter or Escape ended the input.</summary>
-    public bool Done { get; private set; }
-
-    /// <summary>The number, or 0 on Escape.</summary>
-    public ushort Result { get; private set; }
-
-    /// <summary>One key: a digit adds (a number above the maximum becomes the maximum), backspace takes one off, Enter or Escape ends.</summary>
-    // PORT DEFECT: money.pas:134-181 backspace blanks the column after the last digit, so the digit taken off stays on screen; the screen
-    // redraws the text (the intent), as the player has no use for the stale digit.
-    public void Press(char key)
-    {
-        if (Done)
-        {
-            return;
-        }
-
-        if (key is >= '0' and <= '9')
-        {
-            Text += key;
-            if (long.Parse(Text.TrimStart('0').Length == 0 ? "0" : Text.TrimStart('0')) > maximum)
-            {
-                Text = maxText;
-            }
-        }
-        else if (key == '\b')
-        {
-            if (Text.Length > 0)
-            {
-                Text = Text[..^1];
-            }
-        }
-        else if (key is '\r' or '\n' or '\u001b')
-        {
-            Done = true;
-            Result = key == '\u001b' || Text.Length == 0 ? (ushort)0 : ushort.Parse(Text.TrimStart('0').Length == 0 ? "0" : Text.TrimStart('0'));
-        }
-    }
-}
-
 /// <summary>money.pas (DKK): steel, gems and jewelry (coins 4, 5 and 6): carrying, the pool, trading, dropping and appraising. One coin weighs one unit.</summary>
 public static class MoneyRules
 {
@@ -190,7 +143,7 @@ public static class MoneyRules
     }
 
     /// <summary>The loop at the end of money.pas:TakeMoneyMenu (359-): treasureActive from what the pool still holds; true when the menu is done.</summary>
-    // The take menu itself (the coin types and the "how many" prompt) is CampTownMenu's screen over NumberInput.
+    // The take menu itself (the coin types and the "how many" prompt) is CampTownMenu's screen over BoundedNumberInput.
     public static bool RefreshTreasureActive(MoneyPool pool)
     {
         pool.TreasureActive = pool.Coins.Any(c => c > 0);

@@ -158,86 +158,17 @@ public sealed class MessageWindow(CanvasText text)
         }
     }
 
-    private static bool IsBreak(char c) => c is '!' or ',' or '-' or '.' or ':' or ';' or '?';
-
-    // The loop of DisplayMessageWindow, 1-based as in the source, recording what it would draw.
+    // The layout is TextWindowFlow's; the cells are kept one by one so that a page can be written a character at a time.
     private void Flow(string source)
     {
         var (ulc, ulr, lrc, lrr, _, _) = window;
-        var length = source.Length;
-        if (length == 0)
+        var cursor = new TextWindowCursor { Column = Column, Row = Row };
+        foreach (var page in TextWindowFlow.FlowPages(source, ulc, ulr, lrc, lrr, false, cursor))
         {
-            return;
+            var cells = page.Runs.SelectMany(run => run.Text.Select((character, at) => new Placed(run.Column + at, run.Row, character)));
+            pending.Enqueue(new Page(page.ClearBefore, [.. cells]));
         }
-        var page = new Page(false, []);
-        var index = 1;
-        var column = Column;
-        var row = Row;
-        char At(int position) => source[position - 1];
-
-        void PrintWord(int lineEnd)
-        {
-            while (index <= lineEnd)
-            {
-                page.Cells.Add(new Placed(column, row, At(index)));
-                index++;
-                column++;
-            }
-        }
-
-        do
-        {
-            var lineEnd = index;
-            while (lineEnd < length && IsBreak(At(lineEnd)))
-            {
-                lineEnd++;
-            }
-            while (lineEnd < length && !IsBreak(At(lineEnd)) && At(lineEnd) != ' ')
-            {
-                lineEnd++;
-            }
-            if (At(lineEnd) != ' ')
-            {
-                while (lineEnd + 1 < length && IsBreak(At(lineEnd + 1)))
-                {
-                    lineEnd++;
-                }
-            }
-            if (lineEnd - index + column > lrc)
-            {
-                if (lineEnd - index + column == lrc && At(lineEnd) == ' ')
-                {
-                    lineEnd--;
-                    PrintWord(lineEnd);
-                }
-                column = ulc;
-                row++;
-                while (index < length && At(index) == ' ')
-                {
-                    index++;
-                }
-                if (row > lrr && index < length)
-                {
-                    column = ulc;
-                    row = ulr;
-                    pending.Enqueue(page);
-                    page = new Page(true, []);
-                    PrintWord(lineEnd);
-                }
-            }
-            else
-            {
-                PrintWord(lineEnd);
-            }
-        }
-        while (index <= length);
-        if (column > lrc)
-        {
-            column = ulc;
-            row++;
-        }
-        Column = column;
-        Row = row;
-        pending.Enqueue(page);
+        Column = cursor.Column;
+        Row = cursor.Row;
     }
 }

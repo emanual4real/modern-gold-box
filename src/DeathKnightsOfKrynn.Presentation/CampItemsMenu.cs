@@ -462,17 +462,11 @@ public sealed partial class CampMenu
     private IEnumerable<bool> ChooseMemberFlow(IndexedCanvas canvas, int start)
     {
         targetCursor = start;
-        do
+        foreach (var step in ChooseTargetFlow(canvas, targetQuery))
         {
-            panel.DisplayParty(canvas, state.Party, targetCursor, state.Interface, false);
-            menu.Menu.EnableChoices(1);
-            menu.Menu.SelectedChoice = 1;
-            menu.Open(canvas, targetQuery + " ", SelectWord, true);
-            mode = Mode.Target;
-            yield return true;
+            yield return step;
         }
-        while (targetOutcome == TargetOutcome.Moved);
-        chosenMember = targetOutcome == TargetOutcome.Selected ? targetCursor : -1;
+        chosenMember = targetOutcome == PartyTargetAnswer.Select ? targetCursor : -1;
     }
 
     // viewchar.pas:~535-550 the Drop choice: the item, its warning, and the question; Yes removes it.

@@ -14,8 +14,6 @@ namespace DeathKnightsOfKrynn.Presentation;
 
 public sealed partial class CampMenu
 {
-    public const string ViewWords = "Items Spells Trade Deposit Drop Heal Cure Exit";
-
     private const byte LightMagenta = 13;
 
     // gdconsts.pas:408-434 (DKK).
@@ -32,14 +30,14 @@ public sealed partial class CampMenu
     private static readonly string[] StatusNames = ["Okay", "Animated", "tempgone", "Running", "Unconscious", "Dying", "Dead", "Stoned", "Gone"];
     private static readonly string[] StatNames = ["STR ", "INT ", "WIS ", "DEX ", "CON ", "CHA "];
 
-    private int viewChoice = 1;
+    private readonly ViewCharacterMenu viewMenu = new(text);
 
     private readonly CharacterSheetPanel sheetPanel = new(text, panel);
 
     /// <summary>viewchar.pas:315-396 ViewCharMenu, up to the choice: the sheet, then the words that apply.</summary>
     private void StartView(IndexedCanvas canvas)
     {
-        viewChoice = 1;
+        viewMenu.ResetChoice();
         tradeIndex = Math.Max(state.CurrentIndex, 0);
         OpenView(canvas);
     }
@@ -56,97 +54,51 @@ public sealed partial class CampMenu
         character = state.Current ?? character;
         var hasSpells = character.Spells is { } block && block.Memorized.Count > 0;
         var hasMoney = character.Money.Steel > 0 || character.Money.Gems > 0 || character.Money.Jewelry > 0;
-        byte count = 0;
-        var table = menu.Menu;
-        Array.Fill(table.Ordinals, (byte)255);
-        if (character.Items.Count > 0)
-        {
-            table.AppendChoice(0, ref count);
-        }
-        if (hasSpells)
-        {
-            table.AppendChoice(1, ref count);
-        }
-        // viewchar.pas:344-348: Trade needs a player character (or one not enabled, or animated) with money, and not in combat.
-        if ((character.Identity.Npc < NonPlayer || !character.Enabled || character.Status == CreatureStatus.Animated) && hasMoney
-            && state.Interface != InterfaceState.InCombat)
-        {
-            table.AppendChoice(2, ref count);
-        }
-        if (hasMoney)
-        {
-            // Deposit is the vault's word, Drop everyone else's (viewchar.pas:354-359).
-            table.AppendChoice(state.Interface == InterfaceState.InVault ? (byte)3 : (byte)4, ref count);
-        }
-        if (PaladinAbilities.CanHeal(character, false))
-        {
-            table.AppendChoice(5, ref count);
-        }
-        if (PaladinAbilities.CanCure(character, false))
-        {
-            table.AppendChoice(6, ref count);
-        }
-        table.AppendChoice(7, ref count);
-        table.SelectedChoice = viewChoice;
-        menu.Open(canvas, "", ViewWords);
+        // viewchar.pas:344-348: Trade needs a player character (or one not enabled, or animated), and not in combat.
+        // viewchar.pas:354-359: Deposit is the vault's word, Drop everyone else's.
+        viewMenu.Open(canvas, new ViewCharacterOffer(
+            HasItems: character.Items.Count > 0,
+            HasSpells: hasSpells,
+            HasMoney: hasMoney,
+            MayTrade: (character.Identity.Npc < NonPlayer || !character.Enabled || character.Status == CreatureStatus.Animated)
+                && state.Interface != InterfaceState.InCombat,
+            InVault: state.Interface == InterfaceState.InVault,
+            CanHeal: PaladinAbilities.CanHeal(character, false),
+            CanCure: PaladinAbilities.CanCure(character, false)));
     }
 
     private const int NonPlayer = 2;
 
-    private void ViewAnswer(IndexedCanvas canvas, byte answer, bool extended)
+    private void ViewAnswer(IndexedCanvas canvas, ViewCharacterWord word)
     {
-        viewChoice = menu.Menu.SelectedChoice;
-        if (extended)
+        switch (word)
         {
-            if (answer != Escape)
-            {
-                OpenView(canvas);
+            case ViewCharacterWord.Exit when viewOnly:
+                // The combat menu's View: back to the combat screen, which the host draws.
+                viewOnly = false;
+                IsOpen = false;
+                ViewClosed?.Invoke();
                 return;
-            }
-            answer = 7;
-        }
-        if (answer == 7 && viewOnly)
-        {
-            // The combat menu's View: back to the combat screen, which the host draws.
-            viewOnly = false;
-            IsOpen = false;
-            ViewClosed?.Invoke();
-            return;
-        }
-        if (answer == 7)
-        {
-            // viewchar.pas:393-395: the interface is drawn again.
-            RedrawRequested = true;
-            afterRedraw = Reopen;
-            mode = Mode.Pause;
-            return;
-        }
-        if (answer == 0)
-        {
-            StartItems(canvas);
-            return;
-        }
-        if (answer == 1)
-        {
-            // viewchar.pas:381: SpellMenu(0, 0, index, hasSpells), the memorized spells to look at; the sheet is drawn again after.
-            flowEnd = OpenView;
-            StartFlow(canvas, ViewSpellsFlow(canvas));
-            return;
-        }
-        if (answer == 2)
-        {
-            flowEnd = OpenView;
-            StartFlow(canvas, TradeMoneyFlow(canvas));
-            return;
-        }
-        if (answer is 3 or 4)
-        {
-            flowEnd = OpenView;
-            StartFlow(canvas, DropMoneyFlow(canvas));
-            return;
+            case ViewCharacterWord.Exit:
+                // viewchar.pas:393-395: the interface is drawn again.
+                RedrawRequested = true;
+                afterRedraw = Reopen;
+                mode = Mode.Pause;
+                return;
+            case ViewCharacterWord.Items:
+                StartItems(canvas);
+                return;
         }
         flowEnd = OpenView;
-        StartFlow(canvas, answer == 5 ? LayOnHandsFlow(canvas) : CureDiseaseFlow(canvas));
+        StartFlow(canvas, word switch
+        {
+            // viewchar.pas:381: SpellMenu(0, 0, index, hasSpells), the memorized spells to look at; the sheet is drawn again after.
+            ViewCharacterWord.Spells => ViewSpellsFlow(canvas),
+            ViewCharacterWord.Trade => TradeMoneyFlow(canvas),
+            ViewCharacterWord.Deposit or ViewCharacterWord.Drop => DropMoneyFlow(canvas),
+            ViewCharacterWord.Heal => LayOnHandsFlow(canvas),
+            _ => CureDiseaseFlow(canvas),
+        });
     }
 
     // viewchar.pas:1200-1220 PaladinLayOnHands: the interface is drawn, a member chosen, healed twice the paladin's level, and the sheet

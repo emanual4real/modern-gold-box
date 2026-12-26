@@ -22,7 +22,7 @@ public sealed partial class CampMenu
     public const string DepositAmountText = "will you deposit? ";
     private const int MessageRow = 24;
 
-    private NumberInput? amountInput;
+    private BoundedNumberInput? amountInput;
     private string amountQuery = "";
     private ushort amountResult;
     private int coinResult;
@@ -59,15 +59,26 @@ public sealed partial class CampMenu
         Resume(canvas);
     }
 
+    // money.pas:134-181 InputNumberMax: a digit adds (a number above the maximum becomes the maximum), backspace takes one off, Enter or
+    // Escape ends.
+    // PORT DEFECT: money.pas:134-181 backspace blanks the column after the last digit, so the digit taken off stays on screen; the screen
+    // redraws the text (the intent), as the player has no use for the stale digit.
     private void AmountKey(IndexedCanvas canvas, char key)
     {
         var input = amountInput!;
-        input.Press(key);
+        if (key == '\b')
+        {
+            input.Backspace();
+        }
+        else
+        {
+            input.Type(key);
+        }
         CanvasText.ClearRect(canvas, amountQuery.Length, MessageRow, 39, MessageRow);
         text.DisplayString(canvas, amountQuery.Length, MessageRow, White, 0, input.Text);
-        if (input.Done)
+        if (key is '\r' or '\n' or '\u001b')
         {
-            amountResult = input.Result;
+            amountResult = input.Confirm(canceled: key == '\u001b');
             CanvasText.ClearRect(canvas, 0, MessageRow, 39, MessageRow);
             mode = Mode.Magic;
             Resume(canvas);
@@ -80,7 +91,7 @@ public sealed partial class CampMenu
         CanvasText.ClearRect(canvas, 0, MessageRow, 39, MessageRow);
         text.DisplayString(canvas, 0, MessageRow, LightGreen, 0, query);
         amountQuery = query;
-        amountInput = new NumberInput(maximum);
+        amountInput = new BoundedNumberInput(maximum);
         mode = Mode.Amount;
         yield return true;
     }

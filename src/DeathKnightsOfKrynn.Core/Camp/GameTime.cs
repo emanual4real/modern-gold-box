@@ -1,3 +1,4 @@
+using ModernGoldBox.Core;
 using Krynn.Core.Time;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
@@ -107,9 +108,6 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
         }
     }
 
-    /// <summary>gdconsts.pas:clockUnitScale (DKK).</summary>
-    public static readonly int[] UnitScale = [10, 10, 6, 24, 30, 12, 256];
-
     /// <summary>zone0^.clock (bytes in the zone; AdvanceTime works on Word copies, types.pas TClock, line 503).</summary>
     public byte[] Clock { get; } = new byte[7];
 
@@ -150,42 +148,29 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     public Action<int, int>? DrawMoonSymbol { get; set; }
 
     /// <summary>
-    /// gametime.pas:ValidateClock (144-163): carries each unit into the next; a day carry steps the moons. The year has nothing above it:
-    /// once it reaches 256, every call ages each party member a year and clears agePassFlag, and the year is never reduced.
+    /// gametime.pas:ValidateClock (144-163): carries each unit into the next (the shared <see cref="GameClock.Validate"/>); a day carry
+    /// steps the moons, and a year of 256 ages the party and wraps.
     /// </summary>
-    // SOURCE DEFECT: gametime.pas:154-162 age the party on every call once the year is 256 or more (the year is never reduced); the zone
-    // keeps the year as a Byte, so it comes back as 0 after the call that reached 256.
     public void ValidateClock(ushort[] clock)
     {
-        for (var i = 0; i <= 6; i++)
+        var advance = GameClock.Validate(clock);
+        for (long day = 0; day < advance.HourCarries; day++)
         {
-            if (clock[i] < UnitScale[i])
+            Moons.Step(DrawMoonSymbol);
+        }
+
+        if (advance.YearBoundaryCrossings > 0)
+        {
+            foreach (var member in party)
             {
-                continue;
+                member.Character.Identity.Age = unchecked((ushort)(member.Character.Identity.Age + 1));
             }
 
-            if (i != 6)
+            // gametime.pas:161 clears agePassFlag.
+            AgePass = false;
+            foreach (var member in party)
             {
-                clock[i + 1]++;
-                clock[i] = unchecked((ushort)(clock[i] - UnitScale[i]));
-                if (i == 3)
-                {
-                    Moons.Step(DrawMoonSymbol);
-                }
-            }
-            else
-            {
-                foreach (var member in party)
-                {
-                    member.Character.Identity.Age = unchecked((ushort)(member.Character.Identity.Age + 1));
-                }
-
-                // gametime.pas:161 clears agePassFlag.
-                AgePass = false;
-                foreach (var member in party)
-                {
-                    member.Character.AgedSinceFight = false;
-                }
+                member.Character.AgedSinceFight = false;
             }
         }
     }
@@ -257,7 +242,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
         var total = (ushort)count;
         for (var u = unit; u > 1; u--)
         {
-            total = unchecked((ushort)(UnitScale[u - 1] * total));
+            total = unchecked((ushort)(RestTimeRules.UnitScale[u - 1] * total));
         }
 
         while (total > 0)

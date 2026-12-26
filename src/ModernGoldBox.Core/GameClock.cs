@@ -110,6 +110,28 @@ public sealed class GameClock
         return advance;
     }
 
+    /// <summary>
+    /// ValidateClock over a game's own seven clock words: carries each unit into the next, in place, and reports the day and year carries.
+    /// </summary>
+    public static GameClockAdvance Validate(Span<ushort> components)
+    {
+        if (components.Length != 7)
+        {
+            throw new ArgumentException("A game clock requires seven components.", nameof(components));
+        }
+        var clock = new GameClock();
+        for (var index = 0; index < components.Length; index++)
+        {
+            clock.values[index] = components[index];
+        }
+        var advance = clock.Normalize();
+        for (var index = 0; index < components.Length; index++)
+        {
+            components[index] = checked((ushort)clock.values[index]);
+        }
+        return advance;
+    }
+
     public IReadOnlyList<long> Snapshot()
     {
         Load();
@@ -167,12 +189,10 @@ public sealed class GameClock
             }
         }
 
-        // SOURCE DEFECT: ValidateClock (gametime.pas:169-181) never takes
-        // 256 off the year: once the year reaches 256 it stays there, and
-        // every later ValidateClock call ages the party again, so the party
-        // would age a year per clock check. Fixed on the user's explicit
-        // instruction (2026-12-20): the year wraps to 0 and the party is
-        // aged once. This is a deliberate fix, not a Port defect.
+        // DECIDED (user, 2026-12-20 for Champions of Krynn, 2026-12-26 for Death Knights of Krynn): ValidateClock (gametime.pas:169-181;
+        // DKK gametime.pas:154-162) never takes 256 off the year, so every later call ages the party again while the year is 256 or more
+        // (DKK stores the year in a byte, which limits this to the rest of one AdvanceTime call). Here the year wraps to 0 and the party
+        // is aged once. This is a deliberate fix, not a port defect.
         if (values[(int)GameClockUnit.Year] >= 256)
         {
             yearBoundaryCrossings = 1;

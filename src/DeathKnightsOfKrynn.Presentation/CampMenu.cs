@@ -383,6 +383,19 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             }
             return null;
         }
+        if (mode == Mode.View)
+        {
+            if (viewMenu.PressKey(canvas, key, extended) is { } word)
+            {
+                ViewAnswer(canvas, word);
+            }
+            return null;
+        }
+        if (mode == Mode.Target)
+        {
+            TargetAnswer(canvas, targetPrompt.PressKey(canvas, key, extended));
+            return null;
+        }
         if (menu.PressKey(canvas, key, extended) is not { } answer)
         {
             return null;
@@ -445,6 +458,19 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         {
             return null;
         }
+        if (mode == Mode.View)
+        {
+            if (viewMenu.PressClick(canvas, column, row) is { } word)
+            {
+                ViewAnswer(canvas, word);
+            }
+            return null;
+        }
+        if (mode == Mode.Target)
+        {
+            TargetAnswer(canvas, targetPrompt.PressClick(canvas, column, row));
+            return null;
+        }
         if (menu.PressClick(canvas, column, row, context) is not { } click)
         {
             return null;
@@ -463,9 +489,6 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             case Mode.Question:
                 Question(canvas, answer);
                 return null;
-            case Mode.Target:
-                TargetAnswer(canvas, answer, extended);
-                return null;
             case Mode.RestMenu:
                 RestMenuAnswer(canvas, answer, extended);
                 return null;
@@ -477,9 +500,6 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
                 return null;
             case Mode.Quit:
                 return new CampAnswer(answer == 0 ? CampChoice.QuitYes : CampChoice.QuitNo, answer);
-            case Mode.View:
-                ViewAnswer(canvas, answer, extended);
-                return null;
             case Mode.Choice:
                 choiceAnswer = answer;
                 choiceExtended = extended;

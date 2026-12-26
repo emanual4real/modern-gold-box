@@ -59,6 +59,8 @@ is new.
 | 2026-12-23 | DKK no longer references CoK: the CoK character import moved to the bridge `ModernGoldBox.Import`, which the host hands DKK as an `IForeignPartyImporter`. `ProjectReferenceRulesTests` guards the layer rules. DKK's unit tests still build characters through the bridge (a test-only exception) |
 | 2026-12-23 | The name tables both games shared (classes, races, alignments, genders, the alignment choices, the item class-mask bits) are one copy in `Krynn.Core.Characters.KrynnNames`; the 18th class name stays per game ("0 Level" in DKK). The class alignment table is DKK's for both games (user override): CoK's Thief, Cleric/Thief, Fighter/Thief, Fighter/Mage/Thief and Mage/Thief may now also be Chaotic Neutral |
 | 2026-12-23 | `CarryingRules` and `PlacementSearch` stay in `ModernGoldBox.Core`: the user expects the same rules in all Gold Box games |
+| 2026-12-26 | One word wrap for both games (`TextWindowFlow`, textrend.pas:DisplayMessageWindow): CoK's second routine, which kept a word ending on the right column before a space, is gone, so CoK wraps as its source does |
+| 2026-12-26 | Death Knights of Krynn uses the shared `GameClock`, with CoK's fix: the year wraps at 256 and the party is aged once (replaces DKK's source behavior) |
 | 2026-12-24 | Shared screens, tested once: the menus, the main (party) menu, camp and combat become shared code that each game configures, so a feature is written, unit-tested and accepted once. Built from DKK's screens (the newer game); CoK moves onto them as well, system by system. Order: menu widgets, main menu, camp, combat. Acceptance: see "Shared screens" and "Status values". Plan below |
 
 Where DKK differs from CoK, DKK's behavior is the proposed default and the user

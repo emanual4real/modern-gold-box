@@ -22,14 +22,6 @@ public sealed partial class CampMenu
     public const string CantCastHere = "Can't be cast here...";
     public const string LoseQuery = "Lose it? ";
     public const string TargetPrompt = "cast spell on whom";
-    public const string SelectWord = "Select";
-
-    private enum TargetOutcome
-    {
-        Selected,
-        Cancelled,
-        Moved,
-    }
 
     public const string ThatItem = "That item";
     public const string CombatOnlyItem = "Is a combat-only item...";
@@ -39,7 +31,8 @@ public sealed partial class CampMenu
     private bool castDone;
     private int noncombatTarget = -1;
     private int targetCursor;
-    private TargetOutcome targetOutcome;
+    private PartyTargetAnswer targetOutcome;
+    private readonly PartyTargetPrompt targetPrompt = new(text);
 
     // camp.pas:271-299 NoncombatCastMenu.
     private IEnumerable<bool> CastFlow(IndexedCanvas canvas)
@@ -147,17 +140,11 @@ public sealed partial class CampMenu
                     yield return true;
                     targetCursor = noncombatTarget >= 0 ? noncombatTarget : index;
                     noncombatTarget = targetCursor;
-                    do
+                    foreach (var step in ChooseTargetFlow(canvas, TargetPrompt))
                     {
-                        panel.DisplayParty(canvas, state.Party, targetCursor, state.Interface, false);
-                        menu.Menu.EnableChoices(1);
-                        menu.Menu.SelectedChoice = 1;
-                        menu.Open(canvas, TargetPrompt + " ", SelectWord, true);
-                        mode = Mode.Target;
-                        yield return true;
+                        yield return step;
                     }
-                    while (targetOutcome == TargetOutcome.Moved);
-                    if (targetOutcome == TargetOutcome.Selected)
+                    if (targetOutcome == PartyTargetAnswer.Select)
                     {
                         noncombatTarget = targetCursor;
                         chosen.Add(targetCursor);
@@ -207,23 +194,33 @@ public sealed partial class CampMenu
     }
 
     // charhlp.pas:1685-1713: Select ends the choice, Escape cancels, the down and up arrows move the cursor round the party.
-    private void TargetAnswer(IndexedCanvas canvas, byte answer, bool extended)
+    // viewchar.pas:682-703 and charhlp.pas:1685-1713: Down and Up move the party highlight until a member is chosen or Escape gives up.
+    private IEnumerable<bool> ChooseTargetFlow(IndexedCanvas canvas, string question)
     {
+        do
+        {
+            panel.DisplayParty(canvas, state.Party, targetCursor, state.Interface, false);
+            targetPrompt.Open(canvas, question);
+            mode = Mode.Target;
+            yield return true;
+        }
+        while (targetOutcome is PartyTargetAnswer.Previous or PartyTargetAnswer.Next or PartyTargetAnswer.None);
+    }
+
+    private void TargetAnswer(IndexedCanvas canvas, PartyTargetAnswer answer)
+    {
+        // A click that answers nothing leaves the prompt as it is.
+        if (answer == PartyTargetAnswer.None && targetPrompt.IsOpen)
+        {
+            return;
+        }
         var count = state.Party.Count;
-        targetOutcome = TargetOutcome.Moved;
-        if (!extended)
-        {
-            targetOutcome = TargetOutcome.Selected;
-        }
-        else if (answer == Escape)
-        {
-            targetOutcome = TargetOutcome.Cancelled;
-        }
-        else if (answer == Down && count > 0)
+        targetOutcome = answer;
+        if (answer == PartyTargetAnswer.Next && count > 0)
         {
             targetCursor = targetCursor + 1 >= count ? 0 : targetCursor + 1;
         }
-        else if (answer == Up && count > 0)
+        else if (answer == PartyTargetAnswer.Previous && count > 0)
         {
             targetCursor = targetCursor <= 0 ? count - 1 : targetCursor - 1;
         }

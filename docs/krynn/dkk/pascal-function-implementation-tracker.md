@@ -839,7 +839,7 @@ without reference comparison or user acceptance.
 | `money` | `ShareMoney` | Implemented | MoneyRules.ShareMoney | MoneyRulesTests | `origin source/death-knights-of-krynn/src/money.pas:25` | Tests derived from the Pascal. ok |
 | `money` | `TakeMoneyMenu` | Partial | MoneyRules.TakeMoney, RefreshTreasureActive | MoneyRulesTests | `origin source/death-knights-of-krynn/src/money.pas:29` | Tests derived from the Pascal. menu and amount prompt in CampMenu (CampTownMenu.cs); Take tested |
 | `money` | `ParseMoneyType` | Implemented | MoneyRules.ParseMoneyType | MoneyRulesTests | `origin source/death-knights-of-krynn/src/money.pas:36` | Tests derived from the Pascal. ok |
-| `money` | `InputNumberMax` | Partial | NumberInput | MoneyRulesTests | `origin source/death-knights-of-krynn/src/money.pas:45` | Tests derived from the Pascal. keys only; drawing is a screen |
+| `money` | `InputNumberMax` | Partial | BoundedNumberInput | BoundedNumberInputTests | `origin source/death-knights-of-krynn/src/money.pas:45` | Tests derived from the Pascal. keys only; drawing is a screen |
 | `money` | `TradeMoney` | Partial | MoneyRules.TradeMoney | MoneyRulesTests | `origin source/death-knights-of-krynn/src/money.pas:53` | Tests derived from the Pascal. overload message is a screen |
 | `money` | `DropMoney` | Implemented | MoneyRules.DropMoney | MoneyRulesTests | `origin source/death-knights-of-krynn/src/money.pas:60` | Tests derived from the Pascal. ok |
 | `money` | `DetermineTreasure` | Implemented | MoneyRules.DetermineTreasure | MoneyRulesTests | `origin source/death-knights-of-krynn/src/money.pas:65` | Tests derived from the Pascal. ok |

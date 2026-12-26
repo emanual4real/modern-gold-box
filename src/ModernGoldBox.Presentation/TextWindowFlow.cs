@@ -4,6 +4,11 @@ namespace ModernGoldBox.Presentation;
 public readonly record struct TextWindowRun(int Column, int Row, string Text);
 
 /// <summary>
+/// The runs shown together. <paramref name="ClearBefore"/> is set on a page that follows "press any key": the window is cleared first.
+/// </summary>
+public sealed record TextWindowPage(bool ClearBefore, IReadOnlyList<TextWindowRun> Runs);
+
+/// <summary>
 /// The text cursor a message window keeps between calls (GDVars.curCol and
 /// GDVars.curRow), so a second call without clearing continues after the
 /// first one's text.
@@ -17,9 +22,10 @@ public sealed class TextWindowCursor
 /// <summary>
 /// Places text as textrend.pas:DisplayMessageWindow (lines 331-414) prints
 /// it: word by word from the shared text cursor, wrapping at the window's
-/// right column. It differs from <see cref="TextWindowLayout"/> by keeping
-/// the cursor, so a call can continue on the row an earlier call left, and
-/// by printing the source's spaces as they are.
+/// right column. It keeps the cursor, so a call can continue on the row an
+/// earlier call left, and prints the source's spaces as they are. The one
+/// word-wrap of both games: <see cref="MessageWindow"/> and
+/// <see cref="TextWindowLayout"/> lay their text out here.
 /// </summary>
 public static class TextWindowFlow
 {
@@ -32,8 +38,22 @@ public static class TextWindowFlow
     /// (<paramref name="right"/>, <paramref name="bottom"/>), moving
     /// <paramref name="cursor"/> as the source does.
     /// </summary>
-    /// <returns>The printed runs, in order.</returns>
+    /// <returns>The printed runs, in order. The page breaks are dropped; <see cref="FlowPages"/> keeps them.</returns>
     public static IReadOnlyList<TextWindowRun> Flow(
+        string source,
+        int left,
+        int top,
+        int right,
+        int bottom,
+        bool clearFirst,
+        TextWindowCursor cursor) =>
+        [.. FlowPages(source, left, top, right, bottom, clearFirst, cursor).SelectMany(page => page.Runs)];
+
+    /// <summary>
+    /// As <see cref="Flow"/>, split where the text runs past the bottom and the source waits for a key.
+    /// </summary>
+    /// <returns>The pages in order; none for an empty text.</returns>
+    public static IReadOnlyList<TextWindowPage> FlowPages(
         string source,
         int left,
         int top,
@@ -44,7 +64,9 @@ public static class TextWindowFlow
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(cursor);
+        var pages = new List<TextWindowPage>();
         var runs = new List<TextWindowRun>();
+        var clearPage = false;
         // Lines 356-363: a cursor outside the window, or a clear, starts
         // at the top left.
         if (clearFirst ||
@@ -57,7 +79,7 @@ public static class TextWindowFlow
         var length = source.Length;
         if (length == 0)
         {
-            return runs;
+            return pages;
         }
 
         // The source indexes its string from 1.
@@ -136,9 +158,12 @@ public static class TextWindowFlow
                 }
                 if (cursor.Row > bottom && sourceIndex < length)
                 {
-                    // Unimplemented: textrend.pas:395-401 pauses with "Press
-                    // any key to continue", clears the window and goes on
-                    // from its top. No caller of this flow fills a window.
+                    // textrend.pas:395-401: "Press any key to continue",
+                    // then the window is cleared and the text goes on from
+                    // its top.
+                    pages.Add(new(clearPage, runs));
+                    runs = [];
+                    clearPage = true;
                     cursor.Column = left;
                     cursor.Row = top;
                 }
@@ -157,6 +182,7 @@ public static class TextWindowFlow
             cursor.Column = left;
             cursor.Row++;
         }
-        return runs;
+        pages.Add(new(clearPage, runs));
+        return pages;
     }
 }
