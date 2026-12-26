@@ -427,13 +427,14 @@ Done 2026-12-26 (step 10, manual actions part 1, no behavior change): the move m
 
 Done 2026-12-26 (step 11, manual actions part 2, no behavior change): spell targeting in a fight is `Krynn.Core.Combat.Spells.CombatSpellActions<TCreature>`, and the combat menu's commands, casting, turn undead and yell are `Krynn.Core.Combat.ManualActions<TCreature>` over the shared one. DKK's classes derive from them. Still DKK's alone: item use (its item records), the sweep and computer turn undead (`CombatSpecialActions`), and weapon and armor choice.
 
+Done 2026-12-26 (step 12, no behavior change): turning undead and the sweep attack are `Krynn.Core.Combat.CombatSpecialActions<TCreature>`. Item use and weapon and armor choice stay per game: they work on each game's item records, and CoK has its own (`ItemUseService`, `EquipmentCommand`, `CombatAiEquipmentService`), which answer the shared hooks at the switch.
+
 ### What stands between CoK and the shared loop
 
 CoK's combat cannot switch to the loop until the parts below are shared. Sizes are DKK's code today.
 
 | Part | Where it is | To do |
 |---|---|---|
-| Item use, sweep, computer turn undead, weapon and armor choice | `DeathKnightsOfKrynn` projects | Share the parts CoK uses |
 | Screens (about 2,000 lines) | `DeathKnightsOfKrynn.Presentation` | Move to `ModernGoldBox.Presentation` (C10) |
 
 ### CoK behavior the shared code must keep
