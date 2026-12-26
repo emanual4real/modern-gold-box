@@ -110,7 +110,7 @@ The combat core is ported in `DeathKnightsOfKrynn.Core.Combat` but the game uses
 3. **E3. Animation** (`BuildIconFacings`, `CopyIconFacing`, `CombatAnimateMovingIcon`, `ScatterCombatIcon`, `AnimateMissile`, `PrintNameStringAnim`)
    and the combat sounds. M.
 4. **E4. Post-combat screens** (`postcbt`, 9): `PostCombatSummary`, `LootMenu`, `LootTakeMenu`, `LootTakeItemMenu`, the treasure menus
-   (View, Take, Pool, Share, Detect, Exit), "monsters rejoice", `PrintItemString` identification. M.
+   (View, Take, Pool, Share, Detect, Exit), `PrintItemString` identification. M.
 5. **E5. Messages for every effect and spell** (about 40 `Unimplemented` comments in `Core/Combat`): the strings, pauses and redraws that the effect
    handlers and spell code print. Mechanical but wide. M.
 6. **E6. Remaining logic gaps**: the effect-91 yell target in `TargetFinder`, the `FxEngine.TriggerEffectsWithCondition` vetoes, `RemoveInvisibility`

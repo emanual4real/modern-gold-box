@@ -59,6 +59,25 @@ public sealed class ScriptPlayerTests
         Assert.False(player.Active);
     }
 
+    // postcbt.pas:560-566: the screen is cleared, the host draws the frame, and any key ends it.
+    [Fact]
+    public void ADestroyedPartyGetsABlankScreenAndWaitsForAKey()
+    {
+        ScriptEvent? framed = null;
+        var player = new ScriptPlayer(Text()) { Other = item => framed = item };
+        var canvas = new IndexedCanvas(320, 200);
+        canvas.Clear(7);
+        var destroyed = new PartyDestroyedEvent(InCombat: true);
+
+        player.Start(canvas, Run(_ => { }, destroyed));
+
+        Assert.Same(destroyed, framed);
+        Assert.Equal(0, canvas.Pixels[0]);
+        Assert.True(player.Active);
+        player.PressKey(canvas, 'x', false);
+        Assert.False(player.Active);
+    }
+
     [Fact]
     public void ContinueWaitsForAKey()
     {

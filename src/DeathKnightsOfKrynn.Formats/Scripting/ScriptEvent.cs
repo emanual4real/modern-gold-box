@@ -22,6 +22,12 @@ public sealed record PauseEvent : ScriptEvent;
 
 public sealed record ContinueEvent : ScriptEvent;
 
+/// <summary>
+/// The whole party is gone: a screen of its own, the frame alone on black, with the message and a key to wait for. After a lost fight
+/// (postcbt.pas:560-566) or, with <paramref name="InCombat"/> false, after DAMAGE (eclvm.pas:1237-1245).
+/// </summary>
+public sealed record PartyDestroyedEvent(bool InCombat) : ScriptEvent;
+
 public sealed record YesNoEvent : ScriptEvent
 {
     public bool Yes { get; set; }

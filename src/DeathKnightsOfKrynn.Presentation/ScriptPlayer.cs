@@ -18,6 +18,7 @@ public sealed class ScriptPlayer
 {
     private const byte Black = 0;
     private const byte LightGreen = 10;
+    private const byte LightMagenta = 13;
     private const byte White = 15;
     private const int WindowLeft = 1;
     private const int WindowTop = 17;
@@ -25,6 +26,12 @@ public sealed class ScriptPlayer
     private const int WindowBottom = 22;
     private const byte Escape = 27;
     private const int DelayMilliseconds = 600;
+    private const int PartyKilledMilliseconds = 3000;
+
+    // gdconsts.pas:partyDestroyed and partyKilledText.
+    private const string PartyDestroyed = "the monsters rejoice for the party has been destroyed";
+    private const string PartyKilled = "The entire party is killed!";
+    private const string PressButtonOrEnter = "Press button or enter to continue";
 
     private enum Wait
     {
@@ -40,6 +47,7 @@ public sealed class ScriptPlayer
         Reveal,
         Host,
         Who,
+        AnyKey,
     }
 
     private readonly CanvasText text;
@@ -112,6 +120,7 @@ public sealed class ScriptPlayer
         events?.Dispose();
         events = null;
         wait = Wait.None;
+        destroyed = null;
     }
 
     /// <summary>A key (<paramref name="extended"/> after a #0 prefix).</summary>
@@ -119,6 +128,9 @@ public sealed class ScriptPlayer
     {
         switch (wait)
         {
+            case Wait.AnyKey:
+                Done(canvas);
+                break;
             case Wait.Page:
                 PageKey(canvas);
                 break;
@@ -162,6 +174,9 @@ public sealed class ScriptPlayer
     {
         switch (wait)
         {
+            case Wait.AnyKey:
+                Done(canvas);
+                break;
             case Wait.Page:
                 PageKey(canvas);
                 break;
@@ -202,7 +217,14 @@ public sealed class ScriptPlayer
             window.Advance(canvas, elapsedMilliseconds);
             if (!window.IsRevealing)
             {
-                AfterWrite(canvas);
+                if (destroyed is null)
+                {
+                    AfterWrite(canvas);
+                }
+                else
+                {
+                    PartyDestroyedWritten(canvas);
+                }
             }
             return;
         }
@@ -211,7 +233,14 @@ public sealed class ScriptPlayer
             delayRemaining -= elapsedMilliseconds;
             if (delayRemaining <= 0)
             {
-                Done(canvas);
+                if (destroyed is null)
+                {
+                    Done(canvas);
+                }
+                else
+                {
+                    PromptAnyKey(canvas);
+                }
             }
         }
     }
@@ -301,6 +330,9 @@ public sealed class ScriptPlayer
                 window.Column = WindowLeft;
                 window.Row++;
                 break;
+            case PartyDestroyedEvent party:
+                ShowPartyDestroyed(canvas, party);
+                break;
             case ContinueEvent:
                 StartContinue(canvas);
                 break;
@@ -360,6 +392,50 @@ public sealed class ScriptPlayer
             afterPageIsContinue = false;
             StartContinue(canvas);
         }
+    }
+
+    private PartyDestroyedEvent? destroyed;
+
+    // postcbt.pas:562-566 and eclvm.pas:1237-1245: Border.DrawWindowFrame(0), which the host draws on the cleared screen, then the message in
+    // a window of nearly the whole frame.
+    private void ShowPartyDestroyed(IndexedCanvas canvas, PartyDestroyedEvent item)
+    {
+        canvas.Clear(Black);
+        Other?.Invoke(item);
+        BottomClear = false;
+        destroyed = item;
+        var (left, top, right) = item.InCombat ? (2, 5, 37) : (1, 1, 38);
+        window.Print(canvas, left, top, right, WindowBottom, LightGreen, Black, true, item.InCombat ? PartyDestroyed : PartyKilled);
+        if (window.IsRevealing)
+        {
+            wait = Wait.Reveal;
+            return;
+        }
+        PartyDestroyedWritten(canvas);
+    }
+
+    // eclvm.pas:1242: the DAMAGE screen holds for three seconds before its prompt.
+    private void PartyDestroyedWritten(IndexedCanvas canvas)
+    {
+        if (destroyed is { InCombat: false })
+        {
+            delayRemaining = PartyKilledMilliseconds;
+            wait = Wait.Delay;
+            return;
+        }
+        PromptAnyKey(canvas);
+    }
+
+    // textrend.pas:DisplayAndPause (439-447): the bottom row, and any key goes on.
+    private void PromptAnyKey(IndexedCanvas canvas)
+    {
+        var (color, prompt) = destroyed!.InCombat
+            ? (LightMagenta, MessageWindow.PressAnyKey)
+            : (White, PressButtonOrEnter);
+        destroyed = null;
+        text.PrintSpaces(canvas, 0, MessageWindow.MessageRow, Black, CanvasText.Columns);
+        text.DisplayString(canvas, 0, MessageWindow.MessageRow, color, Black, prompt);
+        wait = Wait.AnyKey;
     }
 
     // The page has been written: wait for a key if more follows, or go on.

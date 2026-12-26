@@ -624,7 +624,7 @@ public sealed class ScriptMachineTests
 
         Assert.True(machine.PartyDefeated);
         Assert.All(machine.Party, m => Assert.Equal(CreatureStatus.Dead, m.Status));
-        Assert.Contains(events.OfType<TextEvent>(), t => t.Text == "The entire party is killed!");
+        Assert.Equal(new PartyDestroyedEvent(InCombat: false), events[^1]);
     }
 
     // eclvm.pas:955-1001 (EclCombat): with no monsters the zone's flags pick the
@@ -1068,7 +1068,7 @@ public sealed class ScriptMachineTests
 
         Assert.Equal(0x80, machine.CombatResult);
         Assert.Empty(events.OfType<PostCombatEvent>());
-        Assert.Contains(events.OfType<TextEvent>(), t => t.Text.StartsWith("the monsters rejoice"));
+        Assert.Contains(new PartyDestroyedEvent(InCombat: true), events);
     }
 
     // eclvm.pas:1690 and 1826-1827 (DKK): once the party is defeated no further instruction runs.

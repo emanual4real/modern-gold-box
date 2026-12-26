@@ -438,7 +438,9 @@ public sealed class ScriptMachine
         PartyDefeated = party.All(member => !member.Enabled);
         if (PartyDefeated)
         {
-            pending.Enqueue(new TextEvent("The entire party is killed!", NewPage: true));
+            pending.Enqueue(new PartyDestroyedEvent(InCombat: false));
+            CurrentIndex = savedCurrent;
+            return;
         }
         CurrentIndex = savedCurrent;
         pending.Enqueue(new ContinueEvent());
@@ -786,9 +788,7 @@ public sealed class ScriptMachine
         else
         {
             Memory[CombatResultAddress] = 0x80;
-            pending.Enqueue(new TextEvent("the monsters rejoice for the party has been destroyed", NewPage: true));
-            // postcbt.pas:566: DisplayAndPause(pressAnyKey).
-            pending.Enqueue(new ContinueEvent());
+            pending.Enqueue(new PartyDestroyedEvent(InCombat: true));
         }
         Memory[ModMonsterThac0Address] = 0;
         Memory[ModPartyThac0Address] = 0;

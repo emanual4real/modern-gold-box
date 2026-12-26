@@ -369,6 +369,10 @@ public sealed class DkkGame : GoldBoxHost
             case CombatEvent { Fight: { } played }:
                 StartFight(played);
                 break;
+            case PartyDestroyedEvent:
+                // postcbt.pas:562 and eclvm.pas:1238: Border.DrawWindowFrame(0), alone on the screen the player cleared.
+                new DkkFrames(session.Graphics).DrawWindowFrame(canvas, DkkFrames.WindowLayout.Full, session.Camp.MoonPhases);
+                break;
             case PauseEvent:
                 player?.Pause(session.TextDelay * 100);
                 break;
