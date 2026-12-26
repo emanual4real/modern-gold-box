@@ -94,6 +94,9 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
 
     public ZoneThac0Modifiers ZoneThac0 { get; }
 
+    /// <summary>The bodies of the fallen as the fight began (combatst.pas:776-787), which the arena already shows.</summary>
+    public IReadOnlyList<PlacedBody> Bodies { get => State.Bodies; init => State.Bodies = value; }
+
     /// <summary>The zone's change to the party's movement.</summary>
     public ushort PartyMovementModifier { get; init; }
 

@@ -6,16 +6,19 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 /// <summary>
 /// Puts CoK's combatants on the arena through the shared <see cref="CombatPlacement"/> (combatst.pas:721-813
-/// PlaceAllCreatures). The bodies of fallen members are laid by <see cref="CombatSession.RecordStartingBodies"/>.
+/// PlaceAllCreatures). The old <see cref="CombatSession"/> lays the bodies of fallen members itself
+/// (<see cref="CombatSession.RecordStartingBodies"/>).
 /// </summary>
 public static class ChampionsPlacement
 {
     /// <summary>Sets each combatant's position and facing.</summary>
     /// <returns>The combatants that found no square, in order.</returns>
+    /// <param name="bodies">Given the fallen members' bodies, for the caller to lay on the arena (combatst.pas:776-787).</param>
     public static IReadOnlyList<CombatantState> PlaceAll(
         CombatArenaState arena,
         IReadOnlyList<CombatantState> combatants,
-        PlacementSettings settings)
+        PlacementSettings settings,
+        List<PlacedBody>? bodies = null)
     {
         ArgumentNullException.ThrowIfNull(combatants);
         var result = CombatPlacement.PlaceAll(
@@ -31,6 +34,7 @@ public static class ChampionsPlacement
                 LosesIcon: combatant.Character.Status == CreatureStatus.Removed))],
             settings);
 
+        bodies?.AddRange(result.Bodies);
         var unplaced = result.Removed.Select(creature => creature.Index).ToHashSet();
         foreach (var placed in result.Creatures)
         {
@@ -42,6 +46,7 @@ public static class ChampionsPlacement
                 continue;
             }
             combatant.MoveTo(new(placed.X, placed.Y));
+            combatant.IconSize = placed.IconSize;
             // combatst.pas:788-791: a placed Removed creature is put out of play.
             if (placed.Creature.LosesIcon)
             {

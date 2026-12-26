@@ -1,3 +1,9 @@
+using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Items.Shop;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Combat;
 
@@ -10,6 +16,7 @@ namespace ChampionsOfKrynn.Core.Combat.Shared;
 public sealed class ChampionsFightSession : ICombatScene<CombatantState>, IDisposable
 {
     private readonly PausableSteps steps;
+    private CombatEncounterResult? result;
 
     public ChampionsFightSession(
         ChampionsFight fight, ChampionsAiSettings settings, GameClock? clock = null, byte surpriseMask = 0, bool demoMode = false)
@@ -92,6 +99,57 @@ public sealed class ChampionsFightSession : ICombatScene<CombatantState>, IDispo
 
     /// <summary>The messages and flashes since this was last called, in order.</summary>
     public IReadOnlyList<CombatCue<CombatantState>> TakeCues() => Take(Fight.Cues.Cues);
+
+    /// <summary>
+    /// What the screens after the fight read. The banked weapons go back to their owners (postcbt.pas:617-638) the first time this is
+    /// asked for.
+    /// </summary>
+    public CombatEncounterResult Result => Finished
+        ? result ??= BuildResult()
+        : throw new InvalidOperationException("The fight is still going on.");
+
+    private CombatEncounterResult BuildResult()
+    {
+        var players = CountInPlay(CombatSide.Player);
+        var enemies = CountInPlay(CombatSide.Enemy);
+        var outcome = (players, enemies) switch
+        {
+            (0, 0) => CombatOutcome.Draw,
+            (0, _) => CombatOutcome.PlayerDefeat,
+            (_, 0) => CombatOutcome.PlayerVictory,
+            _ => CombatOutcome.RoundLimit,
+        };
+        var effectsRemoved = Creatures
+            .Where(creature => creature.IsPartyMember)
+            .ToDictionary(creature => creature.Character.Identity.Id, _ => (IReadOnlyList<EffectId>)[]);
+        var end = new CombatEndResult(outcome, Fight.State.RoundNumber, players, enemies, effectsRemoved)
+        {
+            ThrownTreasure = [.. Fight.State.ThrownTreasure],
+            BankReturns = ReturnDisarmedWeapons(),
+        };
+        return new(end, [], []);
+    }
+
+    private int CountInPlay(CombatSide side) => Creatures.Count(creature => creature.Side == side && creature.IsInPlay);
+
+    // postcbt.pas:617-638 BankPoolClone: each banked weapon, in bank order, is given back to its owner (shop.pas:100-125). An owner who
+    // cannot carry it loses it.
+    private IReadOnlyList<CombatBankReturn> ReturnDisarmedWeapons()
+    {
+        var baseItems = Fight.Items.BaseItems;
+        var giver = new ShopPurchaseService(
+            new ItemInventoryService(new CharacterInventoryCalculator(baseItems)), new EquipmentRecalculationService(baseItems));
+        var returns = new List<CombatBankReturn>();
+        foreach (var (ownerId, item) in Fight.DisarmedWeapons)
+        {
+            var owner = Creatures.First(creature => creature.Character.Identity.Id == ownerId).Character;
+            var given = giver.GiveItemCopyToCreature(owner, item, out var copy);
+            returns.Add(new(ownerId, copy ?? item, !given));
+        }
+
+        Fight.DisarmedWeapons.Clear();
+        return returns;
+    }
 
     public void Dispose() => steps.Dispose();
 

@@ -12,7 +12,7 @@ public sealed class ChampionsFightState(CombatArenaGrid arena) : ICombatField<Co
     public CombatArenaGrid Arena => arena;
 
     /// <summary>The bodies placed as the fight began.</summary>
-    public IReadOnlyList<PlacedBody> Bodies { get; init; } = [];
+    public IReadOnlyList<PlacedBody> Bodies { get; set; } = [];
 
     public List<SpellCloud<CombatantState>> Clouds { get; } = [];
 

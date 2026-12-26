@@ -510,6 +510,8 @@ stepping, showing what happened, the player's keys and clicks, and the leadershi
 Left for the host: the canvas in CoK's window, the combat frame and window frame (`ChampionsFightScreenSetup`), the character sheet,
 item list and spell lists (`Control.ViewSheet`, `PickItem`, `PickSpell`, `PickScrollSpell`).
 
+**Done (encounter setup and result).** `ChampionsEncounter.Create` (combatst.pas CombatStart) makes a `ChampionsFightSession` from the party, the script's monsters and the map or overland: statistics recalculated, everyone placed with an icon, the fallen's bodies laid. `ChampionsFightSession.Result` gives the screens after the fight the outcome, the thrown weapons and the banked weapons given back. Left: the MonoGame host, then deleting the old combat.
+
 ### CoK behavior the shared code must keep
 
 These work in CoK today and are missing or different in DKK, so moving CoK across would lose them unless the shared code gains them first. Each is added to the shared code, which also gives it to DKK.
