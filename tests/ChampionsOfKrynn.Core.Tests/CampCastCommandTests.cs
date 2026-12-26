@@ -926,7 +926,6 @@ public sealed class CampCastCommandTests
         var result = new CampCastCommand(new FixedRandom(8)).Execute(caster, target, new(SpellKind.CureLightWounds));
 
         Assert.True(result.Succeeded);
-        Assert.Equal(8, result.HealingRolled);
         Assert.Equal(5, result.HealingApplied);
         Assert.Equal(10, target.CurrentHitPoints);
         Assert.Single(caster.Spells.Memorized, spell => spell is { Pending: false });
@@ -948,16 +947,45 @@ public sealed class CampCastCommandTests
     }
 
     [Fact]
+    public void CureOnAnUnhurtTargetSaysItIsFullyHealed()
+    {
+        // fxengine.pas:1066 RestoreHitPoints with a False flag heals an unhurt creature, and charhlp.pas:1043 announces it.
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
+        var target = CreateCharacter(2);
+        target.CurrentHitPoints = target.MaximumHitPoints;
+
+        var result = new CampCastCommand(new FixedRandom(1)).Execute(caster, target, new(SpellKind.CureLightWounds));
+
+        Assert.Equal($"{target.Identity.Name} is fully healed", result.PresentationEvents![^1].Text);
+    }
+
+    [Fact]
+    public void NeutralizePoisonOnAnUnpoisonedTargetSaysItIsUnaffected()
+    {
+        // magic.pas:SpellNeutralizePoison (CoK 2005-2024).
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(SpellKind.NeutralizePoison));
+        var target = CreateCharacter(2);
+
+        var result = new CampCastCommand(new FixedRandom(1)).Execute(caster, target, new(SpellKind.NeutralizePoison));
+
+        Assert.Equal($"{target.Identity.Name} is unaffected", result.PresentationEvents![^1].Text);
+    }
+
+    [Fact]
     public void DeityFourCureLightRollsTwiceItsDie()
     {
         var caster = CreateCharacter(1);
         caster.Identity.Deity = 4;
         caster.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
         var target = CreateCharacter(2);
+        target.MaximumHitPoints = 50;
+        target.CurrentHitPoints = 1;
 
         var result = new CampCastCommand(new FixedRandom(4)).Execute(caster, target, new(SpellKind.CureLightWounds));
 
-        Assert.Equal(8, result.HealingRolled);
+        Assert.Equal(8, result.HealingApplied);
     }
 
     [Fact]
@@ -972,7 +1000,6 @@ public sealed class CampCastCommandTests
         var result = new CampCastCommand(new FixedRandom(2))
             .Execute(caster, target, new(SpellKind.CureSeriousWounds));
 
-        Assert.Equal(7, result.HealingRolled);
         Assert.Equal(7, result.HealingApplied);
     }
 
@@ -983,13 +1010,14 @@ public sealed class CampCastCommandTests
         var caster = CreateCharacter(1);
         caster.Spells.SetMemorized(0, new(SpellKind.CureCriticalWounds));
         var target = CreateCharacter(2);
+        target.MaximumHitPoints = 50;
         target.CurrentHitPoints = 5;
 
         var result = new CampCastCommand(new FixedRandom(2))
             .Execute(caster, target, new(SpellKind.CureCriticalWounds));
 
         Assert.True(result.Succeeded);
-        Assert.Equal(9, result.HealingRolled);
+        Assert.Equal(9, result.HealingApplied);
         Assert.All(caster.Spells.Memorized, slot => Assert.True(slot is null or { Pending: true }));
     }
 
@@ -1284,8 +1312,8 @@ public sealed class CampCastCommandTests
 
         Assert.True(result.Succeeded);
         Assert.True(result.TargetRestored);
-        // SlowPoison's handler takes effect 15 off itself (effhndlr.pas:924-935), leaving two for the spell to remove.
-        Assert.Equal(2, result.EffectsRemoved);
+        // magic.pas:SpellNeutralizePoison: the poison, the slow poison and its poison damage all go.
+        Assert.Equal(3, result.EffectsRemoved);
         Assert.Equal(1, target.CurrentHitPoints);
         Assert.Equal(CreatureStatus.Okay, target.Status);
         Assert.True(target.InPlay);
@@ -1448,7 +1476,7 @@ public sealed class CampCastCommandTests
             [
                 $"{caster.Identity.Name} casts Remove Curse",
                 $"{target.Identity.Name} is Cured",
-                $"{target.Identity.Name} is un-cursed",
+                $"{target.Identity.Name} is uncursed",
             ],
             result.PresentationEvents!.Select(e => e.Text));
     }

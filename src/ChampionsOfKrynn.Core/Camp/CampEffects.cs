@@ -26,6 +26,9 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
     private readonly CampSession? camp;
     private readonly Character? alone;
     private readonly IRandom? dice;
+    private readonly Action<Character>? recalculation;
+    private readonly IRobeMoonSource? moon;
+    private readonly IReadOnlyList<Character>? present;
     private readonly ChampionsEffectEngine engine;
     private List<CreatureMessage> messages = [];
     private CombatantState? expiring;
@@ -37,8 +40,17 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
     {
     }
 
-    private CampEffects(CampSession? camp, Character? alone, IRandom? dice)
+    private CampEffects(
+        CampSession? camp,
+        Character? alone,
+        IRandom? dice,
+        Action<Character>? recalculation = null,
+        IRobeMoonSource? moon = null,
+        IReadOnlyList<Character>? present = null)
     {
+        this.recalculation = recalculation;
+        this.moon = moon;
+        this.present = present;
         this.camp = camp;
         this.alone = alone;
         this.dice = dice;
@@ -103,9 +115,9 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
     // What the camp session gives; an action on a character with no session (temple, camp spells, items) has only its dice.
     private IRandom? Dice => camp is null ? dice : camp.EffectRandom;
 
-    private Action<Character>? Recalculation => camp?.StatsRecalculation;
+    private Action<Character>? Recalculation => camp?.StatsRecalculation ?? recalculation;
 
-    private IEnumerable<Character> Members => camp?.Party.Members ?? (IEnumerable<Character>)[alone!];
+    private IEnumerable<Character> Members => camp?.Party.Members ?? present ?? [alone!];
 
     /// <summary>
     /// fxengine.pas:285-294 outside a fight, for a node an action takes off a character (viewchar.pas:598-602, magic.pas:1650,
@@ -162,6 +174,28 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
         return InSourceTable(record.Id.ChampionsNumber);
     }
 
+    /// <summary>
+    /// magic.pas:CastSpell's camp half once the targets are chosen: runs a spell's handler on the shared casting core
+    /// (<see cref="ChampionsCampCaster"/>) and returns what it printed.
+    /// </summary>
+    public static IReadOnlyList<CreatureMessage> Cast(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        byte spell,
+        IRandom random,
+        Action<Character>? recalculation,
+        IRobeMoonSource? moon)
+    {
+        Character[] present = [.. targets.Prepend(caster).Distinct()];
+        var effects = new CampEffects(null, caster, random, recalculation, moon, present);
+        var self = effects.Begin(caster, []);
+        var state = effects.engine.State;
+        state.CurrentCreature = self;
+        state.SpellTargets.AddRange(targets.Select(target => ReferenceEquals(target, caster) ? self : Creature(target)));
+        new ChampionsCampCaster(effects.engine, effects, moon).Cast(spell);
+        return effects.messages;
+    }
+
     private CombatantState Begin(Character member, List<CreatureMessage> log)
     {
         messages = log;
@@ -204,7 +238,7 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
     // IChampionsFight.
     public bool InCombat => false;
 
-    public IRobeMoonSource? RobeMoon => null;
+    public IRobeMoonSource? RobeMoon => moon;
 
     public int EffectAttackRoll { get; set; }
 
@@ -287,7 +321,11 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
     IEnumerable<CombatantState> IEffectHost<CombatantState>.Party => Members.Select(
         member => ReferenceEquals(member, expiring?.Character) ? expiring! : Creature(member));
 
-    byte IEffectHost<CombatantState>.CasterLevel(byte spell) => 0;
+    byte IEffectHost<CombatantState>.CasterLevel(byte spell) =>
+        engine.State.CurrentCreature is { } caster && KnownSpellDefinitions.Find(new SpellId((SpellKind)spell)) is { } definition
+            ? unchecked((byte)CasterLevelRules.Calculate(
+                caster.Character, definition, usedItem: engine.State.UsingItem, moon: moon))
+            : (byte)0;
 
     bool IEffectHost<CombatantState>.InRange(CombatantState carrier, byte range, CombatantState creature) => true;
 

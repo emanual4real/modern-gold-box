@@ -34,7 +34,7 @@ Fixed 2026-12-26, except the open row. The screen changes are not yet checked by
 
 | Area | State |
 |---|---|
-| Camp spell effects | **Open.** CoK has its own `CampSpellHandlerDispatcher` (about 1,100 lines); DKK casts through `Krynn.Core` `SpellCaster<TCreature>` |
+| Camp spell effects | **In progress.** CoK's cures and healing run on `SpellCaster<TCreature>` (`ChampionsCampCaster`); its other camp spells are still in `CampSpellHandlerDispatcher`. DKK casts through `Krynn.Core` |
 | Effects running out on the clock | Both games run them through the shared effect engine; CoK's host outside combat is `CampEffects` |
 | Effects removed outside combat by an action | Both games use the shared effect engine, and CoK's effects added outside combat do too |
 | Message window paging | One layout, `TextWindowFlow`, under `MessageWindow`, `TextWindowLayout` and `TextWindowPager` |
@@ -67,7 +67,7 @@ The developer console executors also share 33 text strings.
 ## 3. Already shared
 
 - Strength and Dexterity adjustments (`StrengthRules`, `DexterityRules`): shared.
-- Giving hit points back: `ModernGoldBox.Core.Combat.HitPointRestoration`, used by the effect engine and by CoK's rest, fix, temple, regeneration and Lay on Hands. CoK's camp healing spells (`CampSpellHandlerDispatcher`) still have their own copy.
+- Giving hit points back: `ModernGoldBox.Core.Combat.HitPointRestoration`, used by the effect engine and by CoK's rest, fix, temple, regeneration, Lay on Hands and camp healing spells.
 - Strength: the to-hit and damage tables, and how an effect stores a Strength (`ModernGoldBox.Core.Combat.StrengthRules`).
 - Spell range arithmetic (`ModernGoldBox.Core.Magic.SpellRangeRules`); each game keeps its spell table.
 - The shop's price of an item and paying for it (`ModernGoldBox.Core.Items.ShopPriceLevels`, `ShopPaymentRules`), shared by both games (SH-1 to SH-3, user 2026-12-26); CoK's stack value covers 20.
@@ -88,7 +88,7 @@ The developer console executors also share 33 text strings.
 
 ## Suggested order
 
-1. CoK's camp spells onto the shared spell caster. It is already written and tested, and CoK uses it in combat.
+1. CoK's remaining camp spells onto the shared spell caster (the cures and healing are done).
 2. Camp and rest rules, then training, class recalculation and temple.
 3. Item actions, loot, save and roster.
 4. The script VM. It is the largest, no longer waits for the combat switch, and some opcodes mean different

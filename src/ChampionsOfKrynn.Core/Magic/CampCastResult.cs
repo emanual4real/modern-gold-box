@@ -3,7 +3,6 @@ namespace ChampionsOfKrynn.Core.Magic;
 public sealed record CampCastResult(
     bool Succeeded,
     SpellId Spell,
-    int HealingRolled = 0,
     int HealingApplied = 0,
     int EffectsRemoved = 0,
     int ItemsUnequipped = 0,
@@ -13,12 +12,6 @@ public sealed record CampCastResult(
     bool CombatOnlyItemAccepted = false,
     bool ScrollReadFailed = false)
 {
-    public static CampCastResult Success(
-        SpellId spell,
-        int healingRolled,
-        int healingApplied) =>
-        new(true, spell, healingRolled, healingApplied);
-
     public static CampCastResult Success(
         SpellId spell,
         int effectsRemoved,

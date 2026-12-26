@@ -5,6 +5,7 @@ using Krynn.Core.Moons;
 using Krynn.Core.Spells;
 using Krynn.Core.Deities;
 using ModernGoldBox.Core.Magic;
+using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
@@ -33,7 +34,7 @@ public sealed class CampSpellHandlerDispatcher
         this.statsRecalculation = statsRecalculation;
         handlers = new Dictionary<SpellId, Func<Character, IReadOnlyList<Character>, SpellId, CampCastResult>>
         {
-            [new(SpellKind.CureLightWounds)] = CastCureLightWounds,
+            [new(SpellKind.CureLightWounds)] = CastShared,
             [new(SpellKind.BlessCleric)] = CastBless,
             [new(KrynnSpells.BlessGift)] = CastBless,
             [new(SpellKind.DetectMagicCleric)] = CastDetection,
@@ -62,35 +63,35 @@ public sealed class CampSpellHandlerDispatcher
             [new(SpellKind.Enlarge)] = CastEnlarge,
             [new(SpellKind.Reduce)] = CastReduce,
             [new(SpellKind.Friends)] = CastFriends,
-            [new(SpellKind.SlowPoison)] = CastSlowPoison,
-            [new(SpellKind.CureBlindness)] = CastCureBlindness,
-            [new(SpellKind.CureDisease)] = CastCureDisease,
-            [new(SpellKind.RemoveCurseCleric)] = CastRemoveCurse,
+            [new(SpellKind.SlowPoison)] = CastShared,
+            [new(SpellKind.CureBlindness)] = CastShared,
+            [new(SpellKind.CureDisease)] = CastShared,
+            [new(SpellKind.RemoveCurseCleric)] = CastShared,
             [new(SpellKind.DispelMagic)] = CastDispelMagic,
             [new(SpellKind.DispelMagicMage)] = CastDispelMagic,
             [new(SpellKind.Haste)] = CastHaste,
             [new(SpellKind.InvisibilityRadius)] = CastInvisibilityRadius,
             [new(SpellKind.ProtectionFromNormalMissiles)] = CastProtection,
-            [new(SpellKind.Restoration)] = CastRestoration,
+            [new(SpellKind.Restoration)] = CastShared,
             [new(SpellKind.Spell57)] = CastPotionOfSpeed,
-            [new(SpellKind.CureSeriousWounds)] = CastCureSeriousWounds,
+            [new(SpellKind.CureSeriousWounds)] = CastShared,
             [new(SpellKind.Spell59)] = CastGiantStrength,
-            [new(SpellKind.Spell62)] = CastPotionOfHealing,
+            [new(SpellKind.Spell62)] = CastShared,
             [new(SpellKind.ReflectSpellItem)] = CastProtection,
-            [new(SpellKind.NeutralizePoison)] = CastNeutralizePoison,
-            [new(SpellKind.CureCriticalWounds)] = CastCureCriticalWounds,
-            [new(SpellKind.RaiseDead)] = CastRaiseDead,
+            [new(SpellKind.NeutralizePoison)] = CastShared,
+            [new(SpellKind.CureCriticalWounds)] = CastShared,
+            [new(SpellKind.RaiseDead)] = CastShared,
             [new(SpellKind.DetectMagicDruid)] = CastDetection,
             [new(SpellKind.InvisibilityToAnimals)] = CastProtection,
             [new(SpellKind.FireShield)] = CastNoOp,
             [new(SpellKind.MinorGlobeOfInvulnerability)] = CastProtection,
-            [new(SpellKind.RemoveCurse)] = CastRemoveCurse,
+            [new(SpellKind.RemoveCurse)] = CastShared,
             [new(SpellKind.Spell95)] = CastProtection,
             [new(SpellKind.Spell96)] = CastProtection,
             [new(SpellKind.Spell97)] = CastProtection,
-            [new(SpellKind.Spell99)] = CastPotionOfHealing,
+            [new(SpellKind.Spell99)] = CastShared,
             [new(SpellKind.AnimateDeadDruid)] = CastNoOp,
-            [new(KrynnSpells.RemoveCurseGift)] = CastRemoveCurse,
+            [new(KrynnSpells.RemoveCurseGift)] = CastShared,
         };
     }
 
@@ -145,15 +146,40 @@ public sealed class CampSpellHandlerDispatcher
         return handler(caster, targets, spell);
     }
 
-    private CampCastResult CastCureLightWounds(
+    // The cures and healing run on the shared casting core (ChampionsCampCaster), as they do in a fight.
+    // DECIDED (user, 2026-12-26): camp Remove Curse says "is uncursed" (magic.pas:1846, DKK), as combat does; CoK magic.pas:1714
+    // writes "is un-cursed".
+    // DECIDED (user, 2026-12-24, MG-1): Cure Critical Wounds and Raise Dead are DKK's (magic.pas:2227-2284, DKK); CoK
+    // magic.pas:2052-2070 are empty.
+    private CampCastResult CastShared(
         Character caster,
         IReadOnlyList<Character> targets,
-        SpellId spell) =>
-        CastHealing(
-            caster,
-            targets[0],
-            spell,
-            Roll(DeityRules.HealsBonus(caster.Identity.Deity) ? 2 : 1, 8));
+        SpellId spell)
+    {
+        var target = targets[0];
+        var hitPoints = target.CurrentHitPoints;
+        var effects = target.Effects.Count;
+        var equipped = target.Inventory.Count(item => item.Equipped);
+        var up = target.InPlay;
+        var messages = CampEffects.Cast(
+            caster, targets, (byte)spell.Kind, random, statsRecalculation, moon);
+        return new CampCastResult(true, spell)
+        {
+            HealingApplied = Math.Max(0, target.CurrentHitPoints - hitPoints),
+            EffectsRemoved = Math.Max(0, effects - target.Effects.Count),
+            ItemsUnequipped = equipped - target.Inventory.Count(item => item.Equipped),
+            TargetRestored = !up && target.InPlay,
+        }.WithPresentationEvents(
+            messages
+                .Where(message => message.Text.Length != 0)
+                .Select(message => TargetMessage(
+                    caster,
+                    targets.FirstOrDefault(member => member.Identity.Id == message.Character) ?? caster,
+                    spell,
+                    message.Text))
+                .ToArray());
+    }
+
 
     /// <summary>
     /// magic.pas:1189-1192 SpellBless: CastOneSide(curChar^.hostile,
@@ -413,11 +439,6 @@ public sealed class CampSpellHandlerDispatcher
             .WithPresentationEvents(messages.ToArray());
     }
 
-    private static CampCastResult CastRestoration(
-        Character caster,
-        IReadOnlyList<Character> targets,
-        SpellId spell) =>
-        CampCastResult.Success(spell, 0);
 
     /// <summary>
     /// magic.pas:1933-1937 SpellPotionOfSpeed: RemoveEffectWithMessage
@@ -446,15 +467,6 @@ public sealed class CampSpellHandlerDispatcher
         return ResolveSpell(caster, spell, [target], message: "is Speedy");
     }
 
-    private CampCastResult CastPotionOfHealing(
-        Character caster,
-        IReadOnlyList<Character> targets,
-        SpellId spell) =>
-        CastHealing(
-            caster,
-            targets[0],
-            spell,
-            Roll(2, 4) + 2);
 
     private static CampCastResult CastNoOp(
         Character caster,
@@ -723,57 +735,6 @@ public sealed class CampSpellHandlerDispatcher
         return result;
     }
 
-    private CampCastResult CastCureSeriousWounds(
-        Character caster,
-        IReadOnlyList<Character> targets,
-        SpellId spell) =>
-        CastHealing(
-            caster,
-            targets[0],
-            spell,
-            Roll(2, 8) + 1 + (DeityRules.HealsBonus(caster.Identity.Deity) ? Roll(1, 8) : 0));
-
-    // DECIDED (user, 2026-12-24, MG-1): DKK's Cure Critical Wounds (magic.pas:2227-2236, DKK): 3d8 plus 3, plus 1d8 for deity 4.
-    // CoK magic.pas:2052-2057 is empty.
-    private CampCastResult CastCureCriticalWounds(
-        Character caster,
-        IReadOnlyList<Character> targets,
-        SpellId spell)
-    {
-        var bonus = DeityRules.HealsBonus(caster.Identity.Deity) ? Roll(1, 8) + 3 : 3;
-        return CastHealing(
-            caster,
-            targets[0],
-            spell,
-            bonus + Roll(3, 8));
-    }
-
-    // DECIDED (user, 2026-12-24, MG-1): DKK's Raise Dead (magic.pas:2265-2284, DKK); CoK magic.pas:2065-2070 is empty. A dead or
-    // animated creature with Constitution to spare, and no Silvanesti or Qualinesti elf, gets up with 1 hit point and 1 less base
-    // Constitution.
-    private static CampCastResult CastRaiseDead(
-        Character caster,
-        IReadOnlyList<Character> targets,
-        SpellId spell)
-    {
-        var target = targets[0];
-        var constitution = target.Abilities[Ability.Constitution];
-        if (target.Status is not (CreatureStatus.Dead or CreatureStatus.Animated) ||
-            constitution.Base == 0 ||
-            target.Identity.Race is Race.SilvanestiElf or Race.QualinestiElf)
-        {
-            return CampCastResult.Success(spell, 0, 0);
-        }
-
-        target.RemoveEffect(KnownEffectIds.Poisoned);
-        target.Status = CreatureStatus.Okay;
-        target.InPlay = true;
-        target.Abilities[Ability.Constitution] = constitution.With(edit => edit.Base--);
-        new AbilityRecalculationService().Recalculate(target, Ability.Constitution);
-        target.CurrentHitPoints = 1;
-        return CampCastResult.Success(spell, 1, 1)
-            .WithPresentationEvents(TargetMessage(caster, target, spell, "is raised"));
-    }
 
     private static SpellPresentationEvent TargetMessage(
         Character caster,
@@ -787,199 +748,6 @@ public sealed class CampSpellHandlerDispatcher
             target.Identity.Id,
             Text: $"{target.Identity.Name} {message}");
 
-    private static CampCastResult CastHealing(
-        Character caster,
-        Character target,
-        SpellId spell,
-        int healing)
-    {
-        if (target.Status is not (
-                CreatureStatus.Okay or
-                CreatureStatus.Animated or
-                CreatureStatus.Unconscious or
-                CreatureStatus.Dying) ||
-            target.CurrentHitPoints >= target.MaximumHitPoints)
-        {
-            return CampCastResult.Success(spell, healing, 0);
-        }
-
-        var missing = target.MaximumHitPoints - target.CurrentHitPoints;
-        var applied = Math.Min(missing, healing);
-        target.CurrentHitPoints = checked((byte)(target.CurrentHitPoints + applied));
-        if (!target.InPlay && target.Status == CreatureStatus.Dying)
-        {
-            target.Status = CreatureStatus.Unconscious;
-        }
-
-        if (!target.InPlay && target.Status == CreatureStatus.Unconscious)
-        {
-            target.Status = CreatureStatus.Okay;
-            target.InPlay = true;
-        }
-
-        return CampCastResult.Success(spell, healing, applied)
-            .WithPresentationEvents(TargetMessage(
-                caster,
-                target,
-                spell,
-                target.CurrentHitPoints == target.MaximumHitPoints
-                    ? "is fully healed"
-                    : "is partially healed"));
-    }
-
-    private static CampCastResult CastSlowPoison(
-        Character caster,
-        IReadOnlyList<Character> targets,
-        SpellId spell)
-    {
-        var target = targets[0];
-        if (target.Status == CreatureStatus.Animated ||
-            !target.HasEffect(KnownEffectIds.Poisoned))
-        {
-            return CampCastResult.Success(spell, 0);
-        }
-
-        if (target.CurrentHitPoints == 0)
-        {
-            target.CurrentHitPoints = 1;
-        }
-
-        target.Status = CreatureStatus.Okay;
-        target.InPlay = true;
-        target.RemoveEffect(KnownEffectIds.SlowPoison);
-        target.AddEffect(new(KnownEffectIds.SlowPoison, 3_780, 255, 1));
-        target.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 255, 1));
-        return CampCastResult.Success(
-                spell,
-                0,
-                targetRestored: true)
-            .WithPresentationEvents(TargetMessage(
-                caster,
-                target,
-                spell,
-                "is affected"));
-    }
-
-    private static CampCastResult CastCureBlindness(
-        Character caster,
-        IReadOnlyList<Character> targets,
-        SpellId spell)
-    {
-        // magic.pas:1560-1564: RemoveEffectWithMessage prints 'is Cured'
-        // (fxengine.pas:712) before the spell's own 'can see'; outside
-        // combat PrintNameStringAnim is PrintCreatureMessage(.., True)
-        // (charhlp.pas:1288).
-        var removed =
-            targets[0].RemoveEffect(KnownEffectIds.Blind);
-        var result = CampCastResult.Success(
-            spell,
-            removed ? 1 : 0);
-        return removed
-            ? result.WithPresentationEvents(
-                TargetMessage(caster, targets[0], spell, "is Cured"),
-                TargetMessage(caster, targets[0], spell, "can see"))
-            : result;
-    }
-
-    /// <summary>
-    /// magic.pas:1589-1595 SpellCureDisease (RemoveDiseaseEffects, lines
-    /// 1574-1587).
-    /// </summary>
-    /// <remarks>
-    /// PORT DEFECT: each RemoveEffectWithMessage (fxengine.pas:706-716)
-    /// that finds its effect prints 'is Cured', so a target with both
-    /// effect 34 and effect 43 prints it twice; the camp port prints it
-    /// once. CombatSpellEffectDispatcher.DispatchCureDisease prints each.
-    /// </remarks>
-    private static CampCastResult CastCureDisease(
-        Character caster,
-        IReadOnlyList<Character> targets,
-        SpellId spell)
-    {
-        var target = targets[0];
-        var removed = 0;
-        using (target.LockEffects())
-        {
-            removed += target.RemoveEffect(KnownEffectIds.Diseased) ? 1 : 0;
-            if (target.RemoveEffect(KnownEffectIds.DiseaseStrength))
-            {
-                removed++;
-                removed += target.RemoveEffect(KnownEffectIds.DiseaseHitPoints) ? 1 : 0;
-                removed += target.RemoveEffect(KnownEffectIds.Helpless) ? 1 : 0;
-                new StrengthRecalculationService().Recalculate(target);
-            }
-        }
-
-        return removed > 0
-            ? CampCastResult.Success(spell, removed)
-                .WithPresentationEvents(TargetMessage(
-                    caster,
-                    target,
-                    spell,
-                    "is Cured"))
-            : CampCastResult.Success(spell, 0);
-    }
-
-    private static CampCastResult CastNeutralizePoison(
-        Character caster,
-        IReadOnlyList<Character> targets,
-        SpellId spell)
-    {
-        var target = targets[0];
-        if (target.Status == CreatureStatus.Animated ||
-            !target.HasEffect(KnownEffectIds.Poisoned))
-        {
-            return CampCastResult.Success(spell, 0);
-        }
-
-        var removed = 0;
-        removed += target.RemoveEffect(KnownEffectIds.Poisoned) ? 1 : 0;
-        removed += target.RemoveEffect(KnownEffectIds.SlowPoison) ? 1 : 0;
-        removed += target.RemoveEffect(KnownEffectIds.PoisonDamage) ? 1 : 0;
-        if (target.CurrentHitPoints == 0)
-        {
-            target.CurrentHitPoints = 1;
-        }
-
-        target.InPlay = true;
-        target.Status = CreatureStatus.Okay;
-        return CampCastResult.Success(
-                spell,
-                removed,
-                targetRestored: true)
-            .WithPresentationEvents(TargetMessage(
-                caster,
-                target,
-                spell,
-                "is unpoisoned"));
-    }
-
-    private static CampCastResult CastRemoveCurse(
-        Character caster,
-        IReadOnlyList<Character> targets,
-        SpellId spell)
-    {
-        var result = new RemoveCurseService().Remove(targets[0]);
-        var cast = CampCastResult.Success(
-            spell,
-            result.EffectRemoved ? 1 : 0,
-            itemsUnequipped: result.ItemsUnequipped);
-        if (result.ItemsUnequipped > 0)
-        {
-            return cast.WithPresentationEvents(TargetMessage(
-                caster,
-                targets[0],
-                spell,
-                "has an item un-cursed"));
-        }
-        // magic.pas:1713-1714: RemoveEffectWithMessage prints 'is Cured'
-        // (fxengine.pas:712) before the spell's own 'is un-cursed'.
-        return result.EffectRemoved
-            ? cast.WithPresentationEvents(
-                TargetMessage(caster, targets[0], spell, "is Cured"),
-                TargetMessage(caster, targets[0], spell, "is un-cursed"))
-            : cast;
-    }
 
     /// <summary>
     /// magic.pas:841-874 ResolveSpell for camp casts with no damage: each

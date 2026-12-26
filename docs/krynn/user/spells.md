@@ -296,7 +296,7 @@ Spell 3. Cleric, level 1. Camp or combat.
 - saving throw: none
 - casting time: 5 initiative steps
 
-Heals 1d8 hit points. A follower of deity 4 heals an extra 1d8.
+Heals 1d8 hit points. A follower of deity 4 heals an extra 1d8. A target that is already unhurt is still reported as fully healed.
 
 A computer-controlled cleric casts it on the most hurt ally beside them (or themselves), and may raise a fallen ally lying
 beside them unless someone standing there is below 8 hit points.
@@ -453,7 +453,9 @@ Spell 39. Cleric, level 3. Camp only.
 - saving throw: none
 - casting time: 100 initiative steps
 
-Cure Disease does nothing: no disease exists in the game.
+In Champions of Krynn, Cure Disease ends disease, including the weakening disease that drains Strength, along with the lost hit
+points and helplessness it brings. Each disease ended is reported as "is Cured". In Death Knights of Krynn it does nothing: no
+disease exists in that game.
 
 ### Dispel Magic
 
@@ -509,7 +511,7 @@ Spell 58. Cleric, level 4. Camp or combat.
 - saving throw: none
 - casting time: 7 initiative steps
 
-Heals 2d8+1 hit points. A follower of deity 4 heals an extra 1d8.
+Heals 2d8+1 hit points. A follower of deity 4 heals an extra 1d8. A target that is already unhurt is still reported as fully healed.
 
 ### Neutralize Poison
 
@@ -519,7 +521,7 @@ Spell 67. Cleric, level 4. Camp only.
 - saving throw: none
 - casting time: 7 initiative steps
 
-Neutralize Poison: ends poison and slowed poison on the target, who has at least 1 hit point and is Okay and in play. An animated target is dropped from the spell. Camp only.
+Neutralize Poison: ends poison and slowed poison on the target, who has at least 1 hit point and is Okay and in play. An animated target is dropped from the spell, and a target that is not poisoned is unaffected. Camp only.
 
 ### Poison
 
@@ -569,7 +571,7 @@ Spell 71. Cleric, level 5. Camp or combat.
 - saving throw: none
 - casting time: 8 initiative steps
 
-Heals 3d8+3 hit points. A follower of deity 4 heals an extra 1d8.
+Heals 3d8+3 hit points. A follower of deity 4 heals an extra 1d8. A target that is already unhurt is still reported as fully healed.
 
 ### Dispel Evil
 
@@ -1557,7 +1559,7 @@ Spell 62. Item or monster, level 6. Camp or combat.
 - saving throw: none
 - casting time: 0 initiative steps
 
-Potion of Healing: heals 2d4+2.
+Potion of Healing: heals 2d4+2, and the target "is healed".
 
 ### Wand of Fireballs
 
@@ -1622,7 +1624,7 @@ Spell 99. Item or monster, level 6. Camp or combat.
 - saving throw: none
 - casting time: 0 initiative steps
 
-Heal Self: heals 2d4+2.
+Heal Self: heals 2d4+2, and the caster "is healed".
 
 ### Unnamed item spell
 

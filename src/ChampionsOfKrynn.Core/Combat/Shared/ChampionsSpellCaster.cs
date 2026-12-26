@@ -1,10 +1,9 @@
 using ChampionsOfKrynn.Core.Characters;
-using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using Krynn.Core.Characters;
 using Krynn.Core.Combat.Effects;
 using Krynn.Core.Combat.Spells;
-using Krynn.Core.Deities;
+using Krynn.Core.Moons;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
@@ -20,8 +19,8 @@ public sealed record SpellBolt(byte Spell, int FromX, int FromY, int ToX, int To
 /// magic.pas (CoK) on the shared casting core: CoK's spell table and characters, and the spells only CoK has. The shared numbers
 /// are used throughout (docs/krynn/dkk/unified-ids.md), and spells both games have run DKK's code (magic.md, MG decisions).
 /// </summary>
-// Camp casting stays with CampSpellHandlerDispatcher.
-public sealed partial class ChampionsSpellCaster : SpellCaster<CombatantState>
+// Camp casting is ChampionsCampCaster; what both answer the same way is in ChampionsSpellCasterBase.
+public sealed partial class ChampionsSpellCaster : ChampionsSpellCasterBase
 {
     private const byte Charm = 11;
     private const byte ElectricalElement = 0x04;
@@ -62,17 +61,13 @@ public sealed partial class ChampionsSpellCaster : SpellCaster<CombatantState>
 
     protected override ICombatField<CombatantState> Field => fight.State;
 
+    protected override IRandom DurationDice => fight.Dice;
+
+    protected override IRobeMoonSource? Moon => fight.RobeMoon;
+
+    protected override bool InFight => true;
+
     protected override IEnumerable<CombatantState> AllCreatures => fight.Creatures;
-
-    // CoK's table has no camp target column: this caster only casts in a fight.
-    protected override CastSpellRow Row(byte spell) => ChampionsFight.Definition(spell) is { } row
-        ? new(row.RangeBase, row.SaveEffect, row.SaveType, (byte)row.Effect, 0)
-        : default;
-
-    protected override ushort Duration(byte spell, byte casterLevel) => ChampionsFight.Definition(spell) is { } row
-        ? MagicSpellRules.CalculateSpellDuration(
-            Caster.Character, row, fight.Dice, inCombat: true, fight.RobeMoon, State.UsingItem)
-        : (ushort)0;
 
     // fxengine.pas:AttackRoll against the defender's armor class (magic.pas:860, CoK): the raw value, 60 less the shown class.
     protected override bool AttackRoll(CombatantState attacker, CombatantState defender) =>
@@ -103,10 +98,9 @@ public sealed partial class ChampionsSpellCaster : SpellCaster<CombatantState>
     protected override void ShowNextBolt(byte spell, CombatantState caster, CombatantState target) =>
         Flew?.Invoke(new(spell, caster.X, caster.Y, target.X, target.Y, Burst: false));
 
-    protected override bool UncurseItem(CombatantState target) => RemoveCurseService.UnequipCursedItem(target.Character);
-
     protected override void RegisterGameSpells()
     {
+        RegisterChampionsSpells();
         Register((byte)SpellKind.Curse, SpellCurse);
         Register((byte)SpellKind.CauseLightWounds, SpellCauseLightWounds);
         Register((byte)SpellKind.CauseSeriousWounds, SpellCauseSeriousWounds);
@@ -205,60 +199,6 @@ public sealed partial class ChampionsSpellCaster : SpellCaster<CombatantState>
 
     /// <summary>magic.pas:SpellDustOfDisappearance (1984, CoK).</summary>
     public void SpellDustOfDisappearance() => ResolveCurrent(0, SpellTexts.Invisible);
-
-    // The Strength spells.
-    protected override byte? NewStrength(CombatantState creature, byte strength, byte exceptional) =>
-        StrengthRules.Improves(strength, exceptional, creature.Character.Abilities[Ability.Strength].Base,
-                creature.Character.Progression.BaseExceptionalStrength)
-            ? StrengthRules.ToEffectStrength(strength, exceptional)
-            : null;
-
-    protected override byte Strength(CombatantState creature) => creature.Character.Abilities[Ability.Strength].Current;
-
-    protected override byte ExceptionalStrength(CombatantState creature) => creature.Character.Progression.ExceptionalStrength;
-
-    protected override CharacterClass ClassOf(CombatantState creature) => creature.Character.Identity.CharacterClass;
-
-    protected override byte SaveAgainstSpells(CombatantState creature) => creature.Character.SavingThrows.Get(4);
-
-    protected override void SetSaveAgainstSpells(CombatantState creature, byte value) => creature.Character.SavingThrows.Set(4, value);
-
-    // Healing and raising.
-    protected override bool HealsBonus(CombatantState caster) => DeityRules.HealsBonus(caster.Character.Identity.Deity);
-
-    protected override int BaseConstitution(CombatantState target) => target.Character.Abilities[Ability.Constitution].Base;
-
-    protected override void ReturnFromStone(CombatantState target)
-    {
-        target.Character.InPlay = true;
-        target.HitPoints = 1;
-    }
-
-    protected override void BringBackAtFullHitPoints(CombatantState target)
-    {
-        target.Character.InPlay = true;
-        target.HitPoints = target.Character.MaximumHitPoints;
-    }
-
-    protected override void RaiseWithOneHitPoint(CombatantState target)
-    {
-        var constitution = target.Character.Abilities[Ability.Constitution];
-        target.Character.Abilities[Ability.Constitution] = constitution.With(edit => edit.Base--);
-        target.Status = CreatureStatus.Okay;
-        target.Character.InPlay = true;
-        fight.Effects.RecalcAbility(target, (int)Ability.Constitution);
-        target.HitPoints = 1;
-    }
-
-    protected override void GiveAHitPointIfNone(CombatantState target)
-    {
-        if (target.HitPoints == 0)
-        {
-            target.HitPoints = 1;
-        }
-    }
-
-    protected override void PutBackInPlay(CombatantState target) => target.Character.InPlay = true;
 
     // DECIDED (user, 2026-12-26): both games use DKK's words (magic.pas:2813, DKK). CoK's magic.pas:2608-2610 writes
     // "Casts a Spell" and "Spell:" with no space.
