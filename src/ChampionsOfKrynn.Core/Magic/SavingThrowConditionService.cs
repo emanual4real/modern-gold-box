@@ -79,7 +79,7 @@ public sealed class SavingThrowConditionService
                 // 57 becomes 57 each time condition 12 triggers it. The
                 // port keeps the decoded armor class (60 - acCur[0]), so
                 // an armor class above 3 becomes 3, as on application
-                // (EffectHandlerDispatcher).
+                // (Camp.CampEffects).
                 // effhndlr.pas:896 also zeroes GDVars.currentDamage when
                 // GDVars.currentSpell is 15. The port omits it because it
                 // changes no behavior: currentSpell is 15 only inside the

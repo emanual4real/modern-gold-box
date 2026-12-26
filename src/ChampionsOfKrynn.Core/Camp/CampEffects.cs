@@ -23,7 +23,9 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
     // GDConsts.soundIds[1] (gdconsts.pas:465-466), CreatureDowned's sound.
     private const ushort CreatureDownedSound = 5;
 
-    private readonly CampSession camp;
+    private readonly CampSession? camp;
+    private readonly Character? alone;
+    private readonly IRandom? dice;
     private readonly ChampionsEffectEngine engine;
     private List<CreatureMessage> messages = [];
     private CombatantState? expiring;
@@ -31,8 +33,15 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
     private int damageDealt;
 
     public CampEffects(CampSession camp)
+        : this(camp, null, null)
+    {
+    }
+
+    private CampEffects(CampSession? camp, Character? alone, IRandom? dice)
     {
         this.camp = camp;
+        this.alone = alone;
+        this.dice = dice;
         engine = new ChampionsEffectEngine(this, this, this, this, new EffectState<CombatantState>());
 
         // effhndlr.pas:1471-1501 EffDisarmAttacker. Turbo Pascal stops at the first False of line 1477, so the d20 is always drawn.
@@ -40,13 +49,26 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
         // cannot, so no one is disarmed and nothing is printed.
         engine.Register(EffectKind.DisarmAttacker, (_, _) =>
         {
-            if (camp.EffectRandom is { } random)
+            if (Dice is { } random)
             {
                 random.Next(1, 20);
             }
             else
             {
                 incomplete = true;
+            }
+        });
+
+        // effhndlr.pas:1579-1597 EffReflectSpell with no spell being cast: RollDice(1, 10), and a 1 prints 'reflects the spell'.
+        // PORT DEFECT (effhndlr.pas:1581-1582): the source tests spellTbl[currentSpell].area, stale outside a spell (an area above
+        // 14 reflects on any roll); the port treats no spell as in progress. Unimplemented: the target and icon animation
+        // (effhndlr.pas:1587-1594), which read the arena.
+        // PORT DEFECT (effhndlr.pas:1006): EffMirrorImage, on the shared handler, also tests the stale currentSpell in the source.
+        engine.Register(EffectKind.ReflectSpell, (_, call) =>
+        {
+            if (Dice is { } random && random.Next(1, 10) == 1)
+            {
+                CreatureMessage(call.Creature, "reflects the spell", false);
             }
         });
 
@@ -61,11 +83,7 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
     /// </summary>
     public AgedEffect Expire(Character member, ActiveEffect record, AgedEffect aged, List<CreatureMessage> log)
     {
-        messages = log;
-        incomplete = false;
-        damageDealt = 0;
-        expiring = Creature(member);
-        engine.RunRemovalHandler(expiring, ChampionsEffectNodes.NodeOf(record));
+        engine.RunRemovalHandler(Begin(member, log), ChampionsEffectNodes.NodeOf(record));
         return aged with
         {
             HandlerApplied = true,
@@ -74,8 +92,55 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
         };
     }
 
+    // curAtt, which Sticks to Snakes counts (effhndlr.pas:769), stays on the character outside a fight.
     private static CombatantState Creature(Character member) =>
-        new(member, (CombatSide)member.Runtime.Hostile, default, isPartyMember: true);
+        new(member, (CombatSide)member.Runtime.Hostile, default, isPartyMember: true)
+        {
+            AttacksLeft1 = member.Runtime.CurrentAttacks[0],
+            AttacksLeft2 = member.Runtime.CurrentAttacks[1],
+        };
+
+    // What the camp session gives; an action on a character with no session (temple, camp spells, items) has only its dice.
+    private IRandom? Dice => camp is null ? dice : camp.EffectRandom;
+
+    private Action<Character>? Recalculation => camp?.StatsRecalculation;
+
+    private IEnumerable<Character> Members => camp?.Party.Members ?? (IEnumerable<Character>)[alone!];
+
+    /// <summary>
+    /// fxengine.pas:285-294 outside a fight, for a node an action takes off a character (viewchar.pas:598-602, magic.pas:1650,
+    /// temple.pas): runs its removal handler while the character still has the node.
+    /// </summary>
+    /// <returns>
+    /// The node to take out, what the handler printed, and whether part of it could not run for want of dice or an item catalog.
+    /// </returns>
+    public static (ActiveEffect Node, IReadOnlyList<CreatureMessage> Messages, bool Applied, bool Incomplete) Remove(
+        Character character, ActiveEffect record, IRandom? random)
+    {
+        var effects = new CampEffects(null, character, random);
+        var creature = effects.Begin(character, []);
+        if (!InSourceTable(record.Id.ChampionsNumber))
+        {
+            return (record, [], false, true);
+        }
+
+        var node = effects.engine.RunRemovalHandler(creature, ChampionsEffectNodes.NodeOf(record));
+        return (ChampionsEffectNodes.RecordOf(node), effects.messages, true, effects.incomplete);
+    }
+
+    // The ids effhndlr.pas:2183 onward give a handler; one with none in the port's engine has nothing to run.
+    private static bool InSourceTable(int id) => id is > 0 and < 120 and not (4 or 6 or 78 or 83 or 84 or 85 or 90 or 104);
+
+    private CombatantState Begin(Character member, List<CreatureMessage> log)
+    {
+        messages = log;
+        incomplete = false;
+        damageDealt = 0;
+        expiring = Creature(member);
+        // GDVars.effectLock: a cure removes its effects with the lock set, so their handlers add nothing back.
+        engine.State.EffectLock = member.EffectsLocked ? (byte)1 : (byte)0;
+        return expiring;
+    }
 
     // The messages. Outside a fight a flash is charhlp.pas:PrintCreatureMessage (1288-1289); the pauses and clears are the screen's.
     // PORT DEFECT (fxengine.pas:248-249, 258-259): for a creature already dead, stoned or gone KillCreature skips the pause and the
@@ -96,7 +161,7 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
     // IRandom: the dice of EffectRandom. A handler that rolls with none leaves the expiry incomplete.
     int IRandom.Next(int minimumInclusive, int maximumInclusive)
     {
-        if (camp.EffectRandom is { } random)
+        if (Dice is { } random)
         {
             return random.Next(minimumInclusive, maximumInclusive);
         }
@@ -116,7 +181,7 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
 
     public Item? ReadiedWeapon(CombatantState creature) => creature.Character.Runtime.Equipped[0];
 
-    public bool HasItemData => camp.StatsRecalculation is not null;
+    public bool HasItemData => Recalculation is not null;
 
     public bool ShootsFromAfar(CombatantState creature) => false;
 
@@ -157,13 +222,14 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
             return;
         }
 
-        if (camp.EffectRandom is null)
+        if (Dice is null)
         {
             incomplete = true;
             return;
         }
 
-        var instance = camp.NoncombatAcidPools.Add(character.Identity.Id);
+        // A pool is listed only on a camp session, which holds the list.
+        var instance = camp?.NoncombatAcidPools.Add(character.Identity.Id) ?? 0;
         character.AddEffect(new(KnownEffectIds.RemoveAcidPool, (byte)random.Next(1, 6), instance, 1));
         CreatureMessage(creature, "dissolves into acid!", false);
     }
@@ -171,7 +237,7 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
     // effhndlr.pas:1767-1787 EffRemoveAcidPool: false, and silent, with no pool of the owner and instance.
     // SOURCE DEFECT (effhndlr.pas:1788-1797, 1806-1832): the corpse check and the arena writes use the freed combat arena.
     public bool DrainAcidPool(CharacterId owner, byte instanceId) =>
-        camp.Terrain.DrainAcidPool(owner, instanceId) | camp.NoncombatAcidPools.TryDrain(owner, instanceId);
+        camp is not null && (camp.Terrain.DrainAcidPool(owner, instanceId) | camp.NoncombatAcidPools.TryDrain(owner, instanceId));
 
     // SOURCE DEFECT (effhndlr.pas:1646-1724): EffGateInDeadAllies reads the freed combat arena outside combat; nothing is ported.
     public void GateInDeadAllies(CombatantState creature, Action<CombatantState> revived, Action spent)
@@ -187,7 +253,7 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
 
     // The effect host.
     // Outside combat an aura any member carries reaches the whole party (fxengine.pas:318-337 walks partyHead).
-    IEnumerable<CombatantState> IEffectHost<CombatantState>.Party => camp.Party.Members.Select(
+    IEnumerable<CombatantState> IEffectHost<CombatantState>.Party => Members.Select(
         member => ReferenceEquals(member, expiring?.Character) ? expiring! : Creature(member));
 
     byte IEffectHost<CombatantState>.CasterLevel(byte spell) => 0;
@@ -223,7 +289,7 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
     // PORT DEFECT (effhndlr.pas:982, 1026): without an item catalog the statistics are not worked out again.
     public void RecalcStats(CombatantState creature)
     {
-        if (camp.StatsRecalculation is { } recalculate)
+        if (Recalculation is { } recalculate)
         {
             recalculate(creature.Character);
         }
@@ -249,7 +315,9 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
     {
     }
 
-    EffectSpellInfo? IKrynnEffectHost<CombatantState>.Spell(byte spell) => null;
+    // SOURCE DEFECT (C# requirement): effhndlr.pas:1582-1583 reads spellTbl[currentSpell] with no spell being cast; C# reads a zeroed
+    // record, as ChampionsFight does.
+    EffectSpellInfo? IKrynnEffectHost<CombatantState>.Spell(byte spell) => spell == 0 ? new(0, 0) : null;
 
     bool IKrynnEffectHost<CombatantState>.HasSpiritualHammer(CombatantState creature) =>
         SpiritualHammerService.FindItem(creature.Character) is not null;

@@ -289,12 +289,13 @@ public sealed class EquipmentCommandTests
     [Theory]
     [InlineData(0x80, 13)]
     [InlineData(0x82, 15)]
-    public void ItemEffectWithUnportedRemovalHandlerIsStillReadiedAndRemoved(byte special, byte effectId)
+    public void ItemEffectWithARemovalHandlerIsReadiedAndRemoved(byte special, byte effectId)
     {
         // viewchar.pas:598-602, effhndlr.pas:2111-2120: the effect is added
         // with onRemove True and removed through RemoveEffect
-        // (fxengine.pas:274-302), whose handler the port does not have for
-        // these ids; the node still goes and the result says so.
+        // (fxengine.pas:274-302), which runs the effect's handler: 13
+        // (effhndlr.pas:860-873) leaves an okay wielder alone, and 15
+        // (879-888) puts a fresh effect 15 on.
         var character = CreateCharacter();
         var item = new Item(new(3), "Special", new(3), new StandardItemData(0, effectId, special));
         character.AddItem(item);
@@ -306,10 +307,12 @@ public sealed class EquipmentCommandTests
 
         Assert.True(result.Succeeded);
         Assert.False(item.Equipped);
-        Assert.Empty(character.Effects);
+        Assert.Equal(
+            effectId == 15 ? [new ActiveEffect(EffectId.FromChampions(15), 10, 255, 1)] : Array.Empty<ActiveEffect>(),
+            character.Effects);
         Assert.NotNull(result.EffectRemoval);
         Assert.True(result.EffectRemoval.Removed);
-        Assert.True(result.EffectRemoval.HandlerIncomplete);
+        Assert.False(result.EffectRemoval.HandlerIncomplete);
     }
 
     [Theory]
@@ -409,10 +412,9 @@ public sealed class EquipmentCommandTests
     }
 
     [Fact]
-    public void DisruptionItemRemovalFlagsItsCombatPartAsIncomplete()
+    public void DisruptionItemRemovalDoesNothingOutsideCombat()
     {
-        // effhndlr.pas:2086-2097: outside combat nothing happens; the
-        // in-combat kill of an undead target is not ported.
+        // effhndlr.pas:2086-2097: outside combat nothing happens.
         var character = CreateCharacter();
         var item = new Item(new(3), "Mace", new(3), new StandardItemData(0, KnownEffectIds.Disruption.ChampionsNumber, 0x80));
         character.AddItem(item);
@@ -424,7 +426,7 @@ public sealed class EquipmentCommandTests
         Assert.True(result.Succeeded);
         Assert.Empty(character.Effects);
         Assert.True(result.EffectRemoval!.HandlerApplied);
-        Assert.True(result.EffectRemoval.HandlerIncomplete);
+        Assert.False(result.EffectRemoval.HandlerIncomplete);
     }
 
     [Fact]

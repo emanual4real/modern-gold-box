@@ -3,10 +3,8 @@ using ChampionsOfKrynn.Core.Characters;
 namespace ChampionsOfKrynn.Core.Magic;
 
 /// <summary>
-/// The part of a removal handler that needs RecalcStats outside combat,
-/// for effects 23 and 30 (EffectHandlerDispatcher
-/// .NoncombatRemovalNeedsOuterLayer). The portable half has already run in
-/// EffectHandlerDispatcher.Call.
+/// The RecalcStats of effects 23 and 30 for a caller that has the item catalog, after a removal left the handler incomplete
+/// (<see cref="EffectRemovalResult.HandlerIncomplete"/>).
 /// </summary>
 internal static class NoncombatRemovalLayer
 {

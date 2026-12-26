@@ -63,27 +63,6 @@ public sealed class NoncombatEffectAgingTests
         Assert.False(expired.HandlerIncomplete);
     }
 
-    [Theory]
-    [InlineData(11)]
-    [InlineData(21)]
-    [InlineData(27)]
-    [InlineData(107)]
-    [InlineData(111)]
-    public void CombatOnlyRemovalLayersStillNeedTheCombatLayerInCombat(byte id)
-    {
-        Assert.True(EffectHandlerDispatcher.RemovalNeedsOuterLayer(EffectId.FromChampions(id)));
-        Assert.False(
-            EffectHandlerDispatcher.NoncombatRemovalNeedsOuterLayer(EffectId.FromChampions(id)));
-    }
-
-    [Theory]
-    [InlineData(23)]
-    [InlineData(30)]
-    [InlineData(60)]
-    public void RemovalLayersWithNoncombatWorkStayFlagged(byte id) =>
-        Assert.True(
-            EffectHandlerDispatcher.NoncombatRemovalNeedsOuterLayer(EffectId.FromChampions(id)));
-
     // effhndlr.pas:1026 EffCoughing: RecalcStats. EH-3 (user, 2026-12-24):
     // DKK's cough (effhndlr.pas:952-964, DKK) worsens the armor class only in
     // a fight, so CoK's lines 1027-1031 are not run in camp.

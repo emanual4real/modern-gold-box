@@ -105,13 +105,13 @@ public static class CombatEffectLifecycleService
             // callers (DragonFearEffectService, FrightenAllEnemiesEffect-
             // Service) set Turned themselves
             // as their source spell handlers do. The npc/quickFight half
-            // runs in SideEffectRemovalHandler.
+            // is the effect engine's handler.
             combatant.Panicked = false;
         }
         else if (effect == KnownEffectIds.SpiritualHammer)
         {
             // effhndlr.pas:982: RecalcStats after the hammer is removed
-            // (SideEffectRemovalHandler, lines 951-952).
+            // (the effect engine's handler, lines 951-952).
             // PORT DEFECT: skipped when the session has no item catalog.
             combatant.StatsRecalculation?.Invoke(combatant.Character);
         }
@@ -139,7 +139,7 @@ public static class CombatEffectLifecycleService
     /// effhndlr.pas:2011-2014 EffConfusedBerserk on removal sets hostile to
     /// the node's whole strength byte. CharHlp.CountTeams (charhlp.pas:
     /// 1363-1375) counts teams from that byte. The portable handler
-    /// (<see cref="SideEffectRemovalHandler"/>) restores only the
+    /// (the effect engine's) restores only the
     /// character; this moves <see cref="CombatantState.Side"/> to match, as
     /// CombatSpellEffectDispatcher.RunCharmHandler does when the charm
     /// starts. The new side is computed from the node's strength, so it

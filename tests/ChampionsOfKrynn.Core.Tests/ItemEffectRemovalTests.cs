@@ -11,40 +11,15 @@ namespace ChampionsOfKrynn.Core.Tests;
 // handler with removed True when the item comes off. These handlers ignore
 // the flag, so they run outside combat too (effhndlr.pas:767-781, 860-873,
 // 879-888, 900-906, 1004-1013, 1579-1597, 1922-1928).
-public sealed class NoncombatItemRemovalTests
+public sealed class ItemEffectRemovalTests
 {
-    [Theory]
-    [InlineData(3)]
-    [InlineData(13)]
-    [InlineData(15)]
-    [InlineData(18)]
-    [InlineData(28)]
-    [InlineData(71)]
-    [InlineData(95)]
-    public void HandlesTheFlaggedLeftovers(byte id)
-    {
-        Assert.True(NoncombatItemRemoval.Handles(EffectId.FromChampions(id)));
-    }
-
-    [Theory]
-    [InlineData(117)]
-    [InlineData(23)]
-    [InlineData(1)]
-    public void LeavesEveryOtherEffect(byte id)
-    {
-        Assert.False(NoncombatItemRemoval.Handles(EffectId.FromChampions(id)));
-    }
-
     [Fact]
     public void SlowPoisonHitAddsAFreshPoisonAndOnePointOfDamage()
     {
         var wielder = CreateCharacter();
         wielder.CurrentHitPoints = 10;
 
-        var messages = NoncombatItemRemoval.Apply(
-            wielder,
-            Removal(KnownEffectIds.PoisonDamage, 7),
-            null);
+        var messages = Remove(wielder, KnownEffectIds.PoisonDamage, 7, null);
 
         var poison = Assert.Single(wielder.Effects);
         Assert.Equal(KnownEffectIds.PoisonDamage, poison.Id);
@@ -63,10 +38,7 @@ public sealed class NoncombatItemRemovalTests
         var wielder = CreateCharacter();
         wielder.CurrentHitPoints = 1;
 
-        var messages = NoncombatItemRemoval.Apply(
-            wielder,
-            Removal(KnownEffectIds.PoisonDamage, 7),
-            null);
+        var messages = Remove(wielder, KnownEffectIds.PoisonDamage, 7, null);
 
         Assert.True(wielder.HasEffect(KnownEffectIds.PoisonDamage));
         Assert.Equal(1, wielder.CurrentHitPoints);
@@ -83,10 +55,7 @@ public sealed class NoncombatItemRemovalTests
         wielder.Spells.SetMemorized(0, new(SpellKind.BlessCleric));
         wielder.AddEffect(new(KnownEffectIds.ReviveAsMad, 0, 255, 0));
 
-        var messages = NoncombatItemRemoval.Apply(
-            wielder,
-            Removal(KnownEffectIds.ReviveAsMad, 255),
-            null);
+        var messages = Remove(wielder, KnownEffectIds.ReviveAsMad, 255, null);
 
         Assert.Equal(CreatureStatus.Okay, wielder.Status);
         Assert.True(wielder.InPlay);
@@ -103,10 +72,7 @@ public sealed class NoncombatItemRemovalTests
         var wielder = CreateCharacter();
         wielder.CurrentHitPoints = 10;
 
-        var messages = NoncombatItemRemoval.Apply(
-            wielder,
-            Removal(KnownEffectIds.ReviveAsMad, 255),
-            null);
+        var messages = Remove(wielder, KnownEffectIds.ReviveAsMad, 255, null);
 
         Assert.Equal(10, wielder.CurrentHitPoints);
         Assert.Empty(wielder.Effects);
@@ -126,10 +92,7 @@ public sealed class NoncombatItemRemovalTests
         wielder.Runtime.SetCurrentProfile(1, 1, 0, 0, 0);
         wielder.AddEffect(new(KnownEffectIds.SticksToSnakes, 5, 200, 0));
 
-        var messages = NoncombatItemRemoval.Apply(
-            wielder,
-            Removal(KnownEffectIds.SticksToSnakes, strength),
-            null);
+        var messages = Remove(wielder, KnownEffectIds.SticksToSnakes, strength, null);
 
         Assert.Equal(
             removed,
@@ -144,10 +107,7 @@ public sealed class NoncombatItemRemovalTests
     {
         var random = new SequenceRandom(57);
 
-        var messages = NoncombatItemRemoval.Apply(
-            CreateCharacter(),
-            Removal(EffectId.FromChampions(id), 0),
-            random);
+        var messages = Remove(CreateCharacter(), EffectId.FromChampions(id), 0, random);
 
         Assert.Equal(1, random.Consumed);
         Assert.Empty(messages);
@@ -163,10 +123,7 @@ public sealed class NoncombatItemRemovalTests
         // strength 32: RollDice(1, 32 div 16 + 1) is 1..3.
         var random = new SequenceRandom(roll);
 
-        var messages = NoncombatItemRemoval.Apply(
-            CreateCharacter(),
-            Removal(KnownEffectIds.MirrorImage, 32),
-            random);
+        var messages = Remove(CreateCharacter(), KnownEffectIds.MirrorImage, 32, random);
 
         Assert.Equal(1, random.Consumed);
         Assert.Equal(
@@ -181,10 +138,7 @@ public sealed class NoncombatItemRemovalTests
     {
         var random = new SequenceRandom(roll);
 
-        var messages = NoncombatItemRemoval.Apply(
-            CreateCharacter(),
-            Removal(KnownEffectIds.ReflectSpell, 0),
-            random);
+        var messages = Remove(CreateCharacter(), KnownEffectIds.ReflectSpell, 0, random);
 
         Assert.Equal(
             printed ? ["reflects the spell"] : [],
@@ -196,18 +150,18 @@ public sealed class NoncombatItemRemovalTests
     {
         var wielder = CreateCharacter();
 
-        Assert.Empty(NoncombatItemRemoval.Apply(
-            wielder,
-            Removal(KnownEffectIds.MirrorImage, 255),
-            null));
-        Assert.Empty(NoncombatItemRemoval.Apply(
-            wielder,
-            Removal(KnownEffectIds.ReflectSpell, 0),
-            null));
+        Assert.Empty(Remove(wielder, KnownEffectIds.MirrorImage, 255, null));
+        Assert.Empty(Remove(wielder, KnownEffectIds.ReflectSpell, 0, null));
     }
 
-    private static EffectRemovalResult Removal(EffectId id, byte strength) =>
-        new(true, new(id, 0, strength, 1), true, true);
+    // The item's node, with its handler on removal (effhndlr.pas:2111-2120), taken off the wielder.
+    private static IReadOnlyList<CreatureMessage> Remove(Character wielder, EffectId id, byte strength, IRandom? random)
+    {
+        var node = new ActiveEffect(id, 0, strength, 1);
+        wielder.AddEffect(node);
+        wielder.EffectDice = random;
+        return wielder.RemoveEffectWithResult(id, node).Messages;
+    }
 
     private static Character CreateCharacter() =>
         new(

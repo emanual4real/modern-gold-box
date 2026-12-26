@@ -1284,7 +1284,8 @@ public sealed class CampCastCommandTests
 
         Assert.True(result.Succeeded);
         Assert.True(result.TargetRestored);
-        Assert.Equal(3, result.EffectsRemoved);
+        // SlowPoison's handler takes effect 15 off itself (effhndlr.pas:924-935), leaving two for the spell to remove.
+        Assert.Equal(2, result.EffectsRemoved);
         Assert.Equal(1, target.CurrentHitPoints);
         Assert.Equal(CreatureStatus.Okay, target.Status);
         Assert.True(target.InPlay);

@@ -120,7 +120,7 @@ public sealed class TempleService
                 {
                     foreach (var effect in DiseaseEffects)
                     {
-                        DiseaseEffectHandler.Remove(character, effect, effectLocked: true);
+                        character.RemoveEffect(effect);
                     }
                 }
 
@@ -151,7 +151,7 @@ public sealed class TempleService
                 character.RemoveEffect(KnownEffectIds.Blind);
                 foreach (var effect in DiseaseEffects)
                 {
-                    DiseaseEffectHandler.Remove(character, effect, effectLocked: false);
+                    character.RemoveEffect(effect);
                 }
 
                 character.RemoveEffect(KnownEffectIds.Feebleminded);

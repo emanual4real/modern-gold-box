@@ -1,3 +1,5 @@
+using ModernGoldBox.Core;
+using ChampionsOfKrynn.Core.Camp;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
@@ -98,7 +100,7 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
 
     /// <summary>
     /// Runs the handler of an effect that is being taken away while the character still has it (fxengine.pas:285-286). A combat
-    /// session sets it to its effect engine; without one <see cref="EffectHandlerDispatcher"/> runs the part that needs no fight.
+    /// session sets it to its effect engine; without one <see cref="Camp.CampEffects"/> runs the engine over the character alone.
     /// </summary>
     /// <returns>The node to take out, which a handler may have replaced with a changed copy.</returns>
     internal Func<ActiveEffect, ActiveEffect>? CombatRemovalHandler { get; set; }
@@ -206,6 +208,12 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
         AddEffect(effect);
         return CallEffectHandler(effect.Id, effect, false);
     }
+
+    /// <summary>The dice the handlers of effects removed by an action roll (FxEngine.RollDice); null leaves their die unrolled.</summary>
+    public IRandom? EffectDice { get; set; }
+
+    /// <summary>GDVars.effectLock: see <see cref="LockEffects"/>.</summary>
+    internal bool EffectsLocked => effectBusyCount > 0;
 
     /// <summary>Puts a new list in the place of the effects; it holds each node once.</summary>
     internal void ReplaceEffects(IReadOnlyList<ActiveEffect> replacement)
@@ -451,20 +459,26 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
             : effects.FirstOrDefault(effect => effect == node);
         if (selected is null)
         {
-            return new(false, null, false, false);
+            return new(false, null, false, false, []);
         }
 
         var handlerApplied = false;
         var current = selected;
+        IReadOnlyList<CreatureMessage> messages = [];
+        var incomplete = false;
         var inCombat = CombatRemovalHandler is not null && EffectHandlerOverride is null;
         if (selected.OnRemove != 0 && inCombat)
         {
             current = CombatRemovalHandler!(selected);
             handlerApplied = true;
         }
+        else if (selected.OnRemove != 0 && EffectHandlerOverride is { } overrideHandler)
+        {
+            handlerApplied = overrideHandler(this, id, selected, true);
+        }
         else if (selected.OnRemove != 0)
         {
-            handlerApplied = CallEffectHandler(id, selected, true);
+            (current, messages, handlerApplied, incomplete) = CampEffects.Remove(this, selected, EffectDice);
         }
 
         if (IndexOfNode(current) is >= 0 and var index)
@@ -478,10 +492,8 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
             true,
             selected,
             handlerApplied,
-            selected.OnRemove != 0 &&
-            !inCombat &&
-            (!handlerApplied ||
-             EffectHandlerDispatcher.RemovalNeedsOuterLayer(id)));
+            incomplete || (selected.OnRemove != 0 && !handlerApplied),
+            messages);
     }
 
     /// <summary>
@@ -509,7 +521,26 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
         ActiveEffect? node,
         bool removed)
     {
-        return EffectHandlerDispatcher.Call(this, id, node, removed);
+        if (EffectHandlerOverride is { } overrideHandler)
+        {
+            return overrideHandler(this, id, node, removed);
+        }
+
+        if (node is null)
+        {
+            return false;
+        }
+
+        if (removed)
+        {
+            CampEffects.Remove(this, node, EffectDice);
+        }
+        else
+        {
+            EffectAddition.Apply(this, id, node);
+        }
+
+        return true;
     }
 
     public bool RemoveEffectNode(ActiveEffect effect)

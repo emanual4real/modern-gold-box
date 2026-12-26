@@ -93,11 +93,9 @@ internal static class EquipmentItemEffect
         EffectId effect)
     {
         ArgumentNullException.ThrowIfNull(character);
-        // In a fight the session's removal hook (Character.CombatRemovalHandler)
-        // runs the whole handler on the effect engine. Outside combat the
-        // views read NoncombatHandlerIncomplete and run NoncombatItemRemoval
-        // for effects 3, 13, 15, 18, 28, 71 and 95 (viewchar.pas:598-602,
-        // effhndlr.pas:2111-2120, fxengine.pas:286-287).
+        // In a fight the session's removal hook (Character.CombatRemovalHandler) runs the handler on the fight's effect engine;
+        // outside one CampEffects runs it, and the result carries what it printed (viewchar.pas:598-602, effhndlr.pas:2111-2120,
+        // fxengine.pas:286-287).
         return character.RemoveEffectWithResult(effect, null);
     }
 

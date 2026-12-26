@@ -79,9 +79,14 @@ is the engine's: condition 13 (effects 68, 67, 13, 32, 70) and the downed
 sound, `soundIds[1]` = 5. `CampEffects` keeps what differs without an arena:
 no neighbours or target; 13 and 32 always revive (`cbtmap.pas:586, 616`); 67
 only draws its d20 and 70 lists its pool in `CampSession.NoncombatAcidPools`
-(owner and instance id only; SOURCE DEFECT, the freed arena). Removals that are
-not on the clock (temple, camp spells, items) still use
-`EffectHandlerDispatcher`.
+(owner and instance id only; SOURCE DEFECT, the freed arena). Removals by an action (temple, camp spells, developer commands, items) run
+the same handlers on the character alone (`CampEffects.Remove`, from
+`Character.RemoveEffectWithResult`), and the old `EffectHandlerDispatcher`,
+`SideEffectRemovalHandler`, `NoncombatItemRemoval`,
+`NoncombatHitPointZeroEffects` and `DiseaseEffectHandler` are gone; older text
+here naming them is history. Effects added outside combat still use
+`EffectAddition`. Only Dispel Magic and unreadying an item show what a handler
+prints.
 
 `CreatureMessage.Kind` carries these in order with the creature
 messages: `BottomLine` (`charhlp.pas:965-971`, drawn on row 24) and `Sound`

@@ -538,13 +538,13 @@ public sealed class CampSpellHandlerDispatcher
                 // node's removal handler. Outside combat the combat-only
                 // layers have nothing to act on, and 23 and 30 still need
                 // RecalcStats (EffectRemovalResult
-                // .NoncombatHandlerIncomplete, NoncombatRemovalLayer).
+                // .HandlerIncomplete, NoncombatRemovalLayer).
                 var removal = target.RemoveEffectWithResult(effect.Id, effect);
                 if (!removal.Removed)
                 {
                     continue;
                 }
-                if (removal.NoncombatHandlerIncomplete)
+                if (removal.HandlerIncomplete)
                 {
                     NoncombatRemovalLayer.Apply(
                         target,
@@ -552,6 +552,10 @@ public sealed class CampSpellHandlerDispatcher
                         statsRecalculation);
                 }
                 removed++;
+                // What the handler printed, such as a member collapsing as Slow Poison ends.
+                messages.AddRange(removal.Messages
+                    .Where(printed => printed.Kind == CreatureMessageKind.Creature)
+                    .Select(printed => TargetMessage(caster, target, spell, printed.Text)));
             }
             if (removed > before)
             {
@@ -896,11 +900,11 @@ public sealed class CampSpellHandlerDispatcher
         var removed = 0;
         using (target.LockEffects())
         {
-            removed += DiseaseEffectHandler.Remove(target, KnownEffectIds.Diseased, effectLocked: true) ? 1 : 0;
-            if (DiseaseEffectHandler.Remove(target, KnownEffectIds.DiseaseStrength, effectLocked: true))
+            removed += target.RemoveEffect(KnownEffectIds.Diseased) ? 1 : 0;
+            if (target.RemoveEffect(KnownEffectIds.DiseaseStrength))
             {
                 removed++;
-                removed += DiseaseEffectHandler.Remove(target, KnownEffectIds.DiseaseHitPoints, effectLocked: true) ? 1 : 0;
+                removed += target.RemoveEffect(KnownEffectIds.DiseaseHitPoints) ? 1 : 0;
                 removed += target.RemoveEffect(KnownEffectIds.Helpless) ? 1 : 0;
                 new StrengthRecalculationService().Recalculate(target);
             }

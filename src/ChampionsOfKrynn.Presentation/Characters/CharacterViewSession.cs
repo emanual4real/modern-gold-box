@@ -864,6 +864,8 @@ public sealed class CharacterViewSession
         }
         try
         {
+            // The dice of the handler an item coming off runs (viewchar.pas:598-602).
+            Character.EffectDice = random;
             var result = new EquipmentCommand(baseItems)
                 .Toggle(Character, item);
             if (!result.Succeeded)
@@ -889,12 +891,7 @@ public sealed class CharacterViewSession
             // The handler runs inside ToggleItemEffect, before the
             // RecalcStats that ends UseItemMenu (viewchar.pas:565). In a
             // fight the session's effect engine has run it already.
-            var removalMessages = !inCombat &&
-                result.EffectRemoval is { } removed &&
-                removed.NoncombatHandlerIncomplete &&
-                NoncombatItemRemoval.Handles(removed.Effect!.Id)
-                ? NoncombatItemRemoval.Apply(Character, removed, random)
-                : [];
+            var removalMessages = result.EffectRemoval?.Messages ?? [];
             new EquipmentRecalculationService(baseItems)
                 .Recalculate(Character);
             RefreshSheet();
