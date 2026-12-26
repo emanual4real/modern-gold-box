@@ -1,6 +1,7 @@
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Core.Items;
 
 namespace ChampionsOfKrynn.Core.Items;
 
@@ -33,9 +34,9 @@ internal static class EquipmentItemEffect
         if ((special & 0x80) == 0)
             return null;
 
-        switch (special & 0x7F)
+        switch (ItemToggleRules.ActionFor(special, equipping))
         {
-            case 0 or 2:
+            case ItemToggleAction.ItemEffect:
                 // viewchar.pas:598-602 sets overrideFlag and calls the
                 // handler table with the special byte; the override
                 // (effhndlr.pas:2111-2120 EffGrantItemEffect) clears the flag
@@ -48,31 +49,19 @@ internal static class EquipmentItemEffect
                     return null;
                 }
                 return RemoveGrantedEffectWithResult(character, effect);
-            case 3 or 5:
+            case ItemToggleAction.RecalculateStrength:
                 // viewchar.pas:605-606: RecalcAbility(cr, 0), Strength.
                 new AbilityRecalculationService()
                     .Recalculate(character, Ability.Strength);
                 return null;
-            case 9 when !equipping:
+            case ItemToggleAction.EndSpiritualHammer:
                 // viewchar.pas:608-609.
                 return RemoveGrantedEffectWithResult(
                     character,
                     KnownEffectIds.SpiritualHammer);
             default:
-                // viewchar.pas:604, 607: kinds 1 and 8 are empty branches,
-                // and no other kind has a branch.
-                // SOURCE DEFECT (viewchar.pas:596-609): RecalcAbility
-                // (fxengine.pas:825-885) also reads kind 2 (Dexterity), 6
-                // (Constitution and Charisma), 8 (the ability its effect
-                // names), 10 (Dexterity), 12 (Intelligence) and 13 (Strength
-                // and Intelligence), but readying or unreadying such an item
-                // recalculates none of them, and UseItemMenu's RecalcStats
-                // (viewchar.pas:565, charhlp.pas:654) never calls
-                // RecalcAbility. The change shows only at the next
-                // RecalcAbility of that ability (for example Remove Curse,
-                // magic.pas:1725, or the temple, temple.pas:180-181).
-                // Preserved. Of these kinds the shipped ITEM1-3.DAX holds
-                // only kind 2 (effect 77).
+                // Of the kinds RecalcAbility reads and this leaves alone, the
+                // shipped ITEM1-3.DAX holds only kind 2 (effect 77).
                 return null;
         }
     }

@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using Krynn.Core.Combat.Effects;
@@ -117,15 +118,15 @@ public sealed class EffectEngine : KrynnEffectEngine<RoundCreature>
     // The source acts on GDVars.currentCharacter; the creature is a parameter here.
     public void ToggleItemEffect(RoundCreature creature, Item item, bool equipping)
     {
-        switch (item.Special & 0x7F)
+        switch (ItemToggleRules.ActionFor(item.Special, equipping))
         {
-            case 0 or 2:
+            case ItemToggleAction.ItemEffect:
                 CallItemHandler(creature, item, !equipping);
                 break;
-            case 3 or 5:
+            case ItemToggleAction.RecalculateStrength:
                 RecalcAbility(creature, 0);
                 break;
-            case 9 when !equipping:
+            case ItemToggleAction.EndSpiritualHammer:
                 RemoveEffect(creature, SpiritualHammerEffect);
                 break;
         }
