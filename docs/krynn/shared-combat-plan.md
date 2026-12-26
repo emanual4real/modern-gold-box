@@ -461,6 +461,13 @@ Done 2026-12-26: `ChampionsOfKrynn.Core.Combat.Shared.ChampionsFight` is CoK's f
 
 **Done (CoK monster attacks and target selection):** the lightning breath and the cone breaths moved into `Krynn.Core`'s `SpellCaster` (both games' code matches; each game gives its breath table, MG-14). `ChampionsSpellCaster` adds CoK's thrown fireball, blinding breath or energy bolts, and dispelling gaze. `ChampionsCombatSpellActions` and `ChampionsSpellRating` give a `ChampionsFight` the shared target selection, the computer's judgement and aim, casting times and item spells. The dispelling gaze is aimed at the creature's own target (`PORT DEFECT`: the source uses the last spell's targets). Left for the turns step: the computer turn and the player's menu that call these, spending a used item, and what a cloud does to the creatures in it.
 
+Done 2026-12-26 (clouds and acid): `ConsiderTerrainEffects` is one
+`Krynn.Core.Combat.TerrainEffects` for both games. CoK adds the cloud caster as
+the current creature while the cloud's effect goes on, and the 1d6 of an acid
+pool; `ChampionsFight.Terrain` serves it and the Stinking Cloud cast calls it.
+The same step gave CoK's breaths 6, 83 and 84 their own numbers (see
+`dkk/unified-ids.md`) and put CoK's Entangle under condition 7.
+
 ### CoK behavior the shared code must keep
 
 These work in CoK today and are missing or different in DKK, so moving CoK across would lose them unless the shared code gains them first. Each is added to the shared code, which also gives it to DKK.

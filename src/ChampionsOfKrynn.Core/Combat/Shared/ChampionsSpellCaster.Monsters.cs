@@ -19,10 +19,10 @@ public sealed partial class ChampionsSpellCaster
     // DECIDED (user, 2026-12-26): both games say "breathes fire" (DKK); CoK's magic.pas:EffDragonBreath writes "breathes Fire".
     private static readonly Dictionary<byte, BreathAttack> ChampionsBreaths = new()
     {
-        [(byte)EffectKind.Entangled] = new(0x22, 3, 8, 1, AimSpell, "breathes cold"),
-        [(byte)EffectKind.ResistColdElectricity] = new(0x22, 3, 7, 3, AimSpell, "breathes cold"),
+        [(byte)EffectKind.ColdBreath] = new(0x22, 3, 8, 1, AimSpell, "breathes cold"),
+        [(byte)EffectKind.ShortColdBreath] = new(0x22, 3, 7, 3, AimSpell, "breathes cold"),
         [(byte)EffectKind.Effect104] = new(0x21, 3, 9, 3, AimSpell, "breathes fire"),
-        [(byte)EffectKind.RegenerateThree] = new(0x20, 255, 3, 3, PoisonAimSpell, "breathes poison", SparesAllies: false),
+        [(byte)EffectKind.PoisonBreath] = new(0x20, 255, 3, 3, PoisonAimSpell, "breathes poison", SparesAllies: false),
         [(byte)EffectKind.Effect90] = new(0x30, 1, 6, 3, AimSpell, "breathes acid"),
     };
 
@@ -30,7 +30,7 @@ public sealed partial class ChampionsSpellCaster
 
     // EffDragonBreath also fills up a count above 3, as a monster's record may hold.
     protected override bool RefillsBreaths(Effect node) => node.Strength > 3 && node.Id is
-        (byte)EffectKind.Entangled or (byte)EffectKind.ResistColdElectricity or (byte)EffectKind.Effect104;
+        (byte)EffectKind.ColdBreath or (byte)EffectKind.ShortColdBreath or (byte)EffectKind.Effect104;
 
     protected override void ShowBreath(CombatantState breather, int x, int y, bool bolt) =>
         Flew?.Invoke(new(bolt ? (byte)SpellKind.LightningBolt : AimSpell, breather.X, breather.Y, x, y, Burst: false));

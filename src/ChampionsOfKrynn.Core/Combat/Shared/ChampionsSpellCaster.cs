@@ -20,8 +20,7 @@ public sealed record SpellBolt(byte Spell, int FromX, int FromY, int ToX, int To
 /// magic.pas (CoK) on the shared casting core: CoK's spell table and characters, and the spells only CoK has. The shared numbers
 /// are used throughout (docs/krynn/dkk/unified-ids.md), and spells both games have run DKK's code (magic.md, MG decisions).
 /// </summary>
-// Unimplemented: what a cloud does to the creatures
-// it catches (ConsiderTerrainEffects) comes with the turn's hooks. Camp casting stays with CampSpellHandlerDispatcher.
+// Camp casting stays with CampSpellHandlerDispatcher.
 public sealed partial class ChampionsSpellCaster : SpellCaster<CombatantState>
 {
     private const byte Charm = 11;
@@ -44,6 +43,8 @@ public sealed partial class ChampionsSpellCaster : SpellCaster<CombatantState>
             Stretched = (from, to) => Stretched?.Invoke(from, to),
         };
         InitSpellFns();
+        // magic.pas:SpellStinkingCloud: FxEngine.ConsiderTerrainEffects(creature, 1) for each creature the cloud catches.
+        ConsiderTerrainEffects = creature => fight.Terrain.Consider(creature, 1);
         DirectionToward = (creature, target) => (byte)(target is null
             ? CombatGeometry.DirectionToward(creature.X, creature.Y, 0, 0)
             : AttackFacing.Toward(creature, target));

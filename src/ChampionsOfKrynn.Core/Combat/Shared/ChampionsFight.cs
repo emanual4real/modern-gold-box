@@ -3,6 +3,7 @@ using ChampionsOfKrynn.Core.Combat.Effects;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using Krynn.Core.Characters;
+using Krynn.Core.Combat;
 using Krynn.Core.Combat.Effects;
 using Krynn.Core.Moons;
 using Krynn.Core.SavingThrows;
@@ -19,12 +20,14 @@ namespace ChampionsOfKrynn.Core.Combat.Shared;
 /// </summary>
 // Unimplemented: the spells, the computer turn, the player's commands and the fight loop's hooks come next; until the switch the game
 // runs CombatSession.
-public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantState>, IAttackServices<CombatantState, Item>
+public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantState>, IAttackServices<CombatantState, Item>,
+    ITerrainEffectServices<CombatantState>
 {
     private const byte GateTerrainId = 23;
     private const int MostExplosions = 20;
 
     private readonly List<CombatantState> creatures;
+    private readonly CombatMovement<CombatantState> movement;
     private readonly ReadiedItemQuery items;
     private readonly IRandom random;
     private readonly EquipmentRecalculationService recalculation;
@@ -52,12 +55,14 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
         ZoneThac0 = zoneThac0 ?? new(0, 0);
         State = new ChampionsFightState(arena);
         var movement = new CombatMovement<CombatantState>(arena, creatures);
+        this.movement = movement;
         Map = new CombatMap<CombatantState>(State, creatures, movement, creature => !creature.IsPartyMember);
         var veto = new Veto(this);
         Targets = new TargetFinder<CombatantState>(arena, creatures, random, veto);
         Effects = new ChampionsEffectEngine(this, this, Cues, random, new EffectState<CombatantState>());
         Attacks = new ChampionsAttackResolver(State, Targets, items, random, this);
         Report = new AttackReport<CombatantState>(Cues, sounds);
+        Terrain = new TerrainEffects<CombatantState>(this, Effects);
     }
 
     public ChampionsFightState State { get; }
@@ -79,6 +84,9 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
     public ChampionsAttackResolver Attacks { get; }
 
     public AttackReport<CombatantState> Report { get; }
+
+    /// <summary>What a cloud or an acid pool does to a creature on it: 0 at the start of a turn's upkeep, 1 after a step.</summary>
+    public TerrainEffects<CombatantState> Terrain { get; }
 
     public IRobeMoonSource? RobeMoon { get; }
 
@@ -233,6 +241,21 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
         Map.IsValidCreatureLoc(combatant, position.X, position.Y, moving);
 
     void IChampionsFight.ShowReflection(CombatantState reflecting, CombatantState caster) => Reflections.Add((reflecting, caster));
+
+    // The terrain's services.
+    bool ITerrainEffectServices<CombatantState>.RollSavingThrow(CombatantState creature, byte modifier) =>
+        Effects.Host.RollSavingThrow(creature, 0, modifier);
+
+    void ITerrainEffectServices<CombatantState>.RemoveSpell(CombatantState creature, byte spell) => Forget(creature, spell);
+
+    AiProbe ITerrainEffectServices<CombatantState>.ProbeOwnCells(CombatantState creature) => movement.Probe(creature, 8);
+
+    byte ITerrainEffectServices<CombatantState>.UndeadLevel(CombatantState creature) => creature.UndeadLevel;
+
+    // fxengine.pas:494-504 FindCreatureAtCell: the caster of the first cloud over the creature's upper-left cell, or partyHead.
+    CombatantState? ITerrainEffectServices<CombatantState>.CloudCaster(CombatantState creature) =>
+        State.Clouds.FirstOrDefault(cloud => Enumerable.Range(0, cloud.CellCount)
+            .Any(cell => cloud.Cell(cell) == new GridPoint(creature.X, creature.Y)))?.Caster ?? creatures.FirstOrDefault();
 
     // The effect host.
     IEnumerable<CombatantState> IEffectHost<CombatantState>.Party => creatures.Where(creature => creature.IsPartyMember);

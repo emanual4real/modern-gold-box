@@ -32,14 +32,14 @@ internal sealed class FightAiServices(
     sbyte partyThac0Modifier = 0,
     sbyte monsterThac0Modifier = 0,
     int mapFacing = 0,
-    Func<byte, byte>? robeMoonPhase = null) : ICombatAiServices, ICreatureEquipmentHost, IAttackServices, ITerrainEffectServices,
+    Func<byte, byte>? robeMoonPhase = null) : ICombatAiServices, ICreatureEquipmentHost, IAttackServices, ITerrainEffectServices<RoundCreature>,
     IEffectServices, IMoveReactionServices<RoundCreature>,
     IKrynnFightHost<RoundCreature>
 {
     private readonly TargetFinder targetFinder = new(state.Arena, creatures, random, new NoTargetVeto()) { YellTarget = () => null };
     private readonly CombatRolls rolls = new(random);
     private EffectEngine? effects;
-    private TerrainEffects? terrainEffects;
+    private TerrainEffects<RoundCreature>? terrainEffects;
 
     /// <summary>The effect engine of the fight: what every condition fires and the handlers that answer.</summary>
     public EffectEngine Effects
@@ -67,7 +67,7 @@ internal sealed class FightAiServices(
         }
     }
 
-    private TerrainEffects TerrainFx => terrainEffects ??= new TerrainEffects(this, rolls, Effects);
+    private TerrainEffects<RoundCreature> TerrainFx => terrainEffects ??= new TerrainEffects<RoundCreature>(this, Effects);
     private readonly CombatMovement movement = new(state.Arena, creatures);
     private CombatMap? map;
 
@@ -420,6 +420,9 @@ internal sealed class FightAiServices(
 
     // ITerrainEffectServices. Without the ITEMS table the statistics are not worked out again.
     public AiProbe ProbeOwnCells(RoundCreature creature) => movement.Probe(creature, 8);
+
+    byte ITerrainEffectServices<RoundCreature>.UndeadLevel(RoundCreature creature) =>
+        unchecked((byte)creature.Character.Combat.LevelUndead);
 
     void IKrynnEffectHost<RoundCreature>.RecalcStats(RoundCreature creature) => RecalcStats(creature);
 

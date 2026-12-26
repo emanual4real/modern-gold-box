@@ -22,7 +22,9 @@ public static class ChampionsEffectTables
         [4] = [7, 29, 124, 75, 105, 114, 115, 117],
         [5] = [59, 28, 41, 100, 103, 93, 101, 112],
         [6] = [71, 59, 61, 10, 20, 102, 17, 28, 98, 73, 63],
-        [7] = [51, 52, 53, 31, 3, 27],
+        // DECIDED (user, 2026-12-24): 125 is the port's CoK number for DKK's Entangled (MG-1: CoK magic.pas:2079-2088 is
+        // empty); DKK gdconsts.pas fires it under condition 7.
+        [7] = [51, 52, 53, 31, 3, 27, 125],
         [8] = [82, 89, 56],
         [9] = [71, 116, 92, 59, 95, 96, 97, 98, 99, 18, 63],
         [10] = [7, 118, 119, 57, 1, 2, 33, 36, 49, 26, 75],
@@ -46,7 +48,7 @@ public static class ChampionsEffectTables
         Conditions = Conditions,
 
         // gdconsts.pas:311, read by RemoveEffectsHp0 (fxengine.pas:687-697).
-        EndAtZeroHitPoints = Unified([3, 11, 21, 23, 27, 30, 31, 51, 52, 53, 91, 106, 107, 111, 118, 119]),
+        EndAtZeroHitPoints = Unified([3, 11, 21, 23, 27, 30, 31, 51, 52, 53, 91, 106, 107, 111, 118, 119, 125]),
 
         // fxengine.pas:320-327 TriggerEffect: Silence, Protection from Evil and from Good 10' radius, and Prayer.
         AuraRanges = new Dictionary<byte, byte>

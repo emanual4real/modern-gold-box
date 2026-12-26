@@ -24,7 +24,7 @@ public sealed class CombatAiPolicyTests
             3,
             new(10, 20),
             CombatSide.Player);
-        actor.Character.AddEffect(new(new(EffectKind.ResistColdElectricity), 0, 3, 0));
+        actor.Character.AddEffect(new(new(EffectKind.ShortColdBreath), 0, 3, 0));
         var session = CreateSession(actor, onCenterRay, outsideCone);
 
         var decision = new CombatAiPolicy(
@@ -43,7 +43,7 @@ public sealed class CombatAiPolicyTests
         var actor = CreateCombatant(1, new(10, 10), CombatSide.Enemy);
         var ally = CreateCombatant(2, new(11, 10), CombatSide.Enemy);
         var target = CreateCombatant(3, new(13, 10), CombatSide.Player);
-        actor.Character.AddEffect(new(new(EffectKind.ResistColdElectricity), 0, 3, 0));
+        actor.Character.AddEffect(new(new(EffectKind.ShortColdBreath), 0, 3, 0));
         var session = CreateSession(actor, ally, target);
 
         new CombatAiPolicy(new FixedRandom(1)).Decide(session, actor, 100);

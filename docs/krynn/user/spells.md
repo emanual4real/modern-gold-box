@@ -688,7 +688,8 @@ Spell 78. Ranger, level 1. Combat only.
 - saving throw: negates
 - casting time: 3 initiative steps
 
-Entangle: outdoors only. Each target is Entangled unless it saves.
+Entangle: outdoors only. Each target is Entangled unless it saves. An entangled
+creature loses its turns and makes no free attack when someone steps away.
 
 What you see: "**is entangled**".
 

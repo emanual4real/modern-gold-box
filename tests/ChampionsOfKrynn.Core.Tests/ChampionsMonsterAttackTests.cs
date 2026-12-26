@@ -19,7 +19,7 @@ public sealed class ChampionsMonsterAttackTests
     [Fact]
     public void ADragonBreathesColdOnItsEnemy()
     {
-        var (fight, dragon, fighter) = Setup(EffectKind.ResistColdElectricity, distance: 3);
+        var (fight, dragon, fighter) = Setup(EffectKind.ShortColdBreath, distance: 3);
 
         fight.Effects.Trigger(14, dragon);
 

@@ -47,7 +47,7 @@ public sealed class CombatEffectConditionServiceTests
             CombatSide.Player,
             new(2, 1));
         creature.Character.AddEffect(new(
-            new(EffectKind.Entangled),
+            new(EffectKind.ColdBreath),
             0,
             5,
             0));
@@ -70,7 +70,7 @@ public sealed class CombatEffectConditionServiceTests
                     [target]));
 
         Assert.Equal(
-            [new EffectId(EffectKind.Entangled)],
+            [new EffectId(EffectKind.ColdBreath)],
             result.Applied);
         Assert.Empty(result.Unsupported);
         Assert.False(target.IsInPlay);
@@ -78,7 +78,25 @@ public sealed class CombatEffectConditionServiceTests
         Assert.Equal(0, creature.Movement);
         Assert.Equal(0, Assert.Single(
             creature.Character.Effects,
-            effect => effect.Id == new EffectId(EffectKind.Entangled)).Strength);
+            effect => effect.Id == new EffectId(EffectKind.ColdBreath)).Strength);
+    }
+
+    // DECIDED (user, 2026-12-24, MG-1): DKK's Entangle; DKK gdconsts.pas fires it under condition 7, at the start of a turn.
+    [Fact]
+    public void AnEntangledCreatureLosesItsTurn()
+    {
+        var creature = Combatant(1, CombatSide.Enemy, new(1, 1));
+        var target = Combatant(2, CombatSide.Player, new(5, 5));
+        creature.Character.AddEffect(new(new(EffectKind.Entangled), 0, 5, 0));
+        var session = new CombatSession([creature, target], new FixedRandom(1), arenaMap: new CombatArenaState(23));
+        session.Start();
+        creature.Initiative = 5;
+        creature.Movement = 10;
+
+        new CombatEffectConditionService(new FixedRandom(1)).Dispatch(session, creature, 7);
+
+        Assert.Equal(0, creature.Initiative);
+        Assert.Equal(0, creature.Movement);
     }
 
     [Fact]

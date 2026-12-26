@@ -3,7 +3,7 @@ using ModernGoldBox.Core;
 namespace ModernGoldBox.Core.Combat;
 
 /// <summary>What a probe of the cells beside a creature found: the creature (its slot, from 1), the terrain and the clouds.</summary>
-public readonly record struct AiProbe(byte CreatureIndex, byte Terrain, bool StinkingCloud, bool Cloudkill);
+public readonly record struct AiProbe(byte CreatureIndex, byte Terrain, bool StinkingCloud, bool Cloudkill, bool AcidPool = false);
 
 /// <summary>
 /// The arena side of a creature's move: cbtmap.pas (DKK) ProbeDirection 495-534 and BuildArenaArrays 269-286,
@@ -37,7 +37,7 @@ public sealed class CombatMovement<TCreature>(CombatArenaGrid arena, IReadOnlyLi
             new CellReader(this, arena, creatures),
             arena.Policy);
         var occupant = probe.Occupant is TCreature found ? SlotOf(found) : (byte)0;
-        return new AiProbe(occupant, probe.TerrainId ?? 0, probe.StinkingCloud, probe.Cloudkill);
+        return new AiProbe(occupant, probe.TerrainId ?? 0, probe.StinkingCloud, probe.Cloudkill, probe.AcidPool);
     }
 
     private sealed class CellReader(CombatMovement<TCreature> movement, CombatArenaGrid arena, IReadOnlyList<TCreature> creatures) : ICombatCellReader

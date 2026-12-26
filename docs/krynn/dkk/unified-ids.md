@@ -105,6 +105,14 @@ vulnerability (50, 54) are DKK's hot and cold Fire Shield.
 | 152 | 119 | -1 attack |
 | 153 | 121 (port) | Invisible to animals: DQK's effect 69, added by spell 80 (decided 2026-12-25) |
 | 154 | 68 | Explodes a downed creature (`EffQueueExplosion`) |
+| 156 | 6 | Cold breath, one use (`EffDragonBreath`; DKK's 6 is Entangled) |
+| 157 | 83 | Cold breath, three uses (DKK's 83 is resist cold and electricity) |
+| 158 | 84 | Poison breath (DKK's 84 is regenerate three) |
+
+Until 2026-12-26 these three shared DKK's numbers, so a creature entangled by the
+spell could breathe cold, and a cold dragon counted as entangled (no free
+attacks). CoK's Entangle (MG-1) now uses the port's CoK number 125, listed under
+condition 7 and in the effects that end at 0 hit points.
 
 Since 2026-12-25 CoK 68 is unified 154, not 61: Feeblemind (61) has DQK's rule,
 and CoK's exploding creatures must not get it. CoK spell 93 adds 61 under the

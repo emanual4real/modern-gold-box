@@ -162,4 +162,7 @@ public enum EffectKind : byte
     InvisibleToAnimals = 153,
     ExplodeWhenDowned = 154,
     BlindBreathOrBolt = 155,
+    ColdBreath = 156,
+    ShortColdBreath = 157,
+    PoisonBreath = 158,
 }
