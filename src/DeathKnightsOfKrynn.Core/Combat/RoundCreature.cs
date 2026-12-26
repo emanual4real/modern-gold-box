@@ -47,25 +47,25 @@ public sealed class RoundCreature(DeathKnightsCharacter character) : CombatCreat
 
     byte IEffectSubject.SpellResistance => Character.Combat.SpellResistance;
 
-    CreatureStatus IEffectSubject.Status
+    CreatureStatus IHealable.Status
     {
         get => Character.Status;
         set => Character.Status = value;
     }
 
-    bool IEffectSubject.InPlay
+    bool IHealable.InPlay
     {
         get => Character.Enabled;
         set => Character.Enabled = value;
     }
 
-    byte IEffectSubject.HitPoints
+    byte IHealable.HitPoints
     {
         get => Character.HitPoints.Current;
         set => Character.HitPoints.Current = value;
     }
 
-    byte IEffectSubject.MaximumHitPoints => Character.HitPoints.Maximum;
+    byte IHealable.MaximumHitPoints => Character.HitPoints.Maximum;
 
     bool IEffectSubject.OnlyGoesDown => (Character.Identity.ImmunityFlags & 0x08) != 0;
 

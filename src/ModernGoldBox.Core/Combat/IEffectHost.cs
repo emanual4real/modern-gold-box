@@ -6,22 +6,13 @@ namespace ModernGoldBox.Core.Combat;
 /// What the effect engine reads and changes of a creature. A game's creature type implements it over its own character, so the engine
 /// names no character type.
 /// </summary>
-public interface IEffectSubject
+public interface IEffectSubject : IHealable
 {
     /// <summary>The creature's effects in list order. The engine puts a new list in place of the old one, so a caller may walk it.</summary>
     IReadOnlyList<Effect> Effects { get; set; }
 
     /// <summary>Its magic resistance in percent (CoK <c>magicResistance</c>, DKK <c>spellResistance</c>).</summary>
     byte SpellResistance { get; }
-
-    CreatureStatus Status { get; set; }
-
-    /// <summary>It can act (CoK <c>inPlay</c>, DKK <c>enabled</c>).</summary>
-    bool InPlay { get; set; }
-
-    byte HitPoints { get; set; }
-
-    byte MaximumHitPoints { get; }
 
     /// <summary>
     /// Undead, golems and the like, which only "go down": bit $08 of CoK's <c>targetFlags</c> and DKK's <c>immunityFlags</c>.

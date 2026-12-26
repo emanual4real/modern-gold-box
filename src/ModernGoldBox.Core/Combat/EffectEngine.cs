@@ -520,33 +520,8 @@ public abstract class EffectEngine<TCreature>
     /// points back, to its maximum; with <paramref name="onlyWhenHurt"/> only when it is hurt. A dying creature becomes unconscious,
     /// and an unconscious one out of a fight gets up. True when it was healed.
     /// </summary>
-    // The sum is a Byte in both sources and wraps before the cap (hit points above 127 are not reachable in practice).
-    public bool RestoreHitPoints(TCreature creature, byte hitPoints, bool onlyWhenHurt)
-    {
-        ArgumentNullException.ThrowIfNull(creature);
-        if (creature.Status is not (CreatureStatus.Okay or CreatureStatus.Animated or CreatureStatus.Unconscious or CreatureStatus.Dying) ||
-            (onlyWhenHurt && creature.HitPoints >= creature.MaximumHitPoints))
-        {
-            return false;
-        }
-
-        creature.HitPoints = Math.Min(unchecked((byte)(creature.HitPoints + hitPoints)), creature.MaximumHitPoints);
-        if (!creature.InPlay)
-        {
-            if (creature.Status == CreatureStatus.Dying)
-            {
-                creature.Status = CreatureStatus.Unconscious;
-            }
-
-            if (creature.Status == CreatureStatus.Unconscious && !InCombat)
-            {
-                creature.Status = CreatureStatus.Okay;
-                creature.InPlay = true;
-            }
-        }
-
-        return true;
-    }
+    public bool RestoreHitPoints(TCreature creature, byte hitPoints, bool onlyWhenHurt) =>
+        HitPointRestoration.Restore(creature, hitPoints, onlyWhenHurt, InCombat);
 
     /// <summary>fxengine.pas:RemoveEffectsHp0: one copy of each effect that ends at 0 hit points goes.</summary>
     public void RemoveEffectsAtZeroHitPoints(TCreature creature)

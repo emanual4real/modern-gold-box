@@ -735,30 +735,7 @@ public sealed class CampSession : IGameTime
         }
         member.AddEffectIfNoLock(
             new(KnownEffectIds.Regeneration, 60, strength, 1));
-        if (member.Status is not (
-                CreatureStatus.Okay or
-                CreatureStatus.Animated or
-                CreatureStatus.Unconscious or
-                CreatureStatus.Dying) ||
-            member.CurrentHitPoints >= member.MaximumHitPoints)
-        {
-            return false;
-        }
-
-        member.CurrentHitPoints = (byte)Math.Min(
-            member.MaximumHitPoints,
-            member.CurrentHitPoints + 1);
-        if (!member.InPlay && member.Status == CreatureStatus.Dying)
-        {
-            member.Status = CreatureStatus.Unconscious;
-        }
-
-        if (!member.InPlay && member.Status == CreatureStatus.Unconscious)
-        {
-            member.Status = CreatureStatus.Okay;
-            member.InPlay = true;
-        }
-        return true;
+        return NoncombatHitPointRestoration.Restore(member, 1, onlyWhenHurt: true);
     }
 
 }

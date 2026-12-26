@@ -121,13 +121,13 @@ public sealed class CombatantState : CombatCreature, IKrynnEffectSubject
 
     byte IEffectSubject.SpellResistance => Character.Runtime.MagicResistance;
 
-    bool IEffectSubject.InPlay
+    bool IHealable.InPlay
     {
         get => Character.InPlay;
         set => Character.InPlay = value;
     }
 
-    byte IEffectSubject.MaximumHitPoints => Character.MaximumHitPoints;
+    byte IHealable.MaximumHitPoints => Character.MaximumHitPoints;
 
     bool IEffectSubject.OnlyGoesDown => (Character.Runtime.TargetFlags & 0x08) != 0;
 

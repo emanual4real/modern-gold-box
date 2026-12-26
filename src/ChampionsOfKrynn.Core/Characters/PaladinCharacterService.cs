@@ -1,4 +1,3 @@
-using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -38,40 +37,11 @@ public static class PaladinCharacterService
     {
         ArgumentNullException.ThrowIfNull(paladin);
         ArgumentNullException.ThrowIfNull(target);
-        var healed = RestoreHitPoints(target, PaladinRules.LayOnHandsHitPoints(paladin.Progression.ClassLevels[PaladinClassIndex]), onlyIfHurt: true);
+        var healed = NoncombatHitPointRestoration.Restore(target, PaladinRules.LayOnHandsHitPoints(paladin.Progression.ClassLevels[PaladinClassIndex]), onlyWhenHurt: true);
         paladin.AddEffect(new ActiveEffect(KnownEffectIds.GenericNoOpOneHundredNine, PaladinRules.LaidOnHandsMinutes, 0, 0));
         return healed;
     }
 
     public static void CureDisease(Character character) =>
         ArgumentNullException.ThrowIfNull(character);
-
-    /// <summary>fxengine.pas:RestoreHitPoints (CoK 1058-1082; DKK 1086-): outside combat an unconscious or dying creature comes back in play.</summary>
-    // SOURCE DEFECT: fxengine.pas:1067 keeps hpCur + hp in a Byte, so a total above 255 wraps before the maximum caps it. Lay on Hands
-    // heals at most 2 x level, and a creature above 255 hit points does not exist, so the wrap cannot show here; the sum is not wrapped.
-    internal static bool RestoreHitPoints(Character target, int hitPoints, bool onlyIfHurt)
-    {
-        if (target.Status is not (CreatureStatus.Okay or CreatureStatus.Animated or CreatureStatus.Unconscious or CreatureStatus.Dying))
-        {
-            return false;
-        }
-        if (onlyIfHurt && target.CurrentHitPoints >= target.MaximumHitPoints)
-        {
-            return false;
-        }
-        target.CurrentHitPoints = (byte)Math.Min(target.MaximumHitPoints, target.CurrentHitPoints + hitPoints);
-        if (!target.InPlay)
-        {
-            if (target.Status == CreatureStatus.Dying)
-            {
-                target.Status = CreatureStatus.Unconscious;
-            }
-            if (target.Status == CreatureStatus.Unconscious)
-            {
-                target.Status = CreatureStatus.Okay;
-                target.InPlay = true;
-            }
-        }
-        return true;
-    }
 }

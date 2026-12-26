@@ -6,7 +6,7 @@ using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Characters;
 
-public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Core.Combat.ILeadershipSubject, ModernGoldBox.Core.Combat.ICombatCharacter
+public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Core.Combat.ILeadershipSubject, ModernGoldBox.Core.Combat.ICombatCharacter, ModernGoldBox.Core.Combat.IHealable
 {
     /// <summary>
     /// Haste aged this character a year since the last fight (DKK GDVars.agePassFlag, effhndlr.pas:1057): the next fight ends with the
@@ -18,6 +18,7 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
     string ModernGoldBox.Core.Combat.ICombatCharacter.Name => Identity.Name;
     int ModernGoldBox.Core.Combat.ICombatCharacter.CurrentHitPoints => CurrentHitPoints;
     int ModernGoldBox.Core.Combat.ICombatCharacter.MaximumHitPoints => MaximumHitPoints;
+    byte ModernGoldBox.Core.Combat.IHealable.HitPoints { get => CurrentHitPoints; set => CurrentHitPoints = value; }
     byte ModernGoldBox.Core.Combat.ICombatCharacter.Dexterity => Abilities[Ability.Dexterity].Current;
     byte ModernGoldBox.Core.Combat.ICombatCharacter.SecondaryAttackRate => Runtime.SecondaryAttacks;
     byte ModernGoldBox.Core.Combat.ICombatCharacter.AttackLevel => Runtime.AttackLevel;
