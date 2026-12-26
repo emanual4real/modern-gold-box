@@ -415,13 +415,15 @@ Done 2026-12-26 (step 4, no behavior change): the attack is `ModernGoldBox.Core.
 
 Done 2026-12-26 (step 5, spells part 1, no behavior change): the casting core and the protection spells are `Krynn.Core.Combat.Spells.SpellCaster<TCreature>`. DKK's `SpellCaster` derives from it for its spell table, screens and items, and still holds the healing, damage, disabling, area, changing and monster families, which move one at a time.
 
+Done 2026-12-26 (step 6, spells part 2, no behavior change): the healing and damage spells are in the shared `SpellCaster<TCreature>`, over `ISpellShapes` for the arena. Restoration stays a DKK override (MG-13: nothing for CoK until a level drain exists).
+
 ### What stands between CoK and the shared loop
 
 CoK's combat cannot switch to the loop until the parts below are shared. Sizes are DKK's code today.
 
 | Part | Where it is | To do |
 |---|---|---|
-| Spell families (healing, damage, disabling, area, changing, monster attacks) | `DeathKnightsOfKrynn.Core.Combat` | Move to `Krynn.Core` |
+| Spell families (disabling, area, changing, monster attacks) | `DeathKnightsOfKrynn.Core.Combat` | Move to `Krynn.Core` |
 | Services and manual actions (about 1,800 lines) | `DeathKnightsOfKrynn.Formats.Scripting` | Move out of the script project |
 | Screens (about 2,000 lines) | `DeathKnightsOfKrynn.Presentation` | Move to `ModernGoldBox.Presentation` (C10) |
 

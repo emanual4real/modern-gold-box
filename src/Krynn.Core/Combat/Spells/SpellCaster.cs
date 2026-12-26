@@ -8,7 +8,7 @@ namespace Krynn.Core.Combat.Spells;
 public readonly record struct CastSpellRow(byte Range, byte SaveEffect, byte SaveType, byte EffectId, byte CampTarget);
 
 /// <summary>
-/// magic.pas (DKK line numbers): the casting core and the protection spells. <see cref="ResolveSpell"/>,
+/// magic.pas (DKK line numbers): the casting core and the protection, healing and damage spells. <see cref="ResolveSpell"/>,
 /// <see cref="ApplyEffectToTargets"/>, <see cref="CastOneSide"/> and <see cref="HasteSlowLogic"/> work on the spell's targets
 /// (<see cref="EffectState{TCreature}.SpellTargets"/>, where a null entry is the source's nil), and <see cref="CastSpell"/> runs the
 /// handler of the spell once its targets are chosen. The caster is <see cref="EffectState{TCreature}.CurrentCreature"/>
@@ -18,7 +18,7 @@ public readonly record struct CastSpellRow(byte Range, byte SaveEffect, byte Sav
 // Unimplemented: the messages every effect prints (the message arguments are not used), the missile animation and sound of
 // ApplyEffectToTargets, and the screens of CastSpell (PrintCastSpellMsg, the "cannot cast here" and abort questions, the facing,
 // sound, icon animation and scatter of the combat cast, ClearMessageWindow, ClearBox) and NoncombatCastTargetMenu.
-public abstract class SpellCaster<TCreature>(KrynnEffectEngine<TCreature> engine)
+public abstract partial class SpellCaster<TCreature>(KrynnEffectEngine<TCreature> engine)
     where TCreature : CombatCreature, IKrynnEffectSubject
 {
     private const byte Hasted = 39;
@@ -95,6 +95,8 @@ public abstract class SpellCaster<TCreature>(KrynnEffectEngine<TCreature> engine
     {
         Register(0, SpellNoEffect);
         RegisterProtection();
+        RegisterHealing();
+        RegisterDamage();
         RegisterGameSpells();
     }
 

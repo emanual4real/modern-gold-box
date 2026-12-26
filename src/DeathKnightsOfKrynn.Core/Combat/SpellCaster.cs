@@ -1,6 +1,7 @@
 using ModernGoldBox.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
 using Krynn.Core.Characters;
+using Krynn.Core.Deities;
 using DeathKnightsOfKrynn.Core.Magic;
 
 namespace DeathKnightsOfKrynn.Core.Combat;
@@ -90,11 +91,112 @@ public sealed partial class SpellCaster(EffectEngine engine, Func<RoundCreature,
 
     protected override void RegisterGameSpells()
     {
-        RegisterHealing();
-        RegisterDamage();
         RegisterDisabling();
         RegisterArea();
         RegisterChanging();
         RegisterMonsterAttacks();
+    }
+
+    protected override IEnumerable<RoundCreature> AllCreatures => engine.Services.Creatures;
+
+    protected override bool HealsBonus(RoundCreature caster) => DeityRules.HealsBonus(caster.Character.Identity.Deity);
+
+    protected override int BaseConstitution(RoundCreature target) => target.Character.Abilities[Constitution].Base;
+
+    protected override void BringBackAtFullHitPoints(RoundCreature target)
+    {
+        target.Character.Enabled = true;
+        target.Character.HitPoints.Current = target.Character.HitPoints.Maximum;
+    }
+
+    protected override void RaiseWithOneHitPoint(RoundCreature target)
+    {
+        var abilities = target.Character.Abilities.ToArray();
+        abilities[Constitution] = abilities[Constitution].With(_w => { _w.Base = (byte)(abilities[Constitution].Base - 1); });
+        target.Character.Status = CreatureStatus.Okay;
+        target.Character.Enabled = true;
+        target.Character.Abilities = abilities;
+        engine.RecalcAbility(target, Constitution);
+        target.Character.HitPoints.Current = 1;
+    }
+
+    protected override void GiveAHitPointIfNone(RoundCreature target)
+    {
+        if (target.Character.HitPoints.Current == 0)
+        {
+            target.Character.HitPoints.Current = 1;
+        }
+    }
+
+    protected override void PutBackInPlay(RoundCreature target) => target.Character.Enabled = true;
+
+    /// <summary>
+    /// magic.pas:SpellRestoration (1459-): gives back one lost level, in the class that needs the least experience for it, with a share
+    /// of the lost hit points; experience returns to the old total when that was the only lost level.
+    /// </summary>
+    // SOURCE DEFECT (C# requirement): magic.pas:1478-1481 read the experience table at level + 1 (up to 19) for a class at level 18 or 17,
+    // beyond the table's 18 levels; the table's -1 entries are read where it ends, and an index past it is taken as -1.
+    public override void SpellRestoration()
+    {
+        if (First is not { } target)
+        {
+            return;
+        }
+
+        var character = target.Character;
+        var levels = character.Progression.ClassLevels.ToArray();
+        var oldLevels = character.Progression.OldClassLevels;
+        var bestIndex = 17;
+        long bestValue = ClassTables.ClassProgression[5].Experience[12];
+        var active = oldLevels.Take(8).Count(level => level > 0);
+        var anyModes = 0;
+        for (var index = 0; index < 8; index++)
+        {
+            if (levels[index] >= oldLevels[index])
+            {
+                continue;
+            }
+
+            anyModes = unchecked((byte)(anyModes + (byte)(oldLevels[index] - levels[index])));
+            var row = ClassTables.ClassProgression[ClassCalculator.ClassSuborderIndex(character, (byte)index)];
+            var at = levels[index] - 1;
+            var needed = at >= 0 && at < row.Experience.Length ? row.Experience[at] : -1;
+            if (needed <= bestValue)
+            {
+                bestValue = needed;
+                bestIndex = index;
+            }
+        }
+
+        if (bestIndex != 17)
+        {
+            var hit = character.HitPoints;
+            if (hit.Maximum < hit.OldMaximum)
+            {
+                unchecked
+                {
+                    var share = (byte)((hit.OldMaximum - hit.Maximum) / anyModes);
+                    var reduction = (byte)((levels[bestIndex] + 1 < ClassTables.FirstFixedHpLevel[bestIndex]
+                        ? ClassCalculator.ClassConAdj(character, (byte)bestIndex) / active
+                        : 0));
+                    hit = hit.With(_w => {
+                        _w.Current = (byte)(hit.Current + share);
+                        _w.BaseMaximum = (byte)(hit.BaseMaximum + (byte)(share - reduction));
+                        _w.Maximum = (byte)(hit.Maximum + share);
+                     });
+                }
+            }
+
+            levels[bestIndex]++;
+            character.HitPoints = hit;
+            character.Progression.ClassLevels = levels;
+            ClassCalculator.RecalcClassStats(character, engine.Services.ItemTable);
+            var experience = anyModes == 1 && character.Progression.Experience < character.Progression.OldExperience
+                ? character.Progression.OldExperience
+                : (int)bestValue;
+            character.Progression.Experience = experience;
+        }
+
+        character.Progression.LevelUpReady = CharacterRules.CanLevelUp(character) ? (byte)1 : (byte)0;
     }
 }

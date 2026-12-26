@@ -14,6 +14,7 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 // Unimplemented: the sounds of the bolts and the dungeon
 // gate GDVars.zone0^.inDungeon, which the caller passes in.
 public sealed class SpellShapes(CombatArena arena, Func<int, int, byte> creatureAt, Func<int, int, int, IReadOnlyList<byte>> creaturesNear)
+    : Krynn.Core.Combat.Spells.ISpellShapes
 {
     private const int MaxColumn = 49;
     private const int MaxRow = 24;

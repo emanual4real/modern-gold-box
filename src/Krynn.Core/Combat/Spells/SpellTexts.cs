@@ -10,4 +10,17 @@ public static class SpellTexts
     public const string Duplicated = "is duplicated";
     public const string Blinking = "is blinking";
     public const string Blessed = "is Blessed"; // gdconsts.pas:1556, 1573 isText + effectNames[BLESS]
+    public const string CanSee = "can see";
+    public const string RegainsIntellect = "regains intellect";
+    public const string Healed = "is healed";
+    public const string Resurrected = "is ressurected";
+    public const string Raised = "is raised";
+    public const string Unpoisoned = "is unpoisoned";
+    public const string Unaffected = "is unaffected";
+    public const string CoveredInFlame = "is covered in flame";
+    public const string Slain = "is slain";
+    public const string Disintegrates = "disentegrates";
+    public const string DropsDead = "drops dead";
+    public const string FullyHealed = "is fully healed";
+    public const string PartiallyHealed = "is partially healed";
 }

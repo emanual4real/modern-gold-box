@@ -3,11 +3,11 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// <summary>The texts of GDConsts that the combat rules print.</summary>
 public static class CombatMessageText
 {
-    public const string Unaffected = "is unaffected";
+    public const string Unaffected = Krynn.Core.Combat.Spells.SpellTexts.Unaffected;
     public const string Affected = "is affected";
     public const string CastsSpell = "casts a spell";
-    public const string FullyHealed = "is fully healed";
-    public const string PartiallyHealed = "is partially healed";
+    public const string FullyHealed = Krynn.Core.Combat.Spells.SpellTexts.FullyHealed;
+    public const string PartiallyHealed = Krynn.Core.Combat.Spells.SpellTexts.PartiallyHealed;
     public const string SpellLabel = "Spell:";
 
     // gdconsts.pas:729-755.
@@ -34,7 +34,7 @@ public static class CombatMessageText
     public const string Blinking = Krynn.Core.Combat.Spells.SpellTexts.Blinking;
     public const string HastedText = "is hasted";
     public const string Clumsy = "is clumsy";
-    public const string CoveredInFlame = "is covered in flame";
+    public const string CoveredInFlame = Krynn.Core.Combat.Spells.SpellTexts.CoveredInFlame;
     public const string Friendly = "is friendly";
     public const string Cured = "is cured.";
     public const string Blessed = Krynn.Core.Combat.Spells.SpellTexts.Blessed; // gdconsts.pas:1556, 1573 isText + effectNames[BLESS]
@@ -53,9 +53,9 @@ public static class CombatMessageText
     public const string DrainCollapse = "collapses from drainning";
     public const string Disrupted = "is disrupted";
     public const string TurnedToStone = "is turned to stone";
-    public const string DropsDead = "drops dead";
-    public const string Disintegrates = "disentegrates";
-    public const string Slain = "is slain";
+    public const string DropsDead = Krynn.Core.Combat.Spells.SpellTexts.DropsDead;
+    public const string Disintegrates = Krynn.Core.Combat.Spells.SpellTexts.Disintegrates;
+    public const string Slain = Krynn.Core.Combat.Spells.SpellTexts.Slain;
     public const string AgeDeath = "dies from age";
     public const string DyingSuffix = ", and is dying";
     public const string GoesDown = "goes down";
@@ -70,7 +70,7 @@ public static class CombatMessageText
     public const string Terrified = "is terrified";
     public const string BlindedBySmoke = "is blinded by smoke";
     public const string Ages = "ages";
-    public const string Healed = "is healed";
+    public const string Healed = Krynn.Core.Combat.Spells.SpellTexts.Healed;
     public const string AvoidsIt = "avoids it";
     public const string Coughing = "is coughing";
     public const string LostImage = "lost an image";
@@ -84,11 +84,11 @@ public static class CombatMessageText
     public const string Zapped = "gets zapped";
     public const string Poisoned = "is poisoned";
     public const string Drained = "gets drained";
-    public const string CanSee = "can see";
-    public const string RegainsIntellect = "regains intellect";
-    public const string Unpoisoned = "is unpoisoned";
-    public const string Raised = "is raised";
-    public const string Resurrected = "is ressurected";
+    public const string CanSee = Krynn.Core.Combat.Spells.SpellTexts.CanSee;
+    public const string RegainsIntellect = Krynn.Core.Combat.Spells.SpellTexts.RegainsIntellect;
+    public const string Unpoisoned = Krynn.Core.Combat.Spells.SpellTexts.Unpoisoned;
+    public const string Raised = Krynn.Core.Combat.Spells.SpellTexts.Raised;
+    public const string Resurrected = Krynn.Core.Combat.Spells.SpellTexts.Resurrected;
     public const string Stronger = "is stronger";
     public const string Reduced = "has been reduced";
     public const string EighteenYearsOld = "is now 18 years old";

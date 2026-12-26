@@ -1,29 +1,32 @@
+using Krynn.Core.Combat.Effects;
 using ModernGoldBox.Core.Characters;
-using Krynn.Core.Characters;
-using DeathKnightsOfKrynn.Core.Characters;
+using ModernGoldBox.Core.Combat;
 
-namespace DeathKnightsOfKrynn.Core.Combat;
+namespace Krynn.Core.Combat.Spells;
 
-// magic.pas (DKK): the damage spells.
+// magic.pas (DKK line numbers): the damage spells.
 // The messages are printed through engine.Messages (audited 2026-12-23). Unimplemented: the scroll of the view to a fireball's cell
-// (CbtMap.ScrollView) and the lightning bolt's animation (see SpellShapes).
-public sealed partial class SpellCaster
+// (CbtMap.ScrollView) and the lightning bolt's animation.
+public abstract partial class SpellCaster<TCreature>
 {
-    private const byte EffectAdded = 9;
-    private const byte Elemental = 0x40;
-    private const byte DelayBlastFireball = 108;
-    private const byte FireballSpell = 47;
+    /// <summary>Everyone in the fight, in the order of the source's creature slots.</summary>
+    protected abstract IEnumerable<TCreature> AllCreatures { get; }
+
+    protected const byte EffectAdded = 9;
+    protected const byte Elemental = 0x40;
+    protected const byte DelayBlastFireball = 108;
+    protected const byte FireballSpell = 47;
 
     /// <summary>
     /// The arena's spell shapes (the cone, the burst and the bolt), which Fireball outside a dungeon, Cone of Cold and Lightning Bolt
     /// use; set it with the fight.
     /// </summary>
-    public SpellShapes? Shapes { get; set; }
+    public ISpellShapes? Shapes { get; set; }
 
     /// <summary>GDVars.zone0^.inDungeon = 1: a fireball takes the targets that were chosen, and a bolt rebounds off walls.</summary>
     public bool InDungeon { get; set; }
 
-    private void RegisterDamage()
+    protected void RegisterDamage()
     {
         foreach (var spell in new byte[] { 9, 107 })
         {
@@ -49,9 +52,9 @@ public sealed partial class SpellCaster
         Register(98, SpellFireTouch);
     }
 
-    private byte Level => engine.Services.CasterLevel(State.CurrentSpellIndex);
+    protected byte Level => engine.Host.CasterLevel(State.CurrentSpellIndex);
 
-    private RoundCreature? CreatureOfSlot(byte slot) => engine.Services.Creatures.ElementAtOrDefault(slot - 1);
+    protected TCreature? CreatureOfSlot(byte slot) => AllCreatures.ElementAtOrDefault(slot - 1);
 
     /// <summary>magic.pas:SpellBurningHands: fire damage of 1 point per caster level.</summary>
     public void SpellBurningHands() => ResolveSpell(State.CurrentSpellIndex, 0, false, Level, 0x09);
@@ -79,7 +82,7 @@ public sealed partial class SpellCaster
     public void SpellIceStorm() => ResolveSpell(State.CurrentSpellIndex, 0, false, engine.RollDamageDice(3, 10), 0x08);
 
     /// <summary>magic.pas:SpellFireTouch: resolved with no damage.</summary>
-    public void SpellFireTouch() => ResolveSpell(State.CurrentSpellIndex, 0, false, 0, 0, CombatMessageText.CoveredInFlame);
+    public void SpellFireTouch() => ResolveSpell(State.CurrentSpellIndex, 0, false, 0, 0, SpellTexts.CoveredInFlame);
 
     /// <summary>
     /// magic.pas:SpellFireball: dice of 6 for the caster level (1d3 x 2 + 1 for spell 64), and the same again for Delay Blast Fireball. Outside
@@ -116,7 +119,7 @@ public sealed partial class SpellCaster
         {
             if (CreatureOfSlot(slot) is { } creature)
             {
-                engine.InflictNonWeaponDamage(creature, value, 2, engine.Services.RollSavingThrow(creature, 4, 0));
+                engine.InflictNonWeaponDamage(creature, value, 2, engine.Host.RollSavingThrow(creature, 4, 0));
             }
         }
 
@@ -146,7 +149,7 @@ public sealed partial class SpellCaster
         }
 
         var slots = shapes.CollectConeTargets(
-            (byte)(Array.IndexOf(engine.Services.Creatures.ToArray(), caster) + 1), (byte)caster.X, (byte)caster.Y,
+            (byte)(Array.IndexOf(AllCreatures.ToArray(), caster) + 1), (byte)caster.X, (byte)caster.Y,
             unchecked((byte)State.TargetX), unchecked((byte)State.TargetY), 2, half);
         State.SpellTargets.Clear();
         State.SpellTargets.AddRange(slots.Select(CreatureOfSlot));
@@ -164,7 +167,7 @@ public sealed partial class SpellCaster
         }
 
         State.ElementMask = 0x08;
-        engine.InflictNonWeaponDamage(target, unchecked((byte)(target.Character.HitPoints.Current - engine.Roll(1, 4))), 0, false);
+        engine.InflictNonWeaponDamage(target, unchecked((byte)(target.Character.CurrentHitPoints - engine.Roll(1, 4))), 0, false);
     }
 
     /// <summary>
@@ -186,9 +189,9 @@ public sealed partial class SpellCaster
             return;
         }
 
-        if (!engine.Services.RollSavingThrow(target, 4, 0) && (target.Character.Identity.ImmunityFlags & 0x08) == 0)
+        if (!engine.Host.RollSavingThrow(target, 4, 0) && (target.ImmunityFlags & 0x08) == 0)
         {
-            engine.KillCreature(target, CreatureStatus.Dead, CombatMessageText.Slain);
+            engine.KillCreature(target, CreatureStatus.Dead, SpellTexts.Slain);
         }
         else
         {
@@ -208,9 +211,9 @@ public sealed partial class SpellCaster
         State.ElementMask = Elemental;
         State.CurrentDamage = 255;
         engine.Trigger(EffectAdded, target);
-        if (State.CurrentDamage != 0 && !engine.Services.RollSavingThrow(target, 4, 0))
+        if (State.CurrentDamage != 0 && !engine.Host.RollSavingThrow(target, 4, 0))
         {
-            engine.KillCreature(target, CreatureStatus.Dead, CombatMessageText.Disintegrates);
+            engine.KillCreature(target, CreatureStatus.Dead, SpellTexts.Disintegrates);
         }
     }
 
@@ -232,23 +235,22 @@ public sealed partial class SpellCaster
                 continue;
             }
 
-            var character = target.Character;
-            var cost = character.Progression.HighestLevel switch
+            var cost = target.HighestLevel switch
             {
                 0 => 1,
                 1 => 2,
                 2 or 3 => 8,
                 4 or 5 => 16,
-                6 => character.HitPoints.Maximum <= 51 ? 16 : 20,
+                6 => target.Character.MaximumHitPoints <= 51 ? 16 : 20,
                 7 or 8 => 20,
                 _ => 162,
             };
             State.SpellCost = unchecked((byte)cost);
-            if ((character.Identity.ImmunityFlags & 0x08) == 0 && budget >= cost)
+            if ((target.ImmunityFlags & 0x08) == 0 && budget >= cost)
             {
                 budget -= cost;
                 State.SpellBudget = (byte)budget;
-                engine.KillCreature(target, CreatureStatus.Dead, CombatMessageText.DropsDead);
+                engine.KillCreature(target, CreatureStatus.Dead, SpellTexts.DropsDead);
             }
             else
             {
