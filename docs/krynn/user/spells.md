@@ -1224,7 +1224,7 @@ Spell 85. Mage, level 4. Camp or combat.
 - saving throw: none
 - casting time: 4 initiative steps
 
-Fire Shield: choose a hot or a cold shield (a quick-fight character picks at random). The caster gets the shield and Shock Attacker for the duration. Any other answer asks whether to abort the spell.
+Fire Shield: choose a hot or a cold shield (a quick-fight character picks at random). The caster gets the shield and Shock Attacker for the duration. Any other answer asks whether to abort the spell. The caster is shown "is protected" when the shield goes up (in Champions of Krynn, only for the hot shield, as in the original).
 
 ### Fumble
 

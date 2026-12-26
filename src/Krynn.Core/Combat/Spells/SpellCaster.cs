@@ -500,7 +500,9 @@ public abstract partial class SpellCaster<TCreature>(KrynnEffectEngine<TCreature
             if (choice is 0 or 1)
             {
                 var duration = Duration(FireShield, engine.Host.CasterLevel(FireShield));
-                engine.AddEffectWithMessage(caster, choice == 0 ? FireShieldHot : FireShieldCold, duration, 0, false, false, false);
+                engine.AddEffectWithMessage(caster, choice == 0 ? FireShieldHot : FireShieldCold, duration, 0, false, false, false,
+                    // magic.pas (DKK) SpellFireShield: hot and cold both say "is protected"; only the shock effect is silent.
+                    SpellTexts.IsProtected);
                 engine.AddEffectWithMessage(caster, ShockAttacker, duration, 0, false, false, false);
                 done = true;
             }

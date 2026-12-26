@@ -132,6 +132,20 @@ public sealed class SpellProtectionTests
         Assert.Equal(2, self.Character.Effects.Count);
     }
 
+    // magic.pas SpellFireShield passes isText + protectedText with either shield, and '' with the shock effect.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void FireShieldSaysTheCasterIsProtectedOnce(int choice)
+    {
+        var (caster, engine, _, _, _) = Setup();
+        caster.FlameChoice = () => choice;
+
+        caster.SpellFireShield();
+
+        Assert.Single(((CombatCueLog)engine.Messages).Cues, cue => cue.Text == "is protected");
+    }
+
     [Fact]
     public void FireShieldAsksAgainUntilTheAbortIsConfirmed()
     {
