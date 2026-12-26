@@ -1022,6 +1022,12 @@ public sealed class DkkGame : GoldBoxHost
         {
             DrawInterface();
         }
+        else if (session.Movement.Overland && session.Movement.WildernessOn)
+        {
+            // mapview.pas:DisplayMapView (DKK): the 3D view is drawn only in a dungeon or with the map pane off (wildOn <> 1); in the
+            // wilderness it is the map. The party can face a diagonal there, which the 3D view cannot draw.
+            DrawOverlandMap();
+        }
         else if (session.Scene is { } scene && interfaces is not null)
         {
             interfaces.RedrawView(canvas, session.Graphics, scene, session.Party, session.CurrentCharacter, input.State.TraceActive);

@@ -25,6 +25,13 @@ public sealed class ExplorationViewportBuilder
     {
         ArgumentNullException.ThrowIfNull(wallType);
         var slices = new List<ExplorationWallSlice>();
+        // SOURCE DEFECT (C# requirement): view3d.pas:GetWallType (DKK) sets no result for a diagonal side, which a party turned
+        // diagonally overland asks for. C# has no undefined value to draw, so a diagonal facing shows no walls.
+        if (((int)facing & 1) != 0)
+        {
+            return new(0, 0, 0, 0, slices);
+        }
+
         var left = Turn(facing, 6);
         var right = Turn(facing, 2);
         var (dx, dy) = Delta(facing);
