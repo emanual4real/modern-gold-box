@@ -93,13 +93,7 @@ public sealed class ThiefSkillCalculator
                 }
             }
 
-            var raceAdjustment = KrynnClassTables.ThiefSkillRaceAdjust[race][index];
-            var baseValue = KrynnClassTables.ThiefSkillBase[level - 1][index];
-            var value = baseValue + raceAdjustment + bonus;
-            if (index < 5)
-            {
-                value += KrynnClassTables.ThiefSkillDexterityAdjust[dexterity - 9][index];
-            }
+            var value = ClassRecalculation.ThiefSkill(level, index, (Race)race, dexterity) + bonus;
 
             if (hasAllSkillsBoost)
             {
@@ -108,10 +102,7 @@ public sealed class ThiefSkillCalculator
 
             character.Runtime.SetThiefSkill(
                 index,
-                checked((byte)Math.Clamp(
-                    value,
-                    byte.MinValue,
-                    byte.MaxValue)));
+                ClassRecalculation.StoredThiefSkill(value));
         }
     }
 }

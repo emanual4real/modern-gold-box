@@ -142,24 +142,24 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 
 | ID | Difference | CoK | DKK | Decision |
 | --- | --- | --- | --- | --- |
-| CC-1 | Cleric and knight spell levels | 1 to 5 | 1 to 7 | |
-| CC-2 | Mage spell levels | 1 to 5 | 1 to 8 | |
-| CC-3 | Character without a spell block | Not checked | Returns at once | |
-| CC-4 | Paladin spell slots | None | Above level 8, spell levels 1 to 4 | |
-| CC-5 | Ranger slot columns above level 7 | 3 druid, 2 mage | 4 druid, 4 mage | |
-| CC-6 | Ranger known druid spells above level 7 | All druid spells | Only levels that have a slot | |
-| CC-7 | Ranger slot progression (row 6) | All zero; no slots gained | Has slot gains | |
-| CC-8 | Mage progression, row 8 (levels 4, 5 and 7) | Differs from DKK | Same as DKK row 7 | |
+| CC-1 | Cleric and knight spell levels | 1 to 5 | 1 to 7 | Each game reads its own range from one table (CoK 5, DKK 7) |
+| CC-2 | Mage spell levels | 1 to 5 | 1 to 8 | Each game reads its own range from one table (CoK 5, DKK 8) |
+| CC-3 | Character without a spell block | Not checked | Returns at once | No difference in play: a CoK character always has a spell book |
+| CC-4 | Paladin spell slots | None | Above level 8, spell levels 1 to 4 | DKK for both: Paladins follow DKK (user, 2026-12-26) |
+| CC-5 | Ranger slot columns above level 7 | 3 druid, 2 mage | 4 druid, 4 mage | DKK's columns; CoK Rangers still gain no slots (CC-7) |
+| CC-6 | Ranger known druid spells above level 7 | All druid spells | Only levels that have a slot | Kept per game |
+| CC-7 | Ranger slot progression (row 6) | All zero; no slots gained | Has slot gains | Kept per game: CoK Rangers gain no slots |
+| CC-8 | Mage progression, row 8 (levels 4, 5 and 7) | Differs from DKK | Same as DKK row 7 | DKK for both (user, 2026-12-26) |
 | CC-9 | Paladin saving throws | CoK table | 1 to 3 higher values | DKK for both (user, 2026-12-26): CoK character creation makes no Paladins |
-| CC-10 | Table level range | 1 to 12 | Saves to 18 | |
+| CC-10 | Table level range | 1 to 12 | Saves to 18 | Kept per game: CoK gains no slots above class level 8 and refuses levels above 12 |
 | CC-11 | Dual classing (saves, THAC0, attacks, class mask, thief skills) | Earlier class levels count once active | No such concept | Both: removed, no earlier class levels (user, 2026-12-23) |
-| CC-12 | Paladin attack rate 3 | No | Above level 6 | |
-| CC-13 | Attack rate 4 | Never | Fighter, knight or paladin above 12 | |
-| CC-14 | `levelHighest` | Only rises | Recomputed each time | |
-| CC-15 | Thief race penalty larger than the base | Skill set to 0 | No check | |
-| CC-16 | Item special `$81` | Doubles mage slots 1 to 3 | Not done in this unit | |
-| CC-17 | Item special `$8B` | Raises thief skills 1 and 2 | Not done in this unit | |
-| CC-18 | Item special `$82` | Thief level at least 4, or +10 to each skill | Not done in this unit | |
+| CC-12 | Paladin attack rate 3 | No | Above level 6 | DKK for both: Paladins follow DKK (user, 2026-12-26) |
+| CC-13 | Attack rate 4 | Never | Fighter, knight or paladin above 12 | DKK for both; no CoK character passes level 12 |
+| CC-14 | `levelHighest` | Only rises | Recomputed each time | DKK for both: recomputed (user, 2026-12-26) |
+| CC-15 | Thief race penalty larger than the base | Skill set to 0 | No check | CoK for both: stored as 0 (user, 2026-12-26) |
+| CC-16 | Item special `$81` | Doubles mage slots 1 to 3 | Not done in this unit | Kept: CoK only |
+| CC-17 | Item special `$8B` | Raises thief skills 1 and 2 | Not done in this unit | Kept: CoK only |
+| CC-18 | Item special `$82` | Thief level at least 4, or +10 to each skill | Not done in this unit | Kept: CoK only |
 
 CC-16 to CC-18 depend on the open questions above. DKK may apply these effects elsewhere.
 
@@ -171,4 +171,7 @@ Fill in **Decision** with Keep or Fix.
 | --- | --- | --- | --- |
 | CC-D1 | Earlier-class saving throw block examines only class 7 | CoK | Moot: the earlier-class block is removed (2026-12-23) |
 | CC-D2 | `skillBonus` used without being set | CoK | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
-| CC-D3 | Negative thief skill wraps to a high value (possible defect) | DKK | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
+| CC-D3 | Negative thief skill wraps to a high value (possible defect) | DKK | Fixed: stored as 0 in both games (user, 2026-12-26; replaces Keep of 2026-12-23) |
+
+Shared since 2026-12-26: `Krynn.Core.Characters.ClassRecalculation` (THAC0, attack rate, class mask, highest level, spell slots,
+thief skills) and the progression table in `KrynnClassTables`. Known spells and item specials stay with each game.

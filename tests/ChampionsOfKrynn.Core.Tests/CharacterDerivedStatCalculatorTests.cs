@@ -480,7 +480,7 @@ public sealed class CharacterDerivedStatCalculatorTests
     }
 
     [Fact]
-    public void SourceHighestLevelOnlyRises()
+    public void HighestLevelIsWorkedOutAgain()
     {
         var character = CreateCharacter(
             CharacterClass.Fighter,
@@ -489,7 +489,8 @@ public sealed class CharacterDerivedStatCalculatorTests
 
         new CharacterDerivedStatCalculator().Recalculate(character);
 
-        Assert.Equal(10, character.Progression.HighestLevel);
+        // DKK classcal.pas:145-191 (user decision 2026-12-26); CoK classcal.pas:189-190 only ever raise it.
+        Assert.Equal(2, character.Progression.HighestLevel);
     }
 
     [Fact]

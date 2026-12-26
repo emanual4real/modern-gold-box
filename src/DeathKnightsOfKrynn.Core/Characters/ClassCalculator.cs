@@ -203,33 +203,9 @@ public static class ClassCalculator
     public static void RecalcClassStats(DeathKnightsCharacter character, BaseItemTable? table)
     {
         var levels = character.Progression.ClassLevels;
-        byte thac0 = 0;
-        var attackRate = character.Combat.AttackRate;
-        for (var index = 0; index < 8; index++)
-        {
-            var level = levels[index];
-            var row = level is >= 0 and <= 18 ? ClassTables.Thac0[index][level] : (byte)0;
-            if (row > thac0)
-            {
-                thac0 = row;
-            }
-
-            if (index is Fighter or Knight or Paladin && level > 6)
-            {
-                attackRate = level > 12 ? (byte)4 : (byte)3;
-            }
-            else if (index == Ranger && level > 7)
-            {
-                attackRate = 3;
-            }
-        }
-
-        var race = character.Identity.Race;
-        var deity = character.Identity.Deity;
-        if (DeityRules.Thac0Bonus(deity, race is Race.MountainDwarf or Race.HillDwarf) > 0)
-        {
-            thac0++;
-        }
+        var stats = ClassRecalculation.Calculate(levels, character.Identity.Deity, character.Identity.Race);
+        var thac0 = stats.Thac0;
+        var attackRate = stats.AttackRate ?? character.Combat.AttackRate;
 
         character.Spells = RecalcSpellSlots(character);
         character.Combat.BaseThac0 = thac0;
@@ -240,15 +216,7 @@ public static class ClassCalculator
             character.Combat.ThiefSkills = RecalcThiefSkills(character);
         }
 
-        byte classMask = 0;
-        for (var index = 0; index < 8; index++)
-        {
-            if (levels[index] > 0)
-            {
-                classMask = unchecked((byte)(classMask + ClassTables.ClassMaskBits[index]));
-            }
-        }
-
+        var classMask = stats.ClassMask;
         if (table is not null)
         {
             var slots = EquippedSlots.Of(character, table);
@@ -267,17 +235,8 @@ public static class ClassCalculator
             }
         }
 
-        sbyte highest = 0;
-        for (var index = 0; index < 8; index++)
-        {
-            if (levels[index] > highest)
-            {
-                highest = levels[index];
-            }
-        }
-
         character.Combat.ClassMask = classMask;
-        character.Progression.HighestLevel = highest;
+        character.Progression.HighestLevel = stats.HighestLevel;
     }
 
     /// <summary>classcal.pas:RecalcSaves: each of the five saves is the best of the classes' tables, plus Constitution's bonus to save 0.</summary>
@@ -296,19 +255,12 @@ public static class ClassCalculator
     public static IReadOnlyList<byte> RecalcThiefSkills(DeathKnightsCharacter character)
     {
         var level = character.Progression.ClassLevels[Thief];
-        var race = (int)character.Identity.Race;
         var dexterity = character.Abilities[DexterityIndex].Current;
         var skills = character.Combat.ThiefSkills.ToArray();
-        for (var skill = 1; skill <= 8; skill++)
+        for (var skill = 0; skill < 8; skill++)
         {
-            var value = (level is >= 1 and <= 18 ? ClassTables.ThiefSkillBase[level - 1][skill - 1] : 0)
-                + (race is >= 0 and <= 6 ? ClassTables.ThiefSkillRaceAdjust[race][skill - 1] : 0);
-            if (skill < 6 && dexterity is >= 9 and <= 19)
-            {
-                value += ClassTables.ThiefSkillDexterityAdjust[dexterity - 9][skill - 1];
-            }
-
-            skills[skill - 1] = unchecked((byte)value);
+            skills[skill] = ClassRecalculation.StoredThiefSkill(
+                ClassRecalculation.ThiefSkill(level, skill, character.Identity.Race, dexterity));
         }
 
         return skills;
@@ -322,64 +274,24 @@ public static class ClassCalculator
             return null;
         }
 
-        var slots = new byte[4, 9];
+        var (slots, learnsClericSpells) = ClassRecalculation.SpellSlots(
+            character.Progression.ClassLevels, character.Identity.Deity, character.Identity.KnightOrder,
+            character.Identity.RobeOrder, character.Abilities[WisdomIndex].Current);
         var known = block.Known.ToArray();
-        var levels = character.Progression.ClassLevels;
-        unchecked
+        if (learnsClericSpells)
         {
-            for (var index = 0; index < 8; index++)
+            LearnFirstList(slots, known, 7);
+        }
+
+        // classcal.pas:96-108: a ranger above level 7 knows the druid spells of the levels it has slots in.
+        if (character.Progression.ClassLevels[Ranger] > 7)
+        {
+            for (var spell = 1; spell <= SpellTable.Count; spell++)
             {
-                int level = levels[index];
-                if (level <= 0)
+                var row = SpellTable.Get((byte)spell)!.Value;
+                if (row.CastClass == 1 && row.Level is >= 1 and <= 8 && slots[1, row.Level] > 0)
                 {
-                    continue;
-                }
-
-                switch (index)
-                {
-                    case 0:
-                        var cleric = (int)DeityRules.ProgressionIndex(character.Identity.Deity);
-                        slots[0, 1]++;
-                        AddSlots(slots, 0, cleric, 2, level, 1, 7);
-                        ClericSlots(character, slots);
-                        LearnFirstList(slots, known, 7);
-                        break;
-                    case Paladin when level > 8:
-                        AddSlots(slots, 0, 10, 9, level, 1, 4);
-                        LearnFirstList(slots, known, 4);
-                        break;
-                    case Knight when level > 5 && KnightRules.SpellProgressionRow(character.Identity.KnightOrder) is { } knightRow:
-                        AddSlots(slots, 0, knightRow, 6, level, 1, 7);
-                        LearnFirstList(slots, known, 7);
-                        break;
-                    case Ranger when level > 7:
-                        for (var k = 8; k <= level; k++)
-                        {
-                            for (var j = 1; j <= 4; j++)
-                            {
-                                slots[1, j] += ClassTables.ClassProgression[6].SpellSlots[k - 2][j - 1];
-                            }
-
-                            for (var j = 5; j <= 8; j++)
-                            {
-                                slots[3, j - 4] += ClassTables.ClassProgression[6].SpellSlots[k - 2][j - 1];
-                            }
-                        }
-
-                        for (var spell = 1; spell <= SpellTable.Count; spell++)
-                        {
-                            var row = SpellTable.Get((byte)spell)!.Value;
-                            if (row.CastClass == 1 && row.Level is >= 1 and <= 8 && slots[1, row.Level] > 0)
-                            {
-                                known[spell - 1] = 1;
-                            }
-                        }
-
-                        break;
-                    case Mage:
-                        slots[3, 1]++;
-                        AddSlots(slots, 3, RobeRules.MageProgressionRow(character.Identity.RobeOrder), 2, level, 1, 8);
-                        break;
+                    known[spell - 1] = 1;
                 }
             }
         }
@@ -391,43 +303,6 @@ public static class ClassCalculator
         }
 
         return block.With(_w => { _w.Slots = rows; _w.Known = known; });
-    }
-
-    private static void AddSlots(byte[,] slots, int row, int progression, int firstLevel, int level, int firstSlot, int lastSlot)
-    {
-        for (var k = firstLevel; k <= level; k++)
-        {
-            for (var j = firstSlot; j <= lastSlot; j++)
-            {
-                slots[row, j] += ClassTables.ClassProgression[progression].SpellSlots[k - 2][j - 1];
-            }
-        }
-    }
-
-    // classcal.pas:RecalcClericSlots (180-202): the cleric row again, with Wisdom's extra slots.
-    private static void ClericSlots(DeathKnightsCharacter character, byte[,] slots)
-    {
-        var level = character.Progression.ClassLevels[0];
-        if (level <= 0)
-        {
-            return;
-        }
-
-        var progression = (int)DeityRules.ProgressionIndex(character.Identity.Deity);
-        for (var j = 2; j <= 7; j++)
-        {
-            slots[0, j] = 0;
-        }
-
-        slots[0, 1] = (byte)(progression == 0 ? 1 : 2);
-        AddSlots(slots, 0, progression, 2, level, 1, 7);
-        var wisdom = character.Abilities[WisdomIndex].Current;
-        if (wisdom > 12 && slots[0, 1] > 0) { slots[0, 1]++; }
-        if (wisdom > 13 && slots[0, 1] > 0) { slots[0, 1]++; }
-        if (wisdom > 14 && slots[0, 2] > 0) { slots[0, 2]++; }
-        if (wisdom > 15 && slots[0, 2] > 0) { slots[0, 2]++; }
-        if (wisdom > 16 && slots[0, 3] > 0) { slots[0, 3]++; }
-        if (wisdom > 17 && slots[0, 4] > 0) { slots[0, 4]++; }
     }
 
     // The spells of GDConsts.spellsByLevel's first list for each slot level the cleric row has a slot in (up to ten, ending at a 0).

@@ -57,7 +57,6 @@ Fixed 2026-12-26, except the open row. The screen changes are not yet checked by
 | Loot after combat | `postcbt` 9 | Experience, take and share menus |
 | Frames | `border` 8 | Every screen border; the frames differ between the games |
 | Save, load, roster | `saveload` 6 | Character files and the name checks |
-| Class recalculation | `classcal` 5 | Thief skills, spell slots, class stats (saves are shared; thief skills differ by CoK's item effects) |
 | Exploration and 3D view | `explore` 5, `view3d` 3 | Movement, wall and backdrop drawing (the slice tables and sky colors are shared) |
 | Shop | `shop` 2 | The menus and screens (prices and payment are shared) |
 | Names and tables | not counted | Spell table and effect names (item name words and spell names are shared) |
@@ -83,6 +82,8 @@ The developer console executors also share 33 text strings.
 - Money (`PartyMoneyRules`), saving throws (with the class save table and its calculation; CoK's Paladins now save as DKK's do, user 2026-12-26), class tables (with the hit point tables), names, moons, deities, Knight rules: shared.
 - Training (`Krynn.Core.Characters.TrainingRules`, `LevelHitPoints`) and Knight promotion (`Krynn.Core.Knights.KnightPromotionRules`);
   experience tables and level limits come from each game (TR-1 to TR-4, user 2026-12-26).
+- Class recalculation (`Krynn.Core.Characters.ClassRecalculation`): class stats, spell slots, thief skills and the progression
+  table; known spells and CoK's item specials stay with each game (CC-1 to CC-18, user 2026-12-26).
 - Lay on Hands and the other Paladin rules (`PaladinRules`), item name words (`KrynnItemWords`), spell names
   (`KrynnSpellNames`), the 3D view's sky colors and wall slice tables (`DungeonViewTables`), Fix, rest time
   and turning undead: shared.
@@ -92,7 +93,7 @@ The developer console executors also share 33 text strings.
 
 ## Suggested order
 
-1. Class recalculation and temple (camp, rest and training rules are done).
+1. Temple (camp, rest, training and class recalculation rules are done).
 2. Item actions, loot, save and roster.
 3. The script VM. It is the largest, no longer waits for the combat switch, and some opcodes mean different
    things in the two games.
