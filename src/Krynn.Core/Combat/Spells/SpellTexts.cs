@@ -3,6 +3,8 @@ namespace Krynn.Core.Combat.Spells;
 /// <summary>What a shared spell says after its target's name.</summary>
 public static class SpellTexts
 {
+    /// <summary>gdconsts.pas:breathesText, the lightning breath.</summary>
+    public const string Breathes = "Breathes!";
     public const string IsProtected = "is protected";
     public const string ColdResistant = "is cold-resistant";
     public const string FireResistant = "is fire-resistant";

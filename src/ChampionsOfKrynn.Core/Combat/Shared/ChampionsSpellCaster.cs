@@ -20,9 +20,9 @@ public sealed record SpellBolt(byte Spell, int FromX, int FromY, int ToX, int To
 /// magic.pas (CoK) on the shared casting core: CoK's spell table and characters, and the spells only CoK has. The shared numbers
 /// are used throughout (docs/krynn/dkk/unified-ids.md), and spells both games have run DKK's code (magic.md, MG decisions).
 /// </summary>
-// Unimplemented: the monsters' stored fireball, gaze and breaths (magic.pas:2312-2578, CoK); what a cloud does to the creatures
+// Unimplemented: what a cloud does to the creatures
 // it catches (ConsiderTerrainEffects) comes with the turn's hooks. Camp casting stays with CampSpellHandlerDispatcher.
-public sealed class ChampionsSpellCaster : SpellCaster<CombatantState>
+public sealed partial class ChampionsSpellCaster : SpellCaster<CombatantState>
 {
     private const byte Charm = 11;
     private const byte ElectricalElement = 0x04;
@@ -44,6 +44,9 @@ public sealed class ChampionsSpellCaster : SpellCaster<CombatantState>
             Stretched = (from, to) => Stretched?.Invoke(from, to),
         };
         InitSpellFns();
+        DirectionToward = (creature, target) => (byte)(target is null
+            ? CombatGeometry.DirectionToward(creature.X, creature.Y, 0, 0)
+            : AttackFacing.Toward(creature, target));
     }
 
     /// <summary>The bolt of a spell, before its rules run (magic.pas:956-961, CoK), for the screen to show.</summary>
@@ -127,6 +130,8 @@ public sealed class ChampionsSpellCaster : SpellCaster<CombatantState>
         {
             Register((byte)spell, SpellNoEffect);
         }
+
+        RegisterMonsterAttacks();
     }
 
     /// <summary>magic.pas:SpellCurse (1194, CoK): the other side; unlike Bless, adjacency does not drop a target (MG-8).</summary>

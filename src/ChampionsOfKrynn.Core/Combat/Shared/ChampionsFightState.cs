@@ -20,6 +20,9 @@ public sealed class ChampionsFightState(CombatArenaGrid arena) : ICombatField<Co
 
     public bool InCombat { get; set; } = true;
 
+    /// <summary>The party has attacked one of its own.</summary>
+    public bool AttackedAlly { get; set; }
+
     public int RoundNumber { get; set; }
 
     public int RoundLimit { get; set; }
