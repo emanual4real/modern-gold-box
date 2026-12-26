@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.SavingThrows;
 using Krynn.Core.Characters;
@@ -106,42 +107,10 @@ public sealed class CombatRolls(IRandom random)
     public static void InflictDamage(DeathKnightsCharacter character, byte damage)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var hitPoints = character.HitPoints.Current;
-        var overkill = 0;
-        var remaining = 0;
-        if (hitPoints >= damage)
-        {
-            remaining = hitPoints - damage;
-        }
-        else
-        {
-            overkill = damage - hitPoints;
-        }
-
-        var status = character.Status;
-        if (overkill > 9 || (remaining == 0 && status == CreatureStatus.Animated))
-        {
-            status = CreatureStatus.Dead;
-        }
-        else if (overkill > 0)
-        {
-            status = CreatureStatus.Dying;
-        }
-        else if (remaining == 0)
-        {
-            status = CreatureStatus.Unconscious;
-        }
-
-        character.Status = status;
-        if (status is CreatureStatus.Okay or CreatureStatus.Animated)
-        {
-            character.HitPoints.Current = (byte)remaining;
-        }
-        else
-        {
-            character.Enabled = false;
-            character.HitPoints.Current = 0;
-        }
+        var result = HitPointDamage.Apply(character.HitPoints.Current, damage, character.Status);
+        character.Status = result.Status;
+        character.Enabled &= !result.IsOut;
+        character.HitPoints.Current = (byte)result.HitPoints;
     }
 
     // saves is [0..4]; the source's index can reach 7, which reads the fields

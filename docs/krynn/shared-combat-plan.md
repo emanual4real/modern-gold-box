@@ -447,6 +447,8 @@ Done 2026-12-26 (no behavior change): the free attacks, the guarders, the step, 
 
 Done 2026-12-26 (no behavior change): the effect host's target lists, ranges, distance and saving throw are default members of `Krynn.Core.Combat.Effects.IKrynnFightHost<TCreature>`; DKK's `FightAiServices` implements it. The caster level was already shared (`Krynn.Core.Magic.CasterLevelRules`). `InflictDamage` is the same in both games' `charhlp.pas` and moves with the attack reporting.
 
+Done 2026-12-26 (no behavior change): the report of an attack, "goes down" and the fall are `ModernGoldBox.Core.Combat.AttackReport<TCreature>`, and the damage rule of `InflictDamage` is `HitPointDamage`. Decided by the user 2026-12-26: CoK uses DKK's wording ("attacks", "-backstabs-", "and misses", "(from behind)", ", and is dying") where its source writes "Attacks", "-Backstabs-", "and Misses", "(from behind) " and "and is Dying". It takes effect at the switch, including the dying line of `ChampionsEffectTables`. CoK has no immunity flag that hides the dying and killed lines.
+
 ### CoK behavior the shared code must keep
 
 These work in CoK today and are missing or different in DKK, so moving CoK across would lose them unless the shared code gains them first. Each is added to the shared code, which also gives it to DKK.
