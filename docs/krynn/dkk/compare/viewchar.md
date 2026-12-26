@@ -85,3 +85,9 @@ it belongs to the shop slice, which compares `money.pas` and the shop screens, a
 `Krynn.Core.Items.ReadyItemRules` decides whether an item may be readied, for both games. CoK takes DKK's rule for a
 mage scroll (item 39) of the wrong order: "Thief Level Too Low" for a thief of level 1 to 9 (user, 2026-12-26). The
 occupied-slot line now reads "already using ..." in CoK, as its source does. Unreadying and item effects stay per game.
+
+### Selling and identifying shared (2026-12-26)
+
+`ModernGoldBox.Core.Items.ItemServiceRules` holds the sale price, the identification fee and the unidentified-mask
+rules. How many units of a stack a value covers stays per game (CoK 20, DKK 1). Identifying is paid as a purchase is:
+the character's money first and the pool for the rest, now in CoK too (user, 2026-12-26).

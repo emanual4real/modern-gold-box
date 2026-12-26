@@ -132,10 +132,9 @@ public sealed class Item : IStackableItem
 
     internal bool ClearIdentification()
     {
-        var revealed = UnidentifiedMask & 0x07;
-        unidentifiedMask = checked(
-            (byte)(UnidentifiedMask & 0xF8));
-        return revealed != 0;
+        var revealed = ItemServiceRules.HasHiddenName(UnidentifiedMask);
+        unidentifiedMask = ItemServiceRules.Identified(UnidentifiedMask);
+        return revealed;
     }
 
     internal bool ConsumeScrollNameId()

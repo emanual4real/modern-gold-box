@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Presentation.Menus;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
@@ -23,7 +24,6 @@ public sealed partial class CampMenu
     public const string IdentifyNoNewsText = "i cannot tell anything new about your ";
     public const string IdentifyKindText = "it looks like some sort of ";
     public const string NotEnoughMoneyText = "not enough money.";
-    private const int IdentifyPrice = 100;
 
     // TextRend.DisplayMessageWindow(1, 21, 38, 22, Yellow, Black, True, text), with the pause that PauseOnly follows it by when asked.
     private bool ShowYellow(IndexedCanvas canvas, string message, bool wait)
@@ -44,11 +44,7 @@ public sealed partial class CampMenu
     // viewchar.pas:832-867: half the item's value (times the quantity), for a yes to "is it a deal?".
     private IEnumerable<bool> SellFlow(IndexedCanvas canvas, Item item)
     {
-        var price = item.Value > 0 ? (ushort)(item.Value / 2) : (ushort)0;
-        if (item.Quantity > 0)
-        {
-            price = unchecked((ushort)(price * item.Quantity));
-        }
+        var price = ItemServiceRules.SalePrice(item.Value, item.Quantity);
         ShowYellow(canvas, SellOfferPrefix + price + SteelPiecesFor + NameOf(item), false);
         menu.OpenYesNo(canvas, DealQuery, 0);
         mode = Mode.Question;
@@ -59,23 +55,14 @@ public sealed partial class CampMenu
             yield return true;
             var character = state.Current!;
             character.Items = [.. character.Items.Where(other => !ReferenceEquals(other, item))];
-            if (MoneyRules.CheckOverload(character, price, out var takable))
+            var pool = new MoneyPool();
+            (pool.Coins[0], pool.Coins[1], pool.Coins[2]) = state.PooledMoney;
+            var overflowed = MoneyRules.GiveSteel(character, pool, price);
+            state.PooledMoney = ((int)pool.Coins[0], (int)pool.Coins[1], (int)pool.Coins[2]);
+            if (overflowed)
             {
                 BeginBottomLine(canvas, OverloadPoolText);
                 yield return true;
-                if (takable > price)
-                {
-                    MoneyRules.SetCoins(character, MoneyRules.Steel, unchecked((ushort)(character.Money.Steel + price)));
-                }
-                else
-                {
-                    MoneyRules.SetCoins(character, MoneyRules.Steel, unchecked((ushort)(character.Money.Steel + takable)));
-                    state.PooledMoney = (state.PooledMoney.Steel + price - takable, state.PooledMoney.Gems, state.PooledMoney.Jewelry);
-                }
-            }
-            else
-            {
-                MoneyRules.SetCoins(character, MoneyRules.Steel, unchecked((ushort)(character.Money.Steel + price)));
             }
             state.Current = character;
         }
@@ -94,16 +81,11 @@ public sealed partial class CampMenu
         {
             var character = state.Current!;
             var held = (int)character.Money.Steel;
-            if (held >= IdentifyPrice)
+            if (ShopPaymentRules.TryPay(ItemServiceRules.IdentificationFee, held, state.PooledMoney.Steel, out var left, out var pooled))
             {
                 paid = true;
-                MoneyRules.SetCoins(character, MoneyRules.Steel, (ushort)(held - IdentifyPrice));
-            }
-            else if (state.PooledMoney.Steel + held >= IdentifyPrice)
-            {
-                paid = true;
-                state.PooledMoney = (state.PooledMoney.Steel - (IdentifyPrice - held), state.PooledMoney.Gems, state.PooledMoney.Jewelry);
-                MoneyRules.SetCoins(character, MoneyRules.Steel, 0);
+                MoneyRules.SetCoins(character, MoneyRules.Steel, (ushort)left);
+                state.PooledMoney = ((int)pooled, state.PooledMoney.Gems, state.PooledMoney.Jewelry);
             }
             else
             {
@@ -113,14 +95,14 @@ public sealed partial class CampMenu
         }
         if (paid)
         {
-            if ((item.UnidentifiedMask & 0x07) == 0)
+            if (!ItemServiceRules.HasHiddenName(item.UnidentifiedMask))
             {
                 ShowYellow(canvas, IdentifyNoNewsText + NameOf(item), false);
             }
             else
             {
                 var character = state.Current!;
-                var known = item.With(_w => { _w.UnidentifiedMask = (byte)(item.UnidentifiedMask & 0xF8); });
+                var known = item.With(_w => { _w.UnidentifiedMask = ItemServiceRules.Identified(item.UnidentifiedMask); });
                 character.Items = [.. character.Items.Select(other => ReferenceEquals(other, item) ? known : other)];
                 ShowYellow(canvas, IdentifyKindText + NameOf(known), true);
                 yield return true;

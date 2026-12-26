@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ModernGoldBox.Core.Items;
 
 namespace ChampionsOfKrynn.Core.Items;
 
@@ -19,17 +20,8 @@ public sealed class ItemSaleService
     public ushort Quote(Item item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        var price = item.Value == 0
-            ? (ushort)0
-            : (ushort)(item.Value / 2);
-        if (item.Quantity <= 1)
-        {
-            return price;
-        }
-
-        // Pascal's `or` condition is always true for a single item type.
-        return unchecked((ushort)(
-            unchecked((ushort)(price * item.Quantity)) / 20));
+        // The source's stack test uses `or` where `and` was meant (viewchar.pas:842), so arrows and quarrels also go by 20.
+        return ItemServiceRules.SalePrice(item.Value, item.Quantity, unitsPerValue: 20);
     }
 
     public MoneyTransferResult Sell(
