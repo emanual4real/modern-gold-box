@@ -514,7 +514,7 @@ item list and spell lists (`Control.ViewSheet`, `PickItem`, `PickSpell`, `PickSc
 
 **Done (spell lists and frames).** The fight screen shows the full-screen spell lists itself (`ChampionsFightSpellList`), and `ChampionsFrames` draws the combat and list frames into a canvas. Left for the MonoGame host: the canvas layer, input, sound, the character sheet and item list (`CharacterViewCanvas`), and the end of the fight.
 
-**Done (game window).** CoK's window now plays fights on the shared screens (`MonoGameFight`): its own canvases, the keys and mouse, the character sheet and item list, and the hand-over to the screens after the fight. **Not yet seen in a running game.** The old `MonoGameCombat`, `CombatScreenSession` and `CombatSession` are no longer used by the game but remain until the user has tried a fight. Not shown yet: the reflected-spell effect.
+**Done (game window).** CoK's window now plays fights on the shared screens (`MonoGameFight`): its own canvases, the keys and mouse, the character sheet and item list, and the hand-over to the screens after the fight. **Not yet seen in a running game.** Done 2026-12-26 (old code removed): `CombatSession`, `CombatEncounterCoordinator`, `CombatScreenSession`, `MonoGameCombat`, `EclCombatEventHandler`, the services only they used and their tests are deleted; git history before this has them. 34 rows of CoK's routine mapping dropped from Implemented to Partial because no surviving file cites the routine; they are to be checked and tested on the shared loop. Older text in this and other status documents that names the deleted classes is history. Not shown yet: the reflected-spell effect.
 
 ### CoK behavior the shared code must keep
 
