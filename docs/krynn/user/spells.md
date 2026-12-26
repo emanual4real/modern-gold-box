@@ -879,7 +879,13 @@ Spell 12. Mage, level 1. Camp or combat.
 - saving throw: none
 - casting time: 1 initiative step
 
-Enlarge: the target's Strength becomes 18 with exceptional Strength from 0 to 100 percent by caster level (levels 1 to 6), then 19 to 22 above that. A target it would not make stronger is unaffected.
+Enlarge: the target's Strength is raised to a value set by the caster level. It changes only Strength, not the target's size.
+
+| Caster level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10-11 | 12 and up |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Strength | 18 | 18/01 | 18/51 | 18/76 | 18/91 | 18/00 | 19 | 20 | 21 | 22 | 18 |
+
+A target whose own Strength is already as good is unaffected. The drop back to 18 at level 12 is as in the original game.
 
 ### Reduce
 
