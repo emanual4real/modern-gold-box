@@ -206,7 +206,9 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
     {
         ArgumentNullException.ThrowIfNull(effect);
         AddEffect(effect);
-        return CallEffectHandler(effect.Id, effect, false);
+        return EffectHandlerOverride is { } overrideHandler
+            ? overrideHandler(this, effect.Id, effect, false)
+            : CampEffects.Add(this, effect);
     }
 
     /// <summary>The dice the handlers of effects removed by an action roll (FxEngine.RollDice); null leaves their die unrolled.</summary>
@@ -514,33 +516,6 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
             new AbilityRecalculationService()
                 .Recalculate(this, Ability.Strength);
         }
-    }
-
-    public bool CallEffectHandler(
-        EffectId id,
-        ActiveEffect? node,
-        bool removed)
-    {
-        if (EffectHandlerOverride is { } overrideHandler)
-        {
-            return overrideHandler(this, id, node, removed);
-        }
-
-        if (node is null)
-        {
-            return false;
-        }
-
-        if (removed)
-        {
-            CampEffects.Remove(this, node, EffectDice);
-        }
-        else
-        {
-            EffectAddition.Apply(this, id, node);
-        }
-
-        return true;
     }
 
     public bool RemoveEffectNode(ActiveEffect effect)

@@ -131,6 +131,37 @@ internal sealed class CampEffects : IChampionsFight, IKrynnEffectHost<CombatantS
     // The ids effhndlr.pas:2183 onward give a handler; one with none in the port's engine has nothing to run.
     private static bool InSourceTable(int id) => id is > 0 and < 120 and not (4 or 6 or 78 or 83 or 84 or 85 or 90 or 104);
 
+    /// <summary>What an effect changes on a character as a spell puts it on outside a fight.</summary>
+    /// <returns>False for an id effhndlr.pas gives no handler.</returns>
+    public static bool Add(Character character, ActiveEffect record)
+    {
+        var effects = new CampEffects(null, character, null);
+        var creature = effects.Begin(character, []);
+        switch (record.Id.Kind)
+        {
+            // effhndlr.pas:835-856 EffCharm and 892-898 EffShield, on the shared handlers.
+            case EffectKind.Charm:
+                effects.engine.CallHandler((byte)record.Id.Kind, creature, ChampionsEffectNodes.NodeOf(record), removed: false);
+                // PORT DEFECT (effhndlr.pas:854): the source writes the scratch GDVars.effectScratch.morale, which CheckMorale
+                // (combatai.pas:677-689) reads; the port keeps the morale on the character.
+                character.Runtime.Morale = effects.engine.State.MoraleValue;
+                break;
+            case EffectKind.Shield:
+                effects.engine.CallHandler((byte)record.Id.Kind, creature, ChampionsEffectNodes.NodeOf(record), removed: false);
+                break;
+
+            // EffFriends and EffStrengthBonus are empty (effhndlr.pas:877); the spells work the ability out again (magic.pas).
+            case EffectKind.Friends:
+                effects.engine.RecalcAbility(creature, (int)Ability.Charisma);
+                break;
+            case EffectKind.Enlarge or EffectKind.Strength:
+                effects.engine.RecalcAbility(creature, (int)Ability.Strength);
+                break;
+        }
+
+        return InSourceTable(record.Id.ChampionsNumber);
+    }
+
     private CombatantState Begin(Character member, List<CreatureMessage> log)
     {
         messages = log;

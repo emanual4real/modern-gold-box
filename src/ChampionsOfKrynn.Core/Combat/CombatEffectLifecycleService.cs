@@ -24,40 +24,6 @@ public static class CombatEffectLifecycleService
             removed: false);
     }
 
-    /// <summary>
-    /// EffCharm (effhndlr.pas:835-856) on <paramref name="node"/> with
-    /// removed False: the combat adapter of the portable handler. A first
-    /// call on a node (strength bit 5 clear) also clears the creature's
-    /// combat target (combatAddr^.target := nil) and calls CountTeams
-    /// (charhlp.pas:1363-1375); the port clears
-    /// <see cref="CombatantState.Target"/> and moves
-    /// <see cref="CombatantState.Side"/> to the new hostile byte. The
-    /// session's team counts are counted live from the sides, which is what
-    /// CountTeams recomputes. Shared by the spell dispatch (magic.pas:1247,
-    /// 2104-2106) and conditions 15 and 19.
-    /// </summary>
-    public static bool RunCharmHandler(
-        CombatantState creature,
-        ActiveEffect node)
-    {
-        ArgumentNullException.ThrowIfNull(creature);
-        ArgumentNullException.ThrowIfNull(node);
-        var firstCall = (node.Strength & 0x20) == 0;
-        var handled = creature.Character.CallEffectHandler(
-            KnownEffectIds.Charm,
-            node,
-            removed: false);
-        if (firstCall)
-        {
-            creature.Target = null;
-            creature.SetSide(creature.Character.Runtime.Hostile == 0
-                ? CombatSide.Player
-                : CombatSide.Enemy);
-        }
-
-        return handled;
-    }
-
     public static void ApplyRemoval(
         CombatantState combatant,
         EffectId effect)
@@ -140,9 +106,7 @@ public static class CombatEffectLifecycleService
     /// the node's whole strength byte. CharHlp.CountTeams (charhlp.pas:
     /// 1363-1375) counts teams from that byte. The portable handler
     /// (the effect engine's) restores only the
-    /// character; this moves <see cref="CombatantState.Side"/> to match, as
-    /// CombatSpellEffectDispatcher.RunCharmHandler does when the charm
-    /// starts. The new side is computed from the node's strength, so it
+    /// character; this moves <see cref="CombatantState.Side"/> to match. The new side is computed from the node's strength, so it
     /// does not depend on whether the handler has already run.
     /// PORT DEFECT: the source's removal does not clear the combat target
     /// (only the start does, effhndlr.pas:849), and neither does the port.

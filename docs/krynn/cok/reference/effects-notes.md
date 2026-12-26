@@ -84,8 +84,10 @@ the same handlers on the character alone (`CampEffects.Remove`, from
 `Character.RemoveEffectWithResult`), and the old `EffectHandlerDispatcher`,
 `SideEffectRemovalHandler`, `NoncombatItemRemoval`,
 `NoncombatHitPointZeroEffects` and `DiseaseEffectHandler` are gone; older text
-here naming them is history. Effects added outside combat still use
-`EffectAddition`. Only Dispel Magic and unreadying an item show what a handler
+here naming them is history. A spell that puts an effect on
+outside combat (`CampEffects.Add`) runs the shared Charm and Shield handlers
+and works Charisma or Strength out again for Friends and the Strength effects,
+whose own handlers are empty (`effhndlr.pas:858, 877`). Only Dispel Magic and unreadying an item show what a handler
 prints.
 
 `CreatureMessage.Kind` carries these in order with the creature
