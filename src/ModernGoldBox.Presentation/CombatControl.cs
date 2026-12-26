@@ -237,8 +237,15 @@ public abstract class CombatControl<TCreature>(
     public IEnumerable<bool> ContinueBattle(Action<bool> result)
     {
         CanvasText.ClearRect(Canvas, 0, 23, 39, 24);
-        return YesNo(ContinueBattlePrompt, result);
+        return YesNo(ContinueBattlePrompt, goOn =>
+        {
+            EndedByPlayer = !goOn;
+            result(goOn);
+        });
     }
+
+    /// <summary>The player answered no to "continue battle?": the screen goes on at once.</summary>
+    public bool EndedByPlayer { get; private set; }
 
     public IEnumerable<bool> Turn(TCreature creature, ICombatCommands<TCreature> actions)
     {

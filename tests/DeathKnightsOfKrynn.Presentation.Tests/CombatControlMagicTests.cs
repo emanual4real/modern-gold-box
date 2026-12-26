@@ -44,4 +44,23 @@ public sealed class CombatControlMagicTests
 
         Assert.All(canvas.Pixels.Skip(23 * 8 * 320).Take(8 * 320), pixel => Assert.Equal(0, pixel));
     }
+
+    // combat.pas:446-448 (DKK): "no" ends the fight, which the screen then leaves without its hold on the last turn.
+    [Theory]
+    [InlineData('n', true)]
+    [InlineData('y', false)]
+    public void AnsweringNoMarksTheFightEndedByThePlayer(char key, bool ended)
+    {
+        var text = new CanvasText(new byte[CanvasText.GlyphCount * 8]);
+        var control = new CombatControl(text, new PartyPanel(text), new HorizontalMenuView(text, new HorizontalMenu()), null!, null!);
+        var canvas = new IndexedCanvas(320, 200);
+        control.Attach(canvas);
+        using var asking = control.ContinueBattle(_ => { }).GetEnumerator();
+        Assert.True(asking.MoveNext());
+
+        control.PressKey(canvas, key, false);
+
+        Assert.False(asking.MoveNext());
+        Assert.Equal(ended, control.EndedByPlayer);
+    }
 }

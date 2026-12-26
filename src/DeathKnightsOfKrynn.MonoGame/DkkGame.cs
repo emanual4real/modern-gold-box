@@ -781,6 +781,11 @@ public sealed class DkkGame : GoldBoxHost
         if (!more)
         {
             fightEnding = true;
+            // combat.pas:446-448: after "no" the fight is over with no wait; the hold is for a last turn the player has had no time to see.
+            if (control is { EndedByPlayer: true })
+            {
+                fightTimer = FightEndMilliseconds;
+            }
         }
     }
 
