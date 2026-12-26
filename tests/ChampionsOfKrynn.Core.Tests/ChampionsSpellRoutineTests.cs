@@ -4,6 +4,7 @@ using ChampionsOfKrynn.Core.Combat.Shared;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using Krynn.Core.Characters;
+using Krynn.Core.Combat.Spells;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
@@ -340,6 +341,135 @@ public sealed class ChampionsSpellRoutineTests
         Assert.Same(worse, fight.Map.FindCureTarget(caster, fight.State.Downed));
     }
 
+    // magic.pas:SpellBurningHands (1232-1236): damage equal to the caster level.
+    [Fact]
+    public void SpellBurningHands() => Assert.Equal(5, MageDamage(SpellKind.BurningHands, new Highest()));
+
+    // magic.pas:SpellMagicMissile (1305-1310): cl = level + 1, then cl div 2 + (cl div 2)d4; level 5 is three missiles.
+    [Theory]
+    [InlineData(false, 6)]
+    [InlineData(true, 15)]
+    public void SpellMagicMissile(bool highest, int damage) =>
+        Assert.Equal(damage, MageDamage(SpellKind.MagicMissile, highest ? new Highest() : new Ones()));
+
+    // magic.pas:SpellShockingGrasp (1319-1323): 1d8 + level, and a touch spell rolls to hit (857-864): a 1 misses.
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 13)]
+    public void SpellShockingGrasp(bool highest, int damage) =>
+        Assert.Equal(damage, MageDamage(SpellKind.ShockingGrasp, highest ? new Highest() : new Ones()));
+
+    // magic.pas:SpellSilence (1369-1372).
+    [Fact]
+    public void SpellSilence() => AssertGives(SpellKind.Silence15Radius, (int)EffectKind.Silence, new Ones());
+
+    // magic.pas:SpellCauseDisease (1597-1600): a touch spell, so the save (a 1) fails and then the touch (a 20) hits.
+    [Fact]
+    public void SpellCauseDisease() => AssertGives(SpellKind.CauseDisease, (int)EffectKind.Disease, new Rolls(1, 20));
+
+    // magic.pas:SpellBestowCurse (1735-1738).
+    [Fact]
+    public void SpellBestowCurse() => AssertGives(SpellKind.BestowCurse2, (int)EffectKind.Cursed, new Ones());
+
+    // magic.pas:SpellWandOfParalyzation (1973-1976).
+    [Fact]
+    public void SpellWandOfParalyzation() => AssertGives((SpellKind)61, (int)EffectKind.Held, new Ones());
+
+    // magic.pas:SpellLightningBolt (1913-1922): the aimed creature, then those the bolt reaches beyond it.
+    [Fact]
+    public void SpellLightningBolt()
+    {
+        var (target, beyond) = Bolt(inDungeon: false, wall: false);
+
+        Assert.True(target > 0);
+        Assert.True(beyond > 0);
+    }
+
+    // magic.pas:LightningAttackAt (1807-1826) and LightningPath: on a 3D map a wall turns the bolt back over the creatures.
+    [Fact]
+    public void LightningAttackAt()
+    {
+        var open = Bolt(inDungeon: false, wall: true);
+        var indoors = Bolt(inDungeon: true, wall: true);
+
+        Assert.True(indoors.Target + indoors.Beyond > open.Target + open.Beyond);
+    }
+
+    // magic.pas:SpellHold with effhndlr.pas:EffImmuneParalysis (1936) and EffMinorGlobe (1402-1405), condition 9.
+    [Theory]
+    [InlineData(EffectKind.ImmuneHold)]
+    [InlineData(EffectKind.MinorGlobe)]
+    public void EffImmuneParalysisAndEffMinorGlobeStopHoldPerson(EffectKind protection)
+    {
+        var (fight, caster, _, target) = Setup(new Ones());
+        target.Character.AddEffect(new(new EffectId(protection), 0, 255, 0));
+
+        Cast(fight, caster, SpellKind.HoldPersonCleric, target, () => { });
+
+        Assert.False(Has(target, EffectKind.Held));
+    }
+
+    // magic.pas:ClampCell (1030-1035): columns 0..49, rows 0..24.
+    [Theory]
+    [InlineData(-1, 30, 0, 24)]
+    [InlineData(50, -3, 49, 0)]
+    [InlineData(7, 8, 7, 8)]
+    public void ClampCell(int x, int y, int clampedX, int clampedY) =>
+        Assert.Equal((clampedX, clampedY), SpellShapes.ClampCell(x, y));
+
+    // magic.pas:SetLine (1023-1028): the cone walks the line from the caster, and takes a creature standing on it.
+    [Fact]
+    public void SetLine()
+    {
+        var caster = Creature(1, CombatSide.Player, 5);
+        var near = Creature(2, CombatSide.Enemy, 7);
+        var target = Creature(3, CombatSide.Enemy, 8);
+        var fight = Fight(new Highest(), caster, near, target);
+        caster.Character.Progression.SetClassLevel((int)CharacterClass.Mage, 9);
+        fight.Map.CalcGridDeltas();
+
+        Cast(fight, caster, SpellKind.ConeOfCold, target, () => { });
+
+        Assert.True(near.Character.CurrentHitPoints < 20);
+    }
+
+    private static int MageDamage(SpellKind spell, IRandom dice)
+    {
+        var caster = Creature(1, CombatSide.Player, 5);
+        var target = Creature(2, CombatSide.Enemy, 6);
+        var fight = Fight(dice, caster, target);
+        caster.Character.Progression.SetClassLevel((int)CharacterClass.Mage, 5);
+        target.Character.MaximumHitPoints = target.Character.CurrentHitPoints = 100;
+
+        Cast(fight, caster, spell, target, () => { });
+
+        return 100 - target.Character.CurrentHitPoints;
+    }
+
+    private static (int Target, int Beyond) Bolt(bool inDungeon, bool wall)
+    {
+        var caster = Creature(1, CombatSide.Player, 5);
+        var target = Creature(2, CombatSide.Enemy, 8);
+        var beyond = Creature(3, CombatSide.Enemy, 9);
+        var fight = Fight(new Ones(), inDungeon, caster, target, beyond);
+        caster.Character.Progression.SetClassLevel((int)CharacterClass.Mage, 5);
+        foreach (var creature in new[] { target, beyond })
+        {
+            creature.Character.MaximumHitPoints = creature.Character.CurrentHitPoints = 100;
+        }
+
+        if (wall)
+        {
+            var policy = fight.State.Arena.Policy;
+            var impassable = Enumerable.Range(1, 66).First(id => policy.GetTerrain((byte)id).MovementCost == CombatTerrain.Impassable);
+            fight.State.Arena.SetTerrain(10, 5, (byte)impassable);
+        }
+
+        fight.Map.CalcGridDeltas();
+        Cast(fight, caster, SpellKind.LightningBolt, target, () => { });
+        return (100 - target.Character.CurrentHitPoints, 100 - beyond.Character.CurrentHitPoints);
+    }
+
     private static CombatantState AssertGives(SpellKind spell, int effect, IRandom dice)
     {
         var (fight, caster, _, target) = Setup(dice);
@@ -422,6 +552,15 @@ public sealed class ChampionsSpellRoutineTests
     private sealed class Highest : IRandom
     {
         public int Next(int minimumInclusive, int maximumInclusive) => maximumInclusive;
+    }
+
+    // The given faces in turn, then the lowest.
+    private sealed class Rolls(params int[] faces) : IRandom
+    {
+        private int next;
+
+        public int Next(int minimumInclusive, int maximumInclusive) =>
+            next < faces.Length ? Math.Clamp(faces[next++], minimumInclusive, maximumInclusive) : minimumInclusive;
     }
 
     private sealed class Ones : IRandom
