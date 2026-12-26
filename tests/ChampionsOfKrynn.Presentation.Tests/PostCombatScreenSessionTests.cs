@@ -874,6 +874,24 @@ public sealed class PostCombatScreenSessionTests
         return screen;
     }
 
+    // A won fight with <paramref name="items"/> items of treasure, at the summary.
+    internal static PostCombatScreenSession CreateWithItems(int items, int members = 1)
+    {
+        var heroes = Enumerable.Range(1, members)
+            .Select(id => CreateCharacter(id, $"Hero{id}", CreatureStatus.Okay, 20))
+            .ToArray();
+        var treasure = Enumerable.Range(0, items)
+            .Select(index => new Item(new(index + 1), $"Item {index}", new(1), new StandardItemData(0, 0, 0)))
+            .ToArray();
+        return new(
+            new Party(heroes),
+            new CombatEncounterResult(
+                new(CombatOutcome.PlayerVictory, 0, members, 0, new Dictionary<CharacterId, IReadOnlyList<EffectId>>())),
+            heroes.Select((hero, index) => new CombatantState(hero, CombatSide.Player, new(1, 1 + index), true)).ToArray(),
+            itemCatalog: new BaseItemCatalog([]),
+            pendingTreasure: new(Money.Empty, treasure));
+    }
+
     private static Character CreateCharacter(
         int id,
         string name,

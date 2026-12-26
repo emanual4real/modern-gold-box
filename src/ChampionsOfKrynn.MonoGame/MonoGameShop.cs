@@ -9,6 +9,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
+using ModernGoldBox.Presentation.Menus;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -33,10 +34,63 @@ public sealed class MonoGameShop : IDisposable
     private ShopScreenSession? session;
     private BaseItemCatalog? baseItems;
     private (int First, int Second, int Third) topJunctions;
+    private readonly IndexedCanvas canvas;
+    private readonly CanvasText? text;
+    private readonly ShopCanvasMenus? menus;
+    private readonly CharacterViewCanvas? viewCanvas;
+    private readonly CanvasPointer pointer = new();
+    // True while the character view's own menu is up on the canvas, which then takes the letter keys.
+    private bool viewMenuUp;
 
-    public MonoGameShop(DaxPicture? borderSymbols = null)
+    /// <param name="menuCanvas">The canvas the shared menus draw into.</param>
+    /// <param name="menuText">Its font; without one the menus stay on the text grid and take no mouse.</param>
+    public MonoGameShop(DaxPicture? borderSymbols = null, IndexedCanvas? menuCanvas = null, CanvasText? menuText = null)
     {
         frameRenderer = new(borderSymbols);
+        canvas = menuCanvas ?? new IndexedCanvas(MonoGameTextScreen.Width, MonoGameTextScreen.Height);
+        text = menuText;
+        if (menuText is null)
+        {
+            return;
+        }
+        menus = new ShopCanvasMenus(menuText);
+        viewCanvas = new CharacterViewCanvas(
+            canvas,
+            menuText,
+            InterfaceState.ShopTemple,
+            () => session?.CharacterView,
+            () => session?.Mode == ShopScreenMode.View,
+            () => characterViewConfirmation.Complete,
+            () => session?.Activate(),
+            () => session?.Cancel());
+    }
+
+    /// <summary>The parts of the canvas (pixels) to show over the text grid.</summary>
+    public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> SharedMenuRegions
+    {
+        get
+        {
+            var cell = CanvasText.CellSize;
+            if (session is null || menus is null)
+            {
+                return [];
+            }
+            if (session.Mode == ShopScreenMode.View)
+            {
+                return viewCanvas!.Regions(viewToast.IsShowing);
+            }
+            var bottom = (0, 24 * cell, canvas.Width, cell, false);
+            if (menus.ListShown && menus.ListWindow is { } window)
+            {
+                return
+                [
+                    (window.Left * cell, window.Top * cell, (window.Right - window.Left + 1) * cell,
+                        (window.Bottom - window.Top + 1) * cell, false),
+                    .. session.ShowingMessage ? [] : new[] { bottom },
+                ];
+            }
+            return menus.Active ? [bottom] : [];
+        }
     }
 
     public bool Started => session is not null;
@@ -66,6 +120,8 @@ public sealed class MonoGameShop : IDisposable
             new SystemRandom(),
             gameDelay);
         viewToast.Reset();
+        menus?.Reset();
+        viewMenuUp = false;
         input.Reset(keyboard.GetPressedKeys());
     }
 
@@ -85,6 +141,8 @@ public sealed class MonoGameShop : IDisposable
             new SystemRandom(),
             gameDelay);
         viewToast.Reset();
+        menus?.Reset();
+        viewMenuUp = false;
         input.Reset(keyboard.GetPressedKeys());
     }
 
@@ -99,9 +157,9 @@ public sealed class MonoGameShop : IDisposable
         object? sender,
         TextInputEventArgs args)
     {
-        if (session?.Mode is
-            ShopScreenMode.TakeAmount or
-            ShopScreenMode.View)
+        if (session?.Mode == ShopScreenMode.TakeAmount ||
+            (session?.Mode == ShopScreenMode.View &&
+             (!viewMenuUp || session.CharacterView?.AcceptsTextInput == true)))
         {
             var before = session.Mode;
             session.Type(args.Character);
@@ -114,8 +172,12 @@ public sealed class MonoGameShop : IDisposable
 
     public void Update(
         GameTime gameTime,
-        KeyboardState keyboard)
+        KeyboardState keyboard,
+        MouseState mouse = default,
+        (int X, int Y, int Width, int Height) frame = default)
     {
+        var click = pointer.Click(mouse, frame);
+        viewCanvas?.TrackPointer(mouse);
         if (textInputChangedMode)
         {
             // A typed hotkey (e.g. View's E for Exit) already ran and
@@ -166,6 +228,11 @@ public sealed class MonoGameShop : IDisposable
             characterViewConfirmation.SetText(string.Empty);
         }
 
+        if (UpdateSharedMenus(session, mouse, frame, click))
+        {
+            return;
+        }
+
         if (session.Mode is not
             (ShopScreenMode.View or ShopScreenMode.TakeAmount))
         {
@@ -211,6 +278,41 @@ public sealed class MonoGameShop : IDisposable
         }
     }
 
+    // One frame of input for the shared menu that is up; false when the mode has none.
+    private bool UpdateSharedMenus(
+        ShopScreenSession shop, MouseState mouse, (int X, int Y, int Width, int Height) frame, (int Column, int Row)? click)
+    {
+        viewMenuUp = false;
+        if (menus is null)
+        {
+            return false;
+        }
+        if (shop.Mode == ShopScreenMode.View)
+        {
+            menus.Reset();
+            viewMenuUp = viewCanvas!.Sync();
+            if (viewMenuUp)
+            {
+                viewCanvas.Update(input.IsPressed, mouse, frame.X, frame.Y, frame.Width, frame.Height);
+            }
+            return viewMenuUp;
+        }
+        viewCanvas!.Forget();
+        if (!menus.Sync(shop, canvas))
+        {
+            return false;
+        }
+        if (click is { } cell)
+        {
+            menus.PressClick(shop, canvas, cell.Column, cell.Row);
+        }
+        else if (SharedMenuKeys.Of(input.IsPressed) is { } key)
+        {
+            menus.PressKey(shop, canvas, key.Character, key.Extended);
+        }
+        return true;
+    }
+
     /// <param name="drawSceneBackdrop">
     /// Draws the view frame and the scene picture, as
     /// charhlp.pas:DisplayNoncombatInterface does for SHOP_TEMPLE.
@@ -227,19 +329,37 @@ public sealed class MonoGameShop : IDisposable
         }
 
         screen.Clear();
+        menus?.Sync(session, canvas);
         switch (session.Mode)
         {
             case ShopScreenMode.View when
                 session.CharacterView is { } view:
-                MonoGameMainMenu.DrawCharacterView(
-                    spriteBatch,
-                    screen,
-                    view,
-                    frameRenderer,
-                    session.Party,
-                    characterViewConfirmation,
-                    baseItems,
-                    topJunctions);
+                if (viewCanvas is not null)
+                {
+                    viewCanvas.Sync();
+                    MonoGameMainMenu.DrawCharacterView(
+                        spriteBatch,
+                        screen,
+                        view,
+                        viewCanvas,
+                        frameRenderer,
+                        session.Party,
+                        characterViewConfirmation,
+                        baseItems,
+                        topJunctions);
+                }
+                else
+                {
+                    MonoGameMainMenu.DrawCharacterView(
+                        spriteBatch,
+                        screen,
+                        view,
+                        frameRenderer,
+                        session.Party,
+                        characterViewConfirmation,
+                        baseItems,
+                        topJunctions);
+                }
                 viewToast.Draw(screen, MenuColor);
                 return;
             case ShopScreenMode.Buy:
@@ -292,7 +412,7 @@ public sealed class MonoGameShop : IDisposable
                 shop.BuySelection - visibleRows + 1,
                 rows.Count - visibleRows));
         for (var index = top;
-             index < rows.Count && index - top < visibleRows;
+             menus?.ListShown != true && index < rows.Count && index - top < visibleRows;
              index++)
         {
             var active = index == shop.BuySelection;
@@ -313,7 +433,8 @@ public sealed class MonoGameShop : IDisposable
     {
         DrawWindowFrame(spriteBatch, screen);
         var rows = shop.CoinRows;
-        for (var index = 0; index < rows.Count; index++)
+        // While the amount is asked the coin list stays up behind the question, on the grid.
+        for (var index = 0; menus?.ListShown != true && index < rows.Count; index++)
         {
             var active = shop.Mode == ShopScreenMode.TakeCoin &&
                 index == shop.CoinSelection;
@@ -405,7 +526,7 @@ public sealed class MonoGameShop : IDisposable
             topJunctions.Third);
         screen.Write(1, 1, 15, 0, heal.Title);
         var rows = heal.Rows;
-        for (var index = 0; index < rows.Count; index++)
+        for (var index = 0; menus?.ListShown != true && index < rows.Count; index++)
         {
             // menucore.pas:MenuVertical, HighlightLine: the trimmed name
             // inverse in the highlight color.
@@ -458,7 +579,7 @@ public sealed class MonoGameShop : IDisposable
         }
     }
 
-    private static void DrawBottomLine(
+    private void DrawBottomLine(
         MonoGameTextScreen screen,
         ShopScreenSession shop)
     {
@@ -481,6 +602,11 @@ public sealed class MonoGameShop : IDisposable
                 15,
                 0,
                 Truncate(shop.AmountText, 40 - prompt.Length));
+            return;
+        }
+        if (menus is not null)
+        {
+            // The shared menus draw their own bottom line.
             return;
         }
         var query = shop.Mode switch

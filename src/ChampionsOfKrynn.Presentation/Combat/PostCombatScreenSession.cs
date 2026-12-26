@@ -610,6 +610,28 @@ public sealed class PostCombatScreenSession
         }
     }
 
+    /// <summary>A click on a member of the roster: that member is the current character.</summary>
+    public void SelectMember(int index)
+    {
+        if (Mode is PostCombatScreenMode.Menu or PostCombatScreenMode.TakeKind or PostCombatScreenMode.ConfirmLeave &&
+            party.TrySelectIndex(index))
+        {
+            ClampMenuSelection();
+        }
+    }
+
+    /// <summary>Takes the treasure item at <paramref name="index"/> of the list (postcbt.pas:LootTakeItemMenu, 375-397).</summary>
+    public void TakeItemAt(int index)
+    {
+        if (Mode != PostCombatScreenMode.TakeItem || (uint)index >= (uint)LootSession.Items.Count)
+        {
+            return;
+        }
+        Message = null;
+        OpenItemMenu(index, ItemFirstVisible);
+        TakeSelectedItem();
+    }
+
     /// <summary>Enter: chooses the highlighted option.</summary>
     public void Activate()
     {

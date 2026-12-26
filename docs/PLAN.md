@@ -207,6 +207,15 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
          "How much steel will you drop?" in light green with the typed digits in white, as money.pas:InputNumberMax (CoK 216-262)) (2026-12-24).
          This fixes the wrong-color defect the user noted (the whole line was one color); not yet checked by eye. The sheet in camp and combat
          still draws the old text-grid money screens, so the color defect is still there until those slices.
+   - [x] CoK's shop and temple menus are the shared widgets (`ShopCanvasMenus`, 2026-12-26): the command rows, the goods, coin and
+         service lists (with the source's Next and Prev pages), the Yes/No questions and View Character (`CharacterViewCanvas`), so
+         the mouse works there; a roster click selects a member, and in the main menu only Up and Down change the character, as in DKK.
+         Rules are unchanged (SH-1 to SH-9 and T-1 to T-10 are still undecided). Rosters, the message window, the appraisal text and the
+         amount line stay on the text grid. Not yet checked by eye.
+   - [x] CoK's post-combat and loot menus are the shared widgets (`PostCombatCanvasMenus`, 2026-12-26): the "continue" line, the
+         loot and Take menus, the coin and item lists, the leave question (Up and Down still change the character there) and View
+         Character. The shop and loot screens share `ModernGoldBox.Presentation.Menus.ScreenMenus`. Rosters, message windows, the
+         summary text and the amount line stay on the text grid. Not yet checked by eye.
    - [ ] CoK's menus (`HorizontalMenuSession`, `VerticalMenuSession`, `LabeledVerticalMenu`, `MenuHorizontalInput`) are replaced
          by the shared ones, one caller at a time.
 2. Main (party) menu: DKK's `CampMenu` party part (`chargen.pas:MainMenu`) as a shared `PartyMenu` over `IPartyState`, with each

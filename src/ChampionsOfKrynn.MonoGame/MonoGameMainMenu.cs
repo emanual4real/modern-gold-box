@@ -615,7 +615,16 @@ public sealed class MonoGameMainMenu
         else if (session.Mode == StartupMenuMode.ViewCharacter &&
                  session.CharacterView is { } view)
         {
-            DrawCharacterView(spriteBatch, screen, view);
+            DrawCharacterView(
+                spriteBatch,
+                screen,
+                view,
+                viewCanvas,
+                frameRenderer,
+                session.Party,
+                itemConfirmationText,
+                baseItems,
+                session.TopJunctions);
         }
         else if (session.Mode ==
                      StartupMenuMode.ChooseLevelUpSpell &&
@@ -1821,19 +1830,26 @@ public sealed class MonoGameMainMenu
         }
     }
 
-    private void DrawCharacterView(
+    /// <summary>View Character where its sheet and menus are on the shared canvas (the party menu and the shop).</summary>
+    internal static void DrawCharacterView(
         SpriteBatch spriteBatch,
         MonoGameTextScreen screen,
-        CharacterViewSession view)
+        CharacterViewSession view,
+        CharacterViewCanvas viewCanvas,
+        MonoGameFrameRenderer frameRenderer,
+        Party party,
+        TextRevealState confirmationText,
+        BaseItemCatalog? baseItems,
+        (int First, int Second, int Third) topJunctions)
     {
         if (viewCanvas.ItemsOn)
         {
             frameRenderer.DrawTitleInset(
                 spriteBatch,
                 screen,
-                session.TopJunctions.First,
-                session.TopJunctions.Second,
-                session.TopJunctions.Third);
+                topJunctions.First,
+                topJunctions.Second,
+                topJunctions.Third);
             DrawItemMenu(screen, view, drawActions: false, drawRows: false);
             return;
         }
@@ -1842,9 +1858,9 @@ public sealed class MonoGameMainMenu
             frameRenderer.DrawCharacterSheetFrame(
                 spriteBatch,
                 screen,
-                session.TopJunctions.First,
-                session.TopJunctions.Second,
-                session.TopJunctions.Third);
+                topJunctions.First,
+                topJunctions.Second,
+                topJunctions.Third);
             viewCanvas.DrawSheet();
             if (view.Mode == CharacterViewMode.Sheet && !viewCanvas.ViewMenuShown)
             {
@@ -1857,10 +1873,10 @@ public sealed class MonoGameMainMenu
             screen,
             view,
             frameRenderer,
-            session.Party,
-            itemConfirmationText,
+            party,
+            confirmationText,
             baseItems,
-            session.TopJunctions,
+            topJunctions,
             promptOnCanvas: viewCanvas.QuestionOn && viewCanvas.QuestionShown);
     }
 

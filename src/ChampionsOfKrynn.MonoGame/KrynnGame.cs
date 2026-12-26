@@ -103,11 +103,13 @@ public sealed class KrynnGame : GoldBoxHost
         {
             PresentationSlowdown = combatPresentationSlowdown,
         };
-        shop = new(borderSymbols);
+        shop = new(borderSymbols, MenuLayer.Canvas, MenuText);
         postCombat = new(
             borderSymbols,
             explorationStart?.PictureLoader ??
-            demoExplorationStart?.PictureLoader);
+            demoExplorationStart?.PictureLoader,
+            MenuLayer.Canvas,
+            MenuText);
         if (developerUnlocked)
         {
             // Developer tool: not present in the Pascal source; gated like
@@ -262,7 +264,7 @@ public sealed class KrynnGame : GoldBoxHost
         }
         else if (shop.Started)
         {
-            shop.Update(gameTime, keyboard);
+            shop.Update(gameTime, keyboard, WindowPointer.GetState(), FrameBounds());
             if (shop.ExitRequested)
             {
                 var pool = shop.Pool;
@@ -282,7 +284,7 @@ public sealed class KrynnGame : GoldBoxHost
         }
         else if (postCombat.Started)
         {
-            postCombat.Update(gameTime, keyboard);
+            postCombat.Update(gameTime, keyboard, WindowPointer.GetState(), FrameBounds());
             if (postCombat.ReturnRequested)
             {
                 var outcome = postCombat.Outcome;
@@ -769,6 +771,8 @@ public sealed class KrynnGame : GoldBoxHost
             {
                 // The shared menus' parts of the frame, over the text grid (the rest of the canvas is not shown).
                 foreach (var (x, y, width, height, transparent) in
+                    shop.Started ? shop.SharedMenuRegions :
+                    postCombat.Started ? postCombat.SharedMenuRegions :
                     menu.CampActive ? camp.SharedMenuRegions : menu.SharedMenuRegions)
                 {
                     MenuLayer.DrawRegion(GraphicsDevice, spriteBatch, x, y, width, height, transparent);

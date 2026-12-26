@@ -9,6 +9,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Presentation;
+using ModernGoldBox.Presentation.Menus;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -40,12 +41,66 @@ public sealed class MonoGamePostCombat : IDisposable
     private Texture2D? pictureTexture;
     private long pictureStartedAt;
 
+    private readonly IndexedCanvas canvas;
+    private readonly PostCombatCanvasMenus? menus;
+    private readonly CharacterViewCanvas? viewCanvas;
+    private readonly CanvasPointer pointer = new();
+    // True while the character view's own menu is up on the canvas, which then takes the letter keys.
+    private bool viewMenuUp;
+
+    /// <param name="menuCanvas">The canvas the shared menus draw into.</param>
+    /// <param name="menuText">Its font; without one the menus stay on the text grid and take no mouse.</param>
     public MonoGamePostCombat(
         DaxPicture? borderSymbols = null,
-        Func<byte, DaxPicture>? pictureLoader = null)
+        Func<byte, DaxPicture>? pictureLoader = null,
+        IndexedCanvas? menuCanvas = null,
+        CanvasText? menuText = null)
     {
         frameRenderer = new(borderSymbols);
         this.pictureLoader = pictureLoader;
+        canvas = menuCanvas ?? new IndexedCanvas(MonoGameTextScreen.Width, MonoGameTextScreen.Height);
+        if (menuText is null)
+        {
+            return;
+        }
+        menus = new PostCombatCanvasMenus(menuText);
+        viewCanvas = new CharacterViewCanvas(
+            canvas,
+            menuText,
+            InterfaceState.Loot,
+            () => session?.CharacterView,
+            () => session?.Mode == PostCombatScreenMode.View,
+            () => characterViewConfirmation.Complete,
+            () => session?.Activate(),
+            () => session?.Cancel());
+    }
+
+    /// <summary>The parts of the canvas (pixels) to show over the text grid.</summary>
+    public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> SharedMenuRegions
+    {
+        get
+        {
+            var cell = CanvasText.CellSize;
+            if (session is null || menus is null)
+            {
+                return [];
+            }
+            if (session.Mode == PostCombatScreenMode.View)
+            {
+                return viewCanvas!.Regions(viewToast.IsShowing);
+            }
+            List<(int X, int Y, int Width, int Height, bool Transparent)> regions = [];
+            if (menus.ListWindow is { } window)
+            {
+                regions.Add((window.Left * cell, window.Top * cell, (window.Right - window.Left + 1) * cell,
+                    (window.Bottom - window.Top + 1) * cell, false));
+            }
+            if (menus.Active)
+            {
+                regions.Add((0, 24 * cell, canvas.Width, cell, false));
+            }
+            return regions;
+        }
     }
 
     public bool Started => session is not null;
@@ -104,6 +159,8 @@ public sealed class MonoGamePostCombat : IDisposable
             moon: moon);
         LoadPicture();
         viewToast.Reset();
+        menus?.Reset();
+        viewMenuUp = false;
         input.Reset(keyboard.GetPressedKeys());
     }
 
@@ -168,9 +225,9 @@ public sealed class MonoGamePostCombat : IDisposable
         object? sender,
         TextInputEventArgs args)
     {
-        if (session?.Mode is
-            PostCombatScreenMode.TakeAmount or
-            PostCombatScreenMode.View)
+        if (session?.Mode == PostCombatScreenMode.TakeAmount ||
+            (session?.Mode == PostCombatScreenMode.View &&
+             (!viewMenuUp || session.CharacterView?.AcceptsTextInput == true)))
         {
             var before = session.Mode;
             session.Type(args.Character);
@@ -181,8 +238,14 @@ public sealed class MonoGamePostCombat : IDisposable
         }
     }
 
-    public void Update(GameTime gameTime, KeyboardState keyboard)
+    public void Update(
+        GameTime gameTime,
+        KeyboardState keyboard,
+        MouseState mouse = default,
+        (int X, int Y, int Width, int Height) frame = default)
     {
+        var click = pointer.Click(mouse, frame);
+        viewCanvas?.TrackPointer(mouse);
         if (textInputChangedMode)
         {
             // A typed hotkey (e.g. View's E for Exit) already ran and
@@ -235,10 +298,15 @@ public sealed class MonoGamePostCombat : IDisposable
         // destroyed-party message.
         if (session.Mode == PostCombatScreenMode.PartyDestroyed)
         {
-            if (input.AnyPressed)
+            if (input.AnyPressed || click is not null)
             {
                 session.PressAnyKey();
             }
+            return;
+        }
+
+        if (UpdateSharedMenus(session, mouse, frame, click))
+        {
             return;
         }
 
@@ -295,6 +363,41 @@ public sealed class MonoGamePostCombat : IDisposable
         }
     }
 
+    // One frame of input for the shared menu that is up; false when the mode has none.
+    private bool UpdateSharedMenus(
+        PostCombatScreenSession post, MouseState mouse, (int X, int Y, int Width, int Height) frame, (int Column, int Row)? click)
+    {
+        viewMenuUp = false;
+        if (menus is null)
+        {
+            return false;
+        }
+        if (post.Mode == PostCombatScreenMode.View)
+        {
+            menus.Reset();
+            viewMenuUp = viewCanvas!.Sync();
+            if (viewMenuUp)
+            {
+                viewCanvas.Update(input.IsPressed, mouse, frame.X, frame.Y, frame.Width, frame.Height);
+            }
+            return viewMenuUp;
+        }
+        viewCanvas!.Forget();
+        if (!menus.Sync(post, canvas))
+        {
+            return false;
+        }
+        if (click is { } cell)
+        {
+            menus.PressClick(post, canvas, cell.Column, cell.Row);
+        }
+        else if (SharedMenuKeys.Of(input.IsPressed) is { } key)
+        {
+            menus.PressKey(post, canvas, key.Character, key.Extended);
+        }
+        return true;
+    }
+
     public void Draw(SpriteBatch spriteBatch, MonoGameTextScreen screen)
     {
         if (session is null)
@@ -303,19 +406,37 @@ public sealed class MonoGamePostCombat : IDisposable
         }
 
         screen.Clear();
+        menus?.Sync(session, canvas);
         switch (session.Mode)
         {
             case PostCombatScreenMode.View when
                 session.CharacterView is { } view:
-                MonoGameMainMenu.DrawCharacterView(
-                    spriteBatch,
-                    screen,
-                    view,
-                    frameRenderer,
-                    session.Party,
-                    characterViewConfirmation,
-                    baseItems,
-                    topJunctions);
+                if (viewCanvas is not null)
+                {
+                    viewCanvas.Sync();
+                    MonoGameMainMenu.DrawCharacterView(
+                        spriteBatch,
+                        screen,
+                        view,
+                        viewCanvas,
+                        frameRenderer,
+                        session.Party,
+                        characterViewConfirmation,
+                        baseItems,
+                        topJunctions);
+                }
+                else
+                {
+                    MonoGameMainMenu.DrawCharacterView(
+                        spriteBatch,
+                        screen,
+                        view,
+                        frameRenderer,
+                        session.Party,
+                        characterViewConfirmation,
+                        baseItems,
+                        topJunctions);
+                }
                 viewToast.Draw(screen, MenuColor);
                 return;
             case PostCombatScreenMode.NpcShare:
@@ -505,7 +626,7 @@ public sealed class MonoGamePostCombat : IDisposable
     {
         DrawWindowFrame(spriteBatch, screen);
         var rows = post.CoinRows;
-        for (var index = 0; index < rows.Count; index++)
+        for (var index = 0; menus?.ListShown != true && index < rows.Count; index++)
         {
             var active = post.Mode == PostCombatScreenMode.TakeCoin &&
                 index == post.CoinSelection;
@@ -536,7 +657,7 @@ public sealed class MonoGamePostCombat : IDisposable
         const int width = 38;
         var top = post.ItemFirstVisible;
         for (var index = top;
-             index < rows.Count &&
+             menus?.ListShown != true && index < rows.Count &&
              index - top < PostCombatScreenSession.ItemWindowRows;
              index++)
         {
@@ -576,7 +697,7 @@ public sealed class MonoGamePostCombat : IDisposable
             15);
     }
 
-    private static void DrawBottomLine(
+    private void DrawBottomLine(
         MonoGameTextScreen screen,
         PostCombatScreenSession post)
     {
@@ -598,6 +719,11 @@ public sealed class MonoGamePostCombat : IDisposable
                 15,
                 0,
                 Truncate(post.AmountText, 40 - prompt.Length));
+            return;
+        }
+        if (menus is not null)
+        {
+            // The shared menus draw their own bottom line.
             return;
         }
         var query = post.CurrentQuery;
