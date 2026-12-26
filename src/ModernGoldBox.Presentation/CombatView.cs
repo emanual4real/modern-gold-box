@@ -404,6 +404,15 @@ public abstract class CombatView<TCreature>(ICombatArt art)
             return;
         }
         var map = fight.Map;
+        if (!step.Shown)
+        {
+            // Out of sight: the step is heard and takes its time, and the view is left where it is.
+            stepping = step;
+            stepClock = 0;
+            moverAt = null;
+            Sound?.Invoke(StepSound);
+            return;
+        }
         if (step.Quick && !InView(map, step.ToX, step.ToY))
         {
             map.ScrollViewTo(step.FromX, step.FromY, 2);

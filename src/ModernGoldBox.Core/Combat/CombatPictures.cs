@@ -63,7 +63,11 @@ public sealed record ScatterBurst(byte Cell, int Radius, int X, int Y, ushort So
 
 /// <summary>One step of a creature across the arena, as the screen shows it (cbtacts.pas:CombatMoveCreature, DKK 425-472).</summary>
 /// <param name="Quick">The creature is quick-fighting (a party member the computer plays): the view follows it 3 cells, not 1.</param>
-public sealed record MoveStep<TCreature>(TCreature Creature, int FromX, int FromY, int ToX, int ToY, bool Quick)
+/// <param name="Shown">
+/// False for a step the source does not draw (GDVars.showTurn off: the creature was out of the view): it is only heard
+/// (cbtacts.pas:CombatMoveCreature sends the step sound whether or not it draws).
+/// </param>
+public sealed record MoveStep<TCreature>(TCreature Creature, int FromX, int FromY, int ToX, int ToY, bool Quick, bool Shown = true)
     where TCreature : CombatCreature;
 
 /// <summary>What the arena view reads of a fight.</summary>

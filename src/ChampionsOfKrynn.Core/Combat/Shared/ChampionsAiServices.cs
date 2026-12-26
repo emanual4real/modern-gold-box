@@ -304,11 +304,9 @@ public sealed class ChampionsAiServices : ICombatAiServices<CombatantState>, IMo
 
     void IMoveReactionServices<CombatantState>.Stepped(CombatantState creature, int fromX, int fromY)
     {
-        if (ShowTurn)
-        {
-            Steps.Add(new(creature, fromX, fromY, creature.X, creature.Y, creature.Character.Runtime.QuickFight != 0));
-            fight.Present?.Invoke();
-        }
+        // A step that is not drawn is still heard, so it is kept too.
+        Steps.Add(new(creature, fromX, fromY, creature.X, creature.Y, creature.Character.Runtime.QuickFight != 0, ShowTurn));
+        fight.Present?.Invoke();
     }
 
     // fxengine.pas:658-677 PutOutOfPlayWithStatus.

@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Formats.Presentation;
+using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Frames;
@@ -8,6 +9,11 @@ public sealed class ChampionsFrames(DaxPicture? symbols)
 {
     private const int FirstSymbol = 20;
     private const int Cell = 8;
+
+    // The symbols' magenta is the key color, shown black (as MonoGameFrameRenderer draws the same frames).
+    private const byte KeyColor = 13;
+
+    private readonly PictureRasterService raster = new();
 
     /// <summary>The moons' places on the top edge.</summary>
     public (int First, int Second, int Third) Junctions { get; set; }
@@ -89,7 +95,8 @@ public sealed class ChampionsFrames(DaxPicture? symbols)
     {
         if (symbols is not null && FirstSymbol + tile < symbols.Frames.Count)
         {
-            canvas.Draw(symbols.Frames[FirstSymbol + tile], Cell, Cell, column * Cell, row * Cell);
+            var pixels = raster.CreateMask(symbols, FirstSymbol + tile, KeyColor).Pixels;
+            canvas.Draw(pixels, Cell, Cell, column * Cell, row * Cell);
         }
     }
 }

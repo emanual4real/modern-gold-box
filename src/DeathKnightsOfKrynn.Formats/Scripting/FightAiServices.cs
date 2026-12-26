@@ -403,11 +403,9 @@ internal sealed class FightAiServices(
 
     void IMoveReactionServices<RoundCreature>.Stepped(RoundCreature creature, int fromX, int fromY)
     {
-        if (ShowTurn)
-        {
-            MoveSteps.Add(new MoveStep(creature, fromX, fromY, creature.X, creature.Y, creature.Character.Combat.QuickFight != 0));
-            Present?.Invoke();
-        }
+        // A step that is not drawn is still heard, so it is kept too.
+        MoveSteps.Add(new MoveStep(creature, fromX, fromY, creature.X, creature.Y, creature.Character.Combat.QuickFight != 0, ShowTurn));
+        Present?.Invoke();
     }
 
     // fxengine.pas:515-586 ConsiderTerrainEffects(creature, 1).

@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Audio;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Shared;
@@ -43,6 +44,47 @@ public sealed class ChampionsFightScreenTests
 
         Assert.True(screen.Control.InTurn);
         Assert.True(screen.Control.Waiting);
+    }
+
+    // The source waits between turns only: a key in the player's turn is acted on by the next frame, with no wait between turns.
+    [Fact]
+    public void AKeyInThePlayersTurnIsActedOnByTheNextFrame()
+    {
+        using var screen = Screen(quickFight: false, out var party, out _);
+        party.Character.CurrentHitPoints = 100;
+        for (var tick = 0; tick < 2000 && !screen.Control.Waiting; tick++)
+        {
+            screen.Advance(100);
+        }
+
+        // Speed opens a menu of its own: it is up one frame after the key.
+        screen.PressKey('s', false);
+        Assert.False(screen.Control.Waiting);
+        screen.Advance(16);
+
+        Assert.True(screen.Control.Waiting);
+    }
+
+    // cbtacts.pas:CombatMoveCreature sends the step sound for a creature out of the view too, and leaves the view where it is.
+    [Fact]
+    public void AStepOutOfSightIsHeardAndTheViewStays()
+    {
+        var heard = new List<ushort>();
+        using var screen = Screen(quickFight: false, out _, out var monster);
+        var view = new ChampionsCombatView(new ChampionsCombatArt(new())) { Sound = heard.Add };
+        var fight = new ChampionsFight(
+            [monster], new CombatArenaGrid(new ChampionsCombatPolicy(), 23), new ReadiedItemQuery(new BaseItemCatalog([])), new Highest(),
+            new AttackSounds(1, 2, 3));
+        var session = new ChampionsFightSession(fight, new ChampionsAiSettings());
+        var canvas = new IndexedCanvas(320, 200);
+        var origin = (session.Map.ViewOriginX, session.Map.ViewOriginY);
+
+        view.QueueSteps([new(monster, 40, 20, 41, 20, false, Shown: false)]);
+        view.AdvanceSteps(canvas, session, 16);
+
+        Assert.Equal([KrynnSoundCommands.Step], heard);
+        Assert.Equal(origin, (session.Map.ViewOriginX, session.Map.ViewOriginY));
+        Assert.True(view.Stepping);
     }
 
     // cbtacts.pas:1206-1207: the full-screen list; Cast picks the highlighted spell and Escape none.

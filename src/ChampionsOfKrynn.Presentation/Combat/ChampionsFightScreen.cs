@@ -210,8 +210,8 @@ public sealed class ChampionsFightScreen : IDisposable
             return;
         }
 
-        // The source waits between turns only; inside one it goes straight on.
-        if (!session.Showing && timer < StepMilliseconds)
+        // The source waits between turns only; inside one it goes straight on, so the player's keys are answered at once.
+        if (!session.Showing && !Control.InTurn && timer < StepMilliseconds)
         {
             return;
         }

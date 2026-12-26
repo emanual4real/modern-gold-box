@@ -259,8 +259,9 @@ public sealed class CombatMovementTests
         Assert.Equal([(1, 0), (1, 1), (2, 1)], shown);
     }
 
+    // cbtacts.pas:CombatMoveCreature draws only with showTurn set, and sends the step sound either way.
     [Fact]
-    public void AStepOutOfSightIsNotKept()
+    public void AStepOutOfSightIsKeptToBeHeardAndNotDrawn()
     {
         var monster = Creature(1, 10, 10);
         monster.Movement = 6;
@@ -272,7 +273,7 @@ public sealed class CombatMovementTests
         services.BeginStep(monster, 2, false);
         services.MoveCreature(monster);
 
-        Assert.Empty(services.MoveSteps);
+        Assert.False(Assert.Single(services.MoveSteps).Shown);
         Assert.Equal(11, monster.X);
     }
 
