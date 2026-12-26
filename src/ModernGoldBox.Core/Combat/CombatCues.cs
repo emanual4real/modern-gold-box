@@ -25,7 +25,8 @@ public sealed record CombatCue<TCreature>(
     bool ClearFirst = true,
     bool Down = false,
     byte DownSize = 0,
-    bool Clear = false)
+    bool Clear = false,
+    bool Plain = false)
     where TCreature : CombatCreature;
 
 /// <summary>The messages of a fight kept as <see cref="CombatCue{TCreature}"/>s for the screen.</summary>

@@ -1,12 +1,9 @@
-using ChampionsOfKrynn.Core.Combat;
-using ModernGoldBox.Core;
-
-namespace ChampionsOfKrynn.Presentation.Combat;
+namespace ModernGoldBox.Core.Combat;
 
 /// <summary>
 /// charhlp.pas:1048-1243 CombatAnimateMovingIcon: the missile or spell
 /// bolt that flies from one arena cell to another, with the view scrolls it
-/// makes on the way. The result lists every blit with its delay, so a
+/// makes on the way, the same in CoK and DKK. The result lists every blit with its delay, so a
 /// renderer can replay it and a test can total its time.
 /// </summary>
 public static class CombatMovingIconAnimation
@@ -29,15 +26,14 @@ public static class CombatMovingIconAnimation
     /// <param name="originX">The view's left column before the flight.</param>
     /// <param name="originY">The view's top row before the flight.</param>
     public static CombatMovingIconPlan Plan(
-        CombatPosition start,
-        CombatPosition end,
+        GridPoint start,
+        GridPoint end,
         byte frameCount,
         byte pace,
         int originX,
         int originY)
     {
-        var view = new CombatViewportState();
-        view.ShowOrigin(originX, originY);
+        var view = new View { OriginX = originX, OriginY = originY };
 
         // Lines 1098-1110: a path at three steps per cell; the call that
         // ends it records CENTER, and unused entries hold 8 (CENTER).
@@ -70,10 +66,10 @@ public static class CombatMovingIconAnimation
         bool lastPass;
         int camX, camY;
         // Lines 1114-1130.
-        if (!CombatViewportState.ViewCoordsValid(
+        if (!CombatScroll.ViewCoordsValid(
                 startX - view.OriginX,
                 startY - view.OriginY) ||
-            !CombatViewportState.ViewCoordsValid(
+            !CombatScroll.ViewCoordsValid(
                 endX - view.OriginX,
                 endY - view.OriginY))
         {
@@ -96,7 +92,7 @@ public static class CombatMovingIconAnimation
             camX = view.OriginX + 3;
             camY = view.OriginY + 3;
         }
-        view.ScrollTo(new(camX, camY), byte.MaxValue);
+        view.ScrollTo(camX, camY, byte.MaxValue);
 
         var stepIndex = 0;
         var accX = 0;
@@ -204,7 +200,7 @@ public static class CombatMovingIconAnimation
                 }
                 camX = endX + backX;
                 camY = endY + backY;
-                view.ScrollTo(new(camX, camY), byte.MaxValue);
+                view.ScrollTo(camX, camY, byte.MaxValue);
                 pixX = (endX - view.OriginX) * 3;
                 pixY = (endY - view.OriginY) * 3;
                 stepIndex = count;
@@ -279,17 +275,17 @@ public static class CombatMovingIconAnimation
     /// first when it lies outside.
     /// </summary>
     private static CombatMovingIconFrame FinalBlit(
-        CombatViewportState view,
+        View view,
         int endX,
         int endY,
         byte frame,
         byte pace)
     {
-        if (!CombatViewportState.ViewCoordsValid(
+        if (!CombatScroll.ViewCoordsValid(
                 endX - view.OriginX,
                 endY - view.OriginY))
         {
-            view.ScrollTo(new(endX, endY), 3);
+            view.ScrollTo(endX, endY, 3);
         }
         return new(
             view.OriginX,
@@ -307,4 +303,14 @@ public static class CombatMovingIconAnimation
 
     private static bool OutOfView(int pixX, int pixY) =>
         pixX < 0 || pixX > LastPixel || pixY < 0 || pixY > LastPixel;
+
+    // The view of the flight: an origin moved by cbtmap.pas:ScrollView, the fight's own view left as it is.
+    private sealed class View
+    {
+        public int OriginX { get; set; }
+
+        public int OriginY { get; set; }
+
+        public void ScrollTo(int x, int y, byte delta) => (OriginX, OriginY) = CombatScroll.Toward(OriginX, OriginY, x, y, delta);
+    }
 }

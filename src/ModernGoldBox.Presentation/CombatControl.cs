@@ -300,7 +300,7 @@ public abstract class CombatControl<TCreature>(
         }
         // combat.pas:CreatureAction (254-257): the view is centred on the creature whose turn it is, with the cursor on it (DisplayMapViewCentered, delta 2, cursor True) before its info
         // is printed; the party's turns are always shown (showTurn).
-        view.DrawCursor(Canvas, fight, creature.X, creature.Y, 2);
+        view.DrawCursor(Canvas, fight, creature.X, creature.Y, 2, creature.IconSize);
         PrintInfo(creature, actions);
         var done = false;
         if (creature.SpellCast > 0)
@@ -461,7 +461,7 @@ public abstract class CombatControl<TCreature>(
             if (!done)
             {
                 // combat.pas:ManualControl (365-367): DisplayMapViewCentered(cr, 2, True), with the cursor on the creature.
-                view.DrawCursor(Canvas, fight, creature.X, creature.Y, 2);
+                view.DrawCursor(Canvas, fight, creature.X, creature.Y, 2, creature.IconSize);
                 PrintInfo(creature, actions);
             }
         }
@@ -647,7 +647,7 @@ public abstract class CombatControl<TCreature>(
         while (!stop)
         {
             var target = targets[index];
-            view.DrawCursor(Canvas, fight, target.X, target.Y);
+            view.DrawCursor(Canvas, fight, target.X, target.Y, size: target.IconSize);
             PrintInfo(target, actions);
             text.DisplayString(Canvas, 0, 23, LightGreen, Black, RangeLabel + actions.Distance(creature, target) + "  ");
             List<int> choices = [0, 1, 2];
@@ -1067,7 +1067,7 @@ public abstract class CombatControl<TCreature>(
         while (!stop)
         {
             var target = targets[index];
-            view.DrawCursor(Canvas, fight, target.X, target.Y);
+            view.DrawCursor(Canvas, fight, target.X, target.Y, size: target.IconSize);
             PrintInfo(target, actions);
             // magic.pas:PrintCastSpellMsg (2812-2815) put "Spell:" and the spell's name on row 23 before the aim, and AimTargetMenu prints no range for a
             // spell (cbtacts.pas:1431-1432), so the row keeps the name. (The port printed the range for a spell and no name.)

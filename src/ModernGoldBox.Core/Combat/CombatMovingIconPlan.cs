@@ -1,4 +1,4 @@
-namespace ChampionsOfKrynn.Presentation.Combat;
+namespace ModernGoldBox.Core.Combat;
 
 /// <summary>
 /// A planned CombatAnimateMovingIcon flight: its blits in order and the

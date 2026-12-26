@@ -189,7 +189,13 @@ public abstract class CombatCuePlayer<TCreature>(CanvasText text, PartyRosterPan
             // A sound alone.
             return;
         }
-        if (cue.Creature is { } creature)
+        if (cue.Plain)
+        {
+            // TextRend.DisplayString(23, row, ...): a line on the panel with no name above it.
+            text.DisplayString(canvas, PanelColumn, cue.Row, LightGreen, 0, cue.Text);
+            messageUp = true;
+        }
+        else if (cue.Creature is { } creature)
         {
             // charhlp.pas:1009-1027: the name on the first row, the message under it.
             if (cue.ClearFirst)

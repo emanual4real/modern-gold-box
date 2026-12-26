@@ -521,6 +521,19 @@ public sealed class CombatMovementTests
         Assert.True(cue.Effect);
     }
 
+    // cbtacts.pas (DKK) 380-384: under "goes down", a creature left dying gets ", and is dying" on the panel.
+    [Fact]
+    public void AnAttackThatLeavesACreatureDyingSaysSo()
+    {
+        var (services, creature) = InCloud(0, 3);
+        creature.Character.Status = CreatureStatus.Dying;
+
+        ((IAttackServices<RoundCreature, Item>)services).CreatureDowned(creature);
+
+        var cue = Assert.Single(services.Cues.Cues, cue => cue.Text == ", and is dying");
+        Assert.True(cue.Plain);
+    }
+
     [Fact]
     public void ACoughingCreatureLosesItsSpell()
     {

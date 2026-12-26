@@ -1,7 +1,7 @@
-using ChampionsOfKrynn.Core.Combat;
-using ChampionsOfKrynn.Presentation.Combat;
+using ModernGoldBox.Core;
+using ModernGoldBox.Core.Combat;
 
-namespace ChampionsOfKrynn.Presentation.Tests;
+namespace ModernGoldBox.Core.Tests;
 
 /// <summary>
 /// charhlp.pas:1048-1243 CombatAnimateMovingIcon.
@@ -135,10 +135,10 @@ public sealed class CombatMovingIconAnimationTests
     [InlineData(43, 18)]
     public void EveryFlightFinishesOnTheTarget(int originX, int originY)
     {
-        for (var sy = 0; sy <= CombatPosition.MaximumY; sy += 4)
-        for (var sx = 0; sx <= CombatPosition.MaximumX; sx += 4)
-        for (var ey = 0; ey <= CombatPosition.MaximumY; ey += 3)
-        for (var ex = 0; ex <= CombatPosition.MaximumX; ex += 5)
+        for (var sy = 0; sy <= CombatArenaGrid.Height - 1; sy += 4)
+        for (var sx = 0; sx <= CombatArenaGrid.Width - 1; sx += 4)
+        for (var ey = 0; ey <= CombatArenaGrid.Height - 1; ey += 3)
+        for (var ex = 0; ex <= CombatArenaGrid.Width - 1; ex += 5)
         {
             if (sx == ex && sy == ey)
             {

@@ -76,6 +76,7 @@ public abstract class CombatView<TCreature>(ICombatArt art)
 
     private FlightPath? flight;
     private int flightStep;
+    private CombatMovingIconPlan? walk;
     private double flightClock;
     private readonly Dictionary<(byte, byte), IconImage?> poses = [];
 
@@ -84,7 +85,7 @@ public abstract class CombatView<TCreature>(ICombatArt art)
 
     /// <summary>
     /// charhlp.pas:CombatAnimateMovingIcon (1081-1252): starts a missile on its way. The view is centred between the ends when one is out of it
-    /// and they are within 6 cells of each other (1143-1155).
+    /// and they are within 6 cells of each other, and otherwise goes with the icon.
     /// </summary>
     public void BeginFlight(IndexedCanvas canvas, ICombatScene<TCreature> fight, FlightPath missile)
     {
@@ -109,28 +110,31 @@ public abstract class CombatView<TCreature>(ICombatArt art)
             StartBurst(canvas, fight, missile.Burst);
             return;
         }
+        var map = fight.Map;
         var first = missile.Positions[0];
         var last = missile.Positions[^1];
-        var map = fight.Map;
-        var (startX, startY) = (first.X / FlightPath.Thirds, first.Y / FlightPath.Thirds);
-        var (endX, endY) = (last.X / FlightPath.Thirds, last.Y / FlightPath.Thirds);
-        if (!InView(map, startX, startY) || !InView(map, endX, endY))
+        // charhlp.pas:CombatAnimateMovingIcon (DKK 1081-1252): the view goes with the icon along a shot it cannot hold.
+        walk = CombatMovingIconAnimation.Plan(
+            new(first.X / FlightPath.Thirds, first.Y / FlightPath.Thirds),
+            new(last.X / FlightPath.Thirds, last.Y / FlightPath.Thirds),
+            (byte)missile.Frames.Count,
+            (byte)missile.Pace,
+            map.ViewOriginX,
+            map.ViewOriginY);
+        if (walk.Frames.Count > 0)
         {
-            if (Math.Abs(endX - startX) <= 6 && Math.Abs(endY - startY) <= 6)
-            {
-                map.ScrollViewTo(startX + (endX - startX) / 2, startY + (endY - startY) / 2, 255);
-            }
+            map.ShowOrigin(walk.Frames[0].ViewOriginX, walk.Frames[0].ViewOriginY);
         }
         Draw(canvas, fight);
     }
 
     /// <summary>
-    /// Plays the flight on: the icon is drawn at each step and held for the weapon's pace. Returns true while the flight goes on; after its
-    /// last step the view is redrawn without the icon (and recentred on the defender when that cell was out of it, 1239-1241).
+    /// Plays the flight on: the icon is drawn at each step, over the view of that step, and held for the weapon's pace. Returns true while
+    /// the flight goes on; after its last step the view is redrawn without the icon.
     /// </summary>
     public bool AdvanceFlight(IndexedCanvas canvas, ICombatScene<TCreature> fight, double milliseconds)
     {
-        if (flight is not { } missile)
+        if (flight is not { } missile || walk is not { } plan)
         {
             return false;
         }
@@ -140,31 +144,30 @@ public abstract class CombatView<TCreature>(ICombatArt art)
             return AdvanceBurst(canvas, fight, missile);
         }
         var moved = false;
-        while (flightStep < missile.Positions.Count && (flightStep == 0 || flightClock >= missile.Pace))
+        while (flightStep < plan.Frames.Count && (flightStep == 0 || flightClock >= plan.Frames[flightStep - 1].DelayMilliseconds))
         {
             if (flightStep > 0)
             {
-                flightClock -= missile.Pace;
+                flightClock -= plan.Frames[flightStep - 1].DelayMilliseconds;
             }
             flightStep++;
             moved = true;
         }
-        if (!moved && flightStep >= missile.Positions.Count && flightClock >= missile.Pace)
+        if (!moved && flightStep >= plan.Frames.Count && (flightStep == 0 || flightClock >= plan.Frames[^1].DelayMilliseconds))
         {
-            var last = missile.Positions[^1];
+            fight.Map.ShowOrigin(plan.FinalOriginX, plan.FinalOriginY);
             if (missile.Burst is { } burstAtEnd)
             {
                 StartBurst(canvas, fight, burstAtEnd);
                 return true;
             }
             flight = null;
-            fight.Map.ScrollViewTo(last.X / FlightPath.Thirds, last.Y / FlightPath.Thirds, 3);
             Draw(canvas, fight);
             return false;
         }
         if (moved)
         {
-            DrawFlight(canvas, fight, missile, flightStep - 1);
+            DrawFlight(canvas, fight, missile, plan.Frames[flightStep - 1]);
         }
         return true;
     }
@@ -320,10 +323,11 @@ public abstract class CombatView<TCreature>(ICombatArt art)
     private static bool InView(CombatMap<TCreature> map, int x, int y) =>
         x - map.ViewOriginX is >= 0 and < Cells && y - map.ViewOriginY is >= 0 and < Cells;
 
-    private void DrawFlight(IndexedCanvas canvas, ICombatScene<TCreature> fight, FlightPath missile, int step)
+    private void DrawFlight(IndexedCanvas canvas, ICombatScene<TCreature> fight, FlightPath missile, CombatMovingIconFrame blit)
     {
+        fight.Map.ShowOrigin(blit.ViewOriginX, blit.ViewOriginY);
         Draw(canvas, fight);
-        var frame = missile.Frames[step % missile.Frames.Count];
+        var frame = missile.Frames[blit.Frame % missile.Frames.Count];
         if (!poses.TryGetValue((frame.Cell, frame.Half), out var pose))
         {
             try
@@ -341,9 +345,8 @@ public abstract class CombatView<TCreature>(ICombatArt art)
         {
             return;
         }
-        var position = missile.Positions[step];
-        var pixelX = Left + (position.X - fight.Map.ViewOriginX * FlightPath.Thirds) * (TilePixels / FlightPath.Thirds);
-        var pixelY = Top + (position.Y - fight.Map.ViewOriginY * FlightPath.Thirds) * (TilePixels / FlightPath.Thirds);
+        var pixelX = Left + blit.PixelX * (TilePixels / FlightPath.Thirds);
+        var pixelY = Top + blit.PixelY * (TilePixels / FlightPath.Thirds);
         DrawClipped(canvas, frame.Mirror ? Mirror(pose) : pose.Pixels, pose.Width, pose.Height, pixelX, pixelY);
     }
 
@@ -465,23 +468,27 @@ public abstract class CombatView<TCreature>(ICombatArt art)
     /// cell is marked.
     /// </summary>
     // User decision 2026-12-23: the cursor is drawn as the source does, the icon of animation slot 28 (COMSPR entry 15, cbtmap.pas:242)
-    // over the cell, then the creature on the cell over it (cbtmap.pas:245-249). The cursor is one cell (cursorSize 1, cbtacts.pas:1542,
-    // 1810). A missing COMSPR entry leaves the cell without the cursor.
-    // PORT DEFECT: cbtmap.pas:239-243 also draws the cursor over each cell of a larger cursorSize (cbtmap.pas:637, the cursor of a big
-    // creature); the port's cursor is always one cell.
-    public void DrawCursor(IndexedCanvas canvas, ICombatScene<TCreature> fight, int x, int y, byte delta = 3)
+    // over each cell of the cursor, then the creature on the cell over it (cbtmap.pas:245-249). The cursor is the size of the creature it
+    // is put on (DisplayMapViewCentered, cbtmap.pas:637), and one cell for the manual aim (cbtacts.pas:1542, 1810). A missing COMSPR
+    // entry leaves the cells without the cursor.
+    public void DrawCursor(IndexedCanvas canvas, ICombatScene<TCreature> fight, int x, int y, byte delta = 3, byte size = 1)
     {
         fight.Map.ScrollViewTo(x, y, delta);
         Draw(canvas, fight);
         var column = x - fight.Map.ViewOriginX;
         var row = y - fight.Map.ViewOriginY;
-        if (column is < 0 or >= Cells || row is < 0 or >= Cells)
+        var cursor = FlashPose(new MissileFrame(CursorSlot, 0, false));
+        for (var index = 0; index < 4; index++)
+        {
+            var (hasTile, dx, dy) = CombatMap<TCreature>.GetIconTileDelta(size, index);
+            if (hasTile && cursor is not null && CombatScroll.ViewCoordsValid(column + dx, row + dy))
+            {
+                DrawClipped(canvas, cursor.Pixels, cursor.Width, cursor.Height, Left + (column + dx) * TilePixels, Top + (row + dy) * TilePixels);
+            }
+        }
+        if (!CombatScroll.ViewCoordsValid(column, row))
         {
             return;
-        }
-        if (FlashPose(new MissileFrame(CursorSlot, 0, false)) is { } cursor)
-        {
-            DrawClipped(canvas, cursor.Pixels, cursor.Width, cursor.Height, Left + column * TilePixels, Top + row * TilePixels);
         }
         for (var slot = 0; slot < fight.Creatures.Count; slot++)
         {

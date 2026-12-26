@@ -93,7 +93,7 @@ public sealed class CombatAttackTimingTests
         Assert.Equal(gameDelay * 0.1, steps[2].Seconds, 9);
         // Four cells in view: 12 third-cell blits of 20 ms.
         var plan = CombatMovingIconAnimation.Plan(
-            flight.From, flight.To, flight.FrameCount, flight.PaceMilliseconds, 7, 7);
+            new(flight.From.X, flight.From.Y), new(flight.To.X, flight.To.Y), flight.FrameCount, flight.PaceMilliseconds, 7, 7);
         Assert.Equal(0.24, plan.Seconds, 9);
     }
 

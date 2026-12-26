@@ -1,4 +1,4 @@
-namespace ChampionsOfKrynn.Presentation.Combat;
+namespace ModernGoldBox.Core.Combat;
 
 /// <summary>
 /// One blit of charhlp.pas CombatAnimateMovingIcon: the moving icon drawn

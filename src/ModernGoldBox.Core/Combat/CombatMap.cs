@@ -227,49 +227,21 @@ public sealed class CombatMap<TCreature>(
     /// </summary>
     public bool ScrollViewTo(int x, int y, byte delta)
     {
-        var cx = ViewOriginX + 3;
-        var cy = ViewOriginY + 3;
-        var d = delta == 255 ? 0 : delta;
-        int minX = cx - d, maxX = cx + d, minY = cy - d, maxY = cy + d;
-        if (delta != 255 && x >= minX && x <= maxX && y >= minY && y <= maxY)
+        if (!CombatScroll.Moves(ViewOriginX, ViewOriginY, x, y, delta))
         {
             return false;
         }
 
-        if (x < minX)
-        {
-            while (x < cx && cx > 3)
-            {
-                cx--;
-            }
-        }
-        else if (x > maxX)
-        {
-            while (x > cx && cx < 46)
-            {
-                cx++;
-            }
-        }
-
-        if (y < minY)
-        {
-            while (y < cy && cy > 3)
-            {
-                cy--;
-            }
-        }
-        else if (y > maxY)
-        {
-            while (y > cy && cy < 21)
-            {
-                cy++;
-            }
-        }
-
-        ViewOriginX = cx - 3;
-        ViewOriginY = cy - 3;
+        (ViewOriginX, ViewOriginY) = CombatScroll.Toward(ViewOriginX, ViewOriginY, x, y, delta);
         CalcGridDeltas();
         return true;
+    }
+
+    /// <summary>Puts the view's upper-left cell there, as a flight that moved it leaves it.</summary>
+    public void ShowOrigin(int x, int y)
+    {
+        (ViewOriginX, ViewOriginY) = (x, y);
+        CalcGridDeltas();
     }
 
     /// <summary>charhlp.pas:ClampIconPosition (1111-): an arena position kept inside the arena.</summary>

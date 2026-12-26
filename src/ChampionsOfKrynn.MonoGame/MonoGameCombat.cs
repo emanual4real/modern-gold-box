@@ -2261,8 +2261,8 @@ public sealed class MonoGameCombat
                 viewport.Initialize(missile.From);
             }
             currentFlight = CombatMovingIconAnimation.Plan(
-                missile.From,
-                missile.To,
+                new(missile.From.X, missile.From.Y),
+                new(missile.To.X, missile.To.Y),
                 missile.FrameCount,
                 missile.PaceMilliseconds,
                 viewport.OriginX,

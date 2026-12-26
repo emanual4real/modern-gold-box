@@ -850,8 +850,12 @@ internal sealed class FightAiServices(
     void IAttackServices<RoundCreature, Item>.CreatureDowned(RoundCreature creature)
     {
         // cbtacts.pas:378-388: "goes down" under the attack's message and, for one that is dead, stoned or gone, "is killed" two rows lower.
-        // Unimplemented: the dying suffix (cbtacts.pas:383-384).
         Cues.Add(new CombatCue(creature, "goes down", false, false, false, 0, Row: (byte)Math.Min(attackMessageRow, 19)));
+        if ((creature.Character.Identity.ImmunityFlags & 0x08) == 0
+            && creature.Character.Status == CreatureStatus.Dying)
+        {
+            Cues.Add(new CombatCue(null, CombatMessageText.DyingSuffix, false, false, false, 0, Row: (byte)Math.Min(attackMessageRow + 2, 20), Plain: true));
+        }
         if ((creature.Character.Identity.ImmunityFlags & 0x08) == 0
             && creature.Character.Status is CreatureStatus.Dead or CreatureStatus.Stoned or CreatureStatus.Gone)
         {

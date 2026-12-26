@@ -695,7 +695,7 @@ public sealed class DkkGame : GoldBoxHost
         session.Camp.SelectMember(previous);
         fight.PullParty();
         combatView!.Open(canvas, fight, !session.Movement.Overland, session.Scene?.MoonPhases ?? [0, 0, 0]);
-        combatView.DrawCursor(canvas, fight, creature.X, creature.Y, 3);
+        combatView.DrawCursor(canvas, fight, creature.X, creature.Y, 3, creature.IconSize);
     }
 
     private const double FightStepMilliseconds = 250;
