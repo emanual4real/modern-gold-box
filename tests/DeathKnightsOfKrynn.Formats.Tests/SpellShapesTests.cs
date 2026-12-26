@@ -1,3 +1,4 @@
+using Krynn.Core.Combat.Spells;
 using DeathKnightsOfKrynn.Core.Combat;
 using Xunit;
 

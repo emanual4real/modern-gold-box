@@ -1,3 +1,4 @@
+using Krynn.Core.Combat.Spells;
 using Krynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Magic;

@@ -62,6 +62,12 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
 
     public ChampionsFightState State { get; }
 
+    /// <summary>The fight's creatures, in slot order (slot 1 is the first).</summary>
+    public IReadOnlyList<CombatantState> Creatures => creatures;
+
+    /// <summary>The fight's dice.</summary>
+    internal IRandom Dice => random;
+
     public CombatCueLog<CombatantState> Cues { get; } = new();
 
     public CombatMap<CombatantState> Map { get; }
@@ -340,7 +346,7 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
     private static void Forget(CombatantState creature, byte spell) =>
         creature.Character.Spells.ExpendMemorized(new SpellId((SpellKind)spell));
 
-    private static SpellDefinition? Definition(byte spell) =>
+    internal static SpellDefinition? Definition(byte spell) =>
         spell == 0 ? null : KnownSpellDefinitions.All.FirstOrDefault(row => row.Id.Kind == (SpellKind)spell);
 
     private sealed record AcidPool(CharacterId Owner, byte Instance, int X, int Y, byte Under);

@@ -18,11 +18,17 @@ public sealed class RemoveCurseService
             return new(true, 0);
         }
 
+        return new(false, UnequipCursedItem(target) ? 1 : 0);
+    }
+
+    /// <summary>Un-equips the first cursed item, ending what a special one granted; false when there is none.</summary>
+    internal static bool UnequipCursedItem(Character target)
+    {
         var cursedItem = target.Inventory.FirstOrDefault(item =>
             item.Cursed);
         if (cursedItem is null)
         {
-            return new(false, 0);
+            return false;
         }
 
         cursedItem.Equipped = false;
@@ -31,7 +37,7 @@ public sealed class RemoveCurseService
             ApplySpecialItemRemoval(target, cursedItem);
         }
 
-        return new(false, 1);
+        return true;
     }
 
     private static bool IsSpecialItem(Item item) =>

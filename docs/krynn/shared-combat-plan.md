@@ -457,6 +457,8 @@ Done 2026-12-26 (no behavior change): CoK's effect engine and its CoK-only handl
 
 Done 2026-12-26: `ChampionsOfKrynn.Core.Combat.Shared.ChampionsFight` is CoK's fight on the shared rules: target lists and vetoes, the effect engine, attacks and their reports, acid pools, exploding creatures, disarming and gating in the dead. Still to write: spells (with CoK's monster spells) and item use, the computer turn's and player's commands, and the loop's hooks. Unchecked until then: the fight as a whole runs only in tests.
 
+**Done (CoK casting on the shared caster):** `ChampionsSpellCaster` (`ChampionsOfKrynn.Core/Combat/Shared/`) casts CoK's spells in a `ChampionsFight` through `Krynn.Core`'s `SpellCaster`, adding only what CoK has: Curse, the Cause spells, Protection from Good, CoK's Charm Person rule (MG-2), the Javelin of Lightning, Dust of Disappearance, the effect-74 miscast (CA-14, through a new `Miscasts` hook) and the cast line in DKK's words ("casts a spell", "Spell: name"; user, 2026-12-26). Spells both games have run DKK's code, as the MG decisions say. `SpellShapes` (cones, bursts and lightning) moved from DKK to `Krynn.Core`: the two sources match, and the bolt's rebound is DKK's in both (MG-12). Left for the next steps: the monsters' stored fireball, gaze and breaths, item use, what a cloud does to the creatures in it (with the turn's hooks), and the screen showing the bolts.
+
 ### CoK behavior the shared code must keep
 
 These work in CoK today and are missing or different in DKK, so moving CoK across would lose them unless the shared code gains them first. Each is added to the shared code, which also gives it to DKK.

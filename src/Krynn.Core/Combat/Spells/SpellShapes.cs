@@ -1,9 +1,11 @@
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Combat;
 
-namespace DeathKnightsOfKrynn.Core.Combat;
+namespace Krynn.Core.Combat.Spells;
 
 /// <summary>
-/// magic.pas (DKK): how a spell covers the arena. <see cref="CollectConeTargets"/> (with SetLine, ClampCell and CollectAlong, which
+/// magic.pas (DKK line numbers; CoK's CollectConeTargets, LightningAttackAt and LightningPath match them step for step,
+/// docs/krynn/dkk/compare/magic.md): how a spell covers the arena. <see cref="CollectConeTargets"/> (with SetLine, ClampCell and CollectAlong, which
 /// are its nested routines) picks the creatures of a cone or a burst, and <see cref="LightningPath"/> and
 /// <see cref="LightningAttackAt"/> send a bolt that rebounds off dungeon walls.
 /// </summary>
@@ -13,8 +15,8 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// range of a cell, nearest first.</param>
 // Unimplemented: the sounds of the bolts and the dungeon
 // gate GDVars.zone0^.inDungeon, which the caller passes in.
-public sealed class SpellShapes(CombatArena arena, Func<int, int, byte> creatureAt, Func<int, int, int, IReadOnlyList<byte>> creaturesNear)
-    : Krynn.Core.Combat.Spells.ISpellShapes
+public sealed class SpellShapes(CombatArenaGrid arena, Func<int, int, byte> creatureAt, Func<int, int, int, IReadOnlyList<byte>> creaturesNear)
+    : ISpellShapes
 {
     private const int MaxColumn = 49;
     private const int MaxRow = 24;
@@ -36,7 +38,7 @@ public sealed class SpellShapes(CombatArena arena, Func<int, int, byte> creature
     {
         x = unchecked((byte)x);
         y = unchecked((byte)y);
-        return x < CombatArena.Width && y < CombatArena.Height ? (creatureAt(x, y), arena.TerrainId(x, y)) : ((byte)0, (byte)0);
+        return x < CombatArenaGrid.Width && y < CombatArenaGrid.Height ? (creatureAt(x, y), arena.TerrainId(x, y)) : ((byte)0, (byte)0);
     }
 
     /// <summary>Pathing.BuildTargetList(x, y, range, any direction, icon size 1): the slots of the creatures within range of a cell, nearest first.</summary>
@@ -115,7 +117,7 @@ public sealed class SpellShapes(CombatArena arena, Func<int, int, byte> creature
             new GridPoint(aimX, aimY),
             reach,
             arena.Terrain(unchecked((sbyte)fromX), unchecked((sbyte)fromY)).Clearance,
-            point => point.X is < 0 or >= CombatArena.Width || point.Y is < 0 or >= CombatArena.Height
+            point => point.X is < 0 or >= CombatArenaGrid.Width || point.Y is < 0 or >= CombatArenaGrid.Height
                 ? null
                 : arena.Terrain(point.X, point.Y).Blocking);
         if (!walk.Reached)
@@ -239,7 +241,7 @@ public sealed class SpellShapes(CombatArena arena, Func<int, int, byte> creature
     }
 
     /// <summary>The stretches of a lightning bolt, for the screen to show (magic.pas:1990).</summary>
-    public Action<MissileFlight>? Flew { get; set; }
+    public Action<GridPoint, GridPoint>? Stretched { get; set; }
 
     /// <summary>
     /// magic.pas:LightningPath (505, 1954-): the bolt runs from the target cell away from the caster for its range (doubled), rebounding
@@ -286,13 +288,13 @@ public sealed class SpellShapes(CombatArena arena, Func<int, int, byte> creature
                     {
                         stepped = path.Next();
                         (neighbor, cell) = Contents(path.Current.X, path.Current.Y);
-                        if (cell == 0 || CombatTerrainTable.Get(cell).MovementCost == 1)
+                        if (cell == 0 || arena.Policy.GetTerrain(cell).MovementCost == 1)
                         {
                             accepted = 0;
                         }
                     }
                     while (!(!stepped || (neighbor > 0 && neighbor != prior) || cell == 0
-                        || CombatTerrainTable.Get(cell).MovementCost > 1 || path.Distance >= remaining));
+                        || arena.Policy.GetTerrain(cell).MovementCost > 1 || path.Distance >= remaining));
                 }
 
                 if (cell == 0)
@@ -300,10 +302,7 @@ public sealed class SpellShapes(CombatArena arena, Func<int, int, byte> creature
                     remaining = 0;
                 }
 
-                if (Flew is not null && MissileFlight.PlanStretch(savedAt.X, savedAt.Y, path.Current.X, path.Current.Y) is { } stretch)
-                {
-                    Flew(stretch);
-                }
+                Stretched?.Invoke(savedAt, path.Current);
 
                 LightningAttackAt(path.Current.X, path.Current.Y, prior, inDungeon, ref accepted, strike);
                 prior = neighbor;

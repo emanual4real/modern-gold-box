@@ -70,6 +70,9 @@ public abstract partial class SpellCaster<TCreature>(KrynnEffectEngine<TCreature
     /// <summary>Remove Curse on a creature with no Bestow Curse: un-equips its first cursed item; false when it has none.</summary>
     protected abstract bool UncurseItem(TCreature target);
 
+    /// <summary>Whether the cast fails before it is aimed, keeping the spell; a game with no such rule never does.</summary>
+    protected virtual bool Miscasts(byte spellId) => false;
+
     /// <summary>Registers the spells the game still holds.</summary>
     protected abstract void RegisterGameSpells();
 
@@ -315,6 +318,11 @@ public abstract partial class SpellCaster<TCreature>(KrynnEffectEngine<TCreature
                 cast = true;
             }
 
+            active = false;
+        }
+
+        if (active && Miscasts(spellId))
+        {
             active = false;
         }
 

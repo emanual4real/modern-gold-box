@@ -1,3 +1,4 @@
+using Krynn.Core.Combat.Spells;
 using Krynn.Core.Combat;
 using Krynn.Core.Combat.Effects;
 using Krynn.Core.SavingThrows;
@@ -144,7 +145,13 @@ internal sealed class FightAiServices(
         (x, y, range) => [.. Targets.BuildTargetList(x, y, 1, range)
             .Select(entry => (byte)(creatures.ToList().IndexOf(entry.Target) + 1))])
     {
-        Flew = Fly,
+        Stretched = (from, to) =>
+        {
+            if (MissileFlight.PlanStretch(from.X, from.Y, to.X, to.Y) is { } stretch)
+            {
+                Fly(stretch);
+            }
+        },
     };
 
     /// <summary>cbtacts.pas:CastSpellCombat and its target selection (SelectCombatTargets), for the player or the computer.</summary>
