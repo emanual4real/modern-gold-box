@@ -23,6 +23,9 @@ public interface ICombatLoopServices<TCreature> : IRoundStartServices<TCreature>
     /// <summary>CbtActs.UseLeadership and CombatSt.CombatStart (combat.pas:99-100).</summary>
     void PrepareFight();
 
+    /// <summary>CharHlp.RecalcStats(creature); it may change <see cref="CombatCreature.Character"/>.</summary>
+    void RecalcStats(TCreature creature);
+
     /// <summary>FxEngine.TriggerEffectsWithCondition(condition, creature); the creature's character may change.</summary>
     void TriggerEffects(TCreature creature, int condition);
 
@@ -43,6 +46,14 @@ public interface ICombatLoopServices<TCreature> : IRoundStartServices<TCreature>
     {
         Act(creature);
         yield break;
+    }
+
+    /// <summary>
+    /// What a game does once a creature's turn is over, whether or not it could act: CoK's FxEngine.ProcessExplodingCreatures
+    /// (combat.pas, CoK, CombatMain). DKK has nothing here.
+    /// </summary>
+    void AfterTurn()
+    {
     }
 
     /// <summary>GameTime.AdvanceTime(1, 1): one round passes.</summary>
@@ -125,6 +136,8 @@ public sealed class CombatLoop<TCreature>(
     private const int TurnStart = 7;
     private const int ActionStart = 15;
     private const int RoundEnd = 19;
+    private const int CombatStart = 8;
+    private const int CombatStartSecond = 22;
     private const int NotCasting = 21;
     private const int FightStart = 24;
 
@@ -212,6 +225,7 @@ public sealed class CombatLoop<TCreature>(
         var finished = false;
         state.InCombat = true;
         services.PrepareFight();
+        StartEffects();
         CountTeams();
         var done = teamCount[PlayerSide] == 0 || teamCount[EnemySide] == 0;
         foreach (var creature in creatures)
@@ -237,6 +251,7 @@ public sealed class CombatLoop<TCreature>(
                     yield return wait;
                 }
 
+                services.AfterTurn();
                 TurnIndex++;
                 CountTeams();
                 if ((teamCount[PlayerSide] == 0 || teamCount[EnemySide] == 0 || state.RoundNumber >= state.RoundLimit)
@@ -280,6 +295,24 @@ public sealed class CombatLoop<TCreature>(
         }
 
         DoneCleanup();
+    }
+
+    // The rest of combatst.pas:CombatStart that acts on the characters: InitCreatureCombatData's RecalcStats (DKK 490, CoK 528), then
+    // conditions 8 and 22 for each creature and the monsters' hit points (DKK 856-862).
+    private void StartEffects()
+    {
+        foreach (var creature in creatures)
+        {
+            services.RecalcStats(creature);
+        }
+
+        foreach (var creature in creatures)
+        {
+            services.TriggerEffects(creature, CombatStart);
+            services.TriggerEffects(creature, CombatStartSecond);
+        }
+
+        services.UpdateHostileHpPercent();
     }
 
     /// <summary>combat.pas:CreatureAction, lines 239-266.</summary>

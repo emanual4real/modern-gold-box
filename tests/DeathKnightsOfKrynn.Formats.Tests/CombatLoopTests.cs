@@ -24,6 +24,8 @@ public sealed class CombatLoopTests
         public byte AdjustMoveAttackRate(RoundCreature creature, byte rate) => rate;
         public byte RecalcMovement(RoundCreature creature) => 12;
         public void PrepareFight() => Log.Add("prepare");
+        public void RecalcStats(RoundCreature creature) => Log.Add("recalc");
+        public void AfterTurn() => Log.Add("after-turn");
         public void TriggerEffects(RoundCreature creature, int condition) => Log.Add($"fx{condition}");
         public void BeginTurn(RoundCreature creature) => Log.Add("begin-turn");
         public void Act(RoundCreature creature) { Log.Add("act"); OnAct?.Invoke(creature); }
@@ -70,7 +72,7 @@ public sealed class CombatLoopTests
         var services = new Services();
         Loop([Creature(0)], services).Run();
 
-        Assert.Equal(["prepare", "fx24", "hp0", "cleanup"], services.Log);
+        Assert.Equal(["prepare", "recalc", "fx8", "fx22", "hp", "fx24", "hp0", "cleanup"], services.Log);
     }
 
     // Lines 107-110 and 125: the start effects fire once for each creature, before the first round.
@@ -82,6 +84,28 @@ public sealed class CombatLoopTests
 
         Assert.Equal(2, services.Log.Count(l => l == "fx24"));
         Assert.True(services.Log.IndexOf("advance") > services.Log.LastIndexOf("fx24"));
+    }
+
+    // combatst.pas (DKK) 490 and 856-862: every creature's statistics, then conditions 8 and 22 for each, then the monsters' hit points.
+    [Fact]
+    public void TheFightStartsWithTheStatisticsAndTheStartEffects()
+    {
+        var services = new Services();
+        Loop([Creature(0), Creature(1)], services, State(roundLimit: 0)).Run();
+
+        Assert.Equal(
+            ["prepare", "recalc", "recalc", "fx8", "fx22", "fx8", "fx22", "hp", "fx24", "fx24"],
+            services.Log.Take(10));
+    }
+
+    // combat.pas (CoK) CombatMain: ProcessExplodingCreatures follows every creature's turn, also one that could not act.
+    [Fact]
+    public void EveryTurnIsFollowedByTheGamesAfterTurnStep()
+    {
+        var services = new Services();
+        Loop([Creature(0), Creature(1)], services, State(roundLimit: 1)).Run();
+
+        Assert.Equal(2, services.Log.Count(l => l == "after-turn"));
     }
 
     // Lines 112-133: a round sets up, orders, acts and ends; the limit ends the fight at the end of that round.

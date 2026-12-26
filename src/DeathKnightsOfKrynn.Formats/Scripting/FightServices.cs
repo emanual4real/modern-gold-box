@@ -43,6 +43,8 @@ internal sealed class FightServices(
 
     private bool prepared;
 
+    public void RecalcStats(RoundCreature creature) => fight.RecalcStats(creature);
+
     public void TriggerEffects(RoundCreature creature, int condition) => fight.Effects.Trigger(condition, creature);
 
     // combat.pas:251: GDVars.currentCharacter := the creature, then RecalcStats.

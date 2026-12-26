@@ -5,9 +5,8 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 /// <summary>
 /// Begins a fight: combatst.pas:InitCreatureCombatData (lines 481-504) and CombatStart (lines 821-865).
 /// </summary>
-// Unimplemented: CharHlp.RecalcStats of each creature (combatst.pas:490); the characters are taken as they are.
-// Unimplemented: the combat start effects, FxEngine.TriggerEffectsWithCondition(COMBAT_START and 22)
-// (combatst.pas:858-859), so no item or spell effect begins with the fight.
+// CharHlp.RecalcStats of each creature (combatst.pas:490) and the combat start effects (858-859) are run by the fight loop
+// (ModernGoldBox.Core.Combat.CombatLoop) once the creatures are placed.
 // Unimplemented: the screen: the battle-begins text, the tile set, the portrait and the combat interface
 // (combatst.pas:823-851); the host owns them. The source reloads the wilderness tiles every fight (CS-D5, combatst.pas:465);
 // DECIDED (user, 2026-12-23, Fix): the port loads them when needed, which is a host matter.
