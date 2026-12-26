@@ -5,19 +5,17 @@ using ChampionsOfKrynn.Core.Magic;
 namespace ChampionsOfKrynn.Core.Characters;
 
 /// <summary>A Paladin's Lay on Hands and cure disease on the character sheet (viewchar.pas:CanHeal, CanCure, PaladinLayOnHands, PaladinCureDisease).</summary>
-// DECIDED (user, 2026-12-24): DKK's behavior for CoK (docs/krynn/dkk/compare/viewchar.md VC-1). CoK's source has stubs (viewchar.pas:1155-1191:
-// CanHeal and CanCure return False, the procedures are empty); DKK's are real (DKK viewchar.pas:1179-1235).
+// The Lay on Hands rules are shared (Krynn.Core.Characters.PaladinRules, with the decision that CoK follows DKK).
 public static class PaladinCharacterService
 {
     private const int PaladinClassIndex = 3;
-    private const ushort LayOnHandsMinutes = 1440;
 
     /// <summary>DKK ViewChar.CanHeal: a Paladin, okay, out of combat, who has not laid on hands today (effect 109).</summary>
     public static bool CanHeal(Character character, bool inCombat = false)
     {
         ArgumentNullException.ThrowIfNull(character);
-        return character.Identity.CharacterClass == CharacterClass.Paladin && !inCombat && character.Status == CreatureStatus.Okay &&
-            !character.HasEffect(KnownEffectIds.GenericNoOpOneHundredNine);
+        return PaladinRules.CanLayOnHands(character.Identity.CharacterClass, character.Status, inCombat,
+            character.HasEffect(KnownEffectIds.GenericNoOpOneHundredNine));
     }
 
     /// <summary>
@@ -40,8 +38,8 @@ public static class PaladinCharacterService
     {
         ArgumentNullException.ThrowIfNull(paladin);
         ArgumentNullException.ThrowIfNull(target);
-        var healed = RestoreHitPoints(target, paladin.Progression.ClassLevels[PaladinClassIndex] * 2, onlyIfHurt: true);
-        paladin.AddEffect(new ActiveEffect(KnownEffectIds.GenericNoOpOneHundredNine, LayOnHandsMinutes, 0, 0));
+        var healed = RestoreHitPoints(target, PaladinRules.LayOnHandsHitPoints(paladin.Progression.ClassLevels[PaladinClassIndex]), onlyIfHurt: true);
+        paladin.AddEffect(new ActiveEffect(KnownEffectIds.GenericNoOpOneHundredNine, PaladinRules.LaidOnHandsMinutes, 0, 0));
         return healed;
     }
 

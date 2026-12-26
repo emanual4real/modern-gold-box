@@ -9,13 +9,12 @@ namespace DeathKnightsOfKrynn.Core.Combat;
 // better" and "is unaffected" messages, and the redraw of the sheet.
 public static class PaladinAbilities
 {
-    private const byte LaidOnHands = 109;
     private const int PaladinClass = 3;
 
     /// <summary>ViewChar.CanHeal: a paladin that is okay, out of a fight, and has not laid on hands today (effect 109).</summary>
     public static bool CanHeal(DeathKnightsCharacter character, bool inCombat) =>
-        character.Identity.CharacterClass == CharacterClass.Paladin && !inCombat && character.Status == CreatureStatus.Okay
-        && CharacterRules.HasEffect(character, LaidOnHands) is null;
+        PaladinRules.CanLayOnHands(character.Identity.CharacterClass, character.Status, inCombat,
+            CharacterRules.HasEffect(character, PaladinRules.LaidOnHandsEffect) is not null);
 
     /// <summary>ViewChar.CanCure: a paladin that is okay, out of a fight, with some cure ability left.</summary>
     public static bool CanCure(DeathKnightsCharacter character, bool inCombat) =>
@@ -33,8 +32,8 @@ public static class PaladinAbilities
             return false;
         }
 
-        var healed = engine.RestoreHitPoints(target, unchecked((byte)(paladin.Character.Progression.ClassLevels[PaladinClass] * 2)), true);
-        EffectEngine.AddEffect(paladin, LaidOnHands, 1440, 0, false);
+        var healed = engine.RestoreHitPoints(target, PaladinRules.LayOnHandsHitPoints(paladin.Character.Progression.ClassLevels[PaladinClass]), true);
+        EffectEngine.AddEffect(paladin, PaladinRules.LaidOnHandsEffect, PaladinRules.LaidOnHandsMinutes, 0, false);
         return healed;
     }
 
