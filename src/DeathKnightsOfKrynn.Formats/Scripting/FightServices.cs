@@ -74,6 +74,10 @@ internal sealed class FightServices(
     // a party member who is not quick-fighting is the player's (ManualControl), when the host supplies one.
     public IEnumerable<bool> ActSteps(RoundCreature creature)
     {
+        // A space bar pressed while the turn before was shown is taken before this turn is given out, so that a party member whose turn
+        // it now is gets the menu. Left to CombatAiControl it would end that turn with nothing done: the source would already have read
+        // the key in the turn during which it was pressed (combatai.pas:501-532).
+        fight.TakeRelease();
         var combat = creature.Character.Combat;
         // An NPC of the party goes on quick-fight as the fight starts (UseLeadership), and a knight may lead it back to the player's control.
         if (combat.Side != 0 || combat.QuickFight != 0 || manual.Control is null || manual.Actions is null)

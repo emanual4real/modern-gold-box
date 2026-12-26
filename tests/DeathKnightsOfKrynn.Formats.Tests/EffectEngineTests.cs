@@ -521,6 +521,40 @@ public sealed class EffectEngineTests
         Assert.Same(creature, fight.Effects.State.CurrentCreature);
     }
 
+    private sealed class AskedControl : IManualControl
+    {
+        public List<RoundCreature> Asked { get; } = [];
+
+        public IEnumerable<bool> Turn(RoundCreature creature, ManualActions actions)
+        {
+            Asked.Add(creature);
+            yield break;
+        }
+    }
+
+    // combatai.pas:501-532: the space bar pressed while the computer played gives the party back, so the next member's turn is the player's.
+    [Fact]
+    public void ASpaceBarTakenBetweenTurnsGivesTheNextMemberToThePlayer()
+    {
+        var knight = Creature(0, 10);
+        knight.Character.Combat.QuickFight = 1;
+        var fight = Services(true, knight);
+        var control = new AskedControl();
+        var hook = new ManualHook { Control = control };
+        var loop = new CombatLoop([knight], fight.Effects.Combat, new FightServices([knight], fight, fight.Effects.Combat,
+            new CombatAi(fight, new CombatRollsTests.Scripted([1])), new ZoneClock(new ScriptMemory()), hook), new CombatRollsTests.Scripted([1]));
+        hook.Actions = new ManualActions(fight, loop, [knight]);
+        ICombatLoopServices services = new FightServices([knight], fight, fight.Effects.Combat,
+            new CombatAi(fight, new CombatRollsTests.Scripted([1])), new ZoneClock(new ScriptMemory()), hook);
+        fight.Effects.Combat.ReleaseRequested = true;
+
+        Assert.Empty(services.ActSteps(knight).ToArray());
+
+        Assert.Equal([knight], control.Asked);
+        Assert.Equal(0, knight.Character.Combat.QuickFight);
+        Assert.False(fight.Effects.Combat.ReleaseRequested);
+    }
+
     private static FightServices Loop(params RoundCreature[] creatures)
     {
         var fight = Services(true, creatures);

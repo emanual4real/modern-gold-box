@@ -192,6 +192,21 @@ internal sealed class FightAiServices(
     // Unimplemented: its '-' (victory cheat) key.
     public bool CheckKeystroke(RoundCreature creature)
     {
+        if (!TakeRelease())
+        {
+            return false;
+        }
+        if (creature.Character.Combat.QuickFight == 0)
+        {
+            creature.Initiative = 20;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>Takes a recorded space bar, if there is one: every player character is the player's again.</summary>
+    public bool TakeRelease()
+    {
         if (!state.ReleaseRequested)
         {
             return false;
@@ -201,12 +216,7 @@ internal sealed class FightAiServices(
         {
             other.Character.Combat.QuickFight = 0;
         }
-        if (creature.Character.Combat.QuickFight == 0)
-        {
-            creature.Initiative = 20;
-            return true;
-        }
-        return false;
+        return true;
     }
 
     public void ClearMessages()
