@@ -38,7 +38,6 @@ public abstract class CombatControl<TCreature>(
     public const string MagicOffText = "magic off";
     private const char MagicKey = (char)50;
     public const string SpellWords = "Next Prev Cast Exit";
-    public const string ItemWords = "Next Prev Use Exit";
     public const string UsesAnItem = "uses an item: ";
     public const string Oops = "oops!";
     public const string SpeedLabel = "game speed: ";
@@ -223,13 +222,25 @@ public abstract class CombatControl<TCreature>(
     /// ViewChar.ViewCharMenu for the creature (combat.pas:333-336): the host shows the character sheet and yields while it is open; with none
     /// the command does nothing.
     /// </summary>
-    public Func<TCreature, IEnumerable<bool>>? ViewSheet { get; set; }
+    public Func<TCreature, bool, Action<int>, IEnumerable<bool>>? ViewSheet { get; set; }
+
+    /// <summary>
+    /// viewchar.pas:UseItemMenu (417-567) for the creature, the host's item list: told whether Use is offered, it reports the item to use;
+    /// none when the list was left.
+    /// </summary>
+    public Func<TCreature, bool, Action<int>, IEnumerable<bool>>? PickItem { get; set; }
 
     /// <summary>
     /// The host shows the full-screen spell list of cbtacts.pas:CastSpellCombat (viewchar.pas:SpellMenu) for the creature, yields while it is open and
     /// gives the spell picked (0 for none); without it the choice is made in the side panel.
     /// </summary>
     public Func<TCreature, Action<byte>, IEnumerable<bool>>? PickSpell { get; set; }
+
+    /// <summary>
+    /// The same list for the spells of the scroll at a place in the creature's items (viewchar.pas:UseItem, DKK 769-775); without it the
+    /// choice is made in the side panel.
+    /// </summary>
+    public Func<TCreature, int, Action<byte>, IEnumerable<bool>>? PickScrollSpell { get; set; }
 
     public const string ContinueBattlePrompt = "continue battle? ";
 
@@ -412,11 +423,28 @@ public abstract class CombatControl<TCreature>(
                 case 10:
                     if (ViewSheet is not null)
                     {
-                        foreach (var wait in ViewSheet(creature))
+                        int? used = null;
+                        foreach (var wait in ViewSheet(creature, actions.MayUseItems(creature), index => used = index))
                         {
                             yield return wait;
                         }
                         actions.AfterView(creature);
+                        if (used is { } fromSheet)
+                        {
+                            foreach (var wait in UseCarriedItem(creature, actions, fromSheet))
+                            {
+                                yield return wait;
+                            }
+                            // PORT DEFECT: viewchar.pas:315-395 (ViewCharMenu) goes back to the item list and then the sheet when the
+                            // item was not used; here the item list opens again and leaving it goes to the arena.
+                            if (!actions.TurnOver)
+                            {
+                                foreach (var wait in ItemMenu(creature, actions))
+                                {
+                                    yield return wait;
+                                }
+                            }
+                        }
                     }
                     break;
                 case 11:
@@ -796,37 +824,61 @@ public abstract class CombatControl<TCreature>(
         }
     }
 
-    // viewchar.pas:UseItemMenu (417-567) and UseItem (762-830) in combat: the Use choice only.
-    // PORT DEFECT: viewchar.pas:417-567 show the items as the vertical list with Ready, Use, Drop, Halve and Join; here Next and Prev walk the
-    // items in the side panel and only Use is offered (Unimplemented: the other choices), and "uses an item" is the bottom line with the item's name.
+    // combat.pas (DKK) 297-301: UseItemMenu, which stays open until it is left or an item ends the turn.
     private IEnumerable<bool> ItemMenu(TCreature creature, ICombatCommands<TCreature> actions)
     {
-        if (!actions.MayUseItems(creature))
+        while (PickItem is not null && CarriedItemNames(creature).Count > 0)
         {
-            yield break;
+            int? used = null;
+            foreach (var wait in PickItem(creature, actions.MayUseItems(creature), index => used = index))
+            {
+                yield return wait;
+            }
+            actions.AfterView(creature);
+            PrintInfo(creature, actions);
+            if (used is not { } itemIndex)
+            {
+                yield break;
+            }
+            foreach (var wait in UseCarriedItem(creature, actions, itemIndex))
+            {
+                yield return wait;
+            }
+            if (actions.TurnOver)
+            {
+                yield break;
+            }
         }
-        var names = CarriedItemNames(creature);
-        if (names.Count == 0)
-        {
-            yield break;
-        }
-        var itemIndex = -1;
-        foreach (var wait in PickFrom("Item", names, ItemWords, picked => itemIndex = picked))
-        {
-            yield return wait;
-        }
-        PrintInfo(creature, actions);
-        if (itemIndex < 0)
-        {
-            yield break;
-        }
+    }
+
+    // viewchar.pas:UseItem (762-830) in combat.
+    // PORT DEFECT: viewchar.pas:781-790 prints "uses an item" and then "Item:" on row 23; here the bottom line has both.
+    private IEnumerable<bool> UseCarriedItem(TCreature creature, ICombatCommands<TCreature> actions, int itemIndex)
+    {
         var spells = actions.ItemSpells(creature, itemIndex);
         if (spells.Count == 0)
         {
             yield break;
         }
         var spell = spells[0];
-        if (spells.Count > 1)
+        if (ItemReadable(creature, itemIndex) && PickScrollSpell is not null)
+        {
+            // viewchar.pas:769-775: a scroll's spell is picked on the full-screen list, also when it holds only one.
+            byte got = 0;
+            foreach (var wait in PickScrollSpell(creature, itemIndex, id => got = id))
+            {
+                yield return wait;
+            }
+            // As after Cast: the list's bottom row is left by drawing the combat frame again.
+            CanvasText.ClearRect(Canvas, 0, 24, 39, 24);
+            PrintInfo(creature, actions);
+            if (got == 0)
+            {
+                yield break;
+            }
+            spell = got;
+        }
+        else if (spells.Count > 1)
         {
             var chosen = -1;
             foreach (var wait in PickFrom("Spell", spells.Select(id => SpellName(id)).ToList(), SpellWords, picked => chosen = picked))

@@ -600,7 +600,9 @@ public sealed class DkkGame : GoldBoxHost
         control = new CombatControl(text!, campPanel!, new HorizontalMenuView(text!, new HorizontalMenu()), combatView, played, session.Camp.TextDelay);
         control.Attach(canvas);
         control.ViewSheet = ViewSheet;
+        control.PickItem = PickItem;
         control.PickSpell = PickSpell;
+        control.PickScrollSpell = PickScrollSpell;
         control.DeveloperUnlocked = options.DeveloperUnlocked;
         control.QuickFightMagic = quickFightMagic;
         control.AnnouncementClosed = () => combatView!.Open(canvas, played, !session.Movement.Overland, session.Scene?.MoonPhases ?? [0, 0, 0]);
@@ -618,10 +620,16 @@ public sealed class DkkGame : GoldBoxHost
         player!.Hold();
     }
 
-    // combat.pas:ManualControl, View (#10): the character sheet of the creature whose turn it is, over the party's own list; the fight takes
-    // back what the sheet changed, and the combat screen is drawn again.
-    // Unimplemented: Use in the sheet's Items menu (viewchar.pas:439-445 offers it in combat while canUseItem), which needs the fight's spells.
-    private IEnumerable<bool> ViewSheet(RoundCreature creature)
+    // combat.pas:ManualControl, View (#10): the character sheet of the creature whose turn it is.
+    private IEnumerable<bool> ViewSheet(RoundCreature creature, bool mayUse, Action<int> use) =>
+        SheetInFight(creature, mayUse, use, (viewer, surface) => viewer.BeginView(surface));
+
+    // combat.pas:ManualControl, Use (#2, 297-301): its item list.
+    private IEnumerable<bool> PickItem(RoundCreature creature, bool mayUse, Action<int> use) =>
+        SheetInFight(creature, mayUse, use, (viewer, surface) => viewer.BeginCombatItems(surface));
+
+    // The sheet or the item list over the party's own list; the fight takes back what it changed, and the combat screen is drawn again.
+    private IEnumerable<bool> SheetInFight(RoundCreature creature, bool mayUse, Action<int> use, Action<CampMenu, IndexedCanvas> open)
     {
         var index = fight!.PartyIndexOf(creature);
         if (index < 0)
@@ -632,9 +640,12 @@ public sealed class DkkGame : GoldBoxHost
         fight.PushParty();
         session.Camp.SelectMember(index);
         session.Camp.Interface = InterfaceState.InCombat;
-        var viewer = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
+        var viewer = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics)
+        {
+            CombatMayUseItems = mayUse,
+        };
         camp = viewer;
-        viewer.BeginView(canvas);
+        open(viewer, canvas);
         while (viewer.IsOpen)
         {
             yield return true;
@@ -644,11 +655,23 @@ public sealed class DkkGame : GoldBoxHost
         session.Camp.SelectMember(previous);
         fight.PullParty();
         combatView!.Open(canvas, fight, !session.Movement.Overland, session.Scene?.MoonPhases ?? [0, 0, 0]);
+        if (viewer.CombatPickedItem is { } picked)
+        {
+            use(picked);
+        }
     }
 
-    // cbtacts.pas:CastSpellCombat (1206-1207): the spell list of the creature whose turn it is, over the party's own list; the combat screen is drawn
-    // again afterwards (1214).
-    private IEnumerable<bool> PickSpell(DeathKnightsOfKrynn.Core.Combat.RoundCreature creature, Action<byte> picked)
+    // cbtacts.pas:CastSpellCombat (1206-1207): the spell list of the creature whose turn it is.
+    private IEnumerable<bool> PickSpell(DeathKnightsOfKrynn.Core.Combat.RoundCreature creature, Action<byte> picked) =>
+        SpellListInFight(creature, picked, (lister, surface) => lister.BeginCombatSpell(surface));
+
+    // viewchar.pas:UseItem (769-775): the spells of a scroll used in a fight.
+    private IEnumerable<bool> PickScrollSpell(DeathKnightsOfKrynn.Core.Combat.RoundCreature creature, int itemIndex, Action<byte> picked) =>
+        SpellListInFight(creature, picked, (lister, surface) => lister.BeginCombatScroll(surface, itemIndex));
+
+    // A full-screen spell list over the party's own list; the combat screen is drawn again afterwards (cbtacts.pas:1214).
+    private IEnumerable<bool> SpellListInFight(
+        DeathKnightsOfKrynn.Core.Combat.RoundCreature creature, Action<byte> picked, Action<CampMenu, IndexedCanvas> open)
     {
         var index = fight!.PartyIndexOf(creature);
         if (index < 0)
@@ -661,7 +684,7 @@ public sealed class DkkGame : GoldBoxHost
         session.Camp.Interface = InterfaceState.InCombat;
         var lister = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
         camp = lister;
-        lister.BeginCombatSpell(canvas);
+        open(lister, canvas);
         while (lister.IsOpen)
         {
             yield return true;

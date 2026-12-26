@@ -67,7 +67,7 @@ public sealed partial class CampMenu
         table.AppendChoice(0, ref count);
         var interfaceState = state.Interface;
         var mayUse = interfaceState is InterfaceState.Camping or InterfaceState.Overland or InterfaceState.View3D;
-        if (character.Enabled && !state.AntiMagic && mayUse)
+        if (state.Interface == InterfaceState.InCombat ? CombatMayUseItems : character.Enabled && !state.AntiMagic && mayUse)
         {
             table.AppendChoice(1, ref count);
         }
@@ -113,8 +113,22 @@ public sealed partial class CampMenu
     // The vault opens the list itself (vault.pas:77-79), and the interface is drawn again when it ends; elsewhere the sheet is.
     private bool itemsFromTown;
 
+    // In a fight, the list opened on its own closes to the combat screen.
+    private void CloseForFight()
+    {
+        itemsOnly = false;
+        viewOnly = false;
+        IsOpen = false;
+        ViewClosed?.Invoke();
+    }
+
     private void LeaveItems(IndexedCanvas canvas)
     {
+        if (itemsOnly)
+        {
+            CloseForFight();
+            return;
+        }
         if (!itemsFromTown)
         {
             OpenView(canvas);
@@ -138,6 +152,13 @@ public sealed partial class CampMenu
             LeaveItems(canvas);
             return;
         }
+        var chosen = character.Items[row];
+        if (result.Key == 1 && state.Interface == InterfaceState.InCombat && chosen.Equipped && Usable(chosen))
+        {
+            CombatPickedItem = row;
+            CloseForFight();
+            return;
+        }
         var countBefore = character.Items.Count;
         flowEnd = c =>
         {
@@ -148,6 +169,9 @@ public sealed partial class CampMenu
         };
         StartFlow(canvas, ItemFlow(canvas, result.Key, character.Items[row]));
     }
+
+    // viewchar.pas:~495: a scroll, or an item with an effect of its own.
+    private static bool Usable(Item item) => ItemRules.ItemReadable(item) || (item.Effect > 0 && item.Special < 0x80);
 
     // CharHlp.RecalcStats(character), which ends each turn of the loop (viewchar.pas:562).
     private void RecalcCurrent()
@@ -175,7 +199,7 @@ public sealed partial class CampMenu
                     BeginBottomLine(canvas, MustBeReadied);
                     yield return true;
                 }
-                else if (ItemRules.ItemReadable(item) || (item.Effect > 0 && item.Special < 0x80))
+                else if (Usable(item))
                 {
                     foreach (var step in UseFlow(canvas, item))
                     {
@@ -260,7 +284,7 @@ public sealed partial class CampMenu
 
     // viewchar.pas:762-830 UseItem outside a fight: a scroll's spell is picked and cast (by a mage or cleric, or three times in four by a
     // thief above level 9), or the item's own effect is; what was used up is spent when the spell was cast.
-    // Unimplemented: the effects' own messages (SpellCaster's note), and the in-combat half (EndActions, the combat interface).
+    // Unimplemented: the effects' own messages (SpellCaster's note). The in-combat half is the fight's (CombatControl).
     private IEnumerable<bool> UseFlow(IndexedCanvas canvas, Item item)
     {
         var character = state.Current!;
@@ -335,7 +359,7 @@ public sealed partial class CampMenu
         var caster = work!;
         var creature = caster.Creatures[Math.Max(state.CurrentIndex, 0)];
         var messages = new List<string>();
-        var host = new ReadyHost(caster.Engine, messages);
+        var host = new ReadyHost(caster.Engine, messages, state.Interface == InterfaceState.InCombat);
         var equipment = new CreatureEquipment(creature, state.BaseItems!, state.PartyMoveModifier, host);
         equipment.ToggleReadyItem(creature.Character.Items.First(other => ReferenceEquals(other, item)));
         caster.Commit();
@@ -346,7 +370,8 @@ public sealed partial class CampMenu
         }
     }
 
-    private sealed class ReadyHost(EffectEngine engine, List<string> messages) : ICreatureEquipmentHost
+    // The attacks left are worked out again by the fight once the menu closes (combat.pas 300 and 332).
+    private sealed class ReadyHost(EffectEngine engine, List<string> messages, bool inCombat) : ICreatureEquipmentHost
     {
         public int CountAdjacentTargets(RoundCreature creature) => 0;
 
@@ -354,7 +379,7 @@ public sealed partial class CampMenu
 
         public void PrintBottomLine(string message) => messages.Add(message);
 
-        public bool InCombat => false;
+        public bool InCombat => inCombat;
 
         public void RecalcAttacksLeft(RoundCreature creature)
         {

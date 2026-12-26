@@ -11,6 +11,32 @@ namespace DeathKnightsOfKrynn.Presentation;
 /// </summary>
 public sealed partial class CampMenu
 {
+    /// <summary>
+    /// viewchar.pas:UseItem (DKK 769-775) in a fight: SpellMenu(2, 1), the full-screen list of the scroll's spells for the current member;
+    /// <see cref="IsOpen"/> turns false when a spell is picked or the list is left.
+    /// </summary>
+    public void BeginCombatScroll(IndexedCanvas canvas, int itemIndex)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        IsOpen = true;
+        CombatPickedSpell = 0;
+        flowEnd = _ => IsOpen = false;
+        StartFlow(canvas, CombatScrollFlow(canvas, itemIndex));
+    }
+
+    private IEnumerable<bool> CombatScrollFlow(IndexedCanvas canvas, int itemIndex)
+    {
+        currentScrollIndex = itemIndex;
+        spellIndex = -1;
+        if (BeginSpellMenu(canvas, SpellRules.ListMode.CurrentScroll, 1))
+        {
+            yield return true;
+        }
+        CombatPickedSpell = pickedSpell;
+        currentScrollIndex = null;
+        RedrawRequested = false;
+    }
+
     /// <summary>The spell the combat list picked, or 0 when it was left or had nothing to list.</summary>
     public byte CombatPickedSpell { get; private set; }
 

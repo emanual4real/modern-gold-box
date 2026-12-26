@@ -36,7 +36,7 @@ public sealed class CampMenuTests
         }
 
         public DeathKnightsOfKrynn.Core.Items.BaseItemTable? BaseItems { get; } = new(
-            Enumerable.Repeat(new DeathKnightsOfKrynn.Core.Items.BaseItem(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 10).ToArray());
+            Enumerable.Repeat(new DeathKnightsOfKrynn.Core.Items.BaseItem(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 80).ToArray());
 
         public bool AntiMagic => false;
 
@@ -324,6 +324,83 @@ public sealed class CampMenuTests
         menu.PressKey(canvas, 'D', false);
         menu.PressKey(canvas, '\r', false);
         Assert.Single(state.Current!.Items);
+    }
+
+    private static (CampMenu Menu, IndexedCanvas Canvas, State State) OpenCombatItems(bool mayUse, bool readied)
+    {
+        var wand = new DeathKnightsOfKrynn.Core.Characters.Item("Wand", 1, [0, 0, 8], 0, 0, readied, 0, false, 10, 0, 0, 3, 5, 0, null);
+        var state = new State { Interface = InterfaceState.InCombat, Current = Cleric().With(_w => { _w.Items = [wand]; }) };
+        var (menu, canvas) = Open(state);
+        menu.CombatMayUseItems = mayUse;
+        menu.BeginCombatItems(canvas);
+        return (menu, canvas, state);
+    }
+
+    // combat.pas (DKK) 297-301 and viewchar.pas:762: Use in a fight hands the item to the fight, which casts it; the list closes.
+    [Fact]
+    public void UsingAReadiedItemInAFightPicksItAndClosesTheList()
+    {
+        var (menu, canvas, _) = OpenCombatItems(mayUse: true, readied: true);
+
+        menu.PressKey(canvas, 'U', false);
+
+        Assert.Equal(0, menu.CombatPickedItem);
+        Assert.False(menu.IsOpen);
+    }
+
+    // viewchar.pas:449-453: without canUseItem there is no Use in the list.
+    [Fact]
+    public void ACreatureThatMayNotUseItemsIsNotOfferedUse()
+    {
+        var (menu, canvas, _) = OpenCombatItems(mayUse: false, readied: true);
+
+        menu.PressKey(canvas, 'U', false);
+
+        Assert.Null(menu.CombatPickedItem);
+        Assert.True(menu.IsOpen);
+    }
+
+    // viewchar.pas:~495: an item not readied "Must be readied".
+    [Fact]
+    public void AnUnreadiedItemIsNotPicked()
+    {
+        var (menu, canvas, _) = OpenCombatItems(mayUse: true, readied: false);
+
+        menu.PressKey(canvas, 'U', false);
+
+        Assert.Null(menu.CombatPickedItem);
+        Assert.True(menu.IsOpen);
+    }
+
+    // The list left in a fight closes to the combat screen, not to the character sheet.
+    [Fact]
+    public void LeavingTheCombatItemListClosesIt()
+    {
+        var (menu, canvas, _) = OpenCombatItems(mayUse: true, readied: true);
+        var closed = false;
+        menu.ViewClosed = () => closed = true;
+
+        menu.PressKey(canvas, 'E', false);
+
+        Assert.True(closed);
+        Assert.False(menu.IsOpen);
+    }
+
+    // viewchar.pas (DKK) 769-775: a scroll used in a fight has its spells picked on the full-screen list, SpellMenu(2, 1).
+    [Fact]
+    public void AScrollUsedInAFightIsPickedOnTheSpellList()
+    {
+        var scroll = new DeathKnightsOfKrynn.Core.Characters.Item(
+            "Scroll", 39, [0, 0, 8], 0, 0, true, 0, false, 10, 0, 0, 0, 0, 0, [new(3, false)]);
+        var state = new State { Interface = InterfaceState.InCombat, Current = Cleric().With(_w => { _w.Items = [scroll]; }) };
+        var (menu, canvas) = Open(state);
+
+        menu.BeginCombatScroll(canvas, 0);
+        Assert.True(menu.IsOpen);
+        menu.PressKey(canvas, 'C', false); // Cast
+
+        Assert.Equal(3, menu.CombatPickedSpell);
+        Assert.False(menu.IsOpen);
     }
 
     private static DeathKnightsOfKrynn.Core.Characters.Item Gem(ushort value, byte mask = 0) =>

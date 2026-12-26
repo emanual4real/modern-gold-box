@@ -244,6 +244,23 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     }
 
     private bool viewOnly;
+    private bool itemsOnly;
+
+    /// <summary>combat.pas canUseItem and the rest of viewchar.pas:449-453: the fight says whether the Items menu offers Use.</summary>
+    public bool CombatMayUseItems { get; set; }
+
+    /// <summary>The item chosen with Use in a fight, by its place in the list; the fight casts it (viewchar.pas:762-830). The menu has closed.</summary>
+    public int? CombatPickedItem { get; private set; }
+
+    /// <summary>combat.pas (DKK) 297-301, the combat menu's Use: the current member's item list (viewchar.pas:UseItemMenu) alone.</summary>
+    public void BeginCombatItems(IndexedCanvas canvas)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        IsOpen = true;
+        itemsOnly = true;
+        CombatPickedItem = null;
+        StartItems(canvas);
+    }
 
     /// <summary>combat.pas:ManualControl, View (#10): the current member's character sheet and its menu, without the camp menu behind it.</summary>
     public void BeginView(IndexedCanvas canvas)
@@ -251,6 +268,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         ArgumentNullException.ThrowIfNull(canvas);
         IsOpen = true;
         viewOnly = true;
+        CombatPickedItem = null;
         StartView(canvas);
     }
 

@@ -64,7 +64,6 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
     /// viewchar.pas:UseItem (781-830) once the spell is picked and the creature may cast: the spell is cast through the item (which is
     /// not spent while the cast is only asking), the turn ends after a combat spell, and a used item is spent. Answers as in <see cref="Cast"/>.
     /// </summary>
-    // Unimplemented: the Ready, Drop, Halve and Join choices of UseItemMenu in combat (viewchar.pas:417-567).
     public CastStep UseItem(RoundCreature creature, int itemIndex, byte spell, IReadOnlyList<CastAnswer> answers)
     {
         var next = 0;
