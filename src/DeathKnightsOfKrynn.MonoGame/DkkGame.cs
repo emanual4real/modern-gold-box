@@ -627,7 +627,7 @@ public sealed class DkkGame : GoldBoxHost
     private readonly Queue<DeathKnightsOfKrynn.Core.Combat.MissileFlight> flightsToPlay = new();
     private DeathKnightsOfKrynn.Core.Combat.MissileFlight? playingFlight;
     // The turn's cues, shown once its flights have flown (each flight's own cues come after it).
-    private readonly List<DeathKnightsOfKrynn.Core.Combat.CombatCue> heldCues = [];
+    private readonly List<ModernGoldBox.Core.Combat.CombatCue<DeathKnightsOfKrynn.Core.Combat.RoundCreature>> heldCues = [];
     private const double FightEndMilliseconds = 1000;
 
     private void AdvanceFight(double elapsed)

@@ -36,8 +36,6 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     public const string AttackAllyPrompt = "attack ally? ";
     public const string CantGoThere = "cant't go there";
     public const string NotWithWeapon = "not with that weapon";
-    public const string HitPointsHeader = "hitpoints";
-    public const string ArmorClassHeader = "AC";
     public const string HelplessText = "(helpless)";
     public const string CastingText = "(casting)";
     // gdconsts.pas:637-639 magicOnMsg and magicOffMsg.
@@ -1179,30 +1177,11 @@ public sealed class CombatControl(CanvasText text, PartyPanel panel, HorizontalM
     private void PrintInfo(RoundCreature creature, ManualActions actions)
     {
         var character = creature.Character;
-        CanvasText.ClearRect(canvas, 23, 1, 38, 21);
-        panel.DisplayCreatureName(canvas, character, 23, 1, false, InterfaceState.InCombat);
-        text.DisplayString(canvas, 23, 3, LightGreen, Black, HitPointsHeader);
-        panel.PrintHitPoints(canvas, character, 33, 3, false, false);
-        text.DisplayString(canvas, 23, 5, LightGreen, Black, ArmorClassHeader);
-        panel.PrintArmorClass(canvas, character, 26, 5);
-        var row = 6;
-        if (actions.WeaponName(creature) is { } weapon)
-        {
-            text.DisplayString(canvas, 23, 7, LightGreen, Black, weapon.Length > 16 ? weapon[..16] : weapon);
-            row = 8;
-        }
-        if (!character.Enabled)
-        {
-            text.DisplayString(canvas, 23, row + 1, White, Black, StatusNames[(int)character.Status]);
-        }
-        else if (AttackResolver.IsHelpless(creature.Character))
-        {
-            text.DisplayString(canvas, 23, row + 1, White, Black, HelplessText);
-        }
-        else if (creature.SpellCast > 0)
-        {
-            text.DisplayString(canvas, 23, row + 1, White, Black, CastingText);
-        }
+        var state = !character.Enabled ? StatusNames[(int)character.Status]
+            : AttackResolver.IsHelpless(character) ? HelplessText
+            : creature.SpellCast > 0 ? CastingText
+            : null;
+        CombatCreaturePanel.Print(canvas, text, panel, character, actions.WeaponName(creature), state);
     }
 
 }

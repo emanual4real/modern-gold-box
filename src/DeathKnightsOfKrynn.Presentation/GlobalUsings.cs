@@ -14,3 +14,5 @@ global using MoveOutcome = ModernGoldBox.Core.Combat.MoveOutcome;
 global using AttackOutcome = ModernGoldBox.Core.Combat.AttackOutcome;
 global using AimResult = Krynn.Core.Combat.Spells.AimResult<DeathKnightsOfKrynn.Core.Combat.RoundCreature>;
 global using MoveStep = ModernGoldBox.Core.Combat.MoveStep<DeathKnightsOfKrynn.Core.Combat.RoundCreature>;
+global using CombatCue = ModernGoldBox.Core.Combat.CombatCue<DeathKnightsOfKrynn.Core.Combat.RoundCreature>;
+global using CombatCueLog = ModernGoldBox.Core.Combat.CombatCueLog<DeathKnightsOfKrynn.Core.Combat.RoundCreature>;

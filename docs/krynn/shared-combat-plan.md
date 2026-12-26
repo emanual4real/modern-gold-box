@@ -431,6 +431,8 @@ Done 2026-12-26 (step 12, no behavior change): turning undead and the sweep atta
 
 Done 2026-12-26 (C10 step 1, no behavior change): the arena view is `ModernGoldBox.Presentation.CombatView<TCreature>` with its missiles, bursts, flashes, falls and steps; it reads a fight through `ICombatScene<TCreature>` and pictures through `ICombatArt` and `IconImage`. The flight data (`FlightPath`, `MissileFrame`, `ScatterBurst`, `MoveStep<TCreature>`) is in `ModernGoldBox.Core.Combat`. DKK keeps the frame, the icon loading and `MissileFlight`, which says what flies for its items and spells; CoK's source is to be compared before any of that planning is shared. Still to move: the cue player, the creature panel and the menus (`CombatCuePlayer`, `PartyPanel`, `CombatControl`).
 
+Done 2026-12-26 (C10 step 2, no behavior change): the cues (`CombatCue<TCreature>`, `CombatCueLog<TCreature>`) are in `ModernGoldBox.Core.Combat`; `CombatCuePlayer<TCreature>` and `CombatCreaturePanel` (CombatPrintCreatureInfo) are in `ModernGoldBox.Presentation`. The party list was already shared (`PartyRosterPanel`). DKK keeps its sounds and what the panel says about a creature. Still to move: the combat menus (`CombatControl`).
+
 ### What stands between CoK and the shared loop
 
 CoK's combat cannot switch to the loop until the parts below are shared. Sizes are DKK's code today.

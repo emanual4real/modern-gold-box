@@ -1,0 +1,197 @@
+using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Combat;
+using ModernGoldBox.Presentation.Menus;
+
+namespace ModernGoldBox.Presentation;
+
+/// <summary>
+/// Shows the messages and flashes the effects of a turn made (charhlp.pas:PrintCreatureMessage 1009-1027 and PrintNameStringAnim 1266-1305, DKK):
+/// the creature's name and its message in the panel on the right, an icon flashing over the creature as it shows, and the text delay after it.
+/// It never blocks: <see cref="Advance"/> is the clock.
+/// </summary>
+// PORT DEFECT: the source shows each message as the effect happens, in the middle of the turn; they are shown once the turn is done, after its
+// moves, attack pose and missile.
+public abstract class CombatCuePlayer<TCreature>(CanvasText text, PartyRosterPanel panel, CombatView<TCreature> view)
+    where TCreature : CombatCreature
+{
+    private const byte LightGreen = 10;
+    private const byte White = 15;
+    private const int PanelColumn = 23;
+    private const int FirstRow = 10;
+    private const int LastColumn = 38;
+    private const int LastRow = 21;
+    private const double FlashFrameMilliseconds = 70;
+    private const byte EffectCell = 22;
+    private const byte DamageCell = 24;
+
+    /// <summary>The sound of a spell effect's flash.</summary>
+    protected abstract ushort EffectSound { get; }
+
+    /// <summary>The sound of a damage flash.</summary>
+    protected abstract ushort DamageSound { get; }
+
+    /// <summary>The creature as the panel names it.</summary>
+    protected abstract IPartyMember Member(TCreature creature);
+
+    private enum Phase
+    {
+        Idle,
+        Flash,
+        Wait,
+    }
+
+    private readonly Queue<CombatCue<TCreature>> queue = new();
+    private readonly MessageWindow window = new(text);
+    private Phase phase;
+    private CombatCue<TCreature>? current;
+    private double elapsed;
+    private double waitRemaining;
+    private int drawnFrame;
+    private bool messageUp;
+
+    /// <summary>GDVars.textDelay: a pause is this times 100 milliseconds, and an effect flash goes round this many times more than once.</summary>
+    public byte TextDelay { get; set; } = 4;
+
+    /// <summary>True while a cue is being shown or waits to be.</summary>
+    public bool Busy => queue.Count > 0 || phase != Phase.Idle;
+
+    public void Queue(IEnumerable<CombatCue<TCreature>> cues)
+    {
+        foreach (var cue in cues)
+        {
+            if (cue.Down && cue.Creature is { } falling)
+            {
+                // The icon stays on its cell until its fall is shown (cbtmap.pas:CreatureDowned).
+                view.Dying.Add(falling);
+            }
+            queue.Enqueue(cue);
+        }
+    }
+
+    public void Advance(IndexedCanvas canvas, ICombatScene<TCreature> fight, double milliseconds)
+    {
+        var budget = milliseconds;
+        while (true)
+        {
+            switch (phase)
+            {
+                case Phase.Idle:
+                    if (!queue.TryDequeue(out var cue))
+                    {
+                        if (messageUp)
+                        {
+                            // charhlp.pas:ClearMessageWindow (1029-1035).
+                            CanvasText.ClearRect(canvas, PanelColumn, FirstRow, LastColumn, LastRow);
+                            messageUp = false;
+                        }
+                        return;
+                    }
+                    Begin(canvas, fight, cue);
+                    break;
+                case Phase.Flash:
+                    elapsed += budget;
+                    budget = 0;
+                    var total = FlashFrames(current!) * FlashFrameMilliseconds;
+                    if (elapsed < total)
+                    {
+                        var frame = (int)(elapsed / FlashFrameMilliseconds);
+                        if (frame != drawnFrame)
+                        {
+                            drawnFrame = frame;
+                            if (current!.Down)
+                            {
+                                view.DrawDown(canvas, fight, current.Creature!, frame, current.DownSize);
+                            }
+                            else
+                            {
+                                view.DrawFlash(canvas, fight, current.Creature!, current.Effect ? EffectCell : DamageCell, frame);
+                            }
+                        }
+                        return;
+                    }
+                    if (current!.Down && current.Creature is { } fallen)
+                    {
+                        // cbtmap.pas:583-587: the fall is shown; now the icon goes and the corpse comes.
+                        view.Dying.Remove(fallen);
+                    }
+                    // charhlp.pas:1301-1304: the view is drawn plain again; a damage flash (no repeats) then waits the text delay.
+                    view.Draw(canvas, fight);
+                    budget = elapsed - total;
+                    if (current!.Effect || current.Down)
+                    {
+                        phase = Phase.Idle;
+                    }
+                    else
+                    {
+                        phase = Phase.Wait;
+                        waitRemaining = TextDelay * 100;
+                    }
+                    break;
+                default:
+                    if (budget < waitRemaining)
+                    {
+                        waitRemaining -= budget;
+                        return;
+                    }
+                    budget -= waitRemaining;
+                    phase = Phase.Idle;
+                    break;
+            }
+        }
+    }
+
+    // charhlp.pas:1283-1300: an effect flash goes round textDelay + 1 times, a damage flash once.
+    private int FlashFrames(CombatCue<TCreature> cue) => cue.Down ? 9 : 4 * (cue.Effect ? TextDelay + 1 : 1);
+
+    private void Begin(IndexedCanvas canvas, ICombatScene<TCreature> fight, CombatCue<TCreature> cue)
+    {
+        current = cue;
+        if (cue.Sound != 0)
+        {
+            view.Sound?.Invoke(cue.Sound);
+        }
+        if (cue.Down && cue.Creature is not null)
+        {
+            // cbtmap.pas:551-561: the falling picture, nine frames.
+            phase = Phase.Flash;
+            elapsed = 0;
+            drawnFrame = 0;
+            view.DrawDown(canvas, fight, cue.Creature, 0, cue.DownSize);
+            return;
+        }
+        if (cue.Creature is null && cue.Text.Length == 0 && !cue.Pause)
+        {
+            // A sound alone.
+            return;
+        }
+        if (cue.Creature is { } creature)
+        {
+            // charhlp.pas:1009-1027: the name on the first row, the message under it.
+            if (cue.ClearFirst)
+            {
+                CanvasText.ClearRect(canvas, PanelColumn, cue.Row, LastColumn, LastRow);
+            }
+            panel.DisplayCreatureName(canvas, Member(creature), PanelColumn, cue.Row, false, InterfaceState.InCombat);
+            window.Print(canvas, PanelColumn, cue.Row + 1, LastColumn, cue.LastRow, LightGreen, 0, true, cue.Text);
+            messageUp = true;
+        }
+        else if (cue.Text.Length > 0)
+        {
+            text.DisplayString(canvas, 0, MessageWindow.MessageRow, White, 0, cue.Text);
+        }
+        if (cue.Flash && cue.Creature is not null)
+        {
+            // charhlp.pas:1283-1286: the effect sound for an effect, the damage sound for damage.
+            view.Sound?.Invoke(cue.Effect ? EffectSound : DamageSound);
+            phase = Phase.Flash;
+            elapsed = 0;
+            drawnFrame = 0;
+            view.DrawFlash(canvas, fight, cue.Creature, cue.Effect ? EffectCell : DamageCell, 0);
+        }
+        else if (cue.Pause)
+        {
+            phase = Phase.Wait;
+            waitRemaining = TextDelay * 100;
+        }
+    }
+}
