@@ -29,6 +29,10 @@ public enum AttackOutcome
     AskAttackAlly,
 }
 
+/// <summary>Where an aim landed (cbtacts.pas:TAimResult): the creature, if any, and the cell.</summary>
+public readonly record struct AimResult<TCreature>(TCreature? Target, int X, int Y)
+    where TCreature : CombatCreature;
+
 /// <summary>
 /// The player's turn with no screen: the move menu's steps, the aim menu's targets and cursor, the attack and the commands that end a
 /// turn (combat.pas and cbtacts.pas, DKK line numbers). A game derives from it to answer what they ask of its characters and items.
@@ -326,6 +330,31 @@ public abstract class ManualActions<TCreature>(CombatLoop<TCreature> loop, IRead
             SetQuickFighting(creature, false);
         }
     }
+
+    /// <summary>What a cast still needs from the player (see <see cref="Cast"/>).</summary>
+    public enum CastStatus
+    {
+        /// <summary>The cast ran (or was begun): <see cref="TurnOver"/> says whether the turn ended.</summary>
+        Done,
+
+        /// <summary>The next target is needed: an aim (<see cref="CastStep.GroundOk"/> when an empty cell may be chosen), or null to give up.</summary>
+        NeedAim,
+
+        /// <summary>The aim was given up: "abort the spell?" (a yes spends the spell, a no aims again).</summary>
+        NeedAbort,
+
+        /// <summary>Fire Shield's menu (magic.pas:SpellFireShield): 0 for hot flames, 1 for cold, anything else leaves the menu.</summary>
+        NeedFlame,
+    }
+
+    /// <summary>The outcome of one try of a cast.</summary>
+    public readonly record struct CastStep(CastStatus Status, bool GroundOk);
+
+    /// <summary>One answer to a cast's questions: an aim (null when given up) or a yes/no.</summary>
+    public readonly record struct CastAnswer(AimResult<TCreature>? Aim, bool Yes, int Flame = -1);
+
+    /// <summary>One creature a turn affected: it ran away, or was destroyed.</summary>
+    public readonly record struct TurnedCreature(TCreature Creature, bool Destroyed);
 
     /// <summary>What lies under the aim cursor (see <see cref="CursorAt"/>).</summary>
     /// <param name="InLine">A clear line reaches the cell.</param>

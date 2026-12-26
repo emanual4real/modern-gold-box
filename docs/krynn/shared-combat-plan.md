@@ -433,13 +433,15 @@ Done 2026-12-26 (C10 step 1, no behavior change): the arena view is `ModernGoldB
 
 Done 2026-12-26 (C10 step 2, no behavior change): the cues (`CombatCue<TCreature>`, `CombatCueLog<TCreature>`) are in `ModernGoldBox.Core.Combat`; `CombatCuePlayer<TCreature>` and `CombatCreaturePanel` (CombatPrintCreatureInfo) are in `ModernGoldBox.Presentation`. The party list was already shared (`PartyRosterPanel`). DKK keeps its sounds and what the panel says about a creature. Still to move: the combat menus (`CombatControl`).
 
+Done 2026-12-26 (C10 step 3, no behavior change): the combat menus are `ModernGoldBox.Presentation.CombatControl<TCreature>`, which drive a turn through `ICombatCommands<TCreature>` (`ModernGoldBox.Core.Combat`); `ManualActions` implements it. The cast, turned-creature and aim result types moved from `Krynn.Core` to `ModernGoldBox.Core`. DKK keeps spell and item names, what the panel says of a creature, the leadership window and the aging deaths. DKK's combat screens are now shared; what remains of C9a and C10 is switching CoK's rules and screens onto them.
+
 ### What stands between CoK and the shared loop
 
 CoK's combat cannot switch to the loop until the parts below are shared. Sizes are DKK's code today.
 
 | Part | Where it is | To do |
 |---|---|---|
-| Screens (about 2,000 lines) | `DeathKnightsOfKrynn.Presentation` | Move to `ModernGoldBox.Presentation` (C10) |
+| Screens | `ModernGoldBox.Presentation` | Done; CoK implements the game's part of each at the switch |
 
 ### CoK behavior the shared code must keep
 

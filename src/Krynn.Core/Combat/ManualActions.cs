@@ -108,28 +108,6 @@ public abstract class ManualActions<TCreature>(CombatLoop<TCreature> loop, IRead
         spell == FireShieldSpell && !creature.QuickFight && answers.Count == 0
         && (pending || CastsAtOnce(spell));
 
-    /// <summary>What a cast still needs from the player (see <see cref="Cast"/>).</summary>
-    public enum CastStatus
-    {
-        /// <summary>The cast ran (or was begun): <see cref="TurnOver"/> says whether the turn ended.</summary>
-        Done,
-
-        /// <summary>The next target is needed: an aim (<see cref="CastStep.GroundOk"/> when an empty cell may be chosen), or null to give up.</summary>
-        NeedAim,
-
-        /// <summary>The aim was given up: "abort the spell?" (a yes spends the spell, a no aims again).</summary>
-        NeedAbort,
-
-        /// <summary>Fire Shield's menu (magic.pas:SpellFireShield): 0 for hot flames, 1 for cold, anything else leaves the menu.</summary>
-        NeedFlame,
-    }
-
-    /// <summary>The outcome of one try of a cast.</summary>
-    public readonly record struct CastStep(CastStatus Status, bool GroundOk);
-
-    /// <summary>One answer to a cast's questions: an aim (null when given up) or a yes/no.</summary>
-    public readonly record struct CastAnswer(AimResult<TCreature>? Aim, bool Yes, int Flame = -1);
-
     protected sealed class NeedAnswer(CastStep step) : Exception
     {
         public CastStep Step { get; } = step;
@@ -191,8 +169,8 @@ public abstract class ManualActions<TCreature>(CombatLoop<TCreature> loop, IRead
         return new CastStep(CastStatus.Done, false);
     }
 
-    /// <summary>One creature a turn affected: it ran away, or was destroyed.</summary>
-    public readonly record struct TurnedCreature(TCreature Creature, bool Destroyed);
+    /// <summary>cbtacts.pas:1203-1206: a spell that cannot be cast in combat is refused ("Camp Only Spell").</summary>
+    public bool CanCastInCombat(byte spell) => UsableInCombat(spell);
 
     /// <summary>
     /// combat.pas:ManualControl, Turn (#4, 312-319): the Turn command is for a cleric or a paladin above level 2, while the party has

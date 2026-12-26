@@ -19,9 +19,6 @@ public sealed class CombatSpecialActions(TargetFinder finder, AttackResolver att
 {
     private readonly DiceRoller dice = new(random);
 
-    /// <summary>zone0^.columnOffset: columns the zone takes off the turning table's column.</summary>
-    public byte ColumnOffset { get; set; }
-
     protected override int TurnColumn(RoundCreature creature) =>
         TurnUndeadRules.Column(creature.Character, creature.Character.Identity.Deity, ColumnOffset);
 

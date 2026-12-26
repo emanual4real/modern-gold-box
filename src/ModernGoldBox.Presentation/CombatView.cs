@@ -2,12 +2,12 @@ using ModernGoldBox.Core.Combat;
 
 namespace ModernGoldBox.Presentation;
 
-/// <summary>The pictures the arena view draws, as the game loads them; a missing or damaged one throws an I/O or data error.</summary>
+/// <summary>The pictures the arena view draws, as the game loads them; one the game does not have is null, and a damaged one throws an I/O or data error.</summary>
 public interface ICombatArt
 {
-    IconImage LoadCombatPose(byte cell, byte half);
+    IconImage? LoadCombatPose(byte cell, byte half);
 
-    IconImage LoadCombatOverlay(byte code);
+    IconImage? LoadCombatOverlay(byte code);
 }
 
 /// <summary>
@@ -41,6 +41,9 @@ public abstract class CombatView<TCreature>(ICombatArt art)
     /// </summary>
     public HashSet<TCreature> Dying { get; } = [];
     private IReadOnlyList<byte[]> tiles = [];
+
+    /// <summary>A step the player takes is heard.</summary>
+    public void PlayStep() => Sound?.Invoke(StepSound);
 
     /// <summary>The terrain drawn for a cell that holds none (C_Terr).</summary>
     protected abstract byte OutsideTerrain { get; }

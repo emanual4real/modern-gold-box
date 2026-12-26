@@ -3,10 +3,6 @@ using ModernGoldBox.Core.Combat;
 
 namespace Krynn.Core.Combat.Spells;
 
-/// <summary>Where an aim landed (cbtacts.pas:TAimResult): the creature, if any, and the cell.</summary>
-public readonly record struct AimResult<TCreature>(TCreature? Target, int X, int Y)
-    where TCreature : CombatCreature;
-
 /// <summary>
 /// cbtacts.pas (DKK line numbers): casting a spell in combat. SelectSpellTarget (995), SelectCombatTargets (1053), CastSpellCombat
 /// (1187), CheckAttackAlly (1382) and AimAreaSpell (2063). A game derives from it to answer what they ask of its spell table and

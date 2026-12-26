@@ -14,7 +14,7 @@ namespace DeathKnightsOfKrynn.Formats.Scripting;
 /// </summary>
 // Audited 2026-12-23: Use, Cast, Turn, Yell, View, Speed and the aim menu's manual cursor are built (CombatControl drives them).
 // Unimplemented: the attack-of-opportunity and missile animations (E3).
-public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreature>
+public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreature>, ICombatCommands<RoundCreature>
 {
     private readonly FightAiServices fight;
     private readonly IReadOnlyList<RoundCreature> creatures;
@@ -159,7 +159,7 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
 
     protected override void YellTaunt(RoundCreature yeller) => fight.Effects.YellTaunt(yeller);
 
-    /// <summary>cbtacts.pas:1203-1206: a spell that cannot be cast in combat is refused ("Camp Only Spell").</summary>
+    /// <summary><see cref="Krynn.Core.Combat.ManualActions{TCreature}.CanCastInCombat"/>, from the spell table alone.</summary>
     public static bool CastInCombat(byte spell) => (SpellTable.Get(spell) ?? default).CombatOk != 0;
 
     /// <summary>ViewChar.SpellMenu: the spells the creature has memorized and not yet cast, each once.</summary>
