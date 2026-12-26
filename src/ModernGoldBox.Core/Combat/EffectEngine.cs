@@ -362,7 +362,7 @@ public abstract class EffectEngine<TCreature>
     /// fxengine.pas:AddEffectWithMessage: asks the creature's effects (condition 9) whether it takes the effect, then puts it
     /// on, replacing a copy that lasts. False when it is unaffected.
     /// </summary>
-    // Unimplemented: the pause and ClearMessageWindow after the message; the messages of the callers that pass none are not yet wired.
+    // Unimplemented: the messages of the callers that pass none are not yet wired.
     public bool AddEffectWithMessage(
         TCreature creature,
         byte effectId,
@@ -389,6 +389,7 @@ public abstract class EffectEngine<TCreature>
         if (message.Length > 0)
         {
             Messages.NameAnimation(creature, true, message);
+            Messages.ClearWindow();
         }
 
         return true;

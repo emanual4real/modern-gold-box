@@ -505,6 +505,22 @@ public sealed class CombatMovementTests
         Assert.Equal(0, creature.Initiative);
     }
 
+    // fxengine.pas:537-553, 1079-1081 and charhlp.pas:PrintNameStringAnim: the line comes with the effect flash and its sound.
+    [Theory]
+    [InlineData(15, "starts to cough")]
+    [InlineData(2, "chokes and gags from nausea")]
+    public void AStinkingCloudShowsItsMessageWithTheEffectFlash(int save, string text)
+    {
+        var (services, creature) = InCloud(StinkingCloud, 3, save, 3);
+
+        services.ConsiderTerrainEffectsAfterStep(creature);
+
+        var cue = Assert.Single(services.Cues.Cues, cue => cue.Text == text);
+        Assert.Same(creature, cue.Creature);
+        Assert.True(cue.Flash);
+        Assert.True(cue.Effect);
+    }
+
     [Fact]
     public void ACoughingCreatureLosesItsSpell()
     {

@@ -22,7 +22,7 @@ public interface ITerrainEffectServices
 /// cloudkill after it moves, over the <see cref="EffectEngine"/> (AddEffectWithMessage, the cough and helpless handlers,
 /// KillCreature).
 /// </summary>
-// Unimplemented: the messages and the display (PrintCreatureMessage, PauseOnly, ScrollView), and what the engine leaves out
+// Unimplemented: the ScrollView to a creature in a cloud (fxengine.pas:529-530), and what the engine leaves out
 // (see <see cref="EffectEngine"/>).
 public sealed class TerrainEffects(ITerrainEffectServices services, CombatRolls rolls, EffectEngine engine)
 {
@@ -52,12 +52,14 @@ public sealed class TerrainEffects(ITerrainEffectServices services, CombatRolls 
             var saved = services.RollSavingThrow(creature, 0);
             if (saved)
             {
-                engine.AddEffectWithMessage(creature, StinkingCough, (ushort)(rolls.Roll(1, 4) + 1), 255, false, false, saved);
+                engine.AddEffectWithMessage(creature, StinkingCough, (ushort)(rolls.Roll(1, 4) + 1), 255, false, false, saved,
+                    CombatMessageText.StartsCoughing);
                 if (EffectEngine.Find(creature, StinkingCough) is { } cough)
                 {
                     engine.CallHandler(StinkingCough, creature, cough, false);
                     if (creature.SpellCast > 0)
                     {
+                        engine.Messages.SpellLost(creature, CombatMessageText.LostSpell);
                         services.RemoveSpell(creature, creature.SpellCast);
                         CombatAi.EndActions(creature);
                     }
@@ -65,7 +67,8 @@ public sealed class TerrainEffects(ITerrainEffectServices services, CombatRolls 
             }
             else
             {
-                engine.AddEffectWithMessage(creature, Helpless, (ushort)(rolls.Roll(1, 4) + 1), 255, false, false, saved);
+                engine.AddEffectWithMessage(creature, Helpless, (ushort)(rolls.Roll(1, 4) + 1), 255, false, false, saved,
+                    CombatMessageText.ChokesFromNausea);
                 if (EffectEngine.Find(creature, Helpless) is { } helpless)
                 {
                     engine.CallHandler(Helpless, creature, helpless, false);
@@ -88,6 +91,9 @@ public sealed class TerrainEffects(ITerrainEffectServices services, CombatRolls 
         };
         if (dies)
         {
+            // fxengine.pas:556-558, 564-566, 572-574.
+            engine.Messages.CreatureMessage(creature, CombatMessageText.Poisoned, false);
+            engine.Messages.Pause();
             EffectEngine.AddEffect(creature, Poisoned, 0, 255, false);
             engine.KillCreature(creature, CreatureStatus.Dead);
         }

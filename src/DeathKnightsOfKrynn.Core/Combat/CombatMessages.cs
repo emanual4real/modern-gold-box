@@ -12,6 +12,8 @@ public static class CombatMessageText
 
     // gdconsts.pas:729-755.
     public const string LostSpell = "lost a spell";
+    public const string StartsCoughing = "starts to cough";
+    public const string ChokesFromNausea = "chokes and gags from nausea";
     public const string TakesPrefix = "takes ";
     public const string PointsDamage = " points of damage";
     public const string OnePointDamage = "takes 1 point of damage ";
