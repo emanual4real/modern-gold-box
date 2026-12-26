@@ -180,7 +180,8 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
          armor class of -100 or below ends one column left, as the source does). Not yet checked by eye. CoK's camp, exploration, shop,
          post-combat and trade-target rosters still use the text grid (camp slice).
    - [ ] Still on the text grid and the old `HorizontalMenuSession`/`VerticalMenuSession`/`LabeledVerticalMenu`: character creation
-         (`CharacterCreationSession`, `CharacterAppearanceSession`), the character view and modify screens (`CharacterViewSession`), and the
+         (`CharacterCreationSession`; its icon step is the shared `IconEditor` since
+         2026-12-26, [comparison](krynn/dkk/compare/chargen.md)), the character view and modify screens (`CharacterViewSession`), and the
          level-up spell menu (`LevelUpSpellMenuSession`). They are screens of their own (sheet, portrait, spell list), so each needs its own
          comparison with DKK's `chargen.pas` first (`compare/chargen.md`).
    - [x] Shared character sheet layout (2026-12-24): `CharacterSheetPanel` and `CharacterSheetContents` (`ModernGoldBox.Presentation`) draw

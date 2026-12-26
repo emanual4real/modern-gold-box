@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Presentation.Characters;
 using Krynn.Core.Characters;
 using Krynn.Core.Deities;
 using ChampionsOfKrynn.Core.Characters;
@@ -60,7 +61,8 @@ public sealed class CharacterCreationSession
     public string Status { get; private set; } = string.Empty;
 
     public Character? Candidate { get; private set; }
-    public CharacterAppearanceSession? Appearance { get; private set; }
+    /// <summary>The character whose icon the host's editor is to show, during the Appearance step.</summary>
+    public Character? IconTarget => Step == CharacterCreationStep.Appearance ? Candidate : null;
     public bool DiscardRequested { get; private set; }
     public bool ReadyToCommit { get; private set; }
     public bool OverwriteRequested { get; private set; }
@@ -101,12 +103,6 @@ public sealed class CharacterCreationSession
 
     public void MoveSelection(int amount)
     {
-        if (Step == CharacterCreationStep.Appearance &&
-            Appearance is not null)
-        {
-            Appearance.MoveSelection(amount);
-            return;
-        }
         var count = Options.Count;
         if (count == 0)
         {
@@ -121,13 +117,23 @@ public sealed class CharacterCreationSession
 
     public void Cancel()
     {
-        if (Step == CharacterCreationStep.Appearance &&
-            Appearance is not null)
+        // Escape in the icon editor is the editor's own.
+        if (Step != CharacterCreationStep.Appearance)
         {
-            Appearance.Cancel();
+            DiscardRequested = true;
+        }
+    }
+
+    /// <summary>The icon editor's answer: the new character takes it, and saving is asked.</summary>
+    public void CompleteAppearance(IconLook look)
+    {
+        if (Step != CharacterCreationStep.Appearance || Candidate is null)
+        {
             return;
         }
-        DiscardRequested = true;
+        IconEditorScreen.Apply(Candidate, look);
+        Advance(CharacterCreationStep.Save);
+        Selection = 1;
     }
 
     public void ShowSaveConflict()
@@ -172,16 +178,6 @@ public sealed class CharacterCreationSession
             else if (normalized == 'E')
             {
                 DiscardRequested = true;
-            }
-            return;
-        }
-        if (Step == CharacterCreationStep.Appearance &&
-            Appearance is not null)
-        {
-            Appearance.Type(character);
-            if (Appearance.Completed)
-            {
-                Submit();
             }
             return;
         }
@@ -287,17 +283,11 @@ public sealed class CharacterCreationSession
                 }
                 Name = Name.ToUpperInvariant();
                 Candidate!.Identity.Rename(Name);
-                Appearance = new(Candidate);
                 Advance(CharacterCreationStep.Appearance);
                 return true;
             case CharacterCreationStep.Appearance:
-                Appearance!.Activate();
-                if (Appearance.Completed)
-                {
-                    Advance(CharacterCreationStep.Save);
-                    Selection = 1;
-                }
-                return true;
+                // The icon editor takes the input; CompleteAppearance ends the step.
+                return false;
             case CharacterCreationStep.Save:
                 if (Selection == 1)
                 {

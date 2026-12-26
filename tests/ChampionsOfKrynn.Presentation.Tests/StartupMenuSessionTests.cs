@@ -1,3 +1,4 @@
+using ModernGoldBox.Presentation;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Formats.World;
@@ -189,18 +190,7 @@ public sealed class StartupMenuSessionTests
                 creation.Type(character);
             }
             session.SubmitCharacterCreation();
-            session.Type('P');
-            session.Type('H');
-            session.Type('N');
-            session.Type('K');
-            session.Type('E');
-            session.Type('1');
-            session.Type('W');
-            session.Type('N');
-            session.Type('K');
-            session.Type('E');
-            session.Type('E');
-            session.Type('Y');
+            creation.CompleteAppearance(new IconLook(1, 24, 1, [1, 2, 3, 4, 6, 0xF8]));
             var candidate = creation.Candidate!;
             var expectedHead = candidate.Appearance.IconHead;
             var expectedColor =
@@ -235,8 +225,7 @@ public sealed class StartupMenuSessionTests
                 retryCreation.Type(character);
             }
             retry.SubmitCharacterCreation();
-            retry.Type('E');
-            retry.Type('Y');
+            retry.CharacterCreation!.CompleteAppearance(new IconLook(0, 24, 1, [1, 2, 3, 4, 6, 7]));
             retryCreation.MoveSelection(-1);
             retry.SubmitCharacterCreation();
 
@@ -753,8 +742,7 @@ public sealed class StartupMenuSessionTests
         }
         session.SubmitCharacterCreation();
         var candidate = creation.Candidate;
-        session.Type('E');
-        session.Type('Y');
+        session.CharacterCreation!.CompleteAppearance(new IconLook(0, 24, 1, [1, 2, 3, 4, 6, 7]));
         Assert.Equal(
             CharacterCreationStep.Save,
             creation.Step);
@@ -781,8 +769,7 @@ public sealed class StartupMenuSessionTests
         Assert.Equal(
             CharacterCreationStep.Appearance,
             creation.Step);
-        session.Type('E');
-        session.Type('Y');
+        creation.CompleteAppearance(new IconLook(0, 24, 1, [1, 2, 3, 4, 6, 7]));
         Assert.Equal(CharacterCreationStep.Save, creation.Step);
         Assert.Empty(session.Party.Members);
         creation.MoveSelection(-1);

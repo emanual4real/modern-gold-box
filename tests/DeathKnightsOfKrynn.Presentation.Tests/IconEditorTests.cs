@@ -1,13 +1,11 @@
 using ModernGoldBox.Presentation.Menus;
-using DeathKnightsOfKrynn.Core.Characters;
-using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Presentation;
 using ModernGoldBox.Presentation;
 
 namespace DeathKnightsOfKrynn.Presentation.Tests;
 
-// Expectations come from chargen.pas (DKK): CustomizeIcon 1331-1470 and the stepping of 1473-1530: Next and Prev step the head, the weapon or
-// a color and wrap, Keep settles the value, Exit puts the saved one back; the size is Small (1) or Large (2); "is this icon ok?" ends it.
+// The shared editor over DKK's art. Expectations come from chargen.pas (DKK): CustomizeIcon 1331-1470 and the stepping of 1473-1530: Next and Prev step the head, the weapon or
+// a color and wrap, Keep settles the value, Exit puts the saved one back; the size is Small (1) or Large (2); "Is this icon ok?" ends it.
 public sealed class IconEditorTests
 {
     private static CanvasText Text() => new(Enumerable.Repeat((byte)0xFF, CanvasText.GlyphCount * 8).ToArray());
@@ -16,15 +14,15 @@ public sealed class IconEditorTests
     {
         var text = Text();
         var graphics = DkkViewRendererTests.Graphics();
-        var editor = new IconEditor(text, new HorizontalMenuView(text, new HorizontalMenu()), graphics, new DkkFrames(graphics));
+        var editor = new IconEditor(text, new HorizontalMenuView(text, new HorizontalMenu()), new DkkIconArt(graphics));
         var canvas = new IndexedCanvas(320, 200);
-        editor.Begin(canvas, new Appearance(1, head, body, size, 0, colors.Length == 0 ? new byte[6] : colors), [0, 0, 0]);
+        editor.Begin(canvas, new IconLook(head, body, size, colors.Length == 0 ? new byte[6] : colors));
         return (editor, canvas);
     }
 
-    private static IconEditorResult? Keys(IconEditor editor, IndexedCanvas canvas, string keys)
+    private static IconLook? Keys(IconEditor editor, IndexedCanvas canvas, string keys)
     {
-        IconEditorResult? result = null;
+        IconLook? result = null;
         foreach (var key in keys)
         {
             result = editor.PressKey(canvas, key, false) ?? result;

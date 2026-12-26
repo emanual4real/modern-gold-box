@@ -137,7 +137,7 @@ public sealed partial class CampMenu
 
         // chargen.pas:CustomizeIcon: the icon editor; its result lands in the sheet.
         mode = Mode.Icon;
-        icons.Begin(canvas, rolled.Appearance, state.MoonPhases);
+        BeginIcons(canvas, rolled.Appearance);
         yield return true;
         rolled = sheet!;
 

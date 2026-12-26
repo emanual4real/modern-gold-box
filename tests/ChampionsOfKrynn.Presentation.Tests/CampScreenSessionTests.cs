@@ -1,3 +1,4 @@
+using ModernGoldBox.Presentation;
 using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Formats.World;
@@ -264,30 +265,16 @@ public sealed class CampScreenSessionTests
         screen.ActivateHotkey('I');
 
         Assert.Equal(CampScreenMode.Icon, screen.Mode);
-        Assert.Same(second, screen.Appearance!.Character);
-        Assert.Equal(
-            ["Parts", "1st-color", "2nd-color", "Size", "Exit"],
-            screen.Appearance.Options);
+        Assert.Same(second, screen.IconTarget);
 
-        screen.ActivateHotkey('P');
-        Assert.Equal(
-            CharacterAppearanceMode.Parts,
-            screen.Appearance.Mode);
-        screen.Cancel();
-        Assert.Equal(
-            CharacterAppearanceMode.Main,
-            screen.Appearance.Mode);
-
-        screen.ActivateHotkey('E');
-        Assert.Equal(
-            CharacterAppearanceMode.Confirmation,
-            screen.Appearance.Mode);
-        screen.ActivateHotkey('Y');
+        screen.CompleteIcon(new IconLook(4, 7, 2, [1, 2, 3, 4, 5, 6]));
 
         Assert.Equal(CampScreenMode.Alter, screen.Mode);
         Assert.Equal(3, screen.Selection);
-        Assert.Null(screen.Appearance);
+        Assert.Null(screen.IconTarget);
         Assert.Equal("Icon updated.", screen.Status);
+        Assert.Equal(7, second.Appearance.IconBody);
+        Assert.Equal(5, second.Appearance.IconColors[4]);
     }
 
     [Fact]

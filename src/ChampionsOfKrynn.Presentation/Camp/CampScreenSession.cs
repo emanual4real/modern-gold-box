@@ -273,7 +273,8 @@ public sealed class CampScreenSession
     // viewchar.pas:796-804: the scroll-reading check passed before
     // CastSpell, so the cast must not roll it again.
     private bool itemUseScrollReadChecked;
-    public CharacterAppearanceSession? Appearance { get; private set; }
+    /// <summary>The character whose icon the host's editor is to show, in <see cref="CampScreenMode.Icon"/>.</summary>
+    public Character? IconTarget { get; private set; }
     public bool PlacingPartyMember => placingPartyMember;
 
     public bool ExitRequested => MapCommand is null && !Session.IsActive;
@@ -1279,7 +1280,7 @@ public sealed class CampScreenSession
                 .Select(value => value!)
                 .ToArray(),
             CampScreenMode.Icon =>
-                Appearance?.Options ?? [],
+                [],
             CampScreenMode.Display =>
                 [],
             CampScreenMode.DropConfirm or CampScreenMode.QuitConfirm =>
@@ -1337,11 +1338,6 @@ public sealed class CampScreenSession
             {
                 pendingList.MoveLine(down: amount > 0);
             }
-            return;
-        }
-        if (Mode == CampScreenMode.Icon && Appearance is not null)
-        {
-            Appearance.MoveSelection(amount);
             return;
         }
         if (Mode == CampScreenMode.Resting)
@@ -1446,12 +1442,6 @@ public sealed class CampScreenSession
             }
             return false;
         }
-        if (Mode == CampScreenMode.Icon && Appearance is not null)
-        {
-            Appearance.Type(value);
-            FinishAppearance();
-            return true;
-        }
         if (Mode == CampScreenMode.CastTarget)
         {
             // charhlp.pas:SelectChar lines 1699 and 1726-1728: 'S'
@@ -1506,12 +1496,6 @@ public sealed class CampScreenSession
         if (PendingMenu is not null)
         {
             ActivatePendingList();
-            return;
-        }
-        if (Mode == CampScreenMode.Icon && Appearance is not null)
-        {
-            Appearance.Activate();
-            FinishAppearance();
             return;
         }
         if (Mode == CampScreenMode.Resting)
@@ -1723,11 +1707,6 @@ public sealed class CampScreenSession
             LeavePendingList();
             return;
         }
-        if (Mode == CampScreenMode.Icon && Appearance is not null)
-        {
-            Appearance.Cancel();
-            return;
-        }
         if (Mode == CampScreenMode.Resting)
         {
             InterruptRest();
@@ -1903,12 +1882,6 @@ public sealed class CampScreenSession
             {
                 ActivatePendingList();
             }
-            return;
-        }
-        if (Mode == CampScreenMode.Icon && Appearance is not null)
-        {
-            Appearance.Type(value);
-            FinishAppearance();
             return;
         }
         if (Mode == CampScreenMode.Resting)
@@ -2349,7 +2322,7 @@ public sealed class CampScreenSession
                     Status = "The party has no current character.";
                     return;
                 }
-                Appearance = new(appearanceTarget);
+                IconTarget = appearanceTarget;
                 Mode = CampScreenMode.Icon;
                 Status = string.Empty;
                 return;
@@ -2375,13 +2348,15 @@ public sealed class CampScreenSession
         }
     }
 
-    private void FinishAppearance()
+    /// <summary>The icon editor's answer: the character takes it, and Alter is shown again.</summary>
+    public void CompleteIcon(IconLook look)
     {
-        if (Appearance?.Completed != true)
+        if (Mode != CampScreenMode.Icon || IconTarget is null)
         {
             return;
         }
-        Appearance = null;
+        IconEditorScreen.Apply(IconTarget, look);
+        IconTarget = null;
         Mode = CampScreenMode.Alter;
         Selection = 3;
         Status = "Icon updated.";

@@ -1,22 +1,34 @@
 using ModernGoldBox.Presentation.Menus;
-using DeathKnightsOfKrynn.Core.Characters;
-using DeathKnightsOfKrynn.Core.Input;
-using ModernGoldBox.Presentation;
 
-namespace DeathKnightsOfKrynn.Presentation;
+namespace ModernGoldBox.Presentation;
 
-/// <summary>What the icon editor settled on.</summary>
-public sealed record IconEditorResult(byte Head, byte Body, byte Size, IReadOnlyList<byte> Colors);
+/// <summary>A combat icon's parts: what the editor starts from and what it settles on.</summary>
+public sealed record IconLook(byte Head, byte Body, byte Size, IReadOnlyList<byte> Colors);
+
+/// <summary>The pictures the icon editor shows, which differ by game.</summary>
+public interface IIconEditorArt
+{
+    byte MaximumHead { get; }
+    byte MaximumBody { get; }
+
+    /// <summary>The ready and the action pose, or null when the game data does not hold them.</summary>
+    IconImage[]? LoadIcon(byte head, byte body, byte size, IReadOnlyList<byte> colors);
+
+    /// <summary>The square drawn behind each pose, or null when the game data does not hold it.</summary>
+    IconImage? LoadBacking();
+}
 
 /// <summary>
-/// chargen.pas:CustomizeIcon (1331-1470): the combat icon's editor. The old icon and the new one are drawn as their two poses; the menus
-/// pick the head or the weapon (body) to step through, the two colors of each part, or the size, with Keep and Exit to settle or undo each
-/// step; at the end "is this icon ok?" repeats the editor on No. Each key is fed in, so the update loop never blocks.
+/// chargen.pas:CustomizeIcon (CoK 1296-1491, DKK 1331-1606): the combat icon's editor. The old icon and the new one are drawn as their two
+/// poses; the menus pick the head or the weapon (body) to step through, the two colors of each part, or the size, with Keep and Exit to
+/// settle or undo each step; at the end "Is this icon ok?" repeats the editor on No. Each key is fed in, so the update loop never blocks.
+/// The host draws the window frame, on a canvas whose inside is clear, before <see cref="Begin"/>.
 /// </summary>
-// PORT DEFECT: chargen.pas:1371-1373 draw the old and new icons over a tile of the combat map (slot 28) in the colors of the combat palette;
-// this draws slot 28 (COMSPR entry 15, gameinit.pas:225-226) but in the port's own palette, not the combat palette's.
-// PORT DEFECT: chargen.pas:1423-1433 refuse the colors and the second color on a CGA display; there is no CGA mode here.
-public sealed class IconEditor(CanvasText text, HorizontalMenuView menu, DkkGraphics graphics, DkkFrames frames)
+// DECIDED (user, 2026-12-26): both games share this editor. IC-1: Escape acts as the menu's Exit, as in CoK (DKK chargen.pas:1446 skips
+// every extended key, so its Escape does nothing). IC-2: the closing question starts on Yes, as in DKK (CoK menucore.pas:YesNoMenu starts
+// on No). IC-3: it is worded as in CoK. See docs/krynn/dkk/compare/chargen.md.
+// PORT DEFECT: CoK chargen.pas:1381-1383 and DKK 1423-1433 refuse the colors on a CGA display; there is no CGA mode here.
+public sealed class IconEditor(CanvasText text, HorizontalMenuView menu, IIconEditorArt art)
 {
     public const string PartsMenu = "Parts 1st-color 2nd-color Size Exit";
     public const string PartMenu = "Head Weapon Exit";
@@ -26,11 +38,9 @@ public sealed class IconEditor(CanvasText text, HorizontalMenuView menu, DkkGrap
     public const string OldText = "old";
     public const string NewText = "new";
     public const string ReadyAction = "ready   action";
-    public const string OkQuery = "is this icon ok? ";
-    public const byte MaximumHead = 13;
-    public const byte MaximumBody = 31;
+    public const string OkQuery = "Is this icon ok? ";
     private const byte White = 15;
-    private const byte HighlightEntry = 15;
+    private const byte EscapeKey = 27;
     // The icons go through the view buffer, which blit.pas:FlushView (120-123) shows one character column in and eight scanlines
     // down, so the sprite cells of chargen.pas:1378-1389 (column 1 and 4, rows 2 and 4 of 24 pixels) land eight pixels further
     // right and down than the text cells beside them.
@@ -56,24 +66,23 @@ public sealed class IconEditor(CanvasText text, HorizontalMenuView menu, DkkGrap
     private byte savedBody;
     private byte savedSize;
     private byte[] savedColors = new byte[6];
-    private IReadOnlyList<int> moons = [0, 0, 0];
 
     public bool IsOpen { get; private set; }
 
-    /// <summary>chargen.pas:1371-1374: the window frame, then the first round of the editor.</summary>
-    public void Begin(IndexedCanvas canvas, Appearance appearance, IReadOnlyList<int> moonPhases)
+    /// <summary>chargen.pas (DKK 1371-1374): the first round of the editor.</summary>
+    public void Begin(IndexedCanvas canvas, IconLook look)
     {
         ArgumentNullException.ThrowIfNull(canvas);
-        ArgumentNullException.ThrowIfNull(appearance);
-        moons = moonPhases;
-        head = appearance.IconHead;
-        body = appearance.IconBody;
-        size = appearance.IconSize is 2 ? (byte)2 : (byte)1;
-        colors = appearance.IconColors.Take(6).Concat(Enumerable.Repeat((byte)0, 6)).Take(6).ToArray();
-        frames.DrawWindowFrame(canvas, DkkFrames.WindowLayout.Full, moons);
+        ArgumentNullException.ThrowIfNull(look);
+        head = look.Head;
+        body = look.Body;
+        size = look.Size is 2 ? (byte)2 : (byte)1;
+        colors = look.Colors.Take(6).Concat(Enumerable.Repeat((byte)0, 6)).Take(6).ToArray();
         IsOpen = true;
         Round(canvas);
     }
+
+    public void Close() => IsOpen = false;
 
     // chargen.pas:1375-1403: the values are kept as the saved ones, the old icon is drawn, and the editor starts at its first menu.
     private void Round(IndexedCanvas canvas)
@@ -95,37 +104,19 @@ public sealed class IconEditor(CanvasText text, HorizontalMenuView menu, DkkGrap
     private void DrawIcon(IndexedCanvas canvas, int top)
     {
         canvas.Fill(FirstPoseColumn, top, SecondPoseColumn + 24 - FirstPoseColumn, 24, 0);
-        // chargen.pas:1383-1385 ShowIconFrames: the highlight square (animation slot 28) behind each pose.
-        if (TryLoadHighlight() is { } highlight)
+        // chargen.pas (DKK 1383-1385) ShowIconFrames: the backing square behind each pose.
+        if (art.LoadBacking() is { } backing)
         {
-            canvas.Draw(highlight.Pixels, highlight.Width, highlight.Height, FirstPoseColumn, top, IconImage.Transparent);
-            canvas.Draw(highlight.Pixels, highlight.Width, highlight.Height, SecondPoseColumn, top, IconImage.Transparent);
+            canvas.Draw(backing.Pixels, backing.Width, backing.Height, FirstPoseColumn, top, IconImage.Transparent);
+            canvas.Draw(backing.Pixels, backing.Width, backing.Height, SecondPoseColumn, top, IconImage.Transparent);
         }
-        IconImage[] icon;
-        try
+        if (art.LoadIcon(head, body, size, colors) is not { } icon)
         {
-            icon = graphics.LoadCharIcon(head, body, size, colors);
-        }
-        catch (Exception exception) when (exception is KeyNotFoundException or InvalidDataException or IndexOutOfRangeException)
-        {
-            // Unimplemented: an icon the archives do not hold is left undrawn.
+            // Unimplemented: an icon the game data does not hold is left undrawn.
             return;
         }
         canvas.Draw(icon[0].Pixels, icon[0].Width, icon[0].Height, FirstPoseColumn, top, IconImage.Transparent);
         canvas.Draw(icon[1].Pixels, icon[1].Width, icon[1].Height, SecondPoseColumn, top, IconImage.Transparent);
-    }
-
-    private IconImage? TryLoadHighlight()
-    {
-        try
-        {
-            return graphics.LoadCombatOverlay(HighlightEntry);
-        }
-        catch (Exception exception) when (exception is KeyNotFoundException or InvalidDataException or IndexOutOfRangeException)
-        {
-            // Unimplemented: a COMSPR archive that is missing leaves the icons without their highlight.
-            return null;
-        }
     }
 
     // chargen.pas:1344-1369 SetIconMenu, then MenuHorizontal over the menu of the state.
@@ -169,7 +160,7 @@ public sealed class IconEditor(CanvasText text, HorizontalMenuView menu, DkkGrap
         menu.Open(canvas, "", words);
     }
 
-    public IconEditorResult? PressKey(IndexedCanvas canvas, char key, bool extended)
+    public IconLook? PressKey(IndexedCanvas canvas, char key, bool extended)
     {
         if (!IsOpen || menu.PressKey(canvas, key, extended) is not { } answer)
         {
@@ -178,16 +169,29 @@ public sealed class IconEditor(CanvasText text, HorizontalMenuView menu, DkkGrap
         return Answered(canvas, answer);
     }
 
-    public IconEditorResult? PressClick(IndexedCanvas canvas, int column, int row, MenuClickContext context)
+    public IconLook? PressClick(IndexedCanvas canvas, int column, int row, MenuClickContext context)
     {
         if (!IsOpen || menu.PressClick(canvas, column, row, context) is not { } click)
         {
             return null;
         }
+        if (click.Extended)
+        {
+            // A click beside the words is not Escape: the menu is shown again.
+            if (asking)
+            {
+                menu.OpenYesNo(canvas, OkQuery, 0);
+            }
+            else
+            {
+                SetMenu(canvas, state);
+            }
+            return null;
+        }
         return Answered(canvas, click.Value);
     }
 
-    private IconEditorResult? Answered(IndexedCanvas canvas, byte answer)
+    private IconLook? Answered(IndexedCanvas canvas, byte answer)
     {
         if (asking)
         {
@@ -195,16 +199,21 @@ public sealed class IconEditor(CanvasText text, HorizontalMenuView menu, DkkGrap
             {
                 CanvasText.ClearRect(canvas, 0, 24, 39, 24);
                 IsOpen = false;
-                return new IconEditorResult(head, body, size, colors);
+                return new IconLook(head, body, size, colors);
             }
             Round(canvas);
             return null;
         }
         if (menu.Menu.ExtendedKey)
         {
-            // chargen.pas:1405-1407: an extended key does nothing; the menu is shown again.
-            SetMenu(canvas, state);
-            return null;
+            if (answer != EscapeKey)
+            {
+                // chargen.pas (CoK 1389): an extended key does nothing; the menu is shown again.
+                SetMenu(canvas, state);
+                return null;
+            }
+            // chargen.pas (CoK 1391-1470): Escape is the key the menu's Exit arm takes.
+            answer = state switch { 1 => 4, 2 => 2, 3 => 7, _ => 3 };
         }
         switch (state)
         {
@@ -304,7 +313,7 @@ public sealed class IconEditor(CanvasText text, HorizontalMenuView menu, DkkGrap
         if (lastState == 2)
         {
             ref var value = ref partKey == 0 ? ref head : ref body;
-            var maximum = partKey == 0 ? MaximumHead : MaximumBody;
+            var maximum = partKey == 0 ? art.MaximumHead : art.MaximumBody;
             switch (answer)
             {
                 case 0:
@@ -374,7 +383,7 @@ public sealed class IconEditor(CanvasText text, HorizontalMenuView menu, DkkGrap
     }
 
     // chargen.pas:1451-1460: what was kept stands, and "is this icon ok?" asks.
-    private IconEditorResult? Finish(IndexedCanvas canvas)
+    private IconLook? Finish(IndexedCanvas canvas)
     {
         head = savedHead;
         body = savedBody;

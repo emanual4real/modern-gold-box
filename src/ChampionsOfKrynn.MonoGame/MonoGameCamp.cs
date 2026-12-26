@@ -22,7 +22,6 @@ public sealed class MonoGameCamp
     private readonly Func<byte, DaxPicture>? pictureLoader;
     private readonly BaseItemCatalog? baseItems;
     private readonly MonoGameCombatSpriteResources? spriteResources;
-    private readonly MonoGameCharacterAppearanceRenderer appearanceRenderer;
     private readonly TextRevealState characterViewConfirmation =
         new(60);
     private readonly PresentationPause restMessagePause = new();
@@ -45,7 +44,7 @@ public sealed class MonoGameCamp
     // The left button went down this frame.
     private bool clicked;
     private (int Column, int Row)? clickedCell;
-    private readonly AppearanceCanvasMenu? appearanceMenu;
+    private readonly IconEditorScreen? iconEditor;
     private (int X, int Y, int Width, int Height) viewport;
 
     public bool Started => session is not null;
@@ -162,7 +161,9 @@ public sealed class MonoGameCamp
     {
         canvas = menuCanvas ?? new IndexedCanvas(MonoGameTextScreen.Width, MonoGameTextScreen.Height);
         rosterPanel = menuText is null ? null : new PartyRosterPanel(menuText);
-        appearanceMenu = menuText is null ? null : new AppearanceCanvasMenu(menuText);
+        iconEditor = menuText is null
+            ? null
+            : new IconEditorScreen(menuText, new ChampionsIconArt(spriteResources?.HeadLoader, spriteResources?.BodyLoader, spriteResources?.GenericLoader));
         alter = new(canvas, menuText);
         viewCanvas = new CharacterViewCanvas(
             canvas,
@@ -178,7 +179,6 @@ public sealed class MonoGameCamp
         this.pictureLoader = pictureLoader;
         this.baseItems = baseItems;
         this.spriteResources = spriteResources;
-        appearanceRenderer = new(spriteResources);
     }
 
     public void Start(
@@ -243,7 +243,7 @@ public sealed class MonoGameCamp
         pictureSource = null;
         pictureTexture?.Dispose();
         pictureTexture = null;
-        appearanceRenderer.Clear();
+        iconEditor?.Sync(canvas, null);
         input.Reset([]);
     }
 
@@ -266,8 +266,12 @@ public sealed class MonoGameCamp
                 ? alter.Regions.Where(r => r.Y != 24 * CanvasText.CellSize)
                 : alter.Regions,
             .. alter.RuleBookRegions,
-            .. AppearanceOnCanvas is not null
-                ? new[] { (0, 24 * CanvasText.CellSize, canvas.Width, CanvasText.CellSize, false) }
+            .. IconEditorTarget is not null
+                ? new[]
+                {
+                    (CanvasText.CellSize, CanvasText.CellSize, 38 * CanvasText.CellSize, 22 * CanvasText.CellSize, false),
+                    (0, 24 * CanvasText.CellSize, canvas.Width, CanvasText.CellSize, false),
+                }
                 : [],
             .. viewCanvas.Regions(viewToast.IsShowing)];
 
@@ -363,12 +367,12 @@ public sealed class MonoGameCamp
             alter.Update(session, input.IsPressed, mouseState, viewport.X, viewport.Y, viewport.Width, viewport.Height);
             return;
         }
-        if (AppearanceOnCanvas is { } appearance)
+        if (IconEditorTarget is { } edited)
         {
-            UpdateAppearance(appearance);
+            UpdateIconEditor(edited);
             return;
         }
-        appearanceMenu?.Reset();
+        iconEditor?.Sync(canvas, null);
         if (session.CastMessages.Count > 0)
         {
             if (!castMessagePause.IsWaiting)
@@ -659,30 +663,32 @@ public sealed class MonoGameCamp
 
     }
 
-    /// <summary>The icon editor whose menu is the shared one, or null.</summary>
-    private CharacterAppearanceSession? AppearanceOnCanvas =>
-        appearanceMenu is not null && session is { Mode: CampScreenMode.Icon } ? session.Appearance : null;
+    /// <summary>The character the shared icon editor is showing, or null.</summary>
+    private Character? IconEditorTarget =>
+        session is { Mode: CampScreenMode.Icon } ? session.IconTarget : null;
 
-    private void UpdateAppearance(CharacterAppearanceSession appearance)
+    private void UpdateIconEditor(Character character)
     {
-        appearanceMenu!.Sync(appearance, canvas);
-        int? answer = null;
+        if (iconEditor is null)
+        {
+            // Without the game's font there is no editor to draw: the icon stays as it is.
+            var current = character.Appearance;
+            session!.CompleteIcon(new IconLook(current.IconHead, current.IconBody, current.IconSize, [.. current.IconColors]));
+            return;
+        }
+        iconEditor.Sync(canvas, character);
+        IconLook? look = null;
         if (clickedCell is { } cell)
         {
-            answer = appearanceMenu.PressClick(canvas, cell.Column, cell.Row);
+            look = iconEditor.PressClick(canvas, cell.Column, cell.Row);
         }
         else if (SharedMenuKeys.Of(input.IsPressed) is { } key)
         {
-            answer = appearanceMenu.PressKey(canvas, key.Character, key.Extended);
+            look = iconEditor.PressKey(canvas, key.Character, key.Extended);
         }
-        if (answer == AppearanceCanvasMenu.Cancel)
+        if (look is not null)
         {
-            session!.Cancel();
-        }
-        else if (answer is { } chosen)
-        {
-            session!.MoveSelection(chosen - appearance.Selection);
-            session.Activate();
+            session!.CompleteIcon(look);
         }
     }
 
@@ -694,7 +700,7 @@ public sealed class MonoGameCamp
         {
             return;
         }
-        if (alter.IsShown || viewCanvas.TakesKeys || AppearanceOnCanvas is not null)
+        if (alter.IsShown || viewCanvas.TakesKeys || IconEditorTarget is not null)
         {
             // The shared menus take their keys themselves.
             return;
@@ -793,10 +799,10 @@ public sealed class MonoGameCamp
                 junction2: session.TopJunctions.Third);
         }
 
-        if (session.Mode == CampScreenMode.Icon &&
-            session.Appearance is { } appearance)
+        if (session.Mode == CampScreenMode.Icon)
         {
-            appearanceRenderer.Draw(spriteBatch, screen, appearance);
+            // The editor inside the frame is the shared one, in the canvas (SharedMenuRegions).
+            iconEditor?.Sync(canvas, IconEditorTarget);
         }
         else if (session.Mode == CampScreenMode.View && session.CharacterView is { } canvasView &&
                  (viewCanvas.ItemsOn || viewCanvas.SheetOn || viewCanvas.SpellsOn))
@@ -1341,10 +1347,8 @@ public sealed class MonoGameCamp
             // The Alter menu is the shared one, in the canvas (SharedMenuRegions).
             return;
         }
-        if (AppearanceOnCanvas is { } edited)
+        if (session!.Mode == CampScreenMode.Icon)
         {
-            // The menu is the shared one, in the canvas (SharedMenuRegions).
-            appearanceMenu!.Sync(edited, canvas);
             return;
         }
         if (session!.Mode == CampScreenMode.Display)
@@ -1499,30 +1503,6 @@ public sealed class MonoGameCamp
                 session.Options,
                 session.Selection,
                 query.Length);
-            return;
-        }
-        if (session.Mode == CampScreenMode.Icon &&
-            session.Appearance is { } appearance)
-        {
-            if (appearance.Mode == CharacterAppearanceMode.Confirmation)
-            {
-                // chargen.pas:1486-1488: ClearBottomLine, then YesNoMenu.
-                BottomLine.Clear(screen);
-                const string query = "Is this icon ok? ";
-                screen.Write(0, 24, 13, 0, query);
-                MonoGamePresentationHelpers.DrawHorizontalOptions(
-                    screen,
-                    appearance.Options,
-                    appearance.Selection,
-                    query.Length);
-            }
-            else
-            {
-                MonoGamePresentationHelpers.DrawHorizontalOptions(
-                    screen,
-                    appearance.Options,
-                    appearance.Selection);
-            }
             return;
         }
         if (session.Mode == CampScreenMode.Scribe &&

@@ -91,12 +91,13 @@ against the DOS runtime.
       `Party.RemoveCurrentCreature`). Open: nothing observable, since managed
       memory replaces it; confirm and mark Not applicable.
 - [ ] `chargen.CustomizeIcon`: icon editor (Partial,
-      `CharacterAppearanceSession`). Open: two-frame animation, CGA and
-      palette modes.
-- [ ] `chargen.ShowIconFrames`: icon preview (Partial, `MonoGameMainMenu`).
-      Open: ready/action animation, cursor backdrops.
+      the shared `IconEditor`, hosted by `IconEditorScreen`; see
+      [chargen.pas comparison](../../dkk/compare/chargen.md)). Open: CGA and
+      palette modes; not yet seen in a window.
+- [ ] `chargen.ShowIconFrames`: icon preview (Partial, `IconEditor`,
+      `ChampionsIconArt`). Open: CGA filling; not yet seen in a window.
 - [ ] `chargen.CopyIconPics`: build icon pictures (Partial,
-      `CombatSpriteCompositor`). Open: native icon slots and frame cache.
+      `ChampionsIconArt`). Open: native icon slots and frame cache.
 - [ ] `chargen.DisplayModifyField`: highlight the modified field (Not
       started). Open: the field highlight that ModifyCharacterMenu notes.
 - [x] `chargen.InitMouseJoystick`: Intentionally deferred (2026-12-20); reason in the routine mapping.

@@ -55,7 +55,10 @@ public static class CharacterIconRules
             return 1;
         }
 
+        // DECIDED (user, 2026-12-26, IC-4): a Paladin takes the fighters' weapon, as in DKK (chargen.pas:1323-1325); CoK
+        // chargen.pas:1284-1290 has no Paladin test.
         if (progression.ClassLevels[7] > 0 ||
+            progression.ClassLevels[3] > 0 ||
             progression.ClassLevels[2] > 0)
         {
             return 24;

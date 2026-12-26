@@ -164,7 +164,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     private readonly CampAlterMenu alter = new(text, menu, panel, new AlterState(state));
     private readonly CampCommandMenu command = new(menu, panel, new AlterState(state));
     private readonly ModernGoldBox.Presentation.CampMagicMenu magic = new(menu, panel, new AlterState(state));
-    private readonly IconEditor icons = new(text, menu, graphics, frames);
+    private readonly IconEditor icons = new(text, menu, new DkkIconArt(graphics));
 
     // camp.pas:903-906: CharGen.CustomizeIcon, then the interface is drawn again.
     private void StartIcon(IndexedCanvas canvas)
@@ -175,10 +175,17 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             return;
         }
         mode = Mode.Icon;
-        icons.Begin(canvas, character.Appearance, state.MoonPhases);
+        BeginIcons(canvas, character.Appearance);
     }
 
-    private void IconEdited(IndexedCanvas canvas, IconEditorResult result)
+    // chargen.pas:1371-1374: the window frame, then the editor.
+    private void BeginIcons(IndexedCanvas canvas, Appearance appearance)
+    {
+        frames.DrawWindowFrame(canvas, DkkFrames.WindowLayout.Full, state.MoonPhases);
+        icons.Begin(canvas, new IconLook(appearance.IconHead, appearance.IconBody, appearance.IconSize, appearance.IconColors));
+    }
+
+    private void IconEdited(IndexedCanvas canvas, IconLook result)
     {
         if (sheet is { } made)
         {

@@ -1,0 +1,58 @@
+# `chargen.pas`: the icon editor in Champions of Krynn and Death Knights of Krynn
+
+Only the icon editor is compared here: `CustomizeIcon`, its helpers and `SetDefaultIcon`. The rest of `chargen.pas` is not.
+
+Sources compared:
+
+- CoK: `origin source/champions-of-krynn/src/chargen.pas:1271-1491`, with `saveload.pas` `LoadCharIconAnim`, `menucore.pas` and `gdconsts.pas`
+- DKK: `origin source/death-knights-of-krynn/src/chargen.pas:1314-1606`, with the same units
+
+Findings come from reading those routines and the two ports. Nothing was run.
+
+## Differences between the games
+
+| # | Subject | CoK | DKK | Ports before sharing |
+| --- | --- | --- | --- | --- |
+| IC-1 | Escape in an editor menu | Acts as Exit: at the top menu it goes on to the question, in a submenu it undoes that step (`menucore.pas` returns #0 with `ext` false) | Does nothing. Escape sets `menuExtendedKey` (`menucore.pas:567-570`), so the whole `case` is skipped. Its own Escape checks inside the `case` can never run (a source defect) | Each follows its source |
+| IC-2 | Highlighted answer of "Is this icon ok?" | No (`menucore.pas`, `YesNoMenu`) | Yes (`YesNoMenu(iconOkQuery, yesKey)`) | Each follows its source |
+| IC-3 | Question text | "Is this icon ok? " | "is this icon ok? " | Each follows its source |
+| IC-4 | Default weapon for a Paladin with no cleric or ranger level | No Paladin test, so a single-class Paladin falls through to body 5 | Body 24, as for Knights and Fighters (`chargen.pas:1323-1325`) | `CharacterIconRules` follows CoK: no Paladin test |
+
+## Same in both
+
+- The five menus and their order. CoK edits the menu text (Hair or Face, Small or Large) and DKK disables choices; the player sees the same words.
+- The size menu offers only the other size.
+- Part and color steps, wrapping (heads 0-13, bodies 0-31, colors 0-15), Keep and Exit.
+- The part and color slot mapping, and the palette entries the six colors repaint (1, 2, 3, 4, 6, 7, and each plus 8).
+- Color 8 of the merged icon becomes black.
+- The old and new labels, their positions, and the picture offset: both `FlushView`s show the view buffer one character column in and eight scanlines down.
+- No color menus on CGA.
+- Called after the name at creation and from camp Alter.
+
+## Data that differs by game
+
+- Head and body archives, and palettes.
+- The square behind each pose: animation slot 25 in CoK (COMSPR entry 25), slot 28 in DKK (COMSPR entry 15).
+
+## Shared screen (2026-12-26)
+
+Both games use `ModernGoldBox.Presentation.IconEditor`, DKK's former editor. Each game supplies its art (`IIconEditorArt`: `ChampionsIconArt`,
+`DkkIconArt`) and draws the window frame. CoK hosts it through `IconEditorScreen`, from character creation and camp Alter. This also fixed two
+CoK defects found above: the "old" picture now shows the icon as kept after answering No, and the pictures are drawn one column and eight
+scanlines further on. `CharacterAppearanceSession` and its renderer are gone.
+
+A click beside the menu words does nothing. Escape on the closing question asks again, as `YesNoMenu` does in both sources.
+
+Remaining port differences are commented in `IconEditor.cs` (CGA) and `DkkIconArt.cs` (combat palette). Neither game's editor has been seen in a
+window since the move.
+
+## Decisions
+
+User, 2026-12-26, for both games:
+
+| # | Decided | Replaces |
+| --- | --- | --- |
+| IC-1 | Escape acts as the menu's Exit (CoK) | DKK: Escape does nothing |
+| IC-2 | The closing question starts on Yes (DKK) | CoK: starts on No |
+| IC-3 | "Is this icon ok? " (CoK) | DKK's lowercase wording |
+| IC-4 | A Paladin starts with body 24 (DKK) | CoK: body 5 |

@@ -38,7 +38,7 @@ public sealed class MonoGameMainMenu
     private PartyPickMenu? pickMenu;
     private bool pickShown;
     private YesNoPrompt? yesNoPrompt;
-    private AppearanceCanvasMenu? appearanceMenu;
+    private IconEditorScreen? iconEditor;
     private readonly CharacterViewCanvas viewCanvas;
     private bool yesNoShown;
     private PartyRosterPanel? rosterPanel;
@@ -56,7 +56,6 @@ public sealed class MonoGameMainMenu
     private readonly MonoGameStatusToast menuToast = new();
     private readonly MonoGameCombatSpriteResources? spriteResources;
     private readonly BaseItemCatalog? baseItems;
-    private readonly MonoGameCharacterAppearanceRenderer appearanceRenderer;
     private GraphicsDevice? graphics;
     private bool playDemoVisible;
     private bool preservePromptTimeout;
@@ -72,6 +71,9 @@ public sealed class MonoGameMainMenu
     {
         this.menuCanvas = menuCanvas ?? new IndexedCanvas(MonoGameTextScreen.Width, MonoGameTextScreen.Height);
         this.menuText = menuText;
+        iconEditor = menuText is null
+            ? null
+            : new IconEditorScreen(menuText, new ChampionsIconArt(spriteResources?.HeadLoader, spriteResources?.BodyLoader, spriteResources?.GenericLoader));
         viewCanvas = new CharacterViewCanvas(
             this.menuCanvas,
             menuText,
@@ -84,7 +86,6 @@ public sealed class MonoGameMainMenu
         this.demoAvailable = demoAvailable;
         frameRenderer = new(borderSymbols);
         this.spriteResources = spriteResources;
-        appearanceRenderer = new(spriteResources);
         this.baseItems = baseItems;
         session = CreateSession(saveDirectory, baseItems);
     }
@@ -98,7 +99,6 @@ public sealed class MonoGameMainMenu
     public void Dispose()
     {
         frameRenderer.Dispose();
-        appearanceRenderer.Dispose();
     }
 
     public bool ExitRequested => session.ExitRequested;
@@ -290,12 +290,12 @@ public sealed class MonoGameMainMenu
             return;
         }
 
-        if (AppearanceOnCanvas is { } edited)
+        if (IconEditorTarget is { } edited)
         {
-            UpdateAppearance(edited, keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
+            UpdateIconEditor(edited, keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
             return;
         }
-        appearanceMenu?.Reset();
+        iconEditor?.Sync(menuCanvas, null);
 
         if (session.CharacterCreation is { } creation)
         {
@@ -564,7 +564,7 @@ public sealed class MonoGameMainMenu
         object? sender,
         TextInputEventArgs args)
     {
-        if (viewCanvas.TakesKeys || AppearanceOnCanvas is not null)
+        if (viewCanvas.TakesKeys || IconEditorTarget is not null)
         {
             // The shared menus of View Character and of the icon editor read the key themselves.
             return;
@@ -769,9 +769,9 @@ public sealed class MonoGameMainMenu
             {
                 return viewRegions;
             }
-            if (AppearanceOnCanvas is not null)
+            if (IconEditorTarget is not null)
             {
-                return [(0, 24 * cell, menuCanvas.Width, cell, false)];
+                return [(cell, cell, 38 * cell, 22 * cell, false), (0, 24 * cell, menuCanvas.Width, cell, false)];
             }
             if (playDemoVisible && playDemoMenu is not null)
             {
@@ -925,15 +925,12 @@ public sealed class MonoGameMainMenu
     /// Keeps the Yes/No prompt (menucore.pas:YesNoMenu) in step with the session while it asks a confirmation on the bottom line:
     /// drop, quit, overwrite a character file, train. False when it does not apply.
     /// </summary>
-    /// <summary>The icon editor whose menu is the shared one, or null.</summary>
-    private CharacterAppearanceSession? AppearanceOnCanvas =>
-        menuText is not null && !playDemoVisible &&
-        session.CharacterCreation is { Step: CharacterCreationStep.Appearance } creation
-            ? creation.Appearance
-            : null;
+    /// <summary>The character the shared icon editor is showing, or null.</summary>
+    private Character? IconEditorTarget =>
+        !playDemoVisible ? session.CharacterCreation?.IconTarget : null;
 
-    private void UpdateAppearance(
-        CharacterAppearanceSession appearance,
+    private void UpdateIconEditor(
+        Character character,
         KeyboardState keyboard,
         MouseState mouse,
         int viewportX,
@@ -941,26 +938,28 @@ public sealed class MonoGameMainMenu
         int viewportWidth,
         int viewportHeight)
     {
-        appearanceMenu ??= new AppearanceCanvasMenu(menuText!);
-        appearanceMenu.Sync(appearance, menuCanvas);
-        int? answer = null;
+        var creation = session.CharacterCreation!;
+        if (iconEditor is null)
+        {
+            // Without the game's font there is no editor to draw: the icon stays as it is.
+            var current = character.Appearance;
+            creation.CompleteAppearance(new IconLook(current.IconHead, current.IconBody, current.IconSize, [.. current.IconColors]));
+            return;
+        }
+        iconEditor.Sync(menuCanvas, character);
+        IconLook? look = null;
         if (pointer.IsPressed(true) &&
             pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
         {
-            answer = appearanceMenu.PressClick(menuCanvas, column, row);
+            look = iconEditor.PressClick(menuCanvas, column, row);
         }
         else if (MenuKeyOf(keyboard) is { } key)
         {
-            answer = appearanceMenu.PressKey(menuCanvas, key.Character, key.Extended);
+            look = iconEditor.PressKey(menuCanvas, key.Character, key.Extended);
         }
-        if (answer == AppearanceCanvasMenu.Cancel)
+        if (look is not null)
         {
-            session.Cancel();
-        }
-        else if (answer is { } chosen)
-        {
-            session.CharacterCreation!.MoveSelection(chosen - appearance.Selection);
-            session.SubmitCharacterCreation();
+            creation.CompleteAppearance(look);
         }
     }
 
@@ -1794,16 +1793,13 @@ public sealed class MonoGameMainMenu
         {
             return;
         }
-        if (creation.Step == CharacterCreationStep.Appearance &&
-            creation.Appearance is { } appearance)
+        if (creation.IconTarget is not null)
         {
+            // The frame is the text grid's; the editor inside it is the shared one, in the canvas (SharedMenuRegions).
             DrawWindowFrame(
                 spriteBatch,
                 screen);
-            DrawCharacterAppearance(
-                spriteBatch,
-                screen,
-                appearance);
+            iconEditor?.Sync(menuCanvas, creation.IconTarget);
             return;
         }
         DrawCharacterSheetFrame(
@@ -2090,46 +2086,6 @@ public sealed class MonoGameMainMenu
                 8,
                 0,
                 "UP/DOWN SELECT  ENTER  ESC BACK");
-        }
-    }
-
-    private void DrawCharacterAppearance(
-        SpriteBatch spriteBatch,
-        MonoGameTextScreen screen,
-        CharacterAppearanceSession appearance)
-    {
-        appearanceRenderer.Draw(spriteBatch, screen, appearance);
-        if (menuText is not null)
-        {
-            // The menu is the shared one, in the canvas (SharedMenuRegions).
-            appearanceMenu ??= new AppearanceCanvasMenu(menuText);
-            appearanceMenu.Sync(appearance, menuCanvas);
-            return;
-        }
-        if (appearance.Mode ==
-            CharacterAppearanceMode.Confirmation)
-        {
-            // chargen.pas:1486-1488: ClearBottomLine, then YesNoMenu.
-            BottomLine.Clear(screen);
-            const string query = "Is this icon ok? ";
-            screen.Write(
-                0,
-                24,
-                QueryColor,
-                0,
-                query);
-            DrawHorizontalOptions(
-                screen,
-                appearance.Options,
-                appearance.Selection,
-                query.Length);
-        }
-        else
-        {
-            DrawHorizontalOptions(
-                screen,
-                appearance.Options,
-                appearance.Selection);
         }
     }
 
