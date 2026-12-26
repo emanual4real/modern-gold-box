@@ -666,7 +666,7 @@ magic,EffGazeCharm,Partial,SpellCasterMonster.EffGazeCharm,SpellMonsterAttackTes
 magic,EffBreatheLightning,Partial,SpellCasterMonster.EffBreatheLightning,SpellMonsterAttackTests,origin source/death-knights-of-krynn/src/magic.pas:390,"Tests derived from the Pascal. no messages or animation"
 magic,EffDragonBreath,Partial,SpellCasterMonster.EffDragonBreath,SpellMonsterAttackTests,origin source/death-knights-of-krynn/src/magic.pas:396,"Tests derived from the Pascal. no messages or animation"
 magic,SpellKnown,Implemented,SpellRules.SpellKnown,SpellRulesTests,origin source/death-knights-of-krynn/src/magic.pas:403,"Tests derived from the Pascal. SOURCE DEFECT: slot 0 is never searched."
-magic,ClassCanCastSpell,Implemented,SpellRules.ClassCanCastSpell,SpellRulesTests,origin source/death-knights-of-krynn/src/magic.pas:412,"Tests derived from the Pascal."
+magic,ClassCanCastSpell,Implemented,KrynnCastingRules.ClassCanCast; SpellRules.ClassCanCastSpell,SpellRulesTests,origin source/death-knights-of-krynn/src/magic.pas:412,"Tests derived from the Pascal."
 magic,HasteSlowLogic,Implemented,SpellCaster.HasteSlowLogic,SpellCasterTests,origin source/death-knights-of-krynn/src/magic.pas:420,"Tests derived from the Pascal."
 magic,ApplyEffectToTargets,Implemented,SpellCaster.ApplyEffectToTargets,SpellCasterTests,origin source/death-knights-of-krynn/src/magic.pas:427,"Tests derived from the Pascal. SOURCE DEFECT: the last target of Faerie Fire and Charm Monsters is unaffected. Animation not ported."
 magic,CastOneSide,Implemented,SpellCaster.CastOneSide,SpellCasterTests,origin source/death-knights-of-krynn/src/magic.pas:432,"Tests derived from the Pascal."

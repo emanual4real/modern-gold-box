@@ -1,5 +1,6 @@
 using Krynn.Core.Characters;
 using Krynn.Core.Moons;
+using Krynn.Core.Spells;
 using ChampionsOfKrynn.Core.Characters;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Magic;
@@ -39,33 +40,14 @@ public static class MagicSpellRules
             return false;
         }
 
-        // DECIDED (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
-        // DECIDED (user, 2026-12-24, MG-4): DKK's rule (magic.pas:532-561, DKK) in both games. CoK (magic.pas:466-487) gives Paladins no
-        // cleric spells, lets a Ranger cast druid spells above level 6 (not 7), and asks no Mage level for mage spells.
-        var castClass = definition.CastClass;
-        var levels = character.Progression.ClassLevels;
-        switch (castClass)
-        {
-            case 0 or 2:
-                return character.Abilities[Ability.Wisdom].Current > 8 &&
-                       (levels[(int)CharacterClass.Cleric] > 0 ||
-                        levels[(int)CharacterClass.Knight] > 5 ||
-                        levels[(int)CharacterClass.Paladin] > 8);
-            case 1:
-                return character.Abilities[Ability.Wisdom].Current > 8 &&
-                       levels[(int)CharacterClass.Ranger] > 7;
-            case 3:
-                return character.Abilities[Ability.Intelligence].Current > 8 &&
-                       (character.Identity.Race != Race.Human ||
-                        character.Runtime.Equipped[2] is null ||
-                        !inCombat ||
-                        levels[(int)CharacterClass.Ranger] > 8) &&
-                       (levels[(int)CharacterClass.Ranger] > 8 ||
-                        levels[(int)CharacterClass.Mage] > 0);
-            case 4:
-            default:
-                return false;
-        }
+        return KrynnCastingRules.ClassCanCast(
+            definition.CastClass,
+            character.Progression.ClassLevels,
+            character.Abilities[Ability.Wisdom].Current,
+            character.Abilities[Ability.Intelligence].Current,
+            character.Identity.Race,
+            wearsBodyArmor: character.Runtime.Equipped[2] is not null,
+            inCombat);
     }
 
     public static byte CalculateSpellRange(

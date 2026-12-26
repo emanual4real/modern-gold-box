@@ -1,5 +1,6 @@
 using ModernGoldBox.Core.Magic;
 using Krynn.Core.Characters;
+using Krynn.Core.Spells;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Items;
 
@@ -44,23 +45,14 @@ public static class SpellRules
             return false;
         }
 
-        var levels = character.Progression.ClassLevels;
-        var wisdom = character.Abilities[2].Current;
-        var intelligence = character.Abilities[1].Current;
-        switch (info.CastClass)
-        {
-            case 0 or 2:
-                return wisdom > 8 && (levels[Cleric] > 0 || levels[Knight] > 5 || levels[Paladin] > 8);
-            case 1:
-                return wisdom > 8 && levels[Ranger] > 7;
-            case 3:
-                var armored = character.Items.Any(item => item.Equipped && table[item.Type].Slot == BodySlot);
-                return intelligence > 8
-                    && !(character.Identity.Race == Race.Human && armored && levels[Ranger] <= 8 && inCombat)
-                    && (levels[Ranger] > 8 || levels[Mage] > 0);
-            default:
-                return false;
-        }
+        return KrynnCastingRules.ClassCanCast(
+            info.CastClass,
+            character.Progression.ClassLevels,
+            character.Abilities[2].Current,
+            character.Abilities[1].Current,
+            character.Identity.Race,
+            wearsBodyArmor: character.Items.Any(item => item.Equipped && table[item.Type].Slot == BodySlot),
+            inCombat);
     }
 
     /// <summary>
