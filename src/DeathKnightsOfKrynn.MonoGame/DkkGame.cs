@@ -6,6 +6,9 @@ using Microsoft.Xna.Framework.Audio;
 using DeathKnightsOfKrynn.Core.Audio;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Characters;
+using DeathKnightsOfKrynn.Core.Developer;
+using ModernGoldBox.Core.Developer;
+using ModernGoldBox.Presentation.Developer;
 using ModernGoldBox.Core;
 using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Formats.Saves;
@@ -56,6 +59,14 @@ public sealed class DkkGame : GoldBoxHost
     private bool campPending;
     private bool townActive;
 
+    // A shop, temple, vault or loot screen is up (townActive is also set for the party menu).
+    private bool tradingOrLooting;
+
+    // Developer tool: not present in the Pascal source; null unless developer mode is unlocked.
+    private MonoGameDeveloperConsole? developerConsole;
+    private DeveloperConsole? developerSession;
+    private int developerChanges;
+
     // The camp a script asked for (PROGRAM 9): the script is held, and the keys go to the camp menu.
     private bool scriptCampActive;
 
@@ -96,7 +107,22 @@ public sealed class DkkGame : GoldBoxHost
             SoundOn = () => sound?.EffectsCommand(SoundCommands.Silence),
             StopMusic = () => sound?.Switch.StopMusic(),
         });
-        Window.TextInput += (_, e) => input.Type(e.Character);
+        if (options.DeveloperUnlocked)
+        {
+            developerSession = new DeveloperConsole(RunDeveloperCommand);
+            developerConsole = new MonoGameDeveloperConsole(developerSession);
+        }
+        Window.TextInput += (sender, e) =>
+        {
+            if (developerConsole is { IsOpen: true })
+            {
+                developerConsole.OnTextInput(sender, e);
+            }
+            else if (developerConsole is null || e.Character is not ('`' or '~'))
+            {
+                input.Type(e.Character);
+            }
+        };
         Attach(session);
         StartSound();
         StartIntro();
@@ -836,6 +862,7 @@ public sealed class DkkGame : GoldBoxHost
         camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
         camp.TownClosed = TownClosed;
         townActive = true;
+        tradingOrLooting = true;
         player!.Hold();
         camp.BeginTown(canvas, kind, stock);
     }
@@ -866,6 +893,7 @@ public sealed class DkkGame : GoldBoxHost
         camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
         camp.TownClosed = TownClosed;
         townActive = true;
+        tradingOrLooting = true;
         player!.Hold();
         camp.BeginLoot(canvas, settled);
     }
@@ -875,6 +903,7 @@ public sealed class DkkGame : GoldBoxHost
     // menu has to show); the slot save records that the party menu was open, so it loads back to the party menu.
     private void StartParty(bool fromScript = false)
     {
+        tradingOrLooting = false;
         DrawInterface();
         camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
         camp.TownClosed = () => townActive = false;
@@ -946,6 +975,7 @@ public sealed class DkkGame : GoldBoxHost
     private void TownClosed()
     {
         townActive = false;
+        tradingOrLooting = false;
         DrawInterface();
         player!.Release(canvas);
     }
@@ -1107,6 +1137,11 @@ public sealed class DkkGame : GoldBoxHost
         if (titleMenu is not null)
         {
             UpdateTitleMenu(keyboard, gameTime.ElapsedGameTime.TotalMilliseconds);
+            base.Update(gameTime);
+            return;
+        }
+        if (UpdateDeveloperConsole(keyboard))
+        {
             base.Update(gameTime);
             return;
         }
@@ -1563,6 +1598,53 @@ public sealed class DkkGame : GoldBoxHost
         }
     }
 
+    // The backtick opens and closes the console; the game stands still while it is open.
+    private bool UpdateDeveloperConsole(KeyboardState keyboard)
+    {
+        if (developerConsole is null)
+        {
+            return false;
+        }
+        var wasOpen = developerConsole.IsOpen;
+        if (KeyPresses.IsPressed(MonoGameDeveloperConsole.ToggleKey))
+        {
+            if (wasOpen)
+            {
+                developerConsole.Close();
+            }
+            else
+            {
+                developerConsole.Open(keyboard);
+                return true;
+            }
+        }
+        else if (wasOpen)
+        {
+            developerConsole.Update(keyboard);
+        }
+        if (!wasOpen)
+        {
+            return false;
+        }
+        if (!developerConsole.IsOpen)
+        {
+            // Keys still held (Escape, the backtick) are not the game's.
+            input.Reset(keyboard, WindowPointer.GetState());
+            // The exploration screen's party list shows what the commands changed; the other screens are drawn again as they are used.
+            if (developerSession!.ChangeCount != developerChanges && camp is null && fight is null && interfaceDrawn)
+            {
+                campPanel!.DisplayParty(canvas, session.Party, session.CurrentCharacter, InterfaceState.View3D, false);
+            }
+            developerChanges = developerSession.ChangeCount;
+        }
+        return true;
+    }
+
+    private DeveloperCommandResult RunDeveloperCommand(string line) =>
+        session.IsDemo || fight is not null || (townActive && tradingOrLooting)
+            ? DeveloperCommandResult.Failure("Commands work in the party menu, exploring and camp.")
+            : new DeathKnightsDeveloperCommandExecutor(session.DeveloperContext).Execute(line);
+
     protected override void DrawFrame(SpriteBatch spriteBatch)
     {
         texture ??= new Texture2D(GraphicsDevice, canvas.Width, canvas.Height);
@@ -1573,6 +1655,7 @@ public sealed class DkkGame : GoldBoxHost
         DrawMouseCursor();
         texture.SetData(colors);
         spriteBatch.Draw(texture, Vector2.Zero, Color.White);
+        developerConsole?.Draw(spriteBatch, Screen);
     }
 
     // gameinit.pas:64-78: with a mouse the game shows its own arrow (DkkMouseCursor) over the screen; the system pointer is hidden while it

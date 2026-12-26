@@ -9,6 +9,8 @@ using System.Globalization;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
+using Krynn.Core.Developer;
+using ModernGoldBox.Core.Developer;
 
 namespace ChampionsOfKrynn.Core.Developer;
 
@@ -109,10 +111,10 @@ public sealed class DeveloperCommandExecutor
         }
 
         if (command is DeveloperGiveItemCommand give &&
-            !baseItems.TryGet(give.Type, out _))
+            !baseItems.TryGet(new(give.Type), out _))
         {
             return DeveloperCommandResult.Failure(
-                $"Item type {give.Type.Value} has no base-item definition.");
+                $"Item type {give.Type} has no base-item definition.");
         }
 
         DeveloperEffect? effect = null;
@@ -298,8 +300,8 @@ public sealed class DeveloperCommandExecutor
 
     private static (bool, string) SetMoney(Character member, DeveloperSetMoneyCommand command)
     {
-        member.Money = member.Money.With(command.Coin, command.Value);
-        return (true, $"{command.Coin.ToString().ToLowerInvariant()} {command.Value}.");
+        member.Money = member.Money.With(Enum.Parse<CoinType>(command.Coin, ignoreCase: true), command.Value);
+        return (true, $"{command.Coin} {command.Value}.");
     }
 
     private static (bool, string) SetStatus(Character member, CreatureStatus status)
@@ -445,55 +447,8 @@ public sealed class DeveloperCommandExecutor
         Party party,
         string who,
         out IReadOnlyList<Character> members,
-        out string error)
-    {
-        members = [];
-        error = string.Empty;
-        if (party.Members.Count == 0)
-        {
-            error = "The party is empty.";
-            return false;
-        }
-
-        if (who.Equals("all", StringComparison.OrdinalIgnoreCase))
-        {
-            members = party.Members.ToArray();
-            return true;
-        }
-
-        if (int.TryParse(who, NumberStyles.None, CultureInfo.InvariantCulture, out var position))
-        {
-            if (position < 1 || position > party.Members.Count)
-            {
-                error = $"Party position must be 1 to {party.Members.Count}.";
-                return false;
-            }
-
-            members = [party.Members[position - 1]];
-            return true;
-        }
-
-        var exact = party.Members
-            .Where(member => member.Identity.Name.Equals(who, StringComparison.OrdinalIgnoreCase))
-            .ToArray();
-        var matches = exact.Length > 0
-            ? exact
-            : party.Members
-                .Where(member => member.Identity.Name.StartsWith(who, StringComparison.OrdinalIgnoreCase))
-                .ToArray();
-        switch (matches.Length)
-        {
-            case 0:
-                error = $"No party member matches '{who}'.";
-                return false;
-            case 1:
-                members = matches;
-                return true;
-            default:
-                error = $"'{who}' matches {string.Join(", ", matches.Select(member => member.Identity.Name))}.";
-                return false;
-        }
-    }
+        out string error) =>
+        DeveloperLookup.TryResolveMembers(party.Members, member => member.Identity.Name, who, out members, out error);
 
     internal sealed record DeveloperEffect(EffectId Id, string Label, bool OnRemove);
 

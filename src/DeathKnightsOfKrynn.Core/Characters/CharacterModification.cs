@@ -223,6 +223,17 @@ public static class CharacterModification
         {
             character.Spells = ClassCalculator.RecalcSpellSlots(character);
         }
+        SetBaseHitPoints(character);
+        character.Abilities = result.Abilities.Select(score => score.With(_w => { _w.Base = score.Current; })).ToArray();
+        character.BaseExceptionalStrength = result.ExceptionalStrength;
+    }
+
+    /// <summary>
+    /// chargen.pas:1185-1209: the base maximum hit points are the maximum less the average Constitution bonus of the classes.
+    /// </summary>
+    public static void SetBaseHitPoints(DeathKnightsCharacter character)
+    {
+        var result = character;
         unchecked
         {
             byte total = 0;
@@ -248,8 +259,6 @@ public static class CharacterModification
             var average = classes == 0 ? (byte)0 : (byte)(total / classes);
             var hit = result.HitPoints.With(_w => { _w.BaseMaximum = (byte)(result.HitPoints.Maximum - average); });
             character.HitPoints = hit;
-            character.Abilities = result.Abilities.Select(score => score.With(_w => { _w.Base = score.Current; })).ToArray();
-            character.BaseExceptionalStrength = result.ExceptionalStrength;
         }
     }
 }

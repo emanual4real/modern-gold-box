@@ -1,6 +1,6 @@
-// Developer tool: not present in the Pascal source (see DeveloperCommand.cs).
+// Developer tool: not present in the Pascal sources.
 
-namespace ChampionsOfKrynn.Core.Developer;
+namespace ModernGoldBox.Core.Developer;
 
 /// <param name="Succeeded">False when the command was rejected.</param>
 /// <param name="Changed">True when party state was modified, so a front end
@@ -19,18 +19,4 @@ public sealed record DeveloperCommandResult(
 
     public static DeveloperCommandResult Applied(IReadOnlyList<string> lines) =>
         new(true, true, lines);
-}
-
-/// <summary>Either a command or a parse error message.</summary>
-public sealed record DeveloperParseResult(
-    DeveloperCommand? Command,
-    string? Error)
-{
-    public bool Succeeded => Command is not null;
-
-    public static DeveloperParseResult Ok(DeveloperCommand command) =>
-        new(command, null);
-
-    public static DeveloperParseResult Fail(string error) =>
-        new(null, error);
 }

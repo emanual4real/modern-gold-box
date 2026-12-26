@@ -8,8 +8,14 @@ a testing aid added by this port; the original game has no such feature.
 
 The same commands work in two places:
 
-- **In the game**: the developer console. It changes the party in memory.
-- **From the command line**: the save editor. It changes a save slot on disk.
+- **In the game**: the developer console, in both games. It changes the party in
+  memory.
+- **From the command line**: the save editor, for Champions of Krynn only. It
+  changes a save slot on disk.
+
+The examples, item types and spell numbers below are Champions of Krynn's. For
+what differs in the other game, see
+[Death Knights of Krynn](#death-knights-of-krynn).
 
 ## Turning on developer mode
 
@@ -49,12 +55,37 @@ Two commands belong to the console only:
 
 Notes:
 
-- The console works in the main menu, while exploring, and in camp. In combat,
+- The console works in the main menu (Death Knights: the party menu), while
+  exploring, and in camp. In combat,
   shops and after a battle it opens, but commands reply that they are not
   available.
 - Changes are not saved by themselves. Save the game normally to keep them.
 - The game's font has no `[`, `]`, `|` or `_`. The console shows them as `(`,
   `)`, `/` and `-`.
+
+## Death Knights of Krynn
+
+The console has the same keys and commands, with these differences.
+
+| Command | In Death Knights |
+| --- | --- |
+| `templates [name]` | Lists the game's own items by template number, such as potions, wands and magic weapons. With a name, lists only those that contain it. |
+| `give <who> template <n>` | Gives a copy of one of those items. |
+| `give <who> item <type>` | Takes types 1 to 128. The item is built from a template of that type, so a type with no template is refused. |
+| `set <who> <coin> <n>` | The coins are `steel`, `gems` and `jewelry`, 0 to 65535. |
+| `set <who> level <class> <n>` | The highest level is 18. |
+| `set <who> status <status>` | `removed` and `exploded` are refused. |
+
+- Use `show` for the items a character has, and `templates` for the ones `give`
+  can copy. The [item types](#item-types) table below is Champions of Krynn's.
+- Spell numbers differ too: see
+  [Spells (Death Knights of Krynn)](#spells-death-knights-of-krynn). A name
+  that matches several spells or effects is refused with their numbers.
+- The effect shortcuts are `blind`, `curse`, `poison` and `held`. There is no
+  `disease`.
+- In the party menu and camp, the party list shows a change the next time the
+  screen is drawn.
+- With `--developer`, Alt-X in combat also wins the fight.
 
 ## The save editor (command line)
 
@@ -182,7 +213,7 @@ unlearn 1 3
 
 A spell can be its number or its name. The start of a name is enough when only
 one spell matches. Several spells share a name (for example Bless is 1 and
-105); use the number for those. See [Spells](#spells).
+105); use the number for those. See [Spells](#spells-champions-of-krynn).
 
 ### memorize and forget
 
@@ -401,9 +432,10 @@ of a name, such as "Cler" or "of". Types 124 to 127 have no name.
 
 "(×20)" marks types that arrive as a stack of 20 unless you give `qty`.
 
-## Spells
+## Spells (Champions of Krynn)
 
-Use the number or the name. Spells without a name in the game data (57, 59 to
+These numbers are for Champions of Krynn; Death Knights has
+[its own](#spells-death-knights-of-krynn). Use the number or the name. Spells without a name in the game data (57, 59 to
 65 and 95 to 99) cannot be used.
 
 | Kind | Meaning |
@@ -510,3 +542,116 @@ Use the number or the name. Spells without a name in the game data (57, 59 to
 | 105 | Bless | 0 | Special |
 | 106 | Charm Person | 0 | Special |
 | 107 | Burning Hands | 0 | Special |
+
+## Spells (Death Knights of Krynn)
+
+Use the number or the name. Spells without a name in the game data
+(36, 57, 59, 61, 62, 64, 65, 95, 96, 97, 99) cannot be used.
+
+Listed by kind, then level.
+
+| Kind | Level | Number | Name |
+| --- | ---: | ---: | --- |
+| Cleric | 1 | 1 | Bless |
+| Cleric | 1 | 3 | Cure Light Wounds |
+| Cleric | 1 | 5 | Detect Magic |
+| Cleric | 1 | 6 | Protection From Evil |
+| Cleric | 1 | 8 | Resist Cold |
+| Cleric | 2 | 22 | Find Traps |
+| Cleric | 2 | 23 | Hold Person |
+| Cleric | 2 | 24 | Resist Fire |
+| Cleric | 2 | 25 | Silence, 15' Radius |
+| Cleric | 2 | 26 | Slow Poison |
+| Cleric | 2 | 27 | Snake Charm |
+| Cleric | 2 | 28 | Spiritual Hammer |
+| Cleric | 3 | 37 | Cure Blindness |
+| Cleric | 3 | 38 | Cause Blindness |
+| Cleric | 3 | 39 | Cure Disease |
+| Cleric | 3 | 41 | Dispel Magic |
+| Cleric | 3 | 42 | Prayer |
+| Cleric | 3 | 43 | Remove Curse |
+| Cleric | 3 | 44 | Bestow Curse |
+| Cleric | 4 | 58 | Cure Serious Wounds |
+| Cleric | 4 | 67 | Neutralize Poison |
+| Cleric | 4 | 68 | Poison |
+| Cleric | 4 | 69 | Protection Evil, 10' Radius |
+| Cleric | 4 | 70 | Sticks to Snakes |
+| Cleric | 5 | 71 | Cure Critical Wounds |
+| Cleric | 5 | 73 | Dispel Evil |
+| Cleric | 5 | 74 | Flame Strike |
+| Cleric | 5 | 75 | Raise Dead |
+| Cleric | 5 | 76 | Slay Living |
+| Cleric | 6 | 40 | Harm |
+| Cleric | 6 | 53 | Heal |
+| Cleric | 7 | 7 | Ressurection |
+| Cleric | 7 | 17 | Restoration |
+| Druid | 1 | 77 | Detect Magic |
+| Druid | 1 | 78 | Entangle |
+| Druid | 1 | 79 | Faerie Fire |
+| Druid | 1 | 80 | Invisibility to Animals |
+| Druid | 2 | 2 | Barkskin |
+| Druid | 2 | 4 | Charm Person/Mammal |
+| Mage | 1 | 9 | Burning Hands |
+| Mage | 1 | 10 | Charm Person |
+| Mage | 1 | 11 | Detect Magic |
+| Mage | 1 | 12 | Enlarge |
+| Mage | 1 | 13 | Reduce |
+| Mage | 1 | 14 | Friends |
+| Mage | 1 | 15 | Magic Missile |
+| Mage | 1 | 16 | Protection From Evil |
+| Mage | 1 | 18 | Read Magic |
+| Mage | 1 | 19 | Shield |
+| Mage | 1 | 20 | Shocking Grasp |
+| Mage | 1 | 21 | Sleep |
+| Mage | 2 | 29 | Detect Invisibility |
+| Mage | 2 | 30 | Invisibility |
+| Mage | 2 | 31 | Knock |
+| Mage | 2 | 32 | Mirror Image |
+| Mage | 2 | 33 | Ray of Enfeeblement |
+| Mage | 2 | 34 | Stinking Cloud |
+| Mage | 2 | 35 | Strength |
+| Mage | 3 | 45 | Blink |
+| Mage | 3 | 46 | Dispel Magic |
+| Mage | 3 | 47 | Fireball |
+| Mage | 3 | 48 | Haste |
+| Mage | 3 | 49 | Hold Person |
+| Mage | 3 | 50 | Invisibility, 10' Radius |
+| Mage | 3 | 51 | Lightning Bolt |
+| Mage | 3 | 52 | Protection From Evil, 10' Radius |
+| Mage | 3 | 54 | Protection From Normal Missiles |
+| Mage | 3 | 55 | Slow |
+| Mage | 4 | 81 | Charm Monsters |
+| Mage | 4 | 82 | Confusion |
+| Mage | 4 | 83 | Dimension Door |
+| Mage | 4 | 84 | Fear |
+| Mage | 4 | 85 | Fire Shield |
+| Mage | 4 | 86 | Fumble |
+| Mage | 4 | 87 | Ice Storm |
+| Mage | 4 | 88 | Minor Globe Of Invulnerability |
+| Mage | 4 | 89 | Remove Curse |
+| Mage | 4 | 100 | Bestow Curse |
+| Mage | 5 | 90 | Iron Skin |
+| Mage | 5 | 91 | Cloud Kill |
+| Mage | 5 | 92 | Cone of Cold |
+| Mage | 5 | 93 | Feeblemind |
+| Mage | 5 | 94 | Hold Monsters |
+| Mage | 5 | 98 | Fire Touch |
+| Mage | 6 | 56 | Death Spell |
+| Mage | 6 | 60 | Disentegrate |
+| Mage | 6 | 63 | Globe Of Invulnerability |
+| Mage | 6 | 66 | Stone to Flesh |
+| Mage | 6 | 72 | Flesh to Stone |
+| Mage | 7 | 108 | Delay Blast Fireball |
+| Mage | 7 | 109 | Mass Invisibility |
+| Mage | 7 | 110 | Power Word Stun |
+| Mage | 8 | 111 | Mass Charm |
+| Mage | 8 | 112 | Mind Blank |
+| Mage | 8 | 113 | Otto's Irresitable Dance |
+| Mage | 8 | 114 | Power Word Blind |
+| Special | 0 | 101 | Protection From Evil 10' Radius |
+| Special | 0 | 102 | Silence 15' radius |
+| Special | 0 | 103 | Detect Magic |
+| Special | 0 | 104 | Remove Curse |
+| Special | 0 | 105 | Bless |
+| Special | 0 | 106 | Charm Person |
+| Special | 0 | 107 | Burning Hands |

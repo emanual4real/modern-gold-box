@@ -1,3 +1,5 @@
+using DeathKnightsOfKrynn.Core.Developer;
+using DeathKnightsOfKrynn.Core.Combat;
 using ModernGoldBox.Presentation.Menus;
 using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Core.Camp;
@@ -194,6 +196,28 @@ public sealed class DkkSession(
 
     // GDVars.interfaceState is one global: it is kept here, because each read of Camp is a new view of the game.
     private InterfaceState campInterface = InterfaceState.Camping;
+
+    /// <summary>The developer console's view of the game (a port-only testing aid).</summary>
+    public IDeathKnightsDeveloperContext DeveloperContext => new Developer(machine);
+
+    private sealed class Developer(ScriptMachine machine) : IDeathKnightsDeveloperContext
+    {
+        public IReadOnlyList<DeathKnightsCharacter> Party => machine.Party;
+
+        public BaseItemTable? BaseItems => machine.BaseItems;
+
+        public IReadOnlyList<DeathKnightsOfKrynn.Core.Characters.Item?> Templates => machine.ItemTemplates ?? [];
+
+        public byte PartyMoveModifier => machine.Memory[0x7F72];
+
+        public void WithEngine(DeathKnightsCharacter member, Action<EffectEngine, RoundCreature> rule)
+        {
+            var work = machine.BeginCampWork();
+            work.Refresh();
+            rule(work.Engine, work.Creatures.First(creature => ReferenceEquals(creature.Character, member)));
+            work.Commit();
+        }
+    }
 
     private sealed class CampState(DkkSession session, ScriptMachine machine) : ICampState
     {

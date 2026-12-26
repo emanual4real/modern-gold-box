@@ -1,6 +1,7 @@
 // Developer tool: not present in the Pascal source (see DeveloperCommand.cs).
 
 using ChampionsOfKrynn.Core.Items;
+using Krynn.Core.Developer;
 
 namespace ChampionsOfKrynn.Core.Developer;
 
@@ -20,7 +21,7 @@ public static class DeveloperItemFactory
         DeveloperGiveItemCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
-        var kind = command.Type.Value;
+        var kind = command.Type;
         var plusName = command.Plus switch
         {
             > 0 => checked((byte)(PlusNameBase + command.Plus)),
@@ -53,7 +54,7 @@ public static class DeveloperItemFactory
         return new Item(
             id,
             string.Empty,
-            command.Type,
+            new ItemTypeId(kind),
             new StandardItemData(
                 command.Charges,
                 command.Effect,

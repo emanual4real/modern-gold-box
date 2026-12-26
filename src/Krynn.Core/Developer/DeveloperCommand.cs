@@ -1,13 +1,10 @@
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
-// Developer tool: not present in the Pascal source. It is a port-only testing
+// Developer tool: not present in the Pascal sources. It is a port-only testing
 // aid, gated like the source's developer password (ParamStr(2) = cmpStr,
-// modeinit.pas:10).
+// CoK modeinit.pas:10).
 
-using ChampionsOfKrynn.Core.Characters;
-using ChampionsOfKrynn.Core.Items;
-
-namespace ChampionsOfKrynn.Core.Developer;
+namespace Krynn.Core.Developer;
 
 /// <summary>A parsed developer command. <c>Who</c> selects party members:
 /// a 1-based party position, <c>all</c>, or a name or unique name prefix.</summary>
@@ -21,7 +18,7 @@ public sealed record DeveloperShowCommand(string Who) : DeveloperCommand;
 
 public sealed record DeveloperGiveItemCommand(
     string Who,
-    ItemTypeId Type,
+    byte Type,
     sbyte Plus = 0,
     byte? Quantity = null,
     byte Charges = 0,
@@ -77,7 +74,7 @@ public sealed record DeveloperSetLevelCommand(
 
 public sealed record DeveloperSetMoneyCommand(
     string Who,
-    CoinType Coin,
+    string Coin,
     long Value) : DeveloperCommand;
 
 public sealed record DeveloperSetStatusCommand(

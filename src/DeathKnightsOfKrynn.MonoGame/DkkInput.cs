@@ -44,6 +44,15 @@ public sealed class DkkInput(GameKeyState keyState)
         }
     }
 
+    /// <summary>Forgets what is typed and takes the keys and buttons held now as already seen, after something else had them.</summary>
+    public void Reset(KeyboardState keyboard, MouseState mouse)
+    {
+        keys.Reset(keyboard.GetPressedKeys());
+        typed.Clear();
+        previousLeft = mouse.LeftButton;
+        previousRight = mouse.RightButton;
+    }
+
     /// <summary>The keys of this update in the order the original's loop would see them.</summary>
     public IEnumerable<GameInput> Poll(
         KeyboardState keyboard,

@@ -1,16 +1,16 @@
-using ChampionsOfKrynn.Presentation.Developer;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Presentation;
+using ModernGoldBox.Presentation.Developer;
 
-namespace ChampionsOfKrynn.MonoGame;
+namespace ModernGoldBox.MonoGame;
 
 // Developer tool: not present in the Pascal source; gated like cmpStr
-// (modeinit.pas:10). Draws DeveloperConsoleSession over the top of the
+// (CoK modeinit.pas:10). Draws DeveloperConsole over the top of the
 // screen and turns keys into console actions. Characters arrive through
 // OnTextInput; editing and navigation keys through Update.
-internal sealed class MonoGameDeveloperConsole
+public sealed class MonoGameDeveloperConsole
 {
     public const Keys ToggleKey = Keys.OemTilde;
     public const int Columns = MonoGameTextScreen.Width / MonoGameTextScreen.CharacterWidth;
@@ -22,10 +22,10 @@ internal sealed class MonoGameDeveloperConsole
     private const byte InputForeground = 14;
     private const byte Background = 1;
 
-    private readonly DeveloperConsoleSession session;
+    private readonly DeveloperConsole session;
     private readonly InputEdgeTracker<Keys> input = new();
 
-    public MonoGameDeveloperConsole(DeveloperConsoleSession session)
+    public MonoGameDeveloperConsole(DeveloperConsole session)
     {
         ArgumentNullException.ThrowIfNull(session);
         this.session = session;

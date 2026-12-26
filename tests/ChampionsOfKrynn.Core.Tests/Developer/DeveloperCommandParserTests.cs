@@ -3,6 +3,7 @@ using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Developer;
 using ChampionsOfKrynn.Core.Items;
+using Krynn.Core.Developer;
 
 namespace ChampionsOfKrynn.Core.Tests.Developer;
 
@@ -18,7 +19,7 @@ public sealed class DeveloperCommandParserTests
 
         var give = Assert.IsType<DeveloperGiveItemCommand>(result.Command);
         Assert.Equal("2", give.Who);
-        Assert.Equal(new ItemTypeId(18), give.Type);
+        Assert.Equal((byte)18, give.Type);
         Assert.Equal(2, give.Plus);
         Assert.Equal((byte)3, give.Quantity);
         Assert.Equal(5, give.Charges);
@@ -106,7 +107,7 @@ public sealed class DeveloperCommandParserTests
             new DeveloperSetLevelCommand("1", 5, 7),
             DeveloperCommandParser.Parse("set 1 level mage 7").Command);
         Assert.Equal(
-            new DeveloperSetMoneyCommand("1", CoinType.Steel, 900),
+            new DeveloperSetMoneyCommand("1", "steel", 900),
             DeveloperCommandParser.Parse("set 1 steel 900").Command);
         Assert.Equal(
             new DeveloperSetStatusCommand("1", CreatureStatus.Unconscious),
