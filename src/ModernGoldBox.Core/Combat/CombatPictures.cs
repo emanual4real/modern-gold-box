@@ -20,6 +20,39 @@ public record FlightPath(
     /// <summary>The thirds of a cell the arena is measured in for the flight (pathing from cell * 3).</summary>
     public const int Thirds = 3;
 
+    /// <summary>
+    /// charhlp.pas:CombatAnimateMovingIcon: the flight between two arena cells, a third of a cell at a time, or null when they are too
+    /// close for one (a path under four steps) and there is no burst.
+    /// </summary>
+    // PORT DEFECT: charhlp.pas:1128-1250 (DKK) move the view along a long shot, a pass at a time, when an end is outside it; the flight
+    // is one line in the view as it stands (CombatView centres the view on a shot that is out of it).
+    public static FlightPath? Between(
+        IReadOnlyList<MissileFrame> frames, int pace, IReadOnlyList<ushort> sounds, int fromX, int fromY, int toX, int toY, ScatterBurst? burst)
+    {
+        var startX = Math.Clamp(fromX, 0, CombatArenaGrid.Width - 1);
+        var startY = Math.Clamp(fromY, 0, CombatArenaGrid.Height - 1);
+        var endX = Math.Clamp(toX, 0, CombatArenaGrid.Width - 1);
+        var endY = Math.Clamp(toY, 0, CombatArenaGrid.Height - 1);
+        var stepper = new GridPathStepper(new GridPoint(startX * Thirds, startY * Thirds), new GridPoint(endX * Thirds, endY * Thirds));
+        var points = new List<(int X, int Y)>();
+        while (stepper.Next())
+        {
+            points.Add((stepper.Current.X, stepper.Current.Y));
+        }
+
+        // charhlp.pas:1117-1118 (DKK): the source's list holds one entry more than the steps, and a list under four gives no flight.
+        if (points.Count + 1 < 4)
+        {
+            // A burst on the caster's own cell still shows, with no flight before it.
+            return burst is null ? null : new FlightPath(frames, pace, sounds, [], burst);
+        }
+
+        // The last step is the target's cell, which is drawn on its own (1224-1250).
+        var positions = points.Take(points.Count - 1).ToList();
+        positions.Add((endX * Thirds, endY * Thirds));
+        return new FlightPath(frames, pace, sounds, positions, burst);
+    }
+
     // charhlp.pas:BuildIconFacings (DKK 1073-1079): the four turns of a spinning thing.
     public static MissileFrame[] Spinning(byte cell) =>
         [new(cell, 0, false), new(cell, 0, true), new(cell, 1, true), new(cell, 1, false)];

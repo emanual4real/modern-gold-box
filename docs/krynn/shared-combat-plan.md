@@ -501,6 +501,10 @@ screen moved to `ModernGoldBox.*`, so both games use one. The game still runs th
 icons as `ICombatArt`, the missile and spell flights (`TakeMissiles` is raw), the leadership window, the MonoGame host on an indexed
 canvas, setting up an encounter as a `ChampionsFight`, and the after-fight flow; then the old code goes.
 
+Done 2026-12-26 (switch, part 2): `ChampionsCombatArt` gives the shared view CoK's tiles and icons, and `ChampionsFlightPaths` its
+thrown weapons, spell bolts, lightning stretches, bursts and flames (`ChampionsFightSession.TakeFlights`). The flight path math moved to
+`FlightPath.Between` in `ModernGoldBox.Core` for both games. Not shown yet: a reflected spell (`ChampionsFight.Reflections`).
+
 ### CoK behavior the shared code must keep
 
 These work in CoK today and are missing or different in DKK, so moving CoK across would lose them unless the shared code gains them first. Each is added to the shared code, which also gives it to DKK.

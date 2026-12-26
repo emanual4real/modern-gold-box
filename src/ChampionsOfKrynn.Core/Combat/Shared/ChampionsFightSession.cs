@@ -1,4 +1,3 @@
-using ChampionsOfKrynn.Core.Items;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Combat;
 
@@ -18,6 +17,8 @@ public sealed class ChampionsFightSession : ICombatScene<CombatantState>, IDispo
         ArgumentNullException.ThrowIfNull(fight);
         Fight = fight;
         var caster = new ChampionsSpellCaster(fight);
+        caster.Flew = bolt => fight.Fly(new SpellBoltFlight(bolt, caster.InDungeon));
+        caster.Stretched = (from, to) => fight.Fly(new LightningStretch(from, to));
         Ai = new ChampionsAiServices(fight, new ChampionsCombatSpellActions(fight, caster), settings);
         Services = new ChampionsFightServices(fight, Ai, clock);
         Loop = Services.CreateLoop(surpriseMask, demoMode);
@@ -86,8 +87,8 @@ public sealed class ChampionsFightSession : ICombatScene<CombatantState>, IDispo
     /// <summary>The steps made since this was last called, in order.</summary>
     public IReadOnlyList<MoveStep<CombatantState>> TakeMoves() => Take(Ai.Steps);
 
-    /// <summary>The missiles thrown since this was last called: the thrower, the target and the item.</summary>
-    public IReadOnlyList<(CombatantState Attacker, CombatantState Defender, Item Weapon)> TakeMissiles() => Take(Fight.Missiles);
+    /// <summary>The missiles, bolts and flames since this was last called, in order.</summary>
+    public IReadOnlyList<ChampionsFlight> TakeFlights() => Take(Fight.Flights);
 
     /// <summary>The messages and flashes since this was last called, in order.</summary>
     public IReadOnlyList<CombatCue<CombatantState>> TakeCues() => Take(Fight.Cues.Cues);

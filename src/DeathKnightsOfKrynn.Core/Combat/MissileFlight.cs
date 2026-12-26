@@ -62,8 +62,6 @@ public sealed record MissileFlight(
     /// The flight of a weapon between two arena cells, or null when they are too close for one (charhlp.pas:1118, a path under four
     /// steps). The icon is drawn after each third of a cell but the last, then on the defender's cell (1117-1252).
     /// </summary>
-    // PORT DEFECT: charhlp.pas:1128-1250 move the view along a long shot, a pass at a time, when an end is outside it; the flight is one
-    // line in the view as it stands (CombatView centres the view on a shot that is out of it).
     public static MissileFlight? Plan(byte itemType, RoundCreature attacker, RoundCreature defender)
     {
         var direction = CombatDirections.DirTowardTarget(attacker.X, attacker.Y, defender.X, defender.Y);
@@ -115,27 +113,8 @@ public sealed record MissileFlight(
         PlanPath(Spinning(cell).Take(pictures).ToArray(), pace, [], fromX, fromY, toX, toY, null);
 
     private static MissileFlight? PlanPath(
-        IReadOnlyList<MissileFrame> frames, int pace, IReadOnlyList<ushort> sounds, int fromX, int fromY, int toX, int toY, ScatterBurst? burst)
-    {
-        var startX = Math.Clamp(fromX, 0, CombatArena.Width - 1);
-        var startY = Math.Clamp(fromY, 0, CombatArena.Height - 1);
-        var endX = Math.Clamp(toX, 0, CombatArena.Width - 1);
-        var endY = Math.Clamp(toY, 0, CombatArena.Height - 1);
-        var stepper = new GridPathStepper(new GridPoint(startX * Thirds, startY * Thirds), new GridPoint(endX * Thirds, endY * Thirds));
-        var points = new List<(int X, int Y)>();
-        while (stepper.Next())
-        {
-            points.Add((stepper.Current.X, stepper.Current.Y));
-        }
-        // charhlp.pas:1117-1118: the source's list holds one entry more than the steps, and a list under four gives no flight.
-        if (points.Count + 1 < 4)
-        {
-            // A burst on the caster's own cell still shows, with no flight before it.
-            return burst is null ? null : new MissileFlight(frames, pace, sounds, [], burst);
-        }
-        // The last step is the target's cell, which is drawn on its own (1224-1250).
-        var positions = points.Take(points.Count - 1).ToList();
-        positions.Add((endX * Thirds, endY * Thirds));
-        return new MissileFlight(frames, pace, sounds, positions, burst);
-    }
+        IReadOnlyList<MissileFrame> frames, int pace, IReadOnlyList<ushort> sounds, int fromX, int fromY, int toX, int toY, ScatterBurst? burst) =>
+        Between(frames, pace, sounds, fromX, fromY, toX, toY, burst) is { } path
+            ? new MissileFlight(path.Frames, path.Pace, path.Sounds, path.Positions, path.Burst)
+            : null;
 }

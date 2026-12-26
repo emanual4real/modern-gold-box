@@ -139,17 +139,20 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
     /// <summary>The creature whose turn began and is shown (combat.pas:204-208), until the screen takes it.</summary>
     public CombatantState? TurnCursor { get; set; }
 
-    /// <summary>The missile flights asked for since the screen last asked: the thrower, the target and the item.</summary>
-    public List<(CombatantState Attacker, CombatantState Defender, Item Weapon)> Missiles { get; } = [];
-
-    /// <summary>The creatures that burst into flame since the screen last asked.</summary>
-    public List<CombatantState> Immolations { get; } = [];
+    /// <summary>The missiles, bolts and flames since the screen last asked, in order.</summary>
+    public List<ChampionsFlight> Flights { get; } = [];
 
     /// <summary>The reflected spells since the screen last asked.</summary>
     public List<(CombatantState Reflecting, CombatantState Caster)> Reflections { get; } = [];
 
     /// <summary>The weapons stuck in stone, by their owners (the treasure after the fight).</summary>
     public List<(CharacterId Owner, Item Weapon)> DisarmedWeapons { get; } = [];
+
+    internal void Fly(ChampionsFlight flight)
+    {
+        Flights.Add(flight);
+        Present?.Invoke();
+    }
 
     // IChampionsFight.
     int IChampionsFight.EffectAttackRoll
@@ -328,7 +331,7 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
             ? new(weapon.Plus, items.BaseItems.Require(weapon.Type).DefenseFlags)
             : null;
 
-    void IKrynnEffectHost<CombatantState>.ShowImmolation(CombatantState creature) => Immolations.Add(creature);
+    void IKrynnEffectHost<CombatantState>.ShowImmolation(CombatantState creature) => Fly(new ImmolationFlight(creature));
 
     // SOURCE DEFECT (C# requirement): with no spell being cast, effhndlr.pas:1582-1583 reads spellTbl[0], outside spellTbl[1..107]
     // (gdconsts.pas:605). C# requires a defined value, so CoK reads a zeroed record: area 0, so a d10 of 1 still reflects.
@@ -401,7 +404,7 @@ public sealed class ChampionsFight : IChampionsFight, IKrynnFightHost<CombatantS
 
     void IAttackServices<CombatantState, Item>.AnimateMissile(CombatantState attacker, CombatantState defender, Item weapon)
     {
-        Missiles.Add((attacker, defender, weapon));
+        Flights.Add(new WeaponFlight(attacker, defender, weapon));
         Present?.Invoke();
     }
 
