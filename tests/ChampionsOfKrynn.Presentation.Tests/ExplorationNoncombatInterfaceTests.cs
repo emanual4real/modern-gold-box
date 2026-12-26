@@ -144,7 +144,7 @@ public sealed class ExplorationNoncombatInterfaceTests
     [InlineData(15, 14)]
     public void TheSkyColorComesFromTheSourceTable(int selector, int color)
     {
-        Assert.Equal(color, ExplorationBackdropLayout.SkyColor((ushort)selector));
+        Assert.Equal(color, ModernGoldBox.Presentation.DungeonViewTables.SkyColor((ushort)selector));
     }
 
     [Theory]

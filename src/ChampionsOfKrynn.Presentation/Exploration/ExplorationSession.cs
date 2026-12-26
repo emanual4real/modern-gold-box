@@ -920,7 +920,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// redraw a script write to either word requests (eclmenu.pas:653-654).
     /// </summary>
     public byte SkyColor =>
-        ExplorationBackdropLayout.SkyColor(worldMemory.ReadWord(
+        DungeonViewTables.SkyColor(worldMemory.ReadWord(
             Map.Event > 0x7F
                 ? KrynnZone0Registers.SkyIndexHighEvent
                 : KrynnZone0Registers.SkyIndexNormal));

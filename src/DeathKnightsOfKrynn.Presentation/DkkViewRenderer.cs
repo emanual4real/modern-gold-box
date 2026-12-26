@@ -19,14 +19,6 @@ public sealed class DkkViewRenderer
     private const byte LightMagenta = 13;
     private const byte DarkGray = 8;
 
-    // gdconsts.pas:skyColors, line 277.
-    private static readonly byte[] SkyColors = [0, 15, 4, 11, 13, 2, 9, 14];
-
-    // gdconsts.pas:sliceSymbolStart, sliceColumns and sliceRows.
-    private static readonly int[] SliceSymbolStart = [0, 2, 6, 10, 22, 38, 54, 110, 132, 154];
-    private static readonly int[] SliceColumns = [1, 1, 1, 3, 2, 2, 7, 2, 2, 1];
-    private static readonly int[] SliceRows = [2, 4, 4, 4, 8, 8, 8, 11, 11, 2];
-
     private readonly ExplorationViewportBuilder viewports = new();
 
     public void Draw(IndexedCanvas canvas, DkkGraphics graphics, DkkViewScene scene)
@@ -104,7 +96,7 @@ public sealed class DkkViewRenderer
         var x = ViewCell * DkkGraphics.SymbolSize;
         var y = ViewCell * DkkGraphics.SymbolSize;
         // mapview.pas:DisplayMapView, lines 61-65 and 74.
-        var sky = SkyColors[(scene.Event > 0x7F ? scene.SkyA : scene.SkyB) & 7];
+        var sky = DungeonViewTables.SkyColor(scene.Event > 0x7F ? scene.SkyA : scene.SkyB);
         canvas.Fill(x, y, DkkGraphics.PictureSize, 44, sky);
         // paletteFloor is never set outside CGA, so it stays 0.
         canvas.Fill(x, y + 44, DkkGraphics.PictureSize, 2, 0);
@@ -139,10 +131,10 @@ public sealed class DkkViewRenderer
         DkkGraphics graphics,
         ExplorationWallSlice slice)
     {
-        var symbolIndex = SliceSymbolStart[slice.Form];
-        for (var cellY = slice.Row; cellY < SliceRows[slice.Form] + slice.Row; cellY++)
+        var symbolIndex = DungeonViewTables.SliceSymbolStart[slice.Form];
+        for (var cellY = slice.Row; cellY < DungeonViewTables.SliceRows[slice.Form] + slice.Row; cellY++)
         {
-            for (var cellX = slice.Column; cellX < SliceColumns[slice.Form] + slice.Column; cellX++)
+            for (var cellX = slice.Column; cellX < DungeonViewTables.SliceColumns[slice.Form] + slice.Column; cellX++)
             {
                 if (cellY is >= 0 and <= ViewCells - 1 && cellX is >= 0 and <= ViewCells - 1)
                 {

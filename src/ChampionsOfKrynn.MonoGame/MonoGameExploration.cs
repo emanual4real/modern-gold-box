@@ -1897,24 +1897,18 @@ public sealed class MonoGameExploration
             return false;
         }
 
-        ReadOnlySpan<int> starts =
-            stackalloc int[] { 0, 2, 6, 10, 22, 38, 54, 110, 132, 154 };
-        ReadOnlySpan<int> columns =
-            stackalloc int[] { 1, 1, 1, 3, 2, 2, 7, 2, 2, 1 };
-        ReadOnlySpan<int> rows =
-            stackalloc int[] { 2, 4, 4, 4, 8, 8, 8, 11, 11, 2 };
         var source = definition.Blocks[0];
         var sourceRow = ((wallType - 1) % 5) * 156;
         var drew = false;
-        for (var row = 0; row < rows[form]; row++)
+        for (var row = 0; row < DungeonViewTables.SliceRows[form]; row++)
         {
             for (var column = 0;
-                 column < columns[form];
+                 column < DungeonViewTables.SliceColumns[form];
                  column++)
             {
                 var symbolIndex =
-                    starts[form] +
-                    row * columns[form] +
+                    DungeonViewTables.SliceSymbolStart[form] +
+                    row * DungeonViewTables.SliceColumns[form] +
                     column;
                 var viewX = slice.Column + column;
                 var viewY = slice.Row + row;
