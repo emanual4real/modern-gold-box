@@ -1,8 +1,7 @@
-using ModernGoldBox.Presentation.Menus;
-using DeathKnightsOfKrynn.Core.Input;
 using ModernGoldBox.Presentation;
+using ModernGoldBox.Presentation.Menus;
 
-namespace DeathKnightsOfKrynn.Presentation;
+namespace Krynn.Presentation;
 
 /// <summary>What the party is told to do by the exploration menu.</summary>
 public enum ExplorationCommand
@@ -40,12 +39,15 @@ public enum ExplorationCommand
 }
 
 /// <summary>
-/// The exploration screen's menu in the 3D view (explore.pas:MapMainMenu, VIEW_3D branch, 99-147, DKK): the words "Move Area Cast View
-/// Encamp Search Look"; Move switches to the arrow-key mode, whose menu is "Exit", where the arrows walk and turn and Escape (or Exit)
-/// goes back.
+/// The exploration screen's menu of both games (DKK explore.pas:MapMainMenu, 83-211; CoK 309-468): the words "Move Area Cast View
+/// Encamp Search Look" in the 3D view, "Move Encamp" overland. Move switches to the arrow-key mode, whose menu is "Exit", where the
+/// arrows walk and turn and Escape (or Exit) goes back. Line numbers below are DKK's unless they name CoK.
 /// </summary>
-// Area is built (the host toggles the automap). Cast and View are built (the host opens the spell menu and the character sheet).
-// Area (explore.pas:108-113) is the host's: the automap, with "not here" when the area locks it.
+// The host carries out each command: Area (the automap, or "not here" when the area locks it), Cast (for a member who is Okay), View and
+// the rest.
+// DECIDED (user, 2026-12-27): the menu remembers its own last word, in both games (DKK explore.pas:92, 101-103). CoK keeps one highlight
+// for every bottom-row menu and sets it to the first word after Cast, View and Encamp (CoK explore.pas:346-357).
+// Unimplemented: a click on the party panel (menucore.pas:571-621, HandlePartyClick) does not choose a member on this screen.
 public sealed class ExplorationMenus(HorizontalMenuView view)
 {
     /// <summary>gdconsts.pas:dungeonMenu (1237) and exitMenu (1239).</summary>
@@ -69,10 +71,16 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
     public bool Overland { get; set; }
 
     /// <summary>The facing (0..7) that the last overland arrow key chose.</summary>
-    public int OverlandDirection { get; private set; }
+    public int OverlandDirection { get; set; }
 
     /// <summary>True while the menu of arrow keys ("Exit") is up (GDVars.extendedMode).</summary>
     public bool ExtendedMode => extendedMode;
+
+    /// <summary>The menu's words and highlight.</summary>
+    public HorizontalMenu Menu => view.Menu;
+
+    /// <summary>GDVars.extendedMode := 0, as the game loop does on entry; the host opens the menu again.</summary>
+    public void ResetMode() => extendedMode = false;
 
     /// <summary>Draws the menu that fits the mode, as the top of MapMainMenu's loop does (101-105, 140-143).</summary>
     public void Open(IndexedCanvas canvas)
@@ -101,6 +109,9 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
         }
     }
 
+    /// <summary>zone0^.wildX and wildY: the party's cell on the overland map, which a click there is measured from.</summary>
+    public (int X, int Y) WildCell { get; set; }
+
     /// <summary>The click rules' view of the exploration screen: the 3D view with no party panel yet.</summary>
     public MenuClickContext Click { get; } = new() { Interface = InterfaceState.View3D };
 
@@ -109,6 +120,11 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
     public ExplorationCommand? PressKey(IndexedCanvas canvas, char key, bool extended, CanvasText text)
     {
         var answer = view.PressKey(canvas, key, extended);
+        if (answer is null && !extendedMode)
+        {
+            // A moved highlight is kept when the host opens the menu again.
+            savedChoice = view.Menu.SelectedChoice;
+        }
         return answer is null ? null : Handle(canvas, answer.Value, view.Menu.ExtendedKey, text);
     }
 
@@ -121,6 +137,7 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
         Click.ExtendedMode = extendedMode;
         Click.Interface = Overland ? InterfaceState.Overland : InterfaceState.View3D;
         Click.WildernessOn = Overland;
+        Click.Wild = WildCell;
         return view.PressClick(canvas, column, row, Click) is { } answer
             ? Handle(canvas, answer.Value, answer.Extended, text)
             : null;
@@ -136,6 +153,8 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
             if (extendedKey)
             {
                 // explore.pas:130-134: an extended key in the main menu goes to SelectAdjacentCharacter (Up and Down only; others change nothing there).
+                // DECIDED (user, 2026-12-27): so in both games. CoK explore.pas:370-374 goes to SelectPrevNextChar, which takes any other
+                // extended key (Home, End, Page Up, Page Down) to the party's first member (viewchar.pas:1104-1105).
                 if (!Overland && answer is 72 or 80)
                 {
                     MemberKey = answer;
@@ -183,8 +202,16 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
         {
             // explore.pas:167-189: every extended answer ends the menu; the arrows, Page and Home and End keys set the facing, and
             // Escape leaves the arrow menu.
-            // SOURCE DEFECT: explore.pas:173-183 sets done before the case, so Escape (and any other extended key) also ends the
-            // menu and the party steps in its old facing; kept.
+            // DECIDED (user, 2026-12-27): Escape leaves the arrow menu without a step, in both games. DKK explore.pas:173-183 sets done
+            // before the case, so its Escape also steps in the old facing; CoK explore.pas:440-446 ignores Escape there.
+            // SOURCE DEFECT: explore.pas:173-183 (CoK 446-458): any other extended key that is no direction (keypad 5) also ends the
+            // menu, and the party steps in its old facing; kept.
+            if (answer == 27)
+            {
+                extendedMode = false;
+                Open(canvas);
+                return null;
+            }
             var direction = answer switch
             {
                 72 => 0,
@@ -200,10 +227,6 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
             if (direction >= 0)
             {
                 OverlandDirection = direction;
-            }
-            if (answer == 27)
-            {
-                extendedMode = false;
             }
             command = ExplorationCommand.StepOverland;
         }
@@ -223,6 +246,8 @@ public sealed class ExplorationMenus(HorizontalMenuView view)
                 case Right:
                     command = ExplorationCommand.TurnRight;
                     break;
+                // DECIDED (user, 2026-12-27): Escape leaves the arrow menu in both games (DKK explore.pas:157); CoK explore.pas:375-381
+                // takes only the word Exit.
                 case (char)27:
                     extendedMode = false;
                     break;

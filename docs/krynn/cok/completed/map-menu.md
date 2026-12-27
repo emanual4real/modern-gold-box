@@ -25,6 +25,13 @@ document to `docs/krynn/cok/completed/`. Mouse input (task 13) belongs to
 [pending/ecl-map.md](../pending/ecl-map.md). Nothing here has been run
 against the real game data.
 
+## Shared menu (2026-12-27)
+
+The menu itself is `Krynn.Presentation.ExplorationMenus`, shared with DKK; `MapMainMenuSession` is CoK's adapter. It takes
+mouse clicks on the words, the 3D view and the overland map. User decisions MM-1 to MM-4 (Escape, other extended keys, the
+remembered highlight) are in [menucore.md](../../dkk/compare/menucore.md) and override the source behavior described below.
+The shared menu draws into a canvas that MonoGame shows over row 24. Not yet checked by eye.
+
 ## Source reference
 
 ### `explore.pas:MapMainMenu` (309-468)
@@ -113,10 +120,10 @@ does nothing (53-66). On a held barrier (type 3) Pick only clears
 | Encamp | `E` in the menu, `ExplorationSession.BeginCamp`; after camp `ExplorationSession.ReturnFromCamp` (camp.pas:1191-1197) and the map menu again, with no `vmRun` or movement | A defeat in the pre-camp combat skips the camp menu (`// PORT DEFECT:`; the source shows it, `// SOURCE DEFECT:`). After an interrupted camp the map keeps its highlight (`// PORT DEFECT:`) |
 | Search | `S` in the menu, `ExplorationSession.Execute(ToggleSearch)`: the flag, then the position line with or without ` search`; the highlight stays on Search | None |
 | Look | `L` ends the menu; `ExplorationSession.Look` sets the Look bit, prints the position line, adds ten minutes, then runs `searchLocation` with `searchFlags = 1` and restores bit 0; the map menu shows again | None |
-| Character cycling | Extended keys in the command menu return `SelectCharacter`; MonoGame calls `ExplorationSession.SelectCharacter` (previous, next or head through `Party`), the roster redraws from `Party.Current` and the position line is printed; the menu stays up | The `mouseOn` / `mouseButtonSeen` guard (`viewchar.pas:1090`) is `// Unimplemented:` (task 13) |
+| Character cycling | Extended keys in the command menu return `SelectCharacter`; MonoGame calls `ExplorationSession.SelectCharacter` (previous or next through `Party`), the roster redraws from `Party.Current` and the position line is printed; the menu stays up | The `mouseOn` / `mouseButtonSeen` guard (`viewchar.pas:1090`) is `// Unimplemented:` (task 13) |
 | Locked door menu | `LockedDoorMenuSession` (`ExplorationSession.LockedDoorMenu`) on row 24 after `Locked. `, answered through `ExplorationSession.HandleLockedDoorKey`; `doorOpen[]` kept in the session | User override: Down / F8 no longer run Pick / Bash (`// PORT DEFECT:`); they close the menu. No mouse (task 13) |
 | Overland `wildOn` | `ExplorationSession.BeginMapMenu` reads zone 0 `$3EE` and `MapMainMenuSession.Begin` checks `OverlandMenuPolicy.CanEnterMovementMenu`; with `wildOn = 0` no menu, and the host steps at once (`KrynnWorldState.WildernessOn` reads the same word) | The uninitialized `choice` is defined as NONE (`// SOURCE DEFECT:`) |
-| Escape / Q | Escape does nothing, as in the source; the player quits through camp. Escape/Q leave the demo, and Q leaves exploration in developer builds (`DeveloperShortcuts`); both are marked `// PORT DEFECT:` | None |
+| Escape / Q | Escape leaves the `Exit` menu (MM-1, MM-2) and does nothing on the command menu; the player quits through camp. Escape/Q leave the demo, and Q leaves exploration in developer builds (`DeveloperShortcuts`); both are marked `// PORT DEFECT:` | None |
 | Noncombat screen | `NoncombatInterface.Describe` (VIEW_3D): view frame, `DisplayMapView` in the inset at 3,3 unless `areaView`, roster at `DisplayParty`'s column, position line; `ExplorationSession.DisplayNoncombatInterface` at the source's map call sites | `specialView` is not tracked (`// Unimplemented:`); the camp, shop, loot and main-menu hosts do not draw from `Describe` yet |
 
 Reusable pieces already in place: `ExplorationMenuState` / `ExplorationMenuMode`
@@ -532,7 +539,7 @@ rows updated.
       `view3d,DrawBackdrop`, `view3d,DrawWallSlice` and
       `portrait,Show3DSprite` updated. The MonoGame drawing has not been
       run against the real game data.
-- [ ] **13. Mouse input** (deferred, tracked in pending/ecl-map.md): row-24 option hotspots, party-row picks and map
+- [ ] **13. Mouse input** (words, 3D view and overland clicks built 2026-12-27; party-row picks remain): row-24 option hotspots, party-row picks and map
       clicks in `MenuHorizontal` (278-361). Mark `// Unimplemented:` until done.
 - [x] **14. Bookkeeping.** Run `python3 tools/pascal_source_inventory.py`, update
       the `explore,MapMainMenu`, `explore,ResolveMovement`,

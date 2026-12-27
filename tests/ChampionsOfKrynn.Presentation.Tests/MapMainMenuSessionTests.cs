@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Presentation.Exploration;
 using ChampionsOfKrynn.Presentation.MainMenu;
+using Krynn.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 
@@ -24,8 +25,8 @@ public sealed class MapMainMenuSessionTests
         var session = Create();
 
         Assert.Equal(
-            MapMainMenuSession.CommandMenuText,
-            session.CurrentMenu.Text);
+            ExplorationMenus.DungeonMenu,
+            session.MenuText);
         Assert.False(session.InMovementMode);
     }
 
@@ -35,8 +36,8 @@ public sealed class MapMainMenuSessionTests
         var session = Create(overland: true);
 
         Assert.Equal(
-            MapMainMenuSession.OverlandMenuText,
-            session.CurrentMenu.Text);
+            "Move Encamp",
+            session.MenuText);
     }
 
     [Fact]
@@ -52,10 +53,7 @@ public sealed class MapMainMenuSessionTests
         var result = session.Begin(overland: true, wildernessOn: false);
 
         Assert.Equal(
-            new MapMainMenuResult(
-                MapMainMenuCommand.OverlandStep,
-                Ended: true,
-                Choice: '\0'),
+            new MapMainMenuResult(MapMainMenuCommand.OverlandStep, Ended: true),
             result);
         Assert.False(session.IsActive);
         Assert.True(session.IsOverland);
@@ -88,7 +86,7 @@ public sealed class MapMainMenuSessionTests
         Assert.False(result.Ended);
         Assert.True(session.IsActive);
         Assert.True(state.HandlesMovementInput);
-        Assert.Equal(MapMainMenuSession.ExitMenuText, session.CurrentMenu.Text);
+        Assert.Equal(ExplorationMenus.ExitMenu, session.MenuText);
     }
 
     [Fact]
@@ -96,18 +94,16 @@ public sealed class MapMainMenuSessionTests
     {
         var session = Create();
         session.HandleKey(MenuKey.Character('M'));
-        // A later menu left the highlight past Exit's one option.
+        // Another menu's highlight does not reach the map menu.
         highlight.Value = 4;
 
-        // The one-option Exit menu brings horizontalChoice back to 1
-        // (menucore.pas, lines 209-210); Enter answers 'E' (line 364).
         var result = session.HandleKey(MenuKey.Enter);
 
         Assert.Equal(MapMainMenuCommand.ExitMovement, result.Command);
         Assert.False(result.Ended);
         Assert.False(state.HandlesMovementInput);
-        Assert.Equal(MapMainMenuSession.CommandMenuText, session.CurrentMenu.Text);
-        Assert.Equal(0, session.CurrentMenu.Selection);
+        Assert.Equal(ExplorationMenus.DungeonMenu, session.MenuText);
+        Assert.Equal(0, session.Selection);
     }
 
     [Fact]
@@ -119,11 +115,11 @@ public sealed class MapMainMenuSessionTests
         var result = session.HandleKey(MenuKey.Up);
 
         Assert.Equal(
-            new MapMainMenuResult(MapMainMenuCommand.MoveForward, true, '\0'),
+            new MapMainMenuResult(MapMainMenuCommand.MoveForward, true),
             result);
         Assert.False(session.IsActive);
         session.Begin(overland: false);
-        Assert.Equal(MapMainMenuSession.ExitMenuText, session.CurrentMenu.Text);
+        Assert.Equal(ExplorationMenus.ExitMenu, session.MenuText);
     }
 
     [Fact]
@@ -161,7 +157,6 @@ public sealed class MapMainMenuSessionTests
         session.HandleKey(MenuKey.Character('M'));
 
         Assert.Equal(MapMainMenuCommand.None, session.HandleKey(MenuKey.Scan(MenuScanCode.Home)).Command);
-        Assert.Equal(MapMainMenuCommand.None, session.HandleKey(MenuKey.Escape).Command);
         Assert.Equal(MapMainMenuCommand.None, session.HandleKey(MenuKey.Character('M')).Command);
         Assert.True(session.IsActive);
         Assert.True(state.HandlesMovementInput);
@@ -175,7 +170,7 @@ public sealed class MapMainMenuSessionTests
 
         session.ResetMovementMode();
 
-        Assert.Equal(MapMainMenuSession.CommandMenuText, session.CurrentMenu.Text);
+        Assert.Equal(ExplorationMenus.DungeonMenu, session.MenuText);
     }
 
     [Theory]
@@ -191,7 +186,7 @@ public sealed class MapMainMenuSessionTests
 
         Assert.Equal(new MapMainMenuResult(command), result);
         Assert.True(session.IsActive);
-        Assert.Equal(session.CurrentMenu.Options.ToList().FindIndex(o => o.Hotkey == key), highlight.Value);
+        Assert.Equal(key == 'A' ? 1 : 5, highlight.Value);
     }
 
     [Theory]
@@ -231,7 +226,7 @@ public sealed class MapMainMenuSessionTests
         var result = session.HandleKey(MenuKey.Character('e'));
 
         Assert.Equal(
-            new MapMainMenuResult(MapMainMenuCommand.Encamp, true, 'E'),
+            new MapMainMenuResult(MapMainMenuCommand.Encamp, true),
             result);
         Assert.Equal(0, highlight.Value);
         Assert.False(session.IsActive);
@@ -245,7 +240,7 @@ public sealed class MapMainMenuSessionTests
         var result = session.HandleKey(MenuKey.Character('L'));
 
         Assert.Equal(
-            new MapMainMenuResult(MapMainMenuCommand.Look, true, 'L'),
+            new MapMainMenuResult(MapMainMenuCommand.Look, true),
             result);
         Assert.Equal(6, highlight.Value);
     }
@@ -281,9 +276,7 @@ public sealed class MapMainMenuSessionTests
     [Theory]
     [InlineData(MenuScanCode.Up, MapMainMenuCharacterStep.Previous)]
     [InlineData(MenuScanCode.Down, MapMainMenuCharacterStep.Next)]
-    [InlineData(MenuScanCode.Home, MapMainMenuCharacterStep.Head)]
-    [InlineData((byte)32, MapMainMenuCharacterStep.Head)]
-    public void ExtendedKeysInTheCommandMenuSelectACharacter(
+    public void UpAndDownInTheCommandMenuSelectACharacter(
         byte scanCode,
         MapMainMenuCharacterStep step)
     {
@@ -297,17 +290,67 @@ public sealed class MapMainMenuSessionTests
         Assert.True(session.IsActive);
     }
 
+    // User decision of 2026-12-27: CoK explore.pas:370-374 takes these to the first member.
+    [Theory]
+    [InlineData(MenuScanCode.Home)]
+    [InlineData(MenuScanCode.End)]
+    [InlineData(MenuScanCode.PageUp)]
+    [InlineData(MenuScanCode.PageDown)]
+    public void OtherExtendedKeysInTheCommandMenuDoNothing(byte scanCode)
+    {
+        var session = Create();
+
+        Assert.Equal(new MapMainMenuResult(MapMainMenuCommand.None), session.HandleKey(MenuKey.Scan(scanCode)));
+        Assert.True(session.IsActive);
+    }
+
     [Fact]
-    public void KeypadDigitsInTheCommandMenuSelectACharacter()
+    public void KeypadEightInTheCommandMenuSelectsThePreviousCharacter()
     {
         var session = Create();
 
         Assert.Equal(
             MapMainMenuCharacterStep.Previous,
             session.HandleKey(MenuKey.Character('8')).Character);
-        Assert.Equal(
-            MapMainMenuCharacterStep.Head,
-            session.HandleKey(MenuKey.Character('5')).Character);
+        Assert.Null(session.HandleKey(MenuKey.Character('5')).Character);
+    }
+
+    // User decision of 2026-12-27: DKK's Escape, without its extra step overland.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EscapeLeavesTheExitMenu(bool overland)
+    {
+        var session = Create(overland);
+        session.HandleKey(MenuKey.Character('M'));
+
+        var result = session.HandleKey(MenuKey.Escape);
+
+        Assert.Equal(new MapMainMenuResult(MapMainMenuCommand.ExitMovement), result);
+        Assert.True(session.IsActive);
+        Assert.False(state.HandlesMovementInput);
+    }
+
+    // User decision of 2026-12-27: the menu remembers its own word.
+    [Fact]
+    public void TheMenuComesBackOnItsOwnLastWord()
+    {
+        var session = Create();
+        session.HandleKey(MenuKey.Character('V'));
+        highlight.Value = 4;
+
+        Assert.Equal(3, session.Selection);
+    }
+
+    // menucore.pas:571-621: a click on a word, and on the 3D view while the arrows' menu is up.
+    [Fact]
+    public void ClicksChooseAWordAndWalk()
+    {
+        var session = Create();
+
+        Assert.Equal(MapMainMenuCommand.EnterMovement, session.HandleClick(0, 24).Command);
+        Assert.Equal(MapMainMenuCommand.TurnLeft, session.HandleClick(3, 8).Command);
+        Assert.Equal(MapMainMenuCommand.MoveForward, session.HandleClick(8, 3).Command);
     }
 
     [Fact]
@@ -319,7 +362,7 @@ public sealed class MapMainMenuSessionTests
         var result = session.HandleKey(MenuKey.Character('E'));
 
         Assert.Equal(
-            new MapMainMenuResult(MapMainMenuCommand.Encamp, true, 'E'),
+            new MapMainMenuResult(MapMainMenuCommand.Encamp, true),
             result);
         Assert.Equal(0, highlight.Value);
     }
@@ -355,7 +398,6 @@ public sealed class MapMainMenuSessionTests
             new MapMainMenuResult(
                 MapMainMenuCommand.OverlandStep,
                 true,
-                (char)scanCode,
                 Facing: facing),
             result);
         Assert.True(state.HandlesMovementInput);
@@ -370,7 +412,7 @@ public sealed class MapMainMenuSessionTests
         var result = session.HandleKey(MenuKey.Character('5'));
 
         Assert.Equal(
-            new MapMainMenuResult(MapMainMenuCommand.OverlandStep, true, ' '),
+            new MapMainMenuResult(MapMainMenuCommand.OverlandStep, true),
             result);
     }
 
@@ -383,7 +425,7 @@ public sealed class MapMainMenuSessionTests
         var result = session.HandleKey(MenuKey.Character('e'));
 
         Assert.Equal(MapMainMenuCommand.ExitMovement, result.Command);
-        Assert.Equal(MapMainMenuSession.OverlandMenuText, session.CurrentMenu.Text);
+        Assert.Equal("Move Encamp", session.MenuText);
     }
 
     [Fact]

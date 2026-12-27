@@ -1,3 +1,4 @@
+using Krynn.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Presentation;
@@ -79,15 +80,15 @@ public sealed class ExplorationMenusTests
         Assert.Equal(facing, menus.OverlandDirection);
     }
 
-    // explore.pas:173-183 (a source defect, kept): Escape leaves the arrow menu and the party still steps, in its old facing.
+    // User decision of 2026-12-27: Escape leaves the arrow menu without a step (DKK explore.pas:173-183 also steps).
     [Fact]
-    public void EscapeOverlandLeavesTheMenuAndStillSteps()
+    public void EscapeOverlandLeavesTheMenuWithoutAStep()
     {
         var (menus, canvas, text) = Start(overland: true);
         menus.PressKey(canvas, 'M', false, text);
         menus.PressKey(canvas, (char)77, true, text);
 
-        Assert.Equal(ExplorationCommand.StepOverland, menus.PressKey(canvas, (char)27, false, text));
+        Assert.Null(menus.PressKey(canvas, (char)27, false, text));
         Assert.False(menus.ExtendedMode);
         Assert.Equal(2, menus.OverlandDirection);
     }

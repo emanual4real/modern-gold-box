@@ -117,6 +117,8 @@ public sealed class KrynnGame : GoldBoxHost
             PresentationSlowdown = combatPresentationSlowdown,
         };
         shop = new(borderSymbols, MenuLayer.Canvas, MenuText);
+        exploration.MenuCanvas = MenuLayer.Canvas;
+        exploration.MenuText = MenuText;
         postCombat = new(
             borderSymbols,
             explorationStart?.PictureLoader ??
@@ -519,7 +521,7 @@ public sealed class KrynnGame : GoldBoxHost
                     exploration.AdvanceTopJunctions);
                 return;
             }
-            exploration.Update(gameTime, keyboard);
+            exploration.Update(gameTime, keyboard, pointer.GetState(), FrameBounds());
             if (exploration.ExitRequested ||
                 (menu.IsDemo && exploration.SceneCompleted))
             {
@@ -840,7 +842,8 @@ public sealed class KrynnGame : GoldBoxHost
                 foreach (var (x, y, width, height, transparent) in
                     shop.Started ? shop.SharedMenuRegions :
                     postCombat.Started ? postCombat.SharedMenuRegions :
-                    menu.CampActive ? camp.SharedMenuRegions : menu.SharedMenuRegions)
+                    menu.CampActive ? camp.SharedMenuRegions :
+                    menu.AdventureRequested && !camp.MapCommandActive ? exploration.SharedMenuRegions : menu.SharedMenuRegions)
                 {
                     MenuLayer.DrawRegion(GraphicsDevice, spriteBatch, x, y, width, height, transparent);
                 }

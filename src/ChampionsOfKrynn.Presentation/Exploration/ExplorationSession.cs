@@ -1122,7 +1122,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     }
 
     /// <summary>
-    /// An extended key in the 3D command menu (explore.pas:MapMainMenu,
+    /// Up or Down in the 3D command menu (explore.pas:MapMainMenu,
     /// lines 370-374): viewchar.pas:SelectPrevNextChar (lines 1086-1109)
     /// moves curChar, then DisplayParty redraws the roster with it
     /// highlighted (the host draws the roster from <c>Party.Current</c>
@@ -1132,27 +1132,21 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     public void SelectCharacter(MapMainMenuCharacterStep step)
     {
         // Unimplemented: viewchar.pas:1090, nothing changes while mouseOn
-        // and mouseButtonSeen <> 0; the port has no mouse (docs/krynn/cok/completed/map-menu.md,
+        // and mouseButtonSeen <> 0; the port does not track mouseButtonSeen (docs/krynn/cok/completed/map-menu.md,
         // task 13).
         if (party.Members.Count > 0)
         {
-            switch (step)
+            if (step == MapMainMenuCharacterStep.Previous)
             {
-                case MapMainMenuCharacterStep.Previous:
-                    // Lines 1094-1100: from the head, the last member;
-                    // else the member whose next is curChar.
-                    party.SelectPrevious();
-                    break;
-                case MapMainMenuCharacterStep.Next:
-                    // Lines 1101-1103: curChar^.next, or the head (p's
-                    // starting value) after the last member.
-                    party.SelectNext();
-                    break;
-                default:
-                    // Lines 1104-1105: any other extended key selects
-                    // the party head.
-                    party.TrySelectIndex(0);
-                    break;
+                // Lines 1094-1100: from the head, the last member;
+                // else the member whose next is curChar.
+                party.SelectPrevious();
+            }
+            else
+            {
+                // Lines 1101-1103: curChar^.next, or the head (p's
+                // starting value) after the last member.
+                party.SelectNext();
             }
         }
         // charhlp.pas:DisplayParty(curChar), line 372, is the host's

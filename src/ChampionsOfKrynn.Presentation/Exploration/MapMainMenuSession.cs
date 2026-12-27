@@ -1,37 +1,26 @@
 using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Presentation.MainMenu;
+using Krynn.Presentation;
+using ModernGoldBox.Presentation;
+using ModernGoldBox.Presentation.Menus;
 
 namespace ChampionsOfKrynn.Presentation.Exploration;
 
 /// <summary>
-/// The player's command menu on the map, explore.pas:MapMainMenu
-/// (lines 309-468): the 3D command menu, the 3D Exit (move) menu, the
-/// overland Move Encamp menu and the overland Exit menu, each read by
-/// menucore.pas:MenuHorizontal with reinterpret True.
+/// The player's command menu on the map, explore.pas:MapMainMenu (lines 309-468): the shared <see cref="ExplorationMenus"/> between
+/// CoK's session and its host.
 /// </summary>
 /// <remarks>
 /// <para>
-/// GDVars.extendedMode is the shared <see cref="ExplorationMenuState"/>
-/// (Movement is 1), and GDVars.horizontalChoice the shared
-/// <see cref="SharedHorizontalChoice"/>. Both outlive one menu call: after
-/// a step the next call shows Exit again.
+/// GDVars.extendedMode is the shared <see cref="ExplorationMenuState"/> (Movement is 1), which the movement service reads. The map menu
+/// keeps its own highlight, and leaves it in <see cref="SharedHorizontalChoice"/> for CoK's other bottom-row menus.
 /// </para>
 /// <para>
-/// The session decides which menu is up, routes keys and keeps the mode
-/// and highlight; the host performs each <see cref="MapMainMenuCommand"/>.
-/// The host also owns line 324 (<c>zone1^.moveLocked := 0</c> on every
-/// call, before <see cref="Begin"/>) and lines 464-467 (the bottomClear
-/// ClearBox when the menu ends, ExplorationSession.EndMainMenu).
+/// The host performs each <see cref="MapMainMenuCommand"/>. It also owns line 324 (<c>zone1^.moveLocked := 0</c> on every call, before
+/// <see cref="Begin"/>) and lines 464-467 (the bottomClear ClearBox when the menu ends, ExplorationSession.EndMainMenu).
 /// </para>
 /// <para>
-/// extendedMode resets: <see cref="ResetMovementMode"/> stands for
-/// eclvm.pas:GameLoop, line 2101 and gameinit.pas, lines 202 and 308.
-/// eclvm.pas:EclCombat (lines 916-917, 1006), EclWho (1637-1638, 1644)
-/// and EclProgram (1800-1801, 1824) clear it and restore it afterwards,
-/// and combatst.pas, line 867 clears it inside EclCombat's save and
-/// restore, so none of them changes the mode the next menu sees. Inside
-/// them the cleared mode only gates the mouse branches of MenuHorizontal
-/// (menucore.pas, lines 284 and 316), which are not ported.
+/// extendedMode resets: <see cref="ResetMovementMode"/> stands for eclvm.pas:GameLoop, line 2101 and gameinit.pas, lines 202 and 308.
 /// </para>
 /// </remarks>
 public sealed class MapMainMenuSession
@@ -39,28 +28,14 @@ public sealed class MapMainMenuSession
     /// <summary>MenuHorizontal's query color (explore.pas, line 331).</summary>
     public const byte QueryColor = 13;
 
-    /// <summary>The menu text color: LightGreen.</summary>
-    public const byte MenuColor = 10;
-
-    /// <summary>The hotkey and highlight color: White.</summary>
-    public const byte HighlightColor = 15;
-
-    public const string CommandMenuText =
-        "Move Area Cast View Encamp Search Look";
-
-    public const string OverlandMenuText = "Move Encamp";
-
-    public const string ExitMenuText = "Exit";
-
     private readonly ExplorationMenuState state;
     private readonly SharedHorizontalChoice highlight;
     private readonly Func<bool> currentCharacterOkay;
-    private readonly HorizontalMenuSession commandMenu =
-        new(CommandMenuText);
-    private readonly HorizontalMenuSession overlandMenu =
-        new(OverlandMenuText);
-    private readonly HorizontalMenuSession exitMenu =
-        new(ExitMenuText);
+
+    // The menu model draws as it goes; the host draws it where the player sees it (Draw), so this copy needs no font.
+    private readonly IndexedCanvas scratch = new(320, 200);
+    private readonly CanvasText blank = new(new byte[CanvasText.GlyphCount * CanvasText.CellSize]);
+    private readonly ExplorationMenus menus;
 
     /// <param name="state">GDVars.extendedMode, shared with the movement service.</param>
     /// <param name="highlight">GDVars.horizontalChoice, shared with every bottom-row menu.</param>
@@ -78,9 +53,10 @@ public sealed class MapMainMenuSession
             throw new ArgumentNullException(nameof(highlight));
         this.currentCharacterOkay = currentCharacterOkay ??
             throw new ArgumentNullException(nameof(currentCharacterOkay));
+        menus = new(new HorizontalMenuView(blank, new HorizontalMenu()));
     }
 
-    /// <summary>True between <see cref="Begin"/> and a key that ends the menu.</summary>
+    /// <summary>True between <see cref="Begin"/> and an answer that ends the menu.</summary>
     public bool IsActive { get; private set; }
 
     /// <summary>
@@ -92,23 +68,30 @@ public sealed class MapMainMenuSession
     /// <summary>GDVars.extendedMode: true while the Exit (move) menu is up.</summary>
     public bool InMovementMode => state.HandlesMovementInput;
 
-    /// <summary>
-    /// The menu MenuHorizontal shows now, with its highlight set from the
-    /// shared choice, which falls back to the first option when it is past
-    /// this menu's options (menucore.pas, lines 209-210).
-    /// </summary>
-    public HorizontalMenuSession CurrentMenu
+    /// <summary>The words shown.</summary>
+    public string MenuText
     {
         get
         {
-            var menu = InMovementMode
-                ? exitMenu
-                : IsOverland
-                    ? overlandMenu
-                    : commandMenu;
-            menu.Select(highlight.ClampTo(menu.Options.Count));
-            return menu;
+            Open();
+            return menus.Menu.WorkMenu;
         }
+    }
+
+    /// <summary>The highlighted word, from 0.</summary>
+    public int Selection
+    {
+        get
+        {
+            Open();
+            return menus.Menu.SelectedChoice - 1;
+        }
+    }
+
+    /// <summary>zone0^.wildX and wildY, for a click on the overland map.</summary>
+    public (int X, int Y) WildCell
+    {
+        set => menus.WildCell = value;
     }
 
     /// <summary>
@@ -120,10 +103,10 @@ public sealed class MapMainMenuSession
     /// <returns>
     /// Null while the menu is up. In the overland interface with wildOn 0
     /// no menu is shown and MapMainMenu returns at once: the result is an
-    /// ended <see cref="MapMainMenuCommand.OverlandStep"/> with no facing
-    /// and choice NONE, so GameLoop runs vmRun, ResolveMovement (a step in
-    /// the current facing unless moveLocked is 255) and searchLocation
-    /// (eclvm.pas, lines 2124-2142).
+    /// ended <see cref="MapMainMenuCommand.OverlandStep"/> with no facing,
+    /// so GameLoop runs vmRun, ResolveMovement (a step in the current facing
+    /// unless moveLocked is 255) and searchLocation (eclvm.pas, lines
+    /// 2124-2142).
     /// </returns>
     public MapMainMenuResult? Begin(bool overland, bool wildernessOn = true)
     {
@@ -143,12 +126,10 @@ public sealed class MapMainMenuSession
             // that then run in the overland interface, the outposts ECL1
             // #17 and #18, leave only by NEWECL.
             IsActive = false;
-            return new(
-                MapMainMenuCommand.OverlandStep,
-                Ended: true,
-                Choice: '\0');
+            return new(MapMainMenuCommand.OverlandStep, Ended: true);
         }
         IsActive = true;
+        Open();
         return null;
     }
 
@@ -161,192 +142,109 @@ public sealed class MapMainMenuSession
         state.ExitMovementMode();
     }
 
+    /// <summary>Draws the menu's row on a canvas the host shows.</summary>
+    public void Draw(IndexedCanvas canvas, CanvasText text)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        ArgumentNullException.ThrowIfNull(text);
+        Open();
+        new HorizontalMenuView(text, menus.Menu).Open(
+            canvas,
+            string.Empty,
+            menus.ExtendedMode ? ExplorationMenus.ExitMenu : ExplorationMenus.DungeonMenu,
+            allowExitKeys: true);
+    }
+
     /// <summary>Applies one key to the menu that is up.</summary>
     public MapMainMenuResult HandleKey(MenuKey key)
+    {
+        Require();
+        Open();
+        menus.OverlandDirection = -1;
+        return Result(menus.PressKey(scratch, key.Value, key.Extended, blank));
+    }
+
+    /// <summary>A click on a character cell of the screen (menucore.pas, lines 571-621).</summary>
+    public MapMainMenuResult HandleClick(int column, int row)
+    {
+        Require();
+        Open();
+        menus.OverlandDirection = -1;
+        return Result(menus.PressClick(scratch, column, row, blank));
+    }
+
+    private void Require()
     {
         if (!IsActive)
         {
             throw new InvalidOperationException(
                 "The map menu is not up; call Begin first.");
         }
+    }
 
-        var menu = CurrentMenu;
-        var answer = MenuHorizontalInput.Route(
-            menu,
-            key,
-            reinterpret: true);
-        highlight.Value = menu.Selection;
-        if (answer is not { } chosen)
+    // The mode and interface may have changed since the menu was last drawn.
+    private void Open()
+    {
+        if (!state.HandlesMovementInput)
         {
-            return new(MapMainMenuCommand.None);
+            menus.ResetMode();
         }
+        menus.Overland = IsOverland;
+        menus.Open(scratch);
+    }
 
-        var result = InMovementMode
-            ? IsOverland
-                ? OverlandExit(chosen)
-                : Exit3D(chosen)
-            : IsOverland
-                ? OverlandCommands(chosen)
-                : Commands3D(chosen);
+    private MapMainMenuResult Result(ExplorationCommand? command)
+    {
+        var wasMoving = state.HandlesMovementInput;
+        if (menus.ExtendedMode)
+        {
+            state.EnterMovementMode();
+        }
+        else
+        {
+            state.ExitMovementMode();
+        }
+        highlight.Value = menus.Menu.SelectedChoice - 1;
+        // SOURCE DEFECT: explore.pas, line 468 returns an extended key's scan code, and eclvm.pas:GameLoop, line 2107 tests
+        // UpCase(cmd) = 'E', so a key with scan code 69 or 101 (Ctrl-F8) pressed overland is taken for Encamp. The port's keys never
+        // send either code.
+        var result = command switch
+        {
+            null when menus.ExtendedMode != wasMoving => new(
+                menus.ExtendedMode ? MapMainMenuCommand.EnterMovement : MapMainMenuCommand.ExitMovement),
+            null => new(MapMainMenuCommand.None),
+            ExplorationCommand.Area => new(MapMainMenuCommand.ToggleArea),
+            ExplorationCommand.ToggleSearch => new(MapMainMenuCommand.ToggleSearch),
+            ExplorationCommand.Cast when !currentCharacterOkay() => new(MapMainMenuCommand.None),
+            ExplorationCommand.Cast => new(MapMainMenuCommand.Cast),
+            ExplorationCommand.View => new(MapMainMenuCommand.View),
+            ExplorationCommand.Encamp => new(MapMainMenuCommand.Encamp, Ended: true),
+            ExplorationCommand.Look => new(MapMainMenuCommand.Look, Ended: true),
+            ExplorationCommand.SelectMember => new(
+                MapMainMenuCommand.SelectCharacter,
+                Character: menus.MemberKey == MenuScanCode.Up
+                    ? MapMainMenuCharacterStep.Previous
+                    : MapMainMenuCharacterStep.Next),
+            ExplorationCommand.MoveForward => new(MapMainMenuCommand.MoveForward, Ended: true),
+            ExplorationCommand.TurnAround => new(MapMainMenuCommand.TurnAround),
+            ExplorationCommand.TurnLeft => new(MapMainMenuCommand.TurnLeft),
+            ExplorationCommand.TurnRight => new(MapMainMenuCommand.TurnRight),
+            ExplorationCommand.StepOverland => new MapMainMenuResult(
+                MapMainMenuCommand.OverlandStep,
+                Ended: true,
+                // The shared menu's direction is 0..7 from north, clockwise, as OverlandFacing is.
+                Facing: menus.OverlandDirection < 0 ? null : (OverlandFacing)menus.OverlandDirection),
+            _ => throw new InvalidOperationException($"Unsupported map menu command {command}."),
+        };
+        // What the source leaves in horizontalChoice for the next bottom-row menu (explore.pas, lines 347, 351 and 357).
+        if (result.Command is MapMainMenuCommand.Cast or MapMainMenuCommand.View or MapMainMenuCommand.Encamp)
+        {
+            highlight.Value = 0;
+        }
         if (result.Ended)
         {
             IsActive = false;
         }
         return result;
     }
-
-    // explore.pas, lines 330-374.
-    private MapMainMenuResult Commands3D(MenuHorizontalAnswer answer)
-    {
-        if (answer.Extended)
-        {
-            // Lines 370-374: viewchar.pas:SelectPrevNextChar.
-            var step = answer.Choice switch
-            {
-                (char)MenuScanCode.Up => MapMainMenuCharacterStep.Previous,
-                (char)MenuScanCode.Down => MapMainMenuCharacterStep.Next,
-                _ => MapMainMenuCharacterStep.Head,
-            };
-            return new(
-                MapMainMenuCommand.SelectCharacter,
-                Character: step);
-        }
-
-        switch (answer.Choice)
-        {
-            case 'M':
-                state.EnterMovementMode();
-                return new(MapMainMenuCommand.EnterMovement);
-            case 'A':
-                return new(MapMainMenuCommand.ToggleArea);
-            case 'C':
-                if (!currentCharacterOkay())
-                {
-                    return new(MapMainMenuCommand.None);
-                }
-                highlight.Value = 0;
-                return new(MapMainMenuCommand.Cast);
-            case 'V':
-                highlight.Value = 0;
-                return new(MapMainMenuCommand.View);
-            case 'E':
-                highlight.Value = 0;
-                return new(MapMainMenuCommand.Encamp, true, 'E');
-            case 'S':
-                return new(MapMainMenuCommand.ToggleSearch);
-            case 'L':
-                return new(MapMainMenuCommand.Look, true, 'L');
-            default:
-                // Escape (#0) and Space: no case matches; the menu is
-                // shown again.
-                return new(MapMainMenuCommand.None);
-        }
-    }
-
-    // explore.pas, lines 375-416.
-    private MapMainMenuResult Exit3D(MenuHorizontalAnswer answer)
-    {
-        if (!answer.Extended)
-        {
-            if (answer.Choice != 'E')
-            {
-                return new(MapMainMenuCommand.None);
-            }
-            // Line 379.
-            ExplorationInputPolicy.Resolve3D(state, ExplorationInput.Exit);
-            return new(MapMainMenuCommand.ExitMovement);
-        }
-
-        if (ToInput(answer.Choice) is not { } input ||
-            ExplorationInputPolicy.Resolve3D(state, input).Action
-                is not { } action)
-        {
-            // Any other extended key: no case matches (lines 382-414).
-            return new(MapMainMenuCommand.None);
-        }
-
-        return action switch
-        {
-            // Lines 383-388: the step ends the menu and returns NONE.
-            Exploration3DInputAction.MoveForward =>
-                new(MapMainMenuCommand.MoveForward, true, '\0'),
-            Exploration3DInputAction.TurnAround =>
-                new(MapMainMenuCommand.TurnAround),
-            Exploration3DInputAction.TurnLeft =>
-                new(MapMainMenuCommand.TurnLeft),
-            Exploration3DInputAction.TurnRight =>
-                new(MapMainMenuCommand.TurnRight),
-            _ => throw new InvalidOperationException(
-                "Unsupported 3D exploration input action."),
-        };
-    }
-
-    // explore.pas, lines 423-436.
-    private MapMainMenuResult OverlandCommands(MenuHorizontalAnswer answer)
-    {
-        if (answer.Extended)
-        {
-            // Lines 425-436 act only on ordinary keys.
-            return new(MapMainMenuCommand.None);
-        }
-        switch (answer.Choice)
-        {
-            case 'M':
-                state.EnterMovementMode();
-                return new(MapMainMenuCommand.EnterMovement);
-            case 'E':
-                highlight.Value = 0;
-                return new(MapMainMenuCommand.Encamp, true, 'E');
-            default:
-                return new(MapMainMenuCommand.None);
-        }
-    }
-
-    // explore.pas, lines 437-460.
-    private MapMainMenuResult OverlandExit(MenuHorizontalAnswer answer)
-    {
-        if (!answer.Extended)
-        {
-            if (answer.Choice != 'E')
-            {
-                return new(MapMainMenuCommand.None);
-            }
-            // Line 444.
-            ExplorationInputPolicy.ResolveOverland(
-                state,
-                ExplorationInput.Exit);
-            return new(MapMainMenuCommand.ExitMovement);
-        }
-
-        // Lines 446-458: every extended key ends the menu; only the eight
-        // directions change the facing, so another key (the keypad 5,
-        // reinterpreted as 32) steps in the old facing.
-        // SOURCE DEFECT: explore.pas, line 468 returns the scan code, and
-        // eclvm.pas:GameLoop, line 2107 tests UpCase(cmd) = 'E', so an
-        // extended key whose scan code is 69 or 101 ('E', 'e'; Ctrl-F8 is
-        // 101) here is taken for Encamp. Choice keeps the scan code so the
-        // host can repeat that test.
-        var facing = ToInput(answer.Choice) is { } input
-            ? ExplorationInputPolicy.ResolveOverland(state, input).Facing
-            : null;
-        return new(
-            MapMainMenuCommand.OverlandStep,
-            true,
-            answer.Choice,
-            Facing: facing);
-    }
-
-    private static ExplorationInput? ToInput(char scanCode) =>
-        (byte)scanCode switch
-        {
-            MenuScanCode.Up => ExplorationInput.Up,
-            MenuScanCode.Down => ExplorationInput.Down,
-            MenuScanCode.Left => ExplorationInput.Left,
-            MenuScanCode.Right => ExplorationInput.Right,
-            MenuScanCode.PageUp => ExplorationInput.PageUp,
-            MenuScanCode.PageDown => ExplorationInput.PageDown,
-            MenuScanCode.Home => ExplorationInput.Home,
-            MenuScanCode.End => ExplorationInput.End,
-            _ => null,
-        };
 }

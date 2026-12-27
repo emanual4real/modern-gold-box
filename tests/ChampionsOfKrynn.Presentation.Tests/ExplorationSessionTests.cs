@@ -111,7 +111,7 @@ public sealed class ExplorationSessionTests
         session.Execute(action);
 
         Assert.Equal(option, session.SharedHorizontalChoice);
-        Assert.Equal(option, session.MapMenu.CurrentMenu.Selection);
+        Assert.Equal(option, session.MapMenu.Selection);
     }
 
     [Fact]
@@ -379,16 +379,15 @@ public sealed class ExplorationSessionTests
     [Theory]
     // viewchar.pas:SelectPrevNextChar, lines 1094-1105: Up selects the
     // previous member and the last from the head; Down the next and the
-    // head after the last; any other extended key the head.
+    // head after the last. Other extended keys do nothing (user decision of
+    // 2026-12-27; CoK takes them to the head).
     [InlineData(MenuScanCode.Up, 0, 2)]
     [InlineData(MenuScanCode.Up, 1, 0)]
     [InlineData(MenuScanCode.Up, 2, 1)]
     [InlineData(MenuScanCode.Down, 0, 1)]
     [InlineData(MenuScanCode.Down, 1, 2)]
     [InlineData(MenuScanCode.Down, 2, 0)]
-    [InlineData(MenuScanCode.Home, 1, 0)]
-    [InlineData(MenuScanCode.End, 2, 0)]
-    public void ExtendedKeysInTheCommandMenuSelectThePreviousNextOrHead(
+    public void UpAndDownInTheCommandMenuSelectThePreviousOrNextMember(
         byte scanCode,
         int start,
         int expected)
@@ -1864,7 +1863,6 @@ public sealed class ExplorationSessionTests
         var result = session.MapMenu.HandleKey(MenuKey.Character('E'));
         Assert.Equal(MapMainMenuCommand.Encamp, result.Command);
         Assert.True(result.Ended);
-        Assert.Equal('E', char.ToUpperInvariant(result.Choice));
         Assert.True(session.BeginCamp());
         Assert.True(session.ConsumeCampEntry());
         // camp.pas:CampMainMenu ends on its Exit option (7 of 7).
@@ -1878,9 +1876,9 @@ public sealed class ExplorationSessionTests
         Assert.Equal(minutes, session.Clock[GameClockUnit.TenMinutes]);
         Assert.True(session.MapMenu.IsActive);
         Assert.False(session.MapMenu.InMovementMode);
-        // horizontalChoice is shared: the map menu starts on the camp
-        // menu's highlight (menucore.pas:209-210).
-        Assert.Equal(6, session.MapMenu.CurrentMenu.Selection);
+        // User decision of 2026-12-27: the map menu comes back on its own
+        // last word (Encamp), not the camp menu's highlight.
+        Assert.Equal(4, session.MapMenu.Selection);
     }
 
     // searchLocation copies searchFlags (zone 1 $594, word $7ECA) to
@@ -2497,8 +2495,8 @@ public sealed class ExplorationSessionTests
         {
             Assert.Null(immediate);
             Assert.Equal(
-                MapMainMenuSession.OverlandMenuText,
-                session.MapMenu.CurrentMenu.Text);
+                "Move Encamp",
+                session.MapMenu.MenuText);
         }
         else
         {

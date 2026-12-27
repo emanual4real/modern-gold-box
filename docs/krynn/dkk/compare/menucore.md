@@ -95,6 +95,20 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided. DKK's beh
 | MC-7 | Prev on a page just below a single heading | Not offered (the source's defect) | Offered (fixed by the user for DKK, 2026-12-23) | Fix (user, 2026-12-24): Prev is offered whenever the page top is past 0, in both games; CoK's menucore.pas:689 defect is fixed when CoK moves onto the shared menus |
 | MC-8 | CoK host keys that the source does not have (Up, Down and Space on Play / Demo; Escape quits) | Kept | Dropped: the menu takes only the source's keys | DKK (user, 2026-12-24): only the source's keys. Correction of the same day: in the source an extended key other than Left and Right (Up, Down, Escape) does not do nothing; it ends the menu and the game goes on as Play (menucore.pas CoK 253-266, DKK 562-572). The port's Escape-quits-to-DOS on this prompt goes too. Done for the Play / Demo prompt |
 
+### Exploration map menu (`explore.pas:MapMainMenu`)
+
+Both games use `Krynn.Presentation.ExplorationMenus` (2026-12-27); CoK's `MapMainMenuSession` adapts it to CoK's session.
+MC-1 to MC-4 apply to CoK's map menu from that date, including mouse clicks on the words, the 3D view and the overland map.
+
+| ID | Difference | CoK (before) | DKK | Decision |
+| --- | --- | --- | --- | --- |
+| MM-1 | Escape on the 3D `Exit` menu | Does nothing | Leaves the menu | DKK (user, 2026-12-27) |
+| MM-2 | Escape on the overland `Exit` menu | Does nothing | Leaves the menu and also steps (source defect) | Leave without a step, both games (user, 2026-12-27) |
+| MM-3 | Home, End and Page keys on the main map menu | Choose the first party member | Do nothing | DKK (user, 2026-12-27); Up and Down change member in both |
+| MM-4 | The highlighted word | One highlight for every bottom-row menu, first word after Cast, View and Encamp | The map menu remembers its own | DKK (user, 2026-12-27). CoK's locked-door and script menus still start from the shared highlight |
+
+Not built in either game: a click on the party panel to choose a member.
+
 ## Implications for sharing
 
 - The keyboard and click rules are DKK's, and they are shared already. CoK moves onto them caller by caller, writing each menu in

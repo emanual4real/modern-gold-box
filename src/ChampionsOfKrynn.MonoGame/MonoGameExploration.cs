@@ -55,6 +55,11 @@ public sealed class MonoGameExploration
     private Texture2D? pixel;
     private ExplorationSession? session;
     private readonly InputEdgeTracker<Keys> input = new();
+    private readonly CanvasPointer pointer = new();
+    // A button still held from another screen's closing click is not a click here.
+    private bool ignoreClick;
+    // The frame drew the map menu on MenuCanvas.
+    private bool menuDrawn;
     private IEclCreatureCatalog? creatureCatalog;
     private BaseItemCatalog? itemCatalog;
     private bool automatic;
@@ -67,6 +72,15 @@ public sealed class MonoGameExploration
     private readonly PresentationPause timeMessagePause = new();
 
     public bool Started => session is not null;
+
+    /// <summary>The canvas and font the shared map menu draws with.</summary>
+    public IndexedCanvas? MenuCanvas { get; set; }
+
+    public CanvasText? MenuText { get; set; }
+
+    /// <summary>The parts of <see cref="MenuCanvas"/> the last frame drew.</summary>
+    public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> SharedMenuRegions =>
+        menuDrawn ? [(0, 192, 320, 8, false)] : [];
 
     public bool ExitRequested { get; private set; }
     public bool CampRequested { get; private set; }
@@ -342,6 +356,7 @@ public sealed class MonoGameExploration
         session.MapMenu.ResetMovementMode();
         session.InitializeScene();
         input.Reset([]);
+        ignoreClick = true;
         ExitRequested = false;
         CampRequested = false;
         CampScreenRequest = null;
@@ -349,11 +364,19 @@ public sealed class MonoGameExploration
 
     public void Update(
         GameTime gameTime,
-        KeyboardState keyboard)
+        KeyboardState keyboard,
+        MouseState mouse = default,
+        (int X, int Y, int Width, int Height) frame = default)
     {
         if (session is null)
         {
             return;
+        }
+        var click = pointer.Click(mouse, frame);
+        if (ignoreClick)
+        {
+            click = null;
+            ignoreClick = mouse.LeftButton == ButtonState.Pressed;
         }
         if (session.CloseUpHeld)
         {
@@ -585,8 +608,14 @@ public sealed class MonoGameExploration
             Perform(result);
             if (result.Ended || !menu.IsActive)
             {
+                click = null;
                 break;
             }
+        }
+        if (click is { } cell && menu.IsActive && !automatic)
+        {
+            menu.WildCell = (session.OverlandX, session.OverlandY);
+            Perform(menu.HandleClick(cell.Column, cell.Row));
         }
         ConsumeServiceEntries();
     }
@@ -755,6 +784,7 @@ public sealed class MonoGameExploration
     {
         session?.ReturnToMapMenu(redraw);
         SuppressHeldInput(keyboard);
+        ignoreClick = true;
     }
 
     /// <summary>
@@ -825,6 +855,7 @@ public sealed class MonoGameExploration
 
     public void ReturnFromCamp(int? campHighlight)
     {
+        ignoreClick = true;
         session?.ReturnFromCamp(campHighlight);
     }
 
@@ -967,6 +998,7 @@ public sealed class MonoGameExploration
         SpriteBatch spriteBatch,
         MonoGameTextScreen screen)
     {
+        menuDrawn = false;
         if (session is null)
         {
             return;
@@ -1165,7 +1197,7 @@ public sealed class MonoGameExploration
                 // eclvm.pas:GameLoop, lines 2082-2090: the demo removes
                 // the party after the entry script and never reaches
                 // MapMainMenu, so no menu is drawn while it runs.
-                DrawHorizontalMenu(screen, session.MapMenu.CurrentMenu);
+                DrawMapMenu(screen, session);
             }
         }
         DrawFrameForPicture(spriteBatch, screen, session);
@@ -1300,10 +1332,21 @@ public sealed class MonoGameExploration
         if (!automatic)
         {
             // The demo never reaches MapMainMenu (eclvm.pas:2082-2090).
-            DrawHorizontalMenu(
-                screen,
-                session.MapMenu.CurrentMenu);
+            DrawMapMenu(screen, session);
         }
+    }
+
+    // explore.pas:MapMainMenu's MenuHorizontal row. The shared menu draws it on MenuCanvas; without the game's font (no game data) the
+    // words are written on the text grid.
+    private void DrawMapMenu(MonoGameTextScreen screen, ExplorationSession session)
+    {
+        if (MenuCanvas is { } canvas && MenuText is { } text)
+        {
+            session.MapMenu.Draw(canvas, text);
+            menuDrawn = true;
+            return;
+        }
+        screen.Write(0, 24, 10, 0, session.MapMenu.MenuText);
     }
 
     private void DrawOverlandInteraction(

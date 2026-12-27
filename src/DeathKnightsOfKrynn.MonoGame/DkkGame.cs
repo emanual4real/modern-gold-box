@@ -1,3 +1,4 @@
+using Krynn.Presentation;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Combat;
 using ModernGoldBox.Presentation.Menus;
@@ -1308,6 +1309,7 @@ public sealed class DkkGame : GoldBoxHost
                 {
                     continue;
                 }
+                menus.WildCell = session.Movement.WildCell;
                 var command = press.IsClick
                     ? menus.PressClick(canvas, press.ClickColumn!.Value, press.ClickRow!.Value, text)
                     : menus.PressKey(canvas, press.Key, press.Extended, text);
