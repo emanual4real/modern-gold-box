@@ -71,8 +71,6 @@ public sealed class StartupMenuSession
         new(new CharacterDerivedStatCalculator());
     private StartupMenuAction pendingAction;
     private Character? selectedCharacter;
-    private CharacterModificationService? modification;
-    private CharacterModificationSnapshot? modificationSnapshot;
     private IReadOnlyList<string> savedCharacters = [];
     private IReadOnlyList<string> savedCharacterLabels = [];
     private readonly HashSet<string> addedSavedCharacters = [];
@@ -84,8 +82,6 @@ public sealed class StartupMenuSession
     private int partyPickMenuSelection;
     public int PartyPickActionSelection { get; private set; }
     public int SavedCharacterActionSelection { get; private set; }
-    public int ModificationActionSelection { get; private set; }
-    public int ModificationCursor { get; private set; }
     public int PartyPickMenuSelection => partyPickMenuSelection;
     public string MainMenuConfirmationPrompt => Mode switch
     {
@@ -97,7 +93,7 @@ public sealed class StartupMenuSession
             : "Game NOT saved.  Quit anyway? ",
         StartupMenuMode.ConfirmCharacterSaveOverwrite =>
             $"Overwrite " +
-            $"{CharacterCreationSession.SaveFileStem(selectedCharacter?.Identity.Name ?? string.Empty)}? ",
+            $"{CharacterSaveFileName.CreateStem(selectedCharacter?.Identity.Name ?? string.Empty)}? ",
         _ => string.Empty,
     };
 
@@ -146,7 +142,7 @@ public sealed class StartupMenuSession
 
     public string TextInput { get; private set; } = string.Empty;
 
-    public CharacterCreationSession? CharacterCreation { get; private set; }
+    public bool IsCreatingCharacter => Mode == StartupMenuMode.CharacterCreation;
 
     public Character? SelectedCharacter => selectedCharacter;
 
@@ -222,18 +218,6 @@ public sealed class StartupMenuSession
                 Enumerable.Range('A', 10)
                     .Select(value => ((char)value).ToString())
                     .ToArray(),
-            StartupMenuMode.ModifyCharacter =>
-                Enum.GetValues<Ability>()
-                    .Select(AbilityLabel)
-                    .Concat(
-                    [
-                        $"Maximum hit points: " +
-                        selectedCharacter!.MaximumHitPoints,
-                        $"Name: {selectedCharacter.Identity.Name}",
-                        "Keep",
-                        "Cancel",
-                    ])
-                    .ToArray(),
             StartupMenuMode.ConfirmDrop or
                 StartupMenuMode.ConfirmCharacterSaveOverwrite or
                 StartupMenuMode.ConfirmPartySaveOverwrite or
@@ -249,13 +233,11 @@ public sealed class StartupMenuSession
             StartupMenuMode.ChoosePartySave => "Load Party Save",
             StartupMenuMode.ChoosePartySaveSlot => "Save Current Game",
             StartupMenuMode.ViewCharacter => "View Character",
-            StartupMenuMode.ModifyCharacter => $"Modify {selectedCharacter?.Identity.Name}",
-            StartupMenuMode.EnterModifiedName => "Enter New Character Name",
             StartupMenuMode.ConfirmDrop => dropConfirmation == 0
                 ? $"Drop {selectedCharacter?.Identity.Name} forever?"
                 : "Are you sure?",
             StartupMenuMode.ConfirmCharacterSaveOverwrite =>
-                $"Overwrite {CharacterCreationSession.SaveFileStem(selectedCharacter?.Identity.Name ?? string.Empty)}?",
+                $"Overwrite {CharacterSaveFileName.CreateStem(selectedCharacter?.Identity.Name ?? string.Empty)}?",
             StartupMenuMode.EnterCharacterSaveName => "Enter New Save Name",
             StartupMenuMode.ConfirmPartySaveOverwrite =>
                 $"Overwrite party save {pendingPartySlot}?",
@@ -275,20 +257,6 @@ public sealed class StartupMenuSession
 
     public void MoveSelection(int amount)
     {
-        if (CharacterCreation is not null)
-        {
-            CharacterCreation.MoveSelection(amount);
-            return;
-        }
-        if (Mode == StartupMenuMode.ModifyCharacter)
-        {
-            Selection = SelectionCursor.Move(
-                Selection,
-                amount,
-                8);
-            Status = string.Empty;
-            return;
-        }
         if (Mode == StartupMenuMode.ChooseLevelUpSpell)
         {
             for (var step = 0; step < Math.Abs(amount); step++)
@@ -327,12 +295,6 @@ public sealed class StartupMenuSession
 
     public void Activate()
     {
-        if (CharacterCreation is not null)
-        {
-            SubmitCharacterCreation();
-            return;
-        }
-
         switch (Mode)
         {
             case StartupMenuMode.MainMenu:
@@ -365,11 +327,7 @@ public sealed class StartupMenuSession
                 pendingPartySlot = (char)('A' + Selection);
                 SaveParty(overwrite: false);
                 return;
-            case StartupMenuMode.ModifyCharacter:
-                ActivateModification();
-                return;
-            case StartupMenuMode.EnterModifiedName or
-                StartupMenuMode.EnterCharacterSaveName:
+            case StartupMenuMode.EnterCharacterSaveName:
                 SubmitText();
                 return;
             case StartupMenuMode.ConfirmDrop:
@@ -424,15 +382,6 @@ public sealed class StartupMenuSession
 
     public void Cancel()
     {
-        if (CharacterCreation is not null)
-        {
-            CharacterCreation.Cancel();
-            if (CharacterCreation.DiscardRequested)
-            {
-                CancelCharacterCreation();
-            }
-            return;
-        }
         if (Mode == StartupMenuMode.ViewCharacter &&
             CharacterView is not null)
         {
@@ -444,24 +393,6 @@ public sealed class StartupMenuSession
             // chargen.pas:1813-1814 asks again when the menu ends empty.
             HandleLevelUpSpellKey(MenuKey.Escape);
             return;
-        }
-
-        if (Mode == StartupMenuMode.EnterModifiedName)
-        {
-            Mode = StartupMenuMode.ModifyCharacter;
-            Selection = 0;
-            Status = "Name change canceled.";
-            return;
-        }
-
-        if (Mode == StartupMenuMode.ModifyCharacter &&
-            selectedCharacter is not null &&
-            modification is not null &&
-            modificationSnapshot is not null)
-        {
-            modification.Cancel(
-                selectedCharacter,
-                modificationSnapshot);
         }
 
         if (Mode == StartupMenuMode.EnterCharacterSaveName &&
@@ -490,19 +421,6 @@ public sealed class StartupMenuSession
 
     public void Type(char character)
     {
-        if (CharacterCreation is not null)
-        {
-            CharacterCreation.Type(character);
-            if (CharacterCreation.DiscardRequested)
-            {
-                CancelCharacterCreation();
-            }
-            else if (CharacterCreation.ReadyToCommit)
-            {
-                SubmitCharacterCreation();
-            }
-            return;
-        }
         if (Mode == StartupMenuMode.ChooseLevelUpSpell)
         {
             // Text input also reports Enter, Escape and Space; the host
@@ -560,48 +478,6 @@ public sealed class StartupMenuSession
             }
             return;
         }
-        if (Mode == StartupMenuMode.ModifyCharacter)
-        {
-            if (Selection == 6)
-            {
-                if (TextInput.Length > 0 &&
-                    ModificationCursor < TextInput.Length &&
-                    character is >= ' ' and <= 'z')
-                {
-                    TextInput =
-                        TextInput[..ModificationCursor] +
-                        character +
-                        TextInput[(ModificationCursor + 1)..];
-                    ModificationCursor++;
-                }
-                else if (character is >= ' ' and <= 'z' &&
-                         TextInput.Length < 15)
-                {
-                    TextInput += character;
-                    ModificationCursor = TextInput.Length;
-                }
-            }
-            else
-            {
-                switch (char.ToUpperInvariant(character))
-                {
-                    case 'A':
-                        AdjustModification(true);
-                        break;
-                    case 'S':
-                        AdjustModification(false);
-                        break;
-                    case 'K':
-                        KeepModification();
-                        break;
-                    case 'E':
-                        CancelModification();
-                        break;
-                }
-            }
-            Status = string.Empty;
-            return;
-        }
         if ((Mode is StartupMenuMode.ChoosePartySave or
             StartupMenuMode.ChoosePartySaveSlot) &&
             TrySelectSaveSlot(character, out var slotIndex))
@@ -610,17 +486,6 @@ public sealed class StartupMenuSession
             Activate();
             return;
         }
-        if (Mode is StartupMenuMode.EnterModifiedName)
-        {
-            if (TextInput.Length < 15 &&
-                character is >= ' ' and <= 'z')
-            {
-                TextInput += character;
-                Status = string.Empty;
-            }
-            return;
-        }
-
         if (Mode is StartupMenuMode.EnterCharacterSaveName)
         {
             if (TextInput.Length < 8 &&
@@ -635,24 +500,7 @@ public sealed class StartupMenuSession
 
     public void Backspace()
     {
-        if (CharacterCreation is not null)
-        {
-            CharacterCreation.Backspace();
-            return;
-        }
-        if (Mode == StartupMenuMode.ModifyCharacter &&
-            Selection == 6 &&
-            ModificationCursor > 0)
-        {
-            TextInput = TextInput.Remove(
-                ModificationCursor - 1,
-                1);
-            ModificationCursor--;
-            return;
-        }
-
-        if (Mode is StartupMenuMode.EnterModifiedName or
-                StartupMenuMode.EnterCharacterSaveName &&
+        if (Mode is StartupMenuMode.EnterCharacterSaveName &&
             TextInput.Length > 0)
         {
             TextInput = TextInput[..^1];
@@ -660,69 +508,45 @@ public sealed class StartupMenuSession
         }
     }
 
-    public void AdjustModification(bool increase)
-    {
-        if (Mode != StartupMenuMode.ModifyCharacter ||
-            selectedCharacter is null ||
-            modification is null)
-        {
-            return;
-        }
-
-        if (Selection == 6)
-        {
-            if (increase)
-            {
-                ModificationCursor =
-                    TextInput.Length == 0 ||
-                    ModificationCursor >= TextInput.Length - 1
-                        ? 0
-                        : ModificationCursor + 1;
-            }
-            else
-            {
-                ModificationCursor =
-                    TextInput.Length == 0
-                        ? 0
-                        : ModificationCursor == 0
-                            ? TextInput.Length - 1
-                            : ModificationCursor - 1;
-            }
-        }
-        else if (Selection < 6)
-        {
-            modification.AdjustAbility(
-                selectedCharacter,
-                (Ability)Selection,
-                increase);
-        }
-        else if (Selection == 7)
-        {
-            modification.SetMaximumHitPoints(
-                selectedCharacter,
-                selectedCharacter.MaximumHitPoints +
-                (increase ? 1 : -1));
-        }
-        Status = string.Empty;
-    }
-
+    // chargen.pas:CreateCharacterMenu on the shared screen.
     public void BeginCharacterCreation()
     {
-        if (CharacterCreation is not null)
+        if (IsCreatingCharacter)
         {
             return;
         }
 
         GameLoop.BeginCharacterCreation();
-        CharacterCreation = new(NextCharacterId(), random);
         Mode = StartupMenuMode.CharacterCreation;
-        Status = "Character creation started.";
+        Status = string.Empty;
+        var id = NextCharacterId();
+        ChampionsCreationHost? host = null;
+        PartyScreen = new(
+            context =>
+            {
+                host = new(
+                    context,
+                    new ChampionsSheet(context, ShowParty(context.Text, context.Canvas), baseItems),
+                    id,
+                    random,
+                    services is null ? null : services.SaveCharacter);
+                CanvasText.ClearRect(context.Canvas, 0, 0, 39, 24);
+                return new CharacterCreationScreen(
+                    context.Text, ModernGoldBox.Presentation.Menus.InterfaceState.MainMenu, host);
+            },
+            _ =>
+            {
+                PartyScreen = null;
+                GameLoop.ReturnToMainMenu();
+                ReturnToMainMenu(host?.SaveFailure is { } failure ? $"Save failed: {failure}" : string.Empty);
+            },
+            coversScreen: true);
     }
 
     public void BeginDemo()
     {
         if (Party.Members.Count != 0 ||
-            CharacterCreation is not null)
+            IsCreatingCharacter)
         {
             throw new InvalidOperationException(
                 "Demo can only start from an empty main menu.");
@@ -805,83 +629,9 @@ public sealed class StartupMenuSession
         ReturnToMainMenu("The party has been defeated.");
     }
 
-    public bool SubmitCharacterCreation()
-    {
-        if (CharacterCreation is null)
-        {
-            return false;
-        }
-
-        var submittedStep = CharacterCreation.Step;
-        if (!CharacterCreation.Submit())
-        {
-            return false;
-        }
-        if (CharacterCreation.DiscardRequested)
-        {
-            CancelCharacterCreation();
-            return true;
-        }
-
-        if (submittedStep is not CharacterCreationStep.Save and not
-                CharacterCreationStep.SaveConflict ||
-            CharacterCreation.Candidate is not { } character)
-        {
-            return true;
-        }
-
-        var stem = CharacterCreationSession.SaveFileStem(
-            character.Identity.Name);
-        if (services is not null)
-        {
-            try
-            {
-                services.SaveCharacter(
-                    character,
-                    stem,
-                    CharacterCreation.OverwriteRequested);
-            }
-            catch (CharacterSaveConflictException)
-            {
-                CharacterCreation.ShowSaveConflict();
-                return false;
-            }
-            catch (Exception exception) when (
-                IsSaveException(exception))
-            {
-                CharacterCreation = null;
-                Mode = StartupMenuMode.MainMenu;
-                GameLoop.ReturnToMainMenu();
-                Status = $"Save failed: {exception.Message}";
-                return false;
-            }
-        }
-
-        CharacterCreation = null;
-        Mode = StartupMenuMode.MainMenu;
-        GameLoop.ReturnToMainMenu();
-        Selection = 0;
-        Status = string.Empty;
-        return true;
-    }
-
-    public void CancelCharacterCreation()
-    {
-        if (CharacterCreation is null)
-        {
-            return;
-        }
-
-        CharacterCreation = null;
-        Mode = StartupMenuMode.MainMenu;
-        GameLoop.ReturnToMainMenu();
-        Status = "Character creation canceled.";
-    }
-
     public void ActivateExit()
     {
         if (Mode != StartupMenuMode.MainMenu ||
-            CharacterCreation is not null ||
             ExitRequested)
         {
             return;
@@ -1120,18 +870,6 @@ public sealed class StartupMenuSession
             2);
     }
 
-    public void MoveModificationAction(int amount)
-    {
-        if (Mode != StartupMenuMode.ModifyCharacter)
-        {
-            return;
-        }
-        ModificationActionSelection = SelectionCursor.Move(
-            ModificationActionSelection,
-            amount,
-            4);
-    }
-
     private string AdditionFailureMessage(
         PartyAdditionFailure failure) =>
         failure switch
@@ -1263,7 +1001,7 @@ public sealed class StartupMenuSession
         }
 
         var character = selectedCharacter!;
-        var stem = CharacterCreationSession.SaveFileStem(
+        var stem = CharacterSaveFileName.CreateStem(
             character.Identity.Name);
         if (!RequireServices())
         {
@@ -1328,7 +1066,7 @@ public sealed class StartupMenuSession
             return;
         }
 
-        var stem = CharacterCreationSession.SaveFileStem(
+        var stem = CharacterSaveFileName.CreateStem(
             character.Identity.Name);
         try
         {
@@ -1363,22 +1101,6 @@ public sealed class StartupMenuSession
 
     private void SubmitText()
     {
-        if (Mode == StartupMenuMode.EnterModifiedName)
-        {
-            if (selectedCharacter is null ||
-                TextInput.Length is < 1 or > 15 ||
-                CharacterCreationSession.SaveFileStem(TextInput).Length == 0)
-            {
-                Status = "Enter 1-15 characters with a valid file name.";
-                return;
-            }
-            selectedCharacter.Identity.Rename(TextInput);
-            Mode = StartupMenuMode.ModifyCharacter;
-            Selection = 7;
-            Status = string.Empty;
-            return;
-        }
-
         if (TextInput.Length is < 1 or > 8)
         {
             Status = "Enter 1-8 valid filename characters.";
@@ -1389,68 +1111,29 @@ public sealed class StartupMenuSession
         RemoveCharacter(overwrite: false);
     }
 
+    // chargen.pas:ModifyCharacterMenu on the shared screen.
     private void BeginModification()
     {
         var character = selectedCharacter!;
-        // chargen.pas:1111-1126: RecalcStats, the equipment part of which
-        // needs the item catalog.
-        var service = new CharacterModificationService(
-            baseItems: baseItems);
-        modification = service;
-        if (!service.CanModify(character))
-        {
-            ReturnToMainMenu(
-                $"{character.Identity.Name} can't be modified.");
-            return;
-        }
-
-        modificationSnapshot = service.Capture(character);
+        // chargen.pas:1111-1126: RecalcStats, the equipment part of which needs the item catalog.
+        var service = new CharacterModificationService(baseItems: baseItems);
         Mode = StartupMenuMode.ModifyCharacter;
-        Selection = 0;
-        ModificationActionSelection = 0;
-        TextInput = character.Identity.Name;
-        ModificationCursor = 0;
         Status = string.Empty;
-    }
-
-    public void ActivateModification()
-    {
-        switch (ModificationActionSelection)
-        {
-            case 0:
-                AdjustModification(true);
-                return;
-            case 1:
-                AdjustModification(false);
-                return;
-            case 2:
-                KeepModification();
-                return;
-            case 3:
-                CancelModification();
-                return;
-        }
-    }
-
-    private void KeepModification()
-    {
-        if (CharacterCreationSession
-            .SaveFileStem(TextInput).Length == 0)
-        {
-            Status = "Enter a valid character name.";
-            return;
-        }
-        selectedCharacter!.Identity.Rename(TextInput);
-        modification!.Finalize(selectedCharacter);
-        ReturnToMainMenu();
-    }
-
-    private void CancelModification()
-    {
-        modification!.Cancel(
-            selectedCharacter!,
-            modificationSnapshot!);
-        ReturnToMainMenu();
+        PartyScreen = new(
+            context => new CharacterModifyScreen(
+                context.Text,
+                ModernGoldBox.Presentation.Menus.InterfaceState.MainMenu,
+                new ChampionsModifyHost(
+                    new ChampionsSheet(context, ShowParty(context.Text, context.Canvas), baseItems),
+                    character,
+                    service,
+                    MessageMilliseconds)),
+            _ =>
+            {
+                PartyScreen = null;
+                ReturnToMainMenu();
+            },
+            coversScreen: service.CanModify(character));
     }
 
     // chargen.pas:TrainingMenu on the shared screen.
@@ -1459,12 +1142,12 @@ public sealed class StartupMenuSession
         var character = selectedCharacter!;
         Mode = StartupMenuMode.Training;
         PartyScreen = new(
-            (text, canvas) => new TrainingScreen(
-                text,
+            context => new TrainingScreen(
+                context.Text,
                 ModernGoldBox.Presentation.Menus.InterfaceState.MainMenu,
                 new ChampionsTrainingHost(
                     character,
-                    ShowParty(text, canvas),
+                    ShowParty(context.Text, context.Canvas),
                     training,
                     unchecked((byte)GameLoop.TrainingMask),
                     random,
@@ -1534,8 +1217,8 @@ public sealed class StartupMenuSession
         var character = selectedCharacter!;
         Mode = StartupMenuMode.KnightOrder;
         PartyScreen = new(
-            (text, _) => new KnightOrderScreen(
-                text,
+            context => new KnightOrderScreen(
+                context.Text,
                 ModernGoldBox.Presentation.Menus.InterfaceState.MainMenu,
                 new ChampionsKnightOrderHost(character, promotion)),
             _ => ReturnToMainMenu());
@@ -1587,19 +1270,12 @@ public sealed class StartupMenuSession
 
     private void ReturnToMainMenu(string? status = null)
     {
-        if (CharacterCreation is not null)
-        {
-            GameLoop.ReturnToMainMenu();
-            CharacterCreation = null;
-        }
         Mode = StartupMenuMode.MainMenu;
         Selection = 0;
         TextInput = string.Empty;
         Status = status ?? "UP/DOWN SELECT  ENTER ACTIVATE";
         selectedCharacter = null;
         CharacterView = null;
-        modification = null;
-        modificationSnapshot = null;
         PartyScreen = null;
         LevelUpSpellMenu = null;
         originalCharacterName = string.Empty;

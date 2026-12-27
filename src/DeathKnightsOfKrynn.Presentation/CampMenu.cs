@@ -156,8 +156,6 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
 
         /// <summary>A shared screen the current flow waits on (<see cref="modal"/>).</summary>
         Modal,
-        Name,
-        ModifyKey,
     }
 
     private Mode mode;
@@ -186,22 +184,9 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
 
     private void IconEdited(IndexedCanvas canvas, IconLook result)
     {
-        if (sheet is { } made)
-        {
-            // chargen.pas:CreateCharacterMenu 765: the new character's icon, then the creation goes on.
-            made.Appearance.IconHead = result.Head;
-            made.Appearance.IconBody = result.Body;
-            made.Appearance.IconSize = result.Size;
-            made.Appearance.IconColors = result.Colors;
-            Resume(canvas);
-            return;
-        }
         if (state.Current is { } character)
         {
-            character.Appearance.IconHead = result.Head;
-            character.Appearance.IconBody = result.Body;
-            character.Appearance.IconSize = result.Size;
-            character.Appearance.IconColors = result.Colors;
+            Apply(character.Appearance, result);
         }
         RedrawRequested = true;
         afterRedraw = OpenAlter;
@@ -399,22 +384,6 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             }
             return null;
         }
-        if (mode == Mode.ModifyKey)
-        {
-            modifyKey = key;
-            modifyExtended = extended;
-            Resume(canvas);
-            return null;
-        }
-        if (mode == Mode.Name)
-        {
-            if (nameLine.PressKey(canvas, key, extended) is { } typed)
-            {
-                nameResult = typed;
-                Resume(canvas);
-            }
-            return null;
-        }
         if (mode == Mode.View)
         {
             ViewScreen.PressKey(canvas, key, extended);
@@ -497,7 +466,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             }
             return null;
         }
-        if (mode is Mode.RuleBook or Mode.Name or Mode.ModifyKey)
+        if (mode == Mode.RuleBook)
         {
             return null;
         }

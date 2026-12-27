@@ -1,6 +1,7 @@
-# `chargen.pas`: the icon editor in Champions of Krynn and Death Knights of Krynn
+# `chargen.pas` in Champions of Krynn and Death Knights of Krynn
 
-Only the icon editor is compared here: `CustomizeIcon`, its helpers and `SetDefaultIcon`. The rest of `chargen.pas` is not.
+The icon editor (`CustomizeIcon`, its helpers and `SetDefaultIcon`) is compared first. The sections after it cover the screens of
+training, the Knight petition, creation and modification, and joining the party. The rest of `chargen.pas` is not compared here.
 
 Sources compared:
 
@@ -70,7 +71,7 @@ User, 2026-12-26:
 
 The classes ready to train (`Krynn.Core.Characters.TrainingRules`), the hit points of a level (`LevelHitPoints`) and the Knight petition
 and promotion (`Krynn.Core.Knights.KnightPromotionRules`) are shared. Experience tables, spell-choice conditions, new-character spells,
-CoK's free training and drained-level recovery, and the screens stay with each game.
+CoK's free training and drained-level recovery stay with each game.
 
 Fixed while sharing: DKK's Knight petition and promotion read the experience table one level too high (`chargen.pas:1894`, `1945`, `1964`),
 so a petition needed the experience of the level above and a promotion could take a level the knight had earned.
@@ -90,6 +91,27 @@ Both games use `ModernGoldBox.Presentation.TrainingScreen` and `Krynn.Presentati
 supplies the character (`ITrainingHost`, `IKnightOrderHost`) and draws the frame. The spell picked after training stays each game's own
 list. CoK no longer says "Congratulations..." on the party menu, "Training canceled.", "Promotion canceled." or "changed orders": as in
 both sources, the messages show on the screen itself and declining says nothing. Neither screen has been seen in a window.
+
+## Creating and modifying a character (2026-12-27)
+
+`chargen.pas:CreateCharacterMenu` (CoK 258-832, DKK 259-869) and `ModifyCharacterMenu` (CoK 887-1152, DKK 895-1198) on the screens. The
+rules (races, classes, rolls, starting experience and equipment, limits) differ and stay with each game.
+
+User, 2026-12-27, for both games:
+
+| # | Decided | Replaces |
+| --- | --- | --- |
+| CC-1 | "save character? " starting on Yes (DKK) | CoK: "Save NAME? " starting on No |
+| CC-2 | DKK's wording, with "Pick Deity" spelled right | CoK: "Pick God", "Reroll stats? ", "Character name: "; DKK: "Pick Diety" |
+| CC-3 | In Modify's name field, Escape abandons the changes and Enter moves to the next field (CoK) | DKK: both repeat the last menu choice (`chargen.pas:944-1060`) |
+| CC-4 | Left and Right move the name cursor | Both sources ignore them |
+
+Both games use `ModernGoldBox.Presentation.CharacterCreationScreen` and `CharacterModifyScreen`; `Krynn.Presentation.KrynnCreationLists`
+supplies the list headings and each game the character (`ICharacterCreationHost`, `ICharacterModifyHost`).
+
+Two port defects are fixed with the move: saving over a name already saved now asks to overwrite and, on No, for a new file name
+(`saveload.pas`, CoK 383-393, DKK 360-369). CoK used to discard the new character on No, and DKK overwrote without asking. Remove
+Character in DKK still overwrites without asking. Neither screen has been seen in a window.
 
 ## Joining the party (2026-12-26)
 

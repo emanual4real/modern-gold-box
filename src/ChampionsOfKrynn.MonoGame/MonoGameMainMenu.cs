@@ -8,6 +8,7 @@ using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Presentation.MainMenu;
 using ChampionsOfKrynn.Presentation.Characters;
+using ChampionsOfKrynn.Presentation.Frames;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -38,7 +39,8 @@ public sealed class MonoGameMainMenu
     private PartyPickMenu? pickMenu;
     private bool pickShown;
     private YesNoPrompt? yesNoPrompt;
-    private IconEditorScreen? iconEditor;
+    private readonly ChampionsIconArt iconArt;
+    private readonly ChampionsFrames screenFrames;
     private readonly CharacterViewCanvas viewCanvas;
     private bool yesNoShown;
     private PartyRosterPanel? rosterPanel;
@@ -69,14 +71,13 @@ public sealed class MonoGameMainMenu
     {
         this.menuCanvas = menuCanvas ?? new IndexedCanvas(MonoGameTextScreen.Width, MonoGameTextScreen.Height);
         this.menuText = menuText;
-        iconEditor = menuText is null
-            ? null
-            : new IconEditorScreen(menuText, new ChampionsIconArt(spriteResources?.HeadLoader, spriteResources?.BodyLoader, spriteResources?.GenericLoader));
+        iconArt = new ChampionsIconArt(spriteResources?.HeadLoader, spriteResources?.BodyLoader, spriteResources?.GenericLoader);
+        screenFrames = new ChampionsFrames(borderSymbols);
         viewCanvas = new CharacterViewCanvas(
             this.menuCanvas,
             menuText,
             () => session!.CharacterView,
-            () => !playDemoVisible && session!.CharacterCreation is null && session!.Mode == StartupMenuMode.ViewCharacter,
+            () => !playDemoVisible && !session!.IsCreatingCharacter && session!.Mode == StartupMenuMode.ViewCharacter,
             () => session!.ViewAnswered());
         this.demoAvailable = demoAvailable;
         frameRenderer = new(borderSymbols);
@@ -272,222 +273,119 @@ public sealed class MonoGameMainMenu
             return;
         }
 
-        if (IconEditorTarget is { } edited)
+        if (session.Mode == StartupMenuMode.EnterCharacterSaveName)
         {
-            UpdateIconEditor(edited, keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
-            return;
-        }
-        iconEditor?.Sync(menuCanvas, null);
-
-        if (session.CharacterCreation is { } creation)
-        {
-            if (Pressed(keyboard, Keys.Escape))
+            if (Pressed(keyboard, Keys.Back))
             {
-                session.Cancel();
+                session.Backspace();
             }
-            else if (creation.Step == CharacterCreationStep.Name)
+            if (Pressed(keyboard, Keys.Enter))
             {
-                if (Pressed(keyboard, Keys.Back))
-                {
-                    creation.Backspace();
-                }
-                if (Pressed(keyboard, Keys.Enter))
-                {
-                    session.SubmitCharacterCreation();
-                }
-            }
-            else
-            {
-                if (Pressed(keyboard, Keys.Left))
-                {
-                    if (creation.Step <=
-                        CharacterCreationStep.Alignment)
-                    {
-                        creation.MoveActionSelection(-1);
-                    }
-                    else
-                    {
-                        creation.MoveSelection(-1);
-                    }
-                }
-                if (Pressed(keyboard, Keys.Right))
-                {
-                    if (creation.Step <=
-                        CharacterCreationStep.Alignment)
-                    {
-                        creation.MoveActionSelection(1);
-                    }
-                    else
-                    {
-                        creation.MoveSelection(1);
-                    }
-                }
-                if (Pressed(keyboard, Keys.Up))
-                {
-                    creation.MoveSelection(-1);
-                }
-                if (Pressed(keyboard, Keys.Down))
-                {
-                    creation.MoveSelection(1);
-                }
-                if (Pressed(keyboard, Keys.Enter) ||
-                    Pressed(keyboard, Keys.Space))
-                {
-                    session.SubmitCharacterCreation();
-                }
+                session.Activate();
             }
         }
         else
         {
-            if (session.Mode is StartupMenuMode.EnterModifiedName or
-                StartupMenuMode.EnterCharacterSaveName)
+            if (Pressed(keyboard, Keys.Up))
             {
-                if (Pressed(keyboard, Keys.Back))
-                {
-                    session.Backspace();
-                }
-                if (Pressed(keyboard, Keys.Enter))
-                {
-                    session.Activate();
-                }
+                session.MoveSelection(-1);
             }
-            else
+            if (Pressed(keyboard, Keys.Down))
             {
-                if (session.Mode == StartupMenuMode.ModifyCharacter &&
-                    session.Selection == 6 &&
-                    Pressed(keyboard, Keys.Back))
-                {
-                    session.Backspace();
-                }
-                if (Pressed(keyboard, Keys.Up))
+                session.MoveSelection(1);
+            }
+            if (session.Mode is
+                StartupMenuMode.ChoosePartySave or
+                StartupMenuMode.ChoosePartySaveSlot)
+            {
+                if (Pressed(keyboard, Keys.Left))
                 {
                     session.MoveSelection(-1);
                 }
-                if (Pressed(keyboard, Keys.Down))
+                if (Pressed(keyboard, Keys.Right))
                 {
                     session.MoveSelection(1);
                 }
-                if (session.Mode is
-                    StartupMenuMode.ChoosePartySave or
-                    StartupMenuMode.ChoosePartySaveSlot)
+            }
+            if (session.Mode ==
+                StartupMenuMode.ChooseLevelUpSpell)
+            {
+                if (Pressed(keyboard, Keys.Left))
                 {
-                    if (Pressed(keyboard, Keys.Left))
-                    {
-                        session.MoveSelection(-1);
-                    }
-                    if (Pressed(keyboard, Keys.Right))
-                    {
-                        session.MoveSelection(1);
-                    }
+                    session.MoveLevelUpSpellCommand(-1);
                 }
-                if (session.Mode ==
+                if (Pressed(keyboard, Keys.Right))
+                {
+                    session.MoveLevelUpSpellCommand(1);
+                }
+                if (Pressed(keyboard, Keys.PageUp))
+                {
+                    session.HandleLevelUpSpellKey(
+                        MenuKey.Scan(MenuScanCode.PageUp));
+                }
+                if (Pressed(keyboard, Keys.PageDown))
+                {
+                    session.HandleLevelUpSpellKey(
+                        MenuKey.Scan(MenuScanCode.PageDown));
+                }
+            }
+            if (session.Mode ==
+                StartupMenuMode.ChooseSavedCharacter)
+            {
+                if (Pressed(keyboard, Keys.Left))
+                {
+                    session.MoveSavedCharacterAction(-1);
+                }
+                if (Pressed(keyboard, Keys.Right))
+                {
+                    session.MoveSavedCharacterAction(1);
+                }
+            }
+            if (session.Mode == StartupMenuMode.ChoosePartyMember)
+            {
+                if (Pressed(keyboard, Keys.Left))
+                {
+                    session.MovePartyPickAction(-1);
+                }
+                if (Pressed(keyboard, Keys.Right))
+                {
+                    session.MovePartyPickAction(1);
+                }
+            }
+            if (session.Mode is
+                StartupMenuMode.ConfirmDrop or
+                StartupMenuMode.ConfirmExit or
+                StartupMenuMode.ConfirmCharacterSaveOverwrite or
+                StartupMenuMode.ConfirmPartySaveOverwrite)
+            {
+                if (Pressed(keyboard, Keys.Left))
+                {
+                    session.MoveSelection(-1);
+                }
+                if (Pressed(keyboard, Keys.Right))
+                {
+                    session.MoveSelection(1);
+                }
+            }
+            // Space ends a MenuHorizontal with ' ' (menucore.pas:398-400),
+            // which the spell menu's loop ignores (magic.pas:519-521).
+            if (Pressed(keyboard, Keys.Enter) ||
+                Pressed(keyboard, Keys.Space) &&
+                session.Mode !=
                     StartupMenuMode.ChooseLevelUpSpell)
-                {
-                    if (Pressed(keyboard, Keys.Left))
-                    {
-                        session.MoveLevelUpSpellCommand(-1);
-                    }
-                    if (Pressed(keyboard, Keys.Right))
-                    {
-                        session.MoveLevelUpSpellCommand(1);
-                    }
-                    if (Pressed(keyboard, Keys.PageUp))
-                    {
-                        session.HandleLevelUpSpellKey(
-                            MenuKey.Scan(MenuScanCode.PageUp));
-                    }
-                    if (Pressed(keyboard, Keys.PageDown))
-                    {
-                        session.HandleLevelUpSpellKey(
-                            MenuKey.Scan(MenuScanCode.PageDown));
-                    }
-                }
-                if (session.Mode ==
-                    StartupMenuMode.ChooseSavedCharacter)
-                {
-                    if (Pressed(keyboard, Keys.Left))
-                    {
-                        session.MoveSavedCharacterAction(-1);
-                    }
-                    if (Pressed(keyboard, Keys.Right))
-                    {
-                        session.MoveSavedCharacterAction(1);
-                    }
-                }
-                if (session.Mode == StartupMenuMode.ChoosePartyMember)
-                {
-                    if (Pressed(keyboard, Keys.Left))
-                    {
-                        session.MovePartyPickAction(-1);
-                    }
-                    if (Pressed(keyboard, Keys.Right))
-                    {
-                        session.MovePartyPickAction(1);
-                    }
-                }
-                if (session.Mode is
-                    StartupMenuMode.ConfirmDrop or
-                    StartupMenuMode.ConfirmExit or
-                    StartupMenuMode.ConfirmCharacterSaveOverwrite or
-                    StartupMenuMode.ConfirmPartySaveOverwrite)
-                {
-                    if (Pressed(keyboard, Keys.Left))
-                    {
-                        session.MoveSelection(-1);
-                    }
-                    if (Pressed(keyboard, Keys.Right))
-                    {
-                        session.MoveSelection(1);
-                    }
-                }
-                if (session.Mode == StartupMenuMode.ModifyCharacter)
-                {
-                    if (Pressed(keyboard, Keys.Left))
-                    {
-                        if (session.Selection == 6)
-                        {
-                            session.AdjustModification(false);
-                        }
-                        else
-                        {
-                            session.MoveModificationAction(-1);
-                        }
-                    }
-                    if (Pressed(keyboard, Keys.Right))
-                    {
-                        if (session.Selection == 6)
-                        {
-                            session.AdjustModification(true);
-                        }
-                        else
-                        {
-                            session.MoveModificationAction(1);
-                        }
-                    }
-                }
-                // Space ends a MenuHorizontal with ' ' (menucore.pas:398-400),
-                // which the spell menu's loop ignores (magic.pas:519-521).
-                if (Pressed(keyboard, Keys.Enter) ||
-                    Pressed(keyboard, Keys.Space) &&
-                    session.Mode !=
-                        StartupMenuMode.ChooseLevelUpSpell &&
-                    !(session.Mode ==
-                      StartupMenuMode.ModifyCharacter &&
-                      session.Selection == 6))
-                {
-                    session.Activate();
-                }
+            {
+                session.Activate();
             }
+        }
 
-            if (session.Mode == StartupMenuMode.MainMenu &&
-                Pressed(keyboard, Keys.F1))
-            {
-                session.BeginCharacterCreation();
-            }
-            if (Pressed(keyboard, Keys.Escape))
-            {
-                session.Cancel();
-            }
+        if (session.Mode == StartupMenuMode.MainMenu &&
+            Pressed(keyboard, Keys.F1))
+        {
+            session.BeginCharacterCreation();
+        }
+        if (Pressed(keyboard, Keys.Escape))
+        {
+            session.Cancel();
         }
 
         var menuPointerColumn = 0;
@@ -527,9 +425,10 @@ public sealed class MonoGameMainMenu
         object? sender,
         TextInputEventArgs args)
     {
-        if (IconEditorTarget is not null)
+        if (session.PartyScreen is { } screen)
         {
-            // The shared menus of View Character and of the icon editor read the key themselves.
+            // The shared screen reads menu keys itself; only typed lines come from here.
+            screen.Type(args.Character);
             return;
         }
         session.Type(args.Character);
@@ -569,14 +468,6 @@ public sealed class MonoGameMainMenu
             return;
         }
 
-        if (session.CharacterCreation is { } creation)
-        {
-            DrawCharacterCreation(
-                spriteBatch,
-                screen,
-                creation);
-            return;
-        }
 
         if (session.Mode is
             StartupMenuMode.MainMenu or
@@ -623,16 +514,8 @@ public sealed class MonoGameMainMenu
                 spriteBatch,
                 screen);
         }
-        else if (session.Mode ==
-                 StartupMenuMode.ModifyCharacter &&
-                 session.SelectedCharacter is { } modified)
-        {
-            DrawModificationScreen(
-                spriteBatch,
-                screen,
-                modified);
-        }
-        else if (session.Mode is StartupMenuMode.Training or StartupMenuMode.KnightOrder)
+        else if (session.Mode is StartupMenuMode.CharacterCreation or StartupMenuMode.ModifyCharacter or
+                 StartupMenuMode.Training or StartupMenuMode.KnightOrder)
         {
             // The shared screen is in the canvas, over the frame drawn above.
         }
@@ -718,13 +601,11 @@ public sealed class MonoGameMainMenu
             {
                 return viewRegions;
             }
-            if (menuText is not null && session.PartyScreen is not null)
+            if (menuText is not null && session.PartyScreen is { } partyScreen)
             {
-                return [(cell, cell, 38 * cell, 22 * cell, true), (0, 24 * cell, menuCanvas.Width, cell, false)];
-            }
-            if (IconEditorTarget is not null)
-            {
-                return [(cell, cell, 38 * cell, 22 * cell, false), (0, 24 * cell, menuCanvas.Width, cell, false)];
+                return partyScreen.CoversScreen
+                    ? [(0, 0, menuCanvas.Width, menuCanvas.Height, false)]
+                    : [(cell, cell, 38 * cell, 22 * cell, true), (0, 24 * cell, menuCanvas.Width, cell, false)];
             }
             if (playDemoVisible && playDemoMenu is not null)
             {
@@ -753,7 +634,7 @@ public sealed class MonoGameMainMenu
 
     /// <summary>The party list of the party menu is the shared panel's (charhlp.pas:DisplayParty), drawn in the canvas.</summary>
     private bool RosterOnCanvas =>
-        menuText is not null && !playDemoVisible && session.CharacterCreation is null && session.Party.Members.Count > 0 &&
+        menuText is not null && !playDemoVisible && !session.IsCreatingCharacter && session.Party.Members.Count > 0 &&
         session.Mode is StartupMenuMode.MainMenu or StartupMenuMode.ChoosePartyMember or StartupMenuMode.ConfirmDrop or
             StartupMenuMode.ConfirmExit or StartupMenuMode.ConfirmCharacterSaveOverwrite or StartupMenuMode.EnterCharacterSaveName;
 
@@ -782,20 +663,20 @@ public sealed class MonoGameMainMenu
             StartupMenuMode.ChooseSavedCharacter => StartupMenuList.AddCharacter,
             _ => null,
         };
-        if (mainListShown && (expected is null || !ReferenceEquals(expected, mainListLayout) || session.CharacterCreation is not null))
+        if (mainListShown && (expected is null || !ReferenceEquals(expected, mainListLayout) || session.IsCreatingCharacter))
         {
             mainListShown = false;
         }
-        if (pickShown && (session.Mode != StartupMenuMode.ChoosePartyMember || session.CharacterCreation is not null))
+        if (pickShown && (session.Mode != StartupMenuMode.ChoosePartyMember || session.IsCreatingCharacter))
         {
             pickShown = false;
         }
-        if (yesNoShown && (session.CharacterCreation is not null || session.Mode is not (StartupMenuMode.ConfirmDrop or
+        if (yesNoShown && (session.IsCreatingCharacter || session.Mode is not (StartupMenuMode.ConfirmDrop or
                 StartupMenuMode.ConfirmExit or StartupMenuMode.ConfirmCharacterSaveOverwrite)))
         {
             yesNoShown = false;
         }
-        if (wordsShown && (session.CharacterCreation is not null || session.Mode is not (StartupMenuMode.ChoosePartySave or
+        if (wordsShown && (session.IsCreatingCharacter || session.Mode is not (StartupMenuMode.ChoosePartySave or
                 StartupMenuMode.ChoosePartySaveSlot)))
         {
             wordsShown = false;
@@ -808,7 +689,7 @@ public sealed class MonoGameMainMenu
     /// </summary>
     private bool SyncWords()
     {
-        if (menuText is null || playDemoVisible || session.CharacterCreation is not null)
+        if (menuText is null || playDemoVisible || session.IsCreatingCharacter)
         {
             wordsShown = false;
             return false;
@@ -873,47 +754,9 @@ public sealed class MonoGameMainMenu
     /// Keeps the Yes/No prompt (menucore.pas:YesNoMenu) in step with the session while it asks a confirmation on the bottom line:
     /// drop, quit, overwrite a character file, train. False when it does not apply.
     /// </summary>
-    /// <summary>The character the shared icon editor is showing, or null.</summary>
-    private Character? IconEditorTarget =>
-        !playDemoVisible ? session.CharacterCreation?.IconTarget : null;
-
-    private void UpdateIconEditor(
-        Character character,
-        KeyboardState keyboard,
-        MouseState mouse,
-        int viewportX,
-        int viewportY,
-        int viewportWidth,
-        int viewportHeight)
-    {
-        var creation = session.CharacterCreation!;
-        if (iconEditor is null)
-        {
-            // Without the game's font there is no editor to draw: the icon stays as it is.
-            var current = character.Appearance;
-            creation.CompleteAppearance(new IconLook(current.IconHead, current.IconBody, current.IconSize, [.. current.IconColors]));
-            return;
-        }
-        iconEditor.Sync(menuCanvas, character);
-        IconLook? look = null;
-        if (pointer.IsPressed(true) &&
-            pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
-        {
-            look = iconEditor.PressClick(menuCanvas, column, row);
-        }
-        else if (MenuKeyOf(keyboard) is { } key)
-        {
-            look = iconEditor.PressKey(menuCanvas, key.Character, key.Extended);
-        }
-        if (look is not null)
-        {
-            creation.CompleteAppearance(look);
-        }
-    }
-
     private bool SyncYesNo()
     {
-        if (menuText is null || playDemoVisible || session.CharacterCreation is not null ||
+        if (menuText is null || playDemoVisible || session.IsCreatingCharacter ||
             session.Mode is not (StartupMenuMode.ConfirmDrop or StartupMenuMode.ConfirmExit or
                 StartupMenuMode.ConfirmCharacterSaveOverwrite))
         {
@@ -963,7 +806,8 @@ public sealed class MonoGameMainMenu
         {
             return false;
         }
-        screen.Open(menuText, menuCanvas);
+        screenFrames.Junctions = session.TopJunctions;
+        screen.Open(menuText, menuCanvas, screenFrames, iconArt);
         // A screen with nothing to ask is over as it opens.
         return ReferenceEquals(session.PartyScreen, screen);
     }
@@ -982,6 +826,22 @@ public sealed class MonoGameMainMenu
         {
             screen.PressClick(column, row);
         }
+        else if (screen.TakesText)
+        {
+            // Letters, digits and spaces arrive as typed text (OnTextInput).
+            if (input.IsPressed(Keys.Back))
+            {
+                screen.PressKey('\b', false);
+            }
+            else if (input.IsPressed(Keys.Delete))
+            {
+                screen.PressKey((char)83, true);
+            }
+            else if (SharedMenuKeys.Of(input.IsPressed) is var (typed, extendedKey) && (extendedKey || typed is '\r' or (char)27))
+            {
+                screen.PressKey(typed, extendedKey);
+            }
+        }
         else if (SharedMenuKeys.Of(input.IsPressed) is var (key, extended))
         {
             screen.PressKey(key, extended);
@@ -995,7 +855,7 @@ public sealed class MonoGameMainMenu
     /// </summary>
     private bool SyncPartyPick()
     {
-        if (menuText is null || playDemoVisible || session.CharacterCreation is not null ||
+        if (menuText is null || playDemoVisible || session.IsCreatingCharacter ||
             session.Mode != StartupMenuMode.ChoosePartyMember || session.Party.Members.Count == 0)
         {
             pickShown = false;
@@ -1064,7 +924,7 @@ public sealed class MonoGameMainMenu
             StartupMenuMode.ChooseSavedCharacter => StartupMenuList.AddCharacter,
             _ => null,
         };
-        if (menuText is null || playDemoVisible || session.CharacterCreation is not null || layout is null)
+        if (menuText is null || playDemoVisible || session.IsCreatingCharacter || layout is null)
         {
             mainListShown = false;
             return false;
@@ -1474,8 +1334,7 @@ public sealed class MonoGameMainMenu
             QueryColor,
             0,
             Truncate(session.DialogTitle.ToUpperInvariant(), 36));
-        if (session.Mode is StartupMenuMode.EnterModifiedName or
-            StartupMenuMode.EnterCharacterSaveName)
+        if (session.Mode == StartupMenuMode.EnterCharacterSaveName)
         {
             screen.Write(
                 2,
@@ -1510,258 +1369,9 @@ public sealed class MonoGameMainMenu
                 22,
                 8,
                 0,
-                session.Mode == StartupMenuMode.ModifyCharacter
-                    ? "LEFT/RIGHT ADJUST  ENTER SELECT"
-                    : "UP/DOWN SELECT  ENTER CONFIRM");
+                "UP/DOWN SELECT  ENTER CONFIRM");
         }
 
-    }
-
-    private void DrawModificationScreen(
-        SpriteBatch spriteBatch,
-        MonoGameTextScreen screen,
-        Character character)
-    {
-        DrawCharacterSheetFrame(
-            spriteBatch,
-            screen);
-        var sheet = new CharacterSheetBuilder()
-            .Build(character);
-        sheet = sheet with
-        {
-            Name = session.TextInput,
-        };
-        DrawCharacterSheet(screen, sheet);
-
-        if (session.Selection != 6)
-        {
-            screen.ClearArea(1, 1, 17, 1);
-            for (var index = 0;
-                 index < Math.Min(
-                     session.TextInput.Length,
-                     15);
-                 index++)
-            {
-                screen.Write(
-                    1 + index,
-                    1,
-                    MenuColor,
-                    0,
-                    session.TextInput[index].ToString());
-            }
-        }
-        if (session.Selection < 6)
-        {
-            var ability = (Ability)session.Selection;
-            var row = sheet.Abilities
-                .Select((value, index) => (value, index))
-                .Single(pair =>
-                    pair.value.Ability == ability)
-                .index;
-            var stat = sheet.Abilities[row];
-            var exceptional =
-                ability == Ability.Strength &&
-                stat.Current == 18 &&
-                stat.ExceptionalStrength > 0
-                    ? $"({stat.ExceptionalStrengthText})"
-                    : string.Empty;
-            screen.ClearArea(5, 9 + row, 8, 1);
-            screen.Write(
-                5,
-                9 + row,
-                13,
-                0,
-                $"{stat.Current,2}{exceptional}");
-            if (stat.Modified ||
-                stat.ModifiedExceptionalStrength)
-            {
-                screen.Write(
-                    12,
-                    9 + row,
-                    13,
-                    0,
-                    "*");
-            }
-        }
-        else if (session.Selection == 7)
-        {
-            screen.Write(
-                31,
-                3,
-                13,
-                0,
-                $"{sheet.CurrentHitPoints}/" +
-                $"{sheet.MaximumHitPoints}");
-        }
-        else
-        {
-            screen.ClearArea(1, 1, 17, 1);
-            for (var index = 0;
-                 index < Math.Min(
-                     session.TextInput.Length,
-                     15);
-                 index++)
-            {
-                screen.Write(
-                    1 + index,
-                    1,
-                    13,
-                    0,
-                    session.TextInput[index].ToString());
-            }
-            var cursorCharacter =
-                session.ModificationCursor <
-                    session.TextInput.Length
-                    ? session.TextInput[
-                        session.ModificationCursor]
-                    : ' ';
-            screen.Write(
-                1 + session.ModificationCursor,
-                1,
-                15,
-                0,
-                cursorCharacter == ' '
-                    ? "%"
-                    : cursorCharacter.ToString());
-        }
-
-        const string query = "Modify: ";
-        screen.Write(
-            0,
-            24,
-            QueryColor,
-            0,
-            query);
-        DrawHorizontalOptions(
-            screen,
-            ["Add", "Subtract", "Keep", "Exit"],
-            session.ModificationActionSelection,
-            query.Length);
-    }
-
-    private void DrawCharacterCreation(
-        SpriteBatch spriteBatch,
-        MonoGameTextScreen screen,
-        CharacterCreationSession creation)
-    {
-        if (creation.Step <= CharacterCreationStep.Alignment)
-        {
-            screen.Write(
-                1,
-                2,
-                QueryColor,
-                0,
-                creation.Title);
-            for (var index = 0;
-                 index < creation.Options.Count;
-                 index++)
-            {
-                var active = index == creation.Selection;
-                screen.Write(
-                    1,
-                    3 + index,
-                    active ? (byte)0 : MenuColor,
-                    active ? HighlightColor : (byte)0,
-                    "  " + creation.Options[index]);
-            }
-            DrawHorizontalOptions(
-                screen,
-                ["Select", "Exit"],
-                creation.ActionSelection);
-            return;
-        }
-
-        if (creation.Candidate is not { } candidate)
-        {
-            return;
-        }
-        if (creation.IconTarget is not null)
-        {
-            // The frame is the text grid's; the editor inside it is the shared one, in the canvas (SharedMenuRegions).
-            DrawWindowFrame(
-                spriteBatch,
-                screen);
-            iconEditor?.Sync(menuCanvas, creation.IconTarget);
-            return;
-        }
-        DrawCharacterSheetFrame(
-            spriteBatch,
-            screen);
-        var sheet = new CharacterSheetBuilder()
-            .Build(candidate);
-        if (creation.Step == CharacterCreationStep.Confirm)
-        {
-            sheet = sheet with { Name = string.Empty };
-        }
-        else if (creation.Step is CharacterCreationStep.Name or
-                 CharacterCreationStep.Save)
-        {
-            sheet = sheet with { Name = creation.Name };
-        }
-        DrawCharacterSheet(screen, sheet);
-
-        if (creation.Step == CharacterCreationStep.Confirm)
-        {
-            const string query = "Reroll stats? ";
-            screen.Write(
-                0,
-                24,
-                QueryColor,
-                0,
-                query);
-            DrawHorizontalOptions(
-                screen,
-                ["Yes", "No"],
-                creation.Selection,
-                query.Length);
-        }
-        else if (creation.Step == CharacterCreationStep.Name)
-        {
-            const string prompt = "Character name: ";
-            screen.Write(
-                0,
-                24,
-                QueryColor,
-                0,
-                prompt);
-            screen.Write(
-                prompt.Length,
-                24,
-                HighlightColor,
-                0,
-                Truncate(
-                    creation.Name,
-                    40 - prompt.Length));
-        }
-        else
-        {
-            var query = creation.Step ==
-                CharacterCreationStep.SaveConflict
-                    ? $"Overwrite " +
-                      $"{CharacterCreationSession.SaveFileStem(creation.Name)}? "
-                    : $"Save {creation.Name}? ";
-            screen.Write(
-                0,
-                24,
-                QueryColor,
-                0,
-                Truncate(query, 40));
-            DrawHorizontalOptions(
-                screen,
-                ["Yes", "No"],
-                creation.Selection,
-                query.Length);
-        }
-
-        if (creation.Status.Length > 0)
-        {
-            screen.Write(
-                1,
-                22,
-                12,
-                0,
-                Truncate(creation.Status, 36));
-        }
     }
 
     /// <summary>View Character where its sheet and menus are on the shared canvas (the party menu and the shop).</summary>

@@ -3,14 +3,15 @@ namespace ChampionsOfKrynn.Presentation.MainMenu;
 public enum StartupMenuMode
 {
     MainMenu,
+    /// <summary>Creating a character, on the shared screen.</summary>
     CharacterCreation,
     ChoosePartyMember,
     ChooseSavedCharacter,
     ChoosePartySave,
     ChoosePartySaveSlot,
     ViewCharacter,
+    /// <summary>Modifying a character, on the shared screen.</summary>
     ModifyCharacter,
-    EnterModifiedName,
     ConfirmDrop,
     ConfirmCharacterSaveOverwrite,
     EnterCharacterSaveName,

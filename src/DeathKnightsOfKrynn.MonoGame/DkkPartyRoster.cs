@@ -53,10 +53,18 @@ public sealed class DkkPartyRoster(string directory, IReadOnlyList<IForeignParty
         return entries;
     }
 
-    public void Save(DeathKnightsCharacter character)
+    public string? Save(DeathKnightsCharacter character, bool overwrite = true)
     {
         Directory.CreateDirectory(directory);
-        roster.Save(character, overwrite: true);
+        try
+        {
+            roster.Save(character, overwrite: overwrite);
+        }
+        catch (DkkCharacterConflictException)
+        {
+            return DkkSaveFileNames.StemFor(character.Identity.Name);
+        }
+        return null;
     }
 
     public void Delete(DeathKnightsCharacter character)

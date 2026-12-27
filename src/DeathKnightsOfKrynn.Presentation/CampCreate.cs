@@ -1,156 +1,130 @@
-using ModernGoldBox.Presentation.Menus;
 using Krynn.Core.Characters;
+using Krynn.Presentation;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Input;
 using ModernGoldBox.Presentation;
 
 namespace DeathKnightsOfKrynn.Presentation;
 
-/// <summary>chargen.pas:CreateCharacterMenu (259-): the party menu's Create New Character, a menu for each choice, the rolled sheet, the name, the icon and the save.</summary>
-// PORT DEFECT: chargen.pas:550-760 draw the sheet before the abilities are rolled and print each one as it is found; the port rolls them at
-// once and draws the finished sheet.
-// PORT DEFECT: the name is typed in upper case (the port's StringPrompt, textrend.pas:ReadString), as the source's saved names are.
+/// <summary>chargen.pas:CreateCharacterMenu (259-869): the party menu's Create New Character, on the shared <see cref="CharacterCreationScreen"/>.</summary>
 public sealed partial class CampMenu
 {
-    public const string PickRace = "Pick Race";
-    public const string PickGender = "Pick Gender";
-    public const string PickClass = "Pick Class";
-    public const string PickDeity = "Pick Diety";
-    public const string PickAlignment = "Pick Alignment";
-    public const string RerollStatsQuery = "reroll stats? ";
-    public const string CharacterNameQuery = "character name: ";
-    public const string SaveCharacterQuery = "save character? ";
-
-    private StringPrompt? namePrompt;
-    private int pickedRow;
-    private string nameResult = string.Empty;
-
-    private StringPrompt nameLine => namePrompt ??= new StringPrompt(text);
-
-    // chargen.pas:CreateCharacterMenu's menu loops: a heading row and the choices, Select takes the cursor row, any other key leaves.
-    private IEnumerable<bool> PickFromList(IndexedCanvas canvas, string heading, IReadOnlyList<string> names)
-    {
-        var rows = new List<VerticalMenuRow> { new(heading, true) };
-        rows.AddRange(names.Select(name => new VerticalMenuRow("  " + name, false)));
-        coinResult = -1;
-        menu.Menu.EnableChoices(0);
-        mode = Mode.Coin;
-        if (vertical.Open(canvas, "", PartyKeyText, rows, 1, 2, 38, 22, true, 0, 0, 1, true) is null)
-        {
-            yield return true;
-        }
-        pickedRow = coinResult - 1;
-    }
-
     private IEnumerable<bool> CreateCharacterFlow(IndexedCanvas canvas)
     {
-        var random = Random;
-        var made = CharacterCreation.Blank(random);
-
-        foreach (var step in PickFromList(canvas, PickRace, CharacterCreation.RaceNames.Take(7).ToArray()))
+        var host = new CreationHost(this, CharacterCreation.Blank(Random), state, frames, graphics);
+        if (BeginModal(new CharacterCreationScreen(text, state.Interface, host), canvas))
         {
-            yield return step;
-        }
-        if (pickedRow < 0)
-        {
-            yield break;
-        }
-        CharacterCreation.SetRace(made, (Race)pickedRow);
-
-        foreach (var step in PickFromList(canvas, PickGender, CharacterCreation.GenderNames))
-        {
-            yield return step;
-        }
-        if (pickedRow < 0)
-        {
-            yield break;
-        }
-        made.Identity.Gender = (sbyte)pickedRow;
-
-        var classes = CharacterCreation.ClassesOf(made.Identity.Race);
-        foreach (var step in PickFromList(canvas, PickClass, classes.Select(id => CharacterCreation.ClassNames[id]).ToArray()))
-        {
-            yield return step;
-        }
-        if (pickedRow < 0)
-        {
-            yield break;
-        }
-        CharacterCreation.SetClass(made, classes[pickedRow]);
-
-        byte deityAlignments = 0xFF;
-        if (CharacterCreation.NeedsDeity(made))
-        {
-            var deities = CharacterCreation.DeitiesOf(made);
-            foreach (var step in PickFromList(canvas, PickDeity, deities.Select(id => CharacterCreation.DeityNames[id]).ToArray()))
-            {
-                yield return step;
-            }
-            if (pickedRow < 0)
-            {
-                yield break;
-            }
-            deityAlignments = CharacterCreation.SetDeity(made, deities[pickedRow]);
-        }
-        else
-        {
-            deityAlignments = CharacterCreation.SetDeity(made, 0);
-        }
-
-        var alignments = CharacterCreation.AlignmentsOf(made, deityAlignments);
-        foreach (var step in PickFromList(canvas, PickAlignment, alignments.Select(id => CharacterCreation.AlignmentNames[id]).ToArray()))
-        {
-            yield return step;
-        }
-        if (pickedRow < 0)
-        {
-            yield break;
-        }
-        CharacterCreation.SetAge(CharacterCreation.SetAlignment(made, alignments[pickedRow]), random);
-
-        // chargen.pas:577-: the abilities are rolled and the sheet shown until the player keeps them.
-        var rolled = made;
-        do
-        {
-            rolled = CharacterCreation.RollAbilities(made, random, state.BaseItems);
-            sheet = rolled;
-            DisplayChar(canvas);
-            rolled = sheet;
-            menu.OpenYesNo(canvas, RerollStatsQuery, 1);
-            mode = Mode.Question;
             yield return true;
         }
-        while (questionYes);
+    }
 
-        sheet = rolled;
-        DisplayChar(canvas);
-        do
+    private sealed class CreationHost(CampMenu camp, DeathKnightsCharacter made, ICampState state, DkkFrames frames, DkkGraphics graphics) : ICharacterCreationHost
+    {
+        private byte deityAlignments = 0xFF;
+        private IReadOnlyList<byte> classes = [];
+        private IReadOnlyList<byte> deities = [];
+        private IReadOnlyList<byte> alignments = [];
+        private bool itemsGiven;
+
+        public string Name => made.Identity.Name;
+
+        public IIconEditorArt IconArt => new DkkIconArt(graphics);
+
+        public CreationList? List(int step) => KrynnCreationLists.At(step, Choices);
+
+        private IReadOnlyList<string> Choices(KrynnCreationChoice choice)
         {
-            nameLine.Begin(canvas, CharacterNameQuery, LightMagenta, 0, 15);
-            mode = Mode.Name;
-            yield return true;
-        }
-        while (nameResult.Length == 0);
-        rolled.Identity.Name = nameResult;
-        CharGenRules.SetDefaultIcon(rolled);
-        sheet = rolled;
-
-        // chargen.pas:CustomizeIcon: the icon editor; its result lands in the sheet.
-        mode = Mode.Icon;
-        BeginIcons(canvas, rolled.Appearance);
-        yield return true;
-        rolled = sheet!;
-
-        menu.OpenYesNo(canvas, SaveCharacterQuery, 0);
-        mode = Mode.Question;
-        yield return true;
-        if (questionYes)
-        {
-            if (state.BaseItems is { } table)
+            switch (choice)
             {
-                CharGenRules.CreateStartingItems(rolled, kind => state.ItemTemplate(kind), table, state.PartyMoveModifier);
+                case KrynnCreationChoice.Race:
+                    return CharacterCreation.RaceNames.Take(7).ToArray();
+                case KrynnCreationChoice.Gender:
+                    return CharacterCreation.GenderNames;
+                case KrynnCreationChoice.Class:
+                    classes = [.. CharacterCreation.ClassesOf(made.Identity.Race)];
+                    return [.. classes.Select(id => CharacterCreation.ClassNames[id])];
+                case KrynnCreationChoice.Deity:
+                    deities = CharacterCreation.NeedsDeity(made) ? [.. CharacterCreation.DeitiesOf(made)] : [];
+                    return [.. deities.Select(id => CharacterCreation.DeityNames[id])];
+                default:
+                    alignments = [.. CharacterCreation.AlignmentsOf(made, deityAlignments)];
+                    return [.. alignments.Select(id => CharacterCreation.AlignmentNames[id])];
             }
-            state.Roster?.Save(rolled);
         }
+
+        public void Choose(int step, int index)
+        {
+            switch ((KrynnCreationChoice)step)
+            {
+                case KrynnCreationChoice.Race:
+                    CharacterCreation.SetRace(made, (Race)index);
+                    break;
+                case KrynnCreationChoice.Gender:
+                    made.Identity.Gender = (sbyte)index;
+                    break;
+                case KrynnCreationChoice.Class:
+                    CharacterCreation.SetClass(made, classes[index]);
+                    if (!CharacterCreation.NeedsDeity(made))
+                    {
+                        deityAlignments = CharacterCreation.SetDeity(made, 0);
+                    }
+                    break;
+                case KrynnCreationChoice.Deity:
+                    deityAlignments = CharacterCreation.SetDeity(made, deities[index]);
+                    break;
+                default:
+                    CharacterCreation.SetAge(CharacterCreation.SetAlignment(made, alignments[index]), camp.Random);
+                    break;
+            }
+        }
+
+        // chargen.pas draws the lists over what the party menu left on screen.
+        public void DrawListWindow(IndexedCanvas canvas)
+        {
+        }
+
+        public void Roll() => CharacterCreation.RollAbilities(made, camp.Random, state.BaseItems);
+
+        public void DrawSheet(IndexedCanvas canvas)
+        {
+            camp.sheet = made;
+            camp.DisplayChar(canvas);
+        }
+
+        public bool Rename(string name)
+        {
+            made.Identity.Name = name;
+            return true;
+        }
+
+        public void DrawIconWindow(IndexedCanvas canvas) =>
+            frames.DrawWindowFrame(canvas, DkkFrames.WindowLayout.Full, state.MoonPhases);
+
+        public IconLook DefaultIcon()
+        {
+            CharGenRules.SetDefaultIcon(made);
+            var appearance = made.Appearance;
+            return new IconLook(appearance.IconHead, appearance.IconBody, appearance.IconSize, appearance.IconColors);
+        }
+
+        public void SetIcon(IconLook look) => Apply(made.Appearance, look);
+
+        public string? Save(bool overwrite)
+        {
+            if (!itemsGiven && state.BaseItems is { } table)
+            {
+                CharGenRules.CreateStartingItems(made, kind => state.ItemTemplate(kind), table, state.PartyMoveModifier);
+                itemsGiven = true;
+            }
+            return state.Roster?.Save(made, overwrite);
+        }
+    }
+
+    private static void Apply(Appearance appearance, IconLook look)
+    {
+        appearance.IconHead = look.Head;
+        appearance.IconBody = look.Body;
+        appearance.IconSize = look.Size;
+        appearance.IconColors = look.Colors;
     }
 }

@@ -173,6 +173,7 @@ public sealed class StartupMenuSessionTests
     [Fact]
     public void ChangedAppearanceSavesThroughRealCharacterFiles()
     {
+        // saveload.pas:383-393: a name already saved asks to overwrite, and No asks for a new file name.
         var directory = Path.Combine(
             Path.GetTempPath(),
             $"krynn-appearance-{Guid.NewGuid():N}");
@@ -183,59 +184,35 @@ public sealed class StartupMenuSessionTests
                 saveCharacter: saves.Save,
                 deleteCharacter: saves.Delete);
             session.BeginCharacterCreation();
-            var creation = session.CharacterCreation!;
-            MoveToName(creation);
-            foreach (var character in "APPEAR")
-            {
-                creation.Type(character);
-            }
-            session.SubmitCharacterCreation();
-            creation.CompleteAppearance(new IconLook(1, 24, 1, [1, 2, 3, 4, 6, 0xF8]));
-            var candidate = creation.Candidate!;
-            var expectedHead = candidate.Appearance.IconHead;
-            var expectedColor =
-                candidate.Appearance.IconColors[5];
-            creation.MoveSelection(-1);
-
-            session.SubmitCharacterCreation();
+            var screen = MoveToName(session);
+            Press(screen, "APPEAR\r");
+            // Parts, Head, Next, Keep, Exit, Exit, then "Is this icon ok?" and "save character?".
+            Press(screen, "PHNKEE\r\r");
 
             Assert.True(File.Exists(
                 Path.Combine(directory, "APPEAR.cok-character.json")));
             Assert.Empty(session.Party.Members);
-            var saved = new CharacterSaveReader().Read(
+            Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+            var reader = new CharacterSaveReader();
+            var saved = reader.Read(
                 directory,
                 "APPEAR",
                 new(99),
                 index => new(index + 1_000));
-            Assert.Equal(
-                expectedHead,
-                saved.Appearance.IconHead);
-            Assert.Equal(
-                expectedColor,
-                saved.Appearance.IconColors[5]);
 
             var retry = CreateSession(
                 saveCharacter: saves.Save,
                 deleteCharacter: saves.Delete);
             retry.BeginCharacterCreation();
-            var retryCreation = retry.CharacterCreation!;
-            MoveToName(retryCreation);
-            foreach (var character in "APPEAR")
-            {
-                retryCreation.Type(character);
-            }
-            retry.SubmitCharacterCreation();
-            retry.CharacterCreation!.CompleteAppearance(new IconLook(0, 24, 1, [1, 2, 3, 4, 6, 7]));
-            retryCreation.MoveSelection(-1);
-            retry.SubmitCharacterCreation();
+            var again = MoveToName(retry);
+            Press(again, "APPEAR\rE\r\r");
+            Assert.Equal(StartupMenuMode.CharacterCreation, retry.Mode);
+            Press(again, "NOTHER\r");
 
-            Assert.Equal(
-                CharacterCreationStep.SaveConflict,
-                retryCreation.Step);
-            retryCreation.MoveSelection(-1);
-            retry.SubmitCharacterCreation();
-            Assert.Empty(retry.Party.Members);
-            Assert.Empty(retryCreation.Status);
+            Assert.Equal(StartupMenuMode.MainMenu, retry.Mode);
+            var other = reader.Read(directory, "OTHER", new(100), index => new(index + 2_000));
+            Assert.Equal("OTHER", other.Identity.Name);
+            Assert.NotEqual(saved.Appearance.IconHead, other.Appearance.IconHead);
         }
         finally
         {
@@ -247,19 +224,16 @@ public sealed class StartupMenuSessionTests
     }
 
     [Fact]
-    public void InvalidNameRemainsInNameStep()
+    public void ANameWithNoFileNameIsAskedAgain()
     {
         var session = CreateSession();
 
         session.BeginCharacterCreation();
-        var creation = session.CharacterCreation!;
-        MoveToName(creation);
-        creation.Type('!');
+        var screen = MoveToName(session);
+        Press(screen, "!\r");
 
-        Assert.False(session.SubmitCharacterCreation());
-        Assert.Equal(CharacterCreationStep.Name, creation.Step);
-        Assert.Empty(session.Party.Members);
-        Assert.Contains("valid file name", creation.Status);
+        Assert.True(screen.TakesText);
+        Assert.Equal(StartupMenuMode.CharacterCreation, session.Mode);
     }
 
     [Fact]
@@ -268,10 +242,10 @@ public sealed class StartupMenuSessionTests
         var session = CreateSession();
 
         session.BeginCharacterCreation();
-        session.CancelCharacterCreation();
+        CancelCreation(session);
 
         Assert.Equal(GameLoopPhase.MainMenu, session.GameLoop.Phase);
-        Assert.Null(session.CharacterCreation);
+        Assert.Null(session.PartyScreen);
         Assert.Empty(session.Party.Members);
     }
 
@@ -436,7 +410,7 @@ public sealed class StartupMenuSessionTests
         Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
 
         session.BeginCharacterCreation();
-        session.CancelCharacterCreation();
+        CancelCreation(session);
         ActivateAction(session, StartupMenuAction.RemoveCharacter);
         session.Activate();
         Assert.Equal(
@@ -512,24 +486,64 @@ public sealed class StartupMenuSessionTests
 
         ActivateAction(session, StartupMenuAction.ModifyCharacter);
         session.Activate();
-        Assert.Equal(StartupMenuMode.ModifyCharacter, session.Mode);
+        var screen = OpenPartyScreen(session, StartupMenuMode.ModifyCharacter);
 
-        session.MoveSelection(7);
-        session.AdjustModification(true);
-        session.MoveSelection(-1);
-        foreach (var letter in "XASQ!")
-        {
-            session.Type(letter);
-        }
-        Assert.Equal("XASQ!", session.TextInput);
-        Assert.Equal(5, session.ModificationCursor);
-        session.MoveSelection(1);
-        session.Type('K');
+        // Up from Strength is the hit points, and again the name.
+        screen.PressKey(Up, true);
+        Press(screen, "A");
+        screen.PressKey(Up, true);
+        Press(screen, "XASQ!");
+        screen.PressKey(Down, true);
+        Press(screen, "K");
 
         Assert.Equal(hp + 1, character.MaximumHitPoints);
-        Assert.Equal("XASQ!", character.Identity.Name);
+        // chargen.pas:978-985: the name grows by a space when the cursor passes its end.
+        Assert.Equal("XASQ! ", character.Identity.Name);
         Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
         Assert.Equal(1, character.Runtime.Modified);
+    }
+
+    [Fact]
+    public void EscapeInTheNameFieldAbandonsTheChanges()
+    {
+        // User, 2026-12-27: CoK chargen.pas:940-1100 for both games.
+        var session = CreateSession();
+        CreatePartyMember(session);
+        var character = session.Party.Current!;
+        var hp = character.MaximumHitPoints;
+        ActivateAction(session, StartupMenuAction.ModifyCharacter);
+        session.Activate();
+        var screen = OpenPartyScreen(session, StartupMenuMode.ModifyCharacter);
+
+        screen.PressKey(Up, true);
+        Press(screen, "A");
+        screen.PressKey(Up, true);
+        Press(screen, "Z\u001b");
+
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+        Assert.Equal(hp, character.MaximumHitPoints);
+        Assert.Equal("ARIN", character.Identity.Name);
+    }
+
+    [Fact]
+    public void ArrowsMoveTheNameCursorAndEnterLeavesTheField()
+    {
+        // User, 2026-12-27: Left and Right move the cursor (both sources ignore them); Enter moves on (CoK).
+        var session = CreateSession();
+        CreatePartyMember(session);
+        var character = session.Party.Current!;
+        ActivateAction(session, StartupMenuAction.ModifyCharacter);
+        session.Activate();
+        var screen = OpenPartyScreen(session, StartupMenuMode.ModifyCharacter);
+
+        screen.PressKey(Up, true);
+        screen.PressKey(Up, true);
+        screen.PressKey(Left, true);
+        Press(screen, "M\r");
+        Assert.False(screen.TakesText);
+        Press(screen, "K");
+
+        Assert.Equal("ARIM ", character.Identity.Name);
     }
 
     [Fact]
@@ -544,9 +558,9 @@ public sealed class StartupMenuSessionTests
 
         ActivateAction(session, StartupMenuAction.ModifyCharacter);
         session.Activate();
-        Assert.Equal(StartupMenuMode.ModifyCharacter, session.Mode);
+        var screen = OpenPartyScreen(session, StartupMenuMode.ModifyCharacter);
         character.Runtime.AdjustedThac0 = 99;
-        session.Type('K');
+        Press(screen, "K");
 
         Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
         Assert.Equal(
@@ -716,8 +730,7 @@ public sealed class StartupMenuSessionTests
         Assert.Null(session.Camp.WorldState);
         Assert.Equal(0, session.GameLoop.TrainingMask);
         ActivateAction(session, StartupMenuAction.CreateCharacter);
-        Assert.Equal(StartupMenuMode.CharacterCreation, session.Mode);
-        session.CancelCharacterCreation();
+        CancelCreation(session);
         ActivateAction(session, StartupMenuAction.LoadSavedGame);
         session.Activate();
         session.RunPendingWork();
@@ -754,12 +767,18 @@ public sealed class StartupMenuSessionTests
         Func<IReadOnlyList<char>>? discoverPartySaves = null,
         Func<char, CampSession>? loadParty = null,
         BaseItemCatalog? baseItems = null,
-        Func<string, string>? savedCharacterDisplayName = null) =>
-        new(
+        Func<string, string>? savedCharacterDisplayName = null)
+    {
+        var last = new System.Runtime.CompilerServices.StrongBox<Character?>();
+        var session = new StartupMenuSession(
             new FixedRandom(),
             new(
-                saveCharacter ??
-                    ((character, stem, overwrite) => $"{stem}.who"),
+                (character, stem, overwrite) =>
+                {
+                    var path = saveCharacter is null ? $"{stem}.who" : saveCharacter(character, stem, overwrite);
+                    last.Value = character;
+                    return path;
+                },
                 deleteCharacter ?? ((character, stem) => { }),
                 discoverCharacters ?? (() => []),
                 addCharacter ?? ((party, stem) => PartyAdditionFailure.None),
@@ -770,68 +789,58 @@ public sealed class StartupMenuSessionTests
                     (slot => new CampSession(new Party())),
                 SavedCharacterDisplayName: savedCharacterDisplayName),
             baseItems);
+        LastSaved.Add(session, last);
+        return session;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
+        StartupMenuSession, System.Runtime.CompilerServices.StrongBox<Character?>> LastSaved = [];
+
+    private const char Up = (char)72;
+    private const char Down = (char)80;
+    private const char Left = (char)75;
+
+    private static void Press(PartyScreenSession screen, string keys)
+    {
+        foreach (var key in keys)
+        {
+            screen.PressKey(key, false);
+        }
+    }
+
+    private static void CancelCreation(StartupMenuSession session) =>
+        Press(OpenPartyScreen(session, StartupMenuMode.CharacterCreation), "\u001b");
+
+    // A Human Fighter, male, of the first alignment, the first roll kept.
+    private static PartyScreenSession MoveToName(StartupMenuSession session)
+    {
+        var screen = OpenPartyScreen(session, StartupMenuMode.CharacterCreation);
+        for (var row = 0; row < 6; row++)
+        {
+            screen.PressKey(Down, true);
+        }
+        Press(screen, "\r\r");
+        screen.PressKey(Down, true);
+        Press(screen, "\r\rN");
+        Assert.True(screen.TakesText);
+        return screen;
+    }
+
+    // The name, the icon as it is, and the save.
+    private static void CompleteHumanFighter(StartupMenuSession session, string name = "ARIN") =>
+        Press(MoveToName(session), name + "\rE\r\r");
 
     private static void CreatePartyMember(
         StartupMenuSession session,
         string name = "ARIN")
     {
         session.BeginCharacterCreation();
-        var creation = session.CharacterCreation!;
-        MoveToName(creation);
-        foreach (var character in name)
-        {
-            creation.Type(character);
-        }
-        session.SubmitCharacterCreation();
-        var candidate = creation.Candidate;
-        session.CharacterCreation!.CompleteAppearance(new IconLook(0, 24, 1, [1, 2, 3, 4, 6, 7]));
-        Assert.Equal(
-            CharacterCreationStep.Save,
-            creation.Step);
-        session.CharacterCreation!.MoveSelection(-1);
-        session.SubmitCharacterCreation();
-        if (candidate is not null)
-        {
-            session.Party.Add(candidate);
-            session.Party.Select(candidate.Identity.Id);
-        }
-    }
-
-    private static void CompleteHumanFighter(
-        StartupMenuSession session)
-    {
-        var creation = session.CharacterCreation!;
-        MoveToName(creation);
-        foreach (var character in "ARIN")
-        {
-            creation.Type(character);
-        }
-
-        Assert.True(session.SubmitCharacterCreation());
-        Assert.Equal(
-            CharacterCreationStep.Appearance,
-            creation.Step);
-        creation.CompleteAppearance(new IconLook(0, 24, 1, [1, 2, 3, 4, 6, 7]));
-        Assert.Equal(CharacterCreationStep.Save, creation.Step);
-        Assert.Empty(session.Party.Members);
-        creation.MoveSelection(-1);
-        Assert.True(session.SubmitCharacterCreation());
-    }
-
-    private static void MoveToName(CharacterCreationSession creation)
-    {
-        creation.MoveSelection(6);
-        Assert.True(creation.Submit());
-        Assert.True(creation.Submit());
-        creation.MoveSelection(1);
-        Assert.True(creation.Submit());
-        Assert.True(creation.Submit());
-        Assert.Equal(
-            CharacterCreationStep.Confirm,
-            creation.Step);
-        Assert.Equal(1, creation.Selection);
-        Assert.True(creation.Submit());
-        Assert.Equal(CharacterCreationStep.Name, creation.Step);
+        CompleteHumanFighter(session, name);
+        // Creation saves without joining the party; the test joins what was saved.
+        Assert.True(LastSaved.TryGetValue(session, out var last));
+        var made = last.Value!;
+        session.Party.Add(made);
+        session.Party.Select(made.Identity.Id);
     }
 
     // The host opens the shared screen on its canvas.

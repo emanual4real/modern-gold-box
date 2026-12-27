@@ -22,8 +22,11 @@ public interface IPartyRoster
     /// <summary>saveload.pas:LoadCharlist: the characters of one source, in the order the list shows them.</summary>
     IReadOnlyList<RosterEntry> List(RosterSource source);
 
-    /// <summary>saveload.pas:SaveChar(character, ''): writes the character to its own file.</summary>
-    void Save(DeathKnightsCharacter character);
+    /// <summary>
+    /// saveload.pas:SaveChar(character, ''): writes the character to its own file. Returns the name of the saved character in the way,
+    /// having written nothing, when there is one and <paramref name="overwrite"/> is false; else null.
+    /// </summary>
+    string? Save(DeathKnightsCharacter character, bool overwrite = true);
 
     /// <summary>saveload.pas:DeleteCharacterFiles: removes the character's files.</summary>
     void Delete(DeathKnightsCharacter character);
@@ -386,6 +389,7 @@ public sealed partial class CampMenu
         }
         if (member.Identity.Npc < PartyAdditionRules.NonPlayer)
         {
+            // PORT DEFECT: saveload.pas:360-369 asks before overwriting the file here too; the port overwrites it.
             state.Roster?.Save(member);
             state.RemoveCurrent();
             yield break;

@@ -73,11 +73,11 @@ against the DOS runtime.
 - [ ] `chargen.MainMenu`: main menu (Partial, `GameLoopSession`). Open: exact
       assets, mouse, runtime acceptance.
 - [ ] `chargen.CreateCharacterMenu`: character creation (Partial,
-      `CharacterCreationSession` / `StartupMenuSession`). Open: icon animation
+      `CharacterCreationScreen` / `StartupMenuSession`). Open: icon animation
       and palette, original spell-choice screen.
 - [ ] `chargen.ModifyCharacterMenu`: modify character (Partial,
-      `CharacterModificationService` / `StartupMenuSession`). Open: mouse
-      field selection, name-cursor edge cases.
+      `CharacterModifyScreen` / `CharacterModificationService`). Open: mouse
+      field selection.
 - [ ] `chargen.AddCharacterMenu`: add saved character (Partial,
       `SavedCharacterAdditionService` / `StartupMenuSession`). Open: list
       filtering, mouse, acceptance.

@@ -1435,7 +1435,11 @@ public sealed class CampMenuTests
         public IReadOnlyList<RosterEntry> List(RosterSource source) =>
             source == RosterSource.Death ? [.. characters.Select(c => new RosterEntry(c.Identity.Name, c))] : [];
 
-        public void Save(DeathKnightsCharacter character) => Saved.Add(character.Identity.Name);
+        public string? Save(DeathKnightsCharacter character, bool overwrite = true)
+        {
+            Saved.Add(character.Identity.Name);
+            return null;
+        }
 
         public void Delete(DeathKnightsCharacter character) => Deleted.Add(character.Identity.Name);
     }

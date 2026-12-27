@@ -33,11 +33,18 @@ public abstract class FlowScreen(CanvasText text, InterfaceState interfaceState)
         Question,
         Message,
         Host,
+        List,
+        Line,
+        Key,
+        Icon,
     }
 
     private IEnumerator<bool>? flow;
     private Wait wait;
     private double messageLeft;
+    private VerticalMenuView? list;
+    private StringPrompt? line;
+    private IconEditor? icons;
 
     protected CanvasText Text { get; } = text;
 
@@ -48,10 +55,25 @@ public abstract class FlowScreen(CanvasText text, InterfaceState interfaceState)
 
     protected bool Extended { get; private set; }
 
+    /// <summary>The last list's answer.</summary>
+    protected VerticalMenuResult? ListResult { get; private set; }
+
+    /// <summary>The last typed line, in upper case.</summary>
+    protected string Typed { get; private set; } = "";
+
+    /// <summary>The last key taken by <see cref="WaitForKey"/>.</summary>
+    protected (char Character, bool Extended) Key { get; private set; }
+
+    /// <summary>What the player settled on in the icon editor.</summary>
+    protected IconLook? Look { get; private set; }
+
+    /// <summary>True while the screen reads typed characters, which a host may take from another source than its menu keys.</summary>
+    public bool TakesText => wait is Wait.Line or Wait.Key;
+
     /// <summary>True from <see cref="Open"/> until the screen is over.</summary>
     public bool IsOpen => flow is not null;
 
-    public bool TakesInput => wait is Wait.Row or Wait.Question or Wait.Message;
+    public bool TakesInput => wait is not (Wait.None or Wait.Host);
 
     protected bool WaitsOnHost => wait == Wait.Host;
 
@@ -74,9 +96,27 @@ public abstract class FlowScreen(CanvasText text, InterfaceState interfaceState)
     public void PressKey(IndexedCanvas canvas, char key, bool extendedKey)
     {
         ArgumentNullException.ThrowIfNull(canvas);
-        if (wait is Wait.Row or Wait.Question && Menu.PressKey(canvas, key, extendedKey) is { } value)
+        switch (wait)
         {
-            Answered(value, Menu.Menu.ExtendedKey);
+            case Wait.Row or Wait.Question when Menu.PressKey(canvas, key, extendedKey) is { } value:
+                Answered(value, Menu.Menu.ExtendedKey);
+                break;
+            case Wait.List when list!.PressKey(canvas, key, extendedKey) is { } picked:
+                ListResult = picked;
+                Resume();
+                break;
+            case Wait.Line when line!.PressKey(canvas, key, extendedKey) is { } typed:
+                Typed = typed;
+                Resume();
+                break;
+            case Wait.Key:
+                Key = (key, extendedKey);
+                Resume();
+                break;
+            case Wait.Icon when icons!.PressKey(canvas, key, extendedKey) is { } look:
+                Look = look;
+                Resume();
+                break;
         }
     }
 
@@ -84,6 +124,24 @@ public abstract class FlowScreen(CanvasText text, InterfaceState interfaceState)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         var context = new MenuClickContext { Interface = interfaceState };
+        if (wait == Wait.List)
+        {
+            if (list!.PressClick(canvas, column, row, context) is { } picked)
+            {
+                ListResult = picked;
+                Resume();
+            }
+            return;
+        }
+        if (wait == Wait.Icon)
+        {
+            if (icons!.PressClick(canvas, column, row, context) is { } look)
+            {
+                Look = look;
+                Resume();
+            }
+            return;
+        }
         if (wait is not (Wait.Row or Wait.Question) || Menu.PressClick(canvas, column, row, context) is not { } click)
         {
             return;
@@ -124,6 +182,37 @@ public abstract class FlowScreen(CanvasText text, InterfaceState interfaceState)
     protected bool WaitForQuestion()
     {
         wait = Wait.Question;
+        return true;
+    }
+
+    /// <summary>Waits for the answer of the list just opened.</summary>
+    protected bool WaitForList(VerticalMenuView view)
+    {
+        list = view;
+        wait = Wait.List;
+        return true;
+    }
+
+    /// <summary>Waits for the line just begun.</summary>
+    protected bool WaitForLine(StringPrompt prompt)
+    {
+        line = prompt;
+        wait = Wait.Line;
+        return true;
+    }
+
+    /// <summary>Waits for any key.</summary>
+    protected bool WaitForKey()
+    {
+        wait = Wait.Key;
+        return true;
+    }
+
+    /// <summary>Waits for the icon editor just begun.</summary>
+    protected bool WaitForIcon(IconEditor editor)
+    {
+        icons = editor;
+        wait = Wait.Icon;
         return true;
     }
 
