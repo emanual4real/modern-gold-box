@@ -11,20 +11,11 @@ using DeathKnightsOfKrynn.Core.Magic;
 
 namespace DeathKnightsOfKrynn.Core.Camp;
 
-/// <summary>What the rest shows and asks (the screens fill this in); gametime.pas:CampRest's drawing and key reads.</summary>
+/// <summary>What a rest shows (the screens fill this in); gametime.pas:CampRest's messages.</summary>
 public interface ICampRestHost
 {
-    /// <summary>GameTime.DisplayRestTime(highlight): the rest time on the message line, the selected field in white (0 for none).</summary>
-    void ShowRestTime(int highlight);
-
-    /// <summary>A key is waiting (GameIo.InputPending).</summary>
-    bool InputPending { get; }
-
-    /// <summary>The "stop resting?" question.</summary>
-    bool ConfirmStop();
-
-    /// <summary>CampRestMenu: true when the player chooses Rest (it edits the rest time through <see cref="GameTime.ApplyRestMenuChoice"/>).</summary>
-    bool RestMenu();
+    /// <summary>GameTime.DisplayRestTime(0): the rest time on the message line.</summary>
+    void ShowRestTime();
 
     /// <summary>A spell was memorized or scribed: Magic.PrintCastSpellMsg(creature, memorizedText or scribedText, spell).</summary>
     void SpellPrepared(RoundCreature creature, bool scribed, byte spell);
@@ -34,17 +25,6 @@ public interface ICampRestHost
 
     /// <summary>The rest was interrupted: the message and a pause.</summary>
     void Interrupted();
-}
-
-/// <summary>The clock's nine keys CampRestMenu sees as extended keys.</summary>
-public enum RestMenuKey
-{
-    Up,
-    Down,
-    Left,
-    Right,
-    Escape,
-    Other,
 }
 
 /// <summary>
@@ -113,8 +93,13 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     /// <summary>zone0^.clock (bytes in the zone; AdvanceTime works on Word copies, types.pas TClock, line 503).</summary>
     public byte[] Clock { get; } = new byte[7];
 
-    /// <summary>GDVars.restTime.</summary>
-    public ushort[] RestTime { get; } = new ushort[7];
+    private Krynn.Core.Time.RestTime? rest;
+
+    /// <summary>GDVars.restTime, as the Rest menu edits it; a carry out of its hours steps the moons.</summary>
+    public Krynn.Core.Time.RestTime Rest => rest ??= new(() => Moons.Step(DrawMoonSymbol));
+
+    /// <summary>The components of <see cref="Rest"/>.</summary>
+    public ushort[] RestTime => Rest.Components;
 
     /// <summary>The three moons (Krynn.Core); DKK's border symbols are 277, 269 and 273 (gametime.pas ClockDisplay: base + 256).</summary>
     public MoonCalendar Moons { get; } = new([277, 269, 273]);
@@ -174,10 +159,6 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
         }
     }
 
-    /// <summary>gametime.pas:ValidateRestTime (166-): normalizes the rest time, folds its months into days and caps it at 99 days.</summary>
-    // The rest-time rules are shared with Champions of Krynn (Krynn.Core.Time.RestTimeRules); a carry out of the hours steps the moons.
-    public void ValidateRestTime() => RestTimeRules.Normalize(RestTime, () => Moons.Step(DrawMoonSymbol));
-
     /// <summary>gametime.pas:AdvanceTime (176-): the clock one unit at a time, then the party's timed effects age by the same span.</summary>
     public void AdvanceTime(byte amount, int unit)
     {
@@ -230,93 +211,6 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
         }
 
         public void Expire(Effect node) => engine.RemoveEffect(creature, node.Id, node);
-    }
-
-    /// <summary>
-    /// gametime.pas:DecrementRestTime (197-): takes a span off the rest time, borrowing from the larger components; with nothing left to
-    /// borrow the rest time is cleared. Nothing happens when no days, hours or minutes are left.
-    /// </summary>
-    public void DecrementRestTime(byte count, int unit) =>
-        RestTimeRules.Decrement(RestTime, count, unit, () => Moons.Step(DrawMoonSymbol));
-
-    /// <summary>gametime.pas:TwoDigitStr (225-): at least two digits, the first two kept.</summary>
-    public static string TwoDigitStr(ushort value) => RestTimeRules.TwoDigitStr(value);
-
-    /// <summary>gametime.pas:DisplayRestTime (236-) text: days, hours, minutes as "dd:hh:mm" (tens of minutes and minutes share two digits).</summary>
-    public string RestTimeText() =>
-        $"{TwoDigitStr(RestTime[4])}:{TwoDigitStr(RestTime[3])}:{TwoDigitStr(unchecked((ushort)(10 * RestTime[2] + RestTime[1])))}";
-
-    /// <summary>
-    /// gametime.pas:CampRestMenu (259-)'s choices: 1 Days, 2 Hours, 3 Mins pick the field (4, 3, 2); 4 Add and 5 Subtract change it
-    /// (minutes move by five); 0 is Rest and 6 leaves. An extended key maps to 4 (up), 5 (down), 255 (left or right, ignored) or 6.
-    /// </summary>
-    /// <returns>The new selected field; the rest time is changed in place.</returns>
-    public int ApplyRestMenuChoice(int choice, int selected)
-    {
-        switch (choice)
-        {
-            case 1:
-                return 4;
-            case 2:
-                return 3;
-            case 3:
-                return 2;
-            case 4:
-                if (selected == 2)
-                {
-                    RestTime[1] = unchecked((ushort)(RestTime[1] + 5));
-                }
-                else
-                {
-                    RestTime[selected]++;
-                }
-
-                ValidateRestTime();
-                break;
-            case 5:
-                if (selected == 2)
-                {
-                    DecrementRestTime(5, 1);
-                }
-                else
-                {
-                    DecrementRestTime(1, selected);
-                }
-
-                ValidateRestTime();
-                break;
-        }
-
-        return selected;
-    }
-
-    /// <summary>The choice an extended key makes in the rest menu.</summary>
-    public static int ExtendedKeyChoice(RestMenuKey key) => key switch
-    {
-        RestMenuKey.Up => 4,
-        RestMenuKey.Down => 5,
-        RestMenuKey.Left or RestMenuKey.Right => 255,
-        _ => 6,
-    };
-
-    /// <summary>
-    /// gametime.pas:CheckRestingHeal (307-): counts one five-minute step; once a day (288) of them has passed, each member gets a hit
-    /// point back.
-    /// </summary>
-    public void CheckRestingHeal(bool interactive, ICampRestHost host)
-    {
-        if (!CountHealingStep())
-        {
-            return;
-        }
-
-        var healed = HealEveryone();
-        if (interactive)
-        {
-            host.ShowRestTime(0);
-        }
-
-        host.PartyHealed(healed);
     }
 
     private bool CountHealingStep()
@@ -408,55 +302,13 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
 
     private bool RestLeft => RestTime[4] > 0 || RestTime[3] > 0 || RestTime[2] > 0 || RestTime[1] > 0;
 
-    /// <summary>
-    /// gametime.pas:CampRest (480-): rests the party for the rest time in five-minute steps: each advances the clock, heals once a day,
-    /// carries spell memorizing and scribing forward and, once per rest period of the zone, rolls its interruption chance. Interactive
-    /// runs the menu and the key check.
-    /// </summary>
-    /// <returns>True when a wandering encounter interrupted the rest.</returns>
-    // Unimplemented: GDVars.noBorder and the clearing of the message rows around the rest (the screens do it).
-    public bool CampRest(bool interactive, ICampRestHost host)
-    {
-        var interrupted = false;
-        BeginRest(interactive, host);
-        var stop = interactive && !host.RestMenu();
-        while (!stop && RestLeft)
-        {
-            if (interactive && host.InputPending)
-            {
-                host.ShowRestTime(0);
-                if (host.ConfirmStop())
-                {
-                    stop = true;
-                }
-            }
-
-            if (stop)
-            {
-                continue;
-            }
-
-            if (RestStep(interactive, host))
-            {
-                stop = true;
-                interrupted = true;
-            }
-        }
-
-        return interrupted;
-    }
-
     private readonly RestProgress progress = new();
 
     /// <summary>The start of gametime.pas:CampRest (460-476): the spell preparation timers and the running effects are reset.</summary>
-    public void BeginRest(bool interactive, ICampRestHost host)
+    public void BeginRest()
     {
         progress.Begin();
         Array.Fill(EffectsRunning, true);
-        if (interactive)
-        {
-            host.ShowRestTime(0);
-        }
     }
 
     /// <summary>True while any of the rest time's days, hours or minutes is left (gametime.pas:CampRest's loop condition).</summary>
@@ -482,9 +334,9 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
 
         public byte CheckMemorizeDone(int member, ref bool done) => time.CheckMemorizeDone(time.Members[member], ref done, host);
 
-        public void CountDownRestTime() => time.DecrementRestTime(5, 1);
+        public void CountDownRestTime() => time.Rest.Decrement(5, 1);
 
-        public void ShowRestTime() => host.ShowRestTime(0);
+        public void ShowRestTime() => host.ShowRestTime();
 
         public void AdvanceClock() => time.AdvanceTime(5, 1);
 

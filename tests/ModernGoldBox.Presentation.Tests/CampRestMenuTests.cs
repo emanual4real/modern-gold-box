@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 

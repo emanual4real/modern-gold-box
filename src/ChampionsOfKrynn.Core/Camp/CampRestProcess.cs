@@ -1,3 +1,4 @@
+using Krynn.Core.Time;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -102,7 +103,7 @@ public sealed class CampRestProcess
         public byte CheckMemorizeDone(int member, ref bool done) =>
             rest.CheckMemorizeDone(rest.session.Party.Members[member], ref done, events);
 
-        public void CountDownRestTime() => rest.session.RestTime.Decrement(5, RestTime.MinuteComponent);
+        public void CountDownRestTime() => rest.session.RestTime.Decrement(5, RestTimeRules.Minutes);
 
         public void ShowRestTime() => events.Add(new(CampRestEventKind.RestTimeDisplayed));
 

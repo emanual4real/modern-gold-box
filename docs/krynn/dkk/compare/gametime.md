@@ -130,14 +130,14 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | ID | Difference | CoK | DKK | Decision |
 | --- | --- | --- | --- | --- |
 | GT-1 | Fix command and spell preparation | Proceeds | Suspended | Decided 2026-12-27 (user): DKK's, for both games |
-| GT-2 | Memorized spell slots | 58 | 74 | |
-| GT-3 | Character without a spell block | Not checked | Skipped | |
+| GT-2 | Memorized spell slots | 58 | 74 || Each game's own (data; follows the spell list) |
+| GT-3 | Character without a spell block | Not checked | Skipped || No player difference: every CoK character has a spell block |
 | GT-4 | Character that is not enabled | Not checked | Memorizing skipped | Decided 2026-12-27 (user): DKK's, for both games |
-| GT-5 | Aging flag after the year carry | Not cleared | Cleared | |
-| GT-6 | Clock storage | Words | Bytes | |
-| GT-7 | Rest period and interruption chance storage | Words | Bytes | |
-| GT-8 | Moon symbols | 286, 282, 290 bases | 277, 269, 273 bases | |
-| GT-9 | Extended key other than the arrows in the rest menu | Ignored | Leaves the menu | |
+| GT-5 | Aging flag after the year carry | Not cleared | Cleared || Decided 2026-12-27 (user): DKK's, for both games. Applies only when the year counter overflows at 256 |
+| GT-6 | Clock storage | Words | Bytes || Each game's own (script memory layout; the year is GT-D1 and GT-D2) |
+| GT-7 | Rest period and interruption chance storage | Words | Bytes || Each game's own (script memory layout) |
+| GT-8 | Moon symbols | 286, 282, 290 bases | 277, 269, 273 bases || Each game's own (data) |
+| GT-9 | Extended key other than the arrows in the rest menu | Ignored | Leaves the menu || Ignored, in both games (CA-18, user, 2026-12-24) |
 
 GT-2 follows the game's spell list. GT-6 and GT-7 are tied to each game's script variable layout.
 

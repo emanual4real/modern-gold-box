@@ -6,8 +6,7 @@ namespace ChampionsOfKrynn.Core.Camp;
 
 /// <summary>
 /// CoK's Fix: <see cref="CampFixRules"/> over the party. The screen rests between the stages (<see cref="Begin"/>, then
-/// <see cref="FinishHealingRest"/>, then <see cref="FinishCureRest"/>) and shows the messages the cures made; <see cref="Execute"/> runs them all
-/// through a rest service, as the headless tests do.
+/// <see cref="FinishHealingRest"/>, then <see cref="FinishCureRest"/>) and shows the messages the cures made.
 /// </summary>
 public sealed class CampFixPlan
 {
@@ -40,30 +39,6 @@ public sealed class CampFixPlan
 
     public void FinishCureRest() => rules.FinishCureRest();
 
-    /// <summary>The whole Fix, resting through <paramref name="rest"/>; true when a rest was interrupted.</summary>
-    public bool Execute(bool antiMagic, ICampRestService rest)
-    {
-        ArgumentNullException.ThrowIfNull(rest);
-        if (!Begin(antiMagic))
-        {
-            return false;
-        }
-
-        if (rest.Rest(RestMinutes).Interrupted)
-        {
-            return true;
-        }
-
-        FinishHealingRest();
-        if (rest.Rest(RestMinutes).Interrupted)
-        {
-            return true;
-        }
-
-        FinishCureRest();
-        return false;
-    }
-
     private sealed class Host(DiceRoller dice, Func<Action> saveRestTime) : IFixHost
     {
         public int Minutes { get; private set; }
@@ -75,8 +50,6 @@ public sealed class CampFixPlan
         public void SetRestTime(int minutes) => Minutes = minutes;
 
         public Action SaveRestTime() => saveRestTime();
-
-        public bool Rest() => throw new InvalidOperationException("The screen or Execute rests between the stages.");
 
         public void Announce(IFixMember member, string text) => Messages.Add((((CampFixMember)member).Character, text));
 

@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Camp;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
@@ -68,7 +69,7 @@ public sealed partial class CampScreenSession
 
         private CampSession Camp => owner.Session;
 
-        public ICampRestTime Time => owner.SharedRestTime;
+        public ICampRestTime Time => Camp.RestTime;
 
         public byte TextDelay => (byte)Camp.Options.GameDelay;
 

@@ -431,7 +431,7 @@ public sealed class M7WorldSaveAcceptanceTests
             Assert.True(exploration.BeginCamp());
             Assert.True(exploration.ConsumeCampEntry());
             camp.Enter();
-            camp.AdvanceTime(7);
+            camp.AdvanceTime(7, GameClockUnit.Minute);
             new PartySaveService(directory).Save(camp, 'B', overwrite: true);
             camp.Exit();
 

@@ -1,6 +1,8 @@
-using ChampionsOfKrynn.Core.Camp;
+using Krynn.Core.Time;
+using ModernGoldBox.Core.Camp;
 
-namespace ChampionsOfKrynn.Core.Tests;
+
+namespace Krynn.Core.Tests;
 
 public sealed class RestTimeTests
 {
@@ -29,7 +31,7 @@ public sealed class RestTimeTests
         var time = new RestTime();
         time.SetHoursAndMinutes(55);
 
-        time.Add(RestTimeField.Minutes);
+        time.Add(CampRestField.Minutes);
 
         Assert.Equal(1, time.Hours);
         Assert.Equal(0, time.Minutes);
@@ -44,7 +46,7 @@ public sealed class RestTimeTests
         var time = new RestTime(() => carries++);
         time.SetHoursAndMinutes(23 * 60);
 
-        time.Add(RestTimeField.Hours);
+        time.Add(CampRestField.Hours);
 
         Assert.Equal(1, time.Days);
         Assert.Equal(0, time.Hours);
@@ -74,7 +76,7 @@ public sealed class RestTimeTests
         var time = new RestTime();
         for (var day = 1; day <= 120; day++)
         {
-            time.Add(RestTimeField.Days);
+            time.Add(CampRestField.Days);
             Assert.Equal(Math.Min(day, 99), time.Days);
         }
     }
@@ -84,9 +86,9 @@ public sealed class RestTimeTests
     {
         // gametime.pas:226-236.
         var time = new RestTime();
-        time.Add(RestTimeField.Days);
+        time.Add(CampRestField.Days);
 
-        time.Subtract(RestTimeField.Minutes);
+        time.Subtract(CampRestField.Minutes);
 
         Assert.Equal(0, time.Days);
         Assert.Equal(23, time.Hours);
@@ -101,7 +103,7 @@ public sealed class RestTimeTests
         var time = new RestTime();
         time.SetHoursAndMinutes(30);
 
-        time.Subtract(RestTimeField.Hours);
+        time.Subtract(CampRestField.Hours);
 
         Assert.True(time.IsZero);
     }
@@ -114,7 +116,7 @@ public sealed class RestTimeTests
         var time = new RestTime();
         time.SetHoursAndMinutes(5 * 60);
 
-        time.Subtract(RestTimeField.Days);
+        time.Subtract(CampRestField.Days);
 
         Assert.True(time.IsZero);
     }
@@ -125,9 +127,9 @@ public sealed class RestTimeTests
         // gametime.pas:222-223.
         var time = new RestTime();
 
-        time.Subtract(RestTimeField.Minutes);
-        time.Subtract(RestTimeField.Hours);
-        time.Subtract(RestTimeField.Days);
+        time.Subtract(CampRestField.Minutes);
+        time.Subtract(CampRestField.Hours);
+        time.Subtract(CampRestField.Days);
 
         Assert.True(time.IsZero);
     }
@@ -143,7 +145,7 @@ public sealed class RestTimeTests
             var time = new RestTime();
             time.SetHoursAndMinutes(minutes);
 
-            time.Decrement(5, RestTime.MinuteComponent);
+            time.Decrement(5, RestTimeRules.Minutes);
 
             Assert.Equal(
                 minutes < 5 ? 0 : minutes - 5,

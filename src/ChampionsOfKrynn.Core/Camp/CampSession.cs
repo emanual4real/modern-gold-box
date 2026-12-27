@@ -1,3 +1,4 @@
+using Krynn.Core.Time;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
@@ -188,7 +189,7 @@ public sealed class CampSession : IGameTime
         var advance = AdvanceClock(unit, amount);
         var messages = new List<CreatureMessage>();
         var expiredEffects = TimeOutEffects(amount, unit, messages, camping: IsActive);
-        return new(advance, expiredEffects, [], messages);
+        return new(advance, expiredEffects, messages);
     }
 
     // TimeOutEffects (gametime.pas:85-159), the walk both games share.
@@ -231,13 +232,11 @@ public sealed class CampSession : IGameTime
         var advance = AdvanceClock(RestStepMinutes);
         var messages = new List<CreatureMessage>();
         var expiredEffects = TimeOutEffects(RestStepMinutes, GameClockUnit.Minute, messages, camping: true);
-        return new(advance, expiredEffects, [], messages);
+        return new(advance, expiredEffects, messages);
     }
 
-    /// <summary>One rest step's check for the day's healing (<see cref="ModernGoldBox.Core.Camp.RestStep"/>).</summary>
-    public bool? CheckRestingHeal() => CountHealingStep() ? HealEveryone() : null;
-
-    internal bool CountHealingStep()
+    /// <summary>gametime.pas:CheckRestingHeal's count: true once a day of five-minute rest steps has passed.</summary>
+    public bool CountHealingStep()
     {
         naturalHealingElapsedMinutes = checked(
             naturalHealingElapsedMinutes + RestStepMinutes);
@@ -250,7 +249,8 @@ public sealed class CampSession : IGameTime
         return true;
     }
 
-    internal bool HealEveryone()
+    /// <summary>A day's healing: a hit point back to each member; true when any took it.</summary>
+    public bool HealEveryone()
     {
         var healed = false;
         foreach (var member in Party.Members)
@@ -262,27 +262,6 @@ public sealed class CampSession : IGameTime
         }
 
         return healed;
-    }
-
-    public CampTimeAdvance AdvanceTime(int minutes)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(minutes);
-        var expiredEffects = new List<AgedEffect>();
-        var naturalHealing = new List<NaturalHealing>();
-        var messages = new List<CreatureMessage>();
-        var remainingMinutes = minutes;
-        while (remainingMinutes > 0)
-        {
-            var step = Math.Min(10, remainingMinutes);
-            foreach (var member in Party.Members)
-            {
-                expiredEffects.AddRange(AdvanceMemberEffects(member, step, messages, out _));
-            }
-            remainingMinutes -= step;
-        }
-        var advance = AdvanceClock(minutes);
-        AdvanceNaturalHealing(minutes, naturalHealing);
-        return new(advance, expiredEffects, naturalHealing, messages);
     }
 
     private GameClockAdvance AdvanceClock(int minutes) =>
@@ -299,6 +278,9 @@ public sealed class CampSession : IGameTime
             {
                 member.Identity.Age = checked(
                     (ushort)(member.Identity.Age + advance.YearBoundaryCrossings));
+                // DECIDED (user, 2026-12-27, GT-5): DKK's rule (DKK gametime.pas:154-162 clears agePassFlag): when the clock's year
+                // overflows at 256, the pending old-age check is dropped. CoK gametime.pas:164-182 has no such flag.
+                member.AgedSinceFight = false;
             }
         }
         for (long carry = 0; carry < advance.HourCarries; carry++)
@@ -343,43 +325,4 @@ public sealed class CampSession : IGameTime
         naturalHealingElapsedMinutes = healingElapsedMinutes;
         SaveCountSinceChallenge = saveCountSinceChallenge;
     }
-
-    private void AdvanceNaturalHealing(int minutes, List<NaturalHealing> restored)
-    {
-        naturalHealingElapsedMinutes = checked(naturalHealingElapsedMinutes + minutes);
-        var days = naturalHealingElapsedMinutes / NaturalHealingMinutes;
-        naturalHealingElapsedMinutes %= NaturalHealingMinutes;
-        for (var day = 0; day < days; day++)
-        {
-            foreach (var member in Party.Members)
-            {
-                var before = member.CurrentHitPoints;
-                if (member.Status == CreatureStatus.Okay &&
-                    member.CurrentHitPoints < member.MaximumHitPoints)
-                {
-                    member.CurrentHitPoints++;
-                }
-
-                var amount = member.CurrentHitPoints - before;
-                if (amount > 0)
-                {
-                    var existing = restored.FindIndex(
-                        healing => healing.Character == member.Identity.Id);
-                    if (existing >= 0)
-                    {
-                        restored[existing] = restored[existing] with
-                        {
-                            HitPointsRestored =
-                                restored[existing].HitPointsRestored + amount,
-                        };
-                    }
-                    else
-                    {
-                        restored.Add(new(member.Identity.Id, amount));
-                    }
-                }
-            }
-        }
-    }
-
 }

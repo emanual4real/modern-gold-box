@@ -73,9 +73,6 @@ public interface IFixHost
     /// <summary>Keeps the rest time; the returned action puts it back.</summary>
     Action SaveRestTime();
 
-    /// <summary>Rests the rest time without the menu, with spell preparation suspended; true when something interrupts the rest.</summary>
-    bool Rest();
-
     /// <summary>CharHlp.PrintCreatureMessage(member, text, 10, True): a message about a member.</summary>
     void Announce(IFixMember member, string text);
 
@@ -501,30 +498,6 @@ public sealed class CampFixRules(IReadOnlyList<IFixMember> party, IFixHost host)
         CureStatusEffects();
         host.Redraw();
         restoreRestTime?.Invoke();
-    }
-
-    /// <summary>camp.pas:CampFixMenu: the whole Fix, resting through <see cref="IFixHost.Rest"/>.</summary>
-    /// <returns>True when a rest was interrupted.</returns>
-    public bool Run(bool antiMagic)
-    {
-        if (!Begin(antiMagic))
-        {
-            return false;
-        }
-
-        if (host.Rest())
-        {
-            return true;
-        }
-
-        FinishHealingRest();
-        if (host.Rest())
-        {
-            return true;
-        }
-
-        FinishCureRest();
-        return false;
     }
 
     private static ushort Smaller(ushort a, ushort b) => b < a ? b : a;

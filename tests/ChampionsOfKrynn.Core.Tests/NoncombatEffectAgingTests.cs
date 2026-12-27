@@ -28,7 +28,7 @@ public sealed class NoncombatEffectAgingTests
         character.Runtime.Hostile = 1;
         character.AddEffect(new(KnownEffectIds.Charm, 1, 0x20, 1));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(1);
+        var advance = new CampSession(new Party([character])).AdvanceTime(1, GameClockUnit.Minute);
 
         var expired = Assert.Single(advance.ExpiredEffects);
         Assert.True(expired.HandlerApplied);
@@ -56,7 +56,7 @@ public sealed class NoncombatEffectAgingTests
         var character = CreateCharacter();
         character.AddEffect(new(EffectId.FromChampions(id), 1, 0, 1));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(1);
+        var advance = new CampSession(new Party([character])).AdvanceTime(1, GameClockUnit.Minute);
 
         var expired = Assert.Single(advance.ExpiredEffects);
         Assert.True(expired.HandlerApplied);
@@ -86,7 +86,7 @@ public sealed class NoncombatEffectAgingTests
             },
         };
 
-        var advance = session.AdvanceTime(1);
+        var advance = session.AdvanceTime(1, GameClockUnit.Minute);
 
         var expired = Assert.Single(advance.ExpiredEffects);
         Assert.False(expired.HandlerIncomplete);
@@ -103,7 +103,7 @@ public sealed class NoncombatEffectAgingTests
         character.Runtime.RearArmorClass = 5;
         character.AddEffect(new(KnownEffectIds.Coughing, 1, 0, 1));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(1);
+        var advance = new CampSession(new Party([character])).AdvanceTime(1, GameClockUnit.Minute);
 
         Assert.True(Assert.Single(advance.ExpiredEffects).HandlerIncomplete);
         // EH-3: outside a fight the cough only recalculates.
@@ -127,7 +127,7 @@ public sealed class NoncombatEffectAgingTests
             },
         };
 
-        var advance = session.AdvanceTime(10);
+        var advance = session.AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.False(Assert.Single(advance.ExpiredEffects).HandlerIncomplete);
         Assert.Equal(1, recalculations);
@@ -146,7 +146,7 @@ public sealed class NoncombatEffectAgingTests
         character.Spells.SetMemorized(0, new SpellId(SpellKind.BlessCleric));
         character.AddEffect(new(KnownEffectIds.ReviveAsMad, 0, 255, 0));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(CreatureStatus.Okay, character.Status);
         Assert.True(character.InPlay);
@@ -183,7 +183,7 @@ public sealed class NoncombatEffectAgingTests
         character.AddEffect(new(KnownEffectIds.Animated, 0, 255, 0));
         character.AddEffect(new(KnownEffectIds.Immolate, 0, 255, 0));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(CreatureStatus.Okay, character.Status);
         Assert.Equal(20, character.CurrentHitPoints);
@@ -213,7 +213,7 @@ public sealed class NoncombatEffectAgingTests
         var character = PoisonedToCollapse();
         character.AddEffect(new(KnownEffectIds.ExplodeWhenDowned, 0, 255, 0));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(CreatureStatus.Exploded, character.Status);
         Assert.False(character.HasEffect(KnownEffectIds.ExplodeWhenDowned));
@@ -233,7 +233,7 @@ public sealed class NoncombatEffectAgingTests
             EffectRandom = random,
         };
 
-        var advance = session.AdvanceTime(10);
+        var advance = session.AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal([(1, 6)], random.Calls);
         var pool = Assert.Single(
@@ -254,7 +254,7 @@ public sealed class NoncombatEffectAgingTests
         var character = PoisonedToCollapse();
         character.AddEffect(new(KnownEffectIds.CreateAcidPool, 0, 255, 0));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.False(character.HasEffect(KnownEffectIds.RemoveAcidPool));
         Assert.True(Assert.Single(advance.ExpiredEffects).HandlerIncomplete);
@@ -273,7 +273,7 @@ public sealed class NoncombatEffectAgingTests
             EffectRandom = random,
         };
 
-        var advance = session.AdvanceTime(10);
+        var advance = session.AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal([(1, 20)], random.Calls);
         Assert.Equal(CreatureStatus.Unconscious, character.Status);
@@ -292,10 +292,10 @@ public sealed class NoncombatEffectAgingTests
         {
             EffectRandom = new RecordingRandom(2),
         };
-        session.AdvanceTime(10);
+        session.AdvanceTime(10, GameClockUnit.Minute);
         Assert.Equal(1, session.NoncombatAcidPools.Count);
 
-        var advance = session.AdvanceTime(2);
+        var advance = session.AdvanceTime(2, GameClockUnit.Minute);
 
         Assert.Equal(
             [CreatureMessage.BottomLine(character.Identity.Id, "The acid drains away..")],
@@ -315,10 +315,10 @@ public sealed class NoncombatEffectAgingTests
         {
             EffectRandom = new RecordingRandom(2),
         };
-        session.AdvanceTime(10);
+        session.AdvanceTime(10, GameClockUnit.Minute);
 
         session.BeginCombat();
-        var advance = session.AdvanceTime(2);
+        var advance = session.AdvanceTime(2, GameClockUnit.Minute);
 
         Assert.Empty(advance.Messages);
         Assert.Equal(0, session.NoncombatAcidPools.Count);
@@ -351,7 +351,7 @@ public sealed class NoncombatEffectAgingTests
         var character = PoisonedToCollapse();
         character.AddEffect(new(KnownEffectIds.ExplodeWhenDowned, 0, 255, 0));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.DoesNotContain(
             advance.Messages,
@@ -364,7 +364,7 @@ public sealed class NoncombatEffectAgingTests
         var character = PoisonedToCollapse();
         character.AddEffect(new(KnownEffectIds.Animated, 0, 255, 0));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.DoesNotContain(
             advance.Messages,
@@ -381,7 +381,7 @@ public sealed class NoncombatEffectAgingTests
             EffectRandom = new RecordingRandom(3),
         };
 
-        var advance = session.AdvanceTime(10);
+        var advance = session.AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(
             CreatureMessage.SoundCommand(character.Identity.Id, 5),

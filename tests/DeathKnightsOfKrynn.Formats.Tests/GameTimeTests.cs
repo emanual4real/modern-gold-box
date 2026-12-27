@@ -17,19 +17,7 @@ public sealed class GameTimeTests
     {
         public List<string> Log { get; } = [];
 
-        public bool Pending { get; set; }
-
-        public bool Stop { get; set; }
-
-        public bool Rest { get; set; } = true;
-
-        public bool InputPending => Pending;
-
-        public void ShowRestTime(int highlight) { }
-
-        public bool ConfirmStop() => Stop;
-
-        public bool RestMenu() => Rest;
+        public void ShowRestTime() { }
 
         public void SpellPrepared(RoundCreature creature, bool scribed, byte spell) => Log.Add($"{(scribed ? "scribed" : "memorized")}:{spell}");
 
@@ -121,73 +109,14 @@ public sealed class GameTimeTests
     }
 
     [Fact]
-    public void RestTimeBorrowsFromLargerUnitsAndClearsWhenShort()
-    {
-        var (time, _, _) = Setup();
-        time.RestTime[3] = 1;
-        time.DecrementRestTime(5, 1);
-        Assert.Equal<ushort>(0, time.RestTime[3]);
-        Assert.Equal(55, time.RestTime[2] * 10 + time.RestTime[1]); // an hour less five minutes
-        time.RestTime[2] = 0;
-        time.RestTime[1] = 2;
-        time.DecrementRestTime(5, 1);
-        Assert.All(time.RestTime, v => Assert.Equal<ushort>(0, v));
-    }
-
-    [Fact]
-    public void RestTimeFoldsMonthsIntoDaysAndCapsAtNinetyNine()
-    {
-        var (time, _, _) = Setup();
-        time.RestTime[5] = 2;
-        time.ValidateRestTime();
-        Assert.Equal<ushort>(60, time.RestTime[4]);
-        Assert.Equal<ushort>(0, time.RestTime[5]);
-        time.RestTime[5] = 3;
-        time.ValidateRestTime();
-        Assert.Equal<ushort>(99, time.RestTime[4]);
-    }
-
-    [Fact]
-    public void TwoDigitsAndTheRestTimeText()
-    {
-        Assert.Equal("07", GameTime.TwoDigitStr(7));
-        Assert.Equal("12", GameTime.TwoDigitStr(123));
-        var (time, _, _) = Setup();
-        time.RestTime[4] = 1;
-        time.RestTime[3] = 2;
-        time.RestTime[2] = 3;
-        time.RestTime[1] = 4;
-        Assert.Equal("01:02:34", time.RestTimeText());
-    }
-
-    [Fact]
-    public void MenuChoicesPickFieldsAndAddOrSubtract()
-    {
-        var (time, _, _) = Setup();
-        var sel = 2;
-        sel = time.ApplyRestMenuChoice(4, sel);
-        Assert.Equal<ushort>(5, time.RestTime[1]); // minutes move by five
-        sel = time.ApplyRestMenuChoice(1, sel);
-        Assert.Equal(4, sel);
-        time.ApplyRestMenuChoice(4, sel);
-        Assert.Equal<ushort>(1, time.RestTime[4]);
-        sel = time.ApplyRestMenuChoice(2, sel);
-        time.ApplyRestMenuChoice(4, sel);
-        Assert.Equal<ushort>(1, time.RestTime[3]);
-        Assert.Equal(4, GameTime.ExtendedKeyChoice(RestMenuKey.Up));
-        Assert.Equal(5, GameTime.ExtendedKeyChoice(RestMenuKey.Down));
-        Assert.Equal(255, GameTime.ExtendedKeyChoice(RestMenuKey.Left));
-        Assert.Equal(6, GameTime.ExtendedKeyChoice(RestMenuKey.Other));
-    }
-
-    [Fact]
     public void ADayOfRestHealsOnePointAndAnnouncesIt()
     {
         var (time, member, host) = Setup();
         time.HealTicks = 287;
-        time.CheckRestingHeal(false, host);
+        time.RestTime[1] = 5;
+        Assert.False(Rest(time, host));
         Assert.Equal(11, member.Character.HitPoints.Current);
-        Assert.Equal(["healed:True"], host.Log);
+        Assert.Single(host.Log, "healed:True");
         Assert.Equal(0, time.HealTicks);
     }
 
@@ -247,7 +176,7 @@ public sealed class GameTimeTests
     {
         var (time, member, host) = Setup();
         time.RestTime[1] = 15;
-        Assert.False(time.CampRest(false, host));
+        Assert.False(Rest(time, host));
         Assert.All(time.RestTime, v => Assert.Equal<ushort>(0, v));
         Assert.Equal(5, time.Clock[1]);
         Assert.Equal(1, time.Clock[2]); // 15 minutes
@@ -260,7 +189,7 @@ public sealed class GameTimeTests
         time.RestTime[2] = 1; // ten minutes: two steps
         time.RestPeriod = 1;
         time.InterruptPercent = 10;
-        Assert.True(time.CampRest(false, host));
+        Assert.True(Rest(time, host));
         Assert.Contains("interrupted", host.Log);
         Assert.Equal(5, time.RestTime[1] + 10 * time.RestTime[2]);
     }
@@ -272,21 +201,21 @@ public sealed class GameTimeTests
         time.RestTime[1] = 10;
         time.RestPeriod = 1;
         time.InterruptPercent = 10;
-        Assert.False(time.CampRest(false, host));
+        Assert.False(Rest(time, host));
     }
 
-    [Fact]
-    public void InteractiveRestStopsWhenTheMenuLeavesOrTheKeyIsConfirmed()
+    // A silent rest to its end, or to an interruption, as Fix rests.
+    private static bool Rest(GameTime time, ICampRestHost host)
     {
-        var (time, _, host) = Setup();
-        time.RestTime[1] = 15;
-        host.Rest = false;
-        time.CampRest(true, host);
-        Assert.Equal<ushort>(15, time.RestTime[1]);
-        host.Rest = true;
-        host.Pending = true;
-        host.Stop = true;
-        time.CampRest(true, host);
-        Assert.Equal<ushort>(15, time.RestTime[1]);
+        time.BeginRest();
+        while (time.RestRemaining)
+        {
+            if (time.RestStep(false, host))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

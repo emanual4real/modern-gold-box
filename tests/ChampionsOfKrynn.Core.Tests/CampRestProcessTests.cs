@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
@@ -355,7 +356,7 @@ public sealed class CampRestProcessTests
         wounded.MaximumHitPoints = 10;
         wounded.CurrentHitPoints = 5;
         var session = CreateSession(wounded);
-        session.RestTime.Add(RestTimeField.Days);
+        session.RestTime.Add(CampRestField.Days);
         var rest = new CampRestProcess(
             session,
             preparation,

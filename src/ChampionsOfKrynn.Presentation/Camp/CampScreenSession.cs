@@ -1316,31 +1316,6 @@ public sealed partial class CampScreenSession
         Status = status;
     }
 
-    private sealed class SharedRestTimeState(CampSession session) : ICampRestTime
-    {
-        private static RestTimeField Of(CampRestField field) => field switch
-        {
-            CampRestField.Days => RestTimeField.Days,
-            CampRestField.Hours => RestTimeField.Hours,
-            _ => RestTimeField.Minutes,
-        };
-
-        public string DaysText => session.RestTime.DaysText;
-
-        public string HoursText => session.RestTime.HoursText;
-
-        public string MinutesText => session.RestTime.MinutesText;
-
-        public void Add(CampRestField field) => session.RestTime.Add(Of(field));
-
-        public void Subtract(CampRestField field) => session.RestTime.Subtract(Of(field));
-    }
-
-    private SharedRestTimeState? sharedRestTime;
-
-    /// <summary>The rest time as the shared Rest menu edits it.</summary>
-    public ICampRestTime SharedRestTime => sharedRestTime ??= new SharedRestTimeState(Session);
-
     private void DisplayGameSpeed() =>
         Status = $"Game Speed = {Session.Options.GameDelay} " +
             "(0=fastest 9=slowest)";

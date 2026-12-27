@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Camp;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
@@ -28,7 +29,7 @@ public sealed class CampSessionWorldTests
             [0, 0, 8, 0, 5, 0, 23, 0, 4, 0, 2, 0, 1, 0],
             world.Zone0.Slice(0x18C, 14).ToArray());
 
-        session.AdvanceTime(2);
+        session.AdvanceTime(2, GameClockUnit.Minute);
 
         Assert.Equal(
             [0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 2, 0, 1, 0],
@@ -75,7 +76,7 @@ public sealed class CampSessionWorldTests
 
         for (var hour = 0; hour < 48; hour++)
         {
-            session.RestTime.Add(RestTimeField.Hours);
+            session.RestTime.Add(CampRestField.Hours);
         }
 
         Assert.Equal(2, session.RestTime.Days);

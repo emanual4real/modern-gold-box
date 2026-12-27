@@ -44,7 +44,30 @@ public sealed class CampFixRulesTests
         public int Roll(int count, int sides) => count * sides;
         public void SetRestTime(int minutes) => RestTimes.Add(minutes);
         public Action SaveRestTime() => () => Log.Add("restore");
-        public bool Rest() => ++rests > RestsInterruptedAfter;
+        private bool Rest() => ++rests > RestsInterruptedAfter;
+
+        // The whole Fix as the games run it, a rest before each stage.
+        public bool Run(CampFixRules rules, bool antiMagic)
+        {
+            if (!rules.Begin(antiMagic))
+            {
+                return false;
+            }
+
+            if (Rest())
+            {
+                return true;
+            }
+
+            rules.FinishHealingRest();
+            if (Rest())
+            {
+                return true;
+            }
+
+            rules.FinishCureRest();
+            return false;
+        }
         public void Announce(IFixMember member, string text) => Log.Add(text);
         public void Redraw() => Log.Add("redraw");
     }
@@ -55,11 +78,11 @@ public sealed class CampFixRulesTests
         var member = new Member { MissingHitPoints = 5 };
         var host = new Host();
 
-        Assert.False(new CampFixRules([member], host).Run(antiMagic: true));
+        Assert.False(host.Run(new CampFixRules([member], host), true));
         Assert.Empty(host.RestTimes);
 
         member.MissingHitPoints = 0;
-        Assert.False(new CampFixRules([member], host).Run(antiMagic: false));
+        Assert.False(host.Run(new CampFixRules([member], host), false));
         Assert.Empty(host.RestTimes);
     }
 
@@ -73,7 +96,7 @@ public sealed class CampFixRulesTests
         var host = new Host();
         var rules = new CampFixRules([first, second], host);
 
-        Assert.False(rules.Run(false));
+        Assert.False(host.Run(rules, false));
 
         // Cure Light 1d8 = 8 from the memorized spell and 8 from the slot: 16 in all, 6 to the first and 10 to the second.
         Assert.Equal(["heal 6"], first.Log);
@@ -104,7 +127,7 @@ public sealed class CampFixRulesTests
         var host = new Host();
         var rules = new CampFixRules([stoned, caster], host);
 
-        Assert.False(rules.Run(false));
+        Assert.False(host.Run(rules, false));
 
         Assert.Equal(["flesh"], stoned.Log);
         Assert.Contains(CampFixRules.FleshMessage, host.Log);
@@ -118,7 +141,7 @@ public sealed class CampFixRulesTests
         member.Cures.Add(FixCure.NeutralizePoison);
         var host = new Host { RestsInterruptedAfter = 0 };
 
-        Assert.True(new CampFixRules([member], host).Run(false));
+        Assert.True(host.Run(new CampFixRules([member], host), false));
 
         Assert.Empty(member.Log);
     }
@@ -132,7 +155,7 @@ public sealed class CampFixRulesTests
         caster.SlotCounts[(0, 3)] = 1;
         var host = new Host();
 
-        Assert.False(new CampFixRules([blind, second, caster], host).Run(false));
+        Assert.False(host.Run(new CampFixRules([blind, second, caster], host), false));
 
         Assert.Equal(["sight"], blind.Log);
         Assert.Empty(second.Log);

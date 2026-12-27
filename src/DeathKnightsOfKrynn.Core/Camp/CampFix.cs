@@ -118,15 +118,6 @@ public sealed class CampFix
         rules.FinishCureRest();
     }
 
-    /// <summary>camp.pas:CampFixMenu (1252-): the whole Fix. With the area's anti-magic flag set nothing happens.</summary>
-    /// <returns>True when a rest was interrupted.</returns>
-    // Unimplemented: nothing is drawn here: the redraws are <see cref="ICampFixHost.Redraw"/>.
-    public bool Run(bool antiMagic, ICampFixHost host)
-    {
-        bridge.Screen = host;
-        return rules.Run(antiMagic);
-    }
-
     // The clock, the dice and the screen as the shared rules ask for them.
     private sealed class Bridge(EffectEngine engine, GameTime time) : IFixHost
     {
@@ -140,14 +131,6 @@ public sealed class CampFix
         {
             var saved = (ushort[])time.RestTime.Clone();
             return () => saved.CopyTo(time.RestTime, 0);
-        }
-
-        public bool Rest()
-        {
-            time.CampRestActive = true;
-            var interrupted = time.CampRest(false, Screen!);
-            time.CampRestActive = false;
-            return interrupted;
         }
 
         public void Announce(IFixMember member, string text) => Screen!.Announce(((Member)member).Creature, text);

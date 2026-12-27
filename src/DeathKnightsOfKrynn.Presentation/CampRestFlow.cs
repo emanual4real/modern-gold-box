@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Presentation.Menus;
 using ModernGoldBox.Core.Characters;
 using DeathKnightsOfKrynn.Core.Camp;
@@ -87,7 +88,7 @@ public sealed partial class CampMenu
 
         private CampWork Work => owner.work!;
 
-        public ICampRestTime Time { get; } = new RestTimeState(owner);
+        public ICampRestTime Time => Work.Time.Rest;
 
         public byte TextDelay => owner.St.TextDelay;
 
@@ -109,8 +110,7 @@ public sealed partial class CampMenu
             Work.Refresh();
             fix = null;
             fixRest = false;
-            Work.Time.BeginRest(true, this);
-            notices.Clear();
+            Work.Time.BeginRest();
         }
 
         public bool BeginFix()
@@ -129,7 +129,7 @@ public sealed partial class CampMenu
         {
             fixRest = true;
             Work.Time.CampRestActive = true;
-            Work.Time.BeginRest(false, this);
+            Work.Time.BeginRest();
         }
 
         public IReadOnlyList<RestNotice> Step(out bool stopped)
@@ -182,13 +182,7 @@ public sealed partial class CampMenu
         {
         }
 
-        public bool InputPending => false;
-
-        public void ShowRestTime(int highlight) => notices.Add(new RestNotice.Time());
-
-        public bool ConfirmStop() => false;
-
-        public bool RestMenu() => true;
+        public void ShowRestTime() => notices.Add(new RestNotice.Time());
 
         public void SpellPrepared(RoundCreature creature, bool scribed, byte spell) =>
             notices.Add(new RestNotice.SpellPrepared(creature.Character, scribed, SpellNames.Get(spell)));
@@ -236,26 +230,5 @@ public sealed partial class CampMenu
             {
             }
         }
-    }
-
-    // The rest time as the shared Rest menu edits it: gametime.pas:CampRestMenu's Add and Subtract on the selected field (ApplyRestMenuChoice).
-    private sealed class RestTimeState(CampMenu owner) : ICampRestTime
-    {
-        public string DaysText => GameTime.TwoDigitStr(owner.work!.Time.RestTime[4]);
-
-        public string HoursText => GameTime.TwoDigitStr(owner.work!.Time.RestTime[3]);
-
-        public string MinutesText => GameTime.TwoDigitStr(unchecked((ushort)(10 * owner.work!.Time.RestTime[2] + owner.work.Time.RestTime[1])));
-
-        public void Add(CampRestField field) => owner.work!.Time.ApplyRestMenuChoice(4, Component(field));
-
-        public void Subtract(CampRestField field) => owner.work!.Time.ApplyRestMenuChoice(5, Component(field));
-
-        private static int Component(CampRestField field) => field switch
-        {
-            CampRestField.Days => 4,
-            CampRestField.Hours => 3,
-            _ => 2,
-        };
     }
 }

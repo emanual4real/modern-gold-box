@@ -353,7 +353,7 @@ public sealed class ChampionsRestScreenTests
 
     internal sealed record Rest(CampScreenSession Session, RestScreen Screen, IndexedCanvas Canvas)
     {
-        public string Time => $"{Session.SharedRestTime.DaysText}:{Session.SharedRestTime.HoursText}:{Session.SharedRestTime.MinutesText}";
+        public string Time => $"{Session.Session.RestTime.DaysText}:{Session.Session.RestTime.HoursText}:{Session.Session.RestTime.MinutesText}";
 
         public void Press(char key) => Screen.PressKey(Canvas, key, false);
 

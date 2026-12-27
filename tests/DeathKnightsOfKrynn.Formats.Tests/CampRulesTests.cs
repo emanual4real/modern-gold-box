@@ -246,13 +246,7 @@ public sealed class CampRulesTests
     {
         public List<string> Log { get; } = [];
 
-        public bool InputPending => false;
-
-        public void ShowRestTime(int highlight) { }
-
-        public bool ConfirmStop() => false;
-
-        public bool RestMenu() => true;
+        public void ShowRestTime() { }
 
         public void SpellPrepared(RoundCreature creature, bool scribed, byte spell) { }
 
@@ -267,12 +261,14 @@ public sealed class CampRulesTests
         public void RemoveCurse(RoundCreature creature) => Log.Add("uncurse");
     }
 
-    private static (CampFix Fix, RoundCreature A, RoundCreature B, GameTime Time) FixSetup(int roll = 50)
+    private GameTime clock = null!;
+
+    private (CampFix Fix, RoundCreature A, RoundCreature B, GameTime Time) FixSetup(int roll = 50)
     {
         var a = ResistanceEffectTests.Creature(0, 5);
         var b = ResistanceEffectTests.Creature(0, 6);
         var engine = ResistanceEffectTests.Engine(false, roll, a, b);
-        var time = new GameTime(engine, [a, b]);
+        var time = clock = new GameTime(engine, [a, b]);
         return (new CampFix(engine, time, [a, b], a), a, b, time);
     }
 
@@ -412,7 +408,7 @@ public sealed class CampRulesTests
         var host = new Host();
         a.Character = a.Character.With(_w => { _w.HitPoints = a.Character.HitPoints.With(_w => { _w.Current = 20; }); });
         b.Character = b.Character.With(_w => { _w.HitPoints = b.Character.HitPoints.With(_w => { _w.Current = 20; }); _w.Status = CreatureStatus.Stoned; });
-        Assert.False(fix.Run(false, host));
+        Assert.False(Run(fix, false, host));
         Assert.Contains("redraw", host.Log);
     }
 
@@ -479,10 +475,10 @@ public sealed class CampRulesTests
     {
         var (fix, a, b, _) = FixSetup();
         var host = new Host();
-        Assert.False(fix.Run(true, host));
+        Assert.False(Run(fix, true, host));
         a.Character = a.Character.With(_w => { _w.HitPoints = a.Character.HitPoints.With(_w => { _w.Current = 20; }); });
         b.Character = b.Character.With(_w => { _w.HitPoints = b.Character.HitPoints.With(_w => { _w.Current = 20; }); });
-        Assert.False(fix.Run(false, host));
+        Assert.False(Run(fix, false, host));
         Assert.Empty(host.Log);
     }
 
@@ -493,11 +489,48 @@ public sealed class CampRulesTests
         var host = new Host();
         time.RestTime[1] = 7;
         a.Character = a.Character.With(_w => { _w.Spells = new SpellBlock([new MemorizedSpell(0, 53, false)], new byte[114], Slots()); });
-        Assert.False(fix.Run(false, host));
+        Assert.False(Run(fix, false, host));
         Assert.Equal(20, a.Character.HitPoints.Current);
         Assert.Equal(20, b.Character.HitPoints.Current);
         Assert.Equal<ushort>(7, time.RestTime[1]);
         Assert.Contains("redraw", host.Log);
         Assert.False(time.CampRestActive);
+    }
+
+    // The whole Fix as CampMenu runs it: a rest, the healing stage, a rest, the cure stage.
+    private bool Run(CampFix fix, bool antiMagic, ICampFixHost host)
+    {
+        if (!fix.Begin(antiMagic))
+        {
+            return false;
+        }
+
+        if (Rest(host))
+        {
+            return true;
+        }
+
+        fix.FinishHealingRest(host);
+        if (Rest(host))
+        {
+            return true;
+        }
+
+        fix.FinishCureRest(host);
+        return false;
+    }
+
+    private bool Rest(ICampRestHost host)
+    {
+        clock.CampRestActive = true;
+        clock.BeginRest();
+        var interrupted = false;
+        while (!interrupted && clock.RestRemaining)
+        {
+            interrupted = clock.RestStep(false, host);
+        }
+
+        clock.CampRestActive = false;
+        return interrupted;
     }
 }
