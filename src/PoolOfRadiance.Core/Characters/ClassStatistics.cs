@@ -88,7 +88,8 @@ public static class ClassStatistics
 
     /// <summary>
     /// OVL23.PAS:124-139, ComputeThiefSkills: the thief level's value plus the race's and, for the first five, the
-    /// dexterity's adjustment, stored as bytes. A race penalty larger than the value gives 0.
+    /// dexterity's adjustment. A race penalty larger than the value gives 0, and so does a total below 0
+    /// (<see cref="ThiefSkillRules.Stored"/>).
     /// </summary>
     public static void ComputeThiefSkills(PoolCharacter character)
     {
@@ -107,7 +108,7 @@ public static class ClassStatistics
             {
                 total += ClassTables.ThiefByDexterity[character.Score(Ability.Dexterity)][skill];
             }
-            character.ThiefSkills[skill] = unchecked((byte)total);
+            character.ThiefSkills[skill] = ThiefSkillRules.Stored(total);
         }
     }
 }

@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 
 namespace Krynn.Core.Tests;
@@ -7,7 +8,7 @@ public sealed class ClassRecalculationTests
     // A Kender's language penalty (-10) on a base of 0 (user decision 2026-12-26: 0 in both games).
     [Fact]
     public void AThiefSkillBelowZeroIsKeptAsZero()
-        => Assert.Equal(0, ClassRecalculation.StoredThiefSkill(ClassRecalculation.ThiefSkill(1, 7, Race.Kender, 12)));
+        => Assert.Equal(0, ThiefSkillRules.Stored(ClassRecalculation.ThiefSkill(1, 7, Race.Kender, 12)));
 
     // Both robes gain the same (user decision 2026-12-26).
     [Theory]

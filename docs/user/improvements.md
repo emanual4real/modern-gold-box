@@ -131,6 +131,8 @@ How this version differs, for the better, from the original games.
 
 ## Pool of Radiance (early)
 
+- A thief with low Dexterity no longer gets an enormous skill where the penalty is
+  larger than the skill; it is 0.
 - Two more classes: humans can be paladins, and humans and half-elves rangers,
   with the rules of *Death Knights of Krynn*. A paladin can lay on hands from View
   Character, and the party refuses evil characters beside a paladin and a fourth

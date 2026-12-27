@@ -184,7 +184,7 @@ public static class ClassCalculator
         var skills = character.Combat.ThiefSkills.ToArray();
         for (var skill = 0; skill < 8; skill++)
         {
-            skills[skill] = ClassRecalculation.StoredThiefSkill(
+            skills[skill] = ThiefSkillRules.Stored(
                 ClassRecalculation.ThiefSkill(level, skill, character.Identity.Race, dexterity));
         }
 
