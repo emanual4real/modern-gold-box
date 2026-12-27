@@ -2596,9 +2596,15 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// 173, 518); a too-weak member at a held barrier closes Bash (lines
     /// 119, 127). Exit, Escape and Space do nothing but print.
     /// </summary>
-    public LockedDoorMenuResult HandleLockedDoorKey(MenuKey key)
+    public LockedDoorMenuResult HandleLockedDoorKey(MenuKey key) =>
+        ResolveLockedDoor(LockedDoorMenu.HandleKey(key));
+
+    /// <summary>A click in the locked-door menu; see <see cref="HandleLockedDoorKey"/>.</summary>
+    public LockedDoorMenuResult HandleLockedDoorClick(int column, int row) =>
+        ResolveLockedDoor(LockedDoorMenu.HandleClick(column, row));
+
+    private LockedDoorMenuResult ResolveLockedDoor(LockedDoorMenuResult result)
     {
-        var result = LockedDoorMenu.HandleKey(key);
         if (!result.Ended)
         {
             return result;

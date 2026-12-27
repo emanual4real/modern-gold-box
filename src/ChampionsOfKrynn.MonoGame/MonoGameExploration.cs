@@ -582,8 +582,13 @@ public sealed class MonoGameExploration
             {
                 if (session.HandleLockedDoorKey(key).Ended)
                 {
+                    click = null;
                     break;
                 }
+            }
+            if (click is { } doorCell && session.LockedDoorMenu.IsActive)
+            {
+                session.HandleLockedDoorClick(doorCell.Column, doorCell.Row);
             }
             ConsumeServiceEntries();
             return;
@@ -1167,21 +1172,9 @@ public sealed class MonoGameExploration
                 DrawContinuePrompt(screen);
             }
         }
-        else if (session.LockedDoorMenu.CurrentMenu is { } doorMenu)
+        else if (session.LockedDoorMenu.IsActive)
         {
-            // explore.pas:ResolveMovement, lines 493-494 and 514-515:
-            // 'Locked. ' in LightMagenta, then the options in LightGreen
-            // with White hotkeys and highlight.
-            screen.Write(
-                0,
-                24,
-                MapMainMenuSession.QueryColor,
-                0,
-                LockedDoorMenuSession.QueryText);
-            DrawHorizontalMenu(
-                screen,
-                doorMenu,
-                LockedDoorMenuSession.QueryText.Length);
+            DrawLockedDoorMenu(screen, session);
         }
         else
         {
@@ -1347,6 +1340,18 @@ public sealed class MonoGameExploration
             return;
         }
         screen.Write(0, 24, 10, 0, session.MapMenu.MenuText);
+    }
+
+    // explore.pas:ResolveMovement, lines 493-494 and 514-515: 'Locked. ' and the choices on row 24, as DrawMapMenu draws.
+    private void DrawLockedDoorMenu(MonoGameTextScreen screen, ExplorationSession session)
+    {
+        if (MenuCanvas is { } canvas && MenuText is { } text)
+        {
+            session.LockedDoorMenu.Draw(canvas, text);
+            menuDrawn = true;
+            return;
+        }
+        screen.Write(0, 24, 10, 0, LockedDoorMenuSession.QueryText + session.LockedDoorMenu.MenuText);
     }
 
     private void DrawOverlandInteraction(
@@ -2281,28 +2286,6 @@ public sealed class MonoGameExploration
                 menu.ColorAt(column, selection);
             screen.Write(
                 menu.Query.Length + column,
-                24,
-                foreground,
-                background,
-                menu.Text[column].ToString());
-        }
-    }
-
-    /// <summary>
-    /// A MenuHorizontal row (menucore.pas:DisplayOption, lines 184-201)
-    /// in LightGreen with White hotkeys and a White highlight.
-    /// </summary>
-    private static void DrawHorizontalMenu(
-        MonoGameTextScreen screen,
-        HorizontalMenuSession menu,
-        int queryLength = 0)
-    {
-        for (var column = 0; column < menu.Text.Length; column++)
-        {
-            var (foreground, background) =
-                menu.ColorAt(column, 10, 15);
-            screen.Write(
-                queryLength + column,
                 24,
                 foreground,
                 background,

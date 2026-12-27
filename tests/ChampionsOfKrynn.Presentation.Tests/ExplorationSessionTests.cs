@@ -205,7 +205,7 @@ public sealed class ExplorationSessionTests
         var printedBeforeTheMenu = session.PositionAndTime;
 
         Assert.True(session.LockedDoorMenu.IsActive);
-        Assert.Equal("Bash Pick Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+        Assert.Equal("Bash Pick Exit", session.LockedDoorMenu.MenuText);
         Assert.Equal((5, 5), (session.Map.X, session.Map.Y));
         // explore.pas:MapMainMenu, line 386 printed before the menu ended.
         Assert.Equal("5,5 N 00:00", printedBeforeTheMenu);
@@ -227,7 +227,7 @@ public sealed class ExplorationSessionTests
         Assert.Equal((5, 5), (session.Map.X, session.Map.Y));
         Assert.Equal("5,5 N 00:00", session.PositionAndTime);
         session.Execute(ExplorationAction.MoveForward);
-        Assert.Equal("Bash Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+        Assert.Equal("Bash Exit", session.LockedDoorMenu.MenuText);
     }
 
     [Fact]
@@ -247,13 +247,13 @@ public sealed class ExplorationSessionTests
         session.Execute(ExplorationAction.MoveForward);
         session.HandleLockedDoorKey(MenuKey.Character('P'));
         session.Execute(ExplorationAction.MoveForward);
-        Assert.Equal("Bash Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+        Assert.Equal("Bash Exit", session.LockedDoorMenu.MenuText);
 
         session.HandleLockedDoorKey(MenuKey.Character('B'));
         Assert.Equal((5, 4), (session.Map.X, session.Map.Y));
         session.Execute(ExplorationAction.MoveForward);
 
-        Assert.Equal("Bash Pick Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+        Assert.Equal("Bash Pick Exit", session.LockedDoorMenu.MenuText);
     }
 
     [Fact]
@@ -292,7 +292,7 @@ public sealed class ExplorationSessionTests
         Assert.Equal((5, 5), (session.Map.X, session.Map.Y));
 
         session.Execute(ExplorationAction.MoveForward);
-        Assert.Equal("Bash Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+        Assert.Equal("Bash Exit", session.LockedDoorMenu.MenuText);
         // explore.pas:BashDoor, line 127: Strength below 18 at a held
         // barrier closes Bash.
         session.HandleLockedDoorKey(MenuKey.Character('B'));
@@ -320,7 +320,7 @@ public sealed class ExplorationSessionTests
         Assert.Null(result.Action);
         Assert.Equal((5, 5), (session.Map.X, session.Map.Y));
         session.Execute(ExplorationAction.MoveForward);
-        Assert.Equal("Bash Pick Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+        Assert.Equal("Bash Pick Exit", session.LockedDoorMenu.MenuText);
     }
 
     [Fact]
@@ -340,7 +340,7 @@ public sealed class ExplorationSessionTests
             5,
             null);
         session.Execute(ExplorationAction.MoveForward);
-        Assert.Equal("Bash Knock Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+        Assert.Equal("Bash Knock Exit", session.LockedDoorMenu.MenuText);
 
         session.HandleLockedDoorKey(MenuKey.Character('K'));
 

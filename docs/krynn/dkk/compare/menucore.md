@@ -107,6 +107,8 @@ MC-1 to MC-4 apply to CoK's map menu from that date, including mouse clicks on t
 | MM-3 | Home, End and Page keys on the main map menu | Choose the first party member | Do nothing | DKK (user, 2026-12-27); Up and Down change member in both |
 | MM-4 | The highlighted word | One highlight for every bottom-row menu, first word after Cast, View and Encamp | The map menu remembers its own | DKK (user, 2026-12-27). CoK's locked-door and script menus still start from the shared highlight |
 
+CoK's locked-door menu (no DKK counterpart) is on the shared horizontal menu from 2026-12-27, with MC-1 to MC-4.
+
 Not built in either game: a click on the party panel to choose a member.
 
 ## Implications for sharing
