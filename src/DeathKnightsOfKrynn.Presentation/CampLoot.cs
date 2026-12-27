@@ -1,5 +1,6 @@
 using Krynn.Core.Treasure;
 using ModernGoldBox.Presentation.Menus;
+using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Formats.Scripting;
@@ -10,7 +11,8 @@ namespace DeathKnightsOfKrynn.Presentation;
 /// <summary>postcbt.pas:PostCombatSummary (237-290) and LootMenu (402-484): what a won fight shows, then the treasure menu.</summary>
 public sealed partial class CampMenu
 {
-    public const string LootWords = "View Take Pool Share Detect Exit";
+    public const string LootWords = TreasureScreen.Words;
+    public const string TakeQuery = "take: ";
     public const string MsgPartyFled = "the party has fled.";
     public const string MsgLostFight = "you have lost the fight.";
     public const string MsgWonDuel = "you have won the duel.";
@@ -36,7 +38,7 @@ public sealed partial class CampMenu
         {
             state.TreasureItems.Add(item);
         }
-        townChoice = 1;
+        treasureScreen = null;
         IsOpen = true;
         flowEnd = c =>
         {
@@ -89,58 +91,34 @@ public sealed partial class CampMenu
             ? LootMenuRules.DetectSpell(block.Memorized.Select(spell => (spell.Spell, spell.Pending)), current.Enabled)
             : null;
 
-    private void ReopenLoot(IndexedCanvas canvas, bool coins, bool items, HorizontalMenu table, ref byte count)
+    private TreasureScreen? treasureScreen;
+
+    private TreasureScreen TreasureMenus => treasureScreen ??= new TreasureScreen(text, InterfaceState.Loot, new TreasureHost(this, state, panel, frames));
+
+    // postcbt.pas:402-480 LootMenu, the shared TreasureScreen.
+    private void ReopenLoot(IndexedCanvas canvas)
     {
-        var canDetect = DetectSpell() is not null;
-        foreach (var choice in Enum.GetValues<LootChoice>())
+        mode = Mode.Treasure;
+        if (TreasureMenus.Request == TreasureRequest.Closed)
         {
-            if (LootMenuRules.Offers(choice, coins, items, canDetect))
-            {
-                table.AppendChoice((byte)choice, ref count);
-            }
+            TreasureMenus.Open(canvas);
         }
-        table.SelectedChoice = townChoice;
-        menu.Open(canvas, "", LootWords);
+        else
+        {
+            TreasureMenus.Continue(canvas);
+        }
+        TreasureAnswered(canvas);
     }
 
-    private void LootAnswer(IndexedCanvas canvas, byte answer, bool extended)
+    // What the shared screen asks of the camp after a key, a click or time.
+    private void TreasureAnswered(IndexedCanvas canvas)
     {
-        if (extended)
+        switch (TreasureMenus.Request)
         {
-            if (answer == Escape)
-            {
-                answer = 5;
-            }
-            else
-            {
-                if (answer is Up or Down)
-                {
-                    SelectAdjacent(canvas, answer);
-                }
-                ReopenTown(canvas);
-                return;
-            }
-        }
-        switch (answer)
-        {
-            case 0:
+            case TreasureRequest.View:
                 StartView(canvas);
                 return;
-            case 1:
-                flowEnd = AfterMoneyRedraw;
-                StartFlow(canvas, LootTakeFlow(canvas));
-                return;
-            case 2:
-                PoolParty();
-                RedisplayParty(canvas);
-                ReopenTown(canvas);
-                return;
-            case 3:
-                SharePool();
-                RedisplayParty(canvas);
-                ReopenTown(canvas);
-                return;
-            case 4:
+            case TreasureRequest.Detect:
                 if (DetectSpell() is { } spell)
                 {
                     flowEnd = ReopenTown;
@@ -150,10 +128,127 @@ public sealed partial class CampMenu
                 }
                 ReopenTown(canvas);
                 return;
-            default:
-                flowEnd = ReopenTown;
-                StartFlow(canvas, LeaveTownFlow(canvas));
+            case TreasureRequest.Redraw:
+                RedrawRequested = true;
+                afterRedraw = ContinueTreasure;
+                mode = Mode.Pause;
+                return;
+            case TreasureRequest.Closed:
+                if (town == TownKind.Loot)
+                {
+                    EndTown(canvas);
+                    return;
+                }
+                var next = treasureEnd;
+                treasureEnd = null;
+                next?.Invoke(canvas);
                 return;
         }
+    }
+
+    // A take opened from a shop, temple or vault, which goes on at treasureEnd.
+    private Action<IndexedCanvas>? treasureEnd;
+
+    private void StartTake(IndexedCanvas canvas, bool moneyOnly, Action<IndexedCanvas> then)
+    {
+        mode = Mode.Treasure;
+        treasureEnd = then;
+        if (moneyOnly)
+        {
+            TreasureMenus.OpenTakeMoney(canvas);
+        }
+        else
+        {
+            TreasureMenus.OpenTake(canvas);
+        }
+        TreasureAnswered(canvas);
+    }
+
+    private void ContinueTreasure(IndexedCanvas canvas)
+    {
+        mode = Mode.Treasure;
+        TreasureMenus.Continue(canvas);
+        TreasureAnswered(canvas);
+    }
+
+    /// <summary>The camp's treasure: the money pool and the treasure items of a fight, a shop, a temple or a vault.</summary>
+    private sealed class TreasureHost(CampMenu camp, ICampState state, PartyPanel panel, DkkFrames frames) : ITreasureHost
+    {
+        public TreasureTexts Texts { get; } = new(TakeQuery, SelectCoinQuery, ItemsQuery, TreasureLeft1, TreasureLeft2);
+
+        public bool HasCoins => camp.Treasure().Coins;
+
+        public bool HasItems => camp.Treasure().Items;
+
+        public bool Offers(TreasureCommand command) =>
+            LootMenuRules.Offers((LootChoice)command, HasCoins, HasItems, camp.DetectSpell() is not null);
+
+        // money.pas:359-424 TakeMoneyMenu: the source prepends each row as it goes from steel to jewelry, so the list reads jewelry,
+        // gems, steel.
+        public IReadOnlyList<TreasureCoin> Coins
+        {
+            get
+            {
+                var pool = camp.Pool();
+                var coins = new List<TreasureCoin>();
+                for (var type = MoneyRules.Jewelry; type >= MoneyRules.Steel; type--)
+                {
+                    if (pool.Coins[type] > 0)
+                    {
+                        var name = MoneyNames[4 + type] + " ";
+                        coins.Add(new(
+                            type, name + pool.Coins[type], (ushort)pool.Coins[type],
+                            (type == MoneyRules.Gems ? HowMany : HowMuch) + name + TakePromptTail));
+                    }
+                }
+                return coins;
+            }
+        }
+
+        public IReadOnlyList<string> ItemRows => state.TreasureItems.Select(camp.NameOf).ToArray();
+
+        // money.pas:TakeMoney: an amount that would overload the character is refused whole.
+        public string? TakeCoins(int id, ushort amount)
+        {
+            var character = state.Current!;
+            var pool = camp.Pool();
+            var taken = MoneyRules.TakeMoney(character, pool, amount, id);
+            state.Current = character;
+            camp.StorePool(pool);
+            return taken ? null : Overloaded;
+        }
+
+        // postcbt.pas:321-357: the picked item is copied to the current character and leaves the treasure; Overloaded keeps it there.
+        public string? TakeItem(int index)
+        {
+            if (ShopRules.GiveItemCopy(state.Current!, state.TreasureItems[index], state.BaseItems!, state.PartyMoveModifier))
+            {
+                return Overloaded;
+            }
+            state.TreasureItems.RemoveAt(index);
+            return null;
+        }
+
+        public void Pool() => camp.PoolParty();
+
+        public void Share() => camp.SharePool();
+
+        public int PartyCount => state.Party.Count;
+
+        public int CurrentIndex => state.CurrentIndex;
+
+        public void SelectAdjacent(byte key) => state.SelectAdjacent(key);
+
+        public void SelectMember(int index) => state.SelectMember(index);
+
+        public PartyPanelBounds RosterArea => panel.Bounds;
+
+        public bool LeaveQuestionChangesCharacter => false;
+
+        public double MessageMilliseconds => state.TextDelay * 100;
+
+        public void DrawWindow(IndexedCanvas canvas) => frames.DrawWindowFrame(canvas, DkkFrames.WindowLayout.Full, state.MoonPhases);
+
+        public void DrawRoster(IndexedCanvas canvas) => camp.RedisplayParty(canvas);
     }
 }

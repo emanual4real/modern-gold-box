@@ -222,6 +222,10 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
          summary text and the amount line stay on the text grid. Not yet checked by eye.
    - [ ] CoK's menus (`HorizontalMenuSession`, `VerticalMenuSession`, `LabeledVerticalMenu`, `MenuHorizontalInput`) are replaced
          by the shared ones, one caller at a time.
+   - [x] The treasure menu, its Take menus and the leave question are the shared `ModernGoldBox.Presentation.TreasureScreen`
+         (2026-12-27), built from DKK's screen: DKK's loot, vault Take and shop/temple Take, and CoK's post-combat loot, each through an
+         `ITreasureHost`. The question starts on Yes in both games (PC-6); CoK keeps Up and Down changing the character there. CoK's lists,
+         amount line and notice are now drawn in the canvas. Tests in `TreasureScreenTests`. Not yet checked by eye.
 2. Main (party) menu: DKK's `CampMenu` party part (`chargen.pas:MainMenu`) as a shared `PartyMenu` over `IPartyState`, with each
    game's rows. Replaces CoK's `StartupMenuSession` and most of `MonoGameMainMenu`. Comparison `compare/chargen.md` to be written.
 3. Camp: DKK's camp menus with an `ICampPolicy` for the differences in [compare/camp.md](./krynn/dkk/compare/camp.md). Replaces

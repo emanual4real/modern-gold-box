@@ -739,7 +739,7 @@ menucore,SelectLine,Implemented,VerticalMenuView.Done,MenuClickAndVerticalTests,
 money,CheckOverload,Implemented,MoneyRules.CheckOverload,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:13,"Tests derived from the Pascal. ok"
 money,PoolMoney,Implemented,MoneyRules.PoolMoney,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:17,"Tests derived from the Pascal. ok"
 money,ShareMoney,Implemented,MoneyRules.ShareMoney,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:25,"Tests derived from the Pascal. ok"
-money,TakeMoneyMenu,Partial,"MoneyRules.TakeMoney, RefreshTreasureActive",MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:29,Tests derived from the Pascal. menu and amount prompt in CampMenu (CampTownMenu.cs); Take tested
+money,TakeMoneyMenu,Partial,"MoneyRules.TakeMoney, RefreshTreasureActive",MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:29,Tests derived from the Pascal. menu and amount prompt in TreasureScreen; Take tested
 money,ParseMoneyType,Implemented,MoneyRules.ParseMoneyType,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:36,"Tests derived from the Pascal. ok"
 money,InputNumberMax,Partial,BoundedNumberInput,BoundedNumberInputTests,origin source/death-knights-of-krynn/src/money.pas:45,"Tests derived from the Pascal. keys only; drawing is a screen"
 money,TradeMoney,Partial,MoneyRules.TradeMoney,MoneyRulesTests,origin source/death-knights-of-krynn/src/money.pas:53,"Tests derived from the Pascal. overload message is a screen"
@@ -784,14 +784,14 @@ portrait,Show3DSprite,Not started,,,origin source/death-knights-of-krynn/src/por
 portrait,LoadBigPic,Partial,"DkkGraphics.LoadBigPicture",DkkGraphicsTests,origin source/death-knights-of-krynn/src/portrait.pas:42,"BIGPIC/BIGPIC1 entries 112 and up."
 portrait,DisplayBigPic,Partial,"DkkGame",,origin source/death-knights-of-krynn/src/portrait.pas:45,"Row divider frame and picture at cell (1,1); not seen in a window."
 postcbt,PostCombat,Partial,ScriptMachine.PostCombat; ScriptMachine.SettleFight,ScriptMachineTests,origin source/death-knights-of-krynn/src/postcbt.pas:13,"Tests derived from postcbt.pas:520-575. The machine settles the fight and the loot screen follows. Unimplemented: RecalcStats; a defeated party stays in the party for the host to end the game (PORT DEFECT)."
-postcbt,LootTakeMenu,Partial,CampMenu.LootTakeFlow,CampMenuTests,origin source/death-knights-of-krynn/src/postcbt.pas:19,"Tests through the vault and the loot menu"
+postcbt,LootTakeMenu,Partial,TreasureScreen,CampMenuTests; TreasureScreenTests,origin source/death-knights-of-krynn/src/postcbt.pas:19,Tests through the vault and the loot menu
 postcbt,DetermineLootExp,Partial,PostCombat.DetermineLootExp,PostCombatTests,origin source/death-knights-of-krynn/src/postcbt.pas:21,"Tests derived from the Pascal. PrintItemString side effect not ported Shared rule: AfterCombatRules (2026-12-26)."
 postcbt,AwardExperience,Implemented,PostCombat.AwardExperience,PostCombatTests,origin source/death-knights-of-krynn/src/postcbt.pas:23,"Tests derived from the Pascal. Shared rule: AfterCombatRules (2026-12-26)."
 postcbt,DetermineCombatResults,Partial,PostCombat.DetermineCombatResults,PostCombatTests,origin source/death-knights-of-krynn/src/postcbt.pas:25,"Tests derived from the Pascal. run by ScriptMachine.SettleFight; a flight removes members, a defeat does not (PORT DEFECT) Shared rule: AfterCombatRules (2026-12-26)."
 postcbt,PostCombatSummary,Implemented,CampMenu.SummaryFlow,CampMenuTests,origin source/death-knights-of-krynn/src/postcbt.pas:27,"Tests through the loot screen"
 postcbt,LootTakeItemSelection,Partial,PostCombat.TakeMenuItems,PostCombatTests,origin source/death-knights-of-krynn/src/postcbt.pas:29,"Tests derived from the Pascal. menu is a screen (F2)"
-postcbt,LootTakeItemMenu,Partial,CampMenu.LootTakeItemFlow,CampMenuTests,origin source/death-knights-of-krynn/src/postcbt.pas:31,"Tests through the vault"
-postcbt,LootMenu,Implemented,CampMenu.BeginLoot; CampMenu.LootAnswer; LootMenuRules,CampMenuTests; LootMenuRulesTests,origin source/death-knights-of-krynn/src/postcbt.pas:33,"Tests through the loot screen. The host opens it from PostCombatEvent"
+postcbt,LootTakeItemMenu,Partial,TreasureScreen,CampMenuTests; TreasureScreenTests,origin source/death-knights-of-krynn/src/postcbt.pas:31,Tests through the vault
+postcbt,LootMenu,Implemented,CampMenu.BeginLoot; LootMenuRules; TreasureScreen,CampMenuTests; LootMenuRulesTests; TreasureScreenTests,origin source/death-knights-of-krynn/src/postcbt.pas:33,Tests through the loot screen. The host opens it from PostCombatEvent
 postcbt,PostCombatCreatureCleanup,Partial,ScriptMachine.CleanUpMonsters; AfterCombatRules.CountRemoved,ScriptMachineTests; LootMenuRulesTests,origin source/death-knights-of-krynn/src/postcbt.pas:35,"Tests derived from postcbt.pas:486-518 for the monsters. Unimplemented: the party members' combat blocks (no combat yet)."
 saveload,LoadCharlist,Partial,ChampionsCharacterImporter.ImportCharacter,ChampionsCharacterImporterTests,origin source/death-knights-of-krynn/src/saveload.pas:17,Only the refusal of CoK NPCs. File listing and duplicate filtering are unported.
 saveload,CheckSaveDir,Not applicable,,,origin source/death-knights-of-krynn/src/saveload.pas:22,"Tests derived from the Pascal. Not applicable: floppy save disk; the host creates the save folder"
@@ -858,7 +858,7 @@ textrend,RenderCharEga,Not applicable,,,origin source/death-knights-of-krynn/src
 textrend,RenderCharTandy,Not applicable,,,origin source/death-knights-of-krynn/src/textrend.pas:162,"Not applicable: per-adapter drawing; the port has one VGA-style indexed canvas (user, 2026-12-23)"
 textrend,PrintCharInWindow,Implemented,MessageWindow.Flow,MessageWindowTests,origin source/death-knights-of-krynn/src/textrend.pas:319,"Local of DisplayMessageWindow"
 textrend,FindNewIndex,Implemented,MessageWindow.Flow,MessageWindowTests,origin source/death-knights-of-krynn/src/textrend.pas:330,"Local of DisplayMessageWindow"
-vault,PoolVault,Partial,VaultRules.MenuChoices,TownRulesTests,origin source/death-knights-of-krynn/src/vault.pas:11,"Tests derived from the Pascal. menu, Pool, Money, Items, Exit in CampTownMenu.cs, Take (CampLootTake.cs); the vault file on disk not yet"
+vault,PoolVault,Partial,VaultRules.MenuChoices,TownRulesTests,origin source/death-knights-of-krynn/src/vault.pas:11,"Tests derived from the Pascal. menu, Pool, Money, Items, Exit in CampTownMenu.cs, Take (TreasureScreen); the vault file on disk not yet"
 view3d,SetViewColors,Partial,,,origin source/death-knights-of-krynn/src/view3d.pas:12,"Tests derived from the Pascal. palette assignment; belongs to the renderer (F)"
 view3d,GetWallType,Partial,"GeoMap.WallType, ExplorationViewportBuilder",ExplorationSessionTests,origin source/death-knights-of-krynn/src/view3d.pas:20,Wall types only; the script 0/80 edge rule is applied by the renderer.
 view3d,GetBarrierType,Partial,GeoMap.BarrierType,PartyMovementTests,origin source/death-knights-of-krynn/src/view3d.pas:28,Cells on the map only; the script 0 and 80 edge rule is not applied.

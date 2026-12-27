@@ -109,16 +109,16 @@ public sealed partial class CampMenu
             StartFlow(canvas, PartyFlow(canvas));
             return;
         }
+        if (town == TownKind.Loot)
+        {
+            ReopenLoot(canvas);
+            return;
+        }
         mode = Mode.Town;
         var (coins, items) = Treasure();
         var table = menu.Menu;
         Array.Fill(table.Ordinals, (byte)255);
         byte count = 0;
-        if (town == TownKind.Loot)
-        {
-            ReopenLoot(canvas, coins, items, table, ref count);
-            return;
-        }
         if (town == TownKind.Vault)
         {
             table.AppendChoice(0, ref count);
@@ -159,11 +159,6 @@ public sealed partial class CampMenu
     {
         townChoice = menu.Menu.SelectedChoice;
         var vault = town == TownKind.Vault;
-        if (town == TownKind.Loot)
-        {
-            LootAnswer(canvas, answer, extended);
-            return;
-        }
         if (extended)
         {
             if (answer == Escape)
@@ -201,8 +196,7 @@ public sealed partial class CampMenu
                 StartView(canvas);
                 return;
             case 2:
-                flowEnd = AfterMoneyRedraw;
-                StartFlow(canvas, TakeMoneyFlow(canvas));
+                StartTake(canvas, true, AfterMoneyRedraw);
                 return;
             case 3:
                 // DECIDED (user, 2026-12-23, Fix; SH-D6): shop.pas:219-220 redraw the interface after Pool when the last Appraise found something,
@@ -269,8 +263,7 @@ public sealed partial class CampMenu
                 return;
             default:
                 // vault.pas:60-62: PostCbt.LootTakeMenu.
-                flowEnd = AfterMoneyRedraw;
-                StartFlow(canvas, LootTakeFlow(canvas));
+                StartTake(canvas, false, AfterMoneyRedraw);
                 return;
         }
     }
@@ -312,90 +305,16 @@ public sealed partial class CampMenu
         }
     }
 
-    // money.pas:359-424 TakeMoneyMenu: choose a coin of the pool, say how many, take it; again while the pool holds money.
-    private IEnumerable<bool> TakeMoneyFlow(IndexedCanvas canvas)
-    {
-        while (true)
-        {
-            frames.DrawWindowFrame(canvas, DkkFrames.WindowLayout.Full, state.MoonPhases);
-            var pool = Pool();
-            var rows = new List<VerticalMenuRow>();
-            coinTypes = [];
-            // The source prepends each row as it goes from steel to jewelry, so the list reads jewelry, gems, steel.
-            for (var type = MoneyRules.Jewelry; type >= MoneyRules.Steel; type--)
-            {
-                if (pool.Coins[type] > 0)
-                {
-                    rows.Add(new VerticalMenuRow(MoneyNames[4 + type] + " " + pool.Coins[type], false));
-                    coinTypes.Add(type);
-                }
-            }
-            coinResult = -1;
-            if (rows.Count > 0)
-            {
-                menu.Menu.EnableChoices(1);
-                menu.Menu.SelectedChoice = 1;
-                mode = Mode.Coin;
-                if (vertical.Open(canvas, SelectCoinQuery, SelectMenuText, rows, 2, 2, 15, 8, true, 1, 0, 0, true) is null)
-                {
-                    yield return true;
-                }
-            }
-            if (coinResult < 0 || coinResult >= coinTypes.Count)
-            {
-                yield break;
-            }
-            var chosen = coinTypes[coinResult];
-            var typeName = MoneyNames[4 + chosen] + " ";
-            var query = (chosen == MoneyRules.Gems ? HowMany : HowMuch) + typeName + TakePromptTail;
-            foreach (var step in AmountFlow(canvas, (ushort)pool.Coins[chosen], query))
-            {
-                yield return step;
-            }
-            var character = state.Current!;
-            // money.pas:TakeMoney: an amount that would overload the character is refused whole.
-            if (!MoneyRules.TakeMoney(character, pool, amountResult, chosen))
-            {
-                BeginBottomLine(canvas, Overloaded);
-                yield return true;
-            }
-            state.Current = character;
-            StorePool(pool);
-            if (!MoneyRules.RefreshTreasureActive(pool))
-            {
-                continue;
-            }
-            yield break;
-        }
-    }
-
     // shop.pas:210-218 and temple.pas:293-302: leaving with money in the pool asks first.
     private IEnumerable<bool> LeaveTownFlow(IndexedCanvas canvas)
     {
-        var (leftCoins, leftItems) = Treasure();
-        if (town == TownKind.Loot ? !(leftCoins || leftItems) : !leftCoins)
+        if (!Treasure().Coins)
         {
             EndTown(canvas);
             yield break;
         }
         var shop = town == TownKind.Shop;
         var window = new MessageWindow(text);
-        if (town == TownKind.Loot)
-        {
-            // postcbt.pas:476-481: the treasure left, the question defaults to No.
-            window.Print(canvas, 1, 17, 38, 22, LightGreen, 0, true, TreasureLeft1);
-            window.Print(canvas, 1, 17, 38, 22, White, 0, false, TreasureLeft2);
-            menu.OpenYesNo(canvas, "", 1);
-            mode = Mode.Question;
-            yield return true;
-            if (!questionYes)
-            {
-                EndTown(canvas);
-                yield break;
-            }
-            CanvasText.ClearRect(canvas, 1, 17, 38, 22);
-            yield break;
-        }
         window.Print(canvas, 1, 17, 38, 22, LightGreen, 0, true, LeftMoney1);
         // DECIDED (user, 2026-12-23, Fix; T-D4): temple.pas clears the window for the second line, so the notice is gone before the question can be
         // read; the shop adds to it (shop.pas), and the temple does the same here.

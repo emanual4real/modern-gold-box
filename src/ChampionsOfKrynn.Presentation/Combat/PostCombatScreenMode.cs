@@ -12,33 +12,13 @@ public enum PostCombatScreenMode
     Summary,
 
     /// <summary>
-    /// The View/Take/Pool/Share/Detect/Exit menu (postcbt.pas:LootMenu).
+    /// The treasure menu and its Take menus, on the shared TreasureScreen
+    /// (postcbt.pas:LootMenu and LootTakeMenu, money.pas:TakeMoneyMenu).
     /// </summary>
-    Menu,
-
-    /// <summary>
-    /// The Money/Items/Exit menu when both are left
-    /// (postcbt.pas:LootTakeMenu, lines 415-431).
-    /// </summary>
-    TakeKind,
-
-    /// <summary>The list of coin types left (money.pas:TakeMoneyMenu).</summary>
-    TakeCoin,
-
-    /// <summary>The amount prompt for the chosen coin type.</summary>
-    TakeAmount,
-
-    /// <summary>The treasure item list (postcbt.pas:LootTakeItemMenu).</summary>
-    TakeItem,
+    Treasure,
 
     /// <summary>The current character's sheet (viewchar.pas:ViewCharMenu).</summary>
     View,
-
-    /// <summary>
-    /// The question when treasure is left (postcbt.pas:LootMenu, lines
-    /// 487-498).
-    /// </summary>
-    ConfirmLeave,
 
     /// <summary>
     /// The game-over message for a destroyed party (postcbt.pas:PostCombat,

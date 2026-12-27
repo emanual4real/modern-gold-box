@@ -15,9 +15,9 @@ namespace ChampionsOfKrynn.Presentation.Combat;
 /// <summary>
 /// Settles a battle and runs its screens, as postcbt.pas:PostCombat
 /// (lines 641-703): the NPCs' share notices, the summary, then the loot
-/// menu with the money.pas Take, Pool and Share menus it calls.
+/// menu, which is the shared <see cref="TreasureScreen"/>; this is its host.
 /// </summary>
-public sealed class PostCombatScreenSession
+public sealed class PostCombatScreenSession : ITreasureHost
 {
     public const string ContinuePrompt =
         "press <enter>/<return> to continue";
@@ -39,11 +39,6 @@ public sealed class PostCombatScreenSession
     private readonly IRandom? random;
     private readonly double messageSeconds;
     private readonly PresentationPause messagePause = new();
-    private readonly List<CoinType> coinChoices = [];
-    private BoundedNumberInput? amount;
-    private CoinType takeCoin;
-    private PostCombatScreenMode takeReturnMode =
-        PostCombatScreenMode.Menu;
     private string? message;
     private readonly Queue<string> pendingMessages = new();
     private readonly Queue<(
@@ -58,13 +53,6 @@ public sealed class PostCombatScreenSession
         string Detail,
         string Spell,
         string? Item)? castMessage;
-    // LootTakeItemSelection's MenuVertical (postcbt.pas:355-356) and its
-    // command row. GDVars.firstVisibleIndex and idx are kept between
-    // takes (lines 371-374); the cursor pointer is not needed, since
-    // MenuVertical reads only idx.
-    private LabeledVerticalMenu? itemMenu;
-    private HorizontalMenuSession? itemCommands;
-
     public PostCombatScreenSession(
         Party party,
         CombatEncounterResult combat,
@@ -264,18 +252,6 @@ public sealed class PostCombatScreenSession
     public Character? CurrentCharacter => party.Current;
     public bool ReturnRequested { get; private set; }
     public PostCombatScreenMode Mode { get; private set; }
-    public int MenuSelection { get; private set; }
-    public int TakeKindSelection { get; private set; }
-    public int CoinSelection { get; private set; }
-    public int CoinActionSelection { get; private set; }
-    /// <summary>The highlighted treasure item (MenuVertical's idx).</summary>
-    public int ItemSelection => itemMenu?.Selection ?? 0;
-
-    /// <summary>The item page's first row (firstVisibleIndex).</summary>
-    public int ItemFirstVisible => itemMenu?.FirstVisible ?? 0;
-
-    public int ItemActionSelection => itemCommands?.Selection ?? 0;
-    public int LeaveSelection { get; private set; }
     public CharacterViewSession? CharacterView { get; private set; }
 
     public bool HasMoney => LootSession.Money != Money.Empty;
@@ -343,92 +319,8 @@ public sealed class PostCombatScreenSession
         }
     }
 
-    /// <summary>postcbt.pas:LootMenu, lines 467-486: <see cref="LootMenuRules"/>.</summary>
-    public IReadOnlyList<string> MenuOptions =>
-        [.. Enum.GetValues<LootChoice>()
-            .Where(choice => LootMenuRules.Offers(choice, HasMoney, HasItems, LootSession.CanDetectMagic))
-            .Select(choice => choice.ToString())];
-
-    public IReadOnlyList<string> TakeKindOptions { get; } =
-        ["Money", "Items", "Exit"];
-
-    /// <summary>
-    /// The coin types left (money.pas:TakeMoneyMenu, lines 481-496): each
-    /// is put at the front, so Jewelry comes first.
-    /// </summary>
-    public IReadOnlyList<string> CoinRows =>
-        coinChoices
-            .Select(coin =>
-                $"{MoneyNames[(int)coin]} {LootSession.Money[coin]}")
-            .ToArray();
-
-    public IReadOnlyList<string> CoinOptions { get; } = ["Select", "Exit"];
-
-    /// <summary>postcbt.pas:LootTakeItemSelection, lines 349-353.</summary>
-    public IReadOnlyList<string> ItemRows =>
-        LootSession.Items
-            .Select(item => ItemDisplayNameService.Format(
-                item,
-                LootSession.DetectsMagic))
-            .ToArray();
-
-    /// <summary>
-    /// menucore.pas:MenuVertical, lines 674-684: Take, then Next and Prev
-    /// when another page exists, then Exit.
-    /// </summary>
-    public IReadOnlyList<string> ItemOptions =>
-        itemCommands?.Options
-            .Select(option => option.Text.TrimEnd())
-            .ToArray() ?? ["Take", "Exit"];
-
-    /// <summary>postcbt.pas:355: the window runs from row 1 to row 22.</summary>
-    public const int ItemWindowRows = 22;
-
-    public IReadOnlyList<string> LeaveOptions { get; } = ["Yes", "No"];
-
-    /// <summary>postcbt.pas:LootMenu, lines 499-502.</summary>
-    public string LeaveNotice => "There is still treasure left.  ";
-
-    public string LeaveQuestion =>
-        "Do you want to go back and claim your treasure?";
-
-    public string AmountPrompt => takeCoin == CoinType.Gems
-        ? $"How Many {TakeTypeName(takeCoin)}will you take? "
-        : $"How much {TakeTypeName(takeCoin)}will you take? ";
-
-    public string AmountText => amount?.Text ?? string.Empty;
-
-    /// <summary>The query written before the bottom-row menu.</summary>
-    public string CurrentQuery => Mode switch
-    {
-        PostCombatScreenMode.TakeKind => "Take: ",
-        PostCombatScreenMode.TakeCoin => "Select type of coin ",
-        PostCombatScreenMode.TakeItem => "Items: ",
-        _ => string.Empty,
-    };
-
-    public IReadOnlyList<string> CurrentOptions => Mode switch
-    {
-        PostCombatScreenMode.NpcShare or
-        PostCombatScreenMode.Summary => [ContinuePrompt],
-        PostCombatScreenMode.PartyDestroyed => [],
-        PostCombatScreenMode.Menu => MenuOptions,
-        PostCombatScreenMode.TakeKind => TakeKindOptions,
-        PostCombatScreenMode.TakeCoin => CoinOptions,
-        PostCombatScreenMode.TakeItem => ItemOptions,
-        PostCombatScreenMode.ConfirmLeave => LeaveOptions,
-        _ => [],
-    };
-
-    public int CurrentOptionSelection => Mode switch
-    {
-        PostCombatScreenMode.Menu => MenuSelection,
-        PostCombatScreenMode.TakeKind => TakeKindSelection,
-        PostCombatScreenMode.TakeCoin => CoinActionSelection,
-        PostCombatScreenMode.TakeItem => ItemActionSelection,
-        PostCombatScreenMode.ConfirmLeave => LeaveSelection,
-        _ => 0,
-    };
+    public IReadOnlyList<string> CurrentOptions =>
+        Mode is PostCombatScreenMode.NpcShare or PostCombatScreenMode.Summary ? [ContinuePrompt] : [];
 
     /// <summary>
     /// The bottom-line message (charhlp.pas:PrintBottomLine), shown for the
@@ -516,7 +408,7 @@ public sealed class PostCombatScreenSession
 
     private void AcknowledgeDestroyed() => ReturnRequested = true;
 
-    /// <summary>Left and Right: the bottom-row highlight.</summary>
+    /// <summary>Left and Right.</summary>
     public void MoveSelection(int step)
     {
         Message = null;
@@ -525,35 +417,13 @@ public sealed class PostCombatScreenSession
             case PostCombatScreenMode.PartyDestroyed:
                 AcknowledgeDestroyed();
                 break;
-            case PostCombatScreenMode.Menu:
-                MenuSelection = SelectionCursor.Move(
-                    MenuSelection, step, MenuOptions.Count);
-                break;
-            case PostCombatScreenMode.TakeKind:
-                TakeKindSelection = SelectionCursor.Move(
-                    TakeKindSelection, step, TakeKindOptions.Count);
-                break;
-            case PostCombatScreenMode.TakeCoin:
-                CoinActionSelection = SelectionCursor.Move(
-                    CoinActionSelection, step, CoinOptions.Count);
-                break;
-            case PostCombatScreenMode.TakeItem:
-                itemCommands?.Move(step);
-                break;
-            case PostCombatScreenMode.ConfirmLeave:
-                LeaveSelection = SelectionCursor.Move(
-                    LeaveSelection, step, LeaveOptions.Count);
-                break;
             case PostCombatScreenMode.View:
                 CharacterView?.MoveHorizontal(step);
                 break;
         }
     }
 
-    /// <summary>
-    /// Up and Down: the list highlight, or in the loot and take menus the
-    /// previous or next character (viewchar.pas:SelectPrevNextChar).
-    /// </summary>
+    /// <summary>Up and Down.</summary>
     public void MoveVertical(int step)
     {
         Message = null;
@@ -562,62 +432,13 @@ public sealed class PostCombatScreenSession
             case PostCombatScreenMode.PartyDestroyed:
                 AcknowledgeDestroyed();
                 break;
-            // eclmenu.pas:MenuHorizontalCharacterSelect, lines 947-951: the
-            // leave question's arrows change the current character too.
-            case PostCombatScreenMode.Menu:
-            case PostCombatScreenMode.TakeKind:
-            case PostCombatScreenMode.ConfirmLeave:
-                if (step < 0)
-                {
-                    party.SelectPrevious();
-                }
-                else if (step > 0)
-                {
-                    party.SelectNext();
-                }
-                ClampMenuSelection();
-                break;
-            case PostCombatScreenMode.TakeCoin when coinChoices.Count > 0:
-                CoinSelection = SelectionCursor.Move(
-                    CoinSelection, step, coinChoices.Count);
-                break;
-            case PostCombatScreenMode.TakeItem when itemMenu is not null:
-                // MenuVertical MoveLine (menucore.pas:614-634): one line,
-                // wrapping within the page.
-                if (step != 0)
-                {
-                    itemMenu.MoveLine(down: step > 0);
-                }
-                break;
             case PostCombatScreenMode.View:
                 CharacterView?.MoveSelection(step);
                 break;
         }
     }
 
-    /// <summary>A click on a member of the roster: that member is the current character.</summary>
-    public void SelectMember(int index)
-    {
-        if (Mode is PostCombatScreenMode.Menu or PostCombatScreenMode.TakeKind or PostCombatScreenMode.ConfirmLeave &&
-            party.TrySelectIndex(index))
-        {
-            ClampMenuSelection();
-        }
-    }
-
-    /// <summary>Takes the treasure item at <paramref name="index"/> of the list (postcbt.pas:LootTakeItemMenu, 375-397).</summary>
-    public void TakeItemAt(int index)
-    {
-        if (Mode != PostCombatScreenMode.TakeItem || (uint)index >= (uint)LootSession.Items.Count)
-        {
-            return;
-        }
-        Message = null;
-        OpenItemMenu(index, ItemFirstVisible);
-        TakeSelectedItem();
-    }
-
-    /// <summary>Enter: chooses the highlighted option.</summary>
+    /// <summary>Enter.</summary>
     public void Activate()
     {
         Message = null;
@@ -634,38 +455,12 @@ public sealed class PostCombatScreenSession
                 // postcbt.pas:551); CoK (postcbt.pas:676) always shows it.
                 if (HasMoney || HasItems)
                 {
-                    MenuSelection = 0;
-                    Mode = PostCombatScreenMode.Menu;
+                    Mode = PostCombatScreenMode.Treasure;
                 }
                 else
                 {
                     ReturnRequested = true;
                 }
-                break;
-            case PostCombatScreenMode.Menu:
-                Choose(MenuOptions[MenuSelection][0]);
-                break;
-            case PostCombatScreenMode.TakeKind:
-                ChooseTakeKind(TakeKindOptions[TakeKindSelection][0]);
-                break;
-            case PostCombatScreenMode.TakeCoin:
-                if (CoinActionSelection == 0)
-                {
-                    ChooseCoin();
-                }
-                else
-                {
-                    EndTake();
-                }
-                break;
-            case PostCombatScreenMode.TakeAmount:
-                SubmitAmount(canceled: false);
-                break;
-            case PostCombatScreenMode.TakeItem:
-                RunItemCommand(ItemOptions[ItemActionSelection][0]);
-                break;
-            case PostCombatScreenMode.ConfirmLeave:
-                AnswerLeave(LeaveSelection);
                 break;
             case PostCombatScreenMode.View:
                 if (CharacterView is { } view)
@@ -676,76 +471,7 @@ public sealed class PostCombatScreenSession
         }
     }
 
-    /// <summary>A letter key: the option whose first letter it is.</summary>
-    public bool ActivateHotkey(char key)
-    {
-        if (Mode == PostCombatScreenMode.PartyDestroyed)
-        {
-            AcknowledgeDestroyed();
-            return true;
-        }
-        if (Mode is
-            PostCombatScreenMode.NpcShare or
-            PostCombatScreenMode.Summary or
-            PostCombatScreenMode.TakeAmount or
-            PostCombatScreenMode.View)
-        {
-            return false;
-        }
-        var upper = char.ToUpperInvariant(key);
-        var options = CurrentOptions;
-        var index = -1;
-        for (var candidate = 0; candidate < options.Count; candidate++)
-        {
-            if (options[candidate][0] == upper)
-            {
-                index = candidate;
-                break;
-            }
-        }
-        if (index < 0)
-        {
-            return false;
-        }
-        Message = null;
-        switch (Mode)
-        {
-            case PostCombatScreenMode.Menu:
-                MenuSelection = index;
-                Choose(upper);
-                break;
-            case PostCombatScreenMode.TakeKind:
-                TakeKindSelection = index;
-                ChooseTakeKind(upper);
-                break;
-            case PostCombatScreenMode.TakeCoin:
-                CoinActionSelection = index;
-                if (upper == 'S')
-                {
-                    ChooseCoin();
-                }
-                else
-                {
-                    EndTake();
-                }
-                break;
-            case PostCombatScreenMode.TakeItem:
-                itemCommands?.Select(index);
-                RunItemCommand(upper);
-                break;
-            case PostCombatScreenMode.ConfirmLeave:
-                LeaveSelection = index;
-                AnswerLeave(index);
-                break;
-        }
-        return true;
-    }
-
-    /// <summary>
-    /// Escape. MenuHorizontal returns #0, which the loot and take menus
-    /// treat as Exit (postcbt.pas, lines 423 and 495); the lists close; the
-    /// amount prompt takes 0; the leave question waits for Yes or No.
-    /// </summary>
+    /// <summary>Escape.</summary>
     public void Cancel()
     {
         Message = null;
@@ -755,20 +481,6 @@ public sealed class PostCombatScreenSession
             case PostCombatScreenMode.NpcShare:
             case PostCombatScreenMode.Summary:
                 Activate();
-                break;
-            case PostCombatScreenMode.Menu:
-                Choose('E');
-                break;
-            case PostCombatScreenMode.TakeKind:
-                Mode = PostCombatScreenMode.Menu;
-                ClampMenuSelection();
-                break;
-            case PostCombatScreenMode.TakeCoin:
-            case PostCombatScreenMode.TakeItem:
-                EndTake();
-                break;
-            case PostCombatScreenMode.TakeAmount:
-                SubmitAmount(canceled: true);
                 break;
             case PostCombatScreenMode.View:
                 if (CharacterView is { } view && view.Cancel())
@@ -781,12 +493,8 @@ public sealed class PostCombatScreenSession
 
     public void Type(char value)
     {
-        if (Mode == PostCombatScreenMode.TakeAmount)
-        {
-            amount?.Type(value);
-        }
-        else if (Mode == PostCombatScreenMode.View &&
-                 CharacterView is { } view)
+        if (Mode == PostCombatScreenMode.View &&
+            CharacterView is { } view)
         {
             HandleViewResult(view.Type(value));
         }
@@ -794,316 +502,158 @@ public sealed class PostCombatScreenSession
 
     public void Backspace()
     {
-        if (Mode == PostCombatScreenMode.TakeAmount)
-        {
-            amount?.Backspace();
-        }
-        else if (Mode == PostCombatScreenMode.View)
+        if (Mode == PostCombatScreenMode.View)
         {
             CharacterView?.Backspace();
         }
     }
 
-    /// <summary>postcbt.pas:LootMenu, lines 489-509.</summary>
-    private void Choose(char key)
+    /// <summary>postcbt.pas:LootMenu, line 490: the current character's sheet, from the loot menu.</summary>
+    public void ViewMember()
     {
-        switch (key)
+        if (Mode == PostCombatScreenMode.Treasure && CurrentCharacter is { } current)
         {
-            case 'V':
-                if (CurrentCharacter is { } current)
-                {
-                    // postcbt.pas:490 ViewCharMenu in the LOOT state:
-                    // dropped money joins the treasure (money.pas:391).
-                    CharacterView = new(
-                        party,
-                        current,
-                        itemCatalog,
-                        moneyDropped: LootSession.AddDroppedMoney,
-                        random: random);
-                    Mode = PostCombatScreenMode.View;
-                }
-                break;
-            case 'T':
-                BeginTakeFromMenu();
-                break;
-            case 'P':
-                LootSession.PoolPartyMoney();
-                ClampMenuSelection();
-                break;
-            case 'S':
-                if (HasMoney)
-                {
-                    LootSession.SharePartyMoney();
-                    ClampMenuSelection();
-                }
-                break;
-            case 'D':
-                LootSession.DetectMagic();
-                // magic.pas:2611-2618 PrintCastSpellMsg (a miscast) and
-                // the spell's AddEffectWithMessage text are drawn in the
-                // message window (rows 18-22) with pauseOnly, one after
-                // another.
-                foreach (var cast in NoncombatCastMessages.Format(
-                             LootSession.CastEvents
-                                 .Where(cast => cast.Text is { Length: > 0 })
-                                 .ToArray(),
-                             party.Members))
-                {
-                    pendingCastMessages.Enqueue(cast);
-                }
-                if (pendingCastMessages.Count > 0)
-                {
-                    CastMessage = pendingCastMessages.Dequeue();
-                }
-                ClampMenuSelection();
-                break;
-            case 'E':
-                if (HasMoney || HasItems)
-                {
-                    LeaveSelection = 0;
-                    Mode = PostCombatScreenMode.ConfirmLeave;
-                }
-                else
-                {
-                    ReturnRequested = true;
-                }
-                break;
+            // ViewCharMenu in the LOOT state: dropped money joins the treasure (money.pas:391).
+            CharacterView = new(
+                party,
+                current,
+                itemCatalog,
+                moneyDropped: LootSession.AddDroppedMoney,
+                random: random);
+            Mode = PostCombatScreenMode.View;
         }
     }
 
-    /// <summary>postcbt.pas:LootTakeMenu, lines 406-438.</summary>
-    private void BeginTakeFromMenu()
+    /// <summary>Detect Magic from the loot menu; its messages hold the input while they show.</summary>
+    public void DetectMagic()
     {
-        if (HasMoney && HasItems)
+        LootSession.DetectMagic();
+        // magic.pas:2611-2618 PrintCastSpellMsg (a miscast) and
+        // the spell's AddEffectWithMessage text are drawn in the
+        // message window (rows 18-22) with pauseOnly, one after
+        // another.
+        foreach (var cast in NoncombatCastMessages.Format(
+                     LootSession.CastEvents
+                         .Where(cast => cast.Text is { Length: > 0 })
+                         .ToArray(),
+                     party.Members))
         {
-            TakeKindSelection = 0;
-            Mode = PostCombatScreenMode.TakeKind;
+            pendingCastMessages.Enqueue(cast);
         }
-        else if (HasMoney)
+        if (pendingCastMessages.Count > 0)
         {
-            BeginTakeMoney(PostCombatScreenMode.Menu);
-        }
-        else if (HasItems)
-        {
-            BeginTakeItems(PostCombatScreenMode.Menu);
-        }
-    }
-
-    private void ChooseTakeKind(char key)
-    {
-        switch (key)
-        {
-            case 'M':
-                BeginTakeMoney(PostCombatScreenMode.TakeKind);
-                break;
-            case 'I':
-                BeginTakeItems(PostCombatScreenMode.TakeKind);
-                break;
-            default:
-                Mode = PostCombatScreenMode.Menu;
-                ClampMenuSelection();
-                break;
+            CastMessage = pendingCastMessages.Dequeue();
         }
     }
 
-    private void BeginTakeMoney(PostCombatScreenMode returnMode)
-    {
-        takeReturnMode = returnMode;
-        CoinSelection = 0;
-        CoinActionSelection = 0;
-        ListCoins();
-    }
+    /// <summary>The loot menu was left.</summary>
+    public void CloseTreasure() => ReturnRequested = true;
 
-    /// <summary>money.pas:TakeMoneyMenu, lines 477-497.</summary>
-    private void ListCoins()
+    // gdconsts.pas and postcbt.pas:LootMenu (499-502), LootTakeMenu (416) and money.pas:TakeMoneyMenu (498).
+    TreasureTexts ITreasureHost.Texts { get; } = new(
+        "Take: ",
+        "Select type of coin ",
+        "Items: ",
+        "There is still treasure left.  ",
+        "Do you want to go back and claim your treasure?");
+
+    /// <summary>postcbt.pas:LootMenu, lines 467-486: <see cref="LootMenuRules"/>.</summary>
+    bool ITreasureHost.Offers(TreasureCommand command) =>
+        LootMenuRules.Offers((LootChoice)command, HasMoney, HasItems, LootSession.CanDetectMagic);
+
+    bool ITreasureHost.HasCoins => HasMoney;
+
+    // money.pas:TakeMoneyMenu, lines 481-496: each coin is put at the front, so Jewelry comes first.
+    IReadOnlyList<TreasureCoin> ITreasureHost.Coins
     {
-        coinChoices.Clear();
-        for (var index = (int)CoinType.Jewelry;
-             index >= (int)CoinType.Silver;
-             index--)
+        get
         {
-            var coin = (CoinType)index;
-            if (LootSession.Money[coin] > 0)
+            var coins = new List<TreasureCoin>();
+            for (var index = (int)CoinType.Jewelry; index >= (int)CoinType.Silver; index--)
             {
-                coinChoices.Add(coin);
+                var coin = (CoinType)index;
+                var amount = LootSession.Money[coin];
+                if (amount > 0)
+                {
+                    coins.Add(new(
+                        index,
+                        $"{MoneyNames[index]} {amount}",
+                        // TMoneyW(treasureMoney)[mType].lo: the low word of the amount.
+                        unchecked((ushort)amount),
+                        coin == CoinType.Gems
+                            ? $"How Many {TakeTypeName(coin)}will you take? "
+                            : $"How much {TakeTypeName(coin)}will you take? "));
+                }
             }
+            return coins;
         }
-        if (coinChoices.Count == 0)
-        {
-            EndTake();
-            return;
-        }
-        CoinSelection = Math.Min(CoinSelection, coinChoices.Count - 1);
-        Mode = PostCombatScreenMode.TakeCoin;
     }
 
-    private void ChooseCoin()
-    {
-        if ((uint)CoinSelection >= (uint)coinChoices.Count)
-        {
-            return;
-        }
-        takeCoin = coinChoices[CoinSelection];
-        // TMoneyW(treasureMoney)[mType].lo: the low word of the amount.
-        amount = new(unchecked((ushort)LootSession.Money[takeCoin]));
-        Mode = PostCombatScreenMode.TakeAmount;
-    }
+    // postcbt.pas:LootTakeItemSelection, lines 349-353.
+    // PORT DEFECT: Item does not keep the record's inUse byte (types.pas:22). MenuVertical (menucore.pas:500, 568-591) draws a
+    // treasure item whose inUse is set as a label and skips it; here every treasure item can be picked.
+    IReadOnlyList<string> ITreasureHost.ItemRows =>
+        LootSession.Items
+            .Select(item => ItemDisplayNameService.Format(item, LootSession.DetectsMagic))
+            .ToArray();
 
-    /// <summary>money.pas:TakeMoneyMenu, lines 505-518, and TakeMoney.</summary>
-    private void SubmitAmount(bool canceled)
+    // money.pas:TakeMoneyMenu, lines 505-518, and TakeMoney.
+    string? ITreasureHost.TakeCoins(int id, ushort amount) =>
+        !LootSession.TakeMoney((CoinType)id, amount).Succeeded && CurrentCharacter is not null ? "Overloaded" : null;
+
+    string? ITreasureHost.TakeItem(int index) => LootSession.TakeItem(index) ? null : LootSession.Status;
+
+    void ITreasureHost.Pool() => LootSession.PoolPartyMoney();
+
+    void ITreasureHost.Share()
     {
-        var requested = amount?.Confirm(canceled) ?? 0;
-        amount = null;
-        var result = LootSession.TakeMoney(takeCoin, requested);
-        if (!result.Succeeded && CurrentCharacter is not null)
-        {
-            Message = "Overloaded";
-        }
         if (HasMoney)
         {
-            ListCoins();
+            LootSession.SharePartyMoney();
+        }
+    }
+
+    int ITreasureHost.PartyCount => party.Members.Count;
+
+    int ITreasureHost.CurrentIndex =>
+        party.Members.ToList().FindIndex(member => ReferenceEquals(member, party.Current));
+
+    void ITreasureHost.SelectAdjacent(byte key)
+    {
+        if (key == 72)
+        {
+            party.SelectPrevious();
         }
         else
         {
-            EndTake();
+            party.SelectNext();
         }
     }
 
-    /// <summary>
-    /// postcbt.pas:LootTakeItemMenu, lines 371-374: idx starts at 0 and
-    /// the cursor on the first item. MenuVertical pulls the page top back
-    /// to idx (menucore.pas:661-664), so the first page shows.
-    /// </summary>
-    private void BeginTakeItems(PostCombatScreenMode returnMode)
+    void ITreasureHost.SelectMember(int index) => party.TrySelectIndex(index);
+
+    PartyPanelBounds ITreasureHost.RosterArea =>
+        new(RosterLeft, RosterRight, RosterTop, RosterTop + party.Members.Count - 1);
+
+    // eclmenu.pas:MenuHorizontalCharacterSelect, lines 947-951.
+    bool ITreasureHost.LeaveQuestionChangesCharacter => true;
+
+    double ITreasureHost.MessageMilliseconds => messageSeconds * 1000;
+
+    // The window frame is on the text grid; the canvas over it only has to lose what was drawn before.
+    void ITreasureHost.DrawWindow(IndexedCanvas canvas) => CanvasText.ClearRect(canvas, 0, 0, 39, 24);
+
+    // The roster is on the text grid, which is drawn again each frame.
+    void ITreasureHost.DrawRoster(IndexedCanvas canvas)
     {
-        takeReturnMode = returnMode;
-        itemMenu = null;
-        OpenItemMenu(selection: 0, firstVisible: 0);
-        Mode = PostCombatScreenMode.TakeItem;
     }
 
-    /// <summary>
-    /// postcbt.pas:LootTakeItemSelection (lines 347-357): one
-    /// MenuVertical call over the treasure items, in the window 1,1 to
-    /// 38,22 with Take and Exit. MenuVertical sets horizontalChoice 1
-    /// (menucore.pas:650), so the command row starts on Take.
-    /// </summary>
-    private void OpenItemMenu(int selection, int firstVisible)
-    {
-        // PORT DEFECT: Item does not keep the record's inUse byte
-        // (types.pas:22). MenuVertical (menucore.pas:500, 568-591) draws a
-        // treasure item whose inUse is set as a label and skips it; here
-        // every treasure item is a selectable member.
-        var members = ItemRows
-            .Select(row => new LabeledVerticalMenuMember(row, IsLabel: false))
-            .ToArray();
-        // idx is kept after the taken item is freed and may be past the
-        // end; MenuVertical's Inc(idx)/MoveLine(False) (lines 668-669)
-        // brings it back to count - 1, the same as clamping here.
-        itemMenu = new LabeledVerticalMenu(
-            members,
-            ItemWindowRows,
-            commands: "Take",
-            selection: Math.Min(selection, members.Length - 1),
-            firstVisible: firstVisible);
-        itemCommands = new HorizontalMenuSession(itemMenu.CommandText);
-    }
+    /// <summary>The roster's columns and first row beside the loot picture (charhlp.pas:DisplayParty).</summary>
+    public const int RosterLeft = 17;
 
-    /// <summary>
-    /// menucore.pas:MenuVertical, lines 699-716, and LootTakeItemMenu
-    /// (lines 376-397): N and P turn the page and the menu runs again; T
-    /// (or Enter on Take) takes the highlighted item; E or Escape ends.
-    /// </summary>
-    private void RunItemCommand(char key)
-    {
-        switch (key)
-        {
-            case 'N':
-                TurnItemPage(down: true);
-                break;
-            case 'P':
-                TurnItemPage(down: false);
-                break;
-            case 'T':
-                TakeSelectedItem();
-                break;
-            default:
-                EndTake();
-                break;
-        }
-    }
+    public const int RosterRight = 38;
 
-    /// <summary>
-    /// Page Down and Page Up (menucore.pas:701-702): a page turn when Next
-    /// or Prev is offered.
-    /// </summary>
-    public void TurnItemPage(bool down)
-    {
-        if (Mode != PostCombatScreenMode.TakeItem ||
-            itemMenu is not { } menu ||
-            !(down ? menu.HasNextPage : menu.HasPreviousPage))
-        {
-            return;
-        }
-        Message = null;
-        menu.MovePage(down);
-        // The loop runs MenuHorizontal again over the rebuilt command
-        // row; the highlight stays unless its option is gone.
-        var choice = itemCommands!.Selection;
-        itemCommands = new HorizontalMenuSession(menu.CommandText);
-        if (choice < itemCommands.Options.Count)
-        {
-            itemCommands.Select(choice);
-        }
-    }
-
-    /// <summary>postcbt.pas:LootTakeItemMenu, lines 375-397.</summary>
-    private void TakeSelectedItem()
-    {
-        var selection = ItemSelection;
-        var firstVisible = ItemFirstVisible;
-        if (!LootSession.TakeItem(selection))
-        {
-            Message = LootSession.Status;
-        }
-        if (!HasItems)
-        {
-            itemMenu = null;
-            itemCommands = null;
-            EndTake();
-            return;
-        }
-        // The loop calls LootTakeItemSelection again, taken or not
-        // (line 377), keeping idx and the page top.
-        OpenItemMenu(selection, firstVisible);
-    }
-
-    /// <summary>
-    /// Leaves a take list. From Money/Items the menu runs again only while
-    /// both are left (postcbt.pas:LootTakeMenu, lines 428-430).
-    /// </summary>
-    private void EndTake()
-    {
-        if (takeReturnMode == PostCombatScreenMode.TakeKind &&
-            HasMoney && HasItems)
-        {
-            Mode = PostCombatScreenMode.TakeKind;
-            return;
-        }
-        Mode = PostCombatScreenMode.Menu;
-        ClampMenuSelection();
-    }
-
-    /// <summary>postcbt.pas:LootMenu, lines 503-508: No (1) leaves.</summary>
-    private void AnswerLeave(int index)
-    {
-        if (index == 1)
-        {
-            ReturnRequested = true;
-            return;
-        }
-        Mode = PostCombatScreenMode.Menu;
-    }
+    public const int RosterTop = 4;
 
     /// <summary>
     /// Runs what a View input asked for, whether Enter or a hotkey chose
@@ -1133,12 +683,8 @@ public sealed class PostCombatScreenSession
     private void EndView()
     {
         CharacterView = null;
-        Mode = PostCombatScreenMode.Menu;
-        ClampMenuSelection();
+        Mode = PostCombatScreenMode.Treasure;
     }
-
-    private void ClampMenuSelection() =>
-        MenuSelection = Math.Min(MenuSelection, MenuOptions.Count - 1);
 
     // money.pas:ParseMoneyType, lines 418-455.
     private static string TakeTypeName(CoinType coin) =>

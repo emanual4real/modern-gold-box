@@ -56,7 +56,7 @@ Fixed 2026-12-26. The screen changes are not yet checked by eye.
 | Items and character view | `viewchar` 16, parts of `charhlp` 13 | Sheet contents (item effects, sell, identify, ready checks, stacking, view menu, targeting and Lay on Hands rules are shared) |
 | Creation and modification | `chargen` 11 | Creation and modification rules, the training screens (the class and hit point tables, training, level hit points and Knight promotion rules are shared) |
 | Temple | `temple` 10 | The menus, fees and Raise Dead, which differ (cure rules are shared) |
-| Loot after combat | `postcbt` 9 | Loot collection and the take and share screens (the verdict, restoring survivors, experience, the treasure menu's choices and the monster count are shared) |
+| Loot after combat | `postcbt` 9 | Loot collection, which reads each game's own records (the verdict, restoring survivors, experience, the treasure menu's choices, the monster count and, 2026-12-27, the treasure and Take screens `ModernGoldBox.Presentation.TreasureScreen` are shared) |
 | Frames | `border` 8 | Every screen border; the frames differ between the games |
 | Save, load, roster | `saveload` 6 | Character files, save games and file names. Each game has its own formats, so little here can be shared (who may join the party is) |
 | Exploration and 3D view | `explore` 5, `view3d` 3 | Movement, wall and backdrop drawing (the slice tables and sky colors are shared) |

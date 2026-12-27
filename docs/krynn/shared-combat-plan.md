@@ -75,7 +75,7 @@ Each slice is finished (both games green) before the next starts.
 | C5 | Effects engine and handlers, conditions 0 to 24 | `fxengine`, `effhndlr` | Decided in `effhndlr.md` EH-1 to EH-9 (DKK rules, except that disruption weapons stay per game, EH-4; acid pools CoK content and cloudkill DKK content; clouds are DKK's records with CoK's "Creates a noxious cloud" line kept, MG-5); per-game effect lists on the unified ids |
 | C6 | Combat spells and area shapes | `magic` | Decided in `magic.md` MG-1 to MG-14: the 13 spells CoK leaves empty get DKK's code in both games (MG-1; Feeblemind applies Feeblemind, MG-9; Restoration does nothing for CoK until a level drain exists, MG-13); DKK rules for Fear, class casting, clouds, Charm Monsters and one-side area spells (Bless drops adjacent targets, Curse does not, MG-8); Charm Person keeps both games' rules (MG-2); DKK lightning, scatter animations and spell lists (MG-10 to MG-12); one shared breath table (MG-14). Update `docs/krynn/user/spells.md` for every spell whose behavior changes |
 | C7 | AI | `combatai` | CoK 899 vs DKK 724 lines; item selection is a known SOURCE DEFECT in both; morale and approach pattern compared |
-| C8 | Post-combat | `postcbt` | Decided in `postcbt.md`: treasure line, no menu when nothing is left, level-up flag (PC-3, PC-4, PC-7); CoK's claim-treasure default, disarm return and NPC share per game (PC-1, PC-2, PC-5, PC-6); the cleared-effect list is DKK's plus CoK's two extras (PC-8) |
+| C8 | Post-combat | `postcbt` | Decided in `postcbt.md`: treasure line, no menu when nothing is left, level-up flag (PC-3, PC-4, PC-7); CoK's disarm return, bank text and NPC share per game (PC-1, PC-2, PC-5); the claim-treasure question starts on Yes in both games (PC-6); the cleared-effect list is DKK's plus CoK's two extras (PC-8) |
 | C9 | The `$24` command and script integration | `eclvm` | DKK's vault and CoK's overlay differences stay per game |
 | C9a | CoK onto the shared loop | `combat` | CoK runs its turns through DKK's `CombatLoop` over `RoundCreature` and a services interface, with the optional event sink (decision 2), and `CombatSession` is retired. Every CoK-only behavior is listed and either kept as shared code or put to the user (section 5); tests are rewritten from the Pascal (decision 7). Must be done before C10 |
 | C10 | Combat presentation | `combat` display, `cbtmap` draw | `CombatView`, creature panel, menus, cues, missile and downed animations move to `ModernGoldBox.Presentation`; CoK's text-grid combat screens are replaced, and its animations are kept as shared features |
@@ -387,7 +387,7 @@ Done 2026-12-25 (C7, third part; C7 is complete):
 Done 2026-12-25 (C8, first part), all in CoK:
 - PC-3: no treasure menu when no money or items are left. PC-4: the summary says whether treasure was found.
 - PC-8: the end of a fight clears DKK's effects too, besides CoK's two extras.
-- PC-7 needed no change: CoK works out "ready to train" whenever it draws a name. PC-1, PC-2, PC-5 and PC-6 keep what each game already does.
+- PC-7 needed no change: CoK works out "ready to train" whenever it draws a name. PC-1, PC-2 and PC-5 keep what each game already does. PC-6 (the claim-treasure question starts on Yes in both games) was built 2026-12-27.
 - Not checked by eye.
 
 Done 2026-12-25 (C8, second part), both games:

@@ -793,7 +793,8 @@ public sealed class CampMenuTests
         Assert.True(third); // the notice runs on into a third row under the question
     }
 
-    // postcbt.pas:476-481: leaving with treasure still there asks, and No leaves it; what is left is freed.
+    // DECIDED (user, 2026-12-24, PC-6): leaving with treasure still there asks, starting on Yes (CoK postcbt.pas:499-508; DKK
+    // postcbt.pas:470-475 starts on No). No leaves it; what is left is freed.
     [Fact]
     public void LeavingTheLootWithTreasureLeftAsksFirst()
     {
@@ -804,7 +805,10 @@ public sealed class CampMenuTests
         menu.PressKey(canvas, 'Y', false);   // go back for it
         Assert.False(closed());
         menu.PressKey(canvas, 'E', false);
-        menu.PressKey(canvas, '\r', false); // No, the default
+        menu.PressKey(canvas, '\r', false); // Yes, the default
+        Assert.False(closed());
+        menu.PressKey(canvas, 'E', false);
+        menu.PressKey(canvas, 'N', false);
         Assert.True(closed());
         Assert.Empty(state.TreasureItems);
     }

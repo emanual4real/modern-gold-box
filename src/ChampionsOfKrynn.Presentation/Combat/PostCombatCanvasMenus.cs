@@ -4,142 +4,135 @@ using ModernGoldBox.Presentation.Menus;
 namespace ChampionsOfKrynn.Presentation.Combat;
 
 /// <summary>
-/// The menus of a <see cref="PostCombatScreenSession"/> on the shared widgets: the "continue" line (postcbt.pas:326 and 612), the loot
-/// and Take menus (416 and 487), the coin and item lists (money.pas:498, postcbt.pas:355) and the leave question (503). The session keeps
-/// the rules; View Character is the shared character view's.
+/// The menus of a <see cref="PostCombatScreenSession"/> on the shared widgets: the "continue" line (postcbt.pas:326 and 612) and the
+/// shared <see cref="TreasureScreen"/> for the loot and Take menus. The session keeps the rules; View Character is the shared character
+/// view's.
 /// </summary>
 // DECIDED (user, 2026-12-24): the keys and clicks are the shared menu's (menucore.md MC-1 to MC-8), with DKK's party click and DKK's
 // extended keys: only Up and Down change the character.
 public sealed class PostCombatCanvasMenus(CanvasText text)
 {
-    /// <summary>The roster's columns and first row beside the loot picture (charhlp.pas:DisplayParty).</summary>
-    public const int PanelLeft = 17;
+    private readonly ScreenMenus prompt = new(text, InterfaceState.Loot);
+    private TreasureScreen? treasure;
+    private PostCombatScreenSession? owner;
 
-    public const int PanelRight = 38;
-    public const int PanelTop = 4;
+    /// <summary>True while the treasure screen is up.</summary>
+    private bool OnTreasure => owner is { Mode: PostCombatScreenMode.Treasure } && treasure is { IsOpen: true };
 
-    private readonly ScreenMenus menus = new(text, InterfaceState.Loot);
+    /// <summary>The list's window in character cells, when one is on screen.</summary>
+    public (int Left, int Top, int Right, int Bottom)? ListWindow =>
+        OnTreasure && treasure!.ListShown ? treasure.ListWindow : null;
 
-    public bool ListShown => menus.ListShown;
+    /// <summary>True while a list or the amount line is up, over the window frame rather than the loot interface.</summary>
+    public bool OverWindow => OnTreasure && treasure!.OverWindow;
 
-    public (int Left, int Top, int Right, int Bottom)? ListWindow => menus.ListWindow;
+    /// <summary>True while the leave question is up, in rows 17 to 22.</summary>
+    public bool AskingToLeave => OnTreasure && treasure!.AskingToLeave;
 
-    public bool Active => menus.Active;
+    /// <summary>True while these menus have drawn the bottom line.</summary>
+    public bool Active => OnTreasure ? owner!.CastMessage is null : prompt.Active;
 
-    public void Reset() => menus.Reset();
+    public void Reset()
+    {
+        prompt.Reset();
+        treasure = null;
+        owner = null;
+    }
 
-    /// <summary>Opens or redraws the menu of the session's mode; true when one of these menus takes the input.</summary>
+    /// <summary>Opens or goes on with the menu of the session's mode; true when one of these menus takes the input.</summary>
     public bool Sync(PostCombatScreenSession post, IndexedCanvas canvas)
     {
         ArgumentNullException.ThrowIfNull(post);
+        if (!ReferenceEquals(owner, post))
+        {
+            Reset();
+            owner = post;
+        }
         if (post.ShowingMessage)
         {
-            menus.Wait();
+            prompt.Wait();
             return false;
         }
-        if (Describe(post) is not { } menu)
+        switch (post.Mode)
         {
-            menus.Reset();
-            return false;
+            case PostCombatScreenMode.NpcShare or PostCombatScreenMode.Summary:
+                // postcbt.pas:326 and 612.
+                prompt.Sync(canvas, new(ScreenMenuKind.Prompt, post.Mode, "", PostCombatScreenSession.ContinuePrompt, 0));
+                return true;
+            case PostCombatScreenMode.Treasure:
+                prompt.Reset();
+                if (treasure is null)
+                {
+                    CanvasText.ClearRect(canvas, 0, 0, 39, 24);
+                    treasure = new TreasureScreen(text, InterfaceState.Loot, post);
+                    treasure.Open(canvas);
+                }
+                else if (treasure.Request != TreasureRequest.None)
+                {
+                    // The sheet and Detect Magic are over, or the interface has been drawn again.
+                    treasure.Continue(canvas);
+                }
+                Answer(post, canvas);
+                return post.Mode == PostCombatScreenMode.Treasure;
+            default:
+                prompt.Reset();
+                return false;
         }
-        menus.Sync(canvas, menu, post.Party.Members.Count, CurrentIndex(post));
-        return true;
     }
 
     public void PressKey(PostCombatScreenSession post, IndexedCanvas canvas, char key, bool extended)
     {
-        if (menus.PressKey(canvas, key, extended) is { } answer)
+        if (post.Mode == PostCombatScreenMode.Treasure && treasure is { } screen)
         {
-            Apply(post, answer);
+            screen.PressKey(canvas, key, extended);
+            Answer(post, canvas);
+        }
+        else if (prompt.PressKey(canvas, key, extended) is not null)
+        {
+            post.Activate();
         }
     }
 
     public void PressClick(PostCombatScreenSession post, IndexedCanvas canvas, int column, int row)
     {
-        if (menus.PressClick(canvas, column, row) is { } answer)
+        if (post.Mode == PostCombatScreenMode.Treasure && treasure is { } screen)
         {
-            Apply(post, answer);
+            screen.PressClick(canvas, column, row);
+            Answer(post, canvas);
         }
-    }
-
-    private static void Apply(PostCombatScreenSession post, ScreenMenuAnswer answer)
-    {
-        if (post.Mode is PostCombatScreenMode.NpcShare or PostCombatScreenMode.Summary)
+        else if (prompt.PressClick(canvas, column, row) is not null)
         {
             post.Activate();
-            return;
-        }
-        if (answer.Highlight >= 0)
-        {
-            post.MoveSelection(answer.Highlight - post.CurrentOptionSelection);
-        }
-        if (answer.PartyIndex >= 0)
-        {
-            post.SelectMember(answer.PartyIndex);
-        }
-        else if (answer.ExtendedKey is 72 or 80)
-        {
-            post.MoveVertical(answer.ExtendedKey == 72 ? -1 : 1);
-        }
-        else if (answer.ExtendedKey == ScreenMenuAnswer.Escape)
-        {
-            post.Cancel();
-        }
-        else if (answer.Word >= 0 && post.Mode == PostCombatScreenMode.TakeItem)
-        {
-            // postcbt.pas:355: the list's one word is Take.
-            post.TakeItemAt(answer.Row);
-        }
-        else if (answer.Word >= 0 && answer.Word < post.CurrentOptions.Count)
-        {
-            if (answer.Row >= 0 && answer.Row != post.CoinSelection)
-            {
-                post.MoveVertical(answer.Row - post.CoinSelection);
-            }
-            post.ActivateHotkey(post.CurrentOptions[answer.Word][0]);
         }
     }
 
-    private static int CurrentIndex(PostCombatScreenSession post)
+    /// <summary>Time passes: a bottom-line message of the treasure screen runs out.</summary>
+    public void Advance(PostCombatScreenSession post, IndexedCanvas canvas, double elapsedSeconds)
     {
-        for (var index = 0; index < post.Party.Members.Count; index++)
+        if (post.Mode == PostCombatScreenMode.Treasure && treasure is { ShowingMessage: true } screen)
         {
-            if (ReferenceEquals(post.Party.Members[index], post.CurrentCharacter))
-            {
-                return index;
-            }
+            screen.Advance(canvas, elapsedSeconds * 1000);
+            Answer(post, canvas);
         }
-        return -1;
     }
 
-    private static ScreenMenu? Describe(PostCombatScreenSession post)
+    // What the shared screen asks for after a key, a click or time.
+    private void Answer(PostCombatScreenSession post, IndexedCanvas canvas)
     {
-        var words = string.Join(' ', post.CurrentOptions);
-        ScreenMenu Row() => new(ScreenMenuKind.Row, post.Mode, post.CurrentQuery, words, post.CurrentOptionSelection);
-        var panel = (PanelLeft, PanelRight, PanelTop, PanelTop + post.Party.Members.Count - 1);
-        return post.Mode switch
+        switch (treasure!.Request)
         {
-            // postcbt.pas:326 and 612.
-            PostCombatScreenMode.NpcShare or PostCombatScreenMode.Summary => new(ScreenMenuKind.Prompt, post.Mode, "", words, 0),
-            // The leave question is a command row, not a Yes/No menu, so that Up and Down change the character
-            // (eclmenu.pas:MenuHorizontalCharacterSelect, 947-951).
-            PostCombatScreenMode.Menu or PostCombatScreenMode.TakeKind or PostCombatScreenMode.ConfirmLeave =>
-                Row() with { PartyPanel = panel },
-            // money.pas:498-499.
-            PostCombatScreenMode.TakeCoin => new(ScreenMenuKind.List, post.Mode, post.CurrentQuery, "Select", post.CoinSelection)
-            {
-                Rows = post.CoinRows,
-                Window = (2, 2, 15, 8),
-                WithExit = true,
-            },
-            // postcbt.pas:355-356.
-            PostCombatScreenMode.TakeItem => new(ScreenMenuKind.List, post.Mode, post.CurrentQuery, "Take", post.ItemSelection)
-            {
-                Rows = post.ItemRows,
-                Window = (1, 1, 38, 22),
-                WithExit = true,
-            },
-            _ => null,
-        };
+            case TreasureRequest.View:
+                post.ViewMember();
+                break;
+            case TreasureRequest.Detect:
+                post.DetectMagic();
+                break;
+            case TreasureRequest.Redraw:
+                treasure.Continue(canvas);
+                break;
+            case TreasureRequest.Closed:
+                post.CloseTreasure();
+                break;
+        }
     }
 }

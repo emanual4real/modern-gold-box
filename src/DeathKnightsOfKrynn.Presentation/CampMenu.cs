@@ -156,6 +156,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         RuleBook,
         Town,
         Choice,
+        Treasure,
         Name,
         ModifyKey,
     }
@@ -351,6 +352,12 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             JournalKey(canvas, key, extended);
             return null;
         }
+        if (mode == Mode.Treasure)
+        {
+            TreasureMenus.PressKey(canvas, key, extended);
+            TreasureAnswered(canvas);
+            return null;
+        }
         if (mode == Mode.Coin)
         {
             if (vertical.PressKey(canvas, key, extended) is { } coin)
@@ -444,6 +451,12 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             {
                 ItemsPicked(canvas, chosen);
             }
+            return null;
+        }
+        if (mode == Mode.Treasure)
+        {
+            TreasureMenus.PressClick(canvas, column, row);
+            TreasureAnswered(canvas);
             return null;
         }
         if (mode == Mode.Coin)

@@ -161,6 +161,15 @@ public sealed partial class CampMenu
             AdvanceRest(canvas, elapsedMilliseconds);
             return;
         }
+        if (mode == Mode.Treasure)
+        {
+            if (TreasureMenus.ShowingMessage)
+            {
+                TreasureMenus.Advance(canvas, elapsedMilliseconds);
+                TreasureAnswered(canvas);
+            }
+            return;
+        }
         if (mode != Mode.Pause || flow is null || RedrawRequested)
         {
             return;

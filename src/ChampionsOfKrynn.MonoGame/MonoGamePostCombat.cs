@@ -42,12 +42,12 @@ public sealed class MonoGamePostCombat : IDisposable
     private long pictureStartedAt;
 
     private readonly IndexedCanvas canvas;
-    private readonly PostCombatCanvasMenus? menus;
+    private readonly PostCombatCanvasMenus menus;
     private readonly CharacterViewCanvas? viewCanvas;
     private readonly CanvasPointer pointer = new();
 
     /// <param name="menuCanvas">The canvas the shared menus draw into.</param>
-    /// <param name="menuText">Its font; without one the menus stay on the text grid and take no mouse.</param>
+    /// <param name="menuText">Its font.</param>
     public MonoGamePostCombat(
         DaxPicture? borderSymbols = null,
         Func<byte, DaxPicture>? pictureLoader = null,
@@ -57,10 +57,8 @@ public sealed class MonoGamePostCombat : IDisposable
         frameRenderer = new(borderSymbols);
         this.pictureLoader = pictureLoader;
         canvas = menuCanvas ?? new IndexedCanvas(MonoGameTextScreen.Width, MonoGameTextScreen.Height);
-        if (menuText is null)
-        {
-            return;
-        }
+        // A game started without its font draws blank glyphs.
+        menuText ??= new CanvasText(new byte[CanvasText.GlyphCount * CanvasText.CellSize]);
         menus = new PostCombatCanvasMenus(menuText);
         viewCanvas = new CharacterViewCanvas(
             canvas,
@@ -79,7 +77,7 @@ public sealed class MonoGamePostCombat : IDisposable
         get
         {
             var cell = CanvasText.CellSize;
-            if (session is null || menus is null)
+            if (session is null)
             {
                 return [];
             }
@@ -92,6 +90,10 @@ public sealed class MonoGamePostCombat : IDisposable
             {
                 regions.Add((window.Left * cell, window.Top * cell, (window.Right - window.Left + 1) * cell,
                     (window.Bottom - window.Top + 1) * cell, false));
+            }
+            if (menus.AskingToLeave)
+            {
+                regions.Add((cell, 17 * cell, 38 * cell, 6 * cell, false));
             }
             if (menus.Active)
             {
@@ -222,9 +224,8 @@ public sealed class MonoGamePostCombat : IDisposable
         object? sender,
         TextInputEventArgs args)
     {
-        if (session?.Mode == PostCombatScreenMode.TakeAmount ||
-            (session?.Mode == PostCombatScreenMode.View &&
-             viewCanvas?.TakesKeys != true))
+        if (session?.Mode == PostCombatScreenMode.View &&
+            viewCanvas?.TakesKeys != true)
         {
             var before = session.Mode;
             session.Type(args.Character);
@@ -266,6 +267,7 @@ public sealed class MonoGamePostCombat : IDisposable
 
         // charhlp.pas:PrintBottomLine: no input until the message's
         // game-speed pause ends.
+        menus.Advance(session, canvas, gameTime.ElapsedGameTime.TotalSeconds);
         if (session.ShowingMessage)
         {
             session.AdvanceMessage(
@@ -307,19 +309,6 @@ public sealed class MonoGamePostCombat : IDisposable
             return;
         }
 
-        if (session.Mode is not
-            (PostCombatScreenMode.View or PostCombatScreenMode.TakeAmount))
-        {
-            for (var key = Keys.A; key <= Keys.Z; key++)
-            {
-                if (input.IsPressed(key) &&
-                    session.ActivateHotkey(
-                        (char)('A' + (int)key - (int)Keys.A)))
-                {
-                    return;
-                }
-            }
-        }
         if (input.IsPressed(Keys.Left))
         {
             session.MoveSelection(-1);
@@ -335,14 +324,6 @@ public sealed class MonoGamePostCombat : IDisposable
         if (input.IsPressed(Keys.Down))
         {
             session.MoveVertical(1);
-        }
-        if (input.IsPressed(Keys.PageDown))
-        {
-            session.TurnItemPage(down: true);
-        }
-        if (input.IsPressed(Keys.PageUp))
-        {
-            session.TurnItemPage(down: false);
         }
         if (input.IsPressed(Keys.Back))
         {
@@ -364,13 +345,8 @@ public sealed class MonoGamePostCombat : IDisposable
     private bool UpdateSharedMenus(
         PostCombatScreenSession post, MouseState mouse, (int X, int Y, int Width, int Height) frame, (int Column, int Row)? click)
     {
-        if (menus is null)
-        {
-            return false;
-        }
         if (post.Mode == PostCombatScreenMode.View)
         {
-            menus.Reset();
             var viewMenuUp = viewCanvas!.Sync();
             if (viewMenuUp)
             {
@@ -402,7 +378,7 @@ public sealed class MonoGamePostCombat : IDisposable
         }
 
         screen.Clear();
-        menus?.Sync(session, canvas);
+        menus.Sync(session, canvas);
         switch (session.Mode)
         {
             case PostCombatScreenMode.View when
@@ -444,19 +420,12 @@ public sealed class MonoGamePostCombat : IDisposable
             case PostCombatScreenMode.PartyDestroyed:
                 DrawPartyDestroyed(spriteBatch, screen, session);
                 return;
-            case PostCombatScreenMode.TakeCoin:
-            case PostCombatScreenMode.TakeAmount:
-                DrawTakeMoney(spriteBatch, screen, session);
-                break;
-            case PostCombatScreenMode.TakeItem:
-                DrawItemList(spriteBatch, screen, session);
+            case PostCombatScreenMode.Treasure when menus.OverWindow:
+                // The list or the amount line is over the window frame (money.pas:475, postcbt.pas:355).
+                DrawWindowFrame(spriteBatch, screen);
                 break;
             default:
                 DrawLootInterface(spriteBatch, screen, session);
-                if (session.Mode == PostCombatScreenMode.ConfirmLeave)
-                {
-                    DrawLeaveConfirmation(screen, session);
-                }
                 DrawCastMessage(screen, session);
                 break;
         }
@@ -614,85 +583,6 @@ public sealed class MonoGamePostCombat : IDisposable
         }
     }
 
-    /// <summary>money.pas:TakeMoneyMenu, lines 475-497.</summary>
-    private void DrawTakeMoney(
-        SpriteBatch spriteBatch,
-        MonoGameTextScreen screen,
-        PostCombatScreenSession post)
-    {
-        DrawWindowFrame(spriteBatch, screen);
-        var rows = post.CoinRows;
-        for (var index = 0; menus?.ListShown != true && index < rows.Count; index++)
-        {
-            var active = post.Mode == PostCombatScreenMode.TakeCoin &&
-                index == post.CoinSelection;
-            screen.Write(
-                2,
-                2 + index,
-                active ? (byte)0 : MenuColor,
-                active ? (byte)15 : (byte)0,
-                Truncate(rows[index], 14));
-        }
-    }
-
-    /// <summary>
-    /// postcbt.pas:LootTakeItemSelection, lines 347-356: MenuVertical's
-    /// page (menucore.pas:DrawPage, lines 485-512) in the window 1,1 to
-    /// 38,22, with the highlighted item trimmed of spaces and inverse
-    /// (HighlightLine, lines 537-546).
-    /// </summary>
-    private void DrawItemList(
-        SpriteBatch spriteBatch,
-        MonoGameTextScreen screen,
-        PostCombatScreenSession post)
-    {
-        DrawWindowFrame(spriteBatch, screen);
-        var rows = post.ItemRows;
-        const int left = 1;
-        const int firstRow = 1;
-        const int width = 38;
-        var top = post.ItemFirstVisible;
-        for (var index = top;
-             menus?.ListShown != true && index < rows.Count &&
-             index - top < PostCombatScreenSession.ItemWindowRows;
-             index++)
-        {
-            var text = Truncate(rows[index], width);
-            var row = firstRow + index - top;
-            if (index != post.ItemSelection)
-            {
-                screen.Write(left, row, MenuColor, 0, text);
-                continue;
-            }
-            var start = text.Length - text.TrimStart().Length;
-            if (start > 0)
-            {
-                screen.Write(left, row, MenuColor, 0, text[..start]);
-            }
-            screen.Write(left + start, row, 0, 15, text.Trim());
-        }
-    }
-
-    /// <summary>postcbt.pas:LootMenu, lines 499-502.</summary>
-    private static void DrawLeaveConfirmation(
-        MonoGameTextScreen screen,
-        PostCombatScreenSession post)
-    {
-        // The question is printed without clearing, so it goes on from
-        // where the notice's text cursor stopped.
-        var cursor = new TextWindowCursor();
-        WriteRuns(
-            screen,
-            TextWindowFlow.Flow(
-                post.LeaveNotice, 1, 17, 38, 22, clearFirst: true, cursor),
-            MessageColor);
-        WriteRuns(
-            screen,
-            TextWindowFlow.Flow(
-                post.LeaveQuestion, 1, 17, 38, 22, clearFirst: false, cursor),
-            15);
-    }
-
     private void DrawBottomLine(
         MonoGameTextScreen screen,
         PostCombatScreenSession post)
@@ -703,35 +593,6 @@ public sealed class MonoGamePostCombat : IDisposable
             screen.Write(0, 24, MessageColor, 0, Truncate(message, 40));
             return;
         }
-        if (post.Mode == PostCombatScreenMode.TakeAmount)
-        {
-            // money.pas:InputNumberMax: the query, then the digits typed
-            // so far in white, with no cursor.
-            var prompt = Truncate(post.AmountPrompt, 34);
-            screen.Write(0, 24, MessageColor, 0, prompt);
-            screen.Write(
-                prompt.Length,
-                24,
-                15,
-                0,
-                Truncate(post.AmountText, 40 - prompt.Length));
-            return;
-        }
-        if (menus is not null)
-        {
-            // The shared menus draw their own bottom line.
-            return;
-        }
-        var query = post.CurrentQuery;
-        if (query.Length > 0)
-        {
-            screen.Write(0, 24, QueryColor, 0, query);
-        }
-        MonoGamePresentationHelpers.DrawHorizontalOptions(
-            screen,
-            post.CurrentOptions,
-            post.CurrentOptionSelection,
-            query.Length);
     }
 
     private void DrawWindowFrame(
