@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Camp;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -185,18 +186,20 @@ public sealed class Party : IEffectAuraScope
         return true;
     }
 
-    public bool MoveCurrentUp()
-    {
-        var index = GetCurrentIndex();
-        var destination = index == 0 ? members.Count - 1 : index - 1;
-        return TryMove(index, destination);
-    }
+    public bool MoveCurrentUp() => MoveCurrent(PartyOrder.MoveUp);
 
-    public bool MoveCurrentDown()
+    public bool MoveCurrentDown() => MoveCurrent(PartyOrder.MoveDown);
+
+    private bool MoveCurrent(Func<IList<Character>, int, int> move)
     {
         var index = GetCurrentIndex();
-        var destination = index == members.Count - 1 ? 0 : index + 1;
-        return TryMove(index, destination);
+        if (members.Count < 2)
+        {
+            return false;
+        }
+
+        move(members, index);
+        return true;
     }
 
     public bool RemoveCurrent()
@@ -440,17 +443,6 @@ public sealed class Party : IEffectAuraScope
         var member = members[sourceIndex];
         members.RemoveAt(sourceIndex);
         members.Insert(destinationIndex, member);
-    }
-
-    private bool TryMove(int sourceIndex, int destinationIndex)
-    {
-        if (members.Count < 2 || sourceIndex == destinationIndex)
-        {
-            return false;
-        }
-
-        Move(sourceIndex, destinationIndex);
-        return true;
     }
 
     private int GetCurrentIndex()

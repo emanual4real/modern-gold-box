@@ -106,7 +106,7 @@ code.
 | `CampSpellPrepTime` keeps its level totals in bytes, so more than 255 pending levels wrap. | Reproduced; the rest is then shorter than the timers need and the remaining spells stay pending. | Preserved |
 | A rest step always advances five minutes of game time, even when fewer than five minutes of rest time remain. | Reproduced. | Preserved |
 | The rest menu's left/right field cycling cannot be reached, because the horizontal menu keeps those keys to move its own highlight. | Reproduced: left and right move the menu highlight. | Preserved |
-| Rule-book question uses `Random(25) + 1` (`camp.pas:144`), leaving the journal questions 26-39 unreachable. | Reproduced: `RuleBookPromptSession` picks 1-25; `RuleBookTable` keeps 26-39 decodable. | Preserved (SOURCE DEFECT) |
+| Rule-book question uses `Random(25) + 1` (`camp.pas:144`), leaving the journal questions 26-39 unreachable. | Reproduced: `RuleBookTable.Choose` picks 1-25; `RuleBookTable` keeps 26-39 decodable. | Preserved (SOURCE DEFECT) |
 | Special spell allowance can remain unset without cleric levels. | Do not reproduce uninitialized state. Return explicit failure. | Intentional safety correction |
 | Scribing checks readable items for pending detection but later searches all item records when marking the selected spell (`camp.pas:575-586`). | `CampScribeCommand` searches every item variant's spell-slot bytes, and a matching non-scroll byte gets the pending bit (SOURCE DEFECT). | Preserved |
 | Scribing indexes spell class/level into slots without a range guard. | Reject invalid/out-of-range spell definitions instead of reading out of bounds. | Intentional safety correction |

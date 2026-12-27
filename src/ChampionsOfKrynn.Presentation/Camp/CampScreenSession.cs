@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Magic;
 using Krynn.Core.Deities;
@@ -28,7 +29,7 @@ public sealed partial class CampScreenSession
     private readonly CampMemorizeCommand memorize;
     private readonly CampScribeCommand scribe;
     private readonly CampScreenServices? services;
-    private readonly RuleBookPromptSession copyProtection;
+    private readonly RuleBookSession copyProtection;
     // The pending-spell list that precedes each Memorize / Scribe Yes/No
     // prompt (camp.pas:468, 505, 536, 594).
     private bool placingPartyMember;
@@ -77,7 +78,7 @@ public sealed partial class CampScreenSession
         }
         // Dice the rest loop's effect expiry rolls (CampSession.EffectRandom).
         Session.EffectRandom ??= random;
-        copyProtection = new(random);
+        copyProtection = new(() => RuleBookTable.Choose(random));
         memorize = new(KnownSpellDefinitions.All);
         scribe = new(KnownSpellDefinitions.All);
         this.services = services;
@@ -1183,7 +1184,7 @@ public sealed partial class CampScreenSession
         }
 
         TextInput = string.Empty;
-        if (!copyProtection.Succeeded)
+        if (!copyProtection.Passed)
         {
             // camp.pas:1163-1164: a failed RuleBookCheck calls
             // GameIo.ExitGame, which restores the video mode and halts

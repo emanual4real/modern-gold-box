@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Camp;
 using DeathKnightsOfKrynn.Core.Developer;
 using DeathKnightsOfKrynn.Core.Combat;
 using ModernGoldBox.Presentation.Menus;
@@ -252,7 +253,7 @@ public sealed class DkkSession(
             {
                 return;
             }
-            var to = up ? CampRules.OrderMoveUp(party, index) : CampRules.OrderMoveDown(party, index);
+            var to = up ? PartyOrder.MoveUp(party, index) : PartyOrder.MoveDown(party, index);
             machine.Party = party;
             machine.SelectCharacter(to);
         }

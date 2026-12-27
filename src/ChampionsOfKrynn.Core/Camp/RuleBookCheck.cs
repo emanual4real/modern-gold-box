@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Camp;
@@ -18,13 +19,13 @@ public sealed class RuleBookCheck(
 
     public bool Verify()
     {
-        var prompt = new RuleBookPromptSession(random);
+        var prompt = new RuleBookSession(() => RuleBookTable.Choose(random));
         prompt.Start();
         while (prompt.Question is { } question)
         {
             prompt.Submit(replyReader(question));
         }
 
-        return prompt.Succeeded;
+        return prompt.Passed;
     }
 }

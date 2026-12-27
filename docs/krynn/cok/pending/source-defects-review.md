@@ -120,7 +120,7 @@ Camp, items, shops, temples, scripts and the overland.
 |---:|---|---|---|
 | 2 | `CampSession.cs:213` | Source defect: gametime.pas:112 converts only units above minutes, so a span of ticks (unit 0) ages effects as that many minutes, not tenths of a minute. | Keep |
 | 5 | `RestTime.cs:167` | Source defect: ValidateClock steps the top-border ornaments whenever any clock's hours carry, so normalizing the rest time advances them without game time passing. | Keep |
-| 6 | `RuleBookPromptSession.cs:44` | Source defect: camp.pas:144 Random(25) + 1 never reaches the gdconsts.pas:222-235 journal questions 26-39, so the journal label of camp.pas:160-162 is never shown. | Suggest fix |
+| 6 | `RuleBookTable.cs:68` | Source defect: camp.pas:144 Random(25) + 1 never reaches the gdconsts.pas:222-235 journal questions 26-39, so the journal label of camp.pas:160-162 is never shown. | Suggest fix |
 | 7 | `Character.cs:275` | Source defect: when the second effect runs out, the walk resumes at the head (lines 140-141), which loses the step again. The source's effFlags entry: whether a timed effect remains. | Keep |
 | 99 | `SpiritualHammerService.cs:73` | Source defect: the Pascal search advances past the newly appended hammer, so item is nil at the ready check. | Keep |
 | 100 | `EquipmentItemEffect.cs:62` | Source defect (viewchar.pas:596-609): RecalcAbility (fxengine.pas:825-885) also reads kind 2 (Dexterity), 6 (Constitution and Charisma), 8 (the ability its effect names), 10 (Dexterity), 12 (Intelligence) and 13 (Strength and Intelligence), but readying or unreadying such an item recalculates none of them, and UseItemMenu's … | Keep |

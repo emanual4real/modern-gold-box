@@ -1,3 +1,5 @@
+using ModernGoldBox.Core.Camp;
+
 namespace ModernGoldBox.Presentation;
 
 /// <summary>
@@ -14,17 +16,18 @@ public static class CampRuleBookScreen
     private const byte Yellow = 14;
     private const byte White = 15;
 
-    /// <summary>The question; <paramref name="pageLine"/> is the page text up to its closing, such as " (rule book, page 12)?".</summary>
-    public static void DrawQuestion(IndexedCanvas canvas, CanvasText text, int wordNumber, string heading, string pageLine)
+    /// <summary>The question, ending in its page line.</summary>
+    public static void DrawQuestion(IndexedCanvas canvas, CanvasText text, RuleBookQuestion question)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(question);
         text.DisplayString(canvas, 3, 2, LightGreen, 0, PromptWord);
-        text.DisplayString(canvas, 19, 2, LightGreen, 0, wordNumber + "    ");
+        text.DisplayString(canvas, 19, 2, LightGreen, 0, question.WordNumber + "    ");
         text.DisplayString(canvas, 3, 4, LightGreen, 0, PromptHeading);
         text.DisplayString(canvas, 3, 6, LightGreen, 0, new string(' ', 34));
-        text.DisplayString(canvas, 3, 6, LightGreen, 0, "\"" + heading + "\"");
-        text.DisplayString(canvas, 3, 8, LightGreen, 0, pageLine + "     ");
+        text.DisplayString(canvas, 3, 6, LightGreen, 0, "\"" + question.Heading + "\"");
+        text.DisplayString(canvas, 3, 8, LightGreen, 0, $" ({(question.Journal ? "journal" : "rule book")}, page {question.PageNumber})?     ");
     }
 
     /// <summary>textrend.pas:ReadString: the query on the bottom line, and the reply from one cell after it (the source's gap).</summary>

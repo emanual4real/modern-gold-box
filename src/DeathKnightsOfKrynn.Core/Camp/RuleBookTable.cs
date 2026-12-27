@@ -1,23 +1,15 @@
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Camp;
 
 namespace DeathKnightsOfKrynn.Core.Camp;
 
-/// <summary>One question of camp.pas:98-165 RuleBookCheck: word <see cref="WordNumber"/> after the heading <see cref="Heading"/> (rule book, page <see cref="Page"/>).</summary>
-public sealed record RuleBookQuestion(byte WordNumber, byte Page, string Heading, string Answer);
-
 /// <summary>
-/// camp.pas:98-165 RuleBookCheck (DKK): the table gdconsts.pas:177-212 copyProtectionData (five rows of 82 bytes, which camp.pas:22-36 views as
-/// TEncodedRow) and the asking, up to three times, of one random word of one random heading. Each letter is stored as its code less 40
-/// less the length of the word.
+/// The questions of camp.pas:98-165 RuleBookCheck (DKK): the table gdconsts.pas:177-212 copyProtectionData (five rows of 82 bytes, which
+/// camp.pas:22-36 views as TEncodedRow). One random word of one random heading; each letter is stored as its code less 40 less the length
+/// of the word. <see cref="RuleBookSession"/> asks it.
 /// </summary>
-public sealed class RuleBookSession(IRandom random)
+public static class RuleBookTable
 {
-    public const string PromptWord = " what is word # ";
-    public const string PromptHeading = " after the heading ";
-    public const string PromptPage = " (rule book, page ";
-    public const string EnterAnswer = "Enter ";
-    public const int Attempts = 3;
-
     private const int RowLength = 82;
     private const int WordLength = 12;
     private const int WordsOffset = 11;
@@ -48,59 +40,15 @@ public sealed class RuleBookSession(IRandom random)
         0, 0, 11, 6, 33, 21, 21, 39, 36, 37, 0, 0, 0, 0,
     ];
 
-    private int headingIndex;
-    private int wordIndex;
-    private int attempt;
-
-    /// <summary>The question being asked, or null before <see cref="Start"/> and after the check ends.</summary>
-    public RuleBookQuestion? Question { get; private set; }
-
-    /// <summary>True when a reply was right.</summary>
-    public bool Passed { get; private set; }
-
-    /// <summary>True when the check has ended: passed, or three wrong replies.</summary>
-    public bool Complete { get; private set; }
-
-    /// <summary>camp.pas:139-140: the heading and the word are chosen once, then asked again on each wrong reply.</summary>
-    public void Start()
-    {
-        headingIndex = random.Next(0, 4) + 1;
-        wordIndex = random.Next(0, 4) + 1;
-        attempt = 1;
-        Passed = false;
-        Complete = false;
-        Question = Ask();
-    }
-
-    /// <summary>camp.pas:164-165: the reply (in upper case, as TextRend.ReadString returns it) against the answer.</summary>
-    public void Submit(string reply)
-    {
-        if (Question is null)
-        {
-            throw new InvalidOperationException("No rule-book question is asked.");
-        }
-        if (string.Equals(reply, Question.Answer, StringComparison.Ordinal))
-        {
-            Passed = true;
-            Complete = true;
-            Question = null;
-            return;
-        }
-        if (attempt >= Attempts)
-        {
-            Complete = true;
-            Question = null;
-            return;
-        }
-        attempt++;
-        Question = Ask();
-    }
-
-    // camp.pas:146-153: the word number is metaWords[wordIndex].wordNo (the record that starts the row), the page is data[21].
+    // camp.pas:139-140 chooses the heading and the word; 146-153: the word number is metaWords[wordIndex].wordNo (the record that starts
+    // the row), the page is data[21].
     // SOURCE DEFECT: camp.pas:148-151 read metaWords and words as arrays [0..4] with an index of 1..5, so an index of 5 reads one record past
     // the last; it stays inside the 82-byte row, so the read is kept as it is.
-    private RuleBookQuestion Ask()
+    public static RuleBookQuestion Choose(IRandom random)
     {
+        ArgumentNullException.ThrowIfNull(random);
+        var headingIndex = random.Next(0, 4) + 1;
+        var wordIndex = random.Next(0, 4) + 1;
         var row = (headingIndex - 1) * RowLength;
         return new RuleBookQuestion(
             Table[row + wordIndex * WordLength + WordNumberOffset],

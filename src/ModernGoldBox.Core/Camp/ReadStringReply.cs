@@ -1,4 +1,4 @@
-namespace ChampionsOfKrynn.Core.Camp;
+namespace ModernGoldBox.Core.Camp;
 
 /// <summary>
 /// The reply transformation of textrend.pas:415-448 ReadString.

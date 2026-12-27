@@ -82,9 +82,7 @@ internal sealed class MonoGameCampMenus
         }
         ruleBookShown = wanted;
         CanvasText.ClearRect(canvas, 1, 2, 38, 8);
-        CampRuleBookScreen.DrawQuestion(
-            canvas, text, question.WordNumber, question.Heading,
-            $" ({(question.Journal ? "journal" : "rule book")}, page {question.PageNumber})?");
+        CampRuleBookScreen.DrawQuestion(canvas, text, question);
         CampRuleBookScreen.DrawReply(canvas, text, session.TextInput);
     }
 

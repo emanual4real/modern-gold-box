@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Camp;

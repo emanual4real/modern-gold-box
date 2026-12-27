@@ -393,28 +393,6 @@ public static class CampRules
         return "Funky--" + effect;
     }
 
-    /// <summary>camp.pas:OrderMoveUp (700-): the member at <paramref name="index"/> moves one place earlier; the first moves to the end.</summary>
-    /// <returns>Its new place.</returns>
-    public static int OrderMoveUp<T>(IList<T> party, int index)
-    {
-        var member = party[index];
-        party.RemoveAt(index);
-        var to = index == 0 ? party.Count : index - 1;
-        party.Insert(to, member);
-        return to;
-    }
-
-    /// <summary>camp.pas:OrderMoveDown (731-): one place later; the last moves to the front.</summary>
-    /// <returns>Its new place.</returns>
-    public static int OrderMoveDown<T>(IList<T> party, int index)
-    {
-        var member = party[index];
-        party.RemoveAt(index);
-        var to = index == party.Count ? 0 : index + 1;
-        party.Insert(to, member);
-        return to;
-    }
-
     /// <summary>camp.pas:CampDropMenu (799-): the farewell the dropped member says: by whether it is enabled.</summary>
     public static string DropFarewell(DeathKnightsCharacter character) => character.Enabled ? FarewellEnabled : FarewellDisabled;
 

@@ -20,7 +20,7 @@ public sealed class CampRuleBookScreenTests
     {
         var canvas = new IndexedCanvas(320, 200);
 
-        CampRuleBookScreen.DrawQuestion(canvas, Text(), 7, "HEADING", " (rule book, page 12)?");
+        CampRuleBookScreen.DrawQuestion(canvas, Text(), new(7, 12, "HEADING", "WORD"));
 
         Assert.Equal(10, canvas[3 * 8, 2 * 8]);
         Assert.Equal(10, canvas[19 * 8, 2 * 8]);

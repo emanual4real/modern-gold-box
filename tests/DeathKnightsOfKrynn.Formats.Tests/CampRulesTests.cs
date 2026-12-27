@@ -230,20 +230,6 @@ public sealed class CampRulesTests
     }
 
     [Fact]
-    public void PartyOrderMovesWrapAround()
-    {
-        var list = new List<int> { 1, 2, 3 };
-        Assert.Equal(1, CampRules.OrderMoveUp(list, 2));
-        Assert.Equal([1, 3, 2], list);
-        Assert.Equal(2, CampRules.OrderMoveUp(list, 0));
-        Assert.Equal([3, 2, 1], list);
-        Assert.Equal(0, CampRules.OrderMoveDown(list, 2));
-        Assert.Equal([1, 3, 2], list);
-        Assert.Equal(1, CampRules.OrderMoveDown(list, 0));
-        Assert.Equal([3, 1, 2], list);
-    }
-
-    [Fact]
     public void EveryTenthSaveAsksTheRuleBook()
     {
         byte counter = 8;

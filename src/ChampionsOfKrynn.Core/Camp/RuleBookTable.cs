@@ -1,3 +1,6 @@
+using ModernGoldBox.Core.Camp;
+using ModernGoldBox.Core;
+
 namespace ChampionsOfKrynn.Core.Camp;
 
 /// <summary>
@@ -60,6 +63,15 @@ public static class RuleBookTable
 
     /// <summary>The highest question index camp.pas:144 can pick.</summary>
     public const int ReachableQuestionCount = 25;
+
+    // camp.pas:144: wordIndex := Random(25) + 1.
+    // SOURCE DEFECT: camp.pas:144 Random(25) + 1 never reaches the gdconsts.pas:222-235 journal questions 26-39, so the journal label of
+    // camp.pas:160-162 is never shown.
+    public static RuleBookQuestion Choose(IRandom random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        return GetQuestion(random.Next(1, ReachableQuestionCount));
+    }
 
     public static int QuestionCount => WordEntries.Length;
 

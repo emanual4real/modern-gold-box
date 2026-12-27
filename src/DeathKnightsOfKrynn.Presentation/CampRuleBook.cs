@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Camp;
 using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Input;
 using ModernGoldBox.Core;
@@ -24,7 +25,7 @@ public sealed partial class CampMenu
     public void StartRuleBook(IndexedCanvas canvas, IRandom random, Action<IndexedCanvas, bool> done, Action<IndexedCanvas>? abandoned = null)
     {
         ruleBookAbandoned = abandoned;
-        ruleBook = new RuleBookSession(random);
+        ruleBook = new RuleBookSession(() => RuleBookTable.Choose(random));
         ruleBookDone = done;
         ruleBookReply = new StringPrompt(text);
         ruleBook.Start();
@@ -37,8 +38,8 @@ public sealed partial class CampMenu
     private void AskRuleBook(IndexedCanvas canvas)
     {
         var question = ruleBook!.Question!;
-        CampRuleBookScreen.DrawQuestion(canvas, text, question.WordNumber, question.Heading, RuleBookSession.PromptPage + question.Page + ")?");
-        ruleBookReply!.Begin(canvas, RuleBookSession.EnterAnswer, Yellow14, 0, 20);
+        CampRuleBookScreen.DrawQuestion(canvas, text, question);
+        ruleBookReply!.Begin(canvas, CampRuleBookScreen.EnterAnswer, Yellow14, 0, 20);
     }
 
     private void RuleBookKey(IndexedCanvas canvas, char key, bool extended)
