@@ -286,7 +286,7 @@ public sealed partial class CampMenu
         string? exceptional = null;
         if (stat == 0 && ability.Current == 18 && c.ExceptionalStrength > 0)
         {
-            exceptional = c.ExceptionalStrength == 100 ? "00" : c.ExceptionalStrength < 10 ? "0" + c.ExceptionalStrength : c.ExceptionalStrength.ToString();
+            exceptional = CharacterWords.ExceptionalStrength(c.ExceptionalStrength);
         }
         var changed = ability.Current != ability.Base || (stat == 0 && c.BaseExceptionalStrength != c.ExceptionalStrength);
         return new SheetAbility(StatNames[stat], ability.Current, exceptional, changed);

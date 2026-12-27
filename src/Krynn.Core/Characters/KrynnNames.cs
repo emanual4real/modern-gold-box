@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 namespace Krynn.Core.Characters;
 
 /// <summary>
@@ -19,17 +20,13 @@ public static class KrynnNames
         ["Silvanesti Elf", "Qualinesti Elf", "Half-elf", "Mountain Dwarf", "Hill Dwarf", "Kender", "Human", "Monster"];
 
     /// <summary>Alignment names by alignment id, 0 to 8.</summary>
-    public static readonly IReadOnlyList<string> Alignments =
-    [
-        "Lawful Good", "Lawful Neutral", "Lawful Evil", "Neutral Good", "True Neutral", "Neutral Evil", "Chaotic Good",
-        "Chaotic Neutral", "Chaotic Evil",
-    ];
+    public static readonly IReadOnlyList<string> Alignments = CharacterWords.Alignments;
 
     /// <summary>The alignments a new character may pick (gdconsts.pas alignmentChoices): the six that are not evil.</summary>
     public static readonly IReadOnlyList<byte> AlignmentChoices = [0, 1, 3, 4, 6, 7];
 
     /// <summary>Gender names by gender id.</summary>
-    public static readonly IReadOnlyList<string> Genders = ["Male", "Female"];
+    public static readonly IReadOnlyList<string> Genders = CharacterWords.Genders;
 
     /// <summary>The name of a class id, or null when the id has none.</summary>
     public static string? ClassName(int id) => (uint)id < (uint)Classes.Count ? Classes[id] : null;

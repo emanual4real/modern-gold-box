@@ -96,7 +96,7 @@ internal sealed class ChampionsCreationHost(
             case KrynnCreationChoice.Race:
                 return [.. KrynnNames.Races.Take(7)];
             case KrynnCreationChoice.Gender:
-                return ["Male", "Female"];
+                return KrynnNames.Genders;
             case KrynnCreationChoice.Class:
                 classes = CharacterRaceClassRules.For(race);
                 return [.. classes.Select(value => KrynnNames.Classes[(int)value])];

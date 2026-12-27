@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using Krynn.Core.Knights;
 using Krynn.Core.Deities;
@@ -48,8 +49,7 @@ public sealed class CharacterSheetBuilder
                     ExceptionalStrength:
                         character.Progression.ExceptionalStrength,
                     ExceptionalStrengthText:
-                        FormatExceptionalStrength(
-                            character.Progression.ExceptionalStrength),
+                        CharacterWords.ExceptionalStrength(character.Progression.ExceptionalStrength),
                     ModifiedExceptionalStrength: exceptionalModified);
             })
             .ToArray();
@@ -63,7 +63,7 @@ public sealed class CharacterSheetBuilder
             character.Identity.Name,
             Name(Statuses, (int)character.Status, character.Status.ToString()),
             Name(
-                ["Male", "Female"],
+                KrynnNames.Genders,
                 character.Identity.Gender,
                 character.Identity.Gender.ToString()),
             character.Identity.Age,
@@ -174,11 +174,6 @@ public sealed class CharacterSheetBuilder
             _ => $"{rolls}d{dice}",
         };
     }
-
-    private static string FormatExceptionalStrength(byte value) =>
-        value == 100
-            ? "00"
-            : value.ToString("D2");
 
     private static string Name(
         IReadOnlyList<string> names,
