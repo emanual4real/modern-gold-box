@@ -32,6 +32,9 @@ public interface ICastSpell
     /// <summary>Rolled before the cast; true when it miscasts, and then nothing is cast or spent.</summary>
     bool Miscasts();
 
+    /// <summary>Rolled before a scroll's spell is cast; true when the reader cannot read it ("oops!"), and then nothing is spent.</summary>
+    bool ReadFails() => false;
+
     /// <summary>Casts on the party members at <paramref name="targets"/>. <paramref name="flame"/> is 0 hot, 1 cold, null to give the shield up.</summary>
     CastOutcome Cast(IReadOnlyList<int> targets, int? flame);
 
@@ -83,9 +86,12 @@ public sealed class CastScreen(CanvasText text, PartyRosterPanel panel, ICastScr
     public const string ChooseSpellQuery = "Choose Spell:";
     public const string CastWord = "Cast";
     public const string MemoryTitle = "Spells in Memory";
+    public const string ScrollTitle = "Spells on Scroll";
+    public const string OopsMessage = "oops!";
     public const string NoSpellsMessage = "has no spells memorized";
     public const string CastsText = "casts";
     public const string MiscastsText = "miscasts";
+    // DECIDED (user, 2026-12-27, CA-30): DKK's capitals in both games; CoK magic.pas:922-930 says "can't be cast here..." and "That Item".
     public const string CantCastHere = "Can't be cast here...";
     public const string LoseQuery = "Lose it? ";
     public const string ThatItem = "That item";
@@ -123,7 +129,6 @@ public sealed class CastScreen(CanvasText text, PartyRosterPanel panel, ICastScr
     private int lastTarget = -1;
     private int target;
     private IReadOnlyList<VerticalMenuRow>? rows;
-    private string listTitle = MemoryTitle;
     private int index;
     private int top;
     private int? picked;
@@ -144,6 +149,17 @@ public sealed class CastScreen(CanvasText text, PartyRosterPanel panel, ICastScr
 
     /// <summary>True when the last single cast used up its spell or item.</summary>
     public bool Done { get; private set; }
+
+    /// <summary>True while the spell list's frame is what is on screen, in place of the interface.</summary>
+    public bool ListShown { get; private set; }
+
+    /// <summary>True once the interface has been drawn again for a target choice, over whatever the screen was opened on.</summary>
+    public bool InterfaceShown { get; private set; }
+
+    /// <summary>
+    /// viewchar.pas:UseItem on a scroll: the host's <see cref="ICastScreenHost.List"/> once, the reading check, and the cast.
+    /// </summary>
+    public void OpenScroll(IndexedCanvas canvas) => Start(canvas, ScrollFlow(canvas));
 
     /// <summary>camp.pas:NoncombatCastMenu: the memorized spells, again after each cast, until Exit.</summary>
     public void Open(IndexedCanvas canvas) => Start(canvas, CastFlow(canvas));
@@ -223,6 +239,7 @@ public sealed class CastScreen(CanvasText text, PartyRosterPanel panel, ICastScr
         ArgumentNullException.ThrowIfNull(canvas);
         if (wait == Wait.Interface)
         {
+            InterfaceShown = true;
             Resume();
         }
     }
@@ -231,6 +248,8 @@ public sealed class CastScreen(CanvasText text, PartyRosterPanel panel, ICastScr
     {
         ArgumentNullException.ThrowIfNull(canvas);
         NeedsRedraw = false;
+        ListShown = false;
+        InterfaceShown = false;
         Done = false;
         flow = steps.GetEnumerator();
         Resume();
@@ -364,11 +383,7 @@ public sealed class CastScreen(CanvasText text, PartyRosterPanel panel, ICastScr
                 break;
             }
             needsRedraw = true;
-            host.DrawListFrame(canvas);
-            panel.DisplayCreatureName(canvas, host.Party[host.CasterIndex], 1, 1, true, host.Interface);
-            text.DisplayString(canvas, host.Party[host.CasterIndex].Name.Length + 4, 1, LightGreen, 0, listTitle);
-            picked = null;
-            OpenList(canvas, true);
+            DrawList(canvas, MemoryTitle);
             if (wait == Wait.List)
             {
                 yield return true;
@@ -384,6 +399,51 @@ public sealed class CastScreen(CanvasText text, PartyRosterPanel panel, ICastScr
             }
         }
         NeedsRedraw = needsRedraw;
+    }
+
+    private void DrawList(IndexedCanvas canvas, string title)
+    {
+        host.DrawListFrame(canvas);
+        ListShown = true;
+        panel.DisplayCreatureName(canvas, host.Party[host.CasterIndex], 1, 1, true, host.Interface);
+        text.DisplayString(canvas, host.Party[host.CasterIndex].Name.Length + 4, 1, LightGreen, 0, title);
+        picked = null;
+        OpenList(canvas, true);
+    }
+
+    // viewchar.pas:UseItem (CoK 760-817): SpellMenu(2), the class and thief check, then CastSpell with the item.
+    private IEnumerable<bool> ScrollFlow(IndexedCanvas canvas)
+    {
+        rows = host.List();
+        if (rows is null)
+        {
+            yield break;
+        }
+        NeedsRedraw = true;
+        index = 0;
+        top = 0;
+        lastTarget = -1;
+        DrawList(canvas, ScrollTitle);
+        if (wait == Wait.List)
+        {
+            yield return true;
+        }
+        if (picked is not { } entry)
+        {
+            yield break;
+        }
+        CanvasText.ClearRect(canvas, 1, 17, 38, 22);
+        var spell = host.Pick(entry);
+        if (spell.ReadFails())
+        {
+            Message(canvas, host.Party[host.CasterIndex], OopsMessage);
+            yield return true;
+            yield break;
+        }
+        foreach (var step in CastOne(canvas, spell, fromItem: true))
+        {
+            yield return step;
+        }
     }
 
     // magic.pas:CastSpell outside a fight, with NoncombatCastTargetMenu.
@@ -436,6 +496,9 @@ public sealed class CastScreen(CanvasText text, PartyRosterPanel panel, ICastScr
                 break;
             default:
                 // CharHlp.DisplayNoncombatInterface, then SelectChar from the last target.
+                // DECIDED (user, 2026-12-24, CA-12): DKK's picker in both games (CoK charhlp.pas:1704 'Select Exit' under 'Cast Spell on
+                // whom'; DKK charhlp.pas:1668-1704); Escape cancels.
+                ListShown = false;
                 wait = Wait.Interface;
                 yield return true;
                 target = lastTarget >= 0 ? lastTarget : host.CasterIndex;

@@ -31,6 +31,12 @@ public sealed class CampCastCommand
     /// <summary>Whether a spell has a handler outside a fight.</summary>
     public bool Supports(SpellId spell) => CampEffects.Handles((byte)spell.Kind, random);
 
+    /// <summary>
+    /// magic.pas:933-941 CastSpell: a caster under effect 74 miscasts half the time, before a target is picked; the spell is kept.
+    /// </summary>
+    public bool RollsMiscast(Character caster) =>
+        caster.HasEffect(KnownEffectIds.RandomDispelMagic) && random.Next(1, 2) == 1;
+
     public CampCastResult Execute(Character caster, Character target, SpellId spell)
     {
         ArgumentNullException.ThrowIfNull(target);
@@ -161,8 +167,7 @@ public sealed class CampCastCommand
                 "That spell's noncombat handler is not implemented.");
         }
 
-        if (caster.HasEffect(KnownEffectIds.RandomDispelMagic) &&
-            random.Next(1, 2) == 1)
+        if (!decision.MiscastChecked && RollsMiscast(caster))
         {
             return CampCastResult.Failure(spell, "The spell miscasts.")
                 .WithPresentationEvents(

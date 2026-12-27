@@ -1109,23 +1109,12 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// The end of a map menu command the host ran over the map
     /// (<c>CampScreenSession</c> with a <c>CampMapCommand</c>): Cast's
     /// camp.pas:NoncombatCastMenu or View's viewchar.pas:ViewCharMenu
-    /// (explore.pas, lines 346-353). <paramref name="message"/> is the
-    /// CharHlp.PrintCreatureMessage(curChar, ..., 10, True) NoncombatCastMenu
-    /// printed as it ended, a refusal or 'has no spells memorized'
-    /// (camp.pas:277, 304), shown in the message window for one PauseOnly.
-    /// <paramref name="redraw"/> is whether DisplayNoncombatInterface ran
+    /// (explore.pas, lines 346-353). <paramref name="redraw"/> is whether DisplayNoncombatInterface ran
     /// (camp.pas:308, viewchar.pas:383), which prints the position line
     /// again. The map menu stays up.
     /// </summary>
-    public void ReturnToMapMenu(string? message, bool redraw)
+    public void ReturnToMapMenu(bool redraw)
     {
-        if (message is not null && party.Current is { } caster)
-        {
-            timeMessages.Enqueue(new CreatureMessage(
-                caster.Identity.Id,
-                message,
-                caster.InPlay));
-        }
         if (redraw)
         {
             DisplayNoncombatInterface();

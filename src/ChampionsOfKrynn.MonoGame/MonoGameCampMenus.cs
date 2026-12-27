@@ -28,8 +28,7 @@ internal sealed class MonoGameCampMenus
     private CampMagicMenu? magicMenu;
     private RestScreen? rest;
     private VerticalMenuView? displayList;
-    private CampScreenSession.SharedSpellList? spellList;
-    private string spellSignature = string.Empty;
+    private CastScreen? cast;
     private CampScreenSession? built;
     private bool commandsSeen;
     private Kind kind;
@@ -37,7 +36,6 @@ internal sealed class MonoGameCampMenus
     private bool open;
     private SpellPreparationScreen? preparation;
     private PartyRosterPanel? roster;
-    private string? shownMessage;
     private string? ruleBookShown;
 
     private enum Kind
@@ -47,11 +45,9 @@ internal sealed class MonoGameCampMenus
         Magic,
         Alter,
         YesNo,
-        Target,
-        Flame,
         Rest,
         Display,
-        Spells,
+        Cast,
         Slots,
         Preparation,
     }
@@ -64,52 +60,6 @@ internal sealed class MonoGameCampMenus
 
     /// <summary>True while the shared menu is up and draws the bottom line and the message window.</summary>
     public bool IsShown => open;
-
-    /// <summary>True while a cast's creature message is up in the canvas (the grid does not draw it).</summary>
-    public bool MessageShown => shownMessage is not null;
-
-    /// <summary>
-    /// A cast's message on the shared canvas, laid out as the source does: the "casts" line at rows 19 and 20 (magic.pas:2613-2616), any
-    /// other creature message with the name on row 18 and the text wrapped from row 19 (charhlp.pas:PrintCreatureMessage 986-989).
-    /// The item sheet's messages (View) stay on the grid.
-    /// </summary>
-    public void SyncMessage(CampScreenSession session)
-    {
-        var message = session.Mode != CampScreenMode.View && session.CastMessages.Count > 0 && session.CastMessageIndex < session.CastMessages.Count
-            ? session.CastMessages[session.CastMessageIndex]
-            : default;
-        var wanted = message.Character is null || message.Item is not null || text is null || state is null || roster is null
-            ? null
-            : $"{session.CastMessageIndex}|{message.Cast}|{message.Character}|{message.Detail}|{message.Spell}";
-        if (wanted == shownMessage)
-        {
-            return;
-        }
-        CanvasText.ClearRect(canvas, 1, MessageTop, 38, MessageBottom);
-        shownMessage = wanted;
-        if (wanted is null)
-        {
-            return;
-        }
-        var who = state!.Party.FirstOrDefault(member => member.Name == message.Character);
-        if (who is null)
-        {
-            shownMessage = null;
-            return;
-        }
-        if (message.Cast)
-        {
-            CanvasText.ClearRect(canvas, 1, 18, 38, MessageBottom);
-            roster!.DisplayCreatureName(canvas, who, 1, 19, false, InterfaceState.Camping);
-            text.DisplayString(canvas, message.Character.Length + 2, 19, 10, 0, message.Detail);
-            text.DisplayString(canvas, 1, 20, 10, 0, message.Spell);
-        }
-        else
-        {
-            roster!.DisplayCreatureName(canvas, who, 1, 18, false, InterfaceState.Camping);
-            new MessageWindow(text).Print(canvas, 1, 19, 38, MessageBottom, 10, 0, true, message.Detail);
-        }
-    }
 
     /// <summary>The rule-book question (camp.pas:140-166) and its reply line, on the shared canvas over the frame the text grid draws.</summary>
     public void SyncRuleBook(CampScreenSession session)
@@ -151,9 +101,9 @@ internal sealed class MonoGameCampMenus
     /// <summary>The parts of the frame (pixels) the menu draws in the canvas.</summary>
     public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> Regions =>
         !open
-            ? shownMessage is not null
-                ? [(CanvasText.CellSize, MessageTop * CanvasText.CellSize, 38 * CanvasText.CellSize, (MessageBottom - MessageTop + 1) * CanvasText.CellSize, false)]
-                : []
+            ? []
+            : kind == Kind.Cast
+            ? CastRegions
             : kind == Kind.Preparation
             ? PreparationRegions
             : kind == Kind.Rest
@@ -163,19 +113,13 @@ internal sealed class MonoGameCampMenus
                     (MessageBottom - MessageTop + 1) * CanvasText.CellSize, false),
                 (0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false),
             ]
-            : kind == Kind.Spells && spellList is { } shownSpells
-            ?
-            [
-                (CanvasText.CellSize, 5 * CanvasText.CellSize, 38 * CanvasText.CellSize, (shownSpells.BottomRow - 4) * CanvasText.CellSize, false),
-                (0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false),
-            ]
             : kind == Kind.Display
             ?
             [
                 (CanvasText.CellSize, 4 * CanvasText.CellSize, 38 * CanvasText.CellSize, 19 * CanvasText.CellSize, false),
                 (0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false),
             ]
-            : kind is Kind.Commands or Kind.Magic or Kind.YesNo or Kind.Target or Kind.Flame or Kind.Slots
+            : kind is Kind.Commands or Kind.Magic or Kind.YesNo or Kind.Slots
             ? [(0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false)]
             :
             [
@@ -204,8 +148,24 @@ internal sealed class MonoGameCampMenus
 
     private SpellListFrame preparationFrame;
 
-    /// <summary>True while a spell list is up in the canvas (the old grid list is then not drawn).</summary>
-    public bool SpellListShown => open && kind == Kind.Spells;
+    // The Cast screen: the inside of the list's frame, whose border and rules are the text grid's, or the message window and the bottom
+    // line over the camp screen or the item sheet.
+    private IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> CastRegions
+    {
+        get
+        {
+            static (int, int, int, int, bool) Rows(int top, int bottom) =>
+                (CanvasText.CellSize, top * CanvasText.CellSize, 38 * CanvasText.CellSize, (bottom - top + 1) * CanvasText.CellSize, false);
+            var bottomLine = (0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false);
+            return CastListShown ? [Rows(1, 1), Rows(3, MessageBottom), bottomLine] : [Rows(MessageTop, MessageBottom), bottomLine];
+        }
+    }
+
+    /// <summary>True while the Cast screen's spell list is what is up, so the camp screen is not drawn behind it.</summary>
+    public bool CastListShown => open && kind == Kind.Cast && cast is { ListShown: true };
+
+    /// <summary>True once a cast has drawn the camp screen again over the item sheet it started from.</summary>
+    public bool CastInterfaceShown => open && kind == Kind.Cast && cast is { InterfaceShown: true };
 
     /// <summary>True while the Alter menu is up.</summary>
     public bool AlterShown => open && kind == Kind.Alter;
@@ -225,6 +185,7 @@ internal sealed class MonoGameCampMenus
         }
         if (text is null)
         {
+            session.LeaveCast(false);
             session.LeaveRest();
             if (session.Mode == CampScreenMode.Display)
             {
@@ -237,14 +198,10 @@ internal sealed class MonoGameCampMenus
                 ? Kind.Preparation
             : session.Mode == CampScreenMode.Alter
                 ? Kind.Alter
-                : session.SharedSpells is not null && session.PleaseWait.Text is null && session.CastMessages.Count == 0
-                    ? Kind.Spells
+                : session.Mode == CampScreenMode.Cast
+                    ? Kind.Cast
                 : session.Mode == CampScreenMode.Display && session.CastMessages.Count == 0
                     ? Kind.Display
-                : session.SharedTarget && session.CastMessages.Count == 0
-                    ? Kind.Target
-                : session.SharedFlame && session.CastMessages.Count == 0
-                    ? Kind.Flame
                 : session.Mode == CampScreenMode.Resting
                     ? Kind.Rest
                 : session.SharedSaveSlot
@@ -265,10 +222,6 @@ internal sealed class MonoGameCampMenus
                   session.MapCommand is null
                     ? Kind.Commands
                     : Kind.None;
-        if (open && wanted == Kind.Spells && kind == Kind.Spells && SpellSignature(session) != spellSignature)
-        {
-            Close();
-        }
         if (open && wanted != kind)
         {
             Close();
@@ -295,8 +248,6 @@ internal sealed class MonoGameCampMenus
             }
             CanvasText.ClearRect(canvas, 1, MessageTop, 38, MessageBottom);
             CanvasText.ClearRect(canvas, 0, 24, 39, 24);
-            // A cast's message is gone with that clear: SyncMessage must not clear its rows again, over the menu drawn next.
-            shownMessage = null;
             switch (wanted)
             {
                 case Kind.Alter:
@@ -327,21 +278,25 @@ internal sealed class MonoGameCampMenus
                     }
                     preparationFrame = session.ListFrame;
                     break;
-                case Kind.Spells:
-                    // camp.pas:297 NoncombatCastMenu over SpellMenu and SpellSelection (DKK 554-612), the shared vertical menu.
-                    spellList = session.SharedSpells!;
-                    spellSignature = SpellSignature(session);
-                    view.Menu.EnableChoices(0);
-                    view.Menu.SelectedChoice = 1;
-                    displayList = new VerticalMenuView(text!, view, context);
-                    displayList.Open(
-                        canvas, spellList.Query, spellList.Word,
-                        spellList.Rows.Select(row => new VerticalMenuRow(row.Text, row.Heading)).ToArray(),
-                        1, 5, 38, spellList.BottomRow, true, 0, spellList.FirstVisible, spellList.Selection, true);
+                case Kind.Cast:
+                    // camp.pas:281-309 NoncombatCastMenu, or one cast from an item (viewchar.pas:760-817).
+                    cast = new CastScreen(text!, roster!, session.CastScreenHost);
+                    switch (session.CastKind)
+                    {
+                        case CampCastKind.Scroll:
+                            cast.OpenScroll(canvas);
+                            break;
+                        case CampCastKind.Item:
+                            cast.OpenSpell(canvas, session.ItemSpell, true);
+                            break;
+                        default:
+                            cast.Open(canvas);
+                            break;
+                    }
                     break;
                 case Kind.Display:
                     // camp.pas:572-667 CampDisplayMenu: the spell effects on each member, in a framed list (the frame is the text grid's).
-                    displayList = new VerticalMenuView(text!, view, context);
+                    displayList = new VerticalMenuView(text!, view!, context);
                     EffectListScreen.Open(displayList, view.Menu, canvas, session.DisplayRows);
                     break;
                 case Kind.Rest:
@@ -356,17 +311,8 @@ internal sealed class MonoGameCampMenus
                         rest.OpenRest(canvas, session.RestActionSelection + 1);
                     }
                     break;
-                case Kind.Flame:
-                    // magic.pas:2182 (DKK 2407, 'Flame type: ' 'Hot Cold').
-                    view.Menu.EnableChoices(1);
-                    view.Menu.SelectedChoice = 1;
-                    view.Open(canvas, "Flame type: ", "Hot Cold", true);
-                    break;
                 case Kind.Slots:
-                    CampSlotMenu.OpenSave(view, canvas);
-                    break;
-                case Kind.Target:
-                    OpenTarget(canvas);
+                    CampSlotMenu.OpenSave(view!, canvas);
                     break;
                 case Kind.YesNo:
                     // camp.pas:803 and 1342, DKK's wording (compare/camp.md CA-10); the source's questions are 'Quit TO DOS ' and
@@ -398,8 +344,8 @@ internal sealed class MonoGameCampMenus
     {
         var count = session.Session.Party.Members.Count;
         context.PartyCount = count;
-        context.CurrentIndex = IndexOf(session, shown == Kind.Target ? session.CastTargetHighlight : session.Session.Party.Current);
-        context.PartyPanel = shown is Kind.Commands or Kind.Magic or Kind.Target ? (17, 38, 4, 3 + count) : default;
+        context.CurrentIndex = IndexOf(session, session.Session.Party.Current);
+        context.PartyPanel = shown is Kind.Commands or Kind.Magic ? (17, 38, 4, 3 + count) : default;
     }
 
     private static int IndexOf(CampScreenSession session, ChampionsOfKrynn.Core.Characters.Character? member)
@@ -417,12 +363,7 @@ internal sealed class MonoGameCampMenus
 
     private void ClickMember(CampScreenSession session, int index)
     {
-        if (kind == Kind.Target)
-        {
-            session.MoveSelection(index - context.CurrentIndex);
-            OpenTarget(canvas);
-        }
-        else if (session.Session.Party.TrySelectIndex(index))
+        if (session.Session.Party.TrySelectIndex(index))
         {
             if (kind == Kind.Magic)
             {
@@ -436,17 +377,20 @@ internal sealed class MonoGameCampMenus
         SetPartyPanel(session, kind);
     }
 
-    private void OpenTarget(IndexedCanvas canvas)
+    // After a key, a click or time: the interface is drawn every frame, so the screen goes on at once when it waits for that, and the
+    // camp takes over once it has closed.
+    private void CastAnswered(CampScreenSession session)
     {
-        view!.Menu.EnableChoices(1);
-        view.Menu.SelectedChoice = 1;
-        view.Open(canvas, CampScreenSession.SharedCastTargetQuery, "Select", true);
+        if (cast is { WantsInterface: true })
+        {
+            cast.InterfaceRedrawn(canvas);
+        }
+        if (cast is { IsOpen: false } closed)
+        {
+            Close();
+            session.LeaveCast(closed.NeedsRedraw);
+        }
     }
-
-    private static string SpellSignature(CampScreenSession session) =>
-        session.SharedSpells is { } list
-            ? list.Word + "\u0001" + string.Join('|', list.Rows.Select(row => row.Text))
-            : string.Empty;
 
     // After a key, a click or time: the camp goes back to the Magic menu once the shared screen is over.
     private void PreparationAnswered(CampScreenSession session)
@@ -470,9 +414,10 @@ internal sealed class MonoGameCampMenus
             CanvasText.ClearRect(canvas, 1, 1, 38, MessageBottom);
             preparation = null;
         }
-        if (open && kind == Kind.Spells && spellList is { } closing)
+        if (open && kind == Kind.Cast)
         {
-            CanvasText.ClearRect(canvas, 1, 5, 38, closing.BottomRow);
+            CanvasText.ClearRect(canvas, 1, 1, 38, MessageBottom);
+            cast = null;
         }
         if (open)
         {
@@ -524,6 +469,23 @@ internal sealed class MonoGameCampMenus
             }
             return;
         }
+        if (kind == Kind.Cast && cast is { } casting)
+        {
+            casting.Advance(canvas, elapsedSeconds * 1000);
+            if (pointer.IsPressed(true) && viewportWidth > 0 &&
+                pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var atColumn, out var atRow))
+            {
+                session.NoteMenuInput();
+                casting.PressClick(canvas, atColumn, atRow);
+            }
+            else if (SharedMenuKeys.Of(pressed) is { } pressedKey)
+            {
+                session.NoteMenuInput();
+                casting.PressKey(canvas, pressedKey.Character, pressedKey.Extended);
+            }
+            CastAnswered(session);
+            return;
+        }
         if (kind == Kind.Preparation && preparation is { } screen)
         {
             screen.Advance(canvas, elapsedSeconds * 1000);
@@ -541,7 +503,7 @@ internal sealed class MonoGameCampMenus
             PreparationAnswered(session);
             return;
         }
-        if (kind is Kind.Display or Kind.Spells && displayList is not null)
+        if (kind == Kind.Display && displayList is not null)
         {
             VerticalMenuResult? ended = null;
             if (pointer.IsPressed(true) && viewportWidth > 0 &&
@@ -556,24 +518,8 @@ internal sealed class MonoGameCampMenus
             if (ended is not null)
             {
                 session.NoteMenuInput();
-                var spellsEnded = kind == Kind.Spells;
-                var top = displayList.Top;
                 Close();
-                if (!spellsEnded)
-                {
-                    session.LeaveDisplay();
-                }
-                else if (session.Mode == CampScreenMode.CastSpell)
-                {
-                    if (ended.Row is { } chosenRow)
-                    {
-                        session.ChooseSharedSpell(chosenRow, top);
-                    }
-                    else
-                    {
-                        session.LeaveSharedSpellList(displayList.Index, top);
-                    }
-                }
+                session.LeaveDisplay();
             }
             return;
         }
@@ -606,7 +552,7 @@ internal sealed class MonoGameCampMenus
             if (slot is null && !leave)
             {
                 // Any other extended key asks again (saveload.pas:762-765, DKK 855-860).
-                CampSlotMenu.OpenSave(view, canvas);
+                CampSlotMenu.OpenSave(view!, canvas);
                 return;
             }
             Close();
@@ -623,39 +569,6 @@ internal sealed class MonoGameCampMenus
             }
             Close();
             session.ChooseYesNo(chosen == 0);
-            return;
-        }
-        if (kind == Kind.Flame)
-        {
-            Close();
-            session.ChooseFlame(view.Menu.ExtendedKey ? null : chosen);
-            return;
-        }
-        if (kind == Kind.Target)
-        {
-            // charhlp.pas:1685-1713 (DKK): Escape casts nothing, Down and Up move the highlight round the party and ask again.
-            if (!view.Menu.ExtendedKey)
-            {
-                Close();
-                session.ChooseCastTarget(true);
-            }
-            else if (chosen == 27)
-            {
-                Close();
-                session.ChooseCastTarget(false);
-            }
-            else
-            {
-                if (chosen == 80)
-                {
-                    session.MoveSelection(1);
-                }
-                else if (chosen == 72)
-                {
-                    session.MoveSelection(-1);
-                }
-                OpenTarget(canvas);
-            }
             return;
         }
         if (kind == Kind.Commands)
@@ -696,11 +609,6 @@ internal sealed class MonoGameCampMenus
     public void Reset()
     {
         Close();
-        if (shownMessage is not null)
-        {
-            CanvasText.ClearRect(canvas, 1, MessageTop, 38, MessageBottom);
-            shownMessage = null;
-        }
         pointer.Reset([]);
     }
 }

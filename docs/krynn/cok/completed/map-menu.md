@@ -280,6 +280,8 @@ rows updated.
       anti-magic), `ExplorationSessionTests.CompleteMapCast*`; the OKAY
       check is `MapMainMenuSessionTests.CastIsRefusedWhenTheCurrentCharacterIsNotOkay`.
       Not run against the real game data.
+      (2026-12-27: `MapCommandEndMessage` is gone; the shared `CastScreen` prints the refusal or
+      'has no spells memorized' over the map itself.)
 - [x] **6. View.** Open `CharacterViewSession` for the current character from the
       map with `horizontalChoice := 1`, and return to the map menu. Derive the
       constructor flags (item use, money, trade) from the non-combat branches of

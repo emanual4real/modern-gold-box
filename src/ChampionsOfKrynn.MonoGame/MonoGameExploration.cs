@@ -750,11 +750,10 @@ public sealed class MonoGameExploration
     /// ExplorationSession.ReturnToMapMenu. The map menu is still up.
     /// </summary>
     public void ReturnToMapMenu(
-        string? message,
         bool redraw,
         KeyboardState keyboard)
     {
-        session?.ReturnToMapMenu(message, redraw);
+        session?.ReturnToMapMenu(redraw);
         SuppressHeldInput(keyboard);
     }
 

@@ -29,15 +29,8 @@ public sealed partial class CampScreenSession
     private readonly CampScribeCommand scribe;
     private readonly CampScreenServices? services;
     private readonly RuleBookPromptSession copyProtection;
-    private readonly NoncombatSpellTargetService castTargets = new();
-    private IReadOnlyList<SpellCastSelection> castEntries = [];
-    private IReadOnlyList<(SpellCastSelection Selection, byte Count)> castRows = [];
-    private SpellCastSelection? selectedCast;
     // The pending-spell list that precedes each Memorize / Scribe Yes/No
     // prompt (camp.pas:468, 505, 536, 594).
-    private LabeledVerticalMenu? castMenu;
-    private HorizontalMenuSession? castCommands;
-    private int castTargetActionSelection;
     private bool placingPartyMember;
     private readonly BaseItemCatalog? baseItems;
     private readonly bool skipSaveRuleBookCheck;
@@ -125,21 +118,12 @@ public sealed partial class CampScreenSession
     public CampMapCommand? MapCommand { get; }
 
     /// <summary>
-    /// The map's command has returned: NoncombatCastMenu's spell list was
-    /// left or there was nothing (more) to cast (camp.pas:294-308), or
+    /// The map's command has returned: NoncombatCastMenu has ended
+    /// (camp.pas:294-308), or
     /// ViewCharMenu was exited (viewchar.pas:339-381). Pending
     /// <see cref="CastMessages"/> still show first.
     /// </summary>
     public bool MapCommandEnded { get; private set; }
-
-    /// <summary>
-    /// The text NoncombatCastMenu printed with
-    /// CharHlp.PrintCreatureMessage(curChar, ..., 10, True) as it ended:
-    /// a CanDoSpellActivity refusal (camp.pas:263-278) or
-    /// 'has no spells memorized' (line 304). Null when it printed none,
-    /// and always for View.
-    /// </summary>
-    public string? MapCommandEndMessage { get; private set; }
 
     /// <summary>
     /// Whether CharHlp.DisplayNoncombatInterface redraws the map as the
@@ -149,42 +133,16 @@ public sealed partial class CampScreenSession
     /// </summary>
     public bool MapCommandRedraw { get; private set; }
 
-    private void EndMapCommand(string? message)
-    {
-        MapCommandEndMessage ??= message;
-        MapCommandEnded = true;
-    }
+    private void EndMapCommand() => MapCommandEnded = true;
 
     /// <summary>
     /// The modes the map's command runs through; leaving them returns to
     /// the map, as there is no camp menu to go back to.
     /// </summary>
     private bool IsMapCommandMode(CampScreenMode value) =>
-        value is CampScreenMode.CastSpell or
-            CampScreenMode.CastTarget or
-            CampScreenMode.CastCombatOnly or
-            CampScreenMode.CastFireShield ||
+        value is CampScreenMode.Cast ||
         (MapCommand == CampMapCommand.View &&
             value == CampScreenMode.View);
-
-    public void MoveCastAction(int amount)
-    {
-        if (Mode == CampScreenMode.CastSpell)
-        {
-            // menucore.pas:253-264: Left and Right wrap over the command
-            // row's options (Cast, Next, Prev, Exit as the page allows).
-            castCommands?.Move(amount);
-        }
-        else if (Mode == CampScreenMode.CastTarget)
-        {
-            // charhlp.pas:SelectChar line 1704: MenuHorizontal over
-            // 'Select Exit'; Left/Right wrap (menucore.pas:253-263).
-            castTargetActionSelection = SelectionCursor.Move(
-                castTargetActionSelection,
-                amount,
-                CastTargetActions.Count);
-        }
-    }
 
     public CampSession Session { get; }
 
@@ -198,7 +156,7 @@ public sealed partial class CampScreenSession
             {
                 // Every way out (Exit, Escape, a refusal) ends the map's
                 // command (NoncombatCastMenu or ViewCharMenu).
-                EndMapCommand(null);
+                EndMapCommand();
             }
         }
     }
@@ -211,9 +169,6 @@ public sealed partial class CampScreenSession
     // viewchar.pas:782-791: the "uses an item" message is acknowledged
     // before CastSpell starts, so the cast waits for it.
     private bool itemUseCastPending;
-    // viewchar.pas:796-804: the scroll-reading check passed before
-    // CastSpell, so the cast must not roll it again.
-    private bool itemUseScrollReadChecked;
     /// <summary>The character whose icon the host's editor is to show, in <see cref="CampScreenMode.Icon"/>.</summary>
     public Character? IconTarget { get; private set; }
     public bool PlacingPartyMember => placingPartyMember;
@@ -361,9 +316,7 @@ public sealed partial class CampScreenSession
                 // window clears and CastSpell runs.
                 itemUseCastPending = false;
                 CharacterView = null;
-                Mode = CampScreenMode.CastSpell;
-                Selection = 0;
-                ActivateCastSpell();
+                StartCast(CampCastKind.Item);
             }
         }
     }
@@ -418,213 +371,14 @@ public sealed partial class CampScreenSession
             _ => null,
         };
     }
-    /// <summary>A spell list the shared vertical menu shows: its lines, window, question, word and where the highlight and page stand.</summary>
-    public sealed record SharedSpellList(
-        IReadOnlyList<(string Text, bool Heading)> Rows,
-        int BottomRow,
-        string Query,
-        string Word,
-        int Selection,
-        int FirstVisible);
-
-    /// <summary>
-    /// The camp cast list for the shared vertical menu: SpellMenu(0, 1) (CoK camp.pas:297, DKK 285), the memorized spells under "Choose
-    /// Spell:" and the word Cast. Null in every other mode.
-    /// </summary>
-    public SharedSpellList? SharedSpells
-    {
-        get
-        {
-            if (Mode == CampScreenMode.CastSpell && castMenu is { } cast)
-            {
-                return new SharedSpellList(
-                    cast.Members.Select(member => (member.Text, member.IsLabel)).ToArray(),
-                    22,
-                    "Choose Spell:",
-                    "Cast",
-                    cast.Selection,
-                    cast.FirstVisible);
-            }
-            return null;
-        }
-    }
-
     /// <summary>The Yes/No question the camp asks on the shared prompt, with its default (0 Yes, 1 No); null when none applies.</summary>
     public (string Query, int Default)? SharedQuestion =>
-        Mode == CampScreenMode.CastFireShield && fireShieldAbortAsked
-                // CoK magic.pas:2200 MenuHorizontal('Abort spell? ', 'Yes No'), DKK 2420 YesNoMenu; starts on No like the other spell
-                // questions (CA-13, CA-17).
-                ? ("Abort spell? ", 1)
-            : Mode == CampScreenMode.CastCombatOnly && CombatOnlyPrompt is { } combatOnly
-                // CoK magic.pas:922-927 and DKK 1004-1010 YesNoMenu('Lose it? '). DECIDED (user, 2026-12-24): starts on No in both
-                // games (CoK menucore.pas:747; DKK starts on Yes, changed to No as safer; CA-13).
-                ? (combatOnly.Query, 1)
-            : Mode == CampScreenMode.DropConfirm
-                ? ("Drop from party? ", 1)
-                : Mode is CampScreenMode.QuitConfirm or CampScreenMode.ConfirmQuitAfterSave
-                    ? ("Quit to DOS ", 1)
-                    : null;
+        Mode == CampScreenMode.DropConfirm
+            ? ("Drop from party? ", 1)
+            : Mode is CampScreenMode.QuitConfirm or CampScreenMode.ConfirmQuitAfterSave
+                ? ("Quit to DOS ", 1)
+                : null;
 
-    /// <summary>The shared cast list chose a spell: the same as Cast on that line.</summary>
-    public void ChooseSharedSpell(int member, int firstVisible)
-    {
-        if (Mode == CampScreenMode.CastSpell && castMenu is { } castList)
-        {
-            castList.Restore(member, firstVisible);
-            Selection = CastSpellIndex(castList.Selection);
-            castCommands = new HorizontalMenuSession(castList.CommandText);
-            castCommands.Select(0);
-            Activate();
-            return;
-        }
-    }
-
-    /// <summary>The shared cast list was left (Exit or Escape).</summary>
-    public void LeaveSharedSpellList(int member, int firstVisible)
-    {
-        if (Mode == CampScreenMode.CastSpell && castMenu is { } castList)
-        {
-            castList.Restore(member, firstVisible);
-            castCommands = new HorizontalMenuSession(castList.CommandText);
-            castCommands.Select(castCommands.Options.Count - 1);
-            Activate();
-            return;
-        }
-    }
-
-    public int CastActionSelection => castCommands?.Selection ?? 0;
-
-    /// <summary>
-    /// The list SpellMenu(0, 1, ...) hands MenuVertical (camp.pas:295):
-    /// level headings and spells in the 1,5 to 38,22 window, with its
-    /// highlight and page. Shown under the combat-only prompt too.
-    /// </summary>
-    public LabeledVerticalMenu? CastMenu =>
-        Mode is CampScreenMode.CastSpell or
-            CampScreenMode.CastCombatOnly
-            ? castMenu
-            : null;
-
-    /// <summary>
-    /// SpellSelection's bottom row (magic.pas:508-540): Cast, then Next
-    /// and Prev as the page allows, then Exit.
-    /// </summary>
-    public HorizontalMenuSession? CastCommands =>
-        Mode == CampScreenMode.CastSpell ? castCommands : null;
-
-    /// <summary>magic.pas:SpellSelection line 523: rows 5 to 22.</summary>
-    public const int CastMenuRows = 18;
-
-    /// <summary>
-    /// magic.pas:NoncombatCastTargetMenu line 890 calls
-    /// charhlp.pas:SelectChar('Cast Spell on whom', True, True, ...):
-    /// MenuHorizontal prints the query plus a space in light magenta and
-    /// 'Select' + ' Exit' (allowExit) as the options (lines 1694-1705).
-    /// </summary>
-    public const string CastTargetQuery = "Cast Spell on whom ";
-
-    /// <summary>The shared picker's prompt (DKK charhlp.pas; GDConsts.spellTargetPrompt), for the camp's own Cast.</summary>
-    public const string SharedCastTargetQuery = "cast spell on whom ";
-
-    public static IReadOnlyList<string> CastTargetActions { get; } =
-        ["Select", "Exit"];
-
-    public int CastTargetActionSelection => castTargetActionSelection;
-
-    /// <summary>
-    /// True while the camp's own Cast target picker is up and the shared horizontal menu shows it: SelectChar's prompt
-    /// and the one word Select.
-    /// DECIDED (user, 2026-12-24): DKK's picker for both games (CoK charhlp.pas:1704 'Select Exit' and 'Cast Spell on whom';
-    /// DKK charhlp.pas:1668-1704, one word and 'cast spell on whom'; Escape cancels).
-    /// </summary>
-    public bool SharedTarget => Mode == CampScreenMode.CastTarget;
-
-    /// <summary>The shared target menu's answer: Select casts on the highlighted member, Escape (or Exit) casts nothing.</summary>
-    public void ChooseCastTarget(bool select)
-    {
-        castTargetActionSelection = select ? 0 : 1;
-        Activate();
-    }
-
-    /// <summary>
-    /// The party member SelectChar highlights in the roster
-    /// (charhlp.pas:1700 DisplayParty(selection)) while a camp spell
-    /// picks its target; null outside that picker. The caster stays
-    /// the current character.
-    /// </summary>
-    public Character? CastTargetHighlight =>
-        Mode == CampScreenMode.CastTarget &&
-        Selection >= 0 &&
-        Selection < Session.Party.Members.Count
-            ? Session.Party.Members[Selection]
-            : null;
-
-    /// <summary>
-    /// The camp spell list row still highlighted: the cursor in
-    /// CastSpell, the chosen spell while its combat-only prompt shows
-    /// over the list (SpellMenu has returned; magic.pas:922-930).
-    /// </summary>
-    public int CastListSelection =>
-        Mode == CampScreenMode.CastSpell
-            ? Selection
-            : selectedCast is null
-                ? -1
-                : castEntries.ToList().IndexOf(selectedCast);
-
-    /// <summary>
-    /// The row-1 title viewchar.pas:SpellMenu (lines 1126-1147) writes
-    /// after the possessive name, by the menu type each camp caller
-    /// passes: NoncombatCastMenu SpellMenu(0) "Spells in Memory"
-    /// (camp.pas:295), UseItem's scroll SpellMenu(2) "Spells on Scroll"
-    /// (viewchar.pas:771), CampMemorizeMenu SpellMenu(1) "Spells in
-    /// Grimoire" and SpellMenu(5) "Spells to Memorize" (camp.pas:468,
-    /// 483, 505), CampScribeMenu SpellMenu(3) "Spells on Scrolls" and
-    /// SpellMenu(6) "Spells to Scribe" (camp.pas:536, 547, 594). Null when
-    /// no spell menu is on screen (an effect item never calls SpellMenu).
-    /// </summary>
-    public string? SpellMenuTitle => Mode switch
-    {
-        CampScreenMode.CastSpell or
-            CampScreenMode.CastCombatOnly or
-            CampScreenMode.CastFireShield =>
-            itemUseView is null
-                ? "Spells in Memory"
-                : castEntries.Count > 0 &&
-                  castEntries[0].Source.Item is { } item &&
-                  ScrollCastingRules.IsReadable(item)
-                    ? "Spells on Scroll"
-                    : null,
-        _ => null,
-    };
-
-    /// <summary>
-    /// The item sheet behind a camp prompt for an effect item's use:
-    /// after "uses an item" UseItem's screen stays up while CastSpell
-    /// prints its prompt (viewchar.pas:782-813). Null otherwise.
-    /// </summary>
-    public CharacterViewSession? ItemUseSheet =>
-        Mode == CampScreenMode.CastCombatOnly &&
-        itemUseView is not null &&
-        selectedCast?.Source.Item is { } item &&
-        !ScrollCastingRules.IsReadable(item)
-            ? itemUseView
-            : null;
-
-    /// <summary>
-    /// magic.pas:922-930 CastSpell outside combat for a targeting-0
-    /// spell: two lines at (1,19) and (1,20) and the YesNoMenu query.
-    /// </summary>
-    public (string First, string Second, string Query)? CombatOnlyPrompt =>
-        Mode != CampScreenMode.CastCombatOnly || selectedCast is null
-            ? null
-            : selectedCast.Source.Kind == SpellCastSourceKind.Memorized
-                ? (SpellDefinition(selectedCast.Spell).Name,
-                   "can't be cast here...",
-                   "Lose it? ")
-                : ("That Item",
-                   "is a combat-only item...",
-                   "Use it? ");
-    public IReadOnlyList<(SpellCastSelection Selection, byte Count)> CastRows => castRows;
     /// <summary>
     /// The shared vertical menu ended Display (camp.pas:CampDisplayMenu, any way out of the list): back to the Magic menu on Display.
     /// DECIDED (user, 2026-12-24): DKK's list (compare/camp.md CA-10).
@@ -705,24 +459,6 @@ public sealed partial class CampScreenSession
                 ["Yes", "No"],
             CampScreenMode.ConfirmQuitAfterSave =>
                 ["Yes", "No"],
-            CampScreenMode.CastSpell =>
-                castRows.Select(row =>
-                    CastSpellLabel(row.Selection, row.Count))
-                    .ToArray(),
-            CampScreenMode.CastTarget =>
-                Session.Party.Members
-                    .Select(member => member.Identity.Name)
-                    .ToArray(),
-            CampScreenMode.CastCombatOnly =>
-            [
-                "Yes",
-                "No",
-            ],
-            CampScreenMode.CastFireShield =>
-            [
-                "Hot",
-                "Cold",
-            ],
             CampScreenMode.SaveSlot =>
                 ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"],
             _ => [],
@@ -738,17 +474,6 @@ public sealed partial class CampScreenSession
             CharacterView is { } view)
         {
             view.MoveSelection(amount);
-            return;
-        }
-        if (Mode == CampScreenMode.CastSpell && castMenu is { } list)
-        {
-            // MenuVertical: Up and Down move one line at a time,
-            // wrapping within the page and skipping headings.
-            for (var step = 0; step < Math.Abs(amount); step++)
-            {
-                list.MoveLine(down: amount > 0);
-            }
-            Selection = CastSpellIndex(list.Selection);
             return;
         }
         if (Options.Count == 0)
@@ -777,24 +502,6 @@ public sealed partial class CampScreenSession
 
     private bool ActivateHotkeyCore(char value)
     {
-        if (Mode == CampScreenMode.CastTarget)
-        {
-            // charhlp.pas:SelectChar lines 1699 and 1726-1728: 'S'
-            // keeps the highlighted member, 'E' (allowExit) gives nil.
-            var action = char.ToUpperInvariant(value) switch
-            {
-                'S' => 0,
-                'E' => 1,
-                _ => -1,
-            };
-            if (action < 0)
-            {
-                return false;
-            }
-            castTargetActionSelection = action;
-            Activate();
-            return true;
-        }
         if (Mode == CampScreenMode.SaveSlot)
         {
             var slot = char.ToUpperInvariant(value);
@@ -828,9 +535,9 @@ public sealed partial class CampScreenSession
             return;
         }
         RestartPictureTimer();
-        if (Mode == CampScreenMode.Resting)
+        if (Mode is CampScreenMode.Resting or CampScreenMode.Cast)
         {
-            // The shared rest screen takes the keys.
+            // The shared rest and cast screens take the keys.
             return;
         }
         if (Mode == CampScreenMode.Commands)
@@ -909,26 +616,6 @@ public sealed partial class CampScreenSession
             ActivateAlter();
             return;
         }
-        if (Mode == CampScreenMode.CastSpell)
-        {
-            ActivateCastSpell();
-            return;
-        }
-        if (Mode == CampScreenMode.CastTarget)
-        {
-            ActivateCastTarget();
-            return;
-        }
-        if (Mode == CampScreenMode.CastCombatOnly)
-        {
-            ActivateCastCombatOnly();
-            return;
-        }
-        if (Mode == CampScreenMode.CastFireShield)
-        {
-            ActivateCastFireShield();
-            return;
-        }
         if (Mode == CampScreenMode.CopyProtection)
         {
             SubmitCopyProtection();
@@ -981,24 +668,8 @@ public sealed partial class CampScreenSession
             ShowQuitAfterSave(null);
             return;
         }
-        if (Mode == CampScreenMode.Resting)
+        if (Mode is CampScreenMode.Resting or CampScreenMode.Cast)
         {
-            return;
-        }
-        if (Mode == CampScreenMode.CastTarget)
-        {
-            CancelCastTarget();
-            return;
-        }
-        if (itemUseView is not null &&
-            Mode is CampScreenMode.CastSpell or
-                CampScreenMode.CastCombatOnly or
-                CampScreenMode.CastFireShield)
-        {
-            // UseItem leaves done False when the cast is abandoned, and
-            // the item menu is shown again with no message
-            // (viewchar.pas:774-775, magic.pas:974-975).
-            ReturnToItemUseView(null);
             return;
         }
         if (Mode != CampScreenMode.Commands)
@@ -1103,20 +774,6 @@ public sealed partial class CampScreenSession
                 HandleViewResult(view, view.Type(value));
             }
         }
-        else if (Mode == CampScreenMode.CastSpell)
-        {
-            var normalized = char.ToUpperInvariant(value);
-            if (normalized is 'N' or 'P')
-            {
-                // menucore.pas:703-705: N and P turn pages whether or not
-                // Next and Prev are offered; MovePage clamps.
-                TurnCastPage(down: normalized == 'N');
-            }
-            else if (castCommands?.TrySelect(normalized) == true)
-            {
-                Activate();
-            }
-        }
     }
 
     public void Backspace()
@@ -1185,20 +842,6 @@ public sealed partial class CampScreenSession
 
     public void MoveViewActionSelection(int amount) =>
         CharacterView?.MoveHorizontal(amount);
-
-    public void MoveDisplayPage(int direction)
-    {
-        if (Mode != CampScreenMode.CastSpell || Math.Sign(direction) == 0)
-        {
-            return;
-        }
-        // menucore.pas:700-701: Page Up and Page Down turn a page only when Prev or Next is offered.
-        var list = castMenu;
-        if (list is not null && (direction > 0 ? list.HasNextPage : list.HasPreviousPage))
-        {
-            TurnCastPage(down: direction > 0);
-        }
-    }
 
     private void ActivateMainCommand()
     {
@@ -1505,99 +1148,6 @@ public sealed partial class CampScreenSession
         Status = string.Empty;
     }
 
-    private void BeginCast(
-        bool clearLastTarget = true,
-        bool keepPosition = false)
-    {
-        // camp.pas:287-305: menuIndex is kept between the passes of
-        // NoncombatCastMenu, and so is the page top (firstVisibleIndex);
-        // the first pass starts at idx -1, which SpellSelection makes 0.
-        var kept = keepPosition && castMenu is { } previous
-            ? (previous.Selection, previous.FirstVisible)
-            : (0, 0);
-        var character = Session.Party.Current;
-        if (character is null)
-        {
-            Status = "The party has no current character.";
-            return;
-        }
-        var policy = SpellActivityPolicy.Check(
-            character,
-            SpellActivity.Cast,
-            AntiMagicArea);
-        if (!policy.Allowed)
-        {
-            // PORT DEFECT: in camp, camp.pas:277 prints the reason with
-            // PrintCreatureMessage (name, text, PauseOnly); the camp menu
-            // shows it as a status line instead. The map's cast hands it
-            // to the map as a creature message.
-            Status = $"Cannot cast: {policy.FailureReason}";
-            if (MapCommand == CampMapCommand.Cast)
-            {
-                // camp.pas:293, 277: CanDoSpellActivity(1) prints the
-                // reason and NoncombatCastMenu returns.
-                EndMapCommand(policy.FailureReason);
-            }
-            return;
-        }
-
-        castEntries = new SpellCastSelectionBuilder()
-            .Build(character, inCombat: false)
-            .Where(entry =>
-                entry.Source.Kind ==
-                    SpellCastSourceKind.Memorized)
-            .ToArray();
-        if (castEntries.Count == 0)
-        {
-            ClearCastList();
-            // PORT DEFECT: in camp, camp.pas:304 prints 'has no spells
-            // memorized' with PrintCreatureMessage; the camp menu shows
-            // a status line instead.
-            Status = "No spells are available to cast.";
-            if (MapCommand == CampMapCommand.Cast)
-            {
-                // camp.pas:300-305: SpellMenu returns 0 with notEmpty
-                // False, on the first pass or after the last spell is
-                // cast, and 'has no spells memorized' is printed.
-                EndMapCommand("has no spells memorized");
-            }
-            // camp.pas:294-305: the loop ends once SpellMenu has nothing
-            // to list, so the empty list must not stay on screen.
-            if (Mode == CampScreenMode.CastSpell ||
-                Mode == CampScreenMode.CastTarget ||
-                Mode == CampScreenMode.CastFireShield ||
-                Mode == CampScreenMode.CastCombatOnly)
-            {
-                Mode = CampScreenMode.Magic;
-                Selection = 0;
-            }
-            return;
-        }
-
-        castRows = castEntries
-            .GroupBy(entry => entry.Spell)
-            .OrderBy(group =>
-                SpellDefinition(group.Key).Level)
-            .Select(group => (
-                Selection: group.First(),
-                Count: checked((byte)group.Count())))
-            .ToArray();
-        castEntries = castRows
-            .Select(row => row.Selection)
-            .ToArray();
-        if (clearLastTarget)
-        {
-            castTargets.ClearLastTarget();
-        }
-        selectedCast = null;
-        OpenCastMenu(kept.Item1, kept.Item2);
-        Mode = CampScreenMode.CastSpell;
-        // The source prints nothing here: 'Choose Spell: ' on row 24 is the
-        // only prompt (magic.pas:514).
-        Status = string.Empty;
-        MapCommandRedraw = true;
-    }
-
     private void BeginSave()
     {
         if (services is null)
@@ -1796,302 +1346,6 @@ public sealed partial class CampScreenSession
         Status = $"Game Speed = {Session.Options.GameDelay} " +
             "(0=fastest 9=slowest)";
 
-    private void ActivateCastSpell()
-    {
-        // menucore.pas:703-716: N and P turn the page and the menu runs
-        // again; E (or Exit) ends it with NONE.
-        switch (castCommands?.SelectedHotkey)
-        {
-            case 'N':
-                TurnCastPage(down: true);
-                return;
-            case 'P':
-                TurnCastPage(down: false);
-                return;
-        }
-        var exitSelected = castCommands?.SelectedHotkey == 'E';
-        if (exitSelected && itemUseView is not null)
-        {
-            ReturnToItemUseView(null);
-            return;
-        }
-        if (exitSelected)
-        {
-            Mode = CampScreenMode.Magic;
-            Selection = 0;
-            ClearCastList();
-            return;
-        }
-        selectedCast = castEntries[Selection];
-        var definition = SpellDefinition(selectedCast.Spell);
-        if (itemUseView is not null &&
-            selectedCast.Source.Item is { } scroll &&
-            ScrollCastingRules.IsReadable(scroll))
-        {
-            // viewchar.pas:796-804 UseItem: the class/thief check comes
-            // after SpellMenu and before CastSpell, so a failed read
-            // prints "oops!" before any prompt or target pick.
-            if (!ScrollCastingRules.CanUse(
-                    Session.Party.Current!,
-                    random))
-            {
-                CastMessages =
-                [
-                    (false,
-                     Session.Party.Current!.Identity.Name,
-                     "oops!",
-                     string.Empty,
-                     null),
-                ];
-                CastMessageIndex = 0;
-                ReturnToItemUseView(null);
-                return;
-            }
-            itemUseScrollReadChecked = true;
-        }
-        if (definition.Targeting == 0)
-        {
-            // magic.pas:922-930: YesNoMenu sets horizontalChoice 2, so
-            // No is highlighted first (menucore.pas:747). The prompt
-            // text is CombatOnlyPrompt.
-            Mode = CampScreenMode.CastCombatOnly;
-            Selection = 1;
-            Status = string.Empty;
-            return;
-        }
-
-        PrepareCastTarget(definition);
-    }
-
-    private void PrepareCastTarget(SpellDefinition definition)
-    {
-        if (definition.Targeting == 2)
-        {
-            // magic.pas:888-890: DisplayNoncombatInterface redraws the
-            // camp screen (charhlp.pas:1538-1543), then SelectChar picks
-            // from the roster starting on lastTarget. The prompt is on
-            // the bottom line (CastTargetQuery), not in the status.
-            Mode = CampScreenMode.CastTarget;
-            Selection = SelectedCastTargetIndex();
-            castTargetActionSelection = 0;
-            Status = string.Empty;
-            return;
-        }
-
-        var targets = castTargets.Select(Session.Party, definition);
-        if (definition.Id.ChampionsNumber == 85 &&
-            Session.Party.Current!.Runtime.QuickFight == 0)
-        {
-            Mode = CampScreenMode.CastFireShield;
-            Selection = 0;
-            Status = string.Empty;
-            fireShieldAbortAsked = false;
-            return;
-        }
-
-        ExecuteCast(
-            targets.Targets,
-            definition.Id);
-    }
-
-    private void ActivateCastTarget()
-    {
-        if (castTargetActionSelection == 1)
-        {
-            CancelCastTarget();
-            return;
-        }
-        var selection = castTargets.Select(
-            Session.Party,
-            SpellDefinition(selectedCast!.Spell),
-            Session.Party.Members[Selection]);
-        ExecuteCast(
-            selection.Targets,
-            selectedCast.Spell);
-    }
-
-    /// <summary>
-    /// charhlp.pas:SelectChar lines 1726-1728: Exit or Escape (key 0,
-    /// menucore.pas:269-273) leaves the selection nil, so
-    /// magic.pas:891-895 sets lastTarget nil and casts nothing. Outside
-    /// combat CastSpell then returns (line 968); UseItem leaves done
-    /// False and shows the item menu again (viewchar.pas:774-775), and
-    /// NoncombatCastMenu shows its spell list again (camp.pas:294-305).
-    /// </summary>
-    private void CancelCastTarget()
-    {
-        castTargets.ClearLastTarget();
-        if (itemUseView is not null)
-        {
-            ReturnToItemUseView(null);
-            return;
-        }
-        Mode = CampScreenMode.CastSpell;
-        Selection = Math.Max(
-            0,
-            castEntries.ToList().IndexOf(selectedCast!));
-        selectedCast = null;
-        Status = string.Empty;
-    }
-
-    private void ActivateCastCombatOnly()
-    {
-        if (Selection != 0)
-        {
-            // magic.pas:922-930 (DKK 1004-1017): answering No to "Lose it?" or "Use it?" prints nothing; CastSpell only clears the
-            // message window. The port used to say "Cast canceled." here, which neither game does. The spell list follows, or the
-            // item menu for an item.
-            ReturnAfterCast(
-                null);
-            return;
-        }
-
-        var selection = selectedCast!;
-        var decision = selection.Source.Kind ==
-            SpellCastSourceKind.Memorized
-            ? new CampCastDecision(LoseCombatOnlySpell: true)
-            : new CampCastDecision(AcceptCombatOnlyItem: true);
-        ExecuteCast(
-            [Session.Party.Current!],
-            selection.Spell,
-            decision);
-    }
-
-    private bool fireShieldAbortAsked;
-
-    /// <summary>True while the camp's Fire Shield asks Hot or Cold on the shared horizontal menu ("Flame type: ", words "Hot Cold").</summary>
-    public bool SharedFlame =>
-        Mode == CampScreenMode.CastFireShield && !fireShieldAbortAsked;
-
-    /// <summary>
-    /// The shared flame menu's answer: 0 Hot, 1 Cold; null for Escape or any other key, which asks "Abort spell? " (magic.pas:2182-2203,
-    /// DKK 2407-2430).
-    /// </summary>
-    public void ChooseFlame(int? flame)
-    {
-        if (flame is null)
-        {
-            fireShieldAbortAsked = true;
-            return;
-        }
-        Selection = flame.Value;
-        Activate();
-    }
-
-    private void ActivateCastFireShield()
-    {
-        if (fireShieldAbortAsked)
-        {
-            // Yes ends the spell with nothing cast, and the spell is gone; No asks the flame again.
-            fireShieldAbortAsked = false;
-            if (Selection == 0)
-            {
-                ExecuteCast([Session.Party.Current!], selectedCast!.Spell, new CampCastDecision(AbortFireShield: true));
-            }
-            return;
-        }
-        var selection = selectedCast!;
-        var caster = Session.Party.Current!;
-        ExecuteCast(
-            [caster],
-            selection.Spell,
-            new CampCastDecision(FireShieldHot: Selection == 0));
-    }
-
-    private void ExecuteCast(
-        IReadOnlyList<Character> targets,
-        SpellId spell,
-        CampCastDecision? decision = null)
-    {
-        decision ??= new();
-        if (itemUseScrollReadChecked)
-        {
-            decision = decision with { ScrollReadChecked = true };
-        }
-        var result = cast.Execute(
-            Session.Party.Current!,
-            targets,
-            spell,
-            selectedCast!.Source,
-            decision);
-        CastMessages = FormatCastMessages(
-            result.PresentationEvents ?? []);
-        CastMessageIndex = 0;
-        if (itemUseView is not null)
-        {
-            ReturnToItemUseView(ItemUseCastStatus(result));
-            return;
-        }
-        // magic.pas:941-985 CastSpell prints no summary after a cast: the
-        // "casts" line and the spell's creature messages are all.
-        // The camp's own Cast list holds memorized spells only, so a combat-only item is never accepted here (that is View > Items, above),
-        // and the port printed a message for it that neither game has. Only a failure the source cannot produce keeps a status.
-        var status = result.Succeeded
-                ? null
-                : result.FailureReason ?? "The spell could not be cast.";
-        ReturnAfterCast(status);
-    }
-
-    /// <summary>
-    /// viewchar.pas:UseItem (lines 760-817) and magic.pas:CastSpell
-    /// print no bottom-line message when an item use ends: the spell's
-    /// own creature messages are all that show. A failed scroll read
-    /// prints "&lt;name&gt; oops!" (line 804). Only failures the source
-    /// cannot produce (e.g. a missing handler) keep a status.
-    /// </summary>
-    private string? ItemUseCastStatus(CampCastResult result)
-    {
-        if (result.ScrollReadFailed)
-        {
-            CastMessages =
-            [
-                (false,
-                 Session.Party.Current!.Identity.Name,
-                 "oops!",
-                 string.Empty,
-                 null),
-            ];
-            return null;
-        }
-        return result.Succeeded ||
-            result.CombatOnlyItemAccepted ||
-            result.PresentationEvents is { Count: > 0 }
-                ? null
-                : result.FailureReason;
-    }
-
-    private IReadOnlyList<(
-        bool Cast,
-        string Character,
-        string Detail,
-        string Spell,
-        string? Item)> FormatCastMessages(
-            IReadOnlyList<SpellPresentationEvent> events) =>
-        NoncombatCastMessages.Format(events, Session.Party.Members);
-
-    private int SelectedCastTargetIndex()
-    {
-        var remembered = castTargets.LastTargetId;
-        if (remembered is null)
-        {
-            return Session.Party.Members
-                .ToList()
-                .IndexOf(Session.Party.Current!);
-        }
-
-        for (var index = 0;
-             index < Session.Party.Members.Count;
-             index++)
-        {
-            if (Session.Party.Members[index].Identity.Id == remembered)
-            {
-                return index;
-            }
-        }
-
-        return 0;
-    }
-
     /// <summary>
     /// View, Items, Use in camp (viewchar.pas:UseItem, lines 760-817): a
     /// readable scroll lists its spells (SpellMenu 2), another item casts
@@ -2125,12 +1379,8 @@ public sealed partial class CampScreenSession
             return;
         }
         itemUseView = view;
-        itemUseScrollReadChecked = false;
-        castEntries = entries;
-        castRows = entries
-            .Select(entry => (Selection: entry, Count: (byte)1))
-            .ToArray();
-        selectedCast = null;
+        castFailure = null;
+        itemEntries = entries;
         Status = string.Empty;
         if (!ScrollCastingRules.IsReadable(item))
         {
@@ -2151,112 +1401,19 @@ public sealed partial class CampScreenSession
             return;
         }
         CharacterView = null;
-        OpenCastMenu(0, 0);
-        Mode = CampScreenMode.CastSpell;
+        StartCast(CampCastKind.Scroll);
     }
 
     private void ReturnToItemUseView(string? status)
     {
         var view = itemUseView!;
         itemUseView = null;
-        itemUseScrollReadChecked = false;
-        selectedCast = null;
-        ClearCastList();
+        itemEntries = [];
         CharacterView = view;
         Mode = CampScreenMode.View;
         Selection = 0;
         Status = string.Empty;
         view.CompleteItemUse(status);
-    }
-
-    private void ReturnAfterCast(string? status)
-    {
-        if (itemUseView is not null)
-        {
-            ReturnToItemUseView(status);
-            return;
-        }
-        selectedCast = null;
-        BeginCast(clearLastTarget: false, keepPosition: true);
-        Status = status ?? string.Empty;
-    }
-
-    private void ClearCastList()
-    {
-        castEntries = [];
-        castRows = [];
-        castMenu = null;
-        castCommands = null;
-    }
-
-    /// <summary>
-    /// menucore.pas:MenuVertical over the camp cast list (lines 640-731):
-    /// each level under its heading, the spells two spaces in with their
-    /// (n) repeat counts, in a window of <see cref="CastMenuRows"/> rows.
-    /// <paramref name="selection"/> and <paramref name="firstVisible"/> are
-    /// idx and firstVisibleIndex from the last pass; a spell cast since
-    /// may have shortened the list, so idx is kept within it (the Inc(idx)
-    /// and MoveLine(False) at lines 668-669 bring it back to the last
-    /// member).
-    /// </summary>
-    private void OpenCastMenu(int selection, int firstVisible)
-    {
-        var members = new List<LabeledVerticalMenuMember>();
-        byte? lastLevel = null;
-        foreach (var (entry, count) in castRows)
-        {
-            var level = SpellDefinition(entry.Spell).Level;
-            if (lastLevel != level)
-            {
-                members.Add(new(
-                    SpellMenuRow.Header(level).LevelName,
-                    IsLabel: true));
-                lastLevel = level;
-            }
-            members.Add(new(
-                "  " + CastSpellLabel(entry, count),
-                IsLabel: false));
-        }
-        castMenu = new LabeledVerticalMenu(
-            members,
-            CastMenuRows,
-            commands: "Cast",
-            selection: Math.Min(selection, members.Count - 1),
-            firstVisible: firstVisible);
-        castCommands = new HorizontalMenuSession(castMenu.CommandText);
-        Selection = CastSpellIndex(castMenu.Selection);
-    }
-
-    /// <summary>
-    /// magic.pas:SpellSelection lines 524-531: the spell under member
-    /// <paramref name="member"/> is the count of non-heading members
-    /// before it.
-    /// </summary>
-    private int CastSpellIndex(int member) =>
-        castMenu!.Members.Take(member).Count(m => !m.IsLabel);
-
-    private void TurnCastPage(bool down)
-    {
-        var list = castMenu!;
-        list.MovePage(down);
-        Selection = CastSpellIndex(list.Selection);
-        // The loop runs MenuHorizontal again over the rebuilt row; the
-        // shared highlight stays unless it is past the new options
-        // (menucore.pas:209-210).
-        var choice = castCommands!.Selection;
-        castCommands = new HorizontalMenuSession(list.CommandText);
-        castCommands.Select(
-            choice < castCommands.Options.Count ? choice : 0);
-    }
-
-    private static string CastSpellLabel(
-        SpellCastSelection selection,
-        byte count)
-    {
-        var definition = SpellDefinition(selection.Spell);
-        return count > 1
-            ? $"{definition.Name} ({count})"
-            : definition.Name;
     }
 
     private static SpellDefinition SpellDefinition(SpellId spell) =>

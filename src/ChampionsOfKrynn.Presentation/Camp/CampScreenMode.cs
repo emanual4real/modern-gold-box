@@ -13,10 +13,8 @@ public enum CampScreenMode
     Display,
     DropConfirm,
     QuitConfirm,
-    CastSpell,
-    CastTarget,
-    CastCombatOnly,
-    CastFireShield,
+    /// <summary>The shared Cast screen is up.</summary>
+    Cast,
     CopyProtection,
     SaveSlot,
     ConfirmQuitAfterSave,

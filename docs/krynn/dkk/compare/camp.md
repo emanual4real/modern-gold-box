@@ -169,7 +169,7 @@ in Fix as well (DKK's port had run all of Fix's rests first). Each game keeps it
 Since 2026-12-27 both games run one screen for Memorize and Scribe (`ModernGoldBox.Presentation.SpellPreparationScreen`). Each game keeps its own slot table (CoK levels 1-5, DKK 1-8) and spell storage.
 
 Since 2026-12-27 DKK's camp Cast runs on a shared screen (`ModernGoldBox.Presentation.CastScreen`), for casts from memory, items and
-the treasure menu's Detect; CoK has not moved to it yet. It asks Fire Shield's "Flame type: Hot Cold" (and "Abort spell? "), which DKK's
+the treasure menu's Detect, and CoK's Cast runs on it too (from the camp, from the map and from View, Items, Use). It asks Fire Shield's "Flame type: Hot Cold" (and "Abort spell? "), which DKK's
 camp had never asked: the spell was spent and no shield went up.
 
 The words and the confirmation fall under CA-7 and CA-10 (DKK, decided 2026-12-24). Display (`CampDisplayMenu`) is the shared vertical
@@ -207,6 +207,7 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | CA-24 | Camp activity messages (`CanDoSpellActivity`) | Full text | Cut off or misspelled: "…in this are", "is in no condition t", "scribe any scolls" (DKK `gdconsts.pas:1097-1105`) | CoK (user, 2026-12-26) |
 | CA-28 | Messages during a rest (`CheckRestingHeal`, `CampRest`) | "The Whole Party Is Healed", "Your repose is suddenly interrupted!" | "The whole party is healed", "your repose is suddenly interrupted!" (`gdconsts.pas:935-941`) | DKK (user, 2026-12-27) |
 | CA-29 | Rest countdown speed (port behavior; the sources' loop is not timed) | One five-minute step each update, so the time counts down visibly | 24 steps each update | DKK (user, 2026-12-27) |
+| CA-30 | Cast combat-only warning capitals (`magic.pas`) | "can't be cast here...", "That Item" | "Can't be cast here...", "That item" | DKK (user, 2026-12-27) |
 
 ### Source defects
 

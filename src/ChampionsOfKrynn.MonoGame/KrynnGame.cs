@@ -345,10 +345,9 @@ public sealed class KrynnGame : GoldBoxHost
                 camp.Update(gameTime, keyboard);
                 if (camp.MapCommandFinished)
                 {
-                    var message = camp.MapCommandEndMessage;
                     var redraw = camp.MapCommandRedraw;
                     camp.Reset();
-                    exploration.ReturnToMapMenu(message, redraw, keyboard);
+                    exploration.ReturnToMapMenu(redraw, keyboard);
                 }
                 return;
             }

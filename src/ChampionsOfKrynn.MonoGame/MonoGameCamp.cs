@@ -33,7 +33,6 @@ public sealed class MonoGameCamp
     private readonly bool skipSaveRuleBookCheck;
     private readonly InputEdgeTracker<Keys> input = new();
     private readonly MonoGameStatusToast viewToast = new();
-    private readonly MonoGameStatusToast spellToast = new();
     private CampScreenMode? lastUpdateMode;
     private bool textInputChangedMode;
     private readonly MonoGameCampMenus alter;
@@ -97,9 +96,6 @@ public sealed class MonoGameCamp
         session is { MapCommand: not null, MapCommandEnded: true } &&
         session.CastMessages.Count == 0;
 
-    public string? MapCommandEndMessage =>
-        session?.MapCommandEndMessage;
-
     public bool MapCommandRedraw =>
         session?.MapCommandRedraw == true;
 
@@ -137,7 +133,6 @@ public sealed class MonoGameCamp
         lastUpdateMode = null;
         textInputChangedMode = false;
         viewToast.Reset();
-        spellToast.Reset();
         castMessagePause.Cancel();
         alter.Reset();
     }
@@ -226,7 +221,6 @@ public sealed class MonoGameCamp
         lastUpdateMode = null;
         textInputChangedMode = false;
         viewToast.Reset();
-        spellToast.Reset();
         castMessagePause.Cancel();
         alter.Reset();
     }
@@ -260,9 +254,7 @@ public sealed class MonoGameCamp
                         (session!.Session.Party.Members.Count + 3) * CanvasText.CellSize, false),
                 }
                 : [],
-            .. spellToast.IsShowing
-                ? alter.Regions.Where(r => r.Y != 24 * CanvasText.CellSize)
-                : alter.Regions,
+            .. alter.Regions,
             .. alter.RuleBookRegions,
             .. IconEditorTarget is not null
                 ? new[]
@@ -322,16 +314,6 @@ public sealed class MonoGameCamp
                 ? session.CharacterView?.Status ?? string.Empty
                 : string.Empty,
             gameTime.ElapsedGameTime.TotalSeconds);
-        // A cast's outcome is a bottom-line message on row 24, as PrintBottomLine does, not on the frame's edge.
-        spellToast.Update(
-            session?.Mode is CampScreenMode.CastSpell
-                ? session.Status
-                : string.Empty,
-            gameTime.ElapsedGameTime.TotalSeconds,
-            // PrintBottomLine pauses GameDelay * 100 ms (charhlp.pas:965-971,
-            // textrend.pas:514-517). DECIDED (user, 2026-12-24, CA-16): never under 2 s, so the
-            // message can be read at fast game speeds.
-            Math.Max(2.0, (session?.Session.Options.GameDelay ?? 0) * 0.1));
     }
 
     private void UpdateMode(
@@ -355,7 +337,6 @@ public sealed class MonoGameCamp
         // Before the menus: when the question ends it clears its reply line, which the camp menu then draws over.
         alter.SyncRuleBook(session);
         var menuUp = alter.Sync(session);
-        alter.SyncMessage(session);
         if (menuUp)
         {
             // The Alter menu is the shared one, in the canvas (SharedMenuRegions).
@@ -476,27 +457,11 @@ public sealed class MonoGameCamp
             }
             if (Pressed(keyboard, Keys.Left))
             {
-                if (session.Mode is CampScreenMode.CastSpell or
-                         CampScreenMode.CastTarget)
-                {
-                    session.MoveCastAction(-1);
-                }
-                else
-                {
-                    session.MoveSelection(-1);
-                }
+                session.MoveSelection(-1);
             }
             if (Pressed(keyboard, Keys.Right))
             {
-                if (session.Mode is CampScreenMode.CastSpell or
-                         CampScreenMode.CastTarget)
-                {
-                    session.MoveCastAction(1);
-                }
-                else
-                {
-                    session.MoveSelection(1);
-                }
+                session.MoveSelection(1);
             }
             if (Pressed(keyboard, Keys.Up))
             {
@@ -508,14 +473,6 @@ public sealed class MonoGameCamp
                 {
                     session.MoveSelection(-1);
                 }
-            }
-            if (Pressed(keyboard, Keys.PageUp))
-            {
-                session.MoveDisplayPage(-1);
-            }
-            if (Pressed(keyboard, Keys.PageDown))
-            {
-                session.MoveDisplayPage(1);
             }
             if (Pressed(keyboard, Keys.Down))
             {
@@ -602,12 +559,9 @@ public sealed class MonoGameCamp
 
         screen.Clear();
         rosterOnCanvas = false;
-        // An effect item's combat-only prompt stays over the item sheet.
-        var itemUseSheet = session.ItemUseSheet;
-        var spellMenu = itemUseSheet is null && session.Mode is
-            CampScreenMode.CastSpell or
-            CampScreenMode.CastCombatOnly or
-            CampScreenMode.CastFireShield;
+        // An effect item's prompts and messages stay over the item sheet until a target is picked.
+        var itemUseSheet = alter.CastInterfaceShown ? null : session.ItemUseSheet;
+        var spellMenu = alter.CastListShown;
         var displayMenu =
             session.Mode == CampScreenMode.Display;
         var iconMenu =
@@ -659,10 +613,6 @@ public sealed class MonoGameCamp
                 session.TopJunctions.First,
                 session.TopJunctions.Second,
                 session.TopJunctions.Third);
-            if (spellMenu)
-            {
-                DrawSpellMenuTitle(screen);
-            }
         }
         else if (displayMenu || iconMenu || ruleBook)
         {
@@ -739,19 +689,8 @@ public sealed class MonoGameCamp
         {
             // The shared rest screen draws it in the canvas.
         }
-        else if (session.Mode is
-                 CampScreenMode.CastSpell or
-                 CampScreenMode.CastCombatOnly)
+        else
         {
-            // SpellMenu's list stays up under the combat-only prompt.
-            if (session.CastMenu is { } castMenu && !alter.SpellListShown)
-            {
-                MonoGameMainMenu.DrawSpellList(screen, castMenu);
-            }
-        }
-        else if (!(session.Mode == CampScreenMode.CastFireShield && alter.IsShown))
-        {
-            // The shared flame menu on row 24 is the whole prompt; Hot and Cold are not listed as well.
             DrawOptions(screen);
         }
 
@@ -771,8 +710,7 @@ public sealed class MonoGameCamp
                      CampScreenMode.Icon and not
                      CampScreenMode.Memorize and not
                      CampScreenMode.Display and not
-                     CampScreenMode.CastSpell and not
-                     CampScreenMode.CastCombatOnly and not
+                     CampScreenMode.Cast and not
                      CampScreenMode.Scribe and not
                      CampScreenMode.CopyProtection)
         {
@@ -783,31 +721,7 @@ public sealed class MonoGameCamp
                 0,
                 Truncate(session.Status, 38));
         }
-        else if (session.Mode is CampScreenMode.CastSpell or CampScreenMode.Scribe)
-        {
-            // PORT DEFECT: a cast's or scribe's outcome is a bottom-line
-            // toast here, where the source prints creature messages and
-            // bottom lines (camp.pas:304, 553-583, magic.pas).
-            spellToast.Draw(screen, 10);
-        }
-        if (session.CombatOnlyPrompt is { } prompt)
-        {
-            if (itemUseSheet is not null)
-            {
-                // viewchar.pas:791 cleared the message window after
-                // "uses an item"; magic.pas:925-926 / 929-930 print here.
-                screen.ClearArea(1, 18, 38, 5);
-            }
-            else
-            {
-                // CoK camp.pas:298 and DKK 288: Border.ClearBox(1, 17, 38, 22) runs before CastSpell, so the two lines sit in a blank
-                // window and do not blend into the spell list behind them.
-                screen.ClearArea(1, 17, 38, 6);
-            }
-            screen.Write(1, 19, 10, 0, Truncate(prompt.First, 38));
-            screen.Write(1, 20, 10, 0, prompt.Second);
-        }
-        if (session.CastMessages.Count > 0 && !alter.MessageShown)
+        if (session.CastMessages.Count > 0)
         {
             var message =
                 session.CastMessages[session.CastMessageIndex];
@@ -825,30 +739,12 @@ public sealed class MonoGameCamp
                     message.Character),
                 0,
                 message.Character);
-            if (message.Cast)
-            {
-                screen.Write(
-                    message.Character.Length + 2,
-                    19,
-                    10,
-                    0,
-                    message.Detail);
-                screen.Write(
-                    1,
-                    20,
-                    10,
-                    0,
-                    message.Spell);
-            }
-            else
-            {
-                screen.Write(
-                    1,
-                    20,
-                    10,
-                    0,
-                    message.Detail);
-            }
+            screen.Write(
+                1,
+                20,
+                10,
+                0,
+                message.Detail);
             if (message.Item is { } itemLine)
             {
                 // viewchar.pas:790: PrintItemString(..., 1, 22, ...).
@@ -891,9 +787,7 @@ public sealed class MonoGameCamp
             CampScreenMode.DropConfirm or
             CampScreenMode.QuitConfirm or
             CampScreenMode.ConfirmQuitAfterSave or
-            CampScreenMode.SaveSlot or
-            // SelectChar's choice is the roster plus a bottom-line menu.
-            CampScreenMode.CastTarget;
+            CampScreenMode.SaveSlot;
         if (horizontal)
         {
             return;
@@ -908,34 +802,6 @@ public sealed class MonoGameCamp
                 active ? (byte)0 : (byte)10,
                 active ? (byte)15 : (byte)0,
                 $"{index + 1,2} {session.Options[index]}");
-        }
-    }
-
-    /// <summary>
-    /// viewchar.pas:SpellMenu lines 1145-1146: the possessive name
-    /// (charhlp.pas:DisplayCreatureName, lines 1004-1018; see
-    /// CreatureNameColor) at (1,1), then the menu
-    /// title in light green at column Length(name) + 4.
-    /// </summary>
-    private void DrawSpellMenuTitle(MonoGameTextScreen screen)
-    {
-        if (session!.SpellMenuTitle is not { } title ||
-            session.Session.Party.Current is not { } character)
-        {
-            return;
-        }
-        var name = character.Identity.Name;
-        var nameColor = CreatureNameColor.For(character);
-        screen.Write(1, 1, nameColor, 0, Truncate(name, 34));
-        screen.Write(1 + name.Length, 1, nameColor, 0, "'s");
-        if (name.Length + 4 < 40)
-        {
-            screen.Write(
-                name.Length + 4,
-                1,
-                10,
-                0,
-                Truncate(title, 40 - name.Length - 4));
         }
     }
 
@@ -1040,48 +906,8 @@ public sealed class MonoGameCamp
         {
             return;
         }
-        if (session!.Mode == CampScreenMode.Resting)
+        if (session!.Mode is CampScreenMode.Resting or CampScreenMode.Cast)
         {
-            return;
-        }
-        if (session.CombatOnlyPrompt is { } combatOnly)
-        {
-            // magic.pas:927/931 YesNoMenu(query, LightMagenta, ...).
-            screen.ClearArea(0, 24, 40, 1);
-            screen.Write(0, 24, 13, 0, combatOnly.Query);
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                session.Options,
-                session.Selection,
-                combatOnly.Query.Length);
-            return;
-        }
-        if (session.Mode == CampScreenMode.CastTarget)
-        {
-            // charhlp.pas:SelectChar line 1704: MenuHorizontal(query +
-            // ' ', 'Select Exit', LightMagenta, LightGreen, White, ...).
-            const string query = CampScreenSession.CastTargetQuery;
-            screen.Write(0, 24, 13, 0, query);
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                CampScreenSession.CastTargetActions,
-                session.CastTargetActionSelection,
-                query.Length);
-            return;
-        }
-        if (session.Mode == CampScreenMode.CastSpell &&
-            session.CastCommands is { } castCommands)
-        {
-            // magic.pas:SpellSelection prompt and the command row:
-            // Cast, then Next and Prev as the page allows, then Exit.
-            const string query = "Choose Spell: ";
-            screen.Write(0, 24, 13, 0, query);
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                castCommands.Options.Select(option => option.Text)
-                    .ToArray(),
-                castCommands.Selection,
-                query.Length);
             return;
         }
         if (session!.Mode == CampScreenMode.SaveSlot && !alter.IsShown)

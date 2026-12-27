@@ -2,6 +2,8 @@
 
 > 2026-12-26: CoK's camp spells now run on the shared spell caster (`CampCastCommand`, `ChampionsCampCaster`). `CampSpellHandlerDispatcher`, `AbilityEffectSpellService`, `NoncombatRemovalLayer` and `CombatEffectApplicationConditionService` are gone; text below naming them is history.
 
+> 2026-12-27: camp casting (memorized spells, scrolls and items, from the camp, the map and View) runs on the Cast screen shared with DKK, `ModernGoldBox.Presentation.CastScreen`, hosted by `CampScreenSession.CastScreenHost`; earlier text naming CoK's own spell list, target picker or cast modes is history.
+
 Related: [pending](../pending/camp.md), [notes and defects](../reference/camp-notes.md).
 
 ## Completed behavior

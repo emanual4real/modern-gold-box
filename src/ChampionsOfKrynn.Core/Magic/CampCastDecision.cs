@@ -27,6 +27,9 @@ namespace ChampionsOfKrynn.Core.Magic;
 /// Fire Shield's flame question was answered with Abort spell? Yes (magic.pas:2182-2203): the spell was already removed before its
 /// handler ran (magic.pas:966-968), so it is lost and has no effect.
 /// </param>
+/// <param name="MiscastChecked">
+/// The caller already rolled the miscast (<see cref="CampCastCommand.RollsMiscast"/>) before the target was picked.
+/// </param>
 public sealed record CampCastDecision(
     bool LoseCombatOnlySpell = false,
     bool AcceptCombatOnlyItem = false,
@@ -34,4 +37,5 @@ public sealed record CampCastDecision(
     bool ScrollReadChecked = false,
     bool AnnounceCast = true,
     bool CampMenuChecked = false,
-    bool AbortFireShield = false);
+    bool AbortFireShield = false,
+    bool MiscastChecked = false);

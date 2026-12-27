@@ -169,49 +169,24 @@ public sealed class ExplorationSessionTests
     }
 
     [Fact]
-    public void ReturnToMapMenuAfterCastPrintsTheCastersMessageAndKeepsTheMenu()
-    {
-        // camp.pas:304 PrintCreatureMessage(curChar, 'has no spells
-        // memorized', 10, True) in the message window, then line 308
-        // DisplayNoncombatInterface prints the position line. The map
-        // menu stays up (explore.pas, lines 346-349).
-        var session = CreateSession(CreateOpenMap(), 5, 5);
-        session.MapMenu.ResetMovementMode();
-        session.BeginMapMenu();
-        Assert.Equal(
-            MapMainMenuCommand.Cast,
-            session.MapMenu.HandleKey(MenuKey.Character('C')).Command);
-
-        session.ReturnToMapMenu("has no spells memorized", redraw: true);
-
-        var window = Assert.IsType<TempleMessageWindow>(
-            session.TimeMessageWindow);
-        Assert.Equal(session.Party.Current!.Identity.Name, window.CreatureName);
-        Assert.Equal("has no spells memorized", window.Text);
-        Assert.NotNull(session.PositionAndTime);
-        Assert.Equal(0, session.SharedHorizontalChoice);
-        Assert.False(session.MapMenu.InMovementMode);
-    }
-
-    [Fact]
     public void ReturnToMapMenuAfterViewPrintsThePositionLine()
     {
         // viewchar.pas:383 DisplayNoncombatInterface prints the position
         // line (charhlp.pas:1548); View prints no message.
         var session = CreateSession(CreateOpenMap(), 5, 5);
 
-        session.ReturnToMapMenu(null, redraw: true);
+        session.ReturnToMapMenu(redraw: true);
 
         Assert.False(session.HasTimeMessage);
         Assert.NotNull(session.PositionAndTime);
     }
 
     [Fact]
-    public void ReturnToMapMenuWithoutAMessageOrRedrawChangesNothing()
+    public void ReturnToMapMenuWithoutARedrawChangesNothing()
     {
         var session = CreateSession(CreateOpenMap(), 5, 5);
 
-        session.ReturnToMapMenu(null, redraw: false);
+        session.ReturnToMapMenu(redraw: false);
 
         Assert.False(session.HasTimeMessage);
         Assert.Null(session.PositionAndTime);
@@ -1500,7 +1475,7 @@ public sealed class ExplorationSessionTests
             code,
             0);
         var session = CreateSession(CreateOpenMap(), 5, 5, script);
-        session.ReturnToMapMenu(null, redraw: true);
+        session.ReturnToMapMenu(redraw: true);
 
         session.Execute(ExplorationAction.MoveForward);
 
