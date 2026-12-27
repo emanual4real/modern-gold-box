@@ -119,57 +119,15 @@ public static class CharacterHitPointRules
             (byte)((levelTotal + bonusTotal) / classCount));
     }
 
+    // DECIDED (user, 2026-12-27): DKK's maximum replaces CoK chargen.pas:HpMaximum (1560-1605); see HitPointCapRules.
     public static byte Maximum(Character character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var classCount = 0;
-        var total = 0;
-        for (var classIndex = 0;
-             classIndex < character.Progression.ClassLevels.Count;
-             classIndex++)
-        {
-            var level = character.Progression.ClassLevels[classIndex];
-            if (level <= 0)
-            {
-                continue;
-            }
-
-            classCount++;
-            if (level < KrynnClassTables.FirstFixedHpLevel[classIndex])
-            {
-                var bonus = ConstitutionBonus(
-                    character,
-                    classIndex);
-                total += checked(classIndex switch
-                {
-                    0 => (bonus + 8) *
-                        (level + (DeityRules.FollowsGoodGod(character.Identity.Deity) ? 1 : 0)),
-                    1 => (bonus + 8) * level,
-                    2 or 3 => (bonus + 10) * level,
-                    4 => (bonus + 8) * (level + 1),
-                    5 => (bonus + 4) * level,
-                    6 => (bonus + 6) * level,
-                    7 => (bonus + 10) * (level + 1),
-                    _ => throw new InvalidOperationException(),
-                });
-                continue;
-            }
-
-            var overCap = level - KrynnClassTables.FirstFixedHpLevel[classIndex] + 1;
-            total += classIndex switch
-            {
-                0 => overCap * 2 + 72,
-                1 => 112,
-                2 or 3 or 7 => overCap * 3 + 90,
-                4 => overCap * 2 + 88,
-                5 => overCap + 44,
-                6 => overCap * 2 + 60,
-                _ => throw new InvalidOperationException(),
-            };
-        }
-
-        RequireClasses(classCount);
-        return checked((byte)(total / classCount));
+        RequireClasses(character.Progression.ClassLevels.Count(level => level > 0));
+        return HitPointCapRules.Cap(
+            character.Progression.ClassLevels,
+            character.Abilities[Ability.Constitution].Current,
+            character.Identity.Deity);
     }
 
     public static int RollLevelHitPoints(

@@ -73,6 +73,9 @@ How this version differs, for the better, from the original games.
 
 ### Camp and menus
 
+- **Higher hit-point maximum for high levels.** Past the hit-dice limit,
+  Constitution now counts toward the most hit points Modify Character lets you
+  set, as in *Death Knights of Krynn*.
 - **Fix does more.** As in *Death Knights of Krynn*, it uses your cure spells to
   cure conditions and raise the dead, not only to restore hit points.
 - **Better shop screen.** It shows the buyer's steel and the pool, and bought

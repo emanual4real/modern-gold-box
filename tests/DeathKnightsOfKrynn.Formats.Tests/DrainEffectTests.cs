@@ -83,8 +83,7 @@ public sealed class DrainEffectTests
     [Fact]
     public void TheHitPointCapAveragesTheClasses()
     {
-        // Fighter 5, Constitution 10: (0 + 10) * 5 = 50. A second class, thief 4: (0 + 6) * 4 = 24; (50 + 24) div 2 = 37.
-        Assert.Equal(50, ClassCalculator.HitPointCap(Victim([0, 0, 5, 0, 0, 0, 0, 0], 0).Character));
+        // The rule is tested in Krynn.Core.Tests; this checks that DKK's character reaches it. (50 + 24) div 2 = 37.
         Assert.Equal(37, ClassCalculator.HitPointCap(Victim([0, 0, 5, 0, 0, 0, 4, 0], 0).Character));
     }
 

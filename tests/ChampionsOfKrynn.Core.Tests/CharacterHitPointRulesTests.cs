@@ -75,30 +75,13 @@ public sealed class CharacterHitPointRulesTests
     }
 
     [Fact]
-    public void MaximumUsesClassDiceDeityAndLevelExtra()
+    public void MaximumSuppliesTheCharacterToTheSharedCap()
     {
+        // DKK viewchar.pas:1354-1401 (user, 2026-12-27): a good god's cleric 2 with Constitution 16 is (2 + 8) * 3.
         var cleric = CreateCharacter(16, deity: 4);
         cleric.Progression.SetClassLevel(0, 2);
-        var knight = CreateCharacter(16);
-        knight.Progression.SetClassLevel(7, 2);
 
-        Assert.Equal(
-            30,
-            CharacterHitPointRules.Maximum(cleric));
-        Assert.Equal(
-            36,
-            CharacterHitPointRules.Maximum(knight));
-    }
-
-    [Fact]
-    public void MaximumUsesFixedPastHitDiceLimit()
-    {
-        var fighter = CreateCharacter(16);
-        fighter.Progression.SetClassLevel(2, 10);
-
-        Assert.Equal(
-            93,
-            CharacterHitPointRules.Maximum(fighter));
+        Assert.Equal(30, CharacterHitPointRules.Maximum(cleric));
     }
 
     [Fact]
