@@ -1,0 +1,101 @@
+using ModernGoldBox.Core.Characters;
+
+namespace PoolOfRadiance.Core.Characters;
+
+/// <summary>
+/// A Pool of Radiance character (POOLVARS.PAS, TCharacter), changed in place as the game changes it. It holds what
+/// creation and the class statistics use; items, icon and combat fields are added with their systems.
+/// </summary>
+public sealed class PoolCharacter : ICharacterPart<PoolCharacter>
+{
+    public const int ClassCount = 8;
+    public const int SpellCount = 0x38;
+    public const int SpellLevels = 3;
+    public const int SavingThrowCount = 5;
+    public const int ThiefSkillCount = 8;
+
+    public string Name { get; set; } = "";
+
+    public Race Race { get; set; }
+
+    public Sex Sex { get; set; }
+
+    public ClassCombination Classes { get; set; }
+
+    public Alignment Alignment { get; set; }
+
+    public int Age { get; set; }
+
+    /// <summary>+$10..+$15, indexed by <see cref="Ability"/>.</summary>
+    public byte[] Abilities { get; private set; } = new byte[6];
+
+    /// <summary>The percentile of an 18 strength (+$16).</summary>
+    public byte ExceptionalStrength { get; set; }
+
+    /// <summary>+$96, indexed by <see cref="CharacterClass"/>.</summary>
+    public byte[] ClassLevels { get; private set; } = new byte[ClassCount];
+
+    public byte HighestLevel { get; set; }
+
+    public byte MaximumHitPoints { get; set; }
+
+    public byte CurrentHitPoints { get; set; }
+
+    /// <summary>The hit points rolled, without the constitution adjustment, shared over the classes (+$B1).</summary>
+    public byte RolledHitPoints { get; set; }
+
+    /// <summary>+$88, indexed by <see cref="CoinKind"/>.</summary>
+    public ushort[] Coins { get; private set; } = new ushort[7];
+
+    /// <summary>60 less the THAC0 (+$2D).</summary>
+    public byte ToHit { get; set; }
+
+    /// <summary>60 less the unarmored armor class.</summary>
+    public byte BaseArmorClass { get; set; }
+
+    public byte Attacks { get; set; }
+
+    public byte BaseDamageSides { get; set; }
+
+    public byte Movement { get; set; }
+
+    public byte CombatSize { get; set; }
+
+    /// <summary>The item classes the character can use, one bit per class.</summary>
+    public byte ItemBits { get; set; }
+
+    /// <summary>1 for the small combat figure, 2 for the large one.</summary>
+    public byte IconSize { get; set; }
+
+    /// <summary>+$6D: paralysis and poison, petrification, rod, breath, spell.</summary>
+    public byte[] SavingThrows { get; private set; } = new byte[SavingThrowCount];
+
+    /// <summary>+$77: pick pockets, locks, traps, move silently, hide, hear noise, climb, read languages.</summary>
+    public byte[] ThiefSkills { get; private set; } = new byte[ThiefSkillCount];
+
+    /// <summary>Spells a day, [0 cleric or 1 magic-user][spell level 1..3 less one].</summary>
+    public byte[][] SpellSlots { get; private set; } = [new byte[SpellLevels], new byte[SpellLevels]];
+
+    /// <summary>+$33: indexed by spell number 1..56; entry 0 is unused.</summary>
+    public bool[] KnownSpells { get; private set; } = new bool[SpellCount + 1];
+
+    public List<Effect> Effects { get; private set; } = [];
+
+    public byte Level(CharacterClass which) => ClassLevels[(int)which];
+
+    public byte Score(Ability ability) => Abilities[(int)ability];
+
+    public PoolCharacter Clone()
+    {
+        var copy = (PoolCharacter)MemberwiseClone();
+        copy.Abilities = [.. Abilities];
+        copy.ClassLevels = [.. ClassLevels];
+        copy.Coins = [.. Coins];
+        copy.SavingThrows = [.. SavingThrows];
+        copy.ThiefSkills = [.. ThiefSkills];
+        copy.SpellSlots = [[.. SpellSlots[0]], [.. SpellSlots[1]]];
+        copy.KnownSpells = [.. KnownSpells];
+        copy.Effects = [.. Effects.Select(effect => effect.Clone())];
+        return copy;
+    }
+}

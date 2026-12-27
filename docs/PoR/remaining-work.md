@@ -101,6 +101,24 @@ taken from what its script stores (`ECL3` block 0).
 Changing areas is not part of phase 1 (user, 2026-12-27); it comes with the script
 machine in phase 3.
 
+## Phase 2: characters and party
+
+- [x] Character record, class and race tables, creation rules and class statistics
+      (`PoolOfRadiance.Core/Characters`). The source never applies the racial roll
+      adjustments (`OVL16.PAS:716`), and the port keeps that.
+- [x] Hit points roll and Constitution bonus follow the Krynn games (user, 2026-12-27;
+      [decisions](../decisions.md)). Tell players in `docs/user/improvements.md` when
+      creation reaches the screen.
+- [ ] Creation screen: a PoR host for the shared `CharacterCreationScreen`, with
+      head and body portraits and the icon editor.
+- [ ] Character sheet and party menu (PoR hosts for the shared screens).
+- [ ] Modify, drop, add and remove characters.
+- [ ] Items: move the `ITEMS` reader down (E5) and write the PoR item record codec.
+- [ ] Money of seven kinds (E3).
+- [ ] Training.
+- [ ] Camp and rest.
+- [ ] Saves in the port's own format.
+
 ## Later phases
 
 See [PLAN.md](./PLAN.md), section 5. Decisions D1 to D6 are still open.

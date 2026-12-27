@@ -384,7 +384,7 @@ ovl15,ovl15:1E6F,MakeCamp,Partial,CampMenu; CampCommandMenu; CampSlotMenu,,origi
 ovl15,ovl15:1FD9,ovl15_init,Not applicable,,,origin source/poolrad-decomp/src/OVL15.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl16,ovl16:0000,FreeCharacter,Not applicable,,,origin source/poolrad-decomp/src/OVL16.PAS:114,Managed memory.
 ovl16,ovl16:0161,RunCharacterMenu,Partial,PartyMenuScreen; IPartyMenuHost,,origin source/poolrad-decomp/src/OVL16.PAS:162,PoR host needed for the training hall.
-ovl16,ovl16:056C,CreateCharacter,Partial,CharacterCreationScreen; ICharacterCreationHost; CharacterCreation; CreationList,,origin source/poolrad-decomp/src/OVL16.PAS:363,"PoR races, classes and starting money differ."
+ovl16,ovl16:056C,CreateCharacter,Partial,CharacterGenerator,,origin source/poolrad-decomp/src/OVL16.PAS:363,"Rules ported; the screen (picks, sheet, name, icon, save) is missing."
 ovl16,ovl16:1F37,DropCharacter,Partial,PartyMenuScreen,,origin source/poolrad-decomp/src/OVL16.PAS:917,PoR behaviour not compared.
 ovl16,ovl16:2033,ShowStat,Partial,CharacterModifyScreen,,origin source/poolrad-decomp/src/OVL16.PAS:985,PoR behaviour not compared.
 ovl16,ovl16:209F,ModifyCharacter,Partial,CharacterModifyScreen; CharacterModification; CharacterModificationService,,origin source/poolrad-decomp/src/OVL16.PAS:949,PoR behaviour not compared.
@@ -395,10 +395,10 @@ ovl16,ovl16:33E7,ChooseHeadAndBody,Partial,CharacterCreationScreen; CharacterIco
 ovl16,ovl16:34DF,DrawIconCell,Partial,IconEditor,,origin source/poolrad-decomp/src/OVL16.PAS:1675,PoR behaviour not compared.
 ovl16,ovl16:35BE,CopyPictureSlot,Partial,IconEditor,,origin source/poolrad-decomp/src/OVL16.PAS:1710,PoR behaviour not compared.
 ovl16,ovl16:382D,EditCharacterIcon,Partial,IconEditor; IconEditorScreen,,origin source/poolrad-decomp/src/OVL16.PAS:1580,PoR behaviour not compared.
-ovl16,ovl16:3F31,ConstitutionHitPointAdjustment,Partial,ClassCalculator.ClassConAdj; CharacterHitPointRules,,origin source/poolrad-decomp/src/OVL16.PAS:1985,PoR behaviour not compared.
+ovl16,ovl16:3F31,ConstitutionHitPointAdjustment,Implemented,HitPoints.ConstitutionAdjustment,CharacterCreationTests,origin source/poolrad-decomp/src/OVL16.PAS:1985,
 ovl16,ovl16:3FB3,MinHitPoints,Partial,CharGenRules.HpMinimum; CharacterHitPointRules,,origin source/poolrad-decomp/src/OVL16.PAS:2014,PoR behaviour not compared.
 ovl16,ovl16:408C,MaxHitPoints,Partial,HitPointCapRules.Cap; ClassCalculator.HitPointCap; CharacterHitPointRules,,origin source/poolrad-decomp/src/OVL16.PAS:2057,PoR behaviour not compared. The Krynn maximum is shared.
-ovl16,ovl16:4235,RollHitPoints,Partial,ClassCalculator.AdjustLevelHitPoints; LevelHitPoints,,origin source/poolrad-decomp/src/OVL16.PAS:2103,PoR behaviour not compared.
+ovl16,ovl16:4235,RollHitPoints,Implemented,HitPoints.Roll,CharacterCreationTests,origin source/poolrad-decomp/src/OVL16.PAS:2103,
 ovl16,ovl16:42ED,PayGold,Partial,ShopPaymentRules; MoneyRules,,origin source/poolrad-decomp/src/OVL16.PAS:2130,Training costs gold pieces.
 ovl16,ovl16:4454,ovl16_init,Not applicable,,,origin source/poolrad-decomp/src/OVL16.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl17,ovl17:0010,ReadSavedCharacterList,Partial,DkkCharacterRoster,,origin source/poolrad-decomp/src/OVL17.PAS:72,The port scans character files; no charlist.txt.
@@ -551,10 +551,10 @@ ovl22,ovl22:328A,ConsumeScrollSpell,Partial,ScrollRules.RemoveSpellFromScroll,,o
 ovl22,ovl22:331A,ShowSpellMessage,Partial,CombatMessageRules.PrintCastSpellMessage,,origin source/poolrad-decomp/src/OVL22.PAS:2067,PoR behaviour not compared.
 ovl22,ovl22:3413,InitSpellHandlers,Partial,SpellCaster.InitSpellFns; SpellCaster.Register,,origin source/poolrad-decomp/src/OVL22.PAS:2100,PoR needs its own spell table (67 entries).
 ovl22,ovl22:37B0,ovl22_init,Not applicable,,,origin source/poolrad-decomp/src/OVL22.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl23,ovl23:0000,RecalcClassStats,Partial,ClassCalculator.RecalcClassStats; ClassRecalculation,,origin source/poolrad-decomp/src/OVL23.PAS:42,PoR behaviour not compared.
-ovl23,ovl23:01AF,AddWisdomBonusSpells,Partial,SpellSlotCalculator; SpellSlotCalculation,,origin source/poolrad-decomp/src/OVL23.PAS:89,PoR behaviour not compared.
-ovl23,ovl23:0255,ComputeSavingThrows,Partial,ClassCalculator.RecalcSaves; ClassSavingThrows,,origin source/poolrad-decomp/src/OVL23.PAS:104,PoR table.
-ovl23,ovl23:0329,ComputeThiefSkills,Partial,ClassRecalculation.ThiefSkill; ClassCalculator.RecalcThiefSkills; ThiefSkillCalculator,,origin source/poolrad-decomp/src/OVL23.PAS:124,PoR table. The Krynn rule is shared; the two game members call it.
+ovl23,ovl23:0000,RecalcClassStats,Implemented,ClassStatistics.Recalculate,CharacterCreationTests,origin source/poolrad-decomp/src/OVL23.PAS:42,
+ovl23,ovl23:01AF,AddWisdomBonusSpells,Implemented,ClassStatistics.AddWisdomBonusSpells,CharacterCreationTests,origin source/poolrad-decomp/src/OVL23.PAS:89,
+ovl23,ovl23:0255,ComputeSavingThrows,Implemented,ClassStatistics.ComputeSavingThrows,CharacterCreationTests,origin source/poolrad-decomp/src/OVL23.PAS:104,
+ovl23,ovl23:0329,ComputeThiefSkills,Implemented,ClassStatistics.ComputeThiefSkills,CharacterCreationTests,origin source/poolrad-decomp/src/OVL23.PAS:124,
 ovl23,ovl23:045E,ovl23_init,Not applicable,,,origin source/poolrad-decomp/src/OVL23.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl24,ovl24:0000,CallAffectHandler,Partial,EffectEngine.CallHandler,,origin source/poolrad-decomp/src/OVL24.PAS:57,PoR behaviour not compared.
 ovl24,ovl24:0026,RemoveAffect,Partial,EffectEngine.RemoveEffect,,origin source/poolrad-decomp/src/OVL24.PAS:65,PoR behaviour not compared.
