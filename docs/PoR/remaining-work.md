@@ -109,9 +109,12 @@ machine in phase 3.
 - [x] Hit points roll and Constitution bonus follow the Krynn games (user, 2026-12-27;
       [decisions](../decisions.md)). Tell players in `docs/user/improvements.md` when
       creation reaches the screen.
-- [ ] Creation screen: a PoR host for the shared `CharacterCreationScreen`, with
-      head and body portraits and the icon editor.
-- [ ] Character sheet and party menu (PoR hosts for the shared screens).
+- [x] Creation flow and sheet on the shared screens, with DKK's layout and words (user,
+      2026-12-27): `PoolOfRadianceCreationHost`, `PoolOfRadianceSheet`. Not reachable from the game yet.
+- [ ] Head and body portraits (`ChooseHeadAndBody`), an optional step of the shared screen.
+- [ ] Combat icon art (`CHEAD`, `CBODY`) for the icon editor.
+- [ ] Sheet: weapon, armor, encumbrance and the values items change (`RecalcCombatValues`), NPC and status.
+- [ ] Party menu (a PoR host for the shared screen), shown after the titles.
 - [ ] Modify, drop, add and remove characters.
 - [ ] Items: move the `ITEMS` reader down (E5) and write the PoR item record codec.
 - [ ] Money of seven kinds (E3).

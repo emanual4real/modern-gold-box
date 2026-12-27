@@ -168,31 +168,10 @@ public sealed class CharacterGenerator
     private void FinishScore(PoolCharacter character, Ability ability)
     {
         var race = (int)character.Race;
-        var age = character.Age;
         var brackets = ClassTables.AgeBrackets[race];
-        var young = brackets[0];
-        var middle = brackets[1];
-        var old = brackets[2];
-        var venerable = brackets[3];
-        int score = character.Abilities[(int)ability];
-        switch (ability)
-        {
-            case Ability.Strength:
-                score += (age > young ? 1 : 0) - (age > middle ? 1 : 0) - (age > old ? 2 : 0) - (age > venerable ? 1 : 0);
-                break;
-            case Ability.Intelligence:
-                score += (age > middle ? 1 : 0) + (age > venerable ? 1 : 0);
-                break;
-            case Ability.Wisdom:
-                score += (age <= young ? -1 : 0) + (age > middle ? 1 : 0) + (age > old ? 1 : 0) + (age > venerable ? 1 : 0);
-                break;
-            case Ability.Dexterity:
-                score -= (age > old ? 2 : 0) + (age > venerable ? 1 : 0);
-                break;
-            case Ability.Constitution:
-                score -= (age > middle ? 1 : 0) + (age > old ? 1 : 0) + (age > venerable ? 1 : 0);
-                break;
-        }
+        var score = AbilityAgeRules.Adjust(
+            (int)ability, character.Abilities[(int)ability], character.Age,
+            new AgeBrackets(brackets[0], brackets[1], brackets[2], brackets[3]));
 
         // Strength has a (male, female) pair of minimums and maximums; the others one pair each from column 6.
         var limits = ClassTables.RaceLimits[race];

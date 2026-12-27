@@ -384,7 +384,7 @@ ovl15,ovl15:1E6F,MakeCamp,Partial,CampMenu; CampCommandMenu; CampSlotMenu,,origi
 ovl15,ovl15:1FD9,ovl15_init,Not applicable,,,origin source/poolrad-decomp/src/OVL15.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl16,ovl16:0000,FreeCharacter,Not applicable,,,origin source/poolrad-decomp/src/OVL16.PAS:114,Managed memory.
 ovl16,ovl16:0161,RunCharacterMenu,Partial,PartyMenuScreen; IPartyMenuHost,,origin source/poolrad-decomp/src/OVL16.PAS:162,PoR host needed for the training hall.
-ovl16,ovl16:056C,CreateCharacter,Partial,CharacterGenerator,,origin source/poolrad-decomp/src/OVL16.PAS:363,"Rules ported; the screen (picks, sheet, name, icon, save) is missing."
+ovl16,ovl16:056C,CreateCharacter,Partial,CharacterGenerator; PoolOfRadianceCreationHost,,origin source/poolrad-decomp/src/OVL16.PAS:363,"Rules and the shared flow ported. Missing: portraits, icon art, saving, and a way in from the game."
 ovl16,ovl16:1F37,DropCharacter,Partial,PartyMenuScreen,,origin source/poolrad-decomp/src/OVL16.PAS:917,PoR behaviour not compared.
 ovl16,ovl16:2033,ShowStat,Partial,CharacterModifyScreen,,origin source/poolrad-decomp/src/OVL16.PAS:985,PoR behaviour not compared.
 ovl16,ovl16:209F,ModifyCharacter,Partial,CharacterModifyScreen; CharacterModification; CharacterModificationService,,origin source/poolrad-decomp/src/OVL16.PAS:949,PoR behaviour not compared.
@@ -419,10 +419,10 @@ ovl18,ovl18:0006,AnimateFinalPicture,Partial,PicAnimationCodec; AnimationPlaybac
 ovl18,ovl18:02A4,ShowEndingNarrative,Not started,,,origin source/poolrad-decomp/src/OVL18.PAS:57,PoR ending text.
 ovl18,ovl18:06B3,AnimateAreaDoors,Not started,,,origin source/poolrad-decomp/src/OVL18.PAS:113,PoR ending door animation.
 ovl18,ovl18:08F6,ovl18_init,Not applicable,,,origin source/poolrad-decomp/src/OVL18.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl19,ovl19:004A,ShowCharacterSheet,Partial,CharacterSheetPanel; CharacterSheetContents; CharacterViewScreen,,origin source/poolrad-decomp/src/OVL19.PAS:83,PoR behaviour not compared.
-ovl19,ovl19:050D,ShowCharacterMoney,Partial,SheetMoney; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:179,"PoR coins: copper to platinum, gems, jewelry."
-ovl19,ovl19:0608,ShowCombatStats,Partial,CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:212,PoR behaviour not compared.
-ovl19,ovl19:0901,ShowAbilityScore,Partial,SheetAbility; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:267,PoR behaviour not compared.
+ovl19,ovl19:004A,ShowCharacterSheet,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:83,"DKK's layout (user). Item, encumbrance and combat-value lines missing."
+ovl19,ovl19:050D,ShowCharacterMoney,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:179,"DKK's layout (user). Item, encumbrance and combat-value lines missing."
+ovl19,ovl19:0608,ShowCombatStats,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:212,"DKK's layout (user). Item, encumbrance and combat-value lines missing."
+ovl19,ovl19:0901,ShowAbilityScore,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:267,"DKK's layout (user). Item, encumbrance and combat-value lines missing."
 ovl19,ovl19:0AB3,ViewSelectedCharacter,Partial,CharacterViewScreen,,origin source/poolrad-decomp/src/OVL19.PAS:312,PoR behaviour not compared.
 ovl19,ovl19:0D70,CanGiveUpItem,Partial,ItemRules.CheckItemAvail,,origin source/poolrad-decomp/src/OVL19.PAS:379,PoR behaviour not compared.
 ovl19,ovl19:0EF8,RunItemMenu,Partial,ItemsScreen; IItemsHost,,origin source/poolrad-decomp/src/OVL19.PAS:413,PoR behaviour not compared.

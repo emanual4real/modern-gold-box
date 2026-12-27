@@ -6,7 +6,7 @@ namespace PoolOfRadiance.Core.Characters;
 /// A Pool of Radiance character (POOLVARS.PAS, TCharacter), changed in place as the game changes it. It holds what
 /// creation and the class statistics use; items, icon and combat fields are added with their systems.
 /// </summary>
-public sealed class PoolCharacter : ICharacterPart<PoolCharacter>
+public sealed class PoolCharacter : ICharacterPart<PoolCharacter>, IPartyMember
 {
     public const int ClassCount = 8;
     public const int SpellCount = 0x38;
@@ -80,6 +80,20 @@ public sealed class PoolCharacter : ICharacterPart<PoolCharacter>
     public bool[] KnownSpells { get; private set; } = new bool[SpellCount + 1];
 
     public List<Effect> Effects { get; private set; } = [];
+
+    // Unimplemented: the states that put a character out of play or make it an opponent, training readiness, and the
+    // armor class of worn items and dexterity (RecalcCombatValues).
+    bool IPartyMember.InPlay => true;
+
+    bool IPartyMember.ReadyToTrain => false;
+
+    bool IPartyMember.IsOpponent => false;
+
+    int IPartyMember.CurrentHitPoints => CurrentHitPoints;
+
+    int IPartyMember.MaximumHitPoints => MaximumHitPoints;
+
+    int IPartyMember.ArmorClass => 60 - BaseArmorClass;
 
     public byte Level(CharacterClass which) => ClassLevels[(int)which];
 

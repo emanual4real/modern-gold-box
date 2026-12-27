@@ -57,10 +57,10 @@ public sealed class ExplorationScreen
     {
         ArgumentNullException.ThrowIfNull(canvas);
         canvas.Clear();
-        DrawWindow(canvas, 1, 1, 38, 22);
-        DrawWindow(canvas, 1, 17, 38, 22);
-        DrawWindow(canvas, 1, 1, 15, 15);
-        DrawWindow(canvas, 3, 3, 13, 13);
+        PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 38, 22);
+        PoolOfRadianceFrame.Window(canvas, graphics, 1, 17, 38, 22);
+        PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 15, 15);
+        PoolOfRadianceFrame.Window(canvas, graphics, 3, 3, 13, 13);
         DrawView(canvas);
         DrawRoster(canvas);
         DrawLocation(canvas);
@@ -148,35 +148,6 @@ public sealed class ExplorationScreen
     }
 
     // RES09.PAS:DrawWindow: the inside is cleared and the frame drawn one cell outside it, from symbol $114.
-    private void DrawWindow(IndexedCanvas canvas, int left, int top, int right, int bottom)
-    {
-        CanvasText.ClearRect(canvas, left, top, right, bottom);
-        const int Corner = 276, Vertical = 277, Horizontal = 278;
-        for (var column = left; column <= right; column++)
-        {
-            Put(canvas, column, top - 1, Horizontal);
-            Put(canvas, column, bottom + 1, Horizontal);
-        }
-        for (var row = top; row <= bottom; row++)
-        {
-            Put(canvas, left - 1, row, Vertical);
-            Put(canvas, right + 1, row, Vertical);
-        }
-        foreach (var column in new[] { left - 1, right + 1 })
-        {
-            Put(canvas, column, top - 1, Corner);
-            Put(canvas, column, bottom + 1, Corner);
-        }
-    }
-
-    private void Put(IndexedCanvas canvas, int column, int row, int symbol)
-    {
-        if (graphics.Symbol(symbol) is { } pixels)
-        {
-            canvas.Draw(pixels, 8, 8, column * 8, row * 8);
-        }
-    }
-
     private void DrawView(IndexedCanvas canvas)
     {
         byte WallType(int x, int y, MapFacing side) => map.WallType(x, y, side);

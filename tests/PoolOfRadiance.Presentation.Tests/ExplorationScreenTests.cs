@@ -71,7 +71,7 @@ public sealed class ExplorationScreenTests
         new GeoMapCodec().Read(new byte[GeoMapCodec.SerializedLength]),
         [new("ONE", 5, 10)]);
 
-    private static PoolOfRadianceGraphics Graphics()
+    internal static PoolOfRadianceGraphics Graphics()
     {
         // Two one-set wall blocks: 0 and 1. Cell 0 holds symbol 44, cell 1 symbol 46.
         var wall = new byte[WallDefCodec.EntryLength];

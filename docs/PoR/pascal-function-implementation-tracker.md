@@ -524,7 +524,7 @@ Routines: 824. Verified: 0, Implemented: 6, Partial: 681, Not started: 52, Not a
 |---|---|---|---|---|---|
 | FreeCharacter | Not applicable |  |  |  | Managed memory. |
 | RunCharacterMenu | Partial | PartyMenuScreen; IPartyMenuHost | ModernGoldBox |  | PoR host needed for the training hall. |
-| CreateCharacter | Partial | CharacterGenerator | PoolOfRadiance |  | Rules ported; the screen (picks, sheet, name, icon, save) is missing. |
+| CreateCharacter | Partial | CharacterGenerator; PoolOfRadianceCreationHost | PoolOfRadiance |  | Rules and the shared flow ported. Missing: portraits, icon art, saving, and a way in from the game. |
 | DropCharacter | Partial | PartyMenuScreen | ModernGoldBox |  | PoR behaviour not compared. |
 | ShowStat | Partial | CharacterModifyScreen | ModernGoldBox |  | PoR behaviour not compared. |
 | ModifyCharacter | Partial | CharacterModifyScreen; CharacterModification; CharacterModificationService | ModernGoldBox; ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
@@ -574,10 +574,10 @@ Routines: 824. Verified: 0, Implemented: 6, Partial: 681, Not started: 52, Not a
 
 | Routine | Status | C# owner | Owner layers | Test | Notes |
 |---|---|---|---|---|---|
-| ShowCharacterSheet | Partial | CharacterSheetPanel; CharacterSheetContents; CharacterViewScreen | ModernGoldBox |  | PoR behaviour not compared. |
-| ShowCharacterMoney | Partial | SheetMoney; CharacterSheetPanel | ModernGoldBox |  | PoR coins: copper to platinum, gems, jewelry. |
-| ShowCombatStats | Partial | CharacterSheetPanel | ModernGoldBox |  | PoR behaviour not compared. |
-| ShowAbilityScore | Partial | SheetAbility; CharacterSheetPanel | ModernGoldBox |  | PoR behaviour not compared. |
+| ShowCharacterSheet | Partial | PoolOfRadianceSheet; CharacterSheetPanel | ModernGoldBox; PoolOfRadiance |  | DKK's layout (user). Item, encumbrance and combat-value lines missing. |
+| ShowCharacterMoney | Partial | PoolOfRadianceSheet; CharacterSheetPanel | ModernGoldBox; PoolOfRadiance |  | DKK's layout (user). Item, encumbrance and combat-value lines missing. |
+| ShowCombatStats | Partial | PoolOfRadianceSheet; CharacterSheetPanel | ModernGoldBox; PoolOfRadiance |  | DKK's layout (user). Item, encumbrance and combat-value lines missing. |
+| ShowAbilityScore | Partial | PoolOfRadianceSheet; CharacterSheetPanel | ModernGoldBox; PoolOfRadiance |  | DKK's layout (user). Item, encumbrance and combat-value lines missing. |
 | ViewSelectedCharacter | Partial | CharacterViewScreen | ModernGoldBox |  | PoR behaviour not compared. |
 | CanGiveUpItem | Partial | ItemRules.CheckItemAvail | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | RunItemMenu | Partial | ItemsScreen; IItemsHost | ModernGoldBox |  | PoR behaviour not compared. |
