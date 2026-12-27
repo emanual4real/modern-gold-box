@@ -363,6 +363,32 @@ public sealed class DeveloperCommandExecutorTests
         Assert.Contains("named 18", result.Lines[0]);
     }
 
+    // Only okay and animated characters can act, so casting and rest see the status the console set.
+    [Theory]
+    [InlineData("unconscious", false)]
+    [InlineData("dead", false)]
+    [InlineData("animated", true)]
+    [InlineData("okay", true)]
+    public void SettingAStatusAlsoSetsWhetherTheMemberCanAct(string status, bool inPlay)
+    {
+        var party = CreateParty();
+
+        Assert.True(executor.Execute(party, $"set 1 status {status}").Succeeded);
+
+        Assert.Equal(inPlay, party.Members[0].InPlay);
+    }
+
+    [Fact]
+    public void HealPutsADownedMemberBackInPlay()
+    {
+        var party = CreateParty();
+        executor.Execute(party, "set 1 status unconscious");
+
+        executor.Execute(party, "heal 1");
+
+        Assert.True(party.Members[0].InPlay);
+    }
+
     private static Party CreateParty() =>
         new(
         [

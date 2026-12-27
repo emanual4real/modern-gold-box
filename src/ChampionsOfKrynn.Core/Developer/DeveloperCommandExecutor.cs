@@ -307,6 +307,8 @@ public sealed class DeveloperCommandExecutor
     private static (bool, string) SetStatus(Character member, CreatureStatus status)
     {
         member.Status = status;
+        // As the game leaves it, and as the DKK console does: only okay and animated characters can act.
+        member.InPlay = status is CreatureStatus.Okay or CreatureStatus.Animated;
         return (true, $"status {status}.");
     }
 
@@ -314,6 +316,7 @@ public sealed class DeveloperCommandExecutor
     {
         member.CurrentHitPoints = member.MaximumHitPoints;
         member.Status = CreatureStatus.Okay;
+        member.InPlay = true;
         return (true, $"healed to {member.MaximumHitPoints} HP, status Okay.");
     }
 
