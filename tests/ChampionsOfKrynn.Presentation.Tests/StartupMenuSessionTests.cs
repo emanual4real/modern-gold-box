@@ -567,10 +567,12 @@ public sealed class StartupMenuSessionTests
 
         ActivateAction(session, StartupMenuAction.TrainCharacter);
         session.Activate();
-        Assert.Equal(StartupMenuMode.ConfirmTraining, session.Mode);
-        Assert.Equal(1, session.Selection);
-        session.Type('Y');
+        var screen = OpenPartyScreen(session, StartupMenuMode.Training);
+        screen.PressKey('Y', false);
+        screen.Advance(60_000);
         Assert.Equal(level + 1, fighter.Progression.ClassLevels[2]);
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+        Assert.Null(session.PartyScreen);
 
         var knight = CreateKnight();
         session = CreateSession(
@@ -590,15 +592,51 @@ public sealed class StartupMenuSessionTests
             session,
             StartupMenuAction.ChangeKnightClass);
         session.Activate();
-        Assert.Equal(
-            StartupMenuMode.ConfirmKnightPromotion,
-            session.Mode);
-        Assert.Equal(
-            ["Change", "Exit"],
-            session.DialogOptions);
-        session.Activate();
+        // "Change" is the first word of a petition that qualifies (chargen.pas:1975).
+        OpenPartyScreen(session, StartupMenuMode.KnightOrder).PressKey('C', false);
 
         Assert.Equal(2, knight.Identity.KnightOrder);
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+    }
+
+    [Fact]
+    public void AKnightWhoDoesNotQualifyIsOfferedExitAlone()
+    {
+        // chargen.pas:1943-1953 (CoK); user decision 2026-12-27 keeps this in both games.
+        var session = CreateSession();
+        var knight = CreateKnight();
+        knight.Abilities[Ability.Wisdom] = knight.Abilities[Ability.Wisdom].With(_w => { _w.Base = 3; });
+        session.Party.Add(knight);
+        session.Party.Select(knight.Identity.Id);
+        session.GameLoop.TrainingMask = 0xff;
+
+        ActivateAction(session, StartupMenuAction.ChangeKnightClass);
+        session.Activate();
+        var screen = OpenPartyScreen(session, StartupMenuMode.KnightOrder);
+        screen.PressKey('C', false);
+        Assert.Equal(StartupMenuMode.KnightOrder, session.Mode);
+        screen.PressKey('E', false);
+
+        Assert.Equal(1, knight.Identity.KnightOrder);
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+    }
+
+    [Fact]
+    public void ATrainingRefusalStaysForTheMessageDelay()
+    {
+        // chargen.pas:1761-1763: the message is printed and waited on.
+        var session = CreateSession();
+        CreatePartyMember(session);
+        session.GameLoop.TrainingMask = 0xff;
+        session.Party.Current!.Progression.Experience = 0;
+
+        ActivateAction(session, StartupMenuAction.TrainCharacter);
+        session.Activate();
+        var screen = OpenPartyScreen(session, StartupMenuMode.Training);
+        Assert.Equal(StartupMenuMode.Training, session.Mode);
+        screen.Advance(60_000);
+
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
     }
 
     [Fact]
@@ -616,7 +654,9 @@ public sealed class StartupMenuSessionTests
 
         ActivateAction(session, StartupMenuAction.TrainCharacter);
         session.Activate();
-        session.Type('Y');
+        var screen = OpenPartyScreen(session, StartupMenuMode.Training);
+        screen.PressKey('Y', false);
+        screen.Advance(60_000);
 
         Assert.Equal(StartupMenuMode.ChooseLevelUpSpell, session.Mode);
         var menu = session.LevelUpSpellMenu!;
@@ -792,6 +832,15 @@ public sealed class StartupMenuSessionTests
         Assert.Equal(1, creation.Selection);
         Assert.True(creation.Submit());
         Assert.Equal(CharacterCreationStep.Name, creation.Step);
+    }
+
+    // The host opens the shared screen on its canvas.
+    private static PartyScreenSession OpenPartyScreen(StartupMenuSession session, StartupMenuMode mode)
+    {
+        Assert.Equal(mode, session.Mode);
+        var screen = session.PartyScreen!;
+        screen.Open(CharacterViewKeys.Font(), new IndexedCanvas(320, 200));
+        return screen;
     }
 
     private static void ActivateAction(

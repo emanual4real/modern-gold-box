@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\DeathKnightsOfKrynn.Formats\DeathKnightsOfKrynn.Formats.csproj" />
     <ProjectReference Include="..\ModernGoldBox.Presentation\ModernGoldBox.Presentation.csproj" />
+    <ProjectReference Include="..\Krynn.Presentation\Krynn.Presentation.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

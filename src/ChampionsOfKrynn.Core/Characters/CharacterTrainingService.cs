@@ -139,6 +139,7 @@ public sealed class CharacterTrainingService
         ArgumentOutOfRangeException.ThrowIfZero(trainedMask);
         var progression = character.Progression;
         var oldMageLevel = progression.ClassLevels[5];
+        var oldRangerLevel = progression.ClassLevels[4];
         foreach (var classIndex in
                  TrainedClassIndexes(character, trainedMask))
         {
@@ -166,10 +167,12 @@ public sealed class CharacterTrainingService
                 random);
         }
 
+        // DECIDED (user, 2026-12-27): chargen.pas:1809 offers a spell to a ranger above level 8 whether or not this training raised it;
+        // as in DKK (chargen.pas:1766-1771) only a new ranger level does.
         var spellSelectionRequired =
             !creationMode &&
             (progression.ClassLevels[5] > oldMageLevel ||
-             progression.ClassLevels[4] > 8);
+             progression.ClassLevels[4] > 8 && progression.ClassLevels[4] > oldRangerLevel);
         return new(
             CharacterTrainingResultKind.Trained,
             trainedMask,

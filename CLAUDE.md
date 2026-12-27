@@ -119,6 +119,8 @@ Keep the projects independent:
   Core plus its own projects.
 - `src/Krynn.Core/`: rules and data shared by the Krynn games (CoK, DKK, DQK).
   Depends only on `ModernGoldBox.Core`; overrides Core services.
+- `src/Krynn.Presentation/`: screens shared by the Krynn games (the knight's
+  petition).
 - `src/ModernGoldBox.Formats/`: reusable bounded archive and format
   primitives.
 - `src/ModernGoldBox.Emulation/`: optional DOS-compatible I/O and behavior,

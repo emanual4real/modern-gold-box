@@ -264,10 +264,10 @@ public sealed class CharacterTrainingServiceTests
     }
 
     [Fact]
-    public void ExistingHighLevelRangerKeepsSourceSelectionTrigger()
+    public void ExistingHighLevelRangerPicksNoSpellWhenAnotherClassAdvances()
     {
-        // The source checks current Ranger level > 8, not whether that
-        // particular class advanced in the current training call.
+        // User decision 2026-12-27, DKK's rule (chargen.pas:1766-1771) in
+        // both games; CoK's chargen.pas:1809 checks only Ranger level > 8.
         var character = new Character(
             new(
                 new(1),
@@ -292,7 +292,7 @@ public sealed class CharacterTrainingServiceTests
         Assert.Equal(
             CharacterTrainingResultKind.Trained,
             prepared.Kind);
-        Assert.True(prepared.SpellSelectionRequired);
+        Assert.False(prepared.SpellSelectionRequired);
     }
 
     private static Character CreateFighter(

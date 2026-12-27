@@ -15,9 +15,11 @@ public enum StartupMenuMode
     ConfirmCharacterSaveOverwrite,
     EnterCharacterSaveName,
     ConfirmPartySaveOverwrite,
-    ConfirmTraining,
+    /// <summary>Training, on the shared screen (<see cref="StartupMenuSession.PartyScreen"/>).</summary>
+    Training,
     ChooseLevelUpSpell,
-    ConfirmKnightPromotion,
+    /// <summary>A knight's petition, on the shared screen.</summary>
+    KnightOrder,
     ConfirmExit,
     Adventure,
 }

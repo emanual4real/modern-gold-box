@@ -11,6 +11,7 @@
     <Project Path="src/ModernGoldBox.Emulation/ModernGoldBox.Emulation.csproj" />
     <Project Path="src/ModernGoldBox.Core/ModernGoldBox.Core.csproj" />
     <Project Path="src/Krynn.Core/Krynn.Core.csproj" />
+    <Project Path="src/Krynn.Presentation/Krynn.Presentation.csproj" />
     <Project Path="src/ModernGoldBox.Formats/ModernGoldBox.Formats.csproj" />
     <Project Path="src/ModernGoldBox.Import/ModernGoldBox.Import.csproj" />
     <Project Path="src/ModernGoldBox.MonoGame/ModernGoldBox.MonoGame.csproj" />

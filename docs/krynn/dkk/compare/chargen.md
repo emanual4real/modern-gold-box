@@ -75,6 +75,22 @@ CoK's free training and drained-level recovery, and the screens stay with each g
 Fixed while sharing: DKK's Knight petition and promotion read the experience table one level too high (`chargen.pas:1894`, `1945`, `1964`),
 so a petition needed the experience of the level above and a promotion could take a level the knight had earned.
 
+User, 2026-12-27, for both games:
+
+| # | Decided | Replaces |
+| --- | --- | --- |
+| TR-5 | A knight who is too inexperienced or does not qualify is offered Exit alone (CoK) | DKK: Change is offered whatever the petition found (`chargen.pas:1990-1998`, a source defect) |
+| TR-6 | DKK's wording on both screens, with "is too inexperienced" spelled out | CoK: "Not Enough Experience", "Knight Of The Sword" and other capitals; DKK: the cut-off " is too inexperience" |
+| TR-7 | A ranger above level 8 picks a spell only when the ranger level rose (DKK) | CoK: whichever class rose (`chargen.pas:1809`) |
+| TR-8 | "do you wish to train? " starts on Yes (DKK) | CoK: starts on No |
+
+## Shared screens (2026-12-27)
+
+Both games use `ModernGoldBox.Presentation.TrainingScreen` and `Krynn.Presentation.KnightOrderScreen`, built from DKK's screens. Each game
+supplies the character (`ITrainingHost`, `IKnightOrderHost`) and draws the frame. The spell picked after training stays each game's own
+list. CoK no longer says "Congratulations..." on the party menu, "Training canceled.", "Promotion canceled." or "changed orders": as in
+both sources, the messages show on the screen itself and declining says nothing. Neither screen has been seen in a window.
+
 ## Joining the party (2026-12-26)
 
 `Krynn.Core.Characters.PartyAdditionRules` is used by both games' Add Character, and by DKK's party import.

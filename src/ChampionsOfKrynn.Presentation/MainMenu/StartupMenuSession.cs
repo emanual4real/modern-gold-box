@@ -1,3 +1,5 @@
+using ModernGoldBox.Core.Characters;
+using ChampionsOfKrynn.Presentation.Shop;
 using Krynn.Core.Characters;
 using Krynn.Core.Knights;
 using ChampionsOfKrynn.Core.Camp;
@@ -11,6 +13,7 @@ using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Presentation.Characters;
 using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
+using Krynn.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.MainMenu;
 
@@ -70,7 +73,6 @@ public sealed class StartupMenuSession
     private Character? selectedCharacter;
     private CharacterModificationService? modification;
     private CharacterModificationSnapshot? modificationSnapshot;
-    private CharacterTrainingResult? preparedTraining;
     private IReadOnlyList<string> savedCharacters = [];
     private IReadOnlyList<string> savedCharacterLabels = [];
     private readonly HashSet<string> addedSavedCharacters = [];
@@ -79,10 +81,8 @@ public sealed class StartupMenuSession
     private char pendingPartySlot;
     private int dropConfirmation;
     private int exitConfirmation;
-    private KnightPetition knightPromotionEligibility;
     private int partyPickMenuSelection;
     public int PartyPickActionSelection { get; private set; }
-    public IReadOnlyList<string> TrainingLines { get; private set; } = [];
     public int SavedCharacterActionSelection { get; private set; }
     public int ModificationActionSelection { get; private set; }
     public int ModificationCursor { get; private set; }
@@ -157,6 +157,9 @@ public sealed class StartupMenuSession
     /// new spell (<see cref="StartupMenuMode.ChooseLevelUpSpell"/>).
     /// </summary>
     public LevelUpSpellMenuSession? LevelUpSpellMenu { get; private set; }
+
+    /// <summary>The shared screen up in <see cref="StartupMenuMode.Training"/> and <see cref="StartupMenuMode.KnightOrder"/>.</summary>
+    public PartyScreenSession? PartyScreen { get; private set; }
 
     public bool ExitRequested =>
         GameLoop.Phase == GameLoopPhase.Ended;
@@ -234,13 +237,7 @@ public sealed class StartupMenuSession
             StartupMenuMode.ConfirmDrop or
                 StartupMenuMode.ConfirmCharacterSaveOverwrite or
                 StartupMenuMode.ConfirmPartySaveOverwrite or
-                    StartupMenuMode.ConfirmTraining or
                 StartupMenuMode.ConfirmExit => ["Yes", "No"],
-                StartupMenuMode.ConfirmKnightPromotion =>
-                    knightPromotionEligibility ==
-                        KnightPetition.MayBecome
-                        ? ["Change", "Exit"]
-                        : ["Exit"],
             _ => [],
         };
 
@@ -262,12 +259,8 @@ public sealed class StartupMenuSession
             StartupMenuMode.EnterCharacterSaveName => "Enter New Save Name",
             StartupMenuMode.ConfirmPartySaveOverwrite =>
                 $"Overwrite party save {pendingPartySlot}?",
-            StartupMenuMode.ConfirmTraining =>
-                $"Train {selectedCharacter?.Identity.Name}?",
             StartupMenuMode.ChooseLevelUpSpell =>
                 LevelUpSpellMenuSession.Title,
-            StartupMenuMode.ConfirmKnightPromotion =>
-                KnightPromotionQuestion(),
             StartupMenuMode.ConfirmExit => "Exit to DOS?",
             StartupMenuMode.Adventure => "Exploration",
             _ => "Startup",
@@ -402,33 +395,8 @@ public sealed class StartupMenuSession
                     ReturnToMainMenu("Save canceled.");
                 }
                 return;
-            case StartupMenuMode.ConfirmTraining:
-                if (Selection == 0)
-                {
-                    CompleteTraining();
-                }
-                else
-                {
-                    ReturnToMainMenu("Training canceled.");
-                }
-                return;
             case StartupMenuMode.ChooseLevelUpSpell:
                 HandleLevelUpSpellKey(MenuKey.Enter);
-                return;
-            case StartupMenuMode.ConfirmKnightPromotion:
-                if (knightPromotionEligibility ==
-                        KnightPetition.MayBecome &&
-                    Selection == 0)
-                {
-                    var character = selectedCharacter!;
-                    promotion.Advance(character);
-                    ReturnToMainMenu(
-                        $"{character.Identity.Name} changed orders.");
-                }
-                else
-                {
-                    ReturnToMainMenu("Promotion canceled.");
-                }
                 return;
             case StartupMenuMode.ConfirmExit:
                 ConfirmExit();
@@ -579,28 +547,10 @@ public sealed class StartupMenuSession
             }
             return;
         }
-        if (Mode == StartupMenuMode.ConfirmKnightPromotion)
-        {
-            var normalized = char.ToUpperInvariant(character);
-            if (normalized == 'C' &&
-                knightPromotionEligibility ==
-                    KnightPetition.MayBecome)
-            {
-                Selection = 0;
-                Activate();
-            }
-            else if (normalized == 'E')
-            {
-                Selection = DialogOptions.Count - 1;
-                Activate();
-            }
-            return;
-        }
         if (Mode is StartupMenuMode.ConfirmDrop or
             StartupMenuMode.ConfirmExit or
             StartupMenuMode.ConfirmCharacterSaveOverwrite or
-            StartupMenuMode.ConfirmPartySaveOverwrite or
-            StartupMenuMode.ConfirmTraining)
+            StartupMenuMode.ConfirmPartySaveOverwrite)
         {
             var normalized = char.ToUpperInvariant(character);
             if (normalized is 'Y' or 'N')
@@ -1068,10 +1018,10 @@ public sealed class StartupMenuSession
                 BeginModification();
                 return;
             case StartupMenuAction.TrainCharacter:
-                PrepareTraining();
+                BeginTraining();
                 return;
             case StartupMenuAction.ChangeKnightClass:
-                PreparePromotion();
+                BeginPromotion();
                 return;
             default:
                 throw new InvalidOperationException(
@@ -1503,64 +1453,60 @@ public sealed class StartupMenuSession
         ReturnToMainMenu();
     }
 
-    private void PrepareTraining()
+    // chargen.pas:TrainingMenu on the shared screen.
+    private void BeginTraining()
     {
         var character = selectedCharacter!;
-        preparedTraining = training.Prepare(
-            character,
-            unchecked((byte)GameLoop.TrainingMask),
-            creationMode: false,
-            freeTraining: false);
-        if (preparedTraining.Kind != CharacterTrainingResultKind.Trained)
-        {
-            ReturnToMainMenu(
-                TrainingMessage(preparedTraining.Kind));
-            return;
-        }
-
-        Mode = StartupMenuMode.ConfirmTraining;
-        Selection = 1;
-        Status = string.Join(
-            ", ",
-            CharacterTrainingService.TrainedClassIndexes(
+        Mode = StartupMenuMode.Training;
+        PartyScreen = new(
+            (text, canvas) => new TrainingScreen(
+                text,
+                ModernGoldBox.Presentation.Menus.InterfaceState.MainMenu,
+                new ChampionsTrainingHost(
                     character,
-                    preparedTraining.TrainedClassMask)
-                .Select(index =>
-                    $"level {character.Progression.ClassLevels[index] + 1}"));
-        TrainingLines =
-            CharacterTrainingService.TrainedClassIndexes(
-                    character,
-                    preparedTraining.TrainedClassMask)
-                .Select((index, position) =>
-                    $"{(position == 0 ? "a" : "and a")} level " +
-                    $"{character.Progression.ClassLevels[index] + 1} " +
-                    $"{(CharacterClass)index}")
-                .ToArray();
+                    ShowParty(text, canvas),
+                    training,
+                    unchecked((byte)GameLoop.TrainingMask),
+                    random,
+                    MessageMilliseconds)),
+            screen =>
+            {
+                if (((TrainingScreen)screen).Request == TrainingRequest.ChooseSpell)
+                {
+                    ChooseLevelUpSpell(character);
+                    return;
+                }
+                ReturnToMainMenu();
+            });
     }
 
-    private void CompleteTraining()
+    // The party list stays behind a screen until the screen clears it.
+    private PartyRosterPanel ShowParty(CanvasText text, IndexedCanvas canvas)
     {
-        var character = selectedCharacter!;
-        var result = training.Complete(
-            character,
-            preparedTraining!.TrainedClassMask,
-            creationMode: false,
-            random);
-        if (result.SpellSelectionRequired)
-        {
-            LevelUpSpellMenu = LevelUpSpellMenuSession.Begin(
-                character,
-                new SpellMenuListBuilder(levelUpSpells));
-            if (LevelUpSpellMenu is not null)
-            {
-                Mode = StartupMenuMode.ChooseLevelUpSpell;
-                Selection = 0;
-                Status = string.Empty;
-                return;
-            }
-        }
+        var panel = new PartyRosterPanel(text);
+        var members = Party.Members.Select(member => (IPartyMember)new PartyMemberView(member)).ToArray();
+        var highlight = Party.Current is { } current ? Party.Members.ToList().IndexOf(current) : -1;
+        panel.DisplayParty(canvas, members, highlight, ModernGoldBox.Presentation.Menus.InterfaceState.MainMenu, false);
+        return panel;
+    }
 
-        ReturnToMainMenu("Congratulations...");
+    private double MessageMilliseconds =>
+        Math.Max(ShopScreenSession.MinimumMessageSeconds, Camp.Options.GameDelay / 10.0) * 1000;
+
+    private void ChooseLevelUpSpell(Character character)
+    {
+        PartyScreen = null;
+        LevelUpSpellMenu = LevelUpSpellMenuSession.Begin(
+            character,
+            new SpellMenuListBuilder(levelUpSpells));
+        if (LevelUpSpellMenu is null)
+        {
+            ReturnToMainMenu();
+            return;
+        }
+        Mode = StartupMenuMode.ChooseLevelUpSpell;
+        Selection = 0;
+        Status = string.Empty;
     }
 
     /// <summary>
@@ -1578,41 +1524,21 @@ public sealed class StartupMenuSession
         if (menu.HandleKey(key) is { } spell)
         {
             levelUpSpells.Learn(selectedCharacter!, spell);
-            ReturnToMainMenu("Congratulations...");
+            ReturnToMainMenu();
         }
     }
 
-    private void PreparePromotion()
+    // chargen.pas:KnightPromotionMenu on the shared screen.
+    private void BeginPromotion()
     {
         var character = selectedCharacter!;
-        var eligibility = promotion.Eligibility(character);
-        switch (eligibility)
-        {
-            case KnightPetition.Unavailable:
-                ReturnToMainMenu();
-                return;
-            case KnightPetition.TooInexperienced:
-                knightPromotionEligibility = eligibility;
-                Mode = StartupMenuMode.ConfirmKnightPromotion;
-                Selection = 0;
-                Status = $"{character.Identity.Name} is too inexperienced.";
-                return;
-            case KnightPetition.DoesNotQualify:
-                knightPromotionEligibility = eligibility;
-                Mode = StartupMenuMode.ConfirmKnightPromotion;
-                Selection = 0;
-                Status = $"{character.Identity.Name} does not qualify.";
-                return;
-            case KnightPetition.MayBecome:
-                knightPromotionEligibility = eligibility;
-                Mode = StartupMenuMode.ConfirmKnightPromotion;
-                Selection = 0;
-                Status = $"{character.Identity.Name} may become a";
-                return;
-            default:
-                throw new InvalidOperationException(
-                    $"Unknown promotion eligibility {eligibility}.");
-        }
+        Mode = StartupMenuMode.KnightOrder;
+        PartyScreen = new(
+            (text, _) => new KnightOrderScreen(
+                text,
+                ModernGoldBox.Presentation.Menus.InterfaceState.MainMenu,
+                new ChampionsKnightOrderHost(character, promotion)),
+            _ => ReturnToMainMenu());
     }
 
     private void RemoveSelectedCharacter()
@@ -1674,7 +1600,7 @@ public sealed class StartupMenuSession
         CharacterView = null;
         modification = null;
         modificationSnapshot = null;
-        preparedTraining = null;
+        PartyScreen = null;
         LevelUpSpellMenu = null;
         originalCharacterName = string.Empty;
     }
@@ -1751,15 +1677,6 @@ public sealed class StartupMenuSession
             exceptional;
     }
 
-    private string KnightPromotionQuestion()
-    {
-        var next = KnightRules.Names[
-            selectedCharacter?.Identity.KnightOrder == 1
-                ? (int)KnightOrder.Sword
-                : (int)KnightOrder.Rose];
-        return $"{selectedCharacter?.Identity.Name}: become Knight of the {next}?";
-    }
-
     private static string ActionVerb(StartupMenuAction action) =>
         action switch
         {
@@ -1770,19 +1687,6 @@ public sealed class StartupMenuSession
             StartupMenuAction.TrainCharacter => "Train",
             StartupMenuAction.ChangeKnightClass => "Change",
             _ => "Select",
-        };
-
-    private static string TrainingMessage(
-        CharacterTrainingResultKind kind) =>
-        kind switch
-        {
-            CharacterTrainingResultKind.Unconscious =>
-                "We only train conscious people.",
-            CharacterTrainingResultKind.ClassUnavailable =>
-                "We don't train that class here.",
-            CharacterTrainingResultKind.InsufficientExperience =>
-                "Not Enough Experience.",
-            _ => "Training unavailable.",
         };
 
     private static bool IsSaveException(Exception exception) =>

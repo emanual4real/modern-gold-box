@@ -153,6 +153,9 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
 
         /// <summary>The shared shop and temple screen.</summary>
         ShopTemple,
+
+        /// <summary>A shared screen the current flow waits on (<see cref="modal"/>).</summary>
+        Modal,
         Name,
         ModifyKey,
     }
@@ -370,6 +373,12 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             RuleBookKey(canvas, key, extended);
             return null;
         }
+        if (mode == Mode.Modal)
+        {
+            modal!.PressKey(canvas, key, extended);
+            ModalAnswered(canvas);
+            return null;
+        }
         if (mode == Mode.ShopTemple)
         {
             shopTemple!.PressKey(canvas, key, extended);
@@ -460,6 +469,12 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         {
             Items.PressClick(canvas, column, row, context);
             ItemsAnswered(canvas);
+            return null;
+        }
+        if (mode == Mode.Modal)
+        {
+            modal!.PressClick(canvas, column, row);
+            ModalAnswered(canvas);
             return null;
         }
         if (mode == Mode.ShopTemple)

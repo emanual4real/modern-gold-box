@@ -251,6 +251,11 @@ public sealed class MonoGameMainMenu
                 input.IsPressed, mouse, (viewportX, viewportY, viewportWidth, viewportHeight), gameTime.ElapsedGameTime.TotalSeconds);
             return;
         }
+        if (SyncPartyScreen())
+        {
+            UpdatePartyScreen(gameTime, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
+            return;
+        }
         if (SyncWords())
         {
             UpdateWords(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
@@ -424,9 +429,7 @@ public sealed class MonoGameMainMenu
                     StartupMenuMode.ConfirmDrop or
                     StartupMenuMode.ConfirmExit or
                     StartupMenuMode.ConfirmCharacterSaveOverwrite or
-                    StartupMenuMode.ConfirmPartySaveOverwrite or
-                    StartupMenuMode.ConfirmTraining or
-                    StartupMenuMode.ConfirmKnightPromotion)
+                    StartupMenuMode.ConfirmPartySaveOverwrite)
                 {
                     if (Pressed(keyboard, Keys.Left))
                     {
@@ -629,17 +632,9 @@ public sealed class MonoGameMainMenu
                 screen,
                 modified);
         }
-        else if (session.Mode ==
-                 StartupMenuMode.ConfirmTraining &&
-                 session.SelectedCharacter is { } trainee)
+        else if (session.Mode is StartupMenuMode.Training or StartupMenuMode.KnightOrder)
         {
-            DrawTrainingConfirmation(screen, trainee);
-        }
-        else if (session.Mode ==
-                 StartupMenuMode.ConfirmKnightPromotion &&
-                 session.SelectedCharacter is { } petitioner)
-        {
-            DrawKnightPromotion(screen, petitioner);
+            // The shared screen is in the canvas, over the frame drawn above.
         }
         else if (session.Mode == StartupMenuMode.Adventure)
         {
@@ -723,6 +718,10 @@ public sealed class MonoGameMainMenu
             {
                 return viewRegions;
             }
+            if (menuText is not null && session.PartyScreen is not null)
+            {
+                return [(cell, cell, 38 * cell, 22 * cell, true), (0, 24 * cell, menuCanvas.Width, cell, false)];
+            }
             if (IconEditorTarget is not null)
             {
                 return [(cell, cell, 38 * cell, 22 * cell, false), (0, 24 * cell, menuCanvas.Width, cell, false)];
@@ -792,12 +791,12 @@ public sealed class MonoGameMainMenu
             pickShown = false;
         }
         if (yesNoShown && (session.CharacterCreation is not null || session.Mode is not (StartupMenuMode.ConfirmDrop or
-                StartupMenuMode.ConfirmExit or StartupMenuMode.ConfirmCharacterSaveOverwrite or StartupMenuMode.ConfirmTraining)))
+                StartupMenuMode.ConfirmExit or StartupMenuMode.ConfirmCharacterSaveOverwrite)))
         {
             yesNoShown = false;
         }
         if (wordsShown && (session.CharacterCreation is not null || session.Mode is not (StartupMenuMode.ChoosePartySave or
-                StartupMenuMode.ChoosePartySaveSlot or StartupMenuMode.ConfirmKnightPromotion)))
+                StartupMenuMode.ChoosePartySaveSlot)))
         {
             wordsShown = false;
         }
@@ -821,10 +820,6 @@ public sealed class MonoGameMainMenu
             case StartupMenuMode.ChoosePartySave or StartupMenuMode.ChoosePartySaveSlot:
                 query = session.Mode == StartupMenuMode.ChoosePartySave ? "Load Which Game: " : "Save Which Game: ";
                 labels = session.DialogOptions.Select(option => option[^1].ToString()).ToArray();
-                break;
-            case StartupMenuMode.ConfirmKnightPromotion:
-                query = string.Empty;
-                labels = session.DialogOptions;
                 break;
             default:
                 wordsShown = false;
@@ -920,14 +915,12 @@ public sealed class MonoGameMainMenu
     {
         if (menuText is null || playDemoVisible || session.CharacterCreation is not null ||
             session.Mode is not (StartupMenuMode.ConfirmDrop or StartupMenuMode.ConfirmExit or
-                StartupMenuMode.ConfirmCharacterSaveOverwrite or StartupMenuMode.ConfirmTraining))
+                StartupMenuMode.ConfirmCharacterSaveOverwrite))
         {
             yesNoShown = false;
             return false;
         }
-        var question = session.Mode == StartupMenuMode.ConfirmTraining
-            ? "Do you wish to train? "
-            : session.MainMenuConfirmationPrompt;
+        var question = session.MainMenuConfirmationPrompt;
         yesNoPrompt ??= new YesNoPrompt(menuText!);
         if (!yesNoShown || !yesNoPrompt.IsOpen || yesNoPrompt.Query != question)
         {
@@ -961,6 +954,39 @@ public sealed class MonoGameMainMenu
             session.MoveSelection((yes ? 0 : 1) - session.Selection);
             session.Activate();
         }
+    }
+
+    /// <summary>Draws the shared training or petition screen the session has opened; false when there is none.</summary>
+    private bool SyncPartyScreen()
+    {
+        if (menuText is null || session.PartyScreen is not { } screen)
+        {
+            return false;
+        }
+        screen.Open(menuText, menuCanvas);
+        // A screen with nothing to ask is over as it opens.
+        return ReferenceEquals(session.PartyScreen, screen);
+    }
+
+    private void UpdatePartyScreen(
+        GameTime gameTime,
+        MouseState mouse,
+        int viewportX,
+        int viewportY,
+        int viewportWidth,
+        int viewportHeight)
+    {
+        var screen = session.PartyScreen!;
+        if (pointer.IsPressed(true) &&
+            pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
+        {
+            screen.PressClick(column, row);
+        }
+        else if (SharedMenuKeys.Of(input.IsPressed) is var (key, extended))
+        {
+            screen.PressKey(key, extended);
+        }
+        screen.Advance(gameTime.ElapsedGameTime.TotalMilliseconds);
     }
 
     /// <summary>
@@ -1489,103 +1515,6 @@ public sealed class MonoGameMainMenu
                     : "UP/DOWN SELECT  ENTER CONFIRM");
         }
 
-    }
-
-    private void DrawTrainingConfirmation(
-        MonoGameTextScreen screen,
-        Character character)
-    {
-        screen.Write(
-            4,
-            4,
-            CreatureNameColor.For(character),
-            0,
-            Truncate(character.Identity.Name, 15));
-        screen.Write(
-            4 + Math.Min(character.Identity.Name.Length, 15),
-            4,
-            MenuColor,
-            0,
-            " will become:");
-        var row = 5;
-        foreach (var line in session.TrainingLines.Take(6))
-        {
-            screen.Write(
-                6,
-                row++,
-                MenuColor,
-                0,
-                Truncate(line, 32));
-        }
-        if (yesNoShown)
-        {
-            return;
-        }
-        const string query = "Do you wish to train? ";
-        screen.Write(0, 24, 14, 0, query);
-        DrawHorizontalOptions(
-            screen,
-            session.DialogOptions,
-            session.Selection,
-            query.Length);
-    }
-
-    private void DrawKnightPromotion(
-        MonoGameTextScreen screen,
-        Character character)
-    {
-        var nameColumn =
-            19 - character.Identity.Name.Length / 2;
-        screen.Write(
-            Math.Max(1, nameColumn),
-            3,
-            MenuColor,
-            0,
-            Truncate(character.Identity.Name, 38));
-        screen.Write(
-            7,
-            5,
-            MenuColor,
-            0,
-            "is petitioning to become a");
-        var order = character.Identity.KnightOrder == 1
-            ? "Sword"
-            : "Rose";
-        screen.Write(
-            10,
-            7,
-            MenuColor,
-            0,
-            $"Knight Of The {order}");
-        var status = session.Status;
-        if (status.Length > 0)
-        {
-            screen.Write(
-                Math.Max(
-                    1,
-                    (40 - Math.Min(status.Length, 38)) / 2),
-                9,
-                MenuColor,
-                0,
-                Truncate(status, 38));
-        }
-        if (session.DialogOptions[0] == "Change")
-        {
-            screen.Write(
-                10,
-                11,
-                MenuColor,
-                0,
-                $"Knight Of The {order}");
-        }
-        if (wordsShown)
-        {
-            return;
-        }
-        DrawHorizontalOptions(
-            screen,
-            session.DialogOptions,
-            session.Selection);
     }
 
     private void DrawModificationScreen(
