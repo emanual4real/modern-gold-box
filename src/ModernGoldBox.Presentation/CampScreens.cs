@@ -1,0 +1,300 @@
+using ModernGoldBox.Presentation.Menus;
+
+namespace ModernGoldBox.Presentation;
+
+/// <summary>What the shared camp screens need from a game's camp.</summary>
+public interface ICampScreensHost : ICampMagicHost
+{
+    /// <summary>What Rest and Fix read and change.</summary>
+    IRestScreenHost RestHost { get; }
+
+    /// <summary>Called before Rest or Fix opens, so the host can read the party and clock.</summary>
+    void PrepareRest();
+}
+
+/// <summary>What the camp's screens leave to the game.</summary>
+public enum CampScreenResult
+{
+    /// <summary>A shared screen is still up.</summary>
+    Stay,
+
+    Save,
+
+    View,
+
+    /// <summary>Alter's Icon: the host runs its icon editor, then calls <see cref="CampScreens.OpenAlter"/>.</summary>
+    Icon,
+
+    /// <summary>Exit or Escape on the camp menu.</summary>
+    Exit,
+
+    /// <summary>Drop of the only member, with Quit to DOS answered yes.</summary>
+    Quit,
+
+    /// <summary>An encounter interrupted a rest: the camp is left.</summary>
+    Interrupted,
+}
+
+/// <summary>
+/// The camp's menus and the screens under them that every game shares (camp.pas:CampMainMenu, DKK 1295-1357, CoK 1132-1199): Magic, Rest,
+/// Alter and Fix. Save, View and Icon are the game's. The host feeds it keys, clicks and time, and draws the interface when
+/// <see cref="RedrawRequested"/> asks, then calls <see cref="InterfaceRedrawn"/>.
+/// </summary>
+public sealed class CampScreens(
+    CanvasText text, HorizontalMenuView menu, PartyRosterPanel panel, ICampPartyState state, ICampScreensHost host)
+{
+    private enum Screen
+    {
+        Commands,
+        Magic,
+        Alter,
+        Rest,
+
+        /// <summary>A rest ended; its menu follows the host's redraw.</summary>
+        Redraw,
+    }
+
+    private readonly CampCommandMenu commands = new(menu, panel, state);
+    private readonly CampMagicScreens magic = new(text, menu, panel, state, host);
+    private readonly CampAlterMenu alter = new(text, menu, panel, state);
+    private RestScreen? rest;
+    private Screen screen;
+    private bool restFromMagic;
+    private bool fixing;
+    private bool redraw;
+
+    private RestScreen Rest => rest ??= new RestScreen(text, panel, host.RestHost);
+
+    /// <summary>True when the interface is to be drawn again (CharHlp.DisplayNoncombatInterface).</summary>
+    public bool RedrawRequested => screen == Screen.Magic ? magic.RedrawRequested : redraw;
+
+    /// <summary>True while one of the menus beside the party list, or Rest, is up.</summary>
+    public bool ShowsParty => screen is Screen.Commands or Screen.Alter or Screen.Rest || (screen == Screen.Magic && magic.OnMenu);
+
+    /// <summary>Enters camp: the camp menu with its first word selected.</summary>
+    public void Begin(IndexedCanvas canvas)
+    {
+        screen = Screen.Commands;
+        redraw = false;
+        commands.Begin(canvas);
+    }
+
+    /// <summary>The camp menu again, on the word last chosen.</summary>
+    public void Open(IndexedCanvas canvas)
+    {
+        screen = Screen.Commands;
+        redraw = false;
+        commands.Open(canvas);
+    }
+
+    public void OpenAlter(IndexedCanvas canvas)
+    {
+        screen = Screen.Alter;
+        redraw = false;
+        alter.Open(canvas);
+    }
+
+    public CampScreenResult PressKey(IndexedCanvas canvas, char key, bool extended)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        switch (screen)
+        {
+            case Screen.Commands:
+                return menu.PressKey(canvas, key, extended) is { } word
+                    ? CommandAnswer(canvas, word, menu.Menu.ExtendedKey)
+                    : CampScreenResult.Stay;
+            case Screen.Alter:
+                return menu.PressKey(canvas, key, extended) is { } answer
+                    ? AlterAnswer(canvas, answer, menu.Menu.ExtendedKey)
+                    : CampScreenResult.Stay;
+            case Screen.Magic:
+                return MagicAnswer(canvas, magic.PressKey(canvas, key, extended));
+            case Screen.Rest:
+                Rest.PressKey(canvas, key, extended);
+                return RestAnswered(canvas);
+            default:
+                return CampScreenResult.Stay;
+        }
+    }
+
+    /// <summary>A click at a character cell; on the camp and Magic menus, a click on the party list picks that member.</summary>
+    public CampScreenResult PressClick(IndexedCanvas canvas, int column, int row, MenuClickContext context)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        ArgumentNullException.ThrowIfNull(context);
+        switch (screen)
+        {
+            case Screen.Commands:
+                context.PartyCount = state.Party.Count;
+                context.CurrentIndex = state.CurrentIndex;
+                // menucore.pas:HandlePartyClick: the party list's rows start at 4.
+                context.PartyPanel = (17, 38, 4, 3 + state.Party.Count);
+                if (menu.PressClick(canvas, column, row, context) is not { } click)
+                {
+                    break;
+                }
+                if (click.PartyIndex is { } member)
+                {
+                    panel.DisplayRoster(canvas, state.Party, state.CurrentIndex, false, state.Interface, false);
+                    state.SelectMember(member);
+                    panel.DisplayRoster(canvas, state.Party, state.CurrentIndex, true, state.Interface, false);
+                    commands.Open(canvas);
+                    break;
+                }
+                return CommandAnswer(canvas, click.Value, click.Extended);
+            case Screen.Alter:
+                return menu.PressClick(canvas, column, row, context) is { } answer
+                    ? AlterAnswer(canvas, answer.Value, answer.Extended)
+                    : CampScreenResult.Stay;
+            case Screen.Magic:
+                return MagicAnswer(canvas, magic.PressClick(canvas, column, row, context));
+            case Screen.Rest:
+                Rest.PressClick(canvas, column, row, context);
+                return RestAnswered(canvas);
+        }
+        return CampScreenResult.Stay;
+    }
+
+    /// <summary>Time passes: a message's pause runs out, or a rest goes on.</summary>
+    public CampScreenResult Advance(IndexedCanvas canvas, double elapsedMilliseconds)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        switch (screen)
+        {
+            case Screen.Magic:
+                magic.Advance(canvas, elapsedMilliseconds);
+                break;
+            case Screen.Alter:
+                alter.Advance(canvas, elapsedMilliseconds);
+                break;
+            case Screen.Rest:
+                Rest.Advance(canvas, elapsedMilliseconds);
+                return RestAnswered(canvas);
+        }
+        return CampScreenResult.Stay;
+    }
+
+    /// <summary>The host has drawn the interface after <see cref="RedrawRequested"/>.</summary>
+    public void InterfaceRedrawn(IndexedCanvas canvas)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        if (screen == Screen.Magic)
+        {
+            magic.InterfaceRedrawn(canvas);
+            return;
+        }
+        redraw = false;
+        if (screen != Screen.Redraw)
+        {
+            return;
+        }
+        if (restFromMagic)
+        {
+            screen = Screen.Magic;
+            magic.Open(canvas);
+        }
+        else
+        {
+            Open(canvas);
+        }
+    }
+
+    private CampScreenResult CommandAnswer(IndexedCanvas canvas, byte answer, bool extended)
+    {
+        switch (commands.Answer(canvas, answer, extended))
+        {
+            case CampCommandChoice.Save:
+                return CampScreenResult.Save;
+            case CampCommandChoice.View:
+                return CampScreenResult.View;
+            case CampCommandChoice.Magic:
+                screen = Screen.Magic;
+                magic.Begin(canvas);
+                break;
+            case CampCommandChoice.Rest:
+                return StartRest(canvas, fromMagic: false);
+            case CampCommandChoice.Alter:
+                OpenAlter(canvas);
+                break;
+            case CampCommandChoice.Fix:
+                return StartFix(canvas);
+            case CampCommandChoice.Exit:
+                return CampScreenResult.Exit;
+        }
+        return CampScreenResult.Stay;
+    }
+
+    private CampScreenResult MagicAnswer(IndexedCanvas canvas, CampMagicResult result)
+    {
+        switch (result)
+        {
+            case CampMagicResult.Exit:
+                Open(canvas);
+                break;
+            case CampMagicResult.Rest:
+                return StartRest(canvas, fromMagic: true);
+        }
+        return CampScreenResult.Stay;
+    }
+
+    private CampScreenResult AlterAnswer(IndexedCanvas canvas, byte answer, bool extended)
+    {
+        switch (alter.Answer(canvas, answer, extended))
+        {
+            case CampAlterOutcome.Exit:
+                Open(canvas);
+                break;
+            case CampAlterOutcome.Icon:
+                return CampScreenResult.Icon;
+            case CampAlterOutcome.Quit:
+                return CampScreenResult.Quit;
+        }
+        return CampScreenResult.Stay;
+    }
+
+    // camp.pas:390-411 RestForSpellPrep: the Magic menu's Rest keeps that menu's highlight in both sources.
+    private CampScreenResult StartRest(IndexedCanvas canvas, bool fromMagic)
+    {
+        host.PrepareRest();
+        restFromMagic = fromMagic;
+        fixing = false;
+        screen = Screen.Rest;
+        Rest.OpenRest(canvas, fromMagic ? 5 : 1);
+        return CampScreenResult.Stay;
+    }
+
+    // camp.pas:926-1293 CampFixMenu.
+    private CampScreenResult StartFix(IndexedCanvas canvas)
+    {
+        host.PrepareRest();
+        restFromMagic = false;
+        fixing = true;
+        screen = Screen.Rest;
+        Rest.OpenFix(canvas);
+        return RestAnswered(canvas);
+    }
+
+    // After a key, a click or time: the camp takes over once the rest screen has closed.
+    private CampScreenResult RestAnswered(IndexedCanvas canvas)
+    {
+        if (Rest.IsOpen)
+        {
+            return CampScreenResult.Stay;
+        }
+        if (Rest.Interrupted)
+        {
+            return CampScreenResult.Interrupted;
+        }
+        if (fixing)
+        {
+            Open(canvas);
+        }
+        else
+        {
+            // camp.pas:408-410: the party is redrawn.
+            screen = Screen.Redraw;
+            redraw = true;
+        }
+        return CampScreenResult.Stay;
+    }
+}

@@ -52,42 +52,17 @@ public sealed partial class CampMenu
 
     public void TakeRedraw() => RedrawRequested = false;
 
-    private void OpenMagic(IndexedCanvas canvas)
-    {
-        mode = Mode.Magic;
-        Magic.Open(canvas);
-    }
-
-    private void MagicResult(IndexedCanvas canvas, CampMagicResult result)
-    {
-        switch (result)
-        {
-            case CampMagicResult.Exit:
-                Reopen(canvas);
-                break;
-            case CampMagicResult.Rest:
-                StartRest(canvas, Mode.Magic);
-                break;
-            default:
-                if (mode == Mode.Magic)
-                {
-                    AskRedraw();
-                }
-                break;
-        }
-    }
-
-    // The shared Magic screens ask for the interface; the host draws it and calls InterfaceRedrawn.
+    // The shared camp screens ask for the interface; the host draws it and calls InterfaceRedrawn.
     private void AskRedraw()
     {
-        if (magicScreens is not { RedrawRequested: true } screens)
+        if (campScreens is not { RedrawRequested: true } screens)
         {
             return;
         }
         RedrawRequested = true;
         afterRedraw = canvas =>
         {
-            mode = Mode.Magic;
+            mode = Mode.Camp;
             screens.InterfaceRedrawn(canvas);
             AskRedraw();
         };
@@ -108,7 +83,7 @@ public sealed partial class CampMenu
             return;
         }
         flow = null;
-        var next = flowEnd ?? OpenMagic;
+        var next = flowEnd ?? Reopen;
         flowEnd = null;
         if (RedrawRequested)
         {
@@ -124,7 +99,7 @@ public sealed partial class CampMenu
     public void InterfaceRedrawn(IndexedCanvas canvas)
     {
         RedrawRequested = false;
-        var next = afterRedraw ?? OpenMagic;
+        var next = afterRedraw ?? Reopen;
         afterRedraw = null;
         next(canvas);
     }
@@ -138,21 +113,9 @@ public sealed partial class CampMenu
     public void Advance(IndexedCanvas canvas, double elapsedMilliseconds)
     {
         ShowChangedParty(canvas);
-        if (mode == Mode.Magic)
+        if (mode == Mode.Camp)
         {
-            Magic.Advance(canvas, elapsedMilliseconds);
-            AskRedraw();
-            return;
-        }
-        if (mode == Mode.Alter)
-        {
-            alter.Advance(canvas, elapsedMilliseconds);
-            return;
-        }
-        if (mode == Mode.Rest)
-        {
-            rest!.Advance(canvas, elapsedMilliseconds);
-            RestAnswered(canvas);
+            CampResult(canvas, Screens.Advance(canvas, elapsedMilliseconds));
             return;
         }
         if (mode == Mode.Cast)
@@ -209,7 +172,7 @@ public sealed partial class CampMenu
             var count = list.Rows.Take(row).Count(r => !r.Heading);
             pickedSpell = list.EntrySpellIds[count];
         }
-        mode = Mode.Magic;
+        mode = Mode.Camp;
         Resume(canvas);
     }
 
@@ -279,7 +242,7 @@ public sealed partial class CampMenu
         spellMenu = spellMenu with { Redraw = false };
         if (result is not null)
         {
-            mode = Mode.Magic;
+            mode = Mode.Camp;
         }
     }
 
@@ -351,8 +314,14 @@ public sealed partial class CampMenu
         return true;
     }
 
-    private sealed class MagicHost(CampMenu owner) : ICampMagicHost
+    private sealed class ScreensHost(CampMenu owner) : ICampScreensHost
     {
+        private RestHost? restHost;
+
+        public IRestScreenHost RestHost => restHost ??= new RestHost(owner);
+
+        public void PrepareRest() => owner.BeginWork();
+
         public bool HasMember => owner.St.Current is not null;
 
         public CastScreen CastScreen => owner.Cast;

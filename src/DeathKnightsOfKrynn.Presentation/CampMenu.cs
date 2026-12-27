@@ -137,15 +137,13 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
 
     private enum Mode
     {
-        Main,
+        /// <summary>The shared camp screens (<see cref="CampScreens"/>).</summary>
+        Camp,
         Quit,
-        Alter,
-        Magic,
         Spell,
         Cast,
         Question,
         Pause,
-        Rest,
         Target,
         Icon,
         View,
@@ -161,10 +159,8 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     }
 
     private Mode mode;
-    private readonly CampAlterMenu alter = new(text, menu, panel, new AlterState(state));
-    private readonly CampCommandMenu command = new(menu, panel, new AlterState(state));
-    private CampMagicScreens? magicScreens;
-    private CampMagicScreens Magic => magicScreens ??= new CampMagicScreens(text, menu, panel, new AlterState(state), new MagicHost(this));
+    private CampScreens? campScreens;
+    private CampScreens Screens => campScreens ??= new CampScreens(text, menu, panel, new AlterState(state), new ScreensHost(this));
     private readonly IconEditor icons = new(text, menu, new DkkIconArt(graphics));
 
     // camp.pas:903-906: CharGen.CustomizeIcon, then the interface is drawn again.
@@ -225,8 +221,8 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             // camp.pas:1308, 1315: making camp starts the natural-healing count again and clears every member's scroll marks.
             state.ResetHealTicks();
             CampRules.ResetPartySpellActivities(state.Party.ToList());
-            command.Begin(canvas);
-            mode = Mode.Main;
+            mode = Mode.Camp;
+            Screens.Begin(canvas);
             return;
         }
         Reopen(canvas);
@@ -305,8 +301,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             return;
         }
         // The party menu is the vertical list in Coin mode, under the party's list.
-        if (mode is Mode.Main or Mode.Alter or Mode.Town or Mode.Rest or Mode.Quit
-            || (mode == Mode.Magic && Magic.OnMenu)
+        if ((mode == Mode.Camp && Screens.ShowsParty) || mode is Mode.Town or Mode.Quit
             || (mode == Mode.Coin && state.Interface == InterfaceState.MainMenu))
         {
             partyChanged = false;
@@ -321,8 +316,8 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             ReopenTown(canvas);
             return;
         }
-        mode = Mode.Main;
-        command.Open(canvas);
+        mode = Mode.Camp;
+        Screens.Open(canvas);
     }
 
     /// <summary>camp.pas:1342: after the save, YesNoMenu(quitToDosPrompt, noKey).</summary>
@@ -334,11 +329,9 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
 
     public CampAnswer? PressKey(IndexedCanvas canvas, char key, bool extended)
     {
-        if (mode == Mode.Rest)
+        if (mode == Mode.Camp)
         {
-            rest!.PressKey(canvas, key, extended);
-            RestAnswered(canvas);
-            return null;
+            return CampResult(canvas, Screens.PressKey(canvas, key, extended));
         }
         if (mode == Mode.Pause)
         {
@@ -350,11 +343,6 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             {
                 IconEdited(canvas, edited);
             }
-            return null;
-        }
-        if (mode == Mode.Magic)
-        {
-            MagicResult(canvas, Magic.PressKey(canvas, key, extended));
             return null;
         }
         if (mode == Mode.Cast)
@@ -444,11 +432,9 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
 
     public CampAnswer? PressClick(IndexedCanvas canvas, int column, int row, MenuClickContext context)
     {
-        if (mode == Mode.Rest)
+        if (mode == Mode.Camp)
         {
-            rest!.PressClick(canvas, column, row, context);
-            RestAnswered(canvas);
-            return null;
+            return CampResult(canvas, Screens.PressClick(canvas, column, row, context));
         }
         if (mode == Mode.Pause)
         {
@@ -460,11 +446,6 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             {
                 IconEdited(canvas, edited);
             }
-            return null;
-        }
-        if (mode == Mode.Magic)
-        {
-            MagicResult(canvas, Magic.PressClick(canvas, column, row, context));
             return null;
         }
         if (mode == Mode.Cast)
@@ -548,43 +529,39 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             case Mode.Town:
                 TownAnswer(canvas, answer, extended);
                 return null;
-            case Mode.Alter:
-                AlterAnswer(canvas, answer, extended);
-                return null;
         }
-        if (command.Answer(canvas, answer, extended) is not { } word)
+        return null;
+    }
+
+    // What the shared camp screens leave to DKK.
+    private CampAnswer? CampResult(IndexedCanvas canvas, CampScreenResult result)
+    {
+        switch (result)
         {
-            return null;
+            case CampScreenResult.Save:
+                return new CampAnswer(CampChoice.Save, 0);
+            case CampScreenResult.Exit:
+                return new CampAnswer(CampChoice.Exit, 0);
+            case CampScreenResult.View:
+                StartView(canvas);
+                break;
+            case CampScreenResult.Icon:
+                StartIcon(canvas);
+                break;
+            case CampScreenResult.Quit:
+                QuitRequested?.Invoke();
+                break;
+            case CampScreenResult.Interrupted:
+                Close(canvas, true);
+                break;
+            default:
+                if (mode == Mode.Camp)
+                {
+                    AskRedraw();
+                }
+                break;
         }
-        var choice = (CampChoice)(int)word;
-        if (choice == CampChoice.View)
-        {
-            StartView(canvas);
-            return null;
-        }
-        if (choice == CampChoice.Alter)
-        {
-            OpenAlter(canvas);
-            return null;
-        }
-        if (choice == CampChoice.Magic)
-        {
-            mode = Mode.Magic;
-            Magic.Begin(canvas);
-            AskRedraw();
-            return null;
-        }
-        if (choice == CampChoice.Rest)
-        {
-            StartRest(canvas, Mode.Main);
-            return null;
-        }
-        if (choice == CampChoice.Fix)
-        {
-            StartFix(canvas);
-            return null;
-        }
-        return new CampAnswer(choice, answer);
+        return null;
     }
 
     // camp.pas:1323-1330: DisplayRoster(current, False), SelectAdjacentCharacter, DisplayRoster(current, True).
@@ -595,27 +572,10 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         panel.DisplayRoster(canvas, state.Party, state.CurrentIndex, true, state.Interface, false);
     }
 
-    // camp.pas:877-911 CampAlterMenu, the shared CampAlterMenu; Icon is this game's flow.
     private void OpenAlter(IndexedCanvas canvas)
     {
-        mode = Mode.Alter;
-        alter.Open(canvas);
-    }
-
-    private void AlterAnswer(IndexedCanvas canvas, byte answer, bool extended)
-    {
-        switch (alter.Answer(canvas, answer, extended))
-        {
-            case CampAlterOutcome.Exit:
-                Reopen(canvas);
-                break;
-            case CampAlterOutcome.Icon:
-                StartIcon(canvas);
-                break;
-            case CampAlterOutcome.Quit:
-                QuitRequested?.Invoke();
-                break;
-        }
+        mode = Mode.Camp;
+        Screens.OpenAlter(canvas);
     }
 
     /// <summary>Raised when the last member is dropped and the player agreed to quit (camp.pas:801-807): the host ends the game.</summary>

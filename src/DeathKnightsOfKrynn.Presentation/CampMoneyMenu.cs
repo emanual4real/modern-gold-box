@@ -55,7 +55,7 @@ public sealed partial class CampMenu
     private void CoinPicked(IndexedCanvas canvas, VerticalMenuResult result)
     {
         coinResult = result.Key == 0 && result.Row is { } row ? row : -1;
-        mode = Mode.Magic;
+        mode = Mode.Camp;
         Resume(canvas);
     }
 
@@ -80,7 +80,7 @@ public sealed partial class CampMenu
         {
             amountResult = input.Confirm(canceled: key == '\u001b');
             CanvasText.ClearRect(canvas, 0, MessageRow, 39, MessageRow);
-            mode = Mode.Magic;
+            mode = Mode.Camp;
             Resume(canvas);
         }
     }

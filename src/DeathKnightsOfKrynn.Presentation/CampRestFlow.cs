@@ -14,66 +14,15 @@ public sealed partial class CampMenu
 {
     private const byte White = 15;
     private CampWork? work;
-    private RestScreen? rest;
-    private RestHost? restHost;
-    private Mode restReturn;
-    private bool fixing;
-
-    private RestScreen Rest => rest ??= new RestScreen(text, panel, restHost ??= new RestHost(this));
 
     private PartyPanel Pnl => panel;
 
     private ICampState St => state;
 
-    // camp.pas:390-411 RestForSpellPrep: the Magic menu's Rest keeps that menu's highlight in both sources.
-    private void StartRest(IndexedCanvas canvas, Mode returnTo)
-    {
-        BeginWork();
-        fixing = false;
-        restReturn = returnTo;
-        mode = Mode.Rest;
-        Rest.OpenRest(canvas, returnTo == Mode.Magic ? 5 : 1);
-    }
-
-    // camp.pas:926-1293 CampFixMenu.
-    private void StartFix(IndexedCanvas canvas)
-    {
-        BeginWork();
-        fixing = true;
-        mode = Mode.Rest;
-        Rest.OpenFix(canvas);
-        RestAnswered(canvas);
-    }
-
     private void BeginWork()
     {
         work = state.Work;
         work.Refresh();
-    }
-
-    // After a key, a click or time: the camp takes over once the rest screen has closed.
-    private void RestAnswered(IndexedCanvas canvas)
-    {
-        if (rest is not { IsOpen: false })
-        {
-            return;
-        }
-
-        if (rest.Interrupted)
-        {
-            Close(canvas, true);
-        }
-        else if (fixing)
-        {
-            Reopen(canvas);
-        }
-        else
-        {
-            // camp.pas:408-410: the party is redrawn.
-            RedrawRequested = true;
-            afterRedraw = restReturn == Mode.Main ? Reopen : OpenMagic;
-            mode = Mode.Pause;
-        }
     }
 
     // DKK's rest and Fix as the shared screen asks for them: the clock and the party are CampWork's.
