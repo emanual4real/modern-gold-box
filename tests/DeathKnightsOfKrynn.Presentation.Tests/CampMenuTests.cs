@@ -1321,6 +1321,32 @@ public sealed class CampMenuTests
         Assert.True(Assert.Single(state.Machine.Party[0].Spells!.Memorized).Pending);
     }
 
+    // magic.pas:SpellFireShield (DKK 2407-2430): a camp Fire Shield asks "Flame type: Hot Cold", and Escape asks "Abort spell?".
+    [Theory]
+    [InlineData("H", true)]
+    [InlineData("\u001bY", false)]
+    public void CastingFireShieldAsksForTheFlame(string keys, bool shielded)
+    {
+        var state = Camping();
+        var cleric = Cleric();
+        var levels = new sbyte[8];
+        levels[(int)Krynn.Core.Characters.CharacterClass.Mage] = 7;
+        state.Machine!.Party = [PartyPanelTests.Member("Tas").With(_w => { _w.Abilities = cleric.Abilities; _w.Progression = cleric.Progression.With(_p => { _p.ClassLevels = levels; }); _w.Spells = new SpellBlock([new MemorizedSpell(0, 85, false)], new byte[114], cleric.Spells!.Slots); })];
+        var effects = state.Machine.Party[0].Effects.Count;
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'M', false); // Magic
+        menu.PressKey(canvas, 'C', false); // Cast
+        menu.PressKey(canvas, '\r', false); // the spell
+        menu.Advance(canvas, 5000); // "casts"
+        foreach (var key in keys)
+        {
+            menu.PressKey(canvas, key, key == (char)27);
+        }
+
+        Assert.Equal(shielded, state.Machine.Party[0].Effects.Count > effects);
+        Assert.True(Assert.Single(state.Machine.Party[0].Spells!.Memorized).Pending);
+    }
+
     private sealed class FakeRoster(params DeathKnightsCharacter[] characters) : IPartyRoster
     {
         public List<string> Saved { get; } = [];

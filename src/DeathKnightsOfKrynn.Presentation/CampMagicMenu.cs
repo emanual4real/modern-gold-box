@@ -64,7 +64,7 @@ public sealed partial class CampMenu
         switch (magic.Answer(canvas, answer, extended))
         {
             case CampMagicChoice.Cast:
-                StartFlow(canvas, CastFlow(canvas));
+                StartCast(canvas, Resume);
                 break;
             case CampMagicChoice.Memorize:
                 StartPreparation(canvas, false);
@@ -150,6 +150,12 @@ public sealed partial class CampMenu
         {
             rest!.Advance(canvas, elapsedMilliseconds);
             RestAnswered(canvas);
+            return;
+        }
+        if (mode == Mode.Cast)
+        {
+            cast!.Advance(canvas, elapsedMilliseconds);
+            CastAnswered(canvas);
             return;
         }
         if (mode == Mode.Treasure)

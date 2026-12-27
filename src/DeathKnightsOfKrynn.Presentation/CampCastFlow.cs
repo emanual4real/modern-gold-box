@@ -1,185 +1,179 @@
-using Krynn.Core.Magic;
 using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Core.Magic;
+using DeathKnightsOfKrynn.Formats.Scripting;
+using Krynn.Core.Magic;
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Presentation;
+using ModernGoldBox.Presentation.Menus;
 
 namespace DeathKnightsOfKrynn.Presentation;
 
-/// <summary>
-/// camp.pas:NoncombatCastMenu (271-299), magic.pas:CastSpell's camp half (992-1010, 1018-1020, 1073-1085), NoncombatCastTargetMenu
-/// (957-990) and charhlp.pas:SelectChar (1657-1720). The questions and the target choice wait on the player, so they are steps of a
-/// flow; the rules run in <see cref="SpellCaster.CastSpell"/> with the answers already known.
-/// </summary>
-// PORT DEFECT: magic.pas:CastSpell runs the handler while it still has the camp's screens open and shows each message as it happens;
-// here the handler's messages are collected and shown one after another when it has finished.
-// Unimplemented: the spells' animations (the moving icon and sound).
+/// <summary>The camp's Cast on the shared <see cref="CastScreen"/>, over DKK's spell list and caster; the rules run in
+/// <see cref="SpellCaster.CastSpell"/> with the player's answers already known.</summary>
 public sealed partial class CampMenu
 {
-    public const string NoSpellsMessage = "has no spells memorized";
-    public const string CastsText = "casts";
-    public const string CantCastHere = "Can't be cast here...";
-    public const string LoseQuery = "Lose it? ";
-    public const string TargetPrompt = "cast spell on whom";
-
-    public const string ThatItem = "That item";
-    public const string CombatOnlyItem = "Is a combat-only item...";
-    public const string UseItemQuery = "Use it? ";
-
-    private bool castingFromItem;
+    private CastScreen? cast;
+    private Action<IndexedCanvas>? castEnd;
     private bool castDone;
-    private int noncombatTarget = -1;
+
+    private CastScreen Cast => cast ??= new CastScreen(text, panel, new CastHost(this));
+
+    // camp.pas:271-299 NoncombatCastMenu.
+    private void StartCast(IndexedCanvas canvas, Action<IndexedCanvas> then)
+    {
+        if (state.Current is null)
+        {
+            then(canvas);
+            return;
+        }
+        castEnd = then;
+        mode = Mode.Cast;
+        Cast.Open(canvas);
+        CastAnswered(canvas);
+    }
+
+    // magic.pas:CastSpell for a spell already chosen; castDone says whether it was used up.
+    private void StartSpell(IndexedCanvas canvas, byte spell, bool fromItem, Action<IndexedCanvas> then)
+    {
+        BeginWork();
+        castEnd = then;
+        mode = Mode.Cast;
+        Cast.OpenSpell(canvas, new CastSpellAttempt(this, spell, fromItem), fromItem);
+        CastAnswered(canvas);
+    }
+
     private int targetCursor;
     private PartyTargetAnswer targetOutcome;
     private readonly PartyTargetPrompt targetPrompt = new(text);
 
-    // camp.pas:271-299 NoncombatCastMenu.
-    private IEnumerable<bool> CastFlow(IndexedCanvas canvas)
+    // After a key, a click or time: the host draws the interface when asked, and the camp takes over once the screen has closed.
+    private void CastAnswered(IndexedCanvas canvas)
     {
-        var character = state.Current;
-        if (character is null)
+        if (cast is { WantsInterface: true })
         {
-            yield break;
+            RedrawRequested = true;
+            afterRedraw = c =>
+            {
+                mode = Mode.Cast;
+                cast.InterfaceRedrawn(c);
+                CastAnswered(c);
+            };
+            mode = Mode.Pause;
+            return;
         }
-        noncombatTarget = -1;
-        if (CampRules.CanDoSpellActivity(character, SpellActivity.Cast, state.AntiMagic) is { } refusal)
+        if (cast is { IsOpen: true } || castEnd is not { } then)
         {
-            BeginMessage(canvas, refusal);
-            yield return true;
-            yield break;
+            return;
         }
-        var needsRedraw = false;
-        spellIndex = -1;
-        byte spell;
-        do
+        castEnd = null;
+        castDone = cast?.Done ?? false;
+        // CharHlp.DisplayNoncombatInterface, when the screen drew the spell list over it.
+        if (cast?.NeedsRedraw == true)
         {
-            if (BeginSpellMenu(canvas, SpellRules.ListMode.Memorized, 1))
-            {
-                yield return true;
-            }
-            spell = pickedSpell;
-            if (spell != 0)
-            {
-                needsRedraw = true;
-                CanvasText.ClearRect(canvas, 1, 17, 38, 22);
-                foreach (var step in CastOne(canvas, spell))
-                {
-                    yield return step;
-                }
-            }
-            else if (listNotEmpty)
-            {
-                needsRedraw = true;
-            }
-            else
-            {
-                BeginMessage(canvas, NoSpellsMessage);
-                yield return true;
-            }
+            RedrawRequested = true;
         }
-        while (spell != 0);
-        RedrawRequested = needsRedraw;
+        then(canvas);
     }
 
-    // magic.pas:CastSpell (992-1085) outside a fight, with NoncombatCastTargetMenu.
-    private IEnumerable<bool> CastOne(IndexedCanvas canvas, byte spell)
+    // One chosen spell with the caster as the current creature.
+    private sealed class CastSpellAttempt(CampMenu owner, byte spell, bool fromItem) : ICastSpell
     {
-        BeginWork();
-        var caster = work!;
-        var index = Math.Max(state.CurrentIndex, 0);
-        var self = caster.Creatures[index];
-        caster.Engine.State.CurrentCreature = self;
-        caster.Engine.State.UsingItem = castingFromItem;
-        castDone = false;
-        caster.Engine.State.SpellTargets.Clear();
-        var row = SpellTable.Get(spell) ?? default;
-        void Lose() => caster.Engine.Services.RemoveSpell(self, spell);
-        if (row.CampTarget == 0)
+        private byte CampTarget => (SpellTable.Get(spell) ?? default).CampTarget;
+
+        private CampWork Work => owner.work!;
+
+        public string Name => SpellNames.Get(spell);
+
+        public CastTargeting Targeting => CampTarget switch
         {
-            // magic.pas:1004-1017: a spell asks to lose it, an item asks to use it anyway.
-            // DECIDED (user, 2026-12-24): the window is cleared first, so the two lines do not blend into the spell list behind them (DKK
-            // camp.pas:288 Border.ClearBox(1, 17, 38, 22), as CoK camp.pas:298).
-            DkkFrames.ClearBox(canvas, 1, 17, 38, 22);
-            text.DisplayString(canvas, 1, 19, LightGreen, 0, castingFromItem ? ThatItem : SpellNames.Get(spell));
-            text.DisplayString(canvas, 1, 20, LightGreen, 0, castingFromItem ? CombatOnlyItem : CantCastHere);
-            // PORT DEFECT: DKK magic.pas:1008-1017 YesNoMenu(loseQuery, yesKey) starts on Yes; DECIDED (user, 2026-12-24): both games start
-            // on No, which is safer (Enter alone does not lose the spell).
-            menu.OpenYesNo(canvas, castingFromItem ? UseItemQuery : LoseQuery, 1);
-            mode = Mode.Question;
-            yield return true;
-            var lose = questionYes;
-            castDone = caster.Caster.CastSpell(spell, false, false, () => false, () => false, Lose, () => lose);
-        }
-        else
+            0 => CastTargeting.CombatOnly,
+            1 => CastTargeting.Caster,
+            2 => CastTargeting.OneMember,
+            _ => CastTargeting.Party,
+        };
+
+        public bool AsksFlame => spell == FireShield && Self().Character.Combat.QuickFight == 0;
+
+        public bool Miscasts() => false;
+
+        public void Lose() => Run([], null, loseSpell: true);
+
+        public bool UseAnyway() => Run([], null, acceptItem: true).Done;
+
+        public CastOutcome Cast(IReadOnlyList<int> targets, int? flame) => Run(targets, flame);
+
+        private RoundCreature Self() => Work.Creatures[Math.Max(owner.St.CurrentIndex, 0)];
+
+        private CastOutcome Run(IReadOnlyList<int> targets, int? flame, bool loseSpell = false, bool acceptItem = false)
         {
-            // PrintCastSpellMsg(character, castsText, spellId), outside a fight; magic.pas:1021 leaves it out when using an item.
-            if (!castingFromItem)
+            var caster = Work;
+            var self = Self();
+            caster.Engine.State.CurrentCreature = self;
+            caster.Engine.State.UsingItem = fromItem;
+            caster.Engine.State.SpellTargets.Clear();
+            foreach (var target in targets)
             {
-                CanvasText.ClearRect(canvas, 1, 18, 38, 22);
-                panel.DisplayCreatureName(canvas, self.Character, 1, 19, false, state.Interface);
-                text.DisplayString(canvas, self.Character.Identity.Name.Length + 2, 19, LightGreen, 0, CastsText);
-                text.DisplayString(canvas, 1, 20, LightGreen, 0, SpellNames.Get(spell));
-                pause.TextDelay = state.TextDelay;
-                pause.PauseOnly();
-                clearAfterPause = true;
-                mode = Mode.Pause;
-                yield return true;
+                caster.Engine.State.SpellTargets.Add(caster.Creatures[target]);
             }
-            var chosen = new List<int>();
-            switch (row.CampTarget)
-            {
-                case 1:
-                    chosen.Add(index);
-                    break;
-                case 2:
-                    // CharHlp.DisplayNoncombatInterface, then SelectChar.
-                    RedrawRequested = true;
-                    afterRedraw = c => Resume(c);
-                    mode = Mode.Pause;
-                    yield return true;
-                    targetCursor = noncombatTarget >= 0 ? noncombatTarget : index;
-                    noncombatTarget = targetCursor;
-                    foreach (var step in ChooseTargetFlow(canvas, TargetPrompt))
-                    {
-                        yield return step;
-                    }
-                    if (targetOutcome == PartyTargetAnswer.Select)
-                    {
-                        noncombatTarget = targetCursor;
-                        chosen.Add(targetCursor);
-                    }
-                    else
-                    {
-                        noncombatTarget = -1;
-                    }
-                    break;
-                case 3:
-                    chosen.AddRange(Enumerable.Range(0, caster.Creatures.Count));
-                    break;
-            }
-            if (chosen.Count > 0)
-            {
-                foreach (var target in chosen)
-                {
-                    caster.Engine.State.SpellTargets.Add(caster.Creatures[target]);
-                }
-                // The handler's messages (magic.pas: PrintCreatureMessage and PrintNameStringAnim outside a fight) are shown after the cast.
-                var shown = new List<(RoundCreature Who, string Text)>();
-                var previous = caster.Engine.Messages;
-                caster.Engine.Messages = new CollectedMessages(shown);
-                castDone = caster.Caster.CastSpell(spell, false, false, () => true, () => false, Lose, () => false);
-                caster.Engine.Messages = previous;
-                foreach (var (who, line) in shown)
-                {
-                    BeginMessage(canvas, who.Character, line);
-                    yield return true;
-                }
-            }
+            // The handler's messages (magic.pas: PrintCreatureMessage and PrintNameStringAnim outside a fight) are shown after the cast.
+            var shown = new List<(RoundCreature Who, string Text)>();
+            var previous = caster.Engine.Messages;
+            caster.Engine.Messages = new CollectedMessages(shown);
+            caster.Caster.FlameChoice = () => flame ?? -1;
+            var done = caster.Caster.CastSpell(
+                spell, false, false, () => targets.Count > 0, () => false,
+                () => caster.Engine.Services.RemoveSpell(self, spell), () => loseSpell || acceptItem);
+            caster.Caster.FlameChoice = null;
+            caster.Engine.Messages = previous;
+            caster.Commit();
+            return new(done, [.. shown.Select(message => ((IPartyMember)message.Who.Character, message.Text))]);
         }
-        caster.Commit();
-        PartyPanel.ClearMessageWindow(canvas, state.Interface);
+    }
+
+    private const byte FireShield = 85;
+
+    private sealed class CastHost(CampMenu owner) : ICastScreenHost
+    {
+        private SpellList? spells;
+
+        public IReadOnlyList<IPartyMember> Party => owner.St.Party;
+
+        public int CasterIndex => Math.Max(owner.St.CurrentIndex, 0);
+
+        public byte TextDelay => owner.St.TextDelay;
+
+        public InterfaceState Interface => owner.St.Interface;
+
+        public string? Refusal() => CampRules.CanDoSpellActivity(owner.St.Current!, SpellActivity.Cast, owner.St.AntiMagic);
+
+        public IReadOnlyList<VerticalMenuRow>? List()
+        {
+            spells = owner.SpellList(SpellRules.ListMode.Memorized);
+            return spells is null ? null : [.. spells.Rows.Select(row => new VerticalMenuRow(row.Name, row.Heading))];
+        }
+
+        public void DrawListFrame(IndexedCanvas canvas) => owner.Frm.DrawTitleInset(canvas, owner.St.MoonPhases);
+
+        public ICastSpell Pick(int entry)
+        {
+            owner.BeginWork();
+            return new CastSpellAttempt(owner, spells!.EntrySpellIds[entry], fromItem: false);
+        }
+
+        public void ShowTarget(IndexedCanvas canvas, int member) =>
+            owner.Pnl.DisplayParty(
+                canvas, owner.St.Party, member < 0 ? owner.St.CurrentIndex : member, owner.St.Interface, false);
+    }
+
+    private SpellList? SpellList(SpellRules.ListMode listMode)
+    {
+        var generated = SpellRules.GenerateSpellList(
+            state.Current!, listMode, state.Interface == InterfaceState.InCombat, state.BaseItems!, currentScrollIndex);
+        state.Current = generated.Character;
+        return generated.List;
     }
 
     // The engine's messages for the cast, in the order they were made; the combat-only spell line is not shown outside a fight.
@@ -194,7 +188,6 @@ public sealed partial class CampMenu
         }
     }
 
-    // charhlp.pas:1685-1713: Select ends the choice, Escape cancels, the down and up arrows move the cursor round the party.
     // viewchar.pas:682-703 and charhlp.pas:1685-1713: Down and Up move the party highlight until a member is chosen or Escape gives up.
     private IEnumerable<bool> ChooseTargetFlow(IndexedCanvas canvas, string question)
     {

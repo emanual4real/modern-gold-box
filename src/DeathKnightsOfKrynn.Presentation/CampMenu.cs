@@ -140,6 +140,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         Alter,
         Magic,
         Spell,
+        Cast,
         Preparation,
         Question,
         Pause,
@@ -246,7 +247,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             IsOpen = false;
             CastClosed?.Invoke();
         };
-        StartFlow(canvas, CastFlow(canvas));
+        StartCast(canvas, Resume);
     }
 
     private bool viewOnly;
@@ -352,6 +353,12 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             {
                 DisplayDone();
             }
+            return null;
+        }
+        if (mode == Mode.Cast)
+        {
+            cast!.PressKey(canvas, key, extended);
+            CastAnswered(canvas);
             return null;
         }
         if (mode == Mode.Spell)
@@ -470,6 +477,12 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             {
                 DisplayDone();
             }
+            return null;
+        }
+        if (mode == Mode.Cast)
+        {
+            cast!.PressClick(canvas, column, row);
+            CastAnswered(canvas);
             return null;
         }
         if (mode == Mode.Spell)

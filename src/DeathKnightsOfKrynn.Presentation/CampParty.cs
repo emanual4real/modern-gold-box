@@ -333,7 +333,7 @@ public sealed partial class CampMenu
         {
             state.SelectMember(chosenMember);
         }
-        targetQuery = TargetPrompt;
+        targetQuery = CastScreen.TargetQuery;
     }
 
     // chargen.pas:870-892 DropCharacterMenu.

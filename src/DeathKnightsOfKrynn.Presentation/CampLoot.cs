@@ -121,9 +121,16 @@ public sealed partial class CampMenu
             case TreasureRequest.Detect:
                 if (DetectSpell() is { } spell)
                 {
-                    flowEnd = ReopenTown;
-                    castingFromItem = false;
-                    StartFlow(canvas, CastOne(canvas, spell));
+                    StartSpell(canvas, spell, false, c =>
+                    {
+                        if (RedrawRequested)
+                        {
+                            afterRedraw = ReopenTown;
+                            mode = Mode.Pause;
+                            return;
+                        }
+                        ReopenTown(c);
+                    });
                     return;
                 }
                 ReopenTown(canvas);

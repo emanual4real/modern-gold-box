@@ -39,7 +39,7 @@ public sealed partial class CampMenu
     private bool listRedraw;
     private bool itemAvailable;
     private int chosenMember;
-    private string targetQuery = TargetPrompt;
+    private string targetQuery = CastScreen.TargetQuery;
 
     /// <summary>viewchar.pas:417-440: the list starts at the first item with the frame to draw.</summary>
     private void StartItems(IndexedCanvas canvas)
@@ -291,7 +291,6 @@ public sealed partial class CampMenu
         var itemIndex = character.Items.ToList().FindIndex(other => ReferenceEquals(other, item));
         var readable = ItemRules.ItemReadable(item);
         byte spell = 0;
-        castingFromItem = false;
         if (readable)
         {
             currentScrollIndex = itemIndex;
@@ -325,7 +324,6 @@ public sealed partial class CampMenu
         {
             yield break;
         }
-        castingFromItem = true;
         var mayCast = true;
         if (readable)
         {
@@ -335,17 +333,18 @@ public sealed partial class CampMenu
         castDone = false;
         if (mayCast)
         {
-            foreach (var step in CastOne(canvas, spell))
+            StartSpell(canvas, spell, true, c =>
             {
-                yield return step;
-            }
+                mode = Mode.Items;
+                Resume(c);
+            });
+            yield return true;
         }
         else
         {
             BeginMessage(canvas, "oops!");
             yield return true;
         }
-        castingFromItem = false;
         if (castDone && state.Current is { } after)
         {
             ItemUseRules.Spend(after, itemIndex, spell);
@@ -409,7 +408,7 @@ public sealed partial class CampMenu
             panel.DisplayCreatureName(canvas, character, 1, 21, false, state.Interface);
             var window = new MessageWindow(text) { Column = character.Identity.Name.Length + 2, Row = 21 };
             window.Print(canvas, 1, 21, 38, 22, Yellow, 0, false, ScribeMessage);
-            menu.OpenYesNo(canvas, LoseQuery, 1);
+            menu.OpenYesNo(canvas, CastScreen.LoseQuery, 1);
             mode = Mode.Question;
             yield return true;
             itemAvailable = questionYes;
@@ -474,7 +473,7 @@ public sealed partial class CampMenu
     {
         var window = new MessageWindow(text);
         window.Print(canvas, 1, 21, 38, 22, Yellow, 0, true, DropYour + ItemNames.Build(item, false, false) + GoneForever);
-        menu.OpenYesNo(canvas, LoseQuery, 1);
+        menu.OpenYesNo(canvas, CastScreen.LoseQuery, 1);
         mode = Mode.Question;
         yield return true;
         if (questionYes)
