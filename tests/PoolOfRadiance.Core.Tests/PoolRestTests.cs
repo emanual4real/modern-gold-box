@@ -37,6 +37,20 @@ public sealed class PoolRestTests
         Assert.Equal(1, clock[GameClockUnit.Day]);
     }
 
+    // OVL20.PAS:98: the first effect loses the minutes again when a later one runs out.
+    [Fact]
+    public void AnEffectRunningOutAgesTheFirstOneAgain()
+    {
+        var member = Member(1, 1);
+        member.Effects.Add(new Effect(1, 60, 0, 0));
+        member.Effects.Add(new Effect(2, 5, 0, 0));
+        member.Effects.Add(new Effect(3, 60, 0, 0));
+
+        PoolRest.PassMinutes([member], 5);
+
+        Assert.Equal([(1, 50), (3, 55)], member.Effects.Select(effect => ((int)effect.Id, (int)effect.Duration)));
+    }
+
     [Fact]
     public void TimedEffectsAndTheLayOnHandsWaitRunOut()
     {

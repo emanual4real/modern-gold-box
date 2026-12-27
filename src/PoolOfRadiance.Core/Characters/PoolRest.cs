@@ -1,5 +1,6 @@
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Camp;
+using ModernGoldBox.Core.Characters;
 
 namespace PoolOfRadiance.Core.Characters;
 
@@ -27,33 +28,42 @@ public static class PoolRest
         return healed;
     }
 
+    // OVL20.PAS:98, MaxAffectStep.
+    private const int MaximumStep = 10;
+
     /// <summary>
-    /// OVL20.PAS:AdvanceAffectDurations: timed effects and the lay-on-hands wait lose the minutes; one that does not
-    /// outlast them ends. A duration of 0 is permanent.
+    /// OVL20.PAS:AdvanceAffectDurations: the lay-on-hands wait and the timed effects lose the minutes, the effects on the
+    /// shared <see cref="EffectAging"/>.
     /// </summary>
+    // SOURCE DEFECT: OVL20.PAS:98-200, as in the Krynn games: when an effect after the first runs out, the walk resumes
+    // at the first, which loses the step again. Kept (<see cref="EffectAging.Age{TNode}"/>).
     // Unimplemented: what an effect's end does (RemoveAffect runs its handler), with the effects (phase 5).
     public static void PassMinutes(IEnumerable<PoolCharacter> party, int minutes)
     {
         foreach (var member in party)
         {
             member.LayOnHandsWait = (ushort)Math.Max(0, member.LayOnHandsWait - minutes);
-            for (var index = member.Effects.Count - 1; index >= 0; index--)
+            var effects = new Aging(member.Effects);
+            for (var left = minutes; left > 0; left -= MaximumStep)
             {
-                var effect = member.Effects[index];
-                if (effect.Duration == 0)
-                {
-                    continue;
-                }
-                if (minutes < effect.Duration)
-                {
-                    effect.Duration = (ushort)(effect.Duration - minutes);
-                }
-                else
-                {
-                    member.Effects.RemoveAt(index);
-                }
+                EffectAging.Age(effects, (byte)Math.Min(left, MaximumStep));
             }
         }
+    }
+
+    private sealed class Aging(List<Effect> effects) : IAgingEffects<Effect>
+    {
+        public IReadOnlyList<Effect> Nodes => effects;
+
+        public int Duration(Effect node) => node.Duration;
+
+        public Effect Shorten(Effect node, byte step)
+        {
+            node.Duration -= step;
+            return node;
+        }
+
+        public void Expire(Effect node) => effects.Remove(node);
     }
 }
 
