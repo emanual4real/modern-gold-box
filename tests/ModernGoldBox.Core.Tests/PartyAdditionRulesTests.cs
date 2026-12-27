@@ -1,6 +1,6 @@
-using Krynn.Core.Characters;
+using ModernGoldBox.Core.Characters;
 
-namespace Krynn.Core.Tests;
+namespace ModernGoldBox.Core.Tests;
 
 public sealed class PartyAdditionRulesTests
 {

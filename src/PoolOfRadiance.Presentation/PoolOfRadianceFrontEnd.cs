@@ -230,17 +230,34 @@ public sealed class PoolOfRadianceFrontEnd
 
         // OVL16.PAS:AddSavedCharacters: six player characters; joining works the class statistics out again
         // (OVL17.PAS:575, AddPartyMember).
+        // DECIDED (user, 2026-12-27): the Krynn games' refusals too: no evil beside a paladin, and three rangers at most.
         public string? Add(int index)
         {
             var character = candidates[index].Character;
-            if (end.party.Count < MaximumPlayers)
+            var failure = PartyAdditionRules.Check(
+                Candidate(character), [.. end.party.Select(Candidate)], end.party.Count);
+            switch (failure)
             {
-                ClassStatistics.Recalculate(character);
-                end.party.Add(character);
-                end.current = end.party.Count - 1;
+                case PartyAdditionFailure.None:
+                    ClassStatistics.Recalculate(character);
+                    end.party.Add(character);
+                    end.current = end.party.Count - 1;
+                    return null;
+                case PartyAdditionFailure.RangerLimit:
+                    return PartyAdditionRules.TooManyRangersText;
+                case PartyAdditionFailure.PaladinWithEvil:
+                    return PartyAdditionRules.PaladinWithEvilText;
+                case PartyAdditionFailure.EvilWithPaladin:
+                    return PartyAdditionRules.NoEvilText(
+                        end.party.First(member => member.Level(CharacterClass.Paladin) > 0).Name);
+                default:
+                    return null;
             }
-            return null;
         }
+
+        private static PartyCandidate Candidate(PoolCharacter character) => new(
+            character.Name, character.RandomTag, 0, (sbyte)character.Alignment,
+            character.Level(CharacterClass.Paladin) > 0, character.Level(CharacterClass.Ranger) > 0);
 
         public bool PartyFull => end.party.Count >= MaximumPlayers;
 
@@ -281,7 +298,10 @@ public sealed class PoolOfRadianceFrontEnd
         public ViewCharacterOffer Offer => new(
             HasItems: false, HasSpells: false, HasMoney: Member.Coins.Any(amount => amount > 0),
             MayTrade: end.party.Count > 1, InVault: false,
-            CanHeal: false, CanCure: false);
+            // Unimplemented: Cure Disease, which waits for the game's diseases.
+            CanHeal: PaladinRules.CanLayOnHands(
+                Member.Classes == ClassCombination.Paladin, CreatureStatus.Okay, false, Member.LayOnHandsWait > 0),
+            CanCure: false);
 
         public void DrawSheet(IndexedCanvas canvas) => end.DrawSheet(canvas);
 
@@ -316,7 +336,20 @@ public sealed class PoolOfRadianceFrontEnd
         public void ShowTarget(IndexedCanvas canvas, int member) =>
             end.roster.DisplayParty(canvas, end.party, member, InterfaceState.MainMenu, false);
 
-        public string LayOnHands(int member) => "";
+        // The Krynn games' Lay on Hands (PaladinRules): twice the paladin's level, once a day.
+        public string LayOnHands(int member)
+        {
+            var target = end.party[member];
+            var healed = target.CurrentHitPoints < target.MaximumHitPoints;
+            if (healed)
+            {
+                target.CurrentHitPoints = (byte)Math.Min(
+                    target.MaximumHitPoints,
+                    target.CurrentHitPoints + PaladinRules.LayOnHandsHitPoints(Member.Level(CharacterClass.Paladin)));
+            }
+            Member.LayOnHandsWait = PaladinRules.LaidOnHandsMinutes;
+            return target.Name + (healed ? " feels better" : " is unaffected");
+        }
 
         // The place among the coins the member holds, as Coins lists them.
         private int Kind(int coin) =>

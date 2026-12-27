@@ -146,6 +146,8 @@ walk around New Phlan. Nothing has been compared with the original on screen yet
   loaded; characters can.
 - Modify Character and Train Character do nothing yet, and a viewed character has
   no items or spells to show.
+- Paladins cannot cure disease yet, and once one has laid on hands they cannot do
+  so again, because time does not pass for that yet.
 - Creating a character does not ask for a portrait, and the combat icon editor
   shows no pictures.
 - Armor class, THAC0 and damage do not yet count your ability scores or items.

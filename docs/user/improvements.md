@@ -131,6 +131,10 @@ How this version differs, for the better, from the original games.
 
 ## Pool of Radiance (early)
 
+- Two more classes: humans can be paladins, and humans and half-elves rangers,
+  with the rules of *Death Knights of Krynn*. A paladin can lay on hands from View
+  Character, and the party refuses evil characters beside a paladin and a fourth
+  ranger.
 - The character sheet and creation use the same screens as *Death Knights of
   Krynn*.
 - Fighters, paladins and rangers, multi-class ones too, get the higher

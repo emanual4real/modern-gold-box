@@ -13,7 +13,7 @@ public static class PaladinAbilities
 
     /// <summary>ViewChar.CanHeal: a paladin that is okay, out of a fight, and has not laid on hands today (effect 109).</summary>
     public static bool CanHeal(DeathKnightsCharacter character, bool inCombat) =>
-        PaladinRules.CanLayOnHands(character.Identity.CharacterClass, character.Status, inCombat,
+        PaladinRules.CanLayOnHands(character.Identity.CharacterClass == CharacterClass.Paladin, character.Status, inCombat,
             CharacterRules.HasEffect(character, PaladinRules.LaidOnHandsEffect) is not null);
 
     /// <summary>ViewChar.CanCure: a paladin that is okay, out of a fight, with some cure ability left.</summary>

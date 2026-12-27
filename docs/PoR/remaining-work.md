@@ -118,6 +118,9 @@ machine in phase 3.
       remove, begin and exit.
 - [x] Character files in the port's own format (`PoolCharacterFiles`), on the shared
       `CharacterFiles`, which DKK uses too. CoK still has its own file services.
+- [x] Paladin and Ranger classes (user, 2026-12-27; [decisions](../decisions.md)).
+- [ ] Paladin and Ranger later: Cure Disease, the lay-on-hands wait running out (camp),
+      protection from evil and the ranger's damage bonus (combat), training caps and spells.
 - [ ] Modify characters.
 - [ ] Items: move the `ITEMS` reader down (E5) and write the PoR item record codec.
 - [ ] Money of seven kinds (E3).

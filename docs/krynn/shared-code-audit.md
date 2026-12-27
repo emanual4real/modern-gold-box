@@ -89,7 +89,7 @@ The developer console executors also share 33 text strings.
 - Class recalculation (`Krynn.Core.Characters.ClassRecalculation`): class stats, spell slots, thief skills and the progression
   table; known spells and CoK's item specials stay with each game (CC-1 to CC-18, user 2026-12-26).
 - What readying or unreadying an item sets off (`ModernGoldBox.Core.Items.ItemToggleRules`); the handlers stay per game.
-- Who may join the party (`Krynn.Core.Characters.PartyAdditionRules`), with the Paladin and evil refusals in both games
+- Who may join the party (`ModernGoldBox.Core.Characters.PartyAdditionRules`), with the Paladin and evil refusals in both games
   (not for evil NPCs, and not when importing a party; user, 2026-12-26).
 - Settling a fight (`Krynn.Core.Combat.AfterCombatRules`, `AfterCombatTally`): who fled, won or lost, restoring survivors
   and the experience formulas.

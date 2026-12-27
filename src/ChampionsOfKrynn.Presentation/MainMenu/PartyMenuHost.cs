@@ -156,7 +156,7 @@ public sealed partial class StartupMenuSession
                 return session.services!.AddCharacter(session.Party, stem) switch
                 {
                     PartyAdditionFailure.PaladinWithEvil => PartyAdditionRules.PaladinWithEvilText,
-                    PartyAdditionFailure.RangerLimit => "too many rangers in your party",
+                    PartyAdditionFailure.RangerLimit => PartyAdditionRules.TooManyRangersText,
                     PartyAdditionFailure.EvilWithPaladin => PartyAdditionRules.NoEvilText(session.Party.Members.First(member =>
                         member.Progression.ClassLevels[3] > 0).Identity.Name),
                     _ => null,

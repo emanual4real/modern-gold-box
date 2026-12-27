@@ -39,7 +39,7 @@ public sealed partial class CampMenu
 {
     public const string AddFromWhere = "add from where? ";
     public const string SourceGameMenu = "Death Champions Exit";
-    public const string TooManyRangers = "too many rangers in your party";
+    public const string TooManyRangers = PartyAdditionRules.TooManyRangersText;
 
     private PartyMenuScreen? partyMenu;
 

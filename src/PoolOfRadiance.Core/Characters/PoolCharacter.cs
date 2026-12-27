@@ -84,6 +84,13 @@ public sealed class PoolCharacter : ICharacterPart<PoolCharacter>, IPartyMember
 
     public List<Effect> Effects { get; private set; } = [];
 
+    /// <summary>
+    /// The minutes until a paladin may lay on hands again. A field and not the Krynn games' effect 109, which in this game
+    /// is immunity to Hold.
+    /// </summary>
+    // Unimplemented: the time running out, which comes with camp and rest.
+    public ushort LayOnHandsWait { get; set; }
+
     // Unimplemented: the states that put a character out of play or make it an opponent, training readiness, and the
     // armor class of worn items and dexterity (RecalcCombatValues).
     bool IPartyMember.InPlay => true;

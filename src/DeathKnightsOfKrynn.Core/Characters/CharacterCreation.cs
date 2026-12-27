@@ -76,7 +76,7 @@ public static class CharacterCreation
     /// <summary>gdconsts.pas:classStatMinimums: by class id, then strength, intelligence, wisdom, dexterity, constitution, charisma.</summary>
     public static readonly byte[][] ClassStatMinimums =
     [
-        [6, 6, 9, 0, 6, 6], [6, 6, 12, 0, 6, 15], [9, 0, 6, 6, 7, 6], [12, 9, 13, 6, 9, 17], [13, 13, 14, 6, 14, 6], [3, 9, 6, 6, 6, 6],
+        [6, 6, 9, 0, 6, 6], [6, 6, 12, 0, 6, 15], [9, 0, 6, 6, 7, 6], [.. PaladinRangerRules.PaladinMinimums], [.. PaladinRangerRules.RangerMinimums], [3, 9, 6, 6, 6, 6],
         [6, 6, 0, 9, 6, 6], [10, 7, 10, 8, 10, 6], [9, 6, 9, 6, 7, 6], [9, 9, 9, 6, 7, 6], [13, 13, 14, 6, 14, 6], [6, 9, 9, 6, 6, 6],
         [6, 6, 9, 9, 6, 6], [9, 9, 6, 6, 6, 6], [9, 6, 6, 9, 6, 6], [9, 9, 6, 9, 6, 6], [6, 9, 6, 9, 6, 6],
     ];

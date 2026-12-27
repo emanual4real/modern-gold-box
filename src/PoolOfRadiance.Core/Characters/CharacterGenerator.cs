@@ -26,12 +26,31 @@ public sealed class CharacterGenerator
     }
 
     /// <summary>The classes the race may pick, in menu order.</summary>
-    public static IReadOnlyList<ClassCombination> ClassChoices(Race race) =>
-        [.. ClassTables.RaceClassChoices[(int)race].Select(choice => (ClassCombination)choice)];
+    // DECIDED (user, 2026-12-27): Paladin for humans and Ranger for humans and half-elves, as in AD&D. The game's table
+    // (RaceClassChoices, DS:3E17) offers neither to anyone.
+    public static IReadOnlyList<ClassCombination> ClassChoices(Race race)
+    {
+        var choices = ClassTables.RaceClassChoices[(int)race].Select(choice => (ClassCombination)choice).ToList();
+        ClassCombination[] added = race switch
+        {
+            Race.Human => [ClassCombination.Paladin, ClassCombination.Ranger],
+            Race.HalfElf => [ClassCombination.Ranger],
+            _ => []
+        };
+        foreach (var which in added)
+        {
+            // The list is in class number order.
+            var place = choices.FindIndex(choice => choice > which);
+            choices.Insert(place < 0 ? choices.Count : place, which);
+        }
+        return choices;
+    }
 
     /// <summary>The alignments the classes may pick, in menu order.</summary>
-    public static IReadOnlyList<Alignment> AlignmentChoices(ClassCombination classes) =>
-        [.. ClassTables.ClassAlignmentChoices[(int)classes].Select(choice => (Alignment)choice)];
+    // DECIDED (user, 2026-12-27): a ranger is good, as in DKK; the game's unused row offers every alignment.
+    public static IReadOnlyList<Alignment> AlignmentChoices(ClassCombination classes) => classes == ClassCombination.Ranger
+        ? [Alignment.LawfulGood, Alignment.NeutralGood, Alignment.ChaoticGood]
+        : [.. ClassTables.ClassAlignmentChoices[(int)classes].Select(choice => (Alignment)choice)];
 
     public static IReadOnlyList<CharacterClass> ClassesIn(ClassCombination classes) => classes switch
     {
@@ -124,6 +143,11 @@ public sealed class CharacterGenerator
         if (classes <= ClassCombination.Monk)
         {
             var (start, count, sides) = ages[(int)classes];
+            // The game has no half-elf ranger age; DKK gives a half-elf ranger the fighter's.
+            if (count == 0)
+            {
+                (start, count, sides) = ages[(int)CharacterClass.Fighter];
+            }
             return dice.Roll(count, sides) + start;
         }
         // SOURCE DEFECT: OVL16.PAS:678-703 has no case for Cleric/Ranger, whose age stays 0. No race offers it, so the
@@ -181,7 +205,7 @@ public sealed class CharacterGenerator
             ? (limits[sex], limits[2 + sex])
             : (limits[4 + (2 * (int)ability)], limits[5 + (2 * (int)ability)]);
         score = Math.Min(Math.Max(score, minimum), maximum);
-        score = Math.Max(score, ClassTables.ClassMinimums[(int)character.Classes][(int)ability]);
+        score = Math.Max(score, ClassMinimum(character.Classes, ability));
         if (ability == Ability.Wisdom &&
             character.Classes is >= ClassCombination.ClericFighter and <= ClassCombination.ClericThief)
         {
@@ -189,12 +213,22 @@ public sealed class CharacterGenerator
         }
         character.Abilities[(int)ability] = (byte)score;
 
-        // Only a fighter level counts: a paladin or ranger with 18 strength gets no percentile.
-        if (ability == Ability.Strength && score == 18 && character.Level(CharacterClass.Fighter) > 0)
+        // DECIDED (user, 2026-12-27): a paladin or ranger gets the percentile too, as in DKK; the source tests the fighter
+        // level only.
+        if (ability == Ability.Strength && score == 18 && (character.Level(CharacterClass.Fighter) > 0 ||
+            character.Level(CharacterClass.Paladin) > 0 || character.Level(CharacterClass.Ranger) > 0))
         {
             character.ExceptionalStrength = (byte)Math.Min(random.Next(1, 100), limits[4 + sex]);
         }
     }
+
+    // DECIDED (user, 2026-12-27): DKK's paladin and ranger minimums; the game's unused rows differ (POOLVARS.PAS:2091).
+    private static byte ClassMinimum(ClassCombination classes, Ability ability) => classes switch
+    {
+        ClassCombination.Paladin => PaladinRangerRules.PaladinMinimums[(int)ability],
+        ClassCombination.Ranger => PaladinRangerRules.RangerMinimums[(int)ability],
+        _ => ClassTables.ClassMinimums[(int)classes][(int)ability]
+    };
 
     /// <summary>OVL16.PAS:849-890.</summary>
     private void FinishClasses(PoolCharacter character)

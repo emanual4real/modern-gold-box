@@ -1,4 +1,4 @@
-namespace Krynn.Core.Characters;
+namespace ModernGoldBox.Core.Characters;
 
 /// <summary>Why a character may not join the party.</summary>
 public enum PartyAdditionFailure
@@ -23,6 +23,7 @@ public static class PartyAdditionRules
     public const int MaxMembers = 8;
     public const int MaxRangers = 3;
     public const byte NonPlayer = 0x80;
+    public const string TooManyRangersText = "too many rangers in your party";
     public const string PaladinWithEvilText = "paladins do not join with evil scum";
 
     public static string NoEvilText(string paladinName) => paladinName + " will tolerate no evil!";

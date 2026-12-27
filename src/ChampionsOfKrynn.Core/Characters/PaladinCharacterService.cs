@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -13,7 +14,7 @@ public static class PaladinCharacterService
     public static bool CanHeal(Character character, bool inCombat = false)
     {
         ArgumentNullException.ThrowIfNull(character);
-        return PaladinRules.CanLayOnHands(character.Identity.CharacterClass, character.Status, inCombat,
+        return PaladinRules.CanLayOnHands(character.Identity.CharacterClass == CharacterClass.Paladin, character.Status, inCombat,
             character.HasEffect(KnownEffectIds.GenericNoOpOneHundredNine));
     }
 

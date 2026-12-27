@@ -152,6 +152,35 @@ public sealed class CharacterCreationTests
         Assert.Equal(6, HitPoints.ConstitutionAdjustment(character));
     }
 
+    // DECIDED (user, 2026-12-27): AD&D's races, DKK's minimums and alignments.
+    [Fact]
+    public void HumansMayBePaladinsAndHumansAndHalfElvesRangers()
+    {
+        Assert.Equal(
+            [ClassCombination.Cleric, ClassCombination.Fighter, ClassCombination.Paladin, ClassCombination.Ranger,
+                ClassCombination.MagicUser, ClassCombination.Thief],
+            CharacterGenerator.ClassChoices(Race.Human));
+        Assert.Equal(
+            [ClassCombination.Cleric, ClassCombination.Fighter, ClassCombination.Ranger, ClassCombination.MagicUser],
+            CharacterGenerator.ClassChoices(Race.HalfElf).Take(4));
+        Assert.DoesNotContain(ClassCombination.Paladin, CharacterGenerator.ClassChoices(Race.HalfElf));
+        Assert.Equal(
+            [Alignment.LawfulGood, Alignment.NeutralGood, Alignment.ChaoticGood],
+            CharacterGenerator.AlignmentChoices(ClassCombination.Ranger));
+    }
+
+    [Fact]
+    public void APaladinAndARangerAreRaisedToTheirMinimumsAndRollAPercentile()
+    {
+        var paladin = Create(Low, Race.Human, ClassCombination.Paladin, Alignment.LawfulGood);
+        var ranger = Create(High, Race.HalfElf, ClassCombination.Ranger, Alignment.NeutralGood);
+
+        Assert.Equal([12, 9, 13, 6, 9, 17], paladin.Abilities);
+        Assert.Equal(34, ranger.Age);
+        Assert.Equal(18, ranger.Score(Ability.Strength));
+        Assert.Equal(90, ranger.ExceptionalStrength);
+    }
+
     [Fact]
     public void ACopySharesNothingChangeable()
     {

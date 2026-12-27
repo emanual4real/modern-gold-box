@@ -29,6 +29,11 @@ public static class ClassStatistics
                 case CharacterClass.Fighter:
                     character.Attacks = (byte)(level > FighterExtraAttackLevel ? 3 : 2);
                     break;
+                // DECIDED (user, 2026-12-27): the extra attack of DKK's paladins and rangers; the source gives none.
+                case CharacterClass.Paladin when level > PaladinRangerRules.PaladinExtraAttackAbove:
+                case CharacterClass.Ranger when level > PaladinRangerRules.RangerExtraAttackAbove:
+                    character.Attacks = 3;
+                    break;
                 case CharacterClass.Cleric when level > 1:
                     ClassTables.ClericSlots[level].ToArray().CopyTo(character.SpellSlots[ClericSpells], 0);
                     AddWisdomBonusSpells(character);
