@@ -185,6 +185,10 @@ internal sealed class MonoGameCampMenus
         {
             session.LeaveCast(false);
             session.LeaveRest();
+            if (session.Mode == CampScreenMode.Alter)
+            {
+                session.LeaveAlter();
+            }
             if (session.Mode == CampScreenMode.Display)
             {
                 session.LeaveDisplay();
@@ -313,8 +317,8 @@ internal sealed class MonoGameCampMenus
                     CampSlotMenu.OpenSave(view!, canvas);
                     break;
                 case Kind.YesNo:
-                    // camp.pas:803 and 1342, DKK's wording (compare/camp.md CA-10); the source's questions are 'Quit TO DOS ' and
-                    // 'Drop from party? '. The default is No (menucore.pas:747).
+                    // camp.pas:1342, DKK's wording (compare/camp.md CA-10); the source's question is 'Quit TO DOS '. The default is No
+                    // (menucore.pas:747).
                     view.OpenYesNo(canvas, session.SharedQuestion!.Value.Query, session.SharedQuestion.Value.Default);
                     break;
                 default:
@@ -521,6 +525,11 @@ internal sealed class MonoGameCampMenus
             }
             return;
         }
+        if (kind == Kind.Alter)
+        {
+            // Drop's messages stay for the text delay.
+            menu!.Advance(canvas, elapsedSeconds * 1000);
+        }
         byte? answer = null;
         if (pointer.IsPressed(true) &&
             viewportWidth > 0 &&
@@ -593,9 +602,9 @@ internal sealed class MonoGameCampMenus
                 Close();
                 session.LeaveAlter();
                 break;
-            case CampAlterOutcome.Drop:
+            case CampAlterOutcome.Quit:
                 Close();
-                session.BeginAlterDrop();
+                session.QuitFromDrop();
                 break;
             case CampAlterOutcome.Icon:
                 Close();

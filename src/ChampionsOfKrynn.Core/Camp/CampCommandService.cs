@@ -25,31 +25,6 @@ public sealed class CampCommandService
         };
     }
 
-    public CampCommandResult MoveUp(CampSession session)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        var moved = session.Party.MoveCurrentUp();
-        return new(moved, Message: moved ? "Moved character up." : "Party order is unchanged.");
-    }
-
-    public CampCommandResult MoveDown(CampSession session)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        var moved = session.Party.MoveCurrentDown();
-        return new(moved, Message: moved ? "Moved character down." : "Party order is unchanged.");
-    }
-
-    public CampCommandResult DropCurrent(CampSession session)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        if (!session.Party.RemoveCurrent())
-        {
-            return new(false, RequiresQuitConfirmation: true, Message: "Cannot drop the last party member without quitting.");
-        }
-
-        return new(true, Message: "Dropped character from party.");
-    }
-
     private static CampCommandResult Exit(CampSession session)
     {
         session.Exit();

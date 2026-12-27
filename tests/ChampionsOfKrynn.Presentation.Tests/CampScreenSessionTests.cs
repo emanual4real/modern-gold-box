@@ -101,33 +101,6 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
-    public void PicsIsShownButDoesNothing()
-    {
-        // gdconsts.pas:152 lists Pics in the Alter menu; camp.pas:941-957
-        // would open the Pics/Animation toggles. PORT DEFECT on the user's
-        // instruction: pictures always display, so Pics does nothing.
-        var camp = new CampSession(
-            new Party([CreateCharacter(1, "First")]));
-        var screen = new CampScreenSession(camp, new FixedRandom());
-        Assert.True(screen.ActivateHotkey('A'));
-
-        Assert.True(screen.ActivateHotkey('P'));
-
-        Assert.Equal(CampScreenMode.Alter, screen.Mode);
-        Assert.Equal(
-            ["Order", "Drop", "Speed", "Icon", "Pics", "Level", "Exit"],
-            screen.Options);
-        Assert.True(camp.Options.PicturesEnabled);
-        Assert.True(camp.Options.AnimationsEnabled);
-
-        screen.MoveSelection(4 - screen.Selection);
-        screen.Activate();
-
-        Assert.Equal(CampScreenMode.Alter, screen.Mode);
-        Assert.True(camp.Options.PicturesEnabled);
-    }
-
-    [Fact]
     public void SourceMenusUseExpectedOrderAndHotkeys()
     {
         var screen = new CampScreenSession(
@@ -146,13 +119,9 @@ public sealed class CampScreenSessionTests
 
         screen.Cancel();
         Assert.True(screen.ActivateHotkey('A'));
-        Assert.Equal(
-            ["Order", "Drop", "Speed", "Icon", "Pics", "Level", "Exit"],
-            screen.Options);
-        Assert.True(screen.ActivateHotkey('L'));
-        Assert.Equal(
-            ["Novice", "Squire", "Veteran", "Adept", "Champion"],
-            screen.Options);
+        // The shared Alter menu takes the keys.
+        Assert.Equal(CampScreenMode.Alter, screen.Mode);
+        Assert.Empty(screen.Options);
     }
 
     [Fact]
@@ -240,7 +209,7 @@ public sealed class CampScreenSessionTests
             new FixedRandom());
         screen.SelectNext();
         screen.ActivateHotkey('A');
-        screen.ActivateHotkey('I');
+        screen.BeginAlterIcon();
 
         Assert.Equal(CampScreenMode.Icon, screen.Mode);
         Assert.Same(second, screen.IconTarget);
@@ -263,151 +232,33 @@ public sealed class CampScreenSessionTests
         var world = camp.GetOrCreateKrynnWorld();
         world.SetDifficulty(4);
         camp.RestoreWorldState(world);
-        var screen = new CampScreenSession(
-            camp,
-            new FixedRandom());
+        var alter = new CampAlterState(camp);
         Assert.Equal(Difficulty.Adventurer, camp.Options.Difficulty);
 
-        screen.ActivateHotkey('A');
-        screen.ActivateHotkey('L');
-        screen.MoveSelection(1);
-        screen.Activate();
+        alter.Difficulty = 5;
 
         Assert.Equal(Difficulty.Champion, camp.Options.Difficulty);
         Assert.Equal(5, world.Difficulty);
     }
 
     [Fact]
-    public void SpeedMenuUsesSourceArrowsAndPersistsSavedWorldSpeed()
+    public void TheAlterMenusSpeedPersistsInTheSavedWorld()
     {
-        var first = CreateCharacter(1, "First");
-        var second = CreateCharacter(2, "Second");
-        var camp = new CampSession(new Party([first, second]));
+        var camp = new CampSession(
+            new Party([CreateCharacter(1, "First")]));
         var world = camp.GetOrCreateKrynnWorld();
         world.SetGameDelay(2);
         camp.RestoreWorldState(world);
-        camp.Party.SelectNext();
-        var screen = new CampScreenSession(
-            camp,
-            new FixedRandom());
-        screen.ActivateHotkey('A');
-        screen.ActivateHotkey('S');
+        var alter = new CampAlterState(camp);
+        Assert.Equal(2, alter.TextDelay);
 
-        Assert.Equal(CampScreenMode.Speed, screen.Mode);
-        Assert.Equal(
-            "Game Speed = 2 (0=fastest 9=slowest)",
-            screen.Status);
-        Assert.Same(second, camp.Party.Current);
-
-        screen.SelectPrevious();
-        Assert.Equal(3, camp.Options.GameDelay);
-        Assert.Equal(3, world.GameDelay);
-        Assert.Same(second, camp.Party.Current);
-
-        screen.SelectNext();
-        Assert.Equal(2, camp.Options.GameDelay);
-        Assert.Equal(2, world.GameDelay);
-        Assert.Same(second, camp.Party.Current);
-
-        for (var count = 0; count < 4; count++)
+        foreach (var delay in new byte[] { 3, 2, 0, 9 })
         {
-            screen.SelectNext();
+            alter.TextDelay = delay;
+
+            Assert.Equal(delay, camp.Options.GameDelay);
+            Assert.Equal(delay, world.GameDelay);
         }
-        Assert.Equal(0, camp.Options.GameDelay);
-        Assert.DoesNotContain("Faster", screen.Options);
-        Assert.Contains("Slower", screen.Options);
-
-        for (var count = 0; count < 10; count++)
-        {
-            screen.SelectPrevious();
-        }
-        Assert.Equal(9, camp.Options.GameDelay);
-        Assert.DoesNotContain("Slower", screen.Options);
-        Assert.Contains("Faster", screen.Options);
-        Assert.Equal(9, world.GameDelay);
-    }
-
-    [Fact]
-    public void PartyOrderExitReturnsToAlterFromSelectAndPlaceModes()
-    {
-        var screen = new CampScreenSession(
-            new CampSession(
-                new Party([
-                    CreateCharacter(1, "First"),
-                    CreateCharacter(2, "Second"),
-                ])),
-            new FixedRandom());
-        screen.ActivateHotkey('A');
-        screen.ActivateHotkey('O');
-        Assert.Equal(CampScreenMode.PartyOrder, screen.Mode);
-
-        screen.MoveSelection(1);
-        screen.Activate();
-
-        Assert.Equal(CampScreenMode.Alter, screen.Mode);
-        Assert.Equal(0, screen.Selection);
-
-        screen.ActivateHotkey('O');
-        screen.Activate();
-        Assert.True(screen.PlacingPartyMember);
-        screen.ActivateHotkey('E');
-
-        Assert.Equal(CampScreenMode.Alter, screen.Mode);
-        Assert.Equal(0, screen.Selection);
-        Assert.False(screen.PlacingPartyMember);
-    }
-
-    [Fact]
-    public void DropMenuConfirmsBeforeRemovingCurrentCharacter()
-    {
-        var first = CreateCharacter(1, "First");
-        var second = CreateCharacter(2, "Second");
-        var camp = new CampSession(new Party([first, second]));
-        var screen = new CampScreenSession(camp, new FixedRandom());
-        screen.ActivateHotkey('A');
-        screen.ActivateHotkey('D');
-
-        Assert.Equal(CampScreenMode.DropConfirm, screen.Mode);
-        Assert.Equal(1, screen.Selection);
-        Assert.Equal("First will be gone", screen.Status);
-        screen.MoveSelection(-1);
-        Assert.Equal(2, camp.Party.Members.Count);
-        screen.MoveSelection(1);
-        screen.Activate();
-        Assert.Equal(CampScreenMode.Alter, screen.Mode);
-        Assert.Equal(2, camp.Party.Members.Count);
-        Assert.Equal("Breathes a sigh of relief", screen.Status);
-
-        screen.ActivateHotkey('D');
-        screen.ActivateHotkey('Y');
-
-        Assert.Equal(CampScreenMode.Alter, screen.Mode);
-        Assert.Single(camp.Party.Members);
-        Assert.Same(second, camp.Party.Current);
-        Assert.Equal("First bids you farewell", screen.Status);
-    }
-
-    [Fact]
-    public void DroppingLastMemberUsesQuitConfirmation()
-    {
-        var character = CreateCharacter(1, "Only");
-        var camp = new CampSession(new Party([character]));
-        var screen = new CampScreenSession(camp, new FixedRandom());
-        screen.ActivateHotkey('A');
-        screen.ActivateHotkey('D');
-
-        Assert.Equal(CampScreenMode.QuitConfirm, screen.Mode);
-        Assert.Equal(1, screen.Selection);
-        Assert.Equal("Quit to DOS?", screen.Status);
-        screen.ActivateHotkey('N');
-        Assert.Equal(CampScreenMode.Alter, screen.Mode);
-        Assert.True(camp.IsActive);
-
-        screen.ActivateHotkey('D');
-        screen.ActivateHotkey('Y');
-        Assert.True(screen.QuitRequested);
-        Assert.False(camp.IsActive);
-        Assert.Same(character, camp.Party.Current);
     }
 
     [Fact]
@@ -505,17 +356,15 @@ public sealed class CampScreenSessionTests
 
         screen.MoveSelection(4);
         screen.Activate();
-        screen.Activate();
-        screen.SelectNext();
-        screen.Activate();
-        screen.SelectPrevious();
+        var alter = new CampAlterState(camp);
+        alter.SelectAdjacent(80);
+        alter.MoveCurrent(up: true);
 
         Assert.Same(
             "Second",
             camp.Party.Members[0].Identity.Name);
 
-        screen.Cancel();
-        screen.Cancel();
+        screen.LeaveAlter();
         screen.MoveSelection(2);
         screen.Activate();
 

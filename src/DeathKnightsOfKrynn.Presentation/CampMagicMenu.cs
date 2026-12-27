@@ -146,6 +146,11 @@ public sealed partial class CampMenu
     public void Advance(IndexedCanvas canvas, double elapsedMilliseconds)
     {
         ShowChangedParty(canvas);
+        if (mode == Mode.Alter)
+        {
+            alter.Advance(canvas, elapsedMilliseconds);
+            return;
+        }
         if (mode == Mode.Rest)
         {
             rest!.Advance(canvas, elapsedMilliseconds);

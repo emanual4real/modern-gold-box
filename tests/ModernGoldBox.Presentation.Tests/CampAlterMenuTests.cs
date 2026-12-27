@@ -27,6 +27,12 @@ public sealed class CampAlterMenuTests
         public byte Difficulty { get; set; } = 2;
         public byte TextDelay { get; set; } = 5;
 
+        public void RemoveCurrent()
+        {
+            Members.RemoveAt(CurrentIndex);
+            CurrentIndex = Math.Max(0, CurrentIndex - 1);
+        }
+
         public void SelectAdjacent(byte key) =>
             CurrentIndex = key == 72 ? (CurrentIndex + Members.Count - 1) % Members.Count : (CurrentIndex + 1) % Members.Count;
 
@@ -52,7 +58,7 @@ public sealed class CampAlterMenuTests
 
     [Theory]
     [InlineData(3, CampAlterOutcome.Icon)]
-    [InlineData(1, CampAlterOutcome.Drop)]
+    [InlineData(1, CampAlterOutcome.Stay)]
     [InlineData(5, CampAlterOutcome.Exit)]
     [InlineData(0, CampAlterOutcome.Stay)]
     public void AlterWordsLeaveOrOpenASubmenu(byte choice, CampAlterOutcome expected)
@@ -134,5 +140,41 @@ public sealed class CampAlterMenuTests
     public void DifficultyIsTheChoicePlusOne(byte current, byte choice, bool extended, byte expected)
     {
         Assert.Equal(expected, CampAlterMenu.NextDifficulty(current, choice, extended));
+    }
+
+    // camp.pas:799-819 CampDropMenu (CoK 830-853). Yes is choice 0.
+    [Theory]
+    [InlineData(true, new[] { "Tas", "Tika" })]
+    [InlineData(false, new[] { "Tas", "Flint", "Tika" })]
+    public void DropRemovesTheCurrentMemberOnYesAndReturnsToAlterAfterTheMessage(bool yes, string[] left)
+    {
+        var (menu, state, canvas, view) = Open();
+        state.CurrentIndex = 1;
+        Assert.Equal(CampAlterOutcome.Stay, menu.Answer(canvas, 1, false));
+        Assert.Equal(1, view.Menu.SelectedChoice - 1); // the question starts on No
+        Assert.Equal(3, state.Members.Count);
+
+        Assert.Equal(CampAlterOutcome.Stay, menu.Answer(canvas, (byte)(yes ? 0 : 1), false));
+        Assert.Equal(left, state.Members.Select(m => m.Name));
+
+        // Keys wait out the message, then the Alter words work again.
+        Assert.Equal(CampAlterOutcome.Stay, menu.Answer(canvas, 5, false));
+        menu.Advance(canvas, state.TextDelay * 100);
+        Assert.Equal(CampAlterOutcome.Exit, menu.Answer(canvas, 5, false));
+    }
+
+    [Fact]
+    public void DroppingTheOnlyMemberAsksToQuit()
+    {
+        var (menu, state, canvas, _) = Open();
+        state.Members.RemoveRange(1, 2);
+
+        menu.Answer(canvas, 1, false);
+        Assert.Equal(CampAlterOutcome.Stay, menu.Answer(canvas, 1, false)); // No
+        Assert.Single(state.Members);
+
+        menu.Answer(canvas, 1, false);
+        Assert.Equal(CampAlterOutcome.Quit, menu.Answer(canvas, 0, false));
+        Assert.Empty(state.Members);
     }
 }

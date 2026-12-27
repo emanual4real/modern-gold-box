@@ -694,16 +694,7 @@ public sealed class MonoGameCamp
             DrawOptions(screen);
         }
 
-        if (session.Mode == CampScreenMode.Speed)
-        {
-            screen.Write(
-                1,
-                18,
-                10,
-                0,
-                Truncate(session.Status, 38));
-        }
-        else if (session.Mode != CampScreenMode.Commands &&
+        if (session.Mode != CampScreenMode.Commands &&
                  session.Mode is not CampScreenMode.SaveSlot and not
                      CampScreenMode.ConfirmQuitAfterSave and not
                      CampScreenMode.View and not
@@ -781,11 +772,6 @@ public sealed class MonoGameCamp
             CampScreenMode.Commands or
             CampScreenMode.Magic or
             CampScreenMode.Alter or
-            CampScreenMode.PartyOrder or
-            CampScreenMode.Difficulty or
-            CampScreenMode.Speed or
-            CampScreenMode.DropConfirm or
-            CampScreenMode.QuitConfirm or
             CampScreenMode.ConfirmQuitAfterSave or
             CampScreenMode.SaveSlot;
         if (horizontal)
@@ -939,26 +925,10 @@ public sealed class MonoGameCamp
                 query.Length);
             return;
         }
-        if (session.Mode == CampScreenMode.Speed)
-        {
-            const string query = "Game Speed: ";
-            screen.Write(0, 24, 13, 0, query);
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                session.Options,
-                session.Selection,
-                query.Length);
-            return;
-        }
         var horizontal = session!.Mode is
             CampScreenMode.Commands or
             CampScreenMode.Magic or
             CampScreenMode.Alter or
-            CampScreenMode.PartyOrder or
-            CampScreenMode.Difficulty or
-            CampScreenMode.Speed or
-            CampScreenMode.DropConfirm or
-            CampScreenMode.QuitConfirm or
             CampScreenMode.ConfirmQuitAfterSave or
             CampScreenMode.SaveSlot;
         if (horizontal)

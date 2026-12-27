@@ -236,8 +236,6 @@ public sealed class CampRulesTests
         Assert.False(CampRules.CountSave(ref counter));
         Assert.True(CampRules.CountSave(ref counter));
         Assert.Equal(0, counter);
-        Assert.Equal("bids you farewell", CampRules.DropFarewell(Caster()));
-        Assert.Equal("is dumped in a ditch", CampRules.DropFarewell(Caster().With(_w => { _w.Enabled = false; })));
     }
 
     // ---- Fix ----

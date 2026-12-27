@@ -14,6 +14,8 @@ public sealed class CampCommandMenuTests
         public int CurrentIndex => -1;
         public InterfaceState Interface => InterfaceState.Camping;
         public void SelectAdjacent(byte key) => Selected.Add(key);
+        public void RemoveCurrent() { }
+
         public void MoveCurrent(bool up) { }
         public byte Difficulty { get; set; } = 1;
         public byte TextDelay { get; set; }

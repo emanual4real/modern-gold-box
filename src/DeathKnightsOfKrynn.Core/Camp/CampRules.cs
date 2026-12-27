@@ -21,8 +21,6 @@ public static class CampRules
 {
     public const string SpellPrepMessageNone = "";
     public const string HasBeenSelected = "has been selected";
-    public const string FarewellEnabled = "bids you farewell";
-    public const string FarewellDisabled = "is dumped in a ditch";
 
     private const int Cleric = 0;
     private const int Mage = 5;
@@ -306,9 +304,6 @@ public static class CampRules
 
         return "Funky--" + effect;
     }
-
-    /// <summary>camp.pas:CampDropMenu (799-): the farewell the dropped member says: by whether it is enabled.</summary>
-    public static string DropFarewell(DeathKnightsCharacter character) => character.Enabled ? FarewellEnabled : FarewellDisabled;
 
     /// <summary>camp.pas:CampMainMenu (954-): the save counter: true when this save needs the rule-book check (every tenth); the counter then restarts.</summary>
     public static bool CountSave(ref byte quitCounter)

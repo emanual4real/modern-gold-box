@@ -7,6 +7,7 @@ using ModernGoldBox.Presentation.Menus;
 namespace ChampionsOfKrynn.Presentation.Camp;
 
 /// <summary>What the shared Alter menu (<see cref="CampAlterMenu"/>) changes in a CoK camp: its party, difficulty and game delay.</summary>
+// The source's picture and animation flags (camp.pas:916-960) keep their loaded values so saves round-trip; nothing reads them.
 public sealed class CampAlterState(CampSession camp) : ICampPartyState
 {
     private const byte Up = 72;
@@ -54,6 +55,8 @@ public sealed class CampAlterState(CampSession camp) : ICampPartyState
             camp.Party.MoveCurrentDown();
         }
     }
+
+    public void RemoveCurrent() => camp.Party.RemoveCurrent();
 
     public byte Difficulty
     {

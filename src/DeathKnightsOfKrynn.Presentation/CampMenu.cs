@@ -615,7 +615,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         panel.DisplayRoster(canvas, state.Party, state.CurrentIndex, true, state.Interface, false);
     }
 
-    // camp.pas:877-911 CampAlterMenu, the shared CampAlterMenu; Drop and Icon are this game's flows.
+    // camp.pas:877-911 CampAlterMenu, the shared CampAlterMenu; Icon is this game's flow.
     private void OpenAlter(IndexedCanvas canvas)
     {
         mode = Mode.Alter;
@@ -632,12 +632,14 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             case CampAlterOutcome.Icon:
                 StartIcon(canvas);
                 break;
-            case CampAlterOutcome.Drop:
-                flowEnd = OpenAlter;
-                StartFlow(canvas, DropFlow(canvas));
+            case CampAlterOutcome.Quit:
+                QuitRequested?.Invoke();
                 break;
         }
     }
+
+    /// <summary>Raised when the last member is dropped and the player agreed to quit (camp.pas:801-807): the host ends the game.</summary>
+    public Action? QuitRequested { get; set; }
 
     /// <summary>The Alter menu's view of the camp state.</summary>
     private sealed class AlterState(ICampState state) : ICampPartyState
@@ -647,6 +649,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         public InterfaceState Interface => state.Interface;
         public void SelectAdjacent(byte key) => state.SelectAdjacent(key);
         public void MoveCurrent(bool up) => state.MoveCurrent(up);
+        public void RemoveCurrent() => state.RemoveCurrent();
         public byte Difficulty { get => state.Difficulty; set => state.Difficulty = value; }
         public byte TextDelay { get => state.TextDelay; set => state.TextDelay = value; }
     }

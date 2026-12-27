@@ -32,7 +32,6 @@ public sealed partial class CampScreenSession
     private readonly CopyProtectionSession<RuleBookQuestion> copyProtection;
     // The pending-spell list that precedes each Memorize / Scribe Yes/No
     // prompt (camp.pas:468, 505, 536, 594).
-    private bool placingPartyMember;
     private readonly BaseItemCatalog? baseItems;
     private readonly bool skipSaveRuleBookCheck;
 
@@ -170,7 +169,6 @@ public sealed partial class CampScreenSession
     private bool itemUseCastPending;
     /// <summary>The character whose icon the host's editor is to show, in <see cref="CampScreenMode.Icon"/>.</summary>
     public Character? IconTarget { get; private set; }
-    public bool PlacingPartyMember => placingPartyMember;
 
     public bool ExitRequested => MapCommand is null && !Session.IsActive;
 
@@ -215,9 +213,6 @@ public sealed partial class CampScreenSession
         Mode is CampScreenMode.Commands or
             CampScreenMode.Magic or
             CampScreenMode.Alter or
-            CampScreenMode.PartyOrder or
-            CampScreenMode.Difficulty or
-            CampScreenMode.Speed or
             CampScreenMode.SaveSlot;
 
     /// <summary>
@@ -372,11 +367,9 @@ public sealed partial class CampScreenSession
     }
     /// <summary>The Yes/No question the camp asks on the shared prompt, with its default (0 Yes, 1 No); null when none applies.</summary>
     public (string Query, int Default)? SharedQuestion =>
-        Mode == CampScreenMode.DropConfirm
-            ? ("Drop from party? ", 1)
-            : Mode is CampScreenMode.QuitConfirm or CampScreenMode.ConfirmQuitAfterSave
-                ? ("Quit to DOS ", 1)
-                : null;
+        Mode == CampScreenMode.ConfirmQuitAfterSave
+            ? ("Quit to DOS ", 1)
+            : null;
 
     /// <summary>
     /// The shared vertical menu ended Display (camp.pas:CampDisplayMenu, any way out of the list): back to the Magic menu on Display.
@@ -415,47 +408,6 @@ public sealed partial class CampScreenSession
                 "Rest",
                 "Exit",
             ],
-            CampScreenMode.Alter =>
-            [
-                "Order",
-                "Drop",
-                "Speed",
-                "Icon",
-                "Pics",
-                "Level",
-                "Exit",
-            ],
-            CampScreenMode.PartyOrder =>
-                placingPartyMember
-                    ? ["Place", "Exit"]
-                    : ["Select", "Exit"],
-            CampScreenMode.Difficulty =>
-            [
-                "Novice",
-                "Squire",
-                "Veteran",
-                "Adept",
-                "Champion",
-            ],
-            CampScreenMode.Speed =>
-            new string?[]
-            {
-                Session.Options.GameDelay > 0
-                    ? "Faster"
-                    : null,
-                Session.Options.GameDelay < 9
-                    ? "Slower"
-                    : null,
-                "Exit",
-            }.Where(value => value is not null)
-                .Select(value => value!)
-                .ToArray(),
-            CampScreenMode.Icon =>
-                [],
-            CampScreenMode.Display =>
-                [],
-            CampScreenMode.DropConfirm or CampScreenMode.QuitConfirm =>
-                ["Yes", "No"],
             CampScreenMode.ConfirmQuitAfterSave =>
                 ["Yes", "No"],
             CampScreenMode.SaveSlot =>
@@ -534,9 +486,9 @@ public sealed partial class CampScreenSession
             return;
         }
         RestartPictureTimer();
-        if (Mode is CampScreenMode.Resting or CampScreenMode.Cast)
+        if (Mode is CampScreenMode.Alter or CampScreenMode.Resting or CampScreenMode.Cast)
         {
-            // The shared rest and cast screens take the keys.
+            // The shared Alter menu and the rest and cast screens take the keys.
             return;
         }
         if (Mode == CampScreenMode.Commands)
@@ -549,70 +501,12 @@ public sealed partial class CampScreenSession
             ActivateMagic();
             return;
         }
-        if (Mode == CampScreenMode.DropConfirm)
-        {
-            ActivateDropConfirmation();
-            return;
-        }
-        if (Mode == CampScreenMode.QuitConfirm)
-        {
-            ActivateQuitConfirmation();
-            return;
-        }
-        if (Mode == CampScreenMode.PartyOrder)
-        {
-            if (Selection == 1)
-            {
-                Mode = CampScreenMode.Alter;
-                Selection = 0;
-                placingPartyMember = false;
-                return;
-            }
-            placingPartyMember =
-                !placingPartyMember;
-            Selection = 0;
-            return;
-        }
-        if (Mode == CampScreenMode.Difficulty)
-        {
-            Session.SetDifficulty(
-                (Difficulty)(Selection + 1));
-            Mode = CampScreenMode.Alter;
-            Selection = 5;
-            return;
-        }
-        if (Mode == CampScreenMode.Speed)
-        {
-            var option = Options[Selection];
-            if (option == "Faster")
-            {
-                Session.SpeedUp();
-                DisplayGameSpeed();
-            }
-            else if (option == "Slower")
-            {
-                Session.SlowDown();
-                DisplayGameSpeed();
-            }
-            else
-            {
-                Mode = CampScreenMode.Alter;
-                Selection = 2;
-                Status = string.Empty;
-            }
-            return;
-        }
         if (Mode == CampScreenMode.View)
         {
             if (CharacterView is { } view)
             {
                 HandleViewResult(view, view.Activate());
             }
-            return;
-        }
-        if (Mode == CampScreenMode.Alter)
-        {
-            ActivateAlter();
             return;
         }
         if (Mode == CampScreenMode.CopyProtection)
@@ -667,7 +561,7 @@ public sealed partial class CampScreenSession
             ShowQuitAfterSave(null);
             return;
         }
-        if (Mode is CampScreenMode.Resting or CampScreenMode.Cast)
+        if (Mode is CampScreenMode.Alter or CampScreenMode.Resting or CampScreenMode.Cast)
         {
             return;
         }
@@ -700,22 +594,10 @@ public sealed partial class CampScreenSession
                     (CampScreenMode.Commands, 2),
                 CampScreenMode.Display =>
                     (CampScreenMode.Magic, 3),
-                CampScreenMode.Alter =>
-                    (CampScreenMode.Commands, 4),
-                CampScreenMode.DropConfirm or
-                    CampScreenMode.QuitConfirm =>
-                    (CampScreenMode.Alter, 1),
                 CampScreenMode.ConfirmQuitAfterSave =>
                     (CampScreenMode.Commands, 0),
-                CampScreenMode.PartyOrder =>
-                    (CampScreenMode.Alter, 0),
-                CampScreenMode.Speed =>
-                    (CampScreenMode.Alter, 2),
-                CampScreenMode.Difficulty =>
-                    (CampScreenMode.Alter, 5),
                 _ => (CampScreenMode.Commands, 0),
             };
-            placingPartyMember = false;
             TextInput = string.Empty;
             Status = "Returned to camp.";
             return;
@@ -791,17 +673,7 @@ public sealed partial class CampScreenSession
     public void SelectPrevious()
     {
         RestartPictureTimer();
-        if (Mode == CampScreenMode.Speed)
-        {
-            Session.SlowDown();
-            DisplayGameSpeed();
-        }
-        else if (Mode == CampScreenMode.PartyOrder &&
-                 placingPartyMember)
-        {
-            commands.MoveUp(Session);
-        }
-        else if (UsesExtendedPartyNavigation)
+        if (SupportsExtendedPartyNavigation)
         {
             Session.Party.SelectPrevious();
             Status = string.Empty;
@@ -811,17 +683,7 @@ public sealed partial class CampScreenSession
     public void SelectNext()
     {
         RestartPictureTimer();
-        if (Mode == CampScreenMode.Speed)
-        {
-            Session.SpeedUp();
-            DisplayGameSpeed();
-        }
-        else if (Mode == CampScreenMode.PartyOrder &&
-                 placingPartyMember)
-        {
-            commands.MoveDown(Session);
-        }
-        else if (UsesExtendedPartyNavigation)
+        if (SupportsExtendedPartyNavigation)
         {
             Session.Party.SelectNext();
             Status = string.Empty;
@@ -829,15 +691,7 @@ public sealed partial class CampScreenSession
     }
 
     public bool SupportsExtendedPartyNavigation =>
-        Mode is CampScreenMode.Commands or
-            CampScreenMode.Magic or
-            CampScreenMode.Alter or
-            CampScreenMode.PartyOrder or
-            CampScreenMode.Difficulty or
-            CampScreenMode.Speed;
-
-    private bool UsesExtendedPartyNavigation =>
-        SupportsExtendedPartyNavigation;
+        Mode is CampScreenMode.Commands or CampScreenMode.Magic;
 
     public void MoveViewActionSelection(int amount) =>
         CharacterView?.MoveHorizontal(amount);
@@ -944,21 +798,25 @@ public sealed partial class CampScreenSession
         }
     }
 
-    /// <summary>
-    /// The shared Alter menu's Drop choice (camp.pas:CampDropMenu): the game's own Drop question follows, then Alter again.
-    /// DECIDED (user, 2026-12-24): the Alter menu is the shared one, DKK's (compare/camp.md CA-8, CA-10, CA-11).
-    /// </summary>
-    public void BeginAlterDrop()
+    /// <summary>The shared Alter menu dropped the only member and the player agreed to quit (camp.pas:830-839).</summary>
+    public void QuitFromDrop()
     {
-        Selection = 1;
-        ActivateAlter();
+        QuitRequested = true;
+        Session.Exit();
     }
 
     /// <summary>The shared Alter menu's Icon choice (camp.pas:903-906): the icon editor, then Alter again.</summary>
     public void BeginAlterIcon()
     {
-        Selection = 3;
-        ActivateAlter();
+        if (Session.Party.Current is not { } appearanceTarget)
+        {
+            Status = "The party has no current character.";
+            return;
+        }
+
+        IconTarget = appearanceTarget;
+        Mode = CampScreenMode.Icon;
+        Status = string.Empty;
     }
 
     /// <summary>The shared Alter menu's Exit: back to the camp menu with Alter selected.</summary>
@@ -977,7 +835,7 @@ public sealed partial class CampScreenSession
         Activate();
     }
 
-    /// <summary>The shared Yes/No prompt's answer, for the Drop and Quit to DOS questions.</summary>
+    /// <summary>The shared Yes/No prompt's answer, for the Quit to DOS question after a save.</summary>
     public void ChooseYesNo(bool yes)
     {
         Selection = yes ? 0 : 1;
@@ -994,66 +852,6 @@ public sealed partial class CampScreenSession
     /// <summary>The menu waiting for a key restarts the camp picture's frame timer (menucore.pas:215).</summary>
     public void NoteMenuInput() => RestartPictureTimer();
 
-    private void ActivateAlter()
-    {
-        switch (Selection)
-        {
-            case 0:
-                Mode = CampScreenMode.PartyOrder;
-                Selection = 0;
-                placingPartyMember = false;
-                return;
-            case 1:
-                Selection = 1;
-                if (Session.Party.Members.Count == 1)
-                {
-                    Mode = CampScreenMode.QuitConfirm;
-                    Status = "Quit to DOS?";
-                    return;
-                }
-                Mode = CampScreenMode.DropConfirm;
-                var current = Session.Party.Current;
-                Status = current is null
-                    ? "Drop from party?"
-                    : $"{current.Identity.Name} will be gone";
-                return;
-            case 2:
-                Mode = CampScreenMode.Speed;
-                Selection = 0;
-                DisplayGameSpeed();
-                return;
-            case 3:
-                if (Session.Party.Current is not { } appearanceTarget)
-                {
-                    Status = "The party has no current character.";
-                    return;
-                }
-                IconTarget = appearanceTarget;
-                Mode = CampScreenMode.Icon;
-                Status = string.Empty;
-                return;
-            case 4:
-                // PORT DEFECT: Pics opens the Pics/Animation toggle menu
-                // (camp.pas, lines 941-957). On the user's instruction
-                // pictures and animation always display, so the entry is
-                // shown but does nothing. GDVars.picturesEnabled and
-                // animationsEnabled keep their loaded values so saves
-                // round-trip; nothing reads them to skip drawing.
-                return;
-            case 5:
-                Mode = CampScreenMode.Difficulty;
-                Selection = (int)Session.Options.Difficulty - 1;
-                return;
-            case 6:
-                Mode = CampScreenMode.Commands;
-                Selection = 4;
-                return;
-            default:
-                throw new InvalidOperationException(
-                    $"Unknown alter selection {Selection}.");
-        }
-    }
-
     /// <summary>The icon editor's answer: the character takes it, and Alter is shown again.</summary>
     public void CompleteIcon(IconLook look)
     {
@@ -1066,49 +864,6 @@ public sealed partial class CampScreenSession
         Mode = CampScreenMode.Alter;
         Selection = 3;
         Status = "Icon updated.";
-    }
-
-    private void ActivateDropConfirmation()
-    {
-        if (Selection == 1)
-        {
-            Mode = CampScreenMode.Alter;
-            Selection = 1;
-            Status = "Breathes a sigh of relief";
-            return;
-        }
-
-        var dropped = Session.Party.Current;
-        var result = commands.DropCurrent(Session);
-        if (!result.Succeeded)
-        {
-            Mode = CampScreenMode.QuitConfirm;
-            Selection = 1;
-            Status = "Quit to DOS?";
-            return;
-        }
-
-        Mode = CampScreenMode.Alter;
-        Selection = 1;
-        Status = dropped is null
-            ? "Character dropped."
-            : dropped.InPlay
-                ? $"{dropped.Identity.Name} bids you farewell"
-                : $"{dropped.Identity.Name} is dumped in a ditch";
-    }
-
-    private void ActivateQuitConfirmation()
-    {
-        if (Selection == 0)
-        {
-            QuitRequested = true;
-            Session.Exit();
-            return;
-        }
-
-        Mode = CampScreenMode.Alter;
-        Selection = 1;
-        Status = "Quit canceled.";
     }
 
     /// <summary>
@@ -1315,10 +1070,6 @@ public sealed partial class CampScreenSession
         TextInput = string.Empty;
         Status = status;
     }
-
-    private void DisplayGameSpeed() =>
-        Status = $"Game Speed = {Session.Options.GameDelay} " +
-            "(0=fastest 9=slowest)";
 
     /// <summary>
     /// View, Items, Use in camp (viewchar.pas:UseItem, lines 760-817): a

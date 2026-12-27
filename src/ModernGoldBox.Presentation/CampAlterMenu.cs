@@ -19,6 +19,9 @@ public interface ICampPartyState
     /// <summary>camp.pas:OrderMoveUp and OrderMoveDown: moves the current member and keeps it current.</summary>
     void MoveCurrent(bool up);
 
+    /// <summary>chargen.pas:RemoveCreature(False, True): the current member leaves the party, the one before it becomes current.</summary>
+    void RemoveCurrent();
+
     /// <summary>The difficulty, 1 (Novice) to 5 (Champion).</summary>
     byte Difficulty { get; set; }
 
@@ -35,16 +38,16 @@ public enum CampAlterOutcome
     /// <summary>Exit or Escape: back to the camp menu.</summary>
     Exit,
 
-    /// <summary>Drop: the host runs its drop flow, then opens Alter again.</summary>
-    Drop,
+    /// <summary>Drop of the only member, with Quit to DOS answered yes: the host ends the game.</summary>
+    Quit,
 
     /// <summary>Icon: the host runs its icon editor, then opens Alter again.</summary>
     Icon,
 }
 
 /// <summary>
-/// camp.pas:CampAlterMenu (DKK 877-911) and the menus under it: Order (757-795), Speed (843-874) and Level (823-839). Drop and Icon are
-/// the host's. The same menu serves every game.
+/// camp.pas:CampAlterMenu (DKK 877-911) and the menus under it: Order (757-795), Drop (799-819; CoK 830-853), Speed (843-874) and
+/// Level (823-839). Icon is the host's. The same menu serves every game; the host calls <see cref="Advance"/> for Drop's pauses.
 /// </summary>
 // DECIDED (user, 2026-12-24): DKK's menu for both games (compare/camp.md CA-8, CA-10, CA-11): CoK's Pics and animation toggle is gone
 // (CoK camp.pas:916-960, alterMenuText 'Order Drop Speed Icon Pics Level Exit'), the wording and the remembered last word are DKK's.
@@ -58,6 +61,13 @@ public sealed class CampAlterMenu(CanvasText text, HorizontalMenuView menu, Part
     public const string SpeedPrompt = "Game Speed (0=fastest 9=slowest) = ";
     public const string LevelWords = "Novice Squire Veteran Adept Champion";
     public const string HasBeenSelected = "has been selected";
+    public const string QuitQuestion = "Quit to DOS ";
+    // DECIDED (user, 2026-12-24, CA-10): DKK's wording for both games (CoK camp.pas:841 'will be gone', DKK gdconsts.pas:503).
+    public const string GoneForever = "will be gone forever";
+    public const string DropQuestion = "Drop from party? ";
+    public const string BidsFarewell = "bids you farewell";
+    public const string DumpedInDitch = "is dumped in a ditch";
+    public const string SighOfRelief = "Breathes A sigh of relief";
 
     private const byte LightGreen = 10;
     private const byte Escape = 27;
@@ -70,12 +80,16 @@ public sealed class CampAlterMenu(CanvasText text, HorizontalMenuView menu, Part
         Order,
         Speed,
         Level,
+        QuitQuestion,
+        DropQuestion,
+        DropMessage,
     }
 
     private Sub sub;
     private bool orderSelected;
     private int orderChoice = 1;
     private int speedChoice = 1;
+    private readonly MessagePause pause = new(text);
 
     /// <summary>camp.pas:877-911: the menu comes back after each choice until Exit; the first word is selected each time.</summary>
     public void Open(IndexedCanvas canvas)
@@ -99,6 +113,11 @@ public sealed class CampAlterMenu(CanvasText text, HorizontalMenuView menu, Part
                 return CampAlterOutcome.Stay;
             case Sub.Level:
                 LevelAnswer(canvas, answer, extended);
+                return CampAlterOutcome.Stay;
+            case Sub.QuitQuestion:
+            case Sub.DropQuestion:
+                return DropAnswer(canvas, answer, extended);
+            case Sub.DropMessage:
                 return CampAlterOutcome.Stay;
         }
         if (extended)
@@ -130,8 +149,96 @@ public sealed class CampAlterMenu(CanvasText text, HorizontalMenuView menu, Part
             case 3:
                 return CampAlterOutcome.Icon;
             default:
-                return CampAlterOutcome.Drop;
+                BeginDrop(canvas);
+                return CampAlterOutcome.Stay;
         }
+    }
+
+    /// <summary>Time passes: a Drop message stays for the text delay, then the window is cleared and the Alter menu returns.</summary>
+    public void Advance(IndexedCanvas canvas, double elapsedMilliseconds)
+    {
+        if (sub != Sub.DropMessage)
+        {
+            return;
+        }
+        pause.Advance(canvas, elapsedMilliseconds);
+        EndMessage(canvas);
+    }
+
+    // camp.pas:799-819 CampDropMenu.
+    private void BeginDrop(IndexedCanvas canvas)
+    {
+        if (state.CurrentIndex < 0)
+        {
+            Open(canvas);
+            return;
+        }
+        if (state.Party.Count == 1)
+        {
+            // camp.pas:801-807: the only member cannot be dropped without leaving the game.
+            sub = Sub.QuitQuestion;
+            menu.OpenYesNo(canvas, QuitQuestion, 1);
+            return;
+        }
+        sub = Sub.DropQuestion;
+        PrintCreatureMessage(canvas, GoneForever);
+        menu.OpenYesNo(canvas, DropQuestion, 1);
+    }
+
+    private CampAlterOutcome DropAnswer(IndexedCanvas canvas, byte answer, bool extended)
+    {
+        if (extended)
+        {
+            // YesNoMenu asks again (menucore.pas:742-752).
+            menu.OpenYesNo(canvas, sub == Sub.QuitQuestion ? QuitQuestion : DropQuestion, 1);
+            return CampAlterOutcome.Stay;
+        }
+        var yes = answer == 0;
+        if (sub == Sub.QuitQuestion)
+        {
+            if (!yes)
+            {
+                Open(canvas);
+                return CampAlterOutcome.Stay;
+            }
+            state.RemoveCurrent();
+            return CampAlterOutcome.Quit;
+        }
+        if (yes)
+        {
+            PrintCreatureMessage(canvas, state.Party[state.CurrentIndex].InPlay ? BidsFarewell : DumpedInDitch);
+            // chargen.pas:RemoveCreature, then the party list is drawn again.
+            // Unimplemented: freeing the member's icon animation (memory).
+            state.RemoveCurrent();
+            CanvasText.ClearRect(canvas, 17, 1, 38, 11);
+            panel.DisplayParty(canvas, state.Party, state.CurrentIndex, state.Interface, false);
+        }
+        else
+        {
+            PrintCreatureMessage(canvas, SighOfRelief);
+        }
+        sub = Sub.DropMessage;
+        pause.TextDelay = state.TextDelay;
+        pause.PauseOnly();
+        EndMessage(canvas);
+        return CampAlterOutcome.Stay;
+    }
+
+    private void EndMessage(IndexedCanvas canvas)
+    {
+        if (!pause.IsWaiting)
+        {
+            CanvasText.ClearRect(canvas, 1, 17, 38, 22);
+            Open(canvas);
+        }
+    }
+
+    // charhlp.pas:PrintCreatureMessage (1009-1027), not in combat: the name, then the message under it.
+    private void PrintCreatureMessage(IndexedCanvas canvas, string message)
+    {
+        CanvasText.ClearRect(canvas, 1, 17, 38, 22);
+        panel.DisplayCreatureName(canvas, state.Party[state.CurrentIndex], 1, 18, false, state.Interface);
+        text.DisplayString(canvas, 1, 19, LightGreen, 0, message);
     }
 
     // camp.pas:1323-1330, 889-895 and others: DisplayRoster(current, False), SelectAdjacentCharacter, DisplayRoster(current, True).
@@ -181,7 +288,7 @@ public sealed class CampAlterMenu(CanvasText text, HorizontalMenuView menu, Part
             orderSelected = !orderSelected;
             if (orderSelected && state.CurrentIndex >= 0)
             {
-                PrintSelected(canvas);
+                PrintCreatureMessage(canvas, HasBeenSelected);
             }
             else
             {
@@ -189,14 +296,6 @@ public sealed class CampAlterMenu(CanvasText text, HorizontalMenuView menu, Part
             }
         }
         OpenOrder(canvas);
-    }
-
-    // charhlp.pas:PrintCreatureMessage (1009-1027), not in combat, without the pause.
-    private void PrintSelected(IndexedCanvas canvas)
-    {
-        CanvasText.ClearRect(canvas, 1, 17, 38, 22);
-        panel.DisplayCreatureName(canvas, state.Party[state.CurrentIndex], 1, 18, false, state.Interface);
-        text.DisplayString(canvas, 1, 19, LightGreen, 0, HasBeenSelected);
     }
 
     // camp.pas:843-874 CampSpeedMenu.

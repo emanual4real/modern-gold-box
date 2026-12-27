@@ -6,13 +6,8 @@ public enum CampScreenMode
     Magic,
     View,
     Alter,
-    PartyOrder,
-    Difficulty,
-    Speed,
     Icon,
     Display,
-    DropConfirm,
-    QuitConfirm,
     /// <summary>The shared Cast screen is up.</summary>
     Cast,
     CopyProtection,
