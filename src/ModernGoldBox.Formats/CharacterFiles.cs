@@ -32,7 +32,7 @@ public sealed class CharacterFiles(string directory, string suffix, int maximumL
 
     /// <summary>The file's bytes, or null when there is none.</summary>
     public byte[]? Read(string stem) =>
-        Resolve(stem).Existing is { } path ? SaveFiles.ReadBounded(path, maximumLength) : null;
+        Resolve(stem).Existing is { } path ? BoundedFile.Read(path, maximumLength) : null;
 
     /// <summary>Writes the file, replacing one already there.</summary>
     /// <returns>The path written.</returns>

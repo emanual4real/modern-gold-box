@@ -56,7 +56,7 @@ public sealed class PartySaveReader
                 $"Party save slot {slot} was not found.",
                 Path.Combine(fullDirectory, name));
         var file = codec.Read(
-            SaveFiles.ReadBounded(path, KrynnSaveFileCodec.MaximumLength));
+            BoundedFile.Read(path, KrynnSaveFileCodec.MaximumLength));
         return KrynnSessionSaveMapper.ToSession(file, recalculation);
     }
 }

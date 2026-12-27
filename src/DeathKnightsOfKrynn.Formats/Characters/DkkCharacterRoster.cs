@@ -36,59 +36,40 @@ public static class DkkSaveFileNames
 // saved head, body and colors, a rendering step done when the character joins a fight.
 public sealed class DkkCharacterRoster(string directory)
 {
-    private readonly DeathKnightsCharacterFileCodec codec = new();
-    private readonly CharacterFiles files =
-        new(directory, DkkSaveFileNames.CharacterSuffix, DeathKnightsCharacterFileCodec.MaximumLength);
+    private readonly CharacterRoster<DeathKnightsCharacter> roster = Roster(directory);
+
+    private static CharacterRoster<DeathKnightsCharacter> Roster(string directory)
+    {
+        var codec = new DeathKnightsCharacterFileCodec();
+        return new(
+            new CharacterFiles(directory, DkkSaveFileNames.CharacterSuffix, DeathKnightsCharacterFileCodec.MaximumLength),
+            codec.Write, data => codec.Read(data), character => DkkSaveFileNames.StemFor(character.Identity.Name),
+            (one, other) => one.Identity.Name == other.Identity.Name && one.Identity.CreatureId == other.Identity.CreatureId);
+    }
 
     /// <summary>The stems of the roster files in the directory, sorted.</summary>
-    public IReadOnlyList<string> Discover() => files.List();
+    public IReadOnlyList<string> Discover() => roster.Stems();
+
     /// <summary>
     /// Saves a character under <paramref name="stem"/>, or under the stem of its name when none is given.
     /// </summary>
     /// <param name="overwrite">The player agreed to replace the file there.</param>
     /// <returns>The path written.</returns>
     /// <exception cref="DkkCharacterConflictException">A file exists and <paramref name="overwrite"/> is false.</exception>
-    public string Save(DeathKnightsCharacter character, string? stem = null, bool overwrite = false)
-    {
-        ArgumentNullException.ThrowIfNull(character);
-        var target = stem ?? DkkSaveFileNames.StemFor(character.Identity.Name);
-        if (!overwrite && files.Exists(target))
-        {
-            throw new DkkCharacterConflictException("A save file already exists for this character name.");
-        }
-
-        return files.Write(target, codec.Write(character));
-    }
+    public string Save(DeathKnightsCharacter character, string? stem = null, bool overwrite = false) =>
+        roster.Save(character, overwrite, stem)
+        ?? throw new DkkCharacterConflictException("A save file already exists for this character name.");
 
     /// <summary>Reads a roster character.</summary>
     /// <exception cref="FileNotFoundException">There is no such file.</exception>
     /// <exception cref="InvalidDataException">The file is not a valid DKK character.</exception>
-    public DeathKnightsCharacter Read(string stem)
-    {
-        var data = files.Read(stem) ?? throw new FileNotFoundException($"Character save '{stem}' was not found.");
-        return codec.Read(data);
-    }
+    public DeathKnightsCharacter Read(string stem) =>
+        roster.Read(stem) ?? throw new FileNotFoundException($"Character save '{stem}' was not found.");
 
     /// <summary>
     /// Deletes a character's file, when the file holds that character (the same name and creature id), so a stem that was reused for
     /// someone else is never removed.
     /// </summary>
     /// <exception cref="IOException">The file holds a different character.</exception>
-    public void Delete(DeathKnightsCharacter character, string? stem = null)
-    {
-        ArgumentNullException.ThrowIfNull(character);
-        var target = stem ?? DkkSaveFileNames.StemFor(character.Identity.Name);
-        if (files.Read(target) is not { } data)
-        {
-            return;
-        }
-
-        var saved = codec.Read(data);
-        if (saved.Identity.Name != character.Identity.Name || saved.Identity.CreatureId != character.Identity.CreatureId)
-        {
-            throw new IOException("The saved character does not match the selected character.");
-        }
-
-        files.Delete(target);
-    }
+    public void Delete(DeathKnightsCharacter character, string? stem = null) => roster.Delete(character, stem);
 }

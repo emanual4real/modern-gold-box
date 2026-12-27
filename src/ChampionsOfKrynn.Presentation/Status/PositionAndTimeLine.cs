@@ -1,3 +1,5 @@
+using ModernGoldBox.Presentation;
+
 namespace ChampionsOfKrynn.Presentation.Status;
 
 /// <summary>
@@ -8,14 +10,8 @@ namespace ChampionsOfKrynn.Presentation.Status;
 /// </summary>
 public static class PositionAndTimeLine
 {
-    public const int Column = 17;
-    public const int Row = 15;
-
-    // gdconsts.pas:dirNames, lines 419-420.
-    private static readonly string[] DirectionNames =
-    [
-        "N", "NE", "E", "SE", "S", "SW", "W", "NW",
-    ];
+    public const int Column = LocationLine.Column;
+    public const int Row = LocationLine.Row;
 
     public static string Format(
         int mapX,
@@ -39,7 +35,7 @@ public static class PositionAndTimeLine
         {
             directionIndex -= 8;
         }
-        if (directionIndex >= DirectionNames.Length)
+        if (directionIndex >= 8)
         {
             // The source then reads past dirNames; there is no defined
             // text to reproduce.
@@ -47,19 +43,9 @@ public static class PositionAndTimeLine
                 nameof(facingOffset),
                 $"Facing {facing} with offset {facingOffset} has no direction name.");
         }
-        // Lines 1581-1582: Uint8Str of the map coordinates.
-        var coordinates = areaLocked
-            ? string.Empty
-            : $"{unchecked((byte)mapX)},{unchecked((byte)mapY)} ";
-        // Lines 1575-1580: each part is padded to at least two digits.
-        var text =
-            $"{coordinates}{DirectionNames[directionIndex]} " +
-            $"{hours:00}:{minutes:00}";
-        return suffix switch
-        {
-            PositionAndTimeSuffix.Camping => text + " camping",
-            PositionAndTimeSuffix.Search => text + " search",
-            _ => text,
-        };
+        // Lines 1575-1582: the map coordinates as Uint8Str, the hour and minute padded to two digits.
+        return LocationLine.Format(
+            unchecked((byte)mapX), unchecked((byte)mapY), directionIndex, hours, minutes, areaLocked,
+            camping: suffix == PositionAndTimeSuffix.Camping, searching: suffix == PositionAndTimeSuffix.Search);
     }
 }

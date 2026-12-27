@@ -36,7 +36,7 @@ public sealed class CreatedCharacterSaveService(string directory)
         }
 
         var saved = codec.Read(
-            SaveFiles.ReadBounded(existing, KrynnCharacterFileCodec.MaximumLength));
+            BoundedFile.Read(existing, KrynnCharacterFileCodec.MaximumLength));
         if (saved.Identity.Name != character.Identity.Name ||
             saved.Identity.CreatureId != character.Identity.CreatureId ||
             (saved.Identity.Npc >= 0x80) != (character.Identity.Npc >= 0x80))

@@ -21,13 +21,7 @@ public static class PoolOfRadianceApp
     /// <param name="skipIntro">A testing aid, not source behavior: no title pictures or credits.</param>
     public static void Run(string contentDirectory, string saveDirectory, bool skipIntro = false)
     {
-        byte[] Read(string name)
-        {
-            var path = Path.Combine(contentDirectory, name);
-            return new FileInfo(path).Length <= MaximumArchiveBytes
-                ? File.ReadAllBytes(path)
-                : throw new InvalidDataException($"{name} is too large.");
-        }
+        byte[] Read(string name) => BoundedFile.Read(Path.Combine(contentDirectory, name), MaximumArchiveBytes);
 
         var graphics = new PoolOfRadianceGraphics(Read);
         graphics.LoadWallSet(NewGameTileSet, 0, 1);

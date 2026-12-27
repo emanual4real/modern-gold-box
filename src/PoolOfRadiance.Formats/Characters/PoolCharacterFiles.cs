@@ -16,60 +16,23 @@ public sealed class PoolCharacterFiles(string directory)
     private const int Version = 1;
     private const int MaximumLength = 256 * 1024;
 
-    private readonly CharacterFiles files = new(directory, Suffix, MaximumLength);
+    private readonly CharacterRoster<PoolCharacter> roster = new(
+        new CharacterFiles(directory, Suffix, MaximumLength), Encode, Decode,
+        character => CharacterFileStem.Create(character.Name),
+        (one, other) => one.Name == other.Name && one.RandomTag == other.RandomTag);
 
     /// <summary>The characters on disk with their file stems; a file that cannot be read is left out.</summary>
-    public IReadOnlyList<(string Stem, PoolCharacter Character)> List()
-    {
-        var found = new List<(string, PoolCharacter)>();
-        foreach (var stem in files.List().Where(CharacterFileStem.IsValid))
-        {
-            try
-            {
-                if (files.Read(stem) is { } data)
-                {
-                    found.Add((stem, Decode(data)));
-                }
-            }
-            catch (InvalidDataException)
-            {
-            }
-        }
-        return found;
-    }
+    public IReadOnlyList<(string Stem, PoolCharacter Character)> List() => roster.Readable();
 
     /// <summary>
     /// Saves the character under its name. Returns the name in the way, having written nothing, when there is a file and
     /// <paramref name="overwrite"/> is false; else null.
     /// </summary>
-    public string? Save(PoolCharacter character, bool overwrite)
-    {
-        ArgumentNullException.ThrowIfNull(character);
-        var stem = CharacterFileStem.Create(character.Name);
-        if (!overwrite && files.Exists(stem))
-        {
-            return character.Name;
-        }
-        files.Write(stem, Encode(character));
-        return null;
-    }
+    public string? Save(PoolCharacter character, bool overwrite) =>
+        roster.Save(character, overwrite) is null ? character.Name : null;
 
     /// <summary>Removes the character's file, unless it holds another character.</summary>
-    public void Delete(PoolCharacter character)
-    {
-        ArgumentNullException.ThrowIfNull(character);
-        var stem = CharacterFileStem.Create(character.Name);
-        if (files.Read(stem) is not { } data)
-        {
-            return;
-        }
-        var saved = Decode(data);
-        if (saved.Name != character.Name || saved.RandomTag != character.RandomTag)
-        {
-            throw new IOException("The saved character does not match the selected character.");
-        }
-        files.Delete(stem);
-    }
+    public void Delete(PoolCharacter character) => roster.Delete(character);
 
     public static byte[] Encode(PoolCharacter c)
     {

@@ -174,9 +174,8 @@ public sealed class ExplorationScreen
     private void DrawLocation(IndexedCanvas canvas)
     {
         var clock = Party.Clock;
-        var facing = new[] { "N", "E", "S", "W" }[Party.Facing / 2];
-        var line = $"{Party.Column},{Party.Row} {facing} {clock[GameClockUnit.Hour]:00}:" +
-            $"{clock[GameClockUnit.TenMinutes]}{clock[GameClockUnit.Minute]}" + (Party.Searching ? " search" : "");
-        text.DisplayString(canvas, 17, 15, LightGreen, 0, line);
+        LocationLine.Draw(canvas, text, LocationLine.Format(
+            Party.Column, Party.Row, Party.Facing, clock[GameClockUnit.Hour],
+            (clock[GameClockUnit.TenMinutes] * 10) + clock[GameClockUnit.Minute], searching: Party.Searching));
     }
 }
