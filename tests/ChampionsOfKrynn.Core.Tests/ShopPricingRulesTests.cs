@@ -16,7 +16,7 @@ public sealed class ShopPricingRulesTests
     [InlineData(128, 8000)]
     public void CalculatesEverySourcePurchasePriceLevel(
         byte priceLevel,
-        ushort expected)
+        int expected)
     {
         var item = CreateItem(value: 1_000);
 
@@ -40,16 +40,17 @@ public sealed class ShopPricingRulesTests
     }
 
     [Fact]
-    public void ZeroValueBecomesOneAndDivisionCanProduceAZeroPrice()
+    public void ZeroValueBecomesOneAndNothingCostsLessThanOne()
     {
         var item = CreateItem(value: 0);
 
-        Assert.Equal(0, ShopPricingRules.ListingPrice(item, 1));
+        // The source's price here is 0; DKK's smallest price is 1 (user, 2026-12-26).
+        Assert.Equal(1, ShopPricingRules.ListingPrice(item, 1));
         Assert.Equal(1, item.Value);
     }
 
     [Fact]
-    public void PurchaseMultiplierWrapsAtWordWidth()
+    public void PurchaseMultiplierDoesNotWrap()
     {
         var item = CreateItem(value: 40_000);
 
@@ -57,16 +58,26 @@ public sealed class ShopPricingRulesTests
             item,
             32,
             out var price));
-        Assert.Equal(14_464, price);
+        Assert.Equal(80_000, price);
     }
 
-    private static Item CreateItem(ushort value) =>
+    // A stack's value is for 20, as the source sells it (viewchar.pas:836-846; user, 2026-12-26).
+    [Theory]
+    [InlineData(20, 100)]
+    [InlineData(40, 200)]
+    [InlineData(5, 25)]
+    [InlineData(1, 100)]
+    public void AStackCostsItsValuePerTwenty(byte quantity, int expected) =>
+        Assert.Equal(expected, ShopPricingRules.ListingPrice(CreateItem(value: 100, quantity), 16));
+
+    private static Item CreateItem(ushort value, byte quantity = 0) =>
         new(
             new(1),
             "Shop item",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Value = value,
+            Quantity = quantity,
         };
 }

@@ -1,4 +1,7 @@
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
+using ModernGoldBox.Core.Combat;
 
 namespace ChampionsOfKrynn.Core.Characters;
 
@@ -36,17 +39,17 @@ public sealed class StrengthRecalculationService
                     candidateExceptional = 100;
                     break;
                 case 5:
-                    if (effect.Value == 0)
+                    if (effect == 0)
                     {
                         candidate = 18;
                         candidateExceptional = 100;
                     }
-                    else if (effect.Value <= 6)
+                    else if (effect <= 6)
                     {
-                        candidate = (byte)(18 + effect.Value);
+                        candidate = (byte)(18 + effect);
                     }
                     break;
-                case 8 when strength.Base < 18 && effect.Value == (byte)Ability.Strength:
+                case 8 when strength.Base < 18 && effect == (byte)Ability.Strength:
                     candidate = (byte)(strength.Base + 1);
                     candidateExceptional = 0;
                     break;
@@ -57,10 +60,10 @@ public sealed class StrengthRecalculationService
             Clamp();
         }
 
-        var effect38 = character.Effects.FirstOrDefault(effect => effect.Id.Value == 38);
+        var effect38 = character.Effects.FirstOrDefault(effect => effect.Id.ChampionsNumber == 38);
         if (effect38 is not null)
         {
-            (candidate, candidateExceptional) = DecodeStrength(effect38.Strength);
+            (candidate, candidateExceptional) = StrengthRules.FromEffectStrength(effect38.Strength);
             if (value <= 18 && exceptional < 100)
             {
                 candidate = unchecked((byte)(value + candidate));
@@ -81,28 +84,21 @@ public sealed class StrengthRecalculationService
 
         foreach (var effectId in new byte[] { 113, 12 })
         {
-            var effect = character.Effects.FirstOrDefault(effect => effect.Id.Value == effectId);
+            var effect = character.Effects.FirstOrDefault(effect => effect.Id.ChampionsNumber == effectId);
             if (effect is null)
                 continue;
 
-            (candidate, candidateExceptional) = DecodeStrength(effect.Strength);
+            (candidate, candidateExceptional) = StrengthRules.FromEffectStrength(effect.Strength);
             Clamp();
         }
 
-        character.Abilities[Ability.Strength] = strength with { Current = overrideValue ?? value };
+        character.Abilities[Ability.Strength] = strength.With(_w => { _w.Current = overrideValue ?? value; });
         character.Progression.ExceptionalStrength = overrideValue.HasValue ? (byte)0 : exceptional;
     }
 
-    private static (byte Strength, byte Exceptional) DecodeStrength(byte encoded)
-    {
-        var value = encoded & 0x7F;
-        return value <= 101
-            ? ((byte)18, unchecked((byte)(value - 1)))
-            : ((byte)(value - 100), (byte)0);
-    }
-
     private static bool HasWarriorLevel(CharacterProgression progression) =>
-        progression.ClassLevels[2] > 0 || progression.EarlierClassLevels[2] > 0 ||
-        progression.ClassLevels[7] > 0 || progression.EarlierClassLevels[7] > 0 ||
-        progression.ClassLevels[4] > 0 || progression.EarlierClassLevels[4] > 0;
+        // DECIDED (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
+        progression.ClassLevels[2] > 0 ||
+        progression.ClassLevels[7] > 0 ||
+        progression.ClassLevels[4] > 0;
 }

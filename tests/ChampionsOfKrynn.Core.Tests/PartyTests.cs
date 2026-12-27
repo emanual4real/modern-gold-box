@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -98,7 +99,7 @@ public sealed class PartyTests
             new(1),
             "First item",
             KnownItemTypes.Hoopak,
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = true,
         });
@@ -121,11 +122,12 @@ public sealed class PartyTests
         ranger.Runtime.AdjustedThac0 = 44;
         ranger.Progression.SetClassLevel(0, 3);
         ranger.Progression.SetClassLevel(5, 2);
-        ranger.Progression.SetEarlierClassLevel(0, 1);
         var party = new Party([ranger]);
 
         Assert.True(party.HasRanger());
-        Assert.Equal(10, party.Strength());
+        // (3 cleric * 4 + 20 hp + 5 ac * 5 + 5 thac0 * 5 + 2 mage * 8) / 10. The earlier cleric level the source adds
+        // (eclvm.pas:736-739) is not counted (user decision 2026-12-23: no CoK code sets it), which made this 10.
+        Assert.Equal(9, party.Strength());
     }
 
     [Fact]
@@ -139,22 +141,6 @@ public sealed class PartyTests
         party.AwardExperience(100, partyWide: false);
 
         Assert.Equal(50, character.Progression.Experience);
-    }
-
-    [Fact]
-    public void HasClassCountsActiveFormerClassOnly()
-    {
-        var character = CreateCharacter(1);
-        character.Progression.SetEarlierClassLevel(
-            (int)CharacterClass.Thief,
-            3);
-        character.Progression.SetClassLevel(2, 5);
-        character.Progression.DualClassThreshold = 4;
-        var party = new Party([character]);
-
-        Assert.True(party.HasClass((int)CharacterClass.Thief));
-        character.Progression.SetClassLevel(2, 4);
-        Assert.False(party.HasClass((int)CharacterClass.Thief));
     }
 
     [Fact]
@@ -172,16 +158,16 @@ public sealed class PartyTests
     }
 
     [Fact]
-    public void MovementExtremesPreferHasteAndSeedFromFirstUnadjusted()
+    public void MovementExtremesReadTheMovementWithItsEffects()
     {
-        // Lines 1108-1109 seed both extremes with the first member's
-        // movement before Haste (line 1112) is applied; Haste wins over Slow.
+        // CH-4 (user, 2026-12-24): haste and slowness are in the stored
+        // movement and cancel out; CoK's source gives (12, 6).
         var party = new Party([CreateCharacter(1)]);
         party.Members[0].Runtime.CurrentMovement = 6;
         party.Members[0].AddEffect(new(KnownEffectIds.Hasted, 0, 1, 0));
         party.Members[0].AddEffect(new(KnownEffectIds.Slowed, 0, 1, 0));
 
-        Assert.Equal(((byte)12, (byte)6), party.MovementExtremes());
+        Assert.Equal(((byte)6, (byte)6), party.MovementExtremes());
     }
 
     [Fact]

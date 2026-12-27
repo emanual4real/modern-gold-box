@@ -1,9 +1,12 @@
+using Krynn.Core.Treasure;
+using Krynn.Core.Spells;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Items.Shop;
 using ChampionsOfKrynn.Core.Magic;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
@@ -12,13 +15,6 @@ public sealed class PostCombatLootSession
 {
     private static readonly CoinType[] CoinTypes =
         Enum.GetValues<CoinType>();
-    private static readonly SpellId[] DetectSpells =
-    [
-        new(5),
-        new(11),
-        new(77),
-        new(103),
-    ];
 
     private readonly Party party;
     private readonly PartyMoneyService money = new();
@@ -30,7 +26,8 @@ public sealed class PostCombatLootSession
         Party party,
         PostCombatLoot loot,
         BaseItemCatalog? itemCatalog = null,
-        IRandom? random = null)
+        IRandom? random = null,
+        Krynn.Core.Moons.IRobeMoonSource? moon = null)
     {
         this.party =
             party ?? throw new ArgumentNullException(nameof(party));
@@ -41,7 +38,7 @@ public sealed class PostCombatLootSession
         var recalculation = itemCatalog is null
             ? null
             : new EquipmentRecalculationService(itemCatalog);
-        castSpell = new(random, statsRecalculation: recalculation);
+        castSpell = new(random, statsRecalculation: recalculation, moon: moon);
         if (itemCatalog is not null)
         {
             shop = new(
@@ -251,19 +248,16 @@ public sealed class PostCombatLootSession
 
     private SpellId? FindDetectSpell()
     {
-        if (party.Current is not { InPlay: true } current)
+        if (party.Current is not { } current)
         {
             return null;
         }
-        foreach (var memorized in current.Spells.Memorized)
-        {
-            if (memorized is { Pending: false } &&
-                DetectSpells.Contains(memorized.Spell))
-            {
-                return memorized.Spell;
-            }
-        }
-        return null;
+
+        var memorized = current.Spells.Memorized.OfType<MemorizedSpell>().ToArray();
+        var found = LootMenuRules.DetectSpell(
+            memorized.Select(slot => ((byte)slot.Spell.ChampionsNumber, slot.Pending)),
+            current.InPlay);
+        return found is { } number ? memorized.First(slot => slot.Spell.ChampionsNumber == number).Spell : null;
     }
 
     private static int MoveSelection(

@@ -35,7 +35,7 @@ public sealed class LevelUpSpellService
 
             foreach (var spellId in KnownSpells[robeIndex, spellLevel - 1])
             {
-                var spell = new SpellId(spellId);
+                var spell = SpellId.FromChampions(spellId);
                 if (!character.Spells.Known[spellId - 1])
                 {
                     available.Add(spell);

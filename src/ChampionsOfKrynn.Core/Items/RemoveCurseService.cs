@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -17,11 +18,17 @@ public sealed class RemoveCurseService
             return new(true, 0);
         }
 
+        return new(false, UnequipCursedItem(target) ? 1 : 0);
+    }
+
+    /// <summary>Un-equips the first cursed item, ending what a special one granted; false when there is none.</summary>
+    internal static bool UnequipCursedItem(Character target)
+    {
         var cursedItem = target.Inventory.FirstOrDefault(item =>
             item.Cursed);
         if (cursedItem is null)
         {
-            return new(false, 0);
+            return false;
         }
 
         cursedItem.Equipped = false;
@@ -30,7 +37,7 @@ public sealed class RemoveCurseService
             ApplySpecialItemRemoval(target, cursedItem);
         }
 
-        return new(false, 1);
+        return true;
     }
 
     private static bool IsSpecialItem(Item item) =>
@@ -39,7 +46,7 @@ public sealed class RemoveCurseService
             StandardItemData standard =>
                 standard.Special > 0x7F,
             ScrollData scroll =>
-                (scroll.Third.Spell.Value |
+                (scroll.Third.Spell.ChampionsNumber |
                  (scroll.Third.Pending ? 0x80 : 0)) > 0x7F,
             _ => false,
         };
@@ -49,7 +56,7 @@ public sealed class RemoveCurseService
         Item item)
     {
         var (_, effect) = EquipmentItemEffect.ReadVariant(item);
-        EquipmentItemEffect.RemoveGrantedEffect(target, effect);
+        EquipmentItemEffect.RemoveGrantedEffect(target, EffectId.FromChampions(effect));
         for (var ability = (int)Ability.Strength;
              ability <= (int)Ability.Charisma;
              ability++)

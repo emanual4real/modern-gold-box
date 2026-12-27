@@ -1,3 +1,5 @@
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
 // Developer tool: not present in the Pascal source (see DeveloperCommand.cs).
 // Commands here skip the source's rules on purpose: ability limits by race
 // and class, class item masks, the 16-item and carrying limits (they only
@@ -7,14 +9,15 @@ using System.Globalization;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
+using Krynn.Core.Developer;
+using ModernGoldBox.Core.Developer;
 
 namespace ChampionsOfKrynn.Core.Developer;
 
 public sealed class DeveloperCommandExecutor
 {
     private const int MaximumItems = 16;
-    private static readonly string[] ClassNames =
-        ["Cleric", "Druid", "Fighter", "Paladin", "Ranger", "Mage", "Thief", "Knight"];
+    private static readonly string[] ClassNames = [.. KrynnNames.Classes.Take(8)];
     private static readonly string[] AbilityNames =
         ["STR", "INT", "WIS", "DEX", "CON", "CHA"];
 
@@ -108,10 +111,10 @@ public sealed class DeveloperCommandExecutor
         }
 
         if (command is DeveloperGiveItemCommand give &&
-            !baseItems.TryGet(give.Type, out _))
+            !baseItems.TryGet(new(give.Type), out _))
         {
             return DeveloperCommandResult.Failure(
-                $"Item type {give.Type.Value} has no base-item definition.");
+                $"Item type {give.Type} has no base-item definition.");
         }
 
         DeveloperEffect? effect = null;
@@ -235,7 +238,7 @@ public sealed class DeveloperCommandExecutor
     private (bool, string) SetAbility(Character member, DeveloperSetAbilityCommand command)
     {
         member.Abilities[command.Ability] =
-            member.Abilities[command.Ability] with { Base = command.Value };
+            member.Abilities[command.Ability].With(_w => { _w.Base = command.Value; });
         if (command.ExceptionalStrength is { } exceptional)
         {
             member.Progression.BaseExceptionalStrength = exceptional;
@@ -297,13 +300,15 @@ public sealed class DeveloperCommandExecutor
 
     private static (bool, string) SetMoney(Character member, DeveloperSetMoneyCommand command)
     {
-        member.Money = member.Money.With(command.Coin, command.Value);
-        return (true, $"{command.Coin.ToString().ToLowerInvariant()} {command.Value}.");
+        member.Money = member.Money.With(Enum.Parse<CoinType>(command.Coin, ignoreCase: true), command.Value);
+        return (true, $"{command.Coin} {command.Value}.");
     }
 
     private static (bool, string) SetStatus(Character member, CreatureStatus status)
     {
         member.Status = status;
+        // As the game leaves it, and as the DKK console does: only okay and animated characters can act.
+        member.InPlay = status is CreatureStatus.Okay or CreatureStatus.Animated;
         return (true, $"status {status}.");
     }
 
@@ -311,6 +316,7 @@ public sealed class DeveloperCommandExecutor
     {
         member.CurrentHitPoints = member.MaximumHitPoints;
         member.Status = CreatureStatus.Okay;
+        member.InPlay = true;
         return (true, $"healed to {member.MaximumHitPoints} HP, status Okay.");
     }
 
@@ -409,7 +415,7 @@ public sealed class DeveloperCommandExecutor
 
         var known = Enumerable.Range(1, member.Spells.Known.Count)
             .Where(id => member.Spells.Known[id - 1])
-            .Select(id => SpellLabel(new((byte)id)));
+            .Select(id => SpellLabel(SpellId.FromChampions((byte)id)));
         lines.Add($"   Known spells: {string.Join(", ", known.DefaultIfEmpty("none"))}");
 
         var memorized = member.Spells.Memorized
@@ -418,14 +424,14 @@ public sealed class DeveloperCommandExecutor
         lines.Add($"   Memorized: {string.Join(", ", memorized.DefaultIfEmpty("none"))}");
 
         var effects = member.Effects.Select(effect =>
-            $"{KnownEffectNames.Get(effect.Id) ?? "effect"} #{effect.Id.Value} " +
+            $"{KnownEffectNames.Get(effect.Id) ?? "effect"} #{effect.Id.ChampionsNumber} " +
             $"(duration {effect.Duration}, strength {effect.Strength})");
         lines.Add($"   Effects: {string.Join(", ", effects.DefaultIfEmpty("none"))}");
         return lines;
     }
 
     private static string SpellLabel(SpellId id) =>
-        $"{KnownSpellNames.Get(id) ?? "spell"} #{id.Value}";
+        $"{KnownSpellNames.Get(id) ?? "spell"} #{id.ChampionsNumber}";
 
     private static int IndexOf(Party party, Character member)
     {
@@ -444,55 +450,8 @@ public sealed class DeveloperCommandExecutor
         Party party,
         string who,
         out IReadOnlyList<Character> members,
-        out string error)
-    {
-        members = [];
-        error = string.Empty;
-        if (party.Members.Count == 0)
-        {
-            error = "The party is empty.";
-            return false;
-        }
-
-        if (who.Equals("all", StringComparison.OrdinalIgnoreCase))
-        {
-            members = party.Members.ToArray();
-            return true;
-        }
-
-        if (int.TryParse(who, NumberStyles.None, CultureInfo.InvariantCulture, out var position))
-        {
-            if (position < 1 || position > party.Members.Count)
-            {
-                error = $"Party position must be 1 to {party.Members.Count}.";
-                return false;
-            }
-
-            members = [party.Members[position - 1]];
-            return true;
-        }
-
-        var exact = party.Members
-            .Where(member => member.Identity.Name.Equals(who, StringComparison.OrdinalIgnoreCase))
-            .ToArray();
-        var matches = exact.Length > 0
-            ? exact
-            : party.Members
-                .Where(member => member.Identity.Name.StartsWith(who, StringComparison.OrdinalIgnoreCase))
-                .ToArray();
-        switch (matches.Length)
-        {
-            case 0:
-                error = $"No party member matches '{who}'.";
-                return false;
-            case 1:
-                members = matches;
-                return true;
-            default:
-                error = $"'{who}' matches {string.Join(", ", matches.Select(member => member.Identity.Name))}.";
-                return false;
-        }
-    }
+        out string error) =>
+        DeveloperLookup.TryResolveMembers(party.Members, member => member.Identity.Name, who, out members, out error);
 
     internal sealed record DeveloperEffect(EffectId Id, string Label, bool OnRemove);
 
@@ -502,15 +461,15 @@ public sealed class DeveloperCommandExecutor
         new Dictionary<string, (byte, bool)>(StringComparer.OrdinalIgnoreCase)
         {
             // magic.pas:1566-1569 SpellCauseBlindness (onRemove False).
-            ["blind"] = (KnownEffectIds.Blind.Value, false),
+            ["blind"] = (KnownEffectIds.Blind.ChampionsNumber, false),
             // magic.pas:1597-1600 SpellCauseDisease (onRemove True).
-            ["disease"] = (KnownEffectIds.Diseased.Value, true),
+            ["disease"] = (KnownEffectIds.Diseased.ChampionsNumber, true),
             // magic.pas:1735-1738 SpellBestowCurse (onRemove False).
-            ["curse"] = (KnownEffectIds.Cursed.Value, false),
+            ["curse"] = (KnownEffectIds.Cursed.ChampionsNumber, false),
             // effhndlr.pas:1425 PoisonTarget (onRemove False).
-            ["poison"] = (KnownEffectIds.Poisoned.Value, false),
+            ["poison"] = (KnownEffectIds.Poisoned.ChampionsNumber, false),
             // magic.pas:1163-1166 ApplyEffectToTargets for SpellHold (onRemove 0).
-            ["held"] = (KnownEffectIds.Paralyzed.Value, false),
+            ["held"] = (KnownEffectIds.Paralyzed.ChampionsNumber, false),
         };
 
     internal static bool TryResolveEffect(
@@ -563,7 +522,7 @@ public sealed class DeveloperCommandExecutor
         }
 
         static DeveloperEffect Create(byte id, bool onRemove) =>
-            new(new(id), $"{KnownEffectNames.Get(new(id)) ?? "effect"} #{id}", onRemove);
+            new(EffectId.FromChampions(id), $"{KnownEffectNames.Get(EffectId.FromChampions(id)) ?? "effect"} #{id}", onRemove);
     }
 
     internal static bool TryResolveSpell(
@@ -578,7 +537,7 @@ public sealed class DeveloperCommandExecutor
             .ToArray();
         if (byte.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var id))
         {
-            spell = named.FirstOrDefault(definition => definition.Id.Value == id);
+            spell = named.FirstOrDefault(definition => definition.Id.ChampionsNumber == id);
             if (spell is null)
             {
                 error = $"No spell has id {id}.";
@@ -607,7 +566,7 @@ public sealed class DeveloperCommandExecutor
             default:
                 error = $"'{text}' matches several spells; use an id: " +
                     string.Join(", ", matches.Take(8).Select(definition =>
-                        $"{definition.Name} #{definition.Id.Value}"));
+                        $"{definition.Name} #{definition.Id.ChampionsNumber}"));
                 return false;
         }
     }

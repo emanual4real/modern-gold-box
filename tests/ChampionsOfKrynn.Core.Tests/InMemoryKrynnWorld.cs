@@ -36,6 +36,11 @@ internal sealed class InMemoryKrynnWorld : IKrynnWorld
 
     public byte MageRobeBonusSpells(byte robeOrder) => 0;
 
+    /// <summary>Every robe order's moon phase; 1 changes no caster level, so spell tests are unaffected.</summary>
+    public byte MoonPhase { get; set; } = 1;
+
+    public byte RobeMoonPhase(byte robeOrder) => robeOrder == 0 ? (byte)0 : MoonPhase;
+
     public void SetRestInterruption(ushort period, ushort chance)
     {
         RestPeriod = period;

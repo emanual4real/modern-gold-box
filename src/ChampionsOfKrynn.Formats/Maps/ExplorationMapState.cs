@@ -194,19 +194,7 @@ public sealed class ExplorationMapState
     {
         var selected = facing ?? Facing;
         EnsureFacing(selected);
-        var offset = Y * 16 + X;
-        return selected switch
-        {
-            MapFacing.North => (byte)(
-                Map.NorthEastWalls.Span[offset] >> 4),
-            MapFacing.East => (byte)(
-                Map.NorthEastWalls.Span[offset] & 0x0F),
-            MapFacing.South => (byte)(
-                Map.SouthWestWalls.Span[offset] >> 4),
-            MapFacing.West => (byte)(
-                Map.SouthWestWalls.Span[offset] & 0x0F),
-            _ => throw new InvalidOperationException(),
-        };
+        return Map.WallType(X, Y, selected);
     }
 
     public byte GetBarrierType(MapFacing? facing = null) =>
@@ -258,22 +246,8 @@ public sealed class ExplorationMapState
     public byte GetWallType(
         int x,
         int y,
-        MapFacing facing)
-    {
-        var offset = WrapCoordinate(y) * 16 + WrapCoordinate(x);
-        return facing switch
-        {
-            MapFacing.North => (byte)(
-                Map.NorthEastWalls.Span[offset] >> 4),
-            MapFacing.East => (byte)(
-                Map.NorthEastWalls.Span[offset] & 0x0F),
-            MapFacing.South => (byte)(
-                Map.SouthWestWalls.Span[offset] >> 4),
-            MapFacing.West => (byte)(
-                Map.SouthWestWalls.Span[offset] & 0x0F),
-            _ => throw new InvalidOperationException(),
-        };
-    }
+        MapFacing facing) =>
+        Map.WallType(WrapCoordinate(x), WrapCoordinate(y), facing);
 
     // view3d.pas:GetMapEvent, lines 268-270: above 15 becomes 0 and below
     // 0 becomes 15.

@@ -1,3 +1,4 @@
+using Krynn.Core.Magic;
 namespace ChampionsOfKrynn.Core.Magic;
 
 public sealed class SpellbookState
@@ -35,12 +36,12 @@ public sealed class SpellbookState
 
     public void SetKnown(SpellId spell, bool value)
     {
-        if (spell.Value is < 1 or > 107)
+        if (spell.ChampionsNumber is < 1 or > 107)
         {
             throw new ArgumentOutOfRangeException(nameof(spell));
         }
 
-        known[spell.Value - 1] = value;
+        known[spell.ChampionsNumber - 1] = value;
     }
 
     /// <summary>
@@ -57,7 +58,7 @@ public sealed class SpellbookState
                 continue;
             }
 
-            // PORT DEFECT: user override (CoK). The slot is queued again as
+            // DECIDED: user override (CoK). The slot is queued again as
             // in DKK (charhlp.pas:942-954); CoK empties it
             // (charhlp.pas:908-920).
             memorized[index] = current with { Pending = true };
@@ -83,18 +84,6 @@ public sealed class SpellbookState
         return false;
     }
 
-    public void SortMemorized()
-    {
-        for (var left = 0; left < memorized.Length - 1; left++)
-        {
-            for (var right = left; right < memorized.Length; right++)
-            {
-                if ((memorized[left]?.Spell.Value ?? 0) >
-                    (memorized[right]?.Spell.Value ?? 0))
-                {
-                    (memorized[left], memorized[right]) = (memorized[right], memorized[left]);
-                }
-            }
-        }
-    }
+    public void SortMemorized() =>
+        CampSpellRules.SortMemorized(memorized, slot => slot?.Spell.ChampionsNumber ?? 0);
 }

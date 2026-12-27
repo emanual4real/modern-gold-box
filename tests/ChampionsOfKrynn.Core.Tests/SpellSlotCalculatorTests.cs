@@ -1,3 +1,6 @@
+using Krynn.Core.Characters;
+using Krynn.Core.Spells;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -7,10 +10,10 @@ public sealed class SpellSlotCalculatorTests
 {
     private readonly SpellSlotCalculator calculator = new(
     [
-        new(new(1), 1, 0),
-        new(new(2), 2, 0),
-        new(new(101), 1, 2),
-        new(new(102), 1, 2),
+        new(new(SpellKind.BlessCleric), 1, 0),
+        new(new(SpellKind.Curse), 2, 0),
+        new(new(KrynnSpells.ProtectionFromEvilRadiusGift), 1, 2),
+        new(new(KrynnSpells.SilenceRadiusGift), 1, 2),
     ]);
 
     [Fact]
@@ -18,8 +21,8 @@ public sealed class SpellSlotCalculatorTests
     {
         var character = CreateCharacter();
         character.SpellSlots.Set(0, 1, 3);
-        character.Spells.SetMemorized(0, new(1));
-        character.Spells.SetMemorized(1, new(1), true);
+        character.Spells.SetMemorized(0, new(SpellKind.BlessCleric));
+        character.Spells.SetMemorized(1, new(SpellKind.BlessCleric), true);
 
         var availability = calculator.Calculate(character, 1, 0);
 
@@ -32,8 +35,8 @@ public sealed class SpellSlotCalculatorTests
     {
         var character = CreateCharacter();
         character.SpellSlots.Set(0, 1, 1);
-        character.Spells.SetMemorized(0, new(1));
-        character.Spells.SetMemorized(1, new(1), true);
+        character.Spells.SetMemorized(0, new(SpellKind.BlessCleric));
+        character.Spells.SetMemorized(1, new(SpellKind.BlessCleric), true);
 
         var availability = calculator.Calculate(character, 1, 0);
 
@@ -54,12 +57,12 @@ public sealed class SpellSlotCalculatorTests
         character.Progression.SetClassLevel((int)CharacterClass.Cleric, 1);
         if (usedSpecialSpells >= 1)
         {
-            character.Spells.SetMemorized(0, new(101));
+            character.Spells.SetMemorized(0, new(KrynnSpells.ProtectionFromEvilRadiusGift));
         }
 
         if (usedSpecialSpells == 2)
         {
-            character.Spells.SetMemorized(1, new(102));
+            character.Spells.SetMemorized(1, new(KrynnSpells.SilenceRadiusGift));
         }
 
         var availability = calculator.Calculate(character, 1, 2, 7);
@@ -84,7 +87,7 @@ public sealed class SpellSlotCalculatorTests
         // types.pas:336 slots is array[0..3, 1..5]: Restoration (level 7,
         // class 0) and the class 4 spells have no row. SOURCE DEFECT:
         // camp.pas:243-250 reads past it; the port rejects them
-        // (docs/krynn/cok/reference/camp-notes.md).
+        // (docs/archived/cok/reference/camp-notes.md).
         var character = CreateCharacter();
 
         Assert.Throws<ArgumentOutOfRangeException>(
@@ -97,7 +100,7 @@ public sealed class SpellSlotCalculatorTests
     {
         var character = CreateCharacter();
         character.SpellSlots.Set(0, 1, 3);
-        character.Spells.SetMemorized(0, new(1));
+        character.Spells.SetMemorized(0, new(SpellKind.BlessCleric));
 
         Assert.Equal(
             calculator.Calculate(character, 1, 0),

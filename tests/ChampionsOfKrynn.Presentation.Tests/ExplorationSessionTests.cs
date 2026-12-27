@@ -1,3 +1,5 @@
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Formats.World;
 using System.Buffers.Binary;
 using ChampionsOfKrynn.Core.Characters;
@@ -13,7 +15,7 @@ using ChampionsOfKrynn.Presentation.Exploration;
 using ChampionsOfKrynn.Presentation.MainMenu;
 using ChampionsOfKrynn.Presentation.Status;
 using ChampionsOfKrynn.Presentation.Temple;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 
@@ -109,7 +111,7 @@ public sealed class ExplorationSessionTests
         session.Execute(action);
 
         Assert.Equal(option, session.SharedHorizontalChoice);
-        Assert.Equal(option, session.MapMenu.CurrentMenu.Selection);
+        Assert.Equal(option, session.MapMenu.Selection);
     }
 
     [Fact]
@@ -167,49 +169,24 @@ public sealed class ExplorationSessionTests
     }
 
     [Fact]
-    public void ReturnToMapMenuAfterCastPrintsTheCastersMessageAndKeepsTheMenu()
-    {
-        // camp.pas:304 PrintCreatureMessage(curChar, 'has no spells
-        // memorized', 10, True) in the message window, then line 308
-        // DisplayNoncombatInterface prints the position line. The map
-        // menu stays up (explore.pas, lines 346-349).
-        var session = CreateSession(CreateOpenMap(), 5, 5);
-        session.MapMenu.ResetMovementMode();
-        session.BeginMapMenu();
-        Assert.Equal(
-            MapMainMenuCommand.Cast,
-            session.MapMenu.HandleKey(MenuKey.Character('C')).Command);
-
-        session.ReturnToMapMenu("has no spells memorized", redraw: true);
-
-        var window = Assert.IsType<TempleMessageWindow>(
-            session.TimeMessageWindow);
-        Assert.Equal(session.Party.Current!.Identity.Name, window.CreatureName);
-        Assert.Equal("has no spells memorized", window.Text);
-        Assert.NotNull(session.PositionAndTime);
-        Assert.Equal(0, session.SharedHorizontalChoice);
-        Assert.False(session.MapMenu.InMovementMode);
-    }
-
-    [Fact]
     public void ReturnToMapMenuAfterViewPrintsThePositionLine()
     {
         // viewchar.pas:383 DisplayNoncombatInterface prints the position
         // line (charhlp.pas:1548); View prints no message.
         var session = CreateSession(CreateOpenMap(), 5, 5);
 
-        session.ReturnToMapMenu(null, redraw: true);
+        session.ReturnToMapMenu(redraw: true);
 
         Assert.False(session.HasTimeMessage);
         Assert.NotNull(session.PositionAndTime);
     }
 
     [Fact]
-    public void ReturnToMapMenuWithoutAMessageOrRedrawChangesNothing()
+    public void ReturnToMapMenuWithoutARedrawChangesNothing()
     {
         var session = CreateSession(CreateOpenMap(), 5, 5);
 
-        session.ReturnToMapMenu(null, redraw: false);
+        session.ReturnToMapMenu(redraw: false);
 
         Assert.False(session.HasTimeMessage);
         Assert.Null(session.PositionAndTime);
@@ -228,7 +205,7 @@ public sealed class ExplorationSessionTests
         var printedBeforeTheMenu = session.PositionAndTime;
 
         Assert.True(session.LockedDoorMenu.IsActive);
-        Assert.Equal("Bash Pick Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+        Assert.Equal("Bash Pick Exit", session.LockedDoorMenu.MenuText);
         Assert.Equal((5, 5), (session.Map.X, session.Map.Y));
         // explore.pas:MapMainMenu, line 386 printed before the menu ended.
         Assert.Equal("5,5 N 00:00", printedBeforeTheMenu);
@@ -250,7 +227,7 @@ public sealed class ExplorationSessionTests
         Assert.Equal((5, 5), (session.Map.X, session.Map.Y));
         Assert.Equal("5,5 N 00:00", session.PositionAndTime);
         session.Execute(ExplorationAction.MoveForward);
-        Assert.Equal("Bash Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+        Assert.Equal("Bash Exit", session.LockedDoorMenu.MenuText);
     }
 
     [Fact]
@@ -270,13 +247,13 @@ public sealed class ExplorationSessionTests
         session.Execute(ExplorationAction.MoveForward);
         session.HandleLockedDoorKey(MenuKey.Character('P'));
         session.Execute(ExplorationAction.MoveForward);
-        Assert.Equal("Bash Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+        Assert.Equal("Bash Exit", session.LockedDoorMenu.MenuText);
 
         session.HandleLockedDoorKey(MenuKey.Character('B'));
         Assert.Equal((5, 4), (session.Map.X, session.Map.Y));
         session.Execute(ExplorationAction.MoveForward);
 
-        Assert.Equal("Bash Pick Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+        Assert.Equal("Bash Pick Exit", session.LockedDoorMenu.MenuText);
     }
 
     [Fact]
@@ -315,7 +292,7 @@ public sealed class ExplorationSessionTests
         Assert.Equal((5, 5), (session.Map.X, session.Map.Y));
 
         session.Execute(ExplorationAction.MoveForward);
-        Assert.Equal("Bash Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+        Assert.Equal("Bash Exit", session.LockedDoorMenu.MenuText);
         // explore.pas:BashDoor, line 127: Strength below 18 at a held
         // barrier closes Bash.
         session.HandleLockedDoorKey(MenuKey.Character('B'));
@@ -343,7 +320,7 @@ public sealed class ExplorationSessionTests
         Assert.Null(result.Action);
         Assert.Equal((5, 5), (session.Map.X, session.Map.Y));
         session.Execute(ExplorationAction.MoveForward);
-        Assert.Equal("Bash Pick Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+        Assert.Equal("Bash Pick Exit", session.LockedDoorMenu.MenuText);
     }
 
     [Fact]
@@ -355,7 +332,7 @@ public sealed class ExplorationSessionTests
             new(new(1), "Mage", Race.Human, CharacterClass.Mage, 0, 0),
             new(),
             new());
-        mage.Spells.SetMemorized(0, new(31));
+        mage.Spells.SetMemorized(0, new(SpellKind.Knock));
         var session = CreateSession(
             new Party([mage]),
             CreateDoorMap(2),
@@ -363,7 +340,7 @@ public sealed class ExplorationSessionTests
             5,
             null);
         session.Execute(ExplorationAction.MoveForward);
-        Assert.Equal("Bash Knock Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+        Assert.Equal("Bash Knock Exit", session.LockedDoorMenu.MenuText);
 
         session.HandleLockedDoorKey(MenuKey.Character('K'));
 
@@ -402,16 +379,15 @@ public sealed class ExplorationSessionTests
     [Theory]
     // viewchar.pas:SelectPrevNextChar, lines 1094-1105: Up selects the
     // previous member and the last from the head; Down the next and the
-    // head after the last; any other extended key the head.
+    // head after the last. Other extended keys do nothing (user decision of
+    // 2026-12-27; CoK takes them to the head).
     [InlineData(MenuScanCode.Up, 0, 2)]
     [InlineData(MenuScanCode.Up, 1, 0)]
     [InlineData(MenuScanCode.Up, 2, 1)]
     [InlineData(MenuScanCode.Down, 0, 1)]
     [InlineData(MenuScanCode.Down, 1, 2)]
     [InlineData(MenuScanCode.Down, 2, 0)]
-    [InlineData(MenuScanCode.Home, 1, 0)]
-    [InlineData(MenuScanCode.End, 2, 0)]
-    public void ExtendedKeysInTheCommandMenuSelectThePreviousNextOrHead(
+    public void UpAndDownInTheCommandMenuSelectThePreviousOrNextMember(
         byte scanCode,
         int start,
         int expected)
@@ -1498,7 +1474,7 @@ public sealed class ExplorationSessionTests
             code,
             0);
         var session = CreateSession(CreateOpenMap(), 5, 5, script);
-        session.ReturnToMapMenu(null, redraw: true);
+        session.ReturnToMapMenu(redraw: true);
 
         session.Execute(ExplorationAction.MoveForward);
 
@@ -1887,7 +1863,6 @@ public sealed class ExplorationSessionTests
         var result = session.MapMenu.HandleKey(MenuKey.Character('E'));
         Assert.Equal(MapMainMenuCommand.Encamp, result.Command);
         Assert.True(result.Ended);
-        Assert.Equal('E', char.ToUpperInvariant(result.Choice));
         Assert.True(session.BeginCamp());
         Assert.True(session.ConsumeCampEntry());
         // camp.pas:CampMainMenu ends on its Exit option (7 of 7).
@@ -1901,9 +1876,9 @@ public sealed class ExplorationSessionTests
         Assert.Equal(minutes, session.Clock[GameClockUnit.TenMinutes]);
         Assert.True(session.MapMenu.IsActive);
         Assert.False(session.MapMenu.InMovementMode);
-        // horizontalChoice is shared: the map menu starts on the camp
-        // menu's highlight (menucore.pas:209-210).
-        Assert.Equal(6, session.MapMenu.CurrentMenu.Selection);
+        // User decision of 2026-12-27: the map menu comes back on its own
+        // last word (Encamp), not the camp menu's highlight.
+        Assert.Equal(4, session.MapMenu.Selection);
     }
 
     // searchLocation copies searchFlags (zone 1 $594, word $7ECA) to
@@ -2520,8 +2495,8 @@ public sealed class ExplorationSessionTests
         {
             Assert.Null(immediate);
             Assert.Equal(
-                MapMainMenuSession.OverlandMenuText,
-                session.MapMenu.CurrentMenu.Text);
+                "Move Encamp",
+                session.MapMenu.MenuText);
         }
         else
         {

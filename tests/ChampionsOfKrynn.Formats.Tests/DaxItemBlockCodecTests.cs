@@ -53,7 +53,7 @@ public sealed class DaxItemBlockCodecTests
             new(id),
             name,
             new(1),
-            new StandardItemData(0, new(0), 0),
+            new StandardItemData(0, 0, 0),
             firstNameId: 18)
         {
             Weight = 2,

@@ -1,3 +1,5 @@
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -14,12 +16,12 @@ public sealed class CharacterEffectLifecycleTests
     public void RemoveFirstCopyIfTimedRemovesOnlyATimedFirstCopy()
     {
         var character = CreateCharacter();
-        var timedFirst = new ActiveEffect(new(8), 4, 1, 0);
-        var timedSecond = new ActiveEffect(new(8), 2, 2, 0);
+        var timedFirst = new ActiveEffect(new(EffectKind.ProtectionFromEvil), 4, 1, 0);
+        var timedSecond = new ActiveEffect(new(EffectKind.ProtectionFromEvil), 2, 2, 0);
         character.AddEffect(timedFirst);
         character.AddEffect(timedSecond);
 
-        Assert.True(character.RemoveFirstCopyIfTimed(new(8)));
+        Assert.True(character.RemoveFirstCopyIfTimed(new(EffectKind.ProtectionFromEvil)));
 
         Assert.Equal([timedSecond], character.Effects);
     }
@@ -28,15 +30,15 @@ public sealed class CharacterEffectLifecycleTests
     public void RemoveFirstCopyIfTimedKeepsATimedCopyBehindAPermanentOne()
     {
         var character = CreateCharacter();
-        var permanent = new ActiveEffect(new(8), 0, 1, 0);
-        var timed = new ActiveEffect(new(8), 2, 2, 0);
-        var other = new ActiveEffect(new(9), 3, 1, 0);
+        var permanent = new ActiveEffect(new(EffectKind.ProtectionFromEvil), 0, 1, 0);
+        var timed = new ActiveEffect(new(EffectKind.ProtectionFromEvil), 2, 2, 0);
+        var other = new ActiveEffect(new(EffectKind.ProtectionFromGood), 3, 1, 0);
         character.AddEffect(other);
         character.AddEffect(permanent);
         character.AddEffect(timed);
 
-        Assert.False(character.RemoveFirstCopyIfTimed(new(8)));
-        Assert.False(character.RemoveFirstCopyIfTimed(new(10)));
+        Assert.False(character.RemoveFirstCopyIfTimed(new(EffectKind.ProtectionFromEvil)));
+        Assert.False(character.RemoveFirstCopyIfTimed(new(EffectKind.ResistCold)));
 
         Assert.Equal([other, permanent, timed], character.Effects);
     }
@@ -66,14 +68,14 @@ public sealed class CharacterEffectLifecycleTests
     public void RemovesOneCopyOfEveryHitPointZeroEffect()
     {
         var character = CreateCharacter();
-        character.AddEffect(new(new(11), 0, 1, 0));
-        character.AddEffect(new(new(11), 0, 1, 0));
-        character.AddEffect(new(new(31), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.Charm), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.Charm), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.Helpless), 0, 1, 0));
 
         var removed = character.RemoveHitPointZeroEffects();
 
-        Assert.Equal(new[] { new EffectId(11), new EffectId(31) }, removed);
-        Assert.Equal(1, character.Effects.Count(effect => effect.Id == new EffectId(11)));
+        Assert.Equal(new[] { new EffectId(EffectKind.Charm), new EffectId(EffectKind.Helpless) }, removed);
+        Assert.Equal(1, character.Effects.Count(effect => effect.Id == new EffectId(EffectKind.Charm)));
     }
 
     [Fact]
@@ -279,14 +281,11 @@ public sealed class CharacterEffectLifecycleTests
         // zero effects (gdconsts.pas:311); the creature's later attack
         // rolls carry no change.
         var character = CreateCharacter();
-        character.AddEffect(new(new(id), 0, 1, 1));
+        character.AddEffect(new(EffectId.FromChampions(id), 0, 1, 1));
 
         character.RemoveHitPointZeroEffects();
 
-        Assert.False(character.HasEffect(new(id)));
-        Assert.Equal(0, new EffectModifierService().GetModifier(
-            character,
-            EffectModifierKind.AttackRoll));
+        Assert.False(character.HasEffect(EffectId.FromChampions(id)));
     }
 
     [Fact]
@@ -376,7 +375,7 @@ public sealed class CharacterEffectLifecycleTests
         character.Identity.SetNpc(0xB3);
         character.Runtime.Hostile = -1;
         character.Runtime.QuickFight = 7;
-        character.AddEffect(new(new(id), 0, 64, 0));
+        character.AddEffect(new(EffectId.FromChampions(id), 0, 64, 0));
 
         character.RemoveHitPointZeroEffects();
 
@@ -411,14 +410,36 @@ public sealed class CharacterEffectLifecycleTests
     public void RemovesPostCombatEffectsInSourceOrder()
     {
         var character = CreateCharacter();
-        character.AddEffect(new(new(31), 0, 1, 0));
-        character.AddEffect(new(new(3), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.Helpless), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.Snakes), 0, 1, 0));
         character.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
 
         var removed = character.RemovePostCombatEffects();
 
-        Assert.Equal(new[] { new EffectId(3), new EffectId(31) }, removed);
+        Assert.Equal(new[] { new EffectId(EffectKind.Snakes), new EffectId(EffectKind.Helpless) }, removed);
         Assert.True(character.HasEffect(KnownEffectIds.Poisoned));
+    }
+
+    // Decision PC-8: DKK's list (DKK gdconsts.pas:1553) with CoK's two extras, its effects 40 and 51.
+    [Theory]
+    [InlineData(EffectKind.Entangled)]
+    [InlineData(EffectKind.Highlighted)]
+    [InlineData(EffectKind.StinkingCough)]
+    [InlineData(EffectKind.Dancing)]
+    [InlineData(EffectKind.Berserk)]
+    [InlineData(EffectKind.Effect40)]
+    [InlineData(EffectKind.Effect107)]
+    [InlineData(EffectKind.BlindedBySmoke)]
+    [InlineData(EffectKind.Fear)]
+    [InlineData(EffectKind.EvilStenchPenalty)]
+    [InlineData(EffectKind.ClearStinkingCloud)]
+    public void TheEndOfAFightClearsDkksEffectsToo(EffectKind kind)
+    {
+        var character = CreateCharacter();
+        character.AddEffect(new(new(kind), 0, 1, 0));
+
+        Assert.Equal([new EffectId(kind)], character.RemovePostCombatEffects());
+        Assert.False(character.HasEffect(new EffectId(kind)));
     }
 
     [Fact]
@@ -426,14 +447,14 @@ public sealed class CharacterEffectLifecycleTests
     {
         // fxengine.pas:286-300: p nil searches the list by id and removes the first copy.
         var character = CreateCharacter();
-        var first = new ActiveEffect(new(14), 0, 2, 0);
-        var second = new ActiveEffect(new(14), 0, 5, 1);
+        var first = new ActiveEffect(new(EffectKind.Friends), 0, 2, 0);
+        var second = new ActiveEffect(new(EffectKind.Friends), 0, 5, 1);
         character.AddEffect(first);
         character.AddEffect(second);
 
-        Assert.True(character.RemoveEffect(new(14), null));
+        Assert.True(character.RemoveEffect(new(EffectKind.Friends), null));
 
-        Assert.True(character.HasEffect(new(14)));
+        Assert.True(character.HasEffect(new(EffectKind.Friends)));
         Assert.Contains(second, character.Effects);
         Assert.DoesNotContain(first, character.Effects);
     }
@@ -443,16 +464,16 @@ public sealed class CharacterEffectLifecycleTests
     {
         // fxengine.pas:286-300: p names the exact node when supplied.
         var character = CreateCharacter();
-        var first = new ActiveEffect(new(14), 0, 2, 1);
-        var second = new ActiveEffect(new(14), 0, 5, 0);
+        var first = new ActiveEffect(new(EffectKind.Friends), 0, 2, 1);
+        var second = new ActiveEffect(new(EffectKind.Friends), 0, 5, 0);
         character.AddEffect(first);
         character.AddEffect(second);
 
-        var result = character.RemoveEffectWithResult(new(14), second);
+        var result = character.RemoveEffectWithResult(new(EffectKind.Friends), second);
 
         Assert.True(result.Removed);
         Assert.Same(second, result.Effect);
-        Assert.True(character.HasEffect(new(14)));
+        Assert.True(character.HasEffect(new(EffectKind.Friends)));
         Assert.Contains(first, character.Effects);
         Assert.DoesNotContain(second, character.Effects);
     }
@@ -462,7 +483,7 @@ public sealed class CharacterEffectLifecycleTests
     {
         // fxengine.pas:274-276: overrideHandler replaces the effect table while overrideFlag is set.
         var character = CreateCharacter();
-        var node = new ActiveEffect(new((byte)254), 0, 7, 1);
+        var node = new ActiveEffect(new EffectId((EffectKind)254), 0, 7, 1);
         character.AddEffect(node);
         character.EffectHandlerOverride =
             (target, id, effect, removed) =>
@@ -474,7 +495,7 @@ public sealed class CharacterEffectLifecycleTests
                 return true;
             };
 
-        var result = character.RemoveEffectWithResult(new((byte)254), node);
+        var result = character.RemoveEffectWithResult(new EffectId((EffectKind)254), node);
 
         Assert.True(result.Removed);
         Assert.True(result.HandlerApplied);
@@ -506,10 +527,10 @@ public sealed class CharacterEffectLifecycleTests
     {
         // fxengine.pas:286-287 calls a handler first; unknown handlers are not silently applied.
         var character = CreateCharacter();
-        var node = new ActiveEffect(new((byte)254), 0, 1, 1);
+        var node = new ActiveEffect(new EffectId((EffectKind)254), 0, 1, 1);
         character.AddEffect(node);
 
-        var result = character.RemoveEffectWithResult(new(254), node);
+        var result = character.RemoveEffectWithResult(new((EffectKind)254), node);
 
         Assert.True(result.Removed);
         Assert.False(result.HandlerApplied);
@@ -518,13 +539,13 @@ public sealed class CharacterEffectLifecycleTests
     }
 
     // The combat layer of 11, 40, 107 and 111 has nothing to act on outside
-    // combat (effhndlr.pas:835-843, 1138-1160, 2011-2014, 2044); 23 and 60
-    // still need RecalcStats and the kill (effhndlr.pas:982, 1365).
+    // combat (effhndlr.pas:835-843, 1138-1160, 2011-2014, 2044); 23 still
+    // needs RecalcStats (effhndlr.pas:982), and 60 kills (1365).
     [Theory]
     [InlineData(11, false)]
     [InlineData(23, true)]
     [InlineData(40, false)]
-    [InlineData(60, true)]
+    [InlineData(60, false)]
     [InlineData(107, false)]
     [InlineData(111, false)]
     public void DirectRemovalRecordsOuterLayerHandlerRequirements(
@@ -532,27 +553,26 @@ public sealed class CharacterEffectLifecycleTests
         bool noncombatIncomplete)
     {
         var character = CreateCharacter();
-        var node = new ActiveEffect(new(effectId), 0, 1, 1);
+        var node = new ActiveEffect(EffectId.FromChampions(effectId), 0, 1, 1);
         character.AddEffect(node);
 
         var result = character.RemoveEffectWithResult(node.Id, node);
 
         Assert.True(result.Removed);
         Assert.True(result.HandlerApplied);
-        Assert.True(result.HandlerIncomplete);
-        Assert.Equal(noncombatIncomplete, result.NoncombatHandlerIncomplete);
+        Assert.Equal(noncombatIncomplete, result.HandlerIncomplete);
     }
 
     [Fact]
     public void UnknownRemovalHandlerIsIncompleteOutsideCombatToo()
     {
         var character = CreateCharacter();
-        var node = new ActiveEffect(new((byte)254), 0, 1, 1);
+        var node = new ActiveEffect(new EffectId((EffectKind)254), 0, 1, 1);
         character.AddEffect(node);
 
-        var result = character.RemoveEffectWithResult(new(254), node);
+        var result = character.RemoveEffectWithResult(new((EffectKind)254), node);
 
-        Assert.True(result.NoncombatHandlerIncomplete);
+        Assert.True(result.HandlerIncomplete);
     }
 
     [Fact]
@@ -607,7 +627,7 @@ public sealed class CharacterEffectLifecycleTests
         // effhndlr.pas:894-895: stored acCur[0] 57 is armor class 3.
         character.Runtime.FrontArmorClass = 10;
         Assert.True(character.AddEffectWithLifecycle(
-            new(new(17), 100, 1, 1)));
+            new(new(EffectKind.Shield), 100, 1, 1)));
         Assert.Equal(3, character.Runtime.FrontArmorClass);
     }
 

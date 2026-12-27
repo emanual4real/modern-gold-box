@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ModernGoldBox.Core.Items;
 
 namespace ChampionsOfKrynn.Core.Items;
 
@@ -13,17 +14,20 @@ public sealed class ItemInventoryService
             throw new ArgumentNullException(nameof(calculator));
     }
 
-    public bool CannotCarry(Character character, Item item)
+    /// <param name="mayStack">A matching stack lets the item pass the 15-item limit; only buying in the shop does this.</param>
+    // DECIDED (user, 2026-12-24; VC-5): CoK's CannotCarryItem (viewchar.pas:1068-1084) always counts the item against the 15; this
+    // is DKK's (viewchar.pas:1082-1110 there, DKK shop.pas:90).
+    public bool CannotCarry(Character character, Item item, bool mayStack = false)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(item);
         calculator.Recalculate(character);
-        var itemWeight = item.Quantity > 0
-            ? checked((long)item.Weight * item.Quantity)
-            : item.Weight;
-        return character.Runtime.ItemCount > 15 ||
-            checked(character.Runtime.Encumbrance + itemWeight) >
-                MoneyRules.CarryingCapacity(character);
+        return ItemStackRules.CannotCarry(
+            character.Runtime.ItemCount,
+            mayStack && ItemStackRules.JoinsCarriedStack(character.Inventory, item),
+            character.Runtime.Encumbrance,
+            MoneyRules.CarryingCapacity(character),
+            item);
     }
 
     public Item AddCopy(Character owner, Item item)
@@ -88,20 +92,19 @@ public sealed class ItemInventoryService
             return null;
         }
 
-        var half = checked((byte)(item.Quantity / 2));
-        if (half == 0)
+        if (item.Quantity / 2 == 0)
         {
             return null;
         }
 
-        var split = item.Copy(newItemId, half, equipped: false);
         if (owner.Inventory.Any(existing => existing.Id == newItemId))
         {
             throw new InvalidOperationException(
                 $"Item {newItemId.Value} is already in the inventory.");
         }
 
-        item.SetQuantity(checked((byte)(item.Quantity - half)));
+        var half = ItemStackRules.TakeHalf(item);
+        var split = item.Copy(newItemId, half, equipped: false);
         owner.InsertItemAfter(item.Id, split);
         calculator.Recalculate(owner);
         return split;
@@ -118,34 +121,7 @@ public sealed class ItemInventoryService
                 nameof(item));
         }
 
-        var destination = item;
-        var quantity = destination.Quantity;
-        var removed = 0;
-        foreach (var candidate in owner.Inventory.ToArray())
-        {
-            if (!CanJoin(candidate, destination))
-            {
-                continue;
-            }
-
-            var combined = quantity + candidate.Quantity;
-            if (combined <= byte.MaxValue)
-            {
-                quantity = (byte)combined;
-                owner.RemoveItem(candidate.Id);
-                removed++;
-                continue;
-            }
-
-            destination.SetQuantity(byte.MaxValue);
-            candidate.SetQuantity(
-                checked((byte)(candidate.Quantity -
-                    (byte.MaxValue - quantity))));
-            destination = candidate;
-            quantity = candidate.Quantity;
-        }
-
-        destination.SetQuantity(quantity);
+        var removed = ItemStackRules.Join(owner.Inventory.ToArray(), item, joined => owner.RemoveItem(joined.Id));
         calculator.Recalculate(owner);
         return removed;
     }
@@ -155,19 +131,10 @@ public sealed class ItemInventoryService
         bool allowPendingScribingLoss = false)
     {
         ArgumentNullException.ThrowIfNull(item);
-        if (item.Equipped)
-        {
-            return ItemRemovalAvailability.MustUnready;
-        }
-
-        if (IsReadableScroll(item.Type) &&
-            HasPendingScribing(item.Variant) &&
-            !allowPendingScribingLoss)
-        {
-            return ItemRemovalAvailability.PendingScribing;
-        }
-
-        return ItemRemovalAvailability.Available;
+        var availability = ItemStackRules.CheckRemoval(item, item.Type.Value is 39 or 40);
+        return availability == ItemRemovalAvailability.PendingScribing && allowPendingScribingLoss
+            ? ItemRemovalAvailability.Available
+            : availability;
     }
 
     public bool TryRemove(Character owner, Item item)
@@ -183,50 +150,6 @@ public sealed class ItemInventoryService
         calculator.Recalculate(owner);
         return true;
     }
-
-    private static bool IsReadableScroll(ItemTypeId type) =>
-        type.Value is 39 or 40;
-
-    private static bool HasPendingScribing(ItemVariant variant) =>
-        variant is ScrollData scroll &&
-        (scroll.First.Pending ||
-            scroll.Second.Pending ||
-            scroll.Third.Pending);
-
-    private static bool CanJoin(
-        Item candidate,
-        Item destination)
-    {
-        if (ReferenceEquals(candidate, destination) ||
-            candidate.Quantity == 0 ||
-            // The name parts, not the cached name text, which identification
-            // leaves unchanged (viewchar.pas:744-745).
-            candidate.FirstNameId != destination.FirstNameId ||
-            candidate.SecondNameId != destination.SecondNameId ||
-            candidate.ThirdNameId != destination.ThirdNameId ||
-            candidate.Type != destination.Type ||
-            candidate.Plus != destination.Plus ||
-            candidate.SaveBonus != destination.SaveBonus ||
-            // PORT DEFECT: user override (2026-12-21). The source also
-            // requires equal weight (viewchar.pas:746), which keeps apart
-            // otherwise identical stacks from different places. The merged
-            // stack keeps the destination's weight and value.
-            candidate.Cursed != destination.Cursed)
-        {
-            return false;
-        }
-
-        return candidate.Variant switch
-        {
-            StandardItemData standard => standard.Charges < 2,
-            ScrollData scroll => RawFirstScrollByte(scroll) < 2,
-            _ => false,
-        };
-    }
-
-    private static byte RawFirstScrollByte(ScrollData scroll) =>
-        (byte)(scroll.First.Spell.Value |
-            (scroll.First.Pending ? 0x80 : 0));
 
     private static ItemId AllocateItemId(
         Character owner,

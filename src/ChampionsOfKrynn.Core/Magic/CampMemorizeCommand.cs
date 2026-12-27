@@ -1,3 +1,4 @@
+using Krynn.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 
 namespace ChampionsOfKrynn.Core.Magic;
@@ -20,7 +21,7 @@ public sealed class CampMemorizeCommand
         ArgumentNullException.ThrowIfNull(character);
         if (!definitions.TryGetValue(spellId, out var definition))
         {
-            return CampMemorizeResult.Failure($"Unknown spell ID {spellId.Value}.");
+            return CampMemorizeResult.Failure($"Unknown spell ID {spellId.ChampionsNumber}.");
         }
 
         if (definition.CastClass == 2)
@@ -42,23 +43,11 @@ public sealed class CampMemorizeCommand
             return CampMemorizeResult.Failure("No spell slot remains for that class and level.");
         }
 
-        var emptySlot = -1;
-        for (var index = 0; index < character.Spells.Memorized.Count; index++)
-        {
-            if (character.Spells.Memorized[index] is null)
-            {
-                emptySlot = index;
-                break;
-            }
-        }
-
-        if (emptySlot < 0)
+        if (!SpellStorageRules.TryAddPending(character, checked((byte)spellId.ChampionsNumber)))
         {
             return CampMemorizeResult.Failure("All memorized-spell slots are occupied.");
         }
 
-        character.Spells.SetMemorized(emptySlot, spellId, true);
-        character.Spells.SortMemorized();
         return CampMemorizeResult.Success();
     }
 }

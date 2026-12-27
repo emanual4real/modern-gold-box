@@ -1,3 +1,7 @@
+using Krynn.Core.Characters;
+using Krynn.Core.Spells;
+using Krynn.Core.Deities;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Characters;
@@ -136,29 +140,29 @@ public static class CharacterCreationInitializationService
         switch (deity)
         {
             case 1:
-                character.Spells.SetKnown(new(101), true);
+                character.Spells.SetKnown(new(KrynnSpells.ProtectionFromEvilRadiusGift), true);
                 break;
             case 2:
-                character.Spells.SetKnown(new(102), true);
+                character.Spells.SetKnown(new(KrynnSpells.SilenceRadiusGift), true);
                 break;
             case 3:
-                character.Spells.SetKnown(new(103), true);
+                character.Spells.SetKnown(new(KrynnSpells.DetectMagicGift), true);
                 character.Progression.BaseThac0++;
                 break;
             case 4:
-                character.Spells.SetKnown(new(104), true);
-                character.Spells.SetKnown(new(105), true);
-                character.Spells.SetKnown(new(106), true);
+                character.Spells.SetKnown(new(KrynnSpells.RemoveCurseGift), true);
+                character.Spells.SetKnown(new(KrynnSpells.BlessGift), true);
+                character.Spells.SetKnown(new(KrynnSpells.CharmPersonGift), true);
                 break;
             case 5:
-                character.Spells.SetKnown(new(107), true);
+                character.Spells.SetKnown(new(KrynnSpells.BurningHandsGift), true);
                 break;
             case 6 when character.Identity.Race is
                 Race.MountainDwarf or Race.HillDwarf:
                 character.Progression.BaseThac0++;
                 break;
             case 7:
-                character.Spells.SetKnown(new(106), true);
+                character.Spells.SetKnown(new(KrynnSpells.CharmPersonGift), true);
                 break;
         }
     }
@@ -214,7 +218,7 @@ public static class CharacterCreationInitializationService
         {
             foreach (byte spell in new byte[] { 1, 3, 5, 6, 8 })
             {
-                character.Spells.SetKnown(new(spell), true);
+                character.Spells.SetKnown(SpellId.FromChampions(spell), true);
             }
         }
 
@@ -222,7 +226,7 @@ public static class CharacterCreationInitializationService
         {
             foreach (byte spell in new byte[] { 11, 18, 12, 15, 21 })
             {
-                character.Spells.SetKnown(new(spell), true);
+                character.Spells.SetKnown(SpellId.FromChampions(spell), true);
             }
         }
     }
@@ -243,7 +247,7 @@ public static class CharacterCreationInitializationService
         Character character,
         byte effect)
     {
-        var id = new EffectId(effect);
+        var id = EffectId.FromChampions(effect);
         if (!character.HasEffect(id))
         {
             character.AddEffect(new(id, 255, 0, 0));

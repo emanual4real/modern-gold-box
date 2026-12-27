@@ -1,6 +1,8 @@
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Exploration;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Tests;
 

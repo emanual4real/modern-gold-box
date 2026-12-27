@@ -1,3 +1,5 @@
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 
@@ -10,7 +12,7 @@ public sealed class CombatantActionStateTests
     {
         var combatant = CreateCombatant();
         combatant.Initiative = 7;
-        combatant.QueuedSpell = new(3);
+        combatant.QueuedSpell = new(SpellKind.CureLightWounds);
         combatant.CanCast = true;
         combatant.Guarding = true;
         combatant.Movement = 6;
@@ -30,9 +32,9 @@ public sealed class CombatantActionStateTests
     {
         var guarder = CreateCombatant();
         var turned = CreateCombatant();
-        guarder.QueuedSpell = new(3);
-        turned.QueuedSpell = new(4);
-        turned.Turned = true;
+        guarder.QueuedSpell = new(SpellKind.CureLightWounds);
+        turned.QueuedSpell = new(SpellKind.CauseLightWounds);
+        turned.Panicked = true;
 
         Assert.True(guarder.TryGuard());
         Assert.True(guarder.Guarding);

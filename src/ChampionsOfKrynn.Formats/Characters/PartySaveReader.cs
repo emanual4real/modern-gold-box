@@ -5,7 +5,7 @@ using ModernGoldBox.Formats;
 
 namespace ChampionsOfKrynn.Formats.Characters;
 
-/// <summary>Reads a slot save file (<c>slotA.save.json</c>) into a camp session.</summary>
+/// <summary>Reads a slot save file (<c>slotA.cok-save.json</c>) into a camp session.</summary>
 public sealed class PartySaveReader
 {
     private readonly KrynnSaveFileCodec codec = new();

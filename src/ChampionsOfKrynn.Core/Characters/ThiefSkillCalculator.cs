@@ -1,51 +1,11 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 
 namespace ChampionsOfKrynn.Core.Characters;
 
 public sealed class ThiefSkillCalculator
 {
-    private static readonly byte[,] SkillTable =
-    {
-        { 30, 25, 20, 15, 10, 10, 85, 0 },
-        { 35, 29, 25, 21, 15, 10, 86, 0 },
-        { 40, 33, 30, 27, 20, 15, 87, 0 },
-        { 45, 37, 35, 33, 25, 15, 88, 20 },
-        { 50, 42, 40, 40, 31, 20, 90, 25 },
-        { 55, 47, 45, 47, 37, 20, 92, 30 },
-        { 60, 52, 50, 55, 43, 25, 94, 35 },
-        { 65, 57, 55, 62, 49, 25, 96, 40 },
-        { 70, 62, 60, 70, 56, 30, 98, 45 },
-        { 80, 67, 65, 78, 63, 30, 99, 50 },
-        { 90, 72, 70, 86, 70, 35, 99, 60 },
-        { 100, 77, 75, 94, 77, 35, 99, 65 },
-    };
-
-    private static readonly sbyte[,] RaceAdjustments =
-    {
-        { 0, 10, 15, 0, 0, 0, -10, -5 },
-        { 5, -5, 0, 5, 10, 5, 0, 0 },
-        { 0, 5, 10, 5, 5, 10, -15, 0 },
-        { 10, 0, 0, 0, 5, 0, 0, 0 },
-        { 5, 5, 5, 10, 15, 5, -15, -5 },
-        { -5, 5, 5, 0, 0, 5, 5, -10 },
-        { 0, 0, 0, 0, 0, 0, 0, 0 },
-    };
-
-    private static readonly sbyte[,] DexterityAdjustments =
-    {
-        { -15, -10, -10, -20, -10 },
-        { -19, -5, -10, -15, -5 },
-        { -5, 0, -5, -10, 0 },
-        { 0, 0, 0, -5, 0 },
-        { 0, 0, 0, 0, 0 },
-        { 0, 0, 0, 0, 0 },
-        { 0, 0, 0, 0, 0 },
-        { 0, -5, 0, 0, 0 },
-        { 5, 10, 0, 5, 5 },
-        { 10, 15, 5, 10, 10 },
-        { 15, 20, 10, 12, 12 },
-    };
-
+    // The tables are shared with Death Knights of Krynn (Krynn.Core.Characters.KrynnClassTables); this game reads thief levels 1 to 12.
     public void Recalculate(Character character)
     {
         ArgumentNullException.ThrowIfNull(character);
@@ -67,8 +27,8 @@ public sealed class ThiefSkillCalculator
                 "Thief skill Dexterity adjustments require a score from 9 to 19.");
         }
 
-        var baseLevel = character.Progression.EffectiveLevel(
-            (int)CharacterClass.Thief);
+        // DECIDED (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
+        var baseLevel = character.Progression.ClassLevels[(int)CharacterClass.Thief];
         var hasSkill1Boost = false;
         var hasAllSkillsBoost = false;
         foreach (var item in character.Inventory)
@@ -133,13 +93,7 @@ public sealed class ThiefSkillCalculator
                 }
             }
 
-            var raceAdjustment = RaceAdjustments[race, index];
-            var baseValue = SkillTable[level - 1, index];
-            var value = baseValue + raceAdjustment + bonus;
-            if (index < 5)
-            {
-                value += DexterityAdjustments[dexterity - 9, index];
-            }
+            var value = ClassRecalculation.ThiefSkill(level, index, (Race)race, dexterity) + bonus;
 
             if (hasAllSkillsBoost)
             {
@@ -148,10 +102,7 @@ public sealed class ThiefSkillCalculator
 
             character.Runtime.SetThiefSkill(
                 index,
-                checked((byte)Math.Clamp(
-                    value,
-                    byte.MinValue,
-                    byte.MaxValue)));
+                ClassRecalculation.StoredThiefSkill(value));
         }
     }
 }

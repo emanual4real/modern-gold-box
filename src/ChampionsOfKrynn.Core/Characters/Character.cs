@@ -1,26 +1,47 @@
+using ModernGoldBox.Core;
+using ChampionsOfKrynn.Core.Camp;
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Characters;
 
-public sealed class Character
+public sealed partial class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Core.Combat.ILeadershipSubject, ModernGoldBox.Core.Combat.ICombatCharacter, ModernGoldBox.Core.Combat.IHealable
 {
+    /// <summary>
+    /// Haste aged this character a year since the last fight (DKK GDVars.agePassFlag, effhndlr.pas:1057): the next fight ends with the
+    /// aging deaths. Not saved, as the source clears its flag on load (gameinit.pas:212, 322).
+    /// </summary>
+    public bool AgedSinceFight { get; set; }
+
+    // ICombatCharacter: what shared combat rules read.
+    string ModernGoldBox.Core.Combat.ICombatCharacter.Name => Identity.Name;
+    int ModernGoldBox.Core.Combat.ICombatCharacter.CurrentHitPoints => CurrentHitPoints;
+    int ModernGoldBox.Core.Combat.ICombatCharacter.MaximumHitPoints => MaximumHitPoints;
+    byte ModernGoldBox.Core.Combat.IHealable.HitPoints { get => CurrentHitPoints; set => CurrentHitPoints = value; }
+    byte ModernGoldBox.Core.Combat.ICombatCharacter.Dexterity => Abilities[Ability.Dexterity].Current;
+    byte ModernGoldBox.Core.Combat.ICombatCharacter.SecondaryAttackRate => Runtime.SecondaryAttacks;
+    byte ModernGoldBox.Core.Combat.ICombatCharacter.AttackLevel => Runtime.AttackLevel;
+    byte ModernGoldBox.Core.Combat.ICombatCharacter.IconDimensions => Appearance.IconDimensions;
+
     private static readonly byte[] HitPointZeroEffectIds =
     [
         3, 11, 21, 23, 27, 30, 31, 51,
         52, 53, 91, 106, 107, 111, 118, 119,
     ];
-    private static readonly byte[] PostCombatEffectIds =
+    // DECIDED (user, 2026-12-24, PC-8): DKK's list (DKK gdconsts.pas:1553 clearEffects, in its order) and then CoK's two extras, its
+    // effects 40 (the caster's stinking cloud) and 51 (Snake Charmed); CoK's own list (postcbt.pas) lacks Entangled, Highlighted,
+    // Stinking Cough, Dancing, Berserk, 40, 107, Blinded by Smoke, Fear and Evil Stench Penalty.
+    private static readonly EffectId[] PostCombatEffectIds =
     [
-        3, 11, 21, 23, 27, 35, 40, 51,
-        52, 53, 31,
-    ];
-    private static readonly EffectId[] HelplessEffectIds =
-    [
-        new(51),
-        new(52),
-        new(53),
-        new(31),
+        new(EffectKind.Snakes), new(EffectKind.Entangled), new(EffectKind.Charm), new(EffectKind.Highlighted),
+        EffectId.FromChampions(21), EffectId.FromChampions(23), EffectId.FromChampions(27), new(EffectKind.StinkingCough),
+        EffectId.FromChampions(35), new(EffectKind.Effect40), EffectId.FromChampions(52), EffectId.FromChampions(53),
+        new(EffectKind.Dancing), EffectId.FromChampions(31), new(EffectKind.Berserk), new(EffectKind.Effect107),
+        new(EffectKind.BlindedBySmoke), new(EffectKind.Fear), new(EffectKind.EvilStenchPenalty),
+        EffectId.FromChampions(40), EffectId.FromChampions(51),
     ];
 
     private readonly List<Item> inventory = [];
@@ -41,6 +62,30 @@ public sealed class Character
     public CharacterAppearance Appearance { get; set; } = new();
     public SpellSlotState SpellSlots { get; set; } = new();
     public SavingThrowState SavingThrows { get; } = new();
+
+    int Krynn.Core.Magic.ICasterLevelSubject.ClassLevel(int classId) => Progression.ClassLevels[classId];
+
+    byte Krynn.Core.Magic.ICasterLevelSubject.RobeOrder => Identity.RobeOrder;
+
+    // ILeadershipSubject: what a knight's leadership reads (DKK cbtacts.pas:2179-2246).
+    bool Krynn.Core.Combat.ILeadershipSubject.IsOkay => Status == CreatureStatus.Okay;
+    bool Krynn.Core.Combat.ILeadershipSubject.IsNpc => Identity.Npc > 0x7F;
+    byte Krynn.Core.Combat.ILeadershipSubject.KnightOrder => (byte)Identity.KnightOrder;
+    byte Krynn.Core.Combat.ILeadershipSubject.Charisma => Abilities[Ability.Charisma].Current;
+    byte Krynn.Core.Combat.ILeadershipSubject.Intelligence => Abilities[Ability.Intelligence].Current;
+    bool Krynn.Core.Combat.ILeadershipSubject.QuickFight
+    {
+        get => Runtime.QuickFight != 0;
+        set => Runtime.QuickFight = value ? (byte)1 : (byte)0;
+    }
+
+    sbyte Krynn.Core.SavingThrows.ISavingThrower.SaveBonus => SavingThrows.Bonus;
+
+    byte Krynn.Core.SavingThrows.ISavingThrower.RobeOrder => Identity.RobeOrder;
+
+    bool Krynn.Core.SavingThrows.ISavingThrower.HasMageLevels => Progression.ClassLevels[5] > 0;
+
+    byte Krynn.Core.SavingThrows.ISavingThrower.SaveValue(int saveType) => SavingThrows.Get(saveType);
     public CharacterRuntimeState Runtime { get; } = new();
     public CreatureStatus Status { get; set; }
     public bool InPlay { get; set; } = true;
@@ -52,6 +97,13 @@ public sealed class Character
     /// while it runs. Null means no other creature is searched.
     /// </summary>
     public IEffectAuraScope? AuraScope { get; set; }
+
+    /// <summary>
+    /// Runs the handler of an effect that is being taken away while the character still has it (fxengine.pas:285-286). A combat
+    /// session sets it to its effect engine; without one <see cref="Camp.CampEffects"/> runs the engine over the character alone.
+    /// </summary>
+    /// <returns>The node to take out, which a handler may have replaced with a changed copy.</returns>
+    internal Func<ActiveEffect, ActiveEffect>? CombatRemovalHandler { get; set; }
     public byte CurrentHitPoints { get; set; }
     public byte MaximumHitPoints { get; set; }
     public IReadOnlyList<Item> Inventory => inventory;
@@ -154,8 +206,26 @@ public sealed class Character
     {
         ArgumentNullException.ThrowIfNull(effect);
         AddEffect(effect);
-        return CallEffectHandler(effect.Id, effect, false);
+        return EffectHandlerOverride is { } overrideHandler
+            ? overrideHandler(this, effect.Id, effect, false)
+            : CampEffects.Add(this, effect);
     }
+
+    /// <summary>The dice the handlers of effects removed by an action roll (FxEngine.RollDice); null leaves their die unrolled.</summary>
+    public IRandom? EffectDice { get; set; }
+
+    /// <summary>GDVars.effectLock: see <see cref="LockEffects"/>.</summary>
+    internal bool EffectsLocked => effectBusyCount > 0;
+
+    /// <summary>Puts a new list in the place of the effects; it holds each node once.</summary>
+    internal void ReplaceEffects(IReadOnlyList<ActiveEffect> replacement)
+    {
+        effects.Clear();
+        effects.AddRange(replacement);
+    }
+
+    private int IndexOfNode(ActiveEffect node) =>
+        effects.FindIndex(effect => ReferenceEquals(effect, node));
 
     public void ReplaceEffectNode(
         ActiveEffect original,
@@ -223,24 +293,6 @@ public sealed class Character
         return true;
     }
 
-    internal bool TryMarkEffectStrengthBit(EffectId id, byte bit)
-    {
-        var index = effects.FindIndex(effect => effect.Id == id);
-        if (index < 0)
-        {
-            return false;
-        }
-
-        var effect = effects[index];
-        if ((effect.Strength & bit) != 0)
-        {
-            return false;
-        }
-
-        effects[index] = effect with { Strength = (byte)(effect.Strength | bit) };
-        return true;
-    }
-
     public bool ClearEffectStrengthBit(EffectId id, byte bit)
     {
         var index = effects.FindIndex(effect => effect.Id == id);
@@ -263,86 +315,64 @@ public sealed class Character
     }
 
     /// <summary>
-    /// The per-creature walk of gametime.pas:85-159 TimeOutEffects for one
-    /// step: from the head to the tail found at the start, a permanent
-    /// effect (duration 0) is skipped, a longer one loses the step, and one
-    /// that runs out is passed to <paramref name="onExpire"/> while it is
-    /// still on the list (RemoveEffect calls the handler before unlinking,
-    /// fxengine.pas:285-294) and is then removed. Effects added by a
-    /// handler are past the tail and are not aged in this step.
+    /// One step of gametime.pas:85-159 TimeOutEffects for this character (<see cref="EffectAging.Age"/>). One that runs out
+    /// is passed to <paramref name="onExpire"/> while it is still on the list (RemoveEffect calls the handler before
+    /// unlinking, fxengine.pas:285-294) and is then removed.
     /// </summary>
-    /// <remarks>
-    /// SOURCE DEFECT: when the second effect runs out, the walk resumes at
-    /// the head (lines 140-141), which loses the step again.
-    /// </remarks>
     /// <param name="hasTimedEffects">
     /// The source's effFlags entry: whether a timed effect remains.
     /// </param>
     internal IReadOnlyList<AgedEffect> TimeOutEffects(
         int minutes,
-        Func<AgedEffect, AgedEffect> onExpire,
+        Func<ActiveEffect, AgedEffect, AgedEffect> onExpire,
         out bool hasTimedEffects)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(minutes);
         ArgumentNullException.ThrowIfNull(onExpire);
-        var original = effects.ToArray();
-        var expired = new List<AgedEffect>();
-        hasTimedEffects = false;
-        var cursor = 0;
-        while (cursor < original.Length)
-        {
-            var effect = original[cursor];
-            var index = effects.FindIndex(candidate => ReferenceEquals(candidate, effect));
-            if (index < 0)
-            {
-                cursor++;
-                continue;
-            }
+        var walk = new AgingList(this, onExpire);
+        hasTimedEffects = EffectAging.Age(walk, checked((byte)minutes));
+        return walk.Expired;
+    }
 
-            var wasTail = cursor == original.Length - 1;
-            ActiveEffect? next;
-            if (effect.Duration == 0)
+    private sealed class AgingList(Character owner, Func<ActiveEffect, AgedEffect, AgedEffect> onExpire)
+        : IAgingEffects<ActiveEffect>
+    {
+        public List<AgedEffect> Expired { get; } = [];
+
+        public IReadOnlyList<ActiveEffect> Nodes => owner.effects;
+
+        public int Duration(ActiveEffect node) => node.Duration;
+
+        public ActiveEffect Shorten(ActiveEffect node, byte step)
+        {
+            var shortened = node with { Duration = checked((ushort)(node.Duration - step)) };
+            owner.effects[owner.IndexOfNode(node)] = shortened;
+            return shortened;
+        }
+
+        public void Expire(ActiveEffect node)
+        {
+            var aged = new AgedEffect(owner.Identity.Id, node.Id, node.Strength, node.OnRemove);
+            var effect = node;
+            AgedEffect result;
+            if (node.OnRemove != 0 && owner.CombatRemovalHandler is { } runHandler)
             {
-                next = index + 1 < effects.Count ? effects[index + 1] : null;
-                cursor++;
-            }
-            else if (effect.Duration > minutes)
-            {
-                var updated = effect with { Duration = checked((ushort)(effect.Duration - minutes)) };
-                effects[index] = updated;
-                original[cursor] = updated;
-                hasTimedEffects = true;
-                next = index + 1 < effects.Count ? effects[index + 1] : null;
-                cursor++;
+                effect = runHandler(node);
+                result = aged with { HandlerApplied = true };
             }
             else
             {
-                var previous = effects[index == 0 ? 0 : index - 1];
-                var savedNext = index + 1 < effects.Count ? effects[index + 1] : null;
-                var aged = new AgedEffect(Identity.Id, effect.Id, effect.Strength, effect.OnRemove);
-                var result = onExpire(aged);
-                index = effects.FindIndex(candidate => ReferenceEquals(candidate, effect));
-                if (index < 0)
-                    throw new InvalidOperationException("An effect handler removed the effect currently being aged.");
-                effects.RemoveAt(index);
-                RecalculateAfterRemoval(effect.Id);
-                expired.Add(result);
-                // TimeOutEffects revisits the head when the second node expires.
-                var restart = effects.Count > 0 && ReferenceEquals(previous, effects[0]);
-                cursor = restart ? 0 : cursor + 1;
-                next = restart ? effects[0] : savedNext;
+                result = onExpire(node, aged);
             }
 
-            if (wasTail)
-            {
-                var nextIndex = effects.FindIndex(candidate => ReferenceEquals(candidate, next));
-                if (nextIndex >= 0 && effects.Skip(nextIndex).Any(candidate => candidate.Duration > 0))
-                    hasTimedEffects = true;
-                break;
-            }
+            var index = owner.IndexOfNode(effect);
+            // SOURCE DEFECT (C# requirement): a handler may take away its own node (effhndlr.pas:872), which RemoveEffect then
+            // unlinks and frees again. It is simply gone here.
+            if (index >= 0)
+                owner.effects.RemoveAt(index);
+            owner.RecalculateAfterRemoval(effect.Id);
+            Expired.Add(result);
         }
-
-        return expired;
     }
 
     public bool RemoveEffect(EffectId id)
@@ -372,30 +402,49 @@ public sealed class Character
         EffectId id,
         ActiveEffect? node)
     {
+        // A node the caller copied stands for the first equal one.
         var selected = node is null
             ? effects.FirstOrDefault(effect => effect.Id == id)
-            : effects.Contains(node) && node.Id == id ? node : null;
+            : node.Id != id ? null
+            : IndexOfNode(node) >= 0 ? node
+            : effects.FirstOrDefault(effect => effect == node);
         if (selected is null)
         {
-            return new(false, null, false, false);
+            return new(false, null, false, false, []);
         }
 
         var handlerApplied = false;
-        if (selected.OnRemove != 0)
+        var current = selected;
+        IReadOnlyList<CreatureMessage> messages = [];
+        var incomplete = false;
+        var inCombat = CombatRemovalHandler is not null && EffectHandlerOverride is null;
+        if (selected.OnRemove != 0 && inCombat)
         {
-            handlerApplied = CallEffectHandler(id, selected, true);
+            current = CombatRemovalHandler!(selected);
+            handlerApplied = true;
+        }
+        else if (selected.OnRemove != 0 && EffectHandlerOverride is { } overrideHandler)
+        {
+            handlerApplied = overrideHandler(this, id, selected, true);
+        }
+        else if (selected.OnRemove != 0)
+        {
+            (current, messages, handlerApplied, incomplete) = CampEffects.Remove(this, selected, EffectDice);
         }
 
-        effects.Remove(selected);
+        if (IndexOfNode(current) is >= 0 and var index)
+        {
+            effects.RemoveAt(index);
+        }
+
         RecalculateAfterRemoval(id);
 
         return new(
             true,
             selected,
             handlerApplied,
-            selected.OnRemove != 0 &&
-            (!handlerApplied ||
-             EffectHandlerDispatcher.RemovalNeedsOuterLayer(id)));
+            incomplete || (selected.OnRemove != 0 && !handlerApplied),
+            messages);
     }
 
     /// <summary>
@@ -418,14 +467,6 @@ public sealed class Character
         }
     }
 
-    public bool CallEffectHandler(
-        EffectId id,
-        ActiveEffect? node,
-        bool removed)
-    {
-        return EffectHandlerDispatcher.Call(this, id, node, removed);
-    }
-
     public bool RemoveEffectNode(ActiveEffect effect)
     {
         ArgumentNullException.ThrowIfNull(effect);
@@ -437,7 +478,7 @@ public sealed class Character
 
     internal IReadOnlyList<EffectId> RemoveHitPointZeroEffects(Action<ActiveEffect>? onRemoving)
     {
-        var removed = RemoveEffects(HitPointZeroEffectIds, applySideCallbacks: true, onRemoving);
+        var removed = RemoveEffects(HitPointZeroEffectIds.Select(EffectId.FromChampions), applySideCallbacks: true, onRemoving);
         if (HasEffect(KnownEffectIds.Berserk) && Identity.Npc == 0xB3)
             Runtime.Hostile = 0;
         return removed;
@@ -456,18 +497,17 @@ public sealed class Character
     }
 
     private IReadOnlyList<EffectId> RemoveEffects(
-        IEnumerable<byte> effectIds,
+        IEnumerable<EffectId> effectIds,
         bool applySideCallbacks = false,
         Action<ActiveEffect>? onRemoving = null)
     {
         var removed = new List<EffectId>();
-        foreach (var id in effectIds)
+        foreach (var effectId in effectIds)
         {
-            var effectId = new EffectId(id);
             var effect = effects.FirstOrDefault(candidate => candidate.Id == effectId);
             if (effect is not null)
             {
-                if (effect.OnRemove != 0)
+                if (effect.OnRemove != 0 && CombatRemovalHandler is null)
                 {
                     onRemoving?.Invoke(effect);
                 }
@@ -488,7 +528,7 @@ public sealed class Character
     /// 10' (45), Protection from Good 10' (46) and Prayer (49).
     /// </summary>
     public static bool IsAuraEffect(EffectId id) =>
-        id.Value is 21 or 45 or 46 or 49;
+        id.ChampionsNumber is 21 or 45 or 46 or 49;
 
     /// <summary>
     /// fxengine.pas:309-342 TriggerEffect: the node whose handler runs for
@@ -503,5 +543,5 @@ public sealed class Character
             : null);
 
     public bool IsHelpless() =>
-        HelplessEffectIds.Any(HasEffect);
+        effects.Any(effect => ModernGoldBox.Core.Combat.HelplessRules.IsHelplessEffect(effect.Id.Kind));
 }

@@ -1,3 +1,4 @@
+using Krynn.Core.Moons;
 namespace ChampionsOfKrynn.Core.Game;
 
 /// <summary>
@@ -6,7 +7,8 @@ namespace ChampionsOfKrynn.Core.Game;
 /// storage (<c>KrynnWorldState</c> in the formats project) maps each name to
 /// the source's zone words (types.pas:441-512).
 /// </summary>
-public interface IKrynnWorld
+/// <remarks>Its <see cref="IRobeMoonSource"/> reads zone0^.vars[robeOrder + $4CF8] (charhlp.pas:1501-1508).</remarks>
+public interface IKrynnWorld : IRobeMoonSource
 {
     /// <summary>
     /// The storage of the seven clock words, tick to year

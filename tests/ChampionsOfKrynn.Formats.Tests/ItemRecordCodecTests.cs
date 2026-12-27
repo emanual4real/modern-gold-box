@@ -72,7 +72,7 @@ public sealed class ItemRecordCodecTests
         Assert.Equal(17, item.Id.Value);
         var standard = Assert.IsType<StandardItemData>(item.Variant);
         Assert.Equal(10, standard.Charges);
-        Assert.Equal(20, standard.Effect.Value);
+        Assert.Equal(20, standard.Effect);
         Assert.Equal(30, standard.Special);
     }
 
@@ -93,7 +93,7 @@ public sealed class ItemRecordCodecTests
         var remapped = mapper.ToRecord(item, dto);
 
         Assert.True(scroll.First.Pending);
-        Assert.Equal(1, scroll.First.Spell.Value);
+        Assert.Equal(1, scroll.First.Spell.ChampionsNumber);
         Assert.Equal(scrollBytes, codec.Write(remapped));
     }
 

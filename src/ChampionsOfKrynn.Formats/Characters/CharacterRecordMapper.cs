@@ -1,3 +1,5 @@
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -134,7 +136,7 @@ public sealed class CharacterRecordMapper
             {
                 spells.SetMemorized(
                     slot,
-                    new((byte)(value & SpellIdMask)),
+                    SpellId.FromChampions((byte)(value & SpellIdMask)),
                     (value & PendingSpellFlag) != 0);
             }
         }
@@ -143,7 +145,7 @@ public sealed class CharacterRecordMapper
         {
             if (record.KnownSpells.Span[index] != 0)
             {
-                spells.SetKnown(new((byte)(index + 1)), true);
+                spells.SetKnown(SpellId.FromChampions((byte)(index + 1)), true);
             }
         }
 
@@ -158,7 +160,7 @@ public sealed class CharacterRecordMapper
             var spell = spells.Memorized[slot];
             if (spell is not null)
             {
-                memorized[slot] = (byte)(spell.Spell.Value | (spell.Pending ? PendingSpellFlag : 0));
+                memorized[slot] = (byte)(spell.Spell.ChampionsNumber | (spell.Pending ? PendingSpellFlag : 0));
             }
         }
 
@@ -193,7 +195,6 @@ public sealed class CharacterRecordMapper
             LevelBucket = record.LevelBucket,
             BaseThac0 = record.BaseThac0,
             HighestLevel = record.HighestLevel,
-            DualClassThreshold = record.DualClassThreshold,
             DrainedLevels = record.DrainedLevels,
             DrainedHitPoints = record.DrainedHitPoints,
             MovementBase = record.MovementBase,
@@ -207,10 +208,8 @@ public sealed class CharacterRecordMapper
 
         for (var index = 0; index < 8; index++)
         {
+            // DECIDED (user decision 2026-12-23): the earlier class levels (offsets 257-264) and dualClassThreshold (215) are not read; they are written as zeros.
             progression.SetClassLevel(index, unchecked((sbyte)record.ReadByte(249 + index)));
-            progression.SetEarlierClassLevel(
-                index,
-                unchecked((sbyte)record.ReadByte(257 + index)));
         }
 
         return progression;
@@ -224,7 +223,6 @@ public sealed class CharacterRecordMapper
         record.WriteByte(89, progression.BaseThac0);
         record.WriteByte(213, progression.MovementBase);
         record.WriteByte(214, unchecked((byte)progression.HighestLevel));
-        record.WriteByte(215, unchecked((byte)progression.DualClassThreshold));
         record.WriteByte(216, progression.DrainedLevels);
         record.WriteByte(217, progression.DrainedHitPoints);
         record.WriteByte(275, EncodeArmorClass(progression.BaseArmorClass));
@@ -235,15 +233,12 @@ public sealed class CharacterRecordMapper
         record.WriteByte(306, progression.ExperienceBonusPerHitPoint);
 
         Span<byte> levels = stackalloc byte[8];
-        Span<byte> earlierLevels = stackalloc byte[8];
         for (var index = 0; index < levels.Length; index++)
         {
             levels[index] = unchecked((byte)progression.ClassLevels[index]);
-            earlierLevels[index] = unchecked((byte)progression.EarlierClassLevels[index]);
         }
 
         record.WriteBytes(249, levels);
-        record.WriteBytes(257, earlierLevels);
     }
 
     private static void ReadRuntimeState(

@@ -1,4 +1,5 @@
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core.Scripting;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Formats.Scripting;
 
@@ -164,11 +165,7 @@ public sealed class EclVirtualMachine
         };
     }
 
-    public void SetComparisonResult(bool equal)
-    {
-        Array.Fill(comparison, false);
-        comparison[equal ? 0 : 1] = true;
-    }
+    public void SetComparisonResult(bool equal) => ScriptComparison.SetMatch(comparison, equal);
 
     private EclExecutionResult FindMemorizedSpell(
         EclInstruction instruction,
@@ -267,16 +264,9 @@ public sealed class EclVirtualMachine
             // lines 223-237) puts the strings there in order, so with one
             // string argument, on either side, it is entry 1 and entry 2
             // is what an earlier command left.
-            var comparisonResult = StringComparer.Ordinal.Compare(
+            ScriptComparison.Set(comparison, StringComparer.Ordinal.Compare(
                 session.StringSlots[0],
-                session.StringSlots[1]);
-            SetComparison(
-                comparisonResult == 0,
-                comparisonResult != 0,
-                comparisonResult < 0,
-                comparisonResult > 0,
-                comparisonResult <= 0,
-                comparisonResult >= 0);
+                session.StringSlots[1]));
             return new(instruction, false);
         }
 
@@ -296,8 +286,7 @@ public sealed class EclVirtualMachine
             ResolveOperand(session, instruction.Operands[1]) &&
             ResolveOperand(session, instruction.Operands[2]) ==
             ResolveOperand(session, instruction.Operands[3]);
-        Array.Fill(comparison, false);
-        comparison[equal ? 0 : 1] = true;
+        ScriptComparison.SetMatch(comparison, equal);
         return new(instruction, false);
     }
 
@@ -508,6 +497,10 @@ public sealed class EclVirtualMachine
             Event: new(EclEventKind.NewScript, scriptId));
     }
 
+    // SOURCE DEFECT: eclvm.pas:877-912 stores the result at an address outside the script memory banks, so it is lost and no
+    // script surprises anyone; the last test also replaces the both-sides result 3 with 2.
+    // DECIDED (user, 2026-12-25): the port keeps the result as the zone's surprise mask, so the surprised side loses 6
+    // initiative in the first round (cbtacts.pas:232), as the scripts intend.
     private EclExecutionResult Surprise(
         EclInstruction instruction,
         EclSession session)
@@ -824,32 +817,8 @@ public sealed class EclVirtualMachine
         return new(instruction, false);
     }
 
-    private void SetComparison(int left, int right)
-    {
-        SetComparison(
-            left == right,
-            left != right,
-            left < right,
-            left > right,
-            left <= right,
-            left >= right);
-    }
-
-    private void SetComparison(
-        bool equal,
-        bool notEqual,
-        bool less,
-        bool greater,
-        bool lessOrEqual,
-        bool greaterOrEqual)
-    {
-        comparison[0] = equal;
-        comparison[1] = notEqual;
-        comparison[2] = less;
-        comparison[3] = greater;
-        comparison[4] = lessOrEqual;
-        comparison[5] = greaterOrEqual;
-    }
+    private void SetComparison(int left, int right) =>
+        ScriptComparison.Set(comparison, left.CompareTo(right));
 
     private static ushort RequireWord(
         EclInstruction instruction,

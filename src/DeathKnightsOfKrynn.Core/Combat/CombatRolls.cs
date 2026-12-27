@@ -1,0 +1,129 @@
+using ModernGoldBox.Core.Combat;
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.SavingThrows;
+using Krynn.Core.Characters;
+using Krynn.Core.Moons;
+using DeathKnightsOfKrynn.Core.Characters;
+using ModernGoldBox.Core;
+using ModernGoldBox.Core.Magic;
+
+namespace DeathKnightsOfKrynn.Core.Combat;
+
+/// <summary>
+/// The dice, saving throws and damage of Death Knights of Krynn
+/// (fxengine.pas:RollDice, RollSavingThrow, AttackRollNoAttacker, lines
+/// 587-675, and charhlp.pas:InflictDamage, lines 1323-1351). The dice are the
+/// shared <see cref="DiceRoller"/>: DKK's RollDice is CoK's.
+/// </summary>
+// Audited 2026-12-23: the effects of the saving-throw condition (12) run in FightAiServices.RollSavingThrow, and the attack-roll conditions
+// (10 and 16) in AttackResolver; KrynnEffectEngine and RollEffectHandlers hold those handlers. Also unimplemented: the combat state InflictDamage keeps while a
+// fight is on (dying turns, team counts, initiative) is the caller's (FightAiServices).
+public sealed class CombatRolls(IRandom random)
+{
+    // charhlp.pas:PrintArmorClass shows 60 minus the stored armor class.
+    private const int ArmorClassOffset = 60;
+
+    private readonly DiceRoller dice = new(random);
+
+    /// <summary>fxengine.pas:RollDice; the total is a byte, so it wraps above 255.</summary>
+    public byte Roll(byte count, byte sides) => dice.Roll(count, sides);
+
+    /// <summary>
+    /// fxengine.pas:RollSavingThrow, lines 631-663. A natural 1 fails and a 20
+    /// succeeds; Dancing makes the roll a 1. Otherwise the roll plus the
+    /// character's save bonus and the modifier must reach the save of that type.
+    /// </summary>
+    /// <param name="saveEffects">
+    /// The effects of condition 12 (SAVING_THROW): given the type of the save and the total so far, the total they leave.
+    /// </param>
+    /// <param name="robeMoonPhase">
+    /// The byte of the moon table at $4B00 + $1F8 + robe order (0 and 2 are
+    /// the phases that move a mage's roll), read only for a mage of a robe order.
+    /// </param>
+    public bool RollSavingThrow(
+        DeathKnightsCharacter character,
+        byte saveType,
+        byte modifier,
+        Func<byte, byte> robeMoonPhase,
+        Func<byte, byte, byte>? saveEffects = null)
+    {
+        ArgumentNullException.ThrowIfNull(robeMoonPhase);
+        return RollSavingThrow(character, saveType, modifier, new FuncRobeMoonSource(robeMoonPhase), saveEffects);
+    }
+
+    /// <inheritdoc cref="RollSavingThrow(DeathKnightsCharacter, byte, byte, Func{byte, byte}, Func{byte, byte, byte}?)"/>
+    public bool RollSavingThrow(
+        DeathKnightsCharacter character,
+        byte saveType,
+        byte modifier,
+        IRobeMoonSource robeMoon,
+        Func<byte, byte, byte>? saveEffects = null)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(robeMoon);
+        var roll = (int)dice.Roll(1, 20);
+        if (character.Effects.Any(e => e.Id == (byte)EffectKind.Dancing))
+        {
+            roll = 1;
+        }
+
+        // The rest is the rule CoK shares (fxengine.pas:631-663 and CoK 589-616): fxengine.pas:654-655 sets
+        // GDVars.currentSaveType and the condition 12 effects change the total.
+        return SavingThrowRules.Resolve(
+            character,
+            roll,
+            saveType,
+            modifier,
+            robeMoon,
+            saveEffects is null ? null : total => saveEffects(saveType, total)).Saved;
+    }
+
+    /// <summary>
+    /// fxengine.pas:AttackRollNoAttacker, lines 587-600: a d20 where 1 misses
+    /// and 20 counts as 100. It hits when the roll plus <paramref name="target"/>
+    /// (60 minus the attack's THAC0) beats the defender's armor class.
+    /// </summary>
+    public bool AttackRollNoAttacker(DeathKnightsCharacter defender, byte target)
+    {
+        ArgumentNullException.ThrowIfNull(defender);
+        var roll = (int)dice.Roll(1, 20);
+        if (roll <= 1)
+        {
+            return false;
+        }
+        if (roll == 20)
+        {
+            roll = 100;
+        }
+        return roll + target > ArmorClassOffset - defender.Combat.FrontArmorClass;
+    }
+
+    /// <summary>
+    /// charhlp.pas:InflictDamage, lines 1323-1351, outside combat. Damage of 10
+    /// or more past the hit points kills, any less past them leaves the
+    /// character dying, and exactly all of them leaves it unconscious. A
+    /// character that is not up has no hit points and is out of play.
+    /// </summary>
+    public static void InflictDamage(DeathKnightsCharacter character, byte damage)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var result = HitPointDamage.Apply(character.HitPoints.Current, damage, character.Status);
+        character.Status = result.Status;
+        character.Enabled &= !result.IsOut;
+        character.HitPoints.Current = (byte)result.HitPoints;
+    }
+
+    // saves is [0..4]; the source's index can reach 7, which reads the fields
+    // that follow it in the record: movement, highest level, undead level
+    // (types.pas:132-210, offsets 47-49).
+    // SOURCE DEFECT: fxengine.pas:658 indexes past the array for a save type of
+    // 5 to 7; C# has no overlay, so the neighbouring fields are named.
+    internal static byte SaveValue(DeathKnightsCharacter character, byte saveType) => saveType switch
+    {
+        < 5 => character.Combat.SavingThrows[saveType],
+        5 => character.Combat.BaseMovement,
+        6 => (byte)character.Progression.HighestLevel,
+        7 => (byte)character.Combat.LevelUndead,
+        _ => 0,
+    };
+}

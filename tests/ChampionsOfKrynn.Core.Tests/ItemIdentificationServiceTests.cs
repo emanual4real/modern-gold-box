@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 
@@ -33,6 +34,7 @@ public sealed class ItemIdentificationServiceTests
     [Fact]
     public void PaysFromPoolAfterInsufficientOwnerFunds()
     {
+        // The character's steel first, the pool for the rest, as in DKK (user, 2026-12-26).
         var owner = CreateCharacter();
         owner.Money = Money.Empty with { Steel = 99 };
         var pool = Money.Empty with
@@ -47,9 +49,10 @@ public sealed class ItemIdentificationServiceTests
             pool);
 
         Assert.True(result.Paid);
-        Assert.Equal(99, owner.Money.Steel);
-        Assert.Equal(0, result.Pool.Platinum);
-        Assert.Equal(0, result.Pool.Steel);
+        Assert.Equal(0, owner.Money.Steel);
+        Assert.Equal(
+            MoneyRules.CoinValueInSteel(pool) - 1,
+            MoneyRules.CoinValueInSteel(result.Pool));
         Assert.Equal(7, result.Pool.Gems);
     }
 
@@ -73,7 +76,7 @@ public sealed class ItemIdentificationServiceTests
     {
         var owner = CreateCharacter();
         owner.Money = Money.Empty with { Steel = 99 };
-        var pool = Money.Empty with { Steel = 99 };
+        var pool = Money.Empty;
         var item = CreateItem(7);
 
         var result = service.Identify(owner, item, pool);
@@ -102,7 +105,7 @@ public sealed class ItemIdentificationServiceTests
             new(1),
             "Item",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             UnidentifiedMask = unidentifiedMask,
         };

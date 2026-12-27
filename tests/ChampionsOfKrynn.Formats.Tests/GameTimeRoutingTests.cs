@@ -1,10 +1,12 @@
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Scripting;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Formats.Tests;
 
@@ -93,7 +95,7 @@ public sealed class GameTimeRoutingTests
             new(new(1), "Hero", Race.Human, CharacterClass.Fighter, 0, 0),
             new(),
             new());
-        character.AddEffect(new ActiveEffect(new(5), duration, 1, 0));
+        character.AddEffect(new ActiveEffect(new(EffectKind.DetectMagic), duration, 1, 0));
         return (new CampSession(new Party([character])), character);
     }
 

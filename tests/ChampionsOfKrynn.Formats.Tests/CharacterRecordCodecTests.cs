@@ -1,3 +1,5 @@
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
@@ -80,7 +82,7 @@ public sealed class CharacterRecordCodecTests
         Assert.Equal(1, character.Identity.KnightOrder);
         Assert.Equal(7, character.Progression.ClassLevels[2]);
         Assert.Equal(3, character.Appearance.IconHead);
-        Assert.Equal(new MemorizedSpell(new(1), true), character.Spells.Memorized[0]);
+        Assert.Equal(new MemorizedSpell(new(SpellKind.BlessCleric), true), character.Spells.Memorized[0]);
     }
 
     [Fact]
@@ -130,11 +132,9 @@ public sealed class CharacterRecordCodecTests
                 BaseThac0 = 18,
                 MovementBase = 12,
                 BaseArmorClass = 10,
-                DualClassThreshold = 4,
             },
         };
         character.Progression.SetClassLevel(0, 5);
-        character.Progression.SetEarlierClassLevel(1, 3);
         character.Runtime.LevelUndead = 2;
         character.Runtime.SetThiefSkill(3, 80);
         character.Runtime.SetUnarmedProfile(0, 2, 8, -1);
@@ -160,8 +160,6 @@ public sealed class CharacterRecordCodecTests
             codec.Read(codec.Write(encoded)),
             new(2));
 
-        Assert.True(loaded.Progression.EarlierClassActive);
-        Assert.Equal(3, loaded.Progression.EarlierClassLevels[1]);
         Assert.Equal(2, loaded.Runtime.LevelUndead);
         Assert.Equal(80, loaded.Runtime.ThiefSkills[3]);
         Assert.Equal(-1, loaded.Runtime.UnarmedModifiers[0]);

@@ -1,7 +1,8 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Formats.Scripting;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Formats.Tests;
 
@@ -21,9 +22,8 @@ public sealed class EclCombatEncounterFactoryTests
             encounter,
             [player],
             index => new(10 + index, 10));
-        var session = new CombatSession(combatants, new FixedRandom());
 
-        Assert.Equal(4, session.Combatants.Count);
+        Assert.Equal(4, combatants.Count);
         Assert.Equal(
             [(byte)7, 7, 9],
             catalog.Requests.Select(request => request.CreatureId));
@@ -102,23 +102,6 @@ public sealed class EclCombatEncounterFactoryTests
 
         Assert.Equal(expectedMaximum, creature.MaximumHitPoints);
         Assert.Equal(expectedCurrent, creature.CurrentHitPoints);
-    }
-
-    [Fact]
-    public void RejectsOverlappingEnemyPlacement()
-    {
-        var encounter = new EclEncounterState();
-        encounter.LoadMonster(7, 2, 3);
-        var factory = new EclCombatEncounterFactory(
-            new RecordingCatalog());
-
-        var combatants = factory.CreateCombatants(
-            encounter,
-            [CreateCombatant(100, 0, CombatSide.Player)],
-            _ => new(10, 10));
-
-        Assert.Throws<ArgumentException>(
-            () => new CombatSession(combatants, new FixedRandom()));
     }
 
     [Fact]

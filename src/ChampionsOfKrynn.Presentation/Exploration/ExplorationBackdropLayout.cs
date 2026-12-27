@@ -31,17 +31,6 @@ public sealed record ExplorationBackdropLayout(
     public static ExplorationBackdropLayout Ega { get; } =
         new(88, 88, 44, 2, 42);
 
-    // gdconsts.pas:313-314 skyMapArr.
-    private static readonly byte[] SkyColors =
-        [0, 15, 4, 11, 13, 2, 9, 14, 0, 15, 4, 11, 13, 2, 9, 14];
-
-    /// <summary>The EGA color of the sky for a zone sky selector.</summary>
-    public static byte SkyColor(ushort selector) =>
-        // SOURCE DEFECT: mapview.pas:77-80 does not range-check the word, so
-        // above 15 it reads past the 16-entry array. C# cannot; the port
-        // keeps the low four bits.
-        SkyColors[selector & 0x0F];
-
     /// <summary>
     /// The pictures view3d.pas:DrawBackdrop draws over the EGA bands
     /// (lines 155-182), in drawing order. The source's view cell 2,2 is

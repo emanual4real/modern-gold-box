@@ -6,4 +6,5 @@ public enum CombatTerrainKind
     Corpse,
     StinkingCloud,
     AcidPool,
+    Cloudkill,
 }

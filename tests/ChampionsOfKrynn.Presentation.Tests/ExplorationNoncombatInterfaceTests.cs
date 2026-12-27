@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Formats.World;
 using System.Buffers.Binary;
 using ChampionsOfKrynn.Core.Characters;
@@ -7,7 +8,7 @@ using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Presentation.Exploration;
 using ChampionsOfKrynn.Presentation.Status;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 
@@ -143,7 +144,7 @@ public sealed class ExplorationNoncombatInterfaceTests
     [InlineData(15, 14)]
     public void TheSkyColorComesFromTheSourceTable(int selector, int color)
     {
-        Assert.Equal(color, ExplorationBackdropLayout.SkyColor((ushort)selector));
+        Assert.Equal(color, ModernGoldBox.Presentation.DungeonViewTables.SkyColor((ushort)selector));
     }
 
     [Theory]

@@ -1,7 +1,13 @@
+using ModernGoldBox.Core.Combat;
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Shared;
+using ChampionsOfKrynn.Core.Items;
+using ModernGoldBox.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
@@ -17,7 +23,8 @@ public sealed class CombatantStateTests
 
         var movement = combatant.CalculateMovementRate(3);
 
-        Assert.Equal(60, movement);
+        // CH-1 (user, 2026-12-24): haste doubles 12 before the zone adds 3; CoK's source gives 60.
+        Assert.Equal(54, movement);
     }
 
     [Fact]
@@ -29,20 +36,22 @@ public sealed class CombatantStateTests
     }
 
     [Fact]
-    public void MovementRateNormalizesAdjustedValuesOutsideSourceRange()
+    public void MovementRateHasNoUpperLimitOfNinetySix()
     {
         var combatant = CreateCombatant(1, CombatSide.Player, 12);
 
-        Assert.Equal(2, combatant.CalculateMovementRate(85));
+        // CH-2 (user, 2026-12-24): CoK's source makes a movement above 96 count as 1.
+        Assert.Equal(194, combatant.CalculateMovementRate(85));
     }
 
     [Fact]
-    public void ZeroCurrentMovementUsesSourceMinimumInsteadOfBase()
+    public void ZeroCurrentMovementStaysZeroAndDoesNotUseTheBase()
     {
         var combatant = CreateCombatant(1, CombatSide.Player, 12);
         combatant.Character.Runtime.CurrentMovement = 0;
 
-        Assert.Equal(2, combatant.CalculateMovementRate());
+        // CH-2 (user, 2026-12-24): CoK's source raises 0 to 1.
+        Assert.Equal(0, combatant.CalculateMovementRate());
     }
 
     [Fact]
@@ -54,13 +63,14 @@ public sealed class CombatantStateTests
     }
 
     [Fact]
-    public void HasteUsesSourceByteWidthForMovementMultiplier()
+    public void HastedMovementStopsAtTheLargestByte()
     {
         var combatant = CreateCombatant(1, CombatSide.Player, 96);
         combatant.Character.AddEffect(
             new(KnownEffectIds.Hasted, 0, 1, 0));
 
-        Assert.Equal(128, combatant.CalculateMovementRate());
+        // CH-2 (user, 2026-12-24): the source's byte wraps to 128.
+        Assert.Equal(255, combatant.CalculateMovementRate());
     }
 
     [Fact]
@@ -107,12 +117,9 @@ public sealed class CombatantStateTests
             new(1, 1),
             true);
 
-        var session = new CombatSession([combatant], new FixedRandom());
-        session.Start();
-        session.BeginRound();
+        Fight(combatant).RecalcAttacksLeft(combatant);
 
-        Assert.Equal(0, combatant.PrimaryHalfAttackRate);
-        Assert.Equal(0, combatant.GetAttacksRemaining(1));
+        Assert.Equal(0, combatant.AttacksLeft1);
     }
 
     [Fact]
@@ -155,10 +162,14 @@ public sealed class CombatantStateTests
         var combatant = CreateCombatant(1, CombatSide.Player, 12);
         combatant.Character.Runtime.FrontArmorClass = 8;
         combatant.Character.AddEffect(new(KnownEffectIds.Shield, 0, 1, 0));
+        var fight = Fight(combatant);
+
+        fight.Effects.Trigger(EffectCondition.DefenderArmorClass, combatant);
 
         Assert.Equal(3, combatant.FrontArmorClass);
 
         combatant.Character.Runtime.FrontArmorClass = -2;
+        fight.Effects.Trigger(EffectCondition.DefenderArmorClass, combatant);
 
         Assert.Equal(-2, combatant.FrontArmorClass);
     }
@@ -181,45 +192,37 @@ public sealed class CombatantStateTests
 
         Assert.Equal(0, combatant.FrontArmorClass);
         Assert.Equal(-2, combatant.RearArmorClass);
-        Assert.Equal(-2, combatant.GetRearArmorClass());
     }
 
     [Fact]
     public void DuplicateArmorClassEffectsApplyOnce()
     {
-        // fxengine.pas:418-422 and charhlp.pas:1293-1305 dispatch first 33/57.
+        // fxengine.pas:424-426: condition 11 runs Blind (33) once. CombatBonus (57) is not in it (effhndlr.pas:1331-1336).
         var combatant = CreateCombatant(1, CombatSide.Player, 12);
         combatant.RearArmorClass = 10;
         combatant.Character.Runtime.FrontArmorClass = 10;
         combatant.Character.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
         combatant.Character.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
-        combatant.Character.AddEffect(new(new(57), 0, 1, 0));
-        combatant.Character.AddEffect(new(new(57), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(EffectKind.CombatBonus), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(EffectKind.CombatBonus), 0, 1, 0));
 
-        Assert.Equal(12, combatant.FrontArmorClass);
-        Assert.Equal(12, combatant.GetRearArmorClass());
-    }
+        Fight(combatant).Effects.Trigger(EffectCondition.DefenderArmorClass, combatant);
 
-    [Fact]
-    public void AttacksFromRateWrapsByteIncrementBeforeHalving()
-    {
-        Assert.Equal(0, CombatantState.AttacksFromRate(byte.MaxValue, 1));
-        Assert.Equal(127, CombatantState.AttacksFromRate(byte.MaxValue, 2));
+        Assert.Equal(14, combatant.FrontArmorClass);
+        Assert.Equal(14, combatant.RearArmorClass);
     }
 
     [Fact]
     public void HasteWrapsAttackRateBeforeRoundAttackConversion()
     {
         var combatant = CreateCombatant(1, CombatSide.Player, 12);
-        combatant.PrimaryHalfAttackRate = 128;
+        combatant.Character.Runtime.Attacks = 128;
         combatant.Character.AddEffect(
             new(KnownEffectIds.Hasted, 0, 1, 0));
-        var session = new CombatSession([combatant], new FixedRandom());
 
-        session.Start();
-        session.BeginRound();
+        Fight(combatant).RecalcAttacksLeft(combatant);
 
-        Assert.Equal(0, combatant.GetAttacksRemaining(1));
+        Assert.Equal(0, combatant.AttacksLeft1);
     }
 
     [Fact]
@@ -227,15 +230,13 @@ public sealed class CombatantStateTests
     {
         // cbtacts.pas:573-578 applies condition 18 before attacks-from-rate conversion.
         var combatant = CreateCombatant(1, CombatSide.Player, 12);
-        combatant.PrimaryHalfAttackRate = 2;
+        combatant.Character.Runtime.Attacks = 2;
         combatant.Character.AddEffect(new(KnownEffectIds.Hasted, 0, 0, 0));
         combatant.Character.AddEffect(new(KnownEffectIds.Hasted, 0, 0, 0));
-        var session = new CombatSession([combatant], new FixedRandom());
 
-        session.Start();
-        session.BeginRound();
+        Fight(combatant).RecalcAttacksLeft(combatant);
 
-        Assert.Equal(2, combatant.GetAttacksRemaining(1));
+        Assert.Equal(2, combatant.AttacksLeft1);
     }
 
     [Fact]
@@ -243,17 +244,25 @@ public sealed class CombatantStateTests
     {
         var player = CreateCombatant(1, CombatSide.Player, 12);
         var enemy = CreateCombatant(2, CombatSide.Enemy, 12);
-        var session = new CombatSession(
-            [player, enemy],
-            new FixedRandom(),
-            partyMovementModifier: 3);
+        var fight = new ChampionsFight(
+            [player, enemy], new CombatArenaGrid(new ChampionsCombatPolicy(), 23),
+            new ReadiedItemQuery(new BaseItemCatalog([])), new FixedRandom(), new AttackSounds(1, 2, 3))
+        {
+            PartyMovementModifier = 3,
+        };
+        var spells = new ChampionsCombatSpellActions(fight, new ChampionsSpellCaster(fight));
+        var services = new ChampionsFightServices(
+            fight, new ChampionsAiServices(fight, spells, new ChampionsAiSettings { MoraleBase = 100 }));
+        services.PrepareFight();
 
-        session.Start();
-        session.BeginRound();
-
-        Assert.Equal(30, player.Movement);
-        Assert.Equal(24, enemy.Movement);
+        Assert.Equal(30, services.RecalcMovement(player));
+        Assert.Equal(24, services.RecalcMovement(enemy));
     }
+
+    private static ChampionsFight Fight(CombatantState combatant) =>
+        new(
+            [combatant], new CombatArenaGrid(new ChampionsCombatPolicy(), 23),
+            new ReadiedItemQuery(new BaseItemCatalog([])), new FixedRandom(), new AttackSounds(1, 2, 3));
 
     private static CombatantState CreateCombatant(
         int id,

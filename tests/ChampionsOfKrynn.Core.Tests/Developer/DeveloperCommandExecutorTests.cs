@@ -1,5 +1,10 @@
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Developer;
+using Krynn.Core.Developer;
+using ModernGoldBox.Core.Developer;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -20,7 +25,7 @@ public sealed class DeveloperCommandExecutorTests
     {
         var party = CreateParty();
         var fighter = party.Members[0];
-        fighter.AddItem(new Item(new(4), "Old", new(18), new StandardItemData(0, new(0), 0)) { Weight = 60 });
+        fighter.AddItem(new Item(new(4), "Old", new(18), new StandardItemData(0, 0, 0)) { Weight = 60 });
 
         var result = executor.Execute(party, "give 1 item 18 plus 2");
 
@@ -113,7 +118,7 @@ public sealed class DeveloperCommandExecutorTests
         Assert.True(executor.Execute(party, "mem elistan Cure Light Wounds").Succeeded);
 
         var memorized = cleric.Spells.Memorized.Where(slot => slot is not null).ToArray();
-        Assert.Equal([new SpellId(1), new SpellId(3)], memorized.Select(slot => slot!.Spell));
+        Assert.Equal([new SpellId(SpellKind.BlessCleric), new SpellId(SpellKind.CureLightWounds)], memorized.Select(slot => slot!.Spell));
         Assert.All(memorized, slot => Assert.False(slot!.Pending));
 
         // KnownSpellDefinitions names two spells "Bless" (#1 and #105), so
@@ -149,7 +154,7 @@ public sealed class DeveloperCommandExecutorTests
         // fxengine.pas:792-812: a fighter gets (CON - 14) hit points per
         // level for CON 15..19, added to the rolled hit points.
         Assert.True(result.Succeeded);
-        Assert.Equal(new AbilityScore(17, 17), fighter.Abilities[Ability.Constitution]);
+        Assert.Equivalent(new AbilityScore(17, 17), fighter.Abilities[Ability.Constitution]);
         Assert.Equal(13, fighter.MaximumHitPoints);
         Assert.Equal(13, fighter.CurrentHitPoints);
     }
@@ -162,7 +167,7 @@ public sealed class DeveloperCommandExecutorTests
 
         executor.Execute(party, "set 1 str 18 76");
 
-        Assert.Equal(new AbilityScore(18, 18), fighter.Abilities[Ability.Strength]);
+        Assert.Equivalent(new AbilityScore(18, 18), fighter.Abilities[Ability.Strength]);
         Assert.Equal(76, fighter.Progression.BaseExceptionalStrength);
         Assert.Equal(76, fighter.Progression.ExceptionalStrength);
     }
@@ -230,7 +235,7 @@ public sealed class DeveloperCommandExecutorTests
 
         Assert.True(result.Changed);
         var effect = Assert.Single(party.Members[0].Effects);
-        Assert.Equal(new ActiveEffect(new(id), 0, 255, onRemove), effect);
+        Assert.Equal(new ActiveEffect(EffectId.FromChampions(id), 0, 255, onRemove), effect);
         Assert.Empty(party.Members[1].Effects);
     }
 
@@ -356,6 +361,32 @@ public sealed class DeveloperCommandExecutorTests
         var result = named.Execute(party, "give 1 item 18");
 
         Assert.Contains("named 18", result.Lines[0]);
+    }
+
+    // Only okay and animated characters can act, so casting and rest see the status the console set.
+    [Theory]
+    [InlineData("unconscious", false)]
+    [InlineData("dead", false)]
+    [InlineData("animated", true)]
+    [InlineData("okay", true)]
+    public void SettingAStatusAlsoSetsWhetherTheMemberCanAct(string status, bool inPlay)
+    {
+        var party = CreateParty();
+
+        Assert.True(executor.Execute(party, $"set 1 status {status}").Succeeded);
+
+        Assert.Equal(inPlay, party.Members[0].InPlay);
+    }
+
+    [Fact]
+    public void HealPutsADownedMemberBackInPlay()
+    {
+        var party = CreateParty();
+        executor.Execute(party, "set 1 status unconscious");
+
+        executor.Execute(party, "heal 1");
+
+        Assert.True(party.Members[0].InPlay);
     }
 
     private static Party CreateParty() =>

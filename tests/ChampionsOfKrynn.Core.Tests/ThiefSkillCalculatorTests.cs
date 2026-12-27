@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 
@@ -15,31 +16,6 @@ public sealed class ThiefSkillCalculatorTests
         Assert.Equal(
             new byte[] { 55, 52, 40, 43, 35, 15, 88, 20 },
             character.Runtime.ThiefSkills);
-    }
-
-    [Fact]
-    public void CountsActiveFormerThiefLevel()
-    {
-        var character = CreateHumanThief(0, 14);
-        character.Progression.DualClassThreshold = 4;
-        character.Progression.SetClassLevel(2, 5);
-        character.Progression.SetEarlierClassLevel(6, 4);
-
-        new ThiefSkillCalculator().Recalculate(character);
-
-        Assert.Equal(45, character.Runtime.ThiefSkills[0]);
-    }
-
-    [Fact]
-    public void EarlierThiefLevelRemainsInactiveAtThreshold()
-    {
-        var character = CreateHumanThief(0, 14);
-        character.Progression.DualClassThreshold = 5;
-        character.Progression.SetClassLevel(2, 5);
-        character.Progression.SetEarlierClassLevel(6, 4);
-
-        Assert.Throws<ArgumentOutOfRangeException>(
-            () => new ThiefSkillCalculator().Recalculate(character));
     }
 
     [Fact]
@@ -147,7 +123,7 @@ public sealed class ThiefSkillCalculatorTests
             KnownItemTypes.Hoopak,
             new StandardItemData(
                 0,
-                new(0),
+                0,
                 (byte)(0x80 | effect)))
         {
             Equipped = true,

@@ -1,7 +1,8 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Characters;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using ChampionsOfKrynn.Formats.Maps;
 
 namespace ChampionsOfKrynn.Formats.Tests;

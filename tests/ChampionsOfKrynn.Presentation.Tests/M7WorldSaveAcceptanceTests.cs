@@ -1,3 +1,5 @@
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Camp;
@@ -11,7 +13,7 @@ using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Presentation.Combat;
 using ChampionsOfKrynn.Presentation.Exploration;
 using ChampionsOfKrynn.Presentation.MainMenu;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 
@@ -56,14 +58,7 @@ public sealed class M7WorldSaveAcceptanceTests
         startup.Party.Add(CreateCharacter());
         var world = new KrynnWorldState();
         startup.Camp.RestoreWorldState(world);
-        var begin = startup.Options
-            .Select((option, index) => (option, index))
-            .Single(pair =>
-                pair.option.Action ==
-                    StartupMenuAction.BeginAdventuring)
-            .index;
-        startup.MoveSelection(begin);
-        startup.Activate();
+        startup.BeginLoadedAdventure();
 
         var code = new byte[0x40];
         byte[] program = [0x38, 0, 0];
@@ -124,12 +119,7 @@ public sealed class M7WorldSaveAcceptanceTests
         startup.Party.Add(hero);
         var world = new KrynnWorldState();
         startup.Camp.RestoreWorldState(world);
-        var begin = startup.Options
-            .Select((option, index) => (option, index))
-            .Single(pair => pair.option.Action == StartupMenuAction.BeginAdventuring)
-            .index;
-        startup.MoveSelection(begin);
-        startup.Activate();
+        startup.BeginLoadedAdventure();
 
         var code = new byte[0x40];
         byte[] instructions =
@@ -232,12 +222,7 @@ public sealed class M7WorldSaveAcceptanceTests
         startup.Party.Add(CreateCharacter());
         var world = new KrynnWorldState();
         startup.Camp.RestoreWorldState(world);
-        var begin = startup.Options
-            .Select((option, index) => (option, index))
-            .Single(pair => pair.option.Action == StartupMenuAction.BeginAdventuring)
-            .index;
-        startup.MoveSelection(begin);
-        startup.Activate();
+        startup.BeginLoadedAdventure();
         var code = new byte[0x40];
         byte[] instructions =
         [
@@ -281,12 +266,7 @@ public sealed class M7WorldSaveAcceptanceTests
         startup.Party.Add(hero);
         var world = new KrynnWorldState();
         startup.Camp.RestoreWorldState(world);
-        var begin = startup.Options
-            .Select((option, index) => (option, index))
-            .Single(pair => pair.option.Action == StartupMenuAction.BeginAdventuring)
-            .index;
-        startup.MoveSelection(begin);
-        startup.Activate();
+        startup.BeginLoadedAdventure();
 
         var code = new byte[0x40];
         byte[] instructions = [0x24, 0x09, 0, 9, 2, 0, 0x4B, 0x00];
@@ -320,7 +300,7 @@ public sealed class M7WorldSaveAcceptanceTests
         };
         var combat = new CombatEncounterResult(
             new(CombatOutcome.PlayerDefeat, 1, 0, 1,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
         var screen = new PostCombatScreenSession(
             startup.Party, combat, combatants, reviveZone: exploration.CombatReviveZone);
         Assert.Equal(0x80, screen.SourceCombatResult);
@@ -406,21 +386,15 @@ public sealed class M7WorldSaveAcceptanceTests
                 CurrentHitPoints = 2,
                 MaximumHitPoints = 2,
             };
-            var player = new CombatantState(hero, CombatSide.Player, new(1, 1), true)
-            {
-                InitiativeModifier = 10,
-            };
+            hero.Abilities[Ability.Dexterity] = new(25, 25);
+            var player = new CombatantState(hero, CombatSide.Player, new(1, 1), true);
             var monster = new CombatantState(enemy, CombatSide.Enemy, new(2, 1), false);
-            var combat = new CombatSession([player, monster], new FixedRandom());
-            combat.Start();
-            combat.BeginRound();
-            var attack = new CombatAttackCommand(new MaximumRandom()).Execute(
-                combat, player, monster, 4);
-            Assert.True(attack.Hit);
-            while (combat.AdvanceTurn()) { }
-            var round = combat.EndRound();
-            Assert.Equal(CombatOutcome.PlayerVictory, round.Outcome);
-            var result = new CombatEncounterResult(combat.EndAndCleanup(round.Outcome), [], [round]);
+            // The fight itself has its own tests; here the party has won it.
+            monster.Character.InPlay = false;
+            monster.Character.Status = CreatureStatus.Dead;
+            monster.Character.CurrentHitPoints = 0;
+            var result = new CombatEncounterResult(new(
+                CombatOutcome.PlayerVictory, 1, 1, 0, new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
             var postCombat = new PostCombatScreenSession(camp.Party, result, [player, monster]);
             exploration.SetCombatGameDelay(4);
             exploration.SetCombatAttackedAlly(true);
@@ -435,7 +409,7 @@ public sealed class M7WorldSaveAcceptanceTests
             Assert.True(exploration.BeginCamp());
             Assert.True(exploration.ConsumeCampEntry());
             camp.Enter();
-            camp.AdvanceTime(7);
+            camp.AdvanceTime(7, GameClockUnit.Minute);
             new PartySaveService(directory).Save(camp, 'B', overwrite: true);
             camp.Exit();
 
@@ -612,11 +586,5 @@ public sealed class M7WorldSaveAcceptanceTests
             int minimumInclusive,
             int maximumInclusive) =>
             minimumInclusive;
-    }
-
-    private sealed class MaximumRandom : IRandom
-    {
-        public int Next(int minimumInclusive, int maximumInclusive) =>
-            maximumInclusive;
     }
 }

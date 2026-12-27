@@ -1,6 +1,9 @@
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Core.Magic;
 
 namespace ChampionsOfKrynn.Formats.Characters;
 
@@ -91,7 +94,7 @@ public sealed class KrynnCharacterSaveMapper
             character.Inventory.Select(SaveItem).ToArray(),
             character.Effects
                 .Select(effect => new KrynnEffectSave(
-                    effect.Id.Value,
+                    KrynnMagicNames.Name(effect.Id),
                     effect.Duration,
                     effect.Strength,
                     effect.OnRemove))
@@ -206,7 +209,7 @@ public sealed class KrynnCharacterSaveMapper
         foreach (var effect in save.Effects)
         {
             character.AddEffect(new ActiveEffect(
-                new(effect.Id),
+                KrynnMagicNames.Effect(effect.Id),
                 effect.Duration,
                 effect.Strength,
                 effect.OnRemove));
@@ -222,12 +225,12 @@ public sealed class KrynnCharacterSaveMapper
                 .Where(slot => spells.Memorized[slot] is not null)
                 .Select(slot => new KrynnMemorizedSpellSave(
                     slot,
-                    spells.Memorized[slot]!.Spell.Value,
+                    KrynnMagicNames.Name(spells.Memorized[slot]!.Spell),
                     spells.Memorized[slot]!.Pending))
                 .ToArray(),
             Enumerable.Range(0, KnownSpellCount)
                 .Where(index => spells.Known[index])
-                .Select(index => (byte)(index + 1))
+                .Select(index => KrynnMagicNames.Name(SpellId.FromChampions((byte)(index + 1))))
                 .ToArray());
 
     private static SpellbookState BuildSpells(KrynnSpellbookSave save)
@@ -238,7 +241,7 @@ public sealed class KrynnCharacterSaveMapper
         };
         foreach (var memorized in save.Memorized)
         {
-            if (memorized.Spell == 0)
+            if (KrynnMagicNames.Spell(memorized.Spell).Kind == SpellKind.None)
             {
                 throw new InvalidDataException(
                     "A memorized spell needs a spell id.");
@@ -246,13 +249,13 @@ public sealed class KrynnCharacterSaveMapper
 
             spells.SetMemorized(
                 memorized.Slot,
-                new SpellId(memorized.Spell),
+                KrynnMagicNames.Spell(memorized.Spell),
                 memorized.Pending);
         }
 
         foreach (var spell in save.Known)
         {
-            spells.SetKnown(new SpellId(spell), true);
+            spells.SetKnown(KrynnMagicNames.Spell(spell), true);
         }
 
         return spells;
@@ -292,7 +295,6 @@ public sealed class KrynnCharacterSaveMapper
             progression.LevelBucket,
             progression.BaseThac0,
             progression.HighestLevel,
-            progression.DualClassThreshold,
             progression.DrainedLevels,
             progression.DrainedHitPoints,
             progression.MovementBase,
@@ -302,8 +304,7 @@ public sealed class KrynnCharacterSaveMapper
             progression.Experience,
             progression.ExperienceAward,
             progression.ExperienceBonusPerHitPoint,
-            progression.ClassLevels.ToArray(),
-            progression.EarlierClassLevels.ToArray());
+            progression.ClassLevels.ToArray());
 
     private static CharacterProgression BuildProgression(
         KrynnProgressionSave save)
@@ -315,7 +316,6 @@ public sealed class KrynnCharacterSaveMapper
             LevelBucket = save.LevelBucket,
             BaseThac0 = save.BaseThac0,
             HighestLevel = save.HighestLevel,
-            DualClassThreshold = save.DualClassThreshold,
             DrainedLevels = save.DrainedLevels,
             DrainedHitPoints = save.DrainedHitPoints,
             MovementBase = save.MovementBase,
@@ -327,11 +327,9 @@ public sealed class KrynnCharacterSaveMapper
             ExperienceBonusPerHitPoint = save.ExperienceBonusPerHitPoint,
         };
         RequireCount(save.ClassLevels, ClassLevelCount, "class levels");
-        RequireCount(save.EarlierClassLevels, ClassLevelCount, "earlier class levels");
         for (var index = 0; index < ClassLevelCount; index++)
         {
             progression.SetClassLevel(index, save.ClassLevels[index]);
-            progression.SetEarlierClassLevel(index, save.EarlierClassLevels[index]);
         }
 
         return progression;
@@ -461,14 +459,14 @@ public sealed class KrynnCharacterSaveMapper
             item.Variant switch
             {
                 StandardItemData standard => new(
-                    new(standard.Charges, standard.Effect.Value, standard.Special),
+                    new(standard.Charges, standard.Effect, standard.Special),
                     null),
                 ScrollData scroll => new(
                     null,
                     [
-                        new(scroll.First.Spell.Value, scroll.First.Pending),
-                        new(scroll.Second.Spell.Value, scroll.Second.Pending),
-                        new(scroll.Third.Spell.Value, scroll.Third.Pending),
+                        new(KrynnMagicNames.Name(scroll.First.Spell), scroll.First.Pending),
+                        new(KrynnMagicNames.Name(scroll.Second.Spell), scroll.Second.Pending),
+                        new(KrynnMagicNames.Name(scroll.Third.Spell), scroll.Third.Pending),
                     ]),
                 _ => throw new InvalidOperationException(
                     $"Unsupported item variant {item.Variant.GetType().Name}."),
@@ -481,16 +479,16 @@ public sealed class KrynnCharacterSaveMapper
         {
             variant = new StandardItemData(
                 standard.Charges,
-                new EffectId(standard.Effect),
+                standard.Effect,
                 standard.Special);
         }
         else if (save.Variant is { Standard: null, Scroll: { } scroll })
         {
             RequireCount(scroll, 3, "scroll spells");
             variant = new ScrollData(
-                new(new SpellId(scroll[0].Spell), scroll[0].Pending),
-                new(new SpellId(scroll[1].Spell), scroll[1].Pending),
-                new(new SpellId(scroll[2].Spell), scroll[2].Pending));
+                new(KrynnMagicNames.Spell(scroll[0].Spell), scroll[0].Pending),
+                new(KrynnMagicNames.Spell(scroll[1].Spell), scroll[1].Pending),
+                new(KrynnMagicNames.Spell(scroll[2].Spell), scroll[2].Pending));
         }
         else
         {

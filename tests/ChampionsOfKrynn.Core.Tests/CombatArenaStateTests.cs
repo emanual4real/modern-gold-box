@@ -45,7 +45,7 @@ public sealed class CombatArenaStateTests
                 (byte)terrainId);
             var index = terrainId - 1;
             Assert.Equal(
-                new CombatTerrainDefinition(
+                new CombatTerrain(
                     movement[index],
                     clearance[index],
                     blocking[index],
@@ -104,6 +104,6 @@ public sealed class CombatArenaStateTests
 
         var arena = new CombatArenaState();
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => arena.SetTerrainId(new(0, 0), 66));
+            () => arena.SetTerrainId(new(0, 0), 67));
     }
 }

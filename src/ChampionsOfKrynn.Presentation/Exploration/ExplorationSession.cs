@@ -1,3 +1,11 @@
+using HorizontalMenu = ModernGoldBox.Presentation.Menus.HorizontalMenu;
+using VerticalMenuView = ModernGoldBox.Presentation.Menus.VerticalMenuView;
+using VerticalMenuResult = ModernGoldBox.Presentation.Menus.VerticalMenuResult;
+using VerticalMenuRow = ModernGoldBox.Presentation.Menus.VerticalMenuRow;
+using HorizontalMenuView = ModernGoldBox.Presentation.Menus.HorizontalMenuView;
+using MenuClickContext = ModernGoldBox.Presentation.Menus.MenuClickContext;
+using Krynn.Presentation;
+using Krynn.Core.Scripting;
 using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
@@ -8,7 +16,7 @@ using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
 using ChampionsOfKrynn.Core.Audio;
 using ChampionsOfKrynn.Presentation.MainMenu;
@@ -48,7 +56,31 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         MovementDisposition.Move;
     private EclInteractionRequiredException? pendingInteraction;
     private EclInteractionRequiredException? horizontalMenuSource;
-    private EclHorizontalMenu? horizontalMenu;
+    // EclHMenu builds the '~' menu in a String[50] (eclvm.pas:656), and MenuHorizontal takes the prepared menu as a TStr40.
+    private const int MaximumMenuLength = 50;
+    private const int MaximumShownMenuLength = 40;
+
+    // The script menus draw as they go; the host draws them where the player sees them, so these copies need no font.
+    private readonly IndexedCanvas menuScratch = new(320, 200);
+    private readonly CanvasText menuBlank = new(new byte[CanvasText.GlyphCount * CanvasText.CellSize]);
+    private ScriptMenuSelect? horizontalMenu;
+    private ScriptMenuSelect? pickMenu;
+    // The script's vertical list, and the line typed for INPUT STRING or INPUT NUMBER, each kept while its interaction waits.
+    private VerticalMenuView? verticalMenu;
+    private object? verticalMenuSource;
+    private StringPrompt? stringPrompt;
+    private NumberPrompt? numberPrompt;
+    private object? promptSource;
+
+    /// <summary>The game's font, which the script's vertical list is drawn with; without it the list draws blank cells.</summary>
+    public CanvasText? MenuFont { get; set; }
+
+    /// <summary>What <see cref="VerticalMenu"/> has drawn: its list and the bottom row.</summary>
+    public IndexedCanvas VerticalMenuCanvas { get; } = new(320, 200);
+
+    /// <summary>The first screen row of the vertical list, below the script's message.</summary>
+    public int VerticalMenuFirstRow =>
+        Math.Min(22, 17 + Math.Min(5, new TextWindowLayout().Wrap(InteractionTitle, 38).Count()));
     private readonly GameDisk disk;
     private byte monsterSpriteDisk;
     private string? horizontalMenuText;
@@ -104,6 +136,9 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     // eclvm.pas:GameLoop, lines 2093-2101 still to run after the initial
     // entry (and anything it paused for) has ended.
     private bool loopEntryPending;
+
+    /// <summary>The world's robe moon phases (charhlp.pas:1501-1508), or null before a world is loaded.</summary>
+    public Krynn.Core.Moons.IRobeMoonSource? RobeMoon => worldState;
 
     public byte CombatGameDelay =>
         worldState?.GameDelay ?? 0;
@@ -228,6 +263,9 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
 
     public byte CombatMovementModifier =>
         worldState?.PartyMovementModifier ?? 0;
+
+    public ZoneThac0Modifiers CombatThac0Modifiers =>
+        worldState?.ZoneThac0 ?? default;
 
     public bool CombatReviveZone =>
         worldMemory.ReadWord(KrynnZone1Registers.ReviveFlag) != 0;
@@ -577,7 +615,8 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
                 : new EquipmentRecalculationService(itemCatalog),
             fixedTreasureLoader: fixedTreasureLoader,
             classStats: new CharacterDerivedStatCalculator(
-                itemCatalog?.ToClassMasks()));
+                itemCatalog?.ToClassMasks()),
+            moon: worldState);
         worldMemory.CharacterWindow = partyHandler.CharacterWindow;
         // eclmenu.pas:ReadGbvm/WriteGbvm (lines 741-742, 754-778, 684-712):
         // the script's $C04B..$C04F registers are the party position.
@@ -913,7 +952,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// redraw a script write to either word requests (eclmenu.pas:653-654).
     /// </summary>
     public byte SkyColor =>
-        ExplorationBackdropLayout.SkyColor(worldMemory.ReadWord(
+        DungeonViewTables.SkyColor(worldMemory.ReadWord(
             Map.Event > 0x7F
                 ? KrynnZone0Registers.SkyIndexHighEvent
                 : KrynnZone0Registers.SkyIndexNormal));
@@ -1101,23 +1140,12 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// The end of a map menu command the host ran over the map
     /// (<c>CampScreenSession</c> with a <c>CampMapCommand</c>): Cast's
     /// camp.pas:NoncombatCastMenu or View's viewchar.pas:ViewCharMenu
-    /// (explore.pas, lines 346-353). <paramref name="message"/> is the
-    /// CharHlp.PrintCreatureMessage(curChar, ..., 10, True) NoncombatCastMenu
-    /// printed as it ended, a refusal or 'has no spells memorized'
-    /// (camp.pas:277, 304), shown in the message window for one PauseOnly.
-    /// <paramref name="redraw"/> is whether DisplayNoncombatInterface ran
+    /// (explore.pas, lines 346-353). <paramref name="redraw"/> is whether DisplayNoncombatInterface ran
     /// (camp.pas:308, viewchar.pas:383), which prints the position line
     /// again. The map menu stays up.
     /// </summary>
-    public void ReturnToMapMenu(string? message, bool redraw)
+    public void ReturnToMapMenu(bool redraw)
     {
-        if (message is not null && party.Current is { } caster)
-        {
-            timeMessages.Enqueue(new CreatureMessage(
-                caster.Identity.Id,
-                message,
-                caster.InPlay));
-        }
         if (redraw)
         {
             DisplayNoncombatInterface();
@@ -1125,7 +1153,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     }
 
     /// <summary>
-    /// An extended key in the 3D command menu (explore.pas:MapMainMenu,
+    /// Up or Down in the 3D command menu (explore.pas:MapMainMenu,
     /// lines 370-374): viewchar.pas:SelectPrevNextChar (lines 1086-1109)
     /// moves curChar, then DisplayParty redraws the roster with it
     /// highlighted (the host draws the roster from <c>Party.Current</c>
@@ -1135,27 +1163,21 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     public void SelectCharacter(MapMainMenuCharacterStep step)
     {
         // Unimplemented: viewchar.pas:1090, nothing changes while mouseOn
-        // and mouseButtonSeen <> 0; the port has no mouse (docs/krynn/cok/completed/map-menu.md,
+        // and mouseButtonSeen <> 0; the port does not track mouseButtonSeen (docs/archived/cok/completed/map-menu.md,
         // task 13).
         if (party.Members.Count > 0)
         {
-            switch (step)
+            if (step == MapMainMenuCharacterStep.Previous)
             {
-                case MapMainMenuCharacterStep.Previous:
-                    // Lines 1094-1100: from the head, the last member;
-                    // else the member whose next is curChar.
-                    party.SelectPrevious();
-                    break;
-                case MapMainMenuCharacterStep.Next:
-                    // Lines 1101-1103: curChar^.next, or the head (p's
-                    // starting value) after the last member.
-                    party.SelectNext();
-                    break;
-                default:
-                    // Lines 1104-1105: any other extended key selects
-                    // the party head.
-                    party.TrySelectIndex(0);
-                    break;
+                // Lines 1094-1100: from the head, the last member;
+                // else the member whose next is curChar.
+                party.SelectPrevious();
+            }
+            else
+            {
+                // Lines 1101-1103: curChar^.next, or the head (p's
+                // starting value) after the last member.
+                party.SelectNext();
             }
         }
         // charhlp.pas:DisplayParty(curChar), line 372, is the host's
@@ -1319,10 +1341,6 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             ? Truncate40(Truncate40(InteractionTitle) + " ")
             : null;
 
-    /// <summary>The single entry SelectChar offers WHO (line 1699).</summary>
-    public static IReadOnlyList<string> CharacterPickOptions { get; } =
-        ["Select"];
-
     private static string Truncate40(string value) =>
         value.Length > 40 ? value[..40] : value;
 
@@ -1330,7 +1348,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// The pending HORIZONTAL MENU as the source shows and answers it, or
     /// null when no horizontal menu is pending.
     /// </summary>
-    public EclHorizontalMenu? HorizontalMenu
+    public ScriptMenuSelect? HorizontalMenu
     {
         get
         {
@@ -1362,11 +1380,22 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
                 // it (ResetInteractionInput, SharedHorizontalChoice).
                 // After the answer PARLAY's menu stays on the bottom row
                 // (LeftoverBottomMenu).
-                horizontalMenu = EclHorizontalMenu.Create(
-                    InteractionOptions,
+                var built = string.Join(' ', InteractionOptions.Select(value => "~" + value));
+                if (built.Length > MaximumMenuLength)
+                {
+                    built = built[..MaximumMenuLength];
+                }
+                horizontalMenu = new ScriptMenuSelect(new HorizontalMenuView(menuBlank, new HorizontalMenu()));
+                horizontalMenu.Open(
+                    menuScratch,
                     interaction.EclEvent.Kind == EclEventKind.Parlay
                         ? EclParlayMenu.Query
-                        : string.Empty);
+                        : string.Empty,
+                    built,
+                    enterAllowed: false,
+                    InteractionSelection,
+                    answerByHotkey: true,
+                    maximumShown: MaximumShownMenuLength);
                 horizontalMenuSource = interaction;
                 horizontalMenuText = options;
             }
@@ -1388,7 +1417,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// then calls <see cref="ClearLeftoverBottomMenu"/>. A later pause
     /// draws its own bottom row, so none is kept then.
     /// </summary>
-    public (EclHorizontalMenu Menu, int Selection)? LeftoverBottomMenu
+    public (ScriptMenuSelect Menu, int Selection)? LeftoverBottomMenu
     {
         get;
         private set;
@@ -1641,180 +1670,204 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     public ushort TrainingMask =>
         worldMemory.ReadWord(KrynnZone1Registers.TrainingMask);
 
-    public void MoveInteractionSelection(int amount)
+    /// <summary>
+    /// The list of VERTICAL MENU (eclvm.pas:EclVMenu, lines 603-640; eclmenu.pas:EclVerticalMenu, lines 970-984), on the shared
+    /// vertical menu, or null when none is pending.
+    /// </summary>
+    public VerticalMenuView? VerticalMenu
+    {
+        get
+        {
+            if (InteractionKind != EclEventKind.VerticalMenu || InteractionOptions.Count == 0)
+            {
+                return null;
+            }
+            if (!ReferenceEquals(verticalMenuSource, pendingInteraction))
+            {
+                // Line 618: horizontalChoice := 1.
+                horizontalChoice.Value = 0;
+                var font = MenuFont ?? menuBlank;
+                var bottom = new HorizontalMenuView(font, new HorizontalMenu { SelectedChoice = 1 });
+                bottom.Menu.EnableChoices(1);
+                verticalMenu = new VerticalMenuView(font, bottom, new MenuClickContext());
+                VerticalMenuCanvas.Clear();
+                verticalMenu.Open(
+                    VerticalMenuCanvas,
+                    string.Empty,
+                    "Select",
+                    InteractionOptions.Select(option => new VerticalMenuRow(option)).ToArray(),
+                    ulCol: 1,
+                    ulRow: VerticalMenuFirstRow,
+                    lrCol: 38,
+                    lrRow: 22,
+                    withExit: false,
+                    highestChoice: 1,
+                    top: 0,
+                    index: 0,
+                    redraw: true);
+                verticalMenuSource = pendingInteraction;
+            }
+            return verticalMenu;
+        }
+    }
+
+    /// <summary>WHO's prompt and its one word, or null when no pick is pending.</summary>
+    public ScriptMenuSelect? CharacterPickMenu
+    {
+        get
+        {
+            if (CharacterPickQuery is not { } query)
+            {
+                return null;
+            }
+            pickMenu ??= new ScriptMenuSelect(new HorizontalMenuView(menuBlank, new HorizontalMenu()));
+            pickMenu.Open(menuScratch, query, ScriptMenuSelect.SelectWord, enterAllowed: false);
+            return pickMenu;
+        }
+    }
+
+    /// <summary>
+    /// One key in a script's horizontal menu or WHO's party member prompt (see <see cref="ScriptMenuSelect"/>).
+    /// </summary>
+    /// <returns>True when the key chose a word, moved the highlight or changed the current member.</returns>
+    public bool PressInteractionKey(MenuKey key)
+    {
+        if (VerticalMenu is { } list)
+        {
+            return ApplyVerticalMenu(list, list.PressKey(VerticalMenuCanvas, key.Value, key.Extended));
+        }
+        if (InteractionKind is EclEventKind.InputString or EclEventKind.InputNumber)
+        {
+            return PressPromptKey(key);
+        }
+        return OpenScriptMenu() is { } menu &&
+            ApplyScriptMenu(menu, menu.PressKey(menuScratch, key.Value, key.Extended));
+    }
+
+    /// <summary>A click on a character cell while a script menu is up (menucore.pas, lines 278-361).</summary>
+    public bool ClickInteraction(int column, int row)
+    {
+        var context = new MenuClickContext
+        {
+            Interface = IsOverland
+                ? ModernGoldBox.Presentation.Menus.InterfaceState.Overland
+                : ModernGoldBox.Presentation.Menus.InterfaceState.View3D,
+        };
+        if (VerticalMenu is { } list)
+        {
+            return ApplyVerticalMenu(list, list.PressClick(VerticalMenuCanvas, column, row, context));
+        }
+        return OpenScriptMenu() is { } menu &&
+            ApplyScriptMenu(menu, menu.PressClick(menuScratch, column, row, context));
+    }
+
+    private bool ApplyVerticalMenu(VerticalMenuView list, VerticalMenuResult? result)
+    {
+        var moved = InteractionSelection != list.Index;
+        InteractionSelection = list.Index;
+        // eclvm.pas:EclVMenu stores the cursor's row, also after Escape.
+        return result is null ? moved : SubmitInteraction((byte)list.Index);
+    }
+
+    // textrend.pas:ReadString (lines 415-448) and ReadNumber (lines 450-462), one key at a time: the reply is in capitals, Escape ends
+    // the line as Enter does, and a number that does not read is asked for again.
+    private bool PressPromptKey(MenuKey key)
+    {
+        if (!ReferenceEquals(promptSource, pendingInteraction))
+        {
+            promptSource = pendingInteraction;
+            stringPrompt = null;
+            numberPrompt = null;
+            if (InteractionKind == EclEventKind.InputString)
+            {
+                stringPrompt = new(menuBlank);
+                stringPrompt.Begin(menuScratch, string.Empty, 10, 0, (byte)(pendingInteraction!.EclEvent.MaximumLength ?? 40));
+            }
+            else
+            {
+                numberPrompt = new(menuBlank);
+                numberPrompt.Begin(menuScratch, string.Empty, 10, 0);
+            }
+        }
+        if (stringPrompt is { } line)
+        {
+            var reply = line.PressKey(menuScratch, key.Value, key.Extended);
+            InteractionInput = reply ?? line.Text;
+            return reply is null || SubmitInteraction(null);
+        }
+        var number = numberPrompt!.PressKey(menuScratch, key.Value, key.Extended);
+        InteractionInput = number?.ToString() ?? numberPrompt.Text;
+        return number is null || SubmitInteraction(null);
+    }
+
+    private ScriptMenuSelect? OpenScriptMenu()
     {
         if (HorizontalMenu is { } menu)
         {
-            // menucore.pas:MenuHorizontal, lines 245-260: Left and Right
-            // move the highlight only with several options; with one they
-            // are other extended keys, which pick the party's first member
-            // (eclmenu.pas, lines 950-953; viewchar.pas:SelectPrevNextChar,
-            // lines 1104-1105).
-            if (menu.Options.Count > 1)
-            {
-                InteractionSelection = SelectionCursor.Move(
-                    InteractionSelection,
-                    amount,
-                    menu.Options.Count);
-            }
-            else if (amount != 0)
-            {
-                party.TrySelectIndex(0);
-            }
-            return;
+            menu.Reopen(menuScratch, InteractionSelection);
+            return menu;
         }
-        var count = InteractionOptions.Count;
-        if (count == 0)
-        {
-            return;
-        }
-        InteractionSelection = SelectionCursor.Move(
-            InteractionSelection,
-            amount,
-            count);
+        return CharacterPickMenu;
     }
 
-    /// <summary>
-    /// Up and Down during a horizontal menu: the previous or next party
-    /// member, wrapping (eclmenu.pas:MenuHorizontalCharacterSelect, lines
-    /// 950-953; viewchar.pas:SelectPrevNextChar, lines 1094-1103).
-    /// </summary>
-    public void SelectInteractionCharacter(int amount)
+    private bool ApplyScriptMenu(ScriptMenuSelect menu, ScriptMenuAnswer answer)
     {
-        // charhlp.pas:SelectChar, lines 1708-1723: during WHO, Down moves
-        // to the next member, wrapping to the first, and Up to the
-        // previous, wrapping to the last. selection is GDVars.curChar
-        // passed by reference (eclvm.pas:EclWho, line 1643), so the
-        // current character changes at once.
-        // Unimplemented: charhlp.pas, lines 1712-1716, Up after a mouse
-        // click on the roster (mouseButtonSeen); the port has no mouse.
-        if ((HorizontalMenu is null &&
-             CharacterPickQuery is null) ||
-            amount == 0)
+        var moved = false;
+        if (menu != pickMenu)
         {
-            return;
+            moved = InteractionSelection != menu.Selection;
+            InteractionSelection = menu.Selection;
         }
-        if (amount < 0)
+        if (answer.MemberKey != 0)
         {
-            party.SelectPrevious();
-        }
-        else
-        {
-            party.SelectNext();
-        }
-    }
-
-    /// <summary>
-    /// A letter or digit key during a horizontal menu
-    /// (menucore.pas:MenuHorizontal, lines 368-420). A hotkey on the menu
-    /// highlights its option and answers at once; other letters are
-    /// ignored. The keypad digits 4 and 6 move the highlight when there
-    /// are several options; 8 and 2 pick the previous and next member, and
-    /// the other digits 1-9 the first member (reinterpreted as keypad scan
-    /// codes, gdconsts.pas:digitScanCodes).
-    /// </summary>
-    /// <returns>True when the key was used.</returns>
-    public bool ActivateInteractionHotkey(char key)
-    {
-        if (CharacterPickQuery is not null)
-        {
-            return ActivateCharacterPickKey(key);
-        }
-        if (HorizontalMenu is not { } menu)
-        {
-            return false;
-        }
-        var upper = char.ToUpperInvariant(key);
-        if (upper is >= '1' and <= '9')
-        {
-            switch (upper)
+            // viewchar.pas:SelectPrevNextChar (lines 1086-1103) and charhlp.pas:SelectChar (lines 1708-1723): Up the previous member,
+            // wrapping to the last, and Down the next, wrapping to the first. The current character changes at once.
+            if (answer.MemberKey == MenuScanCode.Up)
             {
-                case '4' when menu.Options.Count > 1:
-                    MoveInteractionSelection(-1);
-                    break;
-                case '6' when menu.Options.Count > 1:
-                    MoveInteractionSelection(1);
-                    break;
-                case '8':
-                    party.SelectPrevious();
-                    break;
-                case '2':
-                    party.SelectNext();
-                    break;
-                default:
-                    party.TrySelectIndex(0);
-                    break;
+                party.SelectPrevious();
+            }
+            else
+            {
+                party.SelectNext();
             }
             return true;
         }
-        if (menu.FindOption(upper) is not { } option)
+        if (answer.Choice is { } choice)
         {
-            return false;
+            return SubmitInteraction(menu == pickMenu ? null : (byte)choice);
         }
-        InteractionSelection = option;
-        return SubmitInteraction(menu.AnswerFor(upper));
+        return moved;
     }
 
-    /// <summary>
-    /// A letter or digit key during WHO. charhlp.pas:SelectChar, lines
-    /// 1701-1730, ends only on 'S' or Enter: MenuHorizontal turns Escape
-    /// into key 0 (menucore.pas, lines 272-276), and 'E' matches nothing
-    /// in 'Select', so neither ends a pick without Exit. With
-    /// reinterpret, the digits 1-9 become keypad keys (menucore.pas,
-    /// lines 415-422): 8 is Up and 2 is Down, the rest change nothing.
-    /// </summary>
-    private bool ActivateCharacterPickKey(char key)
+    // The number Enter gives: the hotkey of the highlighted word (menucore.pas, line 361).
+    private byte? SelectedAnswer()
     {
-        switch (char.ToUpperInvariant(key))
+        if (HorizontalMenu is not { } menu)
         {
-            case 'S':
-                return SubmitInteraction();
-            case '8':
-                SelectInteractionCharacter(-1);
-                return true;
-            case '2':
-                SelectInteractionCharacter(1);
-                return true;
-            case >= '1' and <= '9':
-                return true;
-            default:
-                return false;
+            return null;
         }
+        menu.Reopen(menuScratch, InteractionSelection);
+        return (byte)(menu.PressKey(menuScratch, '\r', false).Choice ?? NoOption);
     }
 
+    /// <summary>The answer for a hotkey that names no option (eclmenu.pas, line 965).</summary>
+    public const byte NoOption = 255;
+
+    /// <summary>A character typed for INPUT STRING or INPUT NUMBER (textrend.pas:ReadString takes ' ' to 'z').</summary>
     public void TypeInteraction(char character)
     {
-        if (!AwaitingEclInput ||
-            InteractionKind == EclEventKind.SelectCharacter)
-        {
-            return;
-        }
-        if (InteractionKind ==
-                EclEventKind.InputNumber &&
-            !char.IsAsciiDigit(character))
-        {
-            return;
-        }
-        var maximum = pendingInteraction!.EclEvent.MaximumLength ??
-            (InteractionKind == EclEventKind.InputString
-                ? 15
-                : 6);
-        if (InteractionInput.Length < maximum &&
+        if (InteractionKind is EclEventKind.InputNumber or EclEventKind.InputString &&
             character is >= ' ' and <= 'z')
         {
-            InteractionInput += character;
+            PressPromptKey(MenuKey.Character(character));
         }
     }
 
-    public void BackspaceInteraction()
-    {
-        if (InteractionInput.Length > 0)
-        {
-            InteractionInput = InteractionInput[..^1];
-        }
-    }
-
-    public bool SubmitInteraction() => SubmitInteraction(null);
+    /// <summary>Enter on what is pending.</summary>
+    public bool SubmitInteraction() =>
+        InteractionKind is EclEventKind.InputNumber or EclEventKind.InputString
+            ? PressPromptKey(MenuKey.Enter)
+            : SubmitInteraction(null);
 
     private bool SubmitInteraction(byte? menuAnswer)
     {
@@ -1826,7 +1879,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             InteractionKind == EclEventKind.Parlay &&
             HorizontalMenu is { } answeredMenu
                 ? (answeredMenu, InteractionSelection)
-                : ((EclHorizontalMenu, int)?)null;
+                : ((ScriptMenuSelect, int)?)null;
         // The answered menu leaves its highlight in horizontalChoice: the
         // hotkey's option (menucore.pas, lines 401-409) or the one Enter
         // took (line 363). HORIZONTAL MENU, ENCOUNTER MENU and PARLAY ask
@@ -1872,8 +1925,8 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             }
             var shown = SceneText;
             var answer = menuAnswer ??
-                HorizontalMenu?.AnswerForSelection(InteractionSelection) ??
-                EclHorizontalMenu.NoOption;
+                SelectedAnswer() ??
+                NoOption;
             var step = encounterHandler.AnswerMenu(
                 pendingInteraction.Session,
                 answer);
@@ -1914,7 +1967,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             // highlight's.
             response = new(
                 Number: menuAnswer ??
-                    HorizontalMenu?.AnswerForSelection(InteractionSelection) ??
+                    SelectedAnswer() ??
                     checked((ushort)InteractionSelection));
         }
         else if (InteractionKind ==
@@ -2083,7 +2136,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     }
 
     /// <summary>
-    /// PORT DEFECT: user override. The script printed text and went straight
+    /// DECIDED: user override. The script printed text and went straight
     /// to COMBAT, so the player is asked for a key before the screen changes;
     /// eclvm.pas:EclCombat, lines 903-1007, waits for none.
     /// </summary>
@@ -2605,9 +2658,15 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// 173, 518); a too-weak member at a held barrier closes Bash (lines
     /// 119, 127). Exit, Escape and Space do nothing but print.
     /// </summary>
-    public LockedDoorMenuResult HandleLockedDoorKey(MenuKey key)
+    public LockedDoorMenuResult HandleLockedDoorKey(MenuKey key) =>
+        ResolveLockedDoor(LockedDoorMenu.HandleKey(key));
+
+    /// <summary>A click in the locked-door menu; see <see cref="HandleLockedDoorKey"/>.</summary>
+    public LockedDoorMenuResult HandleLockedDoorClick(int column, int row) =>
+        ResolveLockedDoor(LockedDoorMenu.HandleClick(column, row));
+
+    private LockedDoorMenuResult ResolveLockedDoor(LockedDoorMenuResult result)
     {
-        var result = LockedDoorMenu.HandleKey(key);
         if (!result.Ended)
         {
             return result;
@@ -3147,7 +3206,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     private void ShowMonsterCloseUp(
         (byte? Picture, (byte Head, byte Body)? Portrait) closeUp)
     {
-        // PORT DEFECT: user override. eclmenu.pas:DisplayMonster draws the
+        // DECIDED: user override. eclmenu.pas:DisplayMonster draws the
         // sprite (line 405) and then the close-up (lines 415-423) with no
         // wait; the sprite is seen only while the picture loads from disk.
         // The port holds it for a moment.

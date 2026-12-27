@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -52,22 +53,6 @@ public sealed class ScrollIdentificationServiceTests
     }
 
     [Fact]
-    public void EarlierClericUsesLevelAboveDualClassThreshold()
-    {
-        var character = CreateCharacter();
-        character.Progression.DualClassThreshold = 2;
-        character.Progression.SetEarlierClassLevel(
-            (int)CharacterClass.Cleric,
-            3);
-        var scroll = CreateScroll(0x07);
-
-        var readable = new ScrollIdentificationService(
-            Catalog(scroll.Type, 12)).CanRead(character, scroll);
-
-        Assert.True(readable);
-    }
-
-    [Fact]
     public void ClericDoesNotIdentifyOtherItemSlots()
     {
         var character = CreateCharacter();
@@ -96,7 +81,7 @@ public sealed class ScrollIdentificationServiceTests
         var selection = new SpellMenuListBuilder()
             .Build(character, SpellMenuMode.AllScrolls, false);
 
-        Assert.Equal([15, 21], selection.Spells.Select(spell => spell.Value));
+        Assert.Equal([15, 21], selection.Spells.Select(spell => spell.ChampionsNumber));
         Assert.Equal(0x20, first.UnidentifiedMask);
         Assert.Equal(0x20, second.UnidentifiedMask);
     }
@@ -124,7 +109,7 @@ public sealed class ScrollIdentificationServiceTests
             "Scroll",
             new(40),
             new ScrollData(
-                new(new(spell), false),
+                new(SpellId.FromChampions(spell), false),
                 new(new(0), false),
                 new(new(0), false)))
         {

@@ -43,8 +43,9 @@ public sealed class TextWindowPagerTests
         pager.Write(
             " replacement",
             clearFirst: true);
+        // textrend.pas:377-404 prints the source's own leading space.
         Assert.Equal(
-            "replacement",
+            " replacement",
             pager.CurrentPage);
     }
 

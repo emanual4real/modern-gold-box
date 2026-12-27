@@ -1,5 +1,5 @@
 using ChampionsOfKrynn.Core.Magic;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Camp;
 
@@ -11,5 +11,4 @@ namespace ChampionsOfKrynn.Core.Camp;
 public sealed record CampTimeAdvance(
     GameClockAdvance Clock,
     IReadOnlyList<AgedEffect> ExpiredEffects,
-    IReadOnlyList<NaturalHealing> NaturalHealing,
     IReadOnlyList<CreatureMessage> Messages);

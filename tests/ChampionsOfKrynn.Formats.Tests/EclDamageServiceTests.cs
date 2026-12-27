@@ -1,6 +1,8 @@
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Formats.Scripting;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Formats.Tests;
 
@@ -180,7 +182,7 @@ public sealed class EclDamageServiceTests
         current.SavingThrows.Set(0, 20);
         var protectedMember = Character(2, 20);
         protectedMember.SavingThrows.Set(0, 12);
-        protectedMember.AddEffect(new(new(8), 0, 1, 0));
+        protectedMember.AddEffect(new(new(EffectKind.ProtectionFromEvil), 0, 1, 0));
         var party = new Party([current, protectedMember]);
         party.Select(current.Identity.Id);
 
@@ -190,6 +192,58 @@ public sealed class EclDamageServiceTests
         Assert.Equal(2, results.Count);
         Assert.False(results[0].Saved);
         Assert.Equal(protectedSaved, results[1].Saved);
+    }
+
+    // charhlp.pas:1308-1339 InflictDamage runs no effect, so effect 59 (Cancel Damage) does not stop a script's damage.
+    [Fact]
+    public void ScriptDamageRunsNoDamageEffects()
+    {
+        var member = Character(1, 20);
+        member.AddEffect(new(ChampionsOfKrynn.Core.Magic.KnownEffectIds.CancelDamage, 0, 0, 0));
+
+        var result = Assert.Single(new EclDamageService(new FixedRandom(3)).Apply(new Party([member]), [0xE0, 2, 4, 1, 0]));
+
+        Assert.Equal(7, result.Applied);
+        Assert.Equal(13, member.CurrentHitPoints);
+    }
+
+    // fxengine.pas:599-606: a mage of a robe order adds 1 to the save roll at moon phase 2 and takes 1 away at phase 0.
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public void ScriptSaveReadsTheRobeMoon(byte phase, bool saved)
+    {
+        var mage = new Character(
+            new CharacterIdentity(new(1), "Mage", Race.Human, CharacterClass.Mage, 0, 0) { RobeOrder = 1 }, new(), new())
+        {
+            CurrentHitPoints = 20,
+            MaximumHitPoints = 20,
+        };
+        mage.Progression.SetClassLevel((int)CharacterClass.Mage, 1);
+        mage.SavingThrows.Set(0, 11);
+
+        var result = Assert.Single(new EclDamageService(new FixedRandom(10), new Moon(phase))
+            .Apply(new Party([mage]), [0xC0, 1, 6, 0, 0x00]));
+
+        Assert.Equal(saved, result.Saved);
+    }
+
+    // fxengine.pas:619-628: RollDice keeps its sum in a Byte, and a die with no sides rolls Random(0) + 1.
+    [Theory]
+    [InlineData(2, 0, 2)]
+    [InlineData(2, 200, 144)]
+    public void ScriptDiceFollowRollDice(byte count, byte sides, int damage)
+    {
+        var result = Assert.Single(new EclDamageService(new FixedRandom(200))
+            .Apply(new Party([Character(1, 250)]), [0xE0, count, sides, 0, 0]));
+
+        Assert.Equal(damage, result.Damage);
+    }
+
+    private sealed class Moon(byte phase) : Krynn.Core.Moons.IRobeMoonSource
+    {
+        public byte RobeMoonPhase(byte robeOrder) => phase;
     }
 
     private static Character Character(

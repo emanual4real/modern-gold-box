@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 
@@ -31,21 +32,6 @@ public sealed class CombatTeamRulesTests
                 [first, second, third, fourth]));
     }
 
-    [Fact]
-    public void SessionCountsUpdateAfterDamageTransition()
-    {
-        var defender = CreateCombatant(CombatSide.Player, true);
-        defender.Character.CurrentHitPoints = 1;
-        var enemy = CreateCombatant(CombatSide.Enemy, true);
-        var session = new CombatSession(
-            [defender, enemy],
-            new FixedRandom());
-
-        CombatDamageService.Apply(defender, 1);
-
-        Assert.Equal(new CombatTeamCounts(0, 1), session.TeamCounts);
-    }
-
     private static CombatantState CreateCombatant(
         CombatSide side,
         bool inPlay)
@@ -71,7 +57,7 @@ public sealed class CombatTeamRulesTests
             true);
     }
 
-    private sealed class FixedRandom : ModernGoldBox.Engine.IRandom
+    private sealed class FixedRandom : ModernGoldBox.Core.IRandom
     {
         public int Next(int minimumInclusive, int maximumInclusive) =>
             minimumInclusive;

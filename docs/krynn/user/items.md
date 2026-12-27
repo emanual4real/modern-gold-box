@@ -1,7 +1,8 @@
 # Items
 
-Ordinary weapons and armor. Numbers are for an item with no magic bonus. Other
-magic items are not covered yet.
+Weapons, armor and magic items of Champions of Krynn (CoK) and Death Knights of
+Krynn (DKK). The weapon and armor numbers are for an item with no magic bonus;
+see [Magic Items](#magic-items) for enchanted gear.
 
 ## How Weapons Work
 
@@ -400,3 +401,102 @@ Shield, one hand.
 
 - protection: improves AC by 1
 - usable by: Cleric, Fighter, Knight, Paladin, Ranger
+
+## Magic Items
+
+A bonus such as +2 is added to the chance to hit and to damage (weapons), or
+improves your Armor Class (armor and shields). Use **View**, then **Ready**, to
+wear or wield an item, and **Use** to use a charged item, potion or scroll.
+Selling an item pays half its value.
+
+### Enchanted Weapons and Armor
+
+| Item | Found in CoK | Found in DKK |
+|---|---|---|
+| Arrow | +1 | +2, +3 |
+| Dart | +1 | +3 |
+| Short Bow | | +1, +3 |
+| Long Bow | | +3 |
+| Composite Long Bow | | +2 |
+| Staff Sling | | +3 |
+| Hoopak | +2 | +3 |
+| Mace | +2 | +1, +2, +4 |
+| Flail | +1 | |
+| Scimitar | | +3 |
+| Short Sword | | +1, +2, +4 |
+| Long Sword | +1, +2, +3 | up to +4 |
+| Two-Handed Sword | +2, +3 | +2, +3 |
+| Quarter Staff | | +1, +2 |
+| Battle Axe | | +2 |
+| Leather Armor | +3 | +2, +3 |
+| Chain Mail | +1 | +2, +4 |
+| Banded Mail | | +2, +3 |
+| Plate Mail | +1 | +1 to +4 |
+| Shield | +1, +2 | +1, +4 |
+
+### Special Weapons
+
+- **Long Sword +4 vs Reptiles** (CoK): a +1 sword that does 3 more damage to
+  reptiles.
+- **Berserker sword** (CoK; Long Sword +2 or Two-Handed Sword +2): cursed. The
+  wielder goes berserk, leaves your control and attacks the nearest creature,
+  friend or foe.
+- **Mace of Disruption**: against undead it does double damage or destroys the
+  creature outright. Not usable by mages or thieves.
+- **Footman's Dragonlance** (+5): against dragons the damage equals the
+  wielder's current hit points. Fighters, knights, paladins and rangers.
+- **Olin's Quarter Staff** (DKK, +3): a creature it hits must make a saving
+  throw or be entangled for 3 rounds. Not usable by thieves.
+- **Dart of Hornet's Nest** (DKK): a magic dart. Mages only.
+
+### Protective and Wondrous Items
+
+Any class can use these.
+
+| Item | Effect |
+|---|---|
+| Bracers AC 6, AC 4 | Sets your armor to that Armor Class. |
+| Bracers AC 2 (DKK) | Sets your armor to AC 2. |
+| Ring of Protection +1, +2, +3 | Improves Armor Class. The +3 ring, and every DKK ring, also improves saving throws. |
+| Cloak of Displacement | The first attack against the wearer in each fight misses. |
+| Gauntlets of Ogre Power | Strength becomes 18/00. |
+| Girdle of Giant Strength | Strength becomes 21 (CoK) or 23 (DKK). |
+| Periapt of Proof vs Poison | Improves saving throws against poison. |
+| Boots of Speed (DKK) | Doubles your movement. |
+
+### Charged Items
+
+| Item | Effect | Who can use it |
+|---|---|---|
+| Wand of Magic Missiles (CoK) | Magic missiles. | Any class |
+| Wand of Fireballs | A fireball. | Any class |
+| Wand of Ice Storm | An ice storm. | Any class |
+| Wand of Lightning | A lightning bolt. | Mages |
+| Wand of Paralyzation | Paralyzes targets. | Mages |
+| Necklace of Missiles | Hurls fiery missiles. | Any class |
+| Eyes of Charming (DKK) | Casts Charm Person. They are never used up. | Any class |
+
+See [item and monster spells](spells.md#item-and-monster-spells) for what each
+one does in detail.
+
+### Potions
+
+Any class can drink a potion. A potion is used up when its drinks are gone.
+
+| Potion | Effect |
+|---|---|
+| Healing | Restores 2d4+2 hit points. |
+| Extra Healing | Restores 2d4+2 hit points. The bottle holds three drinks. |
+| Speed | Hastes the drinker. |
+| Invisibility | Makes the drinker invisible. |
+| Elixir of Youth (DKK) | Makes the drinker 1d4+1 years younger, but never under 18. |
+
+### Scrolls
+
+- A scroll holds one to three spells, each of which can be cast once.
+- Cleric scrolls are for clerics. Mage scrolls (White or Red Robe) are for
+  mages; in DKK thieves can also use them.
+- Thieves of level 10 or higher read a mage scroll successfully 75% of the
+  time, and otherwise fumble it.
+- **Scroll of Protection vs Dragon Breath**: makes the reader immune to
+  dragon breath for a short time. Any class.

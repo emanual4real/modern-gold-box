@@ -1,5 +1,7 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Core.Items;
 
 namespace ChampionsOfKrynn.Core.Items;
 
@@ -26,14 +28,15 @@ internal static class EquipmentItemEffect
         Item item,
         bool equipping)
     {
-        var (special, effect) = ReadVariant(item);
+        var (special, effectByte) = ReadVariant(item);
+        var effect = EffectId.FromChampions(effectByte);
         // viewchar.pas:619, 627, 660: hasSpecial is special > $7F.
         if ((special & 0x80) == 0)
             return null;
 
-        switch (special & 0x7F)
+        switch (ItemToggleRules.ActionFor(special, equipping))
         {
-            case 0 or 2:
+            case ItemToggleAction.ItemEffect:
                 // viewchar.pas:598-602 sets overrideFlag and calls the
                 // handler table with the special byte; the override
                 // (effhndlr.pas:2111-2120 EffGrantItemEffect) clears the flag
@@ -46,31 +49,19 @@ internal static class EquipmentItemEffect
                     return null;
                 }
                 return RemoveGrantedEffectWithResult(character, effect);
-            case 3 or 5:
+            case ItemToggleAction.RecalculateStrength:
                 // viewchar.pas:605-606: RecalcAbility(cr, 0), Strength.
                 new AbilityRecalculationService()
                     .Recalculate(character, Ability.Strength);
                 return null;
-            case 9 when !equipping:
+            case ItemToggleAction.EndSpiritualHammer:
                 // viewchar.pas:608-609.
                 return RemoveGrantedEffectWithResult(
                     character,
                     KnownEffectIds.SpiritualHammer);
             default:
-                // viewchar.pas:604, 607: kinds 1 and 8 are empty branches,
-                // and no other kind has a branch.
-                // SOURCE DEFECT (viewchar.pas:596-609): RecalcAbility
-                // (fxengine.pas:825-885) also reads kind 2 (Dexterity), 6
-                // (Constitution and Charisma), 8 (the ability its effect
-                // names), 10 (Dexterity), 12 (Intelligence) and 13 (Strength
-                // and Intelligence), but readying or unreadying such an item
-                // recalculates none of them, and UseItemMenu's RecalcStats
-                // (viewchar.pas:565, charhlp.pas:654) never calls
-                // RecalcAbility. The change shows only at the next
-                // RecalcAbility of that ability (for example Remove Curse,
-                // magic.pas:1725, or the temple, temple.pas:180-181).
-                // Preserved. Of these kinds the shipped ITEM1-3.DAX holds
-                // only kind 2 (effect 77).
+                // Of the kinds RecalcAbility reads and this leaves alone, the
+                // shipped ITEM1-3.DAX holds only kind 2 (effect 77).
                 return null;
         }
     }
@@ -91,27 +82,19 @@ internal static class EquipmentItemEffect
         EffectId effect)
     {
         ArgumentNullException.ThrowIfNull(character);
-        // Unimplemented: the parts of a removal handler that need the combat
-        // layer (EffectHandlerDispatcher.RemovalNeedsOuterLayer), and every
-        // removal handler the dispatcher does not port, are not run when an
-        // item comes off; the node is still removed and the result carries
-        // HandlerIncomplete. The combat AI's equipment pass and the player's
-        // combat item menu (CharacterViewSession) hand it to
-        // CombatSession.ApplyItemRemovalOuterLayer, which runs effect 117's
-        // combat part; the views outside combat read
-        // NoncombatHandlerIncomplete and run NoncombatItemRemoval for
-        // effects 3, 13, 15, 18, 28, 71 and 95 (viewchar.pas:598-602,
-        // effhndlr.pas:2111-2120, fxengine.pas:286-287).
+        // In a fight the session's removal hook (Character.CombatRemovalHandler) runs the handler on the fight's effect engine;
+        // outside one CampEffects runs it, and the result carries what it printed (viewchar.pas:598-602, effhndlr.pas:2111-2120,
+        // fxengine.pas:286-287).
         return character.RemoveEffectWithResult(effect, null);
     }
 
-    internal static (byte Special, EffectId Effect) ReadVariant(Item item) =>
+    internal static (byte Special, byte Effect) ReadVariant(Item item) =>
         item.Variant switch
         {
             StandardItemData standard => (standard.Special, standard.Effect),
             ScrollData scroll => (
                 EncodeScrollSpell(scroll.Third),
-                new(EncodeScrollSpell(scroll.Second))),
+                EncodeScrollSpell(scroll.Second)),
             _ => throw new ArgumentException($"Unsupported item variant {item.Variant.GetType().Name}.", nameof(item)),
         };
 
@@ -126,10 +109,10 @@ internal static class EquipmentItemEffect
         {
             StandardItemData standard => standard.Special,
             ScrollData scroll => EncodeScrollSpell(scroll.Third),
-            RandomItemData random => random.Third.Value,
+            RandomItemData random => EncodeScrollSpell(random.Third),
             _ => throw new ArgumentException($"Unsupported item variant {item.Variant.GetType().Name}.", nameof(item)),
         };
 
     private static byte EncodeScrollSpell(ScrollSpell spell) =>
-        (byte)(spell.Spell.Value | (spell.Pending ? 0x80 : 0));
+        (byte)(spell.Spell.ChampionsNumber | (spell.Pending ? 0x80 : 0));
 }

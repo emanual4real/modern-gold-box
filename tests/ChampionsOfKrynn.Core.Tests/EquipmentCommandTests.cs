@@ -1,3 +1,5 @@
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -170,18 +172,18 @@ public sealed class EquipmentCommandTests
         // viewchar.pas:598-603,621-628,658-665; effhndlr.pas:2111-2119,2127-2235;
         // fxengine.pas:274-304,637-657: append permanent effect and remove the first match.
         var character = CreateCharacter();
-        var existing = new ActiveEffect(new(effectId), 12, 4, 0);
+        var existing = new ActiveEffect(EffectId.FromChampions(effectId), 12, 4, 0);
         character.AddEffect(existing);
-        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, new(effectId), special));
+        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, effectId, special));
         character.AddItem(item);
         var command = CreateCommand((3, Definition(0, 1, 0x08)));
 
         Assert.True(command.Toggle(character, item).Succeeded);
         Assert.True(item.Equipped);
-        Assert.Equal(new ActiveEffect(new(effectId), 0, 255, 1), character.Effects[1]);
+        Assert.Equal(new ActiveEffect(EffectId.FromChampions(effectId), 0, 255, 1), character.Effects[1]);
         Assert.True(command.Toggle(character, item).Succeeded);
         Assert.False(item.Equipped);
-        Assert.Equal(new ActiveEffect(new(effectId), 0, 255, 1), Assert.Single(character.Effects));
+        Assert.Equal(new ActiveEffect(EffectId.FromChampions(effectId), 0, 255, 1), Assert.Single(character.Effects));
         Assert.Equal(0, character.Runtime.HandsEquipped);
     }
 
@@ -195,12 +197,12 @@ public sealed class EquipmentCommandTests
             new(3),
             "Special one",
             new(3),
-            new StandardItemData(0, KnownEffectIds.DetectInvisibility, 0x80));
+            new StandardItemData(0, KnownEffectIds.DetectInvisibility.ChampionsNumber, 0x80));
         var second = new Item(
             new(4),
             "Special two",
             new(4),
-            new StandardItemData(0, KnownEffectIds.DetectInvisibility, 0x80));
+            new StandardItemData(0, KnownEffectIds.DetectInvisibility.ChampionsNumber, 0x80));
         character.AddItem(first);
         character.AddItem(second);
         var command = CreateCommand(
@@ -224,7 +226,7 @@ public sealed class EquipmentCommandTests
     {
         // viewchar.pas:604,608: kinds 1 and 8 have empty toggle branches.
         var character = CreateCharacter();
-        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, new(23), special));
+        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, 23, special));
         character.AddItem(item);
         var command = CreateCommand((3, Definition(0, 1, 0x08)));
 
@@ -250,7 +252,7 @@ public sealed class EquipmentCommandTests
         var character = CreateCharacter();
         foreach (var ability in Enum.GetValues<Ability>())
             character.Abilities[ability] = new(10, 10);
-        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, new(13), special));
+        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, 13, special));
         character.AddItem(item);
         var command = CreateCommand((3, Definition(0, 1, 0x08)));
 
@@ -274,7 +276,7 @@ public sealed class EquipmentCommandTests
         // fxengine.pas:849-850 raises Constitution for it (SOURCE DEFECT).
         var character = CreateCharacter();
         character.Abilities[Ability.Constitution] = new(12, 12);
-        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, new(0), 0x86));
+        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, 0, 0x86));
         character.AddItem(item);
         var command = CreateCommand((3, Definition(0, 1, 0x08)));
 
@@ -287,27 +289,30 @@ public sealed class EquipmentCommandTests
     [Theory]
     [InlineData(0x80, 13)]
     [InlineData(0x82, 15)]
-    public void ItemEffectWithUnportedRemovalHandlerIsStillReadiedAndRemoved(byte special, byte effectId)
+    public void ItemEffectWithARemovalHandlerIsReadiedAndRemoved(byte special, byte effectId)
     {
         // viewchar.pas:598-602, effhndlr.pas:2111-2120: the effect is added
         // with onRemove True and removed through RemoveEffect
-        // (fxengine.pas:274-302), whose handler the port does not have for
-        // these ids; the node still goes and the result says so.
+        // (fxengine.pas:274-302), which runs the effect's handler: 13
+        // (effhndlr.pas:860-873) leaves an okay wielder alone, and 15
+        // (879-888) puts a fresh effect 15 on.
         var character = CreateCharacter();
-        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, new(effectId), special));
+        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, effectId, special));
         character.AddItem(item);
         var command = CreateCommand((3, Definition(0, 1, 0x08)));
 
         Assert.True(command.Toggle(character, item).Succeeded);
-        Assert.Equal(new ActiveEffect(new(effectId), 0, 255, 1), Assert.Single(character.Effects));
+        Assert.Equal(new ActiveEffect(EffectId.FromChampions(effectId), 0, 255, 1), Assert.Single(character.Effects));
         var result = command.Toggle(character, item);
 
         Assert.True(result.Succeeded);
         Assert.False(item.Equipped);
-        Assert.Empty(character.Effects);
+        Assert.Equal(
+            effectId == 15 ? [new ActiveEffect(EffectId.FromChampions(15), 10, 255, 1)] : Array.Empty<ActiveEffect>(),
+            character.Effects);
         Assert.NotNull(result.EffectRemoval);
         Assert.True(result.EffectRemoval.Removed);
-        Assert.True(result.EffectRemoval.HandlerIncomplete);
+        Assert.False(result.EffectRemoval.HandlerIncomplete);
     }
 
     [Theory]
@@ -325,7 +330,7 @@ public sealed class EquipmentCommandTests
         // (effhndlr.pas:784-807, 1717-1745, 1887-1895, 2067-2084), which
         // change no lasting state outside combat but Berserk's side.
         var character = CreateCharacter();
-        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, new(effectId), special));
+        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, effectId, special));
         character.AddItem(item);
         var command = CreateCommand((3, Definition(0, 1, 0x08)));
 
@@ -373,7 +378,7 @@ public sealed class EquipmentCommandTests
         // per-attack scratch (gAttackRoll, saveRoll, currentDamage), so
         // removing the node outside the combat layer leaves nothing to run.
         var character = CreateCharacter();
-        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, new(effectId), 0x80));
+        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, effectId, 0x80));
         character.AddItem(item);
         var command = CreateCommand((3, Definition(0, 1, 0x08)));
 
@@ -391,7 +396,7 @@ public sealed class EquipmentCommandTests
         // effhndlr.pas:1736-1742 EffBerserk with removed True: npc $B3
         // becomes 0 with quickFight 0, and hostile becomes PLAYER.
         var character = CreateCharacter();
-        var item = new Item(new(3), "Berserk sword", new(3), new StandardItemData(0, KnownEffectIds.Berserk, 0x82));
+        var item = new Item(new(3), "Berserk sword", new(3), new StandardItemData(0, KnownEffectIds.Berserk.ChampionsNumber, 0x82));
         character.AddItem(item);
         var command = CreateCommand((3, Definition(0, 1, 0x08)));
 
@@ -407,12 +412,11 @@ public sealed class EquipmentCommandTests
     }
 
     [Fact]
-    public void DisruptionItemRemovalFlagsItsCombatPartAsIncomplete()
+    public void DisruptionItemRemovalDoesNothingOutsideCombat()
     {
-        // effhndlr.pas:2086-2097: outside combat nothing happens; the
-        // in-combat kill of an undead target is not ported.
+        // effhndlr.pas:2086-2097: outside combat nothing happens.
         var character = CreateCharacter();
-        var item = new Item(new(3), "Mace", new(3), new StandardItemData(0, KnownEffectIds.Disruption, 0x80));
+        var item = new Item(new(3), "Mace", new(3), new StandardItemData(0, KnownEffectIds.Disruption.ChampionsNumber, 0x80));
         character.AddItem(item);
         var command = CreateCommand((3, Definition(0, 1, 0x08)));
 
@@ -422,7 +426,7 @@ public sealed class EquipmentCommandTests
         Assert.True(result.Succeeded);
         Assert.Empty(character.Effects);
         Assert.True(result.EffectRemoval!.HandlerApplied);
-        Assert.True(result.EffectRemoval.HandlerIncomplete);
+        Assert.False(result.EffectRemoval.HandlerIncomplete);
     }
 
     [Fact]
@@ -437,7 +441,7 @@ public sealed class EquipmentCommandTests
             new(3),
             "Spiritual Hammer",
             KnownItemTypes.SpiritualHammer,
-            new StandardItemData(0, KnownEffectIds.SpiritualHammer, 0x80),
+            new StandardItemData(0, KnownEffectIds.SpiritualHammer.ChampionsNumber, 0x80),
             secondNameId: 6,
             thirdNameId: 121);
         character.AddItem(hammer);
@@ -470,7 +474,7 @@ public sealed class EquipmentCommandTests
             new(3),
             new StandardItemData(
                 0,
-                KnownEffectIds.StrengthBonusTwelve,
+                KnownEffectIds.StrengthBonusTwelve.ChampionsNumber,
                 0x82));
         character.AddItem(item);
         var command = CreateCommand((3, Definition(0, 1, 0x08)));
@@ -499,7 +503,7 @@ public sealed class EquipmentCommandTests
             new(3),
             "Hammer relic",
             new(3),
-            new StandardItemData(0, new(0), 0x89));
+            new StandardItemData(0, 0, 0x89));
         character.AddItem(item);
         character.AddEffect(new(
             KnownEffectIds.SpiritualHammer,
@@ -520,12 +524,12 @@ public sealed class EquipmentCommandTests
         // types.pas:34-39 overlays spells[2..3] with effect and special.
         var character = CreateCharacter();
         var scroll = new Item(new(40), "Scroll", new(40), new ScrollData(
-            new(new(0), false), new(new(24), false), new(new(2), true)));
+            new(new(0), false), new(new(SpellKind.ResistFire), false), new(new(SpellKind.Curse), true)));
         character.AddItem(scroll);
         var command = CreateCommand((40, Definition(0, 1, 0x08)));
 
         Assert.True(command.Toggle(character, scroll).Succeeded);
-        Assert.Equal(new ActiveEffect(new(24), 0, 255, 1), Assert.Single(character.Effects));
+        Assert.Equal(new ActiveEffect(new(EffectKind.Effect24), 0, 255, 1), Assert.Single(character.Effects));
         Assert.True(command.Toggle(character, scroll).Succeeded);
         Assert.Empty(character.Effects);
     }
@@ -535,7 +539,7 @@ public sealed class EquipmentCommandTests
     {
         // viewchar.pas:632-660 checks class before applying an item effect.
         var character = CreateCharacter();
-        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, new(23), 0x80));
+        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, 23, 0x80));
         character.AddItem(item);
         var command = CreateCommand((3, Definition(0, 0, 0x01)));
 
@@ -547,7 +551,7 @@ public sealed class EquipmentCommandTests
     public void MissingEquippedDefinitionDoesNotPartiallyRemoveEffect()
     {
         var character = CreateCharacter();
-        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, new(24), 0x80))
+        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, 24, 0x80))
         {
             Equipped = true,
         };
@@ -555,7 +559,7 @@ public sealed class EquipmentCommandTests
         unknown.Equipped = true;
         character.AddItem(item);
         character.AddItem(unknown);
-        character.AddEffect(new(new(24), 0, 255, 1));
+        character.AddEffect(new(new(EffectKind.Effect24), 0, 255, 1));
         character.Runtime.HandsEquipped = 2;
         var command = CreateCommand((3, Definition(0, 1, 0x08)));
 
@@ -597,7 +601,7 @@ public sealed class EquipmentCommandTests
             new(type),
             $"Item {type}",
             new(type),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Cursed = cursed,
         };

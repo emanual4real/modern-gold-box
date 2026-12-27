@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Items.Shop;
@@ -30,7 +31,7 @@ public sealed class ShopPurchaseServiceTests
     }
 
     [Fact]
-    public void UsesPoolOnlyWhenCharacterCannotCoverFullPrice()
+    public void PoolPaysWhatTheCharacterIsShort()
     {
         var character = CreateCharacter();
         character.Money = MoneyRules.CoinsInSteel(99);
@@ -42,16 +43,17 @@ public sealed class ShopPurchaseServiceTests
             priceLevel: 16);
 
         Assert.Equal(ShopPurchaseOutcome.Bought, result.Outcome);
-        Assert.Equal(99, MoneyRules.CoinValueInSteel(character.Money));
-        Assert.Equal(0, MoneyRules.CoinValueInSteel(result.Pool));
+        // As in DKK (user, 2026-12-26); in the source the pool pays the whole price.
+        Assert.Equal(0, MoneyRules.CoinValueInSteel(character.Money));
+        Assert.Equal(99, MoneyRules.CoinValueInSteel(result.Pool));
     }
 
     [Fact]
-    public void DoesNotCombineCharacterAndPoolFunds()
+    public void RefusesWhenCharacterAndPoolTogetherAreShort()
     {
         var character = CreateCharacter();
         character.Money = MoneyRules.CoinsInSteel(99);
-        var pool = MoneyRules.CoinsInSteel(1);
+        var pool = MoneyRules.CoinsInSteel(0);
 
         var result = CreateService().Buy(
             character,
@@ -89,6 +91,24 @@ public sealed class ShopPurchaseServiceTests
     }
 
     [Fact]
+    public void ABoughtStackJoinsAMatchingOnePastTheItemLimit()
+    {
+        // VC-5 (user, 2026-12-24): as DKK's shop (shop.pas:81-90 there).
+        var character = CreateCharacter();
+        character.Money = MoneyRules.CoinsInSteel(1_000);
+        for (var index = 0; index < 16; index++)
+        {
+            character.AddItem(CreateStack(index, index == 0 ? 5 : 0));
+        }
+
+        var result = CreateService().Buy(character, CreateStack(30, 3), Money.Empty, priceLevel: 16);
+
+        Assert.Equal(ShopPurchaseOutcome.Bought, result.Outcome);
+        Assert.Equal(16, character.Inventory.Count);
+        Assert.Equal(8, result.PurchasedItem!.Quantity);
+    }
+
+    [Fact]
     public void UnsupportedPurchasePriceLevelDoesNotChargeOrAddItem()
     {
         var character = CreateCharacter();
@@ -122,13 +142,20 @@ public sealed class ShopPurchaseServiceTests
 
         Assert.Equal(ShopPurchaseOutcome.Bought, result.Outcome);
         Assert.Equal(0, MoneyRules.CoinValueInSteel(character.Money));
-        Assert.Equal((ushort?)62, result.Price);
+        Assert.Equal((int?)62, result.Price);
         Assert.Equal(1, result.PurchasedItem!.Id.Value);
         Assert.NotSame(stockItem, result.PurchasedItem);
         Assert.Equal(0, stockItem.Quantity);
         Assert.Single(character.Inventory);
         Assert.Equal(1, character.Runtime.ItemCount);
     }
+
+    private static Item CreateStack(int id, int quantity) =>
+        new(new(id), "Arrows", new(1), new StandardItemData(0, 0, 0))
+        {
+            Quantity = (byte)quantity,
+            Value = 1,
+        };
 
     private static ShopPurchaseService CreateService()
     {
@@ -156,7 +183,7 @@ public sealed class ShopPurchaseServiceTests
             new(id),
             $"Shop item {id}",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Value = value,
         };

@@ -1,3 +1,5 @@
+using ChampionsOfKrynn.Presentation.MainMenu;
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Exploration;
@@ -6,7 +8,7 @@ using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Presentation.Exploration;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 
@@ -33,23 +35,23 @@ public sealed class ExplorationEncounterMenuTests
         // Reaction 4, lines 1396-1406; the fourth entry becomes PARLAY at
         // distance 0 (lines 1310-1311, 1315).
         var session = CreateSession(4, "NEAR", "MIDDLE", "FAR");
-        session.MoveInteractionSelection(1);
+        session.PressInteractionKey(MenuKey.Right);
 
-        Assert.True(session.ActivateInteractionHotkey('A'));
+        Assert.True(session.PressInteractionKey(MenuKey.Character('A')));
         Assert.True(session.AwaitingEclInput);
         // The hotkey leaves horizontalChoice on ADVANCE (menucore.pas,
         // lines 404-410), which EclEncounter never resets, so the next pass
         // starts there.
         Assert.Equal(3, session.InteractionSelection);
         Assert.Equal("MIDDLE", session.SceneText);
-        Assert.True(session.ActivateInteractionHotkey('a'));
+        Assert.True(session.PressInteractionKey(MenuKey.Character('a')));
         Assert.Equal("NEAR", session.SceneText);
         Assert.Equal("Combat Wait Flee Parlay", session.HorizontalMenu?.Text);
         Assert.Equal(
             0,
             session.WorldMemory.ReadWord(KrynnZone1Registers.EncounterDistance));
 
-        Assert.True(session.ActivateInteractionHotkey('P'));
+        Assert.True(session.PressInteractionKey(MenuKey.Character('P')));
 
         Assert.False(session.AwaitingEclInput);
         Assert.Equal(EclEncounterMenu.Parlay, session.WorldMemory.ReadWord(Answer));
@@ -62,7 +64,7 @@ public sealed class ExplorationEncounterMenuTests
         // window for its message (lines 1308-1309).
         var session = CreateSession(1, "NEAR", "MIDDLE", "FAR");
 
-        Assert.True(session.ActivateInteractionHotkey('W'));
+        Assert.True(session.PressInteractionKey(MenuKey.Character('W')));
 
         Assert.True(session.EncounterWindowPending);
         Assert.Equal(EclEncounterMenu.BothSidesWait, session.SceneText);
@@ -79,7 +81,7 @@ public sealed class ExplorationEncounterMenuTests
         // Line 1308: an empty message leaves the window uncleared.
         var session = CreateSession(1, "", "", "");
 
-        session.ActivateInteractionHotkey('W');
+        session.PressInteractionKey(MenuKey.Character('W'));
         session.ShowEncounterWindow();
 
         Assert.Equal(EclEncounterMenu.BothSidesWait, session.SceneText);
@@ -94,7 +96,7 @@ public sealed class ExplorationEncounterMenuTests
         var session = CreateOverlandSession(1, "NEAR", "MIDDLE", "FAR");
         Assert.Equal("Combat Wait Flee Parlay", session.HorizontalMenu?.Text);
 
-        session.ActivateInteractionHotkey('W');
+        session.PressInteractionKey(MenuKey.Character('W'));
         Assert.Equal(EclEncounterMenu.BothSidesWait, session.SceneText);
         session.ShowEncounterWindow();
 
@@ -107,7 +109,7 @@ public sealed class ExplorationEncounterMenuTests
         // clearW is true in the 3D view (line 1277).
         var session = CreateSession(1, "NEAR", "MIDDLE", "FAR");
 
-        session.ActivateInteractionHotkey('W');
+        session.PressInteractionKey(MenuKey.Character('W'));
         session.ShowEncounterWindow();
 
         Assert.Equal("FAR", session.SceneText);
@@ -178,7 +180,7 @@ public sealed class ExplorationEncounterMenuTests
             overland: true);
         session.ExecuteOverland(ExplorationInput.Up);
         Assert.Equal("FAR", session.SceneText);
-        session.ActivateInteractionHotkey('F');
+        session.PressInteractionKey(MenuKey.Character('F'));
         Assert.Equal(EclEventKind.Damage, session.InteractionKind);
         session.SubmitInteraction();
         Assert.Contains("Member 1 is hit", session.SceneText);
@@ -233,7 +235,7 @@ public sealed class ExplorationEncounterMenuTests
         // Reaction 2, lines 1364-1370.
         var session = CreateSession(2, "NEAR", "MIDDLE", "FAR");
 
-        Assert.True(session.ActivateInteractionHotkey('F'));
+        Assert.True(session.PressInteractionKey(MenuKey.Character('F')));
 
         Assert.False(session.AwaitingEclInput);
         Assert.Equal(
@@ -268,7 +270,7 @@ public sealed class ExplorationEncounterMenuTests
             "MIDDLE",
             "FAR");
 
-        session.ActivateInteractionHotkey('E');
+        session.PressInteractionKey(MenuKey.Character('E'));
 
         Assert.Equal(EclEventKind.EncounterMenu, session.InteractionKind);
         Assert.Equal(2, session.InteractionSelection);
@@ -286,7 +288,7 @@ public sealed class ExplorationEncounterMenuTests
             "MIDDLE",
             "FAR");
 
-        session.ActivateInteractionHotkey('I');
+        session.PressInteractionKey(MenuKey.Character('I'));
 
         Assert.Equal(EclEventKind.EncounterMenu, session.InteractionKind);
         Assert.Equal(4, session.SharedHorizontalChoice);
@@ -300,7 +302,7 @@ public sealed class ExplorationEncounterMenuTests
         // with horizontalChoice left on WAIT.
         var session = CreateSession(1, "NEAR", "MIDDLE", "FAR");
 
-        session.ActivateInteractionHotkey('W');
+        session.PressInteractionKey(MenuKey.Character('W'));
         session.ShowEncounterWindow();
 
         Assert.Equal(EclEventKind.EncounterMenu, session.InteractionKind);
@@ -315,9 +317,9 @@ public sealed class ExplorationEncounterMenuTests
         var session = CreateSession(4, "NEAR", "MIDDLE", "FAR");
 
         Assert.Equal(30, session.MonsterSpriteFrame?.OriginX);
-        session.ActivateInteractionHotkey('A');
+        session.PressInteractionKey(MenuKey.Character('A'));
         Assert.Equal(20, session.MonsterSpriteFrame?.OriginX);
-        session.ActivateInteractionHotkey('A');
+        session.PressInteractionKey(MenuKey.Character('A'));
         Assert.Equal(10, session.MonsterSpriteFrame?.OriginX);
         // Lines 410-418: at distance 0 the menu shows the PIC close-up
         // (ENCOUNTER's picture, $29); line 412's SOURCE DEFECT is fixed so

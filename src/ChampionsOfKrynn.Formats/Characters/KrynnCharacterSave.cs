@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 namespace ChampionsOfKrynn.Formats.Characters;
 
 /// <summary>
@@ -43,15 +44,20 @@ public sealed record KrynnAbilitySave(
     byte Base,
     byte Current);
 
+/// <summary>
+/// The spells a character knows and has memorized. Spells and effects are
+/// saved by the name of the shared <c>SpellKind</c> and <c>EffectKind</c>
+/// lists (docs/krynn/dkk/unified-ids.md), never by number.
+/// </summary>
 public sealed record KrynnSpellbookSave(
     short SpellPreparation,
     IReadOnlyList<KrynnMemorizedSpellSave> Memorized,
-    IReadOnlyList<byte> Known);
+    IReadOnlyList<string> Known);
 
 /// <summary>A spell in one of the 58 memorized slots; empty slots are not listed.</summary>
 public sealed record KrynnMemorizedSpellSave(
     int Slot,
-    byte Spell,
+    string Spell,
     bool Pending);
 
 public sealed record KrynnMoneySave(
@@ -69,7 +75,6 @@ public sealed record KrynnProgressionSave(
     byte LevelBucket,
     byte BaseThac0,
     sbyte HighestLevel,
-    sbyte DualClassThreshold,
     byte DrainedLevels,
     byte DrainedHitPoints,
     byte MovementBase,
@@ -79,8 +84,7 @@ public sealed record KrynnProgressionSave(
     int Experience,
     ushort ExperienceAward,
     byte ExperienceBonusPerHitPoint,
-    IReadOnlyList<sbyte> ClassLevels,
-    IReadOnlyList<sbyte> EarlierClassLevels);
+    IReadOnlyList<sbyte> ClassLevels);
 
 public sealed record KrynnAppearanceSave(
     byte IconDimensions,
@@ -152,17 +156,23 @@ public sealed record KrynnItemVariantSave(
     KrynnStandardItemSave? Standard,
     IReadOnlyList<KrynnScrollSpellSave>? Scroll);
 
+/// <summary>
+/// A standard item's last three record bytes. <c>Effect</c> stays a number
+/// in Champions of Krynn's own numbering: the source reads that byte as an
+/// effect, a spell with a pending bit, or an alignment mask by item
+/// (<see cref="ChampionsOfKrynn.Core.Items.StandardItemData"/>).
+/// </summary>
 public sealed record KrynnStandardItemSave(
     byte Charges,
     byte Effect,
     byte Special);
 
 public sealed record KrynnScrollSpellSave(
-    byte Spell,
+    string Spell,
     bool Pending);
 
 public sealed record KrynnEffectSave(
-    byte Id,
+    string Id,
     ushort Duration,
     byte Strength,
     byte OnRemove);

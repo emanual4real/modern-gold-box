@@ -1,3 +1,5 @@
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Characters;
@@ -116,9 +118,9 @@ public sealed class DaxEclCreatureCatalogTests
             new(1),
             "Synthetic axe",
             KnownItemTypes.Hoopak,
-            new StandardItemData(0, new(0), 0)));
+            new StandardItemData(0, 0, 0)));
         character.AddEffect(new(
-            new(3),
+            new(EffectKind.Snakes),
             5,
             1,
             0));

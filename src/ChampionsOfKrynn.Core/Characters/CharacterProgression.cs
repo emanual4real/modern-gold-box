@@ -3,14 +3,12 @@ namespace ChampionsOfKrynn.Core.Characters;
 public sealed class CharacterProgression
 {
     private readonly sbyte[] classLevels = new sbyte[8];
-    private readonly sbyte[] earlierClassLevels = new sbyte[8];
 
     public byte ExceptionalStrength { get; set; }
     public byte BaseExceptionalStrength { get; set; }
     public byte LevelBucket { get; set; }
     public byte BaseThac0 { get; set; }
     public sbyte HighestLevel { get; set; }
-    public sbyte DualClassThreshold { get; set; }
     public byte DrainedLevels { get; set; }
     public byte DrainedHitPoints { get; set; }
     public byte MovementBase { get; set; }
@@ -22,13 +20,6 @@ public sealed class CharacterProgression
     public byte ExperienceBonusPerHitPoint { get; set; }
 
     public IReadOnlyList<sbyte> ClassLevels => classLevels;
-    public IReadOnlyList<sbyte> EarlierClassLevels => earlierClassLevels;
-
-    public bool EarlierClassActive =>
-        CurrentDualClassLevel > DualClassThreshold;
-
-    public sbyte CurrentDualClassLevel =>
-        classLevels.FirstOrDefault(level => level > 0);
 
     public int ClassCount =>
         classLevels.Count(level => level > 0);
@@ -42,36 +33,5 @@ public sealed class CharacterProgression
         }
 
         classLevels[index] = value;
-    }
-
-    public void SetEarlierClassLevel(int index, sbyte value)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(index);
-        if (index >= earlierClassLevels.Length)
-        {
-            throw new ArgumentOutOfRangeException(nameof(index));
-        }
-
-        earlierClassLevels[index] = value;
-    }
-
-    public sbyte EffectiveLevel(int index)
-    {
-        var current = GetLevel(classLevels, index);
-        var earlier = GetLevel(earlierClassLevels, index);
-        return checked((sbyte)(
-            current +
-            earlier * (EarlierClassActive ? 1 : 0)));
-    }
-
-    private static sbyte GetLevel(IReadOnlyList<sbyte> levels, int index)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(index);
-        if (index >= levels.Count)
-        {
-            throw new ArgumentOutOfRangeException(nameof(index));
-        }
-
-        return levels[index];
     }
 }

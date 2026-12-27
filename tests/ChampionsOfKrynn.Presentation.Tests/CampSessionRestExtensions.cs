@@ -28,8 +28,9 @@ internal static class CampSessionRestExtensions
             var advance = session.AdvanceRestStep();
             run.ExpiredEffects.AddRange(advance.ExpiredEffects);
             run.Messages.AddRange(advance.Messages);
-            if (session.CheckRestingHeal() is not null)
+            if (session.CountHealingStep())
             {
+                session.HealEveryone();
                 run.HealingTicks++;
             }
         }

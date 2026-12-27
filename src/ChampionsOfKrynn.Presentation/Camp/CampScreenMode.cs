@@ -2,32 +2,14 @@ namespace ChampionsOfKrynn.Presentation.Camp;
 
 public enum CampScreenMode
 {
-    Commands,
-    Magic,
+    /// <summary>The shared camp screens (<see cref="ModernGoldBox.Presentation.CampScreens"/>) are up.</summary>
+    Menus,
     View,
-    Alter,
-    PartyOrder,
-    Difficulty,
-    Speed,
     Icon,
-    Display,
-    DropConfirm,
-    QuitConfirm,
-    CastSpell,
-    CastTarget,
-    CastCombatOnly,
-    CastFireShield,
+
+    /// <summary>The shared Cast screen is up for the map's Cast or an item's spell.</summary>
+    Cast,
     CopyProtection,
     SaveSlot,
-    ConfirmSaveOverwrite,
     ConfirmQuitAfterSave,
-    Resting,
-    RestMenu,
-    RestStopConfirm,
-    Memorize,
-    MemorizePendingConfirm,
-    MemorizeConfirm,
-    Scribe,
-    ScribePendingConfirm,
-    ScribeConfirm,
 }

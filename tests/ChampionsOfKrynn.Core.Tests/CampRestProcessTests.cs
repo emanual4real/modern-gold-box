@@ -1,17 +1,21 @@
+using ModernGoldBox.Core.Camp;
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class CampRestProcessTests
 {
-    private static readonly SpellId LevelOne = new(1);
-    private static readonly SpellId LevelThree = new(2);
-    private static readonly SpellId OtherLevelOne = new(3);
+    private static readonly SpellId LevelOne = new(SpellKind.BlessCleric);
+    private static readonly SpellId LevelThree = new(SpellKind.Curse);
+    private static readonly SpellId OtherLevelOne = new(SpellKind.CureLightWounds);
 
     private readonly CampSpellPreparation preparation = new(
     [
@@ -58,28 +62,20 @@ public sealed class CampRestProcessTests
 
         for (var step = 1; step <= 50; step++)
         {
-            var events = rest.Step();
+            var shown = rest.Step();
 
             Assert.Equal(
                 step % 5 == 0
-                    ? [CampRestEventKind.RestTimeDisplayed]
+                    ? [typeof(RestNotice.Time)]
                     : [],
-                events.Select(restEvent => restEvent.Kind));
+                shown.Select(notice => notice.GetType()));
             Assert.True(caster.Spells.Memorized[0]!.Pending);
         }
         Assert.True(rest.Active);
 
         var last = rest.Step();
 
-        Assert.Equal(
-            [
-                CampRestEventKind.RestTimeDisplayed,
-                CampRestEventKind.SpellCompleted,
-            ],
-            last.Select(restEvent => restEvent.Kind));
-        Assert.Equal(
-            new CampSpellCompletion(caster.Identity.Id, LevelOne, false),
-            last[1].Completion);
+        Assert.Equal([new RestNotice.Time(), Prepared(caster, LevelOne)], last);
         Assert.False(caster.Spells.Memorized[0]!.Pending);
         Assert.False(rest.Active);
         Assert.False(rest.Interrupted);
@@ -100,24 +96,21 @@ public sealed class CampRestProcessTests
             preparation,
             new NeverRandom());
 
-        var completedAt = new List<(int Step, SpellId Spell, int Left)>();
+        var completedAt = new List<(int Step, string Spell, int Left)>();
         for (var step = 1; rest.Active; step++)
         {
-            foreach (var restEvent in rest.Step())
+            foreach (var done in rest.Step().OfType<RestNotice.SpellPrepared>())
             {
-                if (restEvent.Kind == CampRestEventKind.SpellCompleted)
-                {
                     completedAt.Add((
                         step,
-                        restEvent.Completion!.Spell,
+                        done.Spell,
                         session.RestTime.Hours * 60 +
                         session.RestTime.Minutes));
-                }
             }
         }
 
         Assert.Equal(
-            [(75, LevelOne, 45), (84, LevelThree, 0)],
+            [(75, Name(LevelOne), 45), (84, Name(LevelThree), 0)],
             completedAt);
     }
 
@@ -138,27 +131,19 @@ public sealed class CampRestProcessTests
             preparation,
             new NeverRandom());
 
-        var completions = new List<(int Step, CampSpellCompletion Spell)>();
+        var completions = new List<(int Step, RestNotice.SpellPrepared Spell)>();
         for (var step = 1; rest.Active; step++)
         {
-            completions.AddRange(rest.Step()
-                .Where(restEvent => restEvent.Completion is not null)
-                .Select(restEvent => (step, restEvent.Completion!)));
+            completions.AddRange(rest.Step().OfType<RestNotice.SpellPrepared>().Select(done => (step, done)));
         }
 
         Assert.Equal(
             [
-                (51, new CampSpellCompletion(
-                    caster.Identity.Id,
-                    OtherLevelOne,
-                    true)),
-                (54, new CampSpellCompletion(
-                    caster.Identity.Id,
-                    LevelOne,
-                    false)),
+                (51, Prepared(caster, OtherLevelOne, scribed: true)),
+                (54, Prepared(caster, LevelOne)),
             ],
             completions);
-        Assert.True(caster.Spells.Known[OtherLevelOne.Value - 1]);
+        Assert.True(caster.Spells.Known[OtherLevelOne.ChampionsNumber - 1]);
         Assert.DoesNotContain(scroll, caster.Inventory);
     }
 
@@ -179,23 +164,12 @@ public sealed class CampRestProcessTests
 
         for (var step = 1; step <= 50; step++)
         {
-            Assert.DoesNotContain(
-                rest.Step(),
-                restEvent => restEvent.Completion is not null);
+            Assert.Empty(rest.Step().OfType<RestNotice.SpellPrepared>());
         }
         var last = rest.Step();
 
         Assert.Equal(
-            [
-                new CampRestEvent(CampRestEventKind.RestTimeDisplayed),
-                new CampRestEvent(
-                    CampRestEventKind.SpellCompleted,
-                    new(first.Identity.Id, LevelOne, false)),
-                new CampRestEvent(CampRestEventKind.RestTimeDisplayed),
-                new CampRestEvent(
-                    CampRestEventKind.SpellCompleted,
-                    new(second.Identity.Id, OtherLevelOne, false)),
-            ],
+            [new RestNotice.Time(), Prepared(first, LevelOne), new RestNotice.Time(), Prepared(second, OtherLevelOne)],
             last);
     }
 
@@ -223,29 +197,26 @@ public sealed class CampRestProcessTests
         Assert.Equal(30, session.RestTime.Minutes);
 
         var completions =
-            new List<(int Step, CharacterId Member, SpellId Spell, int Left)>();
+            new List<(int Step, IPartyMember Member, string Spell, int Left)>();
         for (var step = 1; rest.Active; step++)
         {
-            foreach (var restEvent in rest.Step())
+            foreach (var done in rest.Step().OfType<RestNotice.SpellPrepared>())
             {
-                if (restEvent.Completion is { } done)
-                {
-                    completions.Add((
-                        step,
-                        done.Character,
-                        done.Spell,
-                        session.RestTime.Hours * 60 +
-                        session.RestTime.Minutes));
-                }
+                completions.Add((
+                    step,
+                    done.Member,
+                    done.Spell,
+                    session.RestTime.Hours * 60 +
+                    session.RestTime.Minutes));
             }
         }
 
         Assert.Equal(
             [
-                (51, first.Identity.Id, LevelOne, 15),
-                (51, second.Identity.Id, OtherLevelOne, 15),
-                (54, first.Identity.Id, OtherLevelOne, 0),
-                (54, second.Identity.Id, LevelOne, 0),
+                (51, new PartyMemberView(first), Name(LevelOne), 15),
+                (51, new PartyMemberView(second), Name(OtherLevelOne), 15),
+                (54, new PartyMemberView(first), Name(OtherLevelOne), 0),
+                (54, new PartyMemberView(second), Name(LevelOne), 0),
             ],
             completions);
     }
@@ -257,7 +228,7 @@ public sealed class CampRestProcessTests
         bool interactive)
     {
         // gametime.pas:535 AdvanceTime(5, 1) ages Slow Poison out;
-        // effhndlr.pas:929 prints 'dies from poison' before
+        // EH-11 (user, 2026-12-25) prints 'collapses from poison' before
         // gametime.pas:536 checks the heal. The handlers print whether or
         // not the rest is interactive (Fix rests silently).
         var caster = CreateCharacter(1);
@@ -272,20 +243,16 @@ public sealed class CampRestProcessTests
             new NeverRandom(),
             interactive);
 
-        var events = rest.Step();
+        var shown = rest.Step();
 
         Assert.Equal(
             [
-                new CampRestEvent(
-                    CampRestEventKind.CreatureMessage,
-                    Message: new(caster.Identity.Id, "dies from poison", true)),
+                new RestNotice.Creature(new PartyMemberView(caster), "collapses from poison", true),
                 // fxengine.pas:256-257, cbtmap.pas:529-531: CreatureDowned.
-                new CampRestEvent(
-                    CampRestEventKind.CreatureMessage,
-                    Message: CreatureMessage.SoundCommand(caster.Identity.Id, 5)),
+                new RestNotice.Sound(5),
             ],
-            events);
-        Assert.Equal(CreatureStatus.Dead, caster.Status);
+            shown);
+        Assert.Equal(CreatureStatus.Unconscious, caster.Status);
     }
 
     [Fact]
@@ -309,12 +276,7 @@ public sealed class CampRestProcessTests
             Assert.Empty(rest.Step());
         }
 
-        Assert.Equal(
-            [
-                CampRestEventKind.RestTimeDisplayed,
-                CampRestEventKind.SpellCompleted,
-            ],
-            rest.Step().Select(restEvent => restEvent.Kind));
+        Assert.Equal([new RestNotice.Time(), Prepared(caster, LevelOne)], rest.Step());
     }
 
     [Fact]
@@ -333,12 +295,9 @@ public sealed class CampRestProcessTests
             new NeverRandom(),
             interactive: false);
 
-        var events = rest.Step();
+        var shown = rest.Step();
 
-        Assert.Contains(
-            events,
-            restEvent =>
-                restEvent.Kind == CampRestEventKind.SpellCompleted);
+        Assert.Contains(shown, notice => notice is RestNotice.SpellPrepared);
         Assert.False(caster.Spells.Memorized[0]!.Pending);
     }
 
@@ -352,7 +311,7 @@ public sealed class CampRestProcessTests
         wounded.MaximumHitPoints = 10;
         wounded.CurrentHitPoints = 5;
         var session = CreateSession(wounded);
-        session.RestTime.Add(RestTimeField.Days);
+        session.RestTime.Add(CampRestField.Days);
         var rest = new CampRestProcess(
             session,
             preparation,
@@ -361,23 +320,13 @@ public sealed class CampRestProcessTests
 
         for (var step = 1; step <= 287; step++)
         {
-            Assert.DoesNotContain(
-                rest.Step(),
-                restEvent =>
-                    restEvent.Kind == CampRestEventKind.PartyHealed);
+            Assert.Empty(rest.Step().OfType<RestNotice.PartyHealed>());
         }
         Assert.Equal(5, wounded.CurrentHitPoints);
 
         var last = rest.Step();
 
-        Assert.Equal(
-            [
-                new CampRestEvent(CampRestEventKind.RestTimeDisplayed),
-                new CampRestEvent(
-                    CampRestEventKind.PartyHealed,
-                    PartyChanged: true),
-            ],
-            last);
+        Assert.Equal([new RestNotice.Time(), new RestNotice.PartyHealed(true)], last);
         Assert.Equal(6, wounded.CurrentHitPoints);
         Assert.Equal(0, session.NaturalHealingElapsedMinutes);
         Assert.False(rest.Active);
@@ -426,12 +375,7 @@ public sealed class CampRestProcessTests
 
         var interrupted = rest.Step();
 
-        Assert.Equal(
-            [
-                CampRestEventKind.RestTimeDisplayed,
-                CampRestEventKind.Interrupted,
-            ],
-            interrupted.Select(restEvent => restEvent.Kind));
+        Assert.Equal([new RestNotice.Time(), new RestNotice.Interrupted()], interrupted);
         Assert.True(rest.Interrupted);
         Assert.False(rest.Active);
         Assert.Equal(30, session.RestTime.Minutes);
@@ -556,7 +500,7 @@ public sealed class CampRestProcessTests
             preparation,
             new NeverRandom(),
             interactive: false,
-            memorizeSpells: false);
+            fixRest: true);
 
         while (rest.Active)
         {
@@ -565,6 +509,48 @@ public sealed class CampRestProcessTests
 
         Assert.True(caster.Spells.Memorized[0]!.Pending);
     }
+
+    // User decision 2026-12-27: DKK's rule (gametime.pas:340-344, 374 there) for CoK: Fix's rest scribes nothing.
+    [Fact]
+    public void FixRestLeavesScrollSpellsPending()
+    {
+        var caster = CreateCharacter(1);
+        caster.AddItem(CreateScroll(1, LevelOne, pending: true));
+        var session = CreateSession(caster);
+        session.RestTime.SetHoursAndMinutes(60);
+        var rest = new CampRestProcess(session, preparation, new NeverRandom(), interactive: false, fixRest: true);
+
+        while (rest.Active)
+        {
+            rest.Step();
+        }
+
+        Assert.True(Assert.IsType<ScrollData>(caster.Inventory[0].Variant).First.Pending);
+    }
+
+    // User decision 2026-12-27: a disabled character memorizes nothing (DKK gametime.pas:344).
+    [Fact]
+    public void DisabledCharacterDoesNotMemorize()
+    {
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, LevelOne, true);
+        caster.InPlay = false;
+        var session = CreateSession(caster);
+        session.RestTime.SetHoursAndMinutes(60);
+        var rest = new CampRestProcess(session, preparation, new NeverRandom(), interactive: false);
+
+        while (rest.Active)
+        {
+            rest.Step();
+        }
+
+        Assert.True(caster.Spells.Memorized[0]!.Pending);
+    }
+
+    private static string Name(SpellId spell) => KnownSpellDefinitions.All[spell.ChampionsNumber - 1].Name;
+
+    private static RestNotice.SpellPrepared Prepared(Character member, SpellId spell, bool scribed = false) =>
+        new(new PartyMemberView(member), scribed, Name(spell));
 
     private static CampSession CreateSession(params Character[] members) =>
         new(new Party(members));

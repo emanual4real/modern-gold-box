@@ -1,5 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Items;
 
@@ -26,28 +26,7 @@ public static class MoneyRules
     public static int WeightAllowance(Character character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var strength = character.Abilities[Ability.Strength];
-        var exceptional = character.Progression.ExceptionalStrength;
-        var translated = TranslateStrength(
-            strength.Current,
-            exceptional);
-        return translated switch
-        {
-            >= 1 and <= 3 => -350,
-            >= 4 and <= 5 => -250,
-            >= 6 and <= 7 => -150,
-            >= 12 and <= 13 => 100,
-            >= 14 and <= 15 => 200,
-            16 => 350,
-            >= 17 and <= 21 =>
-                (translated - 17) * 250 + 500,
-            >= 22 and <= 26 =>
-                (translated - 22) * 1000 + 2000,
-            27 => 7500,
-            >= 28 and <= 30 =>
-                (translated - 28) * 3000 + 9000,
-            _ => 0,
-        };
+        return ModernGoldBox.Core.CarryingRules.WeightAllowance(CharacterCombatAdjustments.TranslatedStrength(character));
     }
 
     public static long CarryingCapacity(Character character) =>
@@ -130,35 +109,5 @@ public static class MoneyRules
     {
         ArgumentNullException.ThrowIfNull(random);
         return random.Next(1, 10) == 10 ? (sbyte)2 : (sbyte)1;
-    }
-
-    private static int TranslateStrength(
-        byte strength,
-        byte exceptional)
-    {
-        if (strength is >= 0 and <= 17)
-        {
-            return strength;
-        }
-
-        if (strength is >= 19 and <= 25)
-        {
-            return strength + 5;
-        }
-
-        if (strength != 18)
-        {
-            return 0;
-        }
-
-        return exceptional switch
-        {
-            100 => 23,
-            >= 91 => 22,
-            >= 76 => 21,
-            >= 51 => 20,
-            >= 1 => 19,
-            _ => 18,
-        };
     }
 }

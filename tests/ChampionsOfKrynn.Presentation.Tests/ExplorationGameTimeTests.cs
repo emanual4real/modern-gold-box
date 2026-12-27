@@ -1,10 +1,13 @@
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Presentation.Exploration;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 
@@ -19,7 +22,7 @@ public sealed class ExplorationGameTimeTests
             new(new(1), "Hero", Race.Human, CharacterClass.Fighter, 0, 0),
             new(),
             new());
-        character.AddEffect(new ActiveEffect(new(5), 3, 1, 0));
+        character.AddEffect(new ActiveEffect(new(EffectKind.DetectMagic), 3, 1, 0));
         var camp = new CampSession(new Party([character]));
         var world = camp.GetOrCreateKrynnWorld();
         var session = new ExplorationSession(
@@ -44,10 +47,10 @@ public sealed class ExplorationGameTimeTests
     }
 
     [Fact]
-    public void AMoveThatEndsSlowPoisonShowsDiesFromPoison()
+    public void AMoveThatEndsSlowPoisonShowsCollapsesFromPoison()
     {
         // explore.pas:280 AdvanceTime(1, 1) ages Slow Poison out;
-        // effhndlr.pas:929 KillCreature prints 'dies from poison' with
+        // EH-11 (user, 2026-12-25): KillCreature prints 'collapses from poison' with
         // PrintCreatureMessage (charhlp.pas:973-994), then pauses for game
         // delay x 100 ms (textrend.pas:514-517).
         var character = new Character(
@@ -82,9 +85,9 @@ public sealed class ExplorationGameTimeTests
             session.TimeMessageWindow);
         Assert.Equal("Hero", window.CreatureName);
         Assert.True(window.CreatureInPlay);
-        Assert.Equal("dies from poison", window.Text);
+        Assert.Equal("collapses from poison", window.Text);
         Assert.Equal(0.4, session.TimeMessagePauseSeconds, 6);
-        Assert.Equal(CreatureStatus.Dead, character.Status);
+        Assert.Equal(CreatureStatus.Unconscious, character.Status);
 
         Assert.Null(session.TimeMessageSound);
 
@@ -94,7 +97,7 @@ public sealed class ExplorationGameTimeTests
         // soundIds[1] and pauses with the kill message still shown.
         Assert.True(session.HasTimeMessage);
         Assert.Equal((ushort)5, session.TimeMessageSound);
-        Assert.Equal("dies from poison", session.TimeMessageWindow!.Text);
+        Assert.Equal("collapses from poison", session.TimeMessageWindow!.Text);
 
         session.AdvanceTimeMessage();
 

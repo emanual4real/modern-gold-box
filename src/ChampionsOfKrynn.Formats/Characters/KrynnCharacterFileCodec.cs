@@ -10,7 +10,7 @@ namespace ChampionsOfKrynn.Formats.Characters;
 /// </summary>
 public sealed class KrynnCharacterFileCodec
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     /// <summary>The longest character file accepted, in bytes.</summary>
     public const int MaximumLength = 512 * 1024;
@@ -38,7 +38,8 @@ public sealed class KrynnCharacterFileCodec
             SaveEnvelope.CharacterFormat,
             KrynnSaveFileCodec.GameId,
             CurrentVersion,
-            maximumLength: MaximumLength);
+            maximumLength: MaximumLength,
+            upgrade: KrynnSaveUpgrades.Upgrade);
         mapper.ToDomain(save, new(1), index => new(index + 1));
         return save;
     }

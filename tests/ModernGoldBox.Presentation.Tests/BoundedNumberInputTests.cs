@@ -18,6 +18,18 @@ public sealed class BoundedNumberInputTests
         Assert.Equal(500, input.Confirm());
     }
 
+    // money.pas:InputNumberMax: Enter on nothing typed gives 0, and keys that are not digits add nothing.
+    [Fact]
+    public void NothingTypedConfirmsAsZero()
+    {
+        var input = new BoundedNumberInput(9);
+        input.Type('x');
+        input.Backspace();
+
+        Assert.Equal(string.Empty, input.Text);
+        Assert.Equal(0, input.Confirm());
+    }
+
     [Fact]
     public void BackspaceAndCancelMatchSource()
     {

@@ -1,7 +1,8 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Formats.Scripting;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Formats.Tests;
 
@@ -143,7 +144,7 @@ public sealed class EclTreasureServiceTests
             new(39),
             new StandardItemData(
                 0,
-                new(0),
+                0,
                 0));
 
     private sealed class FixedRandom(

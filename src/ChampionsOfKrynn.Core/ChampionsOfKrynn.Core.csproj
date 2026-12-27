@@ -1,7 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\ModernGoldBox.Engine\ModernGoldBox.Engine.csproj" />
+    <ProjectReference Include="..\ModernGoldBox.Core\ModernGoldBox.Core.csproj" />
+    <ProjectReference Include="..\Krynn.Core\Krynn.Core.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -9,5 +10,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="ModernGoldBox.Core.Combat" />
+  </ItemGroup>
 
 </Project>

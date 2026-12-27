@@ -1,3 +1,5 @@
+using Krynn.Core.Scripting;
+
 namespace ChampionsOfKrynn.Formats.Scripting;
 
 public static class EclCombatRouter
@@ -15,18 +17,12 @@ public static class EclCombatRouter
     {
         ArgumentNullException.ThrowIfNull(encounter);
         ArgumentNullException.ThrowIfNull(memory);
-        if (encounter.CreatureCount != 0 || encounter.Duel)
-        {
-            return EclCombatRoute.Fight;
-        }
-
-        if (memory.ReadWord(KrynnZone1Registers.EnterShop) == 1)
-        {
-            return EclCombatRoute.Shop;
-        }
-
-        return memory.ReadWord(KrynnZone1Registers.EnterTemple) == 1
-            ? EclCombatRoute.Temple
-            : EclCombatRoute.PostCombat;
+        // The choice is shared (EclCombatRouting); CoK has no vault here.
+        return EclCombatRouting.Choose(
+            encounter.CreatureCount != 0,
+            encounter.Duel,
+            vault: false,
+            shop: memory.ReadWord(KrynnZone1Registers.EnterShop) == 1,
+            temple: memory.ReadWord(KrynnZone1Registers.EnterTemple) == 1);
     }
 }

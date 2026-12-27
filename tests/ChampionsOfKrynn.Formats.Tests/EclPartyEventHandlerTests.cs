@@ -1,8 +1,10 @@
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Scripting;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Formats.Tests;
 
@@ -17,8 +19,8 @@ public sealed class EclPartyEventHandlerTests
             new(1),
             "Hoopak",
             KnownItemTypes.Hoopak,
-            new StandardItemData(0, new(0), 0)));
-        second.AddEffect(new(new(3), 0, 0, 0));
+            new StandardItemData(0, 0, 0)));
+        second.AddEffect(new(new(EffectKind.Snakes), 0, 0, 0));
         var party = new Party([first, second]);
         var handler = new EclPartyEventHandler(party);
         var session = CreateSession();
@@ -312,7 +314,7 @@ public sealed class EclPartyEventHandlerTests
             new(1),
             "Hoopak",
             KnownItemTypes.Hoopak,
-            new StandardItemData(0, new(0), 0)));
+            new StandardItemData(0, 0, 0)));
         var party = new Party([character]);
         var handler = new EclPartyEventHandler(party);
         var session = CreateSession();
@@ -393,7 +395,7 @@ public sealed class EclPartyEventHandlerTests
     {
         var first = CreateCharacter(1);
         var second = CreateCharacter(2);
-        second.Spells.SetMemorized(4, new(9));
+        second.Spells.SetMemorized(4, new(SpellKind.BurningHands));
         var handler = new EclPartyEventHandler(
             new([first, second]));
         var session = CreateSession();
@@ -418,8 +420,8 @@ public sealed class EclPartyEventHandlerTests
         var first = CreateCharacter(1);
         var second = CreateCharacter(2);
         var third = CreateCharacter(3);
-        first.Spells.SetMemorized(0, new(8));
-        second.Spells.SetMemorized(2, new(9), pending: true);
+        first.Spells.SetMemorized(0, new(SpellKind.ResistCold));
+        second.Spells.SetMemorized(2, new(SpellKind.BurningHands), pending: true);
         var handler = new EclPartyEventHandler(
             new([first, second, third]));
         var session = CreateSession();
@@ -611,7 +613,7 @@ public sealed class EclPartyEventHandlerTests
             new(1),
             "Long Sword",
             new(5),
-            new StandardItemData(0, new(0), 0));
+            new StandardItemData(0, 0, 0));
         var handler = new EclPartyEventHandler(
             new([CreateCharacter(1)]),
             fixedTreasureLoader: _ => [stock]);
@@ -640,7 +642,7 @@ public sealed class EclPartyEventHandlerTests
             new(1),
             "Long Sword",
             new(5),
-            new StandardItemData(0, new(0), 0));
+            new StandardItemData(0, 0, 0));
         var handler = new EclPartyEventHandler(
             new([CreateCharacter(1)]),
             fixedTreasureLoader: _ => [stock]);

@@ -19,11 +19,61 @@
       "args": [
         "run",
         "--project",
-        "${workspaceFolder}/src/ChampionsOfKrynn.MonoGame/ChampionsOfKrynn.MonoGame.csproj",
+        "${workspaceFolder}/src/ModernGoldBox.Desktop/ModernGoldBox.Desktop.csproj",
         "--no-build",
         "--",
         "--config",
-        "${workspaceFolder}/src/ChampionsOfKrynn.MonoGame/appsettings.json"
+        "${workspaceFolder}/src/ModernGoldBox.Desktop/appsettings.json"
+      ],
+      "dependsOn": "Build Solution",
+      "dependsOrder": "sequence",
+      "problemMatcher": "$msCompile",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": true,
+        "clear": false
+      }
+    },
+        {
+      "label": "Run COK",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "${workspaceFolder}/src/ModernGoldBox.Desktop/ModernGoldBox.Desktop.csproj",
+        "--no-build",
+        "--",
+        "--config",
+        "${workspaceFolder}/src/ModernGoldBox.Desktop/appsettings.json",
+        "--game",
+        "cok"
+      ],
+      "dependsOn": "Build Solution",
+      "dependsOrder": "sequence",
+      "problemMatcher": "$msCompile",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": true,
+        "clear": false
+      }
+    },
+    {
+      "label": "Run DKK",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "${workspaceFolder}/src/ModernGoldBox.Desktop/ModernGoldBox.Desktop.csproj",
+        "--no-build",
+        "--",
+        "--config",
+        "${workspaceFolder}/src/ModernGoldBox.Desktop/appsettings.json",
+        "--game",
+        "dkk"
       ],
       "dependsOn": "Build Solution",
       "dependsOrder": "sequence",
@@ -41,10 +91,26 @@
       "command": "python3",
       "args": [
         "${workspaceFolder}/tools/run_original_game.py",
+        "${input:originalGame}",
         "--developer"
       ],
       "isBackground": true,
       "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "originalGame",
+      "type": "pickString",
+      "description": "Original game to run (developer options: cok and dkk only)",
+      "options": [
+        { "label": "Champions of Krynn", "value": "cok" },
+        { "label": "Death Knights of Krynn", "value": "dkk" },
+        { "label": "Pool of Radiance", "value": "poolrad" },
+        { "label": "Pools of Darkness", "value": "pod" },
+        { "label": "The Dark Queen of Krynn", "value": "dqk" }
+      ],
+      "default": "cok"
     }
   ]
 }

@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Magic;
 namespace ChampionsOfKrynn.Core.Magic;
 
 public sealed record SpellMenuRow
@@ -21,16 +22,10 @@ public sealed record SpellMenuRow
     public bool IsHeader => Level is not null;
 
     public string LevelName =>
-        Level switch
-        {
-            0 => "Special",
-            1 => "1st Level",
-            2 => "2nd Level",
-            3 => "3rd Level",
-            byte level and <= 9 => $"{level}th Level",
-            _ => throw new InvalidOperationException(
-                "The spell menu row has no valid level."),
-        };
+        Level is byte level && level < SpellListLines.LevelLabels.Count
+            ? SpellListLines.LevelLabels[level]
+            : throw new InvalidOperationException(
+                "The spell menu row has no valid level.");
 
     public static SpellMenuRow Header(byte level) =>
         new(level, null, 1);

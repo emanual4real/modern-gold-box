@@ -69,4 +69,18 @@ public sealed class TextWindowFlowTests
             ],
             runs);
     }
+
+    // textrend.pas:395-401: text past the bottom row waits for a key, then goes on from the top of the cleared window.
+    [Fact]
+    public void TextPastTheBottomStartsAClearedPage()
+    {
+        var cursor = new TextWindowCursor();
+
+        var pages = TextWindowFlow.FlowPages("abcd efgh ij", 1, 1, 6, 2, true, cursor);
+
+        Assert.Equal([false, true], pages.Select(page => page.ClearBefore));
+        Assert.Equal([new TextWindowRun(1, 1, "abcd "), new TextWindowRun(1, 2, "efgh ")], pages[0].Runs);
+        Assert.Equal([new TextWindowRun(1, 1, "ij")], pages[1].Runs);
+        Assert.Equal((3, 1), (cursor.Column, cursor.Row));
+    }
 }

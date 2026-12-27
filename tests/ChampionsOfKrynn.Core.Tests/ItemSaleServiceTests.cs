@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 
@@ -95,7 +96,7 @@ public sealed class ItemSaleServiceTests
             new(id),
             $"Item {id}",
             new(type),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Value = value,
             Quantity = quantity,

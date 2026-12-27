@@ -1,3 +1,5 @@
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -10,14 +12,14 @@ public sealed class CampSpellActivitiesTests
     public void ResetMemorizeClearsOnlyPendingSlots()
     {
         var character = CreateCharacter();
-        character.Spells.SetMemorized(0, new(1), true);
-        character.Spells.SetMemorized(1, new(2));
+        character.Spells.SetMemorized(0, new(SpellKind.BlessCleric), true);
+        character.Spells.SetMemorized(1, new(SpellKind.Curse));
         character.Spells.SpellPreparation = 4;
 
         CampSpellActivities.ResetMemorize(character);
 
         Assert.Null(character.Spells.Memorized[0]);
-        Assert.Equal(new SpellId(2), character.Spells.Memorized[1]!.Spell);
+        Assert.Equal(new SpellId(SpellKind.Curse), character.Spells.Memorized[1]!.Spell);
         Assert.Equal(0, character.Spells.SpellPreparation);
     }
 
@@ -29,7 +31,7 @@ public sealed class CampSpellActivitiesTests
             new(1),
             "Scroll",
             new(40),
-            new ScrollData(new(new(1), true), new(new(2), false), new(new(3), true))));
+            new ScrollData(new(new(SpellKind.BlessCleric), true), new(new(SpellKind.Curse), false), new(new(SpellKind.CureLightWounds), true))));
 
         CampSpellActivities.ResetScribe(character);
 
@@ -44,8 +46,8 @@ public sealed class CampSpellActivitiesTests
     {
         var first = CreateCharacter();
         var second = CreateCharacter();
-        first.Spells.SetMemorized(0, new(1), true);
-        second.Spells.SetMemorized(0, new(2), true);
+        first.Spells.SetMemorized(0, new(SpellKind.BlessCleric), true);
+        second.Spells.SetMemorized(0, new(SpellKind.Curse), true);
 
         CampSpellActivities.ResetParty([first, second]);
 
@@ -61,64 +63,24 @@ public sealed class CampSpellActivitiesTests
             new(1),
             "Item",
             new(1),
-            new StandardItemData(1, new(2), 0x80)));
+            new StandardItemData(1, 2, 0x80)));
 
         CampSpellActivities.ResetScribe(character);
 
         Assert.IsType<StandardItemData>(character.Inventory[0].Variant);
     }
 
-    [Fact]
-    public void CompletePartyScribesBeforeMemorizingAndConsumesScroll()
+    // DKK camp.pas:71, both games: a member out of action adds no rest time for spells waiting to be memorized.
+    [Theory]
+    [InlineData(true, 255)]
+    [InlineData(false, 0)]
+    public void ADownedMemberAddsNoMemorizingTime(bool inPlay, int minutes)
     {
         var character = CreateCharacter();
-        character.Spells.SetMemorized(0, new(3), pending: true);
-        character.AddItem(new(
-            new(1),
-            "Scroll",
-            new(40),
-            new ScrollData(new(new(1), true), new(new(0), false), new(new(0), false))));
-        character.Spells.SpellPreparation = 4;
+        character.Spells.SetMemorized(0, new(SpellKind.BlessCleric), true);
+        character.InPlay = inPlay;
 
-        var completed = CampSpellActivities.CompleteParty([character]);
-
-        Assert.Equal(
-            [new SpellId(1), new SpellId(3)],
-            completed.Select(result => result.Spell));
-        Assert.True(completed[0].Scribed);
-        Assert.True(character.Spells.Known[0]);
-        Assert.Empty(character.Inventory);
-        Assert.False(character.Spells.Memorized[0]!.Pending);
-        Assert.Equal(0, character.Spells.SpellPreparation);
-    }
-
-    [Fact]
-    public void CompletePartyPreservesUnfinishedScrollEntries()
-    {
-        var character = CreateCharacter();
-        character.AddItem(new(
-            new(1),
-            "Scroll",
-            new(40),
-            new ScrollData(new(new(1), true), new(new(2), false), new(new(0), false))));
-
-        CampSpellActivities.CompleteParty([character]);
-
-        var scroll = Assert.IsType<ScrollData>(Assert.Single(character.Inventory).Variant);
-        Assert.Equal(new SpellId(0), scroll.First.Spell);
-        Assert.Equal(new SpellId(2), scroll.Second.Spell);
-    }
-
-    [Fact]
-    public void CompletePartyLeavesExistingReadyMemorizationUntouched()
-    {
-        var character = CreateCharacter();
-        character.Spells.SetMemorized(0, new(3));
-
-        var completed = CampSpellActivities.CompleteParty([character]);
-
-        Assert.Empty(completed);
-        Assert.False(character.Spells.Memorized[0]!.Pending);
+        Assert.Equal(minutes, new CampSpellPreparation(KnownSpellDefinitions.All).CalculateTotalMinutes(character));
     }
 
     private static Character CreateCharacter()

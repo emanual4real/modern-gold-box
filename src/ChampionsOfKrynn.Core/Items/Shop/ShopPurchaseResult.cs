@@ -5,5 +5,5 @@ namespace ChampionsOfKrynn.Core.Items.Shop;
 public sealed record ShopPurchaseResult(
     ShopPurchaseOutcome Outcome,
     Money Pool,
-    ushort? Price,
+    int? Price,
     Item? PurchasedItem);

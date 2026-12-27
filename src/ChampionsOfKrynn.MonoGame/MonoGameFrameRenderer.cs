@@ -267,38 +267,6 @@ public sealed class MonoGameFrameRenderer : IDisposable
                 bottom - top + 1);
         }
 
-    public void DrawCreditsFrame(
-        SpriteBatch spriteBatch,
-        MonoGameTextScreen screen)
-    {
-        if (!TryAtlas(spriteBatch, screen, out var border))
-        {
-            return;
-        }
-
-        for (var row = 0; row < 24; row++)
-        {
-            if (OriginalFrameLayout.IsCreditsRule(row))
-            {
-                for (var column = 0; column < 40; column++)
-                {
-                    DrawTile(
-                        spriteBatch,
-                        border,
-                        column,
-                        row,
-                        0);
-                }
-                continue;
-            }
-
-            var tile =
-                OriginalFrameLayout.CreditsSideTile(row);
-            DrawTile(spriteBatch, border, 0, row, tile);
-            DrawTile(spriteBatch, border, 39, row, tile);
-        }
-    }
-
     public void Dispose()
     {
         atlas?.Dispose();

@@ -1,3 +1,6 @@
+using ModernGoldBox.Presentation;
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
@@ -7,7 +10,7 @@ using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.MainMenu;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 
@@ -16,20 +19,18 @@ public sealed class StartupMenuSessionTests
     [Fact]
     public void ReturningFromActiveAdventurePreservesTrainingOptions()
     {
-        var character = CreateCharacter(1, "Hero");
-        var screen = CreateSession();
-        screen.Party.Add(character);
-        screen.GameLoop.TrainingMask = 0x7F;
-        screen.BeginLoadedAdventure();
+        var session = CreateSession();
+        session.Party.Add(CreateCharacter(1, "Hero"));
+        session.Party.Select(new CharacterId(1));
+        session.GameLoop.TrainingMask = 0x7F;
+        session.BeginLoadedAdventure();
 
-        screen.ReturnFromActiveAdventure(0x7F);
+        session.ReturnFromActiveAdventure(0x7F);
 
-        Assert.Contains(
-            screen.Options,
-            option => option.Label == "Train Character");
-        Assert.Contains(
-            screen.Options,
-            option => option.Label == "Knight Change Classes");
+        // Train is on the list again, and picks a member for the shared training screen.
+        Choose(session, "Train Character");
+        Press(Menu(session), "\r");
+        Assert.Equal(StartupMenuMode.Training, session.Mode);
     }
 
     [Fact]
@@ -88,62 +89,86 @@ public sealed class StartupMenuSessionTests
         Assert.Equal(GameLoopPhase.Exploration, session.GameLoop.Phase);
     }
 
+    // DECIDED (user, 2026-12-27; compare/chargen.md PM-6): no first-letter shortcuts, as neither original has them.
+    // chargen.pas:InitMouseJoystick (CoK 1995-2147): the mouse's state turns it over, and "disable both" turns it off.
     [Fact]
-    public void MainMenuUsesSourceHotkeys()
+    public void InitializeMouseTurnsTheMouseOffAndOn()
     {
-        var session = CreateSession(
-            discoverPartySaves: () => ['C'],
-            loadParty: _ => new CampSession(
-                new Party([CreateCharacter(1, "Loaded")])));
+        var on = true;
+        var session = new StartupMenuSession(new FixedRandom(), new(
+            (_, _, _) => "", (_, _) => { }, () => [], (_, _) => PartyAdditionFailure.None, (_, _, _) => "", () => [],
+            _ => new CampSession(new Party()), MouseOn: () => on, SwitchMouse: value => on = value));
 
-        session.Type('L');
-
-        Assert.Equal(
-            StartupMenuMode.ChoosePartySave,
-            session.Mode);
-        session.Type('C');
-        session.RunPendingWork();
-        Assert.Equal(
-            GameLoopPhase.MainMenu,
-            session.GameLoop.Phase);
-        Assert.Single(session.Party.Members);
-        session.Type('V');
-        Assert.Equal(
-            StartupMenuMode.ChoosePartyMember,
-            session.Mode);
-        Assert.Equal(0, session.PartyPickActionSelection);
-        session.MovePartyPickAction(1);
-        Assert.Equal(1, session.PartyPickActionSelection);
+        Choose(session, "Initialize Mouse/Joystick");
+        var menu = Menu(session);
+        Press(menu, "\r");
+        Assert.False(on);
+        // The cursor stays on the first row, which now reads "mouse off".
+        Press(menu, "\r");
+        Assert.True(on);
+        menu.PressKey(Down, true);
+        Press(menu, "\r");
+        Assert.False(on);
     }
 
     [Fact]
-    public void ExitConfirmationRemainsInlineAndDefaultsToNo()
+    public void LettersDoNotPickEntries()
+    {
+        var session = CreateSession();
+
+        Press(Menu(session), "CALI");
+
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+        Assert.False(session.ExitRequested);
+    }
+
+    // PM-1: DKK chargen.pas:241-246 for both games: No to "quit anyway?" saves, and the game ends either way.
+    [Fact]
+    public void ExitWithAnUnsavedPartySavesOnNoAndThenEnds()
+    {
+        char? saved = null;
+        var session = CreateSession(saveParty: (_, slot, _) =>
+        {
+            saved = slot;
+            return $"SAVGAM{slot}.COK";
+        });
+        CreatePartyMember(session);
+
+        // Escape asks to exit; the questions default to No.
+        var menu = Menu(session);
+        menu.PressKey((char)27, false);
+        Press(menu, "\r");
+        Assert.False(session.ExitRequested);
+
+        Choose(session, "Exit to DOS");
+        Press(menu, "Y");
+        Press(menu, "N");
+        Press(menu, "B");
+        menu.Advance(0);
+
+        Assert.Equal('B', saved);
+        Assert.True(session.ExitRequested);
+    }
+
+    // PM-2: a party emptied by Drop resets the game (DKK chargen.pas:252-257), in both games.
+    [Fact]
+    public void DroppingTheLastMemberResetsTheGame()
     {
         var session = CreateSession();
         CreatePartyMember(session);
+        session.Camp.RestoreWorldState(new KrynnWorldState());
+        var oldCamp = session.Camp;
+        session.GameLoop.TrainingMask = 7;
 
-        ActivateAction(session, StartupMenuAction.Exit);
+        Choose(session, "Drop Character");
+        var menu = Menu(session);
+        Press(menu, "\rYY");
+        menu.Advance(60_000);
 
-        Assert.Equal(
-            StartupMenuMode.ConfirmExit,
-            session.Mode);
-        Assert.Equal(1, session.Selection);
-        Assert.Equal(
-            "Quit to DOS ",
-            session.MainMenuConfirmationPrompt);
-        Assert.Equal(
-            ["Yes", "No"],
-            session.DialogOptions);
-        session.MoveSelection(-1);
-        session.Activate();
-        Assert.Equal(
-            "Game NOT saved.  Quit anyway? ",
-            session.MainMenuConfirmationPrompt);
-        Assert.Equal(1, session.Selection);
-        session.Type('N');
-        Assert.Equal(
-            StartupMenuMode.ChoosePartySaveSlot,
-            session.Mode);
+        Assert.Empty(session.Party.Members);
+        Assert.NotSame(oldCamp, session.Camp);
+        Assert.Null(session.Camp.WorldState);
+        Assert.Equal(0, session.GameLoop.TrainingMask);
     }
 
     [Fact]
@@ -157,7 +182,7 @@ public sealed class StartupMenuSessionTests
                 return $"{stem}.who";
             });
 
-        session.BeginCharacterCreation();
+        Choose(session, "Create New Character");
         CompleteHumanFighter(session);
 
         Assert.Single(saves);
@@ -170,6 +195,7 @@ public sealed class StartupMenuSessionTests
     [Fact]
     public void ChangedAppearanceSavesThroughRealCharacterFiles()
     {
+        // saveload.pas:383-393: a name already saved asks to overwrite, and No asks for a new file name.
         var directory = Path.Combine(
             Path.GetTempPath(),
             $"krynn-appearance-{Guid.NewGuid():N}");
@@ -179,72 +205,36 @@ public sealed class StartupMenuSessionTests
             var session = CreateSession(
                 saveCharacter: saves.Save,
                 deleteCharacter: saves.Delete);
-            session.BeginCharacterCreation();
-            var creation = session.CharacterCreation!;
-            MoveToName(creation);
-            foreach (var character in "APPEAR")
-            {
-                creation.Type(character);
-            }
-            session.SubmitCharacterCreation();
-            session.Type('P');
-            session.Type('H');
-            session.Type('N');
-            session.Type('K');
-            session.Type('E');
-            session.Type('1');
-            session.Type('W');
-            session.Type('N');
-            session.Type('K');
-            session.Type('E');
-            session.Type('E');
-            session.Type('Y');
-            var candidate = creation.Candidate!;
-            var expectedHead = candidate.Appearance.IconHead;
-            var expectedColor =
-                candidate.Appearance.IconColors[5];
-            creation.MoveSelection(-1);
-
-            session.SubmitCharacterCreation();
+            Choose(session, "Create New Character");
+            var screen = MoveToName(session);
+            Press(screen, "APPEAR\r");
+            // Parts, Head, Next, Keep, Exit, Exit, then "Is this icon ok?" and "save character?".
+            Press(screen, "PHNKEE\r\r");
 
             Assert.True(File.Exists(
-                Path.Combine(directory, "APPEAR.character.json")));
+                Path.Combine(directory, "APPEAR.cok-character.json")));
             Assert.Empty(session.Party.Members);
-            var saved = new CharacterSaveReader().Read(
+            Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+            var reader = new CharacterSaveReader();
+            var saved = reader.Read(
                 directory,
                 "APPEAR",
                 new(99),
                 index => new(index + 1_000));
-            Assert.Equal(
-                expectedHead,
-                saved.Appearance.IconHead);
-            Assert.Equal(
-                expectedColor,
-                saved.Appearance.IconColors[5]);
 
             var retry = CreateSession(
                 saveCharacter: saves.Save,
                 deleteCharacter: saves.Delete);
-            retry.BeginCharacterCreation();
-            var retryCreation = retry.CharacterCreation!;
-            MoveToName(retryCreation);
-            foreach (var character in "APPEAR")
-            {
-                retryCreation.Type(character);
-            }
-            retry.SubmitCharacterCreation();
-            retry.Type('E');
-            retry.Type('Y');
-            retryCreation.MoveSelection(-1);
-            retry.SubmitCharacterCreation();
+            Choose(retry, "Create New Character");
+            var again = MoveToName(retry);
+            Press(again, "APPEAR\rE\r\r");
+            Assert.Equal(StartupMenuMode.CharacterCreation, retry.Mode);
+            Press(again, "NOTHER\r");
 
-            Assert.Equal(
-                CharacterCreationStep.SaveConflict,
-                retryCreation.Step);
-            retryCreation.MoveSelection(-1);
-            retry.SubmitCharacterCreation();
-            Assert.Empty(retry.Party.Members);
-            Assert.Empty(retryCreation.Status);
+            Assert.Equal(StartupMenuMode.MainMenu, retry.Mode);
+            var other = reader.Read(directory, "OTHER", new(100), index => new(index + 2_000));
+            Assert.Equal("OTHER", other.Identity.Name);
+            Assert.NotEqual(saved.Appearance.IconHead, other.Appearance.IconHead);
         }
         finally
         {
@@ -256,19 +246,16 @@ public sealed class StartupMenuSessionTests
     }
 
     [Fact]
-    public void InvalidNameRemainsInNameStep()
+    public void ANameWithNoFileNameIsAskedAgain()
     {
         var session = CreateSession();
 
-        session.BeginCharacterCreation();
-        var creation = session.CharacterCreation!;
-        MoveToName(creation);
-        creation.Type('!');
+        Choose(session, "Create New Character");
+        var screen = MoveToName(session);
+        Press(screen, "!\r");
 
-        Assert.False(session.SubmitCharacterCreation());
-        Assert.Equal(CharacterCreationStep.Name, creation.Step);
-        Assert.Empty(session.Party.Members);
-        Assert.Contains("valid file name", creation.Status);
+        Assert.True(screen.TakesText);
+        Assert.Equal(StartupMenuMode.CharacterCreation, session.Mode);
     }
 
     [Fact]
@@ -276,11 +263,11 @@ public sealed class StartupMenuSessionTests
     {
         var session = CreateSession();
 
-        session.BeginCharacterCreation();
-        session.CancelCharacterCreation();
+        Choose(session, "Create New Character");
+        CancelCreation(session);
 
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
         Assert.Equal(GameLoopPhase.MainMenu, session.GameLoop.Phase);
-        Assert.Null(session.CharacterCreation);
         Assert.Empty(session.Party.Members);
     }
 
@@ -297,27 +284,48 @@ public sealed class StartupMenuSessionTests
                 return PartyAdditionFailure.None;
             });
 
-        ActivateAction(session, StartupMenuAction.AddCharacter);
-        Assert.Equal(
-            StartupMenuMode.ChooseSavedCharacter,
-            session.Mode);
-        session.Activate();
-
+        Choose(session, "Add Character to Party");
+        Press(Menu(session), "\r");
         Assert.Single(session.Party.Members);
-        Assert.Equal(
-            StartupMenuMode.ChooseSavedCharacter,
-            session.Mode);
-        Assert.Equal("* TIKA", session.DialogOptions[0]);
-        session.Type('E');
-        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
-        ActivateAction(session, StartupMenuAction.ViewCharacter);
-        session.Activate();
+        Press(Menu(session), "E");
+        Choose(session, "View Character");
+        Press(Menu(session), "\r");
 
         Assert.Equal(StartupMenuMode.ViewCharacter, session.Mode);
-        Assert.Same(imported, session.SelectedCharacter);
+        Assert.Null(session.PartyScreen);
         Assert.NotNull(session.CharacterView);
         Assert.Same(imported, session.CharacterView.Character);
-        Assert.Equal(["Exit"], session.CharacterView.Options);
+        var offer = session.CharacterView.SheetOffer;
+        Assert.False(offer.HasItems || offer.HasSpells || offer.HasMoney || offer.CanHeal || offer.CanCure);
+    }
+
+    // PORT DEFECT (user request, as DKK, 2026-12-23): a character already in the party is listed with '*' and cannot be added again.
+    [Fact]
+    public void ASavedCharacterAlreadyInThePartyIsMarkedAndNotAddedAgain()
+    {
+        var inParty = CreateCharacter(9, "Tika");
+        var added = 0;
+        var session = CreateSession(
+            discoverCharacters: () => ["TIKA", "CARAMON"],
+            savedCharacterDisplayName: stem => stem == "TIKA" ? "Tika" : "Caramon",
+            addCharacter: (party, stem) =>
+            {
+                added++;
+                return PartyAdditionFailure.None;
+            });
+        session.Party.Add(inParty);
+        session.Party.Select(inParty.Identity.Id);
+
+        Choose(session, "Add Character to Party");
+
+        // The cursor is on Tika, marked: Enter does nothing; the next row adds.
+        var menu = Menu(session);
+        Press(menu, "\r");
+        Assert.Equal(0, added);
+        menu.PressKey(Down, true);
+        Press(menu, "\r");
+        Assert.Equal(1, added);
+        Assert.Single(session.Party.Members);
     }
 
     [Fact]
@@ -334,14 +342,14 @@ public sealed class StartupMenuSessionTests
                 party.Select(imported.Identity.Id);
                 return PartyAdditionFailure.None;
             });
-        ActivateAction(session, StartupMenuAction.AddCharacter);
-        session.Activate();
-        session.Type('E');
-        ActivateAction(session, StartupMenuAction.ViewCharacter);
-        session.Activate();
+        Choose(session, "Add Character to Party");
+        Press(Menu(session), "\rE");
+        Choose(session, "View Character");
+        Press(Menu(session), "\r");
         Assert.Equal(StartupMenuMode.ViewCharacter, session.Mode);
 
-        session.Type('E');
+        session.CharacterView!.Press("E");
+        session.ViewAnswered();
 
         Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
     }
@@ -351,6 +359,7 @@ public sealed class StartupMenuSessionTests
     {
         var loaded = new CampSession(
             new Party([CreateCharacter(1, "Loaded")]));
+        loaded.Party.Select(new CharacterId(1));
         char? savedSlot = null;
         var session = CreateSession(
             saveParty: (party, slot, overwrite) =>
@@ -361,30 +370,24 @@ public sealed class StartupMenuSessionTests
             discoverPartySaves: () => ['C'],
             loadParty: slot => loaded);
 
-        ActivateAction(session, StartupMenuAction.LoadSavedGame);
-        session.Activate();
+        Choose(session, "Load Saved Game");
+        var menu = Menu(session);
+        Press(menu, "C");
 
         // saveload.pas:656-657: the notice is up before the save is read.
-        Assert.Equal(PleaseWaitStep.LoadingText, session.PleaseWait.Text);
         Assert.NotSame(loaded, session.Camp);
-        Assert.True(session.RunPendingWork());
-        Assert.Null(session.PleaseWait.Text);
+        menu.Advance(0);
         Assert.Same(loaded.Party, session.Party);
         Assert.Same(loaded, session.Camp);
 
-        ActivateAction(session, StartupMenuAction.SaveCurrentGame);
-        session.MoveSelection(1);
-        session.Activate();
+        Choose(session, "Save Current Game");
+        Press(menu, "B");
 
-        // saveload.pas:791-792: the notice is up before the files are
-        // written.
-        Assert.Equal(PleaseWaitStep.SavingText, session.PleaseWait.Text);
+        // saveload.pas:791-792: the notice is up before the files are written.
         Assert.Null(savedSlot);
-        Assert.True(session.RunPendingWork());
-        Assert.Null(session.PleaseWait.Text);
-        Assert.False(session.RunPendingWork());
+        menu.Advance(0);
         Assert.Equal('B', savedSlot);
-        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+        Assert.True(session.Camp.RecentlySaved);
     }
 
     [Fact]
@@ -411,28 +414,18 @@ public sealed class StartupMenuSessionTests
             });
         CreatePartyMember(session);
 
-        ActivateAction(session, StartupMenuAction.SaveCurrentGame);
-        session.Activate();
-        session.RunPendingWork();
+        Choose(session, "Save Current Game");
+        var menu = Menu(session);
+        Press(menu, "A");
+        menu.Advance(0);
         Assert.True(partyOverwrite);
-        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
 
-        session.BeginCharacterCreation();
-        session.CancelCharacterCreation();
-        ActivateAction(session, StartupMenuAction.RemoveCharacter);
-        session.Activate();
-        Assert.Equal(
-            StartupMenuMode.ConfirmCharacterSaveOverwrite,
-            session.Mode);
+        // saveload.pas:383-393: No to "overwrite ARIN? " asks for a new file name.
+        Choose(session, "Remove Character from Party");
+        Press(menu, "\rN");
+        Assert.True(menu.TakesText);
+        Press(menu, "RENAMED\r");
 
-        session.Activate();
-        foreach (var character in "RENAMED")
-        {
-            session.Type(character);
-        }
-        session.Activate();
-
-        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
         Assert.Empty(session.Party.Members);
     }
 
@@ -453,32 +446,24 @@ public sealed class StartupMenuSessionTests
         var removed = session.Party.Current!;
         saved.Clear();
 
-        ActivateAction(session, StartupMenuAction.RemoveCharacter);
-        session.Activate();
+        Choose(session, "Remove Character from Party");
+        Press(Menu(session), "\r");
 
         Assert.Empty(session.Party.Members);
         Assert.Same(removed, Assert.Single(saved));
 
-        saved.Clear();
         CreatePartyMember(session, "SECOND");
         var dropped = session.Party.Current!;
-        ActivateAction(session, StartupMenuAction.DropCharacter);
-        session.Activate();
-        Assert.Equal(
-            StartupMenuMode.ConfirmDrop,
-            session.Mode);
-        Assert.Equal(1, session.Selection);
-        Assert.StartsWith(
-            "Drop SECOND forever?",
-            session.MainMenuConfirmationPrompt);
-        session.MoveSelection(-1);
-        session.Activate();
-        Assert.Equal(1, session.Selection);
-        Assert.Equal(
-            "Are you sure? ",
-            session.MainMenuConfirmationPrompt);
-        session.MoveSelection(-1);
-        session.Activate();
+        Choose(session, "Drop Character");
+        var menu = Menu(session);
+        // "drop SECOND forever " and "Are you sure? " both default to No.
+        Press(menu, "\r\r");
+        menu.Advance(60_000);
+        Assert.Single(session.Party.Members);
+
+        Choose(session, "Drop Character");
+        Press(menu, "\rYY");
+        menu.Advance(60_000);
 
         Assert.Empty(session.Party.Members);
         Assert.Same(dropped, Assert.Single(deleted));
@@ -492,26 +477,66 @@ public sealed class StartupMenuSessionTests
         var character = session.Party.Current!;
         var hp = character.MaximumHitPoints;
 
-        ActivateAction(session, StartupMenuAction.ModifyCharacter);
-        session.Activate();
-        Assert.Equal(StartupMenuMode.ModifyCharacter, session.Mode);
+        Choose(session, "Modify Character");
+        Press(Menu(session), "\r");
+        var screen = OpenPartyScreen(session, StartupMenuMode.ModifyCharacter);
 
-        session.MoveSelection(7);
-        session.AdjustModification(true);
-        session.MoveSelection(-1);
-        foreach (var letter in "XASQ!")
-        {
-            session.Type(letter);
-        }
-        Assert.Equal("XASQ!", session.TextInput);
-        Assert.Equal(5, session.ModificationCursor);
-        session.MoveSelection(1);
-        session.Type('K');
+        // Up from Strength is the hit points, and again the name.
+        screen.PressKey(Up, true);
+        Press(screen, "A");
+        screen.PressKey(Up, true);
+        Press(screen, "XASQ!");
+        screen.PressKey(Down, true);
+        Press(screen, "K");
 
         Assert.Equal(hp + 1, character.MaximumHitPoints);
-        Assert.Equal("XASQ!", character.Identity.Name);
+        // chargen.pas:978-985: the name grows by a space when the cursor passes its end.
+        Assert.Equal("XASQ! ", character.Identity.Name);
         Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
         Assert.Equal(1, character.Runtime.Modified);
+    }
+
+    [Fact]
+    public void EscapeInTheNameFieldAbandonsTheChanges()
+    {
+        // User, 2026-12-27: CoK chargen.pas:940-1100 for both games.
+        var session = CreateSession();
+        CreatePartyMember(session);
+        var character = session.Party.Current!;
+        var hp = character.MaximumHitPoints;
+        Choose(session, "Modify Character");
+        Press(Menu(session), "\r");
+        var screen = OpenPartyScreen(session, StartupMenuMode.ModifyCharacter);
+
+        screen.PressKey(Up, true);
+        Press(screen, "A");
+        screen.PressKey(Up, true);
+        Press(screen, "Z\u001b");
+
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+        Assert.Equal(hp, character.MaximumHitPoints);
+        Assert.Equal("ARIN", character.Identity.Name);
+    }
+
+    [Fact]
+    public void ArrowsMoveTheNameCursorAndEnterLeavesTheField()
+    {
+        // User, 2026-12-27: Left and Right move the cursor (both sources ignore them); Enter moves on (CoK).
+        var session = CreateSession();
+        CreatePartyMember(session);
+        var character = session.Party.Current!;
+        Choose(session, "Modify Character");
+        Press(Menu(session), "\r");
+        var screen = OpenPartyScreen(session, StartupMenuMode.ModifyCharacter);
+
+        screen.PressKey(Up, true);
+        screen.PressKey(Up, true);
+        screen.PressKey(Left, true);
+        Press(screen, "M\r");
+        Assert.False(screen.TakesText);
+        Press(screen, "K");
+
+        Assert.Equal("ARIM ", character.Identity.Name);
     }
 
     [Fact]
@@ -524,11 +549,11 @@ public sealed class StartupMenuSessionTests
         CreatePartyMember(session);
         var character = session.Party.Current!;
 
-        ActivateAction(session, StartupMenuAction.ModifyCharacter);
-        session.Activate();
-        Assert.Equal(StartupMenuMode.ModifyCharacter, session.Mode);
+        Choose(session, "Modify Character");
+        Press(Menu(session), "\r");
+        var screen = OpenPartyScreen(session, StartupMenuMode.ModifyCharacter);
         character.Runtime.AdjustedThac0 = 99;
-        session.Type('K');
+        Press(screen, "K");
 
         Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
         Assert.Equal(
@@ -547,12 +572,13 @@ public sealed class StartupMenuSessionTests
         fighter.Progression.Experience = 50_000;
         var level = fighter.Progression.ClassLevels[2];
 
-        ActivateAction(session, StartupMenuAction.TrainCharacter);
-        session.Activate();
-        Assert.Equal(StartupMenuMode.ConfirmTraining, session.Mode);
-        Assert.Equal(1, session.Selection);
-        session.Type('Y');
+        Choose(session, "Train Character");
+        Press(Menu(session), "\r");
+        var screen = OpenPartyScreen(session, StartupMenuMode.Training);
+        screen.PressKey('Y', false);
+        screen.Advance(60_000);
         Assert.Equal(level + 1, fighter.Progression.ClassLevels[2]);
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
 
         var knight = CreateKnight();
         session = CreateSession(
@@ -563,24 +589,57 @@ public sealed class StartupMenuSessionTests
                 party.Select(knight.Identity.Id);
                 return PartyAdditionFailure.None;
             });
-        ActivateAction(session, StartupMenuAction.AddCharacter);
-        session.Activate();
-        session.Type('E');
+        Choose(session, "Add Character to Party");
+        Press(Menu(session), "\rE");
         session.GameLoop.TrainingMask = 0xff;
 
-        ActivateAction(
-            session,
-            StartupMenuAction.ChangeKnightClass);
-        session.Activate();
-        Assert.Equal(
-            StartupMenuMode.ConfirmKnightPromotion,
-            session.Mode);
-        Assert.Equal(
-            ["Change", "Exit"],
-            session.DialogOptions);
-        session.Activate();
+        Choose(session, "Knight Change Order");
+        Press(Menu(session), "\r");
+        // "Change" is the first word of a petition that qualifies (chargen.pas:1975).
+        OpenPartyScreen(session, StartupMenuMode.KnightOrder).PressKey('C', false);
 
         Assert.Equal(2, knight.Identity.KnightOrder);
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+    }
+
+    [Fact]
+    public void AKnightWhoDoesNotQualifyIsOfferedExitAlone()
+    {
+        // chargen.pas:1943-1953 (CoK); user decision 2026-12-27 keeps this in both games.
+        var session = CreateSession();
+        var knight = CreateKnight();
+        knight.Abilities[Ability.Wisdom] = knight.Abilities[Ability.Wisdom].With(_w => { _w.Base = 3; });
+        session.Party.Add(knight);
+        session.Party.Select(knight.Identity.Id);
+        session.GameLoop.TrainingMask = 0xff;
+
+        Choose(session, "Knight Change Order");
+        Press(Menu(session), "\r");
+        var screen = OpenPartyScreen(session, StartupMenuMode.KnightOrder);
+        screen.PressKey('C', false);
+        Assert.Equal(StartupMenuMode.KnightOrder, session.Mode);
+        screen.PressKey('E', false);
+
+        Assert.Equal(1, knight.Identity.KnightOrder);
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+    }
+
+    [Fact]
+    public void ATrainingRefusalStaysForTheMessageDelay()
+    {
+        // chargen.pas:1761-1763: the message is printed and waited on.
+        var session = CreateSession();
+        CreatePartyMember(session);
+        session.GameLoop.TrainingMask = 0xff;
+        session.Party.Current!.Progression.Experience = 0;
+
+        Choose(session, "Train Character");
+        Press(Menu(session), "\r");
+        var screen = OpenPartyScreen(session, StartupMenuMode.Training);
+        Assert.Equal(StartupMenuMode.Training, session.Mode);
+        screen.Advance(60_000);
+
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
     }
 
     [Fact]
@@ -596,25 +655,22 @@ public sealed class StartupMenuSessionTests
         session.GameLoop.TrainingMask = 0xff;
         mage.Progression.Experience = 500_000;
 
-        ActivateAction(session, StartupMenuAction.TrainCharacter);
-        session.Activate();
-        session.Type('Y');
+        Choose(session, "Train Character");
+        Press(Menu(session), "\r");
+        var screen = OpenPartyScreen(session, StartupMenuMode.Training);
+        screen.PressKey('Y', false);
+        screen.Advance(60_000);
 
-        Assert.Equal(StartupMenuMode.ChooseLevelUpSpell, session.Mode);
-        var menu = session.LevelUpSpellMenu!;
-        Assert.Equal("Learn", menu.Commands.Text[..5]);
-
-        session.Cancel();
-        Assert.Equal(StartupMenuMode.ChooseLevelUpSpell, session.Mode);
-        session.MoveSelection(-1);
-
-        var chosen = menu.HighlightedSpell;
-        Assert.False(mage.Spells.Known[chosen.Value - 1]);
-        session.Activate();
+        Assert.Equal(StartupMenuMode.Training, session.Mode);
+        Assert.True(screen.CoversScreen);
+        var known = mage.Spells.Known.ToArray();
+        screen.PressKey((char)27, false);
+        Assert.Equal(StartupMenuMode.Training, session.Mode);
+        screen.PressKey(Up, true);
+        screen.PressKey('L', false);
 
         Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
-        Assert.Null(session.LevelUpSpellMenu);
-        Assert.True(mage.Spells.Known[chosen.Value - 1]);
+        Assert.Single(Enumerable.Range(0, known.Length), index => mage.Spells.Known[index] != known[index]);
     }
 
     [Fact]
@@ -623,7 +679,7 @@ public sealed class StartupMenuSessionTests
         var session = CreateSession();
         CreatePartyMember(session);
 
-        ActivateAction(session, StartupMenuAction.BeginAdventuring);
+        Choose(session, "Begin Adventuring");
 
         Assert.Equal(GameLoopPhase.Exploration, session.GameLoop.Phase);
         Assert.Equal(StartupMenuMode.Adventure, session.Mode);
@@ -635,6 +691,7 @@ public sealed class StartupMenuSessionTests
         // EclVm.GameLoop, eclvm.pas:2144-2152; fixmain.pas:131-135;
         // GameInit.ResetGameState, gameinit.pas:240-246, 266-274.
         var saved = new CampSession(new Party([CreateCharacter(2, "Saved")]));
+        saved.Party.Select(new CharacterId(2));
         var session = CreateSession(
             discoverPartySaves: () => ['A'],
             loadParty: _ => saved);
@@ -642,7 +699,7 @@ public sealed class StartupMenuSessionTests
         var oldParty = session.Party;
         var oldCamp = session.Camp;
         oldCamp.RestoreWorldState(new KrynnWorldState());
-        ActivateAction(session, StartupMenuAction.BeginAdventuring);
+        Choose(session, "Begin Adventuring");
         session.GameLoop.StartCombat();
         session.GameLoop.EnterPostCombat();
         session.GameLoop.TrainingMask = 7;
@@ -657,12 +714,11 @@ public sealed class StartupMenuSessionTests
         Assert.NotSame(oldCamp, session.Camp);
         Assert.Null(session.Camp.WorldState);
         Assert.Equal(0, session.GameLoop.TrainingMask);
-        ActivateAction(session, StartupMenuAction.CreateCharacter);
-        Assert.Equal(StartupMenuMode.CharacterCreation, session.Mode);
-        session.CancelCharacterCreation();
-        ActivateAction(session, StartupMenuAction.LoadSavedGame);
-        session.Activate();
-        session.RunPendingWork();
+        Choose(session, "Create New Character");
+        CancelCreation(session);
+        Choose(session, "Load Saved Game");
+        Press(Menu(session), "A");
+        Menu(session).Advance(0);
         Assert.Same(saved, session.Camp);
         Assert.Single(session.Party.Members);
     }
@@ -695,12 +751,19 @@ public sealed class StartupMenuSessionTests
         Func<CampSession, char, bool, string>? saveParty = null,
         Func<IReadOnlyList<char>>? discoverPartySaves = null,
         Func<char, CampSession>? loadParty = null,
-        BaseItemCatalog? baseItems = null) =>
-        new(
+        BaseItemCatalog? baseItems = null,
+        Func<string, string>? savedCharacterDisplayName = null)
+    {
+        var last = new System.Runtime.CompilerServices.StrongBox<Character?>();
+        var session = new StartupMenuSession(
             new FixedRandom(),
             new(
-                saveCharacter ??
-                    ((character, stem, overwrite) => $"{stem}.who"),
+                (character, stem, overwrite) =>
+                {
+                    var path = saveCharacter is null ? $"{stem}.who" : saveCharacter(character, stem, overwrite);
+                    last.Value = character;
+                    return path;
+                },
                 deleteCharacter ?? ((character, stem) => { }),
                 discoverCharacters ?? (() => []),
                 addCharacter ?? ((party, stem) => PartyAdditionFailure.None),
@@ -708,84 +771,104 @@ public sealed class StartupMenuSessionTests
                     ((party, slot, overwrite) => $"SAVGAM{slot}.COK"),
                 discoverPartySaves ?? (() => []),
                 loadParty ??
-                    (slot => new CampSession(new Party()))),
+                    (slot => new CampSession(new Party())),
+                SavedCharacterDisplayName: savedCharacterDisplayName),
             baseItems);
+        LastSaved.Add(session, last);
+        return session;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
+        StartupMenuSession, System.Runtime.CompilerServices.StrongBox<Character?>> LastSaved = [];
+
+    private const char Up = (char)72;
+    private const char Down = (char)80;
+    private const char Left = (char)75;
+
+    private static void Press(PartyScreenSession screen, string keys)
+    {
+        foreach (var key in keys)
+        {
+            screen.PressKey(key, false);
+        }
+    }
+
+    private static void CancelCreation(StartupMenuSession session) =>
+        Press(OpenPartyScreen(session, StartupMenuMode.CharacterCreation), "\u001b");
+
+    // A Human Fighter, male, of the first alignment, the first roll kept.
+    private static PartyScreenSession MoveToName(StartupMenuSession session)
+    {
+        var screen = OpenPartyScreen(session, StartupMenuMode.CharacterCreation);
+        for (var row = 0; row < 6; row++)
+        {
+            screen.PressKey(Down, true);
+        }
+        Press(screen, "\r\r");
+        screen.PressKey(Down, true);
+        Press(screen, "\r\rN");
+        Assert.True(screen.TakesText);
+        return screen;
+    }
+
+    // The name, the icon as it is, and the save.
+    private static void CompleteHumanFighter(StartupMenuSession session, string name = "ARIN") =>
+        Press(MoveToName(session), name + "\rE\r\r");
 
     private static void CreatePartyMember(
         StartupMenuSession session,
         string name = "ARIN")
     {
-        session.BeginCharacterCreation();
-        var creation = session.CharacterCreation!;
-        MoveToName(creation);
-        foreach (var character in name)
-        {
-            creation.Type(character);
-        }
-        session.SubmitCharacterCreation();
-        var candidate = creation.Candidate;
-        session.Type('E');
-        session.Type('Y');
-        Assert.Equal(
-            CharacterCreationStep.Save,
-            creation.Step);
-        session.CharacterCreation!.MoveSelection(-1);
-        session.SubmitCharacterCreation();
-        if (candidate is not null)
-        {
-            session.Party.Add(candidate);
-            session.Party.Select(candidate.Identity.Id);
-        }
+        Choose(session, "Create New Character");
+        CompleteHumanFighter(session, name);
+        // Creation saves without joining the party; the test joins what was saved.
+        Assert.True(LastSaved.TryGetValue(session, out var last));
+        var made = last.Value!;
+        session.Party.Add(made);
+        session.Party.Select(made.Identity.Id);
     }
 
-    private static void CompleteHumanFighter(
-        StartupMenuSession session)
+    // The host opens the shared screen on its canvas.
+    private static PartyScreenSession OpenPartyScreen(StartupMenuSession session, StartupMenuMode mode)
     {
-        var creation = session.CharacterCreation!;
-        MoveToName(creation);
-        foreach (var character in "ARIN")
+        Assert.Equal(mode, session.Mode);
+        var screen = session.PartyScreen!;
+        screen.Open(CharacterViewKeys.Font(), new IndexedCanvas(320, 200));
+        return screen;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
+        PartyScreenSession, System.Runtime.CompilerServices.StrongBox<int>> Cursors = [];
+
+    // The party menu, open on a canvas as the host opens it.
+    private static PartyScreenSession Menu(StartupMenuSession session) => OpenPartyScreen(session, StartupMenuMode.MainMenu);
+
+    // Moves the party menu's cursor to the entry and chooses it.
+    private static void Choose(StartupMenuSession session, string caption)
+    {
+        List<string> entries = session.Party.Members.Count == 0
+            ? ["Create New Character", "Add Character to Party", "Load Saved Game", "Initialize Mouse/Joystick", "Exit to DOS"]
+            :
+            [
+                "Create New Character", "Drop Character", "Modify Character",
+                .. session.GameLoop.TrainingMask > 0 ? new[] { "Train Character", "Knight Change Order" } : [],
+                "View Character", "Add Character to Party", "Remove Character from Party", "Save Current Game", "Begin Adventuring",
+                "Exit to DOS",
+            ];
+        var menu = Menu(session);
+        // Some tests change the party behind the menu; Escape and No draw it again.
+        menu.PressKey((char)27, false);
+        Press(menu, "N");
+        var cursor = Cursors.GetOrCreateValue(menu);
+        var from = Math.Min(cursor.Value, entries.Count - 1);
+        var to = entries.IndexOf(caption);
+        Assert.True(to >= 0, caption);
+        for (var row = from; row != to; row += Math.Sign(to - row))
         {
-            creation.Type(character);
+            menu.PressKey(to > row ? Down : Up, true);
         }
-
-        Assert.True(session.SubmitCharacterCreation());
-        Assert.Equal(
-            CharacterCreationStep.Appearance,
-            creation.Step);
-        session.Type('E');
-        session.Type('Y');
-        Assert.Equal(CharacterCreationStep.Save, creation.Step);
-        Assert.Empty(session.Party.Members);
-        creation.MoveSelection(-1);
-        Assert.True(session.SubmitCharacterCreation());
-    }
-
-    private static void MoveToName(CharacterCreationSession creation)
-    {
-        creation.MoveSelection(6);
-        Assert.True(creation.Submit());
-        Assert.True(creation.Submit());
-        creation.MoveSelection(1);
-        Assert.True(creation.Submit());
-        Assert.True(creation.Submit());
-        Assert.Equal(
-            CharacterCreationStep.Confirm,
-            creation.Step);
-        Assert.Equal(1, creation.Selection);
-        Assert.True(creation.Submit());
-        Assert.Equal(CharacterCreationStep.Name, creation.Step);
-    }
-
-    private static void ActivateAction(
-        StartupMenuSession session,
-        StartupMenuAction action)
-    {
-        var index = session.Options
-            .Select((option, position) => (option, position))
-            .Single(pair => pair.option.Action == action)
-            .position;
-        session.MoveSelection(index - session.Selection);
-        session.Activate();
+        cursor.Value = to;
+        menu.PressKey('\r', false);
     }
 
     private static Character CreateCharacter(
@@ -812,11 +895,10 @@ public sealed class StartupMenuSessionTests
         foreach (var ability in Enum.GetValues<Ability>())
         {
             character.Abilities[ability] =
-                character.Abilities[ability] with
-                {
-                    Base = 18,
-                    Current = 18,
-                };
+                character.Abilities[ability].With(_w => {
+                    _w.Base = 18;
+                    _w.Current = 18;
+                 });
         }
         return character;
     }
@@ -837,11 +919,10 @@ public sealed class StartupMenuSessionTests
         foreach (var ability in Enum.GetValues<Ability>())
         {
             character.Abilities[ability] =
-                character.Abilities[ability] with
-                {
-                    Base = 18,
-                    Current = 18,
-                };
+                character.Abilities[ability].With(_w => {
+                    _w.Base = 18;
+                    _w.Current = 18;
+                 });
         }
         character.Progression.SetClassLevel(7, 3);
         character.Progression.Experience = 12_000;

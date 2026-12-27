@@ -1,3 +1,6 @@
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
+using Krynn.Core.Combat;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 
@@ -135,13 +138,11 @@ public static class PostCombatExperienceCalculator
             (int)(lootMoney.Copper / 20) +
             (int)(lootMoney.Bronze / 10) +
             (int)lootMoney.Platinum +
-            checked((int)(lootMoney.Steel * 2)) +
-            checked((int)(lootMoney.Gems * 250)) +
-            checked((int)(lootMoney.Jewelry * 2200)) +
-            treasureItems.Sum(item =>
-                item.Plus > 0
-                    ? checked(item.Plus * 400)
-                    : 0));
+            checked((int)AfterCombatRules.TreasureExperience(
+                lootMoney.Steel,
+                lootMoney.Gems,
+                lootMoney.Jewelry,
+                treasureItems.Select(item => (int)item.Plus))));
         return checked(total / survivingRecipientCount);
     }
 
@@ -185,62 +186,9 @@ public static class PostCombatExperienceCalculator
 
     private static int CalculateMemberAward(
         Character member,
-        int share)
-    {
-        if (IsThreeClass(member.Identity.CharacterClass))
-        {
-            return checked(share / 3);
-        }
-
-        if (IsTwoClass(member.Identity.CharacterClass))
-        {
-            return checked(share / 2);
-        }
-
-        if (HasPrimeAbilityBonus(member))
-        {
-            return checked(share + share / 10);
-        }
-
-        return share;
-    }
-
-    private static bool IsThreeClass(CharacterClass characterClass) =>
-        characterClass is
-            CharacterClass.ClericFighterMage or
-            CharacterClass.FighterMageThief;
-
-    private static bool IsTwoClass(CharacterClass characterClass) =>
-        characterClass is
-            CharacterClass.ClericFighter or
-            CharacterClass.ClericRanger or
-            CharacterClass.ClericMage or
-            CharacterClass.ClericThief or
-            CharacterClass.FighterMage or
-            CharacterClass.FighterThief or
-            CharacterClass.MageThief;
-
-    private static bool HasPrimeAbilityBonus(Character member)
-    {
-        var ability = member.Abilities;
-        return member.Identity.CharacterClass switch
-        {
-            CharacterClass.Cleric =>
-                ability[Ability.Wisdom].Current > 14,
-            CharacterClass.Fighter =>
-                ability[Ability.Strength].Current > 15,
-            CharacterClass.Paladin =>
-                ability[Ability.Strength].Current > 15 &&
-                ability[Ability.Wisdom].Current > 15,
-            CharacterClass.Ranger =>
-                ability[Ability.Strength].Current > 15 &&
-                ability[Ability.Intelligence].Current > 15 &&
-                ability[Ability.Wisdom].Current > 15,
-            CharacterClass.Mage =>
-                ability[Ability.Intelligence].Current > 15,
-            CharacterClass.Thief =>
-                ability[Ability.Dexterity].Current > 15,
-            _ => false,
-        };
-    }
+        int share) =>
+        checked((int)AfterCombatRules.MemberExperience(
+            member.Identity.CharacterClass,
+            ability => member.Abilities[ability].Current,
+            share));
 }

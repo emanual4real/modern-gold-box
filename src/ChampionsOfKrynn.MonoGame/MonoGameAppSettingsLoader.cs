@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Audio;
+using ChampionsOfKrynn.Formats.Saves;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -37,8 +38,9 @@ public sealed class MonoGameAppSettingsLoader
             return [];
         }
 
+        // The environment's file (appsettings.Development.json) is laid over the settings file.
         var settings = JsonSerializer.Deserialize<MonoGameAppSettings>(
-                File.ReadAllText(path),
+                ModernGoldBox.Formats.AppSettingsLayers.ReadMergedJson(path, commandLine),
                 JsonOptions) ??
             throw new InvalidDataException(
                 $"Configuration file is empty: {path}");
@@ -58,13 +60,16 @@ public sealed class MonoGameAppSettingsLoader
             throw new InvalidDataException(
                 $"Missing saves.directory in {path}.");
         }
-        if (string.IsNullOrWhiteSpace(settings.GameContent.Directory) &&
+        if (string.IsNullOrWhiteSpace(ContentDirectory(settings)) &&
             !HasOption(commandLine, "--font-archive"))
         {
             throw new InvalidDataException(
-                $"Missing gameContent.directory in {path}.");
+                $"Missing gameContent.{KrynnSaveFileCodec.GameId} in {path}.");
         }
     }
+
+    private static string? ContentDirectory(MonoGameAppSettings settings) =>
+        settings.GameContent?.GetValueOrDefault(KrynnSaveFileCodec.GameId);
 
     private static string? FindDefaultPath()
     {
@@ -88,16 +93,16 @@ public sealed class MonoGameAppSettingsLoader
     {
         var result = new List<string>();
         var saves = settings.Saves ?? new();
-        var content = settings.GameContent ?? new();
+        var content = ContentDirectory(settings);
         AddPath(
             result,
             baseDirectory,
             "--save-directory",
             saves.Directory);
-        if (!string.IsNullOrWhiteSpace(content.Directory))
+        if (!string.IsNullOrWhiteSpace(content))
         {
             var directory = Path.GetFullPath(
-                content.Directory,
+                content,
                 baseDirectory);
             if (!Directory.Exists(directory))
             {
@@ -110,10 +115,10 @@ public sealed class MonoGameAppSettingsLoader
         if (settings.Developer?.Unlocked == true)
         {
             result.Add("--developer");
-            if (settings.Developer.SkipSaveRuleBookCheck)
-            {
-                result.Add("--skip-save-check");
-            }
+        }
+        if (settings.Developer?.SkipCopyProtection == true)
+        {
+            result.Add("--skip-copy-protection");
         }
         if (!string.IsNullOrWhiteSpace(settings.Sound?.Device))
         {

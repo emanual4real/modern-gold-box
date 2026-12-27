@@ -1,6 +1,8 @@
+using ModernGoldBox.Core.Items;
+
 namespace ChampionsOfKrynn.Core.Items;
 
-public sealed class Item
+public sealed class Item : IStackableItem
 {
     private byte quantity;
     private byte unidentifiedMask;
@@ -60,6 +62,24 @@ public sealed class Item
     public byte SecondNameId { get; }
     public byte ThirdNameId { get; }
 
+    byte IStackableItem.Quantity { get => quantity; set => quantity = value; }
+    int IStackableItem.NameKey => FirstNameId | (SecondNameId << 8) | (ThirdNameId << 16);
+    byte IStackableItem.BaseType => Type.Value;
+
+    // An item without the record's last three bytes never joins a stack.
+    byte IStackableItem.Charges => RawByte(0, byte.MaxValue);
+    byte IStackableItem.Effect => RawByte(1, 0);
+    byte IStackableItem.Special => RawByte(2, 0);
+
+    private byte RawByte(int index, byte missing) => Variant switch
+    {
+        StandardItemData standard => index == 0 ? standard.Charges : index == 1 ? standard.Effect : standard.Special,
+        ScrollData scroll => Raw(index == 0 ? scroll.First : index == 1 ? scroll.Second : scroll.Third),
+        _ => missing,
+    };
+
+    private static byte Raw(ScrollSpell spell) => (byte)(spell.Spell.ChampionsNumber | (spell.Pending ? 0x80 : 0));
+
     public void ReplaceVariant(ItemVariant variant)
     {
         Variant = variant ?? throw new ArgumentNullException(nameof(variant));
@@ -112,10 +132,9 @@ public sealed class Item
 
     internal bool ClearIdentification()
     {
-        var revealed = UnidentifiedMask & 0x07;
-        unidentifiedMask = checked(
-            (byte)(UnidentifiedMask & 0xF8));
-        return revealed != 0;
+        var revealed = ItemServiceRules.HasHiddenName(UnidentifiedMask);
+        unidentifiedMask = ItemServiceRules.Identified(UnidentifiedMask);
+        return revealed;
     }
 
     internal bool ConsumeScrollNameId()
@@ -138,8 +157,8 @@ public sealed class Item
 
     private static int CountSpells(ScrollData scroll)
     {
-        return (scroll.First.Spell.Value != 0 ? 1 : 0) +
-            (scroll.Second.Spell.Value != 0 ? 1 : 0) +
-            (scroll.Third.Spell.Value != 0 ? 1 : 0);
+        return (scroll.First.Spell.ChampionsNumber != 0 ? 1 : 0) +
+            (scroll.Second.Spell.ChampionsNumber != 0 ? 1 : 0) +
+            (scroll.Third.Spell.ChampionsNumber != 0 ? 1 : 0);
     }
 }

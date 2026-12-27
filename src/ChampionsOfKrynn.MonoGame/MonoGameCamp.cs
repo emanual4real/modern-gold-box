@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Core.Items;
@@ -9,7 +10,8 @@ using ChampionsOfKrynn.Presentation.MainMenu;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Graphics;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.MonoGame;
@@ -20,22 +22,25 @@ public sealed class MonoGameCamp
     private readonly Func<byte, DaxPicture>? pictureLoader;
     private readonly BaseItemCatalog? baseItems;
     private readonly MonoGameCombatSpriteResources? spriteResources;
-    private readonly MonoGameCharacterAppearanceRenderer appearanceRenderer;
-    private readonly TextRevealState characterViewConfirmation =
-        new(60);
-    private readonly PresentationPause restMessagePause = new();
     private Action<ushort>? soundCommand;
     private bool earlierPictureWasPic;
-    private static readonly TextWindowLayout restMessageLayout = new();
     private readonly PresentationPause castMessagePause = new();
     private DaxPicture? pictureSource;
     private Texture2D? pictureTexture;
     private CampScreenSession? session;
     private readonly bool skipSaveRuleBookCheck;
     private readonly InputEdgeTracker<Keys> input = new();
-    private readonly MonoGameStatusToast viewToast = new();
     private CampScreenMode? lastUpdateMode;
     private bool textInputChangedMode;
+    private readonly MonoGameCampMenus menus;
+    private readonly CanvasText? menuText;
+    private readonly CharacterViewCanvas viewCanvas;
+    private MouseState mouseState;
+    // The left button went down this frame.
+    private bool clicked;
+    private (int Column, int Row)? clickedCell;
+    private readonly IconEditorScreen? iconEditor;
+    private (int X, int Y, int Width, int Height) viewport;
 
     public bool Started => session is not null;
 
@@ -71,10 +76,7 @@ public sealed class MonoGameCamp
     /// The camp menu's highlight (camp.pas:CampMainMenu's MenuHorizontal),
     /// or null when the camp did not end on that menu.
     /// </summary>
-    public int? CommandHighlight =>
-        session is { Mode: CampScreenMode.Commands, MapCommand: null }
-            ? session.Selection
-            : null;
+    public int? CommandHighlight => session?.CommandHighlight;
 
     /// <summary>
     /// Running a map menu command over the map
@@ -88,9 +90,6 @@ public sealed class MonoGameCamp
     public bool MapCommandFinished =>
         session is { MapCommand: not null, MapCommandEnded: true } &&
         session.CastMessages.Count == 0;
-
-    public string? MapCommandEndMessage =>
-        session?.MapCommandEndMessage;
 
     public bool MapCommandRedraw =>
         session?.MapCommandRedraw == true;
@@ -119,6 +118,7 @@ public sealed class MonoGameCamp
             new SystemRandom(),
             baseItems: baseItems,
             mapCommand: command);
+        session.RestSound = sound => soundCommand?.Invoke(sound);
         mapBackdrop = backdrop;
         mapPositionAndTime = positionAndTime;
         pictureSource = null;
@@ -127,24 +127,48 @@ public sealed class MonoGameCamp
         input.Reset([]);
         lastUpdateMode = null;
         textInputChangedMode = false;
-        viewToast.Reset();
-        restMessagePause.Cancel();
         castMessagePause.Cancel();
+        menus.Reset();
     }
+
+    // viewchar.pas and charhlp.pas clear rows 18-22 of the message window for a creature message.
+    private const int MessageTop = 18;
+    private const int MessageRows = 5;
+
+    private readonly IndexedCanvas canvas;
+    private readonly List<(int X, int Y, int Width, int Height, bool Transparent)> textRegions = [];
+    private readonly PartyRosterPanel? rosterPanel;
+    private readonly CanvasPointer pointer = new();
+    // True when the last frame drew the roster on the canvas.
+    private bool rosterOnCanvas;
 
     public MonoGameCamp(
         DaxPicture? borderSymbols = null,
         Func<byte, DaxPicture>? pictureLoader = null,
         BaseItemCatalog? baseItems = null,
         MonoGameCombatSpriteResources? spriteResources = null,
-        bool skipSaveRuleBookCheck = false)
+        bool skipSaveRuleBookCheck = false,
+        IndexedCanvas? menuCanvas = null,
+        CanvasText? menuText = null)
     {
+        canvas = menuCanvas ?? new IndexedCanvas(MonoGameTextScreen.Width, MonoGameTextScreen.Height);
+        rosterPanel = menuText is null ? null : new PartyRosterPanel(menuText);
+        iconEditor = menuText is null
+            ? null
+            : new IconEditorScreen(menuText, new ChampionsIconArt(spriteResources?.HeadLoader, spriteResources?.BodyLoader, spriteResources?.GenericLoader));
+        menus = new(canvas, menuText);
+        this.menuText = menuText;
+        viewCanvas = new CharacterViewCanvas(
+            canvas,
+            menuText,
+            () => session?.Mode == CampScreenMode.View ? session.CharacterView : session?.ItemUseSheet,
+            () => session is { Mode: CampScreenMode.View } || session?.ItemUseSheet is not null,
+            () => session!.ViewAnswered());
         this.skipSaveRuleBookCheck = skipSaveRuleBookCheck;
         frameRenderer = new(borderSymbols);
         this.pictureLoader = pictureLoader;
         this.baseItems = baseItems;
         this.spriteResources = spriteResources;
-        appearanceRenderer = new(spriteResources);
     }
 
     public void Start(
@@ -152,6 +176,7 @@ public sealed class MonoGameCamp
         string? saveDirectory = null,
         bool earlierPictureWasPic = false)
     {
+        var text = menuText ?? throw new InvalidOperationException("Camp requires the game's font.");
         this.earlierPictureWasPic = earlierPictureWasPic;
         var directory =
             MonoGamePresentationHelpers.ResolveSaveDirectory(
@@ -163,6 +188,7 @@ public sealed class MonoGameCamp
             services: new(saves.Save),
             baseItems: baseItems,
             skipSaveRuleBookCheck: skipSaveRuleBookCheck);
+        session.RestSound = command => soundCommand?.Invoke(command);
         try
         {
             pictureSource = pictureLoader?.Invoke(59);
@@ -192,20 +218,23 @@ public sealed class MonoGameCamp
         input.Reset([]);
         lastUpdateMode = null;
         textInputChangedMode = false;
-        viewToast.Reset();
-        restMessagePause.Cancel();
         castMessagePause.Cancel();
+        menus.Reset();
+        session.AttachScreens(text, canvas);
     }
 
     public void Reset()
     {
         session = null;
+        rosterOnCanvas = false;
+        textRegions.Clear();
+        menus.Reset();
         mapBackdrop = null;
         mapPositionAndTime = null;
         pictureSource = null;
         pictureTexture?.Dispose();
         pictureTexture = null;
-        appearanceRenderer.Clear();
+        iconEditor?.Sync(canvas, null);
         input.Reset([]);
     }
 
@@ -214,10 +243,43 @@ public sealed class MonoGameCamp
         input.Reset(keyboard.GetPressedKeys());
     }
 
+    /// <summary>The parts of the frame (pixels) that shared menus draw in the canvas, over the text grid.</summary>
+    public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> SharedMenuRegions =>
+        [
+            .. rosterOnCanvas
+                ? new[]
+                {
+                    (17 * CanvasText.CellSize, 2 * CanvasText.CellSize, 22 * CanvasText.CellSize,
+                        (session!.Session.Party.Members.Count + 3) * CanvasText.CellSize, false),
+                }
+                : [],
+            .. menus.Regions,
+            .. menus.RuleBookRegions,
+            .. IconEditorTarget is not null
+                ? new[]
+                {
+                    (CanvasText.CellSize, CanvasText.CellSize, 38 * CanvasText.CellSize, 22 * CanvasText.CellSize, false),
+                    (0, 24 * CanvasText.CellSize, canvas.Width, CanvasText.CellSize, false),
+                }
+                : [],
+            .. viewCanvas.Regions(),
+            // Last, so a message stays over the item sheet.
+            .. textRegions];
+
     public void Update(
         GameTime gameTime,
-        KeyboardState keyboard)
+        KeyboardState keyboard,
+        MouseState mouse = default,
+        int viewportX = 0,
+        int viewportY = 0,
+        int viewportWidth = 0,
+        int viewportHeight = 0)
     {
+        mouseState = mouse;
+        viewCanvas.TrackPointer(mouse);
+        viewport = (viewportX, viewportY, viewportWidth, viewportHeight);
+        clickedCell = pointer.Click(mouse, viewport);
+        clicked = clickedCell is not null;
         if (textInputChangedMode)
         {
             // A typed hotkey (e.g. View's E for Exit) already ran and
@@ -246,13 +308,6 @@ public sealed class MonoGameCamp
         // hundredths of a second (menucore.pas:229-237,
         // textrend.pas:475-484).
         session?.AdvancePicture(Environment.TickCount64 / 10);
-        // The character view's messages (e.g. from Items) show as a
-        // bottom-line toast, as on the main menu's View.
-        viewToast.Update(
-            session?.Mode == CampScreenMode.View
-                ? session.CharacterView?.Status ?? string.Empty
-                : string.Empty,
-            gameTime.ElapsedGameTime.TotalSeconds);
     }
 
     private void UpdateMode(
@@ -264,6 +319,28 @@ public sealed class MonoGameCamp
         {
             return;
         }
+        // textrend.pas:DisplayAndPause (465-473): any key, and so a click, clears the message.
+        if (clicked && session.SaveMessage is not null)
+        {
+            session.Activate();
+            return;
+        }
+        // Before the menus: when the question ends it clears its reply line, which the camp menu then draws over.
+        menus.SyncRuleBook(session);
+        var menuUp = menus.Sync(session);
+        if (menuUp)
+        {
+            // The camp's screens are the shared ones, in the canvas (SharedMenuRegions).
+            menus.Update(session, input.IsPressed, mouseState, viewport.X, viewport.Y, viewport.Width, viewport.Height,
+                gameTime.ElapsedGameTime.TotalSeconds, input.AnyPressed);
+            return;
+        }
+        if (IconEditorTarget is { } edited)
+        {
+            UpdateIconEditor(edited);
+            return;
+        }
+        iconEditor?.Sync(canvas, null);
         if (session.CastMessages.Count > 0)
         {
             if (!castMessagePause.IsWaiting)
@@ -275,6 +352,8 @@ public sealed class MonoGameCamp
                     gameTime.ElapsedGameTime.TotalSeconds))
             {
                 castMessagePause.Cancel();
+                // The message goes before what follows it is drawn.
+                CanvasText.ClearRect(canvas, 1, MessageTop, 38, MessageTop + MessageRows - 1);
                 session.AdvanceCastMessage();
             }
             return;
@@ -284,150 +363,13 @@ public sealed class MonoGameCamp
             // The host returns to the map menu.
             return;
         }
-        if (session.Mode == CampScreenMode.Resting)
-        {
-            // The source flushes pending keys when a menu returns, so
-            // the key that started or resumed the rest is ignored.
-            if (previousMode == CampScreenMode.Resting)
-            {
-                if (Pressed(keyboard, Keys.Left))
-                {
-                    session.MoveSelection(-1);
-                }
-                else if (Pressed(keyboard, Keys.Right))
-                {
-                    session.MoveSelection(1);
-                }
-                else if (Pressed(keyboard, Keys.Enter))
-                {
-                    session.Activate();
-                }
-                else if (input.AnyPressed)
-                {
-                    session.InterruptRest();
-                }
-            }
-
-            if (session.RestMessage is { } pendingMessage)
-            {
-                if (!restMessagePause.IsWaiting)
-                {
-                    // cbtmap.pas:530-531: CreatureDowned plays its sound,
-                    // then pauses.
-                    if (pendingMessage.Sound is { } sound)
-                    {
-                        soundCommand?.Invoke(sound);
-                    }
-                    restMessagePause.Start(
-                        session.MessagePauseSeconds);
-                }
-                if (restMessagePause.Advance(
-                        gameTime.ElapsedGameTime.TotalSeconds))
-                {
-                    restMessagePause.Cancel();
-                    session.AdvanceRestMessage();
-                }
-                return;
-            }
-
-            // The source loop runs unthrottled; one step per frame
-            // keeps its periodic rest-time redraw visible.
-            session.TickRest();
-            return;
-        }
-        if (session.Mode == CampScreenMode.RestStopConfirm)
-        {
-            if (Pressed(keyboard, Keys.Left))
-            {
-                session.MoveSelection(-1);
-            }
-            if (Pressed(keyboard, Keys.Right))
-            {
-                session.MoveSelection(1);
-            }
-            if (Pressed(keyboard, Keys.Enter))
-            {
-                session.Activate();
-            }
-            return;
-        }
-        if (session.CharacterView is { } characterView &&
-            characterView.Mode ==
-                CharacterViewMode.Confirmation &&
-            characterView.SelectedItem is not null)
-        {
-            characterViewConfirmation.SetText(
-                characterView.ConfirmationMessage);
-            characterViewConfirmation.Advance(
-                gameTime.ElapsedGameTime.TotalSeconds);
-            if (!characterViewConfirmation.Complete)
-            {
-                return;
-            }
-        }
-        else
-        {
-            characterViewConfirmation.SetText(string.Empty);
-        }
-
         if (session.Mode == CampScreenMode.View)
         {
-            if (Pressed(keyboard, Keys.Left))
-            {
-                session.MoveViewActionSelection(-1);
-            }
-            if (Pressed(keyboard, Keys.Right))
-            {
-                session.MoveViewActionSelection(1);
-            }
-            if (Pressed(keyboard, Keys.Up))
-            {
-                session.MoveSelection(-1);
-            }
-            if (Pressed(keyboard, Keys.Down))
-            {
-                session.MoveSelection(1);
-            }
-            if (Pressed(keyboard, Keys.Back))
-            {
-                session.Backspace();
-            }
-            if (Pressed(keyboard, Keys.Enter) ||
-                Pressed(keyboard, Keys.Space))
-            {
-                session.Activate();
-            }
-            if (Pressed(keyboard, Keys.Escape))
-            {
-                session.Cancel();
-            }
-        }
-        else if (session.Mode == CampScreenMode.RestMenu)
-        {
-            if (Pressed(keyboard, Keys.Left))
-            {
-                session.MoveRestAction(-1);
-            }
-            if (Pressed(keyboard, Keys.Right))
-            {
-                session.MoveRestAction(1);
-            }
-            if (Pressed(keyboard, Keys.Up))
-            {
-                session.AddRestTime();
-            }
-            if (Pressed(keyboard, Keys.Down))
-            {
-                session.SubtractRestTime();
-            }
-            if (Pressed(keyboard, Keys.Enter))
-            {
-                session.Activate();
-            }
-            if (Pressed(keyboard, Keys.Escape))
-            {
-                session.Cancel();
-            }
+            // View Character is the shared screens', on the canvas (SharedMenuRegions).
+            viewCanvas.Update(
+                input.IsPressed, mouseState, (viewport.X, viewport.Y, viewport.Width, viewport.Height),
+                gameTime.ElapsedGameTime.TotalSeconds);
+            return;
         }
         else if (session.Mode ==
             CampScreenMode.CopyProtection)
@@ -445,106 +387,41 @@ public sealed class MonoGameCamp
                 session.Cancel();
             }
         }
-        else
+        else if (input.AnyPressed)
         {
-            for (var key = Keys.A; key <= Keys.Z; key++)
-            {
-                if (input.IsPressed(key) &&
-                    session.ActivateHotkey(
-                        (char)('A' + (int)key - (int)Keys.A)))
-                {
-                    return;
-                }
-            }
-            if (Pressed(keyboard, Keys.Left))
-            {
-                if (session.Mode == CampScreenMode.Display)
-                {
-                    session.MoveDisplayAction(-1);
-                }
-                else if (session.Mode == CampScreenMode.Memorize)
-                {
-                    session.MoveMemorizeAction(-1);
-                }
-                else if (session.Mode == CampScreenMode.Scribe)
-                {
-                    session.MoveScribeAction(-1);
-                }
-                else if (session.Mode is CampScreenMode.CastSpell or
-                         CampScreenMode.CastTarget)
-                {
-                    session.MoveCastAction(-1);
-                }
-                else
-                {
-                    session.MoveSelection(-1);
-                }
-            }
-            if (Pressed(keyboard, Keys.Right))
-            {
-                if (session.Mode == CampScreenMode.Display)
-                {
-                    session.MoveDisplayAction(1);
-                }
-                else if (session.Mode == CampScreenMode.Memorize)
-                {
-                    session.MoveMemorizeAction(1);
-                }
-                else if (session.Mode == CampScreenMode.Scribe)
-                {
-                    session.MoveScribeAction(1);
-                }
-                else if (session.Mode is CampScreenMode.CastSpell or
-                         CampScreenMode.CastTarget)
-                {
-                    session.MoveCastAction(1);
-                }
-                else
-                {
-                    session.MoveSelection(1);
-                }
-            }
-            if (Pressed(keyboard, Keys.Up))
-            {
-                if (session.SupportsExtendedPartyNavigation)
-                {
-                    session.SelectPrevious();
-                }
-                else
-                {
-                    session.MoveSelection(-1);
-                }
-            }
-            if (Pressed(keyboard, Keys.PageUp))
-            {
-                session.MoveDisplayPage(-1);
-            }
-            if (Pressed(keyboard, Keys.PageDown))
-            {
-                session.MoveDisplayPage(1);
-            }
-            if (Pressed(keyboard, Keys.Down))
-            {
-                if (session.SupportsExtendedPartyNavigation)
-                {
-                    session.SelectNext();
-                }
-                else
-                {
-                    session.MoveSelection(1);
-                }
-            }
-            if (Pressed(keyboard, Keys.Enter) ||
-                Pressed(keyboard, Keys.Space))
-            {
-                session.Activate();
-            }
-            if (Pressed(keyboard, Keys.Escape))
-            {
-                session.Cancel();
-            }
+            // textrend.pas:465-473: any key clears the save's message.
+            session.DismissSaveMessage();
         }
 
+    }
+
+    /// <summary>The character the shared icon editor is showing, or null.</summary>
+    private Character? IconEditorTarget =>
+        session is { Mode: CampScreenMode.Icon } ? session.IconTarget : null;
+
+    private void UpdateIconEditor(Character character)
+    {
+        if (iconEditor is null)
+        {
+            // Without the game's font there is no editor to draw: the icon stays as it is.
+            var current = character.Appearance;
+            session!.CompleteIcon(new IconLook(current.IconHead, current.IconBody, current.IconSize, [.. current.IconColors]));
+            return;
+        }
+        iconEditor.Sync(canvas, character);
+        IconLook? look = null;
+        if (clickedCell is { } cell)
+        {
+            look = iconEditor.PressClick(canvas, cell.Column, cell.Row);
+        }
+        else if (SharedMenuKeys.Of(input.IsPressed) is { } key)
+        {
+            look = iconEditor.PressKey(canvas, key.Character, key.Extended);
+        }
+        if (look is not null)
+        {
+            session!.CompleteIcon(look);
+        }
     }
 
     public void OnTextInput(
@@ -553,6 +430,11 @@ public sealed class MonoGameCamp
     {
         if (session is null)
         {
+            return;
+        }
+        if (menus.IsShown || IconEditorTarget is not null)
+        {
+            // The shared menus take their keys themselves.
             return;
         }
         var before = session.Mode;
@@ -573,20 +455,13 @@ public sealed class MonoGameCamp
         }
 
         screen.Clear();
-        // An effect item's combat-only prompt stays over the item sheet.
-        var itemUseSheet = session.ItemUseSheet;
-        var spellMenu = itemUseSheet is null && session.Mode is
-            CampScreenMode.Memorize or
-            CampScreenMode.MemorizePendingConfirm or
-            CampScreenMode.MemorizeConfirm or
-            CampScreenMode.ScribePendingConfirm or
-            CampScreenMode.ScribeConfirm or
-            CampScreenMode.Scribe or
-            CampScreenMode.CastSpell or
-            CampScreenMode.CastCombatOnly or
-            CampScreenMode.CastFireShield;
+        rosterOnCanvas = false;
+        textRegions.Clear();
+        // An effect item's prompts and messages stay over the item sheet until a target is picked.
+        var itemUseSheet = menus.CastInterfaceShown ? null : session.ItemUseSheet;
+        var spellMenu = menus.CastListShown;
         var displayMenu =
-            session.Mode == CampScreenMode.Display;
+            session.MenuShown == CampShown.Display;
         var iconMenu =
             session.Mode == CampScreenMode.Icon;
         // camp.pas:141 RuleBookCheck starts with
@@ -594,9 +469,11 @@ public sealed class MonoGameCamp
         // party roster.
         var ruleBook =
             session.Mode == CampScreenMode.CopyProtection;
+        var listFrame = session.ListFrame;
         if (session.Mode != CampScreenMode.View &&
             itemUseSheet is null &&
             !spellMenu &&
+            listFrame == SpellListFrame.None &&
             !displayMenu &&
             !iconMenu &&
             !ruleBook)
@@ -617,17 +494,7 @@ public sealed class MonoGameCamp
             }
             DrawParty(screen);
         }
-        else if (spellMenu && session.SpellMenuUsesTitleInset)
-        {
-            frameRenderer.DrawTitleInset(
-                spriteBatch,
-                screen,
-                session.TopJunctions.First,
-                session.TopJunctions.Second,
-                session.TopJunctions.Third);
-            DrawSpellMenuTitle(screen);
-        }
-        else if (spellMenu)
+        else if (listFrame == SpellListFrame.Memorize)
         {
             frameRenderer.DrawMemorizeFrame(
                 spriteBatch,
@@ -635,7 +502,15 @@ public sealed class MonoGameCamp
                 session.TopJunctions.First,
                 session.TopJunctions.Second,
                 session.TopJunctions.Third);
-            DrawSpellMenuTitle(screen);
+        }
+        else if (spellMenu || listFrame == SpellListFrame.TitleInset)
+        {
+            frameRenderer.DrawTitleInset(
+                spriteBatch,
+                screen,
+                session.TopJunctions.First,
+                session.TopJunctions.Second,
+                session.TopJunctions.Third);
         }
         else if (displayMenu || iconMenu || ruleBook)
         {
@@ -648,373 +523,79 @@ public sealed class MonoGameCamp
                 junction2: session.TopJunctions.Third);
         }
 
-        if (session.Mode == CampScreenMode.Icon &&
-            session.Appearance is { } appearance)
+        if (session.Mode == CampScreenMode.Icon)
         {
-            appearanceRenderer.Draw(spriteBatch, screen, appearance);
+            // The editor inside the frame is the shared one, in the canvas (SharedMenuRegions).
+            iconEditor?.Sync(canvas, IconEditorTarget);
         }
-        else if ((session.Mode == CampScreenMode.View
-                     ? session.CharacterView
-                     : itemUseSheet) is { } characterView)
+        else if ((session.Mode == CampScreenMode.View ? session.CharacterView : itemUseSheet) is { } characterView &&
+                 viewCanvas.Sync())
         {
-            MonoGameMainMenu.DrawCharacterView(
-                spriteBatch,
-                screen,
-                characterView,
-                frameRenderer,
-                session.Session.Party,
-                characterViewConfirmation,
-                baseItems,
-                session.TopJunctions);
-            viewToast.Draw(screen, 10);
+            MonoGameMainMenu.DrawCharacterView(spriteBatch, screen, characterView, frameRenderer, session.TopJunctions);
         }
 
-        else if (session.Mode ==
-            CampScreenMode.CopyProtection &&
-            session.CopyProtectionQuestion is { } question)
-        {
-            DrawRuleBookQuestion(screen, question);
-        }
-        else if (session.Mode is
-                 CampScreenMode.RestMenu or
-                 CampScreenMode.Resting or
-                 CampScreenMode.RestStopConfirm)
-        {
-            DrawRestTime(screen);
-        }
-        else if (session.Mode == CampScreenMode.Display)
-        {
-            for (var index = 0;
-                 index < session.DisplayPageLines.Count;
-                 index++)
-            {
-                var selected =
-                    index == session.DisplaySelectionRow;
-                screen.Write(
-                    1,
-                    4 + index,
-                    selected
-                        ? (byte)0
-                        : session.IsDisplayHeading(index)
-                            ? (byte)11
-                            : (byte)10,
-                    selected ? (byte)15 : (byte)0,
-                    session.DisplayPageLines[index]);
-            }
-        }
-        else if (session.Mode is
-                 CampScreenMode.CastSpell or
-                 CampScreenMode.CastCombatOnly)
-        {
-            // SpellMenu's list stays up under the combat-only prompt.
-            if (session.CastMenu is { } castMenu)
-            {
-                MonoGameMainMenu.DrawSpellList(screen, castMenu);
-            }
-        }
-        else if (session.SpellMenu is { } spellList)
-        {
-            // SpellMenu(1, 2) and SpellMenu(3, 3): MenuVertical's window,
-            // 11 rows for Memorize (magic.pas:496-500), 18 for Scribe.
-            MonoGameMainMenu.DrawSpellList(screen, spellList);
-            if (session.Mode == CampScreenMode.Memorize)
-            {
-                var slotRow = 18;
-                foreach (var line in session.MemorizeSlotLines)
-                {
-                    screen.Write(1, slotRow++, 10, 0, Truncate(line, 38));
-                }
-            }
-        }
-        else if (session.Mode is
-                 CampScreenMode.MemorizePendingConfirm or
-                 CampScreenMode.MemorizeConfirm or
-                 CampScreenMode.ScribePendingConfirm or
-                 CampScreenMode.ScribeConfirm)
-        {
-            // SpellMenu(5, 0) and SpellMenu(6, 0) (camp.pas:468, 505,
-            // 536, 594): MenuVertical's window of 18 rows with paging,
-            // which stays up under the Yes/No prompt.
-            if (session.PendingListWindow is { } pendingList)
-            {
-                MonoGameMainMenu.DrawSpellList(screen, pendingList);
-            }
-        }
-        else
-        {
-            DrawOptions(screen);
-        }
-
-        if (session.Mode == CampScreenMode.Speed)
-        {
-            screen.Write(
-                1,
-                18,
-                10,
-                0,
-                Truncate(session.Status, 38));
-        }
-        else if (session.Mode != CampScreenMode.Commands &&
-                 session.Mode is not CampScreenMode.SaveSlot and not
-                     CampScreenMode.ConfirmQuitAfterSave and not
-                     CampScreenMode.View and not
-                     CampScreenMode.Icon and not
-                     CampScreenMode.Memorize and not
-                     CampScreenMode.Display and not
-                     CampScreenMode.CastSpell and not
-                     CampScreenMode.CastCombatOnly and not
-                     CampScreenMode.Scribe and not
-                     // The Yes/No prompt is on row 24; the list fills
-                     // rows 5-22.
-                     CampScreenMode.MemorizePendingConfirm and not
-                     CampScreenMode.MemorizeConfirm and not
-                     CampScreenMode.ScribePendingConfirm and not
-                     CampScreenMode.ScribeConfirm and not
-                     CampScreenMode.CopyProtection)
-        {
-            screen.Write(
-                1,
-                20,
-                10,
-                0,
-                Truncate(session.Status, 38));
-        }
-        else if (session.Mode is CampScreenMode.CastSpell or
-                     CampScreenMode.Scribe &&
-                 session.Status.Length > 0)
-        {
-            // PORT DEFECT: a cast's or scribe's outcome is a status line
-            // here, where the source prints creature messages and bottom
-            // lines (camp.pas:304, 553-583, magic.pas). The spell list
-            // fills rows 5-22 (18 rows, magic.pas:523), so the line goes
-            // below it, not over it.
-            screen.Write(
-                1,
-                23,
-                10,
-                0,
-                Truncate(session.Status, 38));
-        }
-        if (session.RestMessage is { } restMessage)
-        {
-            DrawRestMessage(screen, restMessage);
-        }
-        if (session.CombatOnlyPrompt is { } prompt)
-        {
-            if (itemUseSheet is not null)
-            {
-                // viewchar.pas:791 cleared the message window after
-                // "uses an item"; magic.pas:925-926 / 929-930 print here.
-                screen.ClearArea(1, 18, 38, 5);
-            }
-            screen.Write(1, 19, 10, 0, Truncate(prompt.First, 38));
-            screen.Write(1, 20, 10, 0, prompt.Second);
-        }
         if (session.CastMessages.Count > 0)
         {
             var message =
                 session.CastMessages[session.CastMessageIndex];
-            if (session.Mode == CampScreenMode.View)
-            {
-                // charhlp.pas:PrintCreatureMessage clears the message
-                // window (1,18)-(38,22) over the item sheet first.
-                screen.ClearArea(1, 18, 38, 5);
-            }
-            screen.Write(
+            // charhlp.pas:PrintCreatureMessage clears the message window first, also over the item sheet.
+            ClearText(screen, 1, MessageTop, 38, MessageRows);
+            WriteText(
+                screen,
                 1,
                 19,
                 CreatureNameColor.ForName(
                     session.Session.Party.Members,
                     message.Character),
-                0,
                 message.Character);
-            if (message.Cast)
-            {
-                screen.Write(
-                    message.Character.Length + 2,
-                    19,
-                    10,
-                    0,
-                    message.Detail);
-                screen.Write(
-                    1,
-                    20,
-                    10,
-                    0,
-                    message.Spell);
-            }
-            else
-            {
-                screen.Write(
-                    1,
-                    20,
-                    10,
-                    0,
-                    message.Detail);
-            }
+            WriteText(screen, 1, 20, 10, message.Detail);
             if (message.Item is { } itemLine)
             {
                 // viewchar.pas:790: PrintItemString(..., 1, 22, ...).
-                screen.Write(
-                    1,
-                    22,
-                    10,
-                    0,
-                    Truncate(itemLine, 38));
+                WriteText(screen, 1, 22, 10, itemLine);
             }
         }
         if (session.Mode != CampScreenMode.View)
         {
             DrawBottomLine(screen);
         }
-        MonoGamePresentationHelpers.DrawPleaseWait(
-            screen,
-            session.PleaseWait);
+        if (session.PleaseWait.Text is { } notice)
+        {
+            // saveload.pas:791-792: ClearBottomLine, then the notice on row 24.
+            ClearText(screen, 0, BottomLine.Row, BottomLine.Width, 1);
+            WriteText(screen, 0, BottomLine.Row, PleaseWaitStep.TextColor, notice);
+        }
+    }
+
+    // A blank box for text of the camp's own, on the canvas and shown over the text grid (SharedMenuRegions). A camp with no font has
+    // no canvas text and writes on the grid.
+    private void ClearText(MonoGameTextScreen screen, int column, int row, int width, int height)
+    {
+        if (menuText is null)
+        {
+            screen.ClearArea(column, row, width, height);
+            return;
+        }
+        CanvasText.ClearRect(canvas, column, row, column + width - 1, row + height - 1);
+        textRegions.Add((column * CanvasText.CellSize, row * CanvasText.CellSize, width * CanvasText.CellSize,
+            height * CanvasText.CellSize, false));
+    }
+
+    // Text in a box ClearText has blanked, cut off at the frame's edge.
+    private void WriteText(MonoGameTextScreen screen, int column, int row, byte color, string value)
+    {
+        var shown = Truncate(value, (column == 0 ? BottomLine.Width : BottomLine.Width - 1) - column);
+        if (menuText is null)
+        {
+            screen.Write(column, row, color, 0, shown);
+            return;
+        }
+        menuText.DisplayString(canvas, column, row, color, 0, shown);
     }
 
     /// <summary>
     /// camp.pas:146-162: the RuleBookCheck question, in LightGreen.
     /// </summary>
-    private static void DrawRuleBookQuestion(
-        MonoGameTextScreen screen,
-        RuleBookQuestion question)
-    {
-        const byte lightGreen = 10;
-        screen.Write(3, 2, lightGreen, 0, " what is word # ");
-        screen.Write(19, 2, lightGreen, 0, $"{question.WordNumber}    ");
-        screen.Write(3, 4, lightGreen, 0, " after the heading ");
-        screen.Write(3, 6, lightGreen, 0, $"\"{question.Heading}\"");
-        screen.Write(
-            3,
-            8,
-            lightGreen,
-            0,
-            question.Journal
-                ? $" (journal, page {question.PageNumber})?     "
-                : $" (rule book, page {question.PageNumber})?     ");
-    }
-
-    private void DrawRestTime(MonoGameTextScreen screen)
-    {
-        if (session!.RestTimeDisplay is not { } display)
-        {
-            return;
-        }
-        screen.Write(1, 17, 10, 0, "Rest Time:");
-        screen.Write(
-            12,
-            17,
-            RestTimeColor(display, RestTimeField.Days),
-            0,
-            display.Days);
-        screen.Write(14, 17, 10, 0, ":");
-        screen.Write(
-            15,
-            17,
-            RestTimeColor(display, RestTimeField.Hours),
-            0,
-            display.Hours);
-        screen.Write(17, 17, 10, 0, ":");
-        screen.Write(
-            18,
-            17,
-            RestTimeColor(display, RestTimeField.Minutes),
-            0,
-            display.Minutes);
-    }
-
-    private static byte RestTimeColor(
-        RestTimeDisplay display,
-        RestTimeField field) =>
-        display.Highlight == field
-            ? (byte)15
-            : (byte)10;
-
-    private static void DrawRestMessage(
-        MonoGameTextScreen screen,
-        CampRestMessage message)
-    {
-        if (message.Kind is CampRestMessageKind.CreatureMessage or
-            CampRestMessageKind.Sound)
-        {
-            DrawRestCreatureMessage(screen, message);
-            return;
-        }
-        if (message.Kind == CampRestMessageKind.BottomLine)
-        {
-            // charhlp.pas:965-971 PrintBottomLine: row 24 cleared, the text
-            // in light green from column 0.
-            screen.Write(0, 24, 0, 0, new string(' ', 40));
-            screen.Write(0, 24, 10, 0, Truncate(message.Text, 40));
-            return;
-        }
-        if (message.Kind != CampRestMessageKind.SpellCompleted)
-        {
-            screen.Write(
-                1,
-                19,
-                message.Kind == CampRestMessageKind.Interrupted
-                    ? (byte)15
-                    : (byte)10,
-                0,
-                message.Text);
-            return;
-        }
-
-        var name = message.Character ?? string.Empty;
-        screen.Write(
-            1,
-            19,
-            CreatureNameColor.For(
-                !message.CharacterOutOfPlay,
-                false,
-                message.CharacterReadyToTrain),
-            0,
-            name);
-        screen.Write(name.Length + 2, 19, 10, 0, message.Text);
-        screen.Write(
-            1,
-            20,
-            10,
-            0,
-            message.Spell ?? string.Empty);
-    }
-
-    /// <summary>
-    /// charhlp.pas:973-994 PrintCreatureMessage while resting: CampRest sets
-    /// noBorder (gametime.pas:514), so the window top is row 18
-    /// (charhlp.pas:982-985). Rows 18-22 are cleared, the name goes on row 19
-    /// and the light-green text wraps from row 20.
-    /// </summary>
-    private static void DrawRestCreatureMessage(
-        MonoGameTextScreen screen,
-        CampRestMessage message)
-    {
-        const int width = 38;
-        for (var row = 18; row <= 22; row++)
-        {
-            screen.Write(1, row, 0, 0, new string(' ', width));
-        }
-        screen.Write(
-            1,
-            19,
-            CreatureNameColor.For(
-                !message.CharacterOutOfPlay,
-                false,
-                message.CharacterReadyToTrain),
-            0,
-            Truncate(message.Character ?? string.Empty, width));
-        var textRow = 20;
-        foreach (var line in restMessageLayout.Wrap(message.Text, width))
-        {
-            if (textRow > 22)
-            {
-                break;
-            }
-            screen.Write(1, textRow++, 10, 0, line);
-        }
-    }
-
     public void Dispose()
     {
         pictureTexture?.Dispose();
@@ -1022,99 +603,51 @@ public sealed class MonoGameCamp
         frameRenderer.Dispose();
     }
 
-    private void DrawOptions(MonoGameTextScreen screen)
-    {
-        var horizontal = session!.Mode is
-            CampScreenMode.Commands or
-            CampScreenMode.Magic or
-            CampScreenMode.Alter or
-            CampScreenMode.PartyOrder or
-            CampScreenMode.Difficulty or
-            CampScreenMode.Speed or
-            CampScreenMode.DropConfirm or
-            CampScreenMode.QuitConfirm or
-            CampScreenMode.ConfirmQuitAfterSave or
-            CampScreenMode.SaveSlot or
-            CampScreenMode.MemorizePendingConfirm or
-            CampScreenMode.MemorizeConfirm or
-            // SelectChar's choice is the roster plus a bottom-line menu.
-            CampScreenMode.CastTarget;
-        if (horizontal)
-        {
-            return;
-        }
-
-        for (var index = 0; index < session.Options.Count; index++)
-        {
-            var active = index == session.Selection;
-            screen.Write(
-                3,
-                5 + index,
-                active ? (byte)0 : (byte)10,
-                active ? (byte)15 : (byte)0,
-                $"{index + 1,2} {session.Options[index]}");
-        }
-    }
-
-    /// <summary>
-    /// viewchar.pas:SpellMenu lines 1145-1146: the possessive name
-    /// (charhlp.pas:DisplayCreatureName, lines 1004-1018; see
-    /// CreatureNameColor) at (1,1), then the menu
-    /// title in light green at column Length(name) + 4.
-    /// </summary>
-    private void DrawSpellMenuTitle(MonoGameTextScreen screen)
-    {
-        if (session!.SpellMenuTitle is not { } title ||
-            session.Session.Party.Current is not { } character)
-        {
-            return;
-        }
-        var name = character.Identity.Name;
-        var nameColor = CreatureNameColor.For(character);
-        screen.Write(1, 1, nameColor, 0, Truncate(name, 34));
-        screen.Write(1 + name.Length, 1, nameColor, 0, "'s");
-        if (name.Length + 4 < 40)
-        {
-            screen.Write(
-                name.Length + 4,
-                1,
-                10,
-                0,
-                Truncate(title, 40 - name.Length - 4));
-        }
-    }
-
     private void DrawParty(
         MonoGameTextScreen screen)
     {
-        MonoGamePresentationHelpers.DrawPartyRoster(
+        // charhlp.pas:SelectChar line 1700 redraws the roster with
+        // the target cursor highlighted, not the caster.
+        var highlighted = session!.CastTargetHighlight ?? session.Session.Party.Current;
+        if (rosterPanel is null)
+        {
+            MonoGamePresentationHelpers.DrawPartyRoster(screen, session.Session.Party, highlighted, baseItems, panelColumn: 17);
+        }
+        else
+        {
+            DrawRosterOnCanvas(highlighted);
+        }
+        ClearText(screen, 17, 15, 22, 1);
+        WriteText(
             screen,
-            session!.Session.Party,
-            // charhlp.pas:SelectChar line 1700 redraws the roster with
-            // the target cursor highlighted, not the caster.
-            session.CastTargetHighlight ??
-                session.Session.Party.Current,
-            baseItems,
-            panelColumn: 17);
-        screen.Write(
             17,
             15,
             10,
-            0,
             mapPositionAndTime is null
                 ? session.PositionAndTime
                 : mapPositionAndTime() ?? string.Empty);
+    }
 
-        if (session.Mode == CampScreenMode.Commands &&
-            session.CampEntryMessageVisible)
+    private void DrawRosterOnCanvas(Character? highlighted)
+    {
+        var party = session!.Session.Party;
+        MonoGamePresentationHelpers.RecalculatePartyEquipment(party, baseItems);
+        CanvasText.ClearRect(canvas, 17, 2, 38, 14);
+        var highlight = -1;
+        for (var index = 0; index < party.Members.Count; index++)
         {
-            screen.Write(
-                1,
-                18,
-                10,
-                0,
-                "The party makes camp...");
+            if (ReferenceEquals(party.Members[index], highlighted))
+            {
+                highlight = index;
+            }
         }
+        rosterPanel!.DisplayParty(
+            canvas,
+            party.Members.Select(member => (IPartyMember)new PartyMemberView(member)).ToArray(),
+            highlight,
+            ModernGoldBox.Presentation.Menus.InterfaceState.Camping,
+            false);
+        rosterOnCanvas = true;
     }
 
     private void DrawCampPicture(SpriteBatch spriteBatch)
@@ -1150,294 +683,16 @@ public sealed class MonoGameCamp
                 session!.PictureFrame,
                 pictureSource.Frames.Count - 1);
 
+    // The menus on row 24 are the shared ones; the save's message is written over them.
     private void DrawBottomLine(MonoGameTextScreen screen)
     {
-        if (session!.Mode == CampScreenMode.CopyProtection)
-        {
-            // camp.pas:164 readString('Enter ', Yellow, Black, 20):
-            // textrend.pas:420-431 writes the query at column 0 of the
-            // prompt row and echoes each key in White from column
-            // Length(query) + 1.
-            const string query = "Enter ";
-            screen.Write(0, 24, 14, 0, query);
-            screen.Write(
-                query.Length + 1,
-                24,
-                15,
-                0,
-                session.TextInput);
-            return;
-        }
-        if (session!.Mode == CampScreenMode.Display)
-        {
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                session.DisplayActions,
-                session.DisplayActionSelection);
-            return;
-        }
-        if (session!.Mode is CampScreenMode.RestMenu or
-            CampScreenMode.Resting)
-        {
-            if (session.RestMenuVisible)
-            {
-                MonoGamePresentationHelpers.DrawHorizontalOptions(
-                    screen,
-                    session.Options,
-                    session.RestActionSelection);
-            }
-            else
-            {
-                // gametime.pas:526: No to 'Stop Resting?' runs
-                // ClearBottomLine and the rest goes on with row 24 blank;
-                // a Fix's non-interactive rest never shows the menu.
-                BottomLine.Clear(screen);
-            }
-            return;
-        }
-        if (session.Mode == CampScreenMode.RestStopConfirm)
-        {
-            const string query = "Stop Resting? ";
-            screen.Write(0, 24, 13, 0, query);
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                session.Options,
-                session.Selection,
-                query.Length);
-            return;
-        }
-        if (session!.Mode == CampScreenMode.Memorize &&
-            session.SpellCommands is { } memorizeCommands)
-        {
-            screen.Write(
-                0,
-                24,
-                13,
-                0,
-                "Choose Spell: ");
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                memorizeCommands.Options.Select(option => option.Text)
-                    .ToArray(),
-                memorizeCommands.Selection,
-                "Choose Spell: ".Length);
-            return;
-        }
-        if (session.CombatOnlyPrompt is { } combatOnly)
-        {
-            // magic.pas:927/931 YesNoMenu(query, LightMagenta, ...).
-            screen.ClearArea(0, 24, 40, 1);
-            screen.Write(0, 24, 13, 0, combatOnly.Query);
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                session.Options,
-                session.Selection,
-                combatOnly.Query.Length);
-            return;
-        }
-        if (session.Mode == CampScreenMode.CastTarget)
-        {
-            // charhlp.pas:SelectChar line 1704: MenuHorizontal(query +
-            // ' ', 'Select Exit', LightMagenta, LightGreen, White, ...).
-            const string query = CampScreenSession.CastTargetQuery;
-            screen.Write(0, 24, 13, 0, query);
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                CampScreenSession.CastTargetActions,
-                session.CastTargetActionSelection,
-                query.Length);
-            return;
-        }
-        if (session.Mode == CampScreenMode.CastSpell &&
-            session.CastCommands is { } castCommands)
-        {
-            // magic.pas:SpellSelection prompt and the command row:
-            // Cast, then Next and Prev as the page allows, then Exit.
-            const string query = "Choose Spell: ";
-            screen.Write(0, 24, 13, 0, query);
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                castCommands.Options.Select(option => option.Text)
-                    .ToArray(),
-                castCommands.Selection,
-                query.Length);
-            return;
-        }
-        if (session!.Mode == CampScreenMode.SaveSlot)
-        {
-            const string query = "Save Which Game: ";
-            screen.Write(0, 24, 13, 0, query);
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                session.Options,
-                session.Selection,
-                query.Length);
-            return;
-        }
-        if (session.SaveMessage is { } saveMessage)
+        if (session!.SaveMessage is { } saveMessage)
         {
             // textrend.pas:465-473 DisplayAndPause(Yellow, Black, msg):
             // row 24 blanked, then the message, until a key.
-            screen.Write(0, 24, 14, 0, Truncate(saveMessage, 40));
-            return;
+            ClearText(screen, 0, BottomLine.Row, BottomLine.Width, 1);
+            WriteText(screen, 0, BottomLine.Row, 14, saveMessage);
         }
-        if (session.Mode == CampScreenMode.ConfirmQuitAfterSave)
-        {
-            const string query = "Quit TO DOS ";
-            screen.Write(0, 24, 14, 0, query);
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                session.Options,
-                session.Selection,
-                query.Length);
-            return;
-        }
-        if (session.PendingCommands is { } pendingCommands)
-        {
-            // MenuVertical with no query (magic.pas:SpellSelection,
-            // selection type 0): only Next, Prev and Exit.
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                pendingCommands.Options.Select(option => option.Text)
-                    .ToArray(),
-                pendingCommands.Selection,
-                0);
-            return;
-        }
-        if (session.Mode is CampScreenMode.MemorizePendingConfirm or
-            CampScreenMode.MemorizeConfirm or
-            CampScreenMode.ScribePendingConfirm or
-            CampScreenMode.ScribeConfirm)
-        {
-            var query = session.Mode is
-                    CampScreenMode.ScribePendingConfirm or
-                    CampScreenMode.ScribeConfirm
-                ? "Scribe these spells? "
-                : "Memorize these spells? ";
-            screen.Write(0, 24, 14, 0, query);
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                session.Options,
-                session.Selection,
-                query.Length);
-            return;
-        }
-        if (session.Mode == CampScreenMode.Icon &&
-            session.Appearance is { } appearance)
-        {
-            if (appearance.Mode == CharacterAppearanceMode.Confirmation)
-            {
-                // chargen.pas:1486-1488: ClearBottomLine, then YesNoMenu.
-                BottomLine.Clear(screen);
-                const string query = "Is this icon ok? ";
-                screen.Write(0, 24, 13, 0, query);
-                MonoGamePresentationHelpers.DrawHorizontalOptions(
-                    screen,
-                    appearance.Options,
-                    appearance.Selection,
-                    query.Length);
-            }
-            else
-            {
-                MonoGamePresentationHelpers.DrawHorizontalOptions(
-                    screen,
-                    appearance.Options,
-                    appearance.Selection);
-            }
-            return;
-        }
-        if (session.Mode == CampScreenMode.Scribe &&
-            session.SpellCommands is { } scribeCommands)
-        {
-            const string query = "Choose Spell: ";
-            screen.Write(0, 24, 13, 0, query);
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                scribeCommands.Options.Select(option => option.Text)
-                    .ToArray(),
-                scribeCommands.Selection,
-                query.Length);
-            return;
-        }
-        if (session.Mode == CampScreenMode.Speed)
-        {
-            const string query = "Game Speed: ";
-            screen.Write(0, 24, 13, 0, query);
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                session.Options,
-                session.Selection,
-                query.Length);
-            return;
-        }
-        var horizontal = session!.Mode is
-            CampScreenMode.Commands or
-            CampScreenMode.Magic or
-            CampScreenMode.Alter or
-            CampScreenMode.PartyOrder or
-            CampScreenMode.Difficulty or
-            CampScreenMode.Speed or
-            CampScreenMode.DropConfirm or
-            CampScreenMode.QuitConfirm or
-            CampScreenMode.ConfirmQuitAfterSave or
-            CampScreenMode.SaveSlot;
-        if (horizontal)
-        {
-            var column = 0;
-            for (var index = 0; index < session.Options.Count; index++)
-            {
-                var option = session.Options[index];
-                if (column + option.Length > 39)
-                {
-                    break;
-                }
-
-                if (index == session.Selection)
-                {
-                    screen.Write(
-                        column,
-                        24,
-                        0,
-                        15,
-                        option);
-                }
-                else
-                {
-                    screen.Write(
-                        column,
-                        24,
-                        15,
-                        0,
-                        option[..1]);
-                    if (option.Length > 1)
-                    {
-                        screen.Write(
-                            column + 1,
-                            24,
-                            10,
-                            0,
-                            option[1..]);
-                    }
-                }
-                column += option.Length + 1;
-            }
-            return;
-        }
-
-        screen.Write(
-            2,
-            24,
-            10,
-            0,
-            Truncate(session.Mode == CampScreenMode.View
-                ? "Select  Exit"
-                : session.Mode switch
-                {
-                    CampScreenMode.SaveSlot =>
-                        "Save in slot A-J  Esc Cancel",
-                    _ => "Select  Enter  Esc Exit",
-                },
-                38));
     }
 
     private bool Pressed(

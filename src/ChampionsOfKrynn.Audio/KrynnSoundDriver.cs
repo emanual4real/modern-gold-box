@@ -13,19 +13,26 @@ public static class KrynnSoundDriver
     /// </summary>
     public const ushort LinkedBase = 0x0120;
 
+    /// <summary>
+    /// The commands the game sends: 0 or 255 silence the voices, 1 lets the driver sound, and 2-12 play sounds
+    /// (sounddrv.pas:52-74); 15 and anything else do nothing here.
+    /// </summary>
+    public static readonly SoundCommandMap Commands = new([0, 255], [1], FirstSound: 2, LastSound: 12);
+
+    public static readonly SoundEffectsDriver Driver = new(
+        new(
+            KrynnSoundDriverData.Image,
+            KrynnSoundDriverData.SpeakerTableOffset,
+            KrynnSoundDriverData.TandyTableOffset,
+            KrynnSoundDriverData.SpeakerFrequencyTableOffset,
+            KrynnSoundDriverData.TandyFrequencyTableOffset,
+            LinkedBase),
+        Commands);
+
     // sounddrv.pas:66-70: commands 2-12 load bank B in Tandy mode and bank A
     // otherwise.
     public static SoundDriverPlayer CreatePlayer(
         SoundMode mode,
         int sampleRate = 44_100) =>
-        new(
-            new(
-                KrynnSoundDriverData.Image,
-                KrynnSoundDriverData.SpeakerTableOffset,
-                KrynnSoundDriverData.TandyTableOffset,
-                KrynnSoundDriverData.SpeakerFrequencyTableOffset,
-                KrynnSoundDriverData.TandyFrequencyTableOffset,
-                LinkedBase),
-            mode,
-            sampleRate);
+        Driver.CreatePlayer(mode, sampleRate);
 }

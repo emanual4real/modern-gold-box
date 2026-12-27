@@ -1,3 +1,6 @@
+using Krynn.Core.Knights;
+using Krynn.Core.Deities;
+using Krynn.Core.Moons;
 namespace ChampionsOfKrynn.Core.Characters;
 
 public static class ClassSuborderRules
@@ -9,19 +12,14 @@ public static class ClassSuborderRules
         ArgumentNullException.ThrowIfNull(character);
         return classCode switch
         {
-            0 => character.Identity.Deity <= 4 ? (byte)0 : (byte)1,
+            0 => DeityRules.ProgressionIndex(character.Identity.Deity),
             2 => 2,
             4 => 6,
-            5 => character.Identity.RobeOrder == 1 ? (byte)7 : (byte)8,
+            5 => RobeRules.MageProgressionRow((byte)character.Identity.RobeOrder),
             6 => 9,
-            7 => character.Identity.KnightOrder switch
-            {
-                1 => 3,
-                2 => 4,
-                3 => 5,
-                _ => throw new InvalidOperationException(
+            7 => KnightRules.SubOrderIndex(character.Identity.KnightOrder) ??
+                throw new InvalidOperationException(
                     "A Knight requires an order of 1 through 3."),
-            },
             _ => throw new ArgumentOutOfRangeException(
                 nameof(classCode),
                 "The class code has no defined sub-order."),

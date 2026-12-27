@@ -1,16 +1,9 @@
+using Krynn.Core.Characters;
 namespace ChampionsOfKrynn.Core.Characters;
 
 public static class ClassSelectionRules
 {
     public const byte NoClass = 17;
-
-    public static byte FirstEarlierClass(Character character)
-    {
-        ArgumentNullException.ThrowIfNull(character);
-        return FirstPositive(
-            character,
-            character.Progression.EarlierClassLevels);
-    }
 
     public static byte FirstCurrentClass(Character character)
     {
@@ -18,20 +11,6 @@ public static class ClassSelectionRules
         return FirstPositive(
             character,
             character.Progression.ClassLevels);
-    }
-
-    public static sbyte CurrentDualClassLevel(Character character)
-    {
-        ArgumentNullException.ThrowIfNull(character);
-        if (character.Identity.Race != Race.Human)
-        {
-            return 0;
-        }
-
-        var index = FirstCurrentClass(character);
-        return index == NoClass
-            ? (sbyte)0
-            : character.Progression.ClassLevels[index];
     }
 
     private static byte FirstPositive(

@@ -1,76 +1,67 @@
+using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core;
+using Krynn.Core.Combat;
+using Krynn.Core.Combat.Effects;
+using ModernGoldBox.Core.Combat;
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
-using ChampionsOfKrynn.Core.Combat.Events;
+using ChampionsOfKrynn.Core.Combat.Effects;
 using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
-public sealed class CombatantState
+public sealed class CombatantState : CombatCreature, IKrynnEffectSubject
 {
-    private readonly byte[] attacksRemaining = new byte[2];
-
     public CombatantState(
         Character character,
         CombatSide side,
         CombatPosition position,
         bool isPartyMember)
+        : base(character ?? throw new ArgumentNullException(nameof(character)))
     {
-        Character = character ?? throw new ArgumentNullException(nameof(character));
-        Side = side;
+        Character = character;
+        base.Side = side;
         Position = position;
         IsPartyMember = isPartyMember;
-        RearArmorClass =
-            character.Runtime.RearArmorClass ??
-            character.Progression.BaseArmorClass;
         // PORT DEFECT: the source has no movement calculation when a
         // combat record is built; BeginRound (cbtacts.pas:238-255) sets it.
-        // The port seeds Movement here without condition 18's Haste aging,
-        // so the first real trigger still ages and prints 'ages'.
-        Movement = CalculateRoundMovement(
-            character,
-            0,
-            applyAging: false);
+        Movement = CalculateMovementRate();
         PrimaryHalfAttackRate = character.Runtime.Attacks ?? 2;
-        SecondaryHalfAttackRate = character.Runtime.SecondaryAttacks;
-        SweepBudget = character.Runtime.AttackLevel;
+        SweepTargets = character.Runtime.AttackLevel;
         UndeadLevel = character.Runtime.LevelUndead < 0
             ? (byte)0
             : checked((byte)character.Runtime.LevelUndead);
     }
 
-    public Character Character { get; }
-    public CombatSide Side { get; private set; }
-    public CombatPosition Position { get; private set; }
+    public new Character Character { get; }
+    /// <summary>arenaLoc x and y, kept in the shared <see cref="CombatCreature.X"/> and <see cref="CombatCreature.Y"/>.</summary>
+    public CombatPosition Position
+    {
+        get => new(X, Y);
+        private set
+        {
+            X = value.X;
+            Y = value.Y;
+        }
+    }
     public bool IsPartyMember { get; }
-    public SpellId? QueuedSpell { get; set; }
+    /// <summary>combat.spellCast, kept in the shared <see cref="CombatCreature.SpellCast"/> as the shared spell number.</summary>
+    public SpellId? QueuedSpell
+    {
+        get => SpellCast == 0 ? null : new SpellId((ModernGoldBox.Core.Magic.SpellKind)SpellCast);
+        set => SpellCast = (byte)(value?.Kind ?? ModernGoldBox.Core.Magic.SpellKind.None);
+    }
     public SpellCastSource? QueuedSpellSource { get; set; }
-    public bool CanCast { get; set; }
-    public bool ItemUseAllowed { get; set; }
 
     /// <summary>
-    /// Where the effect handlers print their creature messages
-    /// (charhlp.pas PrintCreatureMessage); the owning
-    /// <see cref="CombatSession"/> sets it so static handler ports need no
-    /// session argument. Null for a combatant outside a session.
+    /// The weighted pick that took the caster's last target selection past its budget (cbtacts.pas:1170-1171); the spell does not
+    /// affect it. Null when no pick did.
     /// </summary>
-    internal Action<CombatEvent>? EventSink { get; set; }
-    public int Initiative { get; set; }
-    public int InitiativeModifier { get; set; }
-    public byte AttackPhase { get; set; }
+    public CombatantState? OverBudgetPick { get; set; }
+
     public byte PrimaryHalfAttackRate { get; set; } = 2;
-    public byte SecondaryHalfAttackRate { get; set; }
     public CombatWeaponProfile? PrimaryWeapon { get; private set; }
-    public byte SweepBudget { get; set; }
-    public byte Movement { get; set; }
-    public bool Guarding { get; set; }
-    public bool MadeAttack { get; set; }
-    public CombatFacing Facing { get; set; }
-    public CharacterId? Target { get; set; }
-    public byte Overkill { get; set; }
-    public byte FlankCount { get; set; }
-    public bool Turned { get; set; }
-    public byte TurnUses { get; set; }
-    public byte FlankSpread { get; set; }
-    public bool Fleeing { get; set; }
+    public CharacterId? TargetId => (Target as CombatantState)?.Character.Identity.Id;
     public byte UndeadLevel { get; set; }
 
     /// <summary>
@@ -83,79 +74,158 @@ public sealed class CombatantState
     /// Stored acCur[0] 57 (effhndlr.pas:894-895) as a decoded armor class.
     /// </summary>
     public const int ShieldArmorClass = 60 - 57;
-    public byte ArtificialIntelligenceStance { get; set; }
+
+    /// <summary>60 less acCur[0], with what the effects have changed since the statistics were last worked out.</summary>
     public int FrontArmorClass
     {
-        get
+        get => Character.Runtime.FrontArmorClass ?? Character.Progression.BaseArmorClass;
+        set => Character.Runtime.FrontArmorClass = value;
+    }
+
+    /// <summary>60 less acCur[1].</summary>
+    public int RearArmorClass
+    {
+        get => Character.Runtime.RearArmorClass ?? Character.Progression.BaseArmorClass;
+        set => Character.Runtime.RearArmorClass = value;
+    }
+
+    /// <summary>hostile: the side is the character's own, so a charm that changes one changes the other.</summary>
+    public override CombatSide Side
+    {
+        get => base.Side;
+        set
         {
-            // PORT DEFECT (effhndlr.pas:1331-1336, fxengine.pas:420,
-            // cbtacts.pas:816-817): EffCombatBonus (57) raises acCur only
-            // from the creature's own condition 10, and the RecalcStats
-            // before a defender's condition 11 (57 is not in it) clears
-            // that; the port applies 57's -2 whenever the armor class is
-            // read, so it also protects a defender. Blind's +4 matches the
-            // condition-11 write (effhndlr.pas:1059-1060), read after it.
-            var adjusted = GetFrontArmorClass() +
-                EffectModifiers.GetModifier(
-                    Character,
-                    EffectModifierKind.FrontArmorClass);
-            // effhndlr.pas:894-895 raises the stored acCur[0] to at least
-            // 57; this value is decoded (60 - acCur[0]), so Shield makes
-            // the armor class 3 or better.
-            return Character.HasEffect(KnownEffectIds.Shield)
-                ? Math.Min(adjusted, ShieldArmorClass)
-                : adjusted;
+            base.Side = value;
+            Character.Runtime.Hostile = (sbyte)value;
         }
     }
-    public int RearArmorClass { get; set; }
+
+    public CreatureStatus Status
+    {
+        get => Character.Status;
+        set => Character.Status = value;
+    }
+
+    public byte HitPoints
+    {
+        get => Character.CurrentHitPoints;
+        set => Character.CurrentHitPoints = value;
+    }
+
+    // IKrynnEffectSubject: what the shared effect handlers read and change.
+    IReadOnlyList<Effect> IEffectSubject.Effects
+    {
+        get => ChampionsEffectNodes.Of(Character);
+        set => ChampionsEffectNodes.Set(Character, value);
+    }
+
+    byte IEffectSubject.SpellResistance => Character.Runtime.MagicResistance;
+
+    bool IHealable.InPlay
+    {
+        get => Character.InPlay;
+        set => Character.InPlay = value;
+    }
+
+    byte IHealable.MaximumHitPoints => Character.MaximumHitPoints;
+
+    bool IEffectSubject.OnlyGoesDown => (Character.Runtime.TargetFlags & 0x08) != 0;
+
+    bool IEffectSubject.IsAnimatedMember => Character.Identity.Npc == 0xB3;
+
+    Race IKrynnEffectSubject.Race => Character.Identity.Race;
+
+    void IKrynnEffectSubject.ForgetPendingSpells()
+    {
+        for (var slot = 0; slot < Character.Spells.Memorized.Count; slot++)
+        {
+            if (Character.Spells.Memorized[slot] is { Pending: true })
+            {
+                Character.Spells.SetMemorized(slot, null);
+            }
+        }
+    }
+
+    int IKrynnEffectSubject.Alignment => Character.Identity.Alignment;
+
+    byte IKrynnEffectSubject.TypeFlags => Character.Identity.CharacterType;
+
+    byte IKrynnEffectSubject.ImmunityFlags => Character.Runtime.TargetFlags;
+
+    byte IKrynnEffectSubject.Npc
+    {
+        get => Character.Identity.Npc;
+        set => Character.Identity.SetNpc(value);
+    }
+
+    bool IKrynnEffectSubject.QuickFight
+    {
+        get => Character.Runtime.QuickFight != 0;
+        set => Character.Runtime.QuickFight = value ? (byte)1 : (byte)0;
+    }
+
+    bool IKrynnEffectSubject.AgedSinceFight
+    {
+        get => Character.AgedSinceFight;
+        set => Character.AgedSinceFight = value;
+    }
+
+    ushort IKrynnEffectSubject.Age
+    {
+        get => Character.Identity.Age;
+        set => Character.Identity.Age = value;
+    }
+
+    int IKrynnEffectSubject.HighestLevel => Character.Progression.HighestLevel;
+
+    int IKrynnEffectSubject.ClassLevel(CharacterClass characterClass) => Character.Progression.ClassLevels[(int)characterClass];
+
+    byte IKrynnEffectSubject.Constitution => Character.Abilities[Ability.Constitution].Current;
+
+    byte IKrynnEffectSubject.BaseThac0 => Character.Progression.BaseThac0;
+
+    byte IKrynnEffectSubject.AdjustedThac0
+    {
+        get => Character.Runtime.AdjustedThac0 ?? Character.Progression.BaseThac0;
+        set => Character.Runtime.AdjustedThac0 = value;
+    }
+
+    int IKrynnEffectSubject.StrengthToHitAdjustment => CharacterCombatAdjustments.StrengthToHit(Character);
+
+    int IKrynnEffectSubject.StrengthDamageAdjustment => CharacterCombatAdjustments.StrengthDamage(Character);
+
+    /// <summary>The effect engine of the session the creature fights in; null outside one.</summary>
+    internal Func<ChampionsEffectEngine>? EffectEngine { get; set; }
+
+    /// <summary>
+    /// fxengine.pas:687-697 RemoveEffectsHp0; a berserk member of the party that the computer played is the player's again.
+    /// </summary>
+    internal IReadOnlyList<EffectId> RemoveHitPointZeroEffects()
+    {
+        var removed = Character.RemoveHitPointZeroEffects(effect => CombatEffectLifecycleService.ApplyRemoval(this, effect));
+        if (Character.Identity.Npc == 0xB3 && Character.HasEffect(KnownEffectIds.Berserk))
+        {
+            Side = CombatSide.Player;
+        }
+
+        return removed;
+    }
+
+    /// <summary>charhlp.pas RecalcStats; nothing without an item catalog.</summary>
+    internal void RecalculateStats() => StatsRecalculation?.Invoke(Character);
 
     public bool IsInPlay => Character.InPlay;
-    private static EffectModifierService EffectModifiers { get; } = new();
-
-    public int GetRearArmorClass() =>
-        RearArmorClass +
-        EffectModifiers.GetModifier(
-            Character,
-            EffectModifierKind.RearArmorClass);
 
     public int EffectiveThac0 =>
         Character.Runtime.AdjustedThac0 ??
         Character.Progression.BaseThac0;
 
+    /// <summary>The movement of a round, in half steps; the zone's modifier is a byte, as the source stores the sum.</summary>
     public byte CalculateMovementRate(ushort partyMovementModifier = 0) =>
-        CalculateRoundMovement(
-            Character,
-            Side == CombatSide.Player ? partyMovementModifier : (ushort)0,
-            onAged: () => EventSink?.Invoke(
-                new CombatCreatureMessageEvent(
-                    Character.Identity.Id,
-                    "ages",
-                    Pause: true)));
-
-    public static byte CalculateRoundMovement(
-        Character character,
-        ushort partyMovementModifier = 0,
-        Action? onAged = null,
-        bool applyAging = true)
-    {
-        ArgumentNullException.ThrowIfNull(character);
-        // Pascal assigns the word-sized zone sum back to a byte before range validation.
-        var movement = unchecked((byte)(
-            EffectiveMovement(character) + partyMovementModifier));
-        if (movement is < 1 or > 96)
-        {
-            movement = 1;
-        }
-
-        var halfSteps = checked((byte)(movement * 2));
-        return checked((byte)CombatEffectConditionService
-            .ApplyRateCondition(
-            character,
-            halfSteps,
-            EffectModifierKind.MovementRate,
-            onAged,
-            applyAging));
-    }
+        CombatMovementRules.HalfSteps(
+            CharacterMovement.Current(Character),
+            Side,
+            unchecked((byte)partyMovementModifier));
 
     public void MoveTo(CombatPosition position) => Position = position;
 
@@ -175,8 +245,8 @@ public sealed class CombatantState
             return;
         }
 
-        Overkill++;
-        if (Overkill > 9)
+        DyingTurns++;
+        if (DyingTurns > 9)
         {
             Character.Status = CreatureStatus.Dead;
         }
@@ -194,28 +264,28 @@ public sealed class CombatantState
         QueuedSpell = null;
         QueuedSpellSource = null;
         CanCast = false;
-        ItemUseAllowed = false;
+        CanUseItem = false;
         Initiative = 0;
-        AttackPhase = 0;
-        attacksRemaining[0] = 0;
-        attacksRemaining[1] = 0;
-        SweepBudget = 0;
+        AttackForm = 0;
+        AttacksLeft1 = 0;
+        AttacksLeft2 = 0;
+        SweepTargets = 0;
         Movement = 0;
         Guarding = false;
-        MadeAttack = false;
+        Attacked = false;
         Target = null;
-        Overkill = 0;
-        FlankCount = 0;
-        TurnUses = 0;
-        FlankSpread = 0;
+        DyingTurns = 0;
+        AttacksTaken = 0;
+        TurnAttempts = 0;
+        AttackAngles = 0;
         Fleeing = false;
-        Turned = false;
-        ArtificialIntelligenceStance = 0;
+        Panicked = false;
+        AiStance = 0;
     }
 
     public bool TryGuard()
     {
-        if (Turned)
+        if (Panicked)
         {
             return Guard();
         }
@@ -231,7 +301,7 @@ public sealed class CombatantState
     public bool Guard()
     {
         EndActions();
-        Guarding = !Turned;
+        Guarding = !Panicked;
         return true;
     }
 
@@ -263,88 +333,33 @@ public sealed class CombatantState
     public byte GetAttacksRemaining(int phase)
     {
         ValidatePhase(phase);
-        return attacksRemaining[phase - 1];
+        return phase == 1 ? AttacksLeft1 : AttacksLeft2;
     }
 
     internal void SetAttacksRemaining(int phase, byte attacks)
     {
         ValidatePhase(phase);
-        attacksRemaining[phase - 1] = attacks;
-    }
-
-    public void ResetAttacks(
-        int round,
-        byte? primaryHalfAttackRate = null,
-        byte? secondaryHalfAttackRate = null)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(round);
-        attacksRemaining[0] = AttacksFromRate(primaryHalfAttackRate ?? PrimaryHalfAttackRate, round);
-        attacksRemaining[1] = AttacksFromRate(
-            secondaryHalfAttackRate ?? SecondaryHalfAttackRate,
-            round);
-    }
-
-    public void RecalculatePrimaryAttacks(
-        int round,
-        byte primaryHalfAttackRate,
-        byte? ammunitionLimit = null)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(round);
-        var attacks = AttacksFromRate(primaryHalfAttackRate, round);
-        if (ammunitionLimit is { } limit &&
-            limit > 0 &&
-            limit < attacks)
+        if (phase == 1)
         {
-            attacks = limit;
-        }
-
-        var previous = attacksRemaining[0];
-        if (!MadeAttack || attacks < previous)
-        {
-            attacksRemaining[0] = attacks;
+            AttacksLeft1 = attacks;
         }
         else
         {
-            attacksRemaining[0] = previous;
+            AttacksLeft2 = attacks;
         }
     }
 
     public bool ConsumeAttack(int phase)
     {
-        ValidatePhase(phase);
-        var index = phase - 1;
-        if (attacksRemaining[index] == 0)
+        var left = GetAttacksRemaining(phase);
+        if (left == 0)
         {
             return false;
         }
 
-        attacksRemaining[index]--;
+        SetAttacksRemaining(phase, (byte)(left - 1));
         return true;
     }
-
-    public static byte AttacksFromRate(byte halfAttackRate, int round)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(round);
-        var adjusted = halfAttackRate;
-        if ((round & 1) == 1)
-        {
-            // Pascal increments the byte before halving, so 255 wraps on odd rounds.
-            adjusted = unchecked((byte)(adjusted + 1));
-        }
-
-        return checked((byte)(adjusted / 2));
-    }
-
-    public static byte CalculateRoundMovement(byte movementBase) =>
-        checked((byte)((movementBase is >= 1 and <= 96 ? movementBase : 1) * 2));
-
-    private static byte EffectiveMovement(Character character) =>
-        character.Runtime.CurrentMovement ??
-        character.Progression.MovementBase;
-
-    private int GetFrontArmorClass() =>
-        Character.Runtime.FrontArmorClass ??
-        Character.Progression.BaseArmorClass;
 
     private static void ValidatePhase(int phase)
     {

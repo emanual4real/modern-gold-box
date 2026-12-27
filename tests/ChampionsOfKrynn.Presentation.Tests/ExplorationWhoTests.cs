@@ -1,10 +1,12 @@
+using ChampionsOfKrynn.Presentation.MainMenu;
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Presentation.Exploration;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 
@@ -22,7 +24,7 @@ public sealed class ExplorationWhoTests
 
         Assert.Equal(EclEventKind.SelectCharacter, session.InteractionKind);
         Assert.Equal("PICK ONE ", session.CharacterPickQuery);
-        Assert.Equal(["Select"], ExplorationSession.CharacterPickOptions);
+        Assert.Equal("Select", session.CharacterPickMenu?.Text);
         Assert.Equal(string.Empty, session.SceneText);
         Assert.Null(session.HorizontalMenu);
     }
@@ -46,12 +48,12 @@ public sealed class ExplorationWhoTests
         var (session, party) = CreateScene("PICK ONE");
         Assert.Same(party.Members[0], party.Current);
 
-        session.SelectInteractionCharacter(1);
+        session.PressInteractionKey(MenuKey.Down);
         Assert.Same(party.Members[1], party.Current);
-        session.SelectInteractionCharacter(1);
-        session.SelectInteractionCharacter(1);
+        session.PressInteractionKey(MenuKey.Down);
+        session.PressInteractionKey(MenuKey.Down);
         Assert.Same(party.Members[0], party.Current);
-        session.SelectInteractionCharacter(-1);
+        session.PressInteractionKey(MenuKey.Up);
         Assert.Same(party.Members[2], party.Current);
         Assert.True(session.AwaitingEclInput);
     }
@@ -63,12 +65,12 @@ public sealed class ExplorationWhoTests
         // digits become keypad keys; SelectChar acts only on Up and Down.
         var (session, party) = CreateScene("PICK ONE");
 
-        Assert.True(session.ActivateInteractionHotkey('2'));
+        Assert.True(session.PressInteractionKey(MenuKey.Character('2')));
         Assert.Same(party.Members[1], party.Current);
-        Assert.True(session.ActivateInteractionHotkey('8'));
+        Assert.True(session.PressInteractionKey(MenuKey.Character('8')));
         Assert.Same(party.Members[0], party.Current);
-        Assert.True(session.ActivateInteractionHotkey('5'));
-        Assert.True(session.ActivateInteractionHotkey('4'));
+        Assert.False(session.PressInteractionKey(MenuKey.Character('5')));
+        Assert.False(session.PressInteractionKey(MenuKey.Character('4')));
 
         Assert.Same(party.Members[0], party.Current);
         Assert.True(session.AwaitingEclInput);
@@ -85,7 +87,7 @@ public sealed class ExplorationWhoTests
         // 272-276), so neither ends the pick.
         var (session, _) = CreateScene("PICK ONE");
 
-        Assert.False(session.ActivateInteractionHotkey(key));
+        Assert.False(session.PressInteractionKey(MenuKey.Character(key)));
 
         Assert.True(session.AwaitingEclInput);
     }
@@ -96,9 +98,9 @@ public sealed class ExplorationWhoTests
         // Line 1730 leaves selection, the current character, on the pick;
         // the script then reaches EXIT.
         var (session, party) = CreateScene("PICK ONE");
-        session.SelectInteractionCharacter(1);
+        session.PressInteractionKey(MenuKey.Down);
 
-        Assert.True(session.ActivateInteractionHotkey('s'));
+        Assert.True(session.PressInteractionKey(MenuKey.Character('s')));
 
         Assert.False(session.AwaitingEclInput);
         Assert.Same(party.Members[1], party.Current);
@@ -110,7 +112,7 @@ public sealed class ExplorationWhoTests
         // menucore.pas:MenuHorizontal, lines 362-363: Enter returns the
         // only option's hotkey, 'S'.
         var (session, party) = CreateScene("PICK ONE");
-        session.SelectInteractionCharacter(-1);
+        session.PressInteractionKey(MenuKey.Up);
 
         Assert.True(session.SubmitInteraction());
 

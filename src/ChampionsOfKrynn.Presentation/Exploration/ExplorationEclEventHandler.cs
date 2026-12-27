@@ -188,7 +188,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
             case EclEventKind.Print:
                 // eclvm.pas:EclPrint, line 415.
                 BottomClear = false;
-                // PORT DEFECT: user override. eclvm.pas:EclPrint, lines
+                // DECIDED: user override. eclvm.pas:EclPrint, lines
                 // 417-426, clears the window for PRINTCLEAR at once; the
                 // port first waits for a key when this run's text has not
                 // been dismissed. The next run types the held message.

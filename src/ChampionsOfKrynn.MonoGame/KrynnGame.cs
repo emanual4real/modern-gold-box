@@ -1,10 +1,14 @@
+using ChampionsOfKrynn.Presentation.Frames;
 using ModernGoldBox.Emulation.Audio.Effects;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Combat;
 using Microsoft.Xna.Framework;
+using ModernGoldBox.Core;
+using ModernGoldBox.Core.Combat;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using ModernGoldBox.MonoGame;
 using ModernGoldBox.Presentation;
 using ChampionsOfKrynn.Audio;
 using ChampionsOfKrynn.Core.Characters;
@@ -17,35 +21,35 @@ using ChampionsOfKrynn.Presentation.MainMenu;
 
 namespace ChampionsOfKrynn.MonoGame;
 
-public sealed class KrynnGame : Game
+public sealed class KrynnGame : GoldBoxHost
 {
-    private readonly GraphicsDeviceManager graphics;
-    private readonly MonoGameTextScreen screen = new();
     private readonly CombatStartPause combatStartPause = new();
     private readonly MonoGameMainMenu menu;
     private readonly MonoGameExploration exploration;
     private readonly MonoGameCamp camp;
-    private readonly MonoGameCombat combat;
+    private readonly MonoGameFight combat;
+    // Quick-fight magic, kept from fight to fight.
+    private readonly QuickFightMagic quickFightMagic = new();
     private readonly MonoGamePostCombat postCombat;
     private readonly MonoGameShop shop;
-    private readonly PixelDisplayLayout displayLayout = new();
-    private readonly DisplayOptions displayOptions = new();
-    private readonly InputEdgeTracker<Keys> displayInput =
-        new();
-    private readonly byte[]? gameFont;
     private readonly MonoGameExplorationStart? explorationStart;
     private readonly MonoGameExplorationStart? demoExplorationStart;
     private readonly MonoGameTitleSequence titleSequence;
-    private SpriteBatch? spriteBatch;
-    private RenderTarget2D? framebuffer;
-    private MonoGameSoundCommandSink? soundSink;
+    private SoundEffectsOutput? soundSink;
     private SoundCommandSession? soundSession;
     private readonly TitleMusicData? titleMusicData;
     private readonly SoundCard soundCard;
     private MonoGameTitleMusic? titleMusic;
     private readonly CampSession? loadedCamp;
     private readonly string? saveDirectory;
+    private readonly GamePointer pointer;
     private readonly bool developerUnlocked;
+    private readonly bool skipCopyProtection;
+    private readonly ChampionsFrames journalFrames;
+    // Its own layer, so that the question leaves nothing behind in the shared menus' canvas.
+    private readonly CanvasLayer journalLayer = new();
+    private JournalCheckScreen? journalCheck;
+    private bool journalPassed;
     private readonly MonoGameDeveloperConsole? developerConsole;
 
     public KrynnGame(
@@ -61,23 +65,37 @@ public sealed class KrynnGame : Game
         double combatPresentationSlowdown = 1,
         TitleMusicData? titleMusicData = null,
         SoundCard soundCard = SoundCard.AdLib,
-        bool skipSaveRuleBookCheck = false)
+        bool skipCopyProtection = false)
+        : base("Champions of Krynn", "champions-of-krynn", gameFont)
     {
+        // The shared menus (ModernGoldBox.Presentation.Menus) draw into a canvas; CoK's own screens draw through the text grid.
+        // Decided 2026-12-24 (user): CoK moves onto the shared menus (docs/krynn/dkk/compare/menucore.md). A menu caller draws into
+        // MenuCanvas, and the regions named by the main menu's SharedMenuRegions show over the text grid.
+        MenuLayer = new CanvasLayer();
+        MenuText = GameFont is { } font && font.Length == CanvasText.GlyphCount * CanvasText.CellSize
+            ? new CanvasText(font)
+            : null;
         this.developerUnlocked = developerUnlocked;
+        this.skipCopyProtection = skipCopyProtection;
+        journalFrames = new ChampionsFrames(borderSymbols);
+        titleSequence = new(titlePictures, MenuText, borderSymbols);
         this.titleMusicData = titleMusicData;
         this.soundCard = soundCard;
-        this.gameFont = gameFont?.ToArray();
-        titleSequence = new(titlePictures);
         this.explorationStart = explorationStart;
         this.demoExplorationStart = demoExplorationStart;
         this.loadedCamp = loadedCamp;
         this.saveDirectory = saveDirectory;
+        pointer = new GamePointer(new MouseSettings(
+            MonoGamePresentationHelpers.ResolveSaveDirectory(saveDirectory), "cok-settings.json"));
         menu = new(
+            pointer,
             demoExplorationStart is not null,
             borderSymbols,
             saveDirectory,
             explorationStart?.ItemCatalog,
-            explorationStart?.CombatSprites);
+            explorationStart?.CombatSprites,
+            MenuLayer.Canvas,
+            MenuText);
         exploration = new(borderSymbols)
         {
             DeveloperShortcuts = developerUnlocked,
@@ -91,16 +109,22 @@ public sealed class KrynnGame : Game
             demoExplorationStart?.ItemCatalog,
             explorationStart?.CombatSprites ??
             demoExplorationStart?.CombatSprites,
-            skipSaveRuleBookCheck: skipSaveRuleBookCheck);
+            skipSaveRuleBookCheck: skipCopyProtection,
+            menuCanvas: MenuLayer.Canvas,
+            menuText: MenuText);
         combat = new(borderSymbols)
         {
             PresentationSlowdown = combatPresentationSlowdown,
         };
-        shop = new(borderSymbols);
+        shop = new(borderSymbols, MenuLayer.Canvas, MenuText);
+        exploration.MenuCanvas = MenuLayer.Canvas;
+        exploration.MenuText = MenuText;
         postCombat = new(
             borderSymbols,
             explorationStart?.PictureLoader ??
-            demoExplorationStart?.PictureLoader);
+            demoExplorationStart?.PictureLoader,
+            MenuLayer.Canvas,
+            MenuText);
         if (developerUnlocked)
         {
             // Developer tool: not present in the Pascal source; gated like
@@ -114,41 +138,24 @@ public sealed class KrynnGame : Game
                 DeveloperConsoleParty,
                 "Not available here; use exploration, camp or the menu."));
         }
-        graphics = new GraphicsDeviceManager(this);
-        Content.RootDirectory = "Content";
-        IsMouseVisible = true;
-        Window.Title = "Champions of Krynn";
-        graphics.PreferredBackBufferWidth =
-            MonoGameTextScreen.Width * 2;
-        graphics.PreferredBackBufferHeight =
-            MonoGameTextScreen.Height * 2;
     }
-
-    public MonoGameTextScreen Screen => screen;
 
     protected override void Initialize()
     {
-        Window.AllowUserResizing = true;
         Window.TextInput += OnTextInput;
         base.Initialize();
     }
 
     protected override void LoadContent()
     {
-        spriteBatch = new SpriteBatch(GraphicsDevice);
-        framebuffer = new RenderTarget2D(
-            GraphicsDevice,
-            MonoGameTextScreen.Width,
-            MonoGameTextScreen.Height);
-        screen.Initialize(GraphicsDevice, gameFont);
+        base.LoadContent();
         // Unimplemented: gameinit.pas:209-210, ClearBottomLine and
         // 'Loading...Please Wait' on row 24 while InitializeGame loads
         // the 8x8 sets and combat icons. The port loads before the first
         // frame is drawn.
         menu.Initialize(GraphicsDevice);
-        titleSequence.Initialize(GraphicsDevice);
+        titleSequence.Initialize();
         exploration.Initialize(GraphicsDevice);
-        combat.Initialize(GraphicsDevice);
         menu.Reset();
         if (loadedCamp is not null)
         {
@@ -162,29 +169,8 @@ public sealed class KrynnGame : Game
     protected override void Update(GameTime gameTime)
     {
         var keyboard = Keyboard.GetState();
-        displayInput.Update(keyboard.GetPressedKeys());
-        if (displayInput.IsPressed(Keys.F10))
-        {
-            displayOptions.ToggleIntegerScaling();
-        }
-        if (displayInput.IsPressed(Keys.F11))
-        {
-            displayOptions.ToggleFullscreen();
-            graphics.IsFullScreen =
-                displayOptions.Fullscreen;
-            graphics.ApplyChanges();
-        }
-        if (displayInput.IsPressed(Keys.F12))
-        {
-            SaveScreenshot();
-        }
-        if (displayInput.IsPressed(Keys.F9))
-        {
-            displayOptions.ToggleHighContrast();
-            screen.HighContrast =
-                displayOptions.HighContrast;
-        }
-        if (displayInput.IsPressed(Keys.F8) &&
+        UpdateKeys(keyboard);
+        if (KeyPresses.IsPressed(Keys.F8) &&
             soundSession is not null)
         {
             if (soundSession.Disabled)
@@ -212,8 +198,8 @@ public sealed class KrynnGame : Game
         {
         if (titleSequence.Complete &&
             menu.IsDemo &&
-            (displayInput.IsPressed(Keys.Escape) ||
-             displayInput.IsPressed(Keys.Q)))
+            (KeyPresses.IsPressed(Keys.Escape) ||
+             KeyPresses.IsPressed(Keys.Q)))
         {
             // PORT DEFECT: in the source the demo reads no keys
             // (gameio.pas:149-150) and ends only with its script. The
@@ -222,12 +208,12 @@ public sealed class KrynnGame : Game
             combat.Reset();
             exploration.Reset();
             menu.ReturnFromDemo(keyboard);
-            titleSequence.Restart(keyboard);
+            titleSequence.Restart(keyboard, pointer.GetState());
             return;
         }
         if (!titleSequence.Complete)
         {
-            titleSequence.Update(gameTime, keyboard);
+            titleSequence.Update(gameTime, keyboard, pointer.GetState());
             if (titleSequence.Complete)
             {
                 menu.Reset(keyboard);
@@ -235,7 +221,7 @@ public sealed class KrynnGame : Game
         }
         else if (combat.Started)
         {
-            combat.Update(gameTime, keyboard);
+            combat.Update(gameTime, keyboard, pointer.GetState(), FrameBounds());
             if (combat.ReturnRequested)
             {
                 exploration.SetCombatGameDelay(
@@ -269,7 +255,7 @@ public sealed class KrynnGame : Game
                     {
                         exploration.Reset();
                         menu.ReturnFromDemo(keyboard);
-                        titleSequence.Restart(keyboard);
+                        titleSequence.Restart(keyboard, pointer.GetState());
                     }
                     return;
                 }
@@ -285,14 +271,15 @@ public sealed class KrynnGame : Game
                     exploration.CombatWithholdsExperience,
                     exploration.ConsumeCombatTreasure(),
                     exploration.TopJunctions,
-                    exploration.CombatGameDelay);
+                    exploration.CombatGameDelay,
+                    exploration.RobeMoon);
                 combat.Reset();
             }
             return;
         }
         else if (shop.Started)
         {
-            shop.Update(gameTime, keyboard);
+            shop.Update(gameTime, keyboard, pointer.GetState(), FrameBounds());
             if (shop.ExitRequested)
             {
                 var pool = shop.Pool;
@@ -312,7 +299,7 @@ public sealed class KrynnGame : Game
         }
         else if (postCombat.Started)
         {
-            postCombat.Update(gameTime, keyboard);
+            postCombat.Update(gameTime, keyboard, pointer.GetState(), FrameBounds());
             if (postCombat.ReturnRequested)
             {
                 var outcome = postCombat.Outcome;
@@ -332,6 +319,10 @@ public sealed class KrynnGame : Game
                 }
             }
             return;
+        }
+        else if (menu.AdventureRequested && !skipCopyProtection && !journalPassed && !menu.IsDemo)
+        {
+            UpdateJournalCheck();
         }
         else if (menu.AdventureRequested)
         {
@@ -357,11 +348,13 @@ public sealed class KrynnGame : Game
                 if (menu.IsDemo)
                 {
                     menu.ReturnFromDemo(keyboard);
-                    titleSequence.Restart(keyboard);
+                    titleSequence.Restart(keyboard, pointer.GetState());
                 }
                 else
                 {
                     menu.ReturnAfterPartyDefeat(keyboard);
+                // fixmain.pas:105-118: the main loop goes round, so the next party is asked again.
+                journalPassed = false;
                 }
                 return;
             }
@@ -373,10 +366,9 @@ public sealed class KrynnGame : Game
                 camp.Update(gameTime, keyboard);
                 if (camp.MapCommandFinished)
                 {
-                    var message = camp.MapCommandEndMessage;
                     var redraw = camp.MapCommandRedraw;
                     camp.Reset();
-                    exploration.ReturnToMapMenu(message, redraw, keyboard);
+                    exploration.ReturnToMapMenu(redraw, keyboard);
                 }
                 return;
             }
@@ -460,7 +452,8 @@ public sealed class KrynnGame : Game
                     exploration.CombatWithholdsExperience,
                     exploration.ConsumeCombatTreasure(),
                     exploration.TopJunctions,
-                    exploration.CombatGameDelay);
+                    exploration.CombatGameDelay,
+                    exploration.RobeMoon);
                 return;
             }
             if (exploration.CombatRequested)
@@ -485,35 +478,50 @@ public sealed class KrynnGame : Game
                 // created outside combat. The no-monster path above skips
                 // combat setup (eclvm.pas:954-966), so it keeps them.
                 menu.CampSession.BeginCombat();
+                var sprites = exploration.CombatSprites;
                 combat.Start(
-                    exploration.CombatParty,
-                    exploration.CombatEncounter,
-                    exploration.CreatureCatalog ??
-                        throw new InvalidOperationException(
-                            "Combat requires an injected creature catalog."),
-                    exploration.CombatMapState,
-                    exploration.ItemCatalog,
+                    new ChampionsEncounterSetup(
+                        exploration.CombatParty,
+                        exploration.CombatEncounter,
+                        exploration.CreatureCatalog ??
+                            throw new InvalidOperationException(
+                                "Combat requires an injected creature catalog."),
+                        exploration.ItemCatalog ??
+                            throw new InvalidOperationException(
+                                "Combat requires an injected item catalog."),
+                        new SystemRandom())
+                    {
+                        Map = exploration.CombatMapState,
+                        Overland = exploration.CombatOverland,
+                        OverlandFacing = exploration.CombatOverlandFacing,
+                        HostileMoraleBase = exploration.CombatMorale,
+                        PartyMovementModifier = exploration.CombatMovementModifier,
+                        AntiMagic = exploration.CombatAntiMagic,
+                        ZoneThac0 = exploration.CombatThac0Modifiers,
+                        RobeMoon = exploration.RobeMoon,
+                        Clock = exploration.Clock,
+                        QuickFightMagic = quickFightMagic,
+                        DemoMode = menu.IsDemo,
+                    },
+                    new ChampionsCombatPictures
+                    {
+                        Head = sprites?.HeadLoader,
+                        Body = sprites?.BodyLoader,
+                        Monster = sprites?.EnemyLoader,
+                        Sprite = sprites?.GenericLoader,
+                        DungeonTiles = exploration.DungeonCombatTiles,
+                        WildernessTiles = exploration.WildernessCombatTiles,
+                        RandomTiles = exploration.RandomCombatTiles,
+                    },
+                    MenuText ?? throw new InvalidOperationException("Combat requires the game's font."),
                     keyboard,
-                    menu.IsDemo,
                     exploration.CombatGameDelay,
-                    exploration.CombatMorale,
-                    exploration.CombatMovementModifier,
-                    exploration.CombatOverland,
-                    exploration.CombatOverlandFacing,
-                    exploration.TopJunctions,
-                    exploration.Clock,
-                    exploration.AdvanceTopJunctions,
                     developerUnlocked,
-                    exploration.CombatAntiMagic);
-                combat.SetTiles(
-                    exploration.DungeonCombatTiles,
-                    exploration.WildernessCombatTiles,
-                    exploration.RandomCombatTiles);
-                combat.SetSprites(
-                    exploration.CombatSprites);
+                    exploration.TopJunctions,
+                    exploration.AdvanceTopJunctions);
                 return;
             }
-            exploration.Update(gameTime, keyboard);
+            exploration.Update(gameTime, keyboard, pointer.GetState(), FrameBounds());
             if (exploration.ExitRequested ||
                 (menu.IsDemo && exploration.SceneCompleted))
             {
@@ -521,7 +529,7 @@ public sealed class KrynnGame : Game
                 {
                     exploration.Reset();
                     menu.ReturnFromDemo(keyboard);
-                    titleSequence.Restart(keyboard);
+                    titleSequence.Restart(keyboard, pointer.GetState());
                 }
                 else
                 {
@@ -539,7 +547,9 @@ public sealed class KrynnGame : Game
                     exploration.ScenePictureShown);
                 camp.SuppressHeldInput(keyboard);
             }
-            camp.Update(gameTime, keyboard);
+            var campMouse = pointer.GetState();
+            var (campX, campY, campWidth, campHeight) = FrameBounds();
+            camp.Update(gameTime, keyboard, campMouse, campX, campY, campWidth, campHeight);
             if (camp.QuitRequested)
             {
                 Exit();
@@ -573,19 +583,9 @@ public sealed class KrynnGame : Game
         }
         else
         {
-            var mouse = Mouse.GetState();
+            var mouse = pointer.GetState();
             var (displayX, displayY, displayWidth, displayHeight) =
-                displayOptions.IntegerScaling
-                    ? displayLayout.Fit(
-                        MonoGameTextScreen.Width,
-                        MonoGameTextScreen.Height,
-                        GraphicsDevice.Viewport.Width,
-                        GraphicsDevice.Viewport.Height)
-                    : (
-                        0,
-                        0,
-                        GraphicsDevice.Viewport.Width,
-                        GraphicsDevice.Viewport.Height);
+                FrameBounds();
             menu.Update(
                 gameTime,
                 keyboard,
@@ -619,12 +619,53 @@ public sealed class KrynnGame : Game
             developerConsole.OnTextInput(sender, args);
             return;
         }
+        if (journalCheck is not null)
+        {
+            // Enter, Backspace and Escape are read in UpdateJournalCheck.
+            if (args.Character is >= ' ' and <= 'z')
+            {
+                journalCheck.PressKey(journalLayer.Canvas, args.Character, extended: false);
+            }
+
+            return;
+        }
+
         menu.OnTextInput(sender, args);
         exploration.OnTextInput(sender, args);
         camp.OnTextInput(sender, args);
-        shop.OnTextInput(sender, args);
-        postCombat.OnTextInput(sender, args);
-        combat.OnTextInput(sender, args);
+    }
+
+    // fixmain.pas:114-118: after the main menu, CopyProtection; a miss three times leaves the game.
+    // DECIDED (user, 2026-12-24): developer.skipCopyProtection leaves it out. It is also asked when a saved game is loaded from the
+    // command line; the source always asks after MainMenu.
+    private void UpdateJournalCheck()
+    {
+        if (journalCheck is null)
+        {
+            var random = new SystemRandom();
+            journalCheck = new(
+                MenuText ?? throw new InvalidOperationException("The journal question requires the game's font."),
+                () => JournalTable.Choose(random),
+                journalFrames.DrawWindowFrame);
+            journalCheck.Start(journalLayer.Canvas);
+            return;
+        }
+
+        var key = KeyPresses.IsPressed(Keys.Enter) ? '\r'
+            : KeyPresses.IsPressed(Keys.Back) ? '\b'
+            : KeyPresses.IsPressed(Keys.Escape) ? '\u001b'
+            : default;
+        if (key == default || journalCheck.PressKey(journalLayer.Canvas, key, extended: false) is not { } passed)
+        {
+            return;
+        }
+
+        journalCheck = null;
+        journalPassed = passed;
+        if (!passed)
+        {
+            Exit();
+        }
     }
 
     /// <summary>
@@ -638,7 +679,7 @@ public sealed class KrynnGame : Game
             return false;
         }
         var wasOpen = developerConsole.IsOpen;
-        if (displayInput.IsPressed(MonoGameDeveloperConsole.ToggleKey))
+        if (KeyPresses.IsPressed(MonoGameDeveloperConsole.ToggleKey))
         {
             if (wasOpen)
             {
@@ -699,56 +740,60 @@ public sealed class KrynnGame : Game
             ArgumentException or
             InvalidOperationException;
 
-    protected override void Draw(GameTime gameTime)
-    {
-        if (spriteBatch is null || framebuffer is null)
-        {
-            return;
-        }
+    /// <summary>The canvas the shared menus draw into.</summary>
+    public CanvasLayer MenuLayer { get; }
 
-        GraphicsDevice.SetRenderTarget(framebuffer);
-        GraphicsDevice.Clear(Color.Black);
-        spriteBatch.Begin(
-            samplerState: SamplerState.PointClamp);
+    public IndexedCanvas MenuCanvas => MenuLayer.Canvas;
+
+    /// <summary>The font for the shared menus; null when the game was started without its font.</summary>
+    public CanvasText? MenuText { get; }
+
+    protected override void DrawFrame(SpriteBatch spriteBatch)
+    {
         try
         {
-            if (titleSequence.Complete && combat.Started)
+            if (journalCheck is not null)
             {
-                combat.Draw(spriteBatch, screen);
+                Screen.Clear();
+            }
+            else if (titleSequence.Complete && combat.Started)
+            {
+                // The fight is drawn on its own canvas, over the text grid.
+                Screen.Clear();
             }
             else if (titleSequence.Complete && shop.Started)
             {
                 shop.Draw(
                     spriteBatch,
-                    screen,
-                    batch => exploration.DrawShopBackdrop(batch, screen));
+                    Screen,
+                    batch => exploration.DrawShopBackdrop(batch, Screen));
             }
             else if (titleSequence.Complete && postCombat.Started)
             {
-                postCombat.Draw(spriteBatch, screen);
+                postCombat.Draw(spriteBatch, Screen);
             }
             else if (titleSequence.Complete && menu.CampActive)
             {
-                camp.Draw(spriteBatch, screen);
+                camp.Draw(spriteBatch, Screen);
             }
             else if (titleSequence.Complete &&
                      menu.AdventureRequested &&
                      camp.MapCommandActive)
             {
-                camp.Draw(spriteBatch, screen);
+                camp.Draw(spriteBatch, Screen);
             }
             else if (titleSequence.Complete && menu.AdventureRequested)
             {
-                exploration.Draw(spriteBatch, screen);
+                exploration.Draw(spriteBatch, Screen);
                 if (combatStartPause.Active &&
                     exploration.CombatRequested)
                 {
-                    // PORT DEFECT: user override. combatst.pas, lines
+                    // DECIDED: user override. combatst.pas, lines
                     // 829-831, pauses on a clear row 24 and then prints the
                     // line, which DOS shows while it loads the battle; the
                     // port shows it for the pause.
-                    BottomLine.Clear(screen);
-                    screen.Write(
+                    BottomLine.Clear(Screen);
+                    Screen.Write(
                         0,
                         BottomLine.Row,
                         CombatOpeningLine.Color,
@@ -758,17 +803,11 @@ public sealed class KrynnGame : Game
             }
             else if (titleSequence.Complete)
             {
-                menu.Draw(spriteBatch, screen);
+                menu.Draw(spriteBatch, Screen);
             }
             else
             {
-                titleSequence.Draw(spriteBatch, screen);
-                if (titleSequence.CreditsVisible)
-                {
-                    menu.DrawCreditsFrame(
-                        spriteBatch,
-                        screen);
-                }
+                Screen.Clear();
             }
         }
         catch (Exception exception) when (
@@ -778,12 +817,38 @@ public sealed class KrynnGame : Game
             combat.Reset();
             exploration.Reset();
             menu.RecoverFromDemo(Keyboard.GetState(), exception);
-            menu.Draw(spriteBatch, screen);
+            menu.Draw(spriteBatch, Screen);
         }
         try
         {
-            screen.Draw(spriteBatch);
-            developerConsole?.Draw(spriteBatch, screen);
+            Screen.Draw(spriteBatch);
+            if (journalCheck is not null)
+            {
+                journalLayer.DrawRegion(GraphicsDevice, spriteBatch, 0, 0, journalLayer.Canvas.Width, journalLayer.Canvas.Height);
+            }
+            else if (titleSequence.Complete && combat.Started)
+            {
+                combat.Draw(GraphicsDevice, spriteBatch);
+            }
+            else if (titleSequence.Complete)
+            {
+                // The shared menus' parts of the frame, over the text grid (the rest of the canvas is not shown).
+                foreach (var (x, y, width, height, transparent) in
+                    shop.Started ? shop.SharedMenuRegions :
+                    postCombat.Started ? postCombat.SharedMenuRegions :
+                    menu.CampActive ? camp.SharedMenuRegions :
+                    menu.AdventureRequested && !camp.MapCommandActive ? exploration.SharedMenuRegions : menu.SharedMenuRegions)
+                {
+                    MenuLayer.DrawRegion(GraphicsDevice, spriteBatch, x, y, width, height, transparent);
+                }
+            }
+            else
+            {
+                titleSequence.Draw(GraphicsDevice, spriteBatch);
+            }
+            // intro.pas:99 hides the mouse for the introduction.
+            DrawPointer(spriteBatch, pointer.On && titleSequence.Complete);
+            developerConsole?.Draw(spriteBatch, Screen);
         }
         catch (Exception exception) when (
             menu.IsDemo &&
@@ -794,70 +859,9 @@ public sealed class KrynnGame : Game
             menu.RecoverFromDemo(
                 Keyboard.GetState(),
                 exception);
-            screen.Clear();
-            menu.Draw(spriteBatch, screen);
-            screen.Draw(spriteBatch);
-        }
-        spriteBatch.End();
-
-        GraphicsDevice.SetRenderTarget(null);
-        GraphicsDevice.Clear(Color.Black);
-        spriteBatch.Begin(
-            samplerState: SamplerState.PointClamp);
-        var (x, y, width, height) =
-            displayOptions.IntegerScaling
-                ? displayLayout.Fit(
-                    MonoGameTextScreen.Width,
-                    MonoGameTextScreen.Height,
-                    GraphicsDevice.Viewport.Width,
-                    GraphicsDevice.Viewport.Height)
-                : (
-                    0,
-                    0,
-                    GraphicsDevice.Viewport.Width,
-                    GraphicsDevice.Viewport.Height);
-        spriteBatch.Draw(
-            framebuffer,
-            new Rectangle(x, y, width, height),
-            Color.White);
-        spriteBatch.End();
-        base.Draw(gameTime);
-    }
-
-    private void SaveScreenshot()
-    {
-        if (framebuffer is null)
-        {
-            return;
-        }
-        var directory =
-            Path.Combine(
-                Environment.CurrentDirectory,
-                "screenshots");
-        Directory.CreateDirectory(directory);
-        var path = Path.Combine(
-            directory,
-            $"champions-of-krynn-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}.png");
-        try
-        {
-            using var stream = new FileStream(
-                path,
-                FileMode.CreateNew,
-                FileAccess.Write,
-                FileShare.None);
-            framebuffer.SaveAsPng(
-                stream,
-                framebuffer.Width,
-                framebuffer.Height);
-            Console.WriteLine(
-                $"Saved screenshot to {path}.");
-        }
-        catch (Exception exception) when (
-            exception is IOException or
-                UnauthorizedAccessException)
-        {
-            Console.Error.WriteLine(
-                $"Could not save screenshot: {exception.Message}");
+            Screen.Clear();
+            menu.Draw(spriteBatch, Screen);
+            Screen.Draw(spriteBatch);
         }
     }
 
@@ -874,16 +878,15 @@ public sealed class KrynnGame : Game
         titleMusic?.Dispose();
         titleMusic = null;
         Window.TextInput -= OnTextInput;
+        MenuLayer.Dispose();
+        journalLayer.Dispose();
         titleSequence.Dispose();
         exploration.Dispose();
-        screen.Dispose();
         combat.Dispose();
         menu.Dispose();
         camp.Dispose();
         shop.Dispose();
         postCombat.Dispose();
-        framebuffer?.Dispose();
-        spriteBatch?.Dispose();
         base.UnloadContent();
     }
 
@@ -901,7 +904,8 @@ public sealed class KrynnGame : Game
         {
             soundSink = new(
                 KrynnSoundDriver.CreatePlayer(
-                    effectsMode));
+                    effectsMode),
+                KrynnSoundDriver.Commands);
             soundSession = new(
                 effectsMode,
                 soundSink);

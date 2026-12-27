@@ -1,9 +1,13 @@
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Shared;
+using ModernGoldBox.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
@@ -19,14 +23,14 @@ public sealed class SpiritualHammerRecalcStatsTests
         // magic.pas:1410-1414 calls handler 23 with removed False; lines
         // 954-980 add the hammer, line 982 runs RecalcStats.
         var caster = Character(CharacterClass.Cleric);
-        caster.Spells.SetMemorized(0, new(28));
+        caster.Spells.SetMemorized(0, new(SpellKind.SpiritualHammer));
         caster.Runtime.AdjustedThac0 = 99;
 
         var result = new CampCastCommand(
                 new FixedRandom(1),
                 statsRecalculation: new EquipmentRecalculationService(
                     Catalog()))
-            .Execute(caster, caster, new(28));
+            .Execute(caster, caster, new(SpellKind.SpiritualHammer));
 
         Assert.True(result.Succeeded);
         Assert.NotNull(SpiritualHammerService.FindItem(caster));
@@ -41,19 +45,21 @@ public sealed class SpiritualHammerRecalcStatsTests
         SpiritualHammerService.EnsureItem(character, null);
         character.AddEffect(new(KnownEffectIds.SpiritualHammer, 0, 1, 1));
         character.Runtime.AdjustedThac0 = 99;
-        var recalculation = new EquipmentRecalculationService(Catalog());
         var combatant = new CombatantState(
             character,
             CombatSide.Player,
             new(1, 1),
-            true)
-        {
-            StatsRecalculation = member => recalculation.Recalculate(member),
-        };
+            true);
+        var fight = new ChampionsFight(
+            [combatant], new CombatArenaGrid(new ChampionsCombatPolicy(), 23),
+            new ReadiedItemQuery(Catalog()), new FixedRandom(1), new AttackSounds(1, 2, 3));
+        var spells = new ChampionsCombatSpellActions(fight, new ChampionsSpellCaster(fight));
+        var ai = new ChampionsAiServices(fight, spells, new ChampionsAiSettings { MoraleBase = 100 });
+        new ChampionsFightServices(fight, ai).PrepareFight();
 
-        var expired = CombatEffectLifecycleService.ApplyExpired(
-            combatant,
-            new(character.Identity.Id, KnownEffectIds.SpiritualHammer, 1, 1));
+        var expired = character.RemoveEffectWithResult(
+            KnownEffectIds.SpiritualHammer,
+            null);
 
         Assert.Null(SpiritualHammerService.FindItem(character));
         AssertRecalculated(character);

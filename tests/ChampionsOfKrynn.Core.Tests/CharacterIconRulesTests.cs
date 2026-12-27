@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 
 namespace ChampionsOfKrynn.Core.Tests;
@@ -29,6 +30,8 @@ public sealed class CharacterIconRulesTests
     [InlineData(4, 1)]
     [InlineData(2, 24)]
     [InlineData(7, 24)]
+    // DECIDED (user, 2026-12-26, IC-4): the Paladin takes DKK's weapon (DKK chargen.pas:1323-1325).
+    [InlineData(3, 24)]
     [InlineData(5, 29)]
     [InlineData(6, 5)]
     public void SelectsBodyByPascalClassPriority(

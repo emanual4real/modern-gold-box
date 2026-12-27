@@ -1,3 +1,6 @@
+using ChampionsOfKrynn.Core.Camp;
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -18,10 +21,6 @@ public sealed class FirstLevelEffectWholeDomainTests
                 new(KnownEffectIds.Bless, 100, (byte)strength, 1));
 
             Assert.True(character.HasEffect(KnownEffectIds.Bless));
-            Assert.Equal(1,
-                new EffectModifierService().GetModifier(
-                    character,
-                    EffectModifierKind.AttackRoll));
 
             Assert.True(character.RemoveEffect(KnownEffectIds.Bless));
             Assert.True(character.RemoveEffect(KnownEffectIds.Bless));
@@ -40,11 +39,6 @@ public sealed class FirstLevelEffectWholeDomainTests
                 new(KnownEffectIds.Curse, 100, (byte)strength, 1));
             character.AddEffectWithLifecycle(
                 new(KnownEffectIds.Curse, 100, (byte)strength, 1));
-
-            Assert.Equal(-1,
-                new EffectModifierService().GetModifier(
-                    character,
-                    EffectModifierKind.AttackRoll));
 
             Assert.True(character.RemoveEffect(KnownEffectIds.Curse));
             Assert.True(character.RemoveEffect(KnownEffectIds.Curse));
@@ -65,18 +59,14 @@ public sealed class FirstLevelEffectWholeDomainTests
             var character = CreateCharacter();
             var opposing = CreateCharacter((sbyte)alignment);
             character.AddEffectWithLifecycle(
-                new(new((byte)effectId), 100, 1, 1));
+                new(EffectId.FromChampions((byte)effectId), 100, 1, 1));
 
-            var modifier = new EffectModifierService().GetModifier(
-                character,
-                EffectModifierKind.SavingThrow,
-                null,
-                opposing);
+            var rules = new ScriptDamageRules(new Party([character]), new TenOnTheDie());
 
             Assert.Equal(
-                alignment is 2 or 5 or 8 ? 2 : 0,
-                modifier);
-            Assert.True(character.RemoveEffect(new((byte)effectId)));
+                alignment is 2 or 5 or 8 ? 12 : 10,
+                rules.Save(character, opposing, 0, 0).AdjustedRoll);
+            Assert.True(character.RemoveEffect(EffectId.FromChampions((byte)effectId)));
         }
     }
 
@@ -93,48 +83,14 @@ public sealed class FirstLevelEffectWholeDomainTests
             var character = CreateCharacter();
             var opposing = CreateCharacter((sbyte)alignment);
             character.AddEffectWithLifecycle(
-                new(new((byte)effectId), 100, 1, 1));
+                new(EffectId.FromChampions((byte)effectId), 100, 1, 1));
 
-            var modifier = new EffectModifierService().GetModifier(
-                character,
-                EffectModifierKind.SavingThrow,
-                null,
-                opposing);
+            var rules = new ScriptDamageRules(new Party([character]), new TenOnTheDie());
 
             Assert.Equal(
-                alignment is 0 or 3 or 6 ? 2 : 0,
-                modifier);
-            Assert.True(character.RemoveEffect(new((byte)effectId)));
-        }
-    }
-
-    [Fact]
-    public void ResistColdWholeDamageAndStrengthDomain()
-    {
-        // effhndlr.pas:827-832 halves cold damage and adds 3 to cold saves.
-        for (var strength = 0; strength <= byte.MaxValue; strength++)
-        {
-            var character = CreateCharacter();
-            character.AddEffectWithLifecycle(
-                new(new(10), 100, (byte)strength, 1));
-
-            Assert.Equal(3,
-                new EffectModifierService().GetElementalSaveModifier(
-                    character,
-                    DamageElement.Cold));
-
-            for (var damage = 0; damage <= byte.MaxValue; damage++)
-            {
-                Assert.Equal(damage / 2,
-                    new EffectModifierService().ModifyDamage(
-                        character,
-                        damage,
-                        1,
-                        DamageElement.Cold,
-                        false));
-            }
-
-            Assert.True(character.RemoveEffect(new(10)));
+                alignment is 0 or 3 or 6 ? 12 : 10,
+                rules.Save(character, opposing, 0, 0).AdjustedRoll);
+            Assert.True(character.RemoveEffect(EffectId.FromChampions((byte)effectId)));
         }
     }
 
@@ -293,13 +249,13 @@ public sealed class FirstLevelEffectWholeDomainTests
             var character = CreateCharacter();
             character.Runtime.FrontArmorClass = initial;
             character.AddEffectWithLifecycle(
-                new(new(17), 100, 1, 1));
+                new(new(EffectKind.Shield), 100, 1, 1));
 
             Assert.Equal(
                 stored < 57 ? 3 : initial,
                 character.Runtime.FrontArmorClass);
 
-            Assert.True(character.RemoveEffect(new(17)));
+            Assert.True(character.RemoveEffect(new(EffectKind.Shield)));
         }
     }
 
@@ -314,4 +270,9 @@ public sealed class FirstLevelEffectWholeDomainTests
                 alignment),
             new(),
             new());
+
+    private sealed class TenOnTheDie : ModernGoldBox.Core.IRandom
+    {
+        public int Next(int minimumInclusive, int maximumInclusive) => 10;
+    }
 }

@@ -1,5 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Items.Shop;
 
@@ -72,6 +72,21 @@ public sealed class ShopSession : TreasureMoneySession
             Pool);
         Pool = result.Pool;
         return result;
+    }
+
+    /// <summary>The identification fee, from the character and then the pool; false when there is not enough.</summary>
+    public bool PayIdentification(Character owner)
+    {
+        var paid = identification.Pay(owner, Pool, out var left);
+        Pool = left;
+        return paid;
+    }
+
+    /// <summary>Reveals the item's hidden name, once the fee is paid.</summary>
+    public void Reveal(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        item.ClearIdentification();
     }
 
     public ushort Appraise(Item item) => sale.Quote(item);

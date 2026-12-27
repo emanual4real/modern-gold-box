@@ -6,20 +6,42 @@ Each diff is at the same relative path under `diff/`, with `.diff` appended. Git
 so the links below work only where the diffs have been generated.
 Generated with `git diff --no-index --histogram`; comments and whitespace are included.
 
+Open work and acceptance: [remaining-work](remaining-work.md). One list of spell
+and effect ids: [unified-ids](unified-ids.md). Per-unit comparisons are in
+`compare/`; older notes (baseline, view, monsters, save format, import, scripts)
+are in `docs/archived/dkk/`, kept locally and not in git.
+
 ## Routine comparisons
 
-- [classcal.pas](classcal.md)
-- [money.pas](money.md)
-- [gametime.pas](gametime.md)
-- [temple.pas](temple.md)
-- [pathing.pas](pathing.md)
-- [cbtmap.pas](cbtmap.md)
-- [postcbt.pas](postcbt.md)
-- [blit.pas](blit.md)
-- [charhlp.pas](charhlp.md)
-- [camp.pas](camp.md)
-- [combatst.pas](combatst.md)
-- [shop.pas](shop.md)
+Read a unit's comparison below before its Pascal source. For a unit without
+one, `tools/pascal_routine_compare.py` lists which routines differ, ignoring
+comments, layout and consistent renames:
+
+```sh
+python3 tools/pascal_routine_compare.py eclvm view3d
+python3 tools/pascal_routine_compare.py --show GetMapEvent
+```
+
+Its output is a reading guide, not evidence that behavior matches: see the top
+of the tool for what it does not compare.
+
+- [classcal.pas](compare/classcal.md)
+- [money.pas](compare/money.md)
+- [gametime.pas](compare/gametime.md)
+- [temple.pas](compare/temple.md)
+- [pathing.pas](compare/pathing.md)
+- [cbtmap.pas](compare/cbtmap.md)
+- [postcbt.pas](compare/postcbt.md)
+- [blit.pas](compare/blit.md)
+- [charhlp.pas](compare/charhlp.md)
+- [camp.pas](compare/camp.md)
+- [combatst.pas](compare/combatst.md)
+- [shop.pas](compare/shop.md)
+- [the ITEMS base-item table](compare/base-items.md)
+- [fxengine.pas rolls and DAMAGE](compare/fxengine.md)
+- [Character parts](compare/character-parts.md)
+- [The COMBAT command](compare/combat-flow.md)
+- [menucore.pas](compare/menucore.md): the shared menus (slice 1 of the shared screens)
 
 Each comparison ends with a **Decisions** list, to record which game's rule the port uses (CoK, DKK or both)
 and whether to keep or fix each source defect.

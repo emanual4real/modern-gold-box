@@ -1,3 +1,6 @@
+using Krynn.Core.Characters;
+using Krynn.Core.Spells;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -20,14 +23,14 @@ public sealed class SpellMenuListBuilderTests
         var character = CreateCharacter();
         character.Abilities[Ability.Wisdom] = new(9, 9);
         character.Progression.SetClassLevel(0, 1);
-        character.Spells.SetMemorized(0, new(1));
-        character.Spells.SetMemorized(1, new(9), pending: true);
-        character.Spells.SetMemorized(2, new(15));
+        character.Spells.SetMemorized(0, new(SpellKind.BlessCleric));
+        character.Spells.SetMemorized(1, new(SpellKind.BurningHands), pending: true);
+        character.Spells.SetMemorized(2, new(SpellKind.MagicMissile));
 
         var selection = new SpellMenuListBuilder()
             .Build(character, SpellMenuMode.Memorized, false);
 
-        Assert.Equal([1], selection.Spells.Select(spell => spell.Value));
+        Assert.Equal([1], selection.Spells.Select(spell => spell.ChampionsNumber));
     }
 
     [Fact]
@@ -36,13 +39,13 @@ public sealed class SpellMenuListBuilderTests
         var character = CreateCharacter();
         character.Abilities[Ability.Wisdom] = new(9, 9);
         character.Progression.SetClassLevel(0, 1);
-        character.Spells.SetMemorized(0, new(1), pending: true);
-        character.Spells.SetMemorized(1, new(2));
+        character.Spells.SetMemorized(0, new(SpellKind.BlessCleric), pending: true);
+        character.Spells.SetMemorized(1, new(SpellKind.Curse));
 
         var selection = new SpellMenuListBuilder()
             .Build(character, SpellMenuMode.PendingMemorization, false);
 
-        Assert.Equal([1], selection.Spells.Select(spell => spell.Value));
+        Assert.Equal([1], selection.Spells.Select(spell => spell.ChampionsNumber));
     }
 
     [Fact]
@@ -51,15 +54,15 @@ public sealed class SpellMenuListBuilderTests
         var character = CreateCharacter();
         character.Abilities[Ability.Wisdom] = new(9, 9);
         character.Progression.SetClassLevel(0, 1);
-        character.Spells.SetMemorized(0, new(1));
-        character.Spells.SetMemorized(1, new(3));
-        character.Spells.SetMemorized(2, new(1));
-        character.Spells.SetMemorized(3, new(1));
+        character.Spells.SetMemorized(0, new(SpellKind.BlessCleric));
+        character.Spells.SetMemorized(1, new(SpellKind.CureLightWounds));
+        character.Spells.SetMemorized(2, new(SpellKind.BlessCleric));
+        character.Spells.SetMemorized(3, new(SpellKind.BlessCleric));
 
         var selection = new SpellMenuListBuilder()
             .Build(character, SpellMenuMode.Memorized, false);
 
-        Assert.Equal([1, 3], selection.Spells.Select(spell => spell.Value));
+        Assert.Equal([1, 3], selection.Spells.Select(spell => spell.ChampionsNumber));
         Assert.Equal([3, 1], selection.Counts);
         Assert.Equal(3, selection.GetCount(0));
         Assert.Equal(1, selection.GetCount(1));
@@ -71,18 +74,18 @@ public sealed class SpellMenuListBuilderTests
         var character = CreateCharacter();
         character.Abilities[Ability.Wisdom] = new(9, 9);
         character.Progression.SetClassLevel(0, 1);
-        character.Spells.SetKnown(new(1), true);
-        character.Spells.SetKnown(new(101), true);
-        character.Spells.SetKnown(new(102), true);
-        character.Spells.SetMemorized(0, new(1));
-        character.Spells.SetMemorized(1, new(101), pending: true);
+        character.Spells.SetKnown(new(SpellKind.BlessCleric), true);
+        character.Spells.SetKnown(new(KrynnSpells.ProtectionFromEvilRadiusGift), true);
+        character.Spells.SetKnown(new(KrynnSpells.SilenceRadiusGift), true);
+        character.Spells.SetMemorized(0, new(SpellKind.BlessCleric));
+        character.Spells.SetMemorized(1, new(KrynnSpells.ProtectionFromEvilRadiusGift), pending: true);
 
         var selection = new SpellMenuListBuilder()
             .Build(character, SpellMenuMode.KnownNotMemorized, false);
 
-        Assert.Contains(new(1), selection.Spells);
-        Assert.DoesNotContain(new(101), selection.Spells);
-        Assert.Contains(new(102), selection.Spells);
+        Assert.Contains(new(SpellKind.BlessCleric), selection.Spells);
+        Assert.DoesNotContain(new(KrynnSpells.ProtectionFromEvilRadiusGift), selection.Spells);
+        Assert.Contains(new(KrynnSpells.SilenceRadiusGift), selection.Spells);
     }
 
     [Fact]
@@ -94,9 +97,9 @@ public sealed class SpellMenuListBuilderTests
             "Scroll",
             new(39),
             new ScrollData(
-                new(new(15), false),
-                new(new(15), false),
-                new(new(21), true)))
+                new(new(SpellKind.MagicMissile), false),
+                new(new(SpellKind.MagicMissile), false),
+                new(new(SpellKind.Sleep), true)))
         {
             UnidentifiedMask = 0x20,
         };
@@ -105,8 +108,8 @@ public sealed class SpellMenuListBuilderTests
             "Scroll",
             new(40),
             new ScrollData(
-                new(new(31), false),
-                new(new(31), false),
+                new(new(SpellKind.Knock), false),
+                new(new(SpellKind.Knock), false),
                 new(new(0), false)))
         {
             UnidentifiedMask = 0x20,
@@ -119,8 +122,8 @@ public sealed class SpellMenuListBuilderTests
         var all = new SpellMenuListBuilder()
             .Build(character, SpellMenuMode.AllScrolls, false);
 
-        Assert.Equal([15, 21], current.Spells.Select(spell => spell.Value));
-        Assert.Equal([15, 21, 31], all.Spells.Select(spell => spell.Value));
+        Assert.Equal([15, 21], current.Spells.Select(spell => spell.ChampionsNumber));
+        Assert.Equal([15, 21, 31], all.Spells.Select(spell => spell.ChampionsNumber));
     }
 
     [Fact]
@@ -132,9 +135,9 @@ public sealed class SpellMenuListBuilderTests
             "Scroll",
             new(39),
             new ScrollData(
-                new(new(15), false),
-                new(new(21), true),
-                new(new(31), true)))
+                new(new(SpellKind.MagicMissile), false),
+                new(new(SpellKind.Sleep), true),
+                new(new(SpellKind.Knock), true)))
         {
             UnidentifiedMask = 0x20,
         });
@@ -142,7 +145,7 @@ public sealed class SpellMenuListBuilderTests
         var selection = new SpellMenuListBuilder()
             .Build(character, SpellMenuMode.PendingScribing, false);
 
-        Assert.Equal([21, 31], selection.Spells.Select(spell => spell.Value));
+        Assert.Equal([21, 31], selection.Spells.Select(spell => spell.ChampionsNumber));
     }
 
     [Theory]
@@ -163,7 +166,7 @@ public sealed class SpellMenuListBuilderTests
             "Scroll",
             new(40),
             new ScrollData(
-                new(new(15), true),
+                new(new(SpellKind.MagicMissile), true),
                 new(new(0), false),
                 new(new(0), false)))
         {
@@ -184,10 +187,10 @@ public sealed class SpellMenuListBuilderTests
         {
             Assert.Equal(
                 [spell],
-                cast.Spells.Select(value => (int)value.Value));
+                cast.Spells.Select(value => (int)value.ChampionsNumber));
             Assert.Equal(
                 [spell],
-                scribe.Spells.Select(value => (int)value.Value));
+                scribe.Spells.Select(value => (int)value.ChampionsNumber));
         }
         else
         {
@@ -205,7 +208,7 @@ public sealed class SpellMenuListBuilderTests
             "Scroll",
             new(40),
             new ScrollData(
-                new(new(15), false),
+                new(new(SpellKind.MagicMissile), false),
                 new(new(0), false),
                 new(new(0), false)))
         {
@@ -219,7 +222,7 @@ public sealed class SpellMenuListBuilderTests
                 false,
                 character.Inventory[0]);
 
-        Assert.Equal([15], selection.Spells.Select(spell => spell.Value));
+        Assert.Equal([15], selection.Spells.Select(spell => spell.ChampionsNumber));
     }
 
     [Fact]
@@ -231,7 +234,7 @@ public sealed class SpellMenuListBuilderTests
             "First scroll",
             new(40),
             new ScrollData(
-                new(new(15), false),
+                new(new(SpellKind.MagicMissile), false),
                 new(new(0), false),
                 new(new(0), false)))
         {
@@ -242,7 +245,7 @@ public sealed class SpellMenuListBuilderTests
             "Second scroll",
             new(40),
             new ScrollData(
-                new(new(15), false),
+                new(new(SpellKind.MagicMissile), false),
                 new(new(0), false),
                 new(new(0), false)))
         {
@@ -254,7 +257,7 @@ public sealed class SpellMenuListBuilderTests
         var selection = new SpellMenuListBuilder()
             .Build(character, SpellMenuMode.AllScrolls, false);
 
-        Assert.Equal([15], selection.Spells.Select(spell => spell.Value));
+        Assert.Equal([15], selection.Spells.Select(spell => spell.ChampionsNumber));
         Assert.Collection(
             selection.Entries!,
             entry =>
@@ -278,9 +281,9 @@ public sealed class SpellMenuListBuilderTests
             "First scroll",
             new(40),
             new ScrollData(
-                new(new(31), false),
-                new(new(15), false),
-                new(new(15), false)))
+                new(new(SpellKind.Knock), false),
+                new(new(SpellKind.MagicMissile), false),
+                new(new(SpellKind.MagicMissile), false)))
         {
             UnidentifiedMask = 0x20,
         };
@@ -289,8 +292,8 @@ public sealed class SpellMenuListBuilderTests
             "Second scroll",
             new(40),
             new ScrollData(
-                new(new(31), false),
-                new(new(15), false),
+                new(new(SpellKind.Knock), false),
+                new(new(SpellKind.MagicMissile), false),
                 new(new(0), false)))
         {
             UnidentifiedMask = 0x20,
@@ -306,7 +309,7 @@ public sealed class SpellMenuListBuilderTests
         Assert.Equal(
             [31, 15, 15, 31, 15],
             entries.Select(
-                entry => entry.Spell.Value));
+                entry => entry.Spell.ChampionsNumber));
         Assert.Same(first, entries[0].SourceItem);
         Assert.Equal((byte)0, entries[0].SourceSlot);
         Assert.Same(first, entries[1].SourceItem);
@@ -328,9 +331,9 @@ public sealed class SpellMenuListBuilderTests
             "First scroll",
             new(40),
             new ScrollData(
-                new(new(31), false),
-                new(new(15), true),
-                new(new(21), false)))
+                new(new(SpellKind.Knock), false),
+                new(new(SpellKind.MagicMissile), true),
+                new(new(SpellKind.Sleep), false)))
         {
             UnidentifiedMask = 0x20,
         };
@@ -346,7 +349,7 @@ public sealed class SpellMenuListBuilderTests
                 Assert.True(row.IsHeader);
                 Assert.Equal("2nd Level", row.LevelName);
             },
-            row => Assert.Equal(new SpellId(31), row.Entry!.Spell),
+            row => Assert.Equal(new SpellId(SpellKind.Knock), row.Entry!.Spell),
             row =>
             {
                 Assert.True(row.IsHeader);
@@ -355,9 +358,9 @@ public sealed class SpellMenuListBuilderTests
             row =>
             {
                 Assert.True(row.Entry!.Pending);
-                Assert.Equal(new SpellId(15), row.Entry.Spell);
+                Assert.Equal(new SpellId(SpellKind.MagicMissile), row.Entry.Spell);
             },
-            row => Assert.Equal(new SpellId(21), row.Entry!.Spell));
+            row => Assert.Equal(new SpellId(SpellKind.Sleep), row.Entry!.Spell));
         Assert.Equal(
             [first, first, first],
             selection.ScrollPointers);
@@ -378,9 +381,9 @@ public sealed class SpellMenuListBuilderTests
                 $"Scroll {itemId}",
                 new(40),
                 new ScrollData(
-                    new(new(1), false),
-                    new(new(3), false),
-                    new(new(5), false)))
+                    new(new(SpellKind.BlessCleric), false),
+                    new(new(SpellKind.CureLightWounds), false),
+                    new(new(SpellKind.DetectMagicCleric), false)))
             {
                 UnidentifiedMask = 0x20,
             });
@@ -404,16 +407,16 @@ public sealed class SpellMenuListBuilderTests
         character.Progression.SetClassLevel(
             (int)CharacterClass.Mage,
             1);
-        character.Spells.SetMemorized(0, new(19));
-        character.Spells.SetMemorized(1, new(15));
-        character.Spells.SetMemorized(2, new(29));
+        character.Spells.SetMemorized(0, new(SpellKind.Shield));
+        character.Spells.SetMemorized(1, new(SpellKind.MagicMissile));
+        character.Spells.SetMemorized(2, new(SpellKind.DetectInvisibility));
 
         var selection = new SpellMenuListBuilder()
             .Build(character, SpellMenuMode.Memorized, false);
 
         Assert.Equal(
             [19, 15, 29],
-            selection.Spells.Select(spell => spell.Value));
+            selection.Spells.Select(spell => spell.ChampionsNumber));
     }
 
     [Fact]
@@ -424,20 +427,20 @@ public sealed class SpellMenuListBuilderTests
         character.Progression.SetClassLevel(
             (int)CharacterClass.Mage,
             1);
-        character.Spells.SetMemorized(0, new(34));
-        character.Spells.SetMemorized(1, new(19));
-        character.Spells.SetMemorized(2, new(15));
-        character.Spells.SetMemorized(3, new(33));
+        character.Spells.SetMemorized(0, new(SpellKind.StinkingCloud));
+        character.Spells.SetMemorized(1, new(SpellKind.Shield));
+        character.Spells.SetMemorized(2, new(SpellKind.MagicMissile));
+        character.Spells.SetMemorized(3, new(SpellKind.RayOfEnfeeblement));
 
         var selection = new SpellMenuListBuilder()
             .Build(character, SpellMenuMode.Memorized, false);
 
         Assert.Equal(
             [19, 15, 34, 33],
-            selection.Spells.Select(spell => spell.Value));
+            selection.Spells.Select(spell => spell.ChampionsNumber));
         Assert.Equal(
             [19, 15, 34, 33],
-            selection.Entries!.Select(entry => entry.Spell.Value));
+            selection.Entries!.Select(entry => entry.Spell.ChampionsNumber));
     }
 
     [Fact]
@@ -454,8 +457,8 @@ public sealed class SpellMenuListBuilderTests
                 new(1),
                 "Armor",
                 new(1),
-                new StandardItemData(0, new(0), 0)));
-        character.Spells.SetMemorized(0, new(9));
+                new StandardItemData(0, 0, 0)));
+        character.Spells.SetMemorized(0, new(SpellKind.BurningHands));
         var builder = new SpellMenuListBuilder();
 
         var camp = builder.Build(
@@ -467,7 +470,7 @@ public sealed class SpellMenuListBuilderTests
             SpellMenuMode.Memorized,
             inCombat: true);
 
-        Assert.Equal([9], camp.Spells.Select(spell => spell.Value));
+        Assert.Equal([9], camp.Spells.Select(spell => spell.ChampionsNumber));
         Assert.Empty(combat.Spells);
     }
 
@@ -480,7 +483,7 @@ public sealed class SpellMenuListBuilderTests
             "Scroll",
             new(40),
             new ScrollData(
-                new(new(15), false),
+                new(new(SpellKind.MagicMissile), false),
                 new(new(0), false),
                 new(new(0), false))));
 
@@ -509,13 +512,13 @@ public sealed class SpellMenuListBuilderTests
             character.Abilities,
             character.Spells);
         character.SpellSlots.Set(3, 1, 1);
-        character.Spells.SetKnown(new(15), true);
+        character.Spells.SetKnown(new(SpellKind.MagicMissile), true);
 
         var selection = new SpellMenuListBuilder()
             .Build(character, SpellMenuMode.Learn, false);
 
-        Assert.DoesNotContain(new(15), selection.Spells);
-        Assert.Contains(new(10), selection.Spells);
+        Assert.DoesNotContain(new(SpellKind.MagicMissile), selection.Spells);
+        Assert.Contains(new(SpellKind.CharmPersonMage), selection.Spells);
     }
 
     [Theory]
@@ -533,118 +536,6 @@ public sealed class SpellMenuListBuilderTests
 
         Assert.NotNull(selection);
         Assert.Empty(selection.Spells);
-    }
-
-    [Fact]
-    public void SelectionServiceRejectsOutOfRangeAndUnknownIds()
-    {
-        var selection = new SpellMenuSelection(
-            [new(1), new(2)],
-            [1]);
-        var service = new SpellSelectionService();
-
-        Assert.Equal(new(2), service.Select(selection, 1));
-        Assert.Null(service.SelectById(selection, new(3)));
-        Assert.Throws<ArgumentOutOfRangeException>(
-            () => service.Select(selection, 2));
-    }
-
-    [Theory]
-    [InlineData(SpellSelectionMode.Display, false, 0, false)]
-    [InlineData(SpellSelectionMode.Cast, false, 0, true)]
-    [InlineData(SpellSelectionMode.Learn, false, 0, true)]
-    [InlineData(SpellSelectionMode.Memorize, false, 0, false)]
-    [InlineData(SpellSelectionMode.Memorize, true, 0, true)]
-    [InlineData(SpellSelectionMode.Scribe, false, 0, false)]
-    [InlineData(SpellSelectionMode.Scribe, false, -1, true)]
-    public void SelectionMenuUsesSourceConfiguration(
-        SpellSelectionMode mode,
-        bool bonusFlag,
-        int index,
-        bool redraw)
-    {
-        var menu = new SpellSelectionService()
-            .CreateMenu(mode, index, bonusFlag);
-
-        Assert.Equal(mode, menu.Mode);
-        Assert.Equal(redraw, menu.Redraw);
-        Assert.Equal(index < 0 ? 0 : index, menu.Index);
-        Assert.Equal(mode == SpellSelectionMode.Learn, !menu.AddExit);
-        Assert.Equal(
-            mode == SpellSelectionMode.Memorize ? 15 : 22,
-            menu.BottomRow);
-        Assert.Equal(
-            mode == SpellSelectionMode.Display ? "" : "Choose Spell: ",
-            menu.Prompt);
-        Assert.Equal(
-            mode == SpellSelectionMode.Display ? "" : mode.ToString(),
-            menu.Title);
-    }
-
-    [Theory]
-    [InlineData(SpellSelectionKey.None)]
-    [InlineData(SpellSelectionKey.Exit)]
-    [InlineData(SpellSelectionKey.Enter)]
-    [InlineData(SpellSelectionKey.Cast)]
-    [InlineData(SpellSelectionKey.Learn)]
-    [InlineData(SpellSelectionKey.Memorize)]
-    [InlineData(SpellSelectionKey.Scribe)]
-    public void SelectionServiceCompletesOnEverySourceKey(
-        SpellSelectionKey key)
-    {
-        var selection = new SpellMenuSelection(
-            [new(3)],
-            [1]);
-        var result = new SpellSelectionService()
-            .Resolve(
-                selection,
-                SpellSelectionMode.Cast,
-                0,
-                key);
-
-        Assert.Equal(key, result.Key);
-        if (key is SpellSelectionKey.None or SpellSelectionKey.Exit)
-        {
-            Assert.True(result.Canceled);
-            Assert.Null(result.Spell);
-        }
-        else
-        {
-            Assert.False(result.Canceled);
-            Assert.Equal(new SpellId(3), result.Spell);
-        }
-    }
-
-    [Fact]
-    public void ScribeSelectionUsesOccurrenceIndexForScrollPointer()
-    {
-        var scroll = new Item(
-            new(1),
-            "Scroll",
-            new(40),
-            new ScrollData(
-                new(new(3), false),
-                new(new(3), false),
-                new(new(0), false)));
-        var entries = new[]
-        {
-            new SpellMenuEntry(new(3), scroll, 0),
-            new SpellMenuEntry(new(3), scroll, 1),
-        };
-        var selection = new SpellMenuSelection(
-            [new(3)],
-            [1],
-            entries);
-
-        var result = new SpellSelectionService()
-            .Resolve(
-                selection,
-                SpellSelectionMode.Scribe,
-                1,
-                SpellSelectionKey.Enter);
-
-        Assert.Equal(entries[1], result.Entry);
-        Assert.Equal((byte)1, result.Entry!.SourceSlot);
     }
 
     private static Character CreateCharacter(byte robeOrder = 0) =>

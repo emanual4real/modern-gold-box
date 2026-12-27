@@ -89,7 +89,7 @@ public sealed class ArmorAdjustmentsTests
             new(1),
             "Armor",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Plus = plus,
             SaveBonus = save,

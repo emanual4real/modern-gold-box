@@ -31,7 +31,7 @@ public sealed class KnightStartingEquipmentService
             id,
             string.Empty,
             new(type),
-            new StandardItemData(0, new(0), 0),
+            new StandardItemData(0, 0, 0),
             0,
             secondNameId,
             thirdNameId)

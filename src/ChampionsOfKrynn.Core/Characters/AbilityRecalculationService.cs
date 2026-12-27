@@ -1,3 +1,6 @@
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -62,7 +65,7 @@ public sealed class AbilityRecalculationService
                 case 6:
                     value = unchecked((byte)(value + 1));
                     break;
-                case 8 when value < 18 && effect.Value == (byte)Ability.Constitution:
+                case 8 when value < 18 && effect == (byte)Ability.Constitution:
                     value = unchecked((byte)(value + 1));
                     break;
             }
@@ -85,10 +88,8 @@ public sealed class AbilityRecalculationService
                 level = CharacterHitPointRules.HitDiceLimitForClass(classIndex) - 1;
             }
 
-            if (classIndex == 4 &&
-                (character.Progression.DualClassThreshold == 0 ||
-                 character.Progression.EarlierClassLevels[4] ==
-                 character.Progression.DualClassThreshold))
+            // DECIDED (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
+            if (classIndex == 4)
             {
                 level++;
             }
@@ -116,8 +117,6 @@ public sealed class AbilityRecalculationService
 
         for (var classIndex = 0; classIndex < 8; classIndex++)
         {
-            StatBonus(classIndex, character.Progression.EarlierClassLevels[classIndex]);
-
             var level = character.Progression.ClassLevels[classIndex];
             if (level <= 0)
             {
@@ -130,11 +129,7 @@ public sealed class AbilityRecalculationService
                 level = (sbyte)CharacterHitPointRules.HitDiceLimitForClass(classIndex);
             }
 
-            if (level > character.Progression.DualClassThreshold)
-            {
-                level -= character.Progression.DualClassThreshold;
-                StatBonus(classIndex, level);
-            }
+            StatBonus(classIndex, level);
         }
 
         if (countedClasses > 0)
@@ -159,11 +154,11 @@ public sealed class AbilityRecalculationService
         }
 
         character.Abilities[Ability.Constitution] =
-            character.Abilities[Ability.Constitution] with { Current = value };
+            character.Abilities[Ability.Constitution].With(_w => { _w.Current = value; });
 
         if (value >= 20)
         {
-            var effect = new EffectId(62);
+            var effect = new EffectId(EffectKind.ConstitutionRegeneration);
             if (!character.Effects.Any(candidate => candidate.Id == effect))
             {
                 character.AddEffect(new(effect, 60, 255, 1));
@@ -171,7 +166,7 @@ public sealed class AbilityRecalculationService
         }
         else
         {
-            character.RemoveEffect(new EffectId(62));
+            character.RemoveEffect(new EffectId(EffectKind.ConstitutionRegeneration));
         }
     }
 
@@ -190,7 +185,7 @@ public sealed class AbilityRecalculationService
 
             switch (special & 0x7F)
             {
-                case 8 when value < 18 && effect.Value == (byte)Ability.Intelligence:
+                case 8 when value < 18 && effect == (byte)Ability.Intelligence:
                     value = unchecked((byte)(value + 1));
                     break;
                 case 12:
@@ -202,11 +197,15 @@ public sealed class AbilityRecalculationService
             }
         }
 
+        if (character.HasEffect(KnownEffectIds.Feebleminded))
+        {
+            overrideValue = 3;
+        }
+
         character.Abilities[Ability.Intelligence] =
-            character.Abilities[Ability.Intelligence] with
-            {
-                Current = overrideValue ?? value,
-            };
+            character.Abilities[Ability.Intelligence].With(_w => {
+                _w.Current = overrideValue ?? value;
+             });
     }
 
     private static void RecalculateWisdom(Character character)
@@ -223,14 +222,20 @@ public sealed class AbilityRecalculationService
 
             if ((special & 0x7F) == 8 &&
                 value < 18 &&
-                effect.Value == (byte)Ability.Wisdom)
+                effect == (byte)Ability.Wisdom)
             {
                 value = unchecked((byte)(value + 1));
             }
         }
 
+        // DECIDED (user, 2026-12-25): DQK fxcore.c:850-855, Feeblemind holds Intelligence and Wisdom at 3.
+        if (character.HasEffect(KnownEffectIds.Feebleminded))
+        {
+            value = 3;
+        }
+
         character.Abilities[Ability.Wisdom] =
-            character.Abilities[Ability.Wisdom] with { Current = value };
+            character.Abilities[Ability.Wisdom].With(_w => { _w.Current = value; });
     }
 
     private static void RecalculateDexterity(Character character)
@@ -258,7 +263,7 @@ public sealed class AbilityRecalculationService
                     }));
                     break;
                 case 8 when baseValue < 18 &&
-                            effect.Value == (byte)Ability.Dexterity:
+                            effect == (byte)Ability.Dexterity:
                     value = unchecked((byte)(value + 1));
                     break;
                 case 10:
@@ -268,10 +273,9 @@ public sealed class AbilityRecalculationService
         }
 
         character.Abilities[Ability.Dexterity] =
-            character.Abilities[Ability.Dexterity] with
-            {
-                Current = overrideValue ?? value,
-            };
+            character.Abilities[Ability.Dexterity].With(_w => {
+                _w.Current = overrideValue ?? value;
+             });
     }
 
     private static void RecalculateCharisma(Character character)
@@ -292,20 +296,20 @@ public sealed class AbilityRecalculationService
                     value = unchecked((byte)(value - 1));
                     break;
                 case 8 when value < 18 &&
-                            effect.Value == (byte)Ability.Charisma:
+                            effect == (byte)Ability.Charisma:
                     value = unchecked((byte)(value + 1));
                     break;
             }
         }
 
         var friends = character.Effects.FirstOrDefault(
-            effect => effect.Id.Value == 14);
+            effect => effect.Id.ChampionsNumber == 14);
         if (friends is not null)
         {
             value = unchecked((byte)(value + friends.Strength));
         }
 
         character.Abilities[Ability.Charisma] =
-            character.Abilities[Ability.Charisma] with { Current = value };
+            character.Abilities[Ability.Charisma].With(_w => { _w.Current = value; });
     }
 }

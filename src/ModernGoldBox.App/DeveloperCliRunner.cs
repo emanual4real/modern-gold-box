@@ -212,7 +212,7 @@ public static class DeveloperCliRunner
         }
     }
 
-    /// <summary>Copies the slot's save file (slot{slot}.save.json) to a new
+    /// <summary>Copies the slot's save file (slot{slot}.cok-save.json) to a new
     /// timestamped folder. Returns null when the slot has no file.</summary>
     public static string? BackUpSlot(string directory, char slot, DateTime time)
     {

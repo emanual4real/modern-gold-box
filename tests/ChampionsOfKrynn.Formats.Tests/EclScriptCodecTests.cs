@@ -9,7 +9,7 @@ public sealed class EclScriptCodecTests
     public void ReadsFiveEntryPointsAndDecodesInstruction()
     {
         var payload = CreateScript();
-        var codec = new EclScriptCodec();
+        var codec = new EclScriptCodec(KrynnEclOpcodes.Layout);
 
         var script = codec.Read(payload);
         var instruction = codec.Decode(script, 0x8014);
@@ -26,7 +26,7 @@ public sealed class EclScriptCodecTests
     public void RejectsTruncatedPayload()
     {
         Assert.Throws<EndOfStreamException>(
-            () => new EclScriptCodec().Read([1]));
+            () => new EclScriptCodec(KrynnEclOpcodes.Layout).Read([1]));
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public sealed class EclScriptCodecTests
         payload[5] = 0xFF;
 
         var error = Assert.Throws<InvalidDataException>(
-            () => new EclScriptCodec().Read(payload));
+            () => new EclScriptCodec(KrynnEclOpcodes.Layout).Read(payload));
 
         Assert.Contains("outside", error.Message);
     }
@@ -51,7 +51,7 @@ public sealed class EclScriptCodecTests
             payload[3 + index * 4] = 1;
         }
 
-        var script = new EclScriptCodec().Read(payload);
+        var script = new EclScriptCodec(KrynnEclOpcodes.Layout).Read(payload);
 
         Assert.Equal(0x8014, script.EntryPoints[0]);
         Assert.Equal(0x8014, script.EntryPoints[4]);
@@ -65,9 +65,9 @@ public sealed class EclScriptCodecTests
         payload[23] = 0x80;
         payload[24] = 1;
 
-        var script = new EclScriptCodec().Read(payload);
+        var script = new EclScriptCodec(KrynnEclOpcodes.Layout).Read(payload);
 
-        var instruction = new EclScriptCodec().Decode(script, 0x8014);
+        var instruction = new EclScriptCodec(KrynnEclOpcodes.Layout).Decode(script, 0x8014);
 
         Assert.Equal(EclOperandKind.InlineString, instruction.Operands[0].Kind);
         Assert.Equal(string.Empty, instruction.Operands[0].Text);
@@ -76,7 +76,7 @@ public sealed class EclScriptCodecTests
     [Fact]
     public void SessionStartsAtInitialEntryAndStepsByInstructionLength()
     {
-        var script = new EclScriptCodec().Read(CreateScript());
+        var script = new EclScriptCodec(KrynnEclOpcodes.Layout).Read(CreateScript());
         var session = new EclSession(script);
 
         var instruction = session.Step();
@@ -118,9 +118,9 @@ public sealed class EclScriptCodecTests
         payload[31] = 2;
         payload[32] = 0x24;
         payload[33] = 0x80;
-        var script = new EclScriptCodec().Read(payload);
+        var script = new EclScriptCodec(KrynnEclOpcodes.Layout).Read(payload);
 
-        var instruction = new EclScriptCodec().Decode(
+        var instruction = new EclScriptCodec(KrynnEclOpcodes.Layout).Decode(
             script,
             0x8014,
             _ => 2);
@@ -141,10 +141,10 @@ public sealed class EclScriptCodecTests
         payload[26] = 2;
         payload[27] = 2;
         payload[28] = 0x20;
-        var script = new EclScriptCodec().Read(payload);
+        var script = new EclScriptCodec(KrynnEclOpcodes.Layout).Read(payload);
 
         Assert.Throws<EndOfStreamException>(
-            () => new EclScriptCodec().Decode(script, 0x8014));
+            () => new EclScriptCodec(KrynnEclOpcodes.Layout).Decode(script, 0x8014));
     }
 
     [Fact]
@@ -158,9 +158,9 @@ public sealed class EclScriptCodecTests
         data[23] = 0x80;
         data[24] = (byte)packed.Length;
         packed.CopyTo(data, 25);
-        var script = new EclScriptCodec().Read(data);
+        var script = new EclScriptCodec(KrynnEclOpcodes.Layout).Read(data);
 
-        var instruction = new EclScriptCodec().Decode(script, 0x8014);
+        var instruction = new EclScriptCodec(KrynnEclOpcodes.Layout).Decode(script, 0x8014);
 
         Assert.Equal("TEST", instruction.Operands[0].Text);
         Assert.Equal(6, instruction.Length);
@@ -190,7 +190,7 @@ public sealed class EclScriptCodecTests
         data[23] = 0x80;
         data[24] = (byte)packed.Length;
         packed.CopyTo(data, 25);
-        var codec = new EclScriptCodec();
+        var codec = new EclScriptCodec(KrynnEclOpcodes.Layout);
 
         var instruction = codec.Decode(codec.Read(data), 0x8014);
 
@@ -210,7 +210,7 @@ public sealed class EclScriptCodecTests
         data[23] = 0x80;
         data[24] = 255;
         data.AsSpan(25, 255).Fill(0x55);
-        var codec = new EclScriptCodec();
+        var codec = new EclScriptCodec(KrynnEclOpcodes.Layout);
 
         var instruction = codec.Decode(codec.Read(data), 0x8014);
 
@@ -229,7 +229,7 @@ public sealed class EclScriptCodecTests
         data[23] = 2;
         data[24] = 0x34;
         data[25] = 0x80;
-        var codec = new EclScriptCodec();
+        var codec = new EclScriptCodec(KrynnEclOpcodes.Layout);
 
         var instruction = codec.Decode(codec.Read(data), 0x8014);
 
@@ -259,9 +259,9 @@ public sealed class EclScriptCodecTests
         data[position++] = 0x80;
         data[position++] = (byte)second.Length;
         second.CopyTo(data, position);
-        var script = new EclScriptCodec().Read(data);
+        var script = new EclScriptCodec(KrynnEclOpcodes.Layout).Read(data);
 
-        var instruction = new EclScriptCodec().Decode(script, 0x8014);
+        var instruction = new EclScriptCodec(KrynnEclOpcodes.Layout).Decode(script, 0x8014);
 
         Assert.Equal(4, instruction.Operands.Count);
         Assert.Equal("YES", instruction.Operands[2].Text);
@@ -280,7 +280,7 @@ public sealed class EclScriptCodecTests
             checked((ushort)scriptPayload.Length),
             stored);
 
-        var script = new DaxEclScriptCodec().Read(archive, 57);
+        var script = new DaxEclScriptCodec(KrynnEclOpcodes.Layout).Read(archive, 57);
 
         Assert.Equal(0x8014, script.EntryPoints[0]);
         Assert.Equal(EclScriptCodec.ZoneBase + 20, script.EntryPoints[4]);

@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using Krynn.Core.Treasure;
 
 namespace ChampionsOfKrynn.Core.Items;
 
@@ -13,72 +14,64 @@ public sealed class PartyMoneyService
             MoneyRules.CarryingCapacity;
     }
 
+    private static readonly int[] AllTypes = [0, 1, 2, 3, 4, 5, 6];
+
+    /// <summary>The shared money rules (<see cref="PartyMoneyRules"/>) over a CoK character.</summary>
+    private sealed class Holder(Character character, long capacity) : IMoneyHolder
+    {
+        public byte Npc => character.Identity.Npc;
+
+        public long CarryingCapacity => capacity;
+
+        public long Encumbrance
+        {
+            get => character.Runtime.Encumbrance;
+            // The encumbrance is a 16-bit field as in the source; a total that would not fit throws.
+            set => character.Runtime.Encumbrance = checked((ushort)value);
+        }
+
+        public long Coins(int type) => character.Money[(CoinType)type];
+
+        public void SetCoins(int type, long count) =>
+            character.Money = character.Money.With((CoinType)type, count);
+    }
+
+    private Holder Hold(Character character)
+    {
+        var capacity = carryingCapacity(character);
+        ArgumentOutOfRangeException.ThrowIfNegative(capacity);
+        return new Holder(character, capacity);
+    }
+
+    private static long[] ToArray(Money money) =>
+        [.. AllTypes.Select(type => money[(CoinType)type])];
+
+    private static Money ToMoney(long[] pool) =>
+        new(pool[0], pool[1], pool[2], pool[3], pool[4], pool[5], pool[6]);
+
     public static byte CountPoolers(Party party)
     {
         ArgumentNullException.ThrowIfNull(party);
-        return checked((byte)party.Members.Count(IsPooler));
+        return checked((byte)party.Members.Count(
+            member => member.Identity.Npc is 0 or PartyMoneyRules.AnimatedPlayer));
     }
 
     public Money Pool(Party party, Money pool)
     {
         ArgumentNullException.ThrowIfNull(party);
         ArgumentNullException.ThrowIfNull(pool);
-        foreach (var member in party.Members.Where(IsPooler))
-        {
-            var weight = member.Money.Weight;
-            pool = Add(pool, member.Money);
-            member.Runtime.Encumbrance = RemoveWeight(
-                member.Runtime.Encumbrance,
-                weight);
-            member.Money = Money.Empty;
-        }
-
-        return pool;
+        var coins = ToArray(pool);
+        PartyMoneyRules.Pool(party.Members.Select(Hold), coins, AllTypes);
+        return ToMoney(coins);
     }
 
     public Money Share(Party party, Money pool)
     {
         ArgumentNullException.ThrowIfNull(party);
         ArgumentNullException.ThrowIfNull(pool);
-        var poolers = CountPoolers(party);
-        if (poolers == 0)
-        {
-            throw new InvalidOperationException(
-                "Money requires at least one eligible party member.");
-        }
-
-        var result = pool;
-        foreach (var type in Enum.GetValues<CoinType>())
-        {
-            var share = pool[type] / poolers;
-            var remainder = pool[type] % poolers;
-            foreach (var member in party.Members.Where(
-                member => member.Identity.Npc < 0x80))
-            {
-                var amount = AddShare(member, type, share);
-                remainder = checked(
-                    remainder + share - amount);
-                if (remainder > 0)
-                {
-                    remainder -= AddShare(member, type, 1);
-                }
-            }
-
-            foreach (var member in party.Members)
-            {
-                if (remainder <= 0)
-                {
-                    break;
-                }
-
-                var taken = AddShare(member, type, remainder);
-                remainder -= taken;
-            }
-
-            result = result.With(type, remainder);
-        }
-
-        return result;
+        var coins = ToArray(pool);
+        PartyMoneyRules.Share([.. party.Members.Select(Hold)], coins, AllTypes);
+        return ToMoney(coins);
     }
 
     public bool Trade(
@@ -89,25 +82,9 @@ public sealed class PartyMoneyService
     {
         ArgumentNullException.ThrowIfNull(giver);
         ArgumentNullException.ThrowIfNull(receiver);
-        ValidateAmount(amount);
-        if (giver.Money[type] < amount)
-        {
-            return false;
-        }
-
-        if (FreeCapacity(receiver) < amount)
-        {
-            return false;
-        }
-
-        AddShare(receiver, type, amount);
-        giver.Money = giver.Money.With(
-            type,
-            giver.Money[type] - amount);
-        giver.Runtime.Encumbrance = RemoveWeight(
-            giver.Runtime.Encumbrance,
-            amount);
-        return true;
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        return giver.Money[type] >= amount &&
+            PartyMoneyRules.Trade(Hold(giver), Hold(receiver), (int)type, amount);
     }
 
     public MoneyTransferResult Drop(
@@ -119,26 +96,15 @@ public sealed class PartyMoneyService
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(pool);
-        ValidateAmount(amount);
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
         if (character.Money[type] < amount)
         {
             return new(false, 0, pool);
         }
 
-        character.Money = character.Money.With(
-            type,
-            character.Money[type] - amount);
-        character.Runtime.Encumbrance = RemoveWeight(
-            character.Runtime.Encumbrance,
-            amount);
-        if (retainInPool)
-        {
-            pool = pool.With(
-                type,
-                checked(pool[type] + amount));
-        }
-
-        return new(true, amount, pool);
+        var coins = ToArray(pool);
+        PartyMoneyRules.Drop(Hold(character), coins, (int)type, amount, retainInPool);
+        return new(true, amount, ToMoney(coins));
     }
 
     public MoneyTransferResult Take(
@@ -149,22 +115,11 @@ public sealed class PartyMoneyService
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(pool);
-        ValidateAmount(requested);
-        if (FreeCapacity(character) < requested)
-        {
-            return new(false, 0, pool);
-        }
-
-        var amount = Math.Min(requested, pool[type]);
-        character.Money = character.Money.With(
-            type,
-            checked(character.Money[type] + amount));
-        character.Runtime.Encumbrance = checked(
-            (ushort)(character.Runtime.Encumbrance + amount));
-        return new(
-            true,
-            amount,
-            pool.With(type, pool[type] - amount));
+        ArgumentOutOfRangeException.ThrowIfNegative(requested);
+        var coins = ToArray(pool);
+        return PartyMoneyRules.Take(Hold(character), coins, (int)type, requested, out var taken)
+            ? new(true, taken, ToMoney(coins))
+            : new(false, 0, pool);
     }
 
     public MoneyTransferResult GiveSteel(
@@ -174,80 +129,11 @@ public sealed class PartyMoneyService
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(pool);
-        ValidateAmount(amount);
-        var freeCapacity = Math.Max(0, FreeCapacity(character));
-        var takable = Math.Min(amount, freeCapacity);
-
-        character.Money = character.Money.With(
-            CoinType.Steel,
-            checked(character.Money.Steel + takable));
-        character.Runtime.Encumbrance = checked(
-            (ushort)(character.Runtime.Encumbrance + takable));
-        var overflow = amount - takable;
-        return new(
-            true,
-            takable,
-            overflow == 0
-                ? pool
-                : pool.With(
-                    CoinType.Steel,
-                    checked(pool.Steel + overflow)));
-    }
-
-    private long AddShare(
-        Character member,
-        CoinType type,
-        long amount)
-    {
-        var taken = Math.Min(
-            amount,
-            Math.Max(0, FreeCapacity(member)));
-        if (taken == 0)
-        {
-            return 0;
-        }
-
-        member.Money = member.Money.With(
-            type,
-            checked(member.Money[type] + taken));
-        member.Runtime.Encumbrance = checked(
-            (ushort)(member.Runtime.Encumbrance + taken));
-        return taken;
-    }
-
-    private long FreeCapacity(Character member)
-    {
-        var capacity = carryingCapacity(member);
-        ArgumentOutOfRangeException.ThrowIfNegative(capacity);
-        return capacity - member.Runtime.Encumbrance;
-    }
-
-    private static bool IsPooler(Character character) =>
-        character.Identity.Npc is 0 or 0xB3;
-
-    private static ushort RemoveWeight(
-        ushort current,
-        long amount)
-    {
-        if (amount > current)
-        {
-            throw new InvalidOperationException(
-                "Coin weight exceeds the character's encumbrance.");
-        }
-
-        return checked((ushort)(current - amount));
-    }
-
-    private static Money Add(Money left, Money right) =>
-        new(
-            checked(left.Silver + right.Silver),
-            checked(left.Copper + right.Copper),
-            checked(left.Bronze + right.Bronze),
-            checked(left.Platinum + right.Platinum),
-            checked(left.Steel + right.Steel),
-            checked(left.Gems + right.Gems),
-            checked(left.Jewelry + right.Jewelry));
-
-    private static void ValidateAmount(long amount) =>
         ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        var coins = ToArray(pool);
+        var holder = Hold(character);
+        var before = holder.Coins((int)CoinType.Steel);
+        PartyMoneyRules.GiveSteel(holder, coins, (int)CoinType.Steel, amount);
+        return new(true, holder.Coins((int)CoinType.Steel) - before, ToMoney(coins));
+    }
 }

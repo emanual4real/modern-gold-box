@@ -132,4 +132,42 @@ public sealed class SaveEnvelopeTests
                 new SaveHeader(format, version, game),
                 new Payload(1, [])));
     }
+
+    [Fact]
+    public void UpgradesAnOlderFileBeforeReadingItsFields()
+    {
+        var data = SaveEnvelope.Write(
+            Header with { Version = 1 },
+            new Payload(5, ["a"]));
+
+        var (header, payload) = SaveEnvelope.Read<Payload>(
+            data,
+            SaveEnvelope.SaveFormat,
+            "test-game",
+            currentVersion: 2,
+            upgrade: (from, root) =>
+            {
+                Assert.Equal(1, from);
+                root["gold"] = root["gold"]!.GetValue<int>() * 10;
+                return root;
+            });
+
+        Assert.Equal(1, header.Version);
+        Assert.Equal(50, payload.Gold);
+    }
+
+    [Fact]
+    public void DoesNotUpgradeAFileOfTheCurrentVersion()
+    {
+        var data = SaveEnvelope.Write(Header, new Payload(5, ["a"]));
+
+        var (_, payload) = SaveEnvelope.Read<Payload>(
+            data,
+            SaveEnvelope.SaveFormat,
+            "test-game",
+            currentVersion: 2,
+            upgrade: (_, _) => throw new InvalidOperationException());
+
+        Assert.Equal(5, payload.Gold);
+    }
 }

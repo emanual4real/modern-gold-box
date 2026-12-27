@@ -1,7 +1,10 @@
+using Krynn.Core.Time;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
+using ModernGoldBox.Core.Camp;
+using ModernGoldBox.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Camp;
 
@@ -10,11 +13,8 @@ public sealed class CampRestProcess
     private readonly CampSession session;
     private readonly CampSpellPreparation preparation;
     private readonly IRandom random;
-    private readonly byte[] preparationTimers =
-        new byte[Party.MaximumMembers];
-    private readonly bool memorizeSpells;
-    private byte baseTick;
-    private byte displayCounter;
+    private readonly RestProgress progress = new();
+    private readonly bool fixRest;
     private bool stopped;
 
     public CampRestProcess(
@@ -22,9 +22,9 @@ public sealed class CampRestProcess
         CampSpellPreparation preparation,
         IRandom random,
         bool interactive,
-        bool memorizeSpells = true)
+        bool fixRest = false)
     {
-        this.memorizeSpells = memorizeSpells;
+        this.fixRest = fixRest;
         this.session = session ??
             throw new ArgumentNullException(nameof(session));
         this.preparation = preparation ??
@@ -69,7 +69,8 @@ public sealed class CampRestProcess
 
     public void Stop() => stopped = true;
 
-    public IReadOnlyList<CampRestEvent> Step()
+    /// <summary>One five-minute step; returns what it showed, in order.</summary>
+    public IReadOnlyList<RestNotice> Step()
     {
         if (!Active)
         {
@@ -77,43 +78,10 @@ public sealed class CampRestProcess
                 "The rest has already ended.");
         }
 
-        var events = new List<CampRestEvent>();
-        session.RestTime.Decrement(5, RestTime.MinuteComponent);
+        var events = new List<RestNotice>();
         ElapsedMinutes = checked(ElapsedMinutes + 5);
-        displayCounter = unchecked((byte)(displayCounter + 1));
-        if (Interactive && displayCounter >= 5)
+        if (progress.Step(new RestingParty(this, events), Interactive))
         {
-            events.Add(new(CampRestEventKind.RestTimeDisplayed));
-            displayCounter = 0;
-        }
-
-        // gametime.pas:535 AdvanceTime(5, 1): the effect handlers that run
-        // as effects time out print their messages here, before the heal
-        // check, whether or not the rest is interactive (the handlers do
-        // not look at it).
-        foreach (var message in session.AdvanceRestStep().Messages)
-        {
-            events.Add(new(
-                CampRestEventKind.CreatureMessage,
-                Message: message));
-        }
-        if (session.CheckRestingHeal() is { } healed)
-        {
-            if (Interactive)
-            {
-                events.Add(new(CampRestEventKind.RestTimeDisplayed));
-            }
-            events.Add(new(
-                CampRestEventKind.PartyHealed,
-                PartyChanged: healed));
-        }
-
-        AdvanceSpellPreparation(events);
-        AdvanceSpellPreparationBase();
-        if (session.CheckRestInterruption(random))
-        {
-            events.Add(new(CampRestEventKind.RestTimeDisplayed));
-            events.Add(new(CampRestEventKind.Interrupted));
             stopped = true;
             Interrupted = true;
         }
@@ -121,176 +89,129 @@ public sealed class CampRestProcess
         return events;
     }
 
-    private void AdvanceSpellPreparation(List<CampRestEvent> events)
+    private sealed class RestingParty(CampRestProcess rest, List<RestNotice> events) : IRestingParty
     {
-        var members = session.Party.Members;
-        for (var index = 0; index < members.Count; index++)
-        {
-            if (preparationTimers[index] > 0)
-            {
-                preparationTimers[index]--;
-            }
-            if (preparationTimers[index] != 0 ||
-                members[index].Spells.SpellPreparation != 0)
-            {
-                continue;
-            }
+        public int MemberCount => rest.session.Party.Members.Count;
 
-            var done = false;
-            var level = CheckScribeDone(members[index], ref done, events);
-            if (level == 0)
+        public int PreparationWait(int member) => rest.session.Party.Members[member].Spells.SpellPreparation;
+
+        public void SetPreparationWait(int member, int wait) =>
+            rest.session.Party.Members[member].Spells.SpellPreparation = (short)wait;
+
+        public byte CheckScribeDone(int member, ref bool done) =>
+            rest.CheckScribeDone(rest.session.Party.Members[member], ref done, events);
+
+        public byte CheckMemorizeDone(int member, ref bool done) =>
+            rest.CheckMemorizeDone(rest.session.Party.Members[member], ref done, events);
+
+        public void CountDownRestTime() => rest.session.RestTime.Decrement(5, RestTimeRules.Minutes);
+
+        public void ShowRestTime() => events.Add(new RestNotice.Time());
+
+        // gametime.pas:535 AdvanceTime(5, 1): the effect handlers that run as effects time out print their messages here, before
+        // the heal check, whether or not the rest is interactive (the handlers do not look at it).
+        public void AdvanceClock()
+        {
+            foreach (var message in rest.session.AdvanceRestStep().Messages)
             {
-                level = CheckMemorizeDone(
-                    members[index],
-                    ref done,
-                    events);
+                events.Add(rest.Notice(message));
             }
-            preparationTimers[index] = unchecked((byte)(level * 3));
         }
+
+        public bool CountHealingStep() => rest.session.CountHealingStep();
+
+        public bool HealEveryone() => rest.session.HealEveryone();
+
+        public void AnnounceHealing(bool anyHealed) =>
+            events.Add(new RestNotice.PartyHealed(anyHealed));
+
+        public int RestPeriod => rest.session.WorldState?.RestPeriod ?? 0;
+
+        public int RestTicks
+        {
+            get => rest.session.RestTicks;
+            set => rest.session.RestTicks = unchecked((ushort)value);
+        }
+
+        public int InterruptPercent => rest.session.WorldState!.RestInterruptChance;
+
+        public int RollPercent() => rest.random.Next(1, 100);
+
+        public void AnnounceInterruption() => events.Add(new RestNotice.Interrupted());
     }
 
-    private void AdvanceSpellPreparationBase()
+    // An effect handler's PrintCreatureMessage (charhlp.pas:973-994) as an effect times out during the rest.
+    private RestNotice Notice(CreatureMessage message) => message.Kind switch
     {
-        baseTick = unchecked((byte)(baseTick + 1));
-        if (baseTick < 12)
-        {
-            return;
-        }
-
-        baseTick = 0;
-        var members = session.Party.Members;
-        for (var index = 0; index < members.Count; index++)
-        {
-            var spells = members[index].Spells;
-            if (spells.SpellPreparation <= 0)
-            {
-                continue;
-            }
-            spells.SpellPreparation--;
-            if (spells.SpellPreparation != 0)
-            {
-                continue;
-            }
-
-            var done = true;
-            var level = CheckScribeDone(members[index], ref done, null);
-            if (level == 0)
-            {
-                level = CheckMemorizeDone(
-                    members[index],
-                    ref done,
-                    null);
-            }
-            preparationTimers[index] = unchecked((byte)(level * 3));
-        }
-    }
+        CreatureMessageKind.BottomLine => new RestNotice.BottomLine(message.Text),
+        CreatureMessageKind.Sound => new RestNotice.Sound(message.Sound),
+        _ => new RestNotice.Creature(
+            session.Party.Members.FirstOrDefault(member => member.Identity.Id == message.Character) is { } found
+                ? new PartyMemberView(found)
+                : null,
+            message.Text,
+            true),
+    };
 
     private byte CheckMemorizeDone(
         Character character,
         ref bool done,
-        List<CampRestEvent>? events)
-    {
-        // PORT DEFECT: user override (CoK). Fix's rest does not memorize, as
-        // in DKK (camp.pas:1265-1280, campRestActive); otherwise queued
-        // spells would return without the preparation wait. CoK has no
-        // such check (gametime.pas:364-384).
-        if (!memorizeSpells)
-        {
-            return 0;
-        }
-
-        byte level = 0;
-        var memorized = character.Spells.Memorized;
-        for (var slot = 0;
-             slot < memorized.Count && level == 0;
-             slot++)
-        {
-            if (memorized[slot] is not { Pending: true } pending)
-            {
-                continue;
-            }
-            if (done)
-            {
-                level = preparation.SpellLevel(pending.Spell);
-                continue;
-            }
-
-            character.Spells.SetMemorized(slot, pending.Spell);
-            events!.Add(new(CampRestEventKind.RestTimeDisplayed));
-            events.Add(new(
-                CampRestEventKind.SpellCompleted,
-                new(
-                    character.Identity.Id,
-                    pending.Spell,
-                    Scribed: false)));
-            done = true;
-        }
-        return level;
-    }
+        List<RestNotice> events) =>
+        SpellFinishing.Memorize(new Caster(this, character, events), fixRest, character.InPlay, ref done);
 
     private byte CheckScribeDone(
         Character character,
         ref bool done,
-        List<CampRestEvent>? events)
+        List<RestNotice> events) =>
+        SpellFinishing.Scribe(new Caster(this, character, events), fixRest, ref done);
+
+    private sealed class Caster(CampRestProcess rest, Character character, List<RestNotice> events)
+        : IPreparingCaster<SpellId, Item>
     {
-        byte level = 0;
-        foreach (var item in character.Inventory.ToArray())
+        public IReadOnlyList<(int Slot, SpellId Spell)> PendingMemorized() =>
+            [.. character.Spells.Memorized
+                .Select((memorized, slot) => (memorized, slot))
+                .Where(entry => entry.memorized is { Pending: true })
+                .Select(entry => (entry.slot, entry.memorized!.Spell))];
+
+        public void Memorize(int slot)
         {
-            if (level != 0)
-            {
-                break;
-            }
-            if (!ScrollCastingRules.IsReadable(item))
-            {
-                continue;
-            }
-
-            for (var slot = 0; slot < 3 && level == 0; slot++)
-            {
-                var entry = ScrollEntry(item, slot);
-                if (!entry.Pending || entry.Spell.Value == 0)
-                {
-                    continue;
-                }
-                if (done)
-                {
-                    level = preparation.SpellLevel(entry.Spell);
-                    continue;
-                }
-
-                character.Spells.SetKnown(entry.Spell, true);
-                var result = ItemUseService.CompleteScrollUse(
-                    character,
-                    item,
-                    entry.Spell);
-                events!.Add(new(CampRestEventKind.RestTimeDisplayed));
-                events.Add(new(
-                    CampRestEventKind.SpellCompleted,
-                    new(
-                        character.Identity.Id,
-                        entry.Spell,
-                        Scribed: true)));
-                done = true;
-                if (result == ItemUseResult.Removed)
-                {
-                    // SOURCE DEFECT: the source keeps scanning the
-                    // scroll it has just freed; the port moves on to
-                    // the next item instead of reading freed memory.
-                    break;
-                }
-            }
+            var spell = character.Spells.Memorized[slot]!.Spell;
+            character.Spells.SetMemorized(slot, spell);
+            Announce(spell, scribed: false);
         }
-        return level;
-    }
 
-    private static ScrollSpell ScrollEntry(Item item, int slot)
-    {
-        var scroll = (ScrollData)item.Variant;
-        return slot switch
+        public IReadOnlyList<Item> ReadableScrolls() =>
+            [.. character.Inventory.Where(ScrollCastingRules.IsReadable)];
+
+        public bool TryGetScribing(Item scroll, int entry, out SpellId spell)
         {
-            0 => scroll.First,
-            1 => scroll.Second,
-            _ => scroll.Third,
-        };
+            var data = (ScrollData)scroll.Variant;
+            var held = entry switch
+            {
+                0 => data.First,
+                1 => data.Second,
+                _ => data.Third,
+            };
+            spell = held.Spell;
+            return held.Pending && held.Spell.ChampionsNumber != 0;
+        }
+
+        public Item? Scribe(Item scroll, SpellId spell)
+        {
+            character.Spells.SetKnown(spell, true);
+            var result = ItemUseService.CompleteScrollUse(character, scroll, spell);
+            Announce(spell, scribed: true);
+            return result == ItemUseResult.Removed ? null : scroll;
+        }
+
+        public byte Level(SpellId spell) => rest.preparation.SpellLevel(spell);
+
+        private void Announce(SpellId spell, bool scribed)
+        {
+            events.Add(new RestNotice.Time());
+            events.Add(new RestNotice.SpellPrepared(
+                new PartyMemberView(character), scribed, KnownSpellDefinitions.All[spell.ChampionsNumber - 1].Name));
+        }
     }
 }

@@ -1,13 +1,14 @@
+using ModernGoldBox.Core.Combat;
 using ChampionsOfKrynn.Core.Characters;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
 public sealed class CombatTerrainState
 {
-    private static readonly (int X, int Y)[] CloudOffsets =
-        [(0, 0), (1, 0), (1, 1), (0, 1)];
-
-    private readonly List<CombatStinkingCloudNode> clouds = [];
+    private readonly List<CombatCloudNode> clouds = [];
+    // The cells the clouds are painted on: the newest cloud shows until one goes, then the oldest (fxengine.pas:1113-1125,
+    // DKK, repaints newest first).
+    private readonly Dictionary<CombatPosition, CombatTerrainKind> cloudCells = [];
     private readonly List<CombatAcidPoolNode> acidPools = [];
     private readonly Dictionary<CombatPosition, CombatTerrainKind> baseOverrides = [];
     private readonly ICombatArenaMap? arenaMap;
@@ -17,12 +18,13 @@ public sealed class CombatTerrainState
         this.arenaMap = arenaMap;
     }
 
-    public IReadOnlyList<CombatStinkingCloudNode> Clouds => clouds;
+    public IReadOnlyList<CombatCloudNode> Clouds => clouds;
     public IReadOnlyList<CombatAcidPoolNode> AcidPools => acidPools;
 
     public void ClearTransient()
     {
         clouds.Clear();
+        cloudCells.Clear();
         acidPools.Clear();
         baseOverrides.Clear();
     }
@@ -34,10 +36,22 @@ public sealed class CombatTerrainState
             return CombatTerrainKind.AcidPool;
         }
 
-        if (clouds.Any(cloud =>
-                cloud.UnderlyingTerrain.ContainsKey(position)))
+        if (cloudCells.TryGetValue(position, out var cloud))
         {
-            return CombatTerrainKind.StinkingCloud;
+            return cloud;
+        }
+
+        return GetGroundTerrain(position);
+    }
+
+    /// <summary>
+    /// cbtmap.pas ResolveTerrain (DKK, 644-666): the cell as it lies under any spell cloud.
+    /// </summary>
+    public CombatTerrainKind GetGroundTerrain(CombatPosition position)
+    {
+        if (acidPools.Any(pool => pool.Position == position))
+        {
+            return CombatTerrainKind.AcidPool;
         }
 
         if (baseOverrides.TryGetValue(position, out var overrideTerrain))
@@ -58,25 +72,27 @@ public sealed class CombatTerrainState
 
     /// <summary>
     /// cbtmap.pas:557-559: the corpse is written unless the cell holds a
-    /// stinking cloud. Returns the terrain the body covered.
+    /// cloud. Returns the ground the body covers, under any cloud.
     /// </summary>
     /// <remarks>
     /// SOURCE DEFECT (cbtmap.pas:558-559, magic.pas:1500-1502): a body under
     /// a cloud, downed inside one or covered by one cast later, lies on
-    /// cloud terrain (30), not the corpse (31). ManualAimCursor
+    /// cloud terrain, not the corpse (31). ManualAimCursor
     /// (cbtacts.pas:1648-1653) and FindCureTarget (cbtacts.pas:1030-1037)
     /// find bodies only on corpse terrain, so the body cannot be aimed at
-    /// or picked for a cure until the cloud clears and EffClearStinkingCloud
-    /// writes the corpse (effhndlr.pas:1165-1171). Kept as in the source.
+    /// or picked for a cure until the cloud goes and the corpse is written
+    /// (fxengine.pas:1160-1166, DKK). Kept as in the source.
     /// </remarks>
     public CombatTerrainKind MarkCorpse(CombatPosition position)
     {
-        var underlying = GetTerrain(position);
-        if (underlying != CombatTerrainKind.StinkingCloud)
+        var underlying = GetGroundTerrain(position);
+        if (!cloudCells.ContainsKey(position))
         {
             baseOverrides[position] = CombatTerrainKind.Corpse;
         }
 
+        // DECIDED (user, 2026-12-24, CM-5): DKK's rule (cbtmap.pas CreatureDowned, DKK 536-592): the ground beneath is
+        // saved; CoK (cbtmap.pas:516-574) saves the cloud.
         return underlying;
     }
 
@@ -109,110 +125,67 @@ public sealed class CombatTerrainState
     private const byte CorpseTerrainId = 31;
 
     public CharacterId? FindCloudOwner(CombatPosition position) =>
-        clouds.FirstOrDefault(cloud =>
-            cloud.UnderlyingTerrain.ContainsKey(position))
-            ?.Owner;
+        clouds.FirstOrDefault(cloud => cloud.CoveredCells.Contains(position))?.Owner;
 
     /// <summary>
-    /// magic.pas:1455-1503 SpellStinkingCloud's node: a cloud on the four
-    /// cells from <paramref name="origin"/> (gdconsts.pas:578 cloudDirs:
-    /// center, east, southeast, south). Only live cells (activeCells) are
-    /// kept in <see cref="CombatStinkingCloudNode.UnderlyingTerrain"/>: on
-    /// the arena (GetArenaContents gives terrain 0 off it, cbtmap.pas:
-    /// 249-258) and, when <paramref name="isLiveCell"/> is given, passing
-    /// it (terrainInfo movement cost below 255, magic.pas:1477-1480).
-    /// Each cell saves the terrain the cell holds (magic.pas:1475-1499):
-    /// under another cloud, the terrain that cloud saved
-    /// (<see cref="FindUnderlyingCloudTerrain"/>); on a corpse, the
-    /// terrain of the last body in <paramref name="downedBodies"/> on the
-    /// cell, or the corpse when none lies there.
+    /// magic.pas:SpellStinkingCloud (DKK, 1629-1690): a cloud of 4 cells (Stinking Cloud) or 9 (Cloudkill) around
+    /// <paramref name="origin"/>, lasting a round per caster level. It covers the cells on the arena that pass
+    /// <paramref name="isLiveCell"/> (terrain movement cost below 255).
     /// </summary>
-    public CombatStinkingCloudNode CreateStinkingCloud(
+    // DECIDED (user, 2026-12-24, MG-5): DKK's cloud record. CoK (magic.pas:1455-1503) ties the cloud to effect 40 on the
+    // caster, so it ends with that effect, numbers a caster's clouds, and saves the terrain under each cell.
+    public CombatCloudNode CreateCloud(
         CharacterId owner,
-        byte instanceId,
+        CombatTerrainKind kind,
         CombatPosition origin,
-        IReadOnlyList<CombatDownedBody>? downedBodies = null,
+        byte casterLevel,
         Func<CombatPosition, bool>? isLiveCell = null)
     {
-        var underlying = new Dictionary<CombatPosition, CombatTerrainKind>();
-        for (var index = 0; index < CloudOffsets.Length; index++)
+        var node = new CombatCloudNode(owner, kind, origin, casterLevel);
+        for (var index = 0; index < node.CellCount; index++)
         {
-            var offset = CloudOffsets[index];
-            var x = origin.X + offset.X;
-            var y = origin.Y + offset.Y;
-            if (!CombatCreatureGrid.IsOnArena(x, y))
+            var cell = node.Cell(index);
+            if (!CombatCreatureGrid.IsOnArena(cell.X, cell.Y))
             {
                 continue;
             }
-            var position = new CombatPosition(x, y);
+            var position = new CombatPosition(cell.X, cell.Y);
             if (isLiveCell is not null && !isLiveCell(position))
             {
                 continue;
             }
-            // magic.pas:1475-1476: crIdx is the cell's terrain, overlays
-            // included.
-            var cellTerrain = GetTerrain(position);
-            if (cellTerrain == CombatTerrainKind.StinkingCloud)
-            {
-                // magic.pas:1481-1492.
-                underlying[position] = FindUnderlyingCloudTerrain(position);
-            }
-            else if (cellTerrain == CombatTerrainKind.Corpse)
-            {
-                // magic.pas:1493-1498: the terrain each body entry on the
-                // cell recorded when it went down (cbtmap.pas:557,
-                // combatst.pas:781). The loop has no break, so the last
-                // entry wins; with none the cell keeps the corpse. A cloud
-                // that clears after the body has gone puts that terrain
-                // back (effhndlr.pas:1165-1173).
-                // PORT DEFECT (shared, CombatSession.ClearBodiesAndRestoreCell):
-                // the source keeps zeroed entries at cell (0,0) with
-                // terrain 0 (cbtmap.pas:603); the port removes them, so a
-                // corpse at (0,0) never reads a zeroed entry's terrain 0.
-                underlying[position] = downedBodies?.LastOrDefault(body =>
-                        body.Position == position)?.UnderlyingTerrain ??
-                    CombatTerrainKind.Corpse;
-            }
-            else
-            {
-                underlying[position] = cellTerrain;
-            }
-
-            if (acidPools.Any(pool => pool.Position == position))
-            {
-                underlying[position] = CombatTerrainKind.AcidPool;
-            }
+            node.Covered[index] = true;
+            cloudCells[position] = kind;
         }
 
-        var node = new CombatStinkingCloudNode(owner, instanceId, origin, underlying);
         clouds.Add(node);
         return node;
     }
 
-    public bool ClearStinkingCloud(
-        CharacterId owner,
-        byte instanceId,
-        IReadOnlyCollection<CombatPosition>? corpsePositions = null)
+    /// <summary>
+    /// fxengine.pas CountDownAreaEffects (DKK, 1127-1183). A cell with a body gets the corpse back. True when a cloud went.
+    /// </summary>
+    public bool CountDownClouds(bool immediate, IReadOnlyCollection<CombatPosition>? corpsePositions = null)
     {
-        var node = clouds.FirstOrDefault(candidate =>
-            candidate.Owner == owner && candidate.InstanceId == instanceId);
-        if (node is null)
+        var removed = CombatClouds.CountDown(clouds, immediate);
+        if (removed.Count == 0)
         {
             return false;
         }
 
-        clouds.Remove(node);
-        // effhndlr.pas:1159-1174: only the node's live cells are restored.
-        foreach (var position in node.UnderlyingTerrain.Keys)
+        foreach (var position in removed.SelectMany(cloud => cloud.CoveredCells))
         {
-            var restored = corpsePositions?.Contains(position) == true
-                ? CombatTerrainKind.Corpse
-                : node.UnderlyingTerrain.TryGetValue(position, out var terrain)
-                    ? terrain
-                    : CombatTerrainKind.Normal;
-            if (restored == CombatTerrainKind.Corpse)
+            cloudCells.Remove(position);
+            if (corpsePositions?.Contains(position) == true)
             {
                 baseOverrides[position] = CombatTerrainKind.Corpse;
+            }
+        }
+        foreach (var cloud in clouds.AsEnumerable().Reverse())
+        {
+            foreach (var position in cloud.CoveredCells)
+            {
+                cloudCells[position] = cloud.Kind;
             }
         }
         return true;
@@ -255,44 +228,9 @@ public sealed class CombatTerrainState
         return true;
     }
 
-    /// <summary>
-    /// magic.pas:1481-1492: the terrain another cloud saved for a live cell,
-    /// other than a cloud. The scan does not stop, so the last matching
-    /// node in the list wins; with none the cell keeps the cloud terrain,
-    /// which the port's overlay reads as the base map beneath.
-    /// </summary>
-    private CombatTerrainKind FindUnderlyingCloudTerrain(CombatPosition position)
-    {
-        var found = CombatTerrainKind.Normal;
-        foreach (var cloud in clouds)
-        {
-            if (cloud.UnderlyingTerrain.TryGetValue(position, out var terrain) &&
-                terrain != CombatTerrainKind.StinkingCloud)
-            {
-                found = terrain;
-            }
-        }
-
-        return found;
-    }
-
-    private CombatTerrainKind FindUnderlyingTerrain(CombatPosition position)
-    {
-        foreach (var cloud in clouds)
-        {
-            if (cloud.UnderlyingTerrain.TryGetValue(position, out var terrain) &&
-                terrain != CombatTerrainKind.StinkingCloud)
-            {
-                return terrain;
-            }
-        }
-
-        return arenaMap?.GetTerrain(position) switch
-        {
-            CombatTerrainKind.Corpse => CombatTerrainKind.Corpse,
-            CombatTerrainKind.StinkingCloud => CombatTerrainKind.Normal,
-            _ => CombatTerrainKind.Normal,
-        };
-    }
+    private CombatTerrainKind FindUnderlyingTerrain(CombatPosition position) =>
+        arenaMap?.GetTerrain(position) == CombatTerrainKind.Corpse
+            ? CombatTerrainKind.Corpse
+            : CombatTerrainKind.Normal;
 
 }

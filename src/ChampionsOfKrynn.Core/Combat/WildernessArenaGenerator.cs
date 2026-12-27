@@ -1,4 +1,5 @@
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
+using ModernGoldBox.Core.Combat;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
@@ -137,42 +138,7 @@ public sealed class WildernessArenaGenerator
         byte terrainClass)
     {
         ArgumentNullException.ThrowIfNull(arena);
-        var featureWeight = 50;
-        if ((terrainClass & 0x10) != 0)
-        {
-            featureWeight += 10;
-        }
-        if ((terrainClass & 0x20) != 0)
-        {
-            featureWeight += 30;
-        }
-        if ((terrainClass & 0x40) != 0)
-        {
-            featureWeight += 20;
-        }
-        if ((terrainClass & 0x04) != 0)
-        {
-            featureWeight -= 10;
-        }
-        if ((terrainClass & 0x02) != 0)
-        {
-            featureWeight -= 20;
-        }
-        if ((terrainClass & 0x80) != 0)
-        {
-            featureWeight -= 50;
-        }
-
-        var weights = featureWeight switch
-        {
-            >= -30 and <= 9 => (0, 0, 0, 30, 15),
-            >= 10 and <= 29 => (0, 1, 5, 20, 10),
-            >= 30 and <= 69 => (0, 2, 5, 10, 5),
-            >= 70 and <= 89 => (10, 2, 10, 10, 1),
-            >= 90 and <= 110 => (15, 5, 15, 10, 1),
-            _ => ((int, int, int, int, int)?)null,
-        };
-        if (weights is null)
+        if (WildernessFeatureBands.For(terrainClass) is not { } weights)
         {
             return;
         }
@@ -187,7 +153,7 @@ public sealed class WildernessArenaGenerator
                         arena,
                         column,
                         row,
-                        weights.Value);
+                        weights);
                 }
             }
         }

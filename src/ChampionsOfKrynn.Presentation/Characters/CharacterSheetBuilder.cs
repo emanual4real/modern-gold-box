@@ -1,3 +1,6 @@
+using Krynn.Core.Characters;
+using Krynn.Core.Knights;
+using Krynn.Core.Deities;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -6,30 +9,10 @@ namespace ChampionsOfKrynn.Presentation.Characters;
 
 public sealed class CharacterSheetBuilder
 {
-    private static readonly string[] Classes =
-    [
-        "Cleric", "Druid", "Fighter", "Paladin", "Ranger", "Mage",
-        "Thief", "Knight", "Cleric/Fighter", "Cleric/Fighter/Mage",
-        "Cleric/Ranger", "Cleric/Mage", "Cleric/Thief",
-        "Fighter/Mage", "Fighter/Thief", "Fighter/Mage/Thief",
-        "Mage/Thief",
-    ];
-    private static readonly string[] Races =
-    [
-        "Silvanesti Elf", "Qualinesti Elf", "Half-elf",
-        "Mountain Dwarf", "Hill Dwarf", "Kender", "Human", "Monster",
-    ];
-    private static readonly string[] Alignments =
-    [
-        "Lawful Good", "Lawful Neutral", "Lawful Evil", "Neutral Good",
-        "True Neutral", "Neutral Evil", "Chaotic Good",
-        "Chaotic Neutral", "Chaotic Evil",
-    ];
-    private static readonly string[] Deities =
-    [
-        "None", "Paladine", "Majere", "Kiri-Jolith", "Mishakal",
-        "Sirrion", "Reorx", "Shinare",
-    ];
+    private static readonly string[] Classes = [.. KrynnNames.Classes];
+    private static readonly string[] Races = [.. KrynnNames.Races];
+    private static readonly string[] Alignments = [.. KrynnNames.Alignments];
+    private static readonly string[] Deities = [.. DeityRules.Names];
     private static readonly string[] RobeOrders =
         ["", "White", "Red", "Black"];
     private static readonly string[] Statuses =
@@ -74,17 +57,7 @@ public sealed class CharacterSheetBuilder
             .Where(type => (byte)type != 0 && character.Money[type] > 0)
             .Select(type => (type, character.Money[type]))
             .ToArray();
-        var movement =
-            (int)(character.Runtime.CurrentMovement ??
-                  character.Progression.MovementBase);
-        if (character.HasEffect(KnownEffectIds.Hasted))
-        {
-            movement *= 2;
-        }
-        if (character.HasEffect(KnownEffectIds.Slowed))
-        {
-            movement /= 2;
-        }
+        int movement = CharacterMovement.Current(character);
 
         return new(
             character.Identity.Name,
@@ -166,13 +139,7 @@ public sealed class CharacterSheetBuilder
         }
         if (character.Progression.ClassLevels[7] > 0)
         {
-            result += character.Identity.KnightOrder switch
-            {
-                1 => " of the Crown",
-                2 => " of the Sword",
-                3 => " of the Rose",
-                _ => string.Empty,
-            };
+            result += KnightRules.Title(character.Identity.KnightOrder);
         }
         return result;
     }
@@ -183,12 +150,11 @@ public sealed class CharacterSheetBuilder
         for (var index = 0; index < 8; index++)
         {
             var level = character.Progression.ClassLevels[index];
-            var earlier = character.Progression.EarlierClassLevels[index];
-            if (level > 0 ||
-                earlier > 0 &&
-                earlier < character.Progression.CurrentDualClassLevel)
+            // DECIDED (user decision 2026-12-23): the sheet also adds an earlier class level (classLevels2) to the shown level;
+            // none exist, so only the plain class level is shown.
+            if (level > 0)
             {
-                levels.Add(level + earlier);
+                levels.Add(level);
             }
         }
         return string.Join('/', levels);

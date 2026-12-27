@@ -1,3 +1,5 @@
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -100,7 +102,7 @@ public sealed class AbilityRecalculationServiceTests
         // fxengine.pas:914-916 adds effect 14's strength after item modifiers.
         var character = CreateCharacter();
         character.Abilities[Ability.Charisma] = new(12, 12);
-        character.AddEffect(new(new(14), 0, 3, 0));
+        character.AddEffect(new(new(EffectKind.Friends), 0, 3, 0));
 
         new AbilityRecalculationService().Recalculate(character, Ability.Charisma);
 
@@ -132,7 +134,7 @@ public sealed class AbilityRecalculationServiceTests
 
         Assert.Equal(constitution, character.Abilities[Ability.Constitution].Current);
         Assert.Equal(constitution >= 20,
-            character.Effects.Any(effect => effect.Id == new EffectId(62)));
+            character.Effects.Any(effect => effect.Id == new EffectId(EffectKind.ConstitutionRegeneration)));
     }
 
     [Fact]
@@ -185,7 +187,7 @@ public sealed class AbilityRecalculationServiceTests
                 new(id),
                 new StandardItemData(
                     0,
-                    new(effect),
+                    effect,
                     special))
             {
                 Equipped = true,

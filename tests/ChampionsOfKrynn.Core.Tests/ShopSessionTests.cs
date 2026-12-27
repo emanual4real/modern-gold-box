@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Items.Shop;
@@ -107,7 +108,7 @@ public sealed class ShopSessionTests
             new(id),
             "Stock",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Value = value,
             UnidentifiedMask = unidentified ? (byte)1 : (byte)0,

@@ -33,6 +33,7 @@ public sealed class CharacterRuntimeState
     public byte? AdjustedThac0 { get; set; }
     public int? FrontArmorClass { get; set; }
     public int? RearArmorClass { get; set; }
+    /// <summary>The movement armor and load leave; <see cref="CharacterMovement.Current"/> adds the effects.</summary>
     public byte? CurrentMovement { get; set; }
     public IReadOnlyList<byte> ThiefSkills => thiefSkills;
     public IReadOnlyList<byte> UnarmedRolls => unarmedRolls;

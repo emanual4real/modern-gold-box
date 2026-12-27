@@ -1,3 +1,5 @@
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -55,8 +57,10 @@ public sealed class ClassCastingRulesTests
     }
 
     [Theory]
-    [InlineData(0, 5, 9, 5)]
-    [InlineData(2, 5, 9, 5)]
+    // User override 2026-12-23: the knight level is not reduced by 8 (DKK charhlp.pas:1464-1480; CoK charhlp.pas:1471-1481
+    // gave 5 here).
+    [InlineData(0, 5, 9, 9)]
+    [InlineData(2, 5, 9, 9)]
     [InlineData(1, 0, 0, 0)]
     [InlineData(4, 0, 0, 12)]
     public void CalculatesCasterClassLevel(
@@ -77,7 +81,7 @@ public sealed class ClassCastingRulesTests
             expected,
             CasterLevelRules.Calculate(
                 character,
-                new(new(1), 1, castClass)));
+                new(new(SpellKind.BlessCleric), 1, castClass)));
     }
 
     [Fact]
@@ -100,17 +104,18 @@ public sealed class ClassCastingRulesTests
             character.Abilities,
             character.Spells);
         character.Progression.SetClassLevel(5, 6);
-        var spell = new SpellDefinition(new(1), 1, 3);
+        var spell = new SpellDefinition(new(SpellKind.BlessCleric), 1, 3);
+        var moon = new InMemoryKrynnWorld { MoonPhase = 2 };
 
         Assert.Equal(
             7,
-            CasterLevelRules.Calculate(character, spell, 1));
+            CasterLevelRules.Calculate(character, spell, moon));
         Assert.Equal(
             6,
             CasterLevelRules.Calculate(
                 character,
                 spell,
-                1,
+                moon,
                 usedItem: true));
     }
 

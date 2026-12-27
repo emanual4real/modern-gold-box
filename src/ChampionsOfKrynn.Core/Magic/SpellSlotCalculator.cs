@@ -1,3 +1,5 @@
+using Krynn.Core.Characters;
+using Krynn.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 
 namespace ChampionsOfKrynn.Core.Magic;
@@ -30,7 +32,7 @@ public sealed class SpellSlotCalculator
         // so the Pascal read runs into the next class's row, and class 4
         // spells never reach it (magic.pas:485). C# cannot read past the
         // array; the port rejects such a definition
-        // (docs/krynn/cok/reference/camp-notes.md, 'range guard'). TryCalculate is
+        // (docs/archived/cok/reference/camp-notes.md, 'range guard'). TryCalculate is
         // the non-throwing form for lists that filter by remaining slots.
         if (spellLevel is < 1 or > 5 || spellClass >= 4)
         {
@@ -82,28 +84,18 @@ public sealed class SpellSlotCalculator
             throw new InvalidOperationException("The special list requires positive cleric levels.");
         }
 
-        var allowance = character.Identity.Deity switch
-        {
-            4 => 3,
-            6 => 0,
-            _ => 1,
-        };
-        foreach (var slot in character.Spells.Memorized)
-        {
-            if (slot?.Spell.Value is >= 101 and <= 107)
-            {
-                allowance = Math.Max(0, allowance - 1);
-            }
-        }
-
-        return new(checked((byte)allowance), priorUsedSlots);
+        var remaining = CampSpellRules.SpecialSlotsRemaining(
+            hasClericLevels: true,
+            character.Identity.Deity,
+            character.Spells.Memorized.Where(slot => slot is not null).Select(slot => (int)slot!.Spell.ChampionsNumber));
+        return new(checked((byte)Math.Max(0, remaining)), priorUsedSlots);
     }
 
     private SpellDefinition GetSpell(SpellId id)
     {
         if (!spells.TryGetValue(id, out var spell))
         {
-            throw new InvalidOperationException($"No spell definition exists for spell ID {id.Value}.");
+            throw new InvalidOperationException($"No spell definition exists for spell ID {id.ChampionsNumber}.");
         }
 
         return spell;

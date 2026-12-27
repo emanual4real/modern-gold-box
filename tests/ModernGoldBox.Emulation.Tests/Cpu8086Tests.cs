@@ -157,6 +157,50 @@ public sealed class Cpu8086Tests
         Assert.Throws<CpuFaultException>(() => Run(out _, [0xEB, 0xFE]));
     }
 
+    [Fact]
+    public void SoftwareInterruptRunsTheVectorAndIretReturnsWithTheFlags()
+    {
+        // Vector 1Ch -> 2000:0000: mov al,5; iret.  Main: stc; int 1Ch; retf.
+        var cpu = Run(
+            out _,
+            [0xF9, 0xCD, 0x1C, 0xCB],
+            memory =>
+            {
+                memory.Load(0x2000, [0xB0, 0x05, 0xCF]);
+                memory.Write16(0, 0x1C * 4, 0x0000);
+                memory.Write16(0, (0x1C * 4) + 2, 0x2000);
+            });
+
+        Assert.Equal(5, cpu.GetRegister8(0));
+        Assert.True(cpu.CarryFlag);
+    }
+
+    [Fact]
+    public void AnInterruptHookAnswersTheInterruptWithoutTheVectorTable()
+    {
+        // mov ah,0; int 1Ah; retf, with the hook returning 1234h in DX as the BIOS clock does.
+        var memory = new RealModeMemory();
+        memory.Load(CodeSegment, [0xB4, 0x00, 0xCD, 0x1A, 0xCB]);
+        var cpu = new Cpu8086(memory, new RecordingPorts())
+        {
+            InterruptHook = (vector, machine) =>
+            {
+                if (vector != 0x1A)
+                {
+                    return false;
+                }
+
+                machine.SetRegister(Cpu8086.DX, 0x1234);
+                return true;
+            },
+        };
+        cpu.SetSegment(Cpu8086.SS, 0x0800);
+        cpu.SetRegister(Cpu8086.SP, 0xFFFE);
+        cpu.CallFar(CodeSegment, 0, 1_000);
+
+        Assert.Equal(0x1234, cpu.GetRegister(Cpu8086.DX));
+    }
+
     private static Cpu8086 Run(
         out RecordingPorts ports,
         byte[] code,

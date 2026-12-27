@@ -1,5 +1,5 @@
 using ChampionsOfKrynn.Formats.Scripting;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Formats.Tests;
 
@@ -229,7 +229,7 @@ public sealed class EclVirtualMachineTests
         var result = machine.Execute(session);
 
         Assert.Equal((ushort)5, result.ClockAmount);
-        Assert.Equal(ModernGoldBox.Engine.GameClockUnit.Hour, result.ClockUnit);
+        Assert.Equal(ModernGoldBox.Core.GameClockUnit.Hour, result.ClockUnit);
     }
 
     [Theory]
@@ -773,7 +773,7 @@ public sealed class EclVirtualMachineTests
 
         Assert.Contains("PROTECTION", error.Message);
         Assert.Equal(address, session.State.InstructionPointer);
-        Assert.Empty(new EclScriptCodec().Decode(
+        Assert.Empty(new EclScriptCodec(KrynnEclOpcodes.Layout).Decode(
             session.Script,
             address).Operands);
     }

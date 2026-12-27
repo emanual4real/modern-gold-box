@@ -10,61 +10,6 @@ namespace ChampionsOfKrynn.MonoGame;
 
 internal static class MonoGamePresentationHelpers
 {
-    /// <summary>
-    /// saveload.pas, lines 656-657 and 791-792: ClearBottomLine, then the
-    /// Loading or Saving notice in LightGreen from column 0 of row 24,
-    /// over whatever the screen showed.
-    /// </summary>
-    public static void DrawPleaseWait(
-        MonoGameTextScreen screen,
-        PleaseWaitStep step)
-    {
-        if (step.Text is not { } text)
-        {
-            return;
-        }
-        BottomLine.Clear(screen);
-        screen.Write(0, BottomLine.Row, PleaseWaitStep.TextColor, 0, text);
-    }
-
-    public static void DrawHorizontalOptions(
-        MonoGameTextScreen screen,
-        IReadOnlyList<string> options,
-        int selection,
-        int startColumn = 0)
-    {
-        var column = startColumn;
-        for (var index = 0; index < options.Count; index++)
-        {
-            var text = options[index];
-            // The source prompt row is 40 columns wide; an option may end
-            // in the last column (e.g. the shop item menu, whose
-            // "Ready Trade Drop Halve Join Sell Id Exit" is exactly 40).
-            if (column + text.Length > 40)
-            {
-                break;
-            }
-            if (index == selection)
-            {
-                screen.Write(column, 24, 0, 15, text);
-            }
-            else
-            {
-                screen.Write(column, 24, 15, 0, text[..1]);
-                if (text.Length > 1)
-                {
-                    screen.Write(
-                        column + 1,
-                        24,
-                        10,
-                        0,
-                        text[1..]);
-                }
-            }
-            column += text.Length + 1;
-        }
-    }
-
     public static Texture2D RenderPicture(
         GraphicsDevice device,
         DaxPicture picture,

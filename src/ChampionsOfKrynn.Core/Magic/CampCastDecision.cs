@@ -23,10 +23,19 @@ namespace ChampionsOfKrynn.Core.Magic;
 /// neither. The loot menu's Detect (postcbt.pas:470-480, 494) checks only
 /// that the current character is in play with a detect spell memorized.
 /// </param>
+/// <param name="AbortFireShield">
+/// Fire Shield's flame question was answered with Abort spell? Yes (magic.pas:2182-2203): the spell was already removed before its
+/// handler ran (magic.pas:966-968), so it is lost and has no effect.
+/// </param>
+/// <param name="MiscastChecked">
+/// The caller already rolled the miscast (<see cref="CampCastCommand.RollsMiscast"/>) before the target was picked.
+/// </param>
 public sealed record CampCastDecision(
     bool LoseCombatOnlySpell = false,
     bool AcceptCombatOnlyItem = false,
     bool? FireShieldHot = null,
     bool ScrollReadChecked = false,
     bool AnnounceCast = true,
-    bool CampMenuChecked = false);
+    bool CampMenuChecked = false,
+    bool AbortFireShield = false,
+    bool MiscastChecked = false);

@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
+using Krynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Magic;
 
@@ -25,33 +26,23 @@ public sealed class CampScribeCommand
         ArgumentNullException.ThrowIfNull(character);
         if (!definitions.TryGetValue(spellId, out var definition))
         {
-            return CampScribeResult.Failure($"Unknown spell ID {spellId.Value}.");
+            return CampScribeResult.Failure($"Unknown spell ID {spellId.ChampionsNumber}.");
         }
 
-        if (spellId.Value > 0 && character.Spells.Known[spellId.Value - 1])
+        var refusal = CampSpellRules.ScribeRefusal(
+            spellId.ChampionsNumber > 0 && character.Spells.Known[spellId.ChampionsNumber - 1],
+            () => SpellStorageRules.IsScribing(character, checked((byte)spellId.ChampionsNumber)),
+            // The special list and the levels past the fifth have no slot row, so nothing of theirs is scribed.
+            () => definition.CastClass is not 2 and < 4 && definition.Level is >= 1 and <= 5 &&
+                character.SpellSlots.Get(definition.CastClass, definition.Level) > 0);
+        if (refusal is { } why)
         {
-            return CampScribeResult.Failure("You already know that spell.");
-        }
-
-        foreach (var item in character.Inventory)
-        {
-            if (item.Variant is not ScrollData scroll)
+            return CampScribeResult.Failure(why switch
             {
-                continue;
-            }
-
-            if (HasPending(scroll, spellId))
-            {
-                return CampScribeResult.Failure("You are already scribing that spell.");
-            }
-        }
-
-        if (definition.CastClass == 2 ||
-            definition.Level is < 1 or > 5 ||
-            definition.CastClass >= 4 ||
-            character.SpellSlots.Get(definition.CastClass, definition.Level) == 0)
-        {
-            return CampScribeResult.Failure("You can not scribe that spell.");
+                ScribeResult.AlreadyKnown => CampSpellRules.AlreadyKnows,
+                ScribeResult.AlreadyScribing => CampSpellRules.AlreadyScribing,
+                _ => CampSpellRules.CannotScribe,
+            });
         }
 
         if (sourceScroll is not null)
@@ -72,73 +63,10 @@ public sealed class CampScribeCommand
             return CampScribeResult.Success();
         }
 
-        // camp.pas:575-586 marks the first item of any kind whose three overlaid spell-slot bytes hold this ID
-        // (types.pas:30-39: charges/effect/special share storage with spells[1..3]); every variant is searched.
-        // SOURCE DEFECT: camp.pas:575-586 does not check the item type, so a non-scroll whose charges, effect or
-        // special byte equals the spell ID gets its $80 bit set. Preserved as in the source.
-        foreach (var item in character.Inventory)
-        {
-            if (TryMarkAnyVariant(item.Variant, spellId, out var updated))
-            {
-                item.ReplaceVariant(updated);
-                return CampScribeResult.Success();
-            }
-        }
-
-        return CampScribeResult.Failure("The selected scroll spell was not found.");
+        return SpellStorageRules.TryMarkScribing(character, checked((byte)spellId.ChampionsNumber))
+            ? CampScribeResult.Success()
+            : CampScribeResult.Failure("The selected scroll spell was not found.");
     }
-
-    private static bool TryMarkAnyVariant(
-        ItemVariant variant,
-        SpellId spellId,
-        out ItemVariant updated)
-    {
-        const byte PendingFlag = 0x80;
-        updated = variant;
-        switch (variant)
-        {
-            case ScrollData scroll when TryMarkPending(scroll, spellId, null, out var marked):
-                updated = marked;
-                return true;
-            case StandardItemData standard:
-                if (standard.Charges == spellId.Value)
-                {
-                    updated = standard with { Charges = (byte)(standard.Charges | PendingFlag) };
-                }
-                else if (standard.Effect.Value == spellId.Value)
-                {
-                    updated = standard with { Effect = new((byte)(standard.Effect.Value | PendingFlag)) };
-                }
-                else if (standard.Special == spellId.Value)
-                {
-                    updated = standard with { Special = (byte)(standard.Special | PendingFlag) };
-                }
-
-                return !ReferenceEquals(updated, variant);
-            case RandomItemData random:
-                if (random.First == spellId)
-                {
-                    updated = random with { First = new((byte)(spellId.Value | PendingFlag)) };
-                }
-                else if (random.Second == spellId)
-                {
-                    updated = random with { Second = new((byte)(spellId.Value | PendingFlag)) };
-                }
-                else if (random.Third == spellId)
-                {
-                    updated = random with { Third = new((byte)(spellId.Value | PendingFlag)) };
-                }
-
-                return !ReferenceEquals(updated, variant);
-            default:
-                return false;
-        }
-    }
-
-    private static bool HasPending(ScrollData scroll, SpellId spellId) =>
-        scroll.First.Pending && scroll.First.Spell == spellId ||
-        scroll.Second.Pending && scroll.Second.Spell == spellId ||
-        scroll.Third.Pending && scroll.Third.Spell == spellId;
 
     private static bool TryMarkPending(
         ScrollData scroll,

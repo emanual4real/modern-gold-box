@@ -12,4 +12,5 @@ public sealed record SpellPresentationEvent(
     CombatPosition? Origin = null,
     CombatPosition? Destination = null,
     byte IconFacing = 0,
-    bool EffectAnimation = false);
+    bool EffectAnimation = false,
+    int BurstRadius = 0);

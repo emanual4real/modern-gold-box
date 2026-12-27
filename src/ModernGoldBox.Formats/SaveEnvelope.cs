@@ -93,7 +93,10 @@ public static class SaveEnvelope
     /// Reads a file written by <see cref="Write{TPayload}"/>. The file must
     /// be of the expected format and game, and of a version from 1 to
     /// <paramref name="currentVersion"/>; anything else is rejected before
-    /// the game's fields are read.
+    /// the game's fields are read. When <paramref name="upgrade"/> is given and
+    /// the file is older than <paramref name="currentVersion"/>, it receives the
+    /// file's version and its whole JSON object and returns the object as the
+    /// current version writes it; the game's fields are read from that.
     /// </summary>
     public static (SaveHeader Header, TPayload Payload) Read<TPayload>(
         ReadOnlySpan<byte> data,
@@ -101,7 +104,8 @@ public static class SaveEnvelope
         string expectedGame,
         int currentVersion,
         JsonSerializerOptions? options = null,
-        int maximumLength = DefaultMaximumLength)
+        int maximumLength = DefaultMaximumLength,
+        Func<int, JsonObject, JsonObject>? upgrade = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedFormat);
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedGame);
@@ -158,7 +162,19 @@ public static class SaveEnvelope
             TPayload? payload;
             try
             {
-                payload = document.RootElement.Deserialize<TPayload>(options);
+                if (upgrade is not null && header.Version < currentVersion)
+                {
+                    var root = JsonNode.Parse(
+                        document.RootElement.GetRawText(),
+                        documentOptions: DocumentOptions) as JsonObject ??
+                        throw new InvalidDataException(
+                            "The save file is not a JSON object.");
+                    payload = upgrade(header.Version, root).Deserialize<TPayload>(options);
+                }
+                else
+                {
+                    payload = document.RootElement.Deserialize<TPayload>(options);
+                }
             }
             catch (JsonException exception)
             {

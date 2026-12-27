@@ -1,3 +1,4 @@
+using Krynn.Presentation;
 using ChampionsOfKrynn.Presentation.Characters;
 using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Camp;
@@ -16,7 +17,7 @@ using ChampionsOfKrynn.Presentation.Temple;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.MonoGame;
@@ -55,6 +56,12 @@ public sealed class MonoGameExploration
     private Texture2D? pixel;
     private ExplorationSession? session;
     private readonly InputEdgeTracker<Keys> input = new();
+    private readonly CanvasPointer pointer = new();
+    // A button still held from another screen's closing click is not a click here.
+    private bool ignoreClick;
+    // The parts of MenuCanvas the frame drew.
+    private readonly List<(int X, int Y, int Width, int Height, bool Transparent)> menuRegions = [];
+    private static readonly (int X, int Y, int Width, int Height, bool Transparent) BottomMenuRow = (0, 192, 320, 8, false);
     private IEclCreatureCatalog? creatureCatalog;
     private BaseItemCatalog? itemCatalog;
     private bool automatic;
@@ -67,6 +74,14 @@ public sealed class MonoGameExploration
     private readonly PresentationPause timeMessagePause = new();
 
     public bool Started => session is not null;
+
+    /// <summary>The canvas and font the shared map menu draws with.</summary>
+    public IndexedCanvas? MenuCanvas { get; set; }
+
+    public CanvasText? MenuText { get; set; }
+
+    /// <summary>The parts of <see cref="MenuCanvas"/> the last frame drew.</summary>
+    public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> SharedMenuRegions => menuRegions;
 
     public bool ExitRequested { get; private set; }
     public bool CampRequested { get; private set; }
@@ -111,6 +126,8 @@ public sealed class MonoGameExploration
     public BaseItemCatalog? ItemCatalog => itemCatalog;
     public byte CombatGameDelay =>
         session?.CombatGameDelay ?? 0;
+
+    public Krynn.Core.Moons.IRobeMoonSource? RobeMoon => session?.RobeMoon;
     public (int First, int Second, int Third) TopJunctions =>
         session?.TopJunctions ?? (0, 0, 0);
     /// <summary>The game clock combat advances (combat.pas:373).</summary>
@@ -123,6 +140,8 @@ public sealed class MonoGameExploration
             byte.MaxValue);
     public byte CombatMovementModifier =>
         session?.CombatMovementModifier ?? 0;
+    public ZoneThac0Modifiers CombatThac0Modifiers =>
+        session?.CombatThac0Modifiers ?? default;
     public bool CombatReviveZone =>
         session?.CombatReviveZone ?? false;
     public bool CombatDuel => session?.CombatDuel ?? false;
@@ -337,7 +356,9 @@ public sealed class MonoGameExploration
         // command menu.
         session.MapMenu.ResetMovementMode();
         session.InitializeScene();
+        session.MenuFont = MenuText;
         input.Reset([]);
+        ignoreClick = true;
         ExitRequested = false;
         CampRequested = false;
         CampScreenRequest = null;
@@ -345,11 +366,19 @@ public sealed class MonoGameExploration
 
     public void Update(
         GameTime gameTime,
-        KeyboardState keyboard)
+        KeyboardState keyboard,
+        MouseState mouse = default,
+        (int X, int Y, int Width, int Height) frame = default)
     {
         if (session is null)
         {
             return;
+        }
+        var click = pointer.Click(mouse, frame);
+        if (ignoreClick)
+        {
+            click = null;
+            ignoreClick = mouse.LeftButton == ButtonState.Pressed;
         }
         if (session.CloseUpHeld)
         {
@@ -478,48 +507,56 @@ public sealed class MonoGameExploration
             if (session.HorizontalMenu is not null ||
                 session.CharacterPickQuery is not null)
             {
-                // eclmenu.pas:MenuHorizontalCharacterSelect: a hotkey
-                // answers at once; Up and Down change the character. WHO
-                // (charhlp.pas:SelectChar) takes the same keys.
-                if (PressedHotkey(keyboard) is { } hotkey)
+                var kind = session.InteractionKind;
+                // eclmenu.pas:MenuHorizontalCharacterSelect and charhlp.pas:SelectChar: the shared script menu takes the keys and
+                // clicks.
+                foreach (var key in PressedMenuKeys())
                 {
-                    if (session.ActivateInteractionHotkey(hotkey))
+                    session.PressInteractionKey(key);
+                    if (!session.AwaitingEclInput || session.InteractionKind != kind)
                     {
-                        ConsumeServiceEntries();
-                        return;
+                        click = null;
+                        break;
                     }
                 }
-                if (Pressed(keyboard, Keys.Left))
+                if (click is { } menuCell)
                 {
-                    session.MoveInteractionSelection(-1);
+                    session.ClickInteraction(menuCell.Column, menuCell.Row);
                 }
-                if (Pressed(keyboard, Keys.Right))
-                {
-                    session.MoveInteractionSelection(1);
-                }
-                if (Pressed(keyboard, Keys.Up))
-                {
-                    session.SelectInteractionCharacter(-1);
-                }
-                if (Pressed(keyboard, Keys.Down))
-                {
-                    session.SelectInteractionCharacter(1);
-                }
+                ConsumeServiceEntries();
+                return;
             }
-            else if (session.InteractionOptions.Count > 0)
+            else if (session.InteractionKind == EclEventKind.VerticalMenu)
             {
-                if (Pressed(keyboard, Keys.Up))
+                foreach (var key in PressedMenuKeys())
                 {
-                    session.MoveInteractionSelection(-1);
+                    session.PressInteractionKey(key);
+                    if (!session.AwaitingEclInput || session.InteractionKind != EclEventKind.VerticalMenu)
+                    {
+                        click = null;
+                        break;
+                    }
                 }
-                if (Pressed(keyboard, Keys.Down))
+                if (click is { } listCell)
                 {
-                    session.MoveInteractionSelection(1);
+                    session.ClickInteraction(listCell.Column, listCell.Row);
                 }
+                ConsumeServiceEntries();
+                return;
             }
-            else if (Pressed(keyboard, Keys.Back))
+            else if (session.InteractionKind is EclEventKind.InputNumber or EclEventKind.InputString)
             {
-                session.BackspaceInteraction();
+                // Typed characters arrive through OnTextInput.
+                if (Pressed(keyboard, Keys.Back))
+                {
+                    session.PressInteractionKey(MenuKey.Character('\b'));
+                }
+                if (Pressed(keyboard, Keys.Escape))
+                {
+                    session.PressInteractionKey(MenuKey.Escape);
+                    ConsumeServiceEntries();
+                    return;
+                }
             }
             if (Pressed(keyboard, Keys.Enter))
             {
@@ -555,8 +592,13 @@ public sealed class MonoGameExploration
             {
                 if (session.HandleLockedDoorKey(key).Ended)
                 {
+                    click = null;
                     break;
                 }
+            }
+            if (click is { } doorCell && session.LockedDoorMenu.IsActive)
+            {
+                session.HandleLockedDoorClick(doorCell.Column, doorCell.Row);
             }
             ConsumeServiceEntries();
             return;
@@ -581,8 +623,14 @@ public sealed class MonoGameExploration
             Perform(result);
             if (result.Ended || !menu.IsActive)
             {
+                click = null;
                 break;
             }
+        }
+        if (click is { } cell && menu.IsActive && !automatic)
+        {
+            menu.WildCell = (session.OverlandX, session.OverlandY);
+            Perform(menu.HandleClick(cell.Column, cell.Row));
         }
         ConsumeServiceEntries();
     }
@@ -746,12 +794,12 @@ public sealed class MonoGameExploration
     /// ExplorationSession.ReturnToMapMenu. The map menu is still up.
     /// </summary>
     public void ReturnToMapMenu(
-        string? message,
         bool redraw,
         KeyboardState keyboard)
     {
-        session?.ReturnToMapMenu(message, redraw);
+        session?.ReturnToMapMenu(redraw);
         SuppressHeldInput(keyboard);
+        ignoreClick = true;
     }
 
     /// <summary>
@@ -822,6 +870,7 @@ public sealed class MonoGameExploration
 
     public void ReturnFromCamp(int? campHighlight)
     {
+        ignoreClick = true;
         session?.ReturnFromCamp(campHighlight);
     }
 
@@ -964,6 +1013,7 @@ public sealed class MonoGameExploration
         SpriteBatch spriteBatch,
         MonoGameTextScreen screen)
     {
+        menuRegions.Clear();
         if (session is null)
         {
             return;
@@ -975,7 +1025,7 @@ public sealed class MonoGameExploration
             // eclvm.pas:EclParlay leaves its menu on row 24 while the
             // script types its reply.
             screen.Write(0, 24, 0, 0, new string(' ', 40));
-            DrawEclHorizontalMenu(screen, leftover.Menu, leftover.Selection);
+            DrawScriptMenu(screen, leftover.Menu, leftover.Selection);
         }
         if (session.TimeMessageWindow is { } window)
         {
@@ -987,6 +1037,7 @@ public sealed class MonoGameExploration
             // in light green from column 0.
             screen.Write(0, 24, 0, 0, new string(' ', 40));
             screen.Write(0, 24, 10, 0, Truncate(bottomLine, 40));
+            menuRegions.Remove(BottomMenuRow);
         }
         if (session.TimePrompt is { } prompt)
         {
@@ -999,6 +1050,7 @@ public sealed class MonoGameExploration
                 prompt.Foreground,
                 prompt.Background,
                 Truncate(prompt.Text, 40));
+            menuRegions.Remove(BottomMenuRow);
         }
     }
 
@@ -1132,21 +1184,9 @@ public sealed class MonoGameExploration
                 DrawContinuePrompt(screen);
             }
         }
-        else if (session.LockedDoorMenu.CurrentMenu is { } doorMenu)
+        else if (session.LockedDoorMenu.IsActive)
         {
-            // explore.pas:ResolveMovement, lines 493-494 and 514-515:
-            // 'Locked. ' in LightMagenta, then the options in LightGreen
-            // with White hotkeys and highlight.
-            screen.Write(
-                0,
-                24,
-                MapMainMenuSession.QueryColor,
-                0,
-                LockedDoorMenuSession.QueryText);
-            DrawHorizontalMenu(
-                screen,
-                doorMenu,
-                LockedDoorMenuSession.QueryText.Length);
+            DrawLockedDoorMenu(screen, session);
         }
         else
         {
@@ -1162,13 +1202,13 @@ public sealed class MonoGameExploration
                 // eclvm.pas:GameLoop, lines 2082-2090: the demo removes
                 // the party after the entry script and never reaches
                 // MapMainMenu, so no menu is drawn while it runs.
-                DrawHorizontalMenu(screen, session.MapMenu.CurrentMenu);
+                DrawMapMenu(screen, session);
             }
         }
         DrawFrameForPicture(spriteBatch, screen, session);
     }
 
-    // PORT DEFECT: user override. textrend.pas:DisplayMessageWindow, line
+    // DECIDED: user override. textrend.pas:DisplayMessageWindow, line
     // 400, shows 'Press any key to continue' in LightMagenta; the port shows
     // the highlighted Enter prompt, black on White. Any key still continues.
     private static void DrawContinuePrompt(MonoGameTextScreen screen) =>
@@ -1297,10 +1337,33 @@ public sealed class MonoGameExploration
         if (!automatic)
         {
             // The demo never reaches MapMainMenu (eclvm.pas:2082-2090).
-            DrawHorizontalMenu(
-                screen,
-                session.MapMenu.CurrentMenu);
+            DrawMapMenu(screen, session);
         }
+    }
+
+    // explore.pas:MapMainMenu's MenuHorizontal row. The shared menu draws it on MenuCanvas; without the game's font (no game data) the
+    // words are written on the text grid.
+    private void DrawMapMenu(MonoGameTextScreen screen, ExplorationSession session)
+    {
+        if (MenuCanvas is { } canvas && MenuText is { } text)
+        {
+            session.MapMenu.Draw(canvas, text);
+            menuRegions.Add(BottomMenuRow);
+            return;
+        }
+        screen.Write(0, 24, 10, 0, session.MapMenu.MenuText);
+    }
+
+    // explore.pas:ResolveMovement, lines 493-494 and 514-515: 'Locked. ' and the choices on row 24, as DrawMapMenu draws.
+    private void DrawLockedDoorMenu(MonoGameTextScreen screen, ExplorationSession session)
+    {
+        if (MenuCanvas is { } canvas && MenuText is { } text)
+        {
+            session.LockedDoorMenu.Draw(canvas, text);
+            menuRegions.Add(BottomMenuRow);
+            return;
+        }
+        screen.Write(0, 24, 10, 0, LockedDoorMenuSession.QueryText + session.LockedDoorMenu.MenuText);
     }
 
     private void DrawOverlandInteraction(
@@ -1357,7 +1420,7 @@ public sealed class MonoGameExploration
 
         if (session.HorizontalMenu is { } horizontal)
         {
-            DrawEclHorizontalMenu(
+            DrawScriptMenu(
                 screen,
                 horizontal,
                 session.InteractionSelection);
@@ -1531,7 +1594,7 @@ public sealed class MonoGameExploration
             !session.EncounterWindowPending &&
             session.HorizontalMenu is { } horizontal)
         {
-            DrawEclHorizontalMenu(
+            DrawScriptMenu(
                 screen,
                 horizontal,
                 session.InteractionSelection);
@@ -1636,18 +1699,19 @@ public sealed class MonoGameExploration
         }
         if (session.HorizontalMenu is { } horizontal)
         {
-            DrawEclHorizontalMenu(
+            DrawScriptMenu(
                 screen,
                 horizontal,
                 session.InteractionSelection);
             return;
         }
-        screen.Write(
-            0,
-            24,
-            10,
-            0,
-            Truncate(session.InteractionInput + "_", 40));
+        if (session.InteractionKind == EclEventKind.VerticalMenu)
+        {
+            DrawEclVerticalMenu(screen, session);
+            return;
+        }
+        // textrend.pas:ReadString, lines 421-434: white on black from column 1, with no cursor.
+        screen.Write(1, 24, 15, 0, Truncate(session.InteractionInput, 39));
     }
 
     /// <summary>
@@ -1659,31 +1723,23 @@ public sealed class MonoGameExploration
         ExplorationSession session)
     {
         var row = 17;
-        foreach (var line in MessageLines(session.InteractionTitle)
+        foreach (var line in textLayout.Wrap(session.InteractionTitle, 38)
                      .Take(5))
         {
             screen.Write(1, row++, 10, 0, line);
         }
-        var options = session.InteractionOptions;
-        var visible = 23 - row;
-        var first = Math.Max(0, session.InteractionSelection - visible + 1);
-        for (var index = first;
-             index < options.Count && index < first + visible;
-             index++)
+        if (session.VerticalMenu is null || MenuCanvas is not { } canvas)
         {
-            var active = index == session.InteractionSelection;
-            screen.Write(
-                1,
-                row++,
-                active ? (byte)0 : (byte)10,
-                active ? (byte)15 : (byte)0,
-                Truncate(options[index], 38));
+            return;
         }
-        MonoGamePresentationHelpers.DrawHorizontalOptions(
-            screen,
-            ["Select"],
-            0,
-            0);
+        // The shared list draws on the session's canvas; its rows and the bottom row are shown from MenuCanvas.
+        var source = session.VerticalMenuCanvas;
+        var top = session.VerticalMenuFirstRow * 8;
+        foreach (var region in new[] { (X: 0, Y: top, Width: 320, Height: (23 * 8) - top, Transparent: false), BottomMenuRow })
+        {
+            Array.Copy(source.Pixels, region.Y * 320, canvas.Pixels, region.Y * 320, region.Height * 320);
+            menuRegions.Add(region);
+        }
     }
 
     /// <summary>
@@ -1857,45 +1913,10 @@ public sealed class MonoGameExploration
             return;
         }
 
-        // Demonstration scaffolding for maps without wall sets (the
-        // synthetic map): the walls as text in the 11x11 inset.
-        const int left = ViewInsetColumn;
-        const int top = ViewInsetRow;
-        const int size = AutomapWindow.Size;
-        for (var row = top; row < top + size; row++)
-        {
-            if (view.LeftWall != 0)
-            {
-                screen.Write(left, row, 7, 0, "#");
-            }
-            if (view.RightWall != 0)
-            {
-                screen.Write(left + size - 1, row, 7, 0, "#");
-            }
-        }
-        if (view.FrontDistance >= 3)
-        {
-            return;
-        }
-        // Distance 0, 1, 2: a 9, 5 or 1 cell square, centred.
-        var width = 9 - 4 * view.FrontDistance;
-        var start = (size - width) / 2;
-        var wallColor = view.FrontWall switch
-        {
-            1 => (byte)7,
-            2 => (byte)6,
-            _ => (byte)12,
-        };
-        var wallLine = new string('#', width);
-        for (var row = 0; row < width; row++)
-        {
-            screen.Write(
-                left + start,
-                top + start + row,
-                wallColor,
-                0,
-                wallLine);
-        }
+        // SOURCE DEFECT (C# requirement): view3d.pas:Display3DMapView (275-) draws the backdrop and then walls from the symbols of the
+        // wall-set slots, which a script fills with LoadWallSet (view3d.pas:56). Before the script has loaded them (the first screen of
+        // the opening script) the slots hold whatever the game left in memory, which C# cannot read; the port draws the backdrop only.
+        // This replaces demonstration scaffolding (2026-12-19) that wrote '#' characters in the 3D window, which the original never shows.
     }
 
     private bool DrawWallArtwork(
@@ -1928,24 +1949,18 @@ public sealed class MonoGameExploration
             return false;
         }
 
-        ReadOnlySpan<int> starts =
-            stackalloc int[] { 0, 2, 6, 10, 22, 38, 54, 110, 132, 154 };
-        ReadOnlySpan<int> columns =
-            stackalloc int[] { 1, 1, 1, 3, 2, 2, 7, 2, 2, 1 };
-        ReadOnlySpan<int> rows =
-            stackalloc int[] { 2, 4, 4, 4, 8, 8, 8, 11, 11, 2 };
         var source = definition.Blocks[0];
         var sourceRow = ((wallType - 1) % 5) * 156;
         var drew = false;
-        for (var row = 0; row < rows[form]; row++)
+        for (var row = 0; row < DungeonViewTables.SliceRows[form]; row++)
         {
             for (var column = 0;
-                 column < columns[form];
+                 column < DungeonViewTables.SliceColumns[form];
                  column++)
             {
                 var symbolIndex =
-                    starts[form] +
-                    row * columns[form] +
+                    DungeonViewTables.SliceSymbolStart[form] +
+                    row * DungeonViewTables.SliceColumns[form] +
                     column;
                 var viewX = slice.Column + column;
                 var viewY = slice.Row + row;
@@ -2242,67 +2257,28 @@ public sealed class MonoGameExploration
     /// MenuHorizontal(query + ' ', 'Select', LightMagenta, LightGreen,
     /// White, ...), with its only option highlighted.
     /// </summary>
-    private static bool DrawCharacterPick(
+    private bool DrawCharacterPick(
         MonoGameTextScreen screen,
         ExplorationSession session)
     {
-        if (session.CharacterPickQuery is not { } query)
+        if (session.CharacterPickMenu is not { } menu)
         {
             return false;
         }
-        screen.Write(0, 24, 13, 0, query);
-        MonoGamePresentationHelpers.DrawHorizontalOptions(
-            screen,
-            ExplorationSession.CharacterPickOptions,
-            0,
-            query.Length);
+        DrawScriptMenu(screen, menu, 0);
         return true;
     }
 
-    private static void DrawEclHorizontalMenu(
-        MonoGameTextScreen screen,
-        EclHorizontalMenu menu,
-        int selection)
+    // menucore.pas:MenuHorizontal's row for a script menu, drawn as DrawMapMenu draws.
+    private void DrawScriptMenu(MonoGameTextScreen screen, ScriptMenuSelect menu, int selection)
     {
-        // menucore.pas:MenuHorizontal, lines 207 and 218-219: the query in
-        // LightMagenta at column 0, and the menu after it.
-        if (menu.Query.Length != 0)
+        if (MenuCanvas is { } canvas && MenuText is { } text)
         {
-            screen.Write(0, 24, 13, 0, menu.Query);
+            menu.Draw(canvas, text, selection);
+            menuRegions.Add(BottomMenuRow);
+            return;
         }
-        for (var column = 0; column < menu.Text.Length; column++)
-        {
-            var (foreground, background) =
-                menu.ColorAt(column, selection);
-            screen.Write(
-                menu.Query.Length + column,
-                24,
-                foreground,
-                background,
-                menu.Text[column].ToString());
-        }
-    }
-
-    /// <summary>
-    /// A MenuHorizontal row (menucore.pas:DisplayOption, lines 184-201)
-    /// in LightGreen with White hotkeys and a White highlight.
-    /// </summary>
-    private static void DrawHorizontalMenu(
-        MonoGameTextScreen screen,
-        HorizontalMenuSession menu,
-        int queryLength = 0)
-    {
-        for (var column = 0; column < menu.Text.Length; column++)
-        {
-            var (foreground, background) =
-                menu.ColorAt(column, 10, 15);
-            screen.Write(
-                queryLength + column,
-                24,
-                foreground,
-                background,
-                menu.Text[column].ToString());
-        }
+        screen.Write(0, 24, 10, 0, menu.Query + menu.Text);
     }
 
     /// <summary>A newly pressed letter or digit, as its character.</summary>

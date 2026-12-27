@@ -1,5 +1,9 @@
+using Krynn.Core.Characters;
+using Krynn.Core.Moons;
+using Krynn.Core.Spells;
 using ChampionsOfKrynn.Core.Characters;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
+using ModernGoldBox.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Magic;
 
@@ -21,7 +25,7 @@ public static class MagicSpellRules
         return character.Spells.Memorized
             .Skip(1)
             .Any(slot => slot is not null &&
-                         (slot.Spell.Value & 0x7F) == spell.Value);
+                         (slot.Spell.ChampionsNumber & 0x7F) == spell.ChampionsNumber);
     }
 
     public static bool ClassCanCastSpell(
@@ -36,103 +40,46 @@ public static class MagicSpellRules
             return false;
         }
 
-        var castClass = definition.CastClass;
-        switch (castClass)
-        {
-            case 0 or 2:
-                return character.Abilities[Ability.Wisdom].Current > 8 &&
-                       (character.Progression.ClassLevels[0] > 0 ||
-                        CharacterProgressionEarlierClassActive(
-                            character,
-                            0) ||
-                        character.Progression.ClassLevels[7] > 5 ||
-                        (character.Progression.EarlierClassLevels[7] > 5 &&
-                         character.Progression.EarlierClassActive));
-            case 1:
-                return character.Abilities[Ability.Wisdom].Current > 8 &&
-                       (character.Progression.ClassLevels[4] > 6 ||
-                        (character.Progression.EarlierClassActive &&
-                         character.Progression.EarlierClassLevels[4] > 6));
-            case 3:
-                return character.Abilities[Ability.Intelligence].Current > 8 &&
-                       (character.Identity.Race != Race.Human ||
-                        character.Runtime.Equipped[2] is null ||
-                        !inCombat ||
-                        character.Progression.ClassLevels[4] > 8 ||
-                        (character.Progression.EarlierClassActive &&
-                         character.Progression.EarlierClassLevels[4] > 8 &&
-                         (character.Progression.ClassLevels[5] > 0 ||
-                          (character.Progression.EarlierClassActive &&
-                           character.Progression.EarlierClassLevels[5] > 0))));
-            case 4:
-            default:
-                return false;
-        }
+        return KrynnCastingRules.ClassCanCast(
+            definition.CastClass,
+            character.Progression.ClassLevels,
+            character.Abilities[Ability.Wisdom].Current,
+            character.Abilities[Ability.Intelligence].Current,
+            character.Identity.Race,
+            wearsBodyArmor: character.Runtime.Equipped[2] is not null,
+            inCombat);
     }
 
     public static byte CalculateSpellRange(
         Character character,
         SpellId spell,
         bool castByItem = false,
-        sbyte mageRobeAdjustment = 0)
+        IRobeMoonSource? moon = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         var definition = KnownSpellDefinitions.Find(spell);
-        if (definition is null)
-        {
-            return 0;
-        }
-
-        if (castByItem)
-        {
-            var itemRange = unchecked((byte)(
-                definition.RangePerLevel * 6 +
-                definition.RangeBase));
-            return itemRange == 255
-                ? (byte)1
-                : NormalizeRange(itemRange, definition.Area);
-        }
-
-        var casterLevel = CasterLevelRules.Calculate(
-            character,
-            definition,
-            mageRobeAdjustment);
-        var range = unchecked((byte)(
-            definition.RangePerLevel * casterLevel +
-            definition.RangeBase));
-        return NormalizeRange(range, definition.Area);
+        return definition is null ? (byte)0 : CalculateSpellRange(character, definition, castByItem, moon);
     }
 
     public static byte CalculateSpellRange(
         Character character,
         SpellDefinition definition,
         bool castByItem = false,
-        sbyte mageRobeAdjustment = 0)
+        IRobeMoonSource? moon = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(definition);
-        if (castByItem)
-        {
-            var itemRange = unchecked((byte)(
-                definition.RangePerLevel * 6 +
-                definition.RangeBase));
-            return NormalizeRange(itemRange, definition.Area);
-        }
-
-        var casterLevel = CasterLevelRules.Calculate(
-            character,
-            definition,
-            mageRobeAdjustment);
-        var range = unchecked((byte)(
-            definition.RangePerLevel * casterLevel +
-            definition.RangeBase));
-        return NormalizeRange(range, definition.Area);
+        return SpellRangeRules.Calculate(
+            definition.RangeBase,
+            definition.RangePerLevel,
+            definition.Area,
+            castByItem ? SpellRangeRules.ItemCasterLevel : unchecked((byte)CasterLevelRules.Calculate(character, definition, moon)));
     }
 
     public static ushort CalculateSpellDuration(
         Character character,
         SpellId spell,
-        sbyte mageRobeAdjustment = 0,
+        IRobeMoonSource? moon = null,
         bool usedItem = false)
     {
         ArgumentNullException.ThrowIfNull(character);
@@ -141,16 +88,16 @@ public static class MagicSpellRules
         {
             throw new ArgumentOutOfRangeException(
                 nameof(spell),
-                $"Spell {spell.Value} has no source definition.");
+                $"Spell {spell.ChampionsNumber} has no source definition.");
         }
 
         EnsureDeterministicDuration(definition);
-        if (spell.Value == 26)
+        if (spell.ChampionsNumber == 26)
         {
             return 3780;
         }
 
-        if (spell.Value == 67)
+        if (spell.ChampionsNumber == 67)
         {
             return 1440;
         }
@@ -158,7 +105,7 @@ public static class MagicSpellRules
         var casterLevel = CasterLevelRules.Calculate(
             character,
             definition,
-            mageRobeAdjustment,
+            moon,
             usedItem);
         return checked((ushort)(
             definition.DurationBase +
@@ -168,24 +115,24 @@ public static class MagicSpellRules
     public static ushort CalculateSpellDuration(
         Character character,
         SpellDefinition definition,
-        sbyte mageRobeAdjustment = 0,
+        IRobeMoonSource? moon = null,
         bool usedItem = false)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(definition);
         EnsureDeterministicDuration(definition);
-        if (definition.Id.Value == 26)
+        if (definition.Id.ChampionsNumber == 26)
         {
             return 3780;
         }
-        if (definition.Id.Value == 67)
+        if (definition.Id.ChampionsNumber == 67)
         {
             return 1440;
         }
         var casterLevel = CasterLevelRules.Calculate(
             character,
             definition,
-            mageRobeAdjustment,
+            moon,
             usedItem);
         return checked((ushort)(
             definition.DurationBase +
@@ -197,41 +144,41 @@ public static class MagicSpellRules
         SpellDefinition definition,
         IRandom random,
         bool inCombat = false,
-        sbyte mageRobeAdjustment = 0,
+        IRobeMoonSource? moon = null,
         bool usedItem = false)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(random);
-        if (definition.Id.Value == 26)
+        if (definition.Id.ChampionsNumber == 26)
         {
             return 3780;
         }
 
-        if (definition.Id.Value == 40)
+        if (definition.Id.ChampionsNumber == 40)
         {
             return checked((ushort)(Roll(random, 1, 6) * 10));
         }
 
-        if (definition.Id.Value is 57 or 61)
+        if (definition.Id.ChampionsNumber is 57 or 61)
         {
             return checked((ushort)Roll(random, 5, 4));
         }
 
-        if (definition.Id.Value == 59)
+        if (definition.Id.ChampionsNumber == 59)
         {
             return checked((ushort)(
                 Roll(random, 1, 4) * 10 + 40));
         }
 
-        if (definition.Id.Value == 63)
+        if (definition.Id.ChampionsNumber == 63)
         {
             return inCombat
                 ? checked((ushort)(Roll(random, 2, 10) * 10))
                 : checked((ushort)((Roll(random, 1, 10) + 10) * 10));
         }
 
-        if (definition.Id.Value == 67)
+        if (definition.Id.ChampionsNumber == 67)
         {
             return 1440;
         }
@@ -239,7 +186,7 @@ public static class MagicSpellRules
         return CalculateSpellDuration(
             character,
             definition,
-            mageRobeAdjustment,
+            moon,
             usedItem);
     }
 
@@ -248,7 +195,7 @@ public static class MagicSpellRules
         SpellId spell,
         IRandom random,
         bool inCombat = false,
-        sbyte mageRobeAdjustment = 0,
+        IRobeMoonSource? moon = null,
         bool usedItem = false)
     {
         ArgumentNullException.ThrowIfNull(character);
@@ -256,39 +203,26 @@ public static class MagicSpellRules
         var definition = KnownSpellDefinitions.Find(spell) ??
             throw new ArgumentOutOfRangeException(
                 nameof(spell),
-                $"Spell {spell.Value} has no source definition.");
+                $"Spell {spell.ChampionsNumber} has no source definition.");
         return CalculateSpellDuration(
             character,
             definition,
             random,
             inCombat,
-            mageRobeAdjustment,
+            moon,
             usedItem);
     }
-
-    private static bool CharacterProgressionEarlierClassActive(
-        Character character,
-        int classIndex) =>
-        character.Progression.EarlierClassActive &&
-        character.Progression.EarlierClassLevels[classIndex] > 0;
 
     private static void EnsureDeterministicDuration(
         SpellDefinition definition)
     {
-        if (definition.Id.Value is 40 or 57 or 59 or 61 or 63)
+        if (definition.Id.ChampionsNumber is 40 or 57 or 59 or 61 or 63)
         {
             throw new ArgumentException(
-                $"Spell {definition.Id.Value} requires randomness to calculate its duration.",
+                $"Spell {definition.Id.ChampionsNumber} requires randomness to calculate its duration.",
                 nameof(definition));
         }
     }
-
-    private static byte NormalizeRange(byte range, byte area) =>
-        range == 0 && area != 0
-            ? (byte)1
-            : range == 255
-                ? (byte)1
-                : range;
 
     private static int Roll(
         IRandom random,

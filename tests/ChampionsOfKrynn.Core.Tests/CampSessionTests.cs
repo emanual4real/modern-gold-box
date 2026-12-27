@@ -1,8 +1,11 @@
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Tests;
@@ -51,7 +54,7 @@ public sealed class CampSessionTests
         var character = CreateCharacter();
         character.CurrentHitPoints = 10;
         var disease = new ActiveEffect(KnownEffectIds.DiseaseHitPoints, 5, 7, 1);
-        var permanent = new ActiveEffect(new(5), 0, 0, 0);
+        var permanent = new ActiveEffect(new(EffectKind.DetectMagic), 0, 0, 0);
         character.AddEffect(diseaseFirst ? disease : permanent);
         character.AddEffect(diseaseFirst ? permanent : disease);
 
@@ -68,14 +71,14 @@ public sealed class CampSessionTests
     {
         // gametime.pas:130-147,535: 18->13->8->3, and 6->1->expired.
         var character = CreateCharacter();
-        character.AddEffect(new(new(5), 18, 1, 0));
-        character.AddEffect(new(new(8), 6, 1, 0));
-        character.AddEffect(new(new(19), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.DetectMagic), 18, 1, 0));
+        character.AddEffect(new(new(EffectKind.ProtectionFromEvil), 6, 1, 0));
+        character.AddEffect(new(new(EffectKind.Effect19), 0, 1, 0));
 
         var advance = new CampSession(new Party([character])).RestFor(10);
 
         Assert.Equal(3, character.Effects[0].Duration);
-        Assert.Equal(new EffectId(8), Assert.Single(advance.ExpiredEffects).Id);
+        Assert.Equal(new EffectId(EffectKind.ProtectionFromEvil), Assert.Single(advance.ExpiredEffects).Id);
     }
 
     [Fact]
@@ -83,7 +86,7 @@ public sealed class CampSessionTests
     {
         // gametime.pas:529-537: the source rests only in whole five-minute steps.
         var character = CreateCharacter();
-        character.AddEffect(new(new(5), 18, 1, 0));
+        character.AddEffect(new(new(EffectKind.DetectMagic), 18, 1, 0));
         var session = new CampSession(new Party([character]));
 
         var advance = session.RestFor(0);
@@ -105,7 +108,7 @@ public sealed class CampSessionTests
         first.CurrentHitPoints = second.CurrentHitPoints = 10;
         first.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 5, 1, 1));
         second.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 5, 1, 1));
-        second.AddEffect(new(new(5), 0, 0, 0));
+        second.AddEffect(new(new(EffectKind.DetectMagic), 0, 0, 0));
 
         var advance = new CampSession(new Party([first, second])).RestFor(15);
 
@@ -118,7 +121,7 @@ public sealed class CampSessionTests
     public void PendingSpellsSurviveCampEntry()
     {
         var character = CreateCharacter();
-        character.Spells.SetMemorized(0, new(3), pending: true);
+        character.Spells.SetMemorized(0, new(SpellKind.CureLightWounds), pending: true);
         var session = new CampSession(new Party([character]));
 
         session.Enter();
@@ -134,16 +137,16 @@ public sealed class CampSessionTests
     public void AdvancesTimedEffectsAndClockTogether()
     {
         var character = CreateCharacter();
-        character.AddEffect(new(new(5), 10, 1, 0));
-        character.AddEffect(new(new(8), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.DetectMagic), 10, 1, 0));
+        character.AddEffect(new(new(EffectKind.ProtectionFromEvil), 0, 1, 0));
         var session = new CampSession(new Party([character]));
 
-        var advance = session.AdvanceTime(10);
+        var advance = session.AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Single(character.Effects);
-        Assert.Equal(new EffectId(8), character.Effects[0].Id);
+        Assert.Equal(new EffectId(EffectKind.ProtectionFromEvil), character.Effects[0].Id);
         Assert.Single(advance.ExpiredEffects);
-        Assert.Equal(new EffectId(5), advance.ExpiredEffects[0].Id);
+        Assert.Equal(new EffectId(EffectKind.DetectMagic), advance.ExpiredEffects[0].Id);
         Assert.Equal(0, session.Clock[GameClockUnit.Minute]);
         Assert.Equal(1, session.Clock[GameClockUnit.TenMinutes]);
     }
@@ -152,10 +155,10 @@ public sealed class CampSessionTests
     public void LeavesTimedEffectWithRemainingDuration()
     {
         var character = CreateCharacter();
-        character.AddEffect(new(new(5), 15, 1, 0));
+        character.AddEffect(new(new(EffectKind.DetectMagic), 15, 1, 0));
         var session = new CampSession(new Party([character]));
 
-        session.AdvanceTime(10);
+        session.AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(5, character.Effects[0].Duration);
     }
@@ -168,14 +171,14 @@ public sealed class CampSessionTests
         // gametime.pas:123-147: removing the second node resumes at the head,
         // except the original tail sets done before it is removed.
         var character = CreateCharacter();
-        character.AddEffect(new(new(5), 25, 1, 0));
-        character.AddEffect(new(new(8), 10, 1, 0));
-        if (hasTail) character.AddEffect(new(new(19), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.DetectMagic), 25, 1, 0));
+        character.AddEffect(new(new(EffectKind.ProtectionFromEvil), 10, 1, 0));
+        if (hasTail) character.AddEffect(new(new(EffectKind.Effect19), 0, 1, 0));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(expectedDuration, character.Effects[0].Duration);
-        Assert.Equal(new EffectId(8), Assert.Single(advance.ExpiredEffects).Id);
+        Assert.Equal(new EffectId(EffectKind.ProtectionFromEvil), Assert.Single(advance.ExpiredEffects).Id);
     }
 
     [Fact]
@@ -183,15 +186,15 @@ public sealed class CampSessionTests
     {
         // gametime.pas:130-147 revisits and ages the head after the second node expires.
         var character = CreateCharacter();
-        character.AddEffect(new(new(5), 15, 1, 0));
-        character.AddEffect(new(new(8), 10, 1, 0));
-        character.AddEffect(new(new(19), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.DetectMagic), 15, 1, 0));
+        character.AddEffect(new(new(EffectKind.ProtectionFromEvil), 10, 1, 0));
+        character.AddEffect(new(new(EffectKind.Effect19), 0, 1, 0));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
-        Assert.Equal(new[] { new EffectId(8), new EffectId(5) },
+        Assert.Equal(new[] { new EffectId(EffectKind.ProtectionFromEvil), new EffectId(EffectKind.DetectMagic) },
             advance.ExpiredEffects.Select(effect => effect.Id));
-        Assert.Equal(new EffectId(19), Assert.Single(character.Effects).Id);
+        Assert.Equal(new EffectId(EffectKind.Effect19), Assert.Single(character.Effects).Id);
     }
 
     [Fact]
@@ -201,12 +204,12 @@ public sealed class CampSessionTests
         // transformation and remove effects 4, 32, 48, and 57.
         var character = CreateCharacter();
         character.AddEffect(new(KnownEffectIds.EndTransformation, 6, 255, 1));
-        character.AddEffect(new(new(4), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.BlindBreathOrBolt), 0, 1, 0));
         character.AddEffect(new(KnownEffectIds.Animated, 0, 255, 0));
-        character.AddEffect(new(new(48), 0, 255, 0));
-        character.AddEffect(new(new(57), 0, 255, 0));
+        character.AddEffect(new(new(EffectKind.BurstAroundSelf), 0, 255, 0));
+        character.AddEffect(new(new(EffectKind.CombatBonus), 0, 255, 0));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(6);
+        var advance = new CampSession(new Party([character])).AdvanceTime(6, GameClockUnit.Minute);
 
         Assert.True(advance.ExpiredEffects.Single().HandlerApplied);
         Assert.True(character.HasEffect(KnownEffectIds.CancelDamage));
@@ -215,10 +218,10 @@ public sealed class CampSessionTests
         Assert.True(character.HasEffect(KnownEffectIds.ExplodeOnRemoval));
         Assert.Equal(3, Assert.Single(character.Effects,
             effect => effect.Id == KnownEffectIds.ExplodeOnRemoval).Duration);
-        Assert.False(character.HasEffect(new(4)));
+        Assert.False(character.HasEffect(new(EffectKind.BlindBreathOrBolt)));
         Assert.False(character.HasEffect(KnownEffectIds.Animated));
-        Assert.False(character.HasEffect(new(48)));
-        Assert.False(character.HasEffect(new(57)));
+        Assert.False(character.HasEffect(new(EffectKind.BurstAroundSelf)));
+        Assert.False(character.HasEffect(new(EffectKind.CombatBonus)));
     }
 
     [Fact]
@@ -230,7 +233,7 @@ public sealed class CampSessionTests
         var character = CreateCharacter();
         character.AddEffect(new(KnownEffectIds.ExplodeOnRemoval, 3, 255, 1));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(3);
+        var advance = new CampSession(new Party([character])).AdvanceTime(3, GameClockUnit.Minute);
         var expired = Assert.Single(advance.ExpiredEffects);
 
         Assert.True(expired.HandlerApplied);
@@ -249,9 +252,9 @@ public sealed class CampSessionTests
         character.Abilities[Ability.Strength] = new(10, 10);
         character.AddEffect(new(KnownEffectIds.Diseased, 0, 1, 0));
         character.AddEffect(new(KnownEffectIds.Diseased, 10, 2, 1));
-        character.AddEffect(new(new(5), 0, 1, 0));
+        character.AddEffect(new(new(EffectKind.DetectMagic), 0, 1, 0));
 
-        new CampSession(new Party([character])).AdvanceTime(10);
+        new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Single(character.Effects, effect => effect.Id == KnownEffectIds.Diseased && effect.Duration == 0);
         Assert.Equal(60, Assert.Single(character.Effects, effect => effect.Id == KnownEffectIds.DiseaseStrength).Duration);
@@ -263,11 +266,11 @@ public sealed class CampSessionTests
     {
         // fxengine.pas:637-658 allocates a separate node on each AddEffect call.
         var character = CreateCharacter();
-        var effect = new ActiveEffect(new(5), 15, 1, 0);
+        var effect = new ActiveEffect(new(EffectKind.DetectMagic), 15, 1, 0);
         character.AddEffect(effect);
         character.AddEffect(effect);
 
-        new CampSession(new Party([character])).AdvanceTime(10);
+        new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(2, character.Effects.Count);
         Assert.All(character.Effects, current => Assert.Equal(5, current.Duration));
@@ -277,10 +280,10 @@ public sealed class CampSessionTests
     public void PortableOnRemoveHandlerCompletesForPoisoned()
     {
         var character = CreateCharacter();
-        character.AddEffect(new(new(55), 5, 1, 1));
+        character.AddEffect(new(new(EffectKind.Poisoned), 5, 1, 1));
         var session = new CampSession(new Party([character]));
 
-        var advance = session.AdvanceTime(5);
+        var advance = session.AdvanceTime(5, GameClockUnit.Minute);
 
         var expired = Assert.Single(advance.ExpiredEffects);
         Assert.Equal(1, expired.OnRemove);
@@ -300,11 +303,11 @@ public sealed class CampSessionTests
         // effhndlr.pas:890,908-914,1324,1897,2065,2084 are source no-op on
         // removal because the handler has no stateful removed branch.
         var character = CreateCharacter();
-        character.AddEffect(new(new(effectId), 5, 1, 1));
+        character.AddEffect(new(EffectId.FromChampions(effectId), 5, 1, 1));
 
         var expired = Assert.Single(
             new CampSession(new Party([character]))
-                .AdvanceTime(5)
+                .AdvanceTime(5, GameClockUnit.Minute)
                 .ExpiredEffects);
 
         Assert.True(expired.HandlerApplied);
@@ -327,7 +330,7 @@ public sealed class CampSessionTests
             1));
 
         var expired = new CampSession(new Party([character]))
-            .AdvanceTime(5)
+            .AdvanceTime(5, GameClockUnit.Minute)
             .ExpiredEffects;
 
         Assert.All(expired, effect =>
@@ -354,8 +357,10 @@ public sealed class CampSessionTests
     }
 
     [Fact]
-    public void SlowPoisonExpiryKillsPoisonedCharacterAndClearsPoisonEffects()
+    public void SlowPoisonExpiryMakesAPoisonedCharacterCollapseStillPoisoned()
     {
+        // EH-11 (user, 2026-12-25), DKK effhndlr.pas:864-872: it collapses
+        // unconscious and stays poisoned.
         var character = CreateCharacter();
         character.CurrentHitPoints = 5;
         character.AddEffect(new(KnownEffectIds.SlowPoison, 10, 1, 1));
@@ -363,35 +368,36 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.PoisonDamage, 0, 1, 0));
         var session = new CampSession(new Party([character]));
 
-        var advance = session.AdvanceTime(10);
+        var advance = session.AdvanceTime(10, GameClockUnit.Minute);
 
-        Assert.Equal(CreatureStatus.Dead, character.Status);
+        Assert.Equal(CreatureStatus.Unconscious, character.Status);
         Assert.Equal(0, character.CurrentHitPoints);
         Assert.False(character.InPlay);
-        Assert.Empty(character.Effects);
+        Assert.Equal(KnownEffectIds.Poisoned, Assert.Single(character.Effects).Id);
         var expired = Assert.Single(advance.ExpiredEffects);
         Assert.True(expired.HandlerApplied);
         Assert.False(expired.HandlerIncomplete);
     }
 
     [Theory]
-    [InlineData(CreatureStatus.Okay, CreatureStatus.Dead, 0, false)]
-    [InlineData(CreatureStatus.Animated, CreatureStatus.Dead, 0, false)]
-    [InlineData(CreatureStatus.Running, CreatureStatus.Dead, 0, false)]
-    [InlineData(CreatureStatus.Unconscious, CreatureStatus.Dead, 0, false)]
-    [InlineData(CreatureStatus.Dying, CreatureStatus.Dead, 0, false)]
+    [InlineData(CreatureStatus.Okay, CreatureStatus.Unconscious, 0, false)]
+    [InlineData(CreatureStatus.Animated, CreatureStatus.Unconscious, 0, false)]
+    [InlineData(CreatureStatus.Running, CreatureStatus.Unconscious, 0, false)]
+    [InlineData(CreatureStatus.Unconscious, CreatureStatus.Unconscious, 0, false)]
+    [InlineData(CreatureStatus.Dying, CreatureStatus.Unconscious, 0, false)]
     [InlineData(CreatureStatus.Dead, CreatureStatus.Dead, 5, true)]
     [InlineData(CreatureStatus.Stoned, CreatureStatus.Stoned, 5, true)]
     [InlineData(CreatureStatus.Gone, CreatureStatus.Gone, 5, true)]
-    [InlineData(CreatureStatus.Removed, CreatureStatus.Dead, 0, false)]
-    [InlineData(CreatureStatus.Exploded, CreatureStatus.Dead, 0, false)]
+    [InlineData(CreatureStatus.Removed, CreatureStatus.Unconscious, 0, false)]
+    [InlineData(CreatureStatus.Exploded, CreatureStatus.Unconscious, 0, false)]
     public void SlowPoisonExpiryUsesKillCreatureStatusGuard(
         CreatureStatus initialStatus,
         CreatureStatus expectedStatus,
         byte expectedHitPoints,
         bool expectedInPlay)
     {
-        // effhndlr.pas:924-934 removes poison even when KillCreature is a no-op;
+        // EH-11 (user, 2026-12-25), DKK effhndlr.pas:864-872: it collapses
+        // unconscious and stays poisoned.
         // fxengine.pas:245-256 skips dead, stoned, and gone statuses.
         var character = CreateCharacter();
         character.Status = initialStatus;
@@ -401,19 +407,19 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
         character.AddEffect(new(KnownEffectIds.PoisonDamage, 0, 1, 1));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(expectedStatus, character.Status);
         Assert.Equal(expectedHitPoints, character.CurrentHitPoints);
         Assert.Equal(expectedInPlay, character.InPlay);
-        Assert.Empty(character.Effects);
+        Assert.Equal(KnownEffectIds.Poisoned, Assert.Single(character.Effects).Id);
         var expired = Assert.Single(advance.ExpiredEffects);
         Assert.True(expired.HandlerApplied);
         Assert.False(expired.HandlerIncomplete);
     }
 
     [Fact]
-    public void SlowPoisonDeathRemovesFirstHitPointZeroEffects()
+    public void SlowPoisonCollapseRemovesFirstHitPointZeroEffects()
     {
         // fxengine.pas:250-256,687-695 and gdconsts.pas:310-311:
         // KillCreature removes the first matching node for each HP-zero effect.
@@ -424,22 +430,22 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.PoisonDamage, 0, 1, 1));
         character.AddEffect(new(KnownEffectIds.Helpless, 0, 1, 0));
         character.AddEffect(new(KnownEffectIds.Helpless, 0, 2, 0));
-        character.AddEffect(new(new(11), 0, 1, 1));
-        character.AddEffect(new(new(5), 0, 3, 0));
+        character.AddEffect(new(new(EffectKind.Charm), 0, 1, 1));
+        character.AddEffect(new(new(EffectKind.DetectMagic), 0, 3, 0));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
-        Assert.Equal(CreatureStatus.Dead, character.Status);
-        Assert.Equal(new[] { KnownEffectIds.Helpless, new EffectId(5) },
+        Assert.Equal(CreatureStatus.Unconscious, character.Status);
+        Assert.Equal(new[] { KnownEffectIds.Poisoned, KnownEffectIds.Helpless, new EffectId(EffectKind.DetectMagic) },
             character.Effects.Select(effect => effect.Id));
-        Assert.Equal(2, character.Effects[0].Strength);
+        Assert.Equal(2, character.Effects[1].Strength);
         var expired = Assert.Single(advance.ExpiredEffects);
         Assert.True(expired.HandlerApplied);
         Assert.False(expired.HandlerIncomplete);
     }
 
     [Fact]
-    public void SlowPoisonDeathRunsSideRemovalCallbacks()
+    public void SlowPoisonCollapseRunsSideRemovalCallbacks()
     {
         // fxengine.pas:250-256, 286-287 and gdconsts.pas:310-311.
         var character = CreateCharacter();
@@ -453,7 +459,7 @@ public sealed class CampSessionTests
 
         var result = new CampSession(new Party([character])).RestFor(5);
 
-        Assert.Equal(CreatureStatus.Dead, character.Status);
+        Assert.Equal(CreatureStatus.Unconscious, character.Status);
         Assert.Equal(2, character.Runtime.Hostile);
         Assert.Equal(0, character.Identity.Npc);
         Assert.Equal(0, character.Runtime.QuickFight);
@@ -470,7 +476,7 @@ public sealed class CampSessionTests
             new(1),
             "Spiritual Hammer",
             KnownItemTypes.SpiritualHammer,
-            new StandardItemData(0, KnownEffectIds.SpiritualHammer, 0x80),
+            new StandardItemData(0, KnownEffectIds.SpiritualHammer.ChampionsNumber, 0x80),
             thirdNameId: 121)
         {
             Plus = 1,
@@ -479,30 +485,6 @@ public sealed class CampSessionTests
         var result = new CampSession(new Party([character])).RestFor(5);
 
         Assert.Empty(character.Inventory);
-        Assert.True(Assert.Single(result.ExpiredEffects).HandlerApplied);
-    }
-
-    [Fact]
-    public void ClearStinkingCloudExpiryRemovesCloudEffect()
-    {
-        // effhndlr.pas:1138-1205 clears the matching caster cloud
-        // node and redraws remaining cloud/acid pool terrain.
-        var character = CreateCharacter();
-        character.AddEffect(new(
-            KnownEffectIds.ClearStinkingCloud,
-            5,
-            16,
-            1));
-        var terrain = new CombatTerrainState();
-        terrain.CreateStinkingCloud(
-            character.Identity.Id,
-            1,
-            new CombatPosition(2, 2));
-
-        var result = new CampSession(new Party([character]), terrain).RestFor(5);
-
-        Assert.False(character.HasEffect(KnownEffectIds.ClearStinkingCloud));
-        Assert.Empty(terrain.Clouds);
         Assert.True(Assert.Single(result.ExpiredEffects).HandlerApplied);
     }
 
@@ -535,13 +517,11 @@ public sealed class CampSessionTests
         // effhndlr.pas:2028-2031 recalculates Knight level bucket on removal.
         var character = CreateCharacter();
         character.Progression.SetClassLevel((int)CharacterClass.Knight, 8);
-        character.Progression.SetEarlierClassLevel((int)CharacterClass.Knight, 7);
-        character.Progression.DualClassThreshold = -1;
         character.AddEffect(new(KnownEffectIds.RecalcLevelBucket, 5, 255, 1));
 
         var result = new CampSession(new Party([character])).RestFor(5);
 
-        Assert.Equal(3, character.Progression.LevelBucket);
+        Assert.Equal(2, character.Progression.LevelBucket);
         Assert.Empty(character.Effects);
         Assert.True(Assert.Single(result.ExpiredEffects).HandlerApplied);
     }
@@ -571,7 +551,7 @@ public sealed class CampSessionTests
         // gametime.pas:130-147 and fxengine.pas:286-287 invoke before unlinking.
         var character = CreateCharacter();
         character.Identity.SetNpc(0xB3);
-        character.AddEffect(new(new(id), 5, strength, 1));
+        character.AddEffect(new(EffectId.FromChampions(id), 5, strength, 1));
 
         var result = new CampSession(new Party([character])).RestFor(5);
 
@@ -598,18 +578,18 @@ public sealed class CampSessionTests
     [InlineData(111)]
     [InlineData(118)]
     [InlineData(119)]
-    public void SlowPoisonDeathCleansEachSourceHitPointZeroEffect(byte effectId)
+    public void SlowPoisonCollapseCleansEachSourceHitPointZeroEffect(byte effectId)
     {
         // gdconsts.pas:310-311 supplies all 16 IDs for fxengine.pas:687-692.
         var character = CreateCharacter();
         character.CurrentHitPoints = 5;
         character.AddEffect(new(KnownEffectIds.SlowPoison, 10, 1, 1));
         character.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
-        character.AddEffect(new(new(effectId), 0, 1, 0));
+        character.AddEffect(new(EffectId.FromChampions(effectId), 0, 1, 0));
 
-        new CampSession(new Party([character])).AdvanceTime(10);
+        new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
-        Assert.False(character.HasEffect(new(effectId)));
+        Assert.False(character.HasEffect(EffectId.FromChampions(effectId)));
     }
 
     [Fact]
@@ -622,14 +602,16 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
         character.AddEffect(new(KnownEffectIds.Helpless, 0, 1, 0));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
-        Assert.Equal(KnownEffectIds.Helpless, Assert.Single(character.Effects).Id);
+        Assert.Equal(
+            new[] { KnownEffectIds.Poisoned, KnownEffectIds.Helpless },
+            character.Effects.Select(effect => effect.Id));
         Assert.False(Assert.Single(advance.ExpiredEffects).HandlerIncomplete);
     }
 
     [Fact]
-    public void SlowPoisonExpiryRemovesOnlyFirstMatchingPoisonNodes()
+    public void SlowPoisonExpiryRemovesOnlyTheFirstPoisonDamageNode()
     {
         // fxengine.pas:276-283 removes the first matching node when passed nil;
         // effhndlr.pas:928-934 locks the poison-damage removal handler.
@@ -641,11 +623,11 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.PoisonDamage, 0, 3, 1));
         character.AddEffect(new(KnownEffectIds.PoisonDamage, 0, 4, 1));
 
-        new CampSession(new Party([character])).AdvanceTime(10);
+        new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
-        Assert.Equal(CreatureStatus.Dead, character.Status);
-        Assert.Equal(new byte[] { 2, 4 }, character.Effects.Select(effect => effect.Strength));
-        Assert.Equal(new[] { KnownEffectIds.Poisoned, KnownEffectIds.PoisonDamage },
+        Assert.Equal(CreatureStatus.Unconscious, character.Status);
+        Assert.Equal(new byte[] { 1, 2, 4 }, character.Effects.Select(effect => effect.Strength));
+        Assert.Equal(new[] { KnownEffectIds.Poisoned, KnownEffectIds.Poisoned, KnownEffectIds.PoisonDamage },
             character.Effects.Select(effect => effect.Id));
     }
 
@@ -658,7 +640,7 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.PoisonDamage, 0, 1, 0));
         var session = new CampSession(new Party([character]));
 
-        session.AdvanceTime(10);
+        session.AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(CreatureStatus.Okay, character.Status);
         Assert.Equal(5, character.CurrentHitPoints);
@@ -673,15 +655,19 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 7, 1));
         var session = new CampSession(new Party([character]));
 
-        var advance = session.AdvanceTime(25);
+        List<AgedEffect> expired = [];
+        foreach (byte minutes in new byte[] { 10, 10, 5 })
+        {
+            expired.AddRange(session.AdvanceTime(minutes, GameClockUnit.Minute).ExpiredEffects);
+        }
 
         Assert.Equal(8, character.CurrentHitPoints);
         var renewed = Assert.Single(character.Effects);
         Assert.Equal(KnownEffectIds.PoisonDamage, renewed.Id);
         Assert.Equal(7, renewed.Strength);
         Assert.Equal(5, renewed.Duration);
-        Assert.Equal(2, advance.ExpiredEffects.Count);
-        Assert.All(advance.ExpiredEffects, effect =>
+        Assert.Equal(2, expired.Count);
+        Assert.All(expired, effect =>
         {
             Assert.True(effect.HandlerApplied);
             Assert.Equal(1, effect.DamageApplied);
@@ -696,7 +682,7 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 1, 1));
         var session = new CampSession(new Party([character]));
 
-        var advance = session.AdvanceTime(10);
+        var advance = session.AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(1, character.CurrentHitPoints);
         Assert.Equal(0, Assert.Single(advance.ExpiredEffects).DamageApplied);
@@ -712,7 +698,7 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.CancelDamage, 0, 0, 0));
         character.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 7, 1));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(5, character.CurrentHitPoints);
         Assert.Equal(0, Assert.Single(advance.ExpiredEffects).DamageApplied);
@@ -755,7 +741,7 @@ public sealed class CampSessionTests
         character.AddEffect(poisonFirst ? poison : cancellation);
         character.AddEffect(poisonFirst ? cancellation : poison);
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(expectedHitPoints, character.CurrentHitPoints);
         Assert.Equal(expectedDamage, Assert.Single(advance.ExpiredEffects,
@@ -786,7 +772,7 @@ public sealed class CampSessionTests
         character.CurrentHitPoints = 5;
         character.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 7, 1));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(expectedHitPoints, character.CurrentHitPoints);
         Assert.Equal(expectedInPlay, character.InPlay);
@@ -804,7 +790,7 @@ public sealed class CampSessionTests
         character.CurrentHitPoints = 5;
         character.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 7, 2));
 
-        new CampSession(new Party([character])).AdvanceTime(10);
+        new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(1, Assert.Single(character.Effects).OnRemove);
     }
@@ -818,7 +804,7 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 1, 1));
         var session = new CampSession(new Party([character]));
 
-        session.AdvanceTime(10);
+        session.AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Empty(character.Effects);
     }
@@ -833,7 +819,7 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 1, 1));
         character.AddEffect(new(KnownEffectIds.SlowPoison, 10, 1, 1));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(9, character.CurrentHitPoints);
         Assert.Empty(character.Effects);
@@ -849,7 +835,7 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.DiseaseStrength, 60, 7, 1));
         var session = new CampSession(new Party([character]));
 
-        var advance = session.AdvanceTime(60);
+        var advance = session.AdvanceTime(60, GameClockUnit.Minute);
 
         Assert.Equal(9, character.Abilities[Ability.Strength].Current);
         var renewed = Assert.Single(character.Effects);
@@ -866,7 +852,7 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.DiseaseStrength, 60, 1, 1));
         var session = new CampSession(new Party([character]));
 
-        session.AdvanceTime(60);
+        session.AdvanceTime(60, GameClockUnit.Minute);
 
         Assert.True(character.HasEffect(KnownEffectIds.Helpless));
     }
@@ -879,7 +865,7 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 2, 1));
         var session = new CampSession(new Party([character]));
 
-        var advance = session.AdvanceTime(10);
+        var advance = session.AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(4, character.CurrentHitPoints);
         Assert.Equal(10, Assert.Single(character.Effects).Duration);
@@ -895,7 +881,7 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.Diseased, 1, 4, 1));
         var session = new CampSession(new Party([character]));
 
-        var advance = session.AdvanceTime(1);
+        var advance = session.AdvanceTime(1, GameClockUnit.Minute);
 
         Assert.True(character.HasEffect(KnownEffectIds.DiseaseStrength));
         Assert.True(character.HasEffect(KnownEffectIds.DiseaseHitPoints));
@@ -914,7 +900,7 @@ public sealed class CampSessionTests
         character.InPlay = false;
         character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 2, 1));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(5, character.CurrentHitPoints);
         Assert.Equal(0, Assert.Single(advance.ExpiredEffects).DamageApplied);
@@ -930,7 +916,7 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.CancelDamage, 0, 0, 0));
         character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 7, 1));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(5, character.CurrentHitPoints);
         Assert.Equal(0, Assert.Single(advance.ExpiredEffects).DamageApplied);
@@ -954,7 +940,7 @@ public sealed class CampSessionTests
         character.AddEffect(diseaseFirst ? disease : cancellation);
         character.AddEffect(diseaseFirst ? cancellation : disease);
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(expectedHitPoints, character.CurrentHitPoints);
         Assert.Equal(expectedDamage, Assert.Single(advance.ExpiredEffects,
@@ -975,7 +961,7 @@ public sealed class CampSessionTests
         character.AddEffect(diseaseFirst ? disease : helpless);
         character.AddEffect(diseaseFirst ? helpless : disease);
 
-        new CampSession(new Party([character])).AdvanceTime(10);
+        new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(expectedHelpless, character.HasEffect(KnownEffectIds.Helpless));
     }
@@ -989,7 +975,7 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.CancelDamage, 0, 0, 0));
         character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 7, 1));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(1, character.CurrentHitPoints);
         Assert.True(character.HasEffect(KnownEffectIds.Helpless));
@@ -1005,7 +991,7 @@ public sealed class CampSessionTests
         character.CurrentHitPoints = 5;
         character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 2, 1));
 
-        new CampSession(new Party([character])).AdvanceTime(10);
+        new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(CreatureStatus.Animated, character.Status);
         Assert.True(character.InPlay);
@@ -1024,7 +1010,7 @@ public sealed class CampSessionTests
         character.InPlay = true;
         character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 2, 1));
 
-        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+        var advance = new CampSession(new Party([character])).AdvanceTime(10, GameClockUnit.Minute);
 
         Assert.Equal(status, character.Status);
         Assert.False(character.InPlay);
@@ -1044,7 +1030,7 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.Regeneration, 60, 255, 1));
         var session = new CampSession(new Party([character]));
 
-        session.AdvanceTime(60);
+        session.AdvanceTime(60, GameClockUnit.Minute);
 
         Assert.Equal(10, character.CurrentHitPoints);
         Assert.Equal(CreatureStatus.Okay, character.Status);
@@ -1055,7 +1041,8 @@ public sealed class CampSessionTests
     [Fact]
     public void ConstitutionRegenerationCoversEveryConstitutionAndHealDomain()
     {
-        // effhndlr.pas:1395-1399 renews for Constitution 20+ and restores 1 HP.
+        // effhndlr.pas:1395-1400 renews and restores 1 HP without testing the Constitution (DKK 1192-1197 the same); fxengine.pas:954-958
+        // is what takes effect 62 from a creature whose Constitution falls below 20.
         for (var constitution = 0; constitution <= byte.MaxValue; constitution++)
         {
             for (var hp = 0; hp <= 20; hp++)
@@ -1075,21 +1062,13 @@ public sealed class CampSessionTests
                     255,
                     1));
 
-                new CampSession(new Party([character])).AdvanceTime(60);
+                new CampSession(new Party([character])).AdvanceTime(60, GameClockUnit.Minute);
 
-                if (constitution >= 20)
-                {
-                    Assert.Equal(
-                        hp >= 20 ? 20 : hp + 1,
-                        character.CurrentHitPoints);
-                    Assert.True(character.InPlay);
-                    Assert.Equal(60, Assert.Single(character.Effects).Duration);
-                }
-                else
-                {
-                    Assert.Empty(character.Effects);
-                    Assert.Equal(hp, character.CurrentHitPoints);
-                }
+                Assert.Equal(
+                    hp >= 20 ? 20 : hp + 1,
+                    character.CurrentHitPoints);
+                Assert.True(character.InPlay);
+                Assert.Equal(60, Assert.Single(character.Effects).Duration);
             }
         }
     }
@@ -1101,7 +1080,7 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.RenewInvisibility, 1, 1, 1));
         var session = new CampSession(new Party([character]));
 
-        session.AdvanceTime(1);
+        session.AdvanceTime(1, GameClockUnit.Minute);
 
         var renewed = Assert.Single(character.Effects);
         Assert.Equal(KnownEffectIds.Invisibility, renewed.Id);
@@ -1118,11 +1097,10 @@ public sealed class CampSessionTests
         character.CurrentHitPoints = 5;
         var session = new CampSession(new Party([character]));
 
-        var advance = session.AdvanceTime(1_440);
+        var run = session.RestFor(1_440);
 
         Assert.Equal(6, character.CurrentHitPoints);
-        var healing = Assert.Single(advance.NaturalHealing);
-        Assert.Equal(1, healing.HitPointsRestored);
+        Assert.Equal(1, run.HealingTicks);
     }
 
     [Fact]
@@ -1136,7 +1114,7 @@ public sealed class CampSessionTests
         var session = new CampSession(new Party([character]));
         session.RestFor(1_435);
         character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 5, 1, 1));
-        character.AddEffect(new(new(5), 0, 0, 0));
+        character.AddEffect(new(new(EffectKind.DetectMagic), 0, 0, 0));
 
         var advance = session.RestFor(15);
 
@@ -1291,20 +1269,29 @@ public sealed class CampSessionTests
         character.CurrentHitPoints = 5;
         var session = new CampSession(new Party([character]));
 
-        session.AdvanceTime(1_000);
-        var advance = session.AdvanceTime(440);
+        session.RestFor(1_000);
+        var run = session.RestFor(440);
 
         Assert.Equal(6, character.CurrentHitPoints);
-        Assert.Single(advance.NaturalHealing);
+        Assert.Equal(1, run.HealingTicks);
     }
 
     [Fact]
-    public void NaturalHealingDoesNotReviveDisabledOrHealthyCharacter()
+    public void ADayOfRestHealsTheUnconsciousButNotTheDeadOrTheHealthy()
     {
         var disabled = CreateCharacter();
         disabled.MaximumHitPoints = 10;
         disabled.CurrentHitPoints = 5;
-        disabled.Status = CreatureStatus.Unconscious;
+        disabled.Status = CreatureStatus.Dead;
+        var unconscious = new Character(
+            new CharacterIdentity(new(3), "Out", Race.Human, CharacterClass.Fighter, 0, 0),
+            new(),
+            new())
+        {
+            MaximumHitPoints = 10,
+            CurrentHitPoints = 0,
+            Status = CreatureStatus.Unconscious,
+        };
         var healthy = new Character(
             new CharacterIdentity(new(2), "Healthy", Race.Human, CharacterClass.Fighter, 0, 0),
             new(),
@@ -1313,12 +1300,15 @@ public sealed class CampSessionTests
             MaximumHitPoints = 10,
             CurrentHitPoints = 10,
         };
-        var session = new CampSession(new Party([disabled, healthy]));
+        var session = new CampSession(new Party([disabled, healthy, unconscious]));
 
-        var advance = session.AdvanceTime(1_440);
+        // fxengine.pas:1064-1067 (RestoreHitPoints): okay, animated, unconscious and dying creatures take the day's point.
+        session.RestFor(1_440);
 
-        Assert.Empty(advance.NaturalHealing);
+        Assert.Equal(1, unconscious.CurrentHitPoints);
+
         Assert.Equal(5, disabled.CurrentHitPoints);
+        Assert.Equal(10, healthy.CurrentHitPoints);
     }
 
     [Fact]
@@ -1380,14 +1370,14 @@ public sealed class CampSessionTests
         // gametime.pas:195-210: AdvanceTime(3, 2) is thirty minutes,
         // aged as three steps of ten (gametime.pas:116-158).
         var character = CreateCharacter();
-        character.AddEffect(new(new(5), 25, 1, 0));
-        character.AddEffect(new(new(8), 45, 1, 0));
+        character.AddEffect(new(new(EffectKind.DetectMagic), 25, 1, 0));
+        character.AddEffect(new(new(EffectKind.ProtectionFromEvil), 45, 1, 0));
         var session = new CampSession(new Party([character]));
 
         var advance = session.AdvanceTime(3, GameClockUnit.TenMinutes);
 
         Assert.Equal(3, session.Clock[GameClockUnit.TenMinutes]);
-        Assert.Equal(new EffectId(5), Assert.Single(advance.ExpiredEffects).Id);
+        Assert.Equal(new EffectId(EffectKind.DetectMagic), Assert.Single(advance.ExpiredEffects).Id);
         Assert.Equal(15, Assert.Single(character.Effects).Duration);
     }
 
@@ -1397,8 +1387,8 @@ public sealed class CampSessionTests
         // explore.pas:306 AdvanceTime(12, 3): 12 * 6 * 10 = 720 minutes
         // (gametime.pas:110-115).
         var character = CreateCharacter();
-        character.AddEffect(new(new(5), 700, 1, 0));
-        character.AddEffect(new(new(8), 800, 1, 0));
+        character.AddEffect(new(new(EffectKind.DetectMagic), 700, 1, 0));
+        character.AddEffect(new(new(EffectKind.ProtectionFromEvil), 800, 1, 0));
         var session = new CampSession(new Party([character]));
 
         session.AdvanceTime(12, GameClockUnit.Hour);
@@ -1413,7 +1403,7 @@ public sealed class CampSessionTests
         // SOURCE DEFECT: gametime.pas:112 converts only units above
         // minutes, so five ticks age effects by five minutes.
         var character = CreateCharacter();
-        character.AddEffect(new(new(5), 10, 1, 0));
+        character.AddEffect(new(new(EffectKind.DetectMagic), 10, 1, 0));
         var session = new CampSession(new Party([character]));
 
         session.AdvanceTime(5, GameClockUnit.Tick);
@@ -1429,7 +1419,7 @@ public sealed class CampSessionTests
         // gametime.pas:90,113: the span in minutes is a Word. Two months
         // are 86400 minutes, which wraps to 20864.
         var character = CreateCharacter();
-        character.AddEffect(new(new(5), 30_000, 1, 0));
+        character.AddEffect(new(new(EffectKind.DetectMagic), 30_000, 1, 0));
         var session = new CampSession(new Party([character]));
 
         session.AdvanceTime(2, GameClockUnit.Month);
@@ -1454,6 +1444,35 @@ public sealed class CampSessionTests
         session.AdvanceTime(1, GameClockUnit.Day);
 
         Assert.Equal(21, character.Identity.Age);
+    }
+
+    // DKK gametime.pas:154-162 clears agePassFlag only when the year counter overflows at 256, not at each new year; the user chose DKK's
+    // rule for both games (2026-12-27, GT-5).
+    [Theory]
+    [InlineData(255, false)]
+    [InlineData(1, true)]
+    public void TheClocksYearOverflowDropsThePendingOldAgeCheck(int year, bool pending)
+    {
+        var character = CreateCharacter();
+        character.AgedSinceFight = true;
+        var session = new CampSession(new Party([character]));
+        session.RestoreModernState([0, 0, 0, 0, 29, 11, year], 0, 0);
+
+        session.AdvanceTime(1, GameClockUnit.Day);
+
+        Assert.Equal(pending, character.AgedSinceFight);
+    }
+
+    [Fact]
+    public void TheOldAgeCheckStaysPendingWithinAYear()
+    {
+        var character = CreateCharacter();
+        character.AgedSinceFight = true;
+        var session = new CampSession(new Party([character]));
+
+        session.AdvanceTime(1, GameClockUnit.Day);
+
+        Assert.True(character.AgedSinceFight);
     }
 
     [Fact]

@@ -1,7 +1,8 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Formats.Scripting;
 
@@ -32,7 +33,8 @@ public sealed class EclPartyEventHandler : IEclEventHandler
         Action<EclEvent, EclSession>? damageCompleted = null,
         EquipmentCommand? equipment = null,
         EquipmentRecalculationService? recalculation = null,
-        CharacterDerivedStatCalculator? classStats = null)
+        CharacterDerivedStatCalculator? classStats = null,
+        Krynn.Core.Moons.IRobeMoonSource? moon = null)
     {
         this.classStats = classStats;
         this.party = party ?? throw new ArgumentNullException(nameof(party));
@@ -44,7 +46,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
         this.recalculation = recalculation;
         var sourceRandom =
             random ?? new SystemRandom();
-        damage = new(sourceRandom);
+        damage = new(sourceRandom, moon);
         rob = new(sourceRandom, equipment);
         treasure = new(
             sourceRandom,
@@ -151,7 +153,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
             case EclEventKind.FindSpecial:
                 return new(Found: party.Current is not null &&
                     party.Current.HasEffect(
-                        new(RequireByte(eclEvent, 0))));
+                        EffectId.FromChampions(RequireByte(eclEvent, 0))));
             case EclEventKind.DestroyItems:
                 DestroyItems(new(RequireByte(eclEvent, 0)));
                 return null;
@@ -517,7 +519,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
         if (attribute == 0x8400)
         {
             found = party.HasEffect(
-                new(RequireByte(
+                EffectId.FromChampions(RequireByte(
                     values[1],
                     eclEvent.Kind)));
         }
@@ -532,8 +534,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                 >= 0xA5 and <= 0xAC => party.Measure(member =>
                     member.Runtime.GetThiefSkill(offset - 0xA5)),
                 0x9F => party.Measure(
-                    member => member.Runtime.CurrentMovement ??
-                        member.Progression.MovementBase),
+                    member => CharacterMovement.Current(member)),
                 _ => null,
             };
         }
@@ -561,7 +562,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
     {
         var values = RequireValues(eclEvent, 3);
         var match = party.FindMemorizedSpell(
-            new(RequireByte(values[0], eclEvent.Kind)));
+            SpellId.FromChampions(RequireByte(values[0], eclEvent.Kind)));
         session.Memory.WriteWord(
             RequireWord(values[1], eclEvent.Kind),
             match?.Slot ?? 255);

@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Formats;
 
 namespace ChampionsOfKrynn.Formats.Magic;
@@ -20,7 +21,7 @@ public sealed class EffectRecordCodec
         var strength = reader.ReadByte();
         var onRemove = reader.ReadByte();
         var pointer = reader.ReadBytes(4).ToArray();
-        return new(new(id), duration, strength, onRemove, pointer);
+        return new(EffectId.FromChampions(id), duration, strength, onRemove, pointer);
     }
 
     public byte[] Write(EffectRecordDto record)
@@ -33,7 +34,7 @@ public sealed class EffectRecordCodec
 
         var data = new byte[SerializedLength];
         var writer = new LittleEndianWriter(data);
-        writer.WriteByte(record.Id.Value);
+        writer.WriteByte(record.Id.ChampionsNumber);
         writer.WriteUInt16(record.Duration);
         writer.WriteByte(record.Strength);
         writer.WriteByte(record.OnRemove);

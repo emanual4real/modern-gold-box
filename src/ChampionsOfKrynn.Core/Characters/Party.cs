@@ -1,3 +1,5 @@
+using ModernGoldBox.Core.Camp;
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -184,18 +186,20 @@ public sealed class Party : IEffectAuraScope
         return true;
     }
 
-    public bool MoveCurrentUp()
-    {
-        var index = GetCurrentIndex();
-        var destination = index == 0 ? members.Count - 1 : index - 1;
-        return TryMove(index, destination);
-    }
+    public bool MoveCurrentUp() => MoveCurrent(PartyOrder.MoveUp);
 
-    public bool MoveCurrentDown()
+    public bool MoveCurrentDown() => MoveCurrent(PartyOrder.MoveDown);
+
+    private bool MoveCurrent(Func<IList<Character>, int, int> move)
     {
         var index = GetCurrentIndex();
-        var destination = index == members.Count - 1 ? 0 : index + 1;
-        return TryMove(index, destination);
+        if (members.Count < 2)
+        {
+            return false;
+        }
+
+        move(members, index);
+        return true;
     }
 
     public bool RemoveCurrent()
@@ -302,50 +306,22 @@ public sealed class Party : IEffectAuraScope
     }
 
     /// <summary>
-    /// The fastest and slowest movement in the party, a Hasted member's
-    /// doubled and a Slowed one's halved (eclmenu.pas:MoveExtremes,
-    /// lines 1101-1120). Haste wins when a member has both (line 1112).
+    /// The fastest and slowest movement in the party (eclmenu.pas:MoveExtremes, lines 1101-1120).
     /// </summary>
+    // DECIDED (user, 2026-12-24, CH-4): the stored movement already holds haste and slowness, as in DKK (eclvm.pas:940-946). CoK's
+    // routine doubled or halved each member's movement itself, haste winning over slowness, and started both extremes from the first
+    // member's movement without them.
     public (byte Maximum, byte Minimum) MovementExtremes()
     {
-        // eclmenu.pas:MoveExtremes, lines 1107-1109 dereference the party
-        // head unchecked; C# cannot read a missing member, so an empty
-        // party is rejected.
+        // The source reads the party head unchecked (lines 1107-1109); C# cannot read a missing member.
         if (members.Count == 0)
         {
             throw new InvalidOperationException(
                 "Cannot measure an empty party.");
         }
 
-        // Lines 1108-1109 seed both extremes with the first member's
-        // movement before its Haste or Slow is applied.
-        var maximum = CurrentMovement(members[0]);
-        var minimum = maximum;
-        foreach (var member in members)
-        {
-            var movement = CurrentMovement(member);
-            if (member.HasEffect(KnownEffectIds.Hasted))
-            {
-                // Line 1113: a Byte product stored unchecked ({$R-}).
-                movement = unchecked((byte)(movement * 2));
-            }
-            else if (member.HasEffect(KnownEffectIds.Slowed))
-            {
-                movement = (byte)(movement / 2);
-            }
-
-            maximum = Math.Max(maximum, movement);
-            minimum = Math.Min(minimum, movement);
-        }
-
-        return (maximum, minimum);
+        return (members.Max(CharacterMovement.Current), members.Min(CharacterMovement.Current));
     }
-
-    // movementCur, as the port reads it elsewhere (EclPartyEventHandler,
-    // CHECK PARTY $9F; CombatantState).
-    private static byte CurrentMovement(Character member) =>
-        member.Runtime.CurrentMovement ??
-        member.Progression.MovementBase;
 
     public PartyMetric Measure(Func<Character, byte> selector)
     {
@@ -396,8 +372,9 @@ public sealed class Party : IEffectAuraScope
                 adjustedThac0 > 39
                 ? adjustedThac0 - 39
                 : 0;
-            var cleric = member.Progression.EffectiveLevel(0);
-            var mage = member.Progression.EffectiveLevel(5);
+            // DECIDED (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
+            var cleric = member.Progression.ClassLevels[0];
+            var mage = member.Progression.ClassLevels[5];
             strength += checked(
                 (cleric * 4 +
                  member.CurrentHitPoints +
@@ -423,9 +400,8 @@ public sealed class Party : IEffectAuraScope
         }
 
         return members.Any(member =>
-            member.Progression.ClassLevels[classIndex] > 0 ||
-            member.Progression.EarlierClassLevels[classIndex] > 0 &&
-                member.Progression.EarlierClassActive);
+            // DECIDED (user decision 2026-12-23): HasClass also counted an active earlier class (classLevels2); not counted.
+            member.Progression.ClassLevels[classIndex] > 0);
     }
 
     public void AwardExperience(
@@ -467,17 +443,6 @@ public sealed class Party : IEffectAuraScope
         var member = members[sourceIndex];
         members.RemoveAt(sourceIndex);
         members.Insert(destinationIndex, member);
-    }
-
-    private bool TryMove(int sourceIndex, int destinationIndex)
-    {
-        if (members.Count < 2 || sourceIndex == destinationIndex)
-        {
-            return false;
-        }
-
-        Move(sourceIndex, destinationIndex);
-        return true;
     }
 
     private int GetCurrentIndex()

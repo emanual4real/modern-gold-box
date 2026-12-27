@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 
 namespace ChampionsOfKrynn.Core.Items;
@@ -82,7 +83,9 @@ public sealed class EquipmentRecalculationService
             ArmorClassOffset - storedFrontArmorClass;
         character.Runtime.RearArmorClass =
             ArmorClassOffset - storedRearArmorClass;
-        character.Runtime.AttackLevel = CalculateAttackLevel(character);
+        character.Runtime.AttackLevel = Krynn.Core.Combat.AttackLevelRules.Calculate(
+            character.Progression.ClassLevels,
+            character.Identity.Race);
         return equippedWeight;
     }
 
@@ -94,27 +97,5 @@ public sealed class EquipmentRecalculationService
             character.Runtime.UnarmedRolls[index],
             character.Runtime.UnarmedDice[index],
             character.Runtime.UnarmedModifiers[index]);
-    }
-
-    private static byte CalculateAttackLevel(Character character)
-    {
-        if (character.Identity.Race >= Race.Monster)
-        {
-            return 1;
-        }
-
-        var fighter = character.Progression.ClassLevels[2];
-        var knight = character.Progression.ClassLevels[7];
-        var ranger = character.Progression.ClassLevels[4];
-        if (fighter <= 0 && knight <= 0 && ranger <= 0 &&
-            !(character.Progression.EarlierClassActive &&
-                character.Progression.EarlierClassLevels[2] > 0))
-        {
-            return 1;
-        }
-
-        return (byte)Math.Max(
-            fighter,
-            Math.Max(knight, ranger));
     }
 }

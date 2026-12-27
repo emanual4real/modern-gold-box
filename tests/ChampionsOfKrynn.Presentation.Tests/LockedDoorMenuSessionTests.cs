@@ -15,29 +15,27 @@ public sealed class LockedDoorMenuSessionTests
 
         Assert.False(session.Begin(new(false, false, false), 2));
         Assert.False(session.IsActive);
-        Assert.Null(session.CurrentMenu);
+        Assert.Equal(string.Empty, session.MenuText);
     }
 
     [Fact]
-    public void MenuWithoutBashStartsWithASpace()
+    public void MenuWithoutBashStartsAtPick()
     {
         var session = new LockedDoorMenuSession(new SharedHorizontalChoice());
 
         Assert.True(session.Begin(new(false, true, false), 2));
 
-        Assert.Equal(" Pick Exit", session.CurrentMenu!.Text);
-        Assert.Equal(2, session.CurrentMenu.Options.Count);
+        Assert.Equal("Pick Exit", session.MenuText);
     }
 
     [Theory]
-    // Lines 495-497: B, P and K run their action; E (Exit), Escape and
-    // Space end the menu with nothing to do (menucore.pas, 272-276, 400).
+    // Lines 495-497: B, P and K run their action; E (Exit) and Escape end
+    // the menu with nothing to do (menucore.pas, 272-276).
     [InlineData('B', DoorAction.Bash)]
     [InlineData('p', DoorAction.Pick)]
     [InlineData('K', DoorAction.Knock)]
     [InlineData('E', null)]
     [InlineData('\x1b', null)]
-    [InlineData(' ', null)]
     public void KeysEndTheMenuWithTheirAction(char key, DoorAction? action)
     {
         var session = new LockedDoorMenuSession(new SharedHorizontalChoice());
@@ -57,6 +55,8 @@ public sealed class LockedDoorMenuSessionTests
     [InlineData('K')]
     [InlineData('X')]
     [InlineData('8')]
+    // User decision of 2026-12-24 (MC-1): Space does nothing.
+    [InlineData(' ')]
     public void KeysNotOnTheMenuAreIgnored(char key)
     {
         var session = new LockedDoorMenuSession(new SharedHorizontalChoice());
@@ -76,7 +76,7 @@ public sealed class LockedDoorMenuSessionTests
         var highlight = new SharedHorizontalChoice { Value = 1 };
         var session = new LockedDoorMenuSession(highlight);
         session.Begin(new(true, true, true), 2);
-        Assert.Equal(1, session.CurrentMenu!.Selection);
+        Assert.Equal(1, session.Selection);
 
         session.HandleKey(MenuKey.Right);
         session.HandleKey(MenuKey.Character('6'));
@@ -116,5 +116,30 @@ public sealed class LockedDoorMenuSessionTests
 
         Assert.True(result.Ended);
         Assert.Null(result.Action);
+    }
+
+    // menucore.pas, lines 278-361: a word on row 24, after the query.
+    [Theory]
+    [InlineData(8, DoorAction.Bash)]
+    [InlineData(13, DoorAction.Pick)]
+    [InlineData(18, DoorAction.Knock)]
+    [InlineData(24, null)]
+    public void AClickOnAWordChoosesIt(int column, DoorAction? action)
+    {
+        var session = new LockedDoorMenuSession(new SharedHorizontalChoice());
+        session.Begin(new(true, true, true), 2);
+
+        Assert.Equal(new LockedDoorMenuResult(true, action), session.HandleClick(column, 24));
+    }
+
+    [Fact]
+    public void AClickOnTheViewClosesTheMenuAndBlankScreenDoesNothing()
+    {
+        var session = new LockedDoorMenuSession(new SharedHorizontalChoice());
+        session.Begin(new(true, true, true), 2);
+
+        Assert.False(session.HandleClick(30, 10).Ended);
+        // The arrow under this cell is Down, whose code is 'P': no door action.
+        Assert.Equal(new LockedDoorMenuResult(true), session.HandleClick(8, 13));
     }
 }

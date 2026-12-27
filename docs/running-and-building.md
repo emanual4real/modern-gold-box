@@ -2,7 +2,7 @@
 
 How to run the modern applications, the historical Pascal build, and the
 original DOS game. What each screen currently supports is tracked in the
-[status documents](README.md#by-subsystem), not here.
+[open-work lists](README.md#open-work), not here.
 
 Original game content is never included in this repository. Every option below
 that names an archive or `ITEMS` file expects a path to a legitimately owned
@@ -27,17 +27,26 @@ and exits with code 2.
 dotnet run --project src/ModernGoldBox.App -- --dev --save-directory saves --slot A --content "/path/to/original content"
 ```
 
-## MonoGame app
+## Game application
 
 ```sh
-dotnet run --project src/ChampionsOfKrynn.MonoGame
+dotnet run --project src/ModernGoldBox.Desktop
 ```
+
+It opens a startup screen listing the games whose content directory is
+configured: arrows and Enter, or a mouse click, to play; Esc to quit. Add
+`-- --game cok` to skip the screen. `-- --game dkk` starts Death Knights of
+Krynn's first slice: the opening's map, arrow keys to turn and step, F5 to
+save, F7 to load. Options: `--party <path>` (a Champions of Krynn save,
+character file or folder), `--load <path>`, `--save-directory <folder>`. See
+[krynn/dkk/view.md](./archived/dkk/view.md).
 
 ### Configuration
 
-Persistent paths belong in `src/ChampionsOfKrynn.MonoGame/appsettings.json`,
-which has two required settings: the save directory and the directory holding
-the original game content. The application discovers the expected archive
+Persistent paths belong in `src/ModernGoldBox.Desktop/appsettings.json`. It
+needs the save directory (`saves.directory`) and each game's original content
+directory (`gameContent`, keyed by `champions-of-krynn` and
+`death-knights-of-krynn`). The application discovers the expected archive
 names (`8X8D1.DAX`, `TITLE.DAX`, `GEO1.DAX`, `ECL1.DAX`, picture, wall, item,
 monster, sprite, combat, and optional disk-2 demo files) inside that directory.
 
@@ -66,7 +75,8 @@ monster, sprite, combat, and optional disk-2 demo files) inside that directory.
 ### Command-line options
 
 ```sh
-dotnet run --project src/ChampionsOfKrynn.MonoGame -- \
+dotnet run --project src/ModernGoldBox.Desktop -- \
+  --game cok \
   --font-archive "/path/to/8X8D1.DAX" \
   --title-archive "/path/to/TITLE.DAX" \
   --geo-archive "/path/to/GEO1.DAX" \
@@ -97,7 +107,8 @@ To start directly from an original DOS save slot (the title prompt is skipped
 only in this case):
 
 ```sh
-dotnet run --project src/ChampionsOfKrynn.MonoGame -- \
+dotnet run --project src/ModernGoldBox.Desktop -- \
+  --game cok \
   --load-slot A \
   --save-directory "/path/to/COK/SAVE" \
   --geo-archive "/path/to/GEO1.DAX" \
@@ -121,7 +132,7 @@ prompt with an isolated empty party.
 | F9 | Toggle high-contrast text |
 | F10 | Toggle integer-scaled versus full-window stretch |
 | F11 | Toggle fullscreen |
-| F12 | Save a PNG screenshot under the ignored `screenshots/` directory |
+| F12 | Save a PNG screenshot in `screenshots.directory` from appsettings.json (or `--screenshot-directory`); default the ignored `screenshots/` directory in the working directory |
 
 Exploration defaults (remappable through the exploration binding map):
 

@@ -2,22 +2,13 @@ namespace ChampionsOfKrynn.Presentation.MainMenu;
 
 public enum StartupMenuMode
 {
+    /// <summary>The party menu (the shared PartyMenuScreen).</summary>
     MainMenu,
+
     CharacterCreation,
-    ChoosePartyMember,
-    ChooseSavedCharacter,
-    ChoosePartySave,
-    ChoosePartySaveSlot,
-    ViewCharacter,
     ModifyCharacter,
-    EnterModifiedName,
-    ConfirmDrop,
-    ConfirmCharacterSaveOverwrite,
-    EnterCharacterSaveName,
-    ConfirmPartySaveOverwrite,
-    ConfirmTraining,
-    ChooseLevelUpSpell,
-    ConfirmKnightPromotion,
-    ConfirmExit,
+    Training,
+    KnightOrder,
+    ViewCharacter,
     Adventure,
 }

@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Characters;
@@ -28,7 +29,7 @@ public sealed class OriginalCharacterReaderTests : IDisposable
             new(7),
             "Synthetic sword",
             KnownItemTypes.Hoopak,
-            new StandardItemData(0, new(0), 0)));
+            new StandardItemData(0, 0, 0)));
         WriteOriginal(character, "hero", ".who", ".stf", ".sfx");
         var reader = new OriginalCharacterReader();
 

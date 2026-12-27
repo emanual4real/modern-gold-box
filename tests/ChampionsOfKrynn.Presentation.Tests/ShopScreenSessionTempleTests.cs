@@ -1,53 +1,143 @@
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Core.Temple;
 using ChampionsOfKrynn.Presentation.Shop;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 
 public sealed class ShopScreenSessionTempleTests
 {
+    private const string WithMoney = "HEAL VIEW TAKE POOL SHARE APPRAISE EXIT";
+    private const string WithoutMoney = "HEAL VIEW POOL APPRAISE EXIT";
+
     [Fact]
     public void TempleMenuOffersHealAndTakeAndShareOnlyWithMoney()
     {
         // temple.pas:TempleMainMenu, lines 427 and 431-435.
-        var member = CreateCharacter(1, steel: 40);
-        var temple = CreateTemple([member]);
+        var temple = CreateTemple([CreateCharacter(1, steel: 40)]);
 
         Assert.True(temple.IsTemple);
         Assert.Equal(Money.Empty, temple.Pool);
         Assert.Empty(temple.Stock);
-        Assert.Equal(
-            ["Heal", "View", "Pool", "Appraise", "Exit"],
-            temple.MenuOptions);
+        Assert.Equal(WithoutMoney, temple.Row(24));
 
-        Assert.True(temple.ActivateHotkey('P'));
+        temple.Press("P");
 
         Assert.Equal(40, temple.Pool.Steel);
-        Assert.Equal(
-            ["Heal", "View", "Take", "Pool", "Share", "Appraise", "Exit"],
-            temple.MenuOptions);
+        Assert.Equal(WithMoney, temple.Row(24));
     }
 
     [Fact]
-    public void HealOpensForTheCurrentCharacterAndExitReturns()
+    public void HealListsTheTenServicesWithTheHitPointsAndExitReturns()
     {
-        // temple.pas, line 438, and HealMenu, lines 405-408.
-        var first = CreateCharacter(1);
-        var second = CreateCharacter(2);
-        var temple = CreateTemple([first, second]);
-        temple.MoveVertical(1);
+        // temple.pas:HealMenu, lines 370-386 with gdconsts.pas templeMenuItems[1..10]; the hit points are DKK's line.
+        var member = CreateCharacter(1);
+        member.CurrentHitPoints = 5;
+        member.MaximumHitPoints = 20;
+        var temple = CreateTemple([member]);
 
-        Assert.True(temple.ActivateHotkey('H'));
+        temple.Press("H");
 
-        Assert.Equal(ShopScreenMode.Heal, temple.Mode);
-        Assert.Same(second, temple.Heal?.Character);
-        Assert.Equal(["Heal", "Exit"], temple.CurrentOptions);
+        Assert.Equal(ShopLayer.ServiceList, temple.Layer);
+        Assert.Equal(" MEMBER 1, HOW CAN WE HELP YOU?", temple.Row(1));
+        Assert.Contains("CURE BLINDNESS", temple.Row(4));
+        Assert.Contains("STONE TO FLESH", temple.Row(13));
+        Assert.Contains("5/20", temple.Row(19));
 
-        Assert.True(temple.ActivateHotkey('E'));
+        temple.Press("E");
 
-        Assert.Equal(ShopScreenMode.Menu, temple.Mode);
-        Assert.Null(temple.Heal);
+        Assert.Equal(WithoutMoney, temple.Row(24));
+    }
+
+    [Theory]
+    [InlineData(0, "IS NOT BLIND.")]
+    [InlineData(1, "IS NOT DISEASED.")]
+    [InlineData(6, "IS NOT POISONED.")]
+    [InlineData(7, "IS NOT DEAD.")]
+    [InlineData(8, "IS NOT CURSED.")]
+    [InlineData(9, "IS NOT STONED.")]
+    public void AnUnneededCureAsksWhetherToCastItAnyway(int row, string message)
+    {
+        // temple.pas:ConfirmCureAnyway (lines 36-41) and the messages at lines 92, 118, 278, 220, 319 and 341.
+        var temple = CreateTemple([CreateCharacter(1)]);
+        temple.Press("H");
+        temple.Down(row);
+
+        temple.Press("H");
+
+        Assert.Equal(" MEMBER 1", temple.Row(18));
+        Assert.Contains(message, temple.Row(19));
+        Assert.Equal("CAST CURE ANYWAY? YES NO", temple.Row(24));
+
+        temple.Press("N");
+
+        Assert.Equal(string.Empty, temple.Row(18));
+        Assert.Null(temple.LastCure);
+    }
+
+    [Theory]
+    [InlineData(Race.SilvanestiElf)]
+    [InlineData(Race.QualinestiElf)]
+    public void ElvesCannotBeRaisedDeadOrAlive(Race race)
+    {
+        // temple.pas:RaiseDead, lines 214-218: the race test wins.
+        var patient = CreateCharacter(1, race: race);
+        patient.Status = CreatureStatus.Dead;
+        patient.InPlay = false;
+        var temple = CreateTemple([patient]);
+        temple.Press("H");
+        temple.Down(7);
+
+        temple.Press("H");
+
+        Assert.Contains("CANNOT BE RAISED.", temple.Row(19));
+    }
+
+    [Fact]
+    public void DecliningThePriceSpendsNothingAndLeavesThePriceShowing()
+    {
+        // temple.pas:CureWounds calls ConfirmCureCost directly (line 147); YesNoMenu starts on No, and the window is cleared only
+        // after a payment (lines 74-75).
+        var patient = CreateCharacter(1, steel: 60);
+        var temple = CreateTemple([patient]);
+        temple.Press("H");
+        temple.Down(2);
+        temple.Press("H");
+
+        Assert.Contains("CURE LIGHT WOUNDS WILL ONLY COST 50", temple.Row(17));
+        Assert.Equal("PAY FOR CURE YES NO", temple.Row(24));
+
+        temple.Press($"{ShopKeys.Enter}");
+
+        Assert.Equal(60, patient.Money.Steel);
+        Assert.Contains("CURE LIGHT WOUNDS WILL ONLY COST 50", temple.Row(17));
+    }
+
+    [Fact]
+    public void PayingHealsReportsTheCureAndClearsAfterThePause()
+    {
+        // temple.pas:ConfirmCureCost, lines 58-62 and 74-77; CureWounds, lines 148-150: 1d8 hit points.
+        var patient = CreateCharacter(1, steel: 60);
+        patient.CurrentHitPoints = 5;
+        patient.MaximumHitPoints = 20;
+        var temple = CreateTemple([patient], new FixedRandom(3));
+        temple.Press("H");
+        temple.Down(2);
+
+        temple.Press("HY");
+
+        Assert.Equal(10, patient.Money.Steel);
+        Assert.Equal(8, patient.CurrentHitPoints);
+        Assert.Contains("IS CURED.", temple.Row(19));
+
+        temple.Wait();
+
+        Assert.Equal(string.Empty, temple.Row(18));
+        Assert.Contains("8/20", temple.Row(19));
     }
 
     [Fact]
@@ -59,62 +149,69 @@ public sealed class ShopScreenSessionTempleTests
         member.CurrentHitPoints = 1;
         member.MaximumHitPoints = 20;
         var temple = CreateTemple([member]);
-        temple.ActivateHotkey('P');
+        temple.Press("PH");
+        temple.Down(2);
+        temple.Press("HY");
+        temple.Wait();
+        temple.Press("E");
 
-        temple.ActivateHotkey('H');
-        temple.MoveVertical(2);
-        temple.ActivateHotkey('H');
-        temple.ActivateHotkey('Y');
-        Assert.True(temple.ShowingMessage);
-        temple.AdvanceMessage(ShopScreenSession.MinimumMessageSeconds);
-        Assert.False(temple.ShowingMessage);
-        temple.Cancel();
-
+        Assert.True(temple.LastCure?.PaidFromPool);
         Assert.Equal(Money.Empty, temple.Pool);
-        Assert.Equal(ShopScreenMode.Menu, temple.Mode);
-        Assert.Equal(
-            ["Heal", "View", "Pool", "Appraise", "Exit"],
-            temple.MenuOptions);
-        Assert.Equal("Heal", temple.MenuOptions[temple.MenuSelection]);
+        Assert.Equal(WithoutMoney, temple.Row(24));
     }
 
     [Fact]
     public void NotEnoughMoneyIsABottomLineMessage()
     {
         var temple = CreateTemple([CreateCharacter(1)]);
-        temple.ActivateHotkey('H');
-        temple.MoveVertical(2);
-        temple.ActivateHotkey('H');
+        temple.Press("H");
+        temple.Down(2);
 
-        temple.ActivateHotkey('Y');
+        temple.Press("HY");
 
-        Assert.Equal("Not enough money.", temple.Message);
-        Assert.True(temple.ShowingMessage);
-        Assert.Equal(ShopScreenMode.Heal, temple.Mode);
+        Assert.StartsWith("NOT ENOUGH MONEY.", temple.Row(24));
     }
 
     [Fact]
-    public void LeavingWithMoneyAsksWithThePriestsQuestion()
+    public void ANeededCureSkipsTheAnywayQuestion()
     {
-        // temple.pas:TempleMainMenu, lines 446-461. SOURCE DEFECT: the
-        // notice (line 451) is cleared by the question (lines 452-453).
+        var patient = CreateCharacter(1, steel: 600);
+        patient.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
+        var temple = CreateTemple([patient]);
+
+        temple.Press("HH");
+        Assert.Equal("PAY FOR CURE YES NO", temple.Row(24));
+        temple.Press("Y");
+
+        Assert.False(patient.HasEffect(KnownEffectIds.Blind));
+    }
+
+    [Fact]
+    public void EscapeOnTheMainMenuLeavesTheTemple()
+    {
+        // User decision 2026-12-26: as DKK's temple (temple.pas:278-339 there).
+        var temple = CreateTemple([CreateCharacter(1)]);
+
+        temple.Press($"{ShopKeys.Escape}");
+
+        Assert.True(temple.ExitRequested);
+    }
+
+    [Fact]
+    public void LeavingWithMoneyShowsTheNoticeWithTheQuestion()
+    {
+        // temple.pas:TempleMainMenu, lines 446-461, with DKK's words and its notice kept on screen (user decision).
         var temple = CreateTemple([CreateCharacter(1, steel: 5)]);
-        temple.ActivateHotkey('P');
 
-        temple.ActivateHotkey('E');
+        temple.Press("PE");
 
-        Assert.Equal(ShopScreenMode.ConfirmLeave, temple.Mode);
-        Assert.Null(temple.LeaveNotice);
-        Assert.Equal(
-            "Do you want to go back and retrieve your money?",
-            temple.LeaveQuestion);
+        Assert.Contains("AS YOU LEAVE A MAN SAYS,", temple.Row(17));
+        Assert.Contains("DO YOU WANT TO GO BACK AND GET YOUR", string.Concat(Enumerable.Range(18, 5).Select(temple.Row)));
 
-        temple.ActivateHotkey('Y');
-        Assert.Equal(ShopScreenMode.Menu, temple.Mode);
+        temple.Press("Y");
         Assert.False(temple.ExitRequested);
 
-        temple.ActivateHotkey('E');
-        temple.ActivateHotkey('N');
+        temple.Press("EN");
         Assert.True(temple.ExitRequested);
         Assert.Equal(5, temple.Pool.Steel);
     }
@@ -124,10 +221,10 @@ public sealed class ShopScreenSessionTempleTests
     {
         var temple = CreateTemple([CreateCharacter(1)]);
 
-        Assert.False(temple.ActivateHotkey('B'));
-        Assert.Equal(ShopScreenMode.Menu, temple.Mode);
+        temple.Press("B");
+        Assert.Equal(WithoutMoney, temple.Row(24));
 
-        temple.ActivateHotkey('E');
+        temple.Press("E");
         Assert.True(temple.ExitRequested);
     }
 
@@ -139,28 +236,30 @@ public sealed class ShopScreenSessionTempleTests
         var member = CreateCharacter(1);
         var temple = CreateTemple([member]);
 
-        temple.ActivateHotkey('V');
+        temple.Press("V");
 
-        Assert.Equal(ShopScreenMode.View, temple.Mode);
+        Assert.Equal(ShopLayer.View, temple.Layer);
         Assert.Same(member, temple.CharacterView?.Character);
     }
 
     private static ShopScreenSession CreateTemple(
-        IReadOnlyList<Character> members) =>
+        IReadOnlyList<Character> members,
+        IRandom? random = null) =>
         ShopScreenSession.ForTemple(
             new Party(members),
             new BaseItemCatalog([]),
-            new FixedRandom(1));
+            random ?? new FixedRandom(1));
 
     private static Character CreateCharacter(
         int id,
-        long steel = 0)
+        long steel = 0,
+        Race race = Race.Human)
     {
         var character = new Character(
             new(
                 new(id),
                 $"Member {id}",
-                Race.Human,
+                race,
                 CharacterClass.Fighter,
                 0,
                 0),

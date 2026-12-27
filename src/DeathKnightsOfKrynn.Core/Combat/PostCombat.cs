@@ -1,0 +1,272 @@
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
+using Krynn.Core.Combat;
+using DeathKnightsOfKrynn.Core.Characters;
+
+namespace DeathKnightsOfKrynn.Core.Combat;
+
+/// <summary>The state PostCbt reads and leaves (GDVars and the zone's flags).</summary>
+public sealed class PostCombatState
+{
+    /// <summary>GDVars.duelFlag: the fight is a duel.</summary>
+    public bool Duel { get; set; }
+
+    /// <summary>GDVars.demoMode.</summary>
+    public bool DemoMode { get; set; }
+
+    /// <summary>zone0^.mirrorDuel: no experience is given.</summary>
+    public bool MirrorDuel { get; set; }
+
+    /// <summary>zone1^.reviveFlag: the fallen are brought back at the end.</summary>
+    public bool Revive { get; set; }
+
+    /// <summary>zone1^.noCombatItems: the monsters' items are not collected.</summary>
+    public bool NoCombatItems { get; set; }
+
+    /// <summary>zone1^.partySize.</summary>
+    public int PartySize { get; set; }
+
+    /// <summary>zone1^.combatResult: $80 lost, $81 fled.</summary>
+    public byte CombatResult { get; set; }
+
+    /// <summary>GDVars.pooledMoney[4..6]: steel, gems and jewelry the fight pooled.</summary>
+    public long[] PooledMoney { get; } = new long[3];
+
+    /// <summary>GDVars.treasureItems and prevTreasure.</summary>
+    public TreasurePile Treasure { get; } = new();
+
+    /// <summary>GDVars.monstersKilled.</summary>
+    public bool MonstersKilled { get; set; }
+
+    /// <summary>GDVars.nonAnimCount: party members out of the fight (down or animated).</summary>
+    public int NonAnimCount { get; set; }
+
+    /// <summary>GDVars.partyDefeated.</summary>
+    public bool PartyDefeated { get; set; } = true;
+
+    /// <summary>GDVars.partyFled.</summary>
+    public bool PartyFled { get; set; }
+
+    /// <summary>GDVars.combatWon.</summary>
+    public bool CombatWon { get; set; }
+
+    /// <summary>GDVars.expShare: the experience each member gets.</summary>
+    public long ExperienceShare { get; set; }
+}
+
+/// <summary>
+/// postcbt.pas (DKK): settling a fight: DetermineLootExp (43), AwardExperience (103) and DetermineCombatResults (140), and the treasure
+/// menu's data side, LootTakeItemSelection (294, the menu itself is a screen) and LootTakeItemMenu's removal.
+/// </summary>
+/// <param name="engine">Removes the end-of-fight effects.</param>
+/// <param name="state">The fight's results.</param>
+/// <param name="creatures">Everyone in party-list order: the party and its allies first, then the monsters (notPcNpc = 1).</param>
+/// <param name="isNotPcNpc">combat.notPcNpc = 1: a monster or ally the roster does not hold.</param>
+/// <param name="removeCreature">CharGen.RemoveCreature(False, True): takes a creature out of the party.</param>
+// The summary and the treasure menus (View, Take, Pool, Share, Detect, Exit) are CampLoot's and the loot screens' (audited 2026-12-23).
+// Unimplemented: PrintItemString for the collected items (the identification side effect), and
+// PostCombatCreatureCleanup's freeing of the monsters (memory).
+public sealed class PostCombat(
+    EffectEngine engine, PostCombatState state, IReadOnlyList<RoundCreature> creatures, Func<RoundCreature, bool> isNotPcNpc,
+    Action<RoundCreature> removeCreature)
+{
+    // gdconsts.pas:1553 clearEffects: the 19 effects a fight's end clears.
+    private static readonly byte[] ClearEffects = [3, 6, 11, 13, 21, 23, 27, 30, 35, 40, 52, 53, 57, 31, 77, 107, 108, 111, 118];
+
+    private const int Enemy = 1;
+
+    /// <summary>Whether the effects of a creature were cleared; the party's side is 0 (C_Side.PLAYER).</summary>
+    private const int Player = 0;
+
+    /// <summary>
+    /// postcbt.pas:DetermineLootExp: each member's share. A duel gives the current character's highest level x 100. Otherwise every
+    /// downed monster (enemy side, not Okay or Running) adds its experience award plus its hit dice x its base maximum hit points, its
+    /// money is pooled (when it is not on the roster) and its items join the treasure unless the zone says none; the pooled steel x 2,
+    /// gems x 250, jewelry x 2200 and each new item's plus x 400 are added, and the total is divided by the party size less the members
+    /// out of the fight.
+    /// </summary>
+    /// <param name="current">GDVars.currentCharacter, for a duel.</param>
+    // DECIDED (user, 2026-12-23, Keep; the source's unset or out-of-range read gets a defined result in C#): postcbt.pas:93 divides by the party size less nonAnimCount, which is 0 when every member is down or
+    // animated; the Pascal stops with runtime error 200. The share is 0 here.
+    // Unimplemented: CharHlp.PrintItemString (the identification side effect of listing the item).
+    public long DetermineLootExp(RoundCreature current)
+    {
+        if (state.Duel)
+        {
+            return current.Character.Progression.HighestLevel * 100L;
+        }
+
+        long total = 0;
+        foreach (var monster in creatures)
+        {
+            var character = monster.Character;
+            if (character.Combat.Side == Enemy && character.Status != CreatureStatus.Okay && character.Status != CreatureStatus.Running)
+            {
+                state.MonstersKilled = true;
+                if (isNotPcNpc(monster))
+                {
+                    state.PooledMoney[0] += character.Money.Steel;
+                    state.PooledMoney[1] += character.Money.Gems;
+                    state.PooledMoney[2] += character.Money.Jewelry;
+                }
+
+                total += character.Progression.ExperienceAward + character.HitPoints.Rolled * character.HitPoints.BaseMaximum;
+                if (!state.NoCombatItems)
+                {
+                    foreach (var item in character.Items)
+                    {
+                        state.Treasure.AddAtHead(item);
+                    }
+                }
+            }
+        }
+
+        total += AfterCombatRules.TreasureExperience(
+            state.PooledMoney[0],
+            state.PooledMoney[1],
+            state.PooledMoney[2],
+            state.Treasure.Items.TakeWhile(item => !ReferenceEquals(item, state.Treasure.Previous)).Select(item => (int)item.Plus));
+
+        var divisor = state.PartySize - state.NonAnimCount;
+        return divisor == 0 ? 0 : total / divisor;
+    }
+
+    /// <summary>
+    /// postcbt.pas:AwardExperience: each member in play and not animated gets <paramref name="xp"/> (nothing after a mirror duel), then its
+    /// level-up flag is set. A single-class character with a high prime requisite gets 10 percent more (Wisdom over 14 for a cleric, Strength
+    /// over 15 for a fighter, Strength and Wisdom over 15 for a paladin, those and Intelligence for a ranger, Intelligence for a mage,
+    /// Dexterity for a thief); a two-class character gets half, a three-class one a third.
+    /// </summary>
+    // Note (as the source's own comment says): the cleric's Wisdom threshold is 14 where the others' is 15; a knight has no prime requisite
+    // and gets the plain share (postcbt.pas:111-127).
+    public void AwardExperience(long xp)
+    {
+        if (state.MirrorDuel)
+        {
+            return;
+        }
+
+        foreach (var member in creatures)
+        {
+            var character = member.Character;
+            if (!character.Enabled || character.Status == CreatureStatus.Animated)
+            {
+                continue;
+            }
+
+            var share = AfterCombatRules.MemberExperience(
+                character.Identity.CharacterClass, ability => character.Abilities[(int)ability].Current, xp);
+            character.Progression.Experience = (int)(character.Progression.Experience + share);
+            character.Progression.LevelUpReady = CharacterRules.CanLevelUp(character) ? (byte)1 : (byte)0;
+        }
+    }
+
+    /// <summary>
+    /// postcbt.pas:DetermineCombatResults: decides whether the party fled, won or was defeated, clears the 19 end-of-fight effects from the
+    /// party and awards experience on a win. Unless defeated, a running member is Okay again; an unconscious one returns if it has hit points;
+    /// unconscious and dying members return at 1 hit point when the zone revives, and a dying one otherwise becomes unconscious. After a flight
+    /// every member that is not running is removed instead; a defeated party is removed whole and the party size zeroed. A duel in a demo only
+    /// settles the winners' experience and statuses.
+    /// </summary>
+    /// <param name="current">GDVars.currentCharacter, for a duel's experience.</param>
+    public void DetermineCombatResults(RoundCreature current)
+    {
+        state.NonAnimCount = 0;
+        var party = creatures.TakeWhile(creature => !isNotPcNpc(creature)).ToList();
+        var alive = creatures.Any(member => AfterCombatRules.IsAlive(member.Character.Status, member.Character.Enabled));
+        var tally = new AfterCombatTally(
+            state.Duel, state.Revive, alive, party.Any(member => member.Character.Status == CreatureStatus.Running));
+        state.PartyDefeated = tally.Defeated;
+        state.PartyFled = tally.Fled;
+        state.CombatWon = false;
+        if (!state.Duel || !state.DemoMode)
+        {
+            foreach (var member in party)
+            {
+                var status = member.Character.Status;
+                tally.Count(status, member.Character.Combat.Side == Player, member.Character.Identity.Npc);
+                (state.PartyDefeated, state.PartyFled, state.CombatWon) = (tally.Defeated, tally.Fled, tally.Won);
+                if (!AfterCombatRules.EarnsExperience(status, member.Character.Enabled))
+                {
+                    state.NonAnimCount++;
+                }
+
+                foreach (var effect in ClearEffects)
+                {
+                    engine.RemoveEffect(member, effect);
+                }
+            }
+
+            if (state.CombatWon)
+            {
+                state.ExperienceShare = DetermineLootExp(current);
+                AwardExperience(state.ExperienceShare);
+            }
+
+            if (!state.PartyDefeated)
+            {
+                foreach (var member in party)
+                {
+                    if (!state.PartyFled)
+                    {
+                        AfterCombatRules.RestoreSurvivor(member, state.Revive);
+                    }
+                    else
+                    {
+                        state.CombatResult = 0x81;
+                        if (member.Character.Status == CreatureStatus.Running)
+                        {
+                            member.Character.Status = CreatureStatus.Okay;
+                            member.Character.Enabled = true;
+                        }
+                        else
+                        {
+                            removeCreature(member);
+                        }
+                    }
+                }
+            }
+            else
+            {
+                foreach (var member in party)
+                {
+                    removeCreature(member);
+                }
+
+                state.PartySize = 0;
+            }
+        }
+        else
+        {
+            foreach (var member in creatures)
+            {
+                if (member.Character.Enabled && member.Character.Status == CreatureStatus.Okay && member.Character.Combat.Side != Enemy)
+                {
+                    state.CombatWon = true;
+                    state.ExperienceShare = DetermineLootExp(current);
+                    AwardExperience(state.ExperienceShare);
+                }
+            }
+
+            foreach (var member in creatures)
+            {
+                if (member.Character.Status is CreatureStatus.Okay or CreatureStatus.Animated)
+                {
+                    member.Character.Enabled = true;
+                }
+
+                if (member.Character.Status == CreatureStatus.Dying)
+                {
+                    member.Character.Status = CreatureStatus.Unconscious;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// postcbt.pas:LootTakeItemSelection (294): the treasure items the Take menu lists, in the pile's order, head first. The menu, its cursor
+    /// and the copy given to a character (Shop.GiveItemCopyToCreature) belong to the screens; <see cref="TreasurePile.Take"/> removes the
+    /// item once a character has its copy (LootTakeItemMenu, 345-350).
+    /// </summary>
+    public IReadOnlyList<Item> TakeMenuItems => state.Treasure.Items;
+}

@@ -17,7 +17,7 @@ public sealed record KrynnSaveFile(
 public sealed class KrynnSaveFileCodec
 {
     public const string GameId = "champions-of-krynn";
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
     public const int MaximumLength = 4 * 1024 * 1024;
 
     public byte[] Write(KrynnSaveFile file)
@@ -37,7 +37,8 @@ public sealed class KrynnSaveFileCodec
             data,
             SaveEnvelope.SaveFormat,
             GameId,
-            CurrentVersion);
+            CurrentVersion,
+            upgrade: KrynnSaveUpgrades.Upgrade);
         Validate(file);
         return file;
     }

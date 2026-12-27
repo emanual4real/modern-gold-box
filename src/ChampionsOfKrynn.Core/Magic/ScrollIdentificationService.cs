@@ -1,3 +1,4 @@
+using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 
@@ -37,10 +38,8 @@ public sealed class ScrollIdentificationService
         baseItems?.Require(scroll.Type).Slot == 12 ||
         baseItems is null && scroll.Type.Value is 39 or 40;
 
+    // DECIDED (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
     private static bool CanClericRead(Character character) =>
         character.Progression.ClassLevels[
-            (int)CharacterClass.Cleric] > 0 ||
-        character.Progression.EarlierClassLevels[
-            (int)CharacterClass.Cleric] >
-            character.Progression.DualClassThreshold;
+            (int)CharacterClass.Cleric] > 0;
 }

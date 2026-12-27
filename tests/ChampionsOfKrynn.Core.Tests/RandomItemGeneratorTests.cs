@@ -1,6 +1,6 @@
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
@@ -79,9 +79,9 @@ public sealed class RandomItemGeneratorTests
         Assert.Equal(
             [1, 51, 0],
             [
-                data.First.Value,
-                data.Second.Value,
-                data.Third.Value,
+                data.First.Spell.ChampionsNumber,
+                data.Second.Spell.ChampionsNumber,
+                data.Third.Spell.ChampionsNumber,
             ]);
     }
 
@@ -97,7 +97,7 @@ public sealed class RandomItemGeneratorTests
 
         var scroll = Assert.IsType<ScrollData>(
             item.Variant);
-        Assert.Equal(34, scroll.First.Spell.Value);
+        Assert.Equal(34, scroll.First.Spell.ChampionsNumber);
         Assert.Equal(100, item.FirstNameId);
         Assert.Equal(40, item.SecondNameId);
         Assert.Equal(120, item.ThirdNameId);

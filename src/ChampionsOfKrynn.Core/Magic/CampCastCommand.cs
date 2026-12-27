@@ -1,28 +1,41 @@
+using Krynn.Core.Magic;
+using Krynn.Core.Moons;
+using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Magic;
 
 public sealed class CampCastCommand
 {
     private readonly IRandom random;
-    private readonly CampSpellHandlerDispatcher dispatcher;
+    private readonly Action<Character>? statsRecalculation;
+    private readonly IRobeMoonSource? moon;
     private readonly ItemUseService? itemUse;
 
     public CampCastCommand(
         IRandom random,
         ItemUseService? itemUse = null,
-        EquipmentRecalculationService? statsRecalculation = null)
+        EquipmentRecalculationService? statsRecalculation = null,
+        IRobeMoonSource? moon = null)
     {
         this.random = random ?? throw new ArgumentNullException(nameof(random));
         this.itemUse = itemUse;
-        dispatcher = new(
-            random,
-            statsRecalculation is null
-                ? null
-                : character => statsRecalculation.Recalculate(character));
+        this.moon = moon;
+        this.statsRecalculation = statsRecalculation is null
+            ? null
+            : character => statsRecalculation.Recalculate(character);
     }
+
+    /// <summary>Whether a spell has a handler outside a fight.</summary>
+    public bool Supports(SpellId spell) => CampEffects.Handles((byte)spell.Kind, random);
+
+    /// <summary>
+    /// magic.pas:933-941 CastSpell: a caster under effect 74 miscasts half the time, before a target is picked; the spell is kept.
+    /// </summary>
+    public bool RollsMiscast(Character caster) =>
+        caster.HasEffect(KnownEffectIds.RandomDispelMagic) && random.Next(1, 2) == 1;
 
     public CampCastResult Execute(Character caster, Character target, SpellId spell)
     {
@@ -147,15 +160,14 @@ public sealed class CampCastCommand
                 "That spell has an unsupported noncombat targeting mode.");
         }
 
-        if (!dispatcher.Supports(spell))
+        if (!Supports(spell))
         {
             return CampCastResult.Failure(
                 spell,
                 "That spell's noncombat handler is not implemented.");
         }
 
-        if (caster.HasEffect(KnownEffectIds.RandomDispelMagic) &&
-            random.Next(1, 2) == 1)
+        if (!decision.MiscastChecked && RollsMiscast(caster))
         {
             return CampCastResult.Failure(spell, "The spell miscasts.")
                 .WithPresentationEvents(
@@ -166,8 +178,9 @@ public sealed class CampCastCommand
         {
         }
 
-        if (spell.Value == 85 &&
+        if (spell.ChampionsNumber == 85 &&
             decision.FireShieldHot is null &&
+            !decision.AbortFireShield &&
             caster.Runtime.QuickFight == 0)
         {
             return CampCastResult.Failure(
@@ -180,12 +193,9 @@ public sealed class CampCastCommand
             throw new InvalidOperationException("The selected memorized spell could not be consumed.");
         }
 
-        var result = dispatcher.Dispatch(
-            caster,
-            targets,
-            spell,
-            source,
-            decision.FireShieldHot);
+        var result = spell.ChampionsNumber == 85 && decision.AbortFireShield
+            ? new CampCastResult(true, spell)
+            : Cast(caster, targets, spell, source, decision);
         // magic.pas:943-944: the "casts" message needs ai <> 0 and a
         // memorized spell (usingItemFlag 0).
         return source.Kind == SpellCastSourceKind.Memorized &&
@@ -193,6 +203,56 @@ public sealed class CampCastCommand
             ? result.WithPresentationEvents(
                 CastMessage(caster, spell, "casts"))
             : result;
+    }
+
+    // magic.pas:CastSpell runs the spell's handler on the same casting core as a fight (ChampionsCampCaster).
+    // DECIDED (user, 2026-12-26): camp spells read as they do in a fight and in DKK: "is uncursed", "is fire-resistant",
+    // "is hasted" (also Potion of Speed), "is unaffected" (CoK magic.pas:1714, 1367, 1795, 1936 and fxengine.pas:1035-1056 differ),
+    // and Strength gives Knights and Rangers 1d8 (magic.pas:1515-1554, CoK, leaves their die unset). A cold Fire Shield says
+    // "is protected" and Turn Invisible "is invisible" (CoK magic.pas:2171-2200 and 2288-2291 print nothing).
+    // DECIDED (user, 2026-12-24, MG-1): Cure Critical Wounds and Raise Dead are DKK's (magic.pas:2227-2284, DKK); CoK
+    // magic.pas:2052-2070 are empty.
+    private CampCastResult Cast(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell,
+        SpellCastSource source,
+        CampCastDecision decision)
+    {
+        var target = targets[0];
+        var hitPoints = target.CurrentHitPoints;
+        var effects = target.Effects.ToArray();
+        var equipped = target.Inventory.Count(item => item.Equipped);
+        var up = target.InPlay;
+        var messages = CampEffects.Cast(
+            caster,
+            targets,
+            (byte)spell.Kind,
+            source.Kind == SpellCastSourceKind.Item,
+            decision.FireShieldHot is { } hot ? (hot ? 0 : 1) : null,
+            random,
+            statsRecalculation,
+            moon);
+        return new CampCastResult(true, spell)
+        {
+            HealingApplied = Math.Max(0, target.CurrentHitPoints - hitPoints),
+            EffectsRemoved = effects.Count(effect => !target.Effects.Any(kept => ReferenceEquals(kept, effect))),
+            ItemsUnequipped = equipped - target.Inventory.Count(item => item.Equipped),
+            TargetRestored = !up && target.InPlay,
+        }.WithPresentationEvents(
+            messages
+                .Where(message => message.Kind == CreatureMessageKind.Creature && message.Text.Length != 0)
+                .Select(message =>
+                {
+                    var named = targets.FirstOrDefault(member => member.Identity.Id == message.Character) ?? caster;
+                    return new SpellPresentationEvent(
+                        SpellPresentationEventKind.TargetMessage,
+                        caster.Identity.Id,
+                        spell,
+                        named.Identity.Id,
+                        Text: $"{named.Identity.Name} {message.Text}");
+                })
+                .ToArray());
     }
 
     private string? ValidateSource(
@@ -236,7 +296,7 @@ public sealed class CampCastCommand
         }
         if (item.Variant is not StandardItemData standard ||
             standard.Special >= 0x80 ||
-            standard.Effect.Value != spell.Value ||
+            standard.Effect != spell.ChampionsNumber ||
             itemUse is null)
         {
             return
@@ -279,5 +339,5 @@ public sealed class CampCastCommand
             SpellPresentationEventKind.CastMessage,
             caster.Identity.Id,
             spell,
-            Text: $"{caster.Identity.Name} {text} {KnownSpellNames.Get(spell) ?? $"spell {spell.Value}"}");
+            Text: $"{caster.Identity.Name} {text} {KnownSpellNames.Get(spell) ?? $"spell {spell.ChampionsNumber}"}");
 }

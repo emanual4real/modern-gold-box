@@ -1,3 +1,5 @@
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -25,7 +27,7 @@ public static class LockedDoorPolicy
             bashAllowed,
             pickAllowed && party.HasClass((int)CharacterClass.Thief),
             knockAllowed &&
-                party.FindMemorizedSpell(new(31)) is not null);
+                party.FindMemorizedSpell(new(SpellKind.Knock)) is not null);
     }
 
     /// <summary>The menu text when only Exit is left (explore.pas, lines 491 and 512).</summary>

@@ -1,8 +1,13 @@
+using ModernGoldBox.Core.Characters;
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Presentation.Combat;
+
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 
@@ -22,7 +27,7 @@ public sealed class PostCombatScreenSessionTests
         };
         var combat = new CombatEncounterResult(
             new(CombatOutcome.PlayerDefeat, 1, 0, 1,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
 
         var screen = new PostCombatScreenSession(party, combat, combatants, duel: true);
 
@@ -41,7 +46,7 @@ public sealed class PostCombatScreenSessionTests
             new(5),
             "Sword",
             new(3),
-            new StandardItemData(0, new(0), 0));
+            new StandardItemData(0, 0, 0));
         var combatants = new[]
         {
             new CombatantState(hero, CombatSide.Player, new(1, 1), true),
@@ -57,9 +62,7 @@ public sealed class PostCombatScreenSessionTests
                     new(hero.Identity.Id, weapon, Failed: false),
                     new(hero.Identity.Id, weapon, Failed: true),
                 ],
-            },
-            [],
-            []);
+            });
 
         var screen = new PostCombatScreenSession(
             new Party([hero]), combat, combatants);
@@ -85,7 +88,7 @@ public sealed class PostCombatScreenSessionTests
             new(5),
             "Claw",
             new(3),
-            new StandardItemData(0, new(0), 0));
+            new StandardItemData(0, 0, 0));
         var combatants = new[]
         {
             new CombatantState(hero, CombatSide.Player, new(1, 1), true),
@@ -96,9 +99,7 @@ public sealed class PostCombatScreenSessionTests
                 new Dictionary<CharacterId, IReadOnlyList<EffectId>>())
             {
                 BankReturns = [new(enemy.Identity.Id, weapon, Failed: false)],
-            },
-            [],
-            []);
+            });
 
         var screen = new PostCombatScreenSession(
             new Party([hero]), combat, combatants, duel: true);
@@ -124,7 +125,7 @@ public sealed class PostCombatScreenSessionTests
         };
         var combat = new CombatEncounterResult(
             new(CombatOutcome.PlayerVictory, 1, 1, 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
 
         _ = new PostCombatScreenSession(
             party,
@@ -152,7 +153,7 @@ public sealed class PostCombatScreenSessionTests
         };
         var combat = new CombatEncounterResult(
             new(CombatOutcome.PlayerDefeat, 1, 0, 1,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
 
         var screen = new PostCombatScreenSession(party, combat, combatants, reviveZone: true);
 
@@ -179,7 +180,7 @@ public sealed class PostCombatScreenSessionTests
         };
         var combat = new CombatEncounterResult(
             new(CombatOutcome.PlayerDefeat, 1, 0, 1,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
 
         var screen = new PostCombatScreenSession(party, combat, combatants);
 
@@ -208,23 +209,22 @@ public sealed class PostCombatScreenSessionTests
             party,
             new CombatEncounterResult(
                 new(CombatOutcome.PlayerVictory, 0, 2, 0,
-                    new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
-                [], []),
+                    new Dictionary<CharacterId, IReadOnlyList<EffectId>>())),
             [
                 new CombatantState(first, CombatSide.Player, new(1, 1), true),
                 new CombatantState(second, CombatSide.Player, new(1, 2), true),
             ],
             pendingTreasure: new(Money.Empty with { Copper = 10 }, []));
-        screen.Activate();
-        Assert.Equal(PostCombatScreenMode.Menu, screen.Mode);
-        Assert.True(screen.ActivateHotkey('E'));
-        Assert.Equal(PostCombatScreenMode.ConfirmLeave, screen.Mode);
+        var loot = new LootDriver(screen);
+        loot.Press('\r');
+        loot.Press('E');
+        Assert.True(loot.Menus.AskingToLeave);
         Assert.Same(first, screen.CurrentCharacter);
 
-        screen.MoveVertical(1);
+        loot.Extended(80);
 
         Assert.Same(second, screen.CurrentCharacter);
-        Assert.Equal(PostCombatScreenMode.ConfirmLeave, screen.Mode);
+        Assert.True(loot.Menus.AskingToLeave);
         Assert.False(screen.ReturnRequested);
     }
 
@@ -261,9 +261,7 @@ public sealed class PostCombatScreenSessionTests
                 1,
                 1,
                 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
-            [],
-            []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
         var screen = new PostCombatScreenSession(
             new Party([hero]),
             combat,
@@ -277,15 +275,9 @@ public sealed class PostCombatScreenSessionTests
         Assert.False(screen.ReturnRequested);
         Assert.Equal(PostCombatScreenMode.Summary, screen.Mode);
 
-        // postcbt.pas:PostCombat, line 684: the loot menu follows the
-        // summary even with no treasure; LootMenu, lines 467 and 495-509:
-        // it offers View Pool Exit, and Exit with nothing left leaves.
+        // Decision PC-3 (DKK postcbt.pas:551): with no money or items left
+        // the summary goes straight on, with no loot menu.
         screen.Activate();
-        Assert.Equal(PostCombatScreenMode.Menu, screen.Mode);
-        Assert.Equal(["View", "Pool", "Exit"], screen.MenuOptions);
-        Assert.False(screen.ReturnRequested);
-
-        Assert.True(screen.ActivateHotkey('E'));
 
         Assert.True(screen.ReturnRequested);
     }
@@ -309,7 +301,7 @@ public sealed class PostCombatScreenSessionTests
             new(1),
             "Magic treasure",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Plus = 1,
         });
@@ -326,9 +318,7 @@ public sealed class PostCombatScreenSessionTests
                 1,
                 1,
                 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
-            [],
-            []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
 
         var screen = new PostCombatScreenSession(
             new Party([hero]), combat, combatants);
@@ -339,54 +329,37 @@ public sealed class PostCombatScreenSessionTests
             "Magic treasure",
             Assert.Single(screen.Loot.Items).Name);
 
-        // postcbt.pas:LootMenu, lines 484 and 489-494.
-        screen.Activate();
-        Assert.Equal(PostCombatScreenMode.Menu, screen.Mode);
+        // The menus are the shared TreasureScreen; this game supplies the words offered (postcbt.pas:466-486), the coins and the items.
+        var host = (ITreasureHost)screen;
         Assert.Equal(
             ["View", "Take", "Pool", "Share", "Exit"],
-            screen.MenuOptions);
-        Assert.True(screen.ActivateHotkey('V'));
-        Assert.Equal(PostCombatScreenMode.View, screen.Mode);
-        screen.Cancel();
-        Assert.Equal(PostCombatScreenMode.Menu, screen.Mode);
+            Enum.GetValues<TreasureCommand>().Where(host.Offers).Select(word => word.ToString()));
+        Assert.Equal("Take: ", host.Texts.TakeQuery);
+        Assert.Equal("Do you want to go back and claim your treasure?", host.Texts.LeftQuestion);
+        Assert.Equal(["Silver 100"], host.Coins.Select(coin => coin.Label));
+        Assert.Equal("How much silver will you take? ", Assert.Single(host.Coins).Prompt);
+        Assert.Single(host.ItemRows);
 
-        // postcbt.pas:LootTakeMenu, lines 415-431: with money and items
-        // both left, Take asks which.
-        Assert.True(screen.ActivateHotkey('T'));
-        Assert.Equal(PostCombatScreenMode.TakeKind, screen.Mode);
-        Assert.Equal("Take: ", screen.CurrentQuery);
-        Assert.True(screen.ActivateHotkey('M'));
-        Assert.Equal(PostCombatScreenMode.TakeCoin, screen.Mode);
-        Assert.Equal(["Silver 100"], screen.CoinRows);
-        Assert.True(screen.ActivateHotkey('S'));
-        Assert.Equal(PostCombatScreenMode.TakeAmount, screen.Mode);
-        Assert.Equal(
-            "How much silver will you take? ",
-            screen.AmountPrompt);
-        screen.Type('2');
-        screen.Type('5');
-        screen.Activate();
+        var loot = new LootDriver(screen);
+        loot.Press('\r'); // the summary
+        Assert.Equal(PostCombatScreenMode.Treasure, screen.Mode);
+        loot.Press('V');
+        Assert.Equal(PostCombatScreenMode.View, screen.Mode);
+        screen.CharacterView!.Press("\u001b");
+        screen.ViewAnswered();
+        loot.Sync();
+        Assert.Equal(PostCombatScreenMode.Treasure, screen.Mode);
+        loot.Type("TM\r25\r");
         Assert.Equal(25, hero.Money.Silver);
         Assert.Equal(75, screen.Loot.Money.Silver);
-        // money.pas:TakeMoneyMenu, lines 512-517: the list stays while
-        // money is left; leaving it returns to Money/Items while both are.
-        Assert.Equal(PostCombatScreenMode.TakeCoin, screen.Mode);
-        screen.Cancel();
-        Assert.Equal(PostCombatScreenMode.TakeKind, screen.Mode);
-        Assert.True(screen.ActivateHotkey('E'));
-        Assert.Equal(PostCombatScreenMode.Menu, screen.Mode);
+        loot.Press((char)27); // the coin list
+        loot.Press('E');      // Money Items Exit
 
         // postcbt.pas:LootMenu, lines 495-509: Yes goes back, No leaves.
-        Assert.True(screen.ActivateHotkey('E'));
-        Assert.Equal(PostCombatScreenMode.ConfirmLeave, screen.Mode);
-        Assert.Equal(
-            "Do you want to go back and claim your treasure?",
-            screen.LeaveQuestion);
-        screen.Activate();
-        Assert.Equal(PostCombatScreenMode.Menu, screen.Mode);
+        loot.Press('E');
+        loot.Press('\r');
         Assert.False(screen.ReturnRequested);
-        Assert.True(screen.ActivateHotkey('E'));
-        Assert.True(screen.ActivateHotkey('N'));
+        loot.Type("EN");
         Assert.True(screen.ReturnRequested);
     }
 
@@ -407,7 +380,7 @@ public sealed class PostCombatScreenSessionTests
             new(1),
             "Magic treasure",
             new(1),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Plus = 1,
         });
@@ -426,9 +399,7 @@ public sealed class PostCombatScreenSessionTests
                 1,
                 1,
                 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
-            [],
-            []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
 
         var screen = new PostCombatScreenSession(
             new Party([hero, npc]), combat, combatants);
@@ -474,9 +445,7 @@ public sealed class PostCombatScreenSessionTests
                 1,
                 1,
                 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
-            [],
-            []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
 
         var screen = new PostCombatScreenSession(
             new Party([hero, npc]),
@@ -513,9 +482,7 @@ public sealed class PostCombatScreenSessionTests
                 1,
                 1,
                 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
-            [],
-            []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
 
         var screen = new PostCombatScreenSession(
             new Party([hero]),
@@ -529,7 +496,7 @@ public sealed class PostCombatScreenSessionTests
         // Monsters were fought, so the win line shows; mirrorDuel drops
         // the experience lines (postcbt.pas:309 and 322).
         Assert.Equal(
-            [(3, "The party has won.")],
+            [(3, "The party has won."), (10, "the party has found no treasure")],
             screen.SummaryLines);
     }
 
@@ -551,6 +518,8 @@ public sealed class PostCombatScreenSessionTests
             [
                 (5, "The party makes a withdrawl.  A small"),
                 (7, "fee has been assessed by the bank."),
+                // Decision PC-4: DKK's line.
+                (10, "the party has found treasure"),
             ],
             screen.SummaryLines);
         Assert.Equal(
@@ -559,19 +528,17 @@ public sealed class PostCombatScreenSessionTests
 
         // postcbt.pas:LootTakeMenu, lines 432-435: money alone goes
         // straight to the coin list.
-        screen.Activate();
-        Assert.True(screen.ActivateHotkey('T'));
-        Assert.Equal(PostCombatScreenMode.TakeCoin, screen.Mode);
-        Assert.Equal(["Steel 80"], screen.CoinRows);
-        Assert.True(screen.ActivateHotkey('S'));
-        screen.Type('8');
-        screen.Type('0');
-        screen.Activate();
+        var loot = new LootDriver(screen);
+        loot.Press('\r');
+        loot.Press('T');
+        Assert.True(loot.Menus.OverWindow);
+        Assert.Equal(["Steel 80"], ((ITreasureHost)screen).Coins.Select(coin => coin.Label));
+        loot.Type("\r80\r");
 
         Assert.Equal(80, hero.Money.Steel);
         Assert.False(screen.HasMoney);
-        Assert.Equal(PostCombatScreenMode.Menu, screen.Mode);
-        Assert.True(screen.ActivateHotkey('E'));
+        Assert.False(loot.Menus.OverWindow);
+        loot.Press('E');
         Assert.True(screen.ReturnRequested);
     }
 
@@ -591,6 +558,8 @@ public sealed class PostCombatScreenSessionTests
                 (3, "The party has found Treasure!"),
                 (5, $"Each character receives {screen.ExperienceShare}"),
                 (7, "experience points."),
+                // Decision PC-4: DKK's line.
+                (10, "the party has found treasure"),
             ],
             screen.SummaryLines);
     }
@@ -607,9 +576,7 @@ public sealed class PostCombatScreenSessionTests
                     0,
                     1,
                     0,
-                    new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
-                [],
-                []),
+                    new Dictionary<CharacterId, IReadOnlyList<EffectId>>())),
             [new CombatantState(hero, CombatSide.Player, new(1, 1), true)],
             withholdExperience: withholdExperience,
             pendingTreasure: treasure);
@@ -634,16 +601,14 @@ public sealed class PostCombatScreenSessionTests
                 1,
                 1,
                 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
-            [],
-            []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
         var pending = new PostCombatLoot(
             Money.Empty with { Silver = 100 },
             [new(
                 new(9),
                 "ECL treasure",
                 new(1),
-                new StandardItemData(0, new(0), 0))]);
+                new StandardItemData(0, 0, 0))]);
 
         var screen = new PostCombatScreenSession(
             new Party([hero]),
@@ -677,23 +642,15 @@ public sealed class PostCombatScreenSessionTests
         };
         var combat = new CombatEncounterResult(
             new(CombatOutcome.PlayerVictory, 1, 1, 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
         var screen = new PostCombatScreenSession(
             new Party([hero]), combat, combatants);
-        screen.Activate();
-        Assert.True(screen.ActivateHotkey('V'));
+        var loot = new LootDriver(screen);
+        loot.Type("\rV");
         var view = screen.CharacterView!;
 
-        var drop = view.Options
-            .Select((value, index) => (value, index))
-            .First(pair => pair.value.StartsWith("Drop", StringComparison.Ordinal))
-            .index;
-        view.MoveSelection(drop - view.Selection);
-        view.Activate();
-        view.Activate();
-        view.Type('3');
-        view.Type('0');
-        view.Activate();
+        view.Press("DS30\r");
+        screen.ViewAnswered();
 
         Assert.Equal(20, hero.Money.Copper);
         Assert.Equal(130, screen.Loot.Money.Copper);
@@ -708,11 +665,11 @@ public sealed class PostCombatScreenSessionTests
         // and "miscasts" on row 19, the spell on row 20, then pauseOnly and
         // ClearMessageWindow. The bottom line is not used.
         var hero = CreateCharacter(1, "Hero", CreatureStatus.Okay, 20);
-        hero.Spells.SetMemorized(0, new(5));
+        hero.Spells.SetMemorized(0, new(SpellKind.DetectMagicCleric));
         hero.AddEffect(new(KnownEffectIds.RandomDispelMagic, 0, 0, 0));
         var combat = new CombatEncounterResult(
             new(CombatOutcome.PlayerVictory, 1, 1, 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
         var screen = new PostCombatScreenSession(
             new Party([hero]),
             combat,
@@ -723,11 +680,10 @@ public sealed class PostCombatScreenSessionTests
                     new(7),
                     "Magic sword",
                     new(1),
-                    new StandardItemData(0, new(0), 0))]),
+                    new StandardItemData(0, 0, 0))]),
             random: new MinimumRandom());
-        screen.Activate();
-
-        Assert.True(screen.ActivateHotkey('D'));
+        var loot = new LootDriver(screen);
+        loot.Type("\rD");
 
         Assert.Equal(
             (true, "Hero", "miscasts", "Detect Magic", (string?)null),
@@ -739,48 +695,6 @@ public sealed class PostCombatScreenSessionTests
 
         Assert.Null(screen.CastMessage);
         Assert.False(screen.ShowingMessage);
-    }
-
-    [Fact]
-    public void TakeMenuArrowsChangeTheCurrentCharacter()
-    {
-        // postcbt.pas:LootTakeMenu, lines 415-425: with money and items
-        // left the Money/Items menu repeats, and Up and Down run
-        // ViewChar.SelectPrevNextChar; the menu stays until one kind is
-        // gone or Exit.
-        var first = CreateCharacter(1, "First", CreatureStatus.Okay, 20);
-        var second = CreateCharacter(2, "Second", CreatureStatus.Okay, 20);
-        var combat = new CombatEncounterResult(
-            new(CombatOutcome.PlayerVictory, 1, 1, 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
-        var screen = new PostCombatScreenSession(
-            new Party([first, second]),
-            combat,
-            [
-                new CombatantState(first, CombatSide.Player, new(1, 1), true),
-                new CombatantState(second, CombatSide.Player, new(1, 2), true),
-            ],
-            pendingTreasure: new(
-                Money.Empty with { Copper = 10 },
-                [new(
-                    new(7),
-                    "Magic sword",
-                    new(1),
-                    new StandardItemData(0, new(0), 0))]));
-        screen.Activate();
-        Assert.True(screen.ActivateHotkey('T'));
-        Assert.Equal(PostCombatScreenMode.TakeKind, screen.Mode);
-        Assert.Same(first, screen.CurrentCharacter);
-
-        screen.MoveVertical(1);
-
-        Assert.Same(second, screen.CurrentCharacter);
-        Assert.Equal(PostCombatScreenMode.TakeKind, screen.Mode);
-
-        screen.MoveVertical(-1);
-
-        Assert.Same(first, screen.CurrentCharacter);
-        Assert.Equal(PostCombatScreenMode.TakeKind, screen.Mode);
     }
 
     [Fact]
@@ -798,100 +712,38 @@ public sealed class PostCombatScreenSessionTests
         };
         var combat = new CombatEncounterResult(
             new(CombatOutcome.PlayerVictory, 1, 1, 0,
-                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()));
         var screen = new PostCombatScreenSession(
             new Party([hero]), combat, combatants);
-        screen.Activate();
-        Assert.True(screen.ActivateHotkey('V'));
+        var loot = new LootDriver(screen);
+        loot.Type("\rV");
         Assert.Equal(PostCombatScreenMode.View, screen.Mode);
+        var view = screen.CharacterView!;
 
-        screen.Type('E');
+        view.Press("E");
+        screen.ViewAnswered();
+        loot.Sync();
 
-        Assert.Equal(PostCombatScreenMode.Menu, screen.Mode);
+        Assert.Equal(PostCombatScreenMode.Treasure, screen.Mode);
+        Assert.True(loot.Menus.Active);
     }
 
-    [Fact]
-    public void TreasureItemListPagesWithNextAndPrev()
+    // A won fight with <paramref name="items"/> items of treasure, at the summary.
+    internal static PostCombatScreenSession CreateWithItems(int items, int members = 1)
     {
-        // postcbt.pas:355 MenuVertical(..., 1, 1, 38, 22, ...): 22 rows.
-        // Next shows while count - rows > firstVisibleIndex and Prev
-        // while firstVisibleIndex > 0 (menucore.pas:674-684); MovePage
-        // keeps the highlighted row (lines 594-611); MoveLine wraps
-        // within the page (lines 614-634).
-        var screen = CreateTakingItems(25);
-
-        Assert.Equal(["Take", "Next", "Exit"], screen.CurrentOptions);
-        Assert.Equal(0, screen.ItemFirstVisible);
-        Assert.Equal(0, screen.ItemSelection);
-
-        screen.MoveVertical(-1);
-        Assert.Equal(21, screen.ItemSelection);
-
-        Assert.True(screen.ActivateHotkey('N'));
-        Assert.Equal(3, screen.ItemFirstVisible);
-        Assert.Equal(24, screen.ItemSelection);
-        Assert.Equal(["Take", "Prev", "Exit"], screen.CurrentOptions);
-        Assert.Equal(1, screen.ItemActionSelection);
-        Assert.Equal(PostCombatScreenMode.TakeItem, screen.Mode);
-
-        // Page Down does nothing without Next (menucore.pas:702).
-        screen.TurnItemPage(down: true);
-        Assert.Equal(3, screen.ItemFirstVisible);
-
-        screen.Activate();
-        Assert.Equal(0, screen.ItemFirstVisible);
-        Assert.Equal(21, screen.ItemSelection);
-        Assert.Equal(["Take", "Next", "Exit"], screen.CurrentOptions);
-    }
-
-    [Fact]
-    public void TakingAnItemKeepsTheHighlightAndPageTop()
-    {
-        // LootTakeItemMenu (postcbt.pas:371-397) keeps idx and the global
-        // firstVisibleIndex between takes; MenuVertical sets
-        // horizontalChoice 1, so the command row returns to Take.
-        var screen = CreateTakingItems(25);
-        Assert.True(screen.ActivateHotkey('N'));
-        Assert.Equal(3, screen.ItemSelection);
-
-        Assert.True(screen.ActivateHotkey('T'));
-
-        Assert.Equal(24, screen.Loot.Items.Count);
-        Assert.Equal("Item 4", screen.Loot.Items[3].Name);
-        Assert.Equal(3, screen.ItemFirstVisible);
-        Assert.Equal(3, screen.ItemSelection);
-        Assert.Equal(0, screen.ItemActionSelection);
-        Assert.Equal(["Take", "Prev", "Exit"], screen.CurrentOptions);
-    }
-
-    private static PostCombatScreenSession CreateTakingItems(int count)
-    {
-        var hero = CreateCharacter(1, "Hero", CreatureStatus.Okay, 20);
-        var items = Enumerable.Range(0, count)
-            .Select(index => new Item(
-                new(index + 1),
-                $"Item {index}",
-                new(1),
-                new StandardItemData(0, new(0), 0)))
+        var heroes = Enumerable.Range(1, members)
+            .Select(id => CreateCharacter(id, $"Hero{id}", CreatureStatus.Okay, 20))
             .ToArray();
-        var screen = new PostCombatScreenSession(
-            new Party([hero]),
+        var treasure = Enumerable.Range(0, items)
+            .Select(index => new Item(new(index + 1), $"Item {index}", new(1), new StandardItemData(0, 0, 0)))
+            .ToArray();
+        return new(
+            new Party(heroes),
             new CombatEncounterResult(
-                new(
-                    CombatOutcome.PlayerVictory,
-                    0,
-                    1,
-                    0,
-                    new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
-                [],
-                []),
-            [new CombatantState(hero, CombatSide.Player, new(1, 1), true)],
+                new(CombatOutcome.PlayerVictory, 0, members, 0, new Dictionary<CharacterId, IReadOnlyList<EffectId>>())),
+            heroes.Select((hero, index) => new CombatantState(hero, CombatSide.Player, new(1, 1 + index), true)).ToArray(),
             itemCatalog: new BaseItemCatalog([]),
-            pendingTreasure: new(Money.Empty, items));
-        screen.Activate();
-        Assert.True(screen.ActivateHotkey('T'));
-        Assert.Equal(PostCombatScreenMode.TakeItem, screen.Mode);
-        return screen;
+            pendingTreasure: new(Money.Empty, treasure));
     }
 
     private static Character CreateCharacter(
@@ -922,7 +774,7 @@ public sealed class PostCombatScreenSessionTests
             },
         };
 
-    private sealed class MinimumRandom : ModernGoldBox.Engine.IRandom
+    private sealed class MinimumRandom : ModernGoldBox.Core.IRandom
     {
         public int Next(
             int minimumInclusive,

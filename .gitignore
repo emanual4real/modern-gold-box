@@ -35,5 +35,8 @@ original content/
 screenshots/
 builds/
 
-# Generated diffs of the reconstructed sources
-docs/krynn/dkk/diff/
+# Documentation no longer needing to be saved
+docs/archived
+
+# Local developer settings, laid over appsettings.json
+appsettings.Development.json

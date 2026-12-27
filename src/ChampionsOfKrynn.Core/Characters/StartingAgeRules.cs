@@ -1,4 +1,5 @@
-using ModernGoldBox.Engine;
+using Krynn.Core.Characters;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Characters;
 

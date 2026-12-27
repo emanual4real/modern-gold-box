@@ -6,6 +6,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/ModernGoldBox.Engine/ModernGoldBox.Engine.csproj" />
+    <ProjectReference Include="../../src/ModernGoldBox.Core/ModernGoldBox.Core.csproj" />
   </ItemGroup>
 </Project>

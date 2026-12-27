@@ -1,7 +1,10 @@
+using Krynn.Core.Characters;
+using Krynn.Core.Spells;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Core.Items;
-using ModernGoldBox.Engine;
+using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
@@ -15,7 +18,7 @@ public sealed class MagicSpellRulesTests
             (int)CharacterClass.Mage,
             1);
         var definition = KnownSpellDefinitions.All.Single(
-            spell => spell.Id == new SpellId(12));
+            spell => spell.Id == new SpellId(SpellKind.Enlarge));
 
         var range = MagicSpellRules.CalculateSpellRange(
             character,
@@ -40,7 +43,7 @@ public sealed class MagicSpellRulesTests
                 var character = CreateCharacter();
                 character.Spells.SetMemorized(
                     slot,
-                    new((byte)spellId),
+                    SpellId.FromChampions((byte)spellId),
                     pending: slot % 2 == 0);
                 var definition = KnownSpellDefinitions.All[
                     spellId - 1];
@@ -48,7 +51,7 @@ public sealed class MagicSpellRulesTests
                     slot >= 1 && definition.CastClass == 2,
                     MagicSpellRules.SpellKnown(
                         character,
-                        new((byte)spellId)));
+                        SpellId.FromChampions((byte)spellId)));
             }
         }
     }
@@ -64,14 +67,14 @@ public sealed class MagicSpellRulesTests
         var character = CreateCharacter();
         character.Spells.SetMemorized(
             57,
-            new(spellId),
+            SpellId.FromChampions(spellId),
             pending: false);
 
         Assert.Equal(
             expected,
             MagicSpellRules.SpellKnown(
                 character,
-                new(spellId)));
+                SpellId.FromChampions(spellId)));
     }
 
     [Fact]
@@ -80,24 +83,41 @@ public sealed class MagicSpellRulesTests
         var character = CreateCharacter();
         character.Spells.SetMemorized(
             57,
-            new(102),
+            new(KrynnSpells.SilenceRadiusGift),
             pending: true);
 
         Assert.True(
             MagicSpellRules.SpellKnown(
                 character,
-                new(102)));
+                new(KrynnSpells.SilenceRadiusGift)));
+    }
+
+    // DKK magic.pas:532-561 (MG-4): a Paladin above level 8 casts cleric spells; a Ranger above 8 casts mage spells with no Mage level.
+    [Theory]
+    [InlineData((int)CharacterClass.Paladin, 9, SpellKind.BlessCleric, true)]
+    [InlineData((int)CharacterClass.Paladin, 8, SpellKind.BlessCleric, false)]
+    [InlineData((int)CharacterClass.Ranger, 9, SpellKind.BurningHands, true)]
+    [InlineData((int)CharacterClass.Ranger, 8, SpellKind.BurningHands, false)]
+    public void PaladinsAndRangersCastAsInDkk(int characterClass, sbyte level, SpellKind spell, bool expected)
+    {
+        var character = CreateCharacter();
+        character.Abilities[Ability.Wisdom] = new(12, 12);
+        character.Abilities[Ability.Intelligence] = new(12, 12);
+        character.Progression.SetClassLevel(characterClass, level);
+
+        Assert.Equal(expected, MagicSpellRules.ClassCanCastSpell(character, new(spell), inCombat: false));
     }
 
     [Theory]
     [InlineData(0, 9, 1, true)]
     [InlineData(0, 8, 1, false)]
     [InlineData(2, 9, 1, true)]
-    [InlineData(1, 9, 7, true)]
-    [InlineData(1, 9, 6, false)]
-    [InlineData(3, 9, 0, true)]
+    [InlineData(1, 9, 8, true)]
+    [InlineData(1, 9, 7, false)]
+    [InlineData(3, 9, 1, true)]
+    [InlineData(3, 9, 0, false)]
     [InlineData(4, 20, 0, false)]
-    public void ClassCanCastMatchesSourceCastClasses(
+    public void ClassCanCastMatchesDkkCastClasses(
         byte castClass,
         byte wisdom,
         sbyte classLevel,
@@ -117,16 +137,17 @@ public sealed class MagicSpellRulesTests
         }
         else if (castClass == 3)
         {
+            character.Progression.SetClassLevel((int)CharacterClass.Mage, classLevel);
             character.Abilities[Ability.Intelligence] =
                 new(wisdom, wisdom);
         }
 
         var spellId = castClass switch
         {
-            0 or 2 => new SpellId(1),
-            1 => new SpellId(77),
-            3 => new SpellId(9),
-            _ => new SpellId(36),
+            0 or 2 => new SpellId(SpellKind.BlessCleric),
+            1 => new SpellId(SpellKind.DetectMagicDruid),
+            3 => new SpellId(SpellKind.BurningHands),
+            _ => new SpellId(SpellKind.AnimateDead),
         };
 
         Assert.Equal(
@@ -158,14 +179,14 @@ public sealed class MagicSpellRulesTests
                     new(1),
                     "Armor",
                     new(1),
-                    new StandardItemData(0, new(0), 0)));
+                    new StandardItemData(0, 0, 0)));
         }
 
         Assert.Equal(
             expected,
             MagicSpellRules.ClassCanCastSpell(
                 character,
-                new(9),
+                new(SpellKind.BurningHands),
                 inCombat));
     }
 
@@ -175,7 +196,7 @@ public sealed class MagicSpellRulesTests
         var character = CreateCharacter();
         character.Progression.SetClassLevel(5, 3);
         var spell = new SpellDefinition(
-            new(1),
+            new(SpellKind.BlessCleric),
             1,
             3,
             RangeBase: 1,
@@ -195,7 +216,7 @@ public sealed class MagicSpellRulesTests
         var character = CreateCharacter();
         character.Progression.SetClassLevel(5, 3);
         var spell = new SpellDefinition(
-            new(1),
+            new(SpellKind.BlessCleric),
             1,
             3,
             DurationBase: 2,
@@ -221,7 +242,7 @@ public sealed class MagicSpellRulesTests
         var character = CreateCharacter();
         character.Progression.SetClassLevel(5, 3);
         var definition = new SpellDefinition(
-            new(spellId),
+            SpellId.FromChampions(spellId),
             1,
             3,
             RangeBase: rangeBase,
@@ -249,7 +270,7 @@ public sealed class MagicSpellRulesTests
     {
         var character = CreateCharacter();
         var definition = KnownSpellDefinitions.All.First(
-            candidate => candidate.Id == new SpellId(spellId));
+            candidate => candidate.Id == SpellId.FromChampions(spellId));
         var random = new SequenceRandom(rollValue);
 
         var result = new[] { 40, 57, 59, 63 }
@@ -276,7 +297,7 @@ public sealed class MagicSpellRulesTests
     {
         var character = CreateCharacter();
         var definition = KnownSpellDefinitions.All.First(
-            candidate => candidate.Id == new SpellId(63));
+            candidate => candidate.Id == new SpellId(SpellKind.ReflectSpellItem));
 
         var result = MagicSpellRules.CalculateSpellDuration(
             character,
@@ -317,7 +338,7 @@ public sealed class MagicSpellRulesTests
                         character,
                         spell));
 
-                if (spell.Id.Value is 40 or 57 or 59 or 61 or 63)
+                if (spell.Id.ChampionsNumber is 40 or 57 or 59 or 61 or 63)
                 {
                     Assert.Throws<ArgumentException>(
                         () => MagicSpellRules.CalculateSpellDuration(
@@ -326,7 +347,7 @@ public sealed class MagicSpellRulesTests
                     continue;
                 }
 
-                var expectedDuration = spell.Id.Value switch
+                var expectedDuration = spell.Id.ChampionsNumber switch
                 {
                     26 => 3780,
                     67 => 1440,
@@ -363,7 +384,7 @@ public sealed class MagicSpellRulesTests
         var character = CreateCharacter();
         foreach (var spellId in new byte[] { 26, 40, 57, 59, 61, 63, 67 })
         {
-            var id = new SpellId(spellId);
+            var id = SpellId.FromChampions(spellId);
             var definition = KnownSpellDefinitions.All.First(
                 definition => definition.Id == id);
             var byId = MagicSpellRules.CalculateSpellDuration(
@@ -387,7 +408,7 @@ public sealed class MagicSpellRulesTests
         Assert.Throws<ArgumentOutOfRangeException>(
             () => MagicSpellRules.CalculateSpellDuration(
                 CreateCharacter(),
-                new SpellId(255),
+                new SpellId((SpellKind)255),
                 new SequenceRandom(1)));
     }
 
@@ -401,33 +422,33 @@ public sealed class MagicSpellRulesTests
             18,
             MagicSpellRules.CalculateSpellRange(
                 character,
-                KnownSpellDefinitions.All.First(definition => definition.Id == new SpellId(15))));
+                KnownSpellDefinitions.All.First(definition => definition.Id == new SpellId(SpellKind.MagicMissile))));
         Assert.Equal(
             6,
             MagicSpellRules.CalculateSpellRange(
                 character,
-                new SpellId(12)));
+                new SpellId(SpellKind.Enlarge)));
         Assert.Equal(
             1,
             MagicSpellRules.CalculateSpellRange(
                 character,
-                new SpellId(4)));
+                new SpellId(SpellKind.CauseLightWounds)));
         Assert.Equal(
             30,
             MagicSpellRules.CalculateSpellRange(
                 character,
-                new SpellId(15),
+                new SpellId(SpellKind.MagicMissile),
                 castByItem: true));
         Assert.Equal(
             240,
             MagicSpellRules.CalculateSpellDuration(
                 character,
-                KnownSpellDefinitions.All.First(definition => definition.Id == new SpellId(10))));
+                KnownSpellDefinitions.All.First(definition => definition.Id == new SpellId(SpellKind.CharmPersonMage))));
         Assert.Equal(
             3780,
             MagicSpellRules.CalculateSpellDuration(
                 character,
-                new SpellId(26)));
+                new SpellId(SpellKind.SlowPoison)));
     }
 
     private static int SpellRangeForSpell(

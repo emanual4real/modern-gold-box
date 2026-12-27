@@ -1,3 +1,8 @@
+using Krynn.Core.Characters;
+using Krynn.Core.Knights;
+using Krynn.Core.Deities;
+using Krynn.Core.SavingThrows;
+using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Core.Items;
 
 namespace ChampionsOfKrynn.Core.Characters;
@@ -13,104 +18,15 @@ public sealed class CharacterDerivedStatCalculator
         this.itemClassMasks = itemClassMasks;
     }
 
-    private static readonly byte[,] Thac0Table =
-    {
-        { 40, 40, 40, 40, 42, 42, 42, 44, 44, 44, 46, 46, 46 },
-        { 40, 40, 40, 40, 42, 42, 42, 44, 44, 44, 46, 46, 46 },
-        { 39, 40, 40, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51 },
-        { 40, 40, 40, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51 },
-        { 40, 40, 40, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51 },
-        { 39, 39, 39, 39, 39, 39, 41, 41, 41, 41, 41, 43, 43 },
-        { 40, 40, 40, 40, 40, 41, 41, 41, 41, 44, 44, 44, 44 },
-        { 40, 40, 40, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51 },
-    };
-
-    private static readonly byte[] ClassMasks =
-        [0x02, 0x20, 0x08, 0x40, 0x80, 0x01, 0x04, 0x10];
-
-    private static readonly byte[,] ClericProgression0 =
-    {
-        { 1, 0, 0, 0, 0 },
-        { 0, 1, 0, 0, 0 },
-        { 0, 1, 0, 0, 0 },
-        { 1, 1, 1, 0, 0 },
-        { 0, 0, 1, 0, 0 },
-        { 0, 0, 0, 1, 0 },
-        { 0, 0, 1, 1, 0 },
-        { 0, 0, 0, 0, 0 },
-        { 0, 0, 0, 0, 0 },
-        { 0, 0, 0, 0, 0 },
-        { 0, 0, 0, 0, 0 },
-    };
-
-    private static readonly byte[,] ClericProgression1 =
-    {
-        { 0, 1, 0, 0, 0 },
-        { 1, 1, 1, 0, 0 },
-        { 1, 0, 1, 0, 0 },
-        { 0, 1, 0, 0, 0 },
-        { 0, 0, 0, 1, 0 },
-        { 0, 1, 1, 0, 0 },
-        { 0, 0, 0, 1, 0 },
-        { 0, 0, 0, 0, 0 },
-        { 0, 0, 0, 0, 0 },
-        { 0, 0, 0, 0, 0 },
-        { 0, 0, 0, 0, 0 },
-    };
-
-    private static readonly byte[][][] SpellProgressions =
-    [
-        ToRows(ClericProgression0),
-        ToRows(ClericProgression1),
-        EmptyProgression(),
-        EmptyProgression(),
-        // gdconsts.pas:1055-1056: knight order 2; levels 2-5 add nothing.
-        Rows(
-            (0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),
-            (1,0,0,0,0),(1,0,0,0,0),(0,1,0,0,0),
-            (0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0)),
-        // gdconsts.pas:1058-1059: other knight orders; levels 2-5 add nothing.
-        Rows(
-            (0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),
-            (1,0,0,0,0),(1,0,0,0,0),(0,1,0,0,0),
-            (0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0)),
-        EmptyProgression(),
-        Rows(
-            (1,0,0,0,0),(0,1,0,0,0),(1,1,0,0,0),
-            (1,0,1,0,0),(0,0,1,0,0),(0,1,0,1,0),
-            (0,0,1,1,0),(0,0,0,0,0),(0,0,0,0,0),
-            (0,0,0,0,0),(0,0,0,0,0)),
-        Rows(
-            (1,0,0,0,0),(0,1,0,0,0),(1,1,1,0,0),
-            (1,1,0,0,0),(0,0,1,0,0),(0,0,0,1,0),
-            (0,0,1,1,0),(0,0,0,0,0),(0,0,0,0,0),
-            (0,0,0,0,0),(0,0,0,0,0)),
-        EmptyProgression(),
-    ];
-
-    private static readonly byte[][][] SavingThrowTable =
-    [
-        Rows((10,13,14,16,15),(10,13,14,16,15),(10,13,14,16,15),(9,12,13,15,14),(9,12,13,15,14),(9,12,13,15,14),(7,10,11,13,12),(7,10,11,13,12),(7,10,11,13,12),(6,9,10,12,11),(6,9,10,12,11),(6,9,10,12,11)),
-        Rows((10,13,14,16,15),(10,13,14,16,15),(10,13,14,16,15),(9,12,13,15,14),(9,12,13,15,14),(9,12,13,15,14),(7,10,11,13,12),(7,10,11,13,12),(7,10,11,13,12),(6,9,10,12,11),(6,9,10,12,11),(6,9,10,12,11)),
-        Rows((14,15,16,17,17),(14,15,16,17,17),(13,14,15,16,16),(13,14,15,16,16),(11,12,13,13,14),(11,12,13,13,14),(10,11,12,12,13),(10,11,12,12,13),(8,9,10,9,11),(8,9,10,9,11),(7,8,9,8,10),(7,8,9,8,10)),
-        Rows((12,13,14,15,15),(12,13,14,15,15),(11,12,13,14,14),(11,12,13,14,14),(9,9,11,11,12),(9,9,11,11,12),(8,9,10,10,11),(9,9,10,10,11),(6,7,8,7,9),(6,7,8,7,9),(5,6,7,6,8),(5,6,7,6,8)),
-        Rows((14,15,16,17,17),(14,15,16,17,17),(13,14,15,16,16),(13,14,15,16,16),(11,12,13,13,14),(11,12,13,13,14),(10,11,12,12,13),(10,11,12,12,13),(8,9,10,9,11),(8,9,10,9,11),(7,8,9,8,10),(7,8,9,8,10)),
-        Rows((14,13,11,15,12),(14,13,11,15,12),(14,13,11,15,12),(14,13,11,15,12),(14,13,11,15,12),(13,11,9,13,10),(13,11,9,13,10),(13,11,9,13,10),(13,11,9,13,10),(13,11,9,13,10),(11,9,7,11,8),(11,9,7,11,8)),
-        Rows((13,12,14,16,15),(13,12,14,16,15),(13,12,14,16,15),(13,12,14,16,15),(12,11,12,15,13),(12,11,12,15,13),(12,11,12,15,13),(12,11,12,15,13),(11,10,10,14,11),(11,10,10,14,11),(11,10,10,14,11),(11,10,10,14,11)),
-        Rows((14,15,16,17,17),(14,15,16,17,17),(13,14,15,16,16),(13,14,15,16,16),(11,12,13,13,14),(11,12,13,13,14),(10,11,12,12,13),(10,11,12,12,13),(8,9,10,9,11),(8,9,10,9,11),(7,8,9,8,10),(7,8,9,8,10)),
-    ];
+    // The table is shared with Death Knights of Krynn (Krynn.Core.Characters.KrynnClassTables); this game reads levels 0 to 12.
+    private static readonly byte[] ClassMasks = [.. KrynnNames.ClassMaskBits];
 
     public void Recalculate(Character character)
     {
         ArgumentNullException.ThrowIfNull(character);
         var progression = character.Progression;
-        progression.BaseThac0 = 0;
-        var classMask = 0;
-        var highestLevel = progression.HighestLevel;
-
-        for (var classIndex = 0; classIndex < 8; classIndex++)
+        foreach (var level in progression.ClassLevels)
         {
-            var level = progression.ClassLevels[classIndex];
             if (level > 12)
             {
                 throw new ArgumentOutOfRangeException(
@@ -118,80 +34,25 @@ public sealed class CharacterDerivedStatCalculator
                     level,
                     "Current class level must be between 0 and 12.");
             }
-
-            if (level < 0)
-            {
-                continue;
-            }
-
-            progression.BaseThac0 = Math.Max(
-                progression.BaseThac0,
-                Thac0Table[classIndex, level]);
-            highestLevel = Math.Max(highestLevel, level);
-            if (level == 0)
-            {
-                continue;
-            }
-
-            classMask += ClassMasks[classIndex];
-            if (classIndex == 2 && level > 6 ||
-                classIndex == 4 && level > 7 ||
-                classIndex == 7 && level > 6)
-            {
-                character.Runtime.Attacks = 3;
-            }
         }
 
-        if (character.Identity.Deity == 3 ||
-            character.Identity.Deity == 6 &&
-            character.Identity.Race is Race.MountainDwarf or Race.HillDwarf)
+        var stats = ClassRecalculation.Calculate(
+            progression.ClassLevels,
+            character.Identity.Deity,
+            character.Identity.Race);
+        progression.BaseThac0 = stats.Thac0;
+        progression.HighestLevel = stats.HighestLevel;
+        character.Runtime.ClassMask = stats.ClassMask;
+        if (stats.AttackRate is { } attacks)
         {
-            progression.BaseThac0 = checked(
-                (byte)(progression.BaseThac0 + 1));
+            character.Runtime.Attacks = attacks;
         }
 
-        progression.HighestLevel = highestLevel;
-        character.Runtime.ClassMask = checked((byte)classMask);
         RecalculateSpellSlots(character);
         RecalculateSaves(character);
 
-        if (progression.EarlierClassActive)
-        {
-            for (var classIndex = 0; classIndex < 8; classIndex++)
-            {
-                var level = progression.EarlierClassLevels[classIndex];
-                if (level <= 0)
-                {
-                    continue;
-                }
-
-                if (level > 12)
-                {
-                    throw new ArgumentOutOfRangeException(
-                        nameof(character),
-                        level,
-                        "Earlier class level must be between 0 and 12.");
-                }
-
-                if (classIndex is 2 or 7 && level > 6 ||
-                    classIndex == 4 && level > 7)
-                {
-                    character.Runtime.Attacks = 3;
-                }
-
-                progression.BaseThac0 = Math.Max(
-                    progression.BaseThac0,
-                    Thac0Table[classIndex, level]);
-                if (level < highestLevel)
-                {
-                    classMask += ClassMasks[classIndex];
-                }
-            }
-
-            character.Runtime.ClassMask = checked((byte)classMask);
-        }
-
-        if (progression.EffectiveLevel((int)CharacterClass.Thief) > 0)
+        // DECIDED (user decision 2026-12-23): classcal.pas:209-229 also applies the earlier classes' THAC0, attacks, class mask and saving throws; there are none.
+        if (progression.ClassLevels[(int)CharacterClass.Thief] > 0)
         {
             thiefSkills.Recalculate(character);
         }
@@ -216,13 +77,8 @@ public sealed class CharacterDerivedStatCalculator
     {
         ArgumentNullException.ThrowIfNull(character);
         var progression = character.Progression;
-        var earlierKnight = progression.EarlierClassLevels[(int)CharacterClass.Knight];
-        var earlierContribution = progression.EarlierClassActive
-            ? earlierKnight
-            : (sbyte)0;
-        var combined = earlierContribution +
-            progression.ClassLevels[(int)CharacterClass.Knight] -
-            1;
+        // DECIDED (user decision 2026-12-23): the source also counts the earlier class levels (classLevels2, dualClassThreshold); no CoK code sets them, so only the plain class level counts.
+        var combined = progression.ClassLevels[(int)CharacterClass.Knight] - 1;
         var bucket = checked((byte)((combined / 5) + 1));
         progression.LevelBucket = bucket;
     }
@@ -237,46 +93,30 @@ public sealed class CharacterDerivedStatCalculator
     {
         ArgumentNullException.ThrowIfNull(character);
 
-        // classcal.pas:96: FillChar(slots, SizeOf(slots), 0).
+        var (slots, learnsClericSpells) = ClassRecalculation.SpellSlots(
+            character.Progression.ClassLevels,
+            character.Identity.Deity,
+            character.Identity.KnightOrder,
+            (byte)character.Identity.RobeOrder,
+            character.Abilities[Ability.Wisdom].Current,
+            lastGainLevel: 8,
+            rangerGains: false);
         for (byte spellClass = 0; spellClass < 4; spellClass++)
         {
             for (byte spellLevel = 1; spellLevel <= 5; spellLevel++)
             {
-                character.SpellSlots.Set(spellClass, spellLevel, 0);
+                character.SpellSlots.Set(spellClass, spellLevel, slots[spellClass, spellLevel]);
             }
         }
 
-        // classcal.pas:97-161: one pass over the classes in index order.
-        for (var classIndex = 0; classIndex < 8; classIndex++)
+        if (learnsClericSpells)
         {
-            int level = character.Progression.ClassLevels[classIndex];
-            if (level <= 0)
-            {
-                continue;
-            }
+            AddClericKnownSpells(character);
+        }
 
-            switch ((CharacterClass)classIndex)
-            {
-                case CharacterClass.Cleric:
-                    // classcal.pas:102-106 add one first-level slot and the
-                    // progression, then RecalcClericSlots (line 107) zeroes
-                    // spell levels 2-5, sets level 1 afresh and adds the same
-                    // progression again. Nothing else has touched slots[0]
-                    // yet (cleric is class 0), so its result alone is the
-                    // source result.
-                    RecalculateClericSlots(character);
-                    AddClericKnownSpells(character);
-                    break;
-                case CharacterClass.Knight:
-                    AddKnightSpellSlots(character, level);
-                    break;
-                case CharacterClass.Ranger:
-                    AddRangerSpellSlots(character, level);
-                    break;
-                case CharacterClass.Mage:
-                    AddMageSpellSlots(character, level);
-                    break;
-            }
+        if (character.Progression.ClassLevels[(int)CharacterClass.Ranger] > 7)
+        {
+            AddDruidKnownSpells(character);
         }
 
         // classcal.pas:162-168: every equipped item whose special byte is $81
@@ -303,124 +143,17 @@ public sealed class CharacterDerivedStatCalculator
         }
     }
 
-    /// <summary>
-    /// classcal.pas:234-256 RecalcClericSlots. With cleric levels: zeroes
-    /// cleric spell levels 2-5, sets one first-level slot (two under the
-    /// second progression, deity above 4), adds the progression for levels 2
-    /// up, then the Wisdom bonus slots.
-    /// </summary>
-    public static void RecalculateClericSlots(Character character)
+    // classcal.pas:148-150: a ranger above level 7 knows every druid spell of ids 1 to 100.
+    private static void AddDruidKnownSpells(Character character)
     {
-        ArgumentNullException.ThrowIfNull(character);
-        int level = character.Progression.ClassLevels[(int)CharacterClass.Cleric];
-        if (level <= 0)
-        {
-            return;
-        }
-
-        var progressionIndex = character.Identity.Deity <= 4 ? 0 : 1;
-        for (byte spellLevel = 2; spellLevel <= 5; spellLevel++)
-        {
-            character.SpellSlots.Set(0, spellLevel, 0);
-        }
-
-        character.SpellSlots.Set(
-            0,
-            1,
-            progressionIndex == 0 ? (byte)1 : (byte)2);
-        AddProgressionSlots(
-            character,
-            0,
-            level,
-            2,
-            SpellProgressions[progressionIndex]);
-
-        // classcal.pas:249-254: stats[2] is Wisdom; each bonus needs Wisdom
-        // strictly above the threshold and a spell level that has slots.
-        var wisdom = character.Abilities[Ability.Wisdom].Current;
-        AddWisdomSlot(character, wisdom, 12, 1);
-        AddWisdomSlot(character, wisdom, 13, 1);
-        AddWisdomSlot(character, wisdom, 14, 2);
-        AddWisdomSlot(character, wisdom, 15, 2);
-        AddWisdomSlot(character, wisdom, 16, 3);
-        AddWisdomSlot(character, wisdom, 17, 4);
-    }
-
-    /// <summary>
-    /// classcal.pas:119-137: a knight above level 5 outside order 1 adds the
-    /// cleric slots of progression 4 (order 2) or 5 (any other order) for
-    /// levels 6 up, then knows the cleric spells of each level with slots.
-    /// </summary>
-    private static void AddKnightSpellSlots(Character character, int level)
-    {
-        var order = character.Identity.KnightOrder;
-        if (level <= 5 || order == 1)
-        {
-            return;
-        }
-
-        AddProgressionSlots(
-            character,
-            0,
-            level,
-            6,
-            SpellProgressions[order == 2 ? 4 : 5]);
-        AddClericKnownSpells(character);
-    }
-
-    /// <summary>
-    /// classcal.pas:138-152: a ranger above level 7 adds, for levels 8 up,
-    /// progression 6's columns 1-3 as druid slots and columns 4-5 as
-    /// magic-user slots of spell levels 1-2, then knows every spell 1-100
-    /// whose cast class is 1 (druid).
-    /// </summary>
-    private static void AddRangerSpellSlots(Character character, int level)
-    {
-        if (level <= 7)
-        {
-            return;
-        }
-
-        var progression = SpellProgressions[6];
-        for (var currentLevel = 8; currentLevel <= level; currentLevel++)
-        {
-            var row = progression[currentLevel - 2];
-            for (byte spellLevel = 1; spellLevel <= 3; spellLevel++)
-            {
-                AddSlot(character, 1, spellLevel, row[spellLevel - 1]);
-            }
-
-            // classcal.pas:143-146: secondarySlotIndex := j - 3.
-            AddSlot(character, 3, 1, row[3]);
-            AddSlot(character, 3, 2, row[4]);
-        }
-
-        // classcal.pas:148-150: spellTbl ids 1 to 100 only.
         foreach (var definition in Magic.KnownSpellDefinitions.All)
         {
-            if (definition.Id.Value is >= 1 and <= 100 &&
+            if (definition.Id.ChampionsNumber is >= 1 and <= 100 &&
                 definition.CastClass == 1)
             {
                 character.Spells.SetKnown(definition.Id, true);
             }
         }
-    }
-
-    /// <summary>
-    /// classcal.pas:153-159: one first-level magic-user slot plus progression
-    /// 7 (robe order 1) or 8 (any other order) for levels 2 up. No spells
-    /// become known here.
-    /// </summary>
-    private static void AddMageSpellSlots(Character character, int level)
-    {
-        AddSlot(character, 3, 1, 1);
-        AddProgressionSlots(
-            character,
-            3,
-            level,
-            2,
-            SpellProgressions[
-                character.Identity.RobeOrder == 1 ? 7 : 8]);
     }
 
     // gdconsts.pas:1103-1106 knownSpellTable[1]: the cleric list per spell
@@ -449,53 +182,9 @@ public sealed class CharacterDerivedStatCalculator
 
             foreach (var spell in ClericKnownSpells[index])
             {
-                character.Spells.SetKnown(new(spell), true);
+                character.Spells.SetKnown(SpellId.FromChampions(spell), true);
             }
         }
-    }
-
-    private static void AddProgressionSlots(
-        Character character,
-        byte spellClass,
-        int level,
-        int firstLevel,
-        byte[][] progression)
-    {
-        for (var currentLevel = firstLevel;
-             currentLevel <= level;
-             currentLevel++)
-        {
-            // gdconsts.pas:1041 / types.pas:76: spellSlots[2..12, 1..5].
-            var row = progression[currentLevel - 2];
-            for (byte spellLevel = 1; spellLevel <= 5; spellLevel++)
-            {
-                AddSlot(
-                    character,
-                    spellClass,
-                    spellLevel,
-                    row[spellLevel - 1]);
-            }
-        }
-    }
-
-    private static void AddSlot(
-        Character character,
-        byte spellClass,
-        byte spellLevel,
-        byte amount)
-    {
-        if (amount == 0)
-        {
-            return;
-        }
-
-        // Inc on a Byte wraps ({$R-}).
-        character.SpellSlots.Set(
-            spellClass,
-            spellLevel,
-            unchecked((byte)(
-                character.SpellSlots.Get(spellClass, spellLevel) +
-                amount)));
     }
 
     private static void RecalculateSaves(Character character)
@@ -505,108 +194,20 @@ public sealed class CharacterDerivedStatCalculator
             item.Variant is StandardItemData standard &&
             standard.Special > 0x80 &&
             (standard.Special & 0x7F) == 6);
-        for (byte save = 0; save < 5; save++)
+        // DECIDED (user, 2026-12-23): dual classing is removed, so the source's extra step for the last class's earlier level
+        // (classcal.pas:283-286) is left out, as in Death Knights of Krynn. In the source it gives a Knight a read of level 0,
+        // outside the table.
+        var saves = ClassSavingThrows.Calculate(
+            // DECIDED (user, 2026-12-26): Paladins save as in Death Knights of Krynn, with the Fighter's numbers. The source's
+            // Paladin rows are 2 better (gdconsts.pas:1086-1088), but this game's character creation makes no Paladins.
+            KrynnClassTables.SavingThrows,
+            character.Progression.ClassLevels,
+            character.Identity.Race,
+            character.Abilities[Ability.Constitution].Current,
+            hasBonusItem);
+        for (byte save = 0; save < ClassSavingThrows.Count; save++)
         {
-            var value = 20;
-            for (var classIndex = 0; classIndex < 8; classIndex++)
-            {
-                var level = character.Progression.ClassLevels[classIndex];
-                if (level > 0)
-                {
-                    value = Math.Min(
-                        value,
-                        SavingThrowTable[classIndex][level - 1][save]);
-                }
-            }
-
-            var earlierLevel = character.Progression.EarlierClassLevels[7];
-            if (character.Progression.ClassLevels[7] > earlierLevel &&
-                earlierLevel > 0)
-            {
-                value = Math.Min(
-                    value,
-                    SavingThrowTable[7][earlierLevel - 1][save]);
-            }
-
-            if (save == 0)
-            {
-                var constitution = character.Abilities[Ability.Constitution].Current;
-                if (character.Identity.Race is
-                        Race.MountainDwarf or
-                        Race.Kender or
-                        Race.HillDwarf ||
-                    hasBonusItem)
-                {
-                    value += constitution switch
-                    {
-                        >= 4 and <= 6 => 1,
-                        >= 7 and <= 10 => 2,
-                        >= 11 and <= 13 => 3,
-                        >= 14 and <= 17 => 4,
-                        18 => 5,
-                        _ => 0,
-                    };
-                }
-
-                value += constitution switch
-                {
-                    19 or 20 => 1,
-                    21 or 22 => 2,
-                    23 or 24 => 3,
-                    25 => 4,
-                    _ => 0,
-                };
-            }
-
-            character.SavingThrows.Set(save, checked((byte)value));
+            character.SavingThrows.Set(save, saves[save]);
         }
     }
-
-    private static void AddWisdomSlot(
-        Character character,
-        byte wisdom,
-        byte threshold,
-        byte spellLevel)
-    {
-        if (wisdom > threshold &&
-            character.SpellSlots.Get(0, spellLevel) > 0)
-        {
-            character.SpellSlots.Set(
-                0,
-                spellLevel,
-                checked((byte)(
-                    character.SpellSlots.Get(0, spellLevel) + 1)));
-        }
-    }
-
-    private static byte[][] Rows(
-        params (byte, byte, byte, byte, byte)[] rows) =>
-        rows.Select(row => new[]
-        {
-            row.Item1,
-            row.Item2,
-            row.Item3,
-            row.Item4,
-            row.Item5,
-        }).ToArray();
-
-    private static byte[][] ToRows(byte[,] values)
-    {
-        var rows = new byte[values.GetLength(0)][];
-        for (var row = 0; row < rows.Length; row++)
-        {
-            rows[row] = new byte[5];
-            for (var column = 0; column < 5; column++)
-            {
-                rows[row][column] = values[row, column];
-            }
-        }
-
-        return rows;
-    }
-
-    private static byte[][] EmptyProgression() =>
-        Enumerable.Range(0, 11)
-            .Select(_ => new byte[5])
-            .ToArray();
 }

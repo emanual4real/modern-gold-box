@@ -1,3 +1,5 @@
+using Krynn.Core.Characters;
+using Krynn.Core.Items;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -70,44 +72,30 @@ public sealed class EquipmentCommand
             : character.Inventory
                 .Where(current => current.Equipped)
                 .Sum(current => baseItems.Require(current.Type).Hands);
-        var failure = EquipmentToggleFailure.None;
-        if (hands + definition.Hands > 2)
-            failure = EquipmentToggleFailure.HandsFull;
-
-        var occupying = storedState
-            ? GetStoredOccupyingItem(character, definition)
-            : GetOccupyingItem(character, definition);
-        if (occupying is not null)
-            failure = EquipmentToggleFailure.SlotOccupied;
-
-        if (item.Type.Value == 39 &&
-            !ScrollMatchesRobeOrder(
-                character,
-                item))
-            failure = EquipmentToggleFailure.WrongMagicalOrder;
-
-        if (item.Type.Value == 67 &&
-            character.Identity.Race != Race.Kender)
-            failure = EquipmentToggleFailure.KenderOnly;
-
-        if (item.Type.Value is 30 or 12)
-        {
-            // viewchar.pas:648-655: equipped[11] (type 30) or [12] (type 12).
-            var specialOccupant = storedState
-                ? character.Runtime.Equipped[item.Type.Value == 30 ? 11 : 12]
-                : character.Inventory.FirstOrDefault(
-                    current => current.Equipped && current.Type == item.Type);
-            if (specialOccupant is not null)
+        var equipped = character.Inventory.Where(current => current.Equipped).ToArray();
+        Item? Occupant(int slot) => storedState
+            ? character.Runtime.Equipped[slot]
+            : slot switch
             {
-                occupying = specialOccupant;
-                failure = EquipmentToggleFailure.SlotOccupied;
-            }
+                9 or 10 => equipped.Where(current => baseItems.Require(current.Type).Slot == 9).Skip(slot - 9).FirstOrDefault(),
+                11 or 12 => equipped.FirstOrDefault(current => current.Type == item.Type),
+                _ => equipped.FirstOrDefault(current => baseItems.Require(current.Type).Slot == slot),
+            };
+
+        var (refusal, refusedSlot) = ReadyItemRules.Check(
+            new(item.Type.Value, definition.Slot, definition.Hands, definition.ClassMask, item.UnidentifiedMask),
+            new(
+                hands,
+                (byte)character.Identity.RobeOrder,
+                character.Progression.ClassLevels[(int)CharacterClass.Thief],
+                character.Identity.Race == Race.Kender,
+                character.Runtime.ClassMask),
+            slot => Occupant(slot) is not null);
+        if (refusal != ReadyRefusal.None)
+        {
+            return new(false, false, Failure(refusal), refusal == ReadyRefusal.SlotOccupied ? Occupant(refusedSlot)?.Id : null);
         }
 
-        if ((definition.ClassMask & character.Runtime.ClassMask) == 0)
-            failure = EquipmentToggleFailure.WrongClass;
-        if (failure != EquipmentToggleFailure.None)
-            return new(false, false, failure, failure == EquipmentToggleFailure.SlotOccupied ? occupying?.Id : null);
         var handsAfterEquipping = CalculateHands(character, item, true);
         item.Equipped = true;
         try
@@ -127,49 +115,19 @@ public sealed class EquipmentCommand
         return new(true, true);
     }
 
-    /// <summary>viewchar.pas:636-640: equipped[slot] for slots 0-8, equipped[10] for 9.</summary>
-    private static Item? GetStoredOccupyingItem(
-        Character character,
-        BaseItemDefinition definition) =>
-        definition.Slot switch
-        {
-            <= 8 => character.Runtime.Equipped[definition.Slot],
-            9 => character.Runtime.Equipped[10],
-            _ => null,
-        };
-
-    private Item? GetOccupyingItem(
-        Character character,
-        BaseItemDefinition definition)
+    private static EquipmentToggleFailure Failure(ReadyRefusal refusal) => refusal switch
     {
-        var equipped = character.Inventory
-            .Where(current => current.Equipped)
-            .ToArray();
-        if (definition.Slot <= 8)
-        {
-            return equipped.FirstOrDefault(current =>
-                baseItems.Require(current.Type).Slot ==
-                definition.Slot);
-        }
-
-        if (definition.Slot == 9 &&
-            equipped.Count(current =>
-                baseItems.Require(current.Type).Slot == 9) >= 2)
-        {
-            return equipped.First(current =>
-                baseItems.Require(current.Type).Slot == 9);
-        }
-
-        return null;
-    }
+        ReadyRefusal.WrongClass => EquipmentToggleFailure.WrongClass,
+        ReadyRefusal.SlotOccupied => EquipmentToggleFailure.SlotOccupied,
+        ReadyRefusal.HandsFull => EquipmentToggleFailure.HandsFull,
+        ReadyRefusal.WrongMagicalOrder => EquipmentToggleFailure.WrongMagicalOrder,
+        ReadyRefusal.KenderOnly => EquipmentToggleFailure.KenderOnly,
+        ReadyRefusal.ThiefLevelTooLow => EquipmentToggleFailure.ThiefLevelTooLow,
+        _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "Nothing was refused."),
+    };
 
     private byte CalculateHands(Character character, Item changed, bool equipping) =>
         checked((byte)character.Inventory
             .Where(item => item == changed ? equipping : item.Equipped)
             .Sum(item => baseItems.Require(item.Type).Hands));
-
-    private static bool ScrollMatchesRobeOrder(
-        Character character,
-        Item item) =>
-        ScrollCastingRules.MatchesRobeOrder(character, item);
 }

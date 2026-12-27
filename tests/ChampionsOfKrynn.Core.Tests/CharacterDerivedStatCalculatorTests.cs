@@ -1,5 +1,8 @@
+using Krynn.Core.Characters;
+using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
@@ -12,7 +15,8 @@ public sealed class CharacterDerivedStatCalculatorTests
             Rows((10,13,14,16,15),(10,13,14,16,15),(10,13,14,16,15),(9,12,13,15,14),(9,12,13,15,14),(9,12,13,15,14),(7,10,11,13,12),(7,10,11,13,12),(7,10,11,13,12),(6,9,10,12,11),(6,9,10,12,11),(6,9,10,12,11)),
             Rows((10,13,14,16,15),(10,13,14,16,15),(10,13,14,16,15),(9,12,13,15,14),(9,12,13,15,14),(9,12,13,15,14),(7,10,11,13,12),(7,10,11,13,12),(7,10,11,13,12),(6,9,10,12,11),(6,9,10,12,11),(6,9,10,12,11)),
             Rows((14,15,16,17,17),(14,15,16,17,17),(13,14,15,16,16),(13,14,15,16,16),(11,12,13,13,14),(11,12,13,13,14),(10,11,12,12,13),(10,11,12,12,13),(8,9,10,9,11),(8,9,10,9,11),(7,8,9,8,10),(7,8,9,8,10)),
-            Rows((12,13,14,15,15),(12,13,14,15,15),(11,12,13,14,14),(11,12,13,14,14),(9,9,11,11,12),(9,9,11,11,12),(8,9,10,10,11),(9,9,10,10,11),(6,7,8,7,9),(6,7,8,7,9),(5,6,7,6,8),(5,6,7,6,8)),
+            // Paladin: the Fighter's rows, as in Death Knights of Krynn (user, 2026-12-26).
+            Rows((14,15,16,17,17),(14,15,16,17,17),(13,14,15,16,16),(13,14,15,16,16),(11,12,13,13,14),(11,12,13,13,14),(10,11,12,12,13),(10,11,12,12,13),(8,9,10,9,11),(8,9,10,9,11),(7,8,9,8,10),(7,8,9,8,10)),
             Rows((14,15,16,17,17),(14,15,16,17,17),(13,14,15,16,16),(13,14,15,16,16),(11,12,13,13,14),(11,12,13,13,14),(10,11,12,12,13),(10,11,12,12,13),(8,9,10,9,11),(8,9,10,9,11),(7,8,9,8,10),(7,8,9,8,10)),
             Rows((14,13,11,15,12),(14,13,11,15,12),(14,13,11,15,12),(14,13,11,15,12),(14,13,11,15,12),(13,11,9,13,10),(13,11,9,13,10),(13,11,9,13,10),(13,11,9,13,10),(13,11,9,13,10),(11,9,7,11,8),(11,9,7,11,8)),
             Rows((13,12,14,16,15),(13,12,14,16,15),(13,12,14,16,15),(13,12,14,16,15),(12,11,12,15,13),(12,11,12,15,13),(12,11,12,15,13),(12,11,12,15,13),(11,10,10,14,11),(11,10,10,14,11),(11,10,10,14,11),(11,10,10,14,11)),
@@ -80,19 +84,20 @@ public sealed class CharacterDerivedStatCalculatorTests
     }
 
     [Fact]
-    public void AppliesDeityThac0BonusAndActiveEarlierKnightClass()
+    public void AppliesDeityThac0Bonus()
     {
+        // classcal.pas:197-198 (CoK) and 169-170 (DKK): Kiri-Jolith adds 1 to the THAC0 base.
+        var baseline = CreateCharacter(CharacterClass.Mage, level: 2);
+        new CharacterDerivedStatCalculator().Recalculate(baseline);
         var character = CreateCharacter(
             CharacterClass.Mage,
             level: 2);
         character.Identity.Deity = 3;
-        character.Progression.DualClassThreshold = 1;
-        character.Progression.SetEarlierClassLevel(7, 7);
 
         new CharacterDerivedStatCalculator().Recalculate(character);
 
-        Assert.Equal(46, character.Progression.BaseThac0);
-        Assert.Equal<byte?>(3, character.Runtime.Attacks);
+        Assert.Equal(baseline.Progression.BaseThac0 + 1, character.Progression.BaseThac0);
+        Assert.Equal(baseline.Runtime.Attacks, character.Runtime.Attacks);
         Assert.Equal(0x01, character.Runtime.ClassMask);
     }
 
@@ -166,7 +171,7 @@ public sealed class CharacterDerivedStatCalculatorTests
             new(1),
             "Mage item",
             new(1),
-            new StandardItemData(0, new(0), 0x81))
+            new StandardItemData(0, 0, 0x81))
         {
             Equipped = true,
         });
@@ -320,9 +325,9 @@ public sealed class CharacterDerivedStatCalculatorTests
         foreach (var definition in ChampionsOfKrynn.Core.Magic.KnownSpellDefinitions.All)
         {
             var expected = knows &&
-                definition.Id.Value <= 100 &&
+                definition.Id.ChampionsNumber <= 100 &&
                 definition.CastClass == 1;
-            Assert.Equal(expected, character.Spells.Known[definition.Id.Value - 1]);
+            Assert.Equal(expected, character.Spells.Known[definition.Id.ChampionsNumber - 1]);
         }
 
         for (byte spellClass = 0; spellClass < 4; spellClass++)
@@ -356,9 +361,9 @@ public sealed class CharacterDerivedStatCalculatorTests
             CharacterClass.Mage,
             level: 8,
             robeOrder: 1);
-        AddSpecialItem(character, new StandardItemData(0, new(0), 0x81), equipped: true);
-        AddSpecialItem(character, new StandardItemData(0, new(0), 0x81), equipped: true);
-        AddSpecialItem(character, new StandardItemData(0, new(0), 0x81), equipped: false);
+        AddSpecialItem(character, new StandardItemData(0, 0, 0x81), equipped: true);
+        AddSpecialItem(character, new StandardItemData(0, 0, 0x81), equipped: true);
+        AddSpecialItem(character, new StandardItemData(0, 0, 0x81), equipped: false);
 
         new CharacterDerivedStatCalculator().Recalculate(character);
 
@@ -379,7 +384,7 @@ public sealed class CharacterDerivedStatCalculatorTests
             robeOrder: 1);
         for (var index = 0; index < 6; index++)
         {
-            AddSpecialItem(character, new StandardItemData(0, new(0), 0x81), equipped: true);
+            AddSpecialItem(character, new StandardItemData(0, 0, 0x81), equipped: true);
         }
 
         new CharacterDerivedStatCalculator().Recalculate(character);
@@ -401,11 +406,14 @@ public sealed class CharacterDerivedStatCalculatorTests
             new ScrollData(
                 new(new(0), false),
                 new(new(0), false),
-                new(new(1), true)),
+                new(new(SpellKind.BlessCleric), true)),
             equipped: true);
         AddSpecialItem(
             character,
-            new RandomItemData(new(0), new(0), new(0x81)),
+            new RandomItemData(
+                new(new(SpellKind.None), false),
+                new(new(SpellKind.None), false),
+                new(SpellId.FromChampions(1), true)),
             equipped: true);
 
         new CharacterDerivedStatCalculator().Recalculate(character);
@@ -460,7 +468,7 @@ public sealed class CharacterDerivedStatCalculatorTests
             new(1),
             new StandardItemData(
                 0,
-                new(0),
+                0,
                 0x86))
         {
             Equipped = true,
@@ -472,24 +480,7 @@ public sealed class CharacterDerivedStatCalculatorTests
     }
 
     [Fact]
-    public void RecalculatesThiefSkillsWhenEarlierThiefBecomesActive()
-    {
-        var character = CreateCharacter(
-            CharacterClass.Fighter,
-            level: 5);
-        character.Progression.DualClassThreshold = 4;
-        character.Progression.SetEarlierClassLevel(
-            (int)CharacterClass.Thief,
-            4);
-        character.Abilities[Ability.Dexterity] = new(14, 14);
-
-        new CharacterDerivedStatCalculator().Recalculate(character);
-
-        Assert.Equal(45, character.Runtime.ThiefSkills[0]);
-    }
-
-    [Fact]
-    public void SourceHighestLevelOnlyRises()
+    public void HighestLevelIsWorkedOutAgain()
     {
         var character = CreateCharacter(
             CharacterClass.Fighter,
@@ -498,37 +489,25 @@ public sealed class CharacterDerivedStatCalculatorTests
 
         new CharacterDerivedStatCalculator().Recalculate(character);
 
-        Assert.Equal(10, character.Progression.HighestLevel);
+        // DKK classcal.pas:145-191 (user decision 2026-12-26); CoK classcal.pas:189-190 only ever raise it.
+        Assert.Equal(2, character.Progression.HighestLevel);
     }
 
     [Fact]
-    public void RecalculatesKnightLevelBucketAcrossCurrentAndEarlierLevels()
+    public void RecalculatesKnightLevelBucketFromTheCurrentKnightLevel()
     {
-        // effhndlr.pas:2028-2031 combines active earlier Knight level
-        // with current Knight level, subtracts one, divides by five, and adds one.
+        // effhndlr.pas:2028-2031 takes the Knight level, subtracts one, divides by five, and adds one. The earlier
+        // Knight level the source also adds is not counted (no CoK code sets it; user decision 2026-12-23).
         for (var current = 0; current <= 12; current++)
         {
-            for (var earlier = 0; earlier <= 12; earlier++)
-            {
-                foreach (var active in new[] { false, true })
-                {
-                    var character = CreateCharacter(
-                        CharacterClass.Knight,
-                        checked((sbyte)current));
-                    character.Progression.SetEarlierClassLevel(
-                        (int)CharacterClass.Knight,
-                        checked((sbyte)earlier));
-                    character.Progression.DualClassThreshold =
-                        active ? (sbyte)(-1) : (sbyte)127;
+            var character = CreateCharacter(
+                CharacterClass.Knight,
+                checked((sbyte)current));
 
-                    CharacterDerivedStatCalculator.RecalculateLevelBucket(character);
+            CharacterDerivedStatCalculator.RecalculateLevelBucket(character);
 
-                    var earlierContribution = active ? earlier : 0;
-                    var combined = earlierContribution + current - 1;
-                    var expected = checked((byte)((combined / 5) + 1));
-                    Assert.Equal(expected, character.Progression.LevelBucket);
-                }
-            }
+            var expected = checked((byte)(((current - 1) / 5) + 1));
+            Assert.Equal(expected, character.Progression.LevelBucket);
         }
     }
 
@@ -628,7 +607,7 @@ public sealed class CharacterDerivedStatCalculatorTests
             new(type),
             $"Item {type}",
             new(type),
-            new StandardItemData(0, new(0), 0))
+            new StandardItemData(0, 0, 0))
         {
             Equipped = true,
             Cursed = cursed,
