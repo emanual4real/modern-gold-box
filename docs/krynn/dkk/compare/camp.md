@@ -226,6 +226,7 @@ Fill in **Decision** with Keep or Fix. Line numbers are in `camp.pas` unless ano
 | CA-D8 | A member who cannot cast reuses the previous caster's cure minutes and score, so the rest is cut more than it should be (CoK `1046-1077`, DKK `1040-1073`) | Both | Fix (user, 2026-12-23): both games count only real casters |
 | CA-D9 | Scribing marks the first matching spell on any item, without checking that it is a readable scroll (CoK `575-586`, DKK `540-550`) | Both | Fix (user, 2026-12-23): both games mark only a readable scroll |
 | CA-D10 | The special spell count is unset for a character with no Cleric level (CoK `227-238`, DKK `218-229`) | Both | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
+| CA-D11 | A click on a name in Order's Place mode or on the Speed menu is read as the Up arrow: it moves the current member up (CoK `menucore.pas:242-265`, DKK `camp.pas:779-784`) or slows the game a step (DKK `865-867`) | Both | Fix (user, 2026-12-27): the click does nothing |
 CoK also tests for no missing hit points right after rolling the memorized cures (`1114`), before anyone is healed, so
 that branch never runs. DKK removed it.
 

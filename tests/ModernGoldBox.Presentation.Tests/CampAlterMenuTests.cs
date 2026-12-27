@@ -126,9 +126,9 @@ public sealed class CampAlterMenuTests
         Assert.Equal(2, state.Difficulty);
     }
 
-    // camp.pas:779-784 and 865-867: the two submenus that read the extended Up as their own key.
+    // CA-D11 (user, 2026-12-27): the sources would take the click as the Up arrow here.
     [Fact]
-    public void AClickInPlaceModeOrSpeedActsAsTheUpArrow()
+    public void AClickInPlaceModeOrSpeedDoesNothing()
     {
         var (menu, state, canvas, _) = Open();
         menu.Answer(canvas, 0, false);
@@ -137,15 +137,15 @@ public sealed class CampAlterMenuTests
 
         menu.ClickMember(canvas, 2);
 
-        Assert.Equal(["Flint", "Tas", "Tika"], state.Members.Select(m => m.Name));
-        Assert.Equal(0, state.CurrentIndex);
+        Assert.Equal(["Tas", "Flint", "Tika"], state.Members.Select(m => m.Name));
+        Assert.Equal(1, state.CurrentIndex);
         menu.Answer(canvas, 2, false);
         menu.Answer(canvas, 2, false); // Speed
         var delay = state.TextDelay;
         menu.ClickMember(canvas, 2);
 
-        Assert.Equal(delay + 1, state.TextDelay);
-        Assert.Equal(0, state.CurrentIndex);
+        Assert.Equal(delay, state.TextDelay);
+        Assert.Equal(1, state.CurrentIndex);
     }
 
     [Fact]

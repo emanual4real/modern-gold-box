@@ -160,12 +160,25 @@ public sealed class CampAlterMenu(CanvasText text, HorizontalMenuView menu, Part
 
     /// <summary>
     /// A click on another member's name (menucore.pas:HandlePartyClick): the menu gets an extended Up, and where the source then
-    /// calls SelectAdjacentCharacter (viewchar.pas:1112-1118) the clicked member becomes current.
+    /// calls SelectAdjacentCharacter (viewchar.pas:1112-1118) the clicked member becomes current. A Drop question asks again.
     /// </summary>
-    // SOURCE DEFECT: menus that read the extended Up themselves get it from a click too: in Order's Place mode the current member
-    // moves up (camp.pas:779-784), Speed makes the game one step slower (camp.pas:865-867), and a Drop question is asked again.
+    // DECIDED (user, 2026-12-27, CA-D11): in Order's Place mode and on the Speed menu a click does nothing, in both games. The
+    // sources read the click's Up there, moving the current member up (camp.pas DKK 779-784) or slowing the game a step (DKK 865-867).
     public CampAlterOutcome ClickMember(IndexedCanvas canvas, int index)
     {
+        // The click closed the menu, so it is opened again with the same word selected.
+        if (sub == Sub.Order && orderSelected)
+        {
+            orderChoice = menu.Menu.SelectedChoice;
+            OpenOrder(canvas);
+            return CampAlterOutcome.Stay;
+        }
+        if (sub == Sub.Speed)
+        {
+            speedChoice = menu.Menu.SelectedChoice;
+            OpenSpeed(canvas);
+            return CampAlterOutcome.Stay;
+        }
         clickedMember = index;
         var outcome = Answer(canvas, Up, true);
         clickedMember = null;
