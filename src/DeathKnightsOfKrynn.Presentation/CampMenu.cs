@@ -83,6 +83,9 @@ public interface ICampState : IRobeMoonSource
     /// <summary>The party's rest and Fix machinery for this camp (gametime.pas, camp.pas): it keeps the clock's counters between uses.</summary>
     CampWork Work { get; }
 
+    /// <summary>GDVars.healTicks := 0: the count toward a day's natural healing starts again.</summary>
+    void ResetHealTicks();
+
     /// <summary>zone0^.difficulty, 1..5.</summary>
     byte Difficulty { get; set; }
 
@@ -221,6 +224,9 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         IsOpen = true;
         if (town == TownKind.None)
         {
+            // camp.pas:1308, 1315: making camp starts the natural-healing count again and clears every member's scroll marks.
+            state.ResetHealTicks();
+            CampRules.ResetPartySpellActivities(state.Party.ToList());
             command.Begin(canvas);
             mode = Mode.Main;
             return;
@@ -657,6 +663,8 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     /// <summary>Ends the camp: the window and the bottom line are cleared and <see cref="Closed"/> is told.</summary>
     public void Close(IndexedCanvas canvas, bool interrupted)
     {
+        // camp.pas:1351: leaving camp, by Exit or an interrupted rest, clears every member's scroll marks.
+        CampRules.ResetPartySpellActivities(state.Party.ToList());
         End(canvas);
         Closed?.Invoke(interrupted);
     }

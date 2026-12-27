@@ -59,6 +59,14 @@ public sealed class CampMenuTests
 
         private DeathKnightsOfKrynn.Formats.Scripting.CampWork? work;
 
+        public void ResetHealTicks()
+        {
+            if (Machine is not null)
+            {
+                Work.Time.HealTicks = 0;
+            }
+        }
+
         public byte RobeMoonPhase(byte robeOrder) => 0;
 
         public IReadOnlyList<int> MoonPhases => [0, 0, 0];
@@ -391,6 +399,36 @@ public sealed class CampMenuTests
         menu.Advance(canvas, 5000); // "uses an item"
 
         Assert.Equal(2, Assert.Single(state.Machine.Party[0].Items).Charges);
+    }
+
+    // camp.pas:192-200, 1308, 1315: making camp clears the scroll marks and the natural-healing count.
+    [Fact]
+    public void MakingCampClearsTheScrollMarksAndTheHealingCount()
+    {
+        var scroll = new DeathKnightsOfKrynn.Core.Characters.Item(
+            "Scroll", 39, [0, 0, 8], 0, 0, true, 0, false, 10, 0, 0, 0, 0, 0, [new(5, true)]);
+        var state = Camping();
+        state.Machine!.Party = [Cleric().With(_w => { _w.Items = [scroll]; })];
+        state.Work.Time.HealTicks = 100;
+        Open(state);
+        Assert.False(Assert.Single(state.Party[0].Items[0].ScrollSpells!).Pending);
+        Assert.Equal(0, state.Work.Time.HealTicks);
+    }
+
+    // camp.pas:1351: leaving camp clears the marks again.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LeavingCampClearsTheScrollMarks(bool interrupted)
+    {
+        var scroll = new DeathKnightsOfKrynn.Core.Characters.Item(
+            "Scroll", 39, [0, 0, 8], 0, 0, true, 0, false, 10, 0, 0, 0, 0, 0, [new(5, false)]);
+        var state = Camping();
+        state.Machine!.Party = [Cleric().With(_w => { _w.Items = [scroll]; })];
+        var (menu, canvas) = Open(state);
+        state.Party[0].Items[0].ScrollSpells![0].Pending = true;
+        menu.Close(canvas, interrupted);
+        Assert.False(state.Party[0].Items[0].ScrollSpells![0].Pending);
     }
 
     // viewchar.pas:762-830: a scroll's spell is picked from its list, cast, and removed from the scroll, which goes when empty.

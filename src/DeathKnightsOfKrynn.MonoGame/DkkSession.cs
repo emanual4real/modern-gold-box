@@ -293,6 +293,8 @@ public sealed class DkkSession(
 
         public CampWork Work => work ??= machine.BeginCampWork();
 
+        public void ResetHealTicks() => Work.Time.HealTicks = 0;
+
         public bool AntiMagic => machine.Memory[AntiMagicAddress] > 0;
 
         public byte RobeMoonPhase(byte robeOrder) => machine.Memory[(ushort)(robeOrder + 0x4CF8)];

@@ -329,6 +329,20 @@ public sealed class CampRulesTests
         Assert.Equal(0, fix.HealPool);
     }
 
+    // camp.pas:1150-1159: a memorized Heal cures feeblemindedness (effect 61) and blindness (33).
+    [Fact]
+    public void CureStatusEffectsHealsAFeeblemindedMember()
+    {
+        var (fix, a, b, _) = FixSetup(roll: 3);
+        var host = new Host();
+        a.Character = a.Character.With(_w => { _w.Spells = new SpellBlock([new MemorizedSpell(0, 53, false)], new byte[114], Slots()); });
+        b.Character = b.Character.With(_w => { _w.Effects = [new Effect(61, 10, 0, 0), new Effect(33, 10, 0, 0)]; });
+        fix.RollMemorizedCures();
+        fix.CureStatusEffects(host);
+        Assert.Empty(b.Character.Effects);
+        Assert.Equal([CampFix.HealedMessage], host.Log);
+    }
+
     [Fact]
     public void CureStatusEffectsCureTheCountedAilments()
     {

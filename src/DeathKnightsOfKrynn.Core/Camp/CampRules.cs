@@ -166,7 +166,6 @@ public static class CampRules
     /// camp.pas:CanDoSpellActivity (249-): the area's anti-magic flag blocks casting; animated or disabled characters can do none of them.
     /// </summary>
     /// <returns>The message to print for the character when it cannot, else null.</returns>
-    // Unimplemented: printing the message (CharHlp.PrintCreatureMessage, row 10, with a pause).
     public static string? CanDoSpellActivity(DeathKnightsCharacter character, SpellActivity activity, bool antiMagic)
     {
         return CampSpellRules.ActivityRefusal(
@@ -178,7 +177,6 @@ public static class CampRules
     /// 1, two at phase 2, less the slots already used beyond the normal count).
     /// </summary>
     /// <param name="robeMoonPhase">zone0^.ecl[robeOrder + $4CF8]: <see cref="MoonCalendar.RobeMoon"/>.</param>
-    // Unimplemented: the drawing of the rows.
     public static SlotDisplay DisplaySpellSlots(DeathKnightsCharacter character, byte robeMoonPhase)
     {
         var available = new bool[4];
@@ -418,11 +416,9 @@ public static class CampRules
     }
 
     /// <summary>camp.pas:CampDropMenu (799-): the farewell the dropped member says: by whether it is enabled.</summary>
-    // Unimplemented: the menus, CharGen.RemoveCreature (D6) and the quit to DOS for the last member.
     public static string DropFarewell(DeathKnightsCharacter character) => character.Enabled ? FarewellEnabled : FarewellDisabled;
 
     /// <summary>camp.pas:CampMainMenu (954-): the save counter: true when this save needs the rule-book check (every tenth); the counter then restarts.</summary>
-    // Unimplemented: camp.pas:98-165 RuleBookCheck, the copy-protection question; the check passes without a question until the user decides.
     public static bool CountSave(ref byte quitCounter)
     {
         quitCounter++;

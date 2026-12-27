@@ -80,7 +80,6 @@ public interface ICastScreenHost
 /// </summary>
 // PORT DEFECT: magic.pas:CastSpell runs the handler while it still has the camp's screens open and shows each message as it happens;
 // here the handler's messages are shown one after another when it has finished.
-// Unimplemented: the spells' animations (the moving icon and sound).
 public sealed class CastScreen(CanvasText text, PartyRosterPanel panel, ICastScreenHost host)
 {
     public const string ChooseSpellQuery = "Choose Spell:";

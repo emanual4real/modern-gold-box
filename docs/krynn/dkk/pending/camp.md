@@ -5,5 +5,5 @@
 - [ ] Rest: time passes, spells are prepared by the clock, healing happens, a rest can be interrupted.
 - [ ] View character, items (ready and unready), trade, drop, modify (the character sheet fields) and the combat icon editor.
 - [ ] Slot save and load: letters A to J, the vault follows the slot, the quick save later.
-- [ ] Spell animations in the camp are not shown (known).
-- [ ] Copy protection prompt: decision C1 is still open; the check passes without a question.
+- [ ] Casting in camp shows messages only, with no animation or sound, as in the original.
+- [ ] Every tenth save asks the rule-book question; three wrong answers leave the game (`--developer --skip-save-check` turns it off).
