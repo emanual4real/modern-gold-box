@@ -55,6 +55,20 @@ RUN apt-get update \
        python3 python3-pip python3-venv dos2unix hexedit xxd jq \
     && rm -rf /var/lib/apt/lists/*
 
+# Python packages for the Pool of Radiance decompilation tools. The versions are
+# those in origin source/poolrad-decomp/uv.lock. Trixie refuses system-wide pip
+# installs, so they go in a virtual environment that is first on PATH.
+RUN python3 -m venv /opt/python-tools \
+    && /opt/python-tools/bin/pip install --no-cache-dir \
+       capstone==5.0.9 \
+       unicorn==2.1.4 \
+       pytest==9.1.1 \
+       pillow==13.0.0 \
+       pyghidra==3.1.0 \
+       uv==0.14.0 \
+    && /opt/python-tools/bin/python -c 'import capstone, unicorn, pytest, PIL, pyghidra'
+ENV PATH="/opt/python-tools/bin:${PATH}"
+
 # Optional reverse-engineering tool: Rizin.
 # RUN wget -q https://github.com/rizinorg/rizin/releases/download/v0.9.1/rizin-v0.9.1-static-x86_64.tar.xz \
 #        -O /tmp/rizin.tar.xz \
