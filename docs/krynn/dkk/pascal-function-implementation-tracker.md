@@ -35,7 +35,7 @@ python3 tools/pascal_source_inventory.py
 ```
 
 Status requirements are defined in
-[PLAN.md](../../PLAN.md#status-values). A generated status is only as
+[CLAUDE.md](../../../CLAUDE.md#status-values). A generated status is only as
 good as the evidence recorded in the mapping CSV. `Unmapped` means a
 Pascal routine has no source-of-truth mapping row yet. Routine counts
 measure declarations, not observable game completion: a Partial mapping
@@ -467,7 +467,7 @@ without reference comparison or user acceptance.
 | `eclvm` | `EclPlaySound` | Partial | ScriptMachine | ScriptMachineTests | `origin source/death-knights-of-krynn/src/eclvm.pas:176` | Raises an event; nothing plays. |
 | `eclvm` | `EclNoOperation` | Partial | ScriptMachine | ScriptMachineTests | `origin source/death-knights-of-krynn/src/eclvm.pas:179` | Ported in ScriptMachine for the opening; not every path is tested yet. |
 | `eclvm` | `EclShop` | Partial | ScriptMachine; TownRules |  | `origin source/death-knights-of-krynn/src/eclvm.pas:183` | Stock lists; shop screens not seen in a window. |
-| `eclvm` | `DispatchEclCommand` | Partial | ScriptMachine | ScriptMachineTests | `origin source/death-knights-of-krynn/src/eclvm.pas:186` | See docs/krynn/dkk/scripts.md for the commands handled. |
+| `eclvm` | `DispatchEclCommand` | Partial | ScriptMachine | ScriptMachineTests | `origin source/death-knights-of-krynn/src/eclvm.pas:186` | See docs/archived/dkk/scripts.md for the commands handled. |
 | `eclvm` | `CallEclScript` | Partial | ScriptMachine | ScriptMachineTests | `origin source/death-knights-of-krynn/src/eclvm.pas:190` | Stops when nothing is raised for 100000 commands. |
 | `eclvm` | `NewEclDone` | Partial | ScriptMachine | ScriptMachineTests | `origin source/death-knights-of-krynn/src/eclvm.pas:198` | Display work is missing. |
 | `eclvm` | `GameLoop` | Partial | ScriptMachine.StartNewGame, MoveParty | ScriptMachineTests, PartyMovementTests | `origin source/death-knights-of-krynn/src/eclvm.pas:204` | New game and the before-move, step, after-move cycle. The demo branch is ScriptMachine.StartDemo. The search and camp loop and party defeat are unported. |

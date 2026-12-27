@@ -1,0 +1,189 @@
+# Champions of Krynn: what still needs completion
+
+Compiled 2026-12-27 from the completion audit of 2026-12-26, the pending,
+subsystem and review documents, and `User Acceptance.md`. This is the only list
+of open CoK work; the documents it came from are archived
+in `docs/archived/cok/`. The items were gathered from those
+documents, then checked against the code (and the Pascal where the two could
+differ) on 2026-12-27. Nothing was checked in the running game.
+
+State: milestone 1 (CoK accepted by playthrough) is paused and not complete. All
+unit test projects passed on 2026-12-26. Per-routine status is in the
+[tracker](./pascal-function-implementation-tracker.md). Differences from the
+original that are still in the code are listed in
+[docs/user/bugs.md](../../user/bugs.md).
+
+## 1. Reported defects to retest
+
+Reported in [User Acceptance.md](../../../User%20Acceptance.md), mostly before
+the camp, casting, combat and shop code was rewritten. The code no longer shows
+a cause for these, so retest each in play.
+
+- [ ] Crashes: repeated Haste until none is memorized; shop View.
+- [ ] Spiritual Hammer cannot be readied.
+- [ ] Memorized spells vanish after a console level-up; extra character in the
+      spell Display.
+- [ ] Combat: death animation, highlight, large creatures, Sleep, Bless,
+      sprites disappearing on auto.
+
+Checked in the code and not defects:
+
+- Haste targets are limited by caster level, and Protection from Evil 10'
+  Radius is an aura on the caster, as in the original.
+- A spent spell stays in the list as pending, to be memorized again on rest.
+- Raise Dead and Cure Critical Wounds are now implemented.
+- The spells that cannot be memorized are monster spells, deity gifts, levels a
+  CoK character cannot reach, or are learned at level-up.
+
+## 2. Missing features
+
+- [ ] The mouse does not move the field on the Modify Character sheet, and does
+      not choose a party member on the exploration and script menus.
+- [ ] Check the screens moved to the shared code on 2026-12-24 to 12-27 by eye
+      (menus, party menu, character sheet and items, camp, shop, temple, loot,
+      exploration and script menus, title sequence). Most have not been seen
+      yet.
+- [ ] Window icon, and a confirmation before closing the window.
+- [ ] Camp quick save and load (F5 / F7, `quick.cok-save.json`, "Quick" in Load
+      Saved Game). Undecided: quick save outside camp, which needs a full
+      exploration, script and combat snapshot.
+- [ ] Encounter message window: "press any key" pause when more than six rows
+      fill it (the shared message window pages; this one cuts the text).
+- [ ] 3D view: script-selected floor and horizon colours.
+- [ ] Character creation: icon animation, and recheck the spell-choice
+      screens, modified-field highlight and Knight order menu against the
+      original now that they are shared.
+- [ ] Portrait and menu animation (`pictureDrawn`), and the shop/temple
+      portrait redraw in 3D areas.
+
+Undecided whether these belong to a finished CoK:
+
+- Paladin in CoK, with its Cure ability.
+- Roland MT-32 music (decided: not at this time).
+
+- [ ] Finish moving onto the shared screens: the camp still runs through
+      `CampScreenSession` and `MonoGameCamp`, and the camp, exploration, shop and
+      post-combat party rosters are still drawn by CoK's own
+      `DrawPartyRoster`.
+- [ ] Compare spells and effects by name where CoK code still uses CoK's number
+      (`ChampionsNumber`: ranges, table indexes and literal tests).
+
+## 3. Scripts, maps and exploration
+
+- [ ] 39 `eclvm` and 20 `eclmenu` routines are Partial in the mapping.
+- [ ] `EclInit` state resets, GBVM starting values, `prevEcl` and redraw flags.
+- [ ] Wall-set words `$322`, `$324` and `$326` are not handled.
+- [ ] Finish TREASURE, ROB, PROGRAM (0 is adapted), DAMAGE (the full-screen
+      "entire party is killed" window), monster load (undead count, icon
+      slots), input prompt editing.
+- [ ] ADD NPC: combat icon load. Dropping an item from a script does not print
+      "It's Cursed".
+- [ ] Wall lookups off the map always wrap; in scripts 0 and 80 the source
+      returns no wall there.
+- [ ] Scripts reach requests for PIC 9, SPRIT 9 and WALLDEF 18 and 22, which
+      are in none of the game's archives. Find out whether a player can get to
+      those paths; the source reports a missing picture, and quits on a missing
+      wall set.
+- [ ] Decision waiting: ADD NPC with a full party (8). Like the source, the port
+      adds no one, says nothing and turns the current player character into an
+      NPC. Proposal: show "Your party is full" and let the player dismiss an
+      NPC.
+
+## 4. Combat
+
+- [ ] Overland fights always use wilderness terrain class 15.
+- [ ] The turning table's column offset is not passed to the fight.
+- [ ] Every creature icon counts as in view.
+- [ ] A new combatant seeds movement although the source does not.
+- [ ] A computer creature's item cast that fails keeps the charge or scroll
+      spell (the source spends it).
+- [ ] "casts a spell" prints after the targets are picked, not before.
+- [ ] The combat Fire Shield menu starts on a fixed word.
+- [ ] A reflected spell's flight is not shown, and one reflected from an area
+      spell always returns to its caster.
+- [ ] Detect Magic's mark on item names is missing.
+- [ ] An attack that interrupts a casting removes the spell without printing
+      "lost a spell".
+- [ ] Picking the same spell target twice says nothing; the source prints
+      "Already been targeted" or "Cannot target yourself".
+- [ ] No view scroll at round end or centring on revived creatures.
+- [ ] Turning undead shows results afterwards, without the per-target scroll or
+      info panel.
+- [ ] Yell's "wants to kill" messages show after the effects.
+- [ ] Keys other than Space and Alt-M are ignored on the computer's turn;
+      Ctrl-P and Ctrl-^ on the player's turn.
+- [ ] Pause after confusion messages; info redraw for a coughing creature; the
+      moving icon between aim targets.
+- [ ] Compare the dungeon and wilderness generators with the original,
+      including wall-corner combinations.
+
+Effects:
+
+- [ ] Damage with no element is worded with mask 0 (effects 60 and others).
+- [ ] Saving throws a script forces outside a fight get no cold or fire
+      resistance.
+
+## 5. After the fight, shop and temple
+
+- [ ] "OverLoaded" lines show over the first post-combat screen, not before.
+- [ ] No treasure item is drawn as a label; mouse row picks.
+- [ ] Removing a special item outside a fight runs its handler without an item
+      catalog, and without dice unless the character sheet has been opened, so
+      part of the handler can be skipped (`CampEffects.Remove`).
+- [ ] Compare the summary, NPC share, loot menu and item list layouts with the
+      original; loot persistence.
+- [ ] Shop and temple rows still Partial: word-sized price levels, the other
+      effect handlers run by disease and wound cures.
+
+## 6. Character, party and item screens
+
+- [ ] The character sheet prints effect messages on the bottom line, where the
+      source uses the creature message window.
+- [ ] The developer's "Free training" switch (J) on the party menu.
+- [ ] Dropping a non-player character does not ask "Pick Character" again.
+- [ ] Character menus still Partial in the mapping, mostly awaiting a check by
+      eye: create, modify, add, drop, remove, icon editor, view sheet and combat
+      stats, item menu (ready, use, trade, sell, identify), coin take, trade,
+      drop and appraise, spell lists, party roster.
+
+## 7. Save and load
+
+A load already restores the 3D map, wall sets and overland picture, and opens
+the party menu as the source does.
+
+- [ ] A failed save shows the .NET error, without the source's disk prompts and
+      retries (`saveload.pas`, `CheckSaveDir`).
+- [ ] `ResetGameState` (`gameinit.pas`): the port makes a new party, camp and
+      training mask; its graphics, sound and map resets are not reproduced.
+- [ ] Mapping rows still "Not started": `LoadCharlist` (the party menu lists
+      characters), `LoadCharIconAnim` and `MergeIcon` (`ChampionsIconArt`),
+      `LoadCreatureData` (`DaxEclCreatureCatalog`), `CStrToStr` and
+      `CheckSaveDir`.
+- [ ] Optional: name the remaining Zone 0, 1 and 2 words.
+
+## 8. Graphics, sound and records
+
+- [ ] Decide per routine whether the `blit`, `maptiles`, `textrend` and `daxio`
+      "Not started" rows are Not applicable or missing, and `gameio.ExitGame`
+      (it stops the sound and restores the video mode, then halts).
+- [ ] Sound effect scripts cannot reach the frequency table and code after the
+      sound bank; no shipped script does, so this may be Not applicable.
+- [ ] Refresh the routine mapping for `effhndlr`, `cbtmap`, `combatst` and
+      `DisplayCombatInterface`; about 30 rows name C# identifiers that no longer
+      exist.
+- [ ] Correct the partly outdated `Unimplemented` comments in `SpellCaster.cs`
+      and `CombatSpellActions.cs`: many of the messages they list are printed
+      now.
+
+## 9. Decisions waiting for the user
+
+- [ ] The remaining proposals in the archived port-defect and source-defect
+      review lists, and whether DKK keeps, fixes or removes each source defect.
+
+## 10. Acceptance testing
+
+The playthrough checks, per-spell checks, DOS acceptance items and developer
+console checks are kept in [User Acceptance.md](../../../User%20Acceptance.md).
+Also check in play: the computer's use of each area spell, effects 27, 35, 51
+and 111 each round, the cleric encounter (ECL1 #33), WHO, DUMP and the
+saved-character restore, a portrait on screen, and disk changes between areas.

@@ -1,4 +1,9 @@
-# Champions of Krynn spells
+# Krynn spells
+
+The first sections are rules and notes, mostly about *Champions of Krynn*. The full spell list follows under
+[Death Knights of Krynn spells](#death-knights-of-krynn-spells); it also describes the *Champions of Krynn* spells of the same
+name (that game stops at 4th-level spells, and numbers some spells differently). Spells only *Champions of Krynn*'s monsters and
+items use are [at the end](#champions-of-krynn-spells-only-monsters-and-items-cast).
 
 Some spells and rules below mention races. The Silvanesti Elf, Qualinesti Elf,
 Mountain Dwarf, Hill Dwarf and Kender races, like the moons and the deities,
@@ -1636,3 +1641,97 @@ Spell 36. Item or monster, level 7. Camp or combat.
 
 The spell has no effect.
 
+## Champions of Krynn: spells only monsters and items cast
+
+Player characters in *Champions of Krynn* never learn these, but monsters, scrolls or items may cast them. Spell numbers here are
+*Champions of Krynn*'s own.
+
+### Curse
+
+Spell 2. Cleric, level 1. Combat only.
+
+- cast range: 6 squares
+- target: the other side within range
+- duration: 6 rounds
+- saving throw: none
+- casting time: 10 initiative steps
+
+Every enemy in range is Cursed: -1 on attack rolls and -5 morale.
+
+### Cause Light Wounds
+
+Spell 4. Cleric, level 1. Combat only.
+
+- cast range: touch (1 square)
+- target: one creature
+- saving throw: none
+- casting time: 5 initiative steps
+
+1d8 damage.
+
+### Protection from Good
+
+Spell 7 (Cleric, level 1) and spell 17 (Mage, level 1). Camp or combat.
+
+- cast range: touch (1 square)
+- target: one creature
+- duration: 3 rounds per caster level (Cleric), 2 (Mage)
+- saving throw: none
+- casting time: 4 (Cleric) or 1 (Mage) initiative steps
+
+The mirror of Protection From Evil: the target is protected from good creatures.
+
+### Cause Disease
+
+Spell 40. Cleric, level 3. Combat only.
+
+- cast range: touch (1 square)
+- target: one creature
+- saving throw: negates
+- casting time: 100 initiative steps
+
+The target "is diseased" unless it saves. Cure Disease removes it.
+
+### Protection From Good, 10' Radius
+
+Spell 53. Mage, level 3. Camp or combat.
+
+- cast range: touch (1 square)
+- target: one creature (it shares the protection with those beside it)
+- duration: 2 rounds per caster level
+- saving throw: none
+- casting time: 3 initiative steps
+
+The mirror of Protection From Evil, 10' Radius, against good creatures.
+
+### Cause Serious Wounds
+
+Spell 66. Cleric, level 4. Combat only.
+
+- cast range: the caster's own square
+- target: one creature
+- saving throw: none
+- casting time: 7 initiative steps
+
+2d8+1 damage; 2d8+3 from a Cleric of Mishakal.
+
+### Cause Critical Wounds
+
+Spell 72. Cleric, level 5. Combat only.
+
+- cast range: touch (1 square)
+- target: one creature
+- saving throw: negates
+- casting time: 8 initiative steps
+
+Does nothing, as in the original.
+
+### Animate Dead
+
+Spell 36 (Mage) and spell 90 (Druid). Camp or combat.
+
+- target: dead creatures
+- saving throw: none
+- casting time: 0 or 5 initiative steps
+
+Does nothing in *Champions of Krynn*, as in the original.

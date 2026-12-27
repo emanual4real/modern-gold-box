@@ -340,7 +340,7 @@ def write_markdown(game: Game, rows: list[list[str]], unmapped: int) -> None:
             "```",
             "",
             "Status requirements are defined in",
-            "[PLAN.md](../../PLAN.md#status-values). A generated status is only as",
+            "[CLAUDE.md](../../../CLAUDE.md#status-values). A generated status is only as",
             "good as the evidence recorded in the mapping CSV. `Unmapped` means a",
             "Pascal routine has no source-of-truth mapping row yet. Routine counts",
             "measure declarations, not observable game completion: a Partial mapping",

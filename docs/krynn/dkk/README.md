@@ -6,12 +6,10 @@ Each diff is at the same relative path under `diff/`, with `.diff` appended. Git
 so the links below work only where the diffs have been generated.
 Generated with `git diff --no-index --histogram`; comments and whitespace are included.
 
-Release, source revision, rebuild and routine tracker: [baseline](baseline.md).
-
-Work lists: [remaining-work](remaining-work.md) (everything left), [loop-queue](loop-queue.md), [acceptance by system](pending/README.md). Other notes: [view](view.md), [monsters](monsters.md), [save-format](save-format.md). Per-unit comparisons are in `compare/`; finished one-off documents are in `docs/archived/dkk/`.
-
-Importing CoK characters: [import](import.md). One list of spell and effect ids:
-[unified-ids](unified-ids.md). Script status: [scripts](scripts.md).
+Open work and acceptance: [remaining-work](remaining-work.md). One list of spell
+and effect ids: [unified-ids](unified-ids.md). Per-unit comparisons are in
+`compare/`; older notes (baseline, view, monsters, save format, import, scripts)
+are in `docs/archived/dkk/`, kept locally and not in git.
 
 ## Routine comparisons
 

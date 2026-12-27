@@ -20,7 +20,7 @@ Owners of the 699 paired Pascal routines, from the two mapping files (approximat
 
 ## Why it happens
 
-- `docs/PLAN.md`, "Approach", rule 2 says "Move only what DKK needs now. Do not reorganize CoK ahead of
+- The former project plan's "Approach", rule 2, said "Move only what DKK needs now. Do not reorganize CoK ahead of
   a slice." DKK was therefore written beside CoK. `CLAUDE.md` says to move code down once two games need
   it, and it takes precedence.
 - The "shared screens" decision (2026-12-24) covers menus, the main menu, camp and combat: screens, not

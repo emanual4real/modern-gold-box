@@ -1,7 +1,7 @@
 # One list of spell and effect ids for both games
 
 Research, 2026-12-21. Nothing here is implemented. The user wants a single list
-for both games, made just before phase 4 of [PLAN.md](../../PLAN.md) (user
+for both games, made just before phase 4 of the former project plan (user
 decision, 2026-12-21).
 
 Sources: `spellTbl`/`spellTable` and `spellNames` (`gdconsts.pas`), the handler

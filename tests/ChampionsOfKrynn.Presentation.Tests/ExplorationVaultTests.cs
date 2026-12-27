@@ -97,7 +97,7 @@ public sealed class ExplorationVaultTests
         // amount div 100 lots, so a deposit that is not a multiple of 100
         // loses the remainder: 250 costs 270 and stores 200. The defect is
         // in the game's script data, not the engine; the port runs the
-        // script unchanged. See docs/krynn/cok/reference/ecl-map-notes.md, "Known script
+        // script unchanged. See docs/archived/cok/reference/ecl-map-notes.md, "Known script
         // defects".
         var session = CreateSession(
             DepositAccounting,

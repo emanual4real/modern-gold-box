@@ -2,10 +2,10 @@
 
 > 2026-12-26: CoK's camp spells now run on the shared spell caster (`CampCastCommand`, `ChampionsCampCaster`). `CampSpellHandlerDispatcher`, `AbilityEffectSpellService`, `NoncombatRemovalLayer` and `CombatEffectApplicationConditionService` are gone; text below naming them is history.
 
-Status: proposed 2026-12-24; decisions 1, 2, 3, 5, 6 and 7 answered, 4 open per feature (section 6). This is PLAN.md "Shared screens"
+Status: proposed 2026-12-24; decisions 1, 2, 3, 5, 6 and 7 answered, 4 open per feature (section 6). This is the "Shared screens"
 slice 4. No code moves until the comparisons are written and answered in one batch (decision 6).
 
-Rule for the whole plan (CLAUDE.md and PLAN.md): where DKK differs from CoK, **DKK's behavior is the proposed default**; the
+Rule for the whole plan (CLAUDE.md): where DKK differs from CoK, **DKK's behavior is the proposed default**; the
 user decides each difference before CoK changes. Same behavior is moved down once; same shape with different data or rules
 shares the mechanism and takes a per-game table or policy.
 
@@ -15,7 +15,7 @@ shares the mechanism and takes a per-game table or policy.
 |---|---|---|
 | Core | `ChampionsOfKrynn.Core/Combat`, 145 files, about 23.6k lines. Built as `CombatSession` over `CombatantState` wrapping the CoK `Character`, with an event stream, a headless AI/encounter coordinator and many extra `PORT DEFECT` seams | `DeathKnightsOfKrynn.Core/Combat`, 45 files plus `Effects/`, about 12.5k lines. Built as source-shaped `CombatLoop` over `RoundCreature` and `ICombatLoopServices` |
 | Presentation | `ChampionsOfKrynn.Presentation/Combat` (33 files) and the MonoGame combat screens, in the text grid and the old sessions | `CombatView`, `CombatControl`, `CombatCuePlayer` on `IndexedCanvas` |
-| Completeness | Most rules, spells, AI, post-combat and animation are ported; some marked Partial in `cok/pending/combat.md` | Loop, order, round start, AI, targeting, effects engine, spells and arena exist; manual turn, some messages, timing and `DetermineCombatResults` not accepted (`dkk/pending/combat.md`) |
+| Completeness | Most rules, spells, AI, post-combat and animation are ported; some marked Partial in `archived/cok/pending/combat.md` | Loop, order, round start, AI, targeting, effects engine, spells and arena exist; manual turn, some messages, timing and `DetermineCombatResults` not accepted (`archived/dkk/pending/combat.md`) |
 | Already shared | `Krynn.Core.Combat` holds only `CombatFacing` and `CombatGeometry`; saving throws, treasure and spells are in `Krynn.Core` | same |
 
 Pascal units involved (lines CoK / DKK): `combat` 614/599, `cbtacts` 1988/2248, `combatai` 899/724, `cbtmap` 630/713,
@@ -45,7 +45,7 @@ Same pattern as camp: small interfaces and a policy, no shared code naming a gam
 `NoKrynnConceptsTests` and `ProjectReferenceRulesTests` must keep passing; characters stay mutable classes
 (`ICharacterPart<T>`). Combat reaches a character only through small interfaces its character type implements
 (extending `ISavingThrower`, `IMoneyHolder`, `ICasterLevelSubject`), never by naming the type. DKK's immutable
-`DeathKnightsCharacter` records finish moving to mutable parts first (PLAN.md), because the shared loop changes characters in
+`DeathKnightsCharacter` records finish moving to mutable parts first ([decisions](../decisions.md)), because the shared loop changes characters in
 place.
 
 ## 3. Method for every slice
@@ -79,7 +79,7 @@ Each slice is finished (both games green) before the next starts.
 | C9 | The `$24` command and script integration | `eclvm` | DKK's vault and CoK's overlay differences stay per game |
 | C9a | CoK onto the shared loop | `combat` | CoK runs its turns through DKK's `CombatLoop` over `RoundCreature` and a services interface, with the optional event sink (decision 2), and `CombatSession` is retired. Every CoK-only behavior is listed and either kept as shared code or put to the user (section 5); tests are rewritten from the Pascal (decision 7). Must be done before C10 |
 | C10 | Combat presentation | `combat` display, `cbtmap` draw | `CombatView`, creature panel, menus, cues, missile and downed animations move to `ModernGoldBox.Presentation`; CoK's text-grid combat screens are replaced, and its animations are kept as shared features |
-| C11 | Acceptance | | By eye, per `docs/PLAN.md` "Status values": DKK first, then CoK, one combat each of melee, ranged, spell, flee, turn undead and defeat |
+| C11 | Acceptance | | By eye, per "Status values" in CLAUDE.md: DKK first, then CoK, one combat each of melee, ranged, spell, flee, turn undead and defeat |
 
 Order notes after the decisions (2026-12-24):
 
@@ -97,7 +97,7 @@ Order notes after the decisions (2026-12-24):
 - CoK's 145-file test suite is written against `CombatSession`. Tests move with the code, and where the shape changes they are
   re-based on the Pascal source, never loosened to pass (CLAUDE.md).
 - DKK combat is not accepted yet and the user deferred its tuning. Sharing from it means finishing it as shared code, so slices
-  C3 to C10 also close DKK's open items in `dkk/pending/combat.md`.
+  C3 to C10 also close DKK's open items in `archived/dkk/pending/combat.md`.
 - Seeds: the dice and order must stay identical to the source so both games can be checked against recorded fights.
 
 ## 6. Decisions

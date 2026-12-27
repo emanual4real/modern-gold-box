@@ -4,7 +4,7 @@ namespace DeathKnightsOfKrynn.Formats.Saves;
 /// The ten save slots A to J (saveload.pas:679-940, gdconsts.pas:saveSlotMenu, saveGameStem), in the port's own files:
 /// <c>slotA.dkk-save.json</c> and so on (the original's savgamA.pty). The quick save (F5 and F7) is <see cref="QuickName"/>, outside the slots.
 /// </summary>
-// PORT DEFECT: the files are the port's JSON, not the original's savgam&lt;letter&gt;.pty and CHRDAT files (decided 2026-12-22, save-format.md).
+// PORT DEFECT: the files are the port's JSON, not the original's savgam&lt;letter&gt;.pty and CHRDAT files (decided 2026-12-22, docs/archived/dkk/save-format.md).
 public static class DkkSaveSlots
 {
     public const string Letters = "ABCDEFGHIJ";

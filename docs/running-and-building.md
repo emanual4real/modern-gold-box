@@ -2,7 +2,7 @@
 
 How to run the modern applications, the historical Pascal build, and the
 original DOS game. What each screen currently supports is tracked in the
-[status documents](README.md#by-subsystem), not here.
+[open-work lists](README.md#open-work), not here.
 
 Original game content is never included in this repository. Every option below
 that names an archive or `ITEMS` file expects a path to a legitimately owned
@@ -39,7 +39,7 @@ configured: arrows and Enter, or a mouse click, to play; Esc to quit. Add
 Krynn's first slice: the opening's map, arrow keys to turn and step, F5 to
 save, F7 to load. Options: `--party <path>` (a Champions of Krynn save,
 character file or folder), `--load <path>`, `--save-directory <folder>`. See
-[krynn/dkk/view.md](./krynn/dkk/view.md).
+[krynn/dkk/view.md](./archived/dkk/view.md).
 
 ### Configuration
 

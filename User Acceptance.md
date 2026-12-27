@@ -396,7 +396,7 @@
     - [ ] `--dev ... --dry-run -- "give 1 item 18"` reports the change but leaves the save alone
     - [ ] The same command without `--dry-run` writes the slot and makes a `.dev-backup` copy
 ## Pending DOS acceptance
-Moved from `docs/krynn/cok/pending/`. The DOS game cannot be driven from the development
+Moved from `docs/archived/cok/pending/`. The DOS game cannot be driven from the development
 container, so these need the original run through `python3 tools/run_original_game.py`
 (DOSBox-X on a writable copy). Work only on copies.
 

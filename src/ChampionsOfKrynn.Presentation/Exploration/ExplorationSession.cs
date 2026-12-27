@@ -1163,7 +1163,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     public void SelectCharacter(MapMainMenuCharacterStep step)
     {
         // Unimplemented: viewchar.pas:1090, nothing changes while mouseOn
-        // and mouseButtonSeen <> 0; the port does not track mouseButtonSeen (docs/krynn/cok/completed/map-menu.md,
+        // and mouseButtonSeen <> 0; the port does not track mouseButtonSeen (docs/archived/cok/completed/map-menu.md,
         // task 13).
         if (party.Members.Count > 0)
         {

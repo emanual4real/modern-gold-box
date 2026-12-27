@@ -2,6 +2,26 @@
 
 How this version differs, for the better, from the original games.
 
+## Both games
+
+### Controls and display
+
+- **Mouse on the menus.** You can click menu words and list rows, and party
+  members on most screens. The party menu turns the mouse on or off.
+- **Window options.** F11 toggles fullscreen, F10 sharp or stretched scaling,
+  and F12 saves a screenshot.
+- **No setup questions.** Sound and other choices are kept in a settings file.
+
+### Camp and treasure
+
+- **Fix takes a fair amount of time.** Only members who can actually cast count
+  towards how long it takes.
+- **Scribing marks only scrolls you can read.** A wand can no longer be marked
+  by mistake.
+- **Shared money is counted correctly.** Large amounts pool and share without
+  being lost, money is shared only among members who get paid, and taking more
+  than you can carry is refused properly.
+
 ## Champions of Krynn
 
 ### Spells
@@ -44,10 +64,24 @@ How this version differs, for the better, from the original games.
   creatures within 1 square.
 - **Clearer Baaz deaths.** The game tells you when a Baaz turns to stone, and
   that your weapon is stuck in the stone.
-- **Quicker spell effects.** The spell and damage flashes play 25% faster.
+- **Knights and Rangers cast at their full level.** The original took 8 levels
+  off a Knight's or Ranger's caster level.
+- **Spells that did nothing now work**, using the *Death Knights of Krynn*
+  versions: Cure Critical Wounds, Raise Dead, Flame Strike, Slay Living,
+  Entangle, Faerie Fire, Cone of Cold, Feeblemind, Cloud Kill, Dispel Evil and
+  others.
 
 ### Camp and menus
 
+- **Fix does more.** As in *Death Knights of Krynn*, it uses your cure spells to
+  cure conditions and raise the dead, not only to restore hit points.
+- **Better shop screen.** It shows the buyer's steel and the pool, and bought
+  items join a matching stack.
+- **Escape leaves shops and temples.**
+- **The intro waits for you.** A key skips the pictures to the credits, which
+  stay until you press a key.
+- **F8 mutes the sound.** F9 switches to high-contrast text on the screens that
+  still use plain text.
 - **See who's ready to train.** A character's name turns purple when they have
   enough experience for a new level. This works like *Death Knights of Krynn*.
   Visit a training hall that teaches the class to gain the level.
@@ -62,3 +96,32 @@ How this version differs, for the better, from the original games.
 - **Very long games keep time correctly.** After year 255, the original game
   aged the party a year every time it checked the clock. That no longer
   happens.
+
+## Death Knights of Krynn
+
+### Saving
+
+- **Quick save and load.** F5 saves and F7 loads, separately from the ten save
+  slots. The party menu offers "Quick" when there is a quick save.
+- **Imported NPCs stay behind.** Bringing in a Champions of Krynn party leaves
+  its NPCs out, as the original meant to.
+
+### Combat
+
+- **Fighters sweep weak enemies.** Fighters, Knights, Paladins and Rangers can
+  strike several level-0 enemies in one turn, as in Champions of Krynn. The
+  original never let them.
+- **Paladins cast at their Paladin level** from level 9.
+
+### Camp and towns
+
+- **Remove Curse works.** The spell, scroll, temple service and Fix all lift a
+  Bestow Curse.
+- **Healing in camp works for everyone.** Half-elves can be raised, Cure
+  Blindness cures the blind member, and conditions are cured even at full hit
+  points.
+- **Expensive items are priced correctly** in shops.
+- **Full messages.** Text the original cut short, such as the temple greeting,
+  is shown in full.
+- **Thief skills can't wrap around.** A skill pushed below zero stays at zero
+  instead of jumping to about 250.

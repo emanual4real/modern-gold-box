@@ -14,14 +14,6 @@ A Cleric's sheet shows the god's name before the class, for example
 Everyone may choose among all seven gods except dwarves. A Mountain Dwarf or
 Hill Dwarf Cleric follows Reorx and is not asked.
 
-The gods, and the Silvanesti Elf, Qualinesti Elf, Mountain Dwarf, Hill Dwarf and
-Kender races, belong to the world of Krynn. They exist only in the Krynn games
-(2026-12-23); the rules above are unchanged.
-
-The class list (including the Knight class) and the six ability scores are also
-shared by the two Krynn games and kept in one place. Nothing about how a god
-affects a class or an ability changed (2026-12-23).
-
 ### Alignment
 
 The god limits the alignments you can pick afterwards.
@@ -82,3 +74,10 @@ Spell slots start differently too: a Cleric of one of the four has one
 first-level slot before level and Wisdom bonuses, and a Cleric of Sirrion,
 Reorx or Shinare has two. Later slots follow a progression table chosen by the
 god (one table for the first four, another for the other three).
+
+## Experience, spell slots and turning
+
+The god also decides how a Cleric advances: a Cleric of Paladine, Majere, Kiri-Jolith or Mishakal uses one experience and spell
+table, and a Cleric of Sirrion, Reorx or Shinare another. The second group levels faster up to level 4 and more slowly after it.
+See [Experience needed](classes.md#experience-needed), [Spell slots](classes.md#spell-slots) and
+[Turn Undead](skills.md#turn-undead). The spells themselves are in the [spell guide](spells.md).
