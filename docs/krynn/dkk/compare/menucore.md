@@ -98,6 +98,9 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided. DKK's beh
 | MC-7 | Prev on a page just below a single heading | Not offered (the source's defect) | Offered (fixed by the user for DKK, 2026-12-23) | Fix (user, 2026-12-24): Prev is offered whenever the page top is past 0, in both games; CoK's menucore.pas:689 defect is fixed when CoK moves onto the shared menus |
 | MC-8 | CoK host keys that the source does not have (Up, Down and Space on Play / Demo; Escape quits) | Kept | Dropped: the menu takes only the source's keys | DKK (user, 2026-12-24): only the source's keys. Correction of the same day: in the source an extended key other than Left and Right (Up, Down, Escape) does not do nothing; it ends the menu and the game goes on as Play (menucore.pas CoK 253-266, DKK 562-572). The port's Escape-quits-to-DOS on this prompt goes too. Done for the Play / Demo prompt |
 
+Changed 2026-12-27 (user): on the Play / Demo prompt, Escape and the extended keys other than Left and Right now do nothing in CoK as
+well, as in DKK (2026-12-23). This replaces the MC-8 correction's "the game goes on as Play".
+
 ### Exploration map menu (`explore.pas:MapMainMenu`)
 
 Both games use `Krynn.Presentation.ExplorationMenus` (2026-12-27); CoK's `MapMainMenuSession` adapts it to CoK's session.

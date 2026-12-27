@@ -89,6 +89,24 @@ public sealed class ChampionsFrames(DaxPicture? symbols)
         }
     }
 
+    /// <summary>The banded frame of the credits screen (border.pas:DrawCreditsFrame, 97-122).</summary>
+    public void DrawCreditsFrame(IndexedCanvas canvas)
+    {
+        CanvasText.ClearRect(canvas, 1, 1, 38, 22);
+        for (var row = 0; row < 24; row++)
+        {
+            if (OriginalFrameLayout.IsCreditsRule(row))
+            {
+                DrawRow(canvas, row);
+                continue;
+            }
+
+            var tile = OriginalFrameLayout.CreditsSideTile(row);
+            Put(canvas, 0, row, tile);
+            Put(canvas, 39, row, tile);
+        }
+    }
+
     private void DrawTop(IndexedCanvas canvas)
     {
         for (var column = 0; column < 40; column++)

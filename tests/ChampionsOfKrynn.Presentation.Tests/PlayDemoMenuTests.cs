@@ -71,29 +71,13 @@ public sealed class PlayDemoMenuTests
 
     // MC-8 (decided 2026-12-24): Up and Down no longer move the highlight. As in the source (menucore.pas:272-278 and 262-266), any
     // extended key other than Left and Right ends the menu with its scan code, which is not Demo, so the game goes on.
+    // User decision 2026-12-27: Escape and the other extended keys do nothing, as in DKK (CoK's source went on to the game).
     [Theory]
-    [InlineData(72)]
-    [InlineData(80)]
-    public void UpAndDownEndTheMenuAsAnExtendedKeyThatIsNotDemo(int scanCode)
-    {
-        var (menu, canvas) = Open();
-
-        var answer = menu.PressKey(canvas, (char)scanCode, true);
-
-        Assert.Equal((byte)scanCode, answer);
-        Assert.False(PlayDemoMenu.ChoseDemo(answer!.Value, menu.Menu.ExtendedKey));
-    }
-
-    [Fact]
-    public void EscapeGoesOnToTheGameRatherThanDemo()
-    {
-        var (menu, canvas) = Open();
-
-        var answer = menu.PressKey(canvas, '\u001b', false);
-
-        Assert.True(menu.Menu.ExtendedKey);
-        Assert.False(PlayDemoMenu.ChoseDemo(answer!.Value, menu.Menu.ExtendedKey));
-    }
+    [InlineData(72, true)]
+    [InlineData(80, true)]
+    [InlineData(27, false)]
+    public void EscapeAndUpAndDownAreNotPassedToTheMenu(int key, bool extended) =>
+        Assert.True(TitleChoiceMenu.Ignores((char)key, extended));
 
     [Fact]
     public void LeftAndRightMoveTheHighlightWithWrap()

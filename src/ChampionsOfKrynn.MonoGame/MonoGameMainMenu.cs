@@ -287,13 +287,6 @@ public sealed class MonoGameMainMenu
         DrawMenuToast(screen);
     }
 
-    public void DrawCreditsFrame(
-        SpriteBatch spriteBatch,
-        MonoGameTextScreen screen) =>
-        frameRenderer.DrawCreditsFrame(
-            spriteBatch,
-            screen);
-
     private void TryBeginDemo()
     {
         if (!demoAvailable)
@@ -448,7 +441,7 @@ public sealed class MonoGameMainMenu
                 answer = click.Value;
             }
         }
-        else if (MenuKeyOf(keyboard) is { } key)
+        else if (MenuKeyOf(keyboard) is { } key && !TitleChoiceMenu.Ignores(key.Character, key.Extended))
         {
             answer = view.PressKey(menuCanvas, key.Character, key.Extended);
         }
@@ -472,7 +465,7 @@ public sealed class MonoGameMainMenu
             }
             return;
         }
-        // Any other answer, Play or an extended key such as Escape, goes on to the game (fixmain.pas:105 tests for 'D' only).
+        // Any other answer is Play (fixmain.pas:105 tests for 'D' only).
         playDemoVisible = false;
     }
 

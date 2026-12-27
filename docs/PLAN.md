@@ -228,6 +228,11 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
          (2026-12-27), built from DKK's screen: DKK's loot, vault Take and shop/temple Take, and CoK's post-combat loot, each through an
          `ITreasureHost`. The question starts on Yes in both games (PC-6); CoK keeps Up and Down changing the character there. CoK's lists,
          amount line and notice are now drawn in the canvas. Tests in `TreasureScreenTests`. Not yet checked by eye.
+   - [x] The title sequence (2026-12-27): both games run `ModernGoldBox.Presentation.TitleSequence` and supply their screens,
+         credits and music (`ChampionsIntro`, `DkkIntro`); the Play / Demo menu is `TitleChoiceMenu`. Decided (user,
+         2026-12-27): DKK's keys for both, a key or click skips to the credits, which wait for a key (CoK `intro.pas` ended the
+         introduction and closed the credits after 10 seconds). Escape does nothing on the Play / Demo menu in both (CoK played).
+         Not yet checked by eye.
 2. Main (party) menu: built 2026-12-27. Both games use `ModernGoldBox.Presentation.PartyMenuScreen` over `IPartyMenuHost`;
    CoK's `StartupMenuSession` is now its host, and its own lists and prompts are gone. Decisions PM-1 to PM-6 in
    [compare/chargen.md](./krynn/dkk/compare/chargen.md). Not yet checked by eye. CoK's mouse on/off built 2026-12-27.

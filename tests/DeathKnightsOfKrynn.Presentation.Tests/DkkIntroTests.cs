@@ -4,8 +4,8 @@ using ModernGoldBox.Presentation;
 
 namespace DeathKnightsOfKrynn.Presentation.Tests;
 
-// intro.pas:Introduction (63-93), DelayOrKey (22-29) and Credits (41-60).
-public sealed class IntroSequenceTests
+// intro.pas:Introduction (63-93): what DKK gives the shared TitleSequence, whose own rules TitleSequenceTests covers.
+public sealed class DkkIntroTests
 {
     private static readonly List<byte> Loaded = [];
 
@@ -16,12 +16,12 @@ public sealed class IntroSequenceTests
         return new DaxPicture(16, 1, 0, 0, [Enumerable.Repeat((byte)(id + 4), 8 * 16).ToArray()]);
     }
 
-    private static (IntroSequence Intro, IndexedCanvas Canvas) Start()
+    private static (TitleSequence Intro, IndexedCanvas Canvas) Start()
     {
         Loaded.Clear();
         var canvas = new IndexedCanvas(320, 200);
         var font = new byte[CanvasText.GlyphCount * 8];
-        var intro = new IntroSequence(Title, new CanvasText(font), new DkkFrames(DkkViewRendererTests.Graphics()));
+        var intro = DkkIntro.Create(Title, new CanvasText(font), new DkkFrames(DkkViewRendererTests.Graphics()));
         intro.Start(canvas);
         return (intro, canvas);
     }
@@ -31,7 +31,7 @@ public sealed class IntroSequenceTests
     {
         var (intro, canvas) = Start();
 
-        Assert.Equal(IntroStep.Pictures, intro.Step);
+        Assert.Equal(TitleStep.Screens, intro.Step);
         Assert.Equal([1], Loaded);
         Assert.Equal(5, canvas[0, 0]);
     }
@@ -50,9 +50,9 @@ public sealed class IntroSequenceTests
         intro.Advance(canvas, 5_000, false);
         Assert.Equal([1, 2, 3, 4], Loaded);
         intro.Advance(canvas, 19_999, false);
-        Assert.Equal(IntroStep.Pictures, intro.Step);
+        Assert.Equal(TitleStep.Screens, intro.Step);
         intro.Advance(canvas, 1, false);
-        Assert.Equal(IntroStep.Credits, intro.Step);
+        Assert.Equal(TitleStep.Credits, intro.Step);
     }
 
     [Fact]
@@ -80,40 +80,15 @@ public sealed class IntroSequenceTests
     }
 
     [Fact]
-    public void AKeyDuringAPictureSkipsToTheCredits()
-    {
-        var (intro, canvas) = Start();
-
-        var finished = intro.Advance(canvas, 100, true);
-
-        Assert.False(finished);
-        Assert.Equal(IntroStep.Credits, intro.Step);
-        Assert.Equal([1], Loaded);
-    }
-
-    [Fact]
-    public void TheCreditsWaitForAKeyAndThenTheIntroductionIsOver()
-    {
-        var (intro, canvas) = Start();
-        intro.Advance(canvas, 100, true);
-
-        Assert.False(intro.Advance(canvas, 600_000, false));
-        Assert.True(intro.Advance(canvas, 16, true));
-
-        Assert.Equal(IntroStep.Done, intro.Step);
-        Assert.All(canvas.Pixels, pixel => Assert.Equal(0, pixel));
-    }
-
-    [Fact]
     public void AMissingTitlePictureLeavesTheScreenBlankAndTheSequenceGoesOn()
     {
         var canvas = new IndexedCanvas(320, 200);
-        var intro = new IntroSequence(_ => null, new CanvasText(new byte[CanvasText.GlyphCount * 8]), new DkkFrames(DkkViewRendererTests.Graphics()));
+        var intro = DkkIntro.Create(_ => null, new CanvasText(new byte[CanvasText.GlyphCount * 8]), new DkkFrames(DkkViewRendererTests.Graphics()));
 
         intro.Start(canvas);
         intro.Advance(canvas, 5_000, false);
 
-        Assert.Equal(IntroStep.Pictures, intro.Step);
+        Assert.Equal(TitleStep.Screens, intro.Step);
         Assert.All(canvas.Pixels, pixel => Assert.Equal(0, pixel));
     }
 }

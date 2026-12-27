@@ -10,7 +10,8 @@ namespace ChampionsOfKrynn.Presentation.MainMenu;
 /// </summary>
 // DECIDED (user, 2026-12-24): fixmain.pas:100-104 calls the menu with GDVars.autoTimeout and MenuHorizontal's own keys, which are the
 // keys of the shared menu (menucore.md MC-1, MC-2, MC-3, MC-8). The port's earlier host keys on this prompt (Up, Down and Space) are
-// gone; Left and Right, 4 and 6, the hotkeys P and D, Enter and Escape remain.
+// gone; Left and Right, 4 and 6, the hotkeys P and D and Enter remain. Since 2026-12-27 (user) Escape does nothing, as in DKK
+// (TitleChoiceMenu.Ignores).
 public static class PlayDemoMenu
 {
     /// <summary>fixmain.pas:101: the first menu's label.</summary>
@@ -20,33 +21,27 @@ public static class PlayDemoMenu
     // PORT DEFECT: the port used the first spelling for both until 2026-12-24; the source's second call reads "Champions Of Krynn".
     public const string QueryAfterDemo = "Champions Of Krynn v1.2";
 
-    public const string Words = "Play Demo";
+    public const string Words = TitleChoiceMenu.Words;
 
-    /// <summary>The ordinal of Demo, and the answer the timeout gives (fixmain.pas:101 timerCh 'D').</summary>
-    public const byte DemoAnswer = 1;
+    public const byte DemoAnswer = TitleChoiceMenu.DemoAnswer;
 
     /// <summary>fixmain.pas:101: autoTimeout 3000 hundredths of a second.</summary>
-    public const double TimeoutMilliseconds = 30_000;
+    public const double TimeoutMilliseconds = TitleChoiceMenu.TimeoutMilliseconds;
 
     /// <summary>fixmain.pas:144: autoTimeout 1000 of the menu after the demo.</summary>
-    public const double AfterDemoTimeoutMilliseconds = 10_000;
+    public const double AfterDemoTimeoutMilliseconds = TitleChoiceMenu.AfterDemoTimeoutMilliseconds;
 
     /// <summary>fixmain.pas:100-102: the menu with its timeout, in the colors of the call (LightMagenta, LightGreen, White).</summary>
-    public static HorizontalMenuView Open(IndexedCanvas canvas, CanvasText text, bool afterDemo = false)
-    {
-        ArgumentNullException.ThrowIfNull(canvas);
-        ArgumentNullException.ThrowIfNull(text);
-        var menu = new HorizontalMenu();
-        menu.EnableChoices(DemoAnswer);
-        // The port opens the menu after a demo on Demo, as it did before the shared menu (the source keeps GDVars.horizontalChoice from the
-        // last call, which this port does not track across screens).
-        menu.SelectedChoice = afterDemo ? 2 : 1;
-        var view = new HorizontalMenuView(text, menu) { LabelColor = 13, ItemColor = 10, HighlightColor = 15 };
-        view.SetTimeout(afterDemo ? AfterDemoTimeoutMilliseconds : TimeoutMilliseconds, DemoAnswer);
-        view.Open(canvas, afterDemo ? QueryAfterDemo : Query, Words);
-        return view;
-    }
+    // The port opens the menu after a demo on Demo, as it did before the shared menu (the source keeps GDVars.horizontalChoice from the
+    // last call, which this port does not track across screens).
+    public static HorizontalMenuView Open(IndexedCanvas canvas, CanvasText text, bool afterDemo = false) =>
+        TitleChoiceMenu.Open(
+            canvas,
+            text,
+            afterDemo ? QueryAfterDemo : Query,
+            afterDemo ? AfterDemoTimeoutMilliseconds : TimeoutMilliseconds,
+            afterDemo ? 2 : 1);
 
-    /// <summary>fixmain.pas:105, 145: the answer is Demo (a key such as Escape comes back as its own code).</summary>
-    public static bool ChoseDemo(byte answer, bool extended) => answer == DemoAnswer && !extended;
+    /// <summary>fixmain.pas:105, 145.</summary>
+    public static bool ChoseDemo(byte answer, bool extended) => TitleChoiceMenu.ChoseDemo(answer, extended);
 }

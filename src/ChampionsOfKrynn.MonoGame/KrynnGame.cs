@@ -78,9 +78,9 @@ public sealed class KrynnGame : GoldBoxHost
         this.developerUnlocked = developerUnlocked;
         this.skipCopyProtection = skipCopyProtection;
         journalFrames = new ChampionsFrames(borderSymbols);
+        titleSequence = new(titlePictures, MenuText, borderSymbols);
         this.titleMusicData = titleMusicData;
         this.soundCard = soundCard;
-        titleSequence = new(titlePictures);
         this.explorationStart = explorationStart;
         this.demoExplorationStart = demoExplorationStart;
         this.loadedCamp = loadedCamp;
@@ -154,7 +154,7 @@ public sealed class KrynnGame : GoldBoxHost
         // the 8x8 sets and combat icons. The port loads before the first
         // frame is drawn.
         menu.Initialize(GraphicsDevice);
-        titleSequence.Initialize(GraphicsDevice);
+        titleSequence.Initialize();
         exploration.Initialize(GraphicsDevice);
         menu.Reset();
         if (loadedCamp is not null)
@@ -208,12 +208,12 @@ public sealed class KrynnGame : GoldBoxHost
             combat.Reset();
             exploration.Reset();
             menu.ReturnFromDemo(keyboard);
-            titleSequence.Restart(keyboard);
+            titleSequence.Restart(keyboard, pointer.GetState());
             return;
         }
         if (!titleSequence.Complete)
         {
-            titleSequence.Update(gameTime, keyboard);
+            titleSequence.Update(gameTime, keyboard, pointer.GetState());
             if (titleSequence.Complete)
             {
                 menu.Reset(keyboard);
@@ -255,7 +255,7 @@ public sealed class KrynnGame : GoldBoxHost
                     {
                         exploration.Reset();
                         menu.ReturnFromDemo(keyboard);
-                        titleSequence.Restart(keyboard);
+                        titleSequence.Restart(keyboard, pointer.GetState());
                     }
                     return;
                 }
@@ -348,7 +348,7 @@ public sealed class KrynnGame : GoldBoxHost
                 if (menu.IsDemo)
                 {
                     menu.ReturnFromDemo(keyboard);
-                    titleSequence.Restart(keyboard);
+                    titleSequence.Restart(keyboard, pointer.GetState());
                 }
                 else
                 {
@@ -529,7 +529,7 @@ public sealed class KrynnGame : GoldBoxHost
                 {
                     exploration.Reset();
                     menu.ReturnFromDemo(keyboard);
-                    titleSequence.Restart(keyboard);
+                    titleSequence.Restart(keyboard, pointer.GetState());
                 }
                 else
                 {
@@ -807,13 +807,7 @@ public sealed class KrynnGame : GoldBoxHost
             }
             else
             {
-                titleSequence.Draw(spriteBatch, Screen);
-                if (titleSequence.CreditsVisible)
-                {
-                    menu.DrawCreditsFrame(
-                        spriteBatch,
-                        Screen);
-                }
+                Screen.Clear();
             }
         }
         catch (Exception exception) when (
@@ -848,7 +842,12 @@ public sealed class KrynnGame : GoldBoxHost
                     MenuLayer.DrawRegion(GraphicsDevice, spriteBatch, x, y, width, height, transparent);
                 }
             }
-            DrawPointer(spriteBatch, pointer.On);
+            else
+            {
+                titleSequence.Draw(GraphicsDevice, spriteBatch);
+            }
+            // intro.pas:99 hides the mouse for the introduction.
+            DrawPointer(spriteBatch, pointer.On && titleSequence.Complete);
             developerConsole?.Draw(spriteBatch, Screen);
         }
         catch (Exception exception) when (
