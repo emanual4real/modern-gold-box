@@ -54,7 +54,7 @@ public sealed class ChampionsCastScreenTests
         cast.WaitAll();
 
         // camp.pas:294-305: with nothing left the loop ends.
-        Assert.Equal(CampScreenMode.Magic, cast.Session.Mode);
+        Assert.Equal(CampShown.Magic, cast.Session.MenuShown);
         AssertSpent(caster, SpellKind.CureLightWounds);
     }
 
@@ -99,7 +99,7 @@ public sealed class ChampionsCastScreenTests
         cast.Press(key, extended);
 
         Assert.False(cast.Screen.IsOpen);
-        Assert.Equal(CampScreenMode.Magic, cast.Session.Mode);
+        Assert.Equal(CampShown.Magic, cast.Session.MenuShown);
         Assert.Equal(new SpellId(SpellKind.CureLightWounds), caster.Spells.Memorized[0]?.Spell);
     }
 
@@ -137,7 +137,7 @@ public sealed class ChampionsCastScreenTests
         cast.Press(Enter);
         cast.WaitAll();
 
-        Assert.Equal(CampScreenMode.Magic, cast.Session.Mode);
+        Assert.Equal(CampShown.Magic, cast.Session.MenuShown);
         AssertSpent(caster, SpellKind.BlessCleric);
     }
 
@@ -353,11 +353,16 @@ public sealed class ChampionsCastScreenTests
         Assert.Contains(wand, fighter.Inventory);
     }
 
-    /// <summary>The Cast screen over a session that is casting, opened as the desktop host opens it.</summary>
+    /// <summary>The Cast screen over a session that is casting: the camp's own, or one opened as the desktop host opens it.</summary>
     internal static Casting Start(CampScreenSession session)
     {
-        Assert.Equal(CampScreenMode.Cast, session.Mode);
         var canvas = new IndexedCanvas(320, 200);
+        if (session.Mode == CampScreenMode.Menus)
+        {
+            Assert.Equal(CampShown.Cast, session.MenuShown);
+            return new(session, session.MenuCastScreen!, canvas, InCamp: true);
+        }
+        Assert.Equal(CampScreenMode.Cast, session.Mode);
         var text = new CanvasText([.. Enumerable.Repeat((byte)0xFF, CanvasText.GlyphCount * CanvasText.CellSize)]);
         var screen = new CastScreen(text, new PartyRosterPanel(text), session.CastScreenHost);
         switch (session.CastKind)
@@ -372,15 +377,20 @@ public sealed class ChampionsCastScreenTests
                 screen.Open(canvas);
                 break;
         }
-        var casting = new Casting(session, screen, canvas);
+        var casting = new Casting(session, screen, canvas, InCamp: false);
         casting.Settle();
         return casting;
     }
 
-    internal sealed record Casting(CampScreenSession Session, CastScreen Screen, IndexedCanvas Canvas)
+    internal sealed record Casting(CampScreenSession Session, CastScreen Screen, IndexedCanvas Canvas, bool InCamp)
     {
         public void Press(char key, bool extended = false)
         {
+            if (InCamp)
+            {
+                Session.PressKey(key, extended);
+                return;
+            }
             Screen.PressKey(Canvas, key, extended);
             Settle();
         }
@@ -392,6 +402,11 @@ public sealed class ChampionsCastScreenTests
         // One message's pause.
         public void Wait()
         {
+            if (InCamp)
+            {
+                Session.Advance(60_000);
+                return;
+            }
             Screen.Advance(Canvas, 60_000);
             Settle();
         }
@@ -421,9 +436,8 @@ public sealed class ChampionsCastScreenTests
     private static CampScreenSession Camping(CampSession camp)
     {
         var session = new CampScreenSession(camp, new FixedRandom());
-        session.MoveSelection(2);
-        session.Activate();
-        session.Activate();
+        session.Attach();
+        session.Keys("MC");
         return session;
     }
 
@@ -473,8 +487,8 @@ public sealed class ChampionsCastScreenTests
     private static CampScreenSession Using(Character user, BaseItemCatalog? items, params Character[] others)
     {
         var session = new CampScreenSession(new CampSession(new Party([user, .. others])), new FixedRandom(), baseItems: items);
-        session.MoveSelection(1);
-        session.Activate();
+        session.Attach();
+        session.Keys("V");
         session.Type('I');
         session.Type('U');
         return session;
@@ -489,8 +503,8 @@ public sealed class ChampionsCastScreenTests
         target.MaximumHitPoints = 10;
         target.CurrentHitPoints = 1;
         var session = new CampScreenSession(new CampSession(new Party([cleric, target])), new FixedRandom());
-        session.MoveSelection(1);
-        session.Activate();
+        session.Attach();
+        session.Keys("V");
         var view = session.CharacterView!;
         session.Type('I');
         session.Type('U');

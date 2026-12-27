@@ -64,6 +64,19 @@ public sealed class CampMagicScreens(
     /// <summary>True while the Magic menu itself is up, over the camp's party list.</summary>
     public bool OnMenu => screen == Screen.Menu;
 
+    /// <summary>The Cast screen, the Memorize or Scribe screen, the effect list, or the menu itself.</summary>
+    public CampShown Shown => screen switch
+    {
+        Screen.Cast => CampShown.Cast,
+        Screen.Preparation => CampShown.Preparation,
+        Screen.Display => CampShown.Display,
+        Screen.Redraw => CampShown.Redraw,
+        _ => CampShown.Magic,
+    };
+
+    /// <summary>The Memorize or Scribe screen while it is up.</summary>
+    public SpellPreparationScreen? Preparation => preparation;
+
     /// <summary>True when the interface is to be drawn again (CharHlp.DisplayNoncombatInterface).</summary>
     public bool RedrawRequested { get; private set; }
 

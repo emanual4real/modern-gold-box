@@ -45,7 +45,7 @@ public sealed partial class CampScreenSession
     /// null outside that picker. The caster stays the current character.
     /// </summary>
     public Character? CastTargetHighlight =>
-        Mode == CampScreenMode.Cast && castTarget >= 0 && castTarget < Session.Party.Members.Count
+        (Mode == CampScreenMode.Cast || MenuShown == CampShown.Cast) && castTarget >= 0 && castTarget < Session.Party.Members.Count
             ? Session.Party.Members[castTarget]
             : null;
 
@@ -57,7 +57,6 @@ public sealed partial class CampScreenSession
     {
         if (Session.Party.Current is null)
         {
-            Status = "The party has no current character.";
             return;
         }
         StartCast(CampCastKind.Memory);
@@ -67,13 +66,12 @@ public sealed partial class CampScreenSession
     {
         CastKind = kind;
         castTarget = -1;
-        Status = string.Empty;
         CampEntryMessageVisible = false;
         Mode = CampScreenMode.Cast;
     }
 
     /// <summary>
-    /// The shared screen has closed, or there is none to show (no font): back to the item menu, the map or the Magic menu.
+    /// The shared screen has closed, or there is none to show (no font): back to the item menu or the map.
     /// </summary>
     public void LeaveCast(bool needsRedraw)
     {
@@ -93,8 +91,7 @@ public sealed partial class CampScreenSession
             // camp.pas:296-308 NoncombatCastMenu's needsRedraw.
             MapCommandRedraw = needsRedraw;
         }
-        Selection = 0;
-        Mode = CampScreenMode.Magic;
+        ShowCampMenu();
     }
 
     // CoK's memorized or scroll spells as the shared screen asks for them; CampCastCommand runs the rules.

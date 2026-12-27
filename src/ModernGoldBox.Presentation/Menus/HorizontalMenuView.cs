@@ -37,6 +37,9 @@ public sealed class HorizontalMenuView(CanvasText text, HorizontalMenu menu)
 
     public HorizontalMenu Menu => menu;
 
+    /// <summary>How many times a key or a click has answered the menu.</summary>
+    public int Answers { get; private set; }
+
     /// <summary>True from <see cref="Open"/> until a key answers the menu.</summary>
     public bool IsOpen { get; private set; }
 
@@ -121,6 +124,7 @@ public sealed class HorizontalMenuView(CanvasText text, HorizontalMenu menu)
             return null;
         }
         DisplayOption(canvas);
+        Answers++;
         IsOpen = false;
         yesNo = false;
         timeoutMilliseconds = 0;
@@ -232,6 +236,7 @@ public sealed class HorizontalMenuView(CanvasText text, HorizontalMenu menu)
     private ClickAnswer Finish(byte value, bool extended, int? partyIndex = null, int? modifyRow = null)
     {
         menu.SetExtendedKey(extended);
+        Answers++;
         IsOpen = false;
         yesNo = false;
         timeoutMilliseconds = 0;

@@ -26,6 +26,9 @@ public sealed class CampCommandMenu(HorizontalMenuView menu, PartyRosterPanel pa
     private const byte Escape = 27;
     private int choice = 1;
 
+    /// <summary>The word last chosen or highlighted.</summary>
+    public CampCommandChoice Word => (CampCommandChoice)(choice - 1);
+
     /// <summary>Enters camp: the first word is selected.</summary>
     public void Begin(IndexedCanvas canvas)
     {

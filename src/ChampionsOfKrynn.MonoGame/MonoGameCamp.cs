@@ -35,7 +35,8 @@ public sealed class MonoGameCamp
     private readonly MonoGameStatusToast viewToast = new();
     private CampScreenMode? lastUpdateMode;
     private bool textInputChangedMode;
-    private readonly MonoGameCampMenus alter;
+    private readonly MonoGameCampMenus menus;
+    private readonly CanvasText? menuText;
     private readonly CharacterViewCanvas viewCanvas;
     private MouseState mouseState;
     // The left button went down this frame.
@@ -78,10 +79,7 @@ public sealed class MonoGameCamp
     /// The camp menu's highlight (camp.pas:CampMainMenu's MenuHorizontal),
     /// or null when the camp did not end on that menu.
     /// </summary>
-    public int? CommandHighlight =>
-        session is { Mode: CampScreenMode.Commands, MapCommand: null }
-            ? session.Selection
-            : null;
+    public int? CommandHighlight => session?.CommandHighlight;
 
     /// <summary>
     /// Running a map menu command over the map
@@ -134,7 +132,7 @@ public sealed class MonoGameCamp
         textInputChangedMode = false;
         viewToast.Reset();
         castMessagePause.Cancel();
-        alter.Reset();
+        menus.Reset();
     }
 
     private readonly IndexedCanvas canvas;
@@ -157,7 +155,8 @@ public sealed class MonoGameCamp
         iconEditor = menuText is null
             ? null
             : new IconEditorScreen(menuText, new ChampionsIconArt(spriteResources?.HeadLoader, spriteResources?.BodyLoader, spriteResources?.GenericLoader));
-        alter = new(canvas, menuText);
+        menus = new(canvas, menuText);
+        this.menuText = menuText;
         viewCanvas = new CharacterViewCanvas(
             canvas,
             menuText,
@@ -179,6 +178,7 @@ public sealed class MonoGameCamp
         string? saveDirectory = null,
         bool earlierPictureWasPic = false)
     {
+        var text = menuText ?? throw new InvalidOperationException("Camp requires the game's font.");
         this.earlierPictureWasPic = earlierPictureWasPic;
         var directory =
             MonoGamePresentationHelpers.ResolveSaveDirectory(
@@ -222,14 +222,15 @@ public sealed class MonoGameCamp
         textInputChangedMode = false;
         viewToast.Reset();
         castMessagePause.Cancel();
-        alter.Reset();
+        menus.Reset();
+        session.AttachScreens(text, canvas);
     }
 
     public void Reset()
     {
         session = null;
         rosterOnCanvas = false;
-        alter.Reset();
+        menus.Reset();
         mapBackdrop = null;
         mapPositionAndTime = null;
         pictureSource = null;
@@ -254,8 +255,8 @@ public sealed class MonoGameCamp
                         (session!.Session.Party.Members.Count + 3) * CanvasText.CellSize, false),
                 }
                 : [],
-            .. alter.Regions,
-            .. alter.RuleBookRegions,
+            .. menus.Regions,
+            .. menus.RuleBookRegions,
             .. IconEditorTarget is not null
                 ? new[]
                 {
@@ -335,12 +336,12 @@ public sealed class MonoGameCamp
             return;
         }
         // Before the menus: when the question ends it clears its reply line, which the camp menu then draws over.
-        alter.SyncRuleBook(session);
-        var menuUp = alter.Sync(session);
+        menus.SyncRuleBook(session);
+        var menuUp = menus.Sync(session);
         if (menuUp)
         {
-            // The Alter menu is the shared one, in the canvas (SharedMenuRegions).
-            alter.Update(session, input.IsPressed, mouseState, viewport.X, viewport.Y, viewport.Width, viewport.Height,
+            // The camp's screens are the shared ones, in the canvas (SharedMenuRegions).
+            menus.Update(session, input.IsPressed, mouseState, viewport.X, viewport.Y, viewport.Width, viewport.Height,
                 gameTime.ElapsedGameTime.TotalSeconds, input.AnyPressed);
             return;
         }
@@ -444,56 +445,10 @@ public sealed class MonoGameCamp
                 session.Cancel();
             }
         }
-        else
+        else if (input.AnyPressed)
         {
-            for (var key = Keys.A; key <= Keys.Z; key++)
-            {
-                if (input.IsPressed(key) &&
-                    session.ActivateHotkey(
-                        (char)('A' + (int)key - (int)Keys.A)))
-                {
-                    return;
-                }
-            }
-            if (Pressed(keyboard, Keys.Left))
-            {
-                session.MoveSelection(-1);
-            }
-            if (Pressed(keyboard, Keys.Right))
-            {
-                session.MoveSelection(1);
-            }
-            if (Pressed(keyboard, Keys.Up))
-            {
-                if (session.SupportsExtendedPartyNavigation)
-                {
-                    session.SelectPrevious();
-                }
-                else
-                {
-                    session.MoveSelection(-1);
-                }
-            }
-            if (Pressed(keyboard, Keys.Down))
-            {
-                if (session.SupportsExtendedPartyNavigation)
-                {
-                    session.SelectNext();
-                }
-                else
-                {
-                    session.MoveSelection(1);
-                }
-            }
-            if (Pressed(keyboard, Keys.Enter) ||
-                Pressed(keyboard, Keys.Space))
-            {
-                session.Activate();
-            }
-            if (Pressed(keyboard, Keys.Escape))
-            {
-                session.Cancel();
-            }
+            // textrend.pas:465-473: any key clears the save's message.
+            session.DismissSaveMessage();
         }
 
     }
@@ -535,7 +490,7 @@ public sealed class MonoGameCamp
         {
             return;
         }
-        if (alter.IsShown || viewCanvas.TakesKeys || IconEditorTarget is not null)
+        if (menus.IsShown || viewCanvas.TakesKeys || IconEditorTarget is not null)
         {
             // The shared menus take their keys themselves.
             return;
@@ -560,10 +515,10 @@ public sealed class MonoGameCamp
         screen.Clear();
         rosterOnCanvas = false;
         // An effect item's prompts and messages stay over the item sheet until a target is picked.
-        var itemUseSheet = alter.CastInterfaceShown ? null : session.ItemUseSheet;
-        var spellMenu = alter.CastListShown;
+        var itemUseSheet = menus.CastInterfaceShown ? null : session.ItemUseSheet;
+        var spellMenu = menus.CastListShown;
         var displayMenu =
-            session.Mode == CampScreenMode.Display;
+            session.MenuShown == CampShown.Display;
         var iconMenu =
             session.Mode == CampScreenMode.Icon;
         // camp.pas:141 RuleBookCheck starts with
@@ -685,33 +640,6 @@ public sealed class MonoGameCamp
             viewToast.Draw(screen, 10);
         }
 
-        else if (session.Mode == CampScreenMode.Resting)
-        {
-            // The shared rest screen draws it in the canvas.
-        }
-        else
-        {
-            DrawOptions(screen);
-        }
-
-        if (session.Mode != CampScreenMode.Commands &&
-                 session.Mode is not CampScreenMode.SaveSlot and not
-                     CampScreenMode.ConfirmQuitAfterSave and not
-                     CampScreenMode.View and not
-                     CampScreenMode.Icon and not
-                     CampScreenMode.Memorize and not
-                     CampScreenMode.Display and not
-                     CampScreenMode.Cast and not
-                     CampScreenMode.Scribe and not
-                     CampScreenMode.CopyProtection)
-        {
-            screen.Write(
-                1,
-                20,
-                10,
-                0,
-                Truncate(session.Status, 38));
-        }
         if (session.CastMessages.Count > 0)
         {
             var message =
@@ -766,31 +694,6 @@ public sealed class MonoGameCamp
         frameRenderer.Dispose();
     }
 
-    private void DrawOptions(MonoGameTextScreen screen)
-    {
-        var horizontal = session!.Mode is
-            CampScreenMode.Commands or
-            CampScreenMode.Magic or
-            CampScreenMode.Alter or
-            CampScreenMode.ConfirmQuitAfterSave or
-            CampScreenMode.SaveSlot;
-        if (horizontal)
-        {
-            return;
-        }
-
-        for (var index = 0; index < session.Options.Count; index++)
-        {
-            var active = index == session.Selection;
-            screen.Write(
-                3,
-                5 + index,
-                active ? (byte)0 : (byte)10,
-                active ? (byte)15 : (byte)0,
-                $"{index + 1,2} {session.Options[index]}");
-        }
-    }
-
     private void DrawParty(
         MonoGameTextScreen screen)
     {
@@ -814,7 +717,7 @@ public sealed class MonoGameCamp
                 ? session.PositionAndTime
                 : mapPositionAndTime() ?? string.Empty);
 
-        if (session.Mode == CampScreenMode.Commands &&
+        if (session.MenuShown == CampShown.Commands &&
             session.CampEntryMessageVisible)
         {
             screen.Write(
@@ -881,113 +784,15 @@ public sealed class MonoGameCamp
                 session!.PictureFrame,
                 pictureSource.Frames.Count - 1);
 
+    // The menus on row 24 are the shared ones, in the canvas; only the save's message is the text grid's.
     private void DrawBottomLine(MonoGameTextScreen screen)
     {
-        if (alter.IsShown)
-        {
-            // The Alter menu is the shared one, in the canvas (SharedMenuRegions).
-            return;
-        }
-        if (session!.Mode == CampScreenMode.Icon)
-        {
-            return;
-        }
-        if (session!.Mode is CampScreenMode.Resting or CampScreenMode.Cast)
-        {
-            return;
-        }
-        if (session!.Mode == CampScreenMode.SaveSlot && !alter.IsShown)
-        {
-            const string query = "Save Which Game: ";
-            screen.Write(0, 24, 13, 0, query);
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                session.Options,
-                session.Selection,
-                query.Length);
-            return;
-        }
-        if (session.SaveMessage is { } saveMessage)
+        if (session!.SaveMessage is { } saveMessage)
         {
             // textrend.pas:465-473 DisplayAndPause(Yellow, Black, msg):
             // row 24 blanked, then the message, until a key.
             screen.Write(0, 24, 14, 0, Truncate(saveMessage, 40));
-            return;
         }
-        if (session.Mode == CampScreenMode.ConfirmQuitAfterSave)
-        {
-            const string query = "Quit TO DOS ";
-            screen.Write(0, 24, 14, 0, query);
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                session.Options,
-                session.Selection,
-                query.Length);
-            return;
-        }
-        var horizontal = session!.Mode is
-            CampScreenMode.Commands or
-            CampScreenMode.Magic or
-            CampScreenMode.Alter or
-            CampScreenMode.ConfirmQuitAfterSave or
-            CampScreenMode.SaveSlot;
-        if (horizontal)
-        {
-            var column = 0;
-            for (var index = 0; index < session.Options.Count; index++)
-            {
-                var option = session.Options[index];
-                if (column + option.Length > 39)
-                {
-                    break;
-                }
-
-                if (index == session.Selection)
-                {
-                    screen.Write(
-                        column,
-                        24,
-                        0,
-                        15,
-                        option);
-                }
-                else
-                {
-                    screen.Write(
-                        column,
-                        24,
-                        15,
-                        0,
-                        option[..1]);
-                    if (option.Length > 1)
-                    {
-                        screen.Write(
-                            column + 1,
-                            24,
-                            10,
-                            0,
-                            option[1..]);
-                    }
-                }
-                column += option.Length + 1;
-            }
-            return;
-        }
-
-        screen.Write(
-            2,
-            24,
-            10,
-            0,
-            Truncate(session.Mode == CampScreenMode.View
-                ? "Select  Exit"
-                : session.Mode switch
-                {
-                    CampScreenMode.SaveSlot =>
-                        "Save in slot A-J  Esc Cancel",
-                    _ => "Select  Enter  Esc Exit",
-                },
-                38));
     }
 
     private bool Pressed(

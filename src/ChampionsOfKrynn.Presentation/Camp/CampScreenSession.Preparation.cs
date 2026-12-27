@@ -28,37 +28,11 @@ public enum SpellListFrame
 // The camp session as the host of the shared Memorize and Scribe screen.
 public sealed partial class CampScreenSession
 {
-    private PreparationHost? preparation;
+    /// <summary>The current member's spells, as a new Memorize or Scribe screen reads them.</summary>
+    public ISpellPreparationHost SpellPreparation => new PreparationHost(this);
 
-    /// <summary>The current member's spells, for the <see cref="SpellPreparationScreen"/> shown while <see cref="Mode"/> is Memorize or Scribe.</summary>
-    public ISpellPreparationHost SpellPreparation => preparation ??= new PreparationHost(this);
-
+    /// <summary>The frame the Memorize or Scribe list on screen is in.</summary>
     public SpellListFrame ListFrame { get; private set; }
-
-    private void BeginPreparation(CampScreenMode preparing)
-    {
-        if (Session.Party.Current is null)
-        {
-            Status = "The party has no current character.";
-            return;
-        }
-        ListFrame = SpellListFrame.None;
-        Mode = preparing;
-        Status = string.Empty;
-    }
-
-    /// <summary>The Memorize or Scribe screen is over: back to the Magic menu.</summary>
-    public void LeaveSpellPreparation()
-    {
-        if (Mode is not (CampScreenMode.Memorize or CampScreenMode.Scribe))
-        {
-            return;
-        }
-        Selection = Mode == CampScreenMode.Scribe ? 2 : 1;
-        Mode = CampScreenMode.Magic;
-        ListFrame = SpellListFrame.None;
-        RestartPictureTimer();
-    }
 
     // camp.pas:DisplaySpellSlots (CoK 316-405): a line for each kind of spell the character has slots for, and the moon's bonus.
     private List<string> SlotLines(Character character)

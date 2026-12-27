@@ -88,7 +88,6 @@ public sealed partial class CampScreenSession
             // camp is not entered and the host keeps the map's position
             // line.
             CampEntryMessageVisible = false;
-            Status = string.Empty;
             if (mapCommand == CampMapCommand.Cast)
             {
                 BeginCast();
@@ -159,7 +158,6 @@ public sealed partial class CampScreenSession
         }
     }
 
-    public int Selection { get; private set; }
     public CharacterViewSession? CharacterView { get; private set; }
 
     // The sheet a View, Items, Use cast returns to (viewchar.pas:525-526).
@@ -210,10 +208,9 @@ public sealed partial class CampScreenSession
         CastMessages.Count == 0 &&
         PleaseWait.Text is null &&
         SaveMessage is null &&
-        Mode is CampScreenMode.Commands or
-            CampScreenMode.Magic or
-            CampScreenMode.Alter or
-            CampScreenMode.SaveSlot;
+        (Mode == CampScreenMode.SaveSlot ||
+            Mode == CampScreenMode.Menus &&
+            (MenuShown ?? CampShown.Commands) is CampShown.Commands or CampShown.Magic or CampShown.Alter);
 
     /// <summary>
     /// One pass of the waiting menu's loop at <paramref name="ticks"/>,
@@ -315,9 +312,6 @@ public sealed partial class CampScreenSession
         }
     }
 
-    public string Status { get; private set; } =
-        "The party makes camp.";
-
     public string TextInput { get; private set; } = string.Empty;
 
     /// <summary>Display's list (<see cref="EffectListRows"/>) with CoK's effect names.</summary>
@@ -371,134 +365,30 @@ public sealed partial class CampScreenSession
             ? ("Quit to DOS ", 1)
             : null;
 
-    /// <summary>
-    /// The shared vertical menu ended Display (camp.pas:CampDisplayMenu, any way out of the list): back to the Magic menu on Display.
-    /// DECIDED (user, 2026-12-24): DKK's list (compare/camp.md CA-10).
-    /// </summary>
-    public void LeaveDisplay()
-    {
-        Mode = CampScreenMode.Magic;
-        Selection = 3;
-    }
     /// <summary>The camp.pas:98-170 RuleBookCheck question being asked.</summary>
     public RuleBookQuestion? CopyProtectionQuestion =>
         Mode == CampScreenMode.CopyProtection
             ? copyProtection.Question
             : null;
 
-    public IReadOnlyList<string> Options =>
-        Mode switch
-        {
-            CampScreenMode.Commands =>
-            [
-                "Save",
-                "View",
-                "Magic",
-                "Rest",
-                "Alter",
-                "Fix",
-                "Exit",
-            ],
-            CampScreenMode.Magic =>
-            [
-                "Cast",
-                "Memorize",
-                "Scribe",
-                "Display",
-                "Rest",
-                "Exit",
-            ],
-            CampScreenMode.ConfirmQuitAfterSave =>
-                ["Yes", "No"],
-            CampScreenMode.SaveSlot =>
-                ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"],
-            _ => [],
-        };
-
+    /// <summary>Up and Down on the character view.</summary>
     public void MoveSelection(int amount)
     {
         if (DismissSaveMessage())
         {
             return;
         }
-        if (Mode == CampScreenMode.View &&
-            CharacterView is { } view)
+        if (Mode == CampScreenMode.View)
         {
-            view.MoveSelection(amount);
-            return;
+            CharacterView?.MoveSelection(amount);
         }
-        if (Options.Count == 0)
-        {
-            return;
-        }
-        Selection = SelectionCursor.Move(
-            Selection,
-            amount,
-            Options.Count);
     }
 
-    public bool ActivateHotkey(char value)
-    {
-        if (DismissSaveMessage())
-        {
-            return true;
-        }
-        if (!ActivateHotkeyCore(value))
-        {
-            return false;
-        }
-        RestartPictureTimer();
-        return true;
-    }
-
-    private bool ActivateHotkeyCore(char value)
-    {
-        if (Mode == CampScreenMode.SaveSlot)
-        {
-            var slot = char.ToUpperInvariant(value);
-            if (slot is >= 'A' and <= 'J')
-            {
-                Selection = slot - 'A';
-                Activate();
-                return true;
-            }
-        }
-        for (var index = 0; index < Options.Count; index++)
-        {
-            if (char.ToUpperInvariant(Options[index][0]) !=
-                char.ToUpperInvariant(value))
-            {
-                continue;
-            }
-
-            Selection = index;
-            Activate();
-            return true;
-        }
-
-        return false;
-    }
-
+    /// <summary>Enter on the character view or the rule-book reply.</summary>
     public void Activate()
     {
         if (DismissSaveMessage())
         {
-            return;
-        }
-        RestartPictureTimer();
-        if (Mode is CampScreenMode.Alter or CampScreenMode.Resting or CampScreenMode.Cast)
-        {
-            // The shared Alter menu and the rest and cast screens take the keys.
-            return;
-        }
-        if (Mode == CampScreenMode.Commands)
-        {
-            ActivateMainCommand();
-            return;
-        }
-        if (Mode == CampScreenMode.Magic)
-        {
-            ActivateMagic();
             return;
         }
         if (Mode == CampScreenMode.View)
@@ -512,32 +402,6 @@ public sealed partial class CampScreenSession
         if (Mode == CampScreenMode.CopyProtection)
         {
             SubmitCopyProtection();
-            return;
-        }
-        if (Mode == CampScreenMode.SaveSlot)
-        {
-            TrySave((char)('A' + Selection), overwrite: true);
-            return;
-        }
-        if (Mode == CampScreenMode.ConfirmQuitAfterSave)
-        {
-            if (Selection == 0)
-            {
-                // camp.pas:1169-1170: GameIo.ExitGame halts at once
-                // (gameio.pas:56-77), without the camp epilogue.
-                QuitRequested = true;
-                Session.Exit();
-            }
-            else
-            {
-                // YesNoMenu left horizontalChoice on No, option 2
-                // (menucore.pas:747), so the camp menu's next
-                // MenuHorizontal (camp.pas:1153) highlights its second
-                // option, View.
-                Mode = CampScreenMode.Commands;
-                Selection = 1;
-            }
-            return;
         }
     }
 
@@ -547,62 +411,34 @@ public sealed partial class CampScreenSession
         {
             return;
         }
-        RestartPictureTimer();
-        if (Mode == CampScreenMode.ConfirmQuitAfterSave)
-        {
-            // menucore.pas:742-752: YesNoMenu repeats until Y or N, so
-            // Escape does not leave the Quit TO DOS question.
-            return;
-        }
         if (Mode == CampScreenMode.SaveSlot)
         {
             // saveload.pas:762-765: Escape leaves SaveGame without
             // saving, and camp.pas:1169 still asks Quit TO DOS.
             ShowQuitAfterSave(null);
-            return;
         }
-        if (Mode is CampScreenMode.Alter or CampScreenMode.Resting or CampScreenMode.Cast)
+        else if (Mode == CampScreenMode.View)
         {
-            return;
-        }
-        if (Mode != CampScreenMode.Commands)
-        {
-            if (Mode == CampScreenMode.View &&
-                CharacterView is { } view &&
-                !view.Cancel())
+            if (CharacterView is { } view && !view.Cancel())
             {
                 return;
             }
-            if (Mode == CampScreenMode.View)
-            {
-                CharacterView = null;
-            }
-            if (Mode == CampScreenMode.CopyProtection)
-            {
-                // PORT DEFECT: camp.pas:164 reads the reply with
-                // TextRend.readString, where Escape ends the input and
-                // submits what was typed as a try (textrend.pas:438).
-                // Deliberate (user decision, 2026-12-18): Escape must not
-                // submit. It abandons the check and the save, and
-                // CampSession.RegisterSave has already reset the save
-                // count that camp.pas:1166 resets only after a pass.
-                copyProtection.Cancel();
-            }
-            (Mode, Selection) = Mode switch
-            {
-                CampScreenMode.Magic =>
-                    (CampScreenMode.Commands, 2),
-                CampScreenMode.Display =>
-                    (CampScreenMode.Magic, 3),
-                CampScreenMode.ConfirmQuitAfterSave =>
-                    (CampScreenMode.Commands, 0),
-                _ => (CampScreenMode.Commands, 0),
-            };
-            TextInput = string.Empty;
-            Status = "Returned to camp.";
-            return;
+            CharacterView = null;
+            ShowCampMenu();
         }
-        commands.Execute(Session, CampCommand.Exit);
+        else if (Mode == CampScreenMode.CopyProtection)
+        {
+            // PORT DEFECT: camp.pas:164 reads the reply with
+            // TextRend.readString, where Escape ends the input and
+            // submits what was typed as a try (textrend.pas:438).
+            // Deliberate (user decision, 2026-12-18): Escape must not
+            // submit. It abandons the check and the save, and
+            // CampSession.RegisterSave has already reset the save
+            // count that camp.pas:1166 resets only after a pass.
+            copyProtection.Cancel();
+            TextInput = string.Empty;
+            ShowCampMenu();
+        }
     }
 
     /// <summary>
@@ -620,8 +456,7 @@ public sealed partial class CampScreenSession
             case CharacterViewResultKind.Exit:
                 // Back to the camp menu with View selected.
                 CharacterView = null;
-                Mode = CampScreenMode.Commands;
-                Selection = 1;
+                ShowCampMenu();
                 return;
             case CharacterViewResultKind.UseItem:
                 BeginViewItemUse(view, result.Item!);
@@ -636,10 +471,6 @@ public sealed partial class CampScreenSession
 
     public void Type(char value)
     {
-        if (Mode == CampScreenMode.Resting)
-        {
-            return;
-        }
         // camp.pas:164 readString(..., 20): ' '..'z', at most 20
         // characters (textrend.pas:425-426).
         if (Mode == CampScreenMode.CopyProtection &&
@@ -670,187 +501,28 @@ public sealed partial class CampScreenSession
         }
     }
 
-    public void SelectPrevious()
-    {
-        RestartPictureTimer();
-        if (SupportsExtendedPartyNavigation)
-        {
-            Session.Party.SelectPrevious();
-            Status = string.Empty;
-        }
-    }
-
-    public void SelectNext()
-    {
-        RestartPictureTimer();
-        if (SupportsExtendedPartyNavigation)
-        {
-            Session.Party.SelectNext();
-            Status = string.Empty;
-        }
-    }
-
-    public bool SupportsExtendedPartyNavigation =>
-        Mode is CampScreenMode.Commands or CampScreenMode.Magic;
-
     public void MoveViewActionSelection(int amount) =>
         CharacterView?.MoveHorizontal(amount);
 
-    private void ActivateMainCommand()
-    {
-        switch (Selection)
-        {
-            case 0:
-                BeginSave();
-                return;
-            case 1:
-                ActivateCommand(CampCommand.View);
-                return;
-            case 2:
-                Mode = CampScreenMode.Magic;
-                Selection = 0;
-                return;
-            case 3:
-                ActivateCommand(CampCommand.Rest);
-                return;
-            case 4:
-                Mode = CampScreenMode.Alter;
-                Selection = 0;
-                return;
-            case 5:
-                ActivateCommand(CampCommand.Fix);
-                return;
-            case 6:
-                ActivateCommand(CampCommand.Exit);
-                return;
-        }
-    }
-
-    private void ActivateMagic()
-    {
-        switch (Selection)
-        {
-            case 0:
-                ActivateCommand(CampCommand.Cast);
-                return;
-            case 1:
-                ActivateCommand(CampCommand.Memorize);
-                return;
-            case 2:
-                ActivateCommand(CampCommand.Scribe);
-                return;
-            case 3:
-                Mode = CampScreenMode.Display;
-                return;
-            case 4:
-                ActivateCommand(CampCommand.Rest);
-                return;
-            case 5:
-                Mode = CampScreenMode.Commands;
-                Selection = 2;
-                return;
-        }
-    }
-
-    private void ActivateCommand(CampCommand command)
-    {
-        var result = commands.Execute(Session, command);
-        if (result.Request is null)
-        {
-            Status = result.Message ?? "Camp command failed.";
-            return;
-        }
-
-        switch (result.Request.Command)
-        {
-            case CampCommand.View:
-                BeginView();
-                return;
-            case CampCommand.Rest:
-                BeginRest();
-                return;
-            case CampCommand.Fix:
-                BeginFix();
-                return;
-            case CampCommand.Alter:
-                Mode = CampScreenMode.Alter;
-                Selection = 0;
-                Status = string.Empty;
-                return;
-            case CampCommand.Exit:
-                Status = "Exited camp.";
-                return;
-            case CampCommand.Memorize:
-                BeginPreparation(CampScreenMode.Memorize);
-                return;
-            case CampCommand.Scribe:
-                BeginPreparation(CampScreenMode.Scribe);
-                return;
-            case CampCommand.Cast:
-                BeginCast();
-                return;
-            case CampCommand.Save:
-                throw new InvalidOperationException(
-                    "Save must use the interactive camp flow.");
-            default:
-                throw new InvalidOperationException(
-                    $"Unknown camp request {result.Request.Command}.");
-        }
-    }
-
-    /// <summary>The shared Alter menu dropped the only member and the player agreed to quit (camp.pas:830-839).</summary>
-    public void QuitFromDrop()
+    // The shared Alter menu dropped the only member and the player agreed to quit (camp.pas:830-839).
+    private void QuitFromDrop()
     {
         QuitRequested = true;
         Session.Exit();
     }
 
-    /// <summary>The shared Alter menu's Icon choice (camp.pas:903-906): the icon editor, then Alter again.</summary>
-    public void BeginAlterIcon()
+    // The shared Alter menu's Icon choice (camp.pas:903-906): the icon editor, then Alter again.
+    private void BeginAlterIcon()
     {
         if (Session.Party.Current is not { } appearanceTarget)
         {
-            Status = "The party has no current character.";
+            ShowAlterMenu();
             return;
         }
 
         IconTarget = appearanceTarget;
         Mode = CampScreenMode.Icon;
-        Status = string.Empty;
     }
-
-    /// <summary>The shared Alter menu's Exit: back to the camp menu with Alter selected.</summary>
-    public void LeaveAlter()
-    {
-        Mode = CampScreenMode.Commands;
-        Selection = 4;
-        Status = string.Empty;
-        RestartPictureTimer();
-    }
-
-    /// <summary>The shared camp menu's choice (the index of Save View Magic Rest Alter Fix Exit): what Enter on that word does.</summary>
-    public void ChooseCommandWord(int index)
-    {
-        Selection = index;
-        Activate();
-    }
-
-    /// <summary>The shared Yes/No prompt's answer, for the Quit to DOS question after a save.</summary>
-    public void ChooseYesNo(bool yes)
-    {
-        Selection = yes ? 0 : 1;
-        Activate();
-    }
-
-    /// <summary>The shared Magic menu's choice (the index of Cast Memorize Scribe Display Rest Exit): what Enter on that word does.</summary>
-    public void ChooseMagicWord(int index)
-    {
-        Selection = index;
-        Activate();
-    }
-
-    /// <summary>The menu waiting for a key restarts the camp picture's frame timer (menucore.pas:215).</summary>
-    public void NoteMenuInput() => RestartPictureTimer();
 
     /// <summary>The icon editor's answer: the character takes it, and Alter is shown again.</summary>
     public void CompleteIcon(IconLook look)
@@ -861,9 +533,7 @@ public sealed partial class CampScreenSession
         }
         IconEditorScreen.Apply(IconTarget, look);
         IconTarget = null;
-        Mode = CampScreenMode.Alter;
-        Selection = 3;
-        Status = string.Empty;
+        ShowAlterMenu();
     }
 
     /// <summary>
@@ -899,14 +569,14 @@ public sealed partial class CampScreenSession
             // viewchar.pas:383: DisplayNoncombatInterface on every exit.
             MapCommandRedraw = true;
         }
-        Status = string.Empty;
     }
 
     private void BeginSave()
     {
         if (services is null)
         {
-            Status = "Camp saving is not configured.";
+            // A camp with nowhere to save stays on its menu.
+            ShowCampMenu();
             return;
         }
 
@@ -917,8 +587,6 @@ public sealed partial class CampScreenSession
             copyProtection.Start();
             TextInput = string.Empty;
             Mode = CampScreenMode.CopyProtection;
-            Selection = 0;
-            Status = "Answer the compatibility challenge.";
             return;
         }
 
@@ -931,8 +599,6 @@ public sealed partial class CampScreenSession
         if (!copyProtection.Complete)
         {
             TextInput = string.Empty;
-            Status =
-                $"Try again. {copyProtection.AttemptsRemaining} attempts remain.";
             return;
         }
 
@@ -954,8 +620,6 @@ public sealed partial class CampScreenSession
     private void ShowSaveSlots()
     {
         Mode = CampScreenMode.SaveSlot;
-        Selection = 0;
-        Status = "Choose a party save slot.";
     }
 
     /// <summary>The save slot question is up on the shared menu (the Saving notice is not yet shown).</summary>
@@ -964,6 +628,10 @@ public sealed partial class CampScreenSession
     /// <summary>The shared slot menu answered: a slot letter, or null for Escape (saveload.pas:762-765, camp.pas:1169 still asks Quit).</summary>
     public void ChooseSaveSlot(char? slot)
     {
+        if (Mode != CampScreenMode.SaveSlot)
+        {
+            return;
+        }
         if (slot is { } letter)
         {
             TrySave(letter, overwrite: true);
@@ -1036,9 +704,7 @@ public sealed partial class CampScreenSession
     private void ShowQuitAfterSave(string? message)
     {
         Mode = CampScreenMode.ConfirmQuitAfterSave;
-        Selection = 1;
         TextInput = string.Empty;
-        Status = string.Empty;
         SaveMessage = message;
     }
 
@@ -1053,7 +719,7 @@ public sealed partial class CampScreenSession
     /// DisplayAndPause's ReadGameKey: any key clears the message, and the
     /// key does nothing else.
     /// </summary>
-    private bool DismissSaveMessage()
+    public bool DismissSaveMessage()
     {
         if (SaveMessage is null)
         {
@@ -1063,12 +729,25 @@ public sealed partial class CampScreenSession
         return true;
     }
 
-    private void ReturnFromSave(string status)
+    /// <summary>The answer to camp.pas:1169's Quit TO DOS.</summary>
+    public void ChooseYesNo(bool yes)
     {
-        Mode = CampScreenMode.Commands;
-        Selection = 0;
-        TextInput = string.Empty;
-        Status = status;
+        if (Mode != CampScreenMode.ConfirmQuitAfterSave)
+        {
+            return;
+        }
+        if (yes)
+        {
+            // camp.pas:1169-1170: GameIo.ExitGame halts at once
+            // (gameio.pas:56-77), without the camp epilogue.
+            QuitRequested = true;
+            Session.Exit();
+            return;
+        }
+        // DECIDED (user, 2026-12-24, CA-10): DKK's camp menu in both games, so the word last chosen, Save, stays highlighted
+        // (DKK camp.pas:1311-1328 savedChoice). CoK leaves YesNoMenu's choice behind (menucore.pas:747), so camp.pas:1153
+        // highlights View.
+        ShowCampMenu();
     }
 
     /// <summary>
@@ -1106,7 +785,6 @@ public sealed partial class CampScreenSession
         itemUseView = view;
         castFailure = null;
         itemEntries = entries;
-        Status = string.Empty;
         if (!ScrollCastingRules.IsReadable(item))
         {
             // viewchar.pas:782-791: an item that is not a scroll prints
@@ -1136,8 +814,6 @@ public sealed partial class CampScreenSession
         itemEntries = [];
         CharacterView = view;
         Mode = CampScreenMode.View;
-        Selection = 0;
-        Status = string.Empty;
         view.CompleteItemUse(status);
     }
 

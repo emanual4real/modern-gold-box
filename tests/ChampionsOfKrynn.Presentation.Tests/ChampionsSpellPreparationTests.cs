@@ -35,9 +35,7 @@ public sealed class ChampionsSpellPreparationTests
 
         Assert.False(camp.Screen.IsOpen);
         Assert.True(camp.Screen.NeedsRedraw);
-        camp.Session.LeaveSpellPreparation();
-        Assert.Equal(CampScreenMode.Magic, camp.Session.Mode);
-        Assert.Equal(1, camp.Session.Selection);
+        Assert.Equal(CampShown.Magic, camp.Session.MenuShown);
         Assert.All(cleric.Spells.Memorized.Where(slot => slot is not null), slot => Assert.True(slot!.Pending));
     }
 
@@ -128,8 +126,6 @@ public sealed class ChampionsSpellPreparationTests
 
         Assert.False(camp.Screen.IsOpen);
         Assert.Equal(kept, Assert.IsType<ScrollData>(mage.Inventory[0].Variant).First.Pending);
-        camp.Session.LeaveSpellPreparation();
-        Assert.Equal(2, camp.Session.Selection);
     }
 
     // camp.pas:550-552: the message is shown over the camp screen and the menu ends without a redraw.
@@ -201,31 +197,17 @@ public sealed class ChampionsSpellPreparationTests
     private static Camp Open(Character character, bool scribe)
     {
         var session = new CampScreenSession(new CampSession(new Party([character])), new FixedRandom());
-        session.MoveSelection(2);
-        session.Activate();
-        session.MoveSelection(scribe ? 2 : 1);
-        session.Activate();
-        Assert.Equal(scribe ? CampScreenMode.Scribe : CampScreenMode.Memorize, session.Mode);
-
-        var canvas = new IndexedCanvas(320, 200);
-        var text = new CanvasText([.. Enumerable.Repeat((byte)0xFF, CanvasText.GlyphCount * CanvasText.CellSize)]);
-        var screen = new SpellPreparationScreen(text, new PartyRosterPanel(text), session.SpellPreparation);
-        if (scribe)
-        {
-            screen.OpenScribe(canvas);
-        }
-        else
-        {
-            screen.OpenMemorize(canvas);
-        }
-        return new(session, screen, canvas);
+        var canvas = session.Attach();
+        session.Keys(scribe ? "MS" : "MM");
+        Assert.Equal(CampShown.Preparation, session.MenuShown);
+        return new(session, session.PreparationScreen!, canvas);
     }
 
     private sealed record Camp(CampScreenSession Session, SpellPreparationScreen Screen, IndexedCanvas Canvas)
     {
-        public void Press(char key) => Screen.PressKey(Canvas, key, false);
+        public void Press(char key) => Session.PressKey(key, false);
 
-        public void Wait() => Screen.Advance(Canvas, 60_000);
+        public void Wait() => Session.Advance(60_000);
     }
 
     private sealed class FixedRandom : IRandom

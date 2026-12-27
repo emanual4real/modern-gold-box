@@ -35,6 +35,21 @@ public enum CampScreenResult
     Interrupted,
 }
 
+/// <summary>Which of the camp's screens is up, for a host that draws around it.</summary>
+public enum CampShown
+{
+    Commands,
+    Magic,
+    Alter,
+    Rest,
+    Cast,
+    Preparation,
+    Display,
+
+    /// <summary>A screen has ended and waits for the interface to be drawn.</summary>
+    Redraw,
+}
+
 /// <summary>
 /// The camp's menus and the screens under them that every game shares (camp.pas:CampMainMenu, DKK 1295-1357, CoK 1132-1199): Magic, Rest,
 /// Alter and Fix. Save, View and Icon are the game's. The host feeds it keys, clicks and time, and draws the interface when
@@ -63,7 +78,23 @@ public sealed class CampScreens(
     private bool fixing;
     private bool redraw;
 
-    private RestScreen Rest => rest ??= new RestScreen(text, panel, host.RestHost);
+    /// <summary>The Rest and Fix screen.</summary>
+    public RestScreen Rest => rest ??= new RestScreen(text, panel, host.RestHost);
+
+    /// <summary>The Memorize or Scribe screen while it is up.</summary>
+    public SpellPreparationScreen? Preparation => magic.Preparation;
+
+    public CampShown Shown => screen switch
+    {
+        Screen.Commands => CampShown.Commands,
+        Screen.Magic => magic.Shown,
+        Screen.Alter => CampShown.Alter,
+        Screen.Rest => CampShown.Rest,
+        _ => CampShown.Redraw,
+    };
+
+    /// <summary>The camp menu's word last chosen or highlighted.</summary>
+    public CampCommandChoice CommandWord => commands.Word;
 
     /// <summary>True when the interface is to be drawn again (CharHlp.DisplayNoncombatInterface).</summary>
     public bool RedrawRequested => screen == Screen.Magic ? magic.RedrawRequested : redraw;

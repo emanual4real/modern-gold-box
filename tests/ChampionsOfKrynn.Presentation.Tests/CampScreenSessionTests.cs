@@ -40,19 +40,16 @@ public sealed class CampScreenSessionTests
         var screen = new CampScreenSession(
             new CampSession(new Party([CreateCharacter(1, "First")])),
             new FixedRandom());
-        screen.MoveSelection(2);
-        screen.Activate();
-        screen.MoveSelection(3);
-        screen.Activate();
-        Assert.Equal(CampScreenMode.Display, screen.Mode);
+        screen.Attach();
+        screen.Keys("MD");
+        Assert.Equal(CampShown.Display, screen.MenuShown);
         Assert.Equal(
             [(" ", true), ("First", true), (" <No Spell Effects>", false), (" ", true)],
             screen.DisplayRows);
 
-        screen.LeaveDisplay();
+        screen.PressKey((char)27, false);
 
-        Assert.Equal(CampScreenMode.Magic, screen.Mode);
-        Assert.Equal(3, screen.Selection);
+        Assert.Equal(CampShown.Magic, screen.MenuShown);
     }
 
     [Fact]
@@ -63,9 +60,9 @@ public sealed class CampScreenSessionTests
         var screen = new CampScreenSession(
             new CampSession(new Party([character])),
             new FixedRandom());
+        screen.Attach();
 
-        screen.MoveSelection(1);
-        screen.Activate();
+        screen.Keys("V");
 
         var view = Assert.IsType<CharacterViewSession>(
             screen.CharacterView);
@@ -78,7 +75,7 @@ public sealed class CampScreenSessionTests
 
         screen.Cancel();
         screen.Cancel();
-        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.Equal(CampShown.Commands, screen.MenuShown);
     }
 
     [Fact]
@@ -89,10 +86,10 @@ public sealed class CampScreenSessionTests
         var screen = new CampScreenSession(
             new CampSession(new Party([first, second])),
             new FixedRandom());
+        screen.Attach();
 
-        screen.SelectNext();
-        screen.MoveSelection(1);
-        screen.Activate();
+        screen.Down();
+        screen.Keys("V");
 
         Assert.Same(
             second,
@@ -107,21 +104,14 @@ public sealed class CampScreenSessionTests
             new CampSession(
                 new Party([CreateCharacter(1, "First")])),
             new FixedRandom());
+        screen.Attach();
 
-        Assert.Equal(
-            ["Save", "View", "Magic", "Rest", "Alter", "Fix", "Exit"],
-            screen.Options);
-        Assert.True(screen.ActivateHotkey('M'));
-        Assert.Equal(CampScreenMode.Magic, screen.Mode);
-        Assert.Equal(
-            ["Cast", "Memorize", "Scribe", "Display", "Rest", "Exit"],
-            screen.Options);
+        screen.Keys("M");
+        Assert.Equal(CampShown.Magic, screen.MenuShown);
 
-        screen.Cancel();
-        Assert.True(screen.ActivateHotkey('A'));
-        // The shared Alter menu takes the keys.
-        Assert.Equal(CampScreenMode.Alter, screen.Mode);
-        Assert.Empty(screen.Options);
+        screen.PressKey((char)27, false);
+        screen.Keys("A");
+        Assert.Equal(CampShown.Alter, screen.MenuShown);
     }
 
     [Fact]
@@ -207,20 +197,17 @@ public sealed class CampScreenSessionTests
         var screen = new CampScreenSession(
             new CampSession(new Party([first, second])),
             new FixedRandom());
-        screen.SelectNext();
-        screen.ActivateHotkey('A');
-        screen.BeginAlterIcon();
+        screen.Attach();
+        screen.Down();
+        screen.Keys("AI");
 
         Assert.Equal(CampScreenMode.Icon, screen.Mode);
         Assert.Same(second, screen.IconTarget);
 
         screen.CompleteIcon(new IconLook(4, 7, 2, [1, 2, 3, 4, 5, 6]));
 
-        Assert.Equal(CampScreenMode.Alter, screen.Mode);
-        Assert.Equal(3, screen.Selection);
+        Assert.Equal(CampShown.Alter, screen.MenuShown);
         Assert.Null(screen.IconTarget);
-        // camp.pas:CampAlterMenu shows no message after the icon editor.
-        Assert.Empty(screen.Status);
         Assert.Equal(7, second.Appearance.IconBody);
         Assert.Equal(5, second.Appearance.IconColors[4]);
     }
@@ -272,14 +259,14 @@ public sealed class CampScreenSessionTests
         var screen = new CampScreenSession(
             camp,
             new FixedRandom());
-        screen.MoveSelection(1);
-        screen.Activate();
+        screen.Attach();
+        screen.Keys("V");
         Assert.Equal(CampScreenMode.View, screen.Mode);
 
         screen.Type('e');
 
-        Assert.Equal(CampScreenMode.Commands, screen.Mode);
-        Assert.Equal(1, screen.Selection);
+        Assert.Equal(CampShown.Commands, screen.MenuShown);
+        Assert.Equal((int)CampCommandChoice.View, screen.CommandHighlight);
         Assert.Null(screen.CharacterView);
     }
 
@@ -292,17 +279,18 @@ public sealed class CampScreenSessionTests
         var screen = new CampScreenSession(
             camp,
             new FixedRandom());
+        screen.Attach();
 
-        screen.MoveSelection(3);
-        screen.Activate();
+        screen.Keys("R");
         var rest = ChampionsRestScreenTests.Start(screen);
         rest.Press('R');
         rest.Wait();
-        Assert.Equal(CampScreenMode.Commands, screen.Mode);
-        Assert.Equal(0, screen.Selection);
+        Assert.Equal(CampShown.Commands, screen.MenuShown);
+        Assert.Equal((int)CampCommandChoice.Rest, screen.CommandHighlight);
 
-        screen.MoveSelection(1);
-        screen.Activate();
+        screen.PressKey((char)75, true);
+        screen.PressKey((char)75, true);
+        screen.PressKey((char)13, false);
         Assert.Equal(CampScreenMode.View, screen.Mode);
         Assert.Same(
             first,
@@ -333,8 +321,8 @@ public sealed class CampScreenSessionTests
             new CampSession(new Party([fighter, other])),
             new FixedRandom(),
             baseItems: CreateItemCatalog(50));
-        screen.MoveSelection(1);
-        screen.Activate();
+        screen.Attach();
+        screen.Keys("V");
         screen.Type('I');
         screen.Type('U');
 
@@ -354,9 +342,9 @@ public sealed class CampScreenSessionTests
         var screen = new CampScreenSession(
             camp,
             new FixedRandom());
+        screen.Attach();
 
-        screen.MoveSelection(4);
-        screen.Activate();
+        screen.Keys("A");
         var alter = new CampAlterState(camp);
         alter.SelectAdjacent(80);
         alter.MoveCurrent(up: true);
@@ -365,9 +353,7 @@ public sealed class CampScreenSessionTests
             "Second",
             camp.Party.Members[0].Identity.Name);
 
-        screen.LeaveAlter();
-        screen.MoveSelection(2);
-        screen.Activate();
+        screen.Keys("EE");
 
         Assert.True(screen.ExitRequested);
         Assert.False(camp.IsActive);
@@ -396,24 +382,21 @@ public sealed class CampScreenSessionTests
         camp.RestoreWorldState(world);
 
         var cast = new CampScreenSession(camp, new FixedRandom());
-        cast.MoveSelection(2);
-        cast.Activate();
-        cast.Activate();
+        cast.Attach();
+        cast.Keys("MC");
 
         // camp.pas:277 PrintCreatureMessage says why, and no list shows.
         Assert.Equal("cannot cast spells in this area", cast.CastScreenHost.Refusal());
         var refused = ChampionsCastScreenTests.Start(cast);
         Assert.False(refused.Screen.ListShown);
         refused.Wait();
-        Assert.Equal(CampScreenMode.Magic, cast.Mode);
+        Assert.Equal(CampShown.Magic, cast.MenuShown);
         Assert.Equal(new SpellId(SpellKind.CureLightWounds), cleric.Spells.Memorized[0]?.Spell);
 
         var memorize = new CampScreenSession(camp, new FixedRandom());
-        memorize.MoveSelection(2);
-        memorize.Activate();
-        memorize.MoveSelection(1);
-        memorize.Activate();
-        Assert.Equal(CampScreenMode.Memorize, memorize.Mode);
+        memorize.Attach();
+        memorize.Keys("MM");
+        Assert.Equal(CampShown.Preparation, memorize.MenuShown);
     }
 
     private static (Character Caster, Character Target, CampSession Camp)
@@ -443,21 +426,22 @@ public sealed class CampScreenSessionTests
         // starts on next (eclvm.pas:2123). E selects Exit, option 7.
         var (_, _, camp) = CreateMapCastParty();
         var exit = new CampScreenSession(camp, new FixedRandom());
+        exit.Attach();
 
-        Assert.True(exit.ActivateHotkey('E'));
+        exit.Keys("E");
 
         Assert.True(exit.ExitRequested);
-        Assert.Equal(CampScreenMode.Commands, exit.Mode);
-        Assert.Equal(6, exit.Selection);
+        Assert.Equal(6, exit.CommandHighlight);
 
         // Escape leaves the highlight where it was.
         var escape = new CampScreenSession(camp, new FixedRandom());
-        escape.MoveSelection(2);
-        escape.Cancel();
+        escape.Attach();
+        escape.Right();
+        escape.Right();
+        escape.PressKey((char)27, false);
 
         Assert.True(escape.ExitRequested);
-        Assert.Equal(CampScreenMode.Commands, escape.Mode);
-        Assert.Equal(2, escape.Selection);
+        Assert.Equal(2, escape.CommandHighlight);
     }
 
     [Fact]
@@ -536,11 +520,11 @@ public sealed class CampScreenSessionTests
                 overwriteRequested = overwrite;
                 return $"SAVGAM{slot}.COK";
             }));
+        screen.Attach();
 
-        screen.Activate();
+        screen.Keys("S");
         Assert.Equal(CampScreenMode.SaveSlot, screen.Mode);
-        screen.MoveSelection(1);
-        screen.Activate();
+        screen.ChooseSaveSlot('B');
 
         // saveload.pas:791-792: the notice is up before the files are
         // written.
@@ -556,11 +540,9 @@ public sealed class CampScreenSessionTests
         Assert.Equal(
             CampScreenMode.ConfirmQuitAfterSave,
             screen.Mode);
-        screen.Activate();
-        Assert.Equal(CampScreenMode.Commands, screen.Mode);
-        // YesNoMenu leaves horizontalChoice on No, option 2
-        // (menucore.pas:747), so camp.pas:1153 highlights View.
-        Assert.Equal(1, screen.Selection);
+        screen.ChooseYesNo(false);
+        // DKK camp.pas:1311-1328 (CA-10): the camp menu keeps Save highlighted.
+        Assert.Equal((int)CampCommandChoice.Save, screen.CommandHighlight);
     }
 
     [Fact]
@@ -576,19 +558,20 @@ public sealed class CampScreenSessionTests
                 saved = true;
                 return $"SAVGAM{slot}.DAT";
             }));
+        screen.Attach();
 
-        screen.Activate();
+        screen.Keys("S");
         Assert.Equal(CampScreenMode.SaveSlot, screen.Mode);
         screen.Cancel();
 
         // saveload.pas:765 leaves SaveGame on Escape; camp.pas:1169
-        // asks the question anyway, No highlighted (menucore.pas:747).
+        // asks the question anyway.
         Assert.False(saved);
         Assert.False(screen.Session.RecentlySaved);
         Assert.Equal(
             CampScreenMode.ConfirmQuitAfterSave,
             screen.Mode);
-        Assert.Equal(1, screen.Selection);
+        Assert.Equal(("Quit to DOS ", 1), screen.SharedQuestion);
         Assert.Null(screen.SaveMessage);
     }
 
@@ -600,9 +583,10 @@ public sealed class CampScreenSessionTests
                 new Party([CreateCharacter(1, "Saver")])),
             new FixedRandom(),
             services: new((_, slot, _) => $"SAVGAM{slot}.DAT"));
+        screen.Attach();
 
-        screen.Activate();
-        screen.Activate();
+        screen.Keys("S");
+        screen.ChooseSaveSlot('A');
         screen.RunPendingWork();
         screen.Cancel();
 
@@ -611,9 +595,8 @@ public sealed class CampScreenSessionTests
             CampScreenMode.ConfirmQuitAfterSave,
             screen.Mode);
         Assert.False(screen.QuitRequested);
-        Assert.True(screen.ActivateHotkey('N'));
-        Assert.Equal(CampScreenMode.Commands, screen.Mode);
-        Assert.Equal(1, screen.Selection);
+        screen.ChooseYesNo(false);
+        Assert.Equal(CampScreenMode.Menus, screen.Mode);
         Assert.False(screen.QuitRequested);
     }
 
@@ -626,9 +609,10 @@ public sealed class CampScreenSessionTests
             new FixedRandom(),
             services: new((_, _, _) =>
                 throw new IOException("disk full")));
+        screen.Attach();
 
-        screen.Activate();
-        screen.Activate();
+        screen.Keys("S");
+        screen.ChooseSaveSlot('A');
         screen.RunPendingWork();
 
         // saveload.pas:773-788: DisplayAndPause, then SaveGame exits and
@@ -640,12 +624,10 @@ public sealed class CampScreenSessionTests
         Assert.Equal("Save failed: disk full", screen.SaveMessage);
         // Any key ends the pause and does nothing else
         // (textrend.pas:472).
-        Assert.True(screen.ActivateHotkey('Y'));
+        Assert.True(screen.DismissSaveMessage());
         Assert.Null(screen.SaveMessage);
         Assert.False(screen.QuitRequested);
-        Assert.Equal(1, screen.Selection);
-        screen.MoveSelection(-1);
-        screen.Activate();
+        screen.ChooseYesNo(true);
         Assert.True(screen.QuitRequested);
     }
 
@@ -657,6 +639,7 @@ public sealed class CampScreenSessionTests
                 new Party([CreateCharacter(1, "Saver")])),
             new FixedRandom(),
             services: new((_, slot, _) => $"SAVGAM{slot}.DAT"));
+        screen.Attach();
         // Durations in tenths of a second: 10 waits 100 hundredths.
         screen.SetPicture([10, 20]);
 
@@ -671,7 +654,7 @@ public sealed class CampScreenSessionTests
 
         // SaveGame's slot menu animates while camping
         // (saveload.pas:762-763); choosing Save restarts the timer.
-        screen.Activate();
+        screen.Keys("S");
         Assert.Equal(CampScreenMode.SaveSlot, screen.Mode);
         screen.AdvancePicture(5000);
         screen.AdvancePicture(5199);
@@ -680,7 +663,7 @@ public sealed class CampScreenSessionTests
         Assert.Equal(0, screen.PictureFrame);
 
         // YesNoMenu does not animate (menucore.pas:749): the frame stays.
-        screen.Activate();
+        screen.ChooseSaveSlot('A');
         screen.RunPendingWork();
         Assert.Equal(
             CampScreenMode.ConfirmQuitAfterSave,
@@ -691,7 +674,7 @@ public sealed class CampScreenSessionTests
 
         // Back on the camp menu the timer starts again from its first
         // pass, not from the last frame change.
-        screen.ActivateHotkey('N');
+        screen.ChooseYesNo(false);
         screen.AdvancePicture(20000);
         Assert.Equal(0, screen.PictureFrame);
         screen.AdvancePicture(20100);
@@ -709,13 +692,14 @@ public sealed class CampScreenSessionTests
                     CreateCharacter(2, "Second"),
                 ])),
             new FixedRandom());
+        screen.Attach();
         screen.SetPicture([10, 10]);
 
         screen.AdvancePicture(0);
         screen.AdvancePicture(90);
         // An extended key ends MenuHorizontal (menucore.pas:265) and
         // camp.pas:1153 calls it again.
-        screen.SelectNext();
+        screen.Down();
         screen.AdvancePicture(95);
         screen.AdvancePicture(150);
         Assert.Equal(0, screen.PictureFrame);
@@ -723,7 +707,7 @@ public sealed class CampScreenSessionTests
         Assert.Equal(1, screen.PictureFrame);
 
         // Left and right stay inside the call (menucore.pas:253-264).
-        screen.MoveSelection(1);
+        screen.Right();
         screen.AdvancePicture(295);
         Assert.Equal(0, screen.PictureFrame);
     }
@@ -737,15 +721,15 @@ public sealed class CampScreenSessionTests
             new FixedRandom(),
             services: new((_, slot, _) =>
                 $"SAVGAM{slot}.DAT"));
+        screen.Attach();
 
-        screen.Activate();
-        screen.Activate();
+        screen.Keys("S");
+        screen.ChooseSaveSlot('A');
         screen.RunPendingWork();
         Assert.Equal(
             CampScreenMode.ConfirmQuitAfterSave,
             screen.Mode);
-        screen.MoveSelection(-1);
-        screen.Activate();
+        screen.ChooseYesNo(true);
 
         Assert.True(screen.QuitRequested);
         Assert.True(screen.ExitRequested);
@@ -770,8 +754,9 @@ public sealed class CampScreenSessionTests
                 saved = true;
                 return $"SAVGAM{slot}.COK";
             }));
+        screen.Attach();
 
-        screen.Activate();
+        screen.Keys("S");
         Assert.Equal(
             CampScreenMode.CopyProtection,
             screen.Mode);
@@ -787,7 +772,7 @@ public sealed class CampScreenSessionTests
         screen.Activate();
 
         Assert.Equal(CampScreenMode.SaveSlot, screen.Mode);
-        screen.Activate();
+        screen.ChooseSaveSlot('A');
         screen.RunPendingWork();
         Assert.True(saved);
         Assert.Equal(0, camp.SaveCountSinceChallenge);
@@ -810,7 +795,8 @@ public sealed class CampScreenSessionTests
             services: new((session, slot, overwrite) =>
                 $"SAVGAM{slot}.COK"),
             skipSaveRuleBookCheck: true);
-        screen.Activate();
+        screen.Attach();
+        screen.Keys("S");
 
         Assert.Equal(CampScreenMode.SaveSlot, screen.Mode);
     }
@@ -830,7 +816,8 @@ public sealed class CampScreenSessionTests
             new FixedRandom(),
             services: new((session, slot, overwrite) =>
                 $"SAVGAM{slot}.COK"));
-        screen.Activate();
+        screen.Attach();
+        screen.Keys("S");
         var first = Assert.IsType<RuleBookQuestion>(
             screen.CopyProtectionQuestion);
 
@@ -874,7 +861,8 @@ public sealed class CampScreenSessionTests
                 saved = true;
                 return $"SAVGAM{slot}.COK";
             }));
-        screen.Activate();
+        screen.Attach();
+        screen.Keys("S");
         for (var attempt = 0; attempt < 3; attempt++)
         {
             Assert.Equal(CampScreenMode.CopyProtection, screen.Mode);
@@ -904,14 +892,15 @@ public sealed class CampScreenSessionTests
             new FixedRandom(),
             services: new((session, slot, overwrite) =>
                 $"SAVGAM{slot}.COK"));
-        screen.Activate();
+        screen.Attach();
+        screen.Keys("S");
         screen.Cancel();
         for (var save = 0; save < 9; save++)
         {
             Assert.False(camp.RegisterSave());
         }
 
-        screen.Activate();
+        screen.Keys("S");
 
         Assert.Equal(
             CampScreenMode.CopyProtection,

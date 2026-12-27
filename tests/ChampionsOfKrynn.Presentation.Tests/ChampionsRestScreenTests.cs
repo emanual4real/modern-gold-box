@@ -29,10 +29,10 @@ public sealed class ChampionsRestScreenTests
         Assert.Equal("00:04:15", rest.Time);
         Assert.False(rest.Session.CampEntryMessageVisible);
 
-        rest.Screen.PressKey(rest.Canvas, key, extended);
+        rest.Press(key, extended);
 
         Assert.False(rest.Screen.IsOpen);
-        Assert.Equal(CampScreenMode.Commands, rest.Session.Mode);
+        Assert.Equal(CampShown.Commands, rest.Session.MenuShown);
         Assert.True(camp.RestTime.IsZero);
         Assert.True(cleric.Spells.Memorized[0]!.Pending);
         Assert.Equal(0, camp.Clock[GameClockUnit.Minute]);
@@ -55,16 +55,15 @@ public sealed class ChampionsRestScreenTests
     public void RestFromTheMagicMenuKeepsItsHighlight()
     {
         var session = new CampScreenSession(new CampSession(new Party([Cleric()])), new FixedRandom());
-        session.MoveSelection(2);
-        session.Activate();
-        session.ActivateHotkey('R');
+        session.Attach();
+        session.Keys("MR");
         var rest = Start(session);
 
         rest.Press(Enter);
         Assert.Equal("00:00:05", rest.Time);
         rest.Press('e');
 
-        Assert.Equal(CampScreenMode.Magic, session.Mode);
+        Assert.Equal(CampShown.Magic, session.MenuShown);
     }
 
     // gametime.pas:520-521: the loop needs rest time left.
@@ -77,7 +76,7 @@ public sealed class ChampionsRestScreenTests
         rest.Tick();
 
         Assert.False(rest.Screen.IsOpen);
-        Assert.Equal(CampScreenMode.Commands, rest.Session.Mode);
+        Assert.Equal(CampShown.Commands, rest.Session.MenuShown);
         Assert.Equal(0, camp.Clock[GameClockUnit.Minute]);
     }
 
@@ -103,7 +102,7 @@ public sealed class ChampionsRestScreenTests
 
         Assert.False(rest.Screen.IsOpen);
         Assert.False(cleric.Spells.Memorized[1]!.Pending);
-        Assert.Equal(CampScreenMode.Commands, rest.Session.Mode);
+        Assert.Equal(CampShown.Commands, rest.Session.MenuShown);
         Assert.Equal((4, 3), (camp.Clock[GameClockUnit.Hour], camp.Clock[GameClockUnit.TenMinutes]));
         Assert.EndsWith(" 04:30 camping", rest.Session.PositionAndTime);
     }
@@ -147,7 +146,7 @@ public sealed class ChampionsRestScreenTests
         rest.RunToMessage();
         rest.Wait();
 
-        Assert.Equal(CampScreenMode.Commands, rest.Session.Mode);
+        Assert.Equal(CampShown.Commands, rest.Session.MenuShown);
         Assert.False(cleric.Spells.Memorized[0]!.Pending);
     }
 
@@ -162,7 +161,7 @@ public sealed class ChampionsRestScreenTests
         rest.Tick();
 
         Assert.False(rest.Screen.IsOpen);
-        Assert.Equal(CampScreenMode.Commands, rest.Session.Mode);
+        Assert.Equal(CampShown.Commands, rest.Session.MenuShown);
         Assert.True(cleric.Spells.Memorized[0]!.Pending);
         Assert.True(camp.RestTime.IsZero);
     }
@@ -178,9 +177,9 @@ public sealed class ChampionsRestScreenTests
         Assert.True(rest.Screen.IsOpen);
         Assert.False(rest.Screen.Asking);
 
-        rest.Screen.PressKey(rest.Canvas, Escape, true);
+        rest.Press(Escape, true);
         rest.Tick();
-        rest.Screen.PressKey(rest.Canvas, Escape, true);
+        rest.Press(Escape, true);
 
         Assert.True(rest.Screen.Asking);
     }
@@ -235,7 +234,7 @@ public sealed class ChampionsRestScreenTests
         Assert.Equal(1, camp.Clock[GameClockUnit.Day]);
         Assert.Equal(5, cleric.CurrentHitPoints);
         rest.Wait();
-        Assert.Equal(CampScreenMode.Commands, rest.Session.Mode);
+        Assert.Equal(CampShown.Commands, rest.Session.MenuShown);
     }
 
     [Fact]
@@ -273,7 +272,7 @@ public sealed class ChampionsRestScreenTests
             Assert.False(rest.Screen.Asking);
         }
 
-        Assert.Equal(CampScreenMode.Commands, rest.Session.Mode);
+        Assert.Equal(CampShown.Commands, rest.Session.MenuShown);
         Assert.Equal(10, cleric.CurrentHitPoints);
         Assert.Equal(15, camp.RestTime.Minutes);
         Assert.EndsWith(" 00:10 camping", rest.Session.PositionAndTime);
@@ -294,22 +293,11 @@ public sealed class ChampionsRestScreenTests
         Assert.EndsWith(" 00:00 camping", rest.Session.PositionAndTime);
     }
 
-    /// <summary>The rest screen over a session that has chosen Rest or Fix, opened as the desktop host opens it.</summary>
+    /// <summary>The rest screen of a session that has chosen Rest or Fix.</summary>
     internal static Rest Start(CampScreenSession session)
     {
-        Assert.Equal(CampScreenMode.Resting, session.Mode);
-        var canvas = new IndexedCanvas(320, 200);
-        var text = new CanvasText([.. Enumerable.Repeat((byte)0xFF, CanvasText.GlyphCount * CanvasText.CellSize)]);
-        var screen = new RestScreen(text, new PartyRosterPanel(text), session.RestScreenHost);
-        if (session.RestIsFix)
-        {
-            screen.OpenFix(canvas);
-        }
-        else
-        {
-            screen.OpenRest(canvas, session.RestActionSelection + 1);
-        }
-        return new(session, screen, canvas);
+        Assert.Equal(CampShown.Rest, session.MenuShown);
+        return new(session, session.RestScreen!);
     }
 
     private static Character Cleric()
@@ -328,8 +316,8 @@ public sealed class ChampionsRestScreenTests
         }
         camp = new CampSession(new Party([cleric]));
         var session = new CampScreenSession(camp, new FixedRandom());
-        session.MoveSelection(3);
-        session.Activate();
+        session.Attach();
+        session.Keys("R");
         return Start(session);
     }
 
@@ -348,19 +336,20 @@ public sealed class ChampionsRestScreenTests
         var session = new CampScreenSession(camp, new FixedRandom());
         // Set after the session, which enters the camp and clears it.
         camp.RestTime.SetHoursAndMinutes(15);
-        Assert.True(session.ActivateHotkey('F'));
+        session.Attach();
+        session.Keys("F");
         return Start(session);
     }
 
-    internal sealed record Rest(CampScreenSession Session, RestScreen Screen, IndexedCanvas Canvas)
+    internal sealed record Rest(CampScreenSession Session, RestScreen Screen)
     {
         public string Time => $"{Session.Session.RestTime.DaysText}:{Session.Session.RestTime.HoursText}:{Session.Session.RestTime.MinutesText}";
 
-        public void Press(char key) => Screen.PressKey(Canvas, key, false);
+        public void Press(char key, bool extended = false) => Session.PressKey(key, extended);
 
-        public void Tick() => Screen.Advance(Canvas, 0);
+        public void Tick() => Session.Advance(0);
 
-        public void Wait() => Screen.Advance(Canvas, 60_000);
+        public void Wait() => Session.Advance(60_000);
 
         public RestNotice RunToMessage()
         {
