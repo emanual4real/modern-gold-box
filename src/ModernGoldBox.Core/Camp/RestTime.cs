@@ -1,12 +1,10 @@
-using ModernGoldBox.Core.Camp;
-
-namespace Krynn.Core.Time;
+namespace ModernGoldBox.Core.Camp;
 
 /// <summary>
 /// GDVars.restTime, which both games keep and change the same way (<see cref="RestTimeRules"/>): the camp's Rest menu edits it, and the rest
 /// counts it down.
 /// </summary>
-/// <param name="hourCarried">Runs for each carry out of the hours, where the clock's moons step.</param>
+/// <param name="hourCarried">Runs for each carry out of the hours, where a game's clock does more.</param>
 public sealed class RestTime(Action? hourCarried = null) : ICampRestTime
 {
     /// <summary>The seven components, tenths of minutes up to years (<see cref="RestTimeRules"/>'s indexes).</summary>

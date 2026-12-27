@@ -2,7 +2,6 @@ using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Magic;
-using Krynn.Core.Time;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using Krynn.Core.Moons;
@@ -78,10 +77,10 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     /// <summary>zone0^.clock (bytes in the zone; AdvanceTime works on Word copies, types.pas TClock, line 503).</summary>
     public byte[] Clock { get; } = new byte[7];
 
-    private Krynn.Core.Time.RestTime? rest;
+    private ModernGoldBox.Core.Camp.RestTime? rest;
 
     /// <summary>GDVars.restTime, as the Rest menu edits it; a carry out of its hours steps the moons.</summary>
-    public Krynn.Core.Time.RestTime Rest => rest ??= new(() => Moons.Step(DrawMoonSymbol));
+    public ModernGoldBox.Core.Camp.RestTime Rest => rest ??= new(() => Moons.Step(DrawMoonSymbol));
 
     /// <summary>The components of <see cref="Rest"/>.</summary>
     public ushort[] RestTime => Rest.Components;

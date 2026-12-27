@@ -1,8 +1,8 @@
-using Krynn.Core.Time;
+using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core.Camp;
 
 
-namespace Krynn.Core.Tests;
+namespace ModernGoldBox.Core.Tests;
 
 public sealed class RestTimeTests
 {

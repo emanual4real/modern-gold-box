@@ -1,4 +1,4 @@
-namespace Krynn.Core.Time;
+namespace ModernGoldBox.Core.Camp;
 
 /// <summary>
 /// The rest time of the camp, shared by Champions of Krynn (gametime.pas:164-193, 216-251) and Death Knights of Krynn
@@ -20,7 +20,7 @@ public static class RestTimeRules
 
     /// <summary>
     /// ValidateRestTime: carries each component into the next, folds the months into days and caps the days at 99.
-    /// <paramref name="hourCarried"/> runs for each carry out of the hours (index 3); in both games the clock's moons and border step there.
+    /// <paramref name="hourCarried"/> runs for each carry out of the hours (index 3); in the Krynn games the clock does more there.
     /// </summary>
     public static void Normalize(ushort[] rest, Action? hourCarried = null)
     {
