@@ -279,6 +279,35 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     }
 
     /// <summary>The menu again after a choice that returns to it (camp.pas:1322-1326).</summary>
+    private bool partyChanged;
+
+    /// <summary>
+    /// Something outside the camp's menus (the developer console) changed the party: the list or sheet on the screen is drawn again, at
+    /// once or when a screen that shows one is back.
+    /// </summary>
+    public void PartyChanged() => partyChanged = true;
+
+    private void ShowChangedParty(IndexedCanvas canvas)
+    {
+        if (!partyChanged)
+        {
+            return;
+        }
+        if (mode == Mode.View)
+        {
+            partyChanged = false;
+            OpenView(canvas);
+            return;
+        }
+        // The party menu is the vertical list in Coin mode, under the party's list.
+        if (mode is Mode.Main or Mode.Magic or Mode.Alter or Mode.Town or Mode.Rest or Mode.Quit
+            || (mode == Mode.Coin && state.Interface == InterfaceState.MainMenu))
+        {
+            partyChanged = false;
+            panel.DisplayParty(canvas, state.Party, state.CurrentIndex, state.Interface, false);
+        }
+    }
+
     public void Reopen(IndexedCanvas canvas)
     {
         if (town != TownKind.None)

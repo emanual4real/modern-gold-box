@@ -1582,10 +1582,17 @@ public sealed class DkkGame : GoldBoxHost
         {
             // Keys still held (Escape, the backtick) are not the game's.
             input.Reset(keyboard, WindowPointer.GetState());
-            // The exploration screen's party list shows what the commands changed; the other screens are drawn again as they are used.
-            if (developerSession!.ChangeCount != developerChanges && camp is null && fight is null && interfaceDrawn)
+            // The camp's and the exploration screen's party lists show what the commands changed.
+            if (developerSession!.ChangeCount != developerChanges && fight is null)
             {
-                campPanel!.DisplayParty(canvas, session.Party, session.CurrentCharacter, InterfaceState.View3D, false);
+                if (camp is { IsOpen: true } edited)
+                {
+                    edited.PartyChanged();
+                }
+                else if (camp is null && interfaceDrawn)
+                {
+                    campPanel!.DisplayParty(canvas, session.Party, session.CurrentCharacter, InterfaceState.View3D, false);
+                }
             }
             developerChanges = developerSession.ChangeCount;
         }

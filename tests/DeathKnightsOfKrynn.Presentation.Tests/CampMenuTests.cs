@@ -116,6 +116,34 @@ public sealed class CampMenuTests
         Assert.Equal(10, canvas[1 * 8, 18 * 8]);
     }
 
+    // The developer console changes the party while the camp is up: the list is drawn again, or the sheet when it is the one showing.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AChangeFromOutsideTheCampIsDrawn(bool onTheSheet)
+    {
+        var state = new State { Current = Cleric() };
+        // Each glyph is its own pattern, so that one number can be told from another.
+        var text = new CanvasText([.. Enumerable.Range(0, CanvasText.GlyphCount * 8).Select(at => (byte)(at / 8))]);
+        var graphics = DkkViewRendererTests.Graphics();
+        var menu = new CampMenu(text, new HorizontalMenuView(text, new HorizontalMenu()), new PartyPanel(text), state, new DkkFrames(graphics), graphics);
+        var canvas = new IndexedCanvas(320, 200);
+        menu.Begin(canvas);
+        if (onTheSheet)
+        {
+            menu.PressKey(canvas, 'V', false);
+        }
+        var before = canvas.Pixels.ToArray();
+        state.Current!.HitPoints.Current = 57;
+
+        menu.Advance(canvas, 0);
+        Assert.Equal(before, canvas.Pixels.ToArray());
+        menu.PartyChanged();
+        menu.Advance(canvas, 0);
+
+        Assert.NotEqual(before, canvas.Pixels.ToArray());
+    }
+
     // camp.pas:1327-1347: the first word is Save; Enter chooses it.
     [Fact]
     public void EnterChoosesSave()

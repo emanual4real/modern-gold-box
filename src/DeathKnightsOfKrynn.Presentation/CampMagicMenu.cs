@@ -150,6 +150,7 @@ public sealed partial class CampMenu
     /// <summary>Time passes: a message's pause runs out.</summary>
     public void Advance(IndexedCanvas canvas, double elapsedMilliseconds)
     {
+        ShowChangedParty(canvas);
         if (mode == Mode.Rest)
         {
             rest!.Advance(canvas, elapsedMilliseconds);
