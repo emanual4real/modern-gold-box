@@ -160,6 +160,8 @@ Scribe differs from Memorize in DKK: its confirmation is not a Keep list. DKK sh
 Exit) and then asks `YesNoMenu('scribe these spells? ', yes)` with Yes as the default (`camp.pas:505-509, 558-565`); CoK asks 'Scribe
 These Spells? ' in yellow (`536-541, 594-597`). The shared Scribe uses DKK's question and default (CA-10).
 
+Since 2026-12-27 both games run one screen for Memorize and Scribe (`ModernGoldBox.Presentation.SpellPreparationScreen`). Each game keeps its own slot table (CoK levels 1-5, DKK 1-8) and spell storage.
+
 The words and the confirmation fall under CA-7 and CA-10 (DKK, decided 2026-12-24). Display (`CampDisplayMenu`) is the shared vertical
 menu with Next, Prev and Exit in both games; any way out ends it.
 

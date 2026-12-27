@@ -16,7 +16,7 @@ using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Camp;
 
-public sealed class CampScreenSession
+public sealed partial class CampScreenSession
 {
     private enum RestInputKind
     {
@@ -46,20 +46,13 @@ public sealed class CampScreenSession
     private readonly CampScreenServices? services;
     private readonly RuleBookPromptSession copyProtection;
     private readonly NoncombatSpellTargetService castTargets = new();
-    private IReadOnlyList<SpellMenuEntry> spellEntries = [];
-    private IReadOnlyList<SpellMenuRow> spellRows = [];
     private IReadOnlyList<SpellCastSelection> castEntries = [];
     private IReadOnlyList<(SpellCastSelection Selection, byte Count)> castRows = [];
     private SpellCastSelection? selectedCast;
     private RestTimeField restField = RestTimeField.Minutes;
     private int restActionSelection;
-    private LabeledVerticalMenu? spellMenu;
-    private HorizontalMenuSession? spellCommands;
     // The pending-spell list that precedes each Memorize / Scribe Yes/No
     // prompt (camp.pas:468, 505, 536, 594).
-    private bool pendingListShown;
-    private LabeledVerticalMenu? pendingMenu;
-    private HorizontalMenuSession? pendingCommands;
     private LabeledVerticalMenu? castMenu;
     private HorizontalMenuSession? castCommands;
     private int castTargetActionSelection;
@@ -194,20 +187,6 @@ public sealed class CampScreenSession
         (MapCommand == CampMapCommand.View &&
             value == CampScreenMode.View);
 
-    public void MoveMemorizeAction(int amount)
-    {
-        if (PendingMenu is not null)
-        {
-            pendingCommands?.Move(amount);
-        }
-        else if (Mode == CampScreenMode.Memorize)
-        {
-            // menucore.pas:253-264: Left and Right wrap over the command
-            // row (Memorize, Next, Prev, Exit as the page allows).
-            spellCommands?.Move(amount);
-        }
-    }
-
     public void MoveCastAction(int amount)
     {
         if (Mode == CampScreenMode.CastSpell)
@@ -227,18 +206,6 @@ public sealed class CampScreenSession
         }
     }
 
-    public void MoveScribeAction(int amount)
-    {
-        if (PendingMenu is not null)
-        {
-            pendingCommands?.Move(amount);
-        }
-        else if (Mode == CampScreenMode.Scribe)
-        {
-            spellCommands?.Move(amount);
-        }
-    }
-
     public CampSession Session { get; }
 
     public CampScreenMode Mode
@@ -247,13 +214,6 @@ public sealed class CampScreenSession
         private set
         {
             mode = value;
-            pendingListShown = value is
-                CampScreenMode.MemorizePendingConfirm or
-                CampScreenMode.MemorizeConfirm or
-                CampScreenMode.ScribePendingConfirm or
-                CampScreenMode.ScribeConfirm;
-            pendingMenu = null;
-            pendingCommands = null;
             if (MapCommand is not null && !IsMapCommandMode(value))
             {
                 // Every way out (Exit, Escape, a refusal) ends the map's
@@ -626,118 +586,6 @@ public sealed class CampScreenSession
             _ => null,
         };
     }
-    public IReadOnlyList<string> MemorizeSlotLines
-    {
-        get
-        {
-            var character = Session.Party.Current;
-            if (Mode != CampScreenMode.Memorize || character is null)
-            {
-                return [];
-            }
-            var calculator = new SpellSlotCalculator(
-                KnownSpellDefinitions.All);
-            var labels = new[]
-            {
-                "    Cleric Spells:",
-                "     Druid Spells:",
-                "   Special Spells:",
-                "Magic-User Spells:",
-            };
-            var result = new List<string>();
-            var bonus = MageBonusSpells(character);
-            for (byte spellClass = 0; spellClass < 4; spellClass++)
-            {
-                var values = new List<string>();
-                var visible = false;
-                if (spellClass == 2)
-                {
-                    if (character.Progression.ClassLevels[
-                            (int)CharacterClass.Cleric] <= 0)
-                    {
-                        continue;
-                    }
-                    visible = DeityRules.GrantsClericSpells(character.Identity.Deity);
-                    values.Add(
-                        calculator.Calculate(
-                                character,
-                                0,
-                                spellClass)
-                            .Remaining
-                            .ToString());
-                    values.AddRange(
-                        Enumerable.Repeat(" ", 4));
-                }
-                else
-                {
-                    for (byte level = 1; level <= 5; level++)
-                    {
-                        var allowance =
-                            character.SpellSlots.Get(
-                                spellClass,
-                                level);
-                        if (allowance > 0)
-                        {
-                            visible = true;
-                            values.Add(
-                                calculator.Calculate(
-                                        character,
-                                        level,
-                                        spellClass)
-                                    .Remaining
-                                    .ToString());
-                        }
-                        else
-                        {
-                            values.Add(" ");
-                        }
-                    }
-
-                }
-                if (visible)
-                {
-                    result.Add(
-                        $"{labels[spellClass]} " +
-                        string.Join("  ", values));
-                }
-            }
-            if (bonus > 0)
-            {
-                // DECIDED: user override. The label has a colon, which
-                // the source does not (camp.pas:400). The count stays in the
-                // class lines' first column (camp.pas:387-401).
-                result.Add($"     Bonus Spells: {bonus}");
-            }
-            return result;
-        }
-    }
-
-    // camp.pas:DisplaySpellSlots, lines 358-376: GDVars.bonusSpells for
-    // the current character, recomputed before each Memorize choice
-    // (camp.pas:479) as the source does.
-    private byte MageBonusSpells(Character character)
-    {
-        if (character.Progression.ClassLevels[
-                (int)CharacterClass.Mage] <= 0 ||
-            character.Identity.RobeOrder == 0)
-        {
-            return 0;
-        }
-        // The source always has zone 0 (gameinit.pas:118-124 fills it for
-        // a new game), so a camp with no world yet reads a new game's
-        // words rather than having no bonus.
-        var bonus = Session.GetOrCreateKrynnWorld().MageRobeBonusSpells(
-            character.Identity.RobeOrder);
-        var calculator = new SpellSlotCalculator(KnownSpellDefinitions.All);
-        var remaining = CampSpellRules.RemainingBonusSpells(
-            bonus,
-            5,
-            level => (
-                character.SpellSlots.Get(3, (byte)level),
-                calculator.Calculate(character, (byte)level, 3).Used));
-        return checked((byte)remaining);
-    }
-
     /// <summary>A spell list the shared vertical menu shows: its lines, window, question, word and where the highlight and page stand.</summary>
     public sealed record SharedSpellList(
         IReadOnlyList<(string Text, bool Heading)> Rows,
@@ -748,28 +596,15 @@ public sealed class CampScreenSession
         int FirstVisible);
 
     /// <summary>
-    /// Memorize's lists for the shared vertical menu (DKK camp.pas:433-482): the spells to choose from under "Choose Spell:" and the word
-    /// Memorize, and the pending spells under "spells OK? " and the word Keep. Null in every other mode.
-    /// DECIDED (user, 2026-12-24): DKK's menus for both games (compare/camp.md CA-7, CA-10).
+    /// The camp cast list for the shared vertical menu: SpellMenu(0, 1) (CoK camp.pas:297, DKK 285), the memorized spells under "Choose
+    /// Spell:" and the word Cast. Null in every other mode.
     /// </summary>
     public SharedSpellList? SharedSpells
     {
         get
         {
-            if (Mode is CampScreenMode.Memorize or CampScreenMode.Scribe && spellMenu is { } menu)
-            {
-                var memorizing = Mode == CampScreenMode.Memorize;
-                return new SharedSpellList(
-                    menu.Members.Select(member => (member.Text, member.IsLabel)).ToArray(),
-                    memorizing ? 15 : 22,
-                    "Choose Spell:",
-                    memorizing ? "Memorize" : "Scribe",
-                    menu.Selection,
-                    menu.FirstVisible);
-            }
             if (Mode == CampScreenMode.CastSpell && castMenu is { } cast)
             {
-                // SpellMenu(0, 1) (CoK camp.pas:297, DKK 285): the memorized spells under "Choose Spell:" and the word Cast.
                 return new SharedSpellList(
                     cast.Members.Select(member => (member.Text, member.IsLabel)).ToArray(),
                     22,
@@ -778,41 +613,13 @@ public sealed class CampScreenSession
                     cast.Selection,
                     cast.FirstVisible);
             }
-            if (Mode is CampScreenMode.ScribePendingConfirm or CampScreenMode.ScribeConfirm && pendingListShown && spellRows.Count > 0)
-            {
-                // SpellMenu(6, 0) (DKK camp.pas:505, 558): the list with no words but Next, Prev and Exit; the question follows.
-                return new SharedSpellList(
-                    spellRows.Select(SpellMenuMembers.From).Select(member => (member.Text, member.IsLabel)).ToArray(),
-                    22,
-                    string.Empty,
-                    string.Empty,
-                    0,
-                    0);
-            }
-            if (Mode is CampScreenMode.MemorizePendingConfirm or CampScreenMode.MemorizeConfirm && spellRows.Count > 0)
-            {
-                return new SharedSpellList(
-                    spellRows.Select(SpellMenuMembers.From).Select(member => (member.Text, member.IsLabel)).ToArray(),
-                    22,
-                    "spells OK? ",
-                    "Keep",
-                    0,
-                    0);
-            }
             return null;
         }
     }
 
-    /// <summary>The shared Scribe lists' view-only list was left; the Scribe question follows (DKK camp.pas:505-509).</summary>
-    public void EndSharedViewList() => LeavePendingList();
-
     /// <summary>The Yes/No question the camp asks on the shared prompt, with its default (0 Yes, 1 No); null when none applies.</summary>
     public (string Query, int Default)? SharedQuestion =>
-        Mode is CampScreenMode.ScribePendingConfirm or CampScreenMode.ScribeConfirm && !pendingListShown
-            // DKK camp.pas:509, 564: YesNoMenu(scribeConfirmPrompt, yesKey), default Yes (CoK camp.pas:536-541, 594-597 YesNoMenu 'Scribe
-            // These Spells? ' in yellow). DECIDED (user, 2026-12-24): DKK wording (compare/camp.md CA-10).
-            ? ("scribe these spells? ", 0)
-            : Mode == CampScreenMode.RestStopConfirm
+        Mode == CampScreenMode.RestStopConfirm
                 // CoK gametime.pas:523 'Stop Resting? ', DKK 500 'Stop resting? '. DECIDED (user, 2026-12-24, CA-18): DKK's wording, on No.
                 ? ("Stop resting? ", 1)
             : Mode == CampScreenMode.CastFireShield && fireShieldAbortAsked
@@ -829,7 +636,7 @@ public sealed class CampScreenSession
                     ? ("Quit to DOS ", 1)
                     : null;
 
-    /// <summary>The shared Memorize list chose a spell: the same as Memorize on that line.</summary>
+    /// <summary>The shared cast list chose a spell: the same as Cast on that line.</summary>
     public void ChooseSharedSpell(int member, int firstVisible)
     {
         if (Mode == CampScreenMode.CastSpell && castMenu is { } castList)
@@ -841,18 +648,9 @@ public sealed class CampScreenSession
             Activate();
             return;
         }
-        if (spellMenu is not { } menu)
-        {
-            return;
-        }
-        menu.Restore(member, firstVisible);
-        Selection = SpellListIndex(menu, menu.Selection);
-        spellCommands = new HorizontalMenuSession(menu.CommandText);
-        spellCommands.Select(0);
-        Activate();
     }
 
-    /// <summary>The shared Memorize list was left (Exit or Escape).</summary>
+    /// <summary>The shared cast list was left (Exit or Escape).</summary>
     public void LeaveSharedSpellList(int member, int firstVisible)
     {
         if (Mode == CampScreenMode.CastSpell && castMenu is { } castList)
@@ -863,152 +661,14 @@ public sealed class CampScreenSession
             Activate();
             return;
         }
-        if (spellMenu is not { } menu)
-        {
-            return;
-        }
-        menu.Restore(member, firstVisible);
-        spellCommands = new HorizontalMenuSession(menu.CommandText);
-        spellCommands.Select(spellCommands.Options.Count - 1);
-        Activate();
     }
 
-    /// <summary>The shared "spells OK?" list: Keep keeps the pending spells, leaving the list clears them.</summary>
-    public void AnswerSharedKeep(bool keep)
-    {
-        // The list itself was the shared menu's; the old list-then-prompt step is over.
-        LeavePendingList();
-        Selection = keep ? 0 : 1;
-        Activate();
-    }
-
-    public IReadOnlyList<SpellMenuRow> MemorizeSpellRows =>
-        spellRows;
-    public SpellMenuEntry? SelectedMemorizeEntry =>
-        Mode == CampScreenMode.Memorize &&
-        Selection < spellEntries.Count
-            ? spellEntries[Selection]
-            : null;
-    public int MemorizeActionSelection => spellCommands?.Selection ?? 0;
-
-    /// <summary>
-    /// The Memorize and Scribe selection lists: SpellMenu(1, 2) and
-    /// SpellMenu(3, 3) over MenuVertical (camp.pas:483, 547). Null in
-    /// every other mode.
-    /// </summary>
-    public LabeledVerticalMenu? SpellMenu =>
-        Mode is CampScreenMode.Memorize or CampScreenMode.Scribe
-            ? spellMenu
-            : null;
-
-    /// <summary>
-    /// SpellSelection's bottom row (magic.pas:508-540): the command
-    /// (Memorize or Scribe), Next and Prev as the page allows, Exit.
-    /// </summary>
-    public HorizontalMenuSession? SpellCommands =>
-        SpellMenu is null ? null : spellCommands;
-
-    /// <summary>
-    /// The list SpellMenu(5, 0) and SpellMenu(6, 0) show before the
-    /// Memorize / Scribe These Spells? prompt (camp.pas:468, 505, 536,
-    /// 594): MenuVertical with no query, so the bottom row is Next, Prev
-    /// and Exit and the prompt waits until the list is left. Null once it
-    /// has been left and in every other mode.
-    /// </summary>
-    public LabeledVerticalMenu? PendingMenu =>
-        pendingListShown ? PendingListWindow : null;
-
-    /// <summary>
-    /// The pending list's window while a Memorize / Scribe prompt is up:
-    /// it stays drawn under the Yes/No prompt once the list is left.
-    /// </summary>
-    public LabeledVerticalMenu? PendingListWindow
-    {
-        get
-        {
-            if (pendingMenu is null &&
-                Mode is CampScreenMode.MemorizePendingConfirm or
-                    CampScreenMode.MemorizeConfirm or
-                    CampScreenMode.ScribePendingConfirm or
-                    CampScreenMode.ScribeConfirm)
-            {
-                OpenPendingMenu();
-            }
-            return pendingMenu;
-        }
-    }
-
-    /// <summary>The pending list's command row (Next, Prev, Exit).</summary>
-    public HorizontalMenuSession? PendingCommands =>
-        PendingMenu is null ? null : pendingCommands;
-
-    /// <summary>magic.pas:SpellSelection line 499: selection type 0 ends at row 22.</summary>
-    public const int PendingMenuRows = 18;
-
-    private void OpenPendingMenu()
-    {
-        var members = spellRows
-            .Select(SpellMenuMembers.From)
-            .ToArray();
-        if (members.Length == 0)
-        {
-            // viewchar.pas:1129-1148: an empty list is not shown.
-            pendingListShown = false;
-            return;
-        }
-        pendingMenu = new LabeledVerticalMenu(
-            members,
-            PendingMenuRows);
-        pendingCommands = new HorizontalMenuSession(
-            pendingMenu.CommandText.TrimStart());
-    }
-
-    private void TurnPendingPage(bool down)
-    {
-        var list = PendingMenu!;
-        list.MovePage(down);
-        var choice = pendingCommands!.Selection;
-        pendingCommands = new HorizontalMenuSession(
-            list.CommandText.TrimStart());
-        pendingCommands.Select(
-            choice < pendingCommands.Options.Count ? choice : 0);
-    }
-
-    private void ActivatePendingList()
-    {
-        // menucore.pas:690-705: N and P turn pages, E and Escape leave;
-        // any other command (Enter on the highlight) also ends
-        // SpellSelection's loop (magic.pas:529-530), and the result
-        // is unused here, so every way out reaches the prompt.
-        switch (pendingCommands?.SelectedHotkey)
-        {
-            case 'N':
-                TurnPendingPage(down: true);
-                return;
-            case 'P':
-                TurnPendingPage(down: false);
-                return;
-        }
-        LeavePendingList();
-    }
-
-    private void LeavePendingList()
-    {
-        pendingListShown = false;
-    }
-
-    /// <summary>magic.pas:SpellSelection line 496: Memorize's window ends at row 15.</summary>
-    public const int MemorizeMenuRows = 11;
-
-    /// <summary>magic.pas:SpellSelection line 499: every other list ends at row 22.</summary>
-    public const int ScribeMenuRows = 18;
     public int RestActionSelection => restActionSelection;
     public RestTimeField RestField => restField;
     public string RestTime =>
         RestTimeDisplay is { } display
             ? $"{display.Days}:{display.Hours}:{display.Minutes}"
             : string.Empty;
-    public int ScribeActionSelection => spellCommands?.Selection ?? 0;
     public int CastActionSelection => castCommands?.Selection ?? 0;
 
     /// <summary>
@@ -1111,24 +771,8 @@ public sealed class CampScreenSession
                   ScrollCastingRules.IsReadable(item)
                     ? "Spells on Scroll"
                     : null,
-        CampScreenMode.Memorize => "Spells in Grimoire",
-        CampScreenMode.MemorizePendingConfirm or
-            CampScreenMode.MemorizeConfirm => "Spells to Memorize",
-        CampScreenMode.Scribe => "Spells on Scrolls",
-        CampScreenMode.ScribePendingConfirm or
-            CampScreenMode.ScribeConfirm => "Spells to Scribe",
         _ => null,
     };
-
-    /// <summary>
-    /// viewchar.pas:SpellMenu lines 1139-1144: only selection type 2
-    /// (CampMemorizeMenu's grimoire, camp.pas:483) draws
-    /// Border.DrawMemorizeFrame; every other camp spell menu draws
-    /// Border.DrawTitleInset, the window frame with a rule across row 2.
-    /// </summary>
-    public bool SpellMenuUsesTitleInset =>
-        SpellMenuTitle is not null &&
-        Mode != CampScreenMode.Memorize;
 
     /// <summary>
     /// The item sheet behind a camp prompt for an effect item's use:
@@ -1158,7 +802,6 @@ public sealed class CampScreenSession
                    "is a combat-only item...",
                    "Use it? ");
     public IReadOnlyList<(SpellCastSelection Selection, byte Count)> CastRows => castRows;
-    public IReadOnlyList<SpellMenuEntry> SpellEntries => spellEntries;
     public IReadOnlyList<string> DisplayPageLines =>
         DisplayEntries
             .Skip(displayTop)
@@ -1304,14 +947,6 @@ public sealed class CampScreenSession
             CampScreenMode.RestMenu or
                 CampScreenMode.Resting =>
             ["Rest", "Days", "Hours", "Mins", "Add", "Subtract", "Exit"],
-            CampScreenMode.Memorize or
-                CampScreenMode.Scribe =>
-                spellEntries.Select(SpellLabel).ToArray(),
-                CampScreenMode.MemorizePendingConfirm or
-                    CampScreenMode.ScribePendingConfirm or
-                    CampScreenMode.ScribeConfirm or
-                CampScreenMode.MemorizeConfirm =>
-                ["Yes", "No"],
             _ => [],
         };
 
@@ -1319,14 +954,6 @@ public sealed class CampScreenSession
     {
         if (DismissSaveMessage())
         {
-            return;
-        }
-        if (PendingMenu is { } pendingList)
-        {
-            for (var step = 0; step < Math.Abs(amount); step++)
-            {
-                pendingList.MoveLine(down: amount > 0);
-            }
             return;
         }
         if (Mode == CampScreenMode.Resting)
@@ -1355,16 +982,6 @@ public sealed class CampScreenSession
         if (Mode == CampScreenMode.Display)
         {
             MoveDisplaySelection(amount);
-            return;
-        }
-        if (Mode is CampScreenMode.Memorize or CampScreenMode.Scribe &&
-            spellMenu is { } spellList)
-        {
-            for (var step = 0; step < Math.Abs(amount); step++)
-            {
-                spellList.MoveLine(down: amount > 0);
-            }
-            Selection = SpellListIndex(spellList, spellList.Selection);
             return;
         }
         if (Mode == CampScreenMode.CastSpell && castMenu is { } list)
@@ -1404,12 +1021,6 @@ public sealed class CampScreenSession
 
     private bool ActivateHotkeyCore(char value)
     {
-        if (PendingMenu is not null)
-        {
-            // Letters go to the list's command row (Type), not the
-            // prompt behind it.
-            return false;
-        }
         if (Mode == CampScreenMode.Display)
         {
             if (char.ToUpperInvariant(value) == 'N')
@@ -1482,11 +1093,6 @@ public sealed class CampScreenSession
             return;
         }
         RestartPictureTimer();
-        if (PendingMenu is not null)
-        {
-            ActivatePendingList();
-            return;
-        }
         if (Mode == CampScreenMode.Resting)
         {
             if (pendingFix is null)
@@ -1642,31 +1248,10 @@ public sealed class CampScreenSession
             }
             return;
         }
-        if (Mode == CampScreenMode.Memorize)
-        {
-            ActivateMemorize();
-            return;
-        }
-        if (Mode is CampScreenMode.MemorizePendingConfirm or
-            CampScreenMode.MemorizeConfirm)
-        {
-            ActivateMemorizeConfirmation();
-            return;
-        }
         if (Mode == CampScreenMode.RestMenu)
         {
             ExecuteRestMenu(restActionSelection);
             return;
-        }
-        if (Mode is CampScreenMode.ScribePendingConfirm or
-            CampScreenMode.ScribeConfirm)
-        {
-            ActivateScribeConfirmation();
-            return;
-        }
-        if (Mode == CampScreenMode.Scribe)
-        {
-            ActivateScribe();
         }
     }
 
@@ -1690,12 +1275,6 @@ public sealed class CampScreenSession
             ShowQuitAfterSave(null);
             return;
         }
-        if (PendingMenu is not null)
-        {
-            // menucore.pas:707-713: Escape leaves MenuVertical.
-            LeavePendingList();
-            return;
-        }
         if (Mode == CampScreenMode.Resting)
         {
             InterruptRest();
@@ -1709,51 +1288,6 @@ public sealed class CampScreenSession
         {
             restProcess!.Stop();
             FinishRest();
-            return;
-        }
-        if (Mode is CampScreenMode.MemorizePendingConfirm or
-            CampScreenMode.MemorizeConfirm)
-        {
-            return;
-        }
-        if (Mode == CampScreenMode.Memorize)
-        {
-            LoadPendingMemorization(Session.Party.Current!);
-            if (spellEntries.Count > 0)
-            {
-                Mode = CampScreenMode.MemorizeConfirm;
-                Selection = 0;
-                Status = "Memorize these spells?";
-            }
-            else
-            {
-                Mode = CampScreenMode.Magic;
-                Selection = 1;
-                spellEntries = [];
-                spellRows = [];
-                Status = string.Empty;
-            }
-            return;
-        }
-        if (Mode == CampScreenMode.Scribe)
-        {
-            spellEntries = PendingScribeEntries(
-                Session.Party.Current!);
-            if (spellEntries.Count > 0)
-            {
-                Mode = CampScreenMode.ScribeConfirm;
-                Selection = 0;
-                Status = "Scribe these spells?";
-                spellRows = BuildSpellRows(
-                    Session.Party.Current!,
-                    spellEntries);
-            }
-            else
-            {
-                Mode = CampScreenMode.Magic;
-                Selection = 2;
-                ClearSpellSelection();
-            }
             return;
         }
         if (Mode == CampScreenMode.CastTarget)
@@ -1801,9 +1335,6 @@ public sealed class CampScreenSession
                     (CampScreenMode.Commands, 2),
                 CampScreenMode.Display =>
                     (CampScreenMode.Magic, 3),
-                CampScreenMode.MemorizePendingConfirm or
-                    CampScreenMode.MemorizeConfirm =>
-                    (CampScreenMode.Magic, 1),
                 CampScreenMode.Alter =>
                     (CampScreenMode.Commands, 4),
                 CampScreenMode.DropConfirm or
@@ -1858,21 +1389,6 @@ public sealed class CampScreenSession
 
     public void Type(char value)
     {
-        if (PendingMenu is not null)
-        {
-            var key = char.ToUpperInvariant(value);
-            if (key is 'N' or 'P')
-            {
-                // menucore.pas:703-705: N and P turn pages whether or
-                // not Next and Prev are offered; MovePage clamps.
-                TurnPendingPage(down: key == 'N');
-            }
-            else if (pendingCommands?.TrySelect(key) == true)
-            {
-                ActivatePendingList();
-            }
-            return;
-        }
         if (Mode == CampScreenMode.Resting)
         {
             if (pendingFix is null)
@@ -1894,20 +1410,6 @@ public sealed class CampScreenSession
             if (CharacterView is { } view)
             {
                 HandleViewResult(view, view.Type(value));
-            }
-        }
-        else if (Mode is CampScreenMode.Memorize or CampScreenMode.Scribe)
-        {
-            var normalized = char.ToUpperInvariant(value);
-            if (normalized is 'N' or 'P')
-            {
-                // menucore.pas:703-705: N and P turn pages whether or not
-                // Next and Prev are offered; MovePage clamps.
-                TurnSpellPage(down: normalized == 'N');
-            }
-            else if (spellCommands?.TrySelect(normalized) == true)
-            {
-                Activate();
             }
         }
         else if (Mode == CampScreenMode.CastSpell)
@@ -2057,29 +1559,6 @@ public sealed class CampScreenSession
 
     public void MoveDisplayPage(int direction)
     {
-        if (PendingMenu is { } pendingList)
-        {
-            if (Math.Sign(direction) != 0 &&
-                (direction > 0
-                    ? pendingList.HasNextPage
-                    : pendingList.HasPreviousPage))
-            {
-                TurnPendingPage(down: direction > 0);
-            }
-            return;
-        }
-        if (Mode is CampScreenMode.Memorize or CampScreenMode.Scribe &&
-            Math.Sign(direction) != 0)
-        {
-            if (spellMenu is { } spellList &&
-                (direction > 0
-                    ? spellList.HasNextPage
-                    : spellList.HasPreviousPage))
-            {
-                TurnSpellPage(down: direction > 0);
-            }
-            return;
-        }
         if (Mode == CampScreenMode.CastSpell &&
             Math.Sign(direction) != 0)
         {
@@ -2210,10 +1689,10 @@ public sealed class CampScreenSession
                 Status = "Exited camp.";
                 return;
             case CampCommand.Memorize:
-                BeginMemorize();
+                BeginPreparation(CampScreenMode.Memorize);
                 return;
             case CampCommand.Scribe:
-                BeginScribe();
+                BeginPreparation(CampScreenMode.Scribe);
                 return;
             case CampCommand.Cast:
                 BeginCast();
@@ -3470,53 +2949,6 @@ public sealed class CampScreenSession
         Status = status ?? string.Empty;
     }
 
-    /// <summary>
-    /// menucore.pas:MenuVertical over a Memorize or Scribe list
-    /// (lines 640-731): <see cref="spellRows"/> as members, level headings
-    /// as labels, in a window of <paramref name="windowRows"/> rows with
-    /// <paramref name="command"/>, Next, Prev and Exit. With
-    /// <paramref name="keepPosition"/> idx and the page top of the last
-    /// pass carry over (camp.pas:483, 547: menuIndex); a shorter list
-    /// keeps idx inside it, as the Inc(idx) and MoveLine(False) at lines
-    /// 668-669 do.
-    /// </summary>
-    private void OpenSpellMenu(
-        int windowRows,
-        string command,
-        bool keepPosition)
-    {
-        var members = spellRows
-            .Select(SpellMenuMembers.From)
-            .ToArray();
-        var (selection, first) = keepPosition && spellMenu is { } last
-            ? (last.Selection, last.FirstVisible)
-            : (0, 0);
-        spellMenu = new LabeledVerticalMenu(
-            members,
-            windowRows,
-            commands: command,
-            selection: Math.Min(selection, members.Length - 1),
-            firstVisible: first);
-        spellCommands = new HorizontalMenuSession(spellMenu.CommandText);
-        Selection = SpellListIndex(spellMenu, spellMenu.Selection);
-    }
-
-    private static int SpellListIndex(
-        LabeledVerticalMenu list,
-        int member) =>
-        list.Members.Take(member).Count(m => !m.IsLabel);
-
-    private void TurnSpellPage(bool down)
-    {
-        var list = spellMenu!;
-        list.MovePage(down);
-        Selection = SpellListIndex(list, list.Selection);
-        var choice = spellCommands!.Selection;
-        spellCommands = new HorizontalMenuSession(list.CommandText);
-        spellCommands.Select(
-            choice < spellCommands.Options.Count ? choice : 0);
-    }
-
     private void ClearCastList()
     {
         castEntries = [];
@@ -3583,397 +3015,6 @@ public sealed class CampScreenSession
         castCommands = new HorizontalMenuSession(list.CommandText);
         castCommands.Select(
             choice < castCommands.Options.Count ? choice : 0);
-    }
-
-    private void BeginSpell(
-        SpellMenuMode menu,
-        SpellActivity activity,
-        CampScreenMode mode)
-    {
-        var character = Session.Party.Current;
-        if (character is null)
-        {
-            Status = "The party has no current character.";
-            return;
-        }
-        var policy = SpellActivityPolicy.Check(
-            character,
-            activity,
-            AntiMagicArea);
-        if (!policy.Allowed)
-        {
-            Status = $"Cannot {activity.ToString().ToLowerInvariant()}: " +
-                policy.FailureReason;
-            return;
-        }
-
-        spellEntries = new SpellMenuListBuilder()
-            .Build(character, menu, false)
-            .Entries!
-            .Where(entry =>
-                entry.Spell.ChampionsNumber > 0 &&
-                KnownSpellDefinitions.All.Any(
-                    definition => definition.Id == entry.Spell))
-            .ToArray();
-        if (spellEntries.Count == 0)
-        {
-            Status = $"No spells are available to {activity.ToString().ToLowerInvariant()}.";
-            return;
-        }
-        Mode = mode;
-        Selection = 0;
-        Status =
-            $"Choose a spell to {activity.ToString().ToLowerInvariant()}.";
-    }
-
-    private void BeginMemorize()
-    {
-        var character = Session.Party.Current;
-        if (character is null)
-        {
-            Status = "The party has no current character.";
-            return;
-        }
-        var policy = SpellActivityPolicy.Check(
-            character,
-            SpellActivity.Memorize,
-            AntiMagicArea);
-        if (!policy.Allowed)
-        {
-            Status = $"Cannot memorize: {policy.FailureReason}";
-            return;
-        }
-        LoadPendingMemorization(character);
-        if (spellEntries.Count > 0)
-        {
-            Mode = CampScreenMode.MemorizePendingConfirm;
-            Selection = 0;
-            Status = "Memorize these spells?";
-            return;
-        }
-        BeginMemorizeSelection();
-    }
-
-    // The builder's rows carry each spell's count, shown as " (n)"
-    // (magic.pas:662-668); its entries list a repeated spell once.
-    private void LoadPendingMemorization(Character character)
-    {
-        var menu = new SpellMenuListBuilder().Build(
-            character,
-            SpellMenuMode.PendingMemorization,
-            false);
-        spellEntries = menu.Entries!;
-        spellRows = menu.Rows!;
-    }
-
-    private void BeginMemorizeSelection()
-    {
-        var character = Session.Party.Current!;
-        var menu = new SpellMenuListBuilder().Build(
-                character,
-                SpellMenuMode.KnownNotMemorized,
-                false);
-        spellEntries = menu.Entries!
-            .Where(entry =>
-                entry.Spell.ChampionsNumber > 0 &&
-                KnownSpellDefinitions.All.Any(
-                    definition => definition.Id == entry.Spell))
-            .ToArray();
-        spellRows = menu.Rows ?? [];
-        if (!HasMemorizeSlots(character) || spellEntries.Count == 0)
-        {
-            Status = $"{character.Identity.Name} cannot memorize any spells.";
-            Mode = CampScreenMode.Magic;
-            Selection = 1;
-            spellEntries = [];
-            spellRows = [];
-            return;
-        }
-        OpenSpellMenu(MemorizeMenuRows, "Memorize", keepPosition: false);
-        Mode = CampScreenMode.Memorize;
-        Status = "Choose a spell to memorize.";
-    }
-
-    private bool HasMemorizeSlots(Character character)
-    {
-        for (var spellClass = 0; spellClass < 4; spellClass++)
-        {
-            for (var spellLevel = 1; spellLevel <= 5; spellLevel++)
-            {
-                if (character.SpellSlots.Get(
-                        (byte)spellClass,
-                        (byte)spellLevel) > 0)
-                {
-                    return true;
-                }
-            }
-        }
-        return MageBonusSpells(character) > 0 ||
-            character.Progression.ClassLevels[
-                (int)CharacterClass.Cleric] > 0 &&
-            DeityRules.GrantsClericSpells(character.Identity.Deity);
-    }
-
-    private static IReadOnlyList<SpellMenuRow> BuildSpellRows(
-        Character character,
-        IReadOnlyList<SpellMenuEntry> entries)
-    {
-        var level = (byte?)null;
-        var rows = new List<SpellMenuRow>();
-        foreach (var entry in entries)
-        {
-            var definition = KnownSpellDefinitions.All[
-                entry.Spell.ChampionsNumber - 1];
-            if (level != definition.Level)
-            {
-                level = definition.Level;
-                rows.Add(SpellMenuRow.Header(level.Value));
-            }
-            rows.Add(SpellMenuRow.Spell(entry));
-        }
-        return rows;
-    }
-
-    private void ActivateMemorizeConfirmation()
-    {
-        if (Selection == 1)
-        {
-            CampSpellActivities.ResetMemorize(
-                Session.Party.Current!);
-            if (Mode == CampScreenMode.MemorizePendingConfirm)
-            {
-                BeginMemorizeSelection();
-                return;
-            }
-        }
-        // DECIDED (user, 2026-12-24): keeping the pending spells returns to the Magic menu, as both sources do (CoK camp.pas:463-470,
-        // DKK 447-452); the port went back to the camp menu.
-        Mode = CampScreenMode.Magic;
-        Selection = 1;
-        spellEntries = [];
-        spellRows = [];
-        Status = string.Empty;
-    }
-
-    private void ActivateMemorize()
-    {
-        switch (spellCommands?.SelectedHotkey)
-        {
-            case 'N':
-                TurnSpellPage(down: true);
-                return;
-            case 'P':
-                TurnSpellPage(down: false);
-                return;
-        }
-        if (spellCommands?.SelectedHotkey == 'E')
-        {
-            LoadPendingMemorization(Session.Party.Current!);
-            if (spellEntries.Count > 0)
-            {
-                Mode = CampScreenMode.MemorizeConfirm;
-                Selection = 0;
-                Status = "Memorize these spells?";
-            }
-            else
-            {
-                Mode = CampScreenMode.Magic;
-                Selection = 1;
-                spellEntries = [];
-                spellRows = [];
-            }
-            return;
-        }
-        var result = memorize.Execute(
-            Session.Party.Current!,
-            spellEntries[Selection].Spell,
-            SpellDefinition(spellEntries[Selection].Spell).CastClass ==
-                3 &&
-            MageBonusSpells(Session.Party.Current!) > 0);
-        Status = result.Succeeded
-            ? "Memorization started."
-            : result.FailureReason ?? "Memorization failed.";
-        if (!result.Succeeded)
-        {
-            return;
-        }
-        var selectedSpell = spellEntries[Selection].Spell;
-        var selectedDefinition = KnownSpellDefinitions.All.Single(
-            definition => definition.Id == selectedSpell);
-        if (selectedDefinition.CastClass == 2)
-        {
-            spellEntries = spellEntries
-                .Where(entry => entry.Spell != selectedSpell)
-                .ToArray();
-        }
-        // magic.pas:GenerateSpellList, lines 742-745: the next
-        // SpellMenu(1, 2) pass lists every known spell the class can cast
-        // but a memorized special spell (SpellKnown, lines 440-456); a full
-        // level stays listed, and choosing it does nothing unless a
-        // magic-user bonus spell remains (camp.pas:488-490). The list is
-        // empty only when nothing is left, which ends the choosing
-        // (viewchar.pas:1137-1149; camp.pas:484-485).
-        if (spellEntries.Count == 0)
-        {
-            LoadPendingMemorization(Session.Party.Current!);
-            Mode = CampScreenMode.MemorizeConfirm;
-            Selection = 0;
-            Status = "Memorize these spells?";
-            return;
-        }
-        spellRows = BuildSpellRows(
-            Session.Party.Current!,
-            spellEntries);
-        // camp.pas:483: menuIndex and the page top are kept for the next
-        // SpellMenu(1, 2) pass; the list is rebuilt around them.
-        OpenSpellMenu(MemorizeMenuRows, "Memorize", keepPosition: true);
-    }
-
-    /// <summary>Counts spell refusals, so a repeated message is shown again.</summary>
-    public int SpellMessageCount { get; private set; }
-
-    private void ActivateScribe()
-    {
-        switch (spellCommands?.SelectedHotkey)
-        {
-            case 'N':
-                TurnSpellPage(down: true);
-                return;
-            case 'P':
-                TurnSpellPage(down: false);
-                return;
-        }
-        if (spellCommands?.SelectedHotkey == 'E')
-        {
-            Cancel();
-            return;
-        }
-        var entry = spellEntries[Selection];
-        var result = scribe.Execute(
-            Session.Party.Current!,
-            entry.Spell,
-            entry.SourceItem,
-            entry.SourceSlot);
-        if (!result.Succeeded)
-        {
-            // Each refusal is shown again, even when its text repeats.
-            SpellMessageCount++;
-        }
-        Status = result.Succeeded
-            // The source prints nothing when a spell is marked (camp.pas:546-583).
-            ? string.Empty
-            : result.FailureReason ?? "Scribing failed.";
-        if (!result.Succeeded)
-        {
-            return;
-        }
-        // camp.pas:546-583: the next SpellMenu(3, 3) pass rebuilds the
-        // list, so the spell just chosen shows its " *". menuIndex keeps
-        // the highlight where it was, and only Exit ends the choosing.
-        LoadScrollSpells(Session.Party.Current!);
-        OpenSpellMenu(ScribeMenuRows, "Scribe", keepPosition: true);
-    }
-
-    private void BeginScribe()
-    {
-        var character = Session.Party.Current!;
-        var policy = SpellActivityPolicy.Check(
-            character,
-            SpellActivity.Scribe,
-            AntiMagicArea);
-        if (!policy.Allowed)
-        {
-            Status = $"Cannot scribe: {policy.FailureReason}";
-            return;
-        }
-        spellEntries = PendingScribeEntries(character);
-        if (spellEntries.Count > 0)
-        {
-            Mode = CampScreenMode.ScribePendingConfirm;
-            Selection = 0;
-            Status = "Scribe these spells?";
-            spellRows = BuildSpellRows(character, spellEntries);
-            return;
-        }
-        BeginScribeSelection();
-    }
-
-    private IReadOnlyList<SpellMenuEntry> PendingScribeEntries(
-        Character character) =>
-        new SpellMenuListBuilder()
-            .Build(
-                character,
-                SpellMenuMode.PendingScribing,
-                false)
-            .Entries ?? [];
-
-    private void BeginScribeSelection()
-    {
-        var character = Session.Party.Current!;
-        LoadScrollSpells(character);
-        if (spellEntries.Count == 0)
-        {
-            Status =
-                $"{character.Identity.Name} has no copyable scrolls.";
-            Mode = CampScreenMode.Magic;
-            Selection = 2;
-            return;
-        }
-        OpenSpellMenu(ScribeMenuRows, "Scribe", keepPosition: false);
-        Mode = CampScreenMode.Scribe;
-        // The source prints nothing here (camp.pas:520-602); the list and its words are the whole screen.
-        Status = string.Empty;
-    }
-
-    private void LoadScrollSpells(Character character)
-    {
-        var menu = new SpellMenuListBuilder().Build(
-            character,
-            SpellMenuMode.AllScrolls,
-            false);
-        spellEntries = menu.Entries ?? [];
-        spellRows = menu.Rows ?? [];
-    }
-
-    private void ActivateScribeConfirmation()
-    {
-        if (Selection == 1)
-        {
-            CampSpellActivities.ResetScribe(
-                Session.Party.Current!);
-            if (Mode == CampScreenMode.ScribePendingConfirm)
-            {
-                BeginScribeSelection();
-                return;
-            }
-        }
-        // DECIDED (user, 2026-12-24): keeping the pending spells returns to the Magic menu, as both sources do (CoK camp.pas:463-470,
-        // DKK 447-452); the port went back to the camp menu.
-        Mode = CampScreenMode.Magic;
-        Selection = 2;
-        ClearSpellSelection();
-        Status = string.Empty;
-    }
-
-    private void ClearSpellSelection()
-    {
-        spellEntries = [];
-        spellRows = [];
-    }
-
-    private static string SpellLabel(SpellMenuEntry entry)
-    {
-        var definition = KnownSpellDefinitions.All[
-            entry.Spell.ChampionsNumber - 1];
-        var name = string.IsNullOrEmpty(definition.Name)
-            ? "Unnamed spell"
-            : definition.Name;
-        var source = entry.SourceItem is null
-            ? string.Empty
-            : $" from {entry.SourceItem.Name} " +
-              $"slot {entry.SourceSlot!.Value + 1}";
-        var pending = entry.Pending ? " *" : string.Empty;
-        return $"{name}{source}{pending}";
     }
 
     private static string CastSpellLabel(

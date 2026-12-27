@@ -140,6 +140,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         Alter,
         Magic,
         Spell,
+        Preparation,
         Question,
         Pause,
         RestMenu,
@@ -334,6 +335,12 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             }
             return null;
         }
+        if (mode == Mode.Preparation)
+        {
+            preparation!.PressKey(canvas, key, extended);
+            PreparationAnswered(canvas);
+            return null;
+        }
         if (mode == Mode.Items)
         {
             if (vertical.PressKey(canvas, key, extended) is { } chosen)
@@ -443,6 +450,12 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             {
                 SpellPicked(canvas, picked);
             }
+            return null;
+        }
+        if (mode == Mode.Preparation)
+        {
+            preparation!.PressClick(canvas, column, row);
+            PreparationAnswered(canvas);
             return null;
         }
         if (mode == Mode.Items)

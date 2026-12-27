@@ -52,7 +52,7 @@ Fixed 2026-12-26. The screen changes are not yet checked by eye.
 | Area | Pascal units (own copies) | What is still duplicated |
 |---|---|---|
 | Script VM | `eclvm` 44, `eclmenu` 19 | The interpreter, its memory windows and commands (only the comparison flags are shared) |
-| Camp, rest and time | `camp` 22, `gametime` 10, parts of `magic` 9 | Memorize and scribe menus and storage (finishing a spell, the slot, bonus spell, sorting and refusal rules, rest step, rest timers, preparation time, a rest's timers and Fix rules are shared) |
+| Camp, rest and time | `camp` 22, `gametime` 10, parts of `magic` 9 | Spell storage, marking and slot counts, spell lists, the Rest and Fix screen flows, the Display menu and the camp cast menus (the Memorize and Scribe screen is shared since 2026-12-27, `ModernGoldBox.Presentation.SpellPreparationScreen`; finishing a spell, the slot, bonus spell, sorting and refusal rules, rest step, rest timers, preparation time, a rest's timers and Fix rules are shared) |
 | Items and character view | `viewchar` 16, parts of `charhlp` 13 | Sheet contents (item effects, sell, identify, ready checks, stacking, view menu, targeting and Lay on Hands rules are shared) |
 | Creation and modification | `chargen` 11 | Creation and modification rules, the training screens (the class and hit point tables, training, level hit points and Knight promotion rules are shared) |
 | Temple | `temple` 10 | The menus, fees and Raise Dead, which differ (cure rules are shared) |

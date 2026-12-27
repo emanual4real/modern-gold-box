@@ -37,6 +37,7 @@ internal sealed class MonoGameCampMenus
     private Kind kind;
     private CampAlterState? state;
     private bool open;
+    private SpellPreparationScreen? preparation;
     private PartyRosterPanel? roster;
     private string? shownMessage;
     private string? ruleBookShown;
@@ -54,6 +55,7 @@ internal sealed class MonoGameCampMenus
         Display,
         Spells,
         Slots,
+        Preparation,
     }
 
     public MonoGameCampMenus(IndexedCanvas canvas, CanvasText? text)
@@ -154,6 +156,8 @@ internal sealed class MonoGameCampMenus
             ? shownMessage is not null
                 ? [(CanvasText.CellSize, MessageTop * CanvasText.CellSize, 38 * CanvasText.CellSize, (MessageBottom - MessageTop + 1) * CanvasText.CellSize, false)]
                 : []
+            : kind == Kind.Preparation
+            ? PreparationRegions
             : kind == Kind.Spells && spellList is { } shownSpells
             ?
             [
@@ -181,6 +185,26 @@ internal sealed class MonoGameCampMenus
                 (0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false),
             ];
 
+    // The Memorize and Scribe screen: the message window and the bottom line over the camp screen, or the inside of the list's frame, whose
+    // border and rules are the text grid's.
+    private IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> PreparationRegions
+    {
+        get
+        {
+            static (int, int, int, int, bool) Rows(int top, int bottom) =>
+                (CanvasText.CellSize, top * CanvasText.CellSize, 38 * CanvasText.CellSize, (bottom - top + 1) * CanvasText.CellSize, false);
+            var bottomLine = (0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false);
+            return preparationFrame switch
+            {
+                SpellListFrame.TitleInset => [Rows(1, 1), Rows(3, MessageBottom), bottomLine],
+                SpellListFrame.Memorize => [Rows(1, 1), Rows(3, 16), Rows(18, MessageBottom), bottomLine],
+                _ => [Rows(MessageTop, MessageBottom), bottomLine],
+            };
+        }
+    }
+
+    private SpellListFrame preparationFrame;
+
     /// <summary>True while a spell list is up in the canvas (the old grid list is then not drawn).</summary>
     public bool SpellListShown => open && kind == Kind.Spells;
 
@@ -193,8 +217,17 @@ internal sealed class MonoGameCampMenus
     /// <summary>Keeps the menus in step with the session: the camp menu in its Commands mode, the Alter menu in Alter, none otherwise.</summary>
     public bool Sync(CampScreenSession session)
     {
+        var preparing = session.Mode is CampScreenMode.Memorize or CampScreenMode.Scribe;
+        if (text is null && preparing)
+        {
+            // With no font there is no shared screen to choose spells on.
+            session.LeaveSpellPreparation();
+            preparing = false;
+        }
         var wanted = text is null
             ? Kind.None
+            : preparing
+                ? Kind.Preparation
             : session.Mode == CampScreenMode.Alter
                 ? Kind.Alter
                 : session.SharedSpells is not null && session.PleaseWait.Text is null && session.CastMessages.Count == 0
@@ -277,8 +310,21 @@ internal sealed class MonoGameCampMenus
                     }
                     commandsSeen = false;
                     break;
+                case Kind.Preparation:
+                    preparationFrame = SpellListFrame.None;
+                    preparation = new SpellPreparationScreen(text!, roster!, session.SpellPreparation);
+                    if (session.Mode == CampScreenMode.Scribe)
+                    {
+                        preparation.OpenScribe(canvas);
+                    }
+                    else
+                    {
+                        preparation.OpenMemorize(canvas);
+                    }
+                    preparationFrame = session.ListFrame;
+                    break;
                 case Kind.Spells:
-                    // camp.pas:433-482 CampMemorizeMenu over SpellMenu and SpellSelection (DKK 554-612), the shared vertical menu.
+                    // camp.pas:297 NoncombatCastMenu over SpellMenu and SpellSelection (DKK 554-612), the shared vertical menu.
                     spellList = session.SharedSpells!;
                     spellSignature = SpellSignature(session);
                     view.Menu.EnableChoices(0);
@@ -287,7 +333,7 @@ internal sealed class MonoGameCampMenus
                     displayList.Open(
                         canvas, spellList.Query, spellList.Word,
                         spellList.Rows.Select(row => new VerticalMenuRow(row.Text, row.Heading)).ToArray(),
-                        1, 5, 38, spellList.BottomRow, true, spellList.Word.Length == 0 ? -1 : 0, spellList.FirstVisible, spellList.Selection, true);
+                        1, 5, 38, spellList.BottomRow, true, 0, spellList.FirstVisible, spellList.Selection, true);
                     break;
                 case Kind.Display:
                     // camp.pas:572-667 CampDisplayMenu: the spell effects on each member, in a framed list (the frame is the text grid's).
@@ -409,8 +455,24 @@ internal sealed class MonoGameCampMenus
             ? list.Word + "\u0001" + string.Join('|', list.Rows.Select(row => row.Text))
             : string.Empty;
 
+    // After a key, a click or time: the camp goes back to the Magic menu once the shared screen is over.
+    private void PreparationAnswered(CampScreenSession session)
+    {
+        preparationFrame = session.ListFrame;
+        if (preparation is { IsOpen: false })
+        {
+            Close();
+            session.LeaveSpellPreparation();
+        }
+    }
+
     public void Close()
     {
+        if (open && kind == Kind.Preparation)
+        {
+            CanvasText.ClearRect(canvas, 1, 1, 38, MessageBottom);
+            preparation = null;
+        }
         if (open && kind == Kind.Spells && spellList is { } closing)
         {
             CanvasText.ClearRect(canvas, 1, 5, 38, closing.BottomRow);
@@ -432,11 +494,29 @@ internal sealed class MonoGameCampMenus
         int viewportX,
         int viewportY,
         int viewportWidth,
-        int viewportHeight)
+        int viewportHeight,
+        double elapsedSeconds)
     {
         pointer.Update(mouse.LeftButton == ButtonState.Pressed ? [true] : []);
         if (!open || view is null)
         {
+            return;
+        }
+        if (kind == Kind.Preparation && preparation is { } screen)
+        {
+            screen.Advance(canvas, elapsedSeconds * 1000);
+            if (pointer.IsPressed(true) && viewportWidth > 0 &&
+                pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var atColumn, out var atRow))
+            {
+                session.NoteMenuInput();
+                screen.PressClick(canvas, atColumn, atRow);
+            }
+            else if (SharedMenuKeys.Of(pressed) is { } pressedKey)
+            {
+                session.NoteMenuInput();
+                screen.PressKey(canvas, pressedKey.Character, pressedKey.Extended);
+            }
+            PreparationAnswered(session);
             return;
         }
         if (kind is Kind.Display or Kind.Spells && displayList is not null)
@@ -461,7 +541,7 @@ internal sealed class MonoGameCampMenus
                 {
                     session.LeaveDisplay();
                 }
-                else if (session.Mode is CampScreenMode.Memorize or CampScreenMode.Scribe or CampScreenMode.CastSpell)
+                else if (session.Mode == CampScreenMode.CastSpell)
                 {
                     if (ended.Row is { } chosenRow)
                     {
@@ -471,14 +551,6 @@ internal sealed class MonoGameCampMenus
                     {
                         session.LeaveSharedSpellList(displayList.Index, top);
                     }
-                }
-                else if (session.Mode is CampScreenMode.ScribePendingConfirm or CampScreenMode.ScribeConfirm)
-                {
-                    session.EndSharedViewList();
-                }
-                else
-                {
-                    session.AnswerSharedKeep(ended.Row is not null);
                 }
             }
             return;

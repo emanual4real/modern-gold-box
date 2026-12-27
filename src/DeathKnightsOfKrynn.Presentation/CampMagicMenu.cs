@@ -1,4 +1,5 @@
 using Krynn.Core.Magic;
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Presentation.Menus;
 using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;
@@ -17,17 +18,7 @@ namespace DeathKnightsOfKrynn.Presentation;
 public sealed partial class CampMenu
 {
     public const string MagicWords = ModernGoldBox.Presentation.CampMagicMenu.Words;
-    public const string ChooseSpellQuery = "Choose Spell:";
-    public const string SpellsOkQuery = "spells OK? ";
-    public const string KeepWord = "Keep";
-    public const string MemorizeWord = "Memorize";
-    public const string ScribeWord = "Scribe";
-    public const string ScribeConfirm = "scribe these spells? ";
-    public const string CannotMemorize = "cannot memorize any spells";
-    public const string NoCopyable = "has no copyable scrolls";
-    public const string AlreadyKnows = CampSpellRules.AlreadyKnows;
-    public const string AlreadyScribing = CampSpellRules.AlreadyScribing;
-    public const string CannotScribe = CampSpellRules.CannotScribe;
+    private const string ChooseSpellQuery = SpellPreparationScreen.ChooseSpellQuery;
     private const string ClericLabel = "    Cleric :";
     private const string DruidLabel = "     Druid :";
     private const string SpecialLabel = "   Special :";
@@ -49,6 +40,9 @@ public sealed partial class CampMenu
     private byte pickedSpell;
     private bool listNotEmpty;
     private bool questionYes;
+    private SpellPreparationScreen? preparation;
+
+    private DkkFrames Frm => frames;
     private int bonusSlots;
     private SpellMenuState spellMenu;
 
@@ -73,10 +67,10 @@ public sealed partial class CampMenu
                 StartFlow(canvas, CastFlow(canvas));
                 break;
             case CampMagicChoice.Memorize:
-                StartFlow(canvas, MemorizeFlow(canvas));
+                StartPreparation(canvas, false);
                 break;
             case CampMagicChoice.Scribe:
-                StartFlow(canvas, ScribeFlow(canvas));
+                StartPreparation(canvas, true);
                 break;
             case CampMagicChoice.Exit:
                 Reopen(canvas);
@@ -170,6 +164,12 @@ public sealed partial class CampMenu
             }
             return;
         }
+        if (mode == Mode.Preparation)
+        {
+            preparation!.Advance(canvas, elapsedMilliseconds);
+            PreparationAnswered(canvas);
+            return;
+        }
         if (mode != Mode.Pause || flow is null || RedrawRequested)
         {
             return;
@@ -227,14 +227,7 @@ public sealed partial class CampMenu
         }
         if (spellIndex < 0 || selectionType == 1)
         {
-            if (selectionType == 2)
-            {
-                frames.DrawMemorizeFrame(canvas, state.MoonPhases);
-            }
-            else
-            {
-                frames.DrawTitleInset(canvas, state.MoonPhases);
-            }
+            frames.DrawTitleInset(canvas, state.MoonPhases);
         }
         var name = state.Current!;
         panel.DisplayCreatureName(canvas, name, 1, 1, true, state.Interface);
@@ -242,7 +235,6 @@ public sealed partial class CampMenu
         // magic.pas:SpellSelection, 554-585.
         var query = ChooseSpellQuery;
         var words = "";
-        var rows = 22;
         var choiceCount = 0;
         var redraw = false;
         switch (selectionType)
@@ -250,20 +242,8 @@ public sealed partial class CampMenu
             case 1:
                 words = "Cast";
                 break;
-            case 2:
-                words = MemorizeWord;
-                rows = 15;
-                redraw = specialSelection;
-                break;
-            case 3:
-                words = ScribeWord;
-                break;
             case 4:
                 words = "Learn";
-                break;
-            case 5:
-                query = SpellsOkQuery;
-                words = KeepWord;
                 break;
             default:
                 choiceCount = -1;
@@ -280,14 +260,13 @@ public sealed partial class CampMenu
         {
             redraw = true;
         }
-        spellMenu = new SpellMenuState(selectionType, redraw, selectionType != 4, choiceCount, rows, query, words);
+        spellMenu = new SpellMenuState(selectionType, redraw, selectionType != 4, choiceCount, 22, query, words);
         menu.Menu.EnableChoices(0);
         mode = Mode.Spell;
         OpenVertical(canvas);
         return mode == Mode.Spell;
     }
 
-    private bool specialSelection;
     private bool clearAfterPause;
 
     private void OpenVertical(IndexedCanvas canvas)
@@ -372,186 +351,104 @@ public sealed partial class CampMenu
         return true;
     }
 
-    // camp.pas:433-487 CampMemorizeMenu.
-    private IEnumerable<bool> MemorizeFlow(IndexedCanvas canvas)
+    private void StartPreparation(IndexedCanvas canvas, bool scribe)
     {
-        var character = state.Current;
-        if (character?.Spells is null)
+        // camp.pas:435 and 500: with no member there is nothing to do.
+        if (state.Current is null)
         {
-            if (character is not null)
-            {
-                BeginMessage(canvas, CannotMemorize);
-                yield return true;
-            }
-            yield break;
+            OpenMagic(canvas);
+            return;
         }
-        if (CampRules.CanDoSpellActivity(character, SpellActivity.Memorize, state.AntiMagic) is { } refusal)
+        preparation = new SpellPreparationScreen(text, panel, new PreparationHost(this));
+        mode = Mode.Preparation;
+        if (scribe)
         {
-            BeginMessage(canvas, refusal);
-            yield return true;
-            yield break;
-        }
-        var done = false;
-        var redraw = true;
-        spellIndex = -1;
-        specialSelection = false;
-        if (BeginSpellMenu(canvas, SpellRules.ListMode.Pending, 5))
-        {
-            yield return true;
-        }
-        if (listNotEmpty)
-        {
-            if (pickedSpell == 0)
-            {
-                CampRules.ResetMemorize(state.Current!);
-            }
-            else
-            {
-                done = true;
-            }
+            preparation.OpenScribe(canvas);
         }
         else
         {
-            redraw = false;
+            preparation.OpenMemorize(canvas);
         }
-        spellIndex = -1;
-        while (!done)
-        {
-            var any = DisplaySlots(canvas);
-            done = !any;
-            if (done)
-            {
-                BeginMessage(canvas, CannotMemorize);
-                yield return true;
-                break;
-            }
-            if (BeginSpellMenu(canvas, SpellRules.ListMode.Known, 2))
-            {
-                yield return true;
-            }
-            redraw = true;
-            if (pickedSpell == 0)
-            {
-                done = true;
-            }
-            else
-            {
-                var current = state.Current!;
-                if (CampRules.TryMemorize(current, pickedSpell, bonusSlots, out var special))
-                {
-                    specialSelection = special;
-                }
-            }
-        }
-        if (spellIndex != -1)
-        {
-            spellIndex = -1;
-            if (BeginSpellMenu(canvas, SpellRules.ListMode.Pending, 5))
-            {
-                yield return true;
-            }
-            if (listNotEmpty && pickedSpell == 0)
-            {
-                CampRules.ResetMemorize(state.Current!);
-            }
-        }
-        RedrawRequested = redraw;
+        PreparationAnswered(canvas);
     }
 
-    // camp.pas:489-570 CampScribeMenu.
-    private IEnumerable<bool> ScribeFlow(IndexedCanvas canvas)
+    // After a key, a click or time: the menu closes once the shared screen is over.
+    private void PreparationAnswered(IndexedCanvas canvas)
     {
-        var character = state.Current;
-        if (character is null)
+        if (preparation is not { IsOpen: false } closed)
         {
-            yield break;
+            return;
         }
-        if (CampRules.CanDoSpellActivity(character, SpellActivity.Scribe, state.AntiMagic) is { } refusal)
+        preparation = null;
+        if (closed.NeedsRedraw)
         {
-            BeginMessage(canvas, refusal);
-            yield return true;
-            yield break;
+            RedrawRequested = true;
+            afterRedraw = OpenMagic;
+            mode = Mode.Pause;
+            return;
         }
-        var done = false;
-        var redraw = true;
-        spellIndex = -1;
-        if (BeginSpellMenu(canvas, SpellRules.ListMode.MarkedScrolls, 0))
+        OpenMagic(canvas);
+    }
+
+    private sealed class PreparationHost(CampMenu owner) : ISpellPreparationHost
+    {
+        private SpellList? list;
+
+        private DeathKnightsCharacter Current => owner.St.Current!;
+
+        public IPartyMember Member => Current;
+
+        public byte TextDelay => owner.St.TextDelay;
+
+        public string? MemorizeRefusal() => Current.Spells is null
+            ? SpellPreparationScreen.CannotMemorize
+            : CampRules.CanDoSpellActivity(Current, SpellActivity.Memorize, owner.St.AntiMagic);
+
+        public string? ScribeRefusal() => CampRules.CanDoSpellActivity(Current, SpellActivity.Scribe, owner.St.AntiMagic);
+
+        public IReadOnlyList<VerticalMenuRow>? List(SpellPreparationList kind)
         {
-            yield return true;
-        }
-        if (listNotEmpty)
-        {
-            menu.OpenYesNo(canvas, ScribeConfirm, 0);
-            mode = Mode.Question;
-            yield return true;
-            if (!questionYes)
+            var mode = kind switch
             {
-                CampRules.ResetScribe(state.Current!);
+                SpellPreparationList.PendingMemorized => SpellRules.ListMode.Pending,
+                SpellPreparationList.Known => SpellRules.ListMode.Known,
+                SpellPreparationList.PendingScribed => SpellRules.ListMode.MarkedScrolls,
+                _ => SpellRules.ListMode.AllScrolls,
+            };
+            var generated = SpellRules.GenerateSpellList(
+                Current, mode, owner.St.Interface == InterfaceState.InCombat, owner.St.BaseItems!, null);
+            owner.St.Current = generated.Character;
+            list = generated.List;
+            return list?.Rows.Select(r => new VerticalMenuRow(r.Name, r.Heading)).ToArray();
+        }
+
+        public bool DrawSlots(IndexedCanvas canvas, CanvasText text) => owner.DisplaySlots(canvas);
+
+        public void DrawListFrame(IndexedCanvas canvas, bool memorize)
+        {
+            if (memorize)
+            {
+                owner.Frm.DrawMemorizeFrame(canvas, owner.St.MoonPhases);
             }
             else
             {
-                done = true;
+                owner.Frm.DrawTitleInset(canvas, owner.St.MoonPhases);
             }
         }
-        else
+
+        public bool? Memorize(int entry) =>
+            CampRules.TryMemorize(Current, list!.EntrySpellIds[entry], owner.bonusSlots, out var special) ? special : null;
+
+        public string? Scribe(int entry) => CampRules.TryMarkScribe(Current, list!.EntrySpellIds[entry]) switch
         {
-            redraw = false;
-        }
-        spellIndex = -1;
-        while (!done)
-        {
-            if (BeginSpellMenu(canvas, SpellRules.ListMode.AllScrolls, 3))
-            {
-                yield return true;
-            }
-            if (pickedSpell == 0)
-            {
-                done = true;
-                if (!listNotEmpty)
-                {
-                    BeginMessage(canvas, NoCopyable);
-                    yield return true;
-                }
-                else
-                {
-                    redraw = true;
-                }
-                continue;
-            }
-            redraw = true;
-            var current = state.Current!;
-            var result = CampRules.TryMarkScribe(current, pickedSpell);
-            string? message = result switch
-            {
-                ScribeResult.AlreadyKnown => AlreadyKnows,
-                ScribeResult.AlreadyScribing => AlreadyScribing,
-                ScribeResult.CannotScribe => CannotScribe,
-                _ => null,
-            };
-            if (message is not null)
-            {
-                BeginBottomLine(canvas, message);
-                yield return true;
-            }
-        }
-        if (spellIndex != -1)
-        {
-            spellIndex = -1;
-            if (BeginSpellMenu(canvas, SpellRules.ListMode.MarkedScrolls, 0))
-            {
-                yield return true;
-            }
-            if (listNotEmpty)
-            {
-                menu.OpenYesNo(canvas, ScribeConfirm, 0);
-                mode = Mode.Question;
-                yield return true;
-                if (!questionYes)
-                {
-                    CampRules.ResetScribe(state.Current!);
-                }
-            }
-        }
-        RedrawRequested = redraw;
+            ScribeResult.AlreadyKnown => CampSpellRules.AlreadyKnows,
+            ScribeResult.AlreadyScribing => CampSpellRules.AlreadyScribing,
+            ScribeResult.CannotScribe => CampSpellRules.CannotScribe,
+            _ => null,
+        };
+
+        public void ResetMemorize() => CampRules.ResetMemorize(Current);
+
+        public void ResetScribe() => CampRules.ResetScribe(Current);
     }
 }

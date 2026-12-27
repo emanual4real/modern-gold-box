@@ -23,10 +23,9 @@ public enum CampScreenMode
     Resting,
     RestMenu,
     RestStopConfirm,
+    /// <summary>The shared Memorize screen is up.</summary>
     Memorize,
-    MemorizePendingConfirm,
-    MemorizeConfirm,
+
+    /// <summary>The shared Scribe screen is up.</summary>
     Scribe,
-    ScribePendingConfirm,
-    ScribeConfirm,
 }
