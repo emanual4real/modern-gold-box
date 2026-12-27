@@ -295,6 +295,8 @@ internal sealed class MonoGameCampMenus
             }
             CanvasText.ClearRect(canvas, 1, MessageTop, 38, MessageBottom);
             CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+            // A cast's message is gone with that clear: SyncMessage must not clear its rows again, over the menu drawn next.
+            shownMessage = null;
             switch (wanted)
             {
                 case Kind.Alter:
