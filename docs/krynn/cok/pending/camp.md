@@ -16,8 +16,8 @@ parts are the boxes under them.
 | `RestForSpellPrep` | `CampRestProcess.BeginSpellPreparation` / `CampScreenSession` / `MonoGameCamp` | Partial | Longest member preparation fills the rest time, the interactive `CampRest` runs, and the rest time is cleared afterwards; each rest restarts the base wait. The position/time line is printed after every rest, interrupted or not (`camp.pas:430`), and keeps the pre-rest time while resting, as `CampRest` never prints it |
 | `CampRest` loop and spell timers | `CampRestProcess` / `RestTime` / `CampSession` | Partial | Source-ordered five-minute steps: rest-time decrement, redraw every fifth step, clock and effect aging, daily heal, per-member timers at three steps per spell level (scribing before memorizing, one spell per timer), base-hour ticks every twelfth step, and the rest-period interruption roll. Fix now uses the same silent stepped process |
 | `CampScribeMenu` rule portion | `CampScribeCommand` | Partial | Known/pending checks, slot access and marking of the first item (any variant) whose spell-slot bytes match are implemented (`camp.pas:575-586`) |
-| `CampFixMenu` / `ComputeFixTime` rule portion | `CampFixMember` over the shared `CampFixRules` (Krynn.Core) / `CampScreenSession` / `CampRestProcess` | Partial | A member who cannot cast repeats the previous member's cure minutes as in `camp.pas:1046-1077`. Cure rolls, party-order healing and the Fix rest loop are implemented |
-| `CampRestMenu` and Stop Resting prompt | `CampScreenSession` / `MonoGameCamp` | Partial | Rest/Days/Hours/Mins/Add/Subtract/Exit with the highlight kept between menus, up/down as Add/Subtract, source borrow and clear rules, and the No-first Stop Resting prompt fed by the pending key. Mouse and joystick input are not ported |
+| `CampFixMenu` / `ComputeFixTime` rule portion | `CampFixMember` over the shared `CampFixRules` (Krynn.Core) / `CampScreenSession` / `CampRestProcess` | Partial | A member who cannot cast adds no cure minutes, where `camp.pas:1046-1077` repeats the previous member's (decided, CA-D8). Cure rolls, party-order healing and the Fix rest loop are implemented |
+| `CampRestMenu` and Stop Resting prompt | `CampScreenSession` / `MonoGameCamp` | Partial | Rest/Days/Hours/Mins/Add/Subtract/Exit with the highlight kept between menus, up/down as Add/Subtract, source borrow and clear rules, and the No-first Stop Resting prompt fed by the pending key. Both take mouse clicks (shared `RestScreen`); joystick input is not ported |
 | MonoGame camp adapter | `CampScreenSession` / `MonoGameCamp` | Partial | Original PIC 59 camp scene; source-ordered Camp/Magic/Alter menus; shared View; source Memorize and Scribe pending/final confirmation flows, split spell frames, level headers, robe bonus slot display, duplicate Cast grouping, remembered Cast targets, exact Display effect visibility/fallback, a dedicated 19-row Display window with Next/Prev/Exit paging (the source highlight on the blank first row is fixed, see SOURCE DEFECT in `CampScreenSession`), and the source Rest loop with messages shown for the game-speed pause. Fix runs through the same silent stepped rest process, and Icon opens the shared parts/color/size editor with old/new sprite previews. Audio is ported: the Rest and Fix `CreatureDowned` sound, and the disk-load silence pair on entry and exit (`CampPictureLoadSounds`), whose PORT DEFECT is that the loaded picture is not tracked. Pics/Animation will not be implemented (see [completed](../completed/camp.md)) |
 | Camp ECL lifecycle | `ExplorationSession` / `MonoGameExploration` / `KrynnGame` | Partial | `PreCampCheck` runs before camp and can pause/resume through existing ECL prompts; `CampInterrupted` runs after interrupted Rest. The `EnterCamp` epilogue (`ExplorationSession.EndCamp`) redraws the map view, clears recently-saved and draws the overland cursor. The `picArcId = 9` skip and the `bigPicBuf` redraw wait on loaded-picture tracking |
 | Timed-effect duration aging | `Character.TimeOutEffects` / `CampSession.AdvanceTime` | Partial | Permanent effects preserved; timed effects decremented/removed; poison, disease, regeneration, and invisibility-renewal handlers implemented. Every timed removal the source creates (11, 12, 14, 15, 22, 23, 27, 34, 38, 40, 43, 44, 58, 60, 62, 77, 80, 111, 113) completes on the camp clock when the host supplies the item catalog and `EffectRandom`; deaths during aging run condition 13. |
@@ -41,9 +41,11 @@ Camp part of "Pending DOS acceptance" in `User Acceptance.md`:
 
 - [x] Scribe marking now searches every item variant's spell-slot bytes
       (`camp.pas:575-586`; `CampScribeCommand`).
-- [x] Fix repeats the previous member's cure minutes for a member who cannot
-      cast (`camp.pas:1046-1077`; `CampFixRules`).
-- [ ] Mouse and joystick input for the rest menu and the Stop Resting prompt.
+- [x] Fix's cure minutes for a member who cannot cast (`camp.pas:1046-1077`):
+      decided 2026-12-23 (CA-D8), only real casters count (`CampFixRules`).
+- [x] Mouse input for the rest menu and the Stop Resting prompt (shared
+      `RestScreen`).
+- [ ] Joystick input for the rest menu and the Stop Resting prompt.
 - [x] Removed the batch rest stand-in (`CampRestCommand`, `CampRestResult`,
       `CampSpellPreparation.Advance` and `CalculateMinutes`, the batch
       `CampSession.AdvanceRestTime`). Rest and Fix use only the stepped
@@ -116,14 +118,10 @@ Camp part of "Pending DOS acceptance" in `User Acceptance.md`:
       the midnight wrap of `GetTicks` (a SOURCE DEFECT) is not reproduced;
       the failure message is the .NET error, not `Can't save.  No room on
       this disk.` or `Unexpected error during save: ` with the DOS code.
-- [ ] Item selection and UI for capacity, trade, splitting and merging
-      (`ItemInventoryService`).
-- [ ] Item use: selection, class checks, casting, random reliability and UI
-      (`ItemUseService`).
-- [ ] Shop UI for item sale and identification (`ItemSaleService`,
-      `ItemIdentificationService`); see [shop.md](../shop.md).
-- [ ] Input handling for character navigation (`Party.SelectPrevious` /
-      `Party.SelectNext`).
+- [x] Item selection and UI for capacity, trade, splitting and merging, item
+      use, shop sale and identification, and character navigation: built with
+      the shared View, item, and shop screens (2026-12-27; not yet checked by
+      eye).
 - Ready/unready removal handlers and the repeated 'Must be unreadied' message
   are tracked in [character-items.md](./character-items.md).
 - The Minor Globe pre-check that keeps `SpellEnlarge` and `SpellReduce`
@@ -143,7 +141,7 @@ therefore valid only within these explicit boundaries:
 | Complete character generation/progression from `chargen.pas` and `classcal.pas` | `Character`, `CharacterProgression`, ability scores, and selected class/spell calculations are constructed directly or mapped from save records | Level-up, training, generation, icon editing, complete derived-stat recalculation, and all former/current class combinations in camp commands |
 | Effect aging dispatch from `effhndlr.pas` | No stand-in since 2026-12-18: `CampSession.AdvanceTime` handles poison, disease, regeneration and invisibility renewal, and every timed removal completes outside combat | Message timing (see the effect-handler message item below) |
 | Legacy game state from `saveload.pas` | Original-layout `SAVGAMx.DAT` plus `SAV/STF/SFX` load and save (removed 2026-12-20; JSON slot files via `PartySaveService`/`PartySaveReader`); `.COK` owns modern sidecar state | Full opaque zone/map/ECL interpretation |
-| Production presentation/device flow | `CampScreenSession` / `MonoGameCamp` drive the source-ordered menus, View, Memorize, Scribe, Cast, Display, Rest, Fix and Icon on the DesktopGL shell; headless tests still use `CampRequest` values | The loaded-picture frame carry-over of the camp animation and the loaded-picture skip of the disk-load sounds (`portrait.pas:122`), and mouse/joystick and DOS input |
+| Production presentation/device flow | `CampScreenSession` / `MonoGameCamp` drive the source-ordered menus, View, Memorize, Scribe, Cast, Display, Rest, Fix and Icon on the DesktopGL shell; headless tests still use `CampRequest` values | The loaded-picture frame carry-over of the camp animation and the loaded-picture skip of the disk-load sounds (`portrait.pas:122`), and joystick and DOS input |
 
 This table is not a list of boxes: each row clears when its prerequisite's own
 document does.
@@ -171,7 +169,7 @@ recording a new stand-in here.
       DEFECT:** exploration queues them and shows them after the move, Look
       or ECL `CLOCK` returns; the source prints them mid-command, so after an
       ECL `CLOCK` they can follow script text the source printed later.
-- [ ] Add a focused MonoGame rest-time drawing test for source columns,
+- [ ] Add a focused drawing test of the shared `CampRestMenu` for source columns,
       colors, and highlighted field.
 - [x] Implement the remaining `OnRemove` handlers that require combat-map,
       item, map, animation, or broader character-state adapters before

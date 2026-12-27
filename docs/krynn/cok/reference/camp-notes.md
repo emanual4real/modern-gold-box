@@ -115,7 +115,7 @@ code.
 | Rest can clear a member's effect flag when the last timed effect renews itself during removal. | Preserve this in `AdvanceRestStep`; `BeginRest` resets the flags for a new rest. | Preserved |
 | Rest healing adds one to the byte-sized current HP before capping, so 255 HP wraps to zero. | Preserve the byte wrap on the source-compatible rest path. | Preserved |
 | Fix's `healingMinutes` starts uninitialized. | Do not reproduce the nondeterministic accumulator; start from zero. | Required C# difference |
-| Fix repeats the previous member's light/serious/critical minutes for a member who cannot cast (`camp.pas:1046-1077`). | **PORT DEFECT:** the port resets them for each member. | Port defect |
+| Fix repeats the previous member's light/serious/critical minutes for a member who cannot cast (`camp.pas:1046-1077`). | **DECIDED (user, 2026-12-23, CA-D8):** only members who can cast add minutes. | User decision |
 | Fix reduces rest by `healingMinutes div missingHitPoints`, which can divide by zero only in a path already guarded by missing HP > 0. | Guarded. Re-evaluate if normalized compatibility tests expose a difference. | Safe equivalent |
 | Cure Critical Wounds has an empty spell handler in this release. | Consume the memorized spell and report success without changing the target. | Preserved |
 | Sort puts empty slots first by treating masked ID 0 as sortable. | Reproduced. | Preserved |

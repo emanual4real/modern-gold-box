@@ -131,7 +131,12 @@ public sealed class MonoGameCamp
         menus.Reset();
     }
 
+    // viewchar.pas and charhlp.pas clear rows 18-22 of the message window for a creature message.
+    private const int MessageTop = 18;
+    private const int MessageRows = 5;
+
     private readonly IndexedCanvas canvas;
+    private readonly List<(int X, int Y, int Width, int Height, bool Transparent)> textRegions = [];
     private readonly PartyRosterPanel? rosterPanel;
     private readonly CanvasPointer pointer = new();
     // True when the last frame drew the roster on the canvas.
@@ -222,6 +227,7 @@ public sealed class MonoGameCamp
     {
         session = null;
         rosterOnCanvas = false;
+        textRegions.Clear();
         menus.Reset();
         mapBackdrop = null;
         mapPositionAndTime = null;
@@ -256,7 +262,9 @@ public sealed class MonoGameCamp
                     (0, 24 * CanvasText.CellSize, canvas.Width, CanvasText.CellSize, false),
                 }
                 : [],
-            .. viewCanvas.Regions()];
+            .. viewCanvas.Regions(),
+            // Last, so a message stays over the item sheet.
+            .. textRegions];
 
     public void Update(
         GameTime gameTime,
@@ -344,6 +352,8 @@ public sealed class MonoGameCamp
                     gameTime.ElapsedGameTime.TotalSeconds))
             {
                 castMessagePause.Cancel();
+                // The message goes before what follows it is drawn.
+                CanvasText.ClearRect(canvas, 1, MessageTop, 38, MessageTop + MessageRows - 1);
                 session.AdvanceCastMessage();
             }
             return;
@@ -446,6 +456,7 @@ public sealed class MonoGameCamp
 
         screen.Clear();
         rosterOnCanvas = false;
+        textRegions.Clear();
         // An effect item's prompts and messages stay over the item sheet until a target is picked.
         var itemUseSheet = menus.CastInterfaceShown ? null : session.ItemUseSheet;
         var spellMenu = menus.CastListShown;
@@ -527,44 +538,59 @@ public sealed class MonoGameCamp
         {
             var message =
                 session.CastMessages[session.CastMessageIndex];
-            if (session.Mode == CampScreenMode.View)
-            {
-                // charhlp.pas:PrintCreatureMessage clears the message
-                // window (1,18)-(38,22) over the item sheet first.
-                screen.ClearArea(1, 18, 38, 5);
-            }
-            screen.Write(
+            // charhlp.pas:PrintCreatureMessage clears the message window first, also over the item sheet.
+            ClearText(screen, 1, MessageTop, 38, MessageRows);
+            WriteText(
+                screen,
                 1,
                 19,
                 CreatureNameColor.ForName(
                     session.Session.Party.Members,
                     message.Character),
-                0,
                 message.Character);
-            screen.Write(
-                1,
-                20,
-                10,
-                0,
-                message.Detail);
+            WriteText(screen, 1, 20, 10, message.Detail);
             if (message.Item is { } itemLine)
             {
                 // viewchar.pas:790: PrintItemString(..., 1, 22, ...).
-                screen.Write(
-                    1,
-                    22,
-                    10,
-                    0,
-                    Truncate(itemLine, 38));
+                WriteText(screen, 1, 22, 10, itemLine);
             }
         }
         if (session.Mode != CampScreenMode.View)
         {
             DrawBottomLine(screen);
         }
-        MonoGamePresentationHelpers.DrawPleaseWait(
-            screen,
-            session.PleaseWait);
+        if (session.PleaseWait.Text is { } notice)
+        {
+            // saveload.pas:791-792: ClearBottomLine, then the notice on row 24.
+            ClearText(screen, 0, BottomLine.Row, BottomLine.Width, 1);
+            WriteText(screen, 0, BottomLine.Row, PleaseWaitStep.TextColor, notice);
+        }
+    }
+
+    // A blank box for text of the camp's own, on the canvas and shown over the text grid (SharedMenuRegions). A camp with no font has
+    // no canvas text and writes on the grid.
+    private void ClearText(MonoGameTextScreen screen, int column, int row, int width, int height)
+    {
+        if (menuText is null)
+        {
+            screen.ClearArea(column, row, width, height);
+            return;
+        }
+        CanvasText.ClearRect(canvas, column, row, column + width - 1, row + height - 1);
+        textRegions.Add((column * CanvasText.CellSize, row * CanvasText.CellSize, width * CanvasText.CellSize,
+            height * CanvasText.CellSize, false));
+    }
+
+    // Text in a box ClearText has blanked, cut off at the frame's edge.
+    private void WriteText(MonoGameTextScreen screen, int column, int row, byte color, string value)
+    {
+        var shown = Truncate(value, (column == 0 ? BottomLine.Width : BottomLine.Width - 1) - column);
+        if (menuText is null)
+        {
+            screen.Write(column, row, color, 0, shown);
+            return;
+        }
+        menuText.DisplayString(canvas, column, row, color, 0, shown);
     }
 
     /// <summary>
@@ -591,11 +617,12 @@ public sealed class MonoGameCamp
         {
             DrawRosterOnCanvas(highlighted);
         }
-        screen.Write(
+        ClearText(screen, 17, 15, 22, 1);
+        WriteText(
+            screen,
             17,
             15,
             10,
-            0,
             mapPositionAndTime is null
                 ? session.PositionAndTime
                 : mapPositionAndTime() ?? string.Empty);
@@ -656,14 +683,15 @@ public sealed class MonoGameCamp
                 session!.PictureFrame,
                 pictureSource.Frames.Count - 1);
 
-    // The menus on row 24 are the shared ones, in the canvas; only the save's message is the text grid's.
+    // The menus on row 24 are the shared ones; the save's message is written over them.
     private void DrawBottomLine(MonoGameTextScreen screen)
     {
         if (session!.SaveMessage is { } saveMessage)
         {
             // textrend.pas:465-473 DisplayAndPause(Yellow, Black, msg):
             // row 24 blanked, then the message, until a key.
-            screen.Write(0, 24, 14, 0, Truncate(saveMessage, 40));
+            ClearText(screen, 0, BottomLine.Row, BottomLine.Width, 1);
+            WriteText(screen, 0, BottomLine.Row, 14, saveMessage);
         }
     }
 
