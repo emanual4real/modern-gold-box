@@ -358,10 +358,8 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         }
         if (mode == Mode.Items)
         {
-            if (vertical.PressKey(canvas, key, extended) is { } chosen)
-            {
-                ItemsPicked(canvas, chosen);
-            }
+            Items.PressKey(canvas, key, extended);
+            ItemsAnswered(canvas);
             return null;
         }
         if (mode == Mode.RuleBook)
@@ -461,10 +459,8 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         }
         if (mode == Mode.Items)
         {
-            if (vertical.PressClick(canvas, column, row, context) is { } chosen)
-            {
-                ItemsPicked(canvas, chosen);
-            }
+            Items.PressClick(canvas, column, row, context);
+            ItemsAnswered(canvas);
             return null;
         }
         if (mode == Mode.Treasure)

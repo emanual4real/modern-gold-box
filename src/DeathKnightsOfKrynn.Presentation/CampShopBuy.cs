@@ -70,7 +70,7 @@ public sealed partial class CampMenu
             switch (result)
             {
                 case BuyResult.Overloaded:
-                    BeginBottomLine(canvas, Overloaded);
+                    BeginBottomLine(canvas, ItemsScreen.Overloaded);
                     break;
                 case BuyResult.NotEnoughMoney:
                     BeginBottomLine(canvas, ShopRules.NotEnoughMoneyText);

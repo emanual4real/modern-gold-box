@@ -222,7 +222,7 @@ public sealed partial class CampMenu
             var taken = MoneyRules.TakeMoney(character, pool, amount, id);
             state.Current = character;
             camp.StorePool(pool);
-            return taken ? null : Overloaded;
+            return taken ? null : ItemsScreen.Overloaded;
         }
 
         // postcbt.pas:321-357: the picked item is copied to the current character and leaves the treasure; Overloaded keeps it there.
@@ -230,7 +230,7 @@ public sealed partial class CampMenu
         {
             if (ShopRules.GiveItemCopy(state.Current!, state.TreasureItems[index], state.BaseItems!, state.PartyMoveModifier))
             {
-                return Overloaded;
+                return ItemsScreen.Overloaded;
             }
             state.TreasureItems.RemoveAt(index);
             return null;

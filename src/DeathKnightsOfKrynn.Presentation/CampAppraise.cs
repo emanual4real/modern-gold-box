@@ -106,7 +106,7 @@ public sealed partial class CampMenu
         StorePool(pool);
         if (overflowed)
         {
-            BeginBottomLine(canvas, OverloadPoolText);
+            BeginBottomLine(canvas, ItemsScreen.OverloadPoolText);
             yield return true;
         }
     }

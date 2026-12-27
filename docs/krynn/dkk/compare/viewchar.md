@@ -72,6 +72,13 @@ it belongs to the shop slice, which compares `money.pas` and the shop screens, a
 | VC-13 | `DisplayChar` and the CoK dual-class levels (`classLevels2`, `CurrentDualClassLevel`). | Drop them from the sheet. | Dual class was never completed in CoK; the shared sheet does not show it (user, 2026-12-24). The other dual-class code in CoK's core is not touched by this decision. |
 | VC-14 | After "oops!" (a thief fails to read a scroll), both sources still end the turn and take the spell off the scroll when it is a combat spell (viewchar.pas:UseItem). Restore that in CoK and DKK? | Restore the source behavior. | Leave as the port is: nothing is spent (user, 2026-12-26). |
 
+### Item screens: wording and the deal question (2026-12-27)
+
+| # | Question | Decision |
+| --- | --- | --- |
+| VC-15 | Wording of the item messages: CoK 'Drop It? ', 'Is It a Deal? ', 'Sold!', 'Not Enough Money'; DKK 'Lose it? ', 'is it a deal? ', 'sold!', 'not enough money.'. | DKK wording in both games (user, 2026-12-27). Built with the shared item screen. |
+| VC-16 | 'is it a deal?' highlights No in CoK (`menucore.pas:747`) and Yes in DKK (`viewchar.pas:832-905`). | DKK: Yes in both games, so Enter accepts (user, 2026-12-27). Built with the shared item screen. |
+
 ### Stacking rules shared (2026-12-26)
 
 `ModernGoldBox.Core.Items.ItemStackRules` holds Halve, Join, the carry limit and CheckItemAvail for both games.
