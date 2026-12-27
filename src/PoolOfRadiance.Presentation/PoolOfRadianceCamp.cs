@@ -24,16 +24,12 @@ public interface IPoolCampView
 public sealed partial class PoolOfRadianceFrontEnd
 {
     private const string NotPorted = "Not ported yet.";
-    private const string QuitQuestion = "quit TO DOS: ";
 
     private readonly RestTime restTime = new();
     private readonly RestProgress restProgress = new();
     private PoolRestingParty? resting;
     private CampScreens? camp;
     private IPoolCampView? campView;
-    private HorizontalMenuView? campMenu;
-    private bool askingSlot;
-    private bool askingQuit;
 
     /// <summary>The difficulty, 1 (Novice) to 5 (Champion).</summary>
     // DECIDED (user, 2026-12-27): a port addition from DKK (gameinit.pas:130 starts at 3).
@@ -55,51 +51,31 @@ public sealed partial class PoolOfRadianceFrontEnd
         campView = view;
         resting ??= new PoolRestingParty(party, restTime, () => exploration.Clock);
         resting.Camp();
-        campMenu = new HorizontalMenuView(text, new HorizontalMenu());
-        camp = new CampScreens(text, campMenu, roster, new CampState(this), new CampHost(this));
+        camp = new CampScreens(text, new HorizontalMenuView(text, new HorizontalMenu()), roster, new CampState(this), new CampHost(this));
         current = Math.Clamp(current, 0, party.Count - 1);
         campView.DrawCamp(canvas, current);
         camp.Begin(canvas);
         Pump(canvas);
     }
 
-    private void CampKey(IndexedCanvas canvas, char key, bool extended)
-    {
-        if (askingSlot)
-        {
-            if (campMenu!.PressKey(canvas, key, extended) is { } answer)
-            {
-                SlotAnswered(canvas, answer, campMenu.Menu.ExtendedKey);
-            }
-        }
-        else if (askingQuit)
-        {
-            if (campMenu!.PressKey(canvas, key, extended) is { } answer && !campMenu.Menu.ExtendedKey)
-            {
-                askingQuit = false;
-                if (answer == 1)
-                {
-                    camp!.Open(canvas);
-                }
-                else
-                {
-                    Exited = true;
-                }
-            }
-        }
-        else
-        {
-            Outcome(canvas, camp!.PressKey(canvas, key, extended));
-        }
-    }
+    private void CampKey(IndexedCanvas canvas, char key, bool extended) =>
+        Outcome(canvas, camp!.PressKey(canvas, key, extended));
 
     private void Outcome(IndexedCanvas canvas, CampScreenResult result)
     {
         switch (result)
         {
             case CampScreenResult.Save:
-                askingSlot = true;
-                CampSlotMenu.OpenSave(campMenu!, canvas);
+                camp!.OpenSaveSlots(canvas);
+                break;
+            case CampScreenResult.SaveSlot:
+                var failure = SaveGame(camp!.SaveSlot);
+                if (failure is not null)
+                {
+                    CanvasText.ClearRect(canvas, 1, 17, 38, 22);
+                    text.DisplayString(canvas, 1, 18, 10, 0, failure);
+                }
+                camp.OpenQuit(canvas);
                 break;
             case CampScreenResult.View:
                 view = new CharacterViewScreen(text, new ViewHost(this));
@@ -116,34 +92,6 @@ public sealed partial class PoolOfRadianceFrontEnd
                 Exited = true;
                 break;
         }
-    }
-
-    // OVL15.PAS:884-892: the game is saved, then the player is asked whether to quit.
-    private void SlotAnswered(IndexedCanvas canvas, byte answer, bool extended)
-    {
-        var slot = CampSlotMenu.Answer(answer, extended, out var leave);
-        if (leave)
-        {
-            askingSlot = false;
-            camp!.Open(canvas);
-            return;
-        }
-        if (slot is not { } letter)
-        {
-            CampSlotMenu.OpenSave(campMenu!, canvas);
-            return;
-        }
-        askingSlot = false;
-        var failure = SaveGame(letter);
-        if (failure is not null)
-        {
-            camp!.Open(canvas);
-            CanvasText.ClearRect(canvas, 1, 17, 38, 22);
-            text.DisplayString(canvas, 1, 18, 10, 0, failure);
-            return;
-        }
-        askingQuit = true;
-        campMenu!.OpenYesNo(canvas, QuitQuestion, 1);
     }
 
     private string? SaveGame(char slot)
@@ -177,16 +125,10 @@ public sealed partial class PoolOfRadianceFrontEnd
 
         public void SelectMember(int index) => end.current = index;
 
-        public void MoveCurrent(bool up)
-        {
-            var member = end.party[end.current];
-            end.party.RemoveAt(end.current);
-            // OVL15.PAS:642-700: the first goes to the end and the last to the front.
-            end.current = up
-                ? (end.current == 0 ? end.party.Count : end.current - 1)
-                : (end.current == end.party.Count ? 0 : end.current + 1);
-            end.party.Insert(end.current, member);
-        }
+        // OVL15.PAS:642-700.
+        public void MoveCurrent(bool up) => end.current = up
+            ? PartyOrder.MoveUp(end.party, end.current)
+            : PartyOrder.MoveDown(end.party, end.current);
 
         public void RemoveCurrent() => end.RemoveMember();
 

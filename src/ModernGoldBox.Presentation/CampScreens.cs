@@ -18,7 +18,16 @@ public enum CampScreenResult
     /// <summary>A shared screen is still up.</summary>
     Stay,
 
+    /// <summary>
+    /// Save: the host runs what comes before the slot question, then calls <see cref="CampScreens.OpenSaveSlots"/>.
+    /// </summary>
     Save,
+
+    /// <summary>
+    /// A slot was picked (<see cref="CampScreens.SaveSlot"/>): the host saves the game, then calls
+    /// <see cref="CampScreens.OpenQuit"/>.
+    /// </summary>
+    SaveSlot,
 
     View,
 
@@ -28,7 +37,7 @@ public enum CampScreenResult
     /// <summary>Exit or Escape on the camp menu.</summary>
     Exit,
 
-    /// <summary>Drop of the only member, with Quit to DOS answered yes.</summary>
+    /// <summary>Quit to DOS answered yes, after a save or on Drop of the only member.</summary>
     Quit,
 
     /// <summary>An encounter interrupted a rest: the camp is left.</summary>
@@ -46,13 +55,19 @@ public enum CampShown
     Preparation,
     Display,
 
+    /// <summary>The slot question of Save.</summary>
+    SaveSlot,
+
+    /// <summary>"Quit to DOS" after a save.</summary>
+    Quit,
+
     /// <summary>A screen has ended and waits for the interface to be drawn.</summary>
     Redraw,
 }
 
 /// <summary>
 /// The camp's menus and the screens under them that every game shares (camp.pas:CampMainMenu, DKK 1295-1357, CoK 1132-1199): Magic, Rest,
-/// Alter and Fix. Save, View and Icon are the game's. The host feeds it keys, clicks and time, and draws the interface when
+/// Alter, Fix and the questions of Save. The writing of the save, View and Icon are the game's. The host feeds it keys, clicks and time, and draws the interface when
 /// <see cref="RedrawRequested"/> asks, then calls <see cref="InterfaceRedrawn"/>.
 /// </summary>
 public sealed class CampScreens(
@@ -62,6 +77,8 @@ public sealed class CampScreens(
     // camp.pas:1311, gdconsts.pas:629).
     public const string PartyMakesCamp = "the party makes camp";
 
+    public const string QuitToDos = "Quit to DOS ";
+
     private const byte LightGreen = 10;
 
     private enum Screen
@@ -70,6 +87,8 @@ public sealed class CampScreens(
         Magic,
         Alter,
         Rest,
+        SaveSlot,
+        Quit,
 
         /// <summary>A rest ended; its menu follows the host's redraw.</summary>
         Redraw,
@@ -96,6 +115,8 @@ public sealed class CampScreens(
         Screen.Magic => magic.Shown,
         Screen.Alter => CampShown.Alter,
         Screen.Rest => CampShown.Rest,
+        Screen.SaveSlot => CampShown.SaveSlot,
+        Screen.Quit => CampShown.Quit,
         _ => CampShown.Redraw,
     };
 
@@ -105,8 +126,8 @@ public sealed class CampScreens(
     /// <summary>True when the interface is to be drawn again (CharHlp.DisplayNoncombatInterface).</summary>
     public bool RedrawRequested => screen == Screen.Magic ? magic.RedrawRequested : redraw;
 
-    /// <summary>True while one of the menus beside the party list, or Rest, is up.</summary>
-    public bool ShowsParty => screen is Screen.Commands or Screen.Alter or Screen.Rest || (screen == Screen.Magic && magic.OnMenu);
+    /// <summary>True while one of the menus beside the party list, Rest or a question of Save is up.</summary>
+    public bool ShowsParty => screen is Screen.Commands or Screen.Alter or Screen.Rest or Screen.SaveSlot or Screen.Quit || (screen == Screen.Magic && magic.OnMenu);
 
     /// <summary>
     /// Enters camp: the message window is cleared, the heading is written once, and the camp menu opens with its first word
@@ -137,6 +158,30 @@ public sealed class CampScreens(
         alter.Open(canvas);
     }
 
+    /// <summary>The slot picked, after <see cref="CampScreenResult.SaveSlot"/>.</summary>
+    public char SaveSlot { get; private set; }
+
+    /// <summary>"save which game: " and the letters A to J.</summary>
+    public void OpenSaveSlots(IndexedCanvas canvas)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        screen = Screen.SaveSlot;
+        redraw = false;
+        CampSlotMenu.OpenSave(menu, canvas);
+    }
+
+    /// <summary>
+    /// "Quit to DOS ", which every source asks after SaveGame, whether or not it saved (CoK camp.pas:1169, DKK
+    /// camp.pas:1338, PoR OVL15.PAS:885). No is highlighted.
+    /// </summary>
+    public void OpenQuit(IndexedCanvas canvas)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        screen = Screen.Quit;
+        redraw = false;
+        menu.OpenYesNo(canvas, QuitToDos, 1);
+    }
+
     public CampScreenResult PressKey(IndexedCanvas canvas, char key, bool extended)
     {
         ArgumentNullException.ThrowIfNull(canvas);
@@ -149,6 +194,14 @@ public sealed class CampScreens(
             case Screen.Alter:
                 return menu.PressKey(canvas, key, extended) is { } answer
                     ? AlterAnswer(canvas, answer, menu.Menu.ExtendedKey)
+                    : CampScreenResult.Stay;
+            case Screen.SaveSlot:
+                return menu.PressKey(canvas, key, extended) is { } slot
+                    ? SlotAnswer(canvas, slot, menu.Menu.ExtendedKey)
+                    : CampScreenResult.Stay;
+            case Screen.Quit:
+                return menu.PressKey(canvas, key, extended) is { } quit
+                    ? QuitAnswer(canvas, quit, menu.Menu.ExtendedKey)
                     : CampScreenResult.Stay;
             case Screen.Magic:
                 return MagicAnswer(canvas, magic.PressKey(canvas, key, extended));
@@ -191,6 +244,14 @@ public sealed class CampScreens(
                 return answer.PartyIndex is { } clicked
                     ? Outcome(canvas, alter.ClickMember(canvas, clicked))
                     : AlterAnswer(canvas, answer.Value, answer.Extended);
+            case Screen.SaveSlot:
+                return menu.PressClick(canvas, column, row, context) is { PartyIndex: null } slot
+                    ? SlotAnswer(canvas, slot.Value, slot.Extended)
+                    : CampScreenResult.Stay;
+            case Screen.Quit:
+                return menu.PressClick(canvas, column, row, context) is { PartyIndex: null } quit
+                    ? QuitAnswer(canvas, quit.Value, quit.Extended)
+                    : CampScreenResult.Stay;
             case Screen.Magic:
                 return MagicAnswer(canvas, magic.PressClick(canvas, column, row, context));
             case Screen.Rest:
@@ -266,6 +327,42 @@ public sealed class CampScreens(
             case CampCommandChoice.Exit:
                 return CampScreenResult.Exit;
         }
+        return CampScreenResult.Stay;
+    }
+
+    // saveload.pas:SaveGame: Escape leaves without saving, and the camp asks the quit question all the same; any other
+    // extended key asks again.
+    private CampScreenResult SlotAnswer(IndexedCanvas canvas, byte answer, bool extended)
+    {
+        var letter = CampSlotMenu.Answer(answer, extended, out var leave);
+        if (leave)
+        {
+            OpenQuit(canvas);
+            return CampScreenResult.Stay;
+        }
+        if (letter is not { } chosen)
+        {
+            CampSlotMenu.OpenSave(menu, canvas);
+            return CampScreenResult.Stay;
+        }
+        SaveSlot = chosen;
+        return CampScreenResult.SaveSlot;
+    }
+
+    private CampScreenResult QuitAnswer(IndexedCanvas canvas, byte answer, bool extended)
+    {
+        if (extended)
+        {
+            // menucore.pas:742-752: Escape or an arrow asks again.
+            menu.OpenYesNo(canvas, QuitToDos, 1);
+            return CampScreenResult.Stay;
+        }
+        CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+        if (answer == 0)
+        {
+            return CampScreenResult.Quit;
+        }
+        Open(canvas);
         return CampScreenResult.Stay;
     }
 

@@ -512,8 +512,8 @@ public sealed class CampScreenSessionTests
         screen.Attach();
 
         screen.Keys("S");
-        Assert.Equal(CampScreenMode.SaveSlot, screen.Mode);
-        screen.ChooseSaveSlot('B');
+        Assert.Equal(CampShown.SaveSlot, screen.MenuShown);
+        screen.Keys("B");
 
         // saveload.pas:791-792: the notice is up before the files are
         // written.
@@ -526,10 +526,8 @@ public sealed class CampScreenSessionTests
         Assert.Null(screen.PleaseWait.Text);
         Assert.Equal('B', savedSlot);
         Assert.True(overwriteRequested);
-        Assert.Equal(
-            CampScreenMode.ConfirmQuitAfterSave,
-            screen.Mode);
-        screen.ChooseYesNo(false);
+        Assert.Equal(CampShown.Quit, screen.MenuShown);
+        screen.Keys("N");
         // DKK camp.pas:1311-1328 (CA-10): the camp menu keeps Save highlighted.
         Assert.Equal((int)CampCommandChoice.Save, screen.CommandHighlight);
     }
@@ -550,17 +548,14 @@ public sealed class CampScreenSessionTests
         screen.Attach();
 
         screen.Keys("S");
-        Assert.Equal(CampScreenMode.SaveSlot, screen.Mode);
-        screen.Cancel();
+        Assert.Equal(CampShown.SaveSlot, screen.MenuShown);
+        screen.PressKey((char)27, true);
 
         // saveload.pas:765 leaves SaveGame on Escape; camp.pas:1169
         // asks the question anyway.
         Assert.False(saved);
         Assert.False(screen.Session.RecentlySaved);
-        Assert.Equal(
-            CampScreenMode.ConfirmQuitAfterSave,
-            screen.Mode);
-        Assert.Equal(("Quit to DOS ", 1), screen.SharedQuestion);
+        Assert.Equal(CampShown.Quit, screen.MenuShown);
         Assert.Null(screen.SaveMessage);
     }
 
@@ -575,16 +570,14 @@ public sealed class CampScreenSessionTests
         screen.Attach();
 
         screen.Keys("S");
-        screen.ChooseSaveSlot('A');
+        screen.Keys("A");
         screen.RunPendingWork();
         screen.Cancel();
 
         // menucore.pas:748-750: YesNoMenu repeats until Y or N.
-        Assert.Equal(
-            CampScreenMode.ConfirmQuitAfterSave,
-            screen.Mode);
+        Assert.Equal(CampShown.Quit, screen.MenuShown);
         Assert.False(screen.QuitRequested);
-        screen.ChooseYesNo(false);
+        screen.Keys("N");
         Assert.Equal(CampScreenMode.Menus, screen.Mode);
         Assert.False(screen.QuitRequested);
     }
@@ -601,22 +594,21 @@ public sealed class CampScreenSessionTests
         screen.Attach();
 
         screen.Keys("S");
-        screen.ChooseSaveSlot('A');
+        screen.Keys("A");
         screen.RunPendingWork();
 
         // saveload.pas:773-788: DisplayAndPause, then SaveGame exits and
-        // camp.pas:1169 asks Quit TO DOS.
+        // camp.pas:1169 asks Quit TO DOS once the message is gone.
         Assert.False(screen.Session.RecentlySaved);
-        Assert.Equal(
-            CampScreenMode.ConfirmQuitAfterSave,
-            screen.Mode);
+        Assert.Equal(CampScreenMode.Saving, screen.Mode);
         Assert.Equal("Save failed: disk full", screen.SaveMessage);
         // Any key ends the pause and does nothing else
         // (textrend.pas:472).
         Assert.True(screen.DismissSaveMessage());
         Assert.Null(screen.SaveMessage);
+        Assert.Equal(CampShown.Quit, screen.MenuShown);
         Assert.False(screen.QuitRequested);
-        screen.ChooseYesNo(true);
+        screen.Keys("Y");
         Assert.True(screen.QuitRequested);
     }
 
@@ -644,7 +636,7 @@ public sealed class CampScreenSessionTests
         // SaveGame's slot menu animates while camping
         // (saveload.pas:762-763); choosing Save restarts the timer.
         screen.Keys("S");
-        Assert.Equal(CampScreenMode.SaveSlot, screen.Mode);
+        Assert.Equal(CampShown.SaveSlot, screen.MenuShown);
         screen.AdvancePicture(5000);
         screen.AdvancePicture(5199);
         Assert.Equal(1, screen.PictureFrame);
@@ -652,18 +644,16 @@ public sealed class CampScreenSessionTests
         Assert.Equal(0, screen.PictureFrame);
 
         // YesNoMenu does not animate (menucore.pas:749): the frame stays.
-        screen.ChooseSaveSlot('A');
+        screen.Keys("A");
         screen.RunPendingWork();
-        Assert.Equal(
-            CampScreenMode.ConfirmQuitAfterSave,
-            screen.Mode);
+        Assert.Equal(CampShown.Quit, screen.MenuShown);
         Assert.False(screen.PictureAnimates);
         screen.AdvancePicture(9000);
         Assert.Equal(0, screen.PictureFrame);
 
         // Back on the camp menu the timer starts again from its first
         // pass, not from the last frame change.
-        screen.ChooseYesNo(false);
+        screen.Keys("N");
         screen.AdvancePicture(20000);
         Assert.Equal(0, screen.PictureFrame);
         screen.AdvancePicture(20100);
@@ -713,12 +703,10 @@ public sealed class CampScreenSessionTests
         screen.Attach();
 
         screen.Keys("S");
-        screen.ChooseSaveSlot('A');
+        screen.Keys("A");
         screen.RunPendingWork();
-        Assert.Equal(
-            CampScreenMode.ConfirmQuitAfterSave,
-            screen.Mode);
-        screen.ChooseYesNo(true);
+        Assert.Equal(CampShown.Quit, screen.MenuShown);
+        screen.Keys("Y");
 
         Assert.True(screen.QuitRequested);
         Assert.True(screen.ExitRequested);
@@ -760,8 +748,8 @@ public sealed class CampScreenSessionTests
         }
         screen.Activate();
 
-        Assert.Equal(CampScreenMode.SaveSlot, screen.Mode);
-        screen.ChooseSaveSlot('A');
+        Assert.Equal(CampShown.SaveSlot, screen.MenuShown);
+        screen.Keys("A");
         screen.RunPendingWork();
         Assert.True(saved);
         Assert.Equal(0, camp.SaveCountSinceChallenge);
@@ -787,7 +775,7 @@ public sealed class CampScreenSessionTests
         screen.Attach();
         screen.Keys("S");
 
-        Assert.Equal(CampScreenMode.SaveSlot, screen.Mode);
+        Assert.Equal(CampShown.SaveSlot, screen.MenuShown);
     }
 
     [Fact]
@@ -828,7 +816,7 @@ public sealed class CampScreenSessionTests
         Assert.Equal(first.Answer.ToLowerInvariant(), screen.TextInput);
         screen.Activate();
 
-        Assert.Equal(CampScreenMode.SaveSlot, screen.Mode);
+        Assert.Equal(CampShown.SaveSlot, screen.MenuShown);
     }
 
     [Fact]

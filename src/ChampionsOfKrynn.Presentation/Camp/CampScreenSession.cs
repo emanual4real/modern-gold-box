@@ -205,9 +205,8 @@ public sealed partial class CampScreenSession
         CastMessages.Count == 0 &&
         PleaseWait.Text is null &&
         SaveMessage is null &&
-        (Mode == CampScreenMode.SaveSlot ||
-            Mode == CampScreenMode.Menus &&
-            (MenuShown ?? CampShown.Commands) is CampShown.Commands or CampShown.Magic or CampShown.Alter);
+        Mode == CampScreenMode.Menus &&
+        (MenuShown ?? CampShown.Commands) is CampShown.Commands or CampShown.Magic or CampShown.Alter or CampShown.SaveSlot;
 
     /// <summary>
     /// One pass of the waiting menu's loop at <paramref name="ticks"/>,
@@ -355,12 +354,6 @@ public sealed partial class CampScreenSession
             _ => null,
         };
     }
-    /// <summary>The Yes/No question the camp asks on the shared prompt, with its default (0 Yes, 1 No); null when none applies.</summary>
-    public (string Query, int Default)? SharedQuestion =>
-        Mode == CampScreenMode.ConfirmQuitAfterSave
-            ? ("Quit to DOS ", 1)
-            : null;
-
     /// <summary>The camp.pas:98-170 RuleBookCheck question being asked.</summary>
     public RuleBookQuestion? CopyProtectionQuestion =>
         Mode == CampScreenMode.CopyProtection
@@ -395,13 +388,7 @@ public sealed partial class CampScreenSession
         {
             return;
         }
-        if (Mode == CampScreenMode.SaveSlot)
-        {
-            // saveload.pas:762-765: Escape leaves SaveGame without
-            // saving, and camp.pas:1169 still asks Quit TO DOS.
-            ShowQuitAfterSave(null);
-        }
-        else if (Mode == CampScreenMode.CopyProtection)
+        if (Mode == CampScreenMode.CopyProtection)
         {
             // PORT DEFECT: camp.pas:164 reads the reply with
             // TextRend.readString, where Escape ends the input and
@@ -586,28 +573,12 @@ public sealed partial class CampScreenSession
         ShowSaveSlots();
     }
 
+    // The shared screens ask the slot, and then "Quit to DOS" (CoK camp.pas:1169, DKK's wording, CA-10).
     private void ShowSaveSlots()
     {
-        Mode = CampScreenMode.SaveSlot;
-    }
-
-    /// <summary>The save slot question is up on the shared menu (the Saving notice is not yet shown).</summary>
-    public bool SharedSaveSlot => Mode == CampScreenMode.SaveSlot && PleaseWait.Text is null;
-
-    /// <summary>The shared slot menu answered: a slot letter, or null for Escape (saveload.pas:762-765, camp.pas:1169 still asks Quit).</summary>
-    public void ChooseSaveSlot(char? slot)
-    {
-        if (Mode != CampScreenMode.SaveSlot)
-        {
-            return;
-        }
-        if (slot is { } letter)
-        {
-            TrySave(letter, overwrite: true);
-            return;
-        }
-
-        ShowQuitAfterSave(null);
+        Mode = CampScreenMode.Menus;
+        pendingMenu = null;
+        screens!.OpenSaveSlots(canvas!);
     }
 
     private void TrySave(char slot, bool overwrite)
@@ -616,6 +587,7 @@ public sealed partial class CampScreenSession
         // 'Saving...Please Wait' on row 24 while the files are written.
         // Line 830's ClearBottomLine at the end is the quit question's
         // redraw of row 24.
+        Mode = CampScreenMode.Saving;
         PleaseWait.Begin(
             PleaseWaitStep.SavingText,
             () => WriteSave(slot, overwrite));
@@ -645,7 +617,7 @@ public sealed partial class CampScreenSession
             // saveload.pas:SaveGame, line 829, from camp.pas:1168.
             // eclvm.pas:EnterCamp clears it again after camp (line 1783).
             Session.RecentlySaved = true;
-            ShowQuitAfterSave(null);
+            ShowQuitAfterSave();
         }
         catch (Exception exception) when (
             exception is IOException or
@@ -661,20 +633,16 @@ public sealed partial class CampScreenSession
             // room on this disk.' and 'Unexpected error during save: '
             // with the DOS error code (saveload.pas:774, 785); the port
             // shows the .NET error, which has no DOS code.
-            ShowQuitAfterSave($"Save failed: {exception.Message}");
+            SaveMessage = $"Save failed: {exception.Message}";
         }
     }
 
-    /// <summary>
-    /// camp.pas:1169: <c>YesNoMenu('Quit TO DOS ', Yellow, LightGreen,
-    /// White)</c>, asked after every SaveGame, whether or not it saved.
-    /// YesNoMenu highlights No first (menucore.pas:747).
-    /// </summary>
-    private void ShowQuitAfterSave(string? message)
+    // saveload.pas:SaveGame is over; camp.pas:1169 asks Quit TO DOS whether or not it saved.
+    private void ShowQuitAfterSave()
     {
-        Mode = CampScreenMode.ConfirmQuitAfterSave;
         TextInput = string.Empty;
-        SaveMessage = message;
+        Mode = CampScreenMode.Menus;
+        screens!.OpenQuit(canvas!);
     }
 
     /// <summary>
@@ -695,28 +663,8 @@ public sealed partial class CampScreenSession
             return false;
         }
         SaveMessage = null;
+        ShowQuitAfterSave();
         return true;
-    }
-
-    /// <summary>The answer to camp.pas:1169's Quit TO DOS.</summary>
-    public void ChooseYesNo(bool yes)
-    {
-        if (Mode != CampScreenMode.ConfirmQuitAfterSave)
-        {
-            return;
-        }
-        if (yes)
-        {
-            // camp.pas:1169-1170: GameIo.ExitGame halts at once
-            // (gameio.pas:56-77), without the camp epilogue.
-            QuitRequested = true;
-            Session.Exit();
-            return;
-        }
-        // DECIDED (user, 2026-12-24, CA-10): DKK's camp menu in both games, so the word last chosen, Save, stays highlighted
-        // (DKK camp.pas:1311-1328 savedChoice). CoK leaves YesNoMenu's choice behind (menucore.pas:747), so camp.pas:1153
-        // highlights View.
-        ShowCampMenu(keepMessage: true);
     }
 
     /// <summary>

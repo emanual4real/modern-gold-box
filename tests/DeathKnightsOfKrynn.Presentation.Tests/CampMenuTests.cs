@@ -171,13 +171,26 @@ public sealed class CampMenuTests
         Assert.Equal(CampChoice.Exit, menu.PressKey(canvas, (char)27, true)?.Choice);
     }
 
-    // camp.pas:1342: after a save, the quit question defaults to no.
-    [Fact]
-    public void TheQuitQuestionDefaultsToNo()
+    // camp.pas:1338: after a save, and after Escape at the slot question, the quit question defaults to no and the camp menu
+    // comes back with Save highlighted.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheQuitQuestionDefaultsToNo(bool escape)
     {
         var (menu, canvas) = Open();
-        menu.AskQuit(canvas);
-        Assert.Equal(CampChoice.QuitNo, menu.PressKey(canvas, '\r', false)?.Choice);
+        var quit = false;
+        menu.QuitRequested = () => quit = true;
+        menu.PressKey(canvas, 'S', false);
+        char? saved = null;
+        menu.BeginSlotSave(canvas, letter => saved = letter);
+        menu.PressKey(canvas, escape ? (char)27 : 'A', escape);
+        menu.Advance(canvas, 5000);
+        menu.PressKey(canvas, '\r', false);
+
+        Assert.False(quit);
+        Assert.Equal(escape ? null : 'A', saved);
+        Assert.Equal(CampChoice.Save, menu.PressKey(canvas, '\r', false)?.Choice);
     }
 
     // camp.pas:843-875: Slower steps the game delay up; Exit goes back to the Alter menu.
@@ -1592,21 +1605,21 @@ public sealed class CampMenuTests
         Assert.Equal(["load E"], calls);
     }
 
-    // saveload.pas:855-860: the camp's Save offers every letter A to J; the chosen one is handed on, and Escape gives null.
+    // saveload.pas:855-860: the camp's Save offers every letter A to J; the chosen one is handed on, and Y then quits.
     [Fact]
     public void CampSaveAsksForASlot()
     {
         var (menu, canvas) = Open();
-        char? chosen = 'X';
+        var quit = false;
+        menu.QuitRequested = () => quit = true;
+        char? chosen = null;
         menu.BeginSlotSave(canvas, letter => chosen = letter);
         menu.PressKey(canvas, 'D', false);
-        Assert.Equal('X', chosen); // the save waits for "Saving...Please Wait" to finish
+        Assert.Null(chosen); // the save waits for "Saving...Please Wait" to finish
         menu.Advance(canvas, 5000);
         Assert.Equal('D', chosen);
-
-        menu.BeginSlotSave(canvas, letter => chosen = letter);
-        menu.PressKey(canvas, (char)27, true);
-        Assert.Null(chosen);
+        menu.PressKey(canvas, 'Y', false);
+        Assert.True(quit);
     }
 
     [Fact]
@@ -1615,12 +1628,10 @@ public sealed class CampMenuTests
         var (menu, canvas) = Open();
         var answer = menu.PressKey(canvas, 'S', false);
         Assert.Equal(CampChoice.Save, answer?.Choice);
-        menu.BeginSlotSave(canvas, letter => menu.AskQuit(canvas));
+        menu.BeginSlotSave(canvas, _ => { });
         menu.PressKey(canvas, 'A', false);
         menu.Advance(canvas, 5000);
-        var quit = menu.PressKey(canvas, 'N', false);
-        Assert.Equal(CampChoice.QuitNo, quit?.Choice);
-        menu.Reopen(canvas);
+        menu.PressKey(canvas, 'N', false);
         menu.PressKey(canvas, 'M', false);
         menu.PressKey(canvas, 'C', false); // Cast
     }

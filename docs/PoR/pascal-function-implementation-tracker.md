@@ -557,7 +557,7 @@ Routines: 824. Verified: 0, Implemented: 27, Partial: 660, Not started: 52, Not 
 | AddMonsterToParty | Partial | SaveRules.AddCreatureToParty; ScriptMachine.AddNpc | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | AddPartyMember | Partial | PoolOfRadianceFrontEnd | PoolOfRadiance |  | Combat icon numbers missing. |
 | LoadGame | Partial | PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen | ModernGoldBox; PoolOfRadiance |  | The party and its place only; script state comes with phase 3. DOS save compatibility is not required. |
-| SaveGame | Partial | PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen | ModernGoldBox; PoolOfRadiance |  | The party and its place only; script state comes with phase 3. Saving from camp is missing. |
+| SaveGame | Partial | PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen | ModernGoldBox; PoolOfRadiance |  | The party and its place only; script state comes with phase 3. |
 | SaveAndExit | Not started |  |  |  | PoR's prompt before an area transition (disk era). |
 | ovl17_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |
 
@@ -600,7 +600,7 @@ Routines: 824. Verified: 0, Implemented: 27, Partial: 660, Not started: 52, Not 
 
 | Routine | Status | C# owner | Owner layers | Test | Notes |
 |---|---|---|---|---|---|
-| AdvanceAffectDurations | Partial | PoolRest | PoolOfRadiance |  | An effect's end runs no handler yet. |
+| AdvanceAffectDurations | Partial | PoolRest; EffectAging | ModernGoldBox; PoolOfRadiance |  | An effect's end runs no handler yet. |
 | CarryRestClock | Partial | RestTime; GameClock | ModernGoldBox |  | PoR behaviour not compared. |
 | NormalizeRestTime | Partial | RestTime; GameTime.ValidateClock | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | AdvanceGameClock | Partial | GameTime.AdvanceClock; GameClock | ModernGoldBox; DeathKnightsOfKrynn |  | PoR calendar has no moons. |

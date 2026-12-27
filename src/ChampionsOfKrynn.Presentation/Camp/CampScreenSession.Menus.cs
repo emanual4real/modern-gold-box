@@ -109,6 +109,9 @@ public sealed partial class CampScreenSession
             case CampScreenResult.Save:
                 BeginSave();
                 break;
+            case CampScreenResult.SaveSlot:
+                TrySave(screens!.SaveSlot, overwrite: true);
+                return;
             case CampScreenResult.View:
                 BeginView();
                 break;

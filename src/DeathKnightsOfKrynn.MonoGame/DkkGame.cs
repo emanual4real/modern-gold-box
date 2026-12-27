@@ -1505,9 +1505,6 @@ public sealed class DkkGame : GoldBoxHost
                 }
                 AskSlotAndSave(menu);
                 break;
-            case CampChoice.QuitYes:
-                Exit();
-                break;
             case CampChoice.Exit:
                 menu.Close(canvas, false);
                 break;
@@ -1517,20 +1514,11 @@ public sealed class DkkGame : GoldBoxHost
         }
     }
 
-    // saveload.pas:SaveGame: the slot menu, then the save; Escape goes back to the camp menu.
+    // saveload.pas:SaveGame: the slot menu, then the save.
     private void AskSlotAndSave(CampMenu menu)
     {
         menu.ExistingSlots = () => DkkSaveSlots.Existing(options.SaveDirectory);
-        menu.BeginSlotSave(canvas, letter =>
-        {
-            if (letter is not { } slot)
-            {
-                menu.Reopen(canvas);
-                return;
-            }
-            Save(DkkSaveSlots.FileName(slot), slot.ToString());
-            menu.AskQuit(canvas);
-        });
+        menu.BeginSlotSave(canvas, slot => Save(DkkSaveSlots.FileName(slot), slot.ToString()));
     }
 
     /// <summary>F5: the quick save, outside the slots.</summary>

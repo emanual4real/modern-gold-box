@@ -19,7 +19,6 @@ internal sealed class MonoGameCampMenus
     private readonly CanvasText? text;
     private readonly ScreenPointerMapper pointerMapper = new();
     private readonly InputEdgeTracker<bool> pointer = new();
-    private readonly MenuClickContext context = new() { Interface = InterfaceState.Camping };
     private HorizontalMenuView? view;
     private CastScreen? cast;
     private CampScreenSession? session;
@@ -31,9 +30,7 @@ internal sealed class MonoGameCampMenus
     {
         None,
         Screens,
-        YesNo,
         Cast,
-        Slots,
     }
 
     public MonoGameCampMenus(IndexedCanvas canvas, CanvasText? text)
@@ -164,12 +161,6 @@ internal sealed class MonoGameCampMenus
             ? Kind.None
             : current.Mode == CampScreenMode.Cast
                 ? Kind.Cast
-            : current.SharedSaveSlot
-                ? Kind.Slots
-            : current.SharedQuestion is not null &&
-              current.SaveMessage is null &&
-              current.CastMessages.Count == 0
-                ? Kind.YesNo
             : current.Mode == CampScreenMode.Menus &&
               current.CastMessages.Count == 0 &&
               current.MapCommand is null
@@ -210,14 +201,6 @@ internal sealed class MonoGameCampMenus
                             break;
                     }
                     break;
-                case Kind.Slots:
-                    CampSlotMenu.OpenSave(view, canvas);
-                    break;
-                case Kind.YesNo:
-                    // camp.pas:1342, DKK's wording (compare/camp.md CA-10); the source's question is 'Quit TO DOS '. The default is No
-                    // (menucore.pas:747).
-                    view.OpenYesNo(canvas, current.SharedQuestion!.Value.Query, current.SharedQuestion.Value.Default);
-                    break;
             }
         }
         kind = wanted;
@@ -246,7 +229,7 @@ internal sealed class MonoGameCampMenus
         {
             // Leaving for the save's questions keeps the camp's message; any other screen starts on a clear canvas.
             if (kind == Kind.Cast ||
-                kind == Kind.Screens && session!.Mode is not (CampScreenMode.SaveSlot or CampScreenMode.ConfirmQuitAfterSave))
+                kind == Kind.Screens && session!.Mode != CampScreenMode.Saving)
             {
                 CanvasText.ClearRect(canvas, 1, 1, 38, MessageBottom);
             }
@@ -315,40 +298,6 @@ internal sealed class MonoGameCampMenus
             CastAnswered(current);
             return;
         }
-        byte? answer = null;
-        if (click is { } at)
-        {
-            answer = view!.PressClick(canvas, at.Column, at.Row, context)?.Value;
-        }
-        else if (key is { } typed)
-        {
-            answer = view!.PressKey(canvas, typed.Character, typed.Extended);
-        }
-        if (answer is not { } chosen)
-        {
-            return;
-        }
-        if (kind == Kind.Slots)
-        {
-            var slot = CampSlotMenu.Answer(chosen, view!.Menu.ExtendedKey, out var leave);
-            if (slot is null && !leave)
-            {
-                // Any other extended key asks again (saveload.pas:762-765, DKK 855-860).
-                CampSlotMenu.OpenSave(view, canvas);
-                return;
-            }
-            Close();
-            current.ChooseSaveSlot(slot);
-            return;
-        }
-        if (view!.Menu.ExtendedKey)
-        {
-            // YesNoMenu asks again on Escape or an arrow (menucore.pas:742-752).
-            view.OpenYesNo(canvas, current.SharedQuestion!.Value.Query, current.SharedQuestion.Value.Default);
-            return;
-        }
-        Close();
-        current.ChooseYesNo(chosen == 0);
     }
 
     public void Reset()

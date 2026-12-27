@@ -412,7 +412,7 @@ ovl17,ovl17:0EC4,LoadMonster,Partial,MonsterLibrary.Load; DaxEclCreatureCatalog,
 ovl17,ovl17:1262,AddMonsterToParty,Partial,SaveRules.AddCreatureToParty; ScriptMachine.AddNpc,,origin source/poolrad-decomp/src/OVL17.PAS:488,PoR behaviour not compared.
 ovl17,ovl17:1446,AddPartyMember,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL17.PAS:538,Combat icon numbers missing.
 ovl17,ovl17:1602,LoadGame,Partial,PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL17.PAS:593,The party and its place only; script state comes with phase 3. DOS save compatibility is not required.
-ovl17,ovl17:1D58,SaveGame,Partial,PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL17.PAS:704,The party and its place only; script state comes with phase 3. Saving from camp is missing.
+ovl17,ovl17:1D58,SaveGame,Partial,PoolGameSaves; PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL17.PAS:704,The party and its place only; script state comes with phase 3.
 ovl17,ovl17:22D5,SaveAndExit,Not started,,,origin source/poolrad-decomp/src/OVL17.PAS:795,PoR's prompt before an area transition (disk era).
 ovl17,ovl17:23E0,ovl17_init,Not applicable,,,origin source/poolrad-decomp/src/OVL17.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl18,ovl18:0006,AnimateFinalPicture,Partial,PicAnimationCodec; AnimationPlayback,,origin source/poolrad-decomp/src/OVL18.PAS:22,PoR behaviour not compared.
@@ -440,7 +440,7 @@ ovl19,ovl19:27DF,UpdateSelectedCharacter,Partial,PartyRosterPanel; SelectionCurs
 ovl19,ovl19:28BE,CharacterMoneyValueInGold,Implemented,PoolCoins.GoldValue,PoolTrainingTests,origin source/poolrad-decomp/src/OVL19.PAS:1208,
 ovl19,ovl19:299C,ChooseSpellFromList,Partial,SpellList; SpellListMenu; SpellListLines,,origin source/poolrad-decomp/src/OVL19.PAS:1225,PoR behaviour not compared.
 ovl19,ovl19:2B0D,ovl19_init,Not applicable,,,origin source/poolrad-decomp/src/OVL19.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl20,ovl20:0000,AdvanceAffectDurations,Partial,PoolRest,,origin source/poolrad-decomp/src/OVL20.PAS:98,An effect's end runs no handler yet.
+ovl20,ovl20:0000,AdvanceAffectDurations,Partial,PoolRest; EffectAging,,origin source/poolrad-decomp/src/OVL20.PAS:98,An effect's end runs no handler yet.
 ovl20,ovl20:02F2,CarryRestClock,Partial,RestTime; GameClock,,origin source/poolrad-decomp/src/OVL20.PAS:207,PoR behaviour not compared.
 ovl20,ovl20:03A3,NormalizeRestTime,Partial,RestTime; GameTime.ValidateClock,,origin source/poolrad-decomp/src/OVL20.PAS:233,PoR behaviour not compared.
 ovl20,ovl20:03D5,AdvanceGameClock,Partial,GameTime.AdvanceClock; GameClock,,origin source/poolrad-decomp/src/OVL20.PAS:253,PoR calendar has no moons.

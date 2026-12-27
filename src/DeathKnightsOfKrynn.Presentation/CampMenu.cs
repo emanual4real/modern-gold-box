@@ -20,12 +20,6 @@ public enum CampChoice
     Alter,
     Fix,
     Exit,
-
-    /// <summary>The answer to "Quit to DOS" after a save: yes.</summary>
-    QuitYes,
-
-    /// <summary>The answer to "Quit to DOS" after a save: no.</summary>
-    QuitNo,
 }
 
 public sealed record CampAnswer(CampChoice Choice, byte Key);
@@ -132,7 +126,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
 
     public const string PartyMakesCamp = CampScreens.PartyMakesCamp;
     public const string Words = CampCommandMenu.Words;
-    public const string QuitToDos = "Quit to DOS ";
+    public const string QuitToDos = CampScreens.QuitToDos;
     private const byte LightGreen = 10;
     private const byte Escape = 27;
     private const byte Up = 72;
@@ -142,7 +136,6 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     {
         /// <summary>The shared camp screens (<see cref="CampScreens"/>).</summary>
         Camp,
-        Quit,
         Spell,
         Cast,
         Question,
@@ -294,7 +287,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             return;
         }
         // The party menu is the vertical list in Coin mode, under the party's list.
-        if ((mode == Mode.Camp && Screens.ShowsParty) || mode is Mode.Town or Mode.Quit
+        if ((mode == Mode.Camp && Screens.ShowsParty) || mode is Mode.Town
             || (mode == Mode.ShopTemple && shopTemple!.AtMenu)
             || (mode == Mode.Coin && state.Interface == InterfaceState.MainMenu))
         {
@@ -312,13 +305,6 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         }
         mode = Mode.Camp;
         Screens.Open(canvas);
-    }
-
-    /// <summary>camp.pas:1342: after the save, YesNoMenu(quitToDosPrompt, noKey).</summary>
-    public void AskQuit(IndexedCanvas canvas)
-    {
-        mode = Mode.Quit;
-        menu.OpenYesNo(canvas, QuitToDos, 1);
     }
 
     public CampAnswer? PressKey(IndexedCanvas canvas, char key, bool extended)
@@ -505,8 +491,6 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             case Mode.Spell:
             case Mode.Pause:
                 return null;
-            case Mode.Quit:
-                return new CampAnswer(answer == 0 ? CampChoice.QuitYes : CampChoice.QuitNo, answer);
             case Mode.Choice:
                 choiceAnswer = answer;
                 choiceExtended = extended;
@@ -526,6 +510,9 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         {
             case CampScreenResult.Save:
                 return new CampAnswer(CampChoice.Save, 0);
+            case CampScreenResult.SaveSlot:
+                SaveChosenSlot(canvas);
+                break;
             case CampScreenResult.Exit:
                 return new CampAnswer(CampChoice.Exit, 0);
             case CampScreenResult.View:

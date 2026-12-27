@@ -120,8 +120,7 @@ machine in phase 3.
 - [x] Character files in the port's own format (`PoolCharacterFiles`), on the shared
       `CharacterFiles`, which DKK uses too. CoK still has its own file services.
 - [x] Paladin and Ranger classes (user, 2026-12-27; [decisions](../decisions.md)).
-- [ ] Paladin and Ranger later: Cure Disease, the lay-on-hands wait running out (camp),
-      protection from evil and the ranger's damage bonus (combat), spells. The wait now runs out with time.
+- [ ] Paladin and Ranger later: Cure Disease, protection from evil and the ranger's damage bonus (combat), spells.
 - [ ] Modify characters.
 - [x] Items, reading: the `ITEMS` reader, the item class and the 63-byte item record moved to
       ModernGoldBox (they match DKK's); `PoolItemBlock` reads `ITEM1` to `ITEM8`.
