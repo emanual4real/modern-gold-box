@@ -1,4 +1,5 @@
 using Krynn.Core.Characters;
+using ModernGoldBox.Core.Characters;
 
 namespace Krynn.Core.SavingThrows;
 
@@ -10,7 +11,7 @@ public static class ClassSavingThrows
     /// <param name="table">The game's saves by class, level (from 1) and save.</param>
     /// <param name="classLevels">The level in each of the eight classes.</param>
     /// <param name="hasBonusItem">An equipped item with effect 6, which gives any race the dwarves' and kender's bonus.</param>
-    /// <returns>Each save: the lowest of the classes' rows (20 with no class), plus Constitution's bonus to the first.</returns>
+    /// <returns>Each save: <see cref="ClassSaves.Best"/>, plus Constitution's bonus to the first.</returns>
     public static byte[] Calculate(
         byte[][][] table,
         IReadOnlyList<sbyte> classLevels,
@@ -18,18 +19,11 @@ public static class ClassSavingThrows
         int constitution,
         bool hasBonusItem)
     {
-        var saves = new byte[Count];
-        for (var save = 0; save < Count; save++)
-        {
-            saves[save] = 20;
-            for (var cls = 0; cls < table.Length; cls++)
-            {
-                if (classLevels[cls] > 0 && classLevels[cls] <= table[cls].Length)
-                {
-                    saves[save] = Math.Min(saves[save], table[cls][classLevels[cls] - 1][save]);
-                }
-            }
-        }
+        var saves = ClassSaves.Best(
+            Count,
+            Enumerable.Range(0, table.Length)
+                .Where(cls => classLevels[cls] > 0 && classLevels[cls] <= table[cls].Length)
+                .Select(cls => table[cls][classLevels[cls] - 1]));
 
         if (race is Race.MountainDwarf or Race.Kender or Race.HillDwarf || hasBonusItem)
         {

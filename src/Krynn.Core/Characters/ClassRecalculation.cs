@@ -1,6 +1,7 @@
 using Krynn.Core.Deities;
 using Krynn.Core.Knights;
 using Krynn.Core.Moons;
+using ModernGoldBox.Core.Magic;
 
 namespace Krynn.Core.Characters;
 
@@ -114,9 +115,9 @@ public static class ClassRecalculation
         var progression = (int)DeityRules.ProgressionIndex(deity);
         slots[0, 1] = (byte)(progression == 0 ? 1 : 2);
         Add(slots, 0, progression, 2, level, 1, 7);
-        foreach (var (threshold, spellLevel) in (ReadOnlySpan<(int, int)>)[(12, 1), (13, 1), (14, 2), (15, 2), (16, 3), (17, 4)])
+        foreach (var spellLevel in WisdomSpellBonus.SpellLevels(wisdom))
         {
-            if (wisdom > threshold && slots[0, spellLevel] > 0)
+            if (slots[0, spellLevel] > 0)
             {
                 unchecked { slots[0, spellLevel]++; }
             }
