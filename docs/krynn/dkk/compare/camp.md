@@ -168,7 +168,7 @@ in Fix as well (DKK's port had run all of Fix's rests first). Each game keeps it
 
 Since 2026-12-27 both games run one screen for Memorize and Scribe (`ModernGoldBox.Presentation.SpellPreparationScreen`). Each game keeps its own slot table (CoK levels 1-5, DKK 1-8) and spell storage.
 
-Since 2026-12-27 DKK's camp Cast runs on a shared screen (`ModernGoldBox.Presentation.CastScreen`), for casts from memory, items and
+Since 2026-12-27 DKK's camp Cast runs on a shared screen (`ModernGoldBox.Presentation.CastScreen`), for casts from memory, scrolls, items and
 the treasure menu's Detect, and CoK's Cast runs on it too (from the camp, from the map and from View, Items, Use). It asks Fire Shield's "Flame type: Hot Cold" (and "Abort spell? "), which DKK's
 camp had never asked: the spell was spent and no shield went up.
 

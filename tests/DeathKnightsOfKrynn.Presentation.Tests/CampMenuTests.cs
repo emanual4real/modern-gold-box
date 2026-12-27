@@ -377,6 +377,47 @@ public sealed class CampMenuTests
         Assert.False(menu.IsOpen);
     }
 
+    // viewchar.pas:762-830: an item whose spell (95) casts on its user with nothing to say still spends a charge.
+    [Fact]
+    public void UsingAnItemThatCastsSilentlySpendsACharge()
+    {
+        var wand = new DeathKnightsOfKrynn.Core.Characters.Item("Wand", 1, [0, 0, 8], 0, 0, true, 0, false, 10, 0, 0, 3, 95, 0, null);
+        var state = Camping();
+        state.Machine!.Party = [Cleric().With(_w => { _w.Items = [wand]; })];
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'V', false); // View
+        menu.PressKey(canvas, 'I', false); // Items
+        menu.PressKey(canvas, 'U', false); // Use
+        menu.Advance(canvas, 5000); // "uses an item"
+
+        Assert.Equal(2, Assert.Single(state.Machine.Party[0].Items).Charges);
+    }
+
+    // viewchar.pas:762-830: a scroll's spell is picked from its list, cast, and removed from the scroll, which goes when empty.
+    [Theory]
+    [InlineData('\r', 0)]
+    [InlineData((char)27, 1)]
+    public void AScrollUsedInCampSpendsTheSpellCast(char key, int left)
+    {
+        var scroll = new DeathKnightsOfKrynn.Core.Characters.Item(
+            "Scroll", 39, [100, 0, 8], 0, 0, true, 0, false, 10, 0, 0, 0, 0, 0, [new(5, false)]);
+        var state = Camping();
+        state.Machine!.Party = [Cleric().With(_w => { _w.Items = [scroll]; })];
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'V', false); // View
+        menu.PressKey(canvas, 'I', false); // Items
+        menu.PressKey(canvas, 'U', false); // Use
+        menu.PressKey(canvas, key, key == (char)27);
+        menu.Advance(canvas, 5000); // any message of the spell
+        menu.Advance(canvas, 5000);
+        if (menu.RedrawRequested)
+        {
+            menu.InterfaceRedrawn(canvas);
+        }
+
+        Assert.Equal(left, state.Machine.Party[0].Items.Count);
+    }
+
     // viewchar.pas:449-453: without canUseItem there is no Use in the list.
     [Fact]
     public void ACreatureThatMayNotUseItemsIsNotOfferedUse()

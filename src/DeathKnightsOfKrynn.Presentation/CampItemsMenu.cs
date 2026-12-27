@@ -282,68 +282,60 @@ public sealed partial class CampMenu
         }
     }
 
-    // viewchar.pas:762-830 UseItem outside a fight: a scroll's spell is picked and cast (by a mage or cleric, or three times in four by a
-    // thief above level 9), or the item's own effect is; what was used up is spent when the spell was cast.
+    // viewchar.pas:762-830 UseItem outside a fight: a scroll's spell is picked and cast, or the item's own effect is; what was used up is
+    // spent when the spell was cast.
     // Unimplemented: the effects' own messages (SpellCaster's note). The in-combat half is the fight's (CombatControl).
     private IEnumerable<bool> UseFlow(IndexedCanvas canvas, Item item)
     {
         var character = state.Current!;
         var itemIndex = character.Items.ToList().FindIndex(other => ReferenceEquals(other, item));
-        var readable = ItemRules.ItemReadable(item);
-        byte spell = 0;
-        if (readable)
+        // A cast that waits for nothing closes the screen while this flow is still running, which must then go on without waiting.
+        var waiting = false;
+        void Answered(IndexedCanvas c)
         {
-            currentScrollIndex = itemIndex;
-            spellIndex = -1;
-            if (BeginSpellMenu(canvas, SpellRules.ListMode.CurrentScroll, 1))
+            mode = Mode.Items;
+            if (waiting)
+            {
+                Resume(c);
+            }
+        }
+        byte spell;
+        castDone = false;
+        if (ItemRules.ItemReadable(item))
+        {
+            scrollSpell = 0;
+            StartScroll(canvas, itemIndex, Answered);
+            waiting = Cast.IsOpen;
+            if (waiting)
             {
                 yield return true;
             }
-            spell = pickedSpell;
-            currentScrollIndex = null;
+            spell = scrollSpell;
         }
         else
         {
             spell = ItemUseRules.EffectSpell(item);
-            if (spell != 0)
+            if (spell == 0)
             {
-                // charhlp.pas:PrintCreatureMessage(current, 'uses an item', 10, False), then the item at (1,22) and a pause.
-                CanvasText.ClearRect(canvas, 1, 17, 38, 22);
-                panel.DisplayCreatureName(canvas, character, 1, 18, false, state.Interface);
-                var window = new MessageWindow(text);
-                window.Print(canvas, 1, 19, 38, 22, LightGreen, 0, true, "uses an item");
-                text.DisplayString(canvas, 1, 22, LightGreen, 0, ItemNames.Build(item, false, DetectMagic()));
-                pause.TextDelay = state.TextDelay;
-                pause.PauseOnly();
-                clearAfterPause = true;
-                mode = Mode.Pause;
+                yield break;
+            }
+            // charhlp.pas:PrintCreatureMessage(current, 'uses an item', 10, False), then the item at (1,22) and a pause.
+            CanvasText.ClearRect(canvas, 1, 17, 38, 22);
+            panel.DisplayCreatureName(canvas, character, 1, 18, false, state.Interface);
+            var window = new MessageWindow(text);
+            window.Print(canvas, 1, 19, 38, 22, LightGreen, 0, true, "uses an item");
+            text.DisplayString(canvas, 1, 22, LightGreen, 0, ItemNames.Build(item, false, DetectMagic()));
+            pause.TextDelay = state.TextDelay;
+            pause.PauseOnly();
+            clearAfterPause = true;
+            mode = Mode.Pause;
+            yield return true;
+            StartSpell(canvas, spell, true, Answered);
+            waiting = Cast.IsOpen;
+            if (waiting)
+            {
                 yield return true;
             }
-        }
-        if (spell == 0)
-        {
-            yield break;
-        }
-        var mayCast = true;
-        if (readable)
-        {
-            BeginWork();
-            mayCast = ItemUseRules.MayCast(character, item, () => work!.Engine.Roll(1, 100));
-        }
-        castDone = false;
-        if (mayCast)
-        {
-            StartSpell(canvas, spell, true, c =>
-            {
-                mode = Mode.Items;
-                Resume(c);
-            });
-            yield return true;
-        }
-        else
-        {
-            BeginMessage(canvas, "oops!");
-            yield return true;
         }
         if (castDone && state.Current is { } after)
         {

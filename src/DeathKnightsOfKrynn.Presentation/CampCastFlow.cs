@@ -18,6 +18,7 @@ public sealed partial class CampMenu
     private CastScreen? cast;
     private Action<IndexedCanvas>? castEnd;
     private bool castDone;
+    private byte scrollSpell;
 
     private CastScreen Cast => cast ??= new CastScreen(text, panel, new CastHost(this));
 
@@ -32,6 +33,20 @@ public sealed partial class CampMenu
         castEnd = then;
         mode = Mode.Cast;
         Cast.Open(canvas);
+        CastAnswered(canvas);
+    }
+
+    // viewchar.pas:762-830 UseItem on a scroll: its list, the reading check and the cast; castDone and scrollSpell say what was used up.
+    private void StartScroll(IndexedCanvas canvas, int itemIndex, Action<IndexedCanvas> then)
+    {
+        currentScrollIndex = itemIndex;
+        castEnd = c =>
+        {
+            currentScrollIndex = null;
+            then(c);
+        };
+        mode = Mode.Cast;
+        Cast.OpenScroll(canvas);
         CastAnswered(canvas);
     }
 
@@ -79,7 +94,7 @@ public sealed partial class CampMenu
     }
 
     // One chosen spell with the caster as the current creature.
-    private sealed class CastSpellAttempt(CampMenu owner, byte spell, bool fromItem) : ICastSpell
+    private sealed class CastSpellAttempt(CampMenu owner, byte spell, bool fromItem, Item? scroll = null) : ICastSpell
     {
         private byte CampTarget => (SpellTable.Get(spell) ?? default).CampTarget;
 
@@ -98,6 +113,10 @@ public sealed partial class CampMenu
         public bool AsksFlame => spell == FireShield && Self().Character.Combat.QuickFight == 0;
 
         public bool Miscasts() => false;
+
+        // viewchar.pas:796-804: by a mage or cleric, or three times in four by a thief above level 9.
+        public bool ReadFails() =>
+            scroll is not null && !ItemUseRules.MayCast(owner.St.Current!, scroll, () => Work.Engine.Roll(1, 100));
 
         public void Lose() => Run([], null, loseSpell: true);
 
@@ -151,7 +170,8 @@ public sealed partial class CampMenu
 
         public IReadOnlyList<VerticalMenuRow>? List()
         {
-            spells = owner.SpellList(SpellRules.ListMode.Memorized);
+            spells = owner.SpellList(
+                owner.currentScrollIndex is null ? SpellRules.ListMode.Memorized : SpellRules.ListMode.CurrentScroll);
             return spells is null ? null : [.. spells.Rows.Select(row => new VerticalMenuRow(row.Name, row.Heading))];
         }
 
@@ -160,7 +180,13 @@ public sealed partial class CampMenu
         public ICastSpell Pick(int entry)
         {
             owner.BeginWork();
-            return new CastSpellAttempt(owner, spells!.EntrySpellIds[entry], fromItem: false);
+            var spell = spells!.EntrySpellIds[entry];
+            if (owner.currentScrollIndex is not { } item)
+            {
+                return new CastSpellAttempt(owner, spell, fromItem: false);
+            }
+            owner.scrollSpell = spell;
+            return new CastSpellAttempt(owner, spell, fromItem: true, owner.St.Current!.Items[item]);
         }
 
         public void ShowTarget(IndexedCanvas canvas, int member) =>
