@@ -48,27 +48,11 @@ public static class ClassCalculator
     public static sbyte ClassConAdj(DeathKnightsCharacter character, byte classId) =>
         HitPointCapRules.ConstitutionAdjustment(character.Abilities[ConstitutionIndex].Current, classId);
 
-    /// <summary>viewchar.pas:ClassConHpBonus: GDConsts.constitutionHitPointTable, and more for the fighting classes.</summary>
+    /// <summary>viewchar.pas:ClassConHpBonus, shared: <see cref="HitDieRules.ConstitutionBonus"/>.</summary>
     // SOURCE DEFECT (C# requirement): the table is array[3..25]; a Constitution outside it reads 0 here.
-    public static sbyte ClassConHpBonus(DeathKnightsCharacter character, byte classId)
-    {
-        var constitution = character.Abilities[ConstitutionIndex].Current;
-        var score = constitution is >= 3 and <= 25 ? ClassTables.ConstitutionHitPoints[constitution - 3] : 0;
-        if (classId is Fighter or Knight or Paladin or Ranger)
-        {
-            score += constitution switch
-            {
-                17 => 1,
-                18 => 2,
-                19 or 20 => 3,
-                >= 21 and <= 23 => 4,
-                24 or 25 => 5,
-                _ => 0,
-            };
-        }
-
-        return (sbyte)score;
-    }
+    public static sbyte ClassConHpBonus(DeathKnightsCharacter character, byte classId) => HitDieRules.ConstitutionBonus(
+        character.Abilities[ConstitutionIndex].Current,
+        classId is Fighter or Knight or Paladin or Ranger);
 
     /// <summary>viewchar.pas:HitPointCap, shared: <see cref="HitPointCapRules.Cap"/>.</summary>
     public static byte HitPointCap(DeathKnightsCharacter character) => HitPointCapRules.Cap(

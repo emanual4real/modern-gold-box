@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using Krynn.Core.Deities;
 using ModernGoldBox.Core;
@@ -50,33 +51,15 @@ public static class CharacterHitPointRules
         ValidateClassIndex(classIndex);
         var constitution =
             character.Abilities[Ability.Constitution].Current;
-        var bonus = constitution switch
+        if (constitution is < 3 or > 25)
         {
-            3 => -2,
-            >= 4 and <= 6 => -1,
-            >= 7 and <= 14 => 0,
-            15 => 1,
-            >= 16 and <= 25 => 2,
-            _ => throw new ArgumentOutOfRangeException(
+            throw new ArgumentOutOfRangeException(
                 nameof(character),
                 constitution,
-                "Constitution must be 3 through 25."),
-        };
-        if (!IsMartial(classIndex))
-        {
-            return (sbyte)bonus;
+                "Constitution must be 3 through 25.");
         }
 
-        bonus += constitution switch
-        {
-            17 => 1,
-            18 => 2,
-            19 or 20 => 3,
-            >= 21 and <= 23 => 4,
-            >= 24 and <= 25 => 5,
-            _ => 0,
-        };
-        return (sbyte)bonus;
+        return HitDieRules.ConstitutionBonus(constitution, IsMartial(classIndex));
     }
 
     public static byte Minimum(Character character)

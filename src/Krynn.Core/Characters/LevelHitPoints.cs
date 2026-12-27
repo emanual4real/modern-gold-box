@@ -1,3 +1,5 @@
+using ModernGoldBox.Core.Characters;
+
 namespace Krynn.Core.Characters;
 
 /// <summary>The hit points a level is worth: CoK chargen.pas:RollFirstLevelHp and DKK viewchar.pas:AdjustLevelHitPoints.</summary>
@@ -36,9 +38,7 @@ public static class LevelHitPoints
                 var dice = level > 1 || (index == (int)CharacterClass.Cleric && !followsGoodGod)
                     ? (byte)1
                     : KrynnClassTables.FirstLevelHitDice[index];
-                var first = roll(dice, KrynnClassTables.HitDieSides[index]);
-                var second = roll(dice, KrynnClassTables.HitDieSides[index]);
-                total += Math.Max(first, second);
+                total += HitDieRules.BetterOfTwo(dice, KrynnClassTables.HitDieSides[index], roll);
                 bonus += dice * constitutionBonus(index);
             }
             else
