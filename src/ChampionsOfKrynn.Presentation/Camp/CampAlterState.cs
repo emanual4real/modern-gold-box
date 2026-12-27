@@ -45,6 +45,8 @@ public sealed class CampAlterState(CampSession camp) : ICampPartyState
         }
     }
 
+    public void SelectMember(int index) => camp.Party.TrySelectIndex(index);
+
     public void MoveCurrent(bool up)
     {
         if (up)

@@ -143,11 +143,9 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         Magic,
         Spell,
         Cast,
-        Preparation,
         Question,
         Pause,
         Rest,
-        Display,
         Target,
         Icon,
         View,
@@ -165,7 +163,8 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     private Mode mode;
     private readonly CampAlterMenu alter = new(text, menu, panel, new AlterState(state));
     private readonly CampCommandMenu command = new(menu, panel, new AlterState(state));
-    private readonly ModernGoldBox.Presentation.CampMagicMenu magic = new(menu, panel, new AlterState(state));
+    private CampMagicScreens? magicScreens;
+    private CampMagicScreens Magic => magicScreens ??= new CampMagicScreens(text, menu, panel, new AlterState(state), new MagicHost(this));
     private readonly IconEditor icons = new(text, menu, new DkkIconArt(graphics));
 
     // camp.pas:903-906: CharGen.CustomizeIcon, then the interface is drawn again.
@@ -306,7 +305,8 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             return;
         }
         // The party menu is the vertical list in Coin mode, under the party's list.
-        if (mode is Mode.Main or Mode.Magic or Mode.Alter or Mode.Town or Mode.Rest or Mode.Quit
+        if (mode is Mode.Main or Mode.Alter or Mode.Town or Mode.Rest or Mode.Quit
+            || (mode == Mode.Magic && Magic.OnMenu)
             || (mode == Mode.Coin && state.Interface == InterfaceState.MainMenu))
         {
             partyChanged = false;
@@ -352,12 +352,9 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             }
             return null;
         }
-        if (mode == Mode.Display)
+        if (mode == Mode.Magic)
         {
-            if (vertical.PressKey(canvas, key, extended) is not null)
-            {
-                DisplayDone();
-            }
+            MagicResult(canvas, Magic.PressKey(canvas, key, extended));
             return null;
         }
         if (mode == Mode.Cast)
@@ -372,12 +369,6 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             {
                 SpellPicked(canvas, picked);
             }
-            return null;
-        }
-        if (mode == Mode.Preparation)
-        {
-            preparation!.PressKey(canvas, key, extended);
-            PreparationAnswered(canvas);
             return null;
         }
         if (mode == Mode.Items)
@@ -471,12 +462,9 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             }
             return null;
         }
-        if (mode == Mode.Display)
+        if (mode == Mode.Magic)
         {
-            if (vertical.PressClick(canvas, column, row, context) is not null)
-            {
-                DisplayDone();
-            }
+            MagicResult(canvas, Magic.PressClick(canvas, column, row, context));
             return null;
         }
         if (mode == Mode.Cast)
@@ -491,12 +479,6 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             {
                 SpellPicked(canvas, picked);
             }
-            return null;
-        }
-        if (mode == Mode.Preparation)
-        {
-            preparation!.PressClick(canvas, column, row);
-            PreparationAnswered(canvas);
             return null;
         }
         if (mode == Mode.Items)
@@ -550,9 +532,6 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         var extended = menu.Menu.ExtendedKey;
         switch (mode)
         {
-            case Mode.Magic:
-                MagicAnswer(canvas, answer, extended);
-                return null;
             case Mode.Question:
                 Question(canvas, answer);
                 return null;
@@ -591,7 +570,8 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         if (choice == CampChoice.Magic)
         {
             mode = Mode.Magic;
-            magic.Begin(canvas);
+            Magic.Begin(canvas);
+            AskRedraw();
             return null;
         }
         if (choice == CampChoice.Rest)
@@ -648,6 +628,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         public int CurrentIndex => state.CurrentIndex;
         public InterfaceState Interface => state.Interface;
         public void SelectAdjacent(byte key) => state.SelectAdjacent(key);
+        public void SelectMember(int index) => state.SelectMember(index);
         public void MoveCurrent(bool up) => state.MoveCurrent(up);
         public void RemoveCurrent() => state.RemoveCurrent();
         public byte Difficulty { get => state.Difficulty; set => state.Difficulty = value; }

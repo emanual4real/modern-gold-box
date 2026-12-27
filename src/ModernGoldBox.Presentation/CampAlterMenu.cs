@@ -16,6 +16,9 @@ public interface ICampPartyState
     /// <summary>viewchar.pas:SelectAdjacentCharacter: Up (72) the member before, Down (80) the one after.</summary>
     void SelectAdjacent(byte key);
 
+    /// <summary>GDVars.currentCharacter := the member at this index.</summary>
+    void SelectMember(int index);
+
     /// <summary>camp.pas:OrderMoveUp and OrderMoveDown: moves the current member and keeps it current.</summary>
     void MoveCurrent(bool up);
 

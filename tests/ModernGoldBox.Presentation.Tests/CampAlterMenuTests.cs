@@ -36,6 +36,8 @@ public sealed class CampAlterMenuTests
         public void SelectAdjacent(byte key) =>
             CurrentIndex = key == 72 ? (CurrentIndex + Members.Count - 1) % Members.Count : (CurrentIndex + 1) % Members.Count;
 
+        public void SelectMember(int index) => CurrentIndex = index;
+
         public void MoveCurrent(bool up)
         {
             var member = Members[CurrentIndex];

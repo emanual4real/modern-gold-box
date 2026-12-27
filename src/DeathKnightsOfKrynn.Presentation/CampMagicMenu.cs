@@ -40,7 +40,6 @@ public sealed partial class CampMenu
     private byte pickedSpell;
     private bool listNotEmpty;
     private bool questionYes;
-    private SpellPreparationScreen? preparation;
 
     private DkkFrames Frm => frames;
     private int bonusSlots;
@@ -56,49 +55,42 @@ public sealed partial class CampMenu
     private void OpenMagic(IndexedCanvas canvas)
     {
         mode = Mode.Magic;
-        magic.Open(canvas);
+        Magic.Open(canvas);
     }
 
-    private void MagicAnswer(IndexedCanvas canvas, byte answer, bool extended)
+    private void MagicResult(IndexedCanvas canvas, CampMagicResult result)
     {
-        switch (magic.Answer(canvas, answer, extended))
+        switch (result)
         {
-            case CampMagicChoice.Cast:
-                StartCast(canvas, Resume);
-                break;
-            case CampMagicChoice.Memorize:
-                StartPreparation(canvas, false);
-                break;
-            case CampMagicChoice.Scribe:
-                StartPreparation(canvas, true);
-                break;
-            case CampMagicChoice.Exit:
+            case CampMagicResult.Exit:
                 Reopen(canvas);
                 break;
-            case CampMagicChoice.Display:
-                StartDisplay(canvas);
-                break;
-            case CampMagicChoice.Rest:
+            case CampMagicResult.Rest:
                 StartRest(canvas, Mode.Magic);
                 break;
+            default:
+                if (mode == Mode.Magic)
+                {
+                    AskRedraw();
+                }
+                break;
         }
     }
 
-    // camp.pas:572-667 CampDisplayMenu: the spell effects on each member, in a framed list; any end of the list redraws the interface.
-    private void StartDisplay(IndexedCanvas canvas)
+    // The shared Magic screens ask for the interface; the host draws it and calls InterfaceRedrawn.
+    private void AskRedraw()
     {
-        frames.DrawWindowFrame(canvas, DkkFrames.WindowLayout.Full, state.MoonPhases);
-        mode = Mode.Display;
-        if (EffectListScreen.Open(vertical, menu.Menu, canvas, CampRules.SpellEffectRows(state.Party)) is not null)
+        if (magicScreens is not { RedrawRequested: true } screens)
         {
-            DisplayDone();
+            return;
         }
-    }
-
-    private void DisplayDone()
-    {
         RedrawRequested = true;
-        afterRedraw = OpenMagic;
+        afterRedraw = canvas =>
+        {
+            mode = Mode.Magic;
+            screens.InterfaceRedrawn(canvas);
+            AskRedraw();
+        };
         mode = Mode.Pause;
     }
 
@@ -146,6 +138,12 @@ public sealed partial class CampMenu
     public void Advance(IndexedCanvas canvas, double elapsedMilliseconds)
     {
         ShowChangedParty(canvas);
+        if (mode == Mode.Magic)
+        {
+            Magic.Advance(canvas, elapsedMilliseconds);
+            AskRedraw();
+            return;
+        }
         if (mode == Mode.Alter)
         {
             alter.Advance(canvas, elapsedMilliseconds);
@@ -170,12 +168,6 @@ public sealed partial class CampMenu
                 TreasureMenus.Advance(canvas, elapsedMilliseconds);
                 TreasureAnswered(canvas);
             }
-            return;
-        }
-        if (mode == Mode.Preparation)
-        {
-            preparation!.Advance(canvas, elapsedMilliseconds);
-            PreparationAnswered(canvas);
             return;
         }
         if (mode != Mode.Pause || flow is null || RedrawRequested)
@@ -359,43 +351,18 @@ public sealed partial class CampMenu
         return true;
     }
 
-    private void StartPreparation(IndexedCanvas canvas, bool scribe)
+    private sealed class MagicHost(CampMenu owner) : ICampMagicHost
     {
-        // camp.pas:435 and 500: with no member there is nothing to do.
-        if (state.Current is null)
-        {
-            OpenMagic(canvas);
-            return;
-        }
-        preparation = new SpellPreparationScreen(text, panel, new PreparationHost(this));
-        mode = Mode.Preparation;
-        if (scribe)
-        {
-            preparation.OpenScribe(canvas);
-        }
-        else
-        {
-            preparation.OpenMemorize(canvas);
-        }
-        PreparationAnswered(canvas);
-    }
+        public bool HasMember => owner.St.Current is not null;
 
-    // After a key, a click or time: the menu closes once the shared screen is over.
-    private void PreparationAnswered(IndexedCanvas canvas)
-    {
-        if (preparation is not { IsOpen: false } closed)
-        {
-            return;
-        }
-        preparation = null;
-        if (closed.NeedsRedraw)
-        {
-            RedrawRequested = true;
-            afterRedraw = OpenMagic;
-            mode = Mode.Pause;
-            return;
-        }
-        OpenMagic(canvas);
+        public CastScreen CastScreen => owner.Cast;
+
+        public ISpellPreparationHost NewPreparation() => new PreparationHost(owner);
+
+        public void DrawDisplayFrame(IndexedCanvas canvas) =>
+            owner.Frm.DrawWindowFrame(canvas, DkkFrames.WindowLayout.Full, owner.St.MoonPhases);
+
+        public IReadOnlyList<(string Text, bool Heading)> EffectRows => CampRules.SpellEffectRows(owner.St.Party);
     }
 
     private sealed class PreparationHost(CampMenu owner) : ISpellPreparationHost
