@@ -2,8 +2,8 @@ Pascal unit,Id,Routine,Status,C# owner,Test,Pascal source lines,Notes
 ovl00,ovl00:0042,HeapErrorHandler,Not applicable,,,origin source/poolrad-decomp/src/OVL00.PAS:20,Turbo Pascal heap; managed memory.
 ovl00,ovl00:00AC,ovl00_init,Not applicable,,,origin source/poolrad-decomp/src/OVL00.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl01,ovl01:0000,WaitKeyOrTimeout,Partial,TitleSequence.Advance,,origin source/poolrad-decomp/src/OVL01.PAS:23,Timed or keypress wait.
-ovl01,ovl01:0206,ShowCredits,Partial,DkkIntro; TitleSequence,,origin source/poolrad-decomp/src/OVL01.PAS:37,Sequencer only; PoR credit text and layout are not in C#.
-ovl01,ovl01:0627,ShowTitleScreen,Partial,TitleSequence; TitleScreen; DaxPictureCodec,,origin source/poolrad-decomp/src/OVL01.PAS:89,PoR title art and order not in C#.
+ovl01,ovl01:0206,ShowCredits,Partial,PoolOfRadianceTitle.Create,,origin source/poolrad-decomp/src/OVL01.PAS:37,Phase 1 walkabout. Not compared on screen.
+ovl01,ovl01:0627,ShowTitleScreen,Partial,PoolOfRadianceTitle.Create; TitleSequence,,origin source/poolrad-decomp/src/OVL01.PAS:89,Phase 1 walkabout. Not compared on screen.
 ovl01,ovl01:0809,ovl01_init,Not applicable,,,origin source/poolrad-decomp/src/OVL01.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl02,ovl02:00FD,CheckCodeWheel,Not started,,,origin source/poolrad-decomp/src/OVL02.PAS:29,PoR code wheel. CopyProtectionSession and JournalCheckScreen cover the later games' questions only.
 ovl02,ovl02:0359,ovl02_init,Not applicable,,,origin source/poolrad-decomp/src/OVL02.PAS,Unit initialisation part; C# has no unit initialisation.
@@ -354,10 +354,10 @@ ovl14,ovl14:05AB,FindSpellSlot,Partial,KnockCommand.Execute,,origin source/poolr
 ovl14,ovl14:05EE,FindMemberWithSpell,Partial,KnockCommand.Execute,,origin source/poolrad-decomp/src/OVL14.PAS:204,PoR behaviour not compared.
 ovl14,ovl14:0648,DoKnock,Partial,KnockCommand.Execute,,origin source/poolrad-decomp/src/OVL14.PAS:217,PoR behaviour not compared.
 ovl14,ovl14:068D,ClampPartyPosition,Partial,PartyMovement; ExplorationMoveCommandService,,origin source/poolrad-decomp/src/OVL14.PAS:235,PoR behaviour not compared.
-ovl14,ovl14:073B,MoveParty,Partial,PartyMovement; ExplorationMoveCommandService,,origin source/poolrad-decomp/src/OVL14.PAS:276,PoR behaviour not compared.
+ovl14,ovl14:073B,MoveParty,Partial,PartyExploration.Forward,,origin source/poolrad-decomp/src/OVL14.PAS:276,Phase 1 walkabout. Not compared on screen.
 ovl14,ovl14:0818,CheckMapCell,Partial,PartyMovement; ExplorationSession.ResolveOverlandMovement,,origin source/poolrad-decomp/src/OVL14.PAS:302,PoR behaviour not compared.
-ovl14,ovl14:0989,HandleWildernessKeys,Partial,ExplorationMenus; MenuClickRules.WildernessKey,,origin source/poolrad-decomp/src/OVL14.PAS:341,PoR behaviour not compared.
-ovl14,ovl14:0D6D,DoWildernessMenu,Partial,ExplorationMenus; LockedDoorMenuSession,,origin source/poolrad-decomp/src/OVL14.PAS:487,"Door menu, despite the name."
+ovl14,ovl14:0989,HandleWildernessKeys,Partial,ExplorationScreen.PressKey; PartyExploration,,origin source/poolrad-decomp/src/OVL14.PAS:341,Phase 1 walkabout. Not compared on screen.
+ovl14,ovl14:0D6D,DoWildernessMenu,Partial,PartyExploration.Forward,,origin source/poolrad-decomp/src/OVL14.PAS:487,Phase 1 walkabout. Not compared on screen.
 ovl14,ovl14:10A7,ovl14_init,Not applicable,,,origin source/poolrad-decomp/src/OVL14.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl15,ovl15:0000,StudyRestMinutes,Partial,SpellPreparationTime; CampRules.SpellPrepTime,,origin source/poolrad-decomp/src/OVL15.PAS:106,PoR behaviour not compared.
 ovl15,ovl15:0159,CancelMemorizing,Partial,CampRules.ResetMemorize; SpellStorageRules,,origin source/poolrad-decomp/src/OVL15.PAS:144,PoR behaviour not compared.
@@ -604,7 +604,7 @@ ovl26,ovl26:0000,DrawPartyMarker,Partial,AutomapWindow; MapCursorOverlay,,origin
 ovl26,ovl26:00C7,WallDesc2FromCode,Not started,,,origin source/poolrad-decomp/src/OVL26.PAS:94,PoR area-view wall descriptor mapping.
 ovl26,ovl26:00FB,WallDesc3FromCode,Not started,,,origin source/poolrad-decomp/src/OVL26.PAS:107,PoR area-view wall descriptor mapping.
 ovl26,ovl26:012F,WallDesc4FromCode,Not started,,,origin source/poolrad-decomp/src/OVL26.PAS:121,PoR area-view wall descriptor mapping.
-ovl26,ovl26:016D,ShowAreaView,Partial,NoncombatInterface; AutomapWindow; ExplorationViewportService,,origin source/poolrad-decomp/src/OVL26.PAS:84,PoR behaviour not compared.
+ovl26,ovl26:016D,ShowAreaView,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/OVL26.PAS:84,Phase 1 walkabout. Not compared on screen.
 ovl26,ovl26:02A0,ovl26_init,Not applicable,,,origin source/poolrad-decomp/src/OVL26.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl27,ovl27:0000,DrawAreaView,Not started,,,origin source/poolrad-decomp/src/OVL27.PAS:49,PoR overhead area blocks (AreaMap 3x3 tiles).
 ovl27,ovl27:0207,DrawAdventureScreen,Partial,DkkFrames.DrawViewFrame; ChampionsFrames,,origin source/poolrad-decomp/src/OVL27.PAS:96,PoR frame tiles differ.
@@ -621,7 +621,7 @@ ovl28,ovl28:0708,Show3DSprite,Partial,SpriteAnimationCodec; ExplorationViewportS
 ovl28,ovl28:07C0,ovl28_init,Not applicable,,,origin source/poolrad-decomp/src/OVL28.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl29,ovl29:0000,DrawWallMap,Partial,DungeonViewRenderer.DrawAreaMap; AutomapWindow,,origin source/poolrad-decomp/src/OVL29.PAS:77,PoR behaviour not compared.
 ovl29,ovl29:0155,SetWallDescriptors,Not started,,,origin source/poolrad-decomp/src/OVL29.PAS:117,PoR wall view descriptors.
-ovl29,ovl29:0174,DrawWallDescriptors,Not started,,,origin source/poolrad-decomp/src/OVL29.PAS:127,PoR wall view descriptors.
+ovl29,ovl29:0174,DrawWallDescriptors,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/OVL29.PAS:127,Phase 1 walkabout. Not compared on screen.
 ovl29,ovl29:0211,DrawWallPiece,Partial,ExplorationViewportBuilder; ExplorationWallSlice; DungeonViewRenderer.DrawWalls,,origin source/poolrad-decomp/src/OVL29.PAS:140,PoR behaviour not compared.
 ovl29,ovl29:031F,CellInRange,Partial,ViewColorRules.Valid3DCoords,,origin source/poolrad-decomp/src/OVL29.PAS:163,PoR behaviour not compared.
 ovl29,ovl29:0350,DoorKindAt,Partial,GeoMap.BarrierType,,origin source/poolrad-decomp/src/OVL29.PAS:176,PoR behaviour not compared.
@@ -629,7 +629,7 @@ ovl29,ovl29:047B,WallIdAt,Partial,GeoMap.WallType,,origin source/poolrad-decomp/
 ovl29,ovl29:057A,EventByteAt,Partial,GeoMap.EventAt,,origin source/poolrad-decomp/src/OVL29.PAS:224,PoR behaviour not compared.
 ovl29,ovl29:05F3,StepDisplay,Not applicable,,,origin source/poolrad-decomp/src/OVL29.PAS:238,The canvas is presented every frame.
 ovl29,ovl29:05FD,DrawWallView,Partial,ExplorationViewportBuilder; DungeonViewRenderer,,origin source/poolrad-decomp/src/OVL29.PAS:255,PoR behaviour not compared.
-ovl29,ovl29:0E08,LoadWallSet,Partial,WallDefCodec; DaxWallSetCodec,,origin source/poolrad-decomp/src/OVL29.PAS:486,PoR behaviour not compared.
+ovl29,ovl29:0E08,LoadWallSet,Partial,PoolOfRadianceGraphics.LoadWallSet,,origin source/poolrad-decomp/src/OVL29.PAS:486,Phase 1 walkabout. Not compared on screen.
 ovl29,ovl29:10C7,Load3DMap,Partial,DaxGeoMapCodec; GeoMapCodec,,origin source/poolrad-decomp/src/OVL29.PAS:545,PoR behaviour not compared.
 ovl29,ovl29:1206,ovl29_init,Not applicable,,,origin source/poolrad-decomp/src/OVL29.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl30,ovl30:0000,SignOf,Partial,GridLineWalker.Walk,,origin source/poolrad-decomp/src/OVL30.PAS:22,PoR behaviour not compared.
@@ -671,8 +671,8 @@ ovl32,ovl32:04FC,DrawIcon,Partial,IndexedCanvas.Draw; IconSpriteBlitter,,origin 
 ovl32,ovl32:0640,ovl32_init,Not applicable,,,origin source/poolrad-decomp/src/OVL32.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl33,ovl33:0004,ShowDebugTrace,Not applicable,,,origin source/poolrad-decomp/src/OVL33.PAS:36,Developer trace line.
 ovl33,ovl33:00F7,ovl33_init,Not applicable,,,origin source/poolrad-decomp/src/OVL33.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl34,ovl34:003B,Load8x8Bank,Partial,SymbolSetCodec; DkkGraphics,,origin source/poolrad-decomp/src/OVL34.PAS:26,PoR behaviour not compared.
-ovl34,ovl34:015D,Put8x8Symbol,Partial,DkkViewRenderer; WallSymbolResolver,,origin source/poolrad-decomp/src/OVL34.PAS:59,PoR behaviour not compared.
+ovl34,ovl34:003B,Load8x8Bank,Partial,PoolOfRadianceGraphics,,origin source/poolrad-decomp/src/OVL34.PAS:26,Phase 1 walkabout. Not compared on screen.
+ovl34,ovl34:015D,Put8x8Symbol,Partial,PoolOfRadianceGraphics.Symbol; DungeonViewRenderer,,origin source/poolrad-decomp/src/OVL34.PAS:59,Phase 1 walkabout. Not compared on screen.
 ovl34,ovl34:02AD,ovl34_init,Not applicable,,,origin source/poolrad-decomp/src/OVL34.PAS,Unit initialisation part; C# has no unit initialisation.
 res02,0A31:0000,res02_init,Not applicable,,,origin source/poolrad-decomp/src/RES02.PAS,Unit initialisation part; C# has no unit initialisation.
 res03,08AE:0000,TimeInHundredths,Not applicable,,,origin source/poolrad-decomp/src/RES03.PAS:54,Host clock.
@@ -765,9 +765,9 @@ res07,0464:2632,FillPictureRect,Partial,IndexedCanvas.Fill,,origin source/poolra
 res07,0464:2A0D,SetPaletteRegister,Not applicable,,,origin source/poolrad-decomp/src/RES07.PAS:1309,EGA palette registers.
 res07,0464:2A4A,res07_init,Not applicable,,,origin source/poolrad-decomp/src/RES07.PAS,Unit initialisation part; C# has no unit initialisation.
 res08,042B:00A4,res08_init,Not applicable,,,origin source/poolrad-decomp/src/RES08.PAS,Unit initialisation part; C# has no unit initialisation.
-res09,03F1:0000,DrawWindowFrame,Partial,DkkFrames.DrawWindowFrame; ChampionsFrames,,origin source/poolrad-decomp/src/RES09.PAS:51,PoR frame tiles differ.
+res09,03F1:0000,DrawWindowFrame,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/RES09.PAS:51,Phase 1 walkabout. Not compared on screen.
 res09,03F1:0137,ClearWindow,Partial,DkkFrames.ClearBox; CanvasText.ClearRect,,origin source/poolrad-decomp/src/RES09.PAS:81,PoR behaviour not compared.
-res09,03F1:02E8,DrawWindow,Partial,DkkFrames.DrawWindowFrame; ChampionsFrames,,origin source/poolrad-decomp/src/RES09.PAS:129,PoR behaviour not compared.
+res09,03F1:02E8,DrawWindow,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/RES09.PAS:129,Phase 1 walkabout. Not compared on screen.
 res09,03F1:0367,res09_init,Not applicable,,,origin source/poolrad-decomp/src/RES09.PAS,Unit initialisation part; C# has no unit initialisation.
 res10,03ED:0000,res10_init,Not applicable,,,origin source/poolrad-decomp/src/RES10.PAS,Unit initialisation part; C# has no unit initialisation.
 res11,03DA:0000,res11_init,Not applicable,,,origin source/poolrad-decomp/src/RES11.PAS,Unit initialisation part; C# has no unit initialisation.
@@ -776,7 +776,7 @@ res12,00BA:01FB,SetArmourMovement,Partial,CarryingRules.ArmorMovement; MovementA
 res12,00BA:0282,AddReadiedItemBonus,Partial,CharacterStats.AddItemArmorAdjust; EquipmentRecalculationService,,origin source/poolrad-decomp/src/RES12.PAS:338,PoR behaviour not compared.
 res12,00BA:03A0,CapMovementByLoad,Partial,CarryingRules.EncumbranceMovement,,origin source/poolrad-decomp/src/RES12.PAS:382,PoR behaviour not compared.
 res12,00BA:0442,FormatItemLine,Partial,ItemNames; ItemDisplayNameService,,origin source/poolrad-decomp/src/RES12.PAS:417,PoR name words differ.
-res12,00BA:0767,DrawPartyRoster,Partial,PartyRosterPanel; PartyRosterPanel.DisplayParty,,origin source/poolrad-decomp/src/RES12.PAS:485,PoR behaviour not compared.
+res12,00BA:0767,DrawPartyRoster,Partial,ExplorationScreen; PartyRosterPanel,,origin source/poolrad-decomp/src/RES12.PAS:485,Phase 1 walkabout. Not compared on screen.
 res12,00BA:08EF,DrawArmourClass,Partial,PartyRosterPanel.PrintArmorClass,,origin source/poolrad-decomp/src/RES12.PAS:533,PoR behaviour not compared.
 res12,00BA:0973,DrawHitPoints,Partial,PartyRosterPanel.PrintHitPoints,,origin source/poolrad-decomp/src/RES12.PAS:548,PoR behaviour not compared.
 res12,00BA:09E3,DrawCharacterPanel,Partial,CombatCreaturePanel; PartyPanel,,origin source/poolrad-decomp/src/RES12.PAS:574,PoR behaviour not compared.
@@ -812,9 +812,9 @@ res12,00BA:255B,DistanceToTarget,Partial,TargetFinder.Distance,,origin source/po
 res12,00BA:2637,EndCombatTurn,Partial,CombatAi.EndActions; StatusEffects.EndActions,,origin source/poolrad-decomp/src/RES12.PAS:1521,PoR behaviour not compared.
 res12,00BA:2686,GuardTurn,Partial,CombatAi.Guard,,origin source/poolrad-decomp/src/RES12.PAS:1534,PoR behaviour not compared.
 res12,00BA:26C2,SpellCasterLevel,Partial,CasterLevelRules; CharacterRules.GetCasterLevel,,origin source/poolrad-decomp/src/RES12.PAS:1550,PoR behaviour not compared.
-res12,00BA:272A,DrawViewWindows,Partial,DkkFrames; ChampionsFrames,,origin source/poolrad-decomp/src/RES12.PAS:1565,PoR behaviour not compared.
+res12,00BA:272A,DrawViewWindows,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/RES12.PAS:1565,Phase 1 walkabout. Not compared on screen.
 res12,00BA:27D9,RedrawView,Partial,NoncombatInterface; CombatView,,origin source/poolrad-decomp/src/RES12.PAS:1583,PoR behaviour not compared.
-res12,00BA:290B,DrawLocationLine,Partial,PositionAndTimeLine; NoncombatInterface,,origin source/poolrad-decomp/src/RES12.PAS:1632,PoR behaviour not compared.
+res12,00BA:290B,DrawLocationLine,Partial,ExplorationScreen,,origin source/poolrad-decomp/src/RES12.PAS:1632,Phase 1 walkabout. Not compared on screen.
 res12,00BA:2B5E,DrawWildernessScreen,Partial,NoncombatInterface; ExplorationSession.ShowOverlandMapPicture,,origin source/poolrad-decomp/src/RES12.PAS:1672,PoR behaviour not compared.
 res12,00BA:2B88,DrawCombatScreen,Partial,CombatView; DkkFrames.DrawCombatFrame,,origin source/poolrad-decomp/src/RES12.PAS:1686,PoR behaviour not compared.
 res12,00BA:2C48,SelectPartyMember,Partial,PartyTargetPrompt; ScreenMenus,,origin source/poolrad-decomp/src/RES12.PAS:1706,PoR behaviour not compared.

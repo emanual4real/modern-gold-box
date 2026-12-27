@@ -7,6 +7,7 @@
     <ProjectReference Include="..\ModernGoldBox.Import\ModernGoldBox.Import.csproj" />
     <ProjectReference Include="..\ModernGoldBox.MonoGame\ModernGoldBox.MonoGame.csproj" />
     <ProjectReference Include="..\PoolOfRadiance.Core\PoolOfRadiance.Core.csproj" />
+    <ProjectReference Include="..\PoolOfRadiance.MonoGame\PoolOfRadiance.MonoGame.csproj" />
   </ItemGroup>
 
   <ItemGroup>

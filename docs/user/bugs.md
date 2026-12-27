@@ -136,3 +136,14 @@ These are not in the originals and do not improve the game.
   cold or fire.
 - Saving a character does not ask about a full disk.
 - Treasure items that should be shown as labels can be picked.
+
+## Pool of Radiance (early)
+
+Pool of Radiance is at an early stage. You can watch the title screens and walk
+around New Phlan with a made-up party. Nothing has been compared with the
+original on screen yet.
+
+- No characters, camp, casting, shops, fights or scripted events, and no saving.
+- Locked doors cannot be bashed, picked or knocked open.
+- You cannot leave New Phlan.
+- There is no sound, no mouse, and no code wheel check.

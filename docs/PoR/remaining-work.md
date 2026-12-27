@@ -81,11 +81,22 @@ synthetic scripts.
       `DungeonViewRenderer` in ModernGoldBox. Each game draws its own backdrop. CoK
       still draws its own view.
 - [ ] Check PoR's transparent color for wall symbols (DKK's is 13).
-- [ ] PoR wall set and symbol bank loading (`OVL29.PAS`, `LoadWallSet`).
-- [ ] Title and credits.
-- [ ] GEO map, 3D view, area view, doors, clock, with a synthetic party.
-- [ ] `PoolOfRadiance.Presentation` and `PoolOfRadiance.MonoGame`; make the game playable.
-- [ ] The frame drawer (the rest of E6).
+- [x] PoR wall set and symbol bank loading (`PoolOfRadianceGraphics`).
+- [x] Title pictures and credits.
+- [x] New Phlan: 3D view, area map, turning and walking, clock, search and look,
+      with a made-up party. `--game por` runs it (`--skip-intro` starts in the game).
+- [x] `PoolOfRadiance.Presentation` and `PoolOfRadiance.MonoGame`.
+- [x] PoR masks wall symbols with color 13, as DKK does (`OVL34.PAS:18`).
+- [ ] Play it and compare with the original: nothing has been compared on screen.
+- [ ] Locked doors: Bash, Pick and Knock need characters (phase 2).
+- [x] Title keys follow DKK's rule (user, 2026-12-27): a key skips to the credits,
+      which wait for a key.
+- [ ] Mouse (decision D1).
+- [ ] The frame drawer is PoR's own (`ExplorationScreen.DrawWindow`); compare it
+      with DKK's frames for sharing (the rest of E6).
+
+Walking off the map is blocked until the scripts run. New Phlan's sky colors are
+taken from what its script stores (`ECL3` block 0).
 
 Changing areas is not part of phase 1 (user, 2026-12-27); it comes with the script
 machine in phase 3.

@@ -24,7 +24,7 @@ public static class GameCatalog
         DeathKnightsCharacterFileCodec.GameId, "dkk", "Death Knights of Krynn", Playable: true);
 
     public static readonly GameEntry PoolOfRadiance = new(
-        PoolOfRadianceModule.GameId, "por", "Pool of Radiance", Playable: false);
+        PoolOfRadianceModule.GameId, "por", "Pool of Radiance", Playable: true);
 
     public static readonly IReadOnlyList<GameEntry> All = [ChampionsOfKrynn, DeathKnightsOfKrynn, PoolOfRadiance];
 

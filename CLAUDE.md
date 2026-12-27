@@ -186,6 +186,9 @@ Keep the projects independent:
   on `ModernGoldBox.Core`; no PoR project references a Krynn, CoK or DKK project.
 - `src/PoolOfRadiance.Formats/`: PoR's records and formats, and its script
   operand layout.
+- `src/PoolOfRadiance.Presentation/`: PoR's title, area screen and symbol banks.
+- `src/PoolOfRadiance.MonoGame/`: PoR's DesktopGL library, run by
+  `ModernGoldBox.Desktop`.
 - `tests/`: focused tests for the corresponding projects.
 - `fixtures/`: synthetic, non-proprietary test vectors. Create it when first
   needed; it does not exist yet.
