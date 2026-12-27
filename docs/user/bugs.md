@@ -148,11 +148,10 @@ walk around New Phlan. Nothing has been compared with the original on screen yet
   no items or spells to show.
 - Paladins cannot cure disease yet, and once one has laid on hands they cannot do
   so again, because time does not pass for that yet.
-- Items cannot be used, and readying one does not yet change armor class, attacks
-  or movement. No shop or treasure hands out items yet.
+- Items cannot be used, and the magic effects of readied items do nothing yet. No
+  shop or treasure hands out items yet.
 - Creating a character does not ask for a portrait, and the combat icon editor
   shows no pictures.
-- Armor class, THAC0 and damage do not yet count your ability scores or items.
 - Locked doors cannot be bashed, picked or knocked open.
 - You cannot leave New Phlan.
 - There is no sound, no mouse, and no code wheel check.

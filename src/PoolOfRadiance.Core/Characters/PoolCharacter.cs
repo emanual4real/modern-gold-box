@@ -63,6 +63,12 @@ public sealed class PoolCharacter : ICharacterPart<PoolCharacter>, IPartyMember
 
     public byte Movement { get; set; }
 
+    /// <summary>
+    /// What the readied items and the abilities make of the character. Not saved: <c>PoolCombatValues.Recalculate</c>
+    /// works it out.
+    /// </summary>
+    public PoolCombat Combat { get; private set; } = new();
+
     public byte CombatSize { get; set; }
 
     /// <summary>The item classes the character can use, one bit per class.</summary>
@@ -95,8 +101,7 @@ public sealed class PoolCharacter : ICharacterPart<PoolCharacter>, IPartyMember
     // Unimplemented: the time running out, which comes with camp and rest.
     public ushort LayOnHandsWait { get; set; }
 
-    // Unimplemented: the states that put a character out of play or make it an opponent, training readiness, and the
-    // armor class of worn items and dexterity (RecalcCombatValues).
+    // Unimplemented: the states that put a character out of play or make it an opponent, and training readiness.
     bool IPartyMember.InPlay => true;
 
     bool IPartyMember.ReadyToTrain => false;
@@ -107,7 +112,7 @@ public sealed class PoolCharacter : ICharacterPart<PoolCharacter>, IPartyMember
 
     int IPartyMember.MaximumHitPoints => MaximumHitPoints;
 
-    int IPartyMember.ArmorClass => 60 - BaseArmorClass;
+    int IPartyMember.ArmorClass => 60 - Combat.ArmorClass;
 
     public byte Level(CharacterClass which) => ClassLevels[(int)which];
 
@@ -116,6 +121,7 @@ public sealed class PoolCharacter : ICharacterPart<PoolCharacter>, IPartyMember
     public PoolCharacter Clone()
     {
         var copy = (PoolCharacter)MemberwiseClone();
+        copy.Combat = Combat.Clone();
         copy.Abilities = [.. Abilities];
         copy.ClassLevels = [.. ClassLevels];
         copy.Coins = [.. Coins];

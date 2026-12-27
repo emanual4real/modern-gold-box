@@ -419,9 +419,9 @@ ovl18,ovl18:0006,AnimateFinalPicture,Partial,PicAnimationCodec; AnimationPlaybac
 ovl18,ovl18:02A4,ShowEndingNarrative,Not started,,,origin source/poolrad-decomp/src/OVL18.PAS:57,PoR ending text.
 ovl18,ovl18:06B3,AnimateAreaDoors,Not started,,,origin source/poolrad-decomp/src/OVL18.PAS:113,PoR ending door animation.
 ovl18,ovl18:08F6,ovl18_init,Not applicable,,,origin source/poolrad-decomp/src/OVL18.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl19,ovl19:004A,ShowCharacterSheet,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:83,"DKK's layout (user). Item, encumbrance and combat-value lines missing."
+ovl19,ovl19:004A,ShowCharacterSheet,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:83,"DKK's layout (user). The NPC tag, the statuses but Okay and the head and body pictures are missing."
 ovl19,ovl19:050D,ShowCharacterMoney,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:179,"DKK's layout (user). Item, encumbrance and combat-value lines missing."
-ovl19,ovl19:0608,ShowCombatStats,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:212,"DKK's layout (user). Item, encumbrance and combat-value lines missing."
+ovl19,ovl19:0608,ShowCombatStats,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:212,"DKK's layout (user). Haste and Slow do not change the movement shown."
 ovl19,ovl19:0901,ShowAbilityScore,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:267,"DKK's layout (user). Item, encumbrance and combat-value lines missing."
 ovl19,ovl19:0AB3,ViewSelectedCharacter,Partial,CharacterViewScreen,,origin source/poolrad-decomp/src/OVL19.PAS:312,PoR behaviour not compared.
 ovl19,ovl19:0D70,CanGiveUpItem,Partial,ItemsScreen; ItemStackRules.CheckRemoval,,origin source/poolrad-decomp/src/OVL19.PAS:379,Shared screen with DKK words.
@@ -771,25 +771,25 @@ res09,03F1:02E8,DrawWindow,Partial,ExplorationScreen,,origin source/poolrad-deco
 res09,03F1:0367,res09_init,Not applicable,,,origin source/poolrad-decomp/src/RES09.PAS,Unit initialisation part; C# has no unit initialisation.
 res10,03ED:0000,res10_init,Not applicable,,,origin source/poolrad-decomp/src/RES10.PAS,Unit initialisation part; C# has no unit initialisation.
 res11,03DA:0000,res11_init,Not applicable,,,origin source/poolrad-decomp/src/RES11.PAS,Unit initialisation part; C# has no unit initialisation.
-res12,00BA:0000,ApplyWeaponBonuses,Partial,CharacterStats.WeaponAdjust; WeaponAdjustmentService,,origin source/poolrad-decomp/src/RES12.PAS:271,PoR behaviour not compared.
-res12,00BA:01FB,SetArmourMovement,Partial,CarryingRules.ArmorMovement; MovementAdjustmentService,,origin source/poolrad-decomp/src/RES12.PAS:313,PoR behaviour not compared.
-res12,00BA:0282,AddReadiedItemBonus,Partial,CharacterStats.AddItemArmorAdjust; EquipmentRecalculationService,,origin source/poolrad-decomp/src/RES12.PAS:338,PoR behaviour not compared.
-res12,00BA:03A0,CapMovementByLoad,Partial,CarryingRules.EncumbranceMovement,,origin source/poolrad-decomp/src/RES12.PAS:382,PoR behaviour not compared.
+res12,00BA:0000,ApplyWeaponBonuses,Implemented,PoolCombatValues; WeaponBonusRules,PoolCombatValuesTests; WeaponBonusRulesTests,origin source/poolrad-decomp/src/RES12.PAS:271,
+res12,00BA:01FB,SetArmourMovement,Implemented,PoolCombatValues; CarryingRules,PoolCombatValuesTests,origin source/poolrad-decomp/src/RES12.PAS:313,
+res12,00BA:0282,AddReadiedItemBonus,Implemented,ArmorClassBonuses,PoolCombatValuesTests; ArmorClassBonusesTests,origin source/poolrad-decomp/src/RES12.PAS:338,
+res12,00BA:03A0,CapMovementByLoad,Implemented,CarryingRules.EncumbranceMovement,PoolCombatValuesTests,origin source/poolrad-decomp/src/RES12.PAS:382,
 res12,00BA:0442,FormatItemLine,Partial,PoolItemNames.Build,,origin source/poolrad-decomp/src/RES12.PAS:417,Magic mark waits for Detect Magic.
 res12,00BA:0767,DrawPartyRoster,Partial,ExplorationScreen; PartyRosterPanel,,origin source/poolrad-decomp/src/RES12.PAS:485,Phase 1 walkabout. Not compared on screen.
 res12,00BA:08EF,DrawArmourClass,Partial,PartyRosterPanel.PrintArmorClass,,origin source/poolrad-decomp/src/RES12.PAS:533,PoR behaviour not compared.
 res12,00BA:0973,DrawHitPoints,Partial,PartyRosterPanel.PrintHitPoints,,origin source/poolrad-decomp/src/RES12.PAS:548,PoR behaviour not compared.
 res12,00BA:09E3,DrawCharacterPanel,Partial,CombatCreaturePanel; PartyPanel,,origin source/poolrad-decomp/src/RES12.PAS:574,PoR behaviour not compared.
 res12,00BA:0B73,IsHelpless,Partial,HelplessRules,,origin source/poolrad-decomp/src/RES12.PAS:610,PoR behaviour not compared.
-res12,00BA:0BB8,RecalcCombatValues,Partial,PoolInventory.CarriedWeight; EquippedSlots,,origin source/poolrad-decomp/src/RES12.PAS:649,Carried weight and slots only.
+res12,00BA:0BB8,RecalcCombatValues,Partial,PoolCombatValues; PoolInventory.CarriedWeight,,origin source/poolrad-decomp/src/RES12.PAS:649,The second attack and the sweep attacks are missing.
 res12,00BA:1037,ByteToText,Not applicable,,,origin source/poolrad-decomp/src/RES12.PAS:763,byte.ToString.
 res12,00BA:1073,WordToText,Not applicable,,,origin source/poolrad-decomp/src/RES12.PAS:774,ushort.ToString.
 res12,00BA:10AD,LongIntToText,Not applicable,,,origin source/poolrad-decomp/src/RES12.PAS:785,int.ToString.
-res12,00BA:10E6,DexterityAdjustment,Partial,DexterityRules,,origin source/poolrad-decomp/src/RES12.PAS:796,PoR behaviour not compared.
-res12,00BA:1168,DexterityAttackAdjustment,Partial,DexterityRules.MissileAdjustment,,origin source/poolrad-decomp/src/RES12.PAS:817,PoR behaviour not compared.
-res12,00BA:11EA,StrengthRowIndex,Partial,StrengthRules.Translated,,origin source/poolrad-decomp/src/RES12.PAS:841,PoR behaviour not compared.
-res12,00BA:1282,StrengthAttackAdjustment,Partial,StrengthRules.ToHitAdjustment,,origin source/poolrad-decomp/src/RES12.PAS:862,PoR behaviour not compared.
-res12,00BA:1325,StrengthDamageAdjustment,Partial,StrengthRules.DamageAdjustment,,origin source/poolrad-decomp/src/RES12.PAS:885,PoR behaviour not compared.
+res12,00BA:10E6,DexterityAdjustment,Implemented,DexterityRules,PoolCombatValuesTests,origin source/poolrad-decomp/src/RES12.PAS:796,
+res12,00BA:1168,DexterityAttackAdjustment,Implemented,DexterityRules.MissileAdjustment,PoolCombatValuesTests,origin source/poolrad-decomp/src/RES12.PAS:817,
+res12,00BA:11EA,StrengthRowIndex,Implemented,StrengthRules.Translated,PoolCombatValuesTests,origin source/poolrad-decomp/src/RES12.PAS:841,
+res12,00BA:1282,StrengthAttackAdjustment,Implemented,StrengthRules.ToHitAdjustment,PoolCombatValuesTests,origin source/poolrad-decomp/src/RES12.PAS:862,
+res12,00BA:1325,StrengthDamageAdjustment,Implemented,StrengthRules.DamageAdjustment,PoolCombatValuesTests,origin source/poolrad-decomp/src/RES12.PAS:885,
 res12,00BA:13AB,StrengthWeightAllowance,Implemented,CarryingRules.WeightAllowance,PoolInventoryTests,origin source/poolrad-decomp/src/RES12.PAS:907,
 res12,00BA:148B,ForgetSpell,Partial,CharacterRules.RemoveSpell,,origin source/poolrad-decomp/src/RES12.PAS:931,PoR behaviour not compared.
 res12,00BA:1509,RemoveInventoryItem,Partial,ItemInventoryService,,origin source/poolrad-decomp/src/RES12.PAS:952,PoR behaviour not compared.

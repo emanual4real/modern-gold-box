@@ -38,7 +38,7 @@ public sealed class CreationTests
         var character = new PoolCharacter { ExceptionalStrength = 100 };
         character.Abilities[(int)Ability.Strength] = 18;
 
-        Assert.Equal("00", PoolOfRadianceSheet.Contents(character).Abilities[0].ExceptionalText);
+        Assert.Equal("00", PoolOfRadianceSheet.Contents(character, new BaseItemTable([])).Abilities[0].ExceptionalText);
     }
 
     [Fact]
@@ -87,7 +87,8 @@ public sealed class CreationTests
             new HighDice(),
             ExplorationScreenTests.Graphics(),
             new CharacterSheetPanel(text, new PartyRosterPanel(text)),
-            files);
+            files,
+            new BaseItemTable([]));
     }
 
     private static PoolCharacterFiles Files() => new(Directory.CreateTempSubdirectory("por-test-").FullName);

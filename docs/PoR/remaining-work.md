@@ -113,7 +113,8 @@ machine in phase 3.
       2026-12-27): `PoolOfRadianceCreationHost`, `PoolOfRadianceSheet`. Reached from the party menu.
 - [ ] Head and body portraits (`ChooseHeadAndBody`), an optional step of the shared screen.
 - [ ] Combat icon art (`CHEAD`, `CBODY`) for the icon editor.
-- [ ] Sheet: weapon, armor, encumbrance and the values items change (`RecalcCombatValues`), NPC and status.
+- [x] Sheet: weapon, armor, encumbrance and the values items change (`RecalcCombatValues`).
+- [ ] Sheet: the NPC tag, statuses, and Haste and Slow on the movement shown.
 - [x] Party menu after the titles (`PoolOfRadianceFrontEnd`): create, drop, view, add,
       remove, begin and exit.
 - [x] Character files in the port's own format (`PoolCharacterFiles`), on the shared
@@ -126,8 +127,9 @@ machine in phase 3.
       ModernGoldBox (they match DKK's); `PoolItemBlock` reads `ITEM1` to `ITEM8`.
 - [x] Items on characters: inventory, saving, and Items under View (Ready, Trade, Drop, Halve, Join) on the
       shared screen. Nothing gives a character an item yet; shops and treasure come in phase 3.
-- [ ] Values readied items change: armor class, to hit, damage, movement (`RecalcCombatValues`), and the sheet's
+- [x] Values readied items change: armor class, to hit, damage, movement (`RecalcCombatValues`), and the sheet's
       weapon, armor and encumbrance lines.
+- [ ] The second attack and the sweep attacks (combat).
 - [ ] Using an item, and the effects of readied items (phase 5).
 - [ ] Money of seven kinds (E3).
 - [ ] Training.

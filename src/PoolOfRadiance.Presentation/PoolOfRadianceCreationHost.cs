@@ -1,5 +1,6 @@
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
@@ -14,7 +15,8 @@ namespace PoolOfRadiance.Presentation;
 // Unimplemented: the head and body portraits (ChooseHeadAndBody, OVL16.PAS:1510-1578) and the combat icon's pictures, so
 // the icon editor shows none.
 public sealed class PoolOfRadianceCreationHost(
-    IRandom random, PoolOfRadianceGraphics graphics, CharacterSheetPanel panel, PoolCharacterFiles files)
+    IRandom random, PoolOfRadianceGraphics graphics, CharacterSheetPanel panel, PoolCharacterFiles files,
+    BaseItemTable baseItems)
     : ICharacterCreationHost
 {
     private static readonly Race[] Races =
@@ -74,7 +76,7 @@ public sealed class PoolOfRadianceCreationHost(
     public void DrawSheet(IndexedCanvas canvas)
     {
         PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 38, 22);
-        panel.Draw(canvas, PoolOfRadianceSheet.Contents(Character), InterfaceState.MainMenu);
+        panel.Draw(canvas, PoolOfRadianceSheet.Contents(Character, baseItems), InterfaceState.MainMenu);
     }
 
     public bool Rename(string name)

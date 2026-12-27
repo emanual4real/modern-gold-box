@@ -148,7 +148,7 @@ public sealed class PoolOfRadianceFrontEnd
             else if (creation is null && view is null && menu.Task == PartyMenuTask.Create)
             {
                 creation = new CharacterCreationScreen(
-                    text, InterfaceState.MainMenu, new PoolOfRadianceCreationHost(random, graphics, sheet, files));
+                    text, InterfaceState.MainMenu, new PoolOfRadianceCreationHost(random, graphics, sheet, files, baseItems));
                 creation.Open(canvas);
             }
             else if (creation is null && view is null && menu.Task == PartyMenuTask.View)
@@ -170,7 +170,7 @@ public sealed class PoolOfRadianceFrontEnd
     private void DrawSheet(IndexedCanvas canvas)
     {
         PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 38, 22);
-        sheet.Draw(canvas, PoolOfRadianceSheet.Contents(party[current]), InterfaceState.MainMenu);
+        sheet.Draw(canvas, PoolOfRadianceSheet.Contents(party[current], baseItems), InterfaceState.MainMenu);
     }
 
     private void RemoveMember()
@@ -273,6 +273,7 @@ public sealed class PoolOfRadianceFrontEnd
             {
                 case PartyAdditionFailure.None:
                     ClassStatistics.Recalculate(character);
+                    PoolCombatValues.Recalculate(character, end.baseItems);
                     end.party.Add(character);
                     end.current = end.party.Count - 1;
                     return null;
@@ -381,6 +382,7 @@ public sealed class PoolOfRadianceFrontEnd
             var giver = Member;
             giver.Items.RemoveAt(item);
             receiver.Items.Add(chosen);
+            PoolCombatValues.Recalculate(receiver, end.baseItems);
             return true;
         }
 
@@ -400,9 +402,7 @@ public sealed class PoolOfRadianceFrontEnd
         public void Identify(int item) =>
             Member.Items[item].UnidentifiedMask = ItemServiceRules.Identified(Member.Items[item].UnidentifiedMask);
 
-        public void Recalculate()
-        {
-        }
+        public void Recalculate() => PoolCombatValues.Recalculate(Member, end.baseItems);
     }
 
     private sealed class ViewHost(PoolOfRadianceFrontEnd end) : ICharacterViewHost
@@ -428,10 +428,10 @@ public sealed class PoolOfRadianceFrontEnd
         public void DrawSheet(IndexedCanvas canvas) => end.DrawSheet(canvas);
 
         public void DrawMoney(IndexedCanvas canvas) =>
-            end.sheet.PrintMoney(canvas, PoolOfRadianceSheet.Contents(Member));
+            end.sheet.PrintMoney(canvas, PoolOfRadianceSheet.Contents(Member, end.baseItems));
 
         public IReadOnlyList<SheetMoney> Coins =>
-            [.. PoolOfRadianceSheet.Contents(Member).Money.Where(coin => coin.Amount > 0)];
+            [.. PoolOfRadianceSheet.Contents(Member, end.baseItems).Money.Where(coin => coin.Amount > 0)];
 
         public void DropCoins(int coin, ushort amount)
         {

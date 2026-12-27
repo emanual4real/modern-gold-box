@@ -67,7 +67,7 @@ public static class PoolInventory
     /// what is in it.
     /// </summary>
     // Unimplemented: the item's effect (its third affect byte above $7F) starting and ending, which needs the effect
-    // handlers (phase 5), and the combat values items change (RecalcCombatValues).
+    // handlers (phase 5).
     public static (PoolReadyRefusal Refusal, Item? Occupant) ToggleReady(
         PoolCharacter character, Item item, BaseItemTable table)
     {

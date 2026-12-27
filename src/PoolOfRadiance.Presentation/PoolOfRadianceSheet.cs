@@ -1,6 +1,8 @@
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Presentation;
 using PoolOfRadiance.Core.Characters;
+using PoolOfRadiance.Core.Items;
 
 namespace PoolOfRadiance.Presentation;
 
@@ -9,8 +11,8 @@ namespace PoolOfRadiance.Presentation;
 /// game's words (POOLVARS.PAS, RaceNames and the tables after it).
 /// </summary>
 // DECIDED (user, 2026-12-27): DKK's sheet layout, not PoR's.
-// Unimplemented: the weapon and armor lines, encumbrance, and the to-hit, damage and movement that items and abilities
-// change (RecalcCombatValues); the NPC tag, and every status but Okay.
+// Unimplemented: the NPC tag, every status but Okay, and Haste and Slow changing the movement shown (OVL19.PAS:264-267),
+// which wait for effects (phase 5).
 public static class PoolOfRadianceSheet
 {
     public static IReadOnlyList<string> RaceNames { get; } =
@@ -26,9 +28,14 @@ public static class PoolOfRadianceSheet
     private static readonly string[] AbilityNames = ["STR", "INT", "WIS", "DEX", "CON", "CHA"];
     private static readonly string[] CoinNames = ["Copper", "Silver", "Electrum", "Gold", "Platinum", "Gems", "Jewelry"];
 
-    public static CharacterSheetContents Contents(PoolCharacter character)
+    /// <summary>Works the combat values out, as the game does before it draws them (OVL19.PAS:235), and makes the
+    /// sheet's contents.</summary>
+    public static CharacterSheetContents Contents(PoolCharacter character, BaseItemTable table)
     {
         ArgumentNullException.ThrowIfNull(character);
+        PoolCombatValues.Recalculate(character, table);
+        var slots = PoolInventory.Slots(character, table);
+        var combat = character.Combat;
         return new CharacterSheetContents
         {
             Member = character,
@@ -42,12 +49,17 @@ public static class PoolOfRadianceSheet
             Experience = 0,
             Abilities = [.. AbilityNames.Select((name, index) => Score(character, name, (Ability)index))],
             Money = [.. CoinNames.Select((name, kind) => new SheetMoney(name, character.Coins[kind]))],
-            Encumbrance = 0,
-            Thac0 = 60 - character.ToHit,
-            Movement = character.Movement,
-            Damage = $"1d{character.BaseDamageSides}"
+            Encumbrance = PoolInventory.CarriedWeight(character),
+            Thac0 = 60 - combat.ToHit,
+            Movement = combat.Movement,
+            Damage = CharacterWords.Damage(combat.DamageRolls, combat.DamageSides, combat.DamageModifier),
+            Weapon = Line(slots[0]),
+            Armor = Line(slots[2])
         };
     }
+
+    private static string? Line(Item? item) =>
+        item is null ? null : PoolItemNames.Build(item, readiedColumn: false, detectMagic: false);
 
     // OVL19.PAS:267-305.
     private static SheetAbility Score(PoolCharacter character, string name, Ability ability)
