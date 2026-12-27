@@ -22,18 +22,6 @@ public sealed class PostCombatScreenSession : ITreasureHost
     public const string ContinuePrompt =
         "press <enter>/<return> to continue";
 
-    // gdconsts.pas:moneyNames, indexed by CoinType.
-    private static readonly string[] MoneyNames =
-    [
-        "Silver",
-        "Copper",
-        "Bronze",
-        "Platinum",
-        "Steel",
-        "Gems",
-        "Jewelry",
-    ];
-
     private readonly Party party;
     private readonly BaseItemCatalog? itemCatalog;
     private readonly IRandom? random;
@@ -542,31 +530,7 @@ public sealed class PostCombatScreenSession : ITreasureHost
 
     bool ITreasureHost.HasCoins => HasMoney;
 
-    // money.pas:TakeMoneyMenu, lines 481-496: each coin is put at the front, so Jewelry comes first.
-    IReadOnlyList<TreasureCoin> ITreasureHost.Coins
-    {
-        get
-        {
-            var coins = new List<TreasureCoin>();
-            for (var index = (int)CoinType.Jewelry; index >= (int)CoinType.Silver; index--)
-            {
-                var coin = (CoinType)index;
-                var amount = LootSession.Money[coin];
-                if (amount > 0)
-                {
-                    coins.Add(new(
-                        index,
-                        $"{MoneyNames[index]} {amount}",
-                        // TMoneyW(treasureMoney)[mType].lo: the low word of the amount.
-                        unchecked((ushort)amount),
-                        coin == CoinType.Gems
-                            ? $"How Many {TakeTypeName(coin)}will you take? "
-                            : $"How much {TakeTypeName(coin)}will you take? "));
-                }
-            }
-            return coins;
-        }
-    }
+    IReadOnlyList<TreasureCoin> ITreasureHost.Coins => TreasureCoinRows.Of(LootSession.Money);
 
     // postcbt.pas:LootTakeItemSelection, lines 349-353.
     // PORT DEFECT: Item does not keep the record's inUse byte (types.pas:22). MenuVertical (menucore.pas:500, 568-591) draws a
@@ -664,18 +628,4 @@ public sealed class PostCombatScreenSession : ITreasureHost
         CharacterView = null;
         Mode = PostCombatScreenMode.Treasure;
     }
-
-    // money.pas:ParseMoneyType, lines 418-455.
-    private static string TakeTypeName(CoinType coin) =>
-        coin switch
-        {
-            CoinType.Gems => "Gems ",
-            CoinType.Platinum => "platinum ",
-            CoinType.Bronze => "bronze ",
-            CoinType.Silver => "silver ",
-            CoinType.Steel => "steel ",
-            CoinType.Copper => "Copper ",
-            CoinType.Jewelry => "Jewelry ",
-            _ => string.Empty,
-        };
 }

@@ -4,56 +4,47 @@ using ChampionsOfKrynn.Core.Items.Shop;
 using ChampionsOfKrynn.Core.Temple;
 using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Presentation.Characters;
-using ChampionsOfKrynn.Presentation.Temple;
+using Krynn.Core.Characters;
 using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
+using ModernGoldBox.Presentation.Menus;
 
 namespace ChampionsOfKrynn.Presentation.Shop;
 
 /// <summary>
-/// Runs a shop's menus, as shop.pas:ShopMainMenu and ShopBuyMenu with the
-/// money.pas Take, Pool, Share and Appraise menus they call. The goods are
-/// the pending treasure items and the money pool starts empty.
-/// <see cref="ForTemple"/> runs a temple instead (temple.pas:TempleMainMenu),
-/// which shares the SHOP_TEMPLE interface state, the View, Take, Pool,
-/// Share and Appraise commands and the pool, with Heal in place of Buy.
+/// CoK's shop (shop.pas:ShopMainMenu) and, with <see cref="ForTemple"/>, its temple (temple.pas:TempleMainMenu) on the shared
+/// <see cref="ShopTempleScreen"/>, <see cref="TreasureScreen"/> and character view, with CoK's rules behind them. The goods are the
+/// pending treasure items and the money pool starts empty. The host gives it a canvas with <see cref="Open"/>, feeds it keys, clicks and
+/// time, and after each looks at <see cref="ExitRequested"/>. <see cref="Layer"/> says which frame belongs behind the canvas.
 /// </summary>
+// DECIDED (user, 2026-12-27, compare/shop.md and money.md M-3, M-4): the shared screens, with DKK's wording, funds under the goods and
+// Escape leaving, in place of CoK's (shop.pas:53-262, temple.pas:355-470, money.pas:753-911).
 public sealed class ShopScreenSession
 {
-    public const int BuyRowWidth = 30;
-
     /// <summary>
-    /// The shortest time a bottom-line message shows. The source pause is
+    /// The shortest time a message shows. The source pause is
     /// gameDelay * 100 ms, which is 0 at the fastest speed; this floor is
     /// an intentional, documented deviation so messages stay readable.
     /// </summary>
     public const double MinimumMessageSeconds = 0.5;
 
-    // gdconsts.pas:moneyNames, indexed by CoinType.
-    private static readonly string[] MoneyNames =
-    [
-        "Silver",
-        "Copper",
-        "Bronze",
-        "Platinum",
-        "Steel",
-        "Gems",
-        "Jewelry",
-    ];
+    /// <summary>The roster's columns and first row on the main screen (charhlp.pas:DisplayParty).</summary>
+    public const int PanelLeft = 17;
+
+    public const int PanelRight = 38;
+    public const int PanelTop = 4;
 
     private readonly ShopSession shop;
     private readonly BaseItemCatalog catalog;
     private readonly IRandom? random;
     private readonly byte priceLevel;
-    private readonly double messageSeconds;
+    private readonly byte gameDelay;
     private readonly TempleService? temple;
-    private readonly PresentationPause messagePause = new();
-    private readonly byte viewTextDelay;
-    private string? message;
-    private IReadOnlyList<string>? shownCollection;
-    private readonly List<CoinType> coinChoices = [];
-    private BoundedNumberInput? amount;
-    private CoinType takeCoin;
+    private IndexedCanvas? canvas;
+    private CanvasText? text;
+    private PartyRosterPanel? panel;
+    private ShopTempleScreen? screen;
+    private TreasureScreen? take;
 
     public ShopScreenSession(
         Party party,
@@ -75,13 +66,7 @@ public sealed class ShopScreenSession
             : (byte)priceLevel;
         // shop.pas:ShopMainMenu, line 214: the pool starts empty.
         shop = new(party, catalog, Money.Empty, random);
-        viewTextDelay = gameDelay;
-        // textrend.pas:PauseOnly, line 516: Delay(gameDelay * 100).
-        // Intentional deviation: a message stays at least
-        // MinimumMessageSeconds so it can be read at fast game speeds.
-        messageSeconds = Math.Max(
-            MinimumMessageSeconds,
-            gameDelay / 10.0);
+        this.gameDelay = gameDelay;
     }
 
     private ShopScreenSession(
@@ -107,838 +92,431 @@ public sealed class ShopScreenSession
 
     public bool IsTemple => temple is not null;
 
-    /// <summary>The temple's Heal menu while it is open.</summary>
-    public TempleHealSession? Heal { get; private set; }
-
     public Party Party { get; }
     public IReadOnlyList<Item> Stock { get; }
-    public ShopScreenMode Mode { get; private set; } =
-        ShopScreenMode.Menu;
     public Money Pool => shop.Pool;
     public Character? CurrentCharacter => Party.Current;
     public bool ExitRequested { get; private set; }
 
-    /// <summary>
-    /// The bottom-line message (charhlp.pas:PrintBottomLine, lines
-    /// 965-971): shown for the game-speed pause, then cleared. The source
-    /// takes no input until the pause ends.
-    /// </summary>
-    public string? Message
-    {
-        get => message;
-        private set
-        {
-            message = value;
-            if (value is null)
-            {
-                messagePause.Cancel();
-            }
-            else
-            {
-                messagePause.Start(messageSeconds);
-            }
-        }
-    }
-
-    /// <summary>
-    /// True while a bottom-line message, or the temple's "is cured.",
-    /// is showing; neither takes input until its pause ends.
-    /// </summary>
-    public bool ShowingMessage =>
-        message is not null || Heal?.ShowingCured == true;
-
-    /// <summary>
-    /// Advances the bottom-line pause; the message clears when it ends.
-    /// </summary>
-    public void AdvanceMessage(double elapsedSeconds)
-    {
-        if (message is not null)
-        {
-            if (messagePause.Advance(elapsedSeconds))
-            {
-                message = null;
-            }
-            return;
-        }
-        Heal?.Advance(elapsedSeconds);
-    }
-
-    public int MenuSelection { get; private set; }
-    public int BuySelection { get; private set; }
-    public int CoinSelection { get; private set; }
-
-    /// <summary>
-    /// The highlighted command under the Buy list (Buy, Exit). The list's
-    /// command row is a MenuHorizontal (menucore.pas:MenuVertical, line
-    /// 695), so Left/Right move it and Enter chooses it.
-    /// </summary>
-    public int BuyActionSelection { get; private set; }
-
-    /// <summary>The highlighted command under the coin list (Select, Exit).</summary>
-    public int CoinActionSelection { get; private set; }
-    public int AppraiseSelection { get; private set; }
-    public int AppraiseActionSelection { get; private set; }
-    public int LeaveSelection { get; private set; }
-    public AppraisalOffer? Offer { get; private set; }
+    /// <summary>The character view while it is up.</summary>
     public CharacterViewSession? CharacterView { get; private set; }
 
-    public bool HasMoney => Pool != Money.Empty;
+    /// <summary>The result of the last paid temple cure, for callers and tests.</summary>
+    public TempleServiceResult? LastCure { get; private set; }
 
-    /// <summary>
-    /// shop.pas:ShopMainMenu, lines 224-227; temple.pas:TempleMainMenu,
-    /// lines 432-435.
-    /// </summary>
-    public IReadOnlyList<string> MenuOptions => (IsTemple, HasMoney) switch
-    {
-        (false, true) =>
-            ["Buy", "View", "Take", "Pool", "Share", "Appraise", "Exit"],
-        (false, false) => ["Buy", "View", "Pool", "Appraise", "Exit"],
-        (true, true) =>
-            ["Heal", "View", "Take", "Pool", "Share", "Appraise", "Exit"],
-        (true, false) => ["Heal", "View", "Pool", "Appraise", "Exit"],
-    };
-
-    /// <summary>
-    /// The Buy list rows (shop.pas:ShopBuyItemSelection, lines 64-86): 30
-    /// columns with the price right-aligned and the item name written over
-    /// the left.
-    /// </summary>
-    public IReadOnlyList<string> BuyRows =>
-        Stock.Select(FormatBuyRow).ToArray();
-
-    public IReadOnlyList<string> BuyOptions { get; } = ["Buy", "Exit"];
-
-    /// <summary>
-    /// The pooled coin types with an amount (money.pas:TakeMoneyMenu,
-    /// lines 481-496): each is put at the front, so Jewelry comes first.
-    /// </summary>
-    public IReadOnlyList<string> CoinRows =>
-        coinChoices
-            .Select(coin => $"{MoneyNames[(int)coin]} {Pool[coin]}")
-            .ToArray();
-
-    public IReadOnlyList<string> CoinOptions { get; } = ["Select", "Exit"];
-
-    public string AmountPrompt => takeCoin == CoinType.Gems
-        ? $"How Many {TakeTypeName(takeCoin)}will you take? "
-        : $"How much {TakeTypeName(takeCoin)}will you take? ";
-
-    public string AmountText => amount?.Text ?? string.Empty;
-
-    /// <summary>
-    /// money.pas:AppraiseMenu, lines 777-788. The source draws these
-    /// before taking the gem or jewel (line 800) and does not redraw them
-    /// until Sell or Keep is chosen, so while a value is shown they keep
-    /// the counts from before it was taken.
-    /// </summary>
-    public IReadOnlyList<string> CollectionLines
-    {
-        get
+    /// <summary>The frame behind what the canvas shows.</summary>
+    public ShopLayer Layer =>
+        CharacterView is not null ? ShopLayer.View
+        : take is not null ? (take.OverWindow ? ShopLayer.Window : ShopLayer.Scene)
+        : screen?.Layer switch
         {
-            if (Mode == ShopScreenMode.AppraiseAction &&
-                shownCollection is { } shown)
-            {
-                return shown;
-            }
-            return CurrentCharacter is { } current
-                ? BuildCollectionLines(current)
-                : [];
+            ShopTempleLayer.Window => ShopLayer.Window,
+            ShopTempleLayer.ServiceList => ShopLayer.ServiceList,
+            _ => ShopLayer.Scene,
+        };
+
+    private double MessageMilliseconds => Math.Max(MinimumMessageSeconds, gameDelay / 10.0) * 1000;
+
+    /// <summary>Draws the menu into <paramref name="target"/>; does nothing when it is already there.</summary>
+    public void Open(CanvasText canvasText, IndexedCanvas target)
+    {
+        ArgumentNullException.ThrowIfNull(canvasText);
+        ArgumentNullException.ThrowIfNull(target);
+        if (ReferenceEquals(canvas, target))
+        {
+            return;
         }
+        canvas = target;
+        text = canvasText;
+        panel = new PartyRosterPanel(canvasText);
+        screen = new ShopTempleScreen(canvasText, InterfaceState.ShopTemple, new ScreenHost(this));
+        ClearCanvas(target);
+        screen.Open(target);
+        Answer();
     }
 
-    /// <summary>money.pas:AppraiseMenu, lines 793-797.</summary>
-    public IReadOnlyList<string> AppraiseOptions
-    {
-        get
-        {
-            var options = new List<string>();
-            if (CurrentCharacter?.Money.Gems > 0)
-            {
-                options.Add("Gems");
-            }
-            if (CurrentCharacter?.Money.Jewelry > 0)
-            {
-                options.Add("Jewelry");
-            }
-            options.Add("Exit");
-            return options;
-        }
-    }
-
-    public string OfferText => Offer is null
-        ? string.Empty
-        : Offer.Kind == AppraisalKind.Gem
-            ? $"The Gem is Valued at {Offer.Value} steel."
-            : $"The Jewel is Valued at {Offer.Value} steel.";
-
-    public IReadOnlyList<string> AppraiseActionOptions =>
-        Offer?.MustSell == true ? ["Sell"] : ["Sell", "Keep"];
-
-    public IReadOnlyList<string> LeaveOptions { get; } = ["Yes", "No"];
-
-    /// <summary>
-    /// shop.pas:ShopMainMenu, lines 245-247. SOURCE DEFECT: the temple
-    /// prints its priest's notice (temple.pas, lines 450-451) and then
-    /// clears the window to print the question (lines 452-453, clearFirst
-    /// True), so the notice is never left on screen; it is null here.
-    /// </summary>
-    public string? LeaveNotice => IsTemple
-        ? null
-        : "As you Leave the Shopkeeper says, \"Excuse me but you have " +
-          "Left Some Money here.\"";
-
-    /// <summary>
-    /// White in a shop (shop.pas, line 247), light green in a temple
-    /// (temple.pas, line 452).
-    /// </summary>
-    public string LeaveQuestion => IsTemple
-        ? "Do you want to go back and retrieve your money?"
-        : "Do you want to go back and get your Money?";
-
-    public IReadOnlyList<string> CurrentOptions => Mode switch
-    {
-        ShopScreenMode.Menu => MenuOptions,
-        ShopScreenMode.Buy => BuyOptions,
-        ShopScreenMode.TakeCoin => CoinOptions,
-        ShopScreenMode.Appraise => AppraiseOptions,
-        ShopScreenMode.AppraiseAction => AppraiseActionOptions,
-        ShopScreenMode.ConfirmLeave => LeaveOptions,
-        ShopScreenMode.Heal => Heal?.CurrentOptions ?? [],
-        _ => [],
-    };
-
-    public int CurrentOptionSelection => Mode switch
-    {
-        ShopScreenMode.Menu => MenuSelection,
-        ShopScreenMode.Buy => BuyActionSelection,
-        ShopScreenMode.TakeCoin => CoinActionSelection,
-        ShopScreenMode.Appraise => AppraiseSelection,
-        ShopScreenMode.AppraiseAction => AppraiseActionSelection,
-        ShopScreenMode.ConfirmLeave => LeaveSelection,
-        ShopScreenMode.Heal => Heal?.CurrentOptionSelection ?? 0,
-        _ => 0,
-    };
-
-    public string FormatBuyRow(Item item)
-    {
-        ArgumentNullException.ThrowIfNull(item);
-        var row = Enumerable.Repeat(' ', BuyRowWidth).ToArray();
-        var price = ShopPricingRules.ListingPrice(item, priceLevel)
-            .ToString(System.Globalization.CultureInfo.InvariantCulture);
-        price.CopyTo(0, row, BuyRowWidth - price.Length, price.Length);
-        var name = ItemName(item);
-        name.CopyTo(
-            0,
-            row,
-            0,
-            Math.Min(name.Length, BuyRowWidth));
-        return new string(row);
-    }
-
-    /// <summary>
-    /// Moves the highlight of the horizontal menu on screen, or the list
-    /// highlight in Buy and Take.
-    /// </summary>
-    public void MoveSelection(int amount)
-    {
-        Message = null;
-        switch (Mode)
-        {
-            case ShopScreenMode.Menu:
-                MenuSelection = SelectionCursor.Move(
-                    MenuSelection,
-                    amount,
-                    MenuOptions.Count);
-                break;
-            case ShopScreenMode.Buy:
-                BuyActionSelection = SelectionCursor.Move(
-                    BuyActionSelection,
-                    amount,
-                    BuyOptions.Count);
-                break;
-            case ShopScreenMode.TakeCoin:
-                CoinActionSelection = SelectionCursor.Move(
-                    CoinActionSelection,
-                    amount,
-                    CoinOptions.Count);
-                break;
-            case ShopScreenMode.Appraise:
-                AppraiseSelection = SelectionCursor.Move(
-                    AppraiseSelection,
-                    amount,
-                    AppraiseOptions.Count);
-                break;
-            case ShopScreenMode.AppraiseAction:
-                AppraiseActionSelection = SelectionCursor.Move(
-                    AppraiseActionSelection,
-                    amount,
-                    AppraiseActionOptions.Count);
-                break;
-            case ShopScreenMode.ConfirmLeave:
-                LeaveSelection = SelectionCursor.Move(
-                    LeaveSelection,
-                    amount,
-                    LeaveOptions.Count);
-                break;
-            case ShopScreenMode.Heal:
-                Heal?.MoveSelection(amount);
-                break;
-        }
-    }
-
-    /// <summary>
-    /// Up and Down: the list highlight in Buy and Take; in the main menu
-    /// the previous or next character, wrapping
-    /// (viewchar.pas:SelectPrevNextChar).
-    /// </summary>
-    public void MoveVertical(int amount)
-    {
-        Message = null;
-        switch (Mode)
-        {
-            case ShopScreenMode.Menu:
-                if (amount < 0)
-                {
-                    Party.SelectPrevious();
-                }
-                else if (amount > 0)
-                {
-                    Party.SelectNext();
-                }
-                break;
-            case ShopScreenMode.Buy when Stock.Count > 0:
-                BuySelection = SelectionCursor.Move(
-                    BuySelection,
-                    amount,
-                    Stock.Count);
-                break;
-            case ShopScreenMode.TakeCoin when coinChoices.Count > 0:
-                CoinSelection = SelectionCursor.Move(
-                    CoinSelection,
-                    amount,
-                    coinChoices.Count);
-                break;
-            case ShopScreenMode.Heal:
-                Heal?.MoveVertical(amount);
-                break;
-        }
-    }
-
-    /// <summary>Enter: chooses the highlighted option.</summary>
-    public void Activate()
-    {
-        Message = null;
-        switch (Mode)
-        {
-            case ShopScreenMode.Menu:
-                Choose(MenuOptions[MenuSelection][0]);
-                break;
-            case ShopScreenMode.Buy:
-                if (BuyActionSelection == 0)
-                {
-                    BuySelected();
-                }
-                else
-                {
-                    Mode = ShopScreenMode.Menu;
-                }
-                break;
-            case ShopScreenMode.TakeCoin:
-                if (CoinActionSelection == 0)
-                {
-                    ChooseCoin();
-                }
-                else
-                {
-                    Mode = ShopScreenMode.Menu;
-                }
-                break;
-            case ShopScreenMode.TakeAmount:
-                SubmitAmount(canceled: false);
-                break;
-            case ShopScreenMode.Appraise:
-                ChooseAppraisal(AppraiseOptions[AppraiseSelection][0]);
-                break;
-            case ShopScreenMode.AppraiseAction:
-                ChooseAppraisalAction(
-                    AppraiseActionOptions[AppraiseActionSelection][0]);
-                break;
-            case ShopScreenMode.ConfirmLeave:
-                AnswerLeave(LeaveSelection);
-                break;
-            case ShopScreenMode.Heal:
-                Heal?.Activate();
-                EndHealIfDone();
-                break;
-        }
-    }
-
-    /// <summary>A letter key: the option whose first letter it is.</summary>
-    public bool ActivateHotkey(char key)
-    {
-        var upper = char.ToUpperInvariant(key);
-        if (Mode == ShopScreenMode.TakeAmount)
-        {
-            return false;
-        }
-        if (Mode == ShopScreenMode.View)
-        {
-            return false;
-        }
-        if (Mode == ShopScreenMode.Heal)
-        {
-            Message = null;
-            var handled = Heal?.ActivateHotkey(upper) == true;
-            EndHealIfDone();
-            return handled;
-        }
-        var options = CurrentOptions;
-        var index = -1;
-        for (var candidate = 0; candidate < options.Count; candidate++)
-        {
-            if (options[candidate][0] == upper)
-            {
-                index = candidate;
-                break;
-            }
-        }
-        if (index < 0)
-        {
-            return false;
-        }
-        Message = null;
-        switch (Mode)
-        {
-            case ShopScreenMode.Menu:
-                MenuSelection = index;
-                Choose(upper);
-                break;
-            case ShopScreenMode.Buy:
-                BuyActionSelection = index;
-                if (upper == 'B')
-                {
-                    BuySelected();
-                }
-                else
-                {
-                    Mode = ShopScreenMode.Menu;
-                }
-                break;
-            case ShopScreenMode.TakeCoin:
-                CoinActionSelection = index;
-                if (upper == 'S')
-                {
-                    ChooseCoin();
-                }
-                else
-                {
-                    Mode = ShopScreenMode.Menu;
-                }
-                break;
-            case ShopScreenMode.Appraise:
-                AppraiseSelection = index;
-                ChooseAppraisal(upper);
-                break;
-            case ShopScreenMode.AppraiseAction:
-                AppraiseActionSelection = index;
-                ChooseAppraisalAction(upper);
-                break;
-            case ShopScreenMode.ConfirmLeave:
-                LeaveSelection = index;
-                AnswerLeave(index);
-                break;
-        }
-        return true;
-    }
-
-    /// <summary>
-    /// Escape. The shop's main menu ignores it, as MenuHorizontal returns no
-    /// key the shop handles; the temple's leaves like Exit; the lists close; the amount prompt takes 0; a
-    /// valued gem or jewel is sold (money.pas:AppraiseMenu, lines 813-829).
-    /// </summary>
-    public void Cancel()
-    {
-        Message = null;
-        switch (Mode)
-        {
-            // DECIDED (user, 2026-12-26): temple.pas:TempleMainMenu (CoK 437-463) ignores Escape; as in DKK (temple.pas:278-339) it
-            // acts as Exit.
-            case ShopScreenMode.Menu when IsTemple:
-                Choose('E');
-                break;
-            case ShopScreenMode.Buy:
-            case ShopScreenMode.TakeCoin:
-            case ShopScreenMode.Appraise:
-                Mode = ShopScreenMode.Menu;
-                break;
-            case ShopScreenMode.TakeAmount:
-                SubmitAmount(canceled: true);
-                break;
-            case ShopScreenMode.AppraiseAction:
-                ChooseAppraisalAction('\0');
-                break;
-            case ShopScreenMode.ConfirmLeave:
-                // eclmenu.pas:MenuHorizontalCharacterSelect, lines
-                // 947-955, waits for a hotkey; Escape is not one.
-                break;
-            case ShopScreenMode.Heal:
-                Heal?.Cancel();
-                EndHealIfDone();
-                break;
-        }
-    }
-
-    public void Type(char value)
-    {
-        if (Mode == ShopScreenMode.TakeAmount)
-        {
-            amount?.Type(value);
-        }
-    }
-
-    public void Backspace()
-    {
-        if (Mode == ShopScreenMode.TakeAmount)
-        {
-            amount?.Backspace();
-        }
-    }
-
-    /// <summary>After the view has had a key, a click or time: acts on what it asks for.</summary>
-    public void ViewAnswered()
+    /// <summary>One key, as <see cref="ShopTempleScreen.PressKey"/> reads it.</summary>
+    public void PressKey(char key, bool extended = false)
     {
         if (CharacterView is { } view)
         {
-            HandleViewResult(view.Result);
+            view.PressKey(key, extended);
+            ViewAnswered();
+        }
+        else if (take is not null)
+        {
+            take.PressKey(canvas!, key, extended);
+            TakeAnswered();
+        }
+        else if (screen is not null)
+        {
+            screen.PressKey(canvas!, key, extended);
+            Answer();
         }
     }
 
-    /// <summary>
-    /// shop.pas:ShopMainMenu, lines 230-262; temple.pas:TempleMainMenu,
-    /// lines 437-463.
-    /// </summary>
-    private void Choose(char key)
+    /// <summary>A click at a character cell.</summary>
+    public void PressClick(int column, int row)
     {
-        switch (key)
+        if (CharacterView is { } view)
         {
-            case 'H' when temple is not null:
-                if (CurrentCharacter is { } patient)
-                {
-                    Heal = new(
-                        shop,
-                        patient,
-                        temple,
-                        text => Message = text,
-                        messageSeconds);
-                    Mode = ShopScreenMode.Heal;
-                }
-                break;
-            case 'B' when temple is null:
-                // shop.pas:ShopBuyMenu, lines 144-145: the cursor starts at
-                // the first item on each visit; an empty list returns.
-                BuySelection = 0;
-                BuyActionSelection = 0;
-                if (Stock.Count > 0)
-                {
-                    Mode = ShopScreenMode.Buy;
-                }
-                break;
-            case 'V':
-                if (CurrentCharacter is { } current)
-                {
-                    CharacterView = new(
-                        Party,
-                        current,
-                        catalog,
-                        shop,
-                        random: random)
-                    {
-                        TextDelay = viewTextDelay,
-                    };
-                    Mode = ShopScreenMode.View;
-                }
-                break;
-            case 'T':
-                if (HasMoney)
-                {
-                    CoinSelection = 0;
-                    CoinActionSelection = 0;
-                    BeginTake();
-                }
-                break;
-            case 'P':
-                shop.PoolMoney();
-                ClampMenuSelection();
-                break;
-            case 'S':
-                if (HasMoney)
-                {
-                    shop.ShareMoney();
-                    ClampMenuSelection();
-                }
-                break;
-            case 'A':
-                BeginAppraise();
-                break;
-            case 'E':
-                if (HasMoney)
-                {
-                    LeaveSelection = 0;
-                    Mode = ShopScreenMode.ConfirmLeave;
-                }
-                else
-                {
-                    ExitRequested = true;
-                }
-                break;
+            view.PressClick(column, row);
+            ViewAnswered();
+        }
+        else if (take is not null)
+        {
+            take.PressClick(canvas!, column, row);
+            TakeAnswered();
+        }
+        else if (screen is not null)
+        {
+            screen.PressClick(canvas!, column, row);
+            Answer();
         }
     }
 
-    /// <summary>shop.pas:ShopBuyMenu, lines 152-191.</summary>
-    private void BuySelected()
+    /// <summary>Time passes: a message's pause runs out.</summary>
+    public void Advance(double elapsedMilliseconds)
     {
-        if (CurrentCharacter is not { } buyer ||
-            (uint)BuySelection >= (uint)Stock.Count)
+        if (CharacterView is { } view)
         {
-            return;
+            view.Advance(elapsedMilliseconds);
+            ViewAnswered();
         }
-        var item = Stock[BuySelection];
-        var result = shop.Buy(buyer, item, priceLevel);
-        Message = result.Outcome switch
+        else if (take is not null)
         {
-            ShopPurchaseOutcome.Bought => item.Quantity > 0
-                ? $"{buyer.Identity.Name} buys {ItemName(item)}"
-                : $"{buyer.Identity.Name} buys a {ItemName(item)}",
-            ShopPurchaseOutcome.InsufficientFunds => "Not enough Money.",
-            // shop.pas:GiveItemCopyToCreature, line 106.
-            ShopPurchaseOutcome.Overloaded => "OverLoaded",
-            // SOURCE DEFECT: shop.pas:ShopBuyMenu leaves the price unset
-            // for a level outside the eight named ones; the port refuses
-            // the sale instead of charging an undefined price.
-            _ => "This shop sets no price.",
-        };
-    }
-
-    /// <summary>money.pas:TakeMoneyMenu, lines 479-497.</summary>
-    private void BeginTake()
-    {
-        coinChoices.Clear();
-        for (var index = (int)CoinType.Jewelry;
-             index >= (int)CoinType.Silver;
-             index--)
-        {
-            var coin = (CoinType)index;
-            if (Pool[coin] > 0)
-            {
-                coinChoices.Add(coin);
-            }
+            take.Advance(canvas!, elapsedMilliseconds);
+            TakeAnswered();
         }
-        if (coinChoices.Count == 0)
+        else if (screen is not null)
         {
-            Mode = ShopScreenMode.Menu;
-            return;
-        }
-        CoinSelection = Math.Min(CoinSelection, coinChoices.Count - 1);
-        Mode = ShopScreenMode.TakeCoin;
-    }
-
-    private void ChooseCoin()
-    {
-        if ((uint)CoinSelection >= (uint)coinChoices.Count)
-        {
-            return;
-        }
-        takeCoin = coinChoices[CoinSelection];
-        // TMoneyW(treasureMoney)[mType].lo: the low word of the amount.
-        amount = new(unchecked((ushort)Pool[takeCoin]));
-        Mode = ShopScreenMode.TakeAmount;
-    }
-
-    /// <summary>money.pas:TakeMoneyMenu, lines 505-518, and TakeMoney.</summary>
-    private void SubmitAmount(bool canceled)
-    {
-        var requested = amount?.Confirm(canceled) ?? 0;
-        amount = null;
-        if (CurrentCharacter is { } current)
-        {
-            var result = shop.Take(current, takeCoin, requested);
-            if (!result.Succeeded)
-            {
-                Message = "Overloaded";
-            }
-        }
-        if (HasMoney)
-        {
-            BeginTake();
-        }
-        else
-        {
-            Mode = ShopScreenMode.Menu;
-            ClampMenuSelection();
+            screen.Advance(canvas!, elapsedMilliseconds);
+            Answer();
         }
     }
 
-    /// <summary>money.pas:AppraiseMenu, lines 769-773.</summary>
-    private void BeginAppraise()
+    /// <summary>After the view has had a key, a click or time: goes back to the menu when it was left.</summary>
+    public void ViewAnswered()
     {
-        if (CurrentCharacter is not { } current)
+        if (CharacterView is not { } view)
         {
             return;
         }
-        if (current.Money.Gems == 0 && current.Money.Jewelry == 0)
-        {
-            Message = "No Gems or Jewelry";
-            return;
-        }
-        AppraiseSelection = 0;
-        Mode = ShopScreenMode.Appraise;
-    }
-
-    private void ChooseAppraisal(char key)
-    {
-        if (CurrentCharacter is not { } current)
-        {
-            Mode = ShopScreenMode.Menu;
-            return;
-        }
-        var kind = key switch
-        {
-            'G' when current.Money.Gems > 0 => AppraisalKind.Gem,
-            'J' when current.Money.Jewelry > 0 => AppraisalKind.Jewelry,
-            _ => (AppraisalKind?)null,
-        };
-        if (kind is null)
-        {
-            Mode = ShopScreenMode.Menu;
-            ClampMenuSelection();
-            return;
-        }
-        shownCollection = BuildCollectionLines(current);
-        Offer = shop.BeginAppraisal(current, kind.Value);
-        AppraiseActionSelection = 0;
-        Mode = ShopScreenMode.AppraiseAction;
-    }
-
-    private void ChooseAppraisalAction(char key)
-    {
-        if (Offer is not { } offer ||
-            CurrentCharacter is not { } current)
-        {
-            Mode = ShopScreenMode.Menu;
-            return;
-        }
-        shop.CompleteAppraisal(
-            current,
-            offer,
-            key == 'K' ? AppraisalAction.Keep : AppraisalAction.Sell);
-        Offer = null;
-        if (current.Money.Gems == 0 && current.Money.Jewelry == 0)
-        {
-            Mode = ShopScreenMode.Menu;
-            ClampMenuSelection();
-            return;
-        }
-        AppraiseSelection = Math.Min(
-            AppraiseSelection,
-            AppraiseOptions.Count - 1);
-        Mode = ShopScreenMode.Appraise;
-    }
-
-    /// <summary>shop.pas:ShopMainMenu, lines 248-252: 1 (No) leaves.</summary>
-    private void AnswerLeave(int index)
-    {
-        if (index == 1)
-        {
-            ExitRequested = true;
-            return;
-        }
-        Mode = ShopScreenMode.Menu;
-    }
-
-    /// <summary>
-    /// temple.pas:HealMenu, lines 406-408: back to the temple menu, whose
-    /// options follow the pool a cure may have spent.
-    /// </summary>
-    private void EndHealIfDone()
-    {
-        if (Heal?.ExitRequested != true)
-        {
-            return;
-        }
-        Heal = null;
-        Mode = ShopScreenMode.Menu;
-        ClampMenuSelection();
-    }
-
-    /// <summary>
-    /// Runs what a View input asked for, whether Enter or a hotkey chose
-    /// it. The shop view is opened without Use (viewchar.pas:485-489
-    /// offers it only camping, exploring or in combat).
-    /// </summary>
-    private void HandleViewResult(CharacterViewResult result)
-    {
-        switch (result.Kind)
+        switch (view.Result.Kind)
         {
             case CharacterViewResultKind.Continue:
                 return;
             case CharacterViewResultKind.Exit:
-                EndView();
+                CharacterView = null;
+                ClearCanvas(canvas!);
+                screen!.Continue(canvas!);
+                Answer();
                 return;
-            case CharacterViewResultKind.UseItem:
-                throw new InvalidOperationException(
-                    "The shop view does not offer Use.");
             default:
-                throw new ArgumentOutOfRangeException(
-                    nameof(result),
-                    result.Kind,
-                    "Unknown character view result.");
+                // viewchar.pas:485-489 offers Use only camping, exploring or in combat.
+                throw new InvalidOperationException("The shop view does not offer Use.");
         }
     }
 
-    private void EndView()
+    private static void ClearCanvas(IndexedCanvas target) => CanvasText.ClearRect(target, 0, 0, 39, 24);
+
+    // What the shared screen asks for after a key, a click or time.
+    private void Answer()
     {
-        CharacterView = null;
-        Mode = ShopScreenMode.Menu;
+        switch (screen!.Request)
+        {
+            case ShopTempleRequest.View when CharacterView is null:
+                if (CurrentCharacter is not { } current)
+                {
+                    screen.Continue(canvas!);
+                    Answer();
+                    return;
+                }
+                CharacterView = new(Party, current, catalog, shop, random: random) { TextDelay = gameDelay };
+                CharacterView.Open(text!, canvas!);
+                break;
+            case ShopTempleRequest.TakeMoney when take is null:
+                take = new TreasureScreen(text!, InterfaceState.ShopTemple, new TakeHost(this));
+                take.OpenTakeMoney(canvas!);
+                TakeAnswered();
+                break;
+            case ShopTempleRequest.Redraw:
+                // The interface behind the canvas is drawn every frame; only what was over it has to go.
+                ClearCanvas(canvas!);
+                screen.Continue(canvas!);
+                Answer();
+                break;
+            case ShopTempleRequest.Closed:
+                ExitRequested = true;
+                break;
+        }
     }
 
-    private void ClampMenuSelection() =>
-        MenuSelection = Math.Min(MenuSelection, MenuOptions.Count - 1);
+    private void TakeAnswered()
+    {
+        if (take?.Request != TreasureRequest.Closed)
+        {
+            return;
+        }
+        take = null;
+        screen!.Continue(canvas!);
+        Answer();
+    }
 
-    private static string ItemName(Item item) =>
-        ItemDisplayNameService.Format(item);
+    private void SelectAdjacent(byte key)
+    {
+        if (key == 72)
+        {
+            Party.SelectPrevious();
+        }
+        else
+        {
+            Party.SelectNext();
+        }
+    }
 
-    private static IReadOnlyList<string> BuildCollectionLines(
-        Character current) =>
+    private int CurrentIndex => Party.Members.ToList().FindIndex(member => ReferenceEquals(member, Party.Current));
+
+    private PartyPanelBounds RosterArea => new(PanelLeft, PanelRight, PanelTop, PanelTop + Party.Members.Count - 1);
+
+    // charhlp.pas:PrintCreatureMessage (lines 985-990): the name on row 18 and the text from row 19.
+    private void DrawCreatureMessage(IndexedCanvas target, Character character, string message)
+    {
+        CanvasText.ClearRect(target, 1, 17, 38, 22);
+        panel!.DisplayCreatureName(target, new PartyMemberView(character), 1, 18, false, InterfaceState.ShopTemple);
+        new MessageWindow(text!).Print(target, 1, 19, 38, 22, 10, 0, true, message);
+    }
+
+    // temple.pas:HealMenu (355-409) with ConfirmCureAnyway and ConfirmCureCost (36-79): the price is asked, the character's coins or
+    // else the pool pay it, and "is cured." follows any paid cure.
+    private IEnumerable<TempleStep> Serve(int index)
+    {
+        var character = CurrentCharacter!;
+        var kind = (TempleServiceKind)index;
+        var cureAnyway = false;
+        if (!TempleService.HasTreatableCondition(character, kind))
+        {
+            var yes = false;
+            yield return new TempleQuestion(
+                target => DrawCreatureMessage(target, character, NotNeededMessage(character, kind)),
+                ShopTempleScreen.CastAnywayPrompt, answer => yes = answer);
+            if (!yes)
+            {
+                yield break;
+            }
+            cureAnyway = true;
+        }
+
+        var pay = false;
+        var price = $"{ServiceNames[index]} will only cost {TempleService.CostInSteel(kind)} steel pieces.";
+        // A declined or unaffordable price stays in the window: ConfirmCureCost clears it only after a payment (lines 74-77).
+        yield return new TempleQuestion(
+            target =>
+            {
+                CanvasText.ClearRect(target, 1, 17, 38, 22);
+                new MessageWindow(text!).Print(target, 1, 17, 38, 22, 10, 0, true, price);
+            },
+            "pay for cure ", answer => pay = answer, ClearsAfter: false);
+        if (!pay)
+        {
+            yield break;
+        }
+
+        var result = temple!.Execute(character, kind, shop.Pool, acceptPayment: true, acceptCureWithoutCondition: cureAnyway);
+        shop.ReplacePool(result.Pool);
+        LastCure = result;
+        if (result.Outcome == TempleServiceOutcome.InsufficientFunds)
+        {
+            yield return new TempleRefusal(ShopTempleScreen.NotEnoughMoneyText);
+            yield break;
+        }
+        yield return new TempleNotice(target => DrawCreatureMessage(target, character, "is cured."));
+    }
+
+    private static string NotNeededMessage(Character character, TempleServiceKind kind) =>
+        kind switch
+        {
+            TempleServiceKind.CureBlindness => "is not blind.",
+            TempleServiceKind.CureDisease => "is not Diseased.",
+            TempleServiceKind.NeutralizePoison => "is not poisoned.",
+            TempleServiceKind.RemoveCurse => "is not cursed.",
+            TempleServiceKind.StoneToFlesh => "is not stoned.",
+            // temple.pas:RaiseDead, lines 214-220: a Silvanesti or Qualinesti elf cannot be raised, dead or not.
+            TempleServiceKind.RaiseDead => character.Identity.Race < Race.HalfElf ? "cannot be raised." : "is not dead.",
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "This service never asks first."),
+        };
+
+    // gdconsts.pas:templeMenuItems[1..10]. HealMenu allocates only ten list members (temple.pas, line 370), so the eleventh, "Exit",
+    // is never listed.
+    // SOURCE DEFECT: temple.pas:HealMenu passes its local selectionIndex to MenuVertical uninitialized (lines 362 and 386-387), so the
+    // first highlight depends on stack contents; C# has to start on a defined row, the first.
+    private static readonly string[] ServiceNames =
     [
-        CollectionLine(current.Money.Gems, "Gem", "Gems"),
-        CollectionLine(
-            current.Money.Jewelry,
-            "piece of Jewelry",
-            "pieces of Jewelry"),
+        "Cure Blindness",
+        "Cure Disease",
+        "Cure Light Wounds",
+        "Cure Serious Wounds",
+        "Cure Critical Wounds",
+        "Heal",
+        "Neutralize Poison",
+        "Raise Dead",
+        "Remove Curse",
+        "Stone to Flesh",
     ];
 
-    private static string CollectionLine(
-        long count,
-        string singular,
-        string plural) =>
-        count switch
-        {
-            0 => string.Empty,
-            1 => $"1 {singular}",
-            _ => $"{count} {plural}",
-        };
+    private static int Count(long coins) => (int)Math.Min(coins, int.MaxValue);
 
-    // money.pas:ParseMoneyType, lines 418-455.
-    private static string TakeTypeName(CoinType coin) =>
-        coin switch
+    /// <summary>The pool, the goods and the temple's services of CoK.</summary>
+    private sealed class ScreenHost(ShopScreenSession owner) : IShopTempleHost
+    {
+        private AppraisalOffer? offer;
+
+        private Character Current => owner.CurrentCharacter!;
+
+        public ShopTempleKind Kind => owner.IsTemple ? ShopTempleKind.Temple : ShopTempleKind.Shop;
+
+        public bool HasMoney => owner.Pool != Money.Empty;
+
+        public void Pool() => owner.shop.PoolMoney();
+
+        public void Share() => owner.shop.ShareMoney();
+
+        public IReadOnlyList<ShopGoods> Goods =>
+            owner.Stock.Select(item => new ShopGoods(
+                ItemDisplayNameService.Format(item), ShopPricingRules.ListingPrice(item, owner.priceLevel))).ToArray();
+
+        public long MemberSteel => MoneyRules.CoinValueInSteel(Current.Money);
+
+        public long PooledSteel => MoneyRules.CoinValueInSteel(owner.Pool);
+
+        public ShopSale Buy(int index)
         {
-            CoinType.Gems => "Gems ",
-            CoinType.Platinum => "platinum ",
-            CoinType.Bronze => "bronze ",
-            CoinType.Silver => "silver ",
-            CoinType.Steel => "steel ",
-            CoinType.Copper => "Copper ",
-            CoinType.Jewelry => "Jewelry ",
-            _ => string.Empty,
-        };
+            var buyer = Current;
+            var item = owner.Stock[index];
+            return owner.shop.Buy(buyer, item, owner.priceLevel).Outcome switch
+            {
+                ShopPurchaseOutcome.Bought => new ShopSale(
+                    ShopSaleResult.Bought, buyer.Identity.Name, ItemDisplayNameService.Format(item), item.Quantity > 0),
+                ShopPurchaseOutcome.InsufficientFunds => new ShopSale(ShopSaleResult.NotEnoughMoney),
+                ShopPurchaseOutcome.Overloaded => new ShopSale(ShopSaleResult.Overloaded),
+                // SOURCE DEFECT: shop.pas:ShopBuyMenu leaves the price unset for a level outside the eight named ones; the port
+                // refuses the sale instead of charging an undefined price.
+                _ => new ShopSale(ShopSaleResult.NoPrice),
+            };
+        }
+
+        public int Gems => Count(Current.Money.Gems);
+
+        public int Jewelry => Count(Current.Money.Jewelry);
+
+        public ushort Appraise(bool gem)
+        {
+            offer = owner.shop.BeginAppraisal(Current, gem ? AppraisalKind.Gem : AppraisalKind.Jewelry);
+            return offer.Value;
+        }
+
+        public bool MayKeep => offer?.MustSell == false;
+
+        public bool Resolve(bool gem, ushort value, bool keep)
+        {
+            var before = owner.Pool;
+            owner.shop.CompleteAppraisal(Current, offer!, keep ? AppraisalAction.Keep : AppraisalAction.Sell);
+            offer = null;
+            return owner.Pool != before;
+        }
+
+        // The appraisal keeps the character's load itself.
+        public void Recalculate()
+        {
+        }
+
+        public IReadOnlyList<string> Services => ServiceNames;
+
+        public int ServiceListTop => 4;
+
+        public TemplePatientLine Patient => new(Current.Identity.Name, Current.CurrentHitPoints, Current.MaximumHitPoints);
+
+        public IEnumerable<TempleStep> Serve(int service) => owner.Serve(service);
+
+        public int PartyCount => owner.Party.Members.Count;
+
+        public int CurrentIndex => owner.CurrentIndex;
+
+        public void SelectAdjacent(byte key) => owner.SelectAdjacent(key);
+
+        public void SelectMember(int index) => owner.Party.TrySelectIndex(index);
+
+        public PartyPanelBounds RosterArea => owner.RosterArea;
+
+        // eclmenu.pas:MenuHorizontalCharacterSelect, lines 947-951.
+        public bool LeaveQuestionChangesCharacter => true;
+
+        public bool LeaveDefaultsToYes => true;
+
+        // DECIDED (user, 2026-12-27): temple.pas:TempleMainMenu (CoK 450-453) clears the window for the question, so the priest's
+        // notice is never read; DKK's stays on screen with the question, as here.
+        public bool ShowsLeaveNotice => true;
+
+        public double MessageMilliseconds => owner.MessageMilliseconds;
+
+        // The frames and the roster are on the text grid; the canvas over it only has to lose what was drawn before.
+        public void DrawWindow(IndexedCanvas canvas) => ClearCanvas(canvas);
+
+        public void DrawRowDivider(IndexedCanvas canvas) => ClearCanvas(canvas);
+
+        public void DrawName(IndexedCanvas canvas, int column, int row) =>
+            owner.panel!.DisplayCreatureName(canvas, new PartyMemberView(Current), column, row, false, InterfaceState.ShopTemple);
+
+        public void DrawRoster(IndexedCanvas canvas)
+        {
+        }
+    }
+
+    /// <summary>The pool's coins for money.pas:TakeMoneyMenu; a shop has no treasure items to take and no treasure menu.</summary>
+    private sealed class TakeHost(ShopScreenSession owner) : ITreasureHost
+    {
+        public TreasureTexts Texts { get; } = new("Take: ", "Select type of coin ", "Items: ", "", "");
+
+        public bool HasCoins => owner.Pool != Money.Empty;
+
+        public bool HasItems => false;
+
+        public bool Offers(TreasureCommand command) => false;
+
+        public IReadOnlyList<TreasureCoin> Coins => TreasureCoinRows.Of(owner.Pool);
+
+        public IReadOnlyList<string> ItemRows => [];
+
+        // money.pas:TakeMoneyMenu, lines 505-518, and TakeMoney.
+        public string? TakeCoins(int id, ushort amount) =>
+            owner.CurrentCharacter is { } current && !owner.shop.Take(current, (CoinType)id, amount).Succeeded
+                ? "Overloaded"
+                : null;
+
+        public string? TakeItem(int index) => null;
+
+        public void Pool() => owner.shop.PoolMoney();
+
+        public void Share() => owner.shop.ShareMoney();
+
+        public int PartyCount => owner.Party.Members.Count;
+
+        public int CurrentIndex => owner.CurrentIndex;
+
+        public void SelectAdjacent(byte key) => owner.SelectAdjacent(key);
+
+        public void SelectMember(int index) => owner.Party.TrySelectIndex(index);
+
+        public PartyPanelBounds RosterArea => owner.RosterArea;
+
+        public bool LeaveQuestionChangesCharacter => true;
+
+        public double MessageMilliseconds => owner.MessageMilliseconds;
+
+        public void DrawWindow(IndexedCanvas canvas) => ClearCanvas(canvas);
+
+        public void DrawRoster(IndexedCanvas canvas)
+        {
+        }
+    }
 }

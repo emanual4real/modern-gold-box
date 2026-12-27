@@ -5,6 +5,11 @@
 From DKK's temple: the Heal menu shows the character's name and hit points, and Escape on the main menu exits. The
 shared cure rules are `Krynn.Core.Temple.TempleCureRules`. See [temple.md](../dkk/compare/temple.md).
 
+## Changes decided 2026-12-27
+
+The temple is on the shared `ModernGoldBox.Presentation.ShopTempleScreen`, with DKK's wording and appraisal labels. The
+priest's notice (now DKK's) stays on screen with the leave question, which fixes the source defect below.
+
 ## Open
 
 ### Partially implemented
@@ -16,14 +21,13 @@ shared cure rules are `Krynn.Core.Temple.TempleCureRules`. See [temple.md](../dk
 | Wound healing and Heal | `TempleService` | Partial | `temple.pas:135-183`, `fxengine.pas:167-175`; source dice, prices, byte-overflow HP restoration, and disease removal callbacks are tested. Damage condition dispatch and other removal callbacks remain incomplete |
 | Remove Curse | `TempleService` / `RemoveCurseService` | Partial | `temple.pas:298-327`, `magic.pas:1707-1727`; curse effect and first cursed-item unequipping are ported. Supported special-item callbacks and ability recalculation are connected; unsupported callback kinds and presentation remain |
 | Headless temple composition | `TempleSession` | Partial | Repeated service calls, shared payment/pool updates, and pool/share state are covered by `TempleSessionTests` |
-| Heal menu and prompts | `TempleHealSession` | Partial | `temple.pas:36-79, 355-409`; `TempleHealSessionTests`. `temple.HealMenu` is Partial in the mapping |
-| Temple main menu | `ShopScreenSession.ForTemple`, `MonoGameShop.StartTemple` | Partial | `temple.pas:411-470`; `ShopScreenSessionTempleTests`. Mouse input is not modeled |
+| Heal menu and prompts | `ShopTempleScreen`, `ShopScreenSession` | Partial | `temple.pas:36-79, 355-409`; `ShopScreenSessionTempleTests`. `temple.HealMenu` is Partial in the mapping |
+| Temple main menu | `ShopScreenSession.ForTemple`, `MonoGameShop.StartTemple` | Partial | `temple.pas:411-470`; `ShopScreenSessionTempleTests` |
 
 ### Deferred or partial behavior
 
-- `TempleMainMenu`: mouse input is not modeled. Bottom-line messages use the
-  shop's intentional minimum pause (`ShopScreenSession.MinimumMessageSeconds`),
-  and "is cured." uses the same pause.
+- `TempleMainMenu`: messages use an intentional minimum pause
+  (`ShopScreenSession.MinimumMessageSeconds`).
 - `PrimeTemple`: DOS overlay priming has no current .NET equivalent.
 
 The headless prerequisite slice is complete for every source temple command:
@@ -50,9 +54,9 @@ original interaction work is presentation.
 
 This covers `origin source/champions-of-krynn/src/temple.pas`. The service
 rules live in `ChampionsOfKrynn.Core/Temple`. The temple menus are in
-`ChampionsOfKrynn.Presentation`: `ShopScreenSession.ForTemple` runs the main
-menu and `Temple/TempleHealSession` runs the Heal menu. `MonoGameShop` draws
-both. The source runs shop and temple under the one `SHOP_TEMPLE` interface
+`ModernGoldBox.Presentation.ShopTempleScreen`, hosted by
+`ShopScreenSession.ForTemple`. `MonoGameShop` draws
+the frames. The source runs shop and temple under the one `SHOP_TEMPLE` interface
 state, with the same money.pas Take/Pool/Share/Appraise menus, View with Sell
 and Id, and one treasure-money pool, so the two share one screen session.
 Overlay loading is not applicable.
@@ -70,17 +74,10 @@ condition; those calls return `NoEffect` after payment.
 
 ### Preserved and labeled source defects
 
-- `TempleMainMenu`, lines 450-453: the priest's notice ("As you leave a priest
-  says, ...") is printed, then the question's `displayMessageWindow` clears the
-  window first. Only the question stays on screen, and the port shows only the
-  question.
 - `HealMenu`, lines 362 and 386: `selectionIndex` goes to `MenuVertical`
   uninitialized, so the first highlight depends on stack contents. The port
   starts on the first service. This is a documented deviation because the
   source value cannot be reproduced.
-- `HealMenu` through `MenuVertical`, lines 600-606 and 684-685: `N` on the
-  ten-row list sets the page top to -2 and then dereferences a nil member. The
-  port ignores `P` and `N` in the Heal list.
 - `ConfirmCureCost`, lines 74-77: "is cured." is shown for every paid cure,
   including one accepted "anyway" that changes nothing.
 - A declined or unaffordable price stays in the message window. The source

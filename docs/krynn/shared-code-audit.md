@@ -55,12 +55,12 @@ Fixed 2026-12-26. The screen changes are not yet checked by eye.
 | Camp, rest and time | `camp` 22, `gametime` 10, parts of `magic` 9 | Each game's camp host (`CampScreenSession` with `MonoGameCampMenus`, and `CampMenu`): the choices that are the game's own (save, view, icon, the map's Cast, items, town screens), and each game's side of the `RestScreen` and its Fix member adapter (`CampFixMember`, `DeathKnightsFixMember`). Shared: the routing between the camp's screens (`CampScreens`, both games since 2026-12-27); the camp, Magic, Alter (with Order, Drop, Speed and Level), Rest and save slot menus; the Cast, Memorize and Scribe, Rest and Fix, Display and Take screens; both copy protection checks; the rest time and rest step; spell storage, lists, slot, bonus, sorting and refusal rules, preparation time and timers; the rest's messages (`RestNotice`); Fix, down to its rest time |
 | Items and character view | `viewchar` 16, parts of `charhlp` 13 | Sheet contents, the Spells in Memory list and the rules behind the shared screens (CoK's `CharacterViewSession`, DKK's `CampMenu`). Shared: the item list with Ready, Use, Trade, Drop, Halve, Join, Deposit, Sell and Id (`ItemsScreen`); the sheet's menu, money trade and drop, Lay on Hands and Cure (`CharacterViewScreen`); both games since 2026-12-27; item effects, sell, identify, ready checks, stacking, view menu, targeting and Lay on Hands rules |
 | Creation and modification | `chargen` 11 | Creation and modification rules, the training screens (the class and hit point tables, training, level hit points and Knight promotion rules are shared) |
-| Temple | `temple` 10 | The menus, fees and Raise Dead, which differ (cure rules are shared) |
+| Temple | `temple` 10 | Fees, the service lists and Raise Dead, which differ (the menus and cure rules are shared) |
 | Loot after combat | `postcbt` 9 | Loot collection, which reads each game's own records (the verdict, restoring survivors, experience, the treasure menu's choices, the monster count and, 2026-12-27, the treasure and Take screens `ModernGoldBox.Presentation.TreasureScreen` are shared) |
 | Frames | `border` 8 | Every screen border; the frames differ between the games |
 | Save, load, roster | `saveload` 6 | Character files, save games and file names. Each game has its own formats, so little here can be shared (who may join the party is) |
 | Exploration and 3D view | `explore` 5, `view3d` 3 | Movement, wall and backdrop drawing (the slice tables and sky colors are shared) |
-| Shop | `shop` 2 | The menus and screens (prices and payment are shared) |
+| Shop | `shop` 2 | Each game's host of the shared screen and its item records (screens, prices and payment are shared) |
 | Names and tables | not counted | Spell table and effect names (item name words and spell names are shared) |
 
 The developer console executors also share 33 text strings.
@@ -102,7 +102,7 @@ The developer console executors also share 33 text strings.
 - Temple cure rules (`Krynn.Core.Temple.TempleCureRules`): poison, petrification, who can be raised, healing amounts
   (T-1 to T-10, user 2026-12-26).
 - The shop and temple menus, buying, appraising and the Heal list (`ModernGoldBox.Presentation.ShopTempleScreen`, 2026-12-27);
-  DKK is on it, CoK still has its own.
+  both games are on it.
 - Lay on Hands and the other Paladin rules (`PaladinRules`), item name words (`KrynnItemWords`), spell names
   (`KrynnSpellNames`), the 3D view's sky colors and wall slice tables (`DungeonViewTables`), Fix, rest time
   and turning undead: shared.

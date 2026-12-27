@@ -27,6 +27,19 @@ public enum ShopTempleRequest
     Closed,
 }
 
+/// <summary>What is behind the text the screen draws, for a host that draws its frames apart from it.</summary>
+public enum ShopTempleLayer
+{
+    /// <summary>The shop's or temple's interface, with the party.</summary>
+    Interface,
+
+    /// <summary>The window frame (the goods and the appraisal).</summary>
+    Window,
+
+    /// <summary>The frame with the line across it (the Heal list).</summary>
+    ServiceList,
+}
+
 /// <summary>One line of the shop's list.</summary>
 public readonly record struct ShopGoods(string Name, long Price);
 
@@ -228,6 +241,8 @@ public sealed class ShopTempleScreen(CanvasText text, InterfaceState interfaceSt
     /// <summary>True while the main menu is up, over the party list.</summary>
     public bool AtMenu => atMenu;
 
+    public ShopTempleLayer Layer { get; private set; }
+
     /// <summary>True while a message holds the input.</summary>
     public bool ShowingMessage => wait == Wait.Message;
 
@@ -235,6 +250,7 @@ public sealed class ShopTempleScreen(CanvasText text, InterfaceState interfaceSt
     {
         ArgumentNullException.ThrowIfNull(canvas);
         menuChoice = 1;
+        Layer = ShopTempleLayer.Interface;
         flow = MainFlow(canvas).GetEnumerator();
         Resume(canvas);
     }
@@ -390,6 +406,7 @@ public sealed class ShopTempleScreen(CanvasText text, InterfaceState interfaceSt
         var shop = host.Kind == ShopTempleKind.Shop;
         while (true)
         {
+            Layer = ShopTempleLayer.Interface;
             var table = menu.Menu;
             Array.Fill(table.Ordinals, (byte)255);
             byte count = 0;
@@ -558,6 +575,7 @@ public sealed class ShopTempleScreen(CanvasText text, InterfaceState interfaceSt
     {
         var index = 0;
         var top = 0;
+        Layer = ShopTempleLayer.Window;
         while (true)
         {
             host.DrawWindow(canvas);
@@ -601,6 +619,7 @@ public sealed class ShopTempleScreen(CanvasText text, InterfaceState interfaceSt
         var rows = host.Services.Select(name => new VerticalMenuRow(name, false)).ToArray();
         CanvasText.ClearRect(canvas, 0, MessageRow, 39, MessageRow);
         host.DrawRowDivider(canvas);
+        Layer = ShopTempleLayer.ServiceList;
         var index = 0;
         var top = 0;
         while (true)
@@ -677,6 +696,7 @@ public sealed class ShopTempleScreen(CanvasText text, InterfaceState interfaceSt
             yield break;
         }
         appraised(true);
+        Layer = ShopTempleLayer.Window;
         while (host.Gems != 0 || host.Jewelry != 0)
         {
             CanvasText.ClearRect(canvas, 1, 1, 38, 22);

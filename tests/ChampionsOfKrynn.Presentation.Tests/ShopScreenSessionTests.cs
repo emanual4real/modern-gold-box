@@ -9,6 +9,9 @@ namespace ChampionsOfKrynn.Presentation.Tests;
 
 public sealed class ShopScreenSessionTests
 {
+    private const string WithMoney = "BUY VIEW TAKE POOL SHARE APPRAISE EXIT";
+    private const string WithoutMoney = "BUY VIEW POOL APPRAISE EXIT";
+
     [Fact]
     public void MenuOffersTakeAndShareOnlyWhileThePoolHoldsMoney()
     {
@@ -18,17 +21,18 @@ public sealed class ShopScreenSessionTests
         var shop = CreateShop([buyer], []);
 
         Assert.Equal(Money.Empty, shop.Pool);
-        Assert.Equal(
-            ["Buy", "View", "Pool", "Appraise", "Exit"],
-            shop.MenuOptions);
+        Assert.Equal(WithoutMoney, shop.Row(24));
 
-        Assert.True(shop.ActivateHotkey('P'));
+        shop.Press("P");
 
         Assert.Equal(40, shop.Pool.Steel);
         Assert.Equal(0, buyer.Money.Steel);
-        Assert.Equal(
-            ["Buy", "View", "Take", "Pool", "Share", "Appraise", "Exit"],
-            shop.MenuOptions);
+        Assert.Equal(WithMoney, shop.Row(24));
+
+        shop.Press("S");
+
+        Assert.Equal(40, buyer.Money.Steel);
+        Assert.Equal(WithoutMoney, shop.Row(24));
     }
 
     [Theory]
@@ -42,58 +46,57 @@ public sealed class ShopScreenSessionTests
     [InlineData(128, 800)]
     [InlineData(3, 100)]
     [InlineData(0x110, 100)]
-    public void BuyRowsRightAlignTheScaledPriceUnderTheName(
+    public void BuyRowsRightAlignTheScaledPrice(
         ushort priceLevel,
         int expectedPrice)
     {
-        // shop.pas:ShopBuyItemSelection, lines 64-86: 30 columns, price
-        // right-aligned, name written over the left; an unnamed level
-        // keeps the value. A word level above a byte names no level.
-        var item = Stock(1, value: 100);
-        var shop = CreateShop(
-            [CreateCharacter(1)],
-            [item],
-            priceLevel);
+        // shop.pas:ShopBuyItemSelection, lines 64-86: 30 columns from column 1, price right-aligned; an unnamed level keeps the
+        // value. A word level above a byte names no level.
+        var shop = CreateShop([CreateCharacter(1)], [Stock(1, value: 100)], priceLevel);
 
-        var row = Assert.Single(shop.BuyRows);
-        var name = ItemDisplayNameService.Format(item);
-        var price = expectedPrice.ToString();
+        shop.Press("B");
 
-        Assert.Equal(ShopScreenSession.BuyRowWidth, row.Length);
-        Assert.StartsWith(name, row);
-        Assert.EndsWith(" " + price, row);
+        var row = shop.Row(1);
+        Assert.Equal(31, row.Length);
+        Assert.EndsWith(" " + expectedPrice, row);
     }
 
     [Fact]
     public void ZeroValueGoodsAreListedAtOne()
     {
         // shop.pas:ShopBuyItemSelection, line 66.
-        var shop = CreateShop(
-            [CreateCharacter(1)],
-            [Stock(1, value: 0)]);
+        var shop = CreateShop([CreateCharacter(1)], [Stock(1, value: 0)]);
 
-        Assert.EndsWith(" 1", Assert.Single(shop.BuyRows));
+        shop.Press("B");
+
+        Assert.EndsWith(" 1", shop.Row(1));
+    }
+
+    [Fact]
+    public void TheFundsShowUnderTheGoods()
+    {
+        // DKK shop.pas:24-33 (user decision SH-5).
+        var shop = CreateShop([CreateCharacter(1, steel: 40)], [Stock(1, value: 10)]);
+
+        shop.Press("B");
+
+        Assert.Equal(ShopLayer.Window, shop.Layer);
+        Assert.Contains("PERSONAL FUNDS:        40", shop.Row(20));
+        Assert.Contains("POOLED FUNDS:           0", shop.Row(21));
     }
 
     [Fact]
     public void BuyingCopiesTheItemChargesSteelAndAnnouncesIt()
     {
         // shop.pas:ShopBuyMenu, lines 165-176.
-        var buyer = CreateCharacter(1, steel: 500);
-        var item = Stock(1, value: 100);
-        var shop = CreateShop([buyer], [item]);
+        var buyer = CreateCharacter(1, steel: 100);
+        var shop = CreateShop([buyer], [Stock(1, value: 30)]);
 
-        shop.ActivateHotkey('B');
-        Assert.Equal(ShopScreenMode.Buy, shop.Mode);
-        shop.Activate();
+        shop.Press("B\r");
 
-        var copy = Assert.Single(buyer.Inventory);
-        Assert.NotSame(item, copy);
-        Assert.Equal(400, MoneyRules.CoinValueInSteel(buyer.Money));
-        Assert.Equal(
-            $"Buyer 1 buys a {ItemDisplayNameService.Format(item)}",
-            shop.Message);
-        Assert.Equal(ShopScreenMode.Buy, shop.Mode);
+        Assert.Equal(70, buyer.Money.Steel);
+        Assert.Single(buyer.Inventory);
+        Assert.StartsWith("BUYER 1 BUYS A", shop.Row(24));
     }
 
     [Theory]
@@ -109,79 +112,57 @@ public sealed class ShopScreenSessionTests
         // charhlp.pas:PrintBottomLine, lines 965-971, with
         // textrend.pas:PauseOnly, line 516: Delay(gameDelay * 100),
         // floored at the port's half-second minimum display time.
-        var buyer = CreateCharacter(1, steel: 5);
         var shop = new ShopScreenSession(
-            new Party([buyer]),
-            [Stock(1, value: 100)],
-            16,
-            Catalog(),
-            new FixedRandom(1),
-            gameDelay);
-        shop.ActivateHotkey('B');
-        shop.Activate();
-        Assert.Equal("Not enough Money.", shop.Message);
+            new Party([CreateCharacter(1)]), [Stock(1, value: 30)], 16, Catalog(), new FixedRandom(1), gameDelay);
+        shop.Press("B\r");
 
-        shop.AdvanceMessage(seconds - 0.05);
-        Assert.True(shop.ShowingMessage);
-        shop.AdvanceMessage(0.051);
+        shop.Advance(seconds * 1000 - 1);
+        Assert.StartsWith("NOT ENOUGH MONEY.", shop.Row(24));
+        shop.Advance(1);
 
-        Assert.False(shop.ShowingMessage);
-        Assert.Null(shop.Message);
-        Assert.Equal(ShopScreenMode.Buy, shop.Mode);
+        Assert.DoesNotContain("NOT ENOUGH", shop.Row(24));
     }
 
     [Fact]
     public void BuyingAStackDropsTheArticle()
     {
         // shop.pas:ShopBuyMenu, lines 171-174: quantity > 0.
-        var buyer = CreateCharacter(1, steel: 500);
-        var arrows = new Item(
-            new(1),
-            "Stock",
-            new(1),
-            new StandardItemData(0, 0, 0))
-        {
-            Value = 10,
-            Quantity = 20,
-        };
-        var shop = CreateShop([buyer], [arrows]);
+        var item = Stock(1, value: 1, quantity: 20);
+        var shop = CreateShop([CreateCharacter(1, steel: 100)], [item]);
 
-        shop.ActivateHotkey('B');
-        shop.ActivateHotkey('B');
+        shop.Press("B\r");
 
-        Assert.Equal(
-            $"Buyer 1 buys {ItemDisplayNameService.Format(arrows)}",
-            shop.Message);
+        Assert.StartsWith("BUYER 1 BUYS", shop.Row(24));
+        Assert.DoesNotContain("BUYS A", shop.Row(24));
     }
 
     [Fact]
     public void BuyingPaysFromThePoolWhenTheBuyerIsShort()
     {
-        // shop.pas:ShopBuyMenu, lines 177-189.
-        var buyer = CreateCharacter(1, steel: 10);
-        var other = CreateCharacter(2, steel: 200);
-        var shop = CreateShop([buyer, other], [Stock(1, value: 100)]);
-        shop.ActivateHotkey('P');
-        Assert.Equal(210, shop.Pool.Steel);
+        // DKK shop.pas:139-141 (user decision SH-3).
+        var first = CreateCharacter(1, steel: 50);
+        var second = CreateCharacter(2, steel: 10);
+        var shop = CreateShop([first, second], [Stock(1, value: 30)]);
+        shop.Press("P");
+        first.Money = Money.Empty;
+        shop.Down();
 
-        shop.ActivateHotkey('B');
-        shop.Activate();
+        shop.Press("B\r");
 
-        Assert.Single(buyer.Inventory);
-        Assert.Equal(110, MoneyRules.CoinValueInSteel(shop.Pool));
+        Assert.Equal(30, shop.Pool.Steel);
+        Assert.Single(second.Inventory);
     }
 
     [Fact]
     public void BuyingWithoutMoneyIsRefused()
     {
-        var buyer = CreateCharacter(1, steel: 5);
-        var shop = CreateShop([buyer], [Stock(1, value: 100)]);
+        var buyer = CreateCharacter(1, steel: 1);
+        var shop = CreateShop([buyer], [Stock(1, value: 30)]);
 
-        shop.ActivateHotkey('B');
-        shop.Activate();
+        shop.Press("B\r");
 
+        Assert.StartsWith("NOT ENOUGH MONEY.", shop.Row(24));
         Assert.Empty(buyer.Inventory);
-        Assert.Equal("Not enough Money.", shop.Message);
     }
 
     [Fact]
@@ -189,56 +170,22 @@ public sealed class ShopScreenSessionTests
     {
         // shop.pas:ShopBuyMenu, lines 144-145; MenuVertical returns at
         // once for an empty list.
-        var shop = CreateShop(
-            [CreateCharacter(1)],
-            [Stock(1, 10), Stock(2, 20)]);
-        shop.ActivateHotkey('B');
-        shop.MoveVertical(1);
-        Assert.Equal(1, shop.BuySelection);
-        shop.Cancel();
-        Assert.Equal(ShopScreenMode.Menu, shop.Mode);
+        var buyer = CreateCharacter(1, steel: 100);
+        var shop = CreateShop([buyer], [Stock(1, value: 10), Stock(2, value: 20)]);
+        shop.Press("B");
+        shop.Down();
+        shop.Press("\r");
+        shop.Wait();
+        shop.Press("E");
 
-        shop.ActivateHotkey('B');
-        Assert.Equal(0, shop.BuySelection);
+        shop.Press("B\r");
+
+        // The second item (20), then the first (10) again.
+        Assert.Equal(70, buyer.Money.Steel);
 
         var empty = CreateShop([CreateCharacter(1)], []);
-        empty.ActivateHotkey('B');
-        Assert.Equal(ShopScreenMode.Menu, empty.Mode);
-    }
-
-    [Fact]
-    public void BuyAndTakeCommandRowsAreSelectableWithLeftRightAndEnter()
-    {
-        // menucore.pas:MenuVertical, lines 682-695: the command row under
-        // the list is a MenuHorizontal, so Left/Right move its highlight
-        // and Enter chooses the highlighted command.
-        var buyer = CreateCharacter(1, steel: 500);
-        var shop = CreateShop([buyer], [Stock(1, value: 100)]);
-
-        shop.ActivateHotkey('B');
-        Assert.Equal(0, shop.CurrentOptionSelection);
-        shop.MoveSelection(1);
-        Assert.Equal(1, shop.BuyActionSelection);
-        shop.Activate();
-        Assert.Equal(ShopScreenMode.Menu, shop.Mode);
-        Assert.Empty(buyer.Inventory);
-
-        shop.ActivateHotkey('B');
-        Assert.Equal(0, shop.BuyActionSelection);
-        shop.MoveSelection(-1);
-        shop.MoveSelection(-1);
-        shop.Activate();
-        Assert.Single(buyer.Inventory);
-        Assert.Equal(ShopScreenMode.Buy, shop.Mode);
-
-        shop.Cancel();
-        shop.ActivateHotkey('P');
-        shop.ActivateHotkey('T');
-        Assert.Equal(ShopScreenMode.TakeCoin, shop.Mode);
-        shop.MoveSelection(1);
-        Assert.Equal(1, shop.CurrentOptionSelection);
-        shop.Activate();
-        Assert.Equal(ShopScreenMode.Menu, shop.Mode);
+        empty.Press("B");
+        Assert.Equal(WithoutMoney, empty.Row(24));
     }
 
     [Fact]
@@ -248,71 +195,60 @@ public sealed class ShopScreenSessionTests
         // first goes to the last; Down from the last goes to the first.
         var first = CreateCharacter(1);
         var second = CreateCharacter(2);
-        var party = new Party([first, second]);
-        var shop = CreateShop(party, []);
+        var shop = CreateShop([first, second], []);
 
-        shop.MoveVertical(-1);
-        Assert.Same(second, party.Current);
-        shop.MoveVertical(1);
-        Assert.Same(first, party.Current);
+        shop.Up();
+        Assert.Same(second, shop.CurrentCharacter);
+        shop.Down();
+        Assert.Same(first, shop.CurrentCharacter);
     }
 
     [Fact]
-    public void TakeListsPooledCoinsJewelryFirstAndTakesTheTypedAmount()
+    public void AClickOnARosterMemberSelectsThatMember()
+    {
+        // menucore.pas:232-263 (DKK HandlePartyClick); the roster is at column 17.
+        var shop = CreateShop([CreateCharacter(1), CreateCharacter(2)], []);
+        shop.Canvas();
+
+        shop.PressClick(ShopScreenSession.PanelLeft + 1, ShopScreenSession.PanelTop + 1);
+
+        Assert.Same(shop.Party.Members[1], shop.CurrentCharacter);
+    }
+
+    [Fact]
+    public void TakeListsPooledCoinsAndTakesTheTypedAmount()
     {
         // money.pas:TakeMoneyMenu, lines 481-518.
-        var buyer = CreateCharacter(1, steel: 30);
-        buyer.Money = buyer.Money with { Silver = 4 };
-        buyer.Runtime.Encumbrance = 34;
+        var buyer = CreateCharacter(1, steel: 40);
         var shop = CreateShop([buyer], []);
-        shop.ActivateHotkey('P');
+        shop.Press("PT");
 
-        shop.ActivateHotkey('T');
+        Assert.Equal(ShopLayer.Window, shop.Layer);
+        Assert.Contains("STEEL 40", shop.Row(2));
 
-        Assert.Equal(ShopScreenMode.TakeCoin, shop.Mode);
-        Assert.Equal(["Steel 30", "Silver 4"], shop.CoinRows);
+        shop.Press("\r15\r");
 
-        shop.Activate();
-        Assert.Equal(ShopScreenMode.TakeAmount, shop.Mode);
-        Assert.Equal("How much steel will you take? ", shop.AmountPrompt);
-        shop.Type('9');
-        shop.Type('9');
-        Assert.Equal("30", shop.AmountText);
-        shop.Backspace();
-        shop.Backspace();
-        shop.Type('2');
-        shop.Type('0');
-        shop.Activate();
-
-        Assert.Equal(20, buyer.Money.Steel);
-        Assert.Equal(10, shop.Pool.Steel);
-        Assert.Equal(ShopScreenMode.TakeCoin, shop.Mode);
-
-        shop.Cancel();
-        Assert.Equal(ShopScreenMode.Menu, shop.Mode);
+        Assert.Equal(15, buyer.Money.Steel);
+        Assert.Equal(25, shop.Pool.Steel);
     }
 
     [Fact]
     public void LeavingWithPooledMoneyAsksFirst()
     {
-        // shop.pas:ShopMainMenu, lines 241-256: index 1 (No) leaves.
-        var buyer = CreateCharacter(1, steel: 30);
-        var shop = CreateShop([buyer], []);
-        shop.ActivateHotkey('P');
+        // shop.pas:ShopMainMenu, lines 241-256, with DKK's notice (user decision).
+        var shop = CreateShop([CreateCharacter(1, steel: 5)], []);
+        shop.Press("PE");
 
-        shop.ActivateHotkey('E');
-        Assert.Equal(ShopScreenMode.ConfirmLeave, shop.Mode);
-        shop.Cancel();
-        Assert.Equal(ShopScreenMode.ConfirmLeave, shop.Mode);
+        Assert.Contains("AS YOU LEAVE A MAN SAYS,", shop.Row(17));
+        Assert.Equal("YES NO", shop.Row(24));
 
-        shop.ActivateHotkey('Y');
-        Assert.Equal(ShopScreenMode.Menu, shop.Mode);
+        shop.Press("Y");
         Assert.False(shop.ExitRequested);
+        Assert.Equal(WithMoney, shop.Row(24));
 
-        shop.ActivateHotkey('E');
-        shop.ActivateHotkey('N');
+        shop.Press("EN");
         Assert.True(shop.ExitRequested);
-        Assert.Equal(30, shop.Pool.Steel);
+        Assert.Equal(5, shop.Pool.Steel);
     }
 
     [Fact]
@@ -320,20 +256,20 @@ public sealed class ShopScreenSessionTests
     {
         var shop = CreateShop([CreateCharacter(1)], []);
 
-        shop.ActivateHotkey('E');
+        shop.Press("E");
 
         Assert.True(shop.ExitRequested);
     }
 
     [Fact]
-    public void EscapeOnTheMainMenuDoesNothing()
+    public void EscapeOnTheMainMenuLeaves()
     {
+        // DKK shop.pas:196-198 (user decision SH-8).
         var shop = CreateShop([CreateCharacter(1)], []);
 
-        shop.Cancel();
+        shop.Press($"{ShopKeys.Escape}");
 
-        Assert.False(shop.ExitRequested);
-        Assert.Equal(ShopScreenMode.Menu, shop.Mode);
+        Assert.True(shop.ExitRequested);
     }
 
     [Fact]
@@ -342,74 +278,55 @@ public sealed class ShopScreenSessionTests
         // money.pas:AppraiseMenu, lines 769-773.
         var shop = CreateShop([CreateCharacter(1)], []);
 
-        shop.ActivateHotkey('A');
+        shop.Press("A");
 
-        Assert.Equal(ShopScreenMode.Menu, shop.Mode);
-        Assert.Equal("No Gems or Jewelry", shop.Message);
+        Assert.StartsWith("NO GEMS OR JEWELRY", shop.Row(24));
+        shop.Wait();
+        Assert.Equal(WithoutMoney, shop.Row(24));
     }
 
     [Fact]
     public void AppraiseShowsTheValueThenSells()
     {
-        // money.pas:AppraiseMenu, lines 777-829: roll 1 values a gem
-        // at 5 steel.
+        // money.pas:AppraiseMenu, lines 777-829: roll 1 values a gem at 5 steel; DKK's labels (user decision M-3).
         var buyer = CreateCharacter(1);
-        buyer.Money = buyer.Money with { Gems = 2 };
-        buyer.Runtime.Encumbrance = 2;
-        var shop = CreateShop([buyer], [], random: new FixedRandom(1));
-
-        shop.ActivateHotkey('A');
-        Assert.Equal(ShopScreenMode.Appraise, shop.Mode);
-        Assert.Equal(["2 Gems", ""], shop.CollectionLines);
-        Assert.Equal(["Gems", "Exit"], shop.AppraiseOptions);
-
-        shop.ActivateHotkey('G');
-        Assert.Equal(ShopScreenMode.AppraiseAction, shop.Mode);
-        Assert.Equal("The Gem is Valued at 5 steel.", shop.OfferText);
-        // The gem is taken before the choice (line 800), but the
-        // collection on screen is not redrawn until after it.
-        Assert.Equal(1, buyer.Money.Gems);
-        Assert.Equal(["2 Gems", ""], shop.CollectionLines);
-
-        shop.ActivateHotkey('S');
-        Assert.Equal(5, buyer.Money.Steel);
-        Assert.Equal(1, buyer.Money.Gems);
-        Assert.Equal(ShopScreenMode.Appraise, shop.Mode);
-        Assert.Equal(["1 Gem", ""], shop.CollectionLines);
-
-        // Escape at "You can :" is not Keep, so the gem is sold.
-        shop.ActivateHotkey('G');
-        shop.Cancel();
-        Assert.Equal(10, buyer.Money.Steel);
-        Assert.Equal(ShopScreenMode.Menu, shop.Mode);
-    }
-
-    [Fact]
-    public void ViewOpensTheCurrentCharacterSheet()
-    {
-        var buyer = CreateCharacter(1);
+        buyer.Money = Money.Empty with { Gems = 2 };
         var shop = CreateShop([buyer], []);
+        shop.Press("A");
 
-        shop.ActivateHotkey('V');
+        Assert.Equal(" GEMS : 2", shop.Row(9));
+        Assert.Equal(" JEWELRY : 0", shop.Row(10));
 
-        Assert.Equal(ShopScreenMode.View, shop.Mode);
-        Assert.Same(buyer, shop.CharacterView?.Character);
+        shop.Press("G");
+
+        Assert.Contains("THE GEM IS VALUED AT 5 STEEL.", shop.Row(12));
+        Assert.Equal("SELL KEEP", shop.Row(24));
+
+        // Escape is not Keep, so the gem is sold.
+        shop.Press($"{ShopKeys.Escape}");
+
+        Assert.Equal(1, buyer.Money.Gems);
+        Assert.Equal(5, buyer.Money.Steel);
+        Assert.Equal(" GEMS : 1", shop.Row(9));
     }
 
     [Fact]
-    public void ViewExitHotkeyReturnsToTheShopMenu()
+    public void ViewOpensTheCurrentCharacterSheetAndItsExitReturnsToTheMenu()
     {
         // viewchar.pas:ViewCharMenu, lines 340 and 366: the loop ends on
         // the 'E' hotkey without Enter.
-        var shop = CreateShop([CreateCharacter(1)], []);
-        shop.ActivateHotkey('V');
-        Assert.Equal(ShopScreenMode.View, shop.Mode);
+        var member = CreateCharacter(1);
+        var shop = CreateShop([member], []);
 
-        shop.CharacterView!.Press("E");
-        shop.ViewAnswered();
+        shop.Press("V");
 
-        Assert.Equal(ShopScreenMode.Menu, shop.Mode);
+        Assert.Equal(ShopLayer.View, shop.Layer);
+        Assert.Same(member, shop.CharacterView?.Character);
+
+        shop.Press("E");
+
         Assert.Null(shop.CharacterView);
+        Assert.Equal(WithoutMoney, shop.Row(24));
     }
 
     private static ShopScreenSession CreateShop(
@@ -459,7 +376,7 @@ public sealed class ShopScreenSessionTests
         return character;
     }
 
-    private static Item Stock(int id, ushort value) =>
+    private static Item Stock(int id, ushort value, byte quantity = 0) =>
         new(
             new(id),
             "Stock",
@@ -467,6 +384,7 @@ public sealed class ShopScreenSessionTests
             new StandardItemData(0, 0, 0))
         {
             Value = value,
+            Quantity = quantity,
         };
 
     private sealed class FixedRandom(int value) : IRandom

@@ -9,7 +9,7 @@
 | Price scaling | `ShopPricingRules` | Partial | `shop.pas:53-99`, `131-157`; `ShopPricingRulesTests` covers all eight named levels, zero-value normalization, unknown listing fallback, explicit invalid purchase rejection, stack pricing and the smallest price of 1 |
 | Give item copy | `ShopPurchaseService.GiveItemCopyToCreature` | Partial | `shop.pas:100-123`; `ShopPurchaseServiceTests` covers an appended copy, carry limit, and recalculated inventory; overloaded text is not emitted |
 | Buy item | `ShopPurchaseService.Buy` | Partial | `shop.pas:131-200`; tests cover character-first payment, the pool paying what the character is short, overload refusal without charge, and retained stock |
-| Shop screen | `ShopScreenSession` / `MonoGameShop` | Partial | `ShopMainMenu` and the buy list, reached from ECL COMBAT, with the "OverLoaded" and "Not enough Money." messages; remaining gaps are on the `shop` rows of the mapping |
+| Shop screen | `ShopTempleScreen`, hosted by `ShopScreenSession` / `MonoGameShop` | Partial | `ShopMainMenu` and the buy list, reached from ECL COMBAT, with the "OverLoaded" and "Not enough Money." messages; remaining gaps are on the `shop` rows of the mapping |
 | Headless shop composition | `ShopSession` | Partial | `ShopSessionTests` covers buy, identify, sell, pool, and share through one catalog-backed session/pool |
 
 ### Deferred or partial behavior
@@ -50,6 +50,9 @@ Decided differences (user, 2026-12-26; SH-1 to SH-3 in
 - A buyer who is short pays all they have and the pool pays the rest, as in
   Death Knights of Krynn. In the
   source the pool then pays the whole price.
+
+Decided 2026-12-27: the screen is the shared `ModernGoldBox.Presentation.ShopTempleScreen`, with DKK's wording, the
+buyer's and the pool's steel under the goods (SH-5), Escape leaving (SH-8) and DKK's appraisal labels (M-3, M-4).
 
 The sale price is unchanged: for a stack it is half the value times the
 quantity over 20 (`viewchar.pas:836-846`).

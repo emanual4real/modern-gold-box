@@ -20,16 +20,22 @@ internal static class CharacterViewKeys
     {
         if (!Canvases.TryGetValue(view, out var canvas))
         {
-            var font = new byte[CanvasText.GlyphCount * CanvasText.CellSize];
-            for (var glyph = 0; glyph < 64; glyph++)
-            {
-                font[glyph * CanvasText.CellSize] = (byte)glyph;
-            }
             canvas = new IndexedCanvas(320, 200);
             Canvases.Add(view, canvas);
-            view.Open(new CanvasText(font), canvas);
+            view.Open(Font(), canvas);
         }
         return canvas;
+    }
+
+    /// <summary>A font whose glyph n holds the bits of n.</summary>
+    public static CanvasText Font()
+    {
+        var font = new byte[CanvasText.GlyphCount * CanvasText.CellSize];
+        for (var glyph = 0; glyph < 64; glyph++)
+        {
+            font[glyph * CanvasText.CellSize] = (byte)glyph;
+        }
+        return new CanvasText(font);
     }
 
     /// <summary>Presses each key in turn, without waiting for messages; the result of the last.</summary>
@@ -59,9 +65,11 @@ internal static class CharacterViewKeys
     }
 
     /// <summary>A row of the canvas, in upper case.</summary>
-    public static string Row(this CharacterViewSession view, int row)
+    public static string Row(this CharacterViewSession view, int row) => Read(view.Canvas(), row);
+
+    /// <summary>A row of a canvas drawn with <see cref="Font"/>, in upper case.</summary>
+    public static string Read(IndexedCanvas canvas, int row)
     {
-        var canvas = view.Canvas();
         var characters = new char[CanvasText.Columns];
         for (var column = 0; column < characters.Length; column++)
         {

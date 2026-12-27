@@ -34,7 +34,7 @@ DKK keeps only **steel, gems and jewelry** (indexes 4 to 6), both on the charact
 | `DetermineTreasure` | 523-534 | 426-436 | Same; index range | `MoneyRules`, `TreasureState` |
 | `DropMoney` | 387-393 | 306-313 | Differs: vault | `PartyMoneyService` |
 | `ParseMoneyType` | 418-455 | 337-357 | Differs: fewer types | `MoneyTypeParser` |
-| `TakeMoneyMenu` | 457-521 | 359-424 | Same flow; menu handling differs | `PartyMoneyService`, `ShopScreenSession` (Partial) |
+| `TakeMoneyMenu` | 457-521 | 359-424 | Same flow; menu handling differs | `PartyMoneyService`, `TreasureScreen` (Partial) |
 | `AppraiseMenu` | 753-911 | 438-594 | Same rules; screen and menus differ | `ItemAppraisalService` and shop session (Partial) |
 | `CoinValueInSteel` | 167-176 | none | CoK only | `MoneyRules` |
 | `SetCreatureCoinsInSteel` | 178-185 | none | CoK only | `MoneyRules` |
@@ -137,8 +137,8 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | --- | --- | --- | --- | --- |
 | M-1 | Money types | Seven | Steel, gems, jewelry | |
 | M-2 | Dropped money in the vault | No vault | Added to the pool | |
-| M-3 | Appraise counts shown | Phrases; zero is blank | Label and number, zero included | DKK for both (user, 2026-12-27); CoK to follow |
-| M-4 | Appraise menus | Chosen by letter | Numbered, unavailable ones disabled | DKK for both (user, 2026-12-27); CoK to follow |
+| M-3 | Appraise counts shown | Phrases; zero is blank | Label and number, zero included | DKK for both (user, 2026-12-27); built for both |
+| M-4 | Appraise menus | Chosen by letter | Numbered, unavailable ones disabled | DKK for both (user, 2026-12-27); built for both |
 | M-5 | Converting coins to steel before a payment | Done | Not needed | |
 | M-6 | Random treasure items | Item id `$80` or above | No random branch | |
 

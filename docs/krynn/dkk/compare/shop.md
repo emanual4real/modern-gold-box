@@ -108,14 +108,15 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | SH-2 | Smallest price | 0 | 1 | DKK for both (user, 2026-12-26) |
 | SH-3 | Paying from buyer and pool together | No | Yes | DKK for both (user, 2026-12-26) |
 | SH-4 | Coins used to pay | All coin types, change in steel | Steel only | |
-| SH-5 | Funds shown while buying | No | Yes | DKK for both (user, 2026-12-27); built for DKK, CoK to follow |
+| SH-5 | Funds shown while buying | No | Yes | DKK for both (user, 2026-12-27); built for both |
 | SH-6 | Bought stacks join matching ones | No | Yes | DKK for both: VC-5 of [viewchar.md](viewchar.md), built 2026-12-26 |
 | SH-7 | Buying past 16 items into a stack | No | Yes | DKK for both: VC-5 of [viewchar.md](viewchar.md), built 2026-12-26 |
-| SH-8 | Escape at the shop menu | Ignored | Leaves | DKK for both (user, 2026-12-27); CoK to follow |
+| SH-8 | Escape at the shop menu | Ignored | Leaves | DKK for both (user, 2026-12-27); built |
 | SH-9 | Stock command with fixed lists | No | Yes | |
 
-Wording on the shop and temple screens: DKK's for both (user, 2026-12-27), on the shared `ShopTempleScreen`; CoK to follow.
-This replaces T-10 of [temple.md](temple.md). CoK's temple still clears its leaving notice before the question (T-D4).
+Wording on the shop and temple screens: DKK's for both (user, 2026-12-27), on the shared `ShopTempleScreen`, both games.
+This replaces T-10 of [temple.md](temple.md). CoK's temple shows the notice with the question, as DKK's does (user,
+2026-12-27; replaces "CoK unchanged" of T-D4).
 
 SH-4 follows from the money types ([money.pas](money.md), M-1 and M-5).
 

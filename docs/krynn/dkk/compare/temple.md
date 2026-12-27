@@ -20,7 +20,7 @@ Findings come from reading both units and the menu, spell and effect routines th
 
 | Routine | CoK lines | DKK lines | Result | C# today |
 | --- | --- | --- | --- | --- |
-| `ConfirmCureAnyway` | 36-41 | 18-23 | Same; prompt text differs | `TempleHealSession` |
+| `ConfirmCureAnyway` | 36-41 | 18-23 | Same; DKK's prompt for both | `ShopTempleScreen` |
 | `CureBlindness` | 82-98 | 26-37 | No fee | `TempleService` |
 | `CureDisease` | 102-129 | 40-42 | Empty in DKK | `TempleService` (Partial) |
 | `CureWounds` | 135-185 | 47-80 | No fee; Heal removes less | `TempleService` (Partial) |
@@ -28,9 +28,9 @@ Findings come from reading both units and the menu, spell and effect routines th
 | `NeutralizePoison` | 264-294 | 117-137 | No fee | `TempleService` |
 | `RemoveCurse` | 298-327 | 140-160 | No fee; DKK spell misses the Cursed effect | `TempleService`, `RemoveCurseService` (Partial) |
 | `StoneToFlesh` | 330-351 | 164-177 | No fee | `TempleService` |
-| `HealMenu` | 355-409 | 203-276 | Eleven services; shows hit points | `TempleHealSession` (Partial) |
-| `TempleMainMenu` | 411-470 | 278-339 | Same commands; Escape and leave prompt differ | `ShopScreenSession.ForTemple` (Partial) |
-| `ConfirmCureCost` | 49-79 | none | CoK only | `TempleService`, `TempleHealSession` |
+| `HealMenu` | 355-409 | 203-276 | Eleven services; shows hit points | `ShopTempleScreen` (Partial) |
+| `TempleMainMenu` | 411-470 | 278-339 | Same commands; Escape and leave prompt differ | `ShopTempleScreen` (Partial) |
+| `ConfirmCureCost` | 49-79 | none | CoK only | `TempleService`, `ShopScreenSession` |
 | `Restoration` | none | 181-199 | DKK only | none |
 | `PrimeTemple` | 20-31 | none | CoK only; loads overlays | none (not needed) |
 
@@ -213,6 +213,6 @@ Fill in **Decision** with Keep or Fix.
 | T-D1 | Remove Curse removes effect 43, not Cursed (36); also affects the cleric and mage spells | DKK | Fix (user, 2026-12-23): copies CoK; the spell removes effect 36 |
 | T-D2 | Temple Heal does not remove Feebleminded (likely defect) | DKK | Keep (user, 2026-12-23) |
 | T-D3 | Greeting is cut to "how can we help yo" (likely defect) | DKK | Fix (user, 2026-12-23) |
-| T-D4 | The priest's notice is cleared before it can be read | Both | Fix (user, 2026-12-23): DKK built; CoK unchanged |
+| T-D4 | The priest's notice is cleared before it can be read | Both | Fix (user, 2026-12-23): DKK built; CoK unchanged. CoK shows the notice too since 2026-12-27 |
 | T-D5 | `N` in the Heal list dereferences `nil` | CoK | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
 | T-D6 | The first highlight in the Heal list is uninitialized | CoK | Keep: the C# port must give the unset or out-of-range value a defined result (user, 2026-12-23) |
