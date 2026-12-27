@@ -39,7 +39,13 @@ public sealed class PoolCharacterFiles(string directory)
     public static byte[] Encode(PoolCharacter c)
     {
         ArgumentNullException.ThrowIfNull(c);
-        var record = new Record(
+        return SaveEnvelope.Write(
+            new SaveHeader(SaveEnvelope.CharacterFormat, Version, PoolOfRadianceModule.GameId), ToRecord(c));
+    }
+
+    // A character as a character file and a saved game hold it.
+    internal static Record ToRecord(PoolCharacter c) =>
+        new(
             c.Name, c.RandomTag, c.Race, c.Sex, c.Classes, c.Alignment, c.Age, Numbers(c.Abilities),
             c.ExceptionalStrength, Numbers(c.ClassLevels), c.HighestLevel, c.MaximumHitPoints, c.CurrentHitPoints,
             c.RolledHitPoints, [.. c.Coins.Select(value => (int)value)], c.ToHit, c.BaseArmorClass, c.Attacks,
@@ -48,16 +54,20 @@ public sealed class PoolCharacterFiles(string directory)
             [.. Enumerable.Range(1, PoolCharacter.SpellCount).Where(spell => c.KnownSpells[spell])],
             [.. c.Effects.Select(e => new EffectRecord(e.Id, e.Duration, e.Strength, e.OnRemove))], c.LayOnHandsWait,
             [.. c.Items], c.Experience);
-        return SaveEnvelope.Write(
-            new SaveHeader(SaveEnvelope.CharacterFormat, Version, PoolOfRadianceModule.GameId), record);
-    }
 
     public static PoolCharacter Decode(byte[] data)
     {
         ArgumentNullException.ThrowIfNull(data);
         var (header, r) = SaveEnvelope.Read<Record>(
             data, SaveEnvelope.CharacterFormat, PoolOfRadianceModule.GameId, Version, maximumLength: MaximumLength);
-        if (header.Version != Version || r.Name is null || !Enum.IsDefined(r.Race) ||
+        return header.Version == Version
+            ? FromRecord(r)
+            : throw new InvalidDataException("The character file is of an earlier version.");
+    }
+
+    internal static PoolCharacter FromRecord(Record r)
+    {
+        if (r is null || r.Name is null || !Enum.IsDefined(r.Race) ||
             r.Race == Race.Monster || !Enum.IsDefined(r.Sex) ||
             !Enum.IsDefined(r.Classes) || !Enum.IsDefined(r.Alignment) || r.Effects is null || r.KnownSpells is null ||
             r.KnownSpells.Any(spell => spell is < 1 or > PoolCharacter.SpellCount))
@@ -130,9 +140,9 @@ public sealed class PoolCharacterFiles(string directory)
         }
     }
 
-    private sealed record EffectRecord(byte Id, ushort Duration, byte Strength, byte OnRemove);
+    internal sealed record EffectRecord(byte Id, ushort Duration, byte Strength, byte OnRemove);
 
-    private sealed record Record(
+    internal sealed record Record(
         string Name, byte RandomTag, Race Race, Sex Sex, ClassCombination Classes, Alignment Alignment, int Age,
         int[] Abilities, byte ExceptionalStrength, int[] ClassLevels, byte HighestLevel, byte MaximumHitPoints,
         byte CurrentHitPoints, byte RolledHitPoints, int[] Coins, byte ToHit, byte BaseArmorClass, byte Attacks,

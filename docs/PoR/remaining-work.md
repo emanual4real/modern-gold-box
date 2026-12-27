@@ -140,7 +140,10 @@ machine in phase 3.
 - [ ] Training halls: the scripts set `PoolOfRadianceFrontEnd.TrainingHall`, so no one can train until phase 3.
 - [ ] Training's conscious check, drained levels and the STING cheat (with states, combat and cheats).
 - [ ] Camp and rest.
-- [ ] Saves in the port's own format.
+- [x] Saved games in the port's own format (`PoolGameSaves`), slots A to J from the party menu, on the shared
+      `SaveSlots`. A save holds the party, its place and the clock.
+- [ ] Saved games: the script state (variables, code, wall sets, settings), with the scripts (phase 3).
+- [ ] Saving from camp, with camp.
 
 ## Later phases
 

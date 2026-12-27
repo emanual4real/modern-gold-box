@@ -143,8 +143,9 @@ These are not in the originals and do not improve the game.
 Pool of Radiance is at an early stage. You can create characters, form a party and
 walk around New Phlan. Nothing has been compared with the original on screen yet.
 
-- No camp, casting, shops, fights or scripted events. Games cannot be saved or
-  loaded; characters can.
+- No camp, casting, shops, fights or scripted events.
+- A game can be saved and loaded from the party menu only. There is no camp yet,
+  so once you begin adventuring you cannot save where you are.
 - Modify Character does nothing yet, and a viewed character has no items or
   spells to show.
 - There are no training halls yet, so no one can train.

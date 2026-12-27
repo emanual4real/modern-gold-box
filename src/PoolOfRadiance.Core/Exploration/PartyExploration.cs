@@ -31,7 +31,17 @@ public sealed class PartyExploration(Func<int, int, int, byte> doorKind)
 
     public bool Searching { get; private set; }
 
-    public GameClock Clock { get; } = new();
+    public GameClock Clock { get; private set; } = new();
+
+    /// <summary>Puts the party where a saved game has it (OVL17.PAS:LoadGame).</summary>
+    public void Restore(int column, int row, int facing, bool searching, IReadOnlyList<long> clock)
+    {
+        Clock = new GameClock(clock);
+        Column = column;
+        Row = row;
+        Facing = facing;
+        Searching = searching;
+    }
 
     public void TurnLeft() => Facing = (Facing + 6) % 8;
 

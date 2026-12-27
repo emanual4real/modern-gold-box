@@ -35,7 +35,8 @@ public sealed class ExplorationScreen
     private readonly ExplorationViewportBuilder viewports = new();
     private double messageLeft;
 
-    public ExplorationScreen(PoolOfRadianceGraphics graphics, CanvasText text, GeoMap map, IReadOnlyList<IPartyMember> party)
+    public ExplorationScreen(PoolOfRadianceGraphics graphics, CanvasText text, GeoMap map, IReadOnlyList<IPartyMember> party,
+        PartyExploration exploration)
     {
         this.graphics = graphics;
         this.text = text;
@@ -43,7 +44,7 @@ public sealed class ExplorationScreen
         this.party = party;
         roster = new PartyRosterPanel(text);
         menu = new(text, new HorizontalMenu());
-        Party = new((column, row, facing) => map.BarrierType(column, row, (MapFacing)facing));
+        Party = exploration;
     }
 
     public PartyExploration Party { get; }

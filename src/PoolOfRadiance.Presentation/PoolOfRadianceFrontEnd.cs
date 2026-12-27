@@ -7,8 +7,10 @@ using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using PoolOfRadiance.Core.Characters;
+using PoolOfRadiance.Core.Exploration;
 using PoolOfRadiance.Core.Items;
 using PoolOfRadiance.Formats.Characters;
+using PoolOfRadiance.Formats.Saves;
 
 namespace PoolOfRadiance.Presentation;
 
@@ -17,7 +19,7 @@ namespace PoolOfRadiance.Presentation;
 /// Character, all on the shared screens.
 /// </summary>
 // DECIDED (user, 2026-12-27): the shared screens with DKK's words.
-// Unimplemented: Modify, Load and Save of games, the Spells of View and Use of an item; the menu goes on without them.
+// Unimplemented: Modify, the Spells of View and Use of an item; the menu goes on without them.
 public sealed class PoolOfRadianceFrontEnd
 {
     private const int MaximumPlayers = 6;
@@ -30,6 +32,8 @@ public sealed class PoolOfRadianceFrontEnd
     private readonly CharacterSheetPanel sheet;
     private readonly PoolCharacterFiles files;
     private readonly BaseItemTable baseItems;
+    private readonly PoolGameSaves saves;
+    private readonly PartyExploration exploration;
     private readonly List<PoolCharacter> party = [];
     private readonly PartyMenuScreen menu;
     private CharacterCreationScreen? creation;
@@ -39,13 +43,15 @@ public sealed class PoolOfRadianceFrontEnd
     private int current = -1;
 
     public PoolOfRadianceFrontEnd(IRandom random, PoolOfRadianceGraphics graphics, CanvasText text, PoolCharacterFiles files,
-        BaseItemTable baseItems)
+        BaseItemTable baseItems, PoolGameSaves saves, PartyExploration exploration)
     {
         this.random = random;
         this.graphics = graphics;
         this.text = text;
         this.files = files;
         this.baseItems = baseItems;
+        this.saves = saves;
+        this.exploration = exploration;
         roster = new PartyRosterPanel(text);
         sheet = new CharacterSheetPanel(text, roster);
         menu = new PartyMenuScreen(text, InterfaceState.MainMenu, roster, new MenuHost(this));
@@ -304,9 +310,7 @@ public sealed class PoolOfRadianceFrontEnd
             switch (failure)
             {
                 case PartyAdditionFailure.None:
-                    ClassStatistics.Recalculate(character);
-                    PoolCombatValues.Recalculate(character, end.baseItems);
-                    end.party.Add(character);
+                    Join(character);
                     end.current = end.party.Count - 1;
                     return null;
                 case PartyAdditionFailure.RangerLimit:
@@ -327,13 +331,55 @@ public sealed class PoolOfRadianceFrontEnd
 
         public bool PartyFull => end.party.Count >= MaximumPlayers;
 
-        public IReadOnlyList<char> ExistingSlots => [];
+        public IReadOnlyList<char> ExistingSlots => end.saves.Existing();
 
         public bool HasQuickSave => false;
 
-        public string? Load(char? slot) => "Not ported yet.";
+        // OVL17.PAS:593-690, LoadGame: the party of the slot, each joining as AddPartyMember works them out, the first
+        // one selected.
+        public string? Load(char? slot)
+        {
+            try
+            {
+                var save = end.saves.Load(slot!.Value);
+                end.party.Clear();
+                foreach (var member in save.Party)
+                {
+                    Join(member);
+                }
+                end.current = 0;
+                end.exploration.Restore(save.Column, save.Row, save.Facing, save.Searching, save.Clock);
+                RecentlySaved = false;
+                return null;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                return "Could not load";
+            }
+        }
 
-        public string? Save(char slot) => "Not ported yet.";
+        // OVL17.PAS:704-790, SaveGame, which overwrites a used slot without asking.
+        public string? Save(char slot)
+        {
+            var at = end.exploration;
+            try
+            {
+                end.saves.Save(slot, new PoolGameSave(
+                    at.Column, at.Row, at.Facing, at.Searching, at.Clock.Snapshot(), end.party));
+                return null;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                return "Could not save";
+            }
+        }
+
+        private void Join(PoolCharacter character)
+        {
+            ClassStatistics.Recalculate(character);
+            PoolCombatValues.Recalculate(character, end.baseItems);
+            end.party.Add(character);
+        }
 
         public void Begin() => end.Begun = true;
 

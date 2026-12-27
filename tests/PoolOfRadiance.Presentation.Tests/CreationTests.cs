@@ -3,7 +3,9 @@ using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using PoolOfRadiance.Core.Characters;
+using PoolOfRadiance.Core.Exploration;
 using PoolOfRadiance.Formats.Characters;
+using PoolOfRadiance.Formats.Saves;
 
 namespace PoolOfRadiance.Presentation.Tests;
 
@@ -49,7 +51,7 @@ public sealed class CreationTests
         var front = new PoolOfRadianceFrontEnd(
             new HighDice(), ExplorationScreenTests.Graphics(),
             new CanvasText(new byte[CanvasText.GlyphCount * 8]), files,
-            new BaseItemTable([new BaseItem(0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0, 0)]));
+            new BaseItemTable([new BaseItem(0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0, 0)]), Saves(), Exploration());
         front.Start(canvas);
         void Type(string keys)
         {
@@ -88,7 +90,7 @@ public sealed class CreationTests
         var canvas = new IndexedCanvas(320, 200);
         var front = new PoolOfRadianceFrontEnd(
             new HighDice(), ExplorationScreenTests.Graphics(),
-            new CanvasText(new byte[CanvasText.GlyphCount * 8]), files, new BaseItemTable([]))
+            new CanvasText(new byte[CanvasText.GlyphCount * 8]), files, new BaseItemTable([]), Saves(), Exploration())
         {
             TrainingHall = 8,
         };
@@ -117,6 +119,63 @@ public sealed class CreationTests
         Assert.Equal(2, member.Level(CharacterClass.Fighter));
         Assert.Equal(0, member.Coins[(int)CoinKind.Gold]);
     }
+
+    // OVL16.PAS:154-160 and OVL17.PAS:593-790: the party is saved to a lettered slot and read back into an empty party.
+    [Fact]
+    public void ASavedGameBringsThePartyBack()
+    {
+        var directory = Directory.CreateTempSubdirectory("por-test-").FullName;
+        var files = new PoolCharacterFiles(directory);
+        var canvas = new IndexedCanvas(320, 200);
+        PoolOfRadianceFrontEnd Start(PartyExploration exploration)
+        {
+            var front = new PoolOfRadianceFrontEnd(
+                new HighDice(), ExplorationScreenTests.Graphics(), new CanvasText(new byte[CanvasText.GlyphCount * 8]),
+                files, new BaseItemTable([]), new PoolGameSaves(directory), exploration);
+            front.Start(canvas);
+            return front;
+        }
+        void Type(PoolOfRadianceFrontEnd front, string keys)
+        {
+            foreach (var key in keys)
+            {
+                front.PressKey(canvas, key, extended: false);
+                front.Advance(canvas, 60_000);
+            }
+        }
+
+        void Down(PoolOfRadianceFrontEnd front, int rows)
+        {
+            for (var row = 0; row < rows; row++)
+            {
+                front.PressKey(canvas, (char)80, extended: true);
+            }
+        }
+
+        var first = Start(Exploration());
+        Type(first, "\r\r\r\r\rNBORIN\rEYY");
+        first.PressKey(canvas, (char)80, extended: true);
+        Type(first, "\rAE");
+        // Save Current Game is the seventh row with a party and the cursor is on the second.
+        Down(first, 5);
+        Type(first, "\rC");
+        Assert.Equal(['C'], new PoolGameSaves(directory).Existing());
+        Assert.Empty(files.List());
+
+        var exploration = Exploration();
+        exploration.TurnAround();
+        var second = Start(exploration);
+        // Load Saved Game is the third row with no party.
+        Down(second, 2);
+        Type(second, "\rC");
+
+        Assert.Equal("BORIN", Assert.Single(second.Party).Name);
+        Assert.Equal((15, 1, 6), (exploration.Column, exploration.Row, exploration.Facing));
+    }
+
+    private static PoolGameSaves Saves() => new(Directory.CreateTempSubdirectory("por-test-").FullName);
+
+    private static PartyExploration Exploration() => new((_, _, _) => 1);
 
     private static PoolOfRadianceCreationHost Host(PoolCharacterFiles files)
     {

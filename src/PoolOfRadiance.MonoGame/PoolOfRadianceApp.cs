@@ -5,7 +5,9 @@ using ModernGoldBox.Core;
 using ModernGoldBox.Formats;
 using ModernGoldBox.MonoGame;
 using ModernGoldBox.Presentation;
+using PoolOfRadiance.Core.Exploration;
 using PoolOfRadiance.Formats.Characters;
+using PoolOfRadiance.Formats.Saves;
 using PoolOfRadiance.Presentation;
 
 namespace PoolOfRadiance.MonoGame;
@@ -28,14 +30,15 @@ public static class PoolOfRadianceApp
         var font = new GameFontCodec().Read(Read("8X8D1.DAX"));
         var text = new CanvasText(font);
         var map = new DaxGeoMapCodec().Read(Read($"GEO{NewGameTileSet}.DAX"), 0);
+        var exploration = new PartyExploration((column, row, facing) => map.BarrierType(column, row, (MapFacing)facing));
         var front = new PoolOfRadianceFrontEnd(
             new SystemRandom(), graphics, text, new PoolCharacterFiles(saveDirectory),
-            new BaseItemFileReader().Read(Read("ITEMS")));
+            new BaseItemFileReader().Read(Read("ITEMS")), new PoolGameSaves(saveDirectory), exploration);
         using var game = new PoolOfRadianceGame(
             font,
             skipIntro ? null : PoolOfRadianceTitle.Create(graphics, text),
             front,
-            () => new ExplorationScreen(graphics, text, map, front.Party));
+            () => new ExplorationScreen(graphics, text, map, front.Party, exploration));
         game.Run();
     }
 
