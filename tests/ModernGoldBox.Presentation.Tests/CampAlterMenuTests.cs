@@ -107,6 +107,47 @@ public sealed class CampAlterMenuTests
         Assert.Equal(CampAlterOutcome.Exit, menu.Answer(canvas, 5, false));
     }
 
+    // menucore.pas:HandlePartyClick then viewchar.pas:1112-1118: a click is an extended Up that picks the clicked member.
+    [Fact]
+    public void AClickedMemberBecomesCurrentOnAlterOrderAndLevel()
+    {
+        var (menu, state, canvas, _) = Open();
+
+        Assert.Equal(CampAlterOutcome.Stay, menu.ClickMember(canvas, 2));
+        Assert.Equal(2, state.CurrentIndex);
+        menu.Answer(canvas, 0, false); // Order
+        menu.ClickMember(canvas, 1);
+        Assert.Equal(1, state.CurrentIndex);
+        menu.Answer(canvas, 2, false); // Exit
+        menu.Answer(canvas, 4, false); // Level
+        menu.ClickMember(canvas, 0);
+
+        Assert.Equal(0, state.CurrentIndex);
+        Assert.Equal(2, state.Difficulty);
+    }
+
+    // camp.pas:779-784 and 865-867: the two submenus that read the extended Up as their own key.
+    [Fact]
+    public void AClickInPlaceModeOrSpeedActsAsTheUpArrow()
+    {
+        var (menu, state, canvas, _) = Open();
+        menu.Answer(canvas, 0, false);
+        menu.ClickMember(canvas, 1);
+        menu.Answer(canvas, 0, false); // Select: Place mode
+
+        menu.ClickMember(canvas, 2);
+
+        Assert.Equal(["Flint", "Tas", "Tika"], state.Members.Select(m => m.Name));
+        Assert.Equal(0, state.CurrentIndex);
+        menu.Answer(canvas, 2, false);
+        menu.Answer(canvas, 2, false); // Speed
+        var delay = state.TextDelay;
+        menu.ClickMember(canvas, 2);
+
+        Assert.Equal(delay + 1, state.TextDelay);
+        Assert.Equal(0, state.CurrentIndex);
+    }
+
     [Fact]
     public void SpeedStepsAndExitsBackToAlter()
     {

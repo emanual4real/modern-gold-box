@@ -58,6 +58,12 @@ public enum CampShown
 public sealed class CampScreens(
     CanvasText text, HorizontalMenuView menu, PartyRosterPanel panel, ICampPartyState state, ICampScreensHost host)
 {
+    // DECIDED (user, 2026-12-24, CA-10): DKK's wording for both games (CoK camp.pas:1147 'The party makes camp...', DKK
+    // camp.pas:1311, gdconsts.pas:629).
+    public const string PartyMakesCamp = "the party makes camp";
+
+    private const byte LightGreen = 10;
+
     private enum Screen
     {
         Commands,
@@ -102,9 +108,15 @@ public sealed class CampScreens(
     /// <summary>True while one of the menus beside the party list, or Rest, is up.</summary>
     public bool ShowsParty => screen is Screen.Commands or Screen.Alter or Screen.Rest || (screen == Screen.Magic && magic.OnMenu);
 
-    /// <summary>Enters camp: the camp menu with its first word selected.</summary>
+    /// <summary>
+    /// Enters camp: the message window is cleared, the heading is written once, and the camp menu opens with its first word
+    /// selected (camp.pas CoK 1145-1147, DKK 1309-1311).
+    /// </summary>
     public void Begin(IndexedCanvas canvas)
     {
+        ArgumentNullException.ThrowIfNull(canvas);
+        CanvasText.ClearRect(canvas, 1, 17, 38, 22);
+        text.DisplayString(canvas, 1, 18, LightGreen, 0, PartyMakesCamp);
         screen = Screen.Commands;
         redraw = false;
         commands.Begin(canvas);
@@ -148,7 +160,7 @@ public sealed class CampScreens(
         }
     }
 
-    /// <summary>A click at a character cell; on the camp and Magic menus, a click on the party list picks that member.</summary>
+    /// <summary>A click at a character cell; on the camp, Magic and Alter menus, a click on the party list picks that member.</summary>
     public CampScreenResult PressClick(IndexedCanvas canvas, int column, int row, MenuClickContext context)
     {
         ArgumentNullException.ThrowIfNull(canvas);
@@ -156,10 +168,7 @@ public sealed class CampScreens(
         switch (screen)
         {
             case Screen.Commands:
-                context.PartyCount = state.Party.Count;
-                context.CurrentIndex = state.CurrentIndex;
-                // menucore.pas:HandlePartyClick: the party list's rows start at 4.
-                context.PartyPanel = (17, 38, 4, 3 + state.Party.Count);
+                AllowPartyClicks(context);
                 if (menu.PressClick(canvas, column, row, context) is not { } click)
                 {
                     break;
@@ -174,9 +183,14 @@ public sealed class CampScreens(
                 }
                 return CommandAnswer(canvas, click.Value, click.Extended);
             case Screen.Alter:
-                return menu.PressClick(canvas, column, row, context) is { } answer
-                    ? AlterAnswer(canvas, answer.Value, answer.Extended)
-                    : CampScreenResult.Stay;
+                AllowPartyClicks(context);
+                if (menu.PressClick(canvas, column, row, context) is not { } answer)
+                {
+                    break;
+                }
+                return answer.PartyIndex is { } clicked
+                    ? Outcome(canvas, alter.ClickMember(canvas, clicked))
+                    : AlterAnswer(canvas, answer.Value, answer.Extended);
             case Screen.Magic:
                 return MagicAnswer(canvas, magic.PressClick(canvas, column, row, context));
             case Screen.Rest:
@@ -268,9 +282,20 @@ public sealed class CampScreens(
         return CampScreenResult.Stay;
     }
 
-    private CampScreenResult AlterAnswer(IndexedCanvas canvas, byte answer, bool extended)
+    // menucore.pas:HandlePartyClick: the party list's rows start at 4.
+    private void AllowPartyClicks(MenuClickContext context)
     {
-        switch (alter.Answer(canvas, answer, extended))
+        context.PartyCount = state.Party.Count;
+        context.CurrentIndex = state.CurrentIndex;
+        context.PartyPanel = (17, 38, 4, 3 + state.Party.Count);
+    }
+
+    private CampScreenResult AlterAnswer(IndexedCanvas canvas, byte answer, bool extended) =>
+        Outcome(canvas, alter.Answer(canvas, answer, extended));
+
+    private CampScreenResult Outcome(IndexedCanvas canvas, CampAlterOutcome outcome)
+    {
+        switch (outcome)
         {
             case CampAlterOutcome.Exit:
                 Open(canvas);

@@ -189,7 +189,7 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | CA-6 | Preparation for members who are not enabled | Counted | Not counted | DKK (user, 2026-12-24) |
 | CA-7 | Confirming memorized spells | Yes or No prompt | Spell list menu | DKK (user, 2026-12-24) |
 | CA-8 | Pics and animation toggle | Yes | No | DKK (user, 2026-12-24): no Pics and animation toggle in either game |
-| CA-10 | Menu text: Save quit prompt, Drop "gone forever", Speed prompt, camp message, Party Order words and keys | CoK wording | DKK wording | DKK (user, 2026-12-24). Drop's text reached CoK 2026-12-27, when Drop moved into the shared Alter menu |
+| CA-10 | Menu text: Save quit prompt, Drop "gone forever", Speed prompt, camp message, Party Order words and keys | CoK wording | DKK wording | DKK (user, 2026-12-24). Drop's text reached CoK 2026-12-27, when Drop moved into the shared Alter menu, and the camp message the same day (written once on entry by the shared camp screens) |
 | CA-11 | Camp menus take the mouse, remember the last word, Escape = Exit | No | Yes | DKK (user, 2026-12-24) |
 | CA-12 | Cast target picker (charhlp.pas SelectChar): CoK words "Select Exit" under "Cast Spell on whom"; DKK one word "Select" under "cast spell on whom", Escape cancels | CoK | DKK | DKK (user, 2026-12-24); camp Cast, and View > Items > Use on a scroll (2026-12-24, same picker) |
 | CA-13 | Cast "Lose it? " and "Use it? " Yes/No default | No (CoK menucore.pas:747) | Yes (DKK YesNoMenu(loseQuery, yesKey)) | No in both games (user, 2026-12-24): safer |

@@ -17,7 +17,6 @@ namespace DeathKnightsOfKrynn.Presentation;
 
 public sealed partial class CampMenu
 {
-    public const string MagicWords = ModernGoldBox.Presentation.CampMagicMenu.Words;
     private const string ChooseSpellQuery = SpellPreparationScreen.ChooseSpellQuery;
     private const string ClericLabel = "    Cleric :";
     private const string DruidLabel = "     Druid :";

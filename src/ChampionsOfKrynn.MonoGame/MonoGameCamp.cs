@@ -716,17 +716,6 @@ public sealed class MonoGameCamp
             mapPositionAndTime is null
                 ? session.PositionAndTime
                 : mapPositionAndTime() ?? string.Empty);
-
-        if (session.MenuShown == CampShown.Commands &&
-            session.CampEntryMessageVisible)
-        {
-            screen.Write(
-                1,
-                18,
-                10,
-                0,
-                "The party makes camp...");
-        }
     }
 
     private void DrawRosterOnCanvas(Character? highlighted)

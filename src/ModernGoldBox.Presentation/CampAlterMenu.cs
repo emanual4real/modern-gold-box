@@ -93,6 +93,7 @@ public sealed class CampAlterMenu(CanvasText text, HorizontalMenuView menu, Part
     private int orderChoice = 1;
     private int speedChoice = 1;
     private readonly MessagePause pause = new(text);
+    private int? clickedMember;
 
     /// <summary>camp.pas:877-911: the menu comes back after each choice until Exit; the first word is selected each time.</summary>
     public void Open(IndexedCanvas canvas)
@@ -155,6 +156,20 @@ public sealed class CampAlterMenu(CanvasText text, HorizontalMenuView menu, Part
                 BeginDrop(canvas);
                 return CampAlterOutcome.Stay;
         }
+    }
+
+    /// <summary>
+    /// A click on another member's name (menucore.pas:HandlePartyClick): the menu gets an extended Up, and where the source then
+    /// calls SelectAdjacentCharacter (viewchar.pas:1112-1118) the clicked member becomes current.
+    /// </summary>
+    // SOURCE DEFECT: menus that read the extended Up themselves get it from a click too: in Order's Place mode the current member
+    // moves up (camp.pas:779-784), Speed makes the game one step slower (camp.pas:865-867), and a Drop question is asked again.
+    public CampAlterOutcome ClickMember(IndexedCanvas canvas, int index)
+    {
+        clickedMember = index;
+        var outcome = Answer(canvas, Up, true);
+        clickedMember = null;
+        return outcome;
     }
 
     /// <summary>Time passes: a Drop message stays for the text delay, then the window is cleared and the Alter menu returns.</summary>
@@ -248,7 +263,14 @@ public sealed class CampAlterMenu(CanvasText text, HorizontalMenuView menu, Part
     private void SelectAdjacent(IndexedCanvas canvas, byte key)
     {
         panel.DisplayRoster(canvas, state.Party, state.CurrentIndex, false, state.Interface, false);
-        state.SelectAdjacent(key);
+        if (clickedMember is { } member)
+        {
+            state.SelectMember(member);
+        }
+        else
+        {
+            state.SelectAdjacent(key);
+        }
         panel.DisplayRoster(canvas, state.Party, state.CurrentIndex, true, state.Interface, false);
     }
 

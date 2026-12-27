@@ -19,6 +19,8 @@ public sealed partial class CampScreenSession
     private IndexedCanvas? canvas;
     // The menu to draw when the camp screens are next up; the canvas may still hold another screen until then.
     private Action<CampScreens, IndexedCanvas>? pendingMenu;
+    // The save's questions only use row 24, so the message window still holds what the camp menu had there.
+    private bool keepMessageWindow;
 
     /// <summary>Puts up the camp menu on <paramref name="target"/>; the camp itself needs this before it takes keys.</summary>
     public void AttachScreens(CanvasText text, IndexedCanvas target)
@@ -59,8 +61,9 @@ public sealed partial class CampScreenSession
             return;
         }
         pendingMenu = null;
-        CanvasText.ClearRect(canvas!, 1, 1, 38, 22);
+        CanvasText.ClearRect(canvas!, 1, 1, 38, keepMessageWindow ? 16 : 22);
         CanvasText.ClearRect(canvas!, 0, 24, 39, 24);
+        keepMessageWindow = false;
         open(screens, canvas!);
     }
 
@@ -113,7 +116,7 @@ public sealed partial class CampScreenSession
                 BeginAlterIcon();
                 break;
             case CampScreenResult.Exit:
-                commands.Execute(Session, CampCommand.Exit);
+                Session.Exit();
                 return;
             case CampScreenResult.Quit:
                 QuitFromDrop();
@@ -140,14 +143,11 @@ public sealed partial class CampScreenSession
         {
             ListFrame = SpellListFrame.None;
         }
-        if (MenuShown == CampShown.Cast)
-        {
-            CampEntryMessageVisible = false;
-        }
     }
 
-    private void ShowCampMenu()
+    private void ShowCampMenu(bool keepMessage = false)
     {
+        keepMessageWindow = keepMessage;
         Mode = CampScreenMode.Menus;
         pendingMenu = (menus, on) => menus.Open(on);
         RestartPictureTimer();

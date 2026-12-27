@@ -31,7 +31,6 @@ public sealed partial class CampScreenSession
 
         public void BeginPreparationRest()
         {
-            owner.CampEntryMessageVisible = false;
             fixRules = null;
             process = CampRestProcess.BeginSpellPreparation(Camp, owner.spellPreparation, owner.random);
         }
@@ -39,7 +38,6 @@ public sealed partial class CampScreenSession
         // camp.pas:969-1130 CampFixMenu (shared rules: CampFixRules). The source prints no summary line.
         public bool BeginFix()
         {
-            owner.CampEntryMessageVisible = false;
             process = null;
             fixRules = CampFixMember.CreateRules(Camp.Party, Camp.RestTime, owner.random);
             return fixRules.Begin(owner.AntiMagicArea);

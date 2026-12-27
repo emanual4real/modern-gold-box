@@ -66,7 +66,6 @@ public sealed partial class CampScreenSession
     {
         CastKind = kind;
         castTarget = -1;
-        CampEntryMessageVisible = false;
         Mode = CampScreenMode.Cast;
     }
 

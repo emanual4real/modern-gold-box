@@ -98,7 +98,8 @@ internal sealed class MonoGameCampMenus
             }
             if (kind != Kind.Screens)
             {
-                return [bottomLine];
+                // The save's questions are on row 24; the message window stays as the camp menu left it.
+                return [Window(true), bottomLine];
             }
             return session!.MenuShown switch
             {
@@ -110,8 +111,7 @@ internal sealed class MonoGameCampMenus
                     (CanvasText.CellSize, 4 * CanvasText.CellSize, 38 * CanvasText.CellSize, 19 * CanvasText.CellSize, false),
                     bottomLine,
                 ],
-                CampShown.Alter => [Window(true), bottomLine],
-                _ => [bottomLine],
+                _ => [Window(true), bottomLine],
             };
         }
     }
@@ -190,11 +190,11 @@ internal sealed class MonoGameCampMenus
         else if (!open)
         {
             view ??= new HorizontalMenuView(text!, new HorizontalMenu());
-            CanvasText.ClearRect(canvas, 1, MessageTop, 38, MessageBottom);
             CanvasText.ClearRect(canvas, 0, 24, 39, 24);
             switch (wanted)
             {
                 case Kind.Cast:
+                    CanvasText.ClearRect(canvas, 1, MessageTop, 38, MessageBottom);
                     // camp.pas:281-309 NoncombatCastMenu, or one cast from an item (viewchar.pas:760-817).
                     cast = new CastScreen(text!, new PartyRosterPanel(text!), current.CastScreenHost);
                     switch (current.CastKind)
@@ -244,7 +244,12 @@ internal sealed class MonoGameCampMenus
     {
         if (open)
         {
-            CanvasText.ClearRect(canvas, 1, 1, 38, MessageBottom);
+            // Leaving for the save's questions keeps the camp's message; any other screen starts on a clear canvas.
+            if (kind == Kind.Cast ||
+                kind == Kind.Screens && session!.Mode is not (CampScreenMode.SaveSlot or CampScreenMode.ConfirmQuitAfterSave))
+            {
+                CanvasText.ClearRect(canvas, 1, 1, 38, MessageBottom);
+            }
             CanvasText.ClearRect(canvas, 0, 24, 39, 24);
             cast = null;
         }
@@ -349,6 +354,7 @@ internal sealed class MonoGameCampMenus
     public void Reset()
     {
         Close();
+        CanvasText.ClearRect(canvas, 1, 1, 38, MessageBottom);
         pointer.Reset([]);
     }
 }

@@ -20,7 +20,6 @@ namespace ChampionsOfKrynn.Presentation.Camp;
 
 public sealed partial class CampScreenSession
 {
-    private readonly CampCommandService commands;
     private readonly CampSpellPreparation spellPreparation =
         new(KnownSpellDefinitions.All);
     private readonly IRandom random;
@@ -49,7 +48,6 @@ public sealed partial class CampScreenSession
             throw new ArgumentNullException(nameof(session));
         this.random = random ??
             throw new ArgumentNullException(nameof(random));
-        commands = new();
         // viewchar.pas:UseItem casts an effect item's spell, spending a
         // charge, so the cast needs the item-use service.
         cast = new(
@@ -87,7 +85,6 @@ public sealed partial class CampScreenSession
             // from the map: no PrimeCamp, no CAMPING interface, so the
             // camp is not entered and the host keeps the map's position
             // line.
-            CampEntryMessageVisible = false;
             if (mapCommand == CampMapCommand.Cast)
             {
                 BeginCast();
@@ -253,7 +250,6 @@ public sealed partial class CampScreenSession
     public int CastMessageIndex { get; private set; }
     public (int First, int Second, int Third) TopJunctions =>
         Session.WorldState?.TopJunctions ?? (2, 2, 2);
-    public bool CampEntryMessageVisible { get; private set; } = true;
     public double MessagePauseSeconds =>
         Session.Options.GameDelay * 0.1;
 
@@ -576,7 +572,7 @@ public sealed partial class CampScreenSession
         if (services is null)
         {
             // A camp with nowhere to save stays on its menu.
-            ShowCampMenu();
+            ShowCampMenu(keepMessage: true);
             return;
         }
 
@@ -585,6 +581,11 @@ public sealed partial class CampScreenSession
         if (Session.RegisterSave() && !skipSaveRuleBookCheck)
         {
             copyProtection.Start();
+            // The rule-book screen replaces the camp's, message and all (camp.pas:140-166).
+            if (canvas is not null)
+            {
+                CanvasText.ClearRect(canvas, 1, 17, 38, 22);
+            }
             TextInput = string.Empty;
             Mode = CampScreenMode.CopyProtection;
             return;
@@ -747,7 +748,7 @@ public sealed partial class CampScreenSession
         // DECIDED (user, 2026-12-24, CA-10): DKK's camp menu in both games, so the word last chosen, Save, stays highlighted
         // (DKK camp.pas:1311-1328 savedChoice). CoK leaves YesNoMenu's choice behind (menucore.pas:747), so camp.pas:1153
         // highlights View.
-        ShowCampMenu();
+        ShowCampMenu(keepMessage: true);
     }
 
     /// <summary>

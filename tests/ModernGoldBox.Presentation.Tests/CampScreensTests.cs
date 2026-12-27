@@ -113,6 +113,33 @@ public sealed class CampScreensTests
         Assert.Equal(CampScreenResult.Exit, screens.PressKey(canvas, 'E', false));
     }
 
+    // camp.pas:1309-1311 (DKK): the message window is cleared and the heading written on entry.
+    [Fact]
+    public void EnteringCampWritesTheHeading()
+    {
+        var font = new byte[CanvasText.GlyphCount * 8];
+        Array.Fill(font, (byte)255);
+        var text = new CanvasText(font);
+        var canvas = new IndexedCanvas(320, 200);
+        var screens = new CampScreens(
+            text, new HorizontalMenuView(text, new HorizontalMenu()), new PartyRosterPanel(text), new State(), new Host());
+
+        screens.Begin(canvas);
+
+        Assert.Equal(10, canvas[CanvasText.CellSize, 18 * CanvasText.CellSize]);
+    }
+
+    [Fact]
+    public void AClickOnThePartyListPicksThatMemberOnAlter()
+    {
+        var (screens, state, _, canvas) = Open();
+        screens.PressKey(canvas, 'A', false);
+
+        screens.PressClick(canvas, 20, 5, new MenuClickContext { Interface = InterfaceState.Camping });
+
+        Assert.Equal(1, state.CurrentIndex);
+    }
+
     // menucore.pas:HandlePartyClick: the party list's rows start at 4.
     [Fact]
     public void AClickOnThePartyListPicksThatMember()

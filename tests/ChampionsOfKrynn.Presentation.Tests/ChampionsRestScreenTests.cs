@@ -27,7 +27,6 @@ public sealed class ChampionsRestScreenTests
         var rest = OpenRest(out var camp, out var cleric, pending: 1);
         Assert.True(rest.Screen.MenuOpen);
         Assert.Equal("00:04:15", rest.Time);
-        Assert.False(rest.Session.CampEntryMessageVisible);
 
         rest.Press(key, extended);
 

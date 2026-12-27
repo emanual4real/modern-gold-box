@@ -20,9 +20,6 @@ public enum CampChoice
     Fix,
     Exit,
 
-    /// <summary>An arrow key or Page key, which selects an adjacent party member (the code is in <see cref="CampAnswer.Key"/>).</summary>
-    SelectAdjacent,
-
     /// <summary>The answer to "Quit to DOS" after a save: yes.</summary>
     QuitYes,
 
@@ -127,7 +124,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     /// <summary>GDVars.traceActive, which PrintMiscInfo marks with a star; the host keeps it current.</summary>
     public bool TraceActive { get; set; }
 
-    public const string PartyMakesCamp = "the party makes camp";
+    public const string PartyMakesCamp = CampScreens.PartyMakesCamp;
     public const string Words = CampCommandMenu.Words;
     public const string QuitToDos = "Quit to DOS ";
     private const byte LightGreen = 10;
@@ -213,8 +210,6 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
     public void Begin(IndexedCanvas canvas)
     {
         ArgumentNullException.ThrowIfNull(canvas);
-        CanvasText.ClearRect(canvas, 1, 17, 38, 22);
-        text.DisplayString(canvas, 1, 18, LightGreen, 0, PartyMakesCamp);
         IsOpen = true;
         if (town == TownKind.None)
         {
@@ -225,6 +220,8 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             Screens.Begin(canvas);
             return;
         }
+        CanvasText.ClearRect(canvas, 1, 17, 38, 22);
+        text.DisplayString(canvas, 1, 18, LightGreen, 0, PartyMakesCamp);
         Reopen(canvas);
     }
 
