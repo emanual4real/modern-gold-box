@@ -14,9 +14,9 @@ public sealed class CampSession : IGameTime
     private const int RestStepMinutes = 5;
     // GDConsts.unitScale (gdconsts.pas:932), the modulus of each clock
     // component, tick to year.
-    private static readonly ushort[] UnitScale = [10, 10, 6, 24, 30, 12, 256];
     private int naturalHealingElapsedMinutes;
-    private HashSet<Character>? restEffectFlags;
+    // GDVars.effFlags, by place in the party; null until a flag has been set.
+    private bool[]? restEffectFlags;
     private GameClock clock;
     private readonly CombatTerrainState terrain;
     private readonly NoncombatAcidPoolList noncombatAcidPools = new();
@@ -187,94 +187,50 @@ public sealed class CampSession : IGameTime
         // the same number of day and year carries.
         var advance = AdvanceClock(unit, amount);
         var messages = new List<CreatureMessage>();
-        var expiredEffects = TimeOutEffects(amount, unit, messages);
+        var expiredEffects = TimeOutEffects(amount, unit, messages, camping: IsActive);
         return new(advance, expiredEffects, [], messages);
     }
 
-    // TimeOutEffects (gametime.pas:85-159).
+    // TimeOutEffects (gametime.pas:85-159), the walk both games share.
     private List<AgedEffect> TimeOutEffects(
         byte count,
         GameClockUnit unit,
-        List<CreatureMessage> messages)
+        List<CreatureMessage> messages,
+        bool camping)
     {
         var expiredEffects = new List<AgedEffect>();
-        if (!IsActive)
-        {
-            // gametime.pas:99-100: outside camp every member is flagged.
-            restEffectFlags = [.. Party.Members];
-        }
-        else if (restEffectFlags is not { Count: > 0 })
-        {
-            // gametime.pas:101-108: in camp, nothing is aged when no
-            // member is flagged.
-            return expiredEffects;
-        }
-        var flagged = restEffectFlags!;
-        // gametime.pas:110-115 converts the span to minutes in a Word,
-        // which wraps.
-        // SOURCE DEFECT: gametime.pas:112 converts only units above
-        // minutes, so a span of ticks (unit 0) ages effects as that many
-        // minutes, not tenths of a minute.
-        var total = (ushort)count;
-        for (var u = (int)unit; u > 1; u--)
-        {
-            total = unchecked((ushort)(UnitScale[u - 1] * total));
-        }
-        // gametime.pas:116-158: steps of at most ten minutes; a member
-        // whose last timed effect is gone is skipped from the next step.
-        while (total > 0)
-        {
-            var step = total > 10 ? 10 : total;
-            foreach (var member in Party.Members)
+        restEffectFlags ??= new bool[Party.MaximumMembers];
+        EffectAging.TimeOut(
+            camping,
+            restEffectFlags.AsSpan(0, Party.Members.Count),
+            count,
+            (int)unit,
+            (member, step) =>
             {
-                if (!flagged.Contains(member))
-                {
-                    continue;
-                }
                 expiredEffects.AddRange(
-                    AdvanceMemberEffects(
-                        member,
-                        step,
-                        messages,
-                        out var hasTimedEffects));
-                if (!hasTimedEffects)
-                {
-                    flagged.Remove(member);
-                }
-            }
-            total = (ushort)(total - step);
-        }
+                    AdvanceMemberEffects(Party.Members[member], step, messages, out var hasTimedEffects));
+                return hasTimedEffects;
+            });
         return expiredEffects;
     }
 
-    public void BeginRest() =>
-        restEffectFlags = [.. Party.Members];
+    public void BeginRest()
+    {
+        restEffectFlags = new bool[Party.MaximumMembers];
+        Array.Fill(restEffectFlags, true);
+    }
 
     public CampTimeAdvance AdvanceRestStep()
     {
-        var flagged = restEffectFlags ??
+        if (restEffectFlags is null)
+        {
             throw new InvalidOperationException(
                 "A rest must begin before its time advances.");
-        var advance = AdvanceClock(RestStepMinutes);
-        var expiredEffects = new List<AgedEffect>();
-        var messages = new List<CreatureMessage>();
-        foreach (var member in Party.Members)
-        {
-            if (!flagged.Contains(member))
-            {
-                continue;
-            }
-            expiredEffects.AddRange(
-                AdvanceMemberEffects(
-                    member,
-                    RestStepMinutes,
-                    messages,
-                    out var hasTimedEffects));
-            if (!hasTimedEffects)
-            {
-                flagged.Remove(member);
-            }
         }
+
+        var advance = AdvanceClock(RestStepMinutes);
+        var messages = new List<CreatureMessage>();
+        var expiredEffects = TimeOutEffects(RestStepMinutes, GameClockUnit.Minute, messages, camping: true);
         return new(advance, expiredEffects, [], messages);
     }
 

@@ -315,18 +315,10 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
     }
 
     /// <summary>
-    /// The per-creature walk of gametime.pas:85-159 TimeOutEffects for one
-    /// step: from the head to the tail found at the start, a permanent
-    /// effect (duration 0) is skipped, a longer one loses the step, and one
-    /// that runs out is passed to <paramref name="onExpire"/> while it is
-    /// still on the list (RemoveEffect calls the handler before unlinking,
-    /// fxengine.pas:285-294) and is then removed. Effects added by a
-    /// handler are past the tail and are not aged in this step.
+    /// One step of gametime.pas:85-159 TimeOutEffects for this character (<see cref="EffectAging.Age"/>). One that runs out
+    /// is passed to <paramref name="onExpire"/> while it is still on the list (RemoveEffect calls the handler before
+    /// unlinking, fxengine.pas:285-294) and is then removed.
     /// </summary>
-    /// <remarks>
-    /// SOURCE DEFECT: when the second effect runs out, the walk resumes at
-    /// the head (lines 140-141), which loses the step again.
-    /// </remarks>
     /// <param name="hasTimedEffects">
     /// The source's effFlags entry: whether a timed effect remains.
     /// </param>
@@ -337,75 +329,50 @@ public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Co
     {
         ArgumentOutOfRangeException.ThrowIfNegative(minutes);
         ArgumentNullException.ThrowIfNull(onExpire);
-        var original = effects.ToArray();
-        var expired = new List<AgedEffect>();
-        hasTimedEffects = false;
-        var cursor = 0;
-        while (cursor < original.Length)
-        {
-            var effect = original[cursor];
-            var index = effects.FindIndex(candidate => ReferenceEquals(candidate, effect));
-            if (index < 0)
-            {
-                cursor++;
-                continue;
-            }
+        var walk = new AgingList(this, onExpire);
+        hasTimedEffects = EffectAging.Age(walk, checked((byte)minutes));
+        return walk.Expired;
+    }
 
-            var wasTail = cursor == original.Length - 1;
-            ActiveEffect? next;
-            if (effect.Duration == 0)
+    private sealed class AgingList(Character owner, Func<ActiveEffect, AgedEffect, AgedEffect> onExpire)
+        : IAgingEffects<ActiveEffect>
+    {
+        public List<AgedEffect> Expired { get; } = [];
+
+        public IReadOnlyList<ActiveEffect> Nodes => owner.effects;
+
+        public int Duration(ActiveEffect node) => node.Duration;
+
+        public ActiveEffect Shorten(ActiveEffect node, byte step)
+        {
+            var shortened = node with { Duration = checked((ushort)(node.Duration - step)) };
+            owner.effects[owner.IndexOfNode(node)] = shortened;
+            return shortened;
+        }
+
+        public void Expire(ActiveEffect node)
+        {
+            var aged = new AgedEffect(owner.Identity.Id, node.Id, node.Strength, node.OnRemove);
+            var effect = node;
+            AgedEffect result;
+            if (node.OnRemove != 0 && owner.CombatRemovalHandler is { } runHandler)
             {
-                next = index + 1 < effects.Count ? effects[index + 1] : null;
-                cursor++;
-            }
-            else if (effect.Duration > minutes)
-            {
-                var updated = effect with { Duration = checked((ushort)(effect.Duration - minutes)) };
-                effects[index] = updated;
-                original[cursor] = updated;
-                hasTimedEffects = true;
-                next = index + 1 < effects.Count ? effects[index + 1] : null;
-                cursor++;
+                effect = runHandler(node);
+                result = aged with { HandlerApplied = true };
             }
             else
             {
-                var previous = effects[index == 0 ? 0 : index - 1];
-                var savedNext = index + 1 < effects.Count ? effects[index + 1] : null;
-                var aged = new AgedEffect(Identity.Id, effect.Id, effect.Strength, effect.OnRemove);
-                AgedEffect result;
-                if (effect.OnRemove != 0 && CombatRemovalHandler is { } runHandler)
-                {
-                    effect = runHandler(effect);
-                    result = aged with { HandlerApplied = true };
-                }
-                else
-                {
-                    result = onExpire(effect, aged);
-                }
-
-                index = IndexOfNode(effect);
-                // SOURCE DEFECT (C# requirement): a handler may take away its own node (effhndlr.pas:872), which RemoveEffect then
-                // unlinks and frees again. It is simply gone here.
-                if (index >= 0)
-                    effects.RemoveAt(index);
-                RecalculateAfterRemoval(effect.Id);
-                expired.Add(result);
-                // TimeOutEffects revisits the head when the second node expires.
-                var restart = effects.Count > 0 && ReferenceEquals(previous, effects[0]);
-                cursor = restart ? 0 : cursor + 1;
-                next = restart ? effects[0] : savedNext;
+                result = onExpire(node, aged);
             }
 
-            if (wasTail)
-            {
-                var nextIndex = effects.FindIndex(candidate => ReferenceEquals(candidate, next));
-                if (nextIndex >= 0 && effects.Skip(nextIndex).Any(candidate => candidate.Duration > 0))
-                    hasTimedEffects = true;
-                break;
-            }
+            var index = owner.IndexOfNode(effect);
+            // SOURCE DEFECT (C# requirement): a handler may take away its own node (effhndlr.pas:872), which RemoveEffect then
+            // unlinks and frees again. It is simply gone here.
+            if (index >= 0)
+                owner.effects.RemoveAt(index);
+            owner.RecalculateAfterRemoval(effect.Id);
+            Expired.Add(result);
         }
-
-        return expired;
     }
 
     public bool RemoveEffect(EffectId id)

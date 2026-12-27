@@ -208,7 +208,8 @@ matches DKK.
 - Fix's rest does not memorize queued spells, as in DKK
   (`camp.pas:1265-1280` of DKK), and a queued cure spell does not heal.
 - Scroll scribing marks are still cleared, in both games.
-- Not carried over: DKK skips memorizing for a disabled member (GT-4).
+- Decided 2026-12-27 (user), DKK's rule for CoK: Fix's rest does not scribe either (replaces CoK scribing
+  during Fix), and a disabled member memorizes nothing (GT-4; replaces CoK memorizing while disabled).
 
 ## Future upgrades
 

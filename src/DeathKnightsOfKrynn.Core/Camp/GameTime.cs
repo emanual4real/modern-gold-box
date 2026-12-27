@@ -200,14 +200,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
         TimeOutEffects(amount, unit);
     }
 
-    /// <summary>
-    /// gametime.pas:TimeOutEffects (64-): takes the span (in rounds, at most 10 at a time) off every running effect; an effect whose time
-    /// runs out is removed, and a duration of 0 never runs out. After a removal the walk resumes from the first effect, or from the one that
-    /// followed the removed effect.
-    /// </summary>
-    // SOURCE DEFECT: gametime.pas:111-118 after removing the second effect the walk restarts at the first, which is then aged again
-    // in the same step (as well as the ones after it); ported as it is.
-    // SOURCE DEFECT (C# requirement): gametime.pas:93-95 read the next of the first effect of a member with no effects (nil); nothing is read.
+    /// <summary>gametime.pas:TimeOutEffects (64-139), the walk both games share (<see cref="EffectAging"/>).</summary>
     // Without an engine (a host that has none) effects do not time out; the script machine now always gives it one.
     public void TimeOutEffects(byte count, int unit)
     {
@@ -216,121 +209,29 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
             return;
         }
 
-        if (!Camping)
-        {
-            Array.Fill(EffectsRunning, true);
-        }
-        else
-        {
-            var found = false;
-            var i = 1;
-            do
-            {
-                if (EffectsRunning[i])
-                {
-                    found = true;
-                }
-
-                i++;
-            }
-            while (!found && i <= party.Count);
-            if (!found)
-            {
-                return;
-            }
-        }
-
-        var total = (ushort)count;
-        for (var u = unit; u > 1; u--)
-        {
-            total = unchecked((ushort)(RestTimeRules.UnitScale[u - 1] * total));
-        }
-
-        while (total > 0)
-        {
-            var step = total > 10 ? (byte)10 : (byte)total;
-            for (var member = 0; member < party.Count; member++)
-            {
-                if (EffectsRunning[member + 1])
-                {
-                    AgeMember(party[member], member + 1, step);
-                }
-            }
-
-            total = total > 10 ? (ushort)(total - 10) : (ushort)0;
-        }
+        // effectsRunning is indexed from 1, as in the source.
+        EffectAging.TimeOut(
+            Camping,
+            EffectsRunning.AsSpan(1, party.Count),
+            count,
+            unit,
+            (member, step) => EffectAging.Age(new MemberEffects(engine, party[member]), step));
     }
 
-    private void AgeMember(RoundCreature creature, int slot, byte step)
+    private sealed class MemberEffects(EffectEngine engine, RoundCreature creature) : IAgingEffects<Effect>
     {
-        EffectsRunning[slot] = false;
-        var list = creature.Character.Effects;
-        var e = 0;
-        var prev = list.Count > 0 ? list[0] : null;
-        var tail = list.Count > 0 ? list[^1] : null;
-        var done = false;
-        while (e < creature.Character.Effects.Count && !done)
+        public IReadOnlyList<Effect> Nodes => creature.Character.Effects;
+
+        public int Duration(Effect node) => node.Duration;
+
+        public Effect Shorten(Effect node, byte step)
         {
-            var effects = creature.Character.Effects;
-            var node = effects[e];
-            if (ReferenceEquals(node, tail))
-            {
-                done = true;
-            }
-
-            if (node.Duration == 0)
-            {
-                e++;
-            }
-            else if (step < node.Duration)
-            {
-                var aged = node.With(_w => { _w.Duration = (ushort)(node.Duration - step); });
-                EffectEngine.ReplaceNode(creature, node, aged);
-                if (ReferenceEquals(node, tail))
-                {
-                    tail = aged;
-                }
-
-                if (ReferenceEquals(node, prev))
-                {
-                    prev = aged;
-                }
-
-                EffectsRunning[slot] = true;
-                e++;
-            }
-            else
-            {
-                var next = e;
-                engine!.RemoveEffect(creature, node.Id, node);
-                var after = creature.Character.Effects;
-                e = prev is not null && after.Count > 0 && ReferenceEquals(prev, after[0]) ? 0 : next;
-            }
-
-            // prev is the node before e (or the first when e is the first).
-            var current = creature.Character.Effects;
-            if (current.Count == 0)
-            {
-                prev = null;
-                continue;
-            }
-
-            var p = 0;
-            while (p < current.Count && p != e && p + 1 != e)
-            {
-                p++;
-            }
-
-            prev = p < current.Count ? current[p] : current[^1];
+            var aged = node.With(_w => { _w.Duration = (ushort)(node.Duration - step); });
+            EffectEngine.ReplaceNode(creature, node, aged);
+            return aged;
         }
 
-        for (; e < creature.Character.Effects.Count; e++)
-        {
-            if (creature.Character.Effects[e].Duration > 0)
-            {
-                EffectsRunning[slot] = true;
-            }
-        }
+        public void Expire(Effect node) => engine.RemoveEffect(creature, node.Id, node);
     }
 
     /// <summary>

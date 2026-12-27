@@ -2724,7 +2724,7 @@ public sealed class CampScreenSession
             spellPreparation,
             random,
             interactive: false,
-            memorizeSpells: false);
+            fixRest: true);
         restMenuCleared = true;
         restEvents.Clear();
         queuedRestInputs.Clear();

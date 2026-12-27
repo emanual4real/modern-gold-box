@@ -559,7 +559,44 @@ public sealed class CampRestProcessTests
             preparation,
             new NeverRandom(),
             interactive: false,
-            memorizeSpells: false);
+            fixRest: true);
+
+        while (rest.Active)
+        {
+            rest.Step();
+        }
+
+        Assert.True(caster.Spells.Memorized[0]!.Pending);
+    }
+
+    // User decision 2026-12-27: DKK's rule (gametime.pas:340-344, 374 there) for CoK: Fix's rest scribes nothing.
+    [Fact]
+    public void FixRestLeavesScrollSpellsPending()
+    {
+        var caster = CreateCharacter(1);
+        caster.AddItem(CreateScroll(1, LevelOne, pending: true));
+        var session = CreateSession(caster);
+        session.RestTime.SetHoursAndMinutes(60);
+        var rest = new CampRestProcess(session, preparation, new NeverRandom(), interactive: false, fixRest: true);
+
+        while (rest.Active)
+        {
+            rest.Step();
+        }
+
+        Assert.True(Assert.IsType<ScrollData>(caster.Inventory[0].Variant).First.Pending);
+    }
+
+    // User decision 2026-12-27: a disabled character memorizes nothing (DKK gametime.pas:344).
+    [Fact]
+    public void DisabledCharacterDoesNotMemorize()
+    {
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, LevelOne, true);
+        caster.InPlay = false;
+        var session = CreateSession(caster);
+        session.RestTime.SetHoursAndMinutes(60);
+        var rest = new CampRestProcess(session, preparation, new NeverRandom(), interactive: false);
 
         while (rest.Active)
         {

@@ -37,7 +37,7 @@ Fixed 2026-12-26. The screen changes are not yet checked by eye.
 | Damage and saving throws from CoK scripts | **Shared.** `ScriptDamageRules` runs the save and attack rolls on the effect engine and takes hit points with `HitPointDamage`; the second set of effect classes is removed |
 | CoK's weight allowance | **Shared.** It uses `StrengthRules.Translated` |
 | Camp spell effects | **Shared.** Both games cast camp spells through `Krynn.Core` `SpellCaster<TCreature>`; CoK's camp caster is `ChampionsCampCaster` |
-| Effects running out on the clock | Both games run them through the shared effect engine; CoK's host outside combat is `CampEffects` |
+| Effects running out on the clock | Both games run them through the shared effect engine and age them with `EffectAging`; CoK's host outside combat is `CampEffects` |
 | Effects removed outside combat by an action | Both games use the shared effect engine, and CoK's effects added outside combat do too |
 | Message window paging | One layout, `TextWindowFlow`, under `MessageWindow`, `TextWindowLayout` and `TextWindowPager` |
 | Character sheet's bottom line | Both games use `ViewCharacterMenu` |
@@ -106,6 +106,7 @@ The developer console executors also share 33 text strings.
   by both games (C9a and C10 done for CoK).
 - The computer's choice of weapon and armor (`Krynn.Core.Combat.WeaponAndArmorRules`); each game describes its own items.
   Sharing it fixed CoK where its copy had drifted from a source identical to DKK's.
+- Effects running out on the clock (`ModernGoldBox.Core.Characters.EffectAging`): the party walk and each effect list.
 - Sound effect drivers: shared; the data tables are per game.
 
 ## Suggested order

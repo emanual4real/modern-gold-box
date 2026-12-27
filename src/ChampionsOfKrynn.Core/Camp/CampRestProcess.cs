@@ -14,7 +14,7 @@ public sealed class CampRestProcess
     private readonly IRandom random;
     private readonly byte[] preparationTimers =
         new byte[Party.MaximumMembers];
-    private readonly bool memorizeSpells;
+    private readonly bool fixRest;
     private byte baseTick;
     private int stepsShown;
     private bool stopped;
@@ -24,9 +24,9 @@ public sealed class CampRestProcess
         CampSpellPreparation preparation,
         IRandom random,
         bool interactive,
-        bool memorizeSpells = true)
+        bool fixRest = false)
     {
-        this.memorizeSpells = memorizeSpells;
+        this.fixRest = fixRest;
         this.session = session ??
             throw new ArgumentNullException(nameof(session));
         this.preparation = preparation ??
@@ -147,11 +147,9 @@ public sealed class CampRestProcess
         ref bool done,
         List<CampRestEvent> events)
     {
-        // DECIDED: user override (CoK). Fix's rest does not memorize, as
-        // in DKK (camp.pas:1265-1280, campRestActive); otherwise queued
-        // spells would return without the preparation wait. CoK has no
-        // such check (gametime.pas:364-384).
-        if (!memorizeSpells)
+        // DECIDED (user, 2026-12-27): DKK's rule for both games. Fix's rest finishes no spell (DKK gametime.pas:340-341,
+        // campRestActive), and a disabled character memorizes none (DKK 344). CoK (gametime.pas:364-384) has neither check.
+        if (fixRest || !character.InPlay)
         {
             return 0;
         }
@@ -190,6 +188,13 @@ public sealed class CampRestProcess
         ref bool done,
         List<CampRestEvent> events)
     {
+        // DECIDED (user, 2026-12-27): DKK's rule for both games. Fix's rest scribes nothing (DKK gametime.pas:374,
+        // campRestActive); CoK (gametime.pas:392-426) has no such check.
+        if (fixRest)
+        {
+            return 0;
+        }
+
         byte level = 0;
         foreach (var item in character.Inventory.ToArray())
         {

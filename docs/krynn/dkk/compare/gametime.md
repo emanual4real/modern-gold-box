@@ -53,6 +53,9 @@ a DKK Fix.
 | Character that is not enabled | Not checked | Memorizing skipped; scribing not checked |
 | During Fix | Proceeds | Suspended |
 
+Decided 2026-12-27 (user): the port follows DKK for both games, in a Fix rest and for a character that is not
+enabled.
+
 **Source defect in DKK:** `CheckScribeDone` leaves its result unset when `campRestActive` is set.
 `AdvanceSpellPrep` uses that value to restart the member's timer. `CampRest` clears the timers when the next
 rest starts.
@@ -126,10 +129,10 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 
 | ID | Difference | CoK | DKK | Decision |
 | --- | --- | --- | --- | --- |
-| GT-1 | Fix command and spell preparation | Proceeds | Suspended | |
+| GT-1 | Fix command and spell preparation | Proceeds | Suspended | Decided 2026-12-27 (user): DKK's, for both games |
 | GT-2 | Memorized spell slots | 58 | 74 | |
 | GT-3 | Character without a spell block | Not checked | Skipped | |
-| GT-4 | Character that is not enabled | Not checked | Memorizing skipped | |
+| GT-4 | Character that is not enabled | Not checked | Memorizing skipped | Decided 2026-12-27 (user): DKK's, for both games |
 | GT-5 | Aging flag after the year carry | Not cleared | Cleared | |
 | GT-6 | Clock storage | Words | Bytes | |
 | GT-7 | Rest period and interruption chance storage | Words | Bytes | |
