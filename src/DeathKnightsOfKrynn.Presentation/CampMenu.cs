@@ -146,7 +146,6 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         View,
         Items,
         Coin,
-        Amount,
         RuleBook,
         Town,
         Choice,
@@ -294,7 +293,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         if (mode == Mode.View)
         {
             partyChanged = false;
-            OpenView(canvas);
+            ViewScreen.Refresh(canvas);
             return;
         }
         // The party menu is the vertical list in Coin mode, under the party's list.
@@ -397,20 +396,10 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             }
             return null;
         }
-        if (mode == Mode.Amount)
-        {
-            if (!extended)
-            {
-                AmountKey(canvas, key);
-            }
-            return null;
-        }
         if (mode == Mode.View)
         {
-            if (viewMenu.PressKey(canvas, key, extended) is { } word)
-            {
-                ViewAnswer(canvas, word);
-            }
+            ViewScreen.PressKey(canvas, key, extended);
+            ViewAnswered(canvas);
             return null;
         }
         if (mode == Mode.Target)
@@ -477,16 +466,14 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
             }
             return null;
         }
-        if (mode is Mode.Amount or Mode.RuleBook or Mode.Name or Mode.ModifyKey)
+        if (mode is Mode.RuleBook or Mode.Name or Mode.ModifyKey)
         {
             return null;
         }
         if (mode == Mode.View)
         {
-            if (viewMenu.PressClick(canvas, column, row) is { } word)
-            {
-                ViewAnswer(canvas, word);
-            }
+            ViewScreen.PressClick(canvas, column, row, context);
+            ViewAnswered(canvas);
             return null;
         }
         if (mode == Mode.Target)

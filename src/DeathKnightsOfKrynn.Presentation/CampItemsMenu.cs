@@ -51,7 +51,7 @@ public sealed partial class CampMenu
         }
         if (!itemsFromTown)
         {
-            OpenView(canvas);
+            ViewContinue(canvas);
             return;
         }
         itemsFromTown = false;

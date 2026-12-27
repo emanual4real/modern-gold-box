@@ -30,117 +30,170 @@ public sealed partial class CampMenu
     private static readonly string[] StatusNames = ["Okay", "Animated", "tempgone", "Running", "Unconscious", "Dying", "Dead", "Stoned", "Gone"];
     private static readonly string[] StatNames = ["STR ", "INT ", "WIS ", "DEX ", "CON ", "CHA "];
 
-    private readonly ViewCharacterMenu viewMenu = new(text);
+    private CharacterViewScreen? viewScreen;
+    private CharacterViewScreen ViewScreen => viewScreen ??= new CharacterViewScreen(text, panel, new ViewHost(this));
+    // Where the screen goes when it closes, when it is not the whole sheet (the town menus' money list).
+    private Action<IndexedCanvas>? viewEnd;
+    private int tradeIndex;
 
     private readonly CharacterSheetPanel sheetPanel = new(text, panel);
 
-    /// <summary>viewchar.pas:315-396 ViewCharMenu, up to the choice: the sheet, then the words that apply.</summary>
+    /// <summary>viewchar.pas:315-396 ViewCharMenu on the shared <see cref="CharacterViewScreen"/>.</summary>
     private void StartView(IndexedCanvas canvas)
     {
-        viewMenu.ResetChoice();
-        tradeIndex = Math.Max(state.CurrentIndex, 0);
-        OpenView(canvas);
-    }
-
-    private void OpenView(IndexedCanvas canvas)
-    {
-        if (state.Current is not { } character)
+        if (state.Current is null)
         {
             Reopen(canvas);
             return;
         }
+        tradeIndex = Math.Max(state.CurrentIndex, 0);
+        viewEnd = null;
         mode = Mode.View;
-        DisplayChar(canvas);
-        character = state.Current ?? character;
-        var hasSpells = CharacterRules.HasReadySpell(character);
-        var hasMoney = character.Money.Steel > 0 || character.Money.Gems > 0 || character.Money.Jewelry > 0;
-        // viewchar.pas:344-348: Trade needs a player character (or one not enabled, or animated), and not in combat.
-        // viewchar.pas:354-359: Deposit is the vault's word, Drop everyone else's.
-        viewMenu.Open(canvas, new ViewCharacterOffer(
-            HasItems: character.Items.Count > 0,
-            HasSpells: hasSpells,
-            HasMoney: hasMoney,
-            MayTrade: (character.Identity.Npc < NonPlayer || !character.Enabled || character.Status == CreatureStatus.Animated)
-                && state.Interface != InterfaceState.InCombat,
-            InVault: state.Interface == InterfaceState.InVault,
-            CanHeal: PaladinAbilities.CanHeal(character, false),
-            CanCure: PaladinAbilities.CanCure(character, false)));
+        ViewScreen.Open(canvas);
+        ViewAnswered(canvas);
     }
 
-    private const int NonPlayer = 2;
-
-    private void ViewAnswer(IndexedCanvas canvas, ViewCharacterWord word)
+    // The town menus' Drop (or Deposit) of money, then <paramref name="after"/>.
+    private void StartDropMoney(IndexedCanvas canvas, Action<IndexedCanvas> after)
     {
-        switch (word)
+        viewEnd = after;
+        mode = Mode.View;
+        ViewScreen.OpenDropMoney(canvas);
+        ViewAnswered(canvas);
+    }
+
+    private void ViewContinue(IndexedCanvas canvas)
+    {
+        mode = Mode.View;
+        ViewScreen.Continue(canvas);
+        ViewAnswered(canvas);
+    }
+
+    // After a key, a click, time or a request done: what the sheet asks for.
+    private void ViewAnswered(IndexedCanvas canvas)
+    {
+        switch (ViewScreen.Request)
         {
-            case ViewCharacterWord.Exit when viewOnly:
+            case CharacterViewRequest.Redraw:
+                RedrawRequested = true;
+                afterRedraw = ViewContinue;
+                mode = Mode.Pause;
+                break;
+            case CharacterViewRequest.Items:
+                StartItems(canvas);
+                break;
+            case CharacterViewRequest.Spells:
+                // viewchar.pas:381: SpellMenu(0, 0, index, hasSpells), the memorized spells to look at.
+                flowEnd = ViewContinue;
+                StartFlow(canvas, ViewSpellsFlow(canvas));
+                break;
+            case CharacterViewRequest.Closed when viewEnd is { } after:
+                viewEnd = null;
+                after(canvas);
+                break;
+            case CharacterViewRequest.Closed when viewOnly:
                 // The combat menu's View: back to the combat screen, which the host draws.
                 viewOnly = false;
                 IsOpen = false;
                 ViewClosed?.Invoke();
-                return;
-            case ViewCharacterWord.Exit:
+                break;
+            case CharacterViewRequest.Closed:
                 // viewchar.pas:393-395: the interface is drawn again.
                 RedrawRequested = true;
                 afterRedraw = Reopen;
                 mode = Mode.Pause;
-                return;
-            case ViewCharacterWord.Items:
-                StartItems(canvas);
-                return;
+                break;
         }
-        flowEnd = OpenView;
-        StartFlow(canvas, word switch
-        {
-            // viewchar.pas:381: SpellMenu(0, 0, index, hasSpells), the memorized spells to look at; the sheet is drawn again after.
-            ViewCharacterWord.Spells => ViewSpellsFlow(canvas),
-            ViewCharacterWord.Trade => TradeMoneyFlow(canvas),
-            ViewCharacterWord.Deposit or ViewCharacterWord.Drop => DropMoneyFlow(canvas),
-            ViewCharacterWord.Heal => LayOnHandsFlow(canvas),
-            _ => CureDiseaseFlow(canvas),
-        });
     }
 
-    // viewchar.pas:1200-1220 PaladinLayOnHands: the interface is drawn, a member chosen, healed twice the paladin's level, and the sheet
-    // comes back.
-    private IEnumerable<bool> LayOnHandsFlow(IndexedCanvas canvas)
-    {
-        RedrawRequested = true;
-        afterRedraw = c => Resume(c);
-        mode = Mode.Pause;
-        yield return true;
-        targetQuery = "Heal whom?";
-        foreach (var step in ChooseMemberFlow(canvas, 0))
-        {
-            yield return step;
-        }
-        if (chosenMember < 0)
-        {
-            yield break;
-        }
-        BeginWork();
-        var caster = work!;
-        var paladin = caster.Creatures[Math.Max(state.CurrentIndex, 0)];
-        var target = caster.Creatures[chosenMember];
-        var name = target.Character.Identity.Name;
-        var healed = PaladinAbilities.LayOnHands(caster.Engine, paladin, target);
-        caster.Commit();
-        BeginBottomLine(canvas, name + (healed ? " feels better" : " is unaffected"));
-        yield return true;
-    }
+    private const int NonPlayer = 2;
 
-    // viewchar.pas:1222-1234 PaladinCureDisease: asks whom, then does nothing.
-    // SOURCE DEFECT: viewchar.pas:1229-1233 the answer is not used (the else branch is empty), so no one is cured and no use is spent; kept.
-    private IEnumerable<bool> CureDiseaseFlow(IndexedCanvas canvas)
+    private sealed class ViewHost(CampMenu owner) : ICharacterViewHost
     {
-        RedrawRequested = true;
-        afterRedraw = c => Resume(c);
-        mode = Mode.Pause;
-        yield return true;
-        targetQuery = "Cure whom?";
-        foreach (var step in ChooseMemberFlow(canvas, 0))
+        private ICampState State => owner.St;
+        private DeathKnightsCharacter Current => State.Current!;
+
+        public IReadOnlyList<IPartyMember> Party => State.Party;
+        public int CurrentIndex => State.Current is null ? -1 : State.CurrentIndex;
+        public InterfaceState Interface => State.Interface;
+        public byte TextDelay => State.TextDelay;
+
+        // viewchar.pas:344-359: Trade needs a player character (or one not enabled, or animated), and not in combat.
+        public ViewCharacterOffer Offer
         {
-            yield return step;
+            get
+            {
+                var character = Current;
+                return new ViewCharacterOffer(
+                    HasItems: character.Items.Count > 0,
+                    HasSpells: CharacterRules.HasReadySpell(character),
+                    HasMoney: HasCoins(character),
+                    MayTrade: (character.Identity.Npc < NonPlayer || !character.Enabled || character.Status == CreatureStatus.Animated)
+                        && Interface != InterfaceState.InCombat,
+                    InVault: Interface == InterfaceState.InVault,
+                    CanHeal: PaladinAbilities.CanHeal(character, false),
+                    CanCure: PaladinAbilities.CanCure(character, false));
+            }
+        }
+
+        public void DrawSheet(IndexedCanvas canvas) => owner.DisplayChar(canvas);
+        public void DrawMoney(IndexedCanvas canvas) => owner.PrintMoney(canvas);
+
+        // Steel first: the source builds the list from jewelry back, each new row ahead.
+        private List<(int Type, long Amount)> Held()
+        {
+            var money = Current.Money;
+            return new[] { (0, (long)money.Steel), (1, (long)money.Gems), (2, (long)money.Jewelry) }.Where(coin => coin.Item2 > 0).ToList();
+        }
+
+        public IReadOnlyList<SheetMoney> Coins => Held().Select(coin => new SheetMoney(MoneyNames[4 + coin.Type], coin.Amount)).ToArray();
+
+        // money.pas:DropMoney: in the vault the coins go into the pool; elsewhere they are lost.
+        public void DropCoins(int coin, ushort amount)
+        {
+            var type = Held()[coin].Type;
+            var character = Current;
+            var vault = Interface == InterfaceState.InVault;
+            var pool = new MoneyPool();
+            (pool.Coins[MoneyRules.Steel], pool.Coins[MoneyRules.Gems], pool.Coins[MoneyRules.Jewelry]) = State.PooledMoney;
+            MoneyRules.DropMoney(character, pool, amount, type, vault);
+            State.Current = character;
+            if (vault)
+            {
+                State.PooledMoney =
+                    ((int)pool.Coins[MoneyRules.Steel], (int)pool.Coins[MoneyRules.Gems], (int)pool.Coins[MoneyRules.Jewelry]);
+            }
+        }
+
+        public bool TradeCoins(int coin, int member, ushort amount)
+        {
+            var giver = Current;
+            var receiver = State.Party[member];
+            if (!MoneyRules.TradeMoney(giver, receiver, amount, Held()[coin].Type))
+            {
+                return false;
+            }
+            State.Current = giver;
+            State.ReplaceMember(member, receiver);
+            return true;
+        }
+
+        public int TradeTarget { get => owner.tradeIndex; set => owner.tradeIndex = value; }
+
+        public void ShowTarget(IndexedCanvas canvas, int member) =>
+            owner.Pnl.DisplayParty(canvas, State.Party, member, Interface, false);
+
+        // viewchar.pas:1200-1220 PaladinLayOnHands: the member is healed twice the paladin's level.
+        public string LayOnHands(int member)
+        {
+            owner.BeginWork();
+            var caster = owner.work!;
+            var paladin = caster.Creatures[Math.Max(State.CurrentIndex, 0)];
+            var target = caster.Creatures[member];
+            var name = target.Character.Identity.Name;
+            var healed = PaladinAbilities.LayOnHands(caster.Engine, paladin, target);
+            caster.Commit();
+            return name + (healed ? " feels better" : " is unaffected");
         }
     }
 

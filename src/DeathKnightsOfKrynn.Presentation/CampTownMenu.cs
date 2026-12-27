@@ -250,8 +250,7 @@ public sealed partial class CampMenu
                 // vault.pas:64-66: DropMoneyMenu(False), which the sheet's form stands in for.
                 // PORT DEFECT: vault.pas:64-66 call DropMoneyMenu in its lower-window form (onSheet = False); the camp has only the sheet's
                 // form, so the vault drops money from the character sheet (the choices and amounts are the same).
-                flowEnd = AfterMoneyRedraw;
-                StartFlow(canvas, DropMoneyFlow(canvas));
+                StartDropMoney(canvas, AfterMoneyRedraw);
                 return;
             case 4:
                 // vault.pas:67-70: UseItemMenu, then the interface is drawn again.

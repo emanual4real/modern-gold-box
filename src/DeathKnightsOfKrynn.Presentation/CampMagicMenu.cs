@@ -117,6 +117,12 @@ public sealed partial class CampMenu
             CampResult(canvas, Screens.Advance(canvas, elapsedMilliseconds));
             return;
         }
+        if (mode == Mode.View)
+        {
+            ViewScreen.Advance(canvas, elapsedMilliseconds);
+            ViewAnswered(canvas);
+            return;
+        }
         if (mode == Mode.Items)
         {
             Items.Advance(canvas, elapsedMilliseconds);
