@@ -18,28 +18,11 @@ namespace ChampionsOfKrynn.Presentation.Camp;
 
 public sealed partial class CampScreenSession
 {
-    private enum RestInputKind
-    {
-        Other,
-        Left,
-        Right,
-        Enter,
-        Character,
-    }
-
     private readonly CampCommandService commands;
     private readonly CampSpellPreparation spellPreparation =
         new(KnownSpellDefinitions.All);
     private readonly IRandom random;
-    private readonly Queue<CampRestEvent> restEvents = new();
-    private readonly List<(RestInputKind Kind, char Character)>
-        queuedRestInputs = [];
-    private CampRestProcess? restProcess;
-    private CampFixPlan? pendingFix;
-    private int fixStage;
     private Action? afterCastMessages;
-    private CampScreenMode restReturnMode;
-    private bool restMenuCleared;
     private readonly CampCastCommand cast;
     private readonly CampMemorizeCommand memorize;
     private readonly CampScribeCommand scribe;
@@ -49,8 +32,6 @@ public sealed partial class CampScreenSession
     private IReadOnlyList<SpellCastSelection> castEntries = [];
     private IReadOnlyList<(SpellCastSelection Selection, byte Count)> castRows = [];
     private SpellCastSelection? selectedCast;
-    private RestTimeField restField = RestTimeField.Minutes;
-    private int restActionSelection;
     // The pending-spell list that precedes each Memorize / Scribe Yes/No
     // prompt (camp.pas:468, 505, 536, 594).
     private LabeledVerticalMenu? castMenu;
@@ -325,16 +306,9 @@ public sealed partial class CampScreenSession
     /// </summary>
     public IReadOnlyList<(bool Cast, string Character, string Detail, string Spell, string? Item)> CastMessages { get; private set; } = [];
     public int CastMessageIndex { get; private set; }
-    public RestTimeDisplay? RestTimeDisplay { get; private set; }
     public (int First, int Second, int Third) TopJunctions =>
         Session.WorldState?.TopJunctions ?? (2, 2, 2);
-    public CampRestMessage? RestMessage { get; private set; }
-
-    private CampRestMessage? lastRestCreatureMessage;
     public bool CampEntryMessageVisible { get; private set; } = true;
-    public bool RestMenuVisible =>
-        Mode == CampScreenMode.RestMenu ||
-        Mode == CampScreenMode.Resting && !restMenuCleared;
     public double MessagePauseSeconds =>
         Session.Options.GameDelay * 0.1;
 
@@ -368,49 +342,6 @@ public sealed partial class CampScreenSession
             Session.Clock[GameClockUnit.TenMinutes] * 10 +
                 Session.Clock[GameClockUnit.Minute],
             PositionAndTimeSuffix.Camping);
-    }
-
-    public void TickRest()
-    {
-        if (Mode != CampScreenMode.Resting ||
-            restProcess is null ||
-            RestMessage is not null)
-        {
-            return;
-        }
-        if (!restProcess.Active)
-        {
-            FinishRest();
-            return;
-        }
-        if (queuedRestInputs.Count > 0)
-        {
-            PromptStopResting();
-            return;
-        }
-        foreach (var restEvent in restProcess.Step())
-        {
-            restEvents.Enqueue(restEvent);
-        }
-        PresentRestEvents();
-    }
-
-    public void AdvanceRestMessage()
-    {
-        if (RestMessage is null)
-        {
-            return;
-        }
-        RestMessage = null;
-        PresentRestEvents();
-    }
-
-    public void InterruptRest()
-    {
-        if (Mode == CampScreenMode.Resting && pendingFix is null)
-        {
-            queuedRestInputs.Add((RestInputKind.Other, '\0'));
-        }
     }
 
     public void AdvanceCastMessage()
@@ -619,10 +550,7 @@ public sealed partial class CampScreenSession
 
     /// <summary>The Yes/No question the camp asks on the shared prompt, with its default (0 Yes, 1 No); null when none applies.</summary>
     public (string Query, int Default)? SharedQuestion =>
-        Mode == CampScreenMode.RestStopConfirm
-                // CoK gametime.pas:523 'Stop Resting? ', DKK 500 'Stop resting? '. DECIDED (user, 2026-12-24, CA-18): DKK's wording, on No.
-                ? ("Stop resting? ", 1)
-            : Mode == CampScreenMode.CastFireShield && fireShieldAbortAsked
+        Mode == CampScreenMode.CastFireShield && fireShieldAbortAsked
                 // CoK magic.pas:2200 MenuHorizontal('Abort spell? ', 'Yes No'), DKK 2420 YesNoMenu; starts on No like the other spell
                 // questions (CA-13, CA-17).
                 ? ("Abort spell? ", 1)
@@ -663,12 +591,6 @@ public sealed partial class CampScreenSession
         }
     }
 
-    public int RestActionSelection => restActionSelection;
-    public RestTimeField RestField => restField;
-    public string RestTime =>
-        RestTimeDisplay is { } display
-            ? $"{display.Days}:{display.Hours}:{display.Minutes}"
-            : string.Empty;
     public int CastActionSelection => castCommands?.Selection ?? 0;
 
     /// <summary>
@@ -939,14 +861,6 @@ public sealed partial class CampScreenSession
             ],
             CampScreenMode.SaveSlot =>
                 ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"],
-            CampScreenMode.RestStopConfirm =>
-            [
-                "Yes",
-                "No",
-            ],
-            CampScreenMode.RestMenu or
-                CampScreenMode.Resting =>
-            ["Rest", "Days", "Hours", "Mins", "Add", "Subtract", "Exit"],
             _ => [],
         };
 
@@ -954,23 +868,6 @@ public sealed partial class CampScreenSession
     {
         if (DismissSaveMessage())
         {
-            return;
-        }
-        if (Mode == CampScreenMode.Resting)
-        {
-            if (pendingFix is null)
-            {
-                queuedRestInputs.Add((
-                    amount < 0
-                        ? RestInputKind.Left
-                        : RestInputKind.Right,
-                    '\0'));
-            }
-            return;
-        }
-        if (Mode == CampScreenMode.RestMenu)
-        {
-            MoveRestAction(amount);
             return;
         }
         if (Mode == CampScreenMode.View &&
@@ -1095,15 +992,7 @@ public sealed partial class CampScreenSession
         RestartPictureTimer();
         if (Mode == CampScreenMode.Resting)
         {
-            if (pendingFix is null)
-            {
-                queuedRestInputs.Add((RestInputKind.Enter, '\0'));
-            }
-            return;
-        }
-        if (Mode == CampScreenMode.RestStopConfirm)
-        {
-            ActivateRestStopConfirm();
+            // The shared rest screen takes the keys.
             return;
         }
         if (Mode == CampScreenMode.Commands)
@@ -1248,11 +1137,6 @@ public sealed partial class CampScreenSession
             }
             return;
         }
-        if (Mode == CampScreenMode.RestMenu)
-        {
-            ExecuteRestMenu(restActionSelection);
-            return;
-        }
     }
 
     public void Cancel()
@@ -1277,17 +1161,6 @@ public sealed partial class CampScreenSession
         }
         if (Mode == CampScreenMode.Resting)
         {
-            InterruptRest();
-            return;
-        }
-        if (Mode == CampScreenMode.RestStopConfirm)
-        {
-            return;
-        }
-        if (Mode == CampScreenMode.RestMenu)
-        {
-            restProcess!.Stop();
-            FinishRest();
             return;
         }
         if (Mode == CampScreenMode.CastTarget)
@@ -1391,10 +1264,6 @@ public sealed partial class CampScreenSession
     {
         if (Mode == CampScreenMode.Resting)
         {
-            if (pendingFix is null)
-            {
-                queuedRestInputs.Add((RestInputKind.Character, value));
-            }
             return;
         }
         // camp.pas:164 readString(..., 20): ' '..'z', at most 20
@@ -1424,55 +1293,6 @@ public sealed partial class CampScreenSession
             else if (castCommands?.TrySelect(normalized) == true)
             {
                 Activate();
-            }
-        }
-        else if (Mode == CampScreenMode.RestMenu)
-        {
-            var normalized = char.ToUpperInvariant(value);
-            switch (normalized)
-            {
-                case '4':
-                    MoveRestAction(-1);
-                    break;
-                case '6':
-                    MoveRestAction(1);
-                    break;
-                case '8':
-                    AddRestTime();
-                    break;
-                case '2':
-                    SubtractRestTime();
-                    break;
-                default:
-                    var option = "RDHMASE".IndexOf(
-                        normalized,
-                        StringComparison.Ordinal);
-                    if (option >= 0)
-                    {
-                        restActionSelection = option;
-                        ExecuteRestMenu(option);
-                    }
-                    break;
-            }
-        }
-        else if (Mode == CampScreenMode.RestStopConfirm)
-        {
-            switch (char.ToUpperInvariant(value))
-            {
-                case '4':
-                    MoveSelection(-1);
-                    break;
-                case '6':
-                    MoveSelection(1);
-                    break;
-                case 'Y':
-                    Selection = 0;
-                    ActivateRestStopConfirm();
-                    break;
-                case 'N':
-                    Selection = 1;
-                    ActivateRestStopConfirm();
-                    break;
             }
         }
     }
@@ -2171,83 +1991,6 @@ public sealed partial class CampScreenSession
         Status = status;
     }
 
-    private void BeginFix()
-    {
-        // camp.pas:969-1130 CampFixMenu (shared rules: CampFixRules). The source prints no summary line.
-        var plan = new CampFixPlan(
-            Session.Party,
-            random,
-            () =>
-            {
-                var saved = Session.RestTime.Snapshot();
-                return () => Session.RestTime.Restore(saved);
-            });
-        if (!plan.Begin(AntiMagicArea))
-        {
-            return;
-        }
-
-        pendingFix = plan;
-        fixStage = 1;
-        StartFixRest();
-    }
-
-    private void StartFixRest()
-    {
-        var plan = pendingFix!;
-        Session.RestTime.SetHoursAndMinutes(plan.RestMinutes);
-        restReturnMode = CampScreenMode.Commands;
-        restActionSelection = Selection;
-        restProcess = new(
-            Session,
-            spellPreparation,
-            random,
-            interactive: false,
-            fixRest: true);
-        restMenuCleared = true;
-        restEvents.Clear();
-        queuedRestInputs.Clear();
-        RestMessage = null;
-        RestTimeDisplay = null;
-        CampEntryMessageVisible = false;
-        Mode = CampScreenMode.Resting;
-        Status = string.Empty;
-    }
-
-    private void ShowFixMessages(CampFixPlan plan)
-    {
-        CastMessages =
-        [
-            .. plan.Messages.Select(m => (false, m.Who.Identity.Name, m.Text, string.Empty, (string?)null)),
-        ];
-        CastMessageIndex = 0;
-        plan.ClearMessages();
-    }
-
-    private void BeginRest()
-    {
-        restReturnMode = Mode == CampScreenMode.Magic
-            ? CampScreenMode.Magic
-            : CampScreenMode.Commands;
-        restActionSelection = Mode == CampScreenMode.Magic
-            ? Selection
-            : 0;
-        restProcess = CampRestProcess.BeginSpellPreparation(
-            Session,
-            spellPreparation,
-            random);
-        restField = RestTimeField.Minutes;
-        restMenuCleared = false;
-        restEvents.Clear();
-        queuedRestInputs.Clear();
-        RestMessage = null;
-        CampEntryMessageVisible = false;
-        DisplayRestTime(restField);
-        Mode = CampScreenMode.RestMenu;
-        Selection = 0;
-        Status = string.Empty;
-    }
-
     private sealed class SharedRestTimeState(CampSession session) : ICampRestTime
     {
         private static RestTimeField Of(CampRestField field) => field switch
@@ -2273,296 +2016,9 @@ public sealed partial class CampScreenSession
     /// <summary>The rest time as the shared Rest menu edits it.</summary>
     public ICampRestTime SharedRestTime => sharedRestTime ??= new SharedRestTimeState(Session);
 
-    /// <summary>True while the Rest menu (Rest Days Hours Mins Add Subtract Exit) is up on the shared horizontal menu.</summary>
-    public bool SharedRestMenu => Mode == CampScreenMode.RestMenu;
-
-    /// <summary>True while the shared Stop resting? question is up: the rest time stays on row 17 above it.</summary>
-    public bool SharedRestStop => Mode == CampScreenMode.RestStopConfirm;
-
-    /// <summary>The shared Rest menu chose Rest or Exit.</summary>
-    public void ChooseRest(CampRestChoice outcome)
-    {
-        if (outcome == CampRestChoice.Rest)
-        {
-            DisplayRestTime(null);
-            ExecuteRestMenu(0);
-        }
-        else if (outcome == CampRestChoice.Exit)
-        {
-            ExecuteRestMenu(6);
-        }
-    }
-
-    public void MoveRestAction(int amount)
-    {
-        if (Mode == CampScreenMode.RestMenu)
-        {
-            restActionSelection = SelectionCursor.Move(
-                restActionSelection,
-                amount,
-                Options.Count);
-        }
-    }
-
-    public void AddRestTime()
-    {
-        if (Mode == CampScreenMode.RestMenu)
-        {
-            ExecuteRestMenu(4);
-        }
-    }
-
-    public void SubtractRestTime()
-    {
-        if (Mode == CampScreenMode.RestMenu)
-        {
-            ExecuteRestMenu(5);
-        }
-    }
-
-    private void ExecuteRestMenu(int option)
-    {
-        switch (option)
-        {
-            case 0:
-                Mode = CampScreenMode.Resting;
-                return;
-            case 1:
-                restField = RestTimeField.Days;
-                break;
-            case 2:
-                restField = RestTimeField.Hours;
-                break;
-            case 3:
-                restField = RestTimeField.Minutes;
-                break;
-            case 4:
-                Session.RestTime.Add(restField);
-                break;
-            case 5:
-                Session.RestTime.Subtract(restField);
-                break;
-            case 6:
-                restProcess!.Stop();
-                FinishRest();
-                return;
-            default:
-                throw new InvalidOperationException(
-                    $"Unknown rest menu option {option}.");
-        }
-        DisplayRestTime(restField);
-    }
-
     private void DisplayGameSpeed() =>
         Status = $"Game Speed = {Session.Options.GameDelay} " +
             "(0=fastest 9=slowest)";
-
-    private void DisplayRestTime(RestTimeField? highlight) =>
-        RestTimeDisplay = new(
-            Session.RestTime.DaysText,
-            Session.RestTime.HoursText,
-            Session.RestTime.MinutesText,
-            highlight);
-
-    private void PromptStopResting()
-    {
-        DisplayRestTime(null);
-        Mode = CampScreenMode.RestStopConfirm;
-        Selection = 1;
-        var inputs = queuedRestInputs.ToArray();
-        queuedRestInputs.Clear();
-        foreach (var (kind, character) in inputs)
-        {
-            if (Mode != CampScreenMode.RestStopConfirm)
-            {
-                break;
-            }
-            switch (kind)
-            {
-                case RestInputKind.Left:
-                    MoveSelection(-1);
-                    break;
-                case RestInputKind.Right:
-                    MoveSelection(1);
-                    break;
-                case RestInputKind.Enter:
-                    ActivateRestStopConfirm();
-                    break;
-                case RestInputKind.Character:
-                    Type(character);
-                    break;
-            }
-        }
-    }
-
-    private void ActivateRestStopConfirm()
-    {
-        restActionSelection = Selection;
-        if (Selection == 0)
-        {
-            restProcess!.Stop();
-            FinishRest();
-            return;
-        }
-        // gametime.pas:526: No runs ClearBottomLine; the host draws
-        // row 24 blank while restMenuCleared (BottomLine.Clear).
-        restMenuCleared = true;
-        queuedRestInputs.Clear();
-        Mode = CampScreenMode.Resting;
-    }
-
-    private void PresentRestEvents()
-    {
-        while (restEvents.Count > 0)
-        {
-            var restEvent = restEvents.Dequeue();
-            if (restEvent.Kind ==
-                CampRestEventKind.RestTimeDisplayed)
-            {
-                DisplayRestTime(null);
-                continue;
-            }
-            RestMessage = FormatRestMessage(restEvent);
-            return;
-        }
-        if (restProcess is { Active: false })
-        {
-            FinishRest();
-        }
-    }
-
-    private CampRestMessage FormatRestMessage(
-        CampRestEvent restEvent)
-    {
-        switch (restEvent.Kind)
-        {
-            case CampRestEventKind.PartyHealed:
-                return new(
-                    CampRestMessageKind.PartyHealed,
-                    "The Whole Party Is Healed");
-            case CampRestEventKind.Interrupted:
-                return new(
-                    CampRestMessageKind.Interrupted,
-                    "Your repose is suddenly interrupted!");
-            case CampRestEventKind.SpellCompleted:
-                var completion = restEvent.Completion ??
-                    throw new InvalidOperationException(
-                        "A completed spell requires its details.");
-                var character = Session.Party.Members.Single(
-                    member =>
-                        member.Identity.Id == completion.Character);
-                return new(
-                    CampRestMessageKind.SpellCompleted,
-                    completion.Scribed
-                        ? "has scribed"
-                        : "has memorized",
-                    character.Identity.Name,
-                    !character.InPlay,
-                    KnownSpellDefinitions.All[
-                            completion.Spell.ChampionsNumber - 1]
-                        .Name,
-                    CharacterReadyToTrain:
-                        CharacterTrainingService.IsReadyToTrain(character));
-            case CampRestEventKind.CreatureMessage:
-                // An effect handler's PrintCreatureMessage
-                // (charhlp.pas:973-994) as an effect times out during the
-                // rest; shown for the same game-delay pause.
-                var message = restEvent.Message ??
-                    throw new InvalidOperationException(
-                        "A creature message requires its text.");
-                if (message.Kind == CreatureMessageKind.BottomLine)
-                {
-                    return new(CampRestMessageKind.BottomLine, message.Text);
-                }
-                if (message.Kind == CreatureMessageKind.Sound)
-                {
-                    // The kill message stays in the window while the sound
-                    // plays and the game pauses (fxengine.pas:247, 256-259).
-                    return (lastRestCreatureMessage ??
-                            new(CampRestMessageKind.CreatureMessage, string.Empty)) with
-                    {
-                        Kind = CampRestMessageKind.Sound,
-                        Sound = message.Sound,
-                    };
-                }
-                var member = Session.Party.Members.FirstOrDefault(
-                    candidate =>
-                        candidate.Identity.Id == message.Character);
-                lastRestCreatureMessage = new(
-                    CampRestMessageKind.CreatureMessage,
-                    message.Text,
-                    member?.Identity.Name ?? string.Empty,
-                    !message.InPlay,
-                    CharacterReadyToTrain: member is not null &&
-                        CharacterTrainingService.IsReadyToTrain(member));
-                return lastRestCreatureMessage;
-            default:
-                throw new InvalidOperationException(
-                    $"Rest event {restEvent.Kind} has no message.");
-        }
-    }
-
-    private void FinishRest()
-    {
-        var process = restProcess ??
-            throw new InvalidOperationException(
-                "No rest is in progress.");
-        if (pendingFix is { } plan)
-        {
-            if (process.Interrupted)
-            {
-                pendingFix = null;
-            }
-            else if (fixStage == 1)
-            {
-                plan.FinishHealingRest();
-                PrintPositionAndTime();
-                fixStage = 2;
-                ShowFixMessages(plan);
-                if (CastMessages.Count == 0)
-                {
-                    StartFixRest();
-                    return;
-                }
-
-                afterCastMessages = StartFixRest;
-            }
-            else
-            {
-                plan.FinishCureRest();
-                PrintPositionAndTime();
-                ShowFixMessages(plan);
-                pendingFix = null;
-            }
-
-            Status = string.Empty;
-        }
-        else
-        {
-            process.CompleteSpellPreparation();
-            // camp.pas:429-430: after clearing the rest time,
-            // RestForSpellPrep redraws the line whether or not the rest
-            // was interrupted.
-            PrintPositionAndTime();
-            Status = string.Empty;
-        }
-
-        restProcess = null;
-        restEvents.Clear();
-        queuedRestInputs.Clear();
-        RestMessage = null;
-        RestTimeDisplay = null;
-        TextInput = string.Empty;
-        Mode = restReturnMode;
-        Selection = restActionSelection < Options.Count
-            ? restActionSelection
-            : 0;
-        if (process.Interrupted)
-        {
-            RestInterrupted = true;
-            Session.Exit();
-        }
-    }
 
     private void ActivateCastSpell()
     {

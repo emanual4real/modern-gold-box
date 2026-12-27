@@ -118,7 +118,7 @@ public sealed partial class CampMenu
         {
             yield break;
         }
-        BeginWork(canvas);
+        BeginWork();
         var caster = work!;
         var paladin = caster.Creatures[Math.Max(state.CurrentIndex, 0)];
         var target = caster.Creatures[chosenMember];

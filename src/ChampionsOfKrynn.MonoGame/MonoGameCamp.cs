@@ -24,10 +24,8 @@ public sealed class MonoGameCamp
     private readonly MonoGameCombatSpriteResources? spriteResources;
     private readonly TextRevealState characterViewConfirmation =
         new(60);
-    private readonly PresentationPause restMessagePause = new();
     private Action<ushort>? soundCommand;
     private bool earlierPictureWasPic;
-    private static readonly TextWindowLayout restMessageLayout = new();
     private readonly PresentationPause castMessagePause = new();
     private DaxPicture? pictureSource;
     private Texture2D? pictureTexture;
@@ -129,6 +127,7 @@ public sealed class MonoGameCamp
             new SystemRandom(),
             baseItems: baseItems,
             mapCommand: command);
+        session.RestSound = sound => soundCommand?.Invoke(sound);
         mapBackdrop = backdrop;
         mapPositionAndTime = positionAndTime;
         pictureSource = null;
@@ -139,7 +138,6 @@ public sealed class MonoGameCamp
         textInputChangedMode = false;
         viewToast.Reset();
         spellToast.Reset();
-        restMessagePause.Cancel();
         castMessagePause.Cancel();
         alter.Reset();
     }
@@ -197,6 +195,7 @@ public sealed class MonoGameCamp
             services: new(saves.Save),
             baseItems: baseItems,
             skipSaveRuleBookCheck: skipSaveRuleBookCheck);
+        session.RestSound = command => soundCommand?.Invoke(command);
         try
         {
             pictureSource = pictureLoader?.Invoke(59);
@@ -228,7 +227,6 @@ public sealed class MonoGameCamp
         textInputChangedMode = false;
         viewToast.Reset();
         spellToast.Reset();
-        restMessagePause.Cancel();
         castMessagePause.Cancel();
         alter.Reset();
     }
@@ -362,7 +360,7 @@ public sealed class MonoGameCamp
         {
             // The Alter menu is the shared one, in the canvas (SharedMenuRegions).
             alter.Update(session, input.IsPressed, mouseState, viewport.X, viewport.Y, viewport.Width, viewport.Height,
-                gameTime.ElapsedGameTime.TotalSeconds);
+                gameTime.ElapsedGameTime.TotalSeconds, input.AnyPressed);
             return;
         }
         if (IconEditorTarget is { } edited)
@@ -389,73 +387,6 @@ public sealed class MonoGameCamp
         if (session.MapCommandEnded)
         {
             // The host returns to the map menu.
-            return;
-        }
-        if (session.Mode == CampScreenMode.Resting)
-        {
-            // The source flushes pending keys when a menu returns, so
-            // the key that started or resumed the rest is ignored.
-            if (previousMode == CampScreenMode.Resting)
-            {
-                if (Pressed(keyboard, Keys.Left))
-                {
-                    session.MoveSelection(-1);
-                }
-                else if (Pressed(keyboard, Keys.Right))
-                {
-                    session.MoveSelection(1);
-                }
-                else if (Pressed(keyboard, Keys.Enter))
-                {
-                    session.Activate();
-                }
-                else if (input.AnyPressed || clicked)
-                {
-                    session.InterruptRest();
-                }
-            }
-
-            if (session.RestMessage is { } pendingMessage)
-            {
-                if (!restMessagePause.IsWaiting)
-                {
-                    // cbtmap.pas:530-531: CreatureDowned plays its sound,
-                    // then pauses.
-                    if (pendingMessage.Sound is { } sound)
-                    {
-                        soundCommand?.Invoke(sound);
-                    }
-                    restMessagePause.Start(
-                        session.MessagePauseSeconds);
-                }
-                if (restMessagePause.Advance(
-                        gameTime.ElapsedGameTime.TotalSeconds))
-                {
-                    restMessagePause.Cancel();
-                    session.AdvanceRestMessage();
-                }
-                return;
-            }
-
-            // The source loop runs unthrottled; one step per frame
-            // keeps its periodic rest-time redraw visible.
-            session.TickRest();
-            return;
-        }
-        if (session.Mode == CampScreenMode.RestStopConfirm)
-        {
-            if (Pressed(keyboard, Keys.Left))
-            {
-                session.MoveSelection(-1);
-            }
-            if (Pressed(keyboard, Keys.Right))
-            {
-                session.MoveSelection(1);
-            }
-            if (Pressed(keyboard, Keys.Enter))
-            {
-                session.Activate();
-            }
             return;
         }
         if (session.CharacterView is { } characterView &&
@@ -508,33 +439,6 @@ public sealed class MonoGameCamp
             }
             if (Pressed(keyboard, Keys.Enter) ||
                 Pressed(keyboard, Keys.Space))
-            {
-                session.Activate();
-            }
-            if (Pressed(keyboard, Keys.Escape))
-            {
-                session.Cancel();
-            }
-        }
-        else if (session.Mode == CampScreenMode.RestMenu)
-        {
-            if (Pressed(keyboard, Keys.Left))
-            {
-                session.MoveRestAction(-1);
-            }
-            if (Pressed(keyboard, Keys.Right))
-            {
-                session.MoveRestAction(1);
-            }
-            if (Pressed(keyboard, Keys.Up))
-            {
-                session.AddRestTime();
-            }
-            if (Pressed(keyboard, Keys.Down))
-            {
-                session.SubtractRestTime();
-            }
-            if (Pressed(keyboard, Keys.Enter))
             {
                 session.Activate();
             }
@@ -839,12 +743,9 @@ public sealed class MonoGameCamp
             viewToast.Draw(screen, 10);
         }
 
-        else if (session.Mode is
-                 CampScreenMode.RestMenu or
-                 CampScreenMode.Resting or
-                 CampScreenMode.RestStopConfirm)
+        else if (session.Mode == CampScreenMode.Resting)
         {
-            DrawRestTime(screen);
+            // The shared rest screen draws it in the canvas.
         }
         else if (session.Mode == CampScreenMode.Display && !alter.IsShown)
         {
@@ -916,10 +817,6 @@ public sealed class MonoGameCamp
             // toast here, where the source prints creature messages and
             // bottom lines (camp.pas:304, 553-583, magic.pas).
             spellToast.Draw(screen, 10);
-        }
-        if (session.RestMessage is { } restMessage)
-        {
-            DrawRestMessage(screen, restMessage);
         }
         if (session.CombatOnlyPrompt is { } prompt)
         {
@@ -1003,127 +900,6 @@ public sealed class MonoGameCamp
     /// <summary>
     /// camp.pas:146-162: the RuleBookCheck question, in LightGreen.
     /// </summary>
-    private void DrawRestTime(MonoGameTextScreen screen)
-    {
-        if (session!.RestTimeDisplay is not { } display)
-        {
-            return;
-        }
-        screen.Write(1, 17, 10, 0, "Rest Time:");
-        screen.Write(
-            12,
-            17,
-            RestTimeColor(display, RestTimeField.Days),
-            0,
-            display.Days);
-        screen.Write(14, 17, 10, 0, ":");
-        screen.Write(
-            15,
-            17,
-            RestTimeColor(display, RestTimeField.Hours),
-            0,
-            display.Hours);
-        screen.Write(17, 17, 10, 0, ":");
-        screen.Write(
-            18,
-            17,
-            RestTimeColor(display, RestTimeField.Minutes),
-            0,
-            display.Minutes);
-    }
-
-    private static byte RestTimeColor(
-        RestTimeDisplay display,
-        RestTimeField field) =>
-        display.Highlight == field
-            ? (byte)15
-            : (byte)10;
-
-    private static void DrawRestMessage(
-        MonoGameTextScreen screen,
-        CampRestMessage message)
-    {
-        if (message.Kind is CampRestMessageKind.CreatureMessage or
-            CampRestMessageKind.Sound)
-        {
-            DrawRestCreatureMessage(screen, message);
-            return;
-        }
-        if (message.Kind == CampRestMessageKind.BottomLine)
-        {
-            // charhlp.pas:965-971 PrintBottomLine: row 24 cleared, the text
-            // in light green from column 0.
-            screen.Write(0, 24, 0, 0, new string(' ', 40));
-            screen.Write(0, 24, 10, 0, Truncate(message.Text, 40));
-            return;
-        }
-        if (message.Kind != CampRestMessageKind.SpellCompleted)
-        {
-            screen.Write(
-                1,
-                19,
-                message.Kind == CampRestMessageKind.Interrupted
-                    ? (byte)15
-                    : (byte)10,
-                0,
-                message.Text);
-            return;
-        }
-
-        var name = message.Character ?? string.Empty;
-        screen.Write(
-            1,
-            19,
-            CreatureNameColor.For(
-                !message.CharacterOutOfPlay,
-                false,
-                message.CharacterReadyToTrain),
-            0,
-            name);
-        screen.Write(name.Length + 2, 19, 10, 0, message.Text);
-        screen.Write(
-            1,
-            20,
-            10,
-            0,
-            message.Spell ?? string.Empty);
-    }
-
-    /// <summary>
-    /// charhlp.pas:973-994 PrintCreatureMessage while resting: CampRest sets
-    /// noBorder (gametime.pas:514), so the window top is row 18
-    /// (charhlp.pas:982-985). Rows 18-22 are cleared, the name goes on row 19
-    /// and the light-green text wraps from row 20.
-    /// </summary>
-    private static void DrawRestCreatureMessage(
-        MonoGameTextScreen screen,
-        CampRestMessage message)
-    {
-        const int width = 38;
-        for (var row = 18; row <= 22; row++)
-        {
-            screen.Write(1, row, 0, 0, new string(' ', width));
-        }
-        screen.Write(
-            1,
-            19,
-            CreatureNameColor.For(
-                !message.CharacterOutOfPlay,
-                false,
-                message.CharacterReadyToTrain),
-            0,
-            Truncate(message.Character ?? string.Empty, width));
-        var textRow = 20;
-        foreach (var line in restMessageLayout.Wrap(message.Text, width))
-        {
-            if (textRow > 22)
-            {
-                break;
-            }
-            screen.Write(1, textRow++, 10, 0, line);
-        }
-    }
-
     public void Dispose()
     {
         pictureTexture?.Dispose();
@@ -1300,34 +1076,8 @@ public sealed class MonoGameCamp
                 session.DisplayActionSelection);
             return;
         }
-        if (session!.Mode is CampScreenMode.RestMenu or
-            CampScreenMode.Resting)
+        if (session!.Mode == CampScreenMode.Resting)
         {
-            if (session.RestMenuVisible)
-            {
-                MonoGamePresentationHelpers.DrawHorizontalOptions(
-                    screen,
-                    session.Options,
-                    session.RestActionSelection);
-            }
-            else
-            {
-                // gametime.pas:526: No to 'Stop Resting?' runs
-                // ClearBottomLine and the rest goes on with row 24 blank;
-                // a Fix's non-interactive rest never shows the menu.
-                BottomLine.Clear(screen);
-            }
-            return;
-        }
-        if (session.Mode == CampScreenMode.RestStopConfirm)
-        {
-            const string query = "Stop Resting? ";
-            screen.Write(0, 24, 13, 0, query);
-            MonoGamePresentationHelpers.DrawHorizontalOptions(
-                screen,
-                session.Options,
-                session.Selection,
-                query.Length);
             return;
         }
         if (session.CombatOnlyPrompt is { } combatOnly)

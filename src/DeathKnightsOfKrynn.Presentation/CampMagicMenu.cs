@@ -150,9 +150,10 @@ public sealed partial class CampMenu
     /// <summary>Time passes: a message's pause runs out.</summary>
     public void Advance(IndexedCanvas canvas, double elapsedMilliseconds)
     {
-        if (mode is Mode.Resting or Mode.Messages)
+        if (mode == Mode.Rest)
         {
-            AdvanceRest(canvas, elapsedMilliseconds);
+            rest!.Advance(canvas, elapsedMilliseconds);
+            RestAnswered(canvas);
             return;
         }
         if (mode == Mode.Treasure)

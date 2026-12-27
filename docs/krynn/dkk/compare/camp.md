@@ -160,6 +160,9 @@ Scribe differs from Memorize in DKK: its confirmation is not a Keep list. DKK sh
 Exit) and then asks `YesNoMenu('scribe these spells? ', yes)` with Yes as the default (`camp.pas:505-509, 558-565`); CoK asks 'Scribe
 These Spells? ' in yellow (`536-541, 594-597`). The shared Scribe uses DKK's question and default (CA-10).
 
+Since 2026-12-27 both games run one Rest and Fix screen (`ModernGoldBox.Presentation.RestScreen`), which shows each message as it happens
+in Fix as well (DKK's port had run all of Fix's rests first). Each game keeps its own clock, rest steps and Fix stages.
+
 Since 2026-12-27 both games run one screen for Memorize and Scribe (`ModernGoldBox.Presentation.SpellPreparationScreen`). Each game keeps its own slot table (CoK levels 1-5, DKK 1-8) and spell storage.
 
 The words and the confirmation fall under CA-7 and CA-10 (DKK, decided 2026-12-24). Display (`CampDisplayMenu`) is the shared vertical
@@ -195,6 +198,8 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | CA-23 | Combat-only "Lose it? " lines (CoK `camp.pas:298`, DKK 288 clear rows 17 to 22 first) | Cleared | Cleared in the source; the DKK port did not | Clear in both (user, 2026-12-24) |
 | CA-9 | Copy protection | 25 words | 5 headings of 5 words | Both (user, 2026-12-24): the rule-book check stays on in both games; one `appsettings.json` setting, `developer.skipCopyProtection` (or `--skip-copy-protection`), turns the rule-book check and the DKK startup question off for both, with no developer mode (the old `skipSaveRuleBookCheck` and `--skip-save-check` are gone). Each game keeps its own word table |
 | CA-24 | Camp activity messages (`CanDoSpellActivity`) | Full text | Cut off or misspelled: "…in this are", "is in no condition t", "scribe any scolls" (DKK `gdconsts.pas:1097-1105`) | CoK (user, 2026-12-26) |
+| CA-28 | Messages during a rest (`CheckRestingHeal`, `CampRest`) | "The Whole Party Is Healed", "Your repose is suddenly interrupted!" | "The whole party is healed", "your repose is suddenly interrupted!" (`gdconsts.pas:935-941`) | DKK (user, 2026-12-27) |
+| CA-29 | Rest countdown speed (port behavior; the sources' loop is not timed) | One five-minute step each update, so the time counts down visibly | 24 steps each update | DKK (user, 2026-12-27) |
 
 ### Source defects
 

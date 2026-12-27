@@ -101,6 +101,23 @@ public sealed class CampFix
         rules.CureStatusEffects();
     }
 
+    /// <summary>The start of camp.pas:CampFixMenu; false when there is nothing to do, else the healing rest's time is set.</summary>
+    public bool Begin(bool antiMagic) => rules.Begin(antiMagic);
+
+    /// <summary>Fix after an uninterrupted healing rest; the second rest's time is set.</summary>
+    public void FinishHealingRest(ICampFixHost host)
+    {
+        bridge.Screen = host;
+        rules.FinishHealingRest();
+    }
+
+    /// <summary>Fix after an uninterrupted second rest.</summary>
+    public void FinishCureRest(ICampFixHost host)
+    {
+        bridge.Screen = host;
+        rules.FinishCureRest();
+    }
+
     /// <summary>camp.pas:CampFixMenu (1252-): the whole Fix. With the area's anti-magic flag set nothing happens.</summary>
     /// <returns>True when a rest was interrupted.</returns>
     // Unimplemented: nothing is drawn here: the redraws are <see cref="ICampFixHost.Redraw"/>.

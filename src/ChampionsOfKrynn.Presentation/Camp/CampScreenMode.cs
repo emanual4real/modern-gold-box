@@ -21,8 +21,6 @@ public enum CampScreenMode
     SaveSlot,
     ConfirmQuitAfterSave,
     Resting,
-    RestMenu,
-    RestStopConfirm,
     /// <summary>The shared Memorize screen is up.</summary>
     Memorize,
 

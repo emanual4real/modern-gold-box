@@ -143,10 +143,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         Preparation,
         Question,
         Pause,
-        RestMenu,
-        Resting,
-        StopQuestion,
-        Messages,
+        Rest,
         Display,
         Target,
         Icon,
@@ -302,12 +299,13 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
 
     public CampAnswer? PressKey(IndexedCanvas canvas, char key, bool extended)
     {
-        if (mode == Mode.Resting)
+        if (mode == Mode.Rest)
         {
-            AskStop(canvas);
+            rest!.PressKey(canvas, key, extended);
+            RestAnswered(canvas);
             return null;
         }
-        if (mode is Mode.Pause or Mode.Messages)
+        if (mode == Mode.Pause)
         {
             return null;
         }
@@ -419,12 +417,13 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
 
     public CampAnswer? PressClick(IndexedCanvas canvas, int column, int row, MenuClickContext context)
     {
-        if (mode == Mode.Resting)
+        if (mode == Mode.Rest)
         {
-            AskStop(canvas);
+            rest!.PressClick(canvas, column, row, context);
+            RestAnswered(canvas);
             return null;
         }
-        if (mode is Mode.Pause or Mode.Messages)
+        if (mode == Mode.Pause)
         {
             return null;
         }
@@ -514,12 +513,6 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
                 return null;
             case Mode.Question:
                 Question(canvas, answer);
-                return null;
-            case Mode.RestMenu:
-                RestMenuAnswer(canvas, answer, extended);
-                return null;
-            case Mode.StopQuestion:
-                StopAnswer(canvas, answer);
                 return null;
             case Mode.Spell:
             case Mode.Pause:

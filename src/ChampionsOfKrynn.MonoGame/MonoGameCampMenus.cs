@@ -26,9 +26,7 @@ internal sealed class MonoGameCampMenus
     private CampAlterMenu? menu;
     private CampCommandMenu? commandMenu;
     private CampMagicMenu? magicMenu;
-    private CampRestMenu? restMenu;
-    private bool timeShown;
-    private bool restBegun;
+    private RestScreen? rest;
     private VerticalMenuView? displayList;
     private CampScreenSession.SharedSpellList? spellList;
     private string spellSignature = string.Empty;
@@ -158,6 +156,13 @@ internal sealed class MonoGameCampMenus
                 : []
             : kind == Kind.Preparation
             ? PreparationRegions
+            : kind == Kind.Rest
+            ?
+            [
+                (CanvasText.CellSize, MessageTop * CanvasText.CellSize, 38 * CanvasText.CellSize,
+                    (MessageBottom - MessageTop + 1) * CanvasText.CellSize, false),
+                (0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false),
+            ]
             : kind == Kind.Spells && spellList is { } shownSpells
             ?
             [
@@ -170,14 +175,8 @@ internal sealed class MonoGameCampMenus
                 (CanvasText.CellSize, 4 * CanvasText.CellSize, 38 * CanvasText.CellSize, 19 * CanvasText.CellSize, false),
                 (0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false),
             ]
-            : kind is Kind.Commands or Kind.Magic or Kind.YesNo or Kind.Target or Kind.Flame or Kind.Rest or Kind.Slots
-            ? timeShown
-                ?
-                [
-                    (CanvasText.CellSize, 17 * CanvasText.CellSize, 38 * CanvasText.CellSize, CanvasText.CellSize, false),
-                    (0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false),
-                ]
-                : [(0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false)]
+            : kind is Kind.Commands or Kind.Magic or Kind.YesNo or Kind.Target or Kind.Flame or Kind.Slots
+            ? [(0, 24 * CanvasText.CellSize, 40 * CanvasText.CellSize, CanvasText.CellSize, false)]
             :
             [
                 (CanvasText.CellSize, MessageTop * CanvasText.CellSize, 38 * CanvasText.CellSize,
@@ -224,6 +223,10 @@ internal sealed class MonoGameCampMenus
             session.LeaveSpellPreparation();
             preparing = false;
         }
+        if (text is null)
+        {
+            session.LeaveRest();
+        }
         var wanted = text is null
             ? Kind.None
             : preparing
@@ -238,7 +241,7 @@ internal sealed class MonoGameCampMenus
                     ? Kind.Target
                 : session.SharedFlame && session.CastMessages.Count == 0
                     ? Kind.Flame
-                : session.SharedRestMenu && session.CastMessages.Count == 0
+                : session.Mode == CampScreenMode.Resting
                     ? Kind.Rest
                 : session.SharedSaveSlot
                     ? Kind.Slots
@@ -262,10 +265,6 @@ internal sealed class MonoGameCampMenus
         {
             Close();
         }
-        if (wanted != Kind.Rest)
-        {
-            restBegun = false;
-        }
         if (open && wanted != kind)
         {
             Close();
@@ -288,7 +287,6 @@ internal sealed class MonoGameCampMenus
                 menu = new CampAlterMenu(text!, view, panel, state);
                 commandMenu = new CampCommandMenu(view, panel, state);
                 magicMenu = new CampMagicMenu(view, panel, state);
-                restMenu = new CampRestMenu(view, text!, session.SharedRestTime);
                 commandsSeen = true;
             }
             CanvasText.ClearRect(canvas, 1, MessageTop, 38, MessageBottom);
@@ -345,16 +343,15 @@ internal sealed class MonoGameCampMenus
                         1, 4, 38, 22, true, -1, 0, session.Selection, true);
                     break;
                 case Kind.Rest:
-                    // gametime.pas:CampRestMenu: the rest time on row 17 and the menu on row 24; Rest is highlighted when the rest begins.
-                    timeShown = true;
-                    if (!restBegun)
+                    // camp.pas:CampFixMenu, or RestForSpellPrep with Rest highlighted (the Magic menu's Rest keeps its word).
+                    rest = new RestScreen(text!, roster!, session.RestScreenHost);
+                    if (session.RestIsFix)
                     {
-                        restBegun = true;
-                        restMenu!.Begin(canvas, session.RestActionSelection + 1);
+                        rest.OpenFix(canvas);
                     }
                     else
                     {
-                        restMenu!.Open(canvas);
+                        rest.OpenRest(canvas, session.RestActionSelection + 1);
                     }
                     break;
                 case Kind.Flame:
@@ -372,12 +369,6 @@ internal sealed class MonoGameCampMenus
                 case Kind.YesNo:
                     // camp.pas:803 and 1342, DKK's wording (compare/camp.md CA-10); the source's questions are 'Quit TO DOS ' and
                     // 'Drop from party? '. The default is No (menucore.pas:747).
-                    if (session.SharedRestStop)
-                    {
-                        // gametime.pas:521: DisplayRestTime(0) shows the time with no field highlighted over the question.
-                        timeShown = true;
-                        CampRestMenu.DrawTime(canvas, text!, session.SharedRestTime, null);
-                    }
                     view.OpenYesNo(canvas, session.SharedQuestion!.Value.Query, session.SharedQuestion.Value.Default);
                     break;
                 default:
@@ -468,6 +459,10 @@ internal sealed class MonoGameCampMenus
 
     public void Close()
     {
+        if (open && kind == Kind.Rest)
+        {
+            rest = null;
+        }
         if (open && kind == Kind.Preparation)
         {
             CanvasText.ClearRect(canvas, 1, 1, 38, MessageBottom);
@@ -483,7 +478,6 @@ internal sealed class MonoGameCampMenus
             CanvasText.ClearRect(canvas, 0, 24, 39, 24);
         }
         open = false;
-        timeShown = false;
     }
 
     /// <summary>One frame of input: a click, or a key (<paramref name="pressed"/> says which keys went down this frame).</summary>
@@ -495,11 +489,37 @@ internal sealed class MonoGameCampMenus
         int viewportY,
         int viewportWidth,
         int viewportHeight,
-        double elapsedSeconds)
+        double elapsedSeconds,
+        bool anyPressed)
     {
         pointer.Update(mouse.LeftButton == ButtonState.Pressed ? [true] : []);
         if (!open || view is null)
         {
+            return;
+        }
+        if (kind == Kind.Rest && rest is { } resting)
+        {
+            resting.Advance(canvas, elapsedSeconds * 1000);
+            if (pointer.IsPressed(true) && viewportWidth > 0 &&
+                pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var atColumn, out var atRow))
+            {
+                session.NoteMenuInput();
+                resting.PressClick(canvas, atColumn, atRow, context);
+            }
+            else if (SharedMenuKeys.Of(pressed) is { } pressedKey)
+            {
+                session.NoteMenuInput();
+                resting.PressKey(canvas, pressedKey.Character, pressedKey.Extended);
+            }
+            else if (anyPressed)
+            {
+                // gametime.pas:CampRest: any key asks whether to stop.
+                resting.PressKey(canvas, '\0', false);
+            }
+            if (!resting.IsOpen)
+            {
+                Close();
+            }
             return;
         }
         if (kind == Kind.Preparation && preparation is { } screen)
@@ -601,16 +621,6 @@ internal sealed class MonoGameCampMenus
             }
             Close();
             session.ChooseYesNo(chosen == 0);
-            return;
-        }
-        if (kind == Kind.Rest)
-        {
-            var outcome = restMenu!.Answer(canvas, chosen, view.Menu.ExtendedKey);
-            if (outcome != CampRestChoice.Stay)
-            {
-                Close();
-                session.ChooseRest(outcome);
-            }
             return;
         }
         if (kind == Kind.Flame)

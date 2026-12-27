@@ -86,7 +86,7 @@ public sealed partial class CampMenu
     // magic.pas:CastSpell (992-1085) outside a fight, with NoncombatCastTargetMenu.
     private IEnumerable<bool> CastOne(IndexedCanvas canvas, byte spell)
     {
-        BeginWork(canvas);
+        BeginWork();
         var caster = work!;
         var index = Math.Max(state.CurrentIndex, 0);
         var self = caster.Creatures[index];

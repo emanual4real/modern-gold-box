@@ -329,7 +329,7 @@ public sealed partial class CampMenu
         var mayCast = true;
         if (readable)
         {
-            BeginWork(canvas);
+            BeginWork();
             mayCast = ItemUseRules.MayCast(character, item, () => work!.Engine.Roll(1, 100));
         }
         castDone = false;
@@ -355,7 +355,7 @@ public sealed partial class CampMenu
     // viewchar.pas:610-678 ToggleReadyItem on the camp's creature, with the effect engine behind ToggleItemEffect.
     private IEnumerable<bool> ReadyFlow(IndexedCanvas canvas, Item item)
     {
-        BeginWork(canvas);
+        BeginWork();
         var caster = work!;
         var creature = caster.Creatures[Math.Max(state.CurrentIndex, 0)];
         var messages = new List<string>();
