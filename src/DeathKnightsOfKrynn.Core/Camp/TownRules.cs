@@ -28,14 +28,6 @@ public enum BuyResult
 /// <summary>shop.pas (DKK): the store's prices and buying, and the menu's enabled choices.</summary>
 public static class ShopRules
 {
-    public const string BuysText = " buys ";
-    public const string BuysAText = " buys a ";
-    public const string NotEnoughMoneyText = "not enough money.";
-    public const string GoldLabel = "Personal funds:";
-    public const string PoolLabel = "Pooled Funds:  ";
-    public const string LeftMoney1 = "as you leave a man says, \"excuse me but you have left some money here.\" ";
-    public const string LeftMoney2 = "do you want to go back and get your money?";
-
     /// <summary>
     /// shop.pas:ShopBuyItemSelection (42-) and ShopBuyMenu (108-): the price of an item at the zone's price level. Level 1, 2, 4 or 8 divides the value
     /// by 16, 8, 4 or 2; $20, $40 or $80 multiplies it by 2, 4 or 8; $10 is the value. A stack costs its quantity times as much and nothing
@@ -77,7 +69,7 @@ public static class ShopRules
     /// shop.pas:ShopBuyMenu (108-): buys the item, from the buyer's steel, or from all of it and the rest from the pool.
     /// </summary>
     /// <returns>What happened; the character and the pool are changed when it was bought.</returns>
-    // The message "<name> buys a <item>" (BuysText when the item has a quantity) is CampShopBuy's.
+    // The message "<name> buys a <item>" (without "a" when the item has a quantity) is ShopTempleScreen's.
     public static BuyResult Buy(
         DeathKnightsCharacter character, MoneyPool pool, Item item, byte priceLevel, BaseItemTable table, byte partyMoveModifier)
     {
@@ -164,9 +156,6 @@ public sealed class TempleServices(EffectEngine engine, ITempleHost host)
     public const string NotCursed = "is not cursed.";
     public const string NotStoned = "is not stoned.";
     public const string NoLostLevels = "has no lost levels.";
-    // DECIDED (user, 2026-12-23, Fix; T-D3): gdconsts.pas:703 declares howCanWeHelp as String[20], which cuts the greeting to ", how can we help yo";
-    // the port shows the whole greeting, as Champions of Krynn does (temple.pas:384 there).
-    public const string HowCanWeHelp = ", how can we help you?";
 
     /// <summary>gdconsts.pas:templeMenuSpells (131): the spell whose name each service shows.</summary>
     public static readonly byte[] MenuSpells = [37, 39, 3, 58, 71, 53, 67, 75, 43, 66, 17];

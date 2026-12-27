@@ -13,12 +13,6 @@ namespace DeathKnightsOfKrynn.Presentation;
 // question, so the player sees the same thing.
 public sealed partial class CampMenu
 {
-    public const string HealWord = "Heal";
-    public const string CastAnywayPrompt = "cast cure anyway? ";
-
-    private int healIndex;
-    private int healTop;
-
     // The host of the temple's services: the spell handlers go to the camp's caster, and a question is remembered for the screen.
     private sealed class TempleHost(CampWork work) : ITempleHost
     {
@@ -51,45 +45,8 @@ public sealed partial class CampMenu
         }
     }
 
-    private IEnumerable<bool> HealFlow(IndexedCanvas canvas)
-    {
-        var rows = TempleServices.ServiceNames().Select(name => new VerticalMenuRow(name, false)).ToList();
-        CanvasText.ClearRect(canvas, 0, 24, 39, 24);
-        frames.DrawRowDivider(canvas, state.MoonPhases);
-        healIndex = 0;
-        healTop = 0;
-        while (true)
-        {
-            var character = state.Current!;
-            CanvasText.ClearRect(canvas, 1, 19, 38, 19);
-            text.DisplayString(canvas, 1, 19, White, 0, character.Identity.Name);
-            var hp = character.HitPoints;
-            var current = hp.Current.ToString();
-            text.DisplayString(canvas, 18, 19, hp.Current != hp.Maximum ? LightMagenta : White, 0, current);
-            text.DisplayString(canvas, current.Length + 18, 19, White, 0, "/" + hp.Maximum);
-            text.DisplayString(canvas, 1, 1, White, 0, character.Identity.Name + TempleServices.HowCanWeHelp);
-            coinResult = -1;
-            menu.Menu.EnableChoices(0);
-            menu.Menu.SelectedChoice = 1;
-            mode = Mode.Coin;
-            if (vertical.Open(canvas, "", HealWord, rows, 2, 3, 38, 15, true, 0, healTop, healIndex, true) is null)
-            {
-                yield return true;
-            }
-            if (coinResult < 0 || coinResult >= rows.Count)
-            {
-                yield break;
-            }
-            healIndex = vertical.Index;
-            healTop = vertical.Top;
-            foreach (var step in ServiceFlow(canvas, coinResult))
-            {
-                yield return step;
-            }
-        }
-    }
-
-    private IEnumerable<bool> ServiceFlow(IndexedCanvas canvas, int service)
+    // temple.pas:HealMenu (203-259): the chosen service, with its question and messages in the message window.
+    private IEnumerable<TempleStep> ServeTemple(int service)
     {
         var work = state.Work;
         work.Refresh();
@@ -103,14 +60,10 @@ public sealed partial class CampMenu
         work.Engine.Messages = previous;
         if (host.Asked is { } asked)
         {
-            BeginMessage(canvas, state.Current!, asked, false);
-            menu.OpenYesNo(canvas, CastAnywayPrompt, 1);
-            mode = Mode.Question;
-            yield return true;
-            PartyPanel.ClearMessageWindow(canvas, state.Interface);
-            if (questionYes)
+            var who = state.Current!;
+            yield return new TempleQuestion(c => DrawMessage(c, who, asked), ShopTempleScreen.CastAnywayPrompt, yes => host.Answer = yes);
+            if (host.Answer)
             {
-                host.Answer = true;
                 work.Engine.Messages = new CollectedMessages(shown);
                 services.Choose(creature, service);
                 work.Engine.Messages = previous;
@@ -119,8 +72,7 @@ public sealed partial class CampMenu
         work.Commit();
         foreach (var (who, line) in shown)
         {
-            BeginMessage(canvas, who.Character, line);
-            yield return true;
+            yield return new TempleNotice(c => DrawMessage(c, who.Character, line));
         }
     }
 }

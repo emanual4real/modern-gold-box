@@ -181,7 +181,7 @@ public sealed partial class CampMenu
     /// <summary>The camp's treasure: the money pool and the treasure items of a fight, a shop, a temple or a vault.</summary>
     private sealed class TreasureHost(CampMenu camp, ICampState state, PartyPanel panel, DkkFrames frames) : ITreasureHost
     {
-        public TreasureTexts Texts { get; } = new(TakeQuery, CharacterViewScreen.SelectCoinQuery, ItemsQuery, TreasureLeft1, TreasureLeft2);
+        public TreasureTexts Texts { get; } = new(TakeQuery, CharacterViewScreen.SelectCoinQuery, ShopTempleScreen.ItemsQuery, TreasureLeft1, TreasureLeft2);
 
         public bool HasCoins => camp.Treasure().Coins;
 

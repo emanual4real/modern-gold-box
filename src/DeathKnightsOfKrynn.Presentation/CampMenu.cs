@@ -150,6 +150,9 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         Town,
         Choice,
         Treasure,
+
+        /// <summary>The shared shop and temple screen.</summary>
+        ShopTemple,
         Name,
         ModifyKey,
     }
@@ -298,6 +301,7 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         }
         // The party menu is the vertical list in Coin mode, under the party's list.
         if ((mode == Mode.Camp && Screens.ShowsParty) || mode is Mode.Town or Mode.Quit
+            || (mode == Mode.ShopTemple && shopTemple!.AtMenu)
             || (mode == Mode.Coin && state.Interface == InterfaceState.MainMenu))
         {
             partyChanged = false;
@@ -364,6 +368,12 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         if (mode == Mode.RuleBook)
         {
             RuleBookKey(canvas, key, extended);
+            return null;
+        }
+        if (mode == Mode.ShopTemple)
+        {
+            shopTemple!.PressKey(canvas, key, extended);
+            ShopTempleAnswered(canvas);
             return null;
         }
         if (mode == Mode.Treasure)
@@ -450,6 +460,12 @@ public sealed partial class CampMenu(CanvasText text, HorizontalMenuView menu, P
         {
             Items.PressClick(canvas, column, row, context);
             ItemsAnswered(canvas);
+            return null;
+        }
+        if (mode == Mode.ShopTemple)
+        {
+            shopTemple!.PressClick(canvas, column, row);
+            ShopTempleAnswered(canvas);
             return null;
         }
         if (mode == Mode.Treasure)

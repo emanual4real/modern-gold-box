@@ -21,27 +21,24 @@ public enum TownKind
 }
 
 /// <summary>
-/// shop.pas:ShopMainMenu (163-224), temple.pas:TempleMainMenu (261-) and vault.pas:PoolVault (11-): the horizontal menu of each, with the
-/// money choices (Take, Pool, Share, the vault's Money) and the question on leaving with money left. The view, items and spells of a
-/// character are the camp's flows, which read <see cref="ICampState.Interface"/> for the words that apply.
+/// The town screens: vault.pas:PoolVault (11-) here, the shop and temple on <see cref="ShopTempleScreen"/>. The view, items and spells of
+/// a character are the camp's flows, which read <see cref="ICampState.Interface"/> for the words that apply.
 /// </summary>
 // Unimplemented: the vault file on disk (saveload.pas:LoadVault, WriteVaultFile); the session keeps the vault in memory.
 // Unimplemented: the picture behind the screens (charhlp.pas:DisplayNoncombatInterface for SHOP_TEMPLE and IN_VAULT draw a portrait,
 // which needs the picture formats, A5); the host draws the exploration view instead.
 public sealed partial class CampMenu
 {
-    public const string ShopWords = "Buy View Take Pool Share Appraise Exit";
-    public const string TempleWords = "Heal View Take Pool Share Appraise Exit";
     public const string VaultWords = "View Take Pool Money Items Exit";
     public const string SelectMenuText = "Select";
     public const string TakePromptTail = " will you take? ";
     public const string HowMany = "How many ";
-    public const string LeftMoney1 = "as you leave a man says, \"excuse me but you have left some money here.\" ";
-    public const string LeftMoney2 = "do you want to go back and get your money?";
 
     private TownKind town;
     private int townChoice = 1;
     private InterfaceState townReturn;
+    private byte choiceAnswer;
+    private bool choiceExtended;
 
     /// <summary>Called when a town screen ends, after the interface state is put back.</summary>
     public Action? TownClosed { get; set; }
@@ -76,6 +73,7 @@ public sealed partial class CampMenu
             }
         }
         townChoice = 1;
+        shopTemple = null;
         IsOpen = true;
         ReopenTown(canvas);
     }
@@ -114,59 +112,45 @@ public sealed partial class CampMenu
             ReopenLoot(canvas);
             return;
         }
+        if (town != TownKind.Vault)
+        {
+            ReopenShopTemple(canvas);
+            return;
+        }
         mode = Mode.Town;
         var (coins, items) = Treasure();
         var table = menu.Menu;
         Array.Fill(table.Ordinals, (byte)255);
         byte count = 0;
-        if (town == TownKind.Vault)
+        table.AppendChoice(0, ref count);
+        if (coins || items)
         {
-            table.AppendChoice(0, ref count);
-            if (coins || items)
-            {
-                table.AppendChoice(1, ref count);
-            }
-            table.AppendChoice(2, ref count);
-            if (state.Current is { } current && HasCoins(current))
-            {
-                table.AppendChoice(3, ref count);
-            }
-            if (state.Current is { Items.Count: > 0 })
-            {
-                table.AppendChoice(4, ref count);
-            }
-            table.AppendChoice(5, ref count);
+            table.AppendChoice(1, ref count);
         }
-        else
+        table.AppendChoice(2, ref count);
+        if (state.Current is { } current && HasCoins(current))
         {
-            for (byte i = 0; i <= 6; i++)
-            {
-                // Take (2) and Share (4) are for a pool that holds money.
-                if (coins || (i != 2 && i != 4))
-                {
-                    table.AppendChoice(i, ref count);
-                }
-            }
+            table.AppendChoice(3, ref count);
         }
+        if (state.Current is { Items.Count: > 0 })
+        {
+            table.AppendChoice(4, ref count);
+        }
+        table.AppendChoice(5, ref count);
         table.SelectedChoice = townChoice;
-        menu.Open(canvas, "", town switch { TownKind.Shop => ShopWords, TownKind.Temple => TempleWords, _ => VaultWords });
+        menu.Open(canvas, "", VaultWords);
     }
 
     private void RedisplayParty(IndexedCanvas canvas) =>
         panel.DisplayParty(canvas, state.Party, state.CurrentIndex, state.Interface, false);
 
+    // vault.pas:PoolVault's menu; the shop's and temple's are ShopTempleScreen's.
     private void TownAnswer(IndexedCanvas canvas, byte answer, bool extended)
     {
         townChoice = menu.Menu.SelectedChoice;
-        var vault = town == TownKind.Vault;
         if (extended)
         {
-            if (answer == Escape)
-            {
-                // shop.pas:196-198, temple.pas:287-289 and vault.pas:51-53: Escape is Exit.
-                answer = vault ? (byte)5 : (byte)6;
-            }
-            else
+            if (answer != Escape)
             {
                 if (answer is Up or Down)
                 {
@@ -176,62 +160,10 @@ public sealed partial class CampMenu
                 ReopenTown(canvas);
                 return;
             }
+            // vault.pas:51-53: Escape is Exit.
+            answer = 5;
         }
-        if (vault)
-        {
-            VaultAnswer(canvas, answer);
-        }
-        else
-        {
-            ShopTempleAnswer(canvas, answer);
-        }
-    }
-
-    private void ShopTempleAnswer(IndexedCanvas canvas, byte answer)
-    {
-        switch (answer)
-        {
-            case 1:
-                flowEnd = null;
-                StartView(canvas);
-                return;
-            case 2:
-                StartTake(canvas, true, AfterMoneyRedraw);
-                return;
-            case 3:
-                // DECIDED (user, 2026-12-23, Fix; SH-D6): shop.pas:219-220 redraw the interface after Pool when the last Appraise found something,
-                // a flag Pool leaves alone; Pool does not redraw it here.
-                PoolParty();
-                RedisplayParty(canvas);
-                ReopenTown(canvas);
-                return;
-            case 4:
-                SharePool();
-                RedisplayParty(canvas);
-                ReopenTown(canvas);
-                return;
-            case 5:
-                // shop.pas:219 redraws the interface after every Appraise; temple.pas:309-311 only when something was appraised.
-                appraiseOk = true;
-                flowEnd = town == TownKind.Shop ? AfterMoneyRedraw : c => { if (appraiseOk) { AfterMoneyRedraw(c); } else { ReopenTown(c); } };
-                StartFlow(canvas, AppraiseFlow(canvas));
-                return;
-            case 6:
-                flowEnd = ReopenTown;
-                StartFlow(canvas, LeaveTownFlow(canvas));
-                return;
-            case 0 when town == TownKind.Shop:
-                flowEnd = AfterMoneyRedraw;
-                StartFlow(canvas, BuyFlow(canvas));
-                return;
-            case 0 when town == TownKind.Temple:
-                flowEnd = AfterMoneyRedraw;
-                StartFlow(canvas, HealFlow(canvas));
-                return;
-            default:
-                ReopenTown(canvas);
-                return;
-        }
+        VaultAnswer(canvas, answer);
     }
 
     private void VaultAnswer(IndexedCanvas canvas, byte answer)
@@ -302,31 +234,6 @@ public sealed partial class CampMenu
                 state.ReplaceMember(i, party[i]);
             }
         }
-    }
-
-    // shop.pas:210-218 and temple.pas:293-302: leaving with money in the pool asks first.
-    private IEnumerable<bool> LeaveTownFlow(IndexedCanvas canvas)
-    {
-        if (!Treasure().Coins)
-        {
-            EndTown(canvas);
-            yield break;
-        }
-        var shop = town == TownKind.Shop;
-        var window = new MessageWindow(text);
-        window.Print(canvas, 1, 17, 38, 22, LightGreen, 0, true, LeftMoney1);
-        // DECIDED (user, 2026-12-23, Fix; T-D4): temple.pas clears the window for the second line, so the notice is gone before the question can be
-        // read; the shop adds to it (shop.pas), and the temple does the same here.
-        window.Print(canvas, 1, 17, 38, 22, shop ? White : LightGreen, 0, false, LeftMoney2);
-        menu.OpenYesNo(canvas, "", shop ? 0 : 1);
-        mode = Mode.Question;
-        yield return true;
-        if (!questionYes)
-        {
-            EndTown(canvas);
-            yield break;
-        }
-        CanvasText.ClearRect(canvas, 1, 17, 38, 22);
     }
 
     private void EndTown(IndexedCanvas canvas)

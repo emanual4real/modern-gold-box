@@ -101,6 +101,8 @@ The developer console executors also share 33 text strings.
 - The monsters left after a fight (`Krynn.Core.Combat.AfterCombatRules.CountRemoved`).
 - Temple cure rules (`Krynn.Core.Temple.TempleCureRules`): poison, petrification, who can be raised, healing amounts
   (T-1 to T-10, user 2026-12-26).
+- The shop and temple menus, buying, appraising and the Heal list (`ModernGoldBox.Presentation.ShopTempleScreen`, 2026-12-27);
+  DKK is on it, CoK still has its own.
 - Lay on Hands and the other Paladin rules (`PaladinRules`), item name words (`KrynnItemWords`), spell names
   (`KrynnSpellNames`), the 3D view's sky colors and wall slice tables (`DungeonViewTables`), Fix, rest time
   and turning undead: shared.

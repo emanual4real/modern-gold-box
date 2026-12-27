@@ -200,7 +200,7 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | T-7 | Greeting and hit points in the Heal menu | Greeting only | Also name and hit points | DKK: CoK now shows the name and hit points (user, 2026-12-26) |
 | T-8 | Escape on the main menu | Does nothing | Exits | DKK: Escape exits CoK's temple too (user, 2026-12-26) |
 | T-9 | Leave question starts on | Yes (go back) | No (leave) | Each keeps its own (user, 2026-12-26) |
-| T-10 | Priest's notice | "a priest says" | "a man says" | Each keeps its own (user, 2026-12-26) |
+| T-10 | Priest's notice | "a priest says" | "a man says" | Each keeps its own (user, 2026-12-26). Replaced 2026-12-27: DKK's words for both (see [shop.md](shop.md)) |
 
 T-2 and T-3 go together: diseases either exist in a game or they do not.
 

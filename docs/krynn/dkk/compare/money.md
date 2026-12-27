@@ -137,8 +137,8 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | --- | --- | --- | --- | --- |
 | M-1 | Money types | Seven | Steel, gems, jewelry | |
 | M-2 | Dropped money in the vault | No vault | Added to the pool | |
-| M-3 | Appraise counts shown | Phrases; zero is blank | Label and number, zero included | |
-| M-4 | Appraise menus | Chosen by letter | Numbered, unavailable ones disabled | |
+| M-3 | Appraise counts shown | Phrases; zero is blank | Label and number, zero included | DKK for both (user, 2026-12-27); CoK to follow |
+| M-4 | Appraise menus | Chosen by letter | Numbered, unavailable ones disabled | DKK for both (user, 2026-12-27); CoK to follow |
 | M-5 | Converting coins to steel before a payment | Done | Not needed | |
 | M-6 | Random treasure items | Item id `$80` or above | No random branch | |
 
