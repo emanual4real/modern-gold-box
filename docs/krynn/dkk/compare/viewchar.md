@@ -91,3 +91,10 @@ occupied-slot line now reads "already using ..." in CoK, as its source does. Unr
 `ModernGoldBox.Core.Items.ItemServiceRules` holds the sale price, the identification fee and the unidentified-mask
 rules. How many units of a stack a value covers stays per game (CoK 20, DKK 1). Identifying is paid as a purchase is:
 the character's money first and the pool for the rest, now in CoK too (user, 2026-12-26).
+
+### Cast and Spells need a spell ready (DKK, 2026-12-27)
+
+Decided by the user: in DKK the combat menu offers Cast, and the character sheet offers Spells, only while a memorized
+spell is ready. This replaces DKK's behavior, which also counts spells waiting to be memorized again (`combat.pas`
+376-381, `viewchar.pas` 341-343; `charhlp.pas` 942-955 leaves every spell cast so marked). The spell stays queued for
+the next rest. CoK is unchanged: it empties the slot when a spell is cast (`charhlp.pas` 908-920).

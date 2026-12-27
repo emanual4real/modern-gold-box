@@ -73,6 +73,13 @@ public static class CharacterRules
             (classId, level) => CharacterTraining.Needed(character, classId, level));
     }
 
+    /// <summary>Whether a memorized spell is ready to cast.</summary>
+    // DECIDED (user, 2026-12-27): a spell marked to be memorized at the next rest does not count, so Cast and Spells go once the last
+    // ready spell is cast. combat.pas:376-381 and viewchar.pas:341-343 count it (memorized and $7F), and charhlp.pas:942-955 leaves
+    // every spell cast so marked.
+    public static bool HasReadySpell(DeathKnightsCharacter character) =>
+        character.Spells is { } block && block.Memorized.Any(entry => !entry.Pending && entry.Spell > 0);
+
     /// <summary>
     /// charhlp.pas:RemoveSpell (111-): the first memorized copy of the spell (one not already used up) is marked used, as bit 7 does
     /// until a rest memorizes it again. Nothing without a spell block.

@@ -138,8 +138,7 @@ public sealed class ManualActions : Krynn.Core.Combat.ManualActions<RoundCreatur
 
     protected override bool CarriesItems(RoundCreature creature) => creature.Character.Items.Count > 0;
 
-    protected override bool HasMemorizedSpell(RoundCreature creature) =>
-        creature.Character.Spells is { } spells && spells.Memorized.Any(m => m.Spell > 0);
+    protected override bool HasMemorizedSpell(RoundCreature creature) => CharacterRules.HasReadySpell(creature.Character);
 
     protected override bool UsableInCombat(byte spell) => (SpellTable.Get(spell) ?? default).CombatOk != 0;
 

@@ -55,6 +55,28 @@ public sealed class ManualActionsTests
         Assert.Equal([1, 5, 6, 7, 10, 11, 12], actions.CommandChoices(still));
     }
 
+    // DECIDED (user, 2026-12-27): Cast goes once the last ready spell is cast. charhlp.pas:942-955 keeps the spell, marked to be
+    // memorized again, and combat.pas:376-381 would still offer it.
+    [Fact]
+    public void CastIsOfferedOnlyWithASpellReady()
+    {
+        var caster = Creature(0, 5);
+        var spent = Creature(0, 8);
+        Memorize(caster, false);
+        Memorize(spent, true);
+        var actions = Actions(caster, spent);
+
+        Assert.Contains(3, actions.CommandChoices(caster));
+        Assert.DoesNotContain(3, actions.CommandChoices(spent));
+    }
+
+    private static void Memorize(RoundCreature creature, bool pending)
+    {
+        creature.Character.Spells = new DeathKnightsOfKrynn.Core.Characters.SpellBlock(
+            [new DeathKnightsOfKrynn.Core.Characters.MemorizedSpell(0, 3, pending)], [], []);
+        creature.CanCast = true;
+    }
+
     // combat.pas:507-514: a free cell is stepped onto, and the move costs it from the movement (cost 1 x 2 orthogonally).
     [Fact]
     public void AnArrowStepsOntoAFreeCell()

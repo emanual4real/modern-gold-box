@@ -52,7 +52,7 @@ public sealed partial class CampMenu
         mode = Mode.View;
         DisplayChar(canvas);
         character = state.Current ?? character;
-        var hasSpells = character.Spells is { } block && block.Memorized.Count > 0;
+        var hasSpells = CharacterRules.HasReadySpell(character);
         var hasMoney = character.Money.Steel > 0 || character.Money.Gems > 0 || character.Money.Jewelry > 0;
         // viewchar.pas:344-348: Trade needs a player character (or one not enabled, or animated), and not in combat.
         // viewchar.pas:354-359: Deposit is the vault's word, Drop everyone else's.

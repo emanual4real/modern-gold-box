@@ -911,6 +911,19 @@ public sealed class CampMenuTests
         Assert.True(menu.RedrawRequested);
     }
 
+    // DECIDED (user, 2026-12-27): a spell waiting to be memorized again does not offer Spells; viewchar.pas:341-343 would.
+    [Fact]
+    public void ASheetWithNoSpellReadyOffersNoSpells()
+    {
+        var cleric = Cleric();
+        var state = new State { Current = cleric.With(_w => { _w.Spells = cleric.Spells!.With(_w => { _w.Memorized = [new MemorizedSpell(0, 3, true)]; }); }) };
+        var (menu, canvas) = Open(state);
+        menu.PressKey(canvas, 'V', false);
+        menu.PressKey(canvas, 'S', false); // nothing
+        menu.PressKey(canvas, 'E', false); // Exit the sheet
+        Assert.True(menu.RedrawRequested);
+    }
+
     private static void Type(CampMenu menu, IndexedCanvas canvas, string keys)
     {
         foreach (var key in keys)
