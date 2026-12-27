@@ -190,10 +190,25 @@ public sealed class PartyMenuScreen(CanvasText text, InterfaceState interfaceSta
         {
             return [Entry.Create, Entry.Add, Entry.Load, Entry.Mouse, Entry.Exit];
         }
+        // A game with no promotion gives no caption, and the entry is left out.
         return host.TrainingOffered
-            ? [Entry.Create, Entry.Drop, Entry.Modify, Entry.Train, Entry.Promote, Entry.View, Entry.Add, Entry.Remove, Entry.Save,
-                Entry.Begin, Entry.Exit]
+            ? TrainingEntries()
             : [Entry.Create, Entry.Drop, Entry.Modify, Entry.View, Entry.Add, Entry.Remove, Entry.Save, Entry.Begin, Entry.Exit];
+    }
+
+    // A game with no promotion gives no caption, and the entry is left out.
+    private List<Entry> TrainingEntries()
+    {
+        List<Entry> entries =
+        [
+            Entry.Create, Entry.Drop, Entry.Modify, Entry.Train, Entry.Promote, Entry.View, Entry.Add, Entry.Remove, Entry.Save,
+            Entry.Begin, Entry.Exit,
+        ];
+        if (host.PromotionCaption.Length == 0)
+        {
+            entries.Remove(Entry.Promote);
+        }
+        return entries;
     }
 
     private string Caption(Entry entry) => entry switch

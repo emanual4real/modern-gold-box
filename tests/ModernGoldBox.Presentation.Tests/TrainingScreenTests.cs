@@ -43,10 +43,22 @@ public sealed class TrainingScreenTests
         Assert.Null(host.Learned);
     }
 
-    private static (TrainingScreen Screen, Host Host, IndexedCanvas Canvas) Open(int spells)
+    // PoR OVL16.PAS:1243-1247.
+    [Fact]
+    public void ACharacterWhoCannotPayIsRefused()
+    {
+        var (screen, host, canvas) = Open(spells: 0, TrainingRefusal.CannotPay);
+
+        screen.Advance(canvas, 1000);
+
+        Assert.False(screen.IsOpen);
+        Assert.False(host.Levelled);
+    }
+
+    private static (TrainingScreen Screen, Host Host, IndexedCanvas Canvas) Open(int spells, TrainingRefusal refusal = TrainingRefusal.None)
     {
         var canvas = new IndexedCanvas(320, 200);
-        var host = new Host(spells);
+        var host = new Host(spells, refusal);
         var screen = new TrainingScreen(new CanvasText(new byte[CanvasText.GlyphCount * 8]), InterfaceState.MainMenu, host);
         screen.Open(canvas);
         // "do you wish to train?" and the congratulations.
@@ -55,7 +67,7 @@ public sealed class TrainingScreenTests
         return (screen, host, canvas);
     }
 
-    private sealed class Host(int spells) : ITrainingHost
+    private sealed class Host(int spells, TrainingRefusal refusal) : ITrainingHost
     {
         public int? Learned { get; private set; }
 
@@ -63,13 +75,15 @@ public sealed class TrainingScreenTests
 
         public double MessageMilliseconds => 1;
 
-        public TrainingOffer Plan() => new(TrainingRefusal.None, ["2 Mage"]);
+        public TrainingOffer Plan() => new(refusal, ["2 Mage"]);
 
         public void DrawName(IndexedCanvas canvas, int column, int row)
         {
         }
 
-        public bool LevelUp() => true;
+        public bool Levelled { get; private set; }
+
+        public bool LevelUp() => Levelled = true;
 
         public IReadOnlyList<VerticalMenuRow> LearnableSpells() =>
             spells == 0
