@@ -1,9 +1,11 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using ModernGoldBox.Core;
 using ModernGoldBox.Formats;
 using ModernGoldBox.MonoGame;
 using ModernGoldBox.Presentation;
+using PoolOfRadiance.Formats.Characters;
 using PoolOfRadiance.Presentation;
 
 namespace PoolOfRadiance.MonoGame;
@@ -16,15 +18,8 @@ public static class PoolOfRadianceApp
     // The new game is in tile set 3 (OVL16.PAS:187), and New Phlan is map block 0 with wall block 0 (ECL3 block 0).
     private const int NewGameTileSet = 3;
 
-    // Unimplemented: creating and loading characters (phase 2). The party is made up.
-    private static readonly RosterLine[] Party =
-    [
-        new("BRANNOC", 4, 12), new("SELLA", 6, 9), new("TORVIN", 3, 14),
-        new("ILSE", 9, 5), new("MIRA", 8, 7), new("DAGNY", 5, 10),
-    ];
-
     /// <param name="skipIntro">A testing aid, not source behavior: no title pictures or credits.</param>
-    public static void Run(string contentDirectory, bool skipIntro = false)
+    public static void Run(string contentDirectory, string saveDirectory, bool skipIntro = false)
     {
         byte[] Read(string name)
         {
@@ -39,19 +34,38 @@ public static class PoolOfRadianceApp
         var font = new GameFontCodec().Read(Read("8X8D1.DAX"));
         var text = new CanvasText(font);
         var map = new DaxGeoMapCodec().Read(Read($"GEO{NewGameTileSet}.DAX"), 0);
+        var front = new PoolOfRadianceFrontEnd(
+            new SystemRandom(), graphics, text, new PoolCharacterFiles(saveDirectory));
         using var game = new PoolOfRadianceGame(
             font,
             skipIntro ? null : PoolOfRadianceTitle.Create(graphics, text),
-            new ExplorationScreen(graphics, text, map, Party));
+            front,
+            () => new ExplorationScreen(graphics, text, map, front.Party));
         game.Run();
     }
 
-    private sealed class PoolOfRadianceGame(byte[] font, TitleSequence? title, ExplorationScreen screen)
+    private sealed class PoolOfRadianceGame(
+        byte[] font, TitleSequence? title, PoolOfRadianceFrontEnd front, Func<ExplorationScreen> explore)
         : GoldBoxHost("Pool of Radiance", "por", font)
     {
         private readonly CanvasLayer layer = new();
+        private readonly Queue<char> typed = new();
+        private ExplorationScreen? screen;
         private TitleSequence? title = title;
         private bool started;
+
+        protected override void Initialize()
+        {
+            // A typed line takes characters; menus take keys.
+            Window.TextInput += (_, e) =>
+            {
+                if (title is null && screen is null && front.TakesText)
+                {
+                    typed.Enqueue(e.Character);
+                }
+            };
+            base.Initialize();
+        }
 
         protected override void Update(GameTime gameTime)
         {
@@ -67,7 +81,7 @@ public static class PoolOfRadianceApp
                 started = true;
                 if (title is null)
                 {
-                    screen.Draw(canvas);
+                    front.Start(canvas);
                 }
                 else
                 {
@@ -79,6 +93,37 @@ public static class PoolOfRadianceApp
                 if (title.Advance(canvas, elapsed, pressed.Length > 0))
                 {
                     title = null;
+                    front.Start(canvas);
+                }
+            }
+            else if (screen is null)
+            {
+                if (front.TakesText)
+                {
+                    while (typed.TryDequeue(out var character))
+                    {
+                        front.PressKey(canvas, character, extended: false);
+                    }
+                }
+                else
+                {
+                    typed.Clear();
+                    foreach (var key in pressed)
+                    {
+                        if (Translate(key) is { } input)
+                        {
+                            front.PressKey(canvas, input.Key, input.Extended);
+                        }
+                    }
+                }
+                front.Advance(canvas, elapsed);
+                if (front.Exited)
+                {
+                    Exit();
+                }
+                else if (front.Begun)
+                {
+                    screen = explore();
                     screen.Draw(canvas);
                 }
             }
@@ -105,6 +150,8 @@ public static class PoolOfRadianceApp
             Keys.Left => ((char)75, true),
             Keys.Right => ((char)77, true),
             Keys.Enter => ((char)13, false),
+            Keys.Escape => ((char)27, false),
+            >= Keys.D0 and <= Keys.D9 => ((char)('0' + (key - Keys.D0)), false),
             >= Keys.A and <= Keys.Z => ((char)('A' + (key - Keys.A)), false),
             _ => null,
         };

@@ -5,6 +5,7 @@
     <ProjectReference Include="..\ModernGoldBox.Formats\ModernGoldBox.Formats.csproj" />
     <ProjectReference Include="..\ModernGoldBox.Presentation\ModernGoldBox.Presentation.csproj" />
     <ProjectReference Include="..\PoolOfRadiance.Core\PoolOfRadiance.Core.csproj" />
+    <ProjectReference Include="..\PoolOfRadiance.Formats\PoolOfRadiance.Formats.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

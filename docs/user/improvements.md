@@ -128,3 +128,11 @@ How this version differs, for the better, from the original games.
   is shown in full.
 - **Thief skills can't wrap around.** A skill pushed below zero stays at zero
   instead of jumping to about 250.
+
+## Pool of Radiance (early)
+
+- The character sheet and creation use the same screens as *Death Knights of
+  Krynn*.
+- Fighters, paladins and rangers, multi-class ones too, get the higher
+  Constitution hit point bonus. The original gave it only to single-class fighters.
+- Hit dice are rolled twice and the better roll is kept, as in the Krynn games.

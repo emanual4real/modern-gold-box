@@ -1,13 +1,11 @@
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using PoolOfRadiance.Core.Exploration;
 
 namespace PoolOfRadiance.Presentation;
-
-/// <summary>A line of the party list.</summary>
-public sealed record RosterLine(string Name, int ArmorClass, int HitPoints);
 
 /// <summary>
 /// The 3D area screen: the windows (RES12.PAS:DrawViewWindows), the view (OVL26.PAS:ShowAreaView), the party list,
@@ -32,16 +30,18 @@ public sealed class ExplorationScreen
     private readonly CanvasText text;
     private readonly HorizontalMenuView menu;
     private readonly GeoMap map;
-    private readonly IReadOnlyList<RosterLine> roster;
+    private readonly IReadOnlyList<IPartyMember> party;
+    private readonly PartyRosterPanel roster;
     private readonly ExplorationViewportBuilder viewports = new();
     private double messageLeft;
 
-    public ExplorationScreen(PoolOfRadianceGraphics graphics, CanvasText text, GeoMap map, IReadOnlyList<RosterLine> roster)
+    public ExplorationScreen(PoolOfRadianceGraphics graphics, CanvasText text, GeoMap map, IReadOnlyList<IPartyMember> party)
     {
         this.graphics = graphics;
         this.text = text;
         this.map = map;
-        this.roster = roster;
+        this.party = party;
+        roster = new PartyRosterPanel(text);
         menu = new(text, new HorizontalMenu());
         Party = new((column, row, facing) => map.BarrierType(column, row, (MapFacing)facing));
     }
@@ -62,7 +62,7 @@ public sealed class ExplorationScreen
         PoolOfRadianceFrame.Window(canvas, graphics, 1, 1, 15, 15);
         PoolOfRadianceFrame.Window(canvas, graphics, 3, 3, 13, 13);
         DrawView(canvas);
-        DrawRoster(canvas);
+        roster.DisplayParty(canvas, party, 0, InterfaceState.View3D, false);
         DrawLocation(canvas);
         OpenMenu(canvas);
     }
@@ -171,21 +171,6 @@ public sealed class ExplorationScreen
 
     // RES12.PAS:DrawPartyRoster.
     // Unimplemented: choosing the selected character, and the colors for one who is down or charmed (phase 2).
-    private void DrawRoster(IndexedCanvas canvas)
-    {
-        text.DisplayString(canvas, 17, 2, White, 0, "Name");
-        text.DisplayString(canvas, 33, 2, White, 0, "AC  HP");
-        for (var index = 0; index < roster.Count; index++)
-        {
-            var line = roster[index];
-            var row = 4 + index;
-            text.DisplayString(canvas, 17, row, index == 0 ? White : LightCyan, 0, line.Name);
-            text.DisplayString(canvas, 32, row, LightGreen, 0, $"{line.ArmorClass,3}");
-            text.DisplayString(canvas, 36, row, LightGreen, 0, $"{line.HitPoints,3}");
-        }
-    }
-
-    // RES12.PAS:DrawLocationLine.
     private void DrawLocation(IndexedCanvas canvas)
     {
         var clock = Party.Clock;

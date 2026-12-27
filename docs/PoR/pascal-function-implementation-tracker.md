@@ -523,14 +523,14 @@ Routines: 824. Verified: 0, Implemented: 6, Partial: 681, Not started: 52, Not a
 | Routine | Status | C# owner | Owner layers | Test | Notes |
 |---|---|---|---|---|---|
 | FreeCharacter | Not applicable |  |  |  | Managed memory. |
-| RunCharacterMenu | Partial | PartyMenuScreen; IPartyMenuHost | ModernGoldBox |  | PoR host needed for the training hall. |
-| CreateCharacter | Partial | CharacterGenerator; PoolOfRadianceCreationHost | PoolOfRadiance |  | Rules and the shared flow ported. Missing: portraits, icon art, saving, and a way in from the game. |
-| DropCharacter | Partial | PartyMenuScreen | ModernGoldBox |  | PoR behaviour not compared. |
+| RunCharacterMenu | Partial | PoolOfRadianceFrontEnd; PartyMenuScreen | ModernGoldBox; PoolOfRadiance |  | Modify, Train, Load and Save missing. |
+| CreateCharacter | Partial | CharacterGenerator; PoolOfRadianceCreationHost | PoolOfRadiance |  | Missing: portraits and icon art. |
+| DropCharacter | Partial | PartyMenuScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance |  | Shared screen. |
 | ShowStat | Partial | CharacterModifyScreen | ModernGoldBox |  | PoR behaviour not compared. |
 | ModifyCharacter | Partial | CharacterModifyScreen; CharacterModification; CharacterModificationService | ModernGoldBox; ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | TrainCharacter | Partial | TrainingScreen; TrainingRules; CharacterTraining | ModernGoldBox; Krynn; DeathKnightsOfKrynn |  | PoR level caps and costs differ. |
-| AddSavedCharacters | Partial | PartyMenuScreen; DkkCharacterRoster | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| RemoveSelectedCharacter | Partial | CharGenRules.RemoveCreature | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| AddSavedCharacters | Partial | PartyMenuScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance |  | No NPCs or combat icons yet. |
+| RemoveSelectedCharacter | Partial | PartyMenuScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance |  | Shared screen; icons not ported. |
 | ChooseHeadAndBody | Partial | CharacterCreationScreen; CharacterIconRules | ModernGoldBox; ChampionsOfKrynn |  | PoR head/body portraits need their own step. |
 | DrawIconCell | Partial | IconEditor | ModernGoldBox |  | PoR behaviour not compared. |
 | CopyPictureSlot | Partial | IconEditor | ModernGoldBox |  | PoR behaviour not compared. |
@@ -546,16 +546,16 @@ Routines: 824. Verified: 0, Implemented: 6, Partial: 681, Not started: 52, Not a
 
 | Routine | Status | C# owner | Owner layers | Test | Notes |
 |---|---|---|---|---|---|
-| ReadSavedCharacterList | Partial | DkkCharacterRoster | DeathKnightsOfKrynn |  | The port scans character files; no charlist.txt. |
-| RewriteSavedCharacterList | Partial | DkkCharacterRoster | DeathKnightsOfKrynn |  | No charlist.txt in the port. |
+| ReadSavedCharacterList | Partial | PoolCharacterFiles.List | PoolOfRadiance |  | Lists the files; no charlist.txt. |
+| RewriteSavedCharacterList | Partial | PoolCharacterFiles.List | PoolOfRadiance |  | Lists the files; no charlist.txt. |
 | CreateSaveDir | Not applicable |  |  |  | Directory.CreateDirectory in the host. |
 | MergePictureData | Partial | SaveRules.MergeIcon; CombatSpriteCompositor.Compose | ChampionsOfKrynn; DeathKnightsOfKrynn |  | Paired by effect; confirm. ORs and masks the head picture into the body. |
 | BuildCharacterIcon | Partial | DkkIconArt; CombatSpriteCompositor | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR CHEAD/CBODY art needs its own loader. |
-| SaveCharacter | Partial | DkkCharacterRoster.Save; CharacterStandaloneFileCleanup | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR record format is not ported. |
-| LoadCharacterFile | Partial | DkkCharacterRoster.Read; ChampionsCharacterImporter | ModernGoldBox; DeathKnightsOfKrynn |  | PoR record format is not ported; there is no PoR-to-CoK bridge. |
+| SaveCharacter | Partial | PoolCharacterFiles.Save | PoolOfRadiance |  | Items not ported; own format. |
+| LoadCharacterFile | Partial | PoolCharacterFiles.List | PoolOfRadiance |  | Items not ported; own format. |
 | LoadMonster | Partial | MonsterLibrary.Load; DaxEclCreatureCatalog | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR monster record format differs. |
 | AddMonsterToParty | Partial | SaveRules.AddCreatureToParty; ScriptMachine.AddNpc | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| AddPartyMember | Partial | SaveRules.AddCharToParty; PartyAdditionRules | Krynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| AddPartyMember | Partial | PoolOfRadianceFrontEnd | PoolOfRadiance |  | Combat icon numbers missing. |
 | LoadGame | Partial | DkkGameSaveCodec; PartySaveReader; DkkSaveSlots | ChampionsOfKrynn; DeathKnightsOfKrynn |  | DOS save compatibility is not required. |
 | SaveGame | Partial | DkkGameSaveCodec; PartySaveService; DkkSaveSlots | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | SaveAndExit | Not started |  |  |  | PoR's prompt before an area transition (disk era). |

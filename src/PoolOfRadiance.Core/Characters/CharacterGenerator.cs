@@ -60,6 +60,7 @@ public sealed class CharacterGenerator
         }
         var character = new PoolCharacter
         {
+            RandomTag = (byte)random.Next(0, 255),
             Race = race,
             Sex = sex,
             Classes = classes,

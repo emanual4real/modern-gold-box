@@ -383,14 +383,14 @@ ovl15,ovl15:1C59,AlterMenu,Partial,CampAlterMenu; CampScreens,,origin source/poo
 ovl15,ovl15:1E6F,MakeCamp,Partial,CampMenu; CampCommandMenu; CampSlotMenu,,origin source/poolrad-decomp/src/OVL15.PAS:860,PoR has no Fix command.
 ovl15,ovl15:1FD9,ovl15_init,Not applicable,,,origin source/poolrad-decomp/src/OVL15.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl16,ovl16:0000,FreeCharacter,Not applicable,,,origin source/poolrad-decomp/src/OVL16.PAS:114,Managed memory.
-ovl16,ovl16:0161,RunCharacterMenu,Partial,PartyMenuScreen; IPartyMenuHost,,origin source/poolrad-decomp/src/OVL16.PAS:162,PoR host needed for the training hall.
-ovl16,ovl16:056C,CreateCharacter,Partial,CharacterGenerator; PoolOfRadianceCreationHost,,origin source/poolrad-decomp/src/OVL16.PAS:363,"Rules and the shared flow ported. Missing: portraits, icon art, saving, and a way in from the game."
-ovl16,ovl16:1F37,DropCharacter,Partial,PartyMenuScreen,,origin source/poolrad-decomp/src/OVL16.PAS:917,PoR behaviour not compared.
+ovl16,ovl16:0161,RunCharacterMenu,Partial,PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL16.PAS:162,"Modify, Train, Load and Save missing."
+ovl16,ovl16:056C,CreateCharacter,Partial,CharacterGenerator; PoolOfRadianceCreationHost,,origin source/poolrad-decomp/src/OVL16.PAS:363,Missing: portraits and icon art.
+ovl16,ovl16:1F37,DropCharacter,Partial,PartyMenuScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL16.PAS:917,Shared screen.
 ovl16,ovl16:2033,ShowStat,Partial,CharacterModifyScreen,,origin source/poolrad-decomp/src/OVL16.PAS:985,PoR behaviour not compared.
 ovl16,ovl16:209F,ModifyCharacter,Partial,CharacterModifyScreen; CharacterModification; CharacterModificationService,,origin source/poolrad-decomp/src/OVL16.PAS:949,PoR behaviour not compared.
 ovl16,ovl16:29AE,TrainCharacter,Partial,TrainingScreen; TrainingRules; CharacterTraining,,origin source/poolrad-decomp/src/OVL16.PAS:1198,PoR level caps and costs differ.
-ovl16,ovl16:306D,AddSavedCharacters,Partial,PartyMenuScreen; DkkCharacterRoster,,origin source/poolrad-decomp/src/OVL16.PAS:1393,PoR behaviour not compared.
-ovl16,ovl16:3291,RemoveSelectedCharacter,Partial,CharGenRules.RemoveCreature,,origin source/poolrad-decomp/src/OVL16.PAS:1469,PoR behaviour not compared.
+ovl16,ovl16:306D,AddSavedCharacters,Partial,PartyMenuScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL16.PAS:1393,No NPCs or combat icons yet.
+ovl16,ovl16:3291,RemoveSelectedCharacter,Partial,PartyMenuScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL16.PAS:1469,Shared screen; icons not ported.
 ovl16,ovl16:33E7,ChooseHeadAndBody,Partial,CharacterCreationScreen; CharacterIconRules,,origin source/poolrad-decomp/src/OVL16.PAS:1510,PoR head/body portraits need their own step.
 ovl16,ovl16:34DF,DrawIconCell,Partial,IconEditor,,origin source/poolrad-decomp/src/OVL16.PAS:1675,PoR behaviour not compared.
 ovl16,ovl16:35BE,CopyPictureSlot,Partial,IconEditor,,origin source/poolrad-decomp/src/OVL16.PAS:1710,PoR behaviour not compared.
@@ -401,16 +401,16 @@ ovl16,ovl16:408C,MaxHitPoints,Partial,HitPointCapRules.Cap; ClassCalculator.HitP
 ovl16,ovl16:4235,RollHitPoints,Implemented,HitPoints.Roll,CharacterCreationTests,origin source/poolrad-decomp/src/OVL16.PAS:2103,
 ovl16,ovl16:42ED,PayGold,Partial,ShopPaymentRules; MoneyRules,,origin source/poolrad-decomp/src/OVL16.PAS:2130,Training costs gold pieces.
 ovl16,ovl16:4454,ovl16_init,Not applicable,,,origin source/poolrad-decomp/src/OVL16.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl17,ovl17:0010,ReadSavedCharacterList,Partial,DkkCharacterRoster,,origin source/poolrad-decomp/src/OVL17.PAS:72,The port scans character files; no charlist.txt.
-ovl17,ovl17:01B8,RewriteSavedCharacterList,Partial,DkkCharacterRoster,,origin source/poolrad-decomp/src/OVL17.PAS:114,No charlist.txt in the port.
+ovl17,ovl17:0010,ReadSavedCharacterList,Partial,PoolCharacterFiles.List,,origin source/poolrad-decomp/src/OVL17.PAS:72,Lists the files; no charlist.txt.
+ovl17,ovl17:01B8,RewriteSavedCharacterList,Partial,PoolCharacterFiles.List,,origin source/poolrad-decomp/src/OVL17.PAS:114,Lists the files; no charlist.txt.
 ovl17,ovl17:02AE,CreateSaveDir,Not applicable,,,origin source/poolrad-decomp/src/OVL17.PAS:142,Directory.CreateDirectory in the host.
 ovl17,ovl17:032F,MergePictureData,Partial,SaveRules.MergeIcon; CombatSpriteCompositor.Compose,,origin source/poolrad-decomp/src/OVL17.PAS:159,Paired by effect; confirm. ORs and masks the head picture into the body.
 ovl17,ovl17:0482,BuildCharacterIcon,Partial,DkkIconArt; CombatSpriteCompositor,,origin source/poolrad-decomp/src/OVL17.PAS:194,PoR CHEAD/CBODY art needs its own loader.
-ovl17,ovl17:069E,SaveCharacter,Partial,DkkCharacterRoster.Save; CharacterStandaloneFileCleanup,,origin source/poolrad-decomp/src/OVL17.PAS:236,PoR record format is not ported.
-ovl17,ovl17:0AEC,LoadCharacterFile,Partial,DkkCharacterRoster.Read; ChampionsCharacterImporter,,origin source/poolrad-decomp/src/OVL17.PAS:327,PoR record format is not ported; there is no PoR-to-CoK bridge.
+ovl17,ovl17:069E,SaveCharacter,Partial,PoolCharacterFiles.Save,,origin source/poolrad-decomp/src/OVL17.PAS:236,Items not ported; own format.
+ovl17,ovl17:0AEC,LoadCharacterFile,Partial,PoolCharacterFiles.List,,origin source/poolrad-decomp/src/OVL17.PAS:327,Items not ported; own format.
 ovl17,ovl17:0EC4,LoadMonster,Partial,MonsterLibrary.Load; DaxEclCreatureCatalog,,origin source/poolrad-decomp/src/OVL17.PAS:398,PoR monster record format differs.
 ovl17,ovl17:1262,AddMonsterToParty,Partial,SaveRules.AddCreatureToParty; ScriptMachine.AddNpc,,origin source/poolrad-decomp/src/OVL17.PAS:488,PoR behaviour not compared.
-ovl17,ovl17:1446,AddPartyMember,Partial,SaveRules.AddCharToParty; PartyAdditionRules,,origin source/poolrad-decomp/src/OVL17.PAS:538,PoR behaviour not compared.
+ovl17,ovl17:1446,AddPartyMember,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL17.PAS:538,Combat icon numbers missing.
 ovl17,ovl17:1602,LoadGame,Partial,DkkGameSaveCodec; PartySaveReader; DkkSaveSlots,,origin source/poolrad-decomp/src/OVL17.PAS:593,DOS save compatibility is not required.
 ovl17,ovl17:1D58,SaveGame,Partial,DkkGameSaveCodec; PartySaveService; DkkSaveSlots,,origin source/poolrad-decomp/src/OVL17.PAS:704,PoR behaviour not compared.
 ovl17,ovl17:22D5,SaveAndExit,Not started,,,origin source/poolrad-decomp/src/OVL17.PAS:795,PoR's prompt before an area transition (disk era).

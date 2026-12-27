@@ -16,6 +16,9 @@ public sealed class PoolCharacter : ICharacterPart<PoolCharacter>, IPartyMember
 
     public string Name { get; set; } = "";
 
+    /// <summary>A random byte that tells two characters of one name apart (OVL16.PAS:AddSavedCharacters).</summary>
+    public byte RandomTag { get; set; }
+
     public Race Race { get; set; }
 
     public Sex Sex { get; set; }

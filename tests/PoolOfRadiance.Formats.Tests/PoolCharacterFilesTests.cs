@@ -1,0 +1,47 @@
+using ModernGoldBox.Core.Characters;
+using PoolOfRadiance.Core.Characters;
+using PoolOfRadiance.Formats.Characters;
+
+namespace PoolOfRadiance.Formats.Tests;
+
+public sealed class PoolCharacterFilesTests
+{
+    private static PoolCharacter Sample()
+    {
+        var character = new PoolCharacter { Name = "BORIN", RandomTag = 7, Race = Race.Dwarf, Age = 60 };
+        character.Abilities[0] = 18;
+        character.ClassLevels[(int)CharacterClass.Fighter] = 1;
+        character.Coins[(int)CoinKind.Gold] = 200;
+        character.KnownSpells[11] = true;
+        character.Effects.Add(new Effect(0x5A, 0, 0xFF, 0));
+        return character;
+    }
+
+    [Fact]
+    public void ACharacterReadsBackAsWritten() =>
+        Assert.Equivalent(Sample(), PoolCharacterFiles.Decode(PoolCharacterFiles.Encode(Sample())), strict: true);
+
+    [Fact]
+    public void AValueThatWouldOverrunATableIsRefused()
+    {
+        var character = Sample();
+        character.ClassLevels[0] = 40;
+
+        Assert.Throws<InvalidDataException>(() => PoolCharacterFiles.Decode(PoolCharacterFiles.Encode(character)));
+    }
+
+    [Fact]
+    public void ASavedNameIsReplacedOnlyWhenAskedAndOnlyItsOwnerDeletesIt()
+    {
+        var files = new PoolCharacterFiles(Directory.CreateTempSubdirectory("por-test-").FullName);
+        Assert.Null(files.Save(Sample(), overwrite: false));
+        Assert.Equal("BORIN", files.Save(Sample(), overwrite: false));
+
+        var other = Sample();
+        other.RandomTag = 8;
+        Assert.Throws<IOException>(() => files.Delete(other));
+        files.Delete(Sample());
+
+        Assert.Empty(files.List());
+    }
+}

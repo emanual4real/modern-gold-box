@@ -69,7 +69,7 @@ public sealed class ExplorationScreenTests
         Graphics(),
         new CanvasText(new byte[CanvasText.GlyphCount * 8]),
         new GeoMapCodec().Read(new byte[GeoMapCodec.SerializedLength]),
-        [new("ONE", 5, 10)]);
+        [new PoolOfRadiance.Core.Characters.PoolCharacter { Name = "ONE", CurrentHitPoints = 10 }]);
 
     internal static PoolOfRadianceGraphics Graphics()
     {

@@ -37,14 +37,11 @@ public static class DkkSaveFileNames
 public sealed class DkkCharacterRoster(string directory)
 {
     private readonly DeathKnightsCharacterFileCodec codec = new();
+    private readonly CharacterFiles files =
+        new(directory, DkkSaveFileNames.CharacterSuffix, DeathKnightsCharacterFileCodec.MaximumLength);
 
     /// <summary>The stems of the roster files in the directory, sorted.</summary>
-    public IReadOnlyList<string> Discover()
-    {
-        var full = SaveFiles.ValidateDirectory(directory);
-        return SaveFiles.ListStems(full, DkkSaveFileNames.CharacterSuffix);
-    }
-
+    public IReadOnlyList<string> Discover() => files.List();
     /// <summary>
     /// Saves a character under <paramref name="stem"/>, or under the stem of its name when none is given.
     /// </summary>
@@ -54,13 +51,13 @@ public sealed class DkkCharacterRoster(string directory)
     public string Save(DeathKnightsCharacter character, string? stem = null, bool overwrite = false)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var (full, name, existing) = Resolve(stem ?? DkkSaveFileNames.StemFor(character.Identity.Name));
-        if (existing is not null && !overwrite)
+        var target = stem ?? DkkSaveFileNames.StemFor(character.Identity.Name);
+        if (!overwrite && files.Exists(target))
         {
             throw new DkkCharacterConflictException("A save file already exists for this character name.");
         }
 
-        return SaveFiles.WriteAtomic(full, name, existing, codec.Write(character));
+        return files.Write(target, codec.Write(character));
     }
 
     /// <summary>Reads a roster character.</summary>
@@ -68,13 +65,8 @@ public sealed class DkkCharacterRoster(string directory)
     /// <exception cref="InvalidDataException">The file is not a valid DKK character.</exception>
     public DeathKnightsCharacter Read(string stem)
     {
-        var (_, _, existing) = Resolve(stem);
-        if (existing is null)
-        {
-            throw new FileNotFoundException($"Character save '{stem}' was not found.");
-        }
-
-        return codec.Read(SaveFiles.ReadBounded(existing, DeathKnightsCharacterFileCodec.MaximumLength));
+        var data = files.Read(stem) ?? throw new FileNotFoundException($"Character save '{stem}' was not found.");
+        return codec.Read(data);
     }
 
     /// <summary>
@@ -85,31 +77,18 @@ public sealed class DkkCharacterRoster(string directory)
     public void Delete(DeathKnightsCharacter character, string? stem = null)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var (_, _, existing) = Resolve(stem ?? DkkSaveFileNames.StemFor(character.Identity.Name));
-        if (existing is null)
+        var target = stem ?? DkkSaveFileNames.StemFor(character.Identity.Name);
+        if (files.Read(target) is not { } data)
         {
             return;
         }
 
-        var saved = codec.Read(SaveFiles.ReadBounded(existing, DeathKnightsCharacterFileCodec.MaximumLength));
+        var saved = codec.Read(data);
         if (saved.Identity.Name != character.Identity.Name || saved.Identity.CreatureId != character.Identity.CreatureId)
         {
             throw new IOException("The saved character does not match the selected character.");
         }
 
-        File.Delete(existing);
-    }
-
-    private (string Directory, string Name, string? Existing) Resolve(string stem)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(stem);
-        if (stem.Length > 8 || !stem.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
-        {
-            throw new ArgumentException("A save name must contain 1-8 ASCII letters, digits, '-' or '_'.", nameof(stem));
-        }
-
-        var full = SaveFiles.ValidateDirectory(directory);
-        var name = DkkSaveFileNames.Character(stem);
-        return (full, name, SaveFiles.Find(full, name));
+        files.Delete(target);
     }
 }

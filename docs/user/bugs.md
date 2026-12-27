@@ -139,11 +139,16 @@ These are not in the originals and do not improve the game.
 
 ## Pool of Radiance (early)
 
-Pool of Radiance is at an early stage. You can watch the title screens and walk
-around New Phlan with a made-up party. Nothing has been compared with the
-original on screen yet.
+Pool of Radiance is at an early stage. You can create characters, form a party and
+walk around New Phlan. Nothing has been compared with the original on screen yet.
 
-- No characters, camp, casting, shops, fights or scripted events, and no saving.
+- No camp, casting, shops, fights or scripted events. Games cannot be saved or
+  loaded; characters can.
+- Modify Character and Train Character do nothing yet, and a viewed character has
+  no items or spells to show.
+- Creating a character does not ask for a portrait, and the combat icon editor
+  shows no pictures.
+- Armor class, THAC0 and damage do not yet count your ability scores or items.
 - Locked doors cannot be bashed, picked or knocked open.
 - You cannot leave New Phlan.
 - There is no sound, no mouse, and no code wheel check.

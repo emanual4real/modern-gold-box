@@ -110,12 +110,15 @@ machine in phase 3.
       [decisions](../decisions.md)). Tell players in `docs/user/improvements.md` when
       creation reaches the screen.
 - [x] Creation flow and sheet on the shared screens, with DKK's layout and words (user,
-      2026-12-27): `PoolOfRadianceCreationHost`, `PoolOfRadianceSheet`. Not reachable from the game yet.
+      2026-12-27): `PoolOfRadianceCreationHost`, `PoolOfRadianceSheet`. Reached from the party menu.
 - [ ] Head and body portraits (`ChooseHeadAndBody`), an optional step of the shared screen.
 - [ ] Combat icon art (`CHEAD`, `CBODY`) for the icon editor.
 - [ ] Sheet: weapon, armor, encumbrance and the values items change (`RecalcCombatValues`), NPC and status.
-- [ ] Party menu (a PoR host for the shared screen), shown after the titles.
-- [ ] Modify, drop, add and remove characters.
+- [x] Party menu after the titles (`PoolOfRadianceFrontEnd`): create, drop, view, add,
+      remove, begin and exit.
+- [x] Character files in the port's own format (`PoolCharacterFiles`), on the shared
+      `CharacterFiles`, which DKK uses too. CoK still has its own file services.
+- [ ] Modify characters.
 - [ ] Items: move the `ITEMS` reader down (E5) and write the PoR item record codec.
 - [ ] Money of seven kinds (E3).
 - [ ] Training.

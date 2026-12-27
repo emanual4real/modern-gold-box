@@ -1,17 +1,12 @@
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using PoolOfRadiance.Core.Characters;
+using PoolOfRadiance.Formats.Characters;
 
 namespace PoolOfRadiance.Presentation;
-
-/// <summary>Where a created character is saved.</summary>
-public interface IPoolCharacterStore
-{
-    /// <summary>As <see cref="ICharacterCreationHost.Save"/>.</summary>
-    string? Save(PoolCharacter character, bool overwrite);
-}
 
 /// <summary>OVL16.PAS:363-916, CreateCharacter, on the shared <see cref="CharacterCreationScreen"/>.</summary>
 // DECIDED (user, 2026-12-27): the shared flow and DKK's words. PoR asks "Keep this character? " where this asks
@@ -19,7 +14,7 @@ public interface IPoolCharacterStore
 // Unimplemented: the head and body portraits (ChooseHeadAndBody, OVL16.PAS:1510-1578) and the combat icon's pictures, so
 // the icon editor shows none.
 public sealed class PoolOfRadianceCreationHost(
-    IRandom random, PoolOfRadianceGraphics graphics, CharacterSheetPanel panel, IPoolCharacterStore store)
+    IRandom random, PoolOfRadianceGraphics graphics, CharacterSheetPanel panel, PoolCharacterFiles files)
     : ICharacterCreationHost
 {
     private static readonly Race[] Races =
@@ -84,6 +79,10 @@ public sealed class PoolOfRadianceCreationHost(
 
     public bool Rename(string name)
     {
+        if (CharacterFileStem.Create(name).Length == 0)
+        {
+            return false;
+        }
         Character.Name = name;
         return true;
     }
@@ -94,7 +93,7 @@ public sealed class PoolOfRadianceCreationHost(
 
     public void SetIcon(IconLook look) => Character.IconSize = look.Size;
 
-    public string? Save(bool overwrite) => store.Save(Character, overwrite);
+    public string? Save(bool overwrite) => files.Save(Character, overwrite);
 
     private sealed class NoIconArt : IIconEditorArt
     {
