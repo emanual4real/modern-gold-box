@@ -80,6 +80,22 @@ public sealed class DkkVaultStoreTests : IDisposable
         Assert.Equal(7, new DkkVaultStore(directory) { Key = "A" }.Load()!.Steel);
     }
 
+    // saveload.pas:959-962: the copy replaces the vault the other letter already had.
+    [Fact]
+    public void TheCopyReplacesTheOtherSlotsVault()
+    {
+        var store = new DkkVaultStore(directory);
+        store.WritePending(new DkkVault(7, 0, 0, []));
+        store.Commit("A");
+        store.Commit("B");
+        store.WritePending(new DkkVault(9, 0, 0, []));
+        store.Commit("B");
+
+        store.Commit("A");
+
+        Assert.Equal(9, new DkkVaultStore(directory) { Key = "A" }.Load()!.Steel);
+    }
+
     // A new game has no slot, so no vault file is read.
     [Fact]
     public void ANewGameReadsNoSlotVault()

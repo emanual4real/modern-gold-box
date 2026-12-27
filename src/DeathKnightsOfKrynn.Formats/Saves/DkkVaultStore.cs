@@ -98,7 +98,8 @@ public sealed class DkkVaultStore(string directory)
         }
         else if (Key is not null && Key != key && File.Exists(PathFor(Key)))
         {
-            File.Copy(PathFor(Key), PathFor(key), overwrite: true);
+            var full = SaveFiles.ValidateDirectory(directory);
+            SaveFiles.WriteAtomic(full, NameFor(key), SaveFiles.Find(full, NameFor(key)), File.ReadAllBytes(PathFor(Key)));
         }
         Key = key;
     }
