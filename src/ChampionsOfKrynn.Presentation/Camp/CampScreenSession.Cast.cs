@@ -121,31 +121,30 @@ public sealed partial class CampScreenSession
         // magic.pas:655-660: each level under its heading, the spells two spaces in with their (n) repeat counts.
         public IReadOnlyList<VerticalMenuRow>? List()
         {
-            entries = owner.CastKind == CampCastKind.Scroll
-                ? [.. owner.itemEntries.Select(entry => (entry, (byte)1))]
-                : [.. new SpellCastSelectionBuilder()
-                    .Build(owner.Session.Party.Current!, inCombat: false)
-                    .Where(entry => entry.Source.Kind == SpellCastSourceKind.Memorized)
-                    .GroupBy(entry => entry.Spell)
-                    .OrderBy(group => SpellDefinition(group.Key).Level)
-                    .Select(group => (group.First(), checked((byte)group.Count())))];
+            var lines = owner.CastKind == CampCastKind.Scroll
+                ? SpellListLines.InOrder(owner.itemEntries, Level)
+                : SpellListLines.Grouped(
+                    new SpellCastSelectionBuilder()
+                        .Build(owner.Session.Party.Current!, inCombat: false)
+                        .Where(entry => entry.Source.Kind == SpellCastSourceKind.Memorized),
+                    entry => entry.Spell.ChampionsNumber,
+                    Level);
+            entries = [.. lines.Where(line => !line.IsHeading).Select(line => (line.Entry!, line.Count))];
             if (entries.Count == 0)
             {
                 return null;
             }
-            var rows = new List<VerticalMenuRow>();
-            byte? lastLevel = null;
-            foreach (var (selection, count) in entries)
-            {
-                var definition = SpellDefinition(selection.Spell);
-                if (lastLevel != definition.Level)
-                {
-                    rows.Add(new(SpellMenuRow.Header(definition.Level).LevelName, true));
-                    lastLevel = definition.Level;
-                }
-                rows.Add(new("  " + (count > 1 ? $"{definition.Name} ({count})" : definition.Name), false));
-            }
-            return rows;
+
+            return
+            [
+                .. lines.Select(line => line.IsHeading
+                    ? new VerticalMenuRow(SpellListLines.LevelLabels[line.Level], true)
+                    : new VerticalMenuRow(
+                        "  " + SpellDefinition(line.Entry!.Spell).Name + (line.Count > 1 ? $" ({line.Count})" : ""),
+                        false)),
+            ];
+
+            static byte Level(SpellCastSelection entry) => SpellDefinition(entry.Spell).Level;
         }
 
         // The frame's border is the text grid's; the list's inside starts blank.

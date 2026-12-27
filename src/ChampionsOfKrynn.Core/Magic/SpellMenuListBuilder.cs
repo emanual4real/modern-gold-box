@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
+using ModernGoldBox.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Magic;
 
@@ -85,71 +86,33 @@ public sealed class SpellMenuListBuilder
                 $"The spell menu supports at most {ScrollPointerLimit} scroll entries.");
         }
 
-        List<byte>? counts = null;
-        var orderedEntries = scrollMode
-            ? entries
-            : InsertNonScrollEntries(entries, out counts);
+        var lines = scrollMode
+            ? SpellListLines.InOrder(entries, Level)
+            : SpellListLines.Grouped(entries, entry => entry.Spell.ChampionsNumber, Level);
+        var spellLines = lines.Where(line => !line.IsHeading).ToList();
+        var orderedEntries = spellLines.Select(line => line.Entry!).ToList();
         var ordered = orderedEntries
             .Select(entry => entry.Spell)
             .Distinct()
             .ToList();
-        counts ??= ordered.Select(_ => (byte)1).ToList();
-        var levels = new List<byte>();
-        var rows = new List<SpellMenuRow>();
-        byte? lastLevel = null;
-        var spellIndex = 0;
-        foreach (var entry in orderedEntries)
-        {
-            var level = KnownSpellDefinitions.All[
-                entry.Spell.ChampionsNumber - 1].Level;
-            if (lastLevel != level)
-            {
-                levels.Add(level);
-                rows.Add(SpellMenuRow.Header(level));
-                lastLevel = level;
-            }
-
-            rows.Add(SpellMenuRow.Spell(
-                entry,
-                scrollMode ? (byte)1 : counts[spellIndex++]));
-        }
+        var counts = scrollMode
+            ? ordered.Select(_ => (byte)1).ToList()
+            : spellLines.Select(line => line.Count).ToList();
+        var levels = lines
+            .Where(line => line.IsHeading)
+            .Select(line => line.Level)
+            .ToList();
+        var rows = lines
+            .Select(line => line.IsHeading
+                ? SpellMenuRow.Header(line.Level)
+                : SpellMenuRow.Spell(line.Entry!, line.Count))
+            .ToList();
 
         return new(ordered, levels, orderedEntries, counts, rows);
     }
 
-    private static List<SpellMenuEntry> InsertNonScrollEntries(
-        IReadOnlyList<SpellMenuEntry> entries,
-        out List<byte> counts)
-    {
-        var ordered = new List<SpellMenuEntry>();
-        counts = [];
-        foreach (var entry in entries)
-        {
-            var existing = ordered.FindIndex(
-                candidate => candidate.Spell == entry.Spell);
-            if (existing >= 0)
-            {
-                counts[existing] = checked(
-                    (byte)(counts[existing] + 1));
-                continue;
-            }
-
-            var level = KnownSpellDefinitions.All[
-                entry.Spell.ChampionsNumber - 1].Level;
-            var insertion = ordered.FindIndex(candidate =>
-                KnownSpellDefinitions.All[candidate.Spell.ChampionsNumber - 1].Level >
-                level);
-            if (insertion < 0)
-            {
-                insertion = ordered.Count;
-            }
-
-            ordered.Insert(insertion, entry);
-            counts.Insert(insertion, 1);
-        }
-
-        return ordered;
-    }
+    private static byte Level(SpellMenuEntry entry) =>
+        KnownSpellDefinitions.All[entry.Spell.ChampionsNumber - 1].Level;
 
     private static IReadOnlyList<SpellMenuEntry> BuildCurrentScroll(
         Character character,

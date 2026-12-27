@@ -16,7 +16,6 @@ public static class SpellNames
         spell is >= 1 and <= SpellCount and not AnimateDead ? KrynnSpellNames.Get((SpellKind)spell) : "";
 
     /// <summary>GDConsts.spellLevelLabels, by spell level 0..9.</summary>
-    public static readonly string[] LevelLabels =
-        ["Special", "1st Level", "2nd Level", "3rd Level", "4th Level", "5th Level", "6th Level", "7th Level", "8th Level", "9th Level"];
+    public static IReadOnlyList<string> LevelLabels => SpellListLines.LevelLabels;
 
 }
