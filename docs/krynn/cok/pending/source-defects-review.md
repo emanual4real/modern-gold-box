@@ -99,7 +99,7 @@ Stray hotkeys and wrong menu highlights.
 | 165 | `LockedDoorMenuSession.cs:110` | Source defect: explore.pas, lines 495-499 and 516-520 test the choice without extendedKey, and MenuHorizontal returns an extended key's scan code as the choice (menucore.pas, line 265). Down (80) is 'P' and F8 (66) is 'B', so they run Pick and Bash even when those are not on the menu. Left (75, 'K') only moves the highlight, … | Fixed (user override: extended keys run no door action) |
 | 167 | `MapMainMenuSession.cs:324` | Source defect: explore.pas, line 468 returns the scan code, and eclvm.pas:GameLoop, line 2107 tests UpCase(cmd) = 'E', so an extended key whose scan code is 69 or 101 ('E', 'e'; Ctrl-F8 is 101) here is taken for Encamp. Choice keeps the scan code so the host can repeat that test. | Keep |
 | 168 | `VerticalMenuList.cs` (`Begin`) | Source defect: with idx 0 and a level heading as member 0, the step back lands on the heading and SkipLabels wraps upward to the page's last line, so the highlight starts on the last visible spell, not the first. | Keep |
-| 169 | `MenuHorizontalInput.cs:131` | Source defect: menucore.pas, line 418 turns '\' into the character '7' (55) and returns it as an extended key, where the digit '7' is reinterpreted as Home (71). No caller tests scan code 55, so '\' acts as an unknown extended key. | Keep |
+| 169 | `HorizontalMenu.cs` (`PressKey`) | Source defect: menucore.pas, line 418 turns '\' into the character '7' (55) and returns it as an extended key, where the digit '7' is reinterpreted as Home (71). No caller tests scan code 55, so '\' acts as an unknown extended key. | Keep |
 
 ## Combat targeting and attack flow (23)
 

@@ -126,6 +126,9 @@ does nothing (53-66). On a held barrier (type 3) Pick only clears
 | Escape / Q | Escape leaves the `Exit` menu (MM-1, MM-2) and does nothing on the command menu; the player quits through camp. Escape/Q leave the demo, and Q leaves exploration in developer builds (`DeveloperShortcuts`); both are marked `// PORT DEFECT:` | None |
 | Noncombat screen | `NoncombatInterface.Describe` (VIEW_3D): view frame, `DisplayMapView` in the inset at 3,3 unless `areaView`, roster at `DisplayParty`'s column, position line; `ExplorationSession.DisplayNoncombatInterface` at the source's map call sites | `specialView` is not tracked (`// Unimplemented:`); the camp, shop, loot and main-menu hosts do not draw from `Describe` yet |
 
+`HorizontalMenuSession` and `MenuHorizontalInput`, named below, were deleted on 2026-12-27; the shared
+`HorizontalMenu` replaces them.
+
 Reusable pieces already in place: `ExplorationMenuState` / `ExplorationMenuMode`
 (Commands/Movement) and `ExplorationInputPolicy.Resolve3D` / `ResolveOverland`
 in Core, `HorizontalMenuSession`, `MenuHorizontalInput` and `MapMainMenuSession`

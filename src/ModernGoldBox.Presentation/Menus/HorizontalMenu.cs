@@ -5,9 +5,8 @@ namespace ModernGoldBox.Presentation.Menus;
 /// words each start with a capital or digit (the hotkey); '@' starts the second line. Drawing, the timeout, the portrait animation and the
 /// mouse and joystick are the screen's.
 /// </summary>
-// Unimplemented: menucore.pas:571-600 (the mouse click on the party, arena, area map, wilderness, menu row, modify screen and vertical
-// menu, and the click in combat), the menu timeout (menucore.pas:546-549), the portrait animation (menucore.pas:526-545) and the
-// drawing (DisplayOption, BuildSpans' screen use). They belong to the screen and input batches.
+// This class is the keyboard model only. HorizontalMenuView does the drawing, the mouse clicks and the timeout.
+// Unimplemented: the portrait animation (menucore.pas:526-545; CoK menucore.pas:221-237) and the joystick (CoK menucore.pas:426-429).
 public sealed class HorizontalMenu
 {
     private const int ChoiceSlots = 20;
@@ -320,6 +319,9 @@ public sealed class HorizontalMenu
                 }
                 if (allowExit && (key is >= '1' and <= '9' || key == '\\'))
                 {
+                    // SOURCE DEFECT: menucore.pas, line 418 [CoK] turns '\' into the character '7' (55) and returns it as an extended
+                    // key, where the digit '7' is reinterpreted as Home (71). No caller tests scan code 55, so '\' acts as an
+                    // unknown extended key.
                     var mapped = key == '\\' ? '7' : (char)DigitKeys[key - '1'];
                     key = mapped;
                     forced = (byte)key;

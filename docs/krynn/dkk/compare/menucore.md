@@ -61,7 +61,10 @@ Most of these change nothing the player sees: the ordinals, disabled words, Esca
 the menu talk to each other, and CoK's callers can be written against DKK's form with the same result. The rows marked in the
 Decisions table below are the ones a CoK player could notice.
 
-### What the CoK port does today
+### What the CoK port did when this was written
+
+The CoK classes named here (`MenuHorizontalInput`, `HorizontalMenuSession`) were deleted on 2026-12-27, after CoK moved onto the
+shared menus.
 
 The CoK port follows CoK's keyboard rules (`MenuHorizontalInput.Route`, from menucore.pas:247-421) and has almost no mouse: only the
 Play / Demo prompt and the main menu list take a click (`MonoGameMainMenu.Update`), and one click on a main menu row picks it at once

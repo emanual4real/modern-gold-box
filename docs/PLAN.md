@@ -219,12 +219,11 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
          loot and Take menus, the coin and item lists, the leave question (Up and Down still change the character there) and View
          Character. The shop and loot screens share `ModernGoldBox.Presentation.Menus.ScreenMenus`. Rosters, message windows, the
          summary text and the amount line stay on the text grid. Not yet checked by eye.
-   - [ ] CoK's menus (`HorizontalMenuSession`, `MenuHorizontalInput`) are replaced
+   - [x] CoK's menus (`HorizontalMenuSession`, `MenuHorizontalInput`) are replaced
          by the shared ones, one caller at a time. Done: the exploration map menu (2026-12-27, `Krynn.Presentation.ExplorationMenus`,
          with mouse clicks; MM-1 to MM-4 in `docs/krynn/dkk/compare/menucore.md`; not yet checked by eye). The locked-door menu
          and the script menus too (2026-12-27; SM-1 to SM-4; both games share `ScriptMenuSelect`). The vertical script menu (with Next and Prev, and clicks) and INPUT STRING/NUMBER too (2026-12-27): CoK's scrolling
-         list and its own input rules are gone. Next: delete CoK's old menu classes once camp, combat, the icon editor and
-         Play/Demo no longer use them.
+         list and its own input rules are gone. The old classes, which nothing but their own tests used, are deleted.
    - [x] The treasure menu, its Take menus and the leave question are the shared `ModernGoldBox.Presentation.TreasureScreen`
          (2026-12-27), built from DKK's screen: DKK's loot, vault Take and shop/temple Take, and CoK's post-combat loot, each through an
          `ITreasureHost`. The question starts on Yes in both games (PC-6); CoK keeps Up and Down changing the character there. CoK's lists,

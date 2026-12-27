@@ -84,6 +84,56 @@ public sealed class HorizontalMenuTests
         Assert.Equal(1, m.SelectedChoice);
     }
 
+    // CoK menucore.pas:MenuHorizontal (247-422): with one word there is nothing to move to, so the arrows leave the menu.
+    [Theory]
+    [InlineData((char)75, true, 75)]
+    [InlineData((char)77, true, 77)]
+    [InlineData('4', false, 75)]
+    [InlineData('6', false, 77)]
+    public void AOneWordMenuEndsOnLeftAndRight(char key, bool extended, byte answer)
+    {
+        var m = Make("Exit");
+        Assert.Equal((byte?)answer, m.PressKey(key, extended, true));
+        Assert.True(m.ExtendedKey);
+    }
+
+    // CoK gdconsts.pas:digitScanCodes (565-567).
+    [Theory]
+    [InlineData('1', 79)]
+    [InlineData('3', 81)]
+    [InlineData('5', 32)]
+    [InlineData('7', 71)]
+    [InlineData('8', 72)]
+    [InlineData('9', 73)]
+    public void AllowExitMapsEveryKeypadDigit(char key, byte scanCode)
+    {
+        var m = Make("Move Area Cast");
+        Assert.Equal((byte?)scanCode, m.PressKey(key, false, true));
+        Assert.True(m.ExtendedKey);
+    }
+
+    [Theory]
+    [InlineData('8')]
+    [InlineData('0')]
+    [InlineData('z')]
+    [InlineData('?')]
+    public void AKeyOffTheMenuIsIgnored(char key)
+    {
+        var m = Make("Move Area");
+        Assert.Null(m.PressKey(key, false, false));
+        Assert.Equal(1, m.SelectedChoice);
+    }
+
+    // CoK menucore.pas:MenuHorizontal: an extended key the menu does not use ends it, for the caller to read.
+    [Fact]
+    public void AnotherExtendedKeyEndsTheMenu()
+    {
+        var m = Make("Move Area");
+        Assert.Equal((byte?)72, m.PressKey((char)72, true, false));
+        Assert.True(m.ExtendedKey);
+        Assert.Equal(1, m.SelectedChoice);
+    }
+
     [Fact]
     public void TwoRowMenuMovesBetweenRowsAndClamps()
     {
