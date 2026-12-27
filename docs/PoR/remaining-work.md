@@ -124,7 +124,11 @@ machine in phase 3.
 - [ ] Modify characters.
 - [x] Items, reading: the `ITEMS` reader, the item class and the 63-byte item record moved to
       ModernGoldBox (they match DKK's); `PoolItemBlock` reads `ITEM1` to `ITEM8`.
-- [ ] Items on characters: inventory, saving, the Items menu of View, readying and the values it changes.
+- [x] Items on characters: inventory, saving, and Items under View (Ready, Trade, Drop, Halve, Join) on the
+      shared screen. Nothing gives a character an item yet; shops and treasure come in phase 3.
+- [ ] Values readied items change: armor class, to hit, damage, movement (`RecalcCombatValues`), and the sheet's
+      weapon, armor and encumbrance lines.
+- [ ] Using an item, and the effects of readied items (phase 5).
 - [ ] Money of seven kinds (E3).
 - [ ] Training.
 - [ ] Camp and rest.

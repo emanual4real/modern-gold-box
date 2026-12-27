@@ -1,9 +1,11 @@
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using PoolOfRadiance.Core.Characters;
+using PoolOfRadiance.Core.Items;
 using PoolOfRadiance.Formats.Characters;
 
 namespace PoolOfRadiance.Presentation;
@@ -13,7 +15,7 @@ namespace PoolOfRadiance.Presentation;
 /// Character, all on the shared screens.
 /// </summary>
 // DECIDED (user, 2026-12-27): the shared screens with DKK's words.
-// Unimplemented: Modify, Train, Load and Save of games, and the Items and Spells of View; the menu goes on without them.
+// Unimplemented: Modify, Train, Load and Save of games, the Spells of View and Use of an item; the menu goes on without them.
 public sealed class PoolOfRadianceFrontEnd
 {
     private const int MaximumPlayers = 6;
@@ -25,18 +27,22 @@ public sealed class PoolOfRadianceFrontEnd
     private readonly PartyRosterPanel roster;
     private readonly CharacterSheetPanel sheet;
     private readonly PoolCharacterFiles files;
+    private readonly BaseItemTable baseItems;
     private readonly List<PoolCharacter> party = [];
     private readonly PartyMenuScreen menu;
     private CharacterCreationScreen? creation;
     private CharacterViewScreen? view;
+    private ItemsScreen? items;
     private int current = -1;
 
-    public PoolOfRadianceFrontEnd(IRandom random, PoolOfRadianceGraphics graphics, CanvasText text, PoolCharacterFiles files)
+    public PoolOfRadianceFrontEnd(IRandom random, PoolOfRadianceGraphics graphics, CanvasText text, PoolCharacterFiles files,
+        BaseItemTable baseItems)
     {
         this.random = random;
         this.graphics = graphics;
         this.text = text;
         this.files = files;
+        this.baseItems = baseItems;
         roster = new PartyRosterPanel(text);
         sheet = new CharacterSheetPanel(text, roster);
         menu = new PartyMenuScreen(text, InterfaceState.MainMenu, roster, new MenuHost(this));
@@ -65,6 +71,10 @@ public sealed class PoolOfRadianceFrontEnd
         {
             creation.PressKey(canvas, key, extended);
         }
+        else if (items is not null)
+        {
+            items.PressKey(canvas, key, extended);
+        }
         else if (view is not null)
         {
             view.PressKey(canvas, key, extended);
@@ -81,6 +91,10 @@ public sealed class PoolOfRadianceFrontEnd
         if (creation is not null)
         {
             creation.Advance(canvas, elapsedMilliseconds);
+        }
+        else if (items is not null)
+        {
+            items.Advance(canvas, elapsedMilliseconds);
         }
         else if (view is not null)
         {
@@ -102,6 +116,25 @@ public sealed class PoolOfRadianceFrontEnd
             {
                 creation = null;
                 menu.Continue();
+            }
+            else if (items is { Request: ItemsRequest.Closed })
+            {
+                items = null;
+                view!.Continue(canvas);
+            }
+            else if (items is { Request: ItemsRequest.Redraw })
+            {
+                DrawSheet(canvas);
+                items.Continue(canvas);
+            }
+            else if (items is not null)
+            {
+                return;
+            }
+            else if (view is { Request: CharacterViewRequest.Items })
+            {
+                items = new ItemsScreen(text, roster, new ItemsHost(this));
+                items.Open(canvas);
             }
             else if (view is { Request: CharacterViewRequest.Closed })
             {
@@ -283,6 +316,95 @@ public sealed class PoolOfRadianceFrontEnd
             one.Name == other.Name && one.RandomTag == other.RandomTag;
     }
 
+    // OVL19.PAS:413-545, RunItemMenu, on the shared ItemsScreen.
+    private sealed class ItemsHost(PoolOfRadianceFrontEnd end) : IItemsHost
+    {
+        private PoolCharacter Member => end.party[end.current];
+
+        public IReadOnlyList<IPartyMember> Party => end.party;
+
+        public int CurrentIndex => end.current;
+
+        public InterfaceState Interface => InterfaceState.MainMenu;
+
+        public byte TextDelay => (byte)(MessageMilliseconds / 100);
+
+        // Unimplemented: Use, which needs the spells and effects (phase 5).
+        public ItemsOffer Offer => new(MayUse: false, MayTrade: true);
+
+        // Unimplemented: the mark on magic items, which needs Detect Magic (phase 5).
+        public IReadOnlyList<string> Rows =>
+            [.. Member.Items.Select(item => PoolItemNames.Build(item, readiedColumn: true, detectMagic: false))];
+
+        public string Name(int item) => PoolItemNames.Build(Member.Items[item], readiedColumn: false, detectMagic: false);
+
+        public IStackableItem Item(int item) => Member.Items[item];
+
+        public bool IsReadable(int item) => Member.Items[item].ScrollSpells is not null;
+
+        public bool IsUsable(int item) => false;
+
+        public void DrawListFrame(IndexedCanvas canvas) =>
+            PoolOfRadianceFrame.Window(canvas, end.graphics, 1, 1, 38, 22);
+
+        public IReadOnlyList<string> Ready(int item)
+        {
+            var (refusal, occupant) = PoolInventory.ToggleReady(Member, Member.Items[item], end.baseItems);
+            return refusal switch
+            {
+                PoolReadyRefusal.None => [],
+                PoolReadyRefusal.Cursed => ["It's Cursed"],
+                PoolReadyRefusal.WrongClass => ["Wrong Class"],
+                PoolReadyRefusal.HandsFull => ["Your hands are full!"],
+                _ => ["already using " +
+                    PoolItemNames.Build(occupant!, readiedColumn: false, detectMagic: false)],
+            };
+        }
+
+        public bool Halve(int item) => PoolInventory.Halve(Member, Member.Items[item]);
+
+        public void Join(int item) => PoolInventory.Join(Member, Member.Items[item]);
+
+        public int TradeTarget { get; set; } = end.current;
+
+        public void ShowTarget(IndexedCanvas canvas, int member) =>
+            end.roster.DisplayParty(canvas, end.party, member, InterfaceState.MainMenu, false);
+
+        public bool Give(int item, int member)
+        {
+            var chosen = Member.Items[item];
+            var receiver = end.party[member];
+            if (PoolInventory.CannotCarry(receiver, chosen))
+            {
+                return false;
+            }
+            var giver = Member;
+            giver.Items.RemoveAt(item);
+            receiver.Items.Add(chosen);
+            return true;
+        }
+
+        public void Drop(int item) => Member.Items.RemoveAt(item);
+
+        // The vault, the shop and the temple are reached from the town (phase 3), so these are not offered here.
+        public void Deposit(int item) => throw new NotSupportedException("There is no vault yet.");
+
+        public int SalePrice(int item) => ItemServiceRules.SalePrice(Member.Items[item].Value, Member.Items[item].Quantity);
+
+        public bool Sell(int item) => throw new NotSupportedException("There are no shops yet.");
+
+        public bool PayIdentify() => false;
+
+        public bool HasHiddenName(int item) => ItemServiceRules.HasHiddenName(Member.Items[item].UnidentifiedMask);
+
+        public void Identify(int item) =>
+            Member.Items[item].UnidentifiedMask = ItemServiceRules.Identified(Member.Items[item].UnidentifiedMask);
+
+        public void Recalculate()
+        {
+        }
+    }
+
     private sealed class ViewHost(PoolOfRadianceFrontEnd end) : ICharacterViewHost
     {
         private PoolCharacter Member => end.party[end.current];
@@ -296,7 +418,7 @@ public sealed class PoolOfRadianceFrontEnd
         public byte TextDelay => (byte)(MessageMilliseconds / 100);
 
         public ViewCharacterOffer Offer => new(
-            HasItems: false, HasSpells: false, HasMoney: Member.Coins.Any(amount => amount > 0),
+            HasItems: Member.Items.Count > 0, HasSpells: false, HasMoney: Member.Coins.Any(amount => amount > 0),
             MayTrade: end.party.Count > 1, InVault: false,
             // Unimplemented: Cure Disease, which waits for the game's diseases.
             CanHeal: PaladinRules.CanLayOnHands(
@@ -317,12 +439,13 @@ public sealed class PoolOfRadianceFrontEnd
             Member.Coins[kind] -= Math.Min(amount, Member.Coins[kind]);
         }
 
-        // Unimplemented: the weight a character can carry.
+        // OVL21.PAS:204-206, TransferMoney: a coin weighs one, and the taker must be able to carry them.
         public bool TradeCoins(int coin, int member, ushort amount)
         {
             var kind = Kind(coin);
             var moved = Math.Min(amount, Member.Coins[kind]);
-            if (end.party[member].Coins[kind] + moved > ushort.MaxValue)
+            if (end.party[member].Coins[kind] + moved > ushort.MaxValue ||
+                PoolInventory.CarriedWeight(end.party[member]) + moved > PoolInventory.Capacity(end.party[member]))
             {
                 return false;
             }

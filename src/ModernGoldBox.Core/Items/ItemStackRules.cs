@@ -46,7 +46,7 @@ public static class ItemStackRules
 
     /// <summary>Stacks of one kind: the same names, type, plus, save bonus and curse.</summary>
     // DECIDED (user, 2026-12-21 for CoK, 2026-12-26 for DKK): the source also requires equal weight (viewchar.pas JoinItem,
-    // CoK 746, DKK 760-ff), which keeps apart otherwise identical stacks from different places. The merged stack keeps the
+    // CoK 746, DKK 760-ff; PoR OVL19.PAS:687-736, user 2026-12-27), which keeps apart otherwise identical stacks from different places. The merged stack keeps the
     // destination's weight and value.
     public static bool SameKind(IStackableItem a, IStackableItem b)
     {

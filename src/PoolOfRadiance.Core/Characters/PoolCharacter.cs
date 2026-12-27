@@ -1,10 +1,11 @@
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Items;
 
 namespace PoolOfRadiance.Core.Characters;
 
 /// <summary>
 /// A Pool of Radiance character (POOLVARS.PAS, TCharacter), changed in place as the game changes it. It holds what
-/// creation and the class statistics use; items, icon and combat fields are added with their systems.
+/// creation, the class statistics and the item list use; icon and combat fields are added with their systems.
 /// </summary>
 public sealed class PoolCharacter : ICharacterPart<PoolCharacter>, IPartyMember
 {
@@ -84,6 +85,9 @@ public sealed class PoolCharacter : ICharacterPart<PoolCharacter>, IPartyMember
 
     public List<Effect> Effects { get; private set; } = [];
 
+    /// <summary>The carried items in the order of the game's list (+$C8).</summary>
+    public List<Item> Items { get; private set; } = [];
+
     /// <summary>
     /// The minutes until a paladin may lay on hands again. A field and not the Krynn games' effect 109, which in this game
     /// is immunity to Hold.
@@ -120,6 +124,7 @@ public sealed class PoolCharacter : ICharacterPart<PoolCharacter>, IPartyMember
         copy.SpellSlots = [[.. SpellSlots[0]], [.. SpellSlots[1]]];
         copy.KnownSpells = [.. KnownSpells];
         copy.Effects = [.. Effects.Select(effect => effect.Clone())];
+        copy.Items = [.. Items.Select(item => item.Clone())];
         return copy;
     }
 }

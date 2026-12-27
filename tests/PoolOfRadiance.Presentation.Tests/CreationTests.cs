@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
@@ -47,7 +48,8 @@ public sealed class CreationTests
         var canvas = new IndexedCanvas(320, 200);
         var front = new PoolOfRadianceFrontEnd(
             new HighDice(), ExplorationScreenTests.Graphics(),
-            new CanvasText(new byte[CanvasText.GlyphCount * 8]), files);
+            new CanvasText(new byte[CanvasText.GlyphCount * 8]), files,
+            new BaseItemTable([new BaseItem(0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0, 0)]));
         front.Start(canvas);
         void Type(string keys)
         {
@@ -64,9 +66,18 @@ public sealed class CreationTests
 
         // Add Character to Party is the second row with no party, then the first character, then Exit.
         front.PressKey(canvas, (char)80, extended: true);
-        Type("\rA");
+        Type("\rAE");
         Assert.Equal("BORIN", Assert.Single(front.Party).Name);
         Assert.False(front.Begun);
+
+        // View Character, Items, Ready.
+        var member = (PoolCharacter)front.Party[0];
+        member.Items.Add(new Item("", 0, [23, 0, 0], 0, 0, false, 0, false, 10, 0, 0, 0, 0, 0, null));
+        // With a party, View Character is the fourth row and the cursor is still on the second; then pick the member.
+        front.PressKey(canvas, (char)80, extended: true);
+        front.PressKey(canvas, (char)80, extended: true);
+        Type("\r\rIR");
+        Assert.True(member.Items[0].Equipped);
     }
 
     private static PoolOfRadianceCreationHost Host(PoolCharacterFiles files)

@@ -29,7 +29,8 @@ public static class PoolOfRadianceApp
         var text = new CanvasText(font);
         var map = new DaxGeoMapCodec().Read(Read($"GEO{NewGameTileSet}.DAX"), 0);
         var front = new PoolOfRadianceFrontEnd(
-            new SystemRandom(), graphics, text, new PoolCharacterFiles(saveDirectory));
+            new SystemRandom(), graphics, text, new PoolCharacterFiles(saveDirectory),
+            new BaseItemFileReader().Read(Read("ITEMS")));
         using var game = new PoolOfRadianceGame(
             font,
             skipIntro ? null : PoolOfRadianceTitle.Create(graphics, text),

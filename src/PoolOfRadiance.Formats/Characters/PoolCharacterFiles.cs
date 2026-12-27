@@ -1,4 +1,5 @@
 using ModernGoldBox.Core.Characters;
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Formats;
 using PoolOfRadiance.Core;
 using PoolOfRadiance.Core.Characters;
@@ -44,7 +45,10 @@ public sealed class PoolCharacterFiles(string directory)
             c.BaseDamageSides, c.Movement, c.CombatSize, c.ItemBits, c.IconSize, Numbers(c.SavingThrows),
             Numbers(c.ThiefSkills), Numbers(c.SpellSlots[0]), Numbers(c.SpellSlots[1]),
             [.. Enumerable.Range(1, PoolCharacter.SpellCount).Where(spell => c.KnownSpells[spell])],
-            [.. c.Effects.Select(e => new EffectRecord(e.Id, e.Duration, e.Strength, e.OnRemove))], c.LayOnHandsWait);
+            [.. c.Effects.Select(e => new EffectRecord(e.Id, e.Duration, e.Strength, e.OnRemove))], c.LayOnHandsWait,
+            [.. c.Items.Select(i => new ItemData(
+                i.Name, i.Type, Numbers([.. i.NameIds]), i.Plus, i.SaveBonus, i.Equipped, i.UnidentifiedMask, i.Cursed,
+                i.Weight, i.Quantity, i.Value, i.Charges, i.Effect, i.Special, i.ScrollSpells is not null))]);
         return SaveEnvelope.Write(
             new SaveHeader(SaveEnvelope.CharacterFormat, Version, PoolOfRadianceModule.GameId), record);
     }
@@ -88,8 +92,24 @@ public sealed class PoolCharacterFiles(string directory)
         {
             c.KnownSpells[spell] = true;
         }
+        c.Items.AddRange((r.Items ?? []).Select(Item));
         c.Effects.AddRange(r.Effects.Select(e => new Effect(e.Id, e.Duration, e.Strength, e.OnRemove)));
         return c;
+    }
+
+    private static Item Item(ItemData data)
+    {
+        // The base-item table is indexed by the type.
+        if (data is null || data.Name is null || data.Type >= BaseItemTable.Count || data.NameIds is not { Length: 3 } ||
+            data.NameIds.Any(id => id is < 0 or > byte.MaxValue))
+        {
+            throw new InvalidDataException("The character file has an item that is not valid.");
+        }
+        byte[] spells = [data.Charges, data.Effect, data.Special];
+        return new Item(
+            data.Name, data.Type, [.. data.NameIds.Select(id => (byte)id)], data.Plus, data.SaveBonus, data.Readied,
+            data.HiddenNames, data.Cursed, data.Weight, data.Count, data.Value, data.Charges, data.Effect, data.Special,
+            data.Scroll ? [.. spells.Select(value => new ScrollSpell((byte)(value & 0x7F), value > 0x7F))] : null);
     }
 
     private static int[] Numbers(byte[] values) => [.. values.Select(value => (int)value)];
@@ -114,5 +134,9 @@ public sealed class PoolCharacterFiles(string directory)
         byte CurrentHitPoints, byte RolledHitPoints, int[] Coins, byte ToHit, byte BaseArmorClass, byte Attacks,
         byte BaseDamageSides, byte Movement, byte CombatSize, byte ItemBits, byte IconSize, int[] SavingThrows,
         int[] ThiefSkills, int[] ClericSlots, int[] MagicUserSlots, int[] KnownSpells, EffectRecord[] Effects,
-        ushort LayOnHandsWait);
+        ushort LayOnHandsWait, ItemData[]? Items);
+
+    private sealed record ItemData(
+        string Name, byte Type, int[] NameIds, sbyte Plus, sbyte SaveBonus, bool Readied, byte HiddenNames, bool Cursed,
+        ushort Weight, byte Count, ushort Value, byte Charges, byte Effect, byte Special, bool Scroll);
 }

@@ -424,18 +424,18 @@ ovl19,ovl19:050D,ShowCharacterMoney,Partial,PoolOfRadianceSheet; CharacterSheetP
 ovl19,ovl19:0608,ShowCombatStats,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:212,"DKK's layout (user). Item, encumbrance and combat-value lines missing."
 ovl19,ovl19:0901,ShowAbilityScore,Partial,PoolOfRadianceSheet; CharacterSheetPanel,,origin source/poolrad-decomp/src/OVL19.PAS:267,"DKK's layout (user). Item, encumbrance and combat-value lines missing."
 ovl19,ovl19:0AB3,ViewSelectedCharacter,Partial,CharacterViewScreen,,origin source/poolrad-decomp/src/OVL19.PAS:312,PoR behaviour not compared.
-ovl19,ovl19:0D70,CanGiveUpItem,Partial,ItemRules.CheckItemAvail,,origin source/poolrad-decomp/src/OVL19.PAS:379,PoR behaviour not compared.
-ovl19,ovl19:0EF8,RunItemMenu,Partial,ItemsScreen; IItemsHost,,origin source/poolrad-decomp/src/OVL19.PAS:413,PoR behaviour not compared.
-ovl19,ovl19:14D0,ReadyItem,Partial,CreatureEquipment.ToggleReadyItem; ReadyItemRules,,origin source/poolrad-decomp/src/OVL19.PAS:547,PoR behaviour not compared.
-ovl19,ovl19:1734,TradeItem,Partial,ItemsScreen,,origin source/poolrad-decomp/src/OVL19.PAS:631,PoR behaviour not compared.
-ovl19,ovl19:17ED,HalveItem,Partial,ItemRules.HalveItem; ItemStackRules,,origin source/poolrad-decomp/src/OVL19.PAS:657,PoR behaviour not compared.
-ovl19,ovl19:189D,JoinItem,Partial,ItemRules.JoinItem; ItemStackRules,,origin source/poolrad-decomp/src/OVL19.PAS:687,PoR behaviour not compared.
+ovl19,ovl19:0D70,CanGiveUpItem,Partial,ItemsScreen; ItemStackRules.CheckRemoval,,origin source/poolrad-decomp/src/OVL19.PAS:379,Shared screen with DKK words.
+ovl19,ovl19:0EF8,RunItemMenu,Partial,PoolOfRadianceFrontEnd.ItemsHost; ItemsScreen,,origin source/poolrad-decomp/src/OVL19.PAS:413,"Use, Sell and Id not offered yet."
+ovl19,ovl19:14D0,ReadyItem,Partial,PoolInventory.ToggleReady,,origin source/poolrad-decomp/src/OVL19.PAS:547,Item effects not ported (phase 5).
+ovl19,ovl19:1734,TradeItem,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL19.PAS:631,Combat values not recalculated.
+ovl19,ovl19:17ED,HalveItem,Implemented,PoolInventory.Halve,PoolInventoryTests,origin source/poolrad-decomp/src/OVL19.PAS:657,
+ovl19,ovl19:189D,JoinItem,Implemented,PoolInventory.Join,PoolInventoryTests,origin source/poolrad-decomp/src/OVL19.PAS:687,
 ovl19,ovl19:1A8A,UseItem,Partial,ItemUseRules; ItemUseService,,origin source/poolrad-decomp/src/OVL19.PAS:738,PoR behaviour not compared.
 ovl19,ovl19:1CEE,SellItem,Partial,ItemsScreen; ItemSaleService,,origin source/poolrad-decomp/src/OVL19.PAS:818,PoR behaviour not compared.
 ovl19,ovl19:1F52,IdentifyItem,Partial,ItemsScreen; ItemIdentificationService,,origin source/poolrad-decomp/src/OVL19.PAS:882,PoR price is 200 gold.
 ovl19,ovl19:2156,TradeMoney,Partial,MoneyRules.TradeMoney; CharacterViewScreen,,origin source/poolrad-decomp/src/OVL19.PAS:954,PoR behaviour not compared.
 ovl19,ovl19:24A7,ChooseAndDropMoney,Partial,MoneyRules.DropMoney; CharacterViewScreen,,origin source/poolrad-decomp/src/OVL19.PAS:1063,PoR behaviour not compared.
-ovl19,ovl19:275B,WouldOverloadInventory,Partial,ItemRules.CannotCarryItem; CarryingRules,,origin source/poolrad-decomp/src/OVL19.PAS:1149,PoR behaviour not compared.
+ovl19,ovl19:275B,WouldOverloadInventory,Implemented,PoolInventory.CannotCarry,PoolInventoryTests,origin source/poolrad-decomp/src/OVL19.PAS:1149,
 ovl19,ovl19:27DF,UpdateSelectedCharacter,Partial,PartyRosterPanel; SelectionCursor,,origin source/poolrad-decomp/src/OVL19.PAS:1172,PoR behaviour not compared.
 ovl19,ovl19:28BE,CharacterMoneyValueInGold,Partial,PartyMoneyRules; MoneyRules,,origin source/poolrad-decomp/src/OVL19.PAS:1208,PoR converts in gold; Krynn uses steel.
 ovl19,ovl19:299C,ChooseSpellFromList,Partial,SpellList; SpellListMenu; SpellListLines,,origin source/poolrad-decomp/src/OVL19.PAS:1225,PoR behaviour not compared.
@@ -455,7 +455,7 @@ ovl20,ovl20:0B0A,AdvanceRestStudies,Partial,SpellPreparationTimers,,origin sourc
 ovl20,ovl20:0BB2,AdvanceRestHour,Partial,SpellPreparationTimers; RestStep,,origin source/poolrad-decomp/src/OVL20.PAS:545,PoR behaviour not compared.
 ovl20,ovl20:0C9A,RunRestPeriod,Partial,GameTime.RestPeriod; RestProgress,,origin source/poolrad-decomp/src/OVL20.PAS:586,PoR behaviour not compared.
 ovl20,ovl20:0E60,ovl20_init,Not applicable,,,origin source/poolrad-decomp/src/OVL20.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl21,ovl21:0000,CarryLimit,Partial,MoneyRules.CarryingCapacity,,origin source/poolrad-decomp/src/OVL21.PAS:62,PoR behaviour not compared.
+ovl21,ovl21:0000,CarryLimit,Implemented,PoolInventory.Capacity,PoolInventoryTests,origin source/poolrad-decomp/src/OVL21.PAS:62,
 ovl21,ovl21:0020,RemoveCarriedWeight,Partial,MoneyRules,,origin source/poolrad-decomp/src/OVL21.PAS:67,PoR behaviour not compared.
 ovl21,ovl21:003A,AddCarriedWeight,Partial,MoneyRules,,origin source/poolrad-decomp/src/OVL21.PAS:72,PoR behaviour not compared.
 ovl21,ovl21:0054,WouldOverload,Partial,MoneyRules.CheckOverload,,origin source/poolrad-decomp/src/OVL21.PAS:79,PoR behaviour not compared.
@@ -464,7 +464,7 @@ ovl21,ovl21:0130,SetCharacterGold,Partial,ShopPaymentRules,,origin source/poolra
 ovl21,ovl21:0185,SetPooledGold,Partial,ShopPaymentRules,,origin source/poolrad-decomp/src/OVL21.PAS:120,PoR behaviour not compared.
 ovl21,ovl21:0203,GivePlatinum,Partial,MoneyRules.GiveSteel,,origin source/poolrad-decomp/src/OVL21.PAS:132,"PoR gives platinum, with overflow to the pool."
 ovl21,ovl21:0294,ReadAmount,Partial,BoundedNumberInput; NumberPrompt,,origin source/poolrad-decomp/src/OVL21.PAS:152,PoR behaviour not compared.
-ovl21,ovl21:044C,TransferMoney,Partial,MoneyRules.TradeMoney,,origin source/poolrad-decomp/src/OVL21.PAS:204,PoR behaviour not compared.
+ovl21,ovl21:044C,TransferMoney,Partial,PoolOfRadianceFrontEnd; PoolInventory.Capacity,,origin source/poolrad-decomp/src/OVL21.PAS:204,Weight check added; not covered by a test.
 ovl21,ovl21:0508,PoolMoney,Partial,MoneyRules.PoolMoney,,origin source/poolrad-decomp/src/OVL21.PAS:220,PoR behaviour not compared.
 ovl21,ovl21:05E0,CountSharers,Partial,MoneyRules.CountPoolers,,origin source/poolrad-decomp/src/OVL21.PAS:244,PoR behaviour not compared.
 ovl21,ovl21:063A,ShareMoney,Partial,MoneyRules.ShareMoney,,origin source/poolrad-decomp/src/OVL21.PAS:265,PoR behaviour not compared.
@@ -775,13 +775,13 @@ res12,00BA:0000,ApplyWeaponBonuses,Partial,CharacterStats.WeaponAdjust; WeaponAd
 res12,00BA:01FB,SetArmourMovement,Partial,CarryingRules.ArmorMovement; MovementAdjustmentService,,origin source/poolrad-decomp/src/RES12.PAS:313,PoR behaviour not compared.
 res12,00BA:0282,AddReadiedItemBonus,Partial,CharacterStats.AddItemArmorAdjust; EquipmentRecalculationService,,origin source/poolrad-decomp/src/RES12.PAS:338,PoR behaviour not compared.
 res12,00BA:03A0,CapMovementByLoad,Partial,CarryingRules.EncumbranceMovement,,origin source/poolrad-decomp/src/RES12.PAS:382,PoR behaviour not compared.
-res12,00BA:0442,FormatItemLine,Partial,ItemNames; ItemDisplayNameService,,origin source/poolrad-decomp/src/RES12.PAS:417,PoR name words differ.
+res12,00BA:0442,FormatItemLine,Partial,PoolItemNames.Build,,origin source/poolrad-decomp/src/RES12.PAS:417,Magic mark waits for Detect Magic.
 res12,00BA:0767,DrawPartyRoster,Partial,ExplorationScreen; PartyRosterPanel,,origin source/poolrad-decomp/src/RES12.PAS:485,Phase 1 walkabout. Not compared on screen.
 res12,00BA:08EF,DrawArmourClass,Partial,PartyRosterPanel.PrintArmorClass,,origin source/poolrad-decomp/src/RES12.PAS:533,PoR behaviour not compared.
 res12,00BA:0973,DrawHitPoints,Partial,PartyRosterPanel.PrintHitPoints,,origin source/poolrad-decomp/src/RES12.PAS:548,PoR behaviour not compared.
 res12,00BA:09E3,DrawCharacterPanel,Partial,CombatCreaturePanel; PartyPanel,,origin source/poolrad-decomp/src/RES12.PAS:574,PoR behaviour not compared.
 res12,00BA:0B73,IsHelpless,Partial,HelplessRules,,origin source/poolrad-decomp/src/RES12.PAS:610,PoR behaviour not compared.
-res12,00BA:0BB8,RecalcCombatValues,Partial,CharacterStats.Recalculate; EquipmentRecalculationService; CharacterDerivedStatCalculator,,origin source/poolrad-decomp/src/RES12.PAS:649,PoR behaviour not compared.
+res12,00BA:0BB8,RecalcCombatValues,Partial,PoolInventory.CarriedWeight; EquippedSlots,,origin source/poolrad-decomp/src/RES12.PAS:649,Carried weight and slots only.
 res12,00BA:1037,ByteToText,Not applicable,,,origin source/poolrad-decomp/src/RES12.PAS:763,byte.ToString.
 res12,00BA:1073,WordToText,Not applicable,,,origin source/poolrad-decomp/src/RES12.PAS:774,ushort.ToString.
 res12,00BA:10AD,LongIntToText,Not applicable,,,origin source/poolrad-decomp/src/RES12.PAS:785,int.ToString.
@@ -790,7 +790,7 @@ res12,00BA:1168,DexterityAttackAdjustment,Partial,DexterityRules.MissileAdjustme
 res12,00BA:11EA,StrengthRowIndex,Partial,StrengthRules.Translated,,origin source/poolrad-decomp/src/RES12.PAS:841,PoR behaviour not compared.
 res12,00BA:1282,StrengthAttackAdjustment,Partial,StrengthRules.ToHitAdjustment,,origin source/poolrad-decomp/src/RES12.PAS:862,PoR behaviour not compared.
 res12,00BA:1325,StrengthDamageAdjustment,Partial,StrengthRules.DamageAdjustment,,origin source/poolrad-decomp/src/RES12.PAS:885,PoR behaviour not compared.
-res12,00BA:13AB,StrengthWeightAllowance,Partial,CharacterMovement,,origin source/poolrad-decomp/src/RES12.PAS:907,PoR behaviour not compared.
+res12,00BA:13AB,StrengthWeightAllowance,Implemented,CarryingRules.WeightAllowance,PoolInventoryTests,origin source/poolrad-decomp/src/RES12.PAS:907,
 res12,00BA:148B,ForgetSpell,Partial,CharacterRules.RemoveSpell,,origin source/poolrad-decomp/src/RES12.PAS:931,PoR behaviour not compared.
 res12,00BA:1509,RemoveInventoryItem,Partial,ItemInventoryService,,origin source/poolrad-decomp/src/RES12.PAS:952,PoR behaviour not compared.
 res12,00BA:15F7,AddItemCopy,Partial,CharacterRules.AddItemCopy,,origin source/poolrad-decomp/src/RES12.PAS:980,PoR behaviour not compared.
