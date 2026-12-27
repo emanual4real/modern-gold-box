@@ -20,7 +20,7 @@ public sealed class PartySaveService(string directory)
     public string Save(CampSession session, char slot, bool overwrite)
     {
         ArgumentNullException.ThrowIfNull(session);
-        if (slot is < 'A' or > 'J')
+        if (!SaveSlots.IsSlot(slot))
         {
             throw new ArgumentOutOfRangeException(
                 nameof(slot),
