@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Magic;
 using Krynn.Core.Characters;
 using Krynn.Core.Spells;

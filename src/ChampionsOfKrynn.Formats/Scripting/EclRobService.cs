@@ -2,6 +2,7 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Items;
+using Item = ChampionsOfKrynn.Core.Items.Item;
 
 namespace ChampionsOfKrynn.Formats.Scripting;
 

@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using ModernGoldBox.Import;
@@ -651,7 +652,7 @@ public sealed class ScriptMachineTests
     public void ThePartyIsRecalculatedAfterTheSettleStep()
     {
         var machine = Machine((16, Main([0x24, 0x00])));
-        machine.BaseItems = new DeathKnightsOfKrynn.Core.Items.BaseItemTable([]);
+        machine.BaseItems = new ModernGoldBox.Core.Items.BaseItemTable([]);
         machine.Party = [Member(true)];
         machine.Party[0].Encumbrance = 999;
 
@@ -660,12 +661,12 @@ public sealed class ScriptMachineTests
         Assert.NotEqual(999, machine.Party[0].Encumbrance);
     }
 
-    private static DeathKnightsOfKrynn.Core.Characters.Item?[] Templates()
+    private static ModernGoldBox.Core.Items.Item?[] Templates()
     {
-        var templates = new DeathKnightsOfKrynn.Core.Characters.Item?[128];
+        var templates = new ModernGoldBox.Core.Items.Item?[128];
         for (var id = 1; id < templates.Length; id++)
         {
-            templates[id] = new DeathKnightsOfKrynn.Core.Characters.Item("", 1, [0, 0, (byte)id], 0, 0, false, 0xFF, false, 1, 0, (ushort)id, 0, 0, 0, null);
+            templates[id] = new ModernGoldBox.Core.Items.Item("", 1, [0, 0, (byte)id], 0, 0, false, 0xFF, false, 1, 0, (ushort)id, 0, 0, 0, null);
         }
         templates[3] = null; // type 255: no item
         return templates;

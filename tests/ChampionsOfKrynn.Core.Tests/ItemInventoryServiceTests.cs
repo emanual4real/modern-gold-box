@@ -3,6 +3,7 @@ using Krynn.Core.Characters;
 using ModernGoldBox.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
+using Item = ChampionsOfKrynn.Core.Items.Item;
 
 namespace ChampionsOfKrynn.Core.Tests;
 

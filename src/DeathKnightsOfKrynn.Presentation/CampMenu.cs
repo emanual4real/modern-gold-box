@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Presentation.Menus;
 using Krynn.Core.Moons;
 using DeathKnightsOfKrynn.Core.Camp;
@@ -69,7 +70,7 @@ public interface ICampState : IRobeMoonSource
     byte TrainMask { get; set; }
 
     /// <summary>GDVars.itemTemplates[kind]: the item a starting kit or a shop is made from, or null for none.</summary>
-    DeathKnightsOfKrynn.Core.Characters.Item? ItemTemplate(int kind);
+    ModernGoldBox.Core.Items.Item? ItemTemplate(int kind);
 
     /// <summary>The roster of characters on disk, for the party menu.</summary>
     IPartyRoster? Roster { get; }
@@ -96,7 +97,7 @@ public interface ICampState : IRobeMoonSource
     (int Steel, int Gems, int Jewelry) PooledMoney { get; set; }
 
     /// <summary>GDVars.treasureItems: what the shop sells or the vault holds, in the order left.</summary>
-    IList<DeathKnightsOfKrynn.Core.Characters.Item> TreasureItems { get; }
+    IList<ModernGoldBox.Core.Items.Item> TreasureItems { get; }
 
     /// <summary>saveload.pas:LoadVault: the treasure list and the pool become the vault's.</summary>
     void LoadVault();

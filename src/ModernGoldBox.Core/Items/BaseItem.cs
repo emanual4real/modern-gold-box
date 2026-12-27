@@ -1,7 +1,8 @@
-namespace DeathKnightsOfKrynn.Core.Items;
+namespace ModernGoldBox.Core.Items;
 
 /// <summary>
-/// The per-kind record of a base item (types.pas, DKK, lines 255-278, TBaseItem), read from the ITEMS file.
+/// The per-kind record of a base item, read from the ITEMS file: DKK's TBaseItem (types.pas, lines 255-278) and Pool of
+/// Radiance's TItemRow (POOLVARS.PAS:555-575), which lay out the same sixteen bytes.
 /// The two damage modifiers are Bytes in DKK's declaration; the source casts them to ShortInt where it adds them
 /// (combatai.pas:CalcWeaponPriority), see <see cref="SignedDamageModifier"/>.
 /// </summary>

@@ -291,7 +291,7 @@ public sealed class ManualActionsTests
 
     private static void Hold(RoundCreature creature, byte effect, byte charges = 2) =>
         creature.Character = creature.Character.With(_w => {
-            _w.Items = [new DeathKnightsOfKrynn.Core.Characters.Item("Wand", 10, [0, 0, 0], 0, 0, false, 0, false, 0, 0, 0, charges, effect, 0, null)];
+            _w.Items = [new ModernGoldBox.Core.Items.Item("Wand", 10, [0, 0, 0], 0, 0, false, 0, false, 0, 0, 0, charges, effect, 0, null)];
          });
 
     // viewchar.pas:762-830: an item's own spell is cast with the item (not the memorized spell lost), a combat spell ends the turn, and a charge is spent.

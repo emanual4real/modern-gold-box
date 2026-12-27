@@ -1,3 +1,5 @@
+using ModernGoldBox.Formats;
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using System.Text;
@@ -164,31 +166,7 @@ public static class DeathKnightsRecordReader
     }
 
     /// <summary>An item (types.pas:TItem, lines 87-104).</summary>
-    public static Item ReadItem(byte[] item)
-    {
-        var type = item[46];
-        var scroll = type is ClericScroll or MageScroll;
-        return new Item(
-            ReadPascalString(item, 40),
-            type,
-            item.Part(47, 3).ToArray(),
-            (sbyte)item[50],
-            (sbyte)item[51],
-            item[52] != 0,
-            item[53],
-            item[54] != 0,
-            Word(item, 55),
-            item[57],
-            Word(item, 58),
-            item[60],
-            item[61],
-            item[62],
-            scroll
-                ? Enumerable.Range(60, 3)
-                    .Select(i => new ScrollSpell((byte)(item[i] & 0x7F), item[i] > 0x7F))
-                    .ToArray()
-                : null);
-    }
+    public static Item ReadItem(byte[] item) => ItemRecord.Read(item, type => type is ClericScroll or MageScroll);
 
     private static string ReadName(byte[] record) => ReadPascalString(record, 15);
 

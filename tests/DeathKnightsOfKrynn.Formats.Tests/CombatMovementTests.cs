@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Characters;
@@ -335,8 +336,8 @@ public sealed class CombatMovementTests
     private static (FightAiServices Services, CombatState State) Foes(params RoundCreature[] creatures)
     {
         var state = new CombatState(Arena(), [], [], [], []) { RoundLimit = 0 };
-        var items = new DeathKnightsOfKrynn.Core.Items.BaseItem[129];
-        return (new FightAiServices(creatures, state, new DeathKnightsOfKrynn.Core.Items.BaseItemTable(items), 0, 0, 0,
+        var items = new ModernGoldBox.Core.Items.BaseItem[129];
+        return (new FightAiServices(creatures, state, new ModernGoldBox.Core.Items.BaseItemTable(items), 0, 0, 0,
             new CombatRollsTests.Scripted([1])), state);
     }
 

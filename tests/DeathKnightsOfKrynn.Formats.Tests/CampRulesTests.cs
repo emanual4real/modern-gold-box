@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Camp;
 using Krynn.Core.Camp;
 using Krynn.Core.Magic;

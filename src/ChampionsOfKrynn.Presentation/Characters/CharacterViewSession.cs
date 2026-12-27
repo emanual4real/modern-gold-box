@@ -11,6 +11,7 @@ using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Items;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
+using Item = ChampionsOfKrynn.Core.Items.Item;
 
 namespace ChampionsOfKrynn.Presentation.Characters;
 

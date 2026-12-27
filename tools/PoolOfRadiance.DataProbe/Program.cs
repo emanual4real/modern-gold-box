@@ -2,7 +2,6 @@
 // Read-only. Usage: dotnet run --project tools/PoolOfRadiance.DataProbe -- "original content/POOLRAD/GAME/POOLRAD" [--commands]
 using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Formats.Presentation;
-using DeathKnightsOfKrynn.Formats.Items;
 using ModernGoldBox.Formats;
 using PoolOfRadiance.Formats.Scripting;
 
@@ -77,7 +76,7 @@ foreach (var path in files)
     }
 }
 
-Try("ITEMS", "BaseItemFileReader (DKK)", "ITEMS", () => new BaseItemFileReader().Read(File.ReadAllBytes(Path.Combine(root, "ITEMS"))));
+Try("ITEMS", "BaseItemFileReader", "ITEMS", () => new BaseItemFileReader().Read(File.ReadAllBytes(Path.Combine(root, "ITEMS"))));
 
 Console.WriteLine($"{files.Length} DAX files, {blocks} blocks\n");
 foreach (var ((family, codec), (read, failed)) in results)

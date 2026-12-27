@@ -1,6 +1,7 @@
-namespace DeathKnightsOfKrynn.Core.Items;
+namespace ModernGoldBox.Core.Items;
 
-/// <summary>GDVars.baseItems (gdvars.pas:334): the base items by item kind, 0..128.</summary>
+/// <summary>GDVars.baseItems (DKK gdvars.pas:334) and Pool of Radiance's ItemTable (POOLVARS.PAS:2404): the base items by
+/// item kind, 0..128.</summary>
 public sealed class BaseItemTable
 {
     /// <summary>The array has 129 entries.</summary>

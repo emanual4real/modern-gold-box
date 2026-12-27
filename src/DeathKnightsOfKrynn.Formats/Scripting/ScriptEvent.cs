@@ -70,7 +70,7 @@ public sealed record VaultEvent : ScriptEvent;
 
 /// <summary>COMBAT with no monsters and the shop's flag set: the shop's menu (Shop.ShopMainMenu).</summary>
 /// <param name="Stock">GDVars.treasureItems when the shop opened: what the shop sells, the first on the list first.</param>
-public sealed record ShopEvent(IReadOnlyList<DeathKnightsOfKrynn.Core.Characters.Item>? Stock = null) : ScriptEvent;
+public sealed record ShopEvent(IReadOnlyList<ModernGoldBox.Core.Items.Item>? Stock = null) : ScriptEvent;
 
 /// <summary>COMBAT with no monsters and the temple's flag set: the temple's menu (Temple.TempleMainMenu).</summary>
 public sealed record TempleEvent : ScriptEvent;
@@ -89,7 +89,7 @@ public sealed record PostCombatEvent(
     long ExperienceShare = 0,
     bool Duel = false,
     bool MirrorDuel = false,
-    IReadOnlyList<DeathKnightsOfKrynn.Core.Characters.Item>? Treasure = null) : ScriptEvent;
+    IReadOnlyList<ModernGoldBox.Core.Items.Item>? Treasure = null) : ScriptEvent;
 
 /// <summary>The line postcbt.pas:PostCombatSummary writes first.</summary>
 public enum PostCombatOutcome

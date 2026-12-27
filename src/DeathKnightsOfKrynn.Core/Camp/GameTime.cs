@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Magic;

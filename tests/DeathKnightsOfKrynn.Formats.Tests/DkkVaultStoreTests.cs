@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Formats.Saves;
 

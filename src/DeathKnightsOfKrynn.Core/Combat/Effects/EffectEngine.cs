@@ -22,7 +22,7 @@ public interface IEffectServices : IKrynnEffectHost<RoundCreature>, IRobeMoonSou
     IEnumerable<RoundCreature> Creatures { get; }
 
     /// <summary>The ITEMS table (GDVars.baseItems), or null when it is not loaded; RecalcClassStats puts away items by it.</summary>
-    DeathKnightsOfKrynn.Core.Items.BaseItemTable? ItemTable { get; }
+    ModernGoldBox.Core.Items.BaseItemTable? ItemTable { get; }
 
     /// <summary>GDConsts.spellTable[spell].saveType.</summary>
     byte SpellSaveType(byte spell);

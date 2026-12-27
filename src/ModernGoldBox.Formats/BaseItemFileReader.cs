@@ -1,10 +1,10 @@
-using DeathKnightsOfKrynn.Core.Items;
+using ModernGoldBox.Core.Items;
 
-namespace DeathKnightsOfKrynn.Formats.Items;
+namespace ModernGoldBox.Formats;
 
 /// <summary>
-/// Reads the ITEMS file of Death Knights of Krynn (gameinit.pas:232-234): two bytes the source skips, then the
-/// 16-byte records of <see cref="BaseItem"/>.
+/// Reads the ITEMS file of Death Knights of Krynn (gameinit.pas:232-234) and Pool of Radiance (OVL11.PAS:155-159):
+/// two bytes the source skips, then the 16-byte records of <see cref="BaseItem"/>.
 /// </summary>
 public sealed class BaseItemFileReader
 {

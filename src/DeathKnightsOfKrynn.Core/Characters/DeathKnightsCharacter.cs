@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
 namespace DeathKnightsOfKrynn.Core.Characters;
@@ -92,29 +93,6 @@ public sealed partial class SpellBlock(
     public const int SpellClassCount = 4;
     public const int SpellLevelCount = 8;
 }
-
-public sealed partial class ScrollSpell(byte Spell, bool Pending) { public byte Spell { get; set; } = Spell; public bool Pending { get; set; } = Pending; }
-
-/// <summary>
-/// types.pas (DKK), lines 88-106 (TItem). A scroll has
-/// <see cref="ScrollSpells"/>; any other item has the three bytes.
-/// </summary>
-public sealed partial class Item(
-    string Name,
-    byte Type,
-    IReadOnlyList<byte> NameIds,
-    sbyte Plus,
-    sbyte SaveBonus,
-    bool Equipped,
-    byte UnidentifiedMask,
-    bool Cursed,
-    ushort Weight,
-    byte Quantity,
-    ushort Value,
-    byte Charges,
-    byte Effect,
-    byte Special,
-    IReadOnlyList<ScrollSpell>? ScrollSpells) { public string Name { get; set; } = Name; public byte Type { get; set; } = Type; public IReadOnlyList<byte> NameIds { get; set; } = NameIds; public sbyte Plus { get; set; } = Plus; public sbyte SaveBonus { get; set; } = SaveBonus; public bool Equipped { get; set; } = Equipped; public byte UnidentifiedMask { get; set; } = UnidentifiedMask; public bool Cursed { get; set; } = Cursed; public ushort Weight { get; set; } = Weight; public byte Quantity { get; set; } = Quantity; public ushort Value { get; set; } = Value; public byte Charges { get; set; } = Charges; public byte Effect { get; set; } = Effect; public byte Special { get; set; } = Special; public IReadOnlyList<ScrollSpell>? ScrollSpells { get; set; } = ScrollSpells; }
 
 /// <summary>types.pas (DKK), lines 121-129 (TEffect).</summary>
 

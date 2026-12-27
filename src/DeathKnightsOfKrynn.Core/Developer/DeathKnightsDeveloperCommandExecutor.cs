@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 // Developer tool: not present in the Pascal source (see Krynn.Core.Developer.DeveloperCommand).
 // Commands here skip the source's rules on purpose: ability limits by race
 // and class, class item masks, the 16-item and carrying limits (they only

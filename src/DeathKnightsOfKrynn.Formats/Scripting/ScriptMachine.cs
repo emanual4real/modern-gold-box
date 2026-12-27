@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Items;
 using Krynn.Core.Combat;
 using ModernGoldBox.Core.Scripting;
 using Krynn.Core.Scripting;
@@ -147,17 +148,17 @@ public sealed class ScriptMachine
     public IReadOnlyList<byte> TreasureItems => treasure;
 
     /// <summary>GDVars.itemTemplates by kind (gameinit.pas:LoadItems); null kinds are the ones of type 255.</summary>
-    public IReadOnlyList<DeathKnightsOfKrynn.Core.Characters.Item?>? ItemTemplates { get; set; }
+    public IReadOnlyList<ModernGoldBox.Core.Items.Item?>? ItemTemplates { get; set; }
 
     /// <summary>GDVars.itemTemplates[kind], or null for none.</summary>
-    public DeathKnightsOfKrynn.Core.Characters.Item? ItemTemplate(int kind) => TemplateOf(kind);
+    public ModernGoldBox.Core.Items.Item? ItemTemplate(int kind) => TemplateOf(kind);
 
-    private DeathKnightsOfKrynn.Core.Characters.Item? TemplateOf(int id) =>
+    private ModernGoldBox.Core.Items.Item? TemplateOf(int id) =>
         ItemTemplates is { } templates && id >= 0 && id < templates.Count ? templates[id] : null;
 
     /// <summary>The treasure list as items (the first of the list first); nothing without the item templates.</summary>
-    public IReadOnlyList<DeathKnightsOfKrynn.Core.Characters.Item> TreasureAsItems() =>
-        treasure.Select(id => TemplateOf(id)).OfType<DeathKnightsOfKrynn.Core.Characters.Item>().ToArray();
+    public IReadOnlyList<ModernGoldBox.Core.Items.Item> TreasureAsItems() =>
+        treasure.Select(id => TemplateOf(id)).OfType<ModernGoldBox.Core.Items.Item>().ToArray();
 
     private readonly List<byte> treasure = [];
 
@@ -190,7 +191,7 @@ public sealed class ScriptMachine
             }
         }
         // The shop's items are known to the buyer: the unidentified bits are cleared (eclvm.pas:1603).
-        return new ShopEvent(treasure.Select(id => TemplateOf(id)).OfType<DeathKnightsOfKrynn.Core.Characters.Item>()
+        return new ShopEvent(treasure.Select(id => TemplateOf(id)).OfType<ModernGoldBox.Core.Items.Item>()
             .Select(item => item.With(_w => { _w.UnidentifiedMask = (byte)(item.UnidentifiedMask & 0xF8); })).ToArray());
     }
 
