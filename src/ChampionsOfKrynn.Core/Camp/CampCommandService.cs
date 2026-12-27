@@ -2,14 +2,6 @@ namespace ChampionsOfKrynn.Core.Camp;
 
 public sealed class CampCommandService
 {
-    private readonly ICampCopyProtectionChallenge copyProtectionChallenge;
-
-    public CampCommandService(ICampCopyProtectionChallenge copyProtectionChallenge)
-    {
-        this.copyProtectionChallenge = copyProtectionChallenge ??
-            throw new ArgumentNullException(nameof(copyProtectionChallenge));
-    }
-
     public CampCommandResult Execute(CampSession session, CampCommand command)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -20,7 +12,6 @@ public sealed class CampCommandService
 
         return command switch
         {
-            CampCommand.Save => RegisterSave(session),
             CampCommand.Exit => Exit(session),
             CampCommand.View or
             CampCommand.Cast or
@@ -28,6 +19,7 @@ public sealed class CampCommandService
             CampCommand.Scribe or
             CampCommand.Rest or
             CampCommand.Fix or
+            CampCommand.Save or
             CampCommand.Alter => new(true, Request: new(command)),
             _ => throw new ArgumentOutOfRangeException(nameof(command)),
         };
@@ -56,26 +48,6 @@ public sealed class CampCommandService
         }
 
         return new(true, Message: "Dropped character from party.");
-    }
-
-    public CampCommandResult RegisterSave(CampSession session)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        var requiresChallenge = session.RegisterSave();
-        if (!requiresChallenge)
-        {
-            return new(true, Request: new(CampCommand.Save), Message: "Save requested.");
-        }
-
-        if (!copyProtectionChallenge.Verify())
-        {
-            return new(
-                false,
-                RequiresCopyProtectionChallenge: true,
-                Message: "Compatibility challenge failed; save canceled.");
-        }
-
-        return new(true, Request: new(CampCommand.Save), Message: "Save requested.");
     }
 
     private static CampCommandResult Exit(CampSession session)

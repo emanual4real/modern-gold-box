@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Presentation.Frames;
 using ModernGoldBox.Emulation.Audio.Effects;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Core.Camp;
@@ -42,6 +43,12 @@ public sealed class KrynnGame : GoldBoxHost
     private readonly CampSession? loadedCamp;
     private readonly string? saveDirectory;
     private readonly bool developerUnlocked;
+    private readonly bool skipCopyProtection;
+    private readonly ChampionsFrames journalFrames;
+    // Its own layer, so that the question leaves nothing behind in the shared menus' canvas.
+    private readonly CanvasLayer journalLayer = new();
+    private JournalCheckScreen? journalCheck;
+    private bool journalPassed;
     private readonly MonoGameDeveloperConsole? developerConsole;
 
     public KrynnGame(
@@ -57,7 +64,7 @@ public sealed class KrynnGame : GoldBoxHost
         double combatPresentationSlowdown = 1,
         TitleMusicData? titleMusicData = null,
         SoundCard soundCard = SoundCard.AdLib,
-        bool skipSaveRuleBookCheck = false)
+        bool skipCopyProtection = false)
         : base("Champions of Krynn", "champions-of-krynn", gameFont)
     {
         // The shared menus (ModernGoldBox.Presentation.Menus) draw into a canvas; CoK's own screens draw through the text grid.
@@ -68,6 +75,8 @@ public sealed class KrynnGame : GoldBoxHost
             ? new CanvasText(font)
             : null;
         this.developerUnlocked = developerUnlocked;
+        this.skipCopyProtection = skipCopyProtection;
+        journalFrames = new ChampionsFrames(borderSymbols);
         this.titleMusicData = titleMusicData;
         this.soundCard = soundCard;
         titleSequence = new(titlePictures);
@@ -96,7 +105,7 @@ public sealed class KrynnGame : GoldBoxHost
             demoExplorationStart?.ItemCatalog,
             explorationStart?.CombatSprites ??
             demoExplorationStart?.CombatSprites,
-            skipSaveRuleBookCheck: skipSaveRuleBookCheck,
+            skipSaveRuleBookCheck: skipCopyProtection,
             menuCanvas: MenuLayer.Canvas,
             menuText: MenuText);
         combat = new(borderSymbols)
@@ -305,6 +314,10 @@ public sealed class KrynnGame : GoldBoxHost
             }
             return;
         }
+        else if (menu.AdventureRequested && !skipCopyProtection && !journalPassed && !menu.IsDemo)
+        {
+            UpdateJournalCheck();
+        }
         else if (menu.AdventureRequested)
         {
             if (!exploration.CombatRequested)
@@ -334,6 +347,8 @@ public sealed class KrynnGame : GoldBoxHost
                 else
                 {
                     menu.ReturnAfterPartyDefeat(keyboard);
+                // fixmain.pas:105-118: the main loop goes round, so the next party is asked again.
+                journalPassed = false;
                 }
                 return;
             }
@@ -598,12 +613,56 @@ public sealed class KrynnGame : GoldBoxHost
             developerConsole.OnTextInput(sender, args);
             return;
         }
+        if (journalCheck is not null)
+        {
+            // Enter, Backspace and Escape are read in UpdateJournalCheck.
+            if (args.Character is >= ' ' and <= 'z')
+            {
+                journalCheck.PressKey(journalLayer.Canvas, args.Character, extended: false);
+            }
+
+            return;
+        }
+
         menu.OnTextInput(sender, args);
         exploration.OnTextInput(sender, args);
         camp.OnTextInput(sender, args);
         shop.OnTextInput(sender, args);
         postCombat.OnTextInput(sender, args);
         combat.OnTextInput(sender, args);
+    }
+
+    // fixmain.pas:114-118: after the main menu, CopyProtection; a miss three times leaves the game.
+    // DECIDED (user, 2026-12-24): developer.skipCopyProtection leaves it out. It is also asked when a saved game is loaded from the
+    // command line; the source always asks after MainMenu.
+    private void UpdateJournalCheck()
+    {
+        if (journalCheck is null)
+        {
+            var random = new SystemRandom();
+            journalCheck = new(
+                MenuText ?? throw new InvalidOperationException("The journal question requires the game's font."),
+                () => JournalTable.Choose(random),
+                journalFrames.DrawWindowFrame);
+            journalCheck.Start(journalLayer.Canvas);
+            return;
+        }
+
+        var key = KeyPresses.IsPressed(Keys.Enter) ? '\r'
+            : KeyPresses.IsPressed(Keys.Back) ? '\b'
+            : KeyPresses.IsPressed(Keys.Escape) ? '\u001b'
+            : default;
+        if (key == default || journalCheck.PressKey(journalLayer.Canvas, key, extended: false) is not { } passed)
+        {
+            return;
+        }
+
+        journalCheck = null;
+        journalPassed = passed;
+        if (!passed)
+        {
+            Exit();
+        }
     }
 
     /// <summary>
@@ -690,7 +749,11 @@ public sealed class KrynnGame : GoldBoxHost
     {
         try
         {
-            if (titleSequence.Complete && combat.Started)
+            if (journalCheck is not null)
+            {
+                Screen.Clear();
+            }
+            else if (titleSequence.Complete && combat.Started)
             {
                 // The fight is drawn on its own canvas, over the text grid.
                 Screen.Clear();
@@ -762,7 +825,11 @@ public sealed class KrynnGame : GoldBoxHost
         try
         {
             Screen.Draw(spriteBatch);
-            if (titleSequence.Complete && combat.Started)
+            if (journalCheck is not null)
+            {
+                journalLayer.DrawRegion(GraphicsDevice, spriteBatch, 0, 0, journalLayer.Canvas.Width, journalLayer.Canvas.Height);
+            }
+            else if (titleSequence.Complete && combat.Started)
             {
                 combat.Draw(GraphicsDevice, spriteBatch);
             }
@@ -808,6 +875,7 @@ public sealed class KrynnGame : GoldBoxHost
         titleMusic = null;
         Window.TextInput -= OnTextInput;
         MenuLayer.Dispose();
+        journalLayer.Dispose();
         titleSequence.Dispose();
         exploration.Dispose();
         combat.Dispose();

@@ -1,9 +1,10 @@
+using ModernGoldBox.Core.Camp;
 using ChampionsOfKrynn.Core.Camp;
 using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
-public sealed class CopyProtectionTableTests
+public sealed class JournalTableTests
 {
     // copyprot.pas:72-76 and gdconsts.pas:21-45: Random(1) forces source
     // group zero, so these 25 entries are the complete reachable journal domain.
@@ -41,8 +42,8 @@ public sealed class CopyProtectionTableTests
         string answer)
     {
         var random = new SequenceRandom(0, codeIndex);
-        CopyProtectionQuestion? selected = null;
-        var challenge = new DocumentationCopyProtectionChallenge(
+        JournalQuestion? selected = null;
+        var challenge = new JournalCheck(
             random,
             question =>
             {
@@ -53,7 +54,7 @@ public sealed class CopyProtectionTableTests
         Assert.True(challenge.Verify());
         Assert.NotNull(selected);
         Assert.Equal(word, selected.WordNumber);
-        Assert.Equal(entry, selected.EntryNumber);
+        Assert.Equal(entry, selected.Entry);
         Assert.Equal(page, selected.PageNumber);
         Assert.Equal(answer, selected.Answer);
         Assert.Equal(2, random.Consumed);
@@ -72,10 +73,10 @@ public sealed class CopyProtectionTableTests
         byte page,
         string answer)
     {
-        var question = CopyProtectionTable.GetQuestion(index);
+        var question = JournalTable.GetQuestion(index);
 
         Assert.Equal(word, question.WordNumber);
-        Assert.Equal(entry, question.EntryNumber);
+        Assert.Equal(entry, question.Entry);
         Assert.Equal(page, question.PageNumber);
         Assert.Equal(answer, question.Answer);
     }
@@ -95,7 +96,7 @@ public sealed class CopyProtectionTableTests
         Assert.Equal(50, answers.Length);
         for (var index = 0; index < 50; index++)
         {
-            var question = CopyProtectionTable.GetQuestion(index + 1);
+            var question = JournalTable.GetQuestion(index + 1);
             Assert.Equal(answers[index], question.Answer);
         }
     }
@@ -104,9 +105,9 @@ public sealed class CopyProtectionTableTests
     public void RejectsOutOfRangeCodeIndex()
     {
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => CopyProtectionTable.GetQuestion(0));
+            () => JournalTable.GetQuestion(0));
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => CopyProtectionTable.GetQuestion(51));
+            () => JournalTable.GetQuestion(51));
     }
 
     [Fact]
@@ -115,8 +116,8 @@ public sealed class CopyProtectionTableTests
         var random = new SequenceRandom(
             0, 1,
             0, 25);
-        CopyProtectionQuestion? secondQuestion = null;
-        var challenge = new DocumentationCopyProtectionChallenge(
+        JournalQuestion? secondQuestion = null;
+        var challenge = new JournalCheck(
             random,
             question =>
             {
@@ -130,8 +131,6 @@ public sealed class CopyProtectionTableTests
 
         Assert.True(challenge.Verify());
         Assert.Equal(4, random.Consumed);
-        Assert.All(challenge.ProtectionMark.Skip(1),
-            mark => Assert.Equal(1, mark));
     }
 
     [Fact]
@@ -142,7 +141,7 @@ public sealed class CopyProtectionTableTests
             0, 2,
             0, 3);
         var call = 0;
-        var challenge = new DocumentationCopyProtectionChallenge(
+        var challenge = new JournalCheck(
             random,
             question => ++call == 3 ? question.Answer : "WRONG");
 
@@ -152,19 +151,17 @@ public sealed class CopyProtectionTableTests
     }
 
     [Fact]
-    public void ChallengeFailsAfterThreeAttemptsAndSetsAllWatermarkStages()
+    public void ChallengeFailsAfterThreeAttempts()
     {
         var random = new SequenceRandom(
             0, 1,
             0, 2,
             0, 3);
-        var challenge = new DocumentationCopyProtectionChallenge(
+        var challenge = new JournalCheck(
             random,
             _ => "WRONG");
 
         Assert.False(challenge.Verify());
-        Assert.Equal([0, 1, 1, 1, 1],
-            challenge.ProtectionMark);
     }
 
     [Fact]
@@ -173,7 +170,7 @@ public sealed class CopyProtectionTableTests
         // copyprot.pas:99 reads through TextRend.readString, which
         // upper-cases the reply (textrend.pas:444-445).
         var random = new SequenceRandom(0, 2);
-        var challenge = new DocumentationCopyProtectionChallenge(
+        var challenge = new JournalCheck(
             random,
             _ => "karl");
 
@@ -189,8 +186,8 @@ public sealed class CopyProtectionTableTests
         for (var codeIndex = 1; codeIndex <= 25; codeIndex++)
         {
             var random = new SequenceRandom(0, codeIndex);
-            CopyProtectionQuestion? selected = null;
-            var challenge = new DocumentationCopyProtectionChallenge(
+            JournalQuestion? selected = null;
+            var challenge = new JournalCheck(
                 random,
                 question =>
                 {
@@ -205,7 +202,7 @@ public sealed class CopyProtectionTableTests
 
         for (var codeIndex = 26; codeIndex <= 50; codeIndex++)
         {
-            var tavern = CopyProtectionTable.GetQuestion(codeIndex);
+            var tavern = JournalTable.GetQuestion(codeIndex);
             Assert.InRange(tavern.PageNumber, 44, 48);
             // SOURCE DEFECT: copyprot.pas never takes the else branch, so
             // these decoded tavern data remain outside the challenge domain.
@@ -223,6 +220,22 @@ public sealed class CopyProtectionTableTests
             var value = values[index++];
             Assert.InRange(value, minimumInclusive, maximumInclusive);
             return value;
+        }
+    }
+
+    // The check asked to its end, each question answered by the reply function.
+    private sealed class JournalCheck(IRandom random, Func<JournalQuestion, string?> reply)
+    {
+        public bool Verify()
+        {
+            var session = new CopyProtectionSession<JournalQuestion>(() => JournalTable.Choose(random), freshQuestionEachTry: true);
+            session.Start();
+            while (session.Question is { } question)
+            {
+                session.Submit(reply(question));
+            }
+
+            return session.Passed;
         }
     }
 }

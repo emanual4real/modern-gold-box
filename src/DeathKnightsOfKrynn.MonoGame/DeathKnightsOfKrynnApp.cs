@@ -16,13 +16,11 @@ namespace DeathKnightsOfKrynn.MonoGame;
 /// <param name="LoadPath">A saved game to continue.</param>
 /// <param name="SaveDirectory">Where F5 writes saves.</param>
 /// <param name="SkipIntro">A testing aid, not source behavior: start in the game without the title pictures and credits (--skip-intro).</param>
-/// <param name="SkipCopyProtection">A user override, not source behavior: the startup journal question (copyprot.pas) is never asked. Set by developer.skipCopyProtection in appsettings.json or --skip-copy-protection.</param>
-/// <param name="SkipSaveRuleBookCheck">A testing aid, not source behavior, as in Champions of Krynn: camp saves never ask the every-tenth-save rule book question. The host sets it only in developer mode.</param>
+/// <param name="SkipCopyProtection">A user override, not source behavior: the startup journal question (copyprot.pas) and the every-tenth-save rule book question are never asked. Set by developer.skipCopyProtection in appsettings.json or --skip-copy-protection.</param>
 public sealed record DkkOptions(
     string? PartyPath,
     string? LoadPath,
     string SaveDirectory,
-    bool SkipSaveRuleBookCheck = false,
     ModernGoldBox.Emulation.Audio.Effects.SoundMode Sound = ModernGoldBox.Emulation.Audio.Effects.SoundMode.PcSpeaker,
     DeathKnightsOfKrynn.Audio.DeathKnightsMusicCard? Music = null,
     bool SkipIntro = false,

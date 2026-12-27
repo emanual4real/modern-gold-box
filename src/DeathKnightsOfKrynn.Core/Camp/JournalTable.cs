@@ -1,22 +1,14 @@
 using ModernGoldBox.Core;
+using ModernGoldBox.Core.Camp;
 
 namespace DeathKnightsOfKrynn.Core.Camp;
 
-/// <summary>One question of copyprot.pas:33-89: word <see cref="WordNumber"/> of journal entry <see cref="Entry"/> (journal, page <see cref="Page"/>).</summary>
-public sealed record JournalQuestion(byte WordNumber, byte Entry, byte Page, string Answer);
-
 /// <summary>
-/// copyprot.pas:33-89 CopyProtection (DKK), the startup question asked after the party menu (fixmain.pas:73-78): a random word of the
-/// journal that came with the game, asked up to three times with a fresh question after each wrong reply. The table is
-/// gdconsts.pas:27-100 journalWords; each letter is stored as its code less 40 less the length of the word.
+/// The journal words of copyprot.pas:33-89 (DKK): the table gdconsts.pas:27-100 journalWords; each letter is stored as its code less 40
+/// less the length of the word. <see cref="CopyProtectionSession{TQuestion}"/> asks them.
 /// </summary>
-public sealed class CopyProtectionSession(IRandom random)
+public static class JournalTable
 {
-    public const string PromptWord = " what is word # ";
-    public const string PromptEntry = " of journal entry # ";
-    public const string PromptPage = " (journal, page ";
-    public const string EnterAnswer = "Enter ";
-    public const int Attempts = 3;
     private const int CipherBias = 40;
 
     // gdconsts.pas journalWords: page, entry, word number, word length, ten stored letters. Row 0 is never asked (its bytes run 63..75).
@@ -74,56 +66,10 @@ public sealed class CopyProtectionSession(IRandom random)
         (51, 66, 4, 4, new byte[] { 24, 21, 38, 31, 0, 0, 0, 0, 0, 0 }),
     ];
 
-    private int attempt;
-
-    /// <summary>The number of rows in the table, row 0 included.</summary>
-    public static int RowCount => Words.Length;
-
-    /// <summary>The question being asked, or null before <see cref="Start"/> and after the check ends.</summary>
-    public JournalQuestion? Question { get; private set; }
-
-    /// <summary>True when a reply matched.</summary>
-    public bool Passed { get; private set; }
-
-    /// <summary>True when the check has ended: passed, or three wrong replies.</summary>
-    public bool Complete { get; private set; }
-
-    /// <summary>copyprot.pas:55-60: the first question, with the attempt count at 1.</summary>
-    public void Start()
-    {
-        attempt = 1;
-        Passed = false;
-        Complete = false;
-        Question = Ask();
-    }
-
-    /// <summary>copyprot.pas:80-88: the reply (in upper case, as TextRend.ReadString returns it) against the decoded word.</summary>
-    public void Submit(string reply)
-    {
-        if (Question is null)
-        {
-            throw new InvalidOperationException("No journal question is asked.");
-        }
-        if (string.Equals(reply, Question.Answer, StringComparison.Ordinal))
-        {
-            Passed = true;
-            Complete = true;
-            Question = null;
-            return;
-        }
-        if (attempt >= Attempts)
-        {
-            Complete = true;
-            Question = null;
-            return;
-        }
-        attempt++;
-        Question = Ask();
-    }
-
     // copyprot.pas:65-70: Random(rows - 1) + 1 picks row 1..49 of 50.
-    private JournalQuestion Ask()
+    public static JournalQuestion Choose(IRandom random)
     {
+        ArgumentNullException.ThrowIfNull(random);
         var row = Words[random.Next(0, Words.Length - 2) + 1];
         return new JournalQuestion(row.Word, row.Entry, row.Page, Decode(row.Length, row.Chars));
     }

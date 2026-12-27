@@ -1,6 +1,13 @@
+using ModernGoldBox.Core;
+using ModernGoldBox.Core.Camp;
+
 namespace ChampionsOfKrynn.Core.Camp;
 
-public sealed class CopyProtectionTable
+/// <summary>
+/// The journal words of copyprot.pas:33-106 (CoK): each letter is a signed delta from 70 plus the word's length.
+/// <see cref="CopyProtectionSession{TQuestion}"/> asks them.
+/// </summary>
+public static class JournalTable
 {
     private static readonly sbyte[] AnswerLetterDeltas =
     [
@@ -37,7 +44,17 @@ public sealed class CopyProtectionTable
         ];
 
     public static int JournalEntryCount => 25;
-    public static CopyProtectionQuestion GetQuestion(int codeIndex)
+
+    // copyprot.pas:72-76: Random(1) is always zero, so Random(25) + 1 asks only journal entries 1..25.
+    // SOURCE DEFECT: the tavern-tale questions 26..50 are never asked.
+    public static JournalQuestion Choose(IRandom random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        random.Next(0, 0);
+        return GetQuestion(random.Next(1, JournalEntryCount));
+    }
+
+    public static JournalQuestion GetQuestion(int codeIndex)
     {
         if (codeIndex is < 1 or > 50)
         {

@@ -4,6 +4,7 @@ using ModernGoldBox.Presentation.Menus;
 using ModernGoldBox.Emulation.Audio.Effects;
 using Microsoft.Xna.Framework.Audio;
 using DeathKnightsOfKrynn.Core.Audio;
+using JournalTable = DeathKnightsOfKrynn.Core.Camp.JournalTable;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Developer;
@@ -51,7 +52,7 @@ public sealed class DkkGame : GoldBoxHost
     private IEnumerable<ScriptEvent>? pendingOpening;
     private bool pendingPartyMenu;
     private bool copyChecked;
-    private bool copyPending;
+    private JournalCheckScreen? journalCheck;
     private bool interfaceDrawn;
     private bool wasActive;
     private CampMenu? camp;
@@ -215,6 +216,7 @@ public sealed class DkkGame : GoldBoxHost
         camp = null;
         townActive = false;
         campPending = false;
+        journalCheck = null;
         copyChecked = false;
         lastPicture = null;
         sprite = null;
@@ -893,21 +895,30 @@ public sealed class DkkGame : GoldBoxHost
     // The question is also asked when --party starts the game with no party menu; the source always asks after MainMenu.
     private void StartCopyProtection()
     {
-        copyPending = true;
-        camp = new CampMenu(text!, new HorizontalMenuView(text!, new HorizontalMenu()), campPanel!, session.Camp, new DkkFrames(session.Graphics), session.Graphics);
-        camp.StartJournal(canvas, new SystemRandom(), (_, passed) =>
+        var random = new SystemRandom();
+        journalCheck = new JournalCheckScreen(
+            text!,
+            () => JournalTable.Choose(random),
+            // copyprot.pas:54: Border.DrawWindowFrame(0).
+            frame => new DkkFrames(session.Graphics).DrawWindowFrame(frame, DkkFrames.WindowLayout.Full, session.Camp.MoonPhases));
+        journalCheck.Start(canvas);
+    }
+
+    private void JournalKey(char key, bool extended)
+    {
+        if (journalCheck!.PressKey(canvas, key, extended) is not { } passed)
         {
-            camp = null;
-            copyPending = false;
-            if (passed)
-            {
-                DrawInterface();
-            }
-            else
-            {
-                Exit();
-            }
-        });
+            return;
+        }
+        journalCheck = null;
+        if (passed)
+        {
+            DrawInterface();
+        }
+        else
+        {
+            Exit();
+        }
     }
 
     private void SaveParty()
@@ -1128,7 +1139,7 @@ public sealed class DkkGame : GoldBoxHost
                     StartCopyProtection();
                 }
             }
-            if (pendingOpening is { } opening && !copyPending)
+            if (pendingOpening is { } opening && journalCheck is null)
             {
                 pendingOpening = null;
                 wasActive = true;
@@ -1185,6 +1196,14 @@ public sealed class DkkGame : GoldBoxHost
                 if (session.IsDemo)
                 {
                     // gameio.pas:126: in the demo the computer plays, so no key reaches a menu.
+                    continue;
+                }
+                if (journalCheck is not null)
+                {
+                    if (!press.IsClick)
+                    {
+                        JournalKey(press.Key, press.Extended);
+                    }
                     continue;
                 }
                 if (fight is not null && camp is { IsOpen: true } sheet)
@@ -1462,7 +1481,7 @@ public sealed class DkkGame : GoldBoxHost
         {
             case CampChoice.Save:
                 // camp.pas:1332-1340: the tenth save asks the rule book question first; three wrong answers leave the game.
-                if (session.CountSave() && !options.SkipSaveRuleBookCheck)
+                if (session.CountSave() && !options.SkipCopyProtection)
                 {
                     menu.StartRuleBook(canvas, new SystemRandom(), (_, passed) =>
                     {
@@ -1589,7 +1608,7 @@ public sealed class DkkGame : GoldBoxHost
                 {
                     edited.PartyChanged();
                 }
-                else if (camp is null && interfaceDrawn)
+                else if (camp is null && journalCheck is null && interfaceDrawn)
                 {
                     campPanel!.DisplayParty(canvas, session.Party, session.CurrentCharacter, InterfaceState.View3D, false);
                 }

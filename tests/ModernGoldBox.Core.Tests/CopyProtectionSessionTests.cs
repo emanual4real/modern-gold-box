@@ -3,16 +3,16 @@ using ModernGoldBox.Core.Camp;
 namespace ModernGoldBox.Core.Tests;
 
 // camp.pas:RuleBookCheck (CoK 141-169, DKK 139-165): one question, up to three tries, the reply in upper case.
-public sealed class RuleBookSessionTests
+public sealed class CopyProtectionSessionTests
 {
     private int chosen;
 
-    private RuleBookSession Started()
+    private CopyProtectionSession<RuleBookQuestion> Started()
     {
-        var session = new RuleBookSession(() =>
+        var session = new CopyProtectionSession<RuleBookQuestion>(() =>
         {
             chosen++;
-            return new(1, 2, "HEADING", "WORD");
+            return new RuleBookQuestion(1, 2, "HEADING", "WORD");
         });
         session.Start();
         return session;
@@ -62,5 +62,23 @@ public sealed class RuleBookSessionTests
         Assert.True(session.Complete);
         Assert.False(session.Passed);
         Assert.Throws<InvalidOperationException>(() => session.Submit("WORD"));
+    }
+
+    // copyprot.pas:55-82 (DKK; CoK 60-100): a fresh question after each wrong reply.
+    [Fact]
+    public void AFreshQuestionCanBeAskedAfterEachWrongReply()
+    {
+        var asked = 0;
+        var session = new CopyProtectionSession<JournalQuestion>(() => new((byte)++asked, 1, 1, "WORD"), freshQuestionEachTry: true);
+        session.Start();
+
+        session.Submit("NO");
+        session.Submit("NO");
+
+        Assert.Equal(3, session.Question!.WordNumber);
+        session.Submit("NO");
+        Assert.True(session.Complete);
+        Assert.False(session.Passed);
+        Assert.Equal(3, asked);
     }
 }

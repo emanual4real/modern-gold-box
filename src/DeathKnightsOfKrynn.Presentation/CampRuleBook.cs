@@ -10,7 +10,7 @@ namespace DeathKnightsOfKrynn.Presentation;
 public sealed partial class CampMenu
 {
     private const byte Yellow14 = 14;
-    private RuleBookSession? ruleBook;
+    private CopyProtectionSession<RuleBookQuestion>? ruleBook;
     private Action<IndexedCanvas, bool>? ruleBookDone;
     private Action<IndexedCanvas>? ruleBookAbandoned;
     private StringPrompt? ruleBookReply;
@@ -25,7 +25,7 @@ public sealed partial class CampMenu
     public void StartRuleBook(IndexedCanvas canvas, IRandom random, Action<IndexedCanvas, bool> done, Action<IndexedCanvas>? abandoned = null)
     {
         ruleBookAbandoned = abandoned;
-        ruleBook = new RuleBookSession(() => RuleBookTable.Choose(random));
+        ruleBook = new CopyProtectionSession<RuleBookQuestion>(() => RuleBookTable.Choose(random));
         ruleBookDone = done;
         ruleBookReply = new StringPrompt(text);
         ruleBook.Start();

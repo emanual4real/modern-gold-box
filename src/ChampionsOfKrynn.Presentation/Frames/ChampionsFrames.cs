@@ -34,6 +34,20 @@ public sealed class ChampionsFrames(DaxPicture? symbols)
         DrawRow(canvas, 22);
     }
 
+    /// <summary>The outer frame with plain sides and a clear inside (border.pas:DrawWindowFrame(True)).</summary>
+    public void DrawWindowFrame(IndexedCanvas canvas)
+    {
+        CanvasText.ClearRect(canvas, 0, 0, 39, 23);
+        DrawTop(canvas);
+        DrawRow(canvas, 23);
+        for (var row = 0; row < 24; row++)
+        {
+            var tile = OriginalFrameLayout.WindowSideTile(row);
+            Put(canvas, 0, row, tile);
+            Put(canvas, 39, row, tile);
+        }
+    }
+
     /// <summary>The outer frame with a rule across row 2, for the full-screen spell lists (border.pas:DrawTitleInset).</summary>
     public void DrawTitleInset(IndexedCanvas canvas)
     {

@@ -14,7 +14,7 @@ public sealed class RuleBookTableTests
         public int Next(int minimumInclusive, int maximumInclusive) => values[next++ % values.Length];
     }
 
-    private static RuleBookSession Session(int heading, int word) => new(() => RuleBookTable.Choose(new Sequence(heading, word)));
+    private static CopyProtectionSession<RuleBookQuestion> Session(int heading, int word) => new(() => RuleBookTable.Choose(new Sequence(heading, word)));
 
     // The first row's heading is stored as 12 letters less 40 less 12: "INTRODUCTION"; its first word, on page 1, is "WELCOME".
     [Fact]

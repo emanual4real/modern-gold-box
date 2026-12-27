@@ -6,7 +6,7 @@ namespace DeathKnightsOfKrynn.Core.Camp;
 /// <summary>
 /// The questions of camp.pas:98-165 RuleBookCheck (DKK): the table gdconsts.pas:177-212 copyProtectionData (five rows of 82 bytes, which
 /// camp.pas:22-36 views as TEncodedRow). One random word of one random heading; each letter is stored as its code less 40 less the length
-/// of the word. <see cref="RuleBookSession"/> asks it.
+/// of the word. <see cref="CopyProtectionSession{TQuestion}"/> asks it.
 /// </summary>
 public static class RuleBookTable
 {

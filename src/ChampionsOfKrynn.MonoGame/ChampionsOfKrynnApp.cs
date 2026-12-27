@@ -36,9 +36,9 @@ public static class ChampionsOfKrynnApp
                 argument,
                 "--developer",
                 StringComparison.OrdinalIgnoreCase));
-        // DECIDED (user, 2026-12-24): --skip-copy-protection (developer.skipCopyProtection) leaves out the rule book
-        // question on camp saves; no developer mode needed.
-        var skipSaveRuleBookCheck = Array.Exists(
+        // DECIDED (user, 2026-12-24): --skip-copy-protection (developer.skipCopyProtection) leaves out the startup journal
+        // question and the rule book question on camp saves; no developer mode needed.
+        var skipCopyProtection = Array.Exists(
             args,
             argument => string.Equals(
                 argument,
@@ -1218,7 +1218,7 @@ public static class ChampionsOfKrynnApp
             combatPresentationSlowdown,
             titleMusicData,
             soundCard,
-            skipSaveRuleBookCheck);
+            skipCopyProtection);
         game.Run();
 
         static string? FindGameFile(string directory, string name) =>

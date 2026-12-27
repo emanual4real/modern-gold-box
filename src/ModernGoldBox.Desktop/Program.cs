@@ -73,7 +73,6 @@ else if (game?.Id == GameCatalog.DeathKnightsOfKrynn.Id)
             Option("--party"),
             Option("--load"),
             SaveDirectory(),
-            SkipSaveRuleBookCheck: SkipsCopyProtection(),
             Sound: DkkSoundMode(),
             Music: DkkMusicCard(),
             SkipIntro: args.Contains("--skip-intro"),

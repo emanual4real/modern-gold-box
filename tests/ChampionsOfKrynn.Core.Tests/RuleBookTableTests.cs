@@ -6,7 +6,7 @@ using ModernGoldBox.Core;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
-public sealed class RuleBookCheckTests
+public sealed class RuleBookTableTests
 {
     // gdconsts.pas:175-194 headEntries decoded by camp.pas:110-116.
     [Fact]
@@ -65,7 +65,7 @@ public sealed class RuleBookCheckTests
     {
         var random = new SequenceRandom(wordIndex);
         RuleBookQuestion? asked = null;
-        var check = new RuleBookCheck(
+        var check = new RuleBook(
             random,
             question =>
             {
@@ -126,7 +126,7 @@ public sealed class RuleBookCheckTests
         // camp.pas:144 picks wordIndex once, before the repeat loop.
         var random = new SequenceRandom(10);
         var asked = new List<RuleBookQuestion>();
-        var check = new RuleBookCheck(
+        var check = new RuleBook(
             random,
             question =>
             {
@@ -145,7 +145,7 @@ public sealed class RuleBookCheckTests
     {
         // camp.pas:165-169.
         var replies = 0;
-        var check = new RuleBookCheck(
+        var check = new RuleBook(
             new SequenceRandom(1),
             _ =>
             {
@@ -162,7 +162,7 @@ public sealed class RuleBookCheckTests
     {
         // camp.pas:164 readString upper-cases the reply
         // (textrend.pas:444-445) before camp.pas:165 compares it.
-        var check = new RuleBookCheck(
+        var check = new RuleBook(
             new SequenceRandom(1),
             _ => "official");
 
@@ -180,46 +180,6 @@ public sealed class RuleBookCheckTests
         Assert.False(ReadStringReply.Accepts('\b'));
     }
 
-    [Fact]
-    public void TenthSaveInvokesRuleBookCheckAndAcceptsDecodedAnswer()
-    {
-        // camp.pas:1161-1166: the tenth save runs RuleBookCheck.
-        var random = new SequenceRandom(1);
-        var asked = 0;
-        var ruleBook = new RuleBookCheck(
-            random,
-            question =>
-            {
-                asked++;
-                return question.Answer;
-            });
-        var session = new CampSession(
-            new Party(
-                [
-                    new(
-                        new CharacterIdentity(
-                            new(1),
-                            "Test",
-                            Race.Human,
-                            CharacterClass.Fighter,
-                            0,
-                            0),
-                        new(),
-                        new())
-                ]));
-
-        var commands = new CampCommandService(ruleBook);
-        for (var count = 0; count < 9; count++)
-        {
-            Assert.True(commands.RegisterSave(session).Succeeded);
-        }
-        Assert.Equal(0, asked);
-
-        Assert.True(commands.RegisterSave(session).Succeeded);
-        Assert.Equal(1, asked);
-        Assert.Equal(1, random.Consumed);
-    }
-
     private sealed class SequenceRandom(params int[] values) : IRandom
     {
         private int index;
@@ -232,6 +192,22 @@ public sealed class RuleBookCheckTests
             Assert.Equal(1, minimumInclusive);
             Assert.Equal(25, maximumInclusive);
             return values[index++];
+        }
+    }
+
+    // The check asked to its end, each question answered by the reply function.
+    private sealed class RuleBook(IRandom random, Func<RuleBookQuestion, string?> reply)
+    {
+        public bool Verify()
+        {
+            var session = new CopyProtectionSession<RuleBookQuestion>(() => RuleBookTable.Choose(random));
+            session.Start();
+            while (session.Question is { } question)
+            {
+                session.Submit(reply(question));
+            }
+
+            return session.Passed;
         }
     }
 }

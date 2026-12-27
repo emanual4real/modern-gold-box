@@ -29,7 +29,7 @@ public sealed partial class CampScreenSession
     private readonly CampMemorizeCommand memorize;
     private readonly CampScribeCommand scribe;
     private readonly CampScreenServices? services;
-    private readonly RuleBookSession copyProtection;
+    private readonly CopyProtectionSession<RuleBookQuestion> copyProtection;
     // The pending-spell list that precedes each Memorize / Scribe Yes/No
     // prompt (camp.pas:468, 505, 536, 594).
     private bool placingPartyMember;
@@ -39,7 +39,6 @@ public sealed partial class CampScreenSession
     public CampScreenSession(
         CampSession session,
         IRandom random,
-        ICampCopyProtectionChallenge? challenge = null,
         CampScreenServices? services = null,
         BaseItemCatalog? baseItems = null,
         CampMapCommand? mapCommand = null,
@@ -51,8 +50,7 @@ public sealed partial class CampScreenSession
             throw new ArgumentNullException(nameof(session));
         this.random = random ??
             throw new ArgumentNullException(nameof(random));
-        commands = new(
-            challenge ?? new RejectingCampChallenge());
+        commands = new();
         // viewchar.pas:UseItem casts an effect item's spell, spending a
         // charge, so the cast needs the item-use service.
         cast = new(
