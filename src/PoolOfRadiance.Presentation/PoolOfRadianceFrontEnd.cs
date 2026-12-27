@@ -1,6 +1,7 @@
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Items;
+using ModernGoldBox.Core.Treasure;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
@@ -433,25 +434,21 @@ public sealed class PoolOfRadianceFrontEnd
         public IReadOnlyList<SheetMoney> Coins =>
             [.. PoolOfRadianceSheet.Contents(Member, end.baseItems).Money.Where(coin => coin.Amount > 0)];
 
+        // Unimplemented: the pool, so dropped coins are lost, which is right until there is a shop or treasure.
         public void DropCoins(int coin, ushort amount)
         {
             var kind = Kind(coin);
-            Member.Coins[kind] -= Math.Min(amount, Member.Coins[kind]);
+            PartyMoneyRules.Drop(
+                new PoolMoneyHolder(Member), new long[PoolMoneyHolder.Kinds], kind,
+                Math.Min(amount, Member.Coins[kind]), intoPool: false);
         }
 
-        // OVL21.PAS:204-206, TransferMoney: a coin weighs one, and the taker must be able to carry them.
         public bool TradeCoins(int coin, int member, ushort amount)
         {
             var kind = Kind(coin);
-            var moved = Math.Min(amount, Member.Coins[kind]);
-            if (end.party[member].Coins[kind] + moved > ushort.MaxValue ||
-                PoolInventory.CarriedWeight(end.party[member]) + moved > PoolInventory.Capacity(end.party[member]))
-            {
-                return false;
-            }
-            Member.Coins[kind] -= moved;
-            end.party[member].Coins[kind] += moved;
-            return true;
+            return PartyMoneyRules.Trade(
+                new PoolMoneyHolder(Member), new PoolMoneyHolder(end.party[member]), kind,
+                Math.Min(amount, Member.Coins[kind]));
         }
 
         public int TradeTarget { get; set; }

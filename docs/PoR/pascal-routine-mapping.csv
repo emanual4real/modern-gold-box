@@ -433,8 +433,8 @@ ovl19,ovl19:189D,JoinItem,Implemented,PoolInventory.Join,PoolInventoryTests,orig
 ovl19,ovl19:1A8A,UseItem,Partial,ItemUseRules; ItemUseService,,origin source/poolrad-decomp/src/OVL19.PAS:738,PoR behaviour not compared.
 ovl19,ovl19:1CEE,SellItem,Partial,ItemsScreen; ItemSaleService,,origin source/poolrad-decomp/src/OVL19.PAS:818,PoR behaviour not compared.
 ovl19,ovl19:1F52,IdentifyItem,Partial,ItemsScreen; ItemIdentificationService,,origin source/poolrad-decomp/src/OVL19.PAS:882,PoR price is 200 gold.
-ovl19,ovl19:2156,TradeMoney,Partial,MoneyRules.TradeMoney; CharacterViewScreen,,origin source/poolrad-decomp/src/OVL19.PAS:954,PoR behaviour not compared.
-ovl19,ovl19:24A7,ChooseAndDropMoney,Partial,MoneyRules.DropMoney; CharacterViewScreen,,origin source/poolrad-decomp/src/OVL19.PAS:1063,PoR behaviour not compared.
+ovl19,ovl19:2156,TradeMoney,Partial,CharacterViewScreen; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL19.PAS:954,"Shared screen with DKK words; no PoR test drives it."
+ovl19,ovl19:24A7,ChooseAndDropMoney,Partial,CharacterViewScreen; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL19.PAS:1063,"Shared screen with DKK words; no PoR test drives it."
 ovl19,ovl19:275B,WouldOverloadInventory,Implemented,PoolInventory.CannotCarry,PoolInventoryTests,origin source/poolrad-decomp/src/OVL19.PAS:1149,
 ovl19,ovl19:27DF,UpdateSelectedCharacter,Partial,PartyRosterPanel; SelectionCursor,,origin source/poolrad-decomp/src/OVL19.PAS:1172,PoR behaviour not compared.
 ovl19,ovl19:28BE,CharacterMoneyValueInGold,Partial,PartyMoneyRules; MoneyRules,,origin source/poolrad-decomp/src/OVL19.PAS:1208,PoR converts in gold; Krynn uses steel.
@@ -456,20 +456,20 @@ ovl20,ovl20:0BB2,AdvanceRestHour,Partial,SpellPreparationTimers; RestStep,,origi
 ovl20,ovl20:0C9A,RunRestPeriod,Partial,GameTime.RestPeriod; RestProgress,,origin source/poolrad-decomp/src/OVL20.PAS:586,PoR behaviour not compared.
 ovl20,ovl20:0E60,ovl20_init,Not applicable,,,origin source/poolrad-decomp/src/OVL20.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl21,ovl21:0000,CarryLimit,Implemented,PoolInventory.Capacity,PoolInventoryTests,origin source/poolrad-decomp/src/OVL21.PAS:62,
-ovl21,ovl21:0020,RemoveCarriedWeight,Partial,MoneyRules,,origin source/poolrad-decomp/src/OVL21.PAS:67,PoR behaviour not compared.
-ovl21,ovl21:003A,AddCarriedWeight,Partial,MoneyRules,,origin source/poolrad-decomp/src/OVL21.PAS:72,PoR behaviour not compared.
-ovl21,ovl21:0054,WouldOverload,Partial,MoneyRules.CheckOverload,,origin source/poolrad-decomp/src/OVL21.PAS:79,PoR behaviour not compared.
+ovl21,ovl21:0020,RemoveCarriedWeight,Implemented,PoolInventory.CarriedWeight,PoolInventoryTests,origin source/poolrad-decomp/src/OVL21.PAS:67,The weight is worked out from the coins.
+ovl21,ovl21:003A,AddCarriedWeight,Implemented,PoolInventory.CarriedWeight,PoolInventoryTests,origin source/poolrad-decomp/src/OVL21.PAS:72,The weight is worked out from the coins.
+ovl21,ovl21:0054,WouldOverload,Implemented,PartyMoneyRules.CheckOverload; PoolMoneyHolder,PoolMoneyTests; PartyMoneyRulesTests,origin source/poolrad-decomp/src/OVL21.PAS:79,
 ovl21,ovl21:00A8,MoneyValueInGold,Partial,PartyMoneyRules; MoneyRules,,origin source/poolrad-decomp/src/OVL21.PAS:96,PoR coin values.
 ovl21,ovl21:0130,SetCharacterGold,Partial,ShopPaymentRules,,origin source/poolrad-decomp/src/OVL21.PAS:109,PoR gold/platinum change; Krynn pays in steel.
 ovl21,ovl21:0185,SetPooledGold,Partial,ShopPaymentRules,,origin source/poolrad-decomp/src/OVL21.PAS:120,PoR behaviour not compared.
-ovl21,ovl21:0203,GivePlatinum,Partial,MoneyRules.GiveSteel,,origin source/poolrad-decomp/src/OVL21.PAS:132,"PoR gives platinum, with overflow to the pool."
+ovl21,ovl21:0203,GivePlatinum,Partial,PartyMoneyRules.Give; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:132,No screen calls it yet (treasure and shops, phase 3).
 ovl21,ovl21:0294,ReadAmount,Partial,BoundedNumberInput; NumberPrompt,,origin source/poolrad-decomp/src/OVL21.PAS:152,PoR behaviour not compared.
-ovl21,ovl21:044C,TransferMoney,Partial,PoolOfRadianceFrontEnd; PoolInventory.Capacity,,origin source/poolrad-decomp/src/OVL21.PAS:204,Weight check added; not covered by a test.
-ovl21,ovl21:0508,PoolMoney,Partial,MoneyRules.PoolMoney,,origin source/poolrad-decomp/src/OVL21.PAS:220,PoR behaviour not compared.
-ovl21,ovl21:05E0,CountSharers,Partial,MoneyRules.CountPoolers,,origin source/poolrad-decomp/src/OVL21.PAS:244,PoR behaviour not compared.
-ovl21,ovl21:063A,ShareMoney,Partial,MoneyRules.ShareMoney,,origin source/poolrad-decomp/src/OVL21.PAS:265,PoR behaviour not compared.
-ovl21,ovl21:0A01,DropMoney,Partial,MoneyRules.DropMoney,,origin source/poolrad-decomp/src/OVL21.PAS:349,PoR behaviour not compared.
-ovl21,ovl21:0A88,TakeFromPool,Partial,MoneyRules.TakeMoney,,origin source/poolrad-decomp/src/OVL21.PAS:359,PoR behaviour not compared.
+ovl21,ovl21:044C,TransferMoney,Implemented,PartyMoneyRules.Trade; PoolMoneyHolder,PoolMoneyTests; PartyMoneyRulesTests,origin source/poolrad-decomp/src/OVL21.PAS:204,
+ovl21,ovl21:0508,PoolMoney,Partial,PartyMoneyRules.Pool; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:220,No screen calls it yet (treasure and shops, phase 3).
+ovl21,ovl21:05E0,CountSharers,Partial,PartyMoneyRules.CountPoolers; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:244,No screen calls it yet (treasure and shops, phase 3). No member is computer-run or animated yet.
+ovl21,ovl21:063A,ShareMoney,Partial,PartyMoneyRules.Share; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:265,No screen calls it yet (treasure and shops, phase 3).
+ovl21,ovl21:0A01,DropMoney,Partial,PartyMoneyRules.Drop; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:349,Dropped coins are lost; there is no pool yet.
+ovl21,ovl21:0A88,TakeFromPool,Partial,PartyMoneyRules.Take; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL21.PAS:359,No screen calls it yet (treasure and shops, phase 3).
 ovl21,ovl21:0B93,MoneyKindOfLine,Partial,MoneyRules.ParseMoneyType; MoneyTypeParser,,origin source/poolrad-decomp/src/OVL21.PAS:378,PoR behaviour not compared.
 ovl21,ovl21:0CEB,TakeMoney,Partial,TreasureScreen; MoneyRules.TakeMoney,,origin source/poolrad-decomp/src/OVL21.PAS:430,PoR behaviour not compared.
 ovl21,ovl21:0F7E,TreasureLeft,Partial,TreasureState; TreasurePile,,origin source/poolrad-decomp/src/OVL21.PAS:499,PoR behaviour not compared.

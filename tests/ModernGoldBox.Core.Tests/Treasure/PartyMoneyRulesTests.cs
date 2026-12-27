@@ -1,6 +1,6 @@
-using Krynn.Core.Treasure;
+using ModernGoldBox.Core.Treasure;
 
-namespace Krynn.Core.Tests.Treasure;
+namespace ModernGoldBox.Core.Tests.Treasure;
 
 public sealed class PartyMoneyRulesTests
 {
@@ -102,12 +102,12 @@ public sealed class PartyMoneyRulesTests
     }
 
     [Fact]
-    public void GiveSteelPutsWhatDoesNotFitInThePool()
+    public void GivePutsWhatDoesNotFitInThePool()
     {
         var who = new Holder(0, 10, 7);
         long[] pool = [0, 0, 0];
 
-        Assert.True(PartyMoneyRules.GiveSteel(who, pool, 0, 5));
+        Assert.True(PartyMoneyRules.Give(who, pool, 0, 5));
         Assert.Equal(3, who.Coins(0));
         Assert.Equal(2, pool[0]);
     }

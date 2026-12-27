@@ -83,7 +83,7 @@ The developer console executors also share 33 text strings.
 - Who may cast a spell (`Krynn.Core.Spells.KrynnCastingRules`, DKK's rule, MG-4).
 - The theft roll for each item of a robbery (`ModernGoldBox.Core.Items.RobberyRules`).
 - The script comparison flags (`ModernGoldBox.Core.Scripting.ScriptComparison`); the virtual machines themselves are still separate.
-- Money (`PartyMoneyRules`), saving throws (with the class save table and its calculation; CoK's Paladins now save as DKK's do, user 2026-12-26), class tables (with the hit point tables), names, moons, deities, Knight rules: shared.
+- Money (`ModernGoldBox.Core.Treasure.PartyMoneyRules`, all three games), saving throws (with the class save table and its calculation; CoK's Paladins now save as DKK's do, user 2026-12-26), class tables (with the hit point tables), names, moons, deities, Knight rules: shared.
 - Training (`Krynn.Core.Characters.TrainingRules`, `LevelHitPoints`) and Knight promotion (`Krynn.Core.Knights.KnightPromotionRules`);
   experience tables and level limits come from each game (TR-1 to TR-4, user 2026-12-26).
 - Class recalculation (`Krynn.Core.Characters.ClassRecalculation`): class stats, spell slots, thief skills and the progression

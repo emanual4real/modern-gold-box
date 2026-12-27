@@ -1,7 +1,7 @@
 using ModernGoldBox.Core.Items;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
-using Krynn.Core.Treasure;
+using ModernGoldBox.Core.Treasure;
 using ModernGoldBox.Core;
 
 namespace DeathKnightsOfKrynn.Core.Characters;
@@ -98,7 +98,7 @@ public static class MoneyRules
     // The overload message, the pause and the key flush are the screen's when this returns true (CampMoneyMenu, CampLootTake).
     public static bool GiveSteel(DeathKnightsCharacter character, MoneyPool pool, ushort amount)
     {
-        return PartyMoneyRules.GiveSteel(new Holder(character), pool.Coins, Steel, amount);
+        return PartyMoneyRules.Give(new Holder(character), pool.Coins, Steel, amount);
     }
 
     /// <summary>money.pas:TradeMoney (183-): coins and their weight from one character to another if the receiver can carry them; false (overloaded) if not.</summary>

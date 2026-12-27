@@ -1,9 +1,9 @@
-namespace Krynn.Core.Treasure;
+namespace ModernGoldBox.Core.Treasure;
 
 /// <summary>
 /// One party member as the money rules see it: the NPC value, what it can carry, what it carries, and its coins. A game implements this over
-/// its own character type. Coin types are indexes 0..<see cref="CoinTypes"/>-1 in the game's own order; the share loop runs from the last
-/// down to the first, as both Pascal sources do (jewelry down to steel).
+/// its own character type. Coin types are indexes in the game's own order; the share loop runs from the last down to the first, as the
+/// Pascal sources do (from jewelry down).
 /// </summary>
 public interface IMoneyHolder
 {
@@ -22,8 +22,8 @@ public interface IMoneyHolder
 }
 
 /// <summary>
-/// The money rules both Krynn games share (CoK and DKK <c>money.pas</c>: CheckOverload, GiveSteel, TradeMoney, PoolMoney, CountPoolers,
-/// ShareMoney, DropMoney, TakeMoney). The pool is a <c>long[]</c> over the same coin type indexes as the holders.
+/// The money rules every game shares (CoK and DKK <c>money.pas</c>: CheckOverload, GiveSteel, TradeMoney, PoolMoney, CountPoolers,
+/// ShareMoney, DropMoney, TakeMoney; Pool of Radiance's OVL21.PAS:79-375, where it differs: see its holder). The pool is a <c>long[]</c> over the same coin type indexes as the holders.
 /// </summary>
 /// <remarks>
 /// PORT DEFECT (fix): the source keeps pool money, shares and the take amount in 16-bit Words (and TakeMoney reads only the low word of the
@@ -57,17 +57,17 @@ public static class PartyMoneyRules
         who.Encumbrance += count;
     }
 
-    /// <summary>GiveSteel: steel for a character; what it cannot carry goes into the pool. True when some did.</summary>
-    public static bool GiveSteel(IMoneyHolder who, long[] pool, int steelType, long amount)
+    /// <summary>GiveSteel (PoR GivePlatinum): coins for a character; what it cannot carry goes into the pool. True when some did.</summary>
+    public static bool Give(IMoneyHolder who, long[] pool, int type, long amount)
     {
         if (CheckOverload(who, amount, out var takable))
         {
-            Add(who, steelType, takable);
-            pool[steelType] += amount - takable;
+            Add(who, type, takable);
+            pool[type] += amount - takable;
             return true;
         }
 
-        Add(who, steelType, amount);
+        Add(who, type, amount);
         return false;
     }
 

@@ -75,7 +75,7 @@ do not add them.
 |---|---|---|---:|---|
 | E1 | **One script machine.** Control flow, operands, arithmetic, compare, tables and dispatch in a shared machine; game commands and address maps supplied by each game. Opcode numbers stay per game (`EclOpcodeLayout`) | DKK `ScriptMachine`, CoK `EclVirtualMachine` | 54 and 31 | Phase 3 |
 | E2 | **Spells and effects.** Caster, effect engine and effect handlers to `ModernGoldBox.Core`; moons, robes, deities and Krynn spells stay above as overrides | `Krynn.Core.Combat` | 57 (`SpellCaster`), about 70 (effects) | Phases 4 and 5 |
-| E3 | **Money as a table of kinds.** Names, values and weights per game. CoK already handles seven kinds | CoK and DKK `MoneyRules`, `Krynn.Core.Treasure` | 14 | Phases 2 and 3 |
+| E3 | **Money as a table of kinds.** Names, values and weights per game. CoK already handles seven kinds. The rules are shared (2026-12-27); PoR's coin values are still to come | CoK and DKK `MoneyRules`, `ModernGoldBox.Core.Treasure` | 14 | Phases 2 and 3 |
 | E4 | **Exploration.** Party movement, doors and search, area map, script menus | `ExplorationSession`, `PartyMovement`, `AutomapWindow`, `Krynn.Presentation` | about 17 | Phases 1 and 3 |
 | E5 | **Character values.** One stat and equipment recalculation, hit points, thief skills, scroll rules | CoK and DKK character services, `Krynn.Core.Characters` | about 20 | Phase 2 |
 | E6 | **Graphics decoding and frames.** Sprite, wall-set and picture-bit codecs to `ModernGoldBox.Formats`; one frame drawer with per-game tile tables | CoK and DKK formats and frames | about 16 | Phase 1 |

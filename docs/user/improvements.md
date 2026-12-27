@@ -132,6 +132,8 @@ How this version differs, for the better, from the original games.
 ## Pool of Radiance (early)
 
 - Join puts otherwise identical stacks together even when their weights differ.
+- Traded coins weigh on the receiver at once. In the original, repeated trades
+  could load a character past what they can carry.
 - A thief with low Dexterity no longer gets an enormous skill where the penalty is
   larger than the skill; it is 0.
 - Two more classes: humans can be paladins, and humans and half-elves rangers,

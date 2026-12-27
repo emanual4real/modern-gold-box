@@ -1,5 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
-using Krynn.Core.Treasure;
+using ModernGoldBox.Core.Treasure;
 
 namespace ChampionsOfKrynn.Core.Items;
 
@@ -133,7 +133,7 @@ public sealed class PartyMoneyService
         var coins = ToArray(pool);
         var holder = Hold(character);
         var before = holder.Coins((int)CoinType.Steel);
-        PartyMoneyRules.GiveSteel(holder, coins, (int)CoinType.Steel, amount);
+        PartyMoneyRules.Give(holder, coins, (int)CoinType.Steel, amount);
         return new(true, holder.Coins((int)CoinType.Steel) - before, ToMoney(coins));
     }
 }

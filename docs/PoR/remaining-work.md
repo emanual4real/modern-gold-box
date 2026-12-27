@@ -131,7 +131,9 @@ machine in phase 3.
       weapon, armor and encumbrance lines.
 - [ ] The second attack and the sweep attacks (combat).
 - [ ] Using an item, and the effects of readied items (phase 5).
-- [ ] Money of seven kinds (E3).
+- [x] Money rules (E3): the Krynn games' rules moved to ModernGoldBox and PoR's characters use them (user,
+      2026-12-27). Trade and Drop under View are on them.
+- [ ] Coin values in gold and payment, with training; pool, share, take and appraisal, with treasure and shops.
 - [ ] Training.
 - [ ] Camp and rest.
 - [ ] Saves in the port's own format.
