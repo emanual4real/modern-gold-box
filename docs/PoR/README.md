@@ -10,6 +10,8 @@ port would start from.
 | [pascal-routine-mapping.csv](./pascal-routine-mapping.csv) | One row per routine. Edit this one. |
 | [pascal-function-implementation-tracker.md](./pascal-function-implementation-tracker.md) | The same rows by unit, with counts and owner layers. Generated. |
 
+The porting order and sharing strategy are in [PLAN.md](./PLAN.md).
+
 Regenerate and check the owners with `python3 tools/por_routine_tracker.py`.
 
 ## What is covered
