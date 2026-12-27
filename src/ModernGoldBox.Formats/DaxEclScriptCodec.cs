@@ -8,7 +8,8 @@ public sealed class DaxEclScriptCodec
     private readonly DaxArchiveCodec archiveCodec = new();
     private readonly EclScriptCodec scriptCodec;
 
-    public DaxEclScriptCodec(EclOpcodeLayout opcodes) => scriptCodec = new(opcodes);
+    public DaxEclScriptCodec(EclOpcodeLayout opcodes, ushort codeBase = EclScriptCodec.ZoneBase) =>
+        scriptCodec = new(opcodes, codeBase);
 
     public EclScript Read(ReadOnlySpan<byte> archiveData, byte scriptId)
     {

@@ -4,7 +4,8 @@
 The CSV is maintained by hand. This script checks that each routine id is in
 the Pool of Radiance symbol registry, that the registry has no routine without
 a row, and that each cited C# class and member exists under src/. It then
-writes the tracker, including each row's owner layers.
+writes the tracker, including each row's owner layers. An Implemented or
+Verified row also names the tests under tests/ that cover it.
 """
 
 import collections
@@ -19,24 +20,28 @@ TRACKER = ROOT / "docs" / "PoR" / "pascal-function-implementation-tracker.md"
 SYMBOLS = ROOT / "origin source" / "poolrad-decomp" / "re" / "symbols.toml"
 # Borland's own units (System, Crt, Dos, Overlay): not game code.
 RUNTIME_UNITS = {"res00", "res01", "res13", "res14"}
-LAYERS = ["ModernGoldBox", "Krynn", "ChampionsOfKrynn", "DeathKnightsOfKrynn"]
+LAYERS = ["ModernGoldBox", "Krynn", "ChampionsOfKrynn", "DeathKnightsOfKrynn",
+          "PoolOfRadiance"]
 FIELDS = ["Pascal unit", "Id", "Routine", "Status", "C# owner",
-          "Pascal source lines", "Notes"]
-STATUSES = ["Partial", "Not started", "Not applicable"]
+          "Test", "Pascal source lines", "Notes"]
+STATUSES = ["Verified", "Implemented", "Partial", "Not started", "Not applicable"]
+# Statuses that need an owner, and those that also need a test.
+OWNED = {"Verified", "Implemented", "Partial"}
+TESTED = {"Verified", "Implemented"}
 
 TYPE_RE = re.compile(r"\b(?:class|record|struct|interface|enum)\s+(?:struct\s+)?([A-Z]\w*)")
 
 
-def read_sources() -> dict[str, list[tuple[str, str]]]:
-    """Map each C# type name to the (project, code) of the files declaring it."""
+def read_sources(folder: str) -> dict[str, list[tuple[str, str]]]:
+    """Map each C# type name under `folder` to the (project, code) of its files."""
     types = collections.defaultdict(list)
-    for path in (ROOT / "src").rglob("*.cs"):
+    for path in (ROOT / folder).rglob("*.cs"):
         if {"bin", "obj"} & set(path.parts):
             continue
         code = "\n".join(
             line for line in path.read_text(encoding="utf-8-sig").splitlines()
             if not line.lstrip().startswith("//"))
-        project = path.relative_to(ROOT / "src").parts[0].split(".")[0]
+        project = path.relative_to(ROOT / folder).parts[0].split(".")[0]
         for name in set(TYPE_RE.findall(code)):
             types[name].append((project, code))
     return types
@@ -73,7 +78,8 @@ def main() -> None:
     if len(actual) != len(rows):
         problems.append("duplicate ids")
 
-    types = read_sources()
+    types = read_sources("src")
+    tests = read_sources("tests")
     layers_of = {}
     for row in rows:
         label = f"{row['Id']} {row['Routine']}"
@@ -87,8 +93,13 @@ def main() -> None:
         layers_of[row["Id"]] = "; ".join(layer for layer in LAYERS if layer in found)
         if row["Status"] not in STATUSES:
             problems.append(f"{label}: status {row['Status']!r}")
-        if (row["Status"] == "Partial") != bool(owners):
-            problems.append(f"{label}: only Partial rows name an owner")
+        cited = [c.strip() for c in row["Test"].split(";") if c.strip()]
+        problems += [f"{label}: test not found: {c}" for c in cited
+                     if owner_layer(c, tests) is None]
+        if (row["Status"] in OWNED) != bool(owners):
+            problems.append(f"{label}: exactly the {', '.join(sorted(OWNED))} rows name an owner")
+        if (row["Status"] in TESTED) != bool(cited):
+            problems.append(f"{label}: exactly the {', '.join(sorted(TESTED))} rows name a test")
     if problems:
         raise SystemExit("\n".join(problems))
 
@@ -106,8 +117,8 @@ def main() -> None:
         "",
         f"Routines: {len(rows)}. " + ", ".join(f"{s}: {counts[s]}" for s in STATUSES) + ".",
         "",
-        "| Unit | Routines | Partial | Not started | Not applicable |",
-        "|---|---:|---:|---:|---:|",
+        "| Unit | Routines | " + " | ".join(STATUSES) + " |",
+        "|---|---:|" + "---:|" * len(STATUSES),
     ]
     for unit, members in units.items():
         by_status = collections.Counter(row["Status"] for row in members)
@@ -115,12 +126,12 @@ def main() -> None:
                      + " | ".join(str(by_status[s]) for s in STATUSES) + " |")
     for unit, members in units.items():
         lines += ["", f"## {unit}", "",
-                  "| Routine | Status | C# owner | Owner layers | Notes |",
-                  "|---|---|---|---|---|"]
+                  "| Routine | Status | C# owner | Owner layers | Test | Notes |",
+                  "|---|---|---|---|---|---|"]
         for row in members:
             lines.append("| " + " | ".join(cell(value) for value in (
                 row["Routine"], row["Status"], row["C# owner"],
-                layers_of[row["Id"]], row["Notes"])) + " |")
+                layers_of[row["Id"]], row["Test"], row["Notes"])) + " |")
     TRACKER.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Wrote {TRACKER.relative_to(ROOT)}: {len(rows)} routines.")
 

@@ -18,8 +18,12 @@ public sealed class GameSelectionTests : IDisposable
         Assert.Equal(GameCatalog.ChampionsOfKrynn, GameCatalog.Find(name));
 
     [Fact]
+    public void ListsPoolOfRadianceAsNotYetPlayable() =>
+        Assert.False(GameCatalog.Find("por").Playable);
+
+    [Fact]
     public void RefusesAnUnknownGame() =>
-        Assert.Throws<ArgumentException>(() => GameCatalog.Find("por"));
+        Assert.Throws<ArgumentException>(() => GameCatalog.Find("nope"));
 
     [Fact]
     public void ListsOnlyGamesWhoseContentExistsRelativeToTheSettings()

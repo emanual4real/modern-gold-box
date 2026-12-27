@@ -1,8 +1,8 @@
 # Pool of Radiance: source to C# mapping
 
 This maps the Pool of Radiance routines in
-`origin source/poolrad-decomp/` to the C# that already exists in `src/`. There
-is no Pool of Radiance port yet, so each row names the closest existing code a
+`origin source/poolrad-decomp/` to the C# that already exists in `src/`. Only
+the foundations of a port exist, so each row names the closest existing code a
 port would start from.
 
 | File | Holds |
@@ -10,7 +10,8 @@ port would start from.
 | [pascal-routine-mapping.csv](./pascal-routine-mapping.csv) | One row per routine. Edit this one. |
 | [pascal-function-implementation-tracker.md](./pascal-function-implementation-tracker.md) | The same rows by unit, with counts and owner layers. Generated. |
 
-The porting order and sharing strategy are in [PLAN.md](./PLAN.md).
+The porting order and sharing strategy are in [PLAN.md](./PLAN.md), and the open
+work in [remaining-work.md](./remaining-work.md).
 
 Regenerate and check the owners with `python3 tools/por_routine_tracker.py`.
 
@@ -31,8 +32,10 @@ future PoR game module.
 | Not started | No C# counterpart was found. | 53 |
 | Not applicable | DOS, EGA, heap or runtime plumbing that C# or the host replaces. | 85 |
 
-No row is **Implemented** or **Verified**: both need tests with expectations
-taken from the PoR source.
+No row is **Implemented** or **Verified** yet. Both name a C# owner and, in the
+Test column, a test class or `Class.Method` under `tests/` whose expectations come
+from the PoR source; the script checks that both exist. **Verified** also needs a
+reference observation or the user's acceptance (see `CLAUDE.md`).
 
 ## How much to trust a row
 

@@ -4,7 +4,9 @@
 
 This repository builds one modernized application that plays multiple SSI Gold
 Box games of the same family: *Champions of Krynn* (CoK) first, then
-*Death Knights of Krynn* (DKK).
+*Death Knights of Krynn* (DKK). *Pool of Radiance* (PoR), a Forgotten Realms
+game of the same engine family, is planned in `docs/PoR/PLAN.md`; its open work
+is in `docs/PoR/remaining-work.md`.
 
 The goal is modernization, not recreation. Preserve every feature and behavior
 the player has in the original games, unless the user overrides it. Everything
@@ -127,7 +129,8 @@ Each game is built from layers, lowest first: `ModernGoldBox.Core`,
 ## Repository boundaries
 
 - `origin source/` is read-only source code, one folder per game
-  (`champions-of-krynn/`, `death-knights-of-krynn/`, and others).
+  (`champions-of-krynn/`, `death-knights-of-krynn/`, and others). PoR's is the
+  decompilation in `poolrad-decomp/`.
 - `original content/` is the read-only production game build.
 
 ## New Implementation
@@ -179,6 +182,10 @@ Keep the projects independent:
   shared ones, drawn into a `ModernGoldBox.Presentation.IndexedCanvas`.
 - `src/DeathKnightsOfKrynn.MonoGame/`: DKK's DesktopGL library, run by
   `ModernGoldBox.Desktop`.
+- `src/PoolOfRadiance.Core/`: PoR's module, state and rules. It builds directly
+  on `ModernGoldBox.Core`; no PoR project references a Krynn, CoK or DKK project.
+- `src/PoolOfRadiance.Formats/`: PoR's records and formats, and its script
+  operand layout.
 - `tests/`: focused tests for the corresponding projects.
 - `fixtures/`: synthetic, non-proprietary test vectors. Create it when first
   needed; it does not exist yet.

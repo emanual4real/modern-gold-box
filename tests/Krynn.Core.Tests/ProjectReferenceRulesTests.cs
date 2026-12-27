@@ -9,7 +9,7 @@ public sealed class ProjectReferenceRulesTests
     // bridge that converts one game's files for another.
     private static readonly string[] Bridges = ["ModernGoldBox.Desktop", "ModernGoldBox.App", "ModernGoldBox.Import"];
 
-    private static readonly string[] Games = ["ChampionsOfKrynn", "DeathKnightsOfKrynn"];
+    private static readonly string[] Games = ["ChampionsOfKrynn", "DeathKnightsOfKrynn", "PoolOfRadiance"];
 
     [Fact]
     public void AGameNeverReferencesAnotherGame()
@@ -30,6 +30,16 @@ public sealed class ProjectReferenceRulesTests
                 (pair.Project.StartsWith("ModernGoldBox.", StringComparison.Ordinal) &&
                     (pair.Reference.StartsWith("Krynn.", StringComparison.Ordinal) || GameOf(pair.Reference) is not null)) ||
                 (pair.Project.StartsWith("Krynn.", StringComparison.Ordinal) && GameOf(pair.Reference) is not null))
+            .Select(pair => $"{pair.Project} -> {pair.Reference}");
+
+        Assert.Empty(offenders);
+    }
+
+    [Fact]
+    public void PoolOfRadianceNeverReferencesKrynn()
+    {
+        var offenders = References()
+            .Where(pair => GameOf(pair.Project) == "PoolOfRadiance" && pair.Reference.StartsWith("Krynn.", StringComparison.Ordinal))
             .Select(pair => $"{pair.Project} -> {pair.Reference}");
 
         Assert.Empty(offenders);

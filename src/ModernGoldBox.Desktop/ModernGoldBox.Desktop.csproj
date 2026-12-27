@@ -6,6 +6,7 @@
     <ProjectReference Include="..\DeathKnightsOfKrynn.MonoGame\DeathKnightsOfKrynn.MonoGame.csproj" />
     <ProjectReference Include="..\ModernGoldBox.Import\ModernGoldBox.Import.csproj" />
     <ProjectReference Include="..\ModernGoldBox.MonoGame\ModernGoldBox.MonoGame.csproj" />
+    <ProjectReference Include="..\PoolOfRadiance.Core\PoolOfRadiance.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

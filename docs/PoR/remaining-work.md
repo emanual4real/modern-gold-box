@@ -1,0 +1,77 @@
+# Pool of Radiance: remaining work
+
+The order of the work and the sharing strategy are in [PLAN.md](./PLAN.md).
+
+## Phase 0: foundations
+
+- [x] Settle the data release (see below).
+- [x] Read every archive with the existing codecs; list the gaps.
+- [x] Disassemble every script with a PoR operand layout.
+- [x] Core and Formats projects, `PoolOfRadianceModule`, `--game por` and the
+      startup-screen entry (listed as not yet playable).
+- [x] `tools/por_routine_tracker.py` accepts **Implemented** and **Verified**,
+      with a Test column.
+- [x] `tools/pascal_routine_compare.py` compares PoR too (`--games dkk por`).
+- [x] PoR added to `CLAUDE.md`.
+
+## Data release (2026-12-27)
+
+`GAME.OVR` in `original content/POOLRAD/GAME/POOLRAD/` is the release that
+`re/inputs.toml` pins, with two bytes patched. At file offset `0xCD8`, in
+`CheckCodeWheel` (`src/OVL02.PAS`), the conditional jump `75 02` is replaced by
+`90 90`, so the code wheel accepts any answer. Restoring the two bytes in memory
+gives the pinned SHA-256
+`14e2b132470cbae275d8d925ddeeb9e370fdc5a7cfd4564ea3212dd4956ca722`. The
+decompilation therefore describes this copy, apart from that check.
+
+`START.EXE` matches. Of the other manifest entries, saved-game files differ or
+are absent, as expected of a played copy, and two files that the decompilation
+itself produces are not in the game folder.
+
+## Archives
+
+`dotnet run --project tools/PoolOfRadiance.DataProbe` reads the game folder
+without changing it. All 113 DAX files (1,245 blocks) open. "Reads" means a codec
+accepted the block; no pixels or values were compared with the original.
+
+| Data | Existing code that reads it | Where it is | Gap |
+|---|---|---|---|
+| `GEO` (29 maps) | `DaxGeoMapCodec` | ModernGoldBox | None |
+| `ECL` (29 scripts) | `DaxEclScriptCodec` with code base `$9900` | ModernGoldBox | None |
+| Font (`8X8D1` block 201) | `GameFontCodec` | ModernGoldBox | None |
+| `TITLE`, `HEAD`, `BODY`, `CHEAD`, `CBODY`, `CPIC`, `COMSPR`, `ICON`, `BACPAC`, `DUNGCOM`, `RANDCOM`, `WILDCOM`, `SQRPACI`, `8X8D` pictures | `DaxPictureCodec` | ModernGoldBox | None |
+| `8X8D` symbol sets | `SymbolSetCodec` | DKK | Move down (E6) |
+| `PIC` (92 blocks) | `DaxPictureAnimationCodec`; `PicAnimationCodec` | CoK; DKK | Move down (E6) |
+| `SPRIT` (88 blocks) | `DaxSpriteAnimationCodec`; `SpriteAnimationCodec` | CoK; DKK | Move down (E6) |
+| `FINAL5` (8 blocks) | 5 by `DaxPictureCodec`, the other 3 by the CoK and DKK animation codecs | mixed | Move down (E6) |
+| `WALLDEF` (38 blocks) | `DaxWallSetCodec`; `WallDefCodec` | CoK; DKK | Move down (E6) |
+| `ITEMS` | `BaseItemFileReader` | DKK | Move down (E5, phase 2) |
+| `ITEM1` to `ITEM8` (46 blocks) | None: CoK's `DaxItemBlockCodec` fails 28 blocks, whose name parts are above its 123 | | PoR item record codec (phase 2) |
+| `MON*CHA`, `MON*ITM`, `MON*SPC` | The DAX container only | | PoR record codecs (phases 2 and 4) |
+
+No result changes the order of E4 and E6: phase 1 still needs E6 first.
+
+## Scripts
+
+The probe follows every path from the five entry points of each script: 16,024
+commands, 98.1% of the code bytes. The length of each command agrees with
+`tools/maps/ecldis.py` of the decompilation.
+
+Six scripts (`ECL2` blocks 9 and 15, `ECL4` 21, `ECL5` 7, `ECL6` 28, `ECL8` 16)
+have a path that does not decode. Each starts at the command after a computed
+jump (command 37), which the original runs when the selector is larger than the
+list (`OVL03.PAS:1256`). Those bytes are data or an invalid address. Whether a
+selector can be that large is not checked.
+
+- [ ] Phase 3: check the selector ranges of those jumps.
+- [ ] Phase 3: decide what the port does with `SkipCommand`'s two wrong operand
+      counts (`OVL07.PAS:1037-1038`, commands 12 and 54; see
+      `PoolOfRadianceEcl`).
+
+The probe's codec and script results come from the local game files, so no test
+covers them. The tests cover the operand layout and the `$9900` base with
+synthetic scripts.
+
+## Later phases
+
+See [PLAN.md](./PLAN.md), section 5. Decisions D1 to D6 are still open.

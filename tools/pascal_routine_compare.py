@@ -4,6 +4,7 @@
     python3 tools/pascal_routine_compare.py                 # counts per unit
     python3 tools/pascal_routine_compare.py view3d explore  # one line per routine
     python3 tools/pascal_routine_compare.py --show GetWallType
+    python3 tools/pascal_routine_compare.py --games dkk por
 
 Each routine of the first game is paired with one of the second by name (same
 unit first), then by an identical token shape, then by a similar shape in the
@@ -28,6 +29,9 @@ from difflib import SequenceMatcher
 import re
 
 from pascal_source_inventory import GAMES, ROOT, Game, normalize
+
+# Pool of Radiance has its own routine tracker, so it is not in the inventory's games.
+GAMES = GAMES | {"por": Game("por", "poolrad-decomp")}
 
 
 TOKEN_RE = re.compile(
@@ -234,7 +238,7 @@ def parse_constants(tokens: list[Token], units: set[str]) -> dict[str, str]:
 
 
 def load(game: Game) -> tuple[list[Routine], dict[str, str]]:
-    paths = sorted(game.pascal_dir.rglob("*.pas"))
+    paths = sorted(path for path in game.pascal_dir.rglob("*") if path.suffix.lower() == ".pas")
     units = {path.stem.lower() for path in paths}
     routines: list[Routine] = []
     constants: dict[str, str] = {}

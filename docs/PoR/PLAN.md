@@ -1,7 +1,8 @@
 # Pool of Radiance porting plan
 
 This is the plan for adding *Pool of Radiance* (PoR) to Modern Gold Box with as
-little new code as possible. Status: proposed on 2026-12-27. Nothing is ported.
+little new code as possible. Status: proposed on 2026-12-27. Phase 0 is in progress;
+see [remaining-work.md](./remaining-work.md). No game behavior is ported.
 
 The source is the decompilation in `origin source/poolrad-decomp/`. Start with
 its `docs/design/WHITEPAPER.md`, then `src/`. Routine-by-routine state is in
