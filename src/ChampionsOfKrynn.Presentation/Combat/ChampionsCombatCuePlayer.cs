@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Audio;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Presentation.Characters;

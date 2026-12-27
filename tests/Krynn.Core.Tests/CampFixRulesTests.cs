@@ -1,3 +1,6 @@
+using Krynn.Core.Time;
+using ModernGoldBox.Core.Camp;
+using ModernGoldBox.Core.Characters;
 using Krynn.Core.Camp;
 
 namespace Krynn.Core.Tests;
@@ -7,6 +10,7 @@ public sealed class CampFixRulesTests
 {
     private sealed class Member : IFixMember
     {
+        public IPartyMember Shown => null!;
         public bool CanCast { get; set; } = true;
         public bool WisdomAboveThree { get; set; } = true;
         public int MissingHitPoints { get; set; }
@@ -31,20 +35,28 @@ public sealed class CampFixRulesTests
         public void StoneToFlesh() { IsStoned = false; Log.Add("flesh"); }
         public void NeutralizePoison() { IsPoisoned = false; Log.Add("poison"); }
         public void RaiseDead() { IsRaisable = false; Log.Add("raise"); }
-        public void RemoveCurse() { IsCursed = false; Log.Add("curse"); }
+        public IReadOnlyList<RestNotice> RemoveCurse() { IsCursed = false; Log.Add("curse"); return []; }
         public void CureBlindness() { IsBlind = false; Log.Add("sight"); }
     }
 
-    private sealed class Host : IFixHost
+    // The game around the rules: the rest time, dice that roll their highest, and the rests between the stages.
+    private sealed class Host
     {
         public List<string> Log { get; } = [];
         public List<int> RestTimes { get; } = [];
         public int RestsInterruptedAfter { get; set; } = int.MaxValue;
         private int rests;
-        public int Roll(int count, int sides) => count * sides;
-        public void SetRestTime(int minutes) => RestTimes.Add(minutes);
-        public Action SaveRestTime() => () => Log.Add("restore");
-        private bool Rest() => ++rests > RestsInterruptedAfter;
+        public RestTime Time { get; } = new();
+
+        public CampFixRules Rules(params IFixMember[] party) => new(party, Time, (count, sides) => count * sides);
+
+        public int Minutes => int.Parse(Time.HoursText) * 60 + int.Parse(Time.MinutesText);
+
+        private bool Rest()
+        {
+            RestTimes.Add(Minutes);
+            return ++rests > RestsInterruptedAfter;
+        }
 
         // The whole Fix as the games run it, a rest before each stage.
         public bool Run(CampFixRules rules, bool antiMagic)
@@ -59,17 +71,18 @@ public sealed class CampFixRulesTests
                 return true;
             }
 
-            rules.FinishHealingRest();
+            Show(rules.FinishHealingRest());
             if (Rest())
             {
                 return true;
             }
 
-            rules.FinishCureRest();
+            Show(rules.FinishCureRest());
             return false;
         }
-        public void Announce(IFixMember member, string text) => Log.Add(text);
-        public void Redraw() => Log.Add("redraw");
+
+        private void Show(IReadOnlyList<RestNotice> notices) =>
+            Log.AddRange(notices.OfType<RestNotice.Creature>().Select(notice => notice.Text));
     }
 
     [Fact]
@@ -78,11 +91,11 @@ public sealed class CampFixRulesTests
         var member = new Member { MissingHitPoints = 5 };
         var host = new Host();
 
-        Assert.False(host.Run(new CampFixRules([member], host), true));
+        Assert.False(host.Run(host.Rules(member), true));
         Assert.Empty(host.RestTimes);
 
         member.MissingHitPoints = 0;
-        Assert.False(host.Run(new CampFixRules([member], host), false));
+        Assert.False(host.Run(host.Rules(member), false));
         Assert.Empty(host.RestTimes);
     }
 
@@ -94,7 +107,7 @@ public sealed class CampFixRulesTests
         first.Cures.Add(FixCure.CureLightWounds);
         first.SlotCounts[(0, 1)] = 1;
         var host = new Host();
-        var rules = new CampFixRules([first, second], host);
+        var rules = host.Rules(first, second);
 
         Assert.False(host.Run(rules, false));
 
@@ -110,12 +123,12 @@ public sealed class CampFixRulesTests
         var member = new Member { MissingHitPoints = 20, WisdomAboveThree = false };
         member.SlotCounts[(0, 1)] = 2;
         var host = new Host();
-        var rules = new CampFixRules([member], host);
+        var rules = host.Rules(member);
 
         rules.ComputeFixTime();
 
         Assert.Equal(0, rules.CureLightSlots);
-        Assert.Equal([0], host.RestTimes);
+        Assert.Equal(0, host.Minutes);
     }
 
     [Fact]
@@ -125,7 +138,7 @@ public sealed class CampFixRulesTests
         var caster = new Member();
         caster.SlotCounts[(3, 6)] = 1;
         var host = new Host();
-        var rules = new CampFixRules([stoned, caster], host);
+        var rules = host.Rules(stoned, caster);
 
         Assert.False(host.Run(rules, false));
 
@@ -141,7 +154,7 @@ public sealed class CampFixRulesTests
         member.Cures.Add(FixCure.NeutralizePoison);
         var host = new Host { RestsInterruptedAfter = 0 };
 
-        Assert.True(host.Run(new CampFixRules([member], host), false));
+        Assert.True(host.Run(host.Rules(member), false));
 
         Assert.Empty(member.Log);
     }
@@ -155,7 +168,7 @@ public sealed class CampFixRulesTests
         caster.SlotCounts[(0, 3)] = 1;
         var host = new Host();
 
-        Assert.False(host.Run(new CampFixRules([blind, second, caster], host), false));
+        Assert.False(host.Run(host.Rules(blind, second, caster), false));
 
         Assert.Equal(["sight"], blind.Log);
         Assert.Empty(second.Log);

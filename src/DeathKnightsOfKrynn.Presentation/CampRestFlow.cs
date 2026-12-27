@@ -1,10 +1,9 @@
+using Krynn.Core.Camp;
 using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Presentation.Menus;
 using ModernGoldBox.Core.Characters;
 using DeathKnightsOfKrynn.Core.Camp;
-using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Input;
-using DeathKnightsOfKrynn.Core.Magic;
 using DeathKnightsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Presentation;
 
@@ -77,13 +76,10 @@ public sealed partial class CampMenu
         }
     }
 
-    // DKK's rest and Fix as the shared screen asks for them: the clock and the party are CampWork's, and the engine's notifications of one
-    // step or stage are collected as notices.
-    private sealed class RestHost(CampMenu owner) : IRestScreenHost, ICampFixHost
+    // DKK's rest and Fix as the shared screen asks for them: the clock and the party are CampWork's.
+    private sealed class RestHost(CampMenu owner) : IRestScreenHost
     {
-        private List<RestNotice> notices = [];
-        private CampFix? fix;
-        private bool interrupted;
+        private CampFixRules? fix;
         private bool fixRest;
 
         private CampWork Work => owner.work!;
@@ -120,7 +116,7 @@ public sealed partial class CampMenu
                 return false;
             }
 
-            fix = Work.CreateFix(Math.Max(owner.St.CurrentIndex, 0));
+            fix = Work.CreateFix();
             return fix.Begin(owner.St.AntiMagic);
         }
 
@@ -134,24 +130,21 @@ public sealed partial class CampMenu
 
         public IReadOnlyList<RestNotice> Step(out bool stopped)
         {
-            interrupted = false;
-            var encounter = Work.Time.RestStep(!fixRest, this);
-            stopped = encounter || interrupted;
-            return Take();
+            var notices = new List<RestNotice>();
+            stopped = Work.Time.RestStep(!fixRest, notices);
+            return notices;
         }
 
         public IReadOnlyList<RestNotice> FinishHealingRest()
         {
             Work.Time.CampRestActive = false;
-            fix!.FinishHealingRest(this);
-            return Take();
+            return fix!.FinishHealingRest();
         }
 
         public IReadOnlyList<RestNotice> FinishCureRest()
         {
             Work.Time.CampRestActive = false;
-            fix!.FinishCureRest(this);
-            return Take();
+            return fix!.FinishCureRest();
         }
 
         // gametime.pas:529-531 and camp.pas:408-410: the rest time is reset after a rest; Fix puts back the one it saved.
@@ -180,55 +173,6 @@ public sealed partial class CampMenu
         // DKK's rest and Fix play no sound of their own.
         public void PlaySound(ushort command)
         {
-        }
-
-        public void ShowRestTime() => notices.Add(new RestNotice.Time());
-
-        public void SpellPrepared(RoundCreature creature, bool scribed, byte spell) =>
-            notices.Add(new RestNotice.SpellPrepared(creature.Character, scribed, SpellNames.Get(spell)));
-
-        public void PartyHealed(bool anyHealed) => notices.Add(new RestNotice.PartyHealed(anyHealed));
-
-        public void Interrupted()
-        {
-            interrupted = true;
-            notices.Add(new RestNotice.Interrupted());
-        }
-
-        public void Announce(RoundCreature creature, string message) =>
-            notices.Add(new RestNotice.Creature(creature.Character, message, false));
-
-        public void Redraw() => notices.Add(new RestNotice.Redraw());
-
-        // magic.pas:1845 SpellRemoveCurse on the member: its messages join the notices through the engine's message service.
-        public void RemoveCurse(RoundCreature creature)
-        {
-            var caster = Work;
-            caster.Engine.State.SpellTargets.Clear();
-            caster.Engine.State.SpellTargets.Add(creature);
-            var previous = caster.Engine.Messages;
-            caster.Engine.Messages = new NoticeMessages(this);
-            caster.Caster.SpellRemoveCurse();
-            caster.Engine.Messages = previous;
-        }
-
-        private IReadOnlyList<RestNotice> Take()
-        {
-            var made = notices;
-            notices = [];
-            return made;
-        }
-
-        // charhlp.pas:PrintNameStringAnim outside a fight is PrintCreatureMessage(creature, text, 10, True) (charhlp.pas:1306).
-        private sealed class NoticeMessages(RestHost host) : ICombatMessages
-        {
-            public void CreatureMessage(RoundCreature creature, string message, bool pause) => host.Announce(creature, message);
-
-            public void NameAnimation(RoundCreature creature, bool effect, string message) => host.Announce(creature, message);
-
-            public void SpellLine(string message)
-            {
-            }
         }
     }
 }

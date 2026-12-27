@@ -1,3 +1,5 @@
+using ModernGoldBox.Core.Camp;
+using Krynn.Core.Camp;
 using Krynn.Core.Magic;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Characters;
@@ -240,35 +242,23 @@ public sealed class CampRulesTests
 
     // ---- Fix ----
 
-    private sealed class Host : ICampFixHost
-    {
-        public List<string> Log { get; } = [];
-
-        public void ShowRestTime() { }
-
-        public void SpellPrepared(RoundCreature creature, bool scribed, byte spell) { }
-
-        public void PartyHealed(bool anyHealed) { }
-
-        public void Interrupted() => Log.Add("interrupted");
-
-        public void Announce(RoundCreature creature, string text) => Log.Add(text);
-
-        public void Redraw() => Log.Add("redraw");
-
-        public void RemoveCurse(RoundCreature creature) => Log.Add("uncurse");
-    }
-
     private GameTime clock = null!;
 
-    private (CampFix Fix, RoundCreature A, RoundCreature B, GameTime Time) FixSetup(int roll = 50)
+    private (CampFixRules Fix, RoundCreature A, RoundCreature B, GameTime Time) FixSetup(int roll = 50)
     {
         var a = ResistanceEffectTests.Creature(0, 5);
         var b = ResistanceEffectTests.Creature(0, 6);
         var engine = ResistanceEffectTests.Engine(false, roll, a, b);
         var time = clock = new GameTime(engine, [a, b]);
-        return (new CampFix(engine, time, [a, b], a), a, b, time);
+        var fix = new CampFixRules(
+            [.. new[] { a, b }.Select(member => new DeathKnightsFixMember(member, engine, _ => []))], time.Rest,
+            (count, sides) => engine.Roll((byte)count, (byte)sides));
+        return (fix, a, b, time);
     }
+
+    // What the cures showed: each message, and "redraw".
+    private static List<string> Shown(IEnumerable<RestNotice> notices) =>
+        [.. notices.Select(notice => notice is RestNotice.Creature message ? message.Text : "redraw")];
 
     [Fact]
     public void MissingHitPointsAreTheSumOfBothMembers()
@@ -314,28 +304,26 @@ public sealed class CampRulesTests
     public void CureStatusEffectsHealsAFeeblemindedMember()
     {
         var (fix, a, b, _) = FixSetup(roll: 3);
-        var host = new Host();
         a.Character = a.Character.With(_w => { _w.Spells = new SpellBlock([new MemorizedSpell(0, 53, false)], new byte[114], Slots()); });
         b.Character = b.Character.With(_w => { _w.Effects = [new Effect(61, 10, 0, 0), new Effect(33, 10, 0, 0)]; });
         fix.RollMemorizedCures();
-        fix.CureStatusEffects(host);
+        fix.CureStatusEffects();
         Assert.Empty(b.Character.Effects);
-        Assert.Equal([CampFix.HealedMessage], host.Log);
+        Assert.Equal([CampFixRules.HealedMessage], Shown(fix.TakeNotices()));
     }
 
     [Fact]
     public void CureStatusEffectsCureTheCountedAilments()
     {
         var (fix, a, b, _) = FixSetup(roll: 3);
-        var host = new Host();
         a.Character = a.Character.With(_w => { _w.Spells = new SpellBlock([new MemorizedSpell(0, 53, false), new MemorizedSpell(1, 66, false), new MemorizedSpell(2, 67, false)], new byte[114], Slots()); });
         b.Character = b.Character.With(_w => { _w.Status = CreatureStatus.Stoned; _w.Effects = [new Effect(55, 10, 0, 0)]; });
         fix.RollMemorizedCures();
-        fix.CureStatusEffects(host);
+        fix.CureStatusEffects();
         Assert.Equal(CreatureStatus.Okay, b.Character.Status);
         Assert.Equal(1, b.Character.HitPoints.Current);
         Assert.Empty(b.Character.Effects);
-        Assert.Equal([CampFix.FleshMessage, CampFix.DetoxifiedMessage], host.Log);
+        Assert.Equal([CampFixRules.FleshMessage, CampFixRules.DetoxifiedMessage], Shown(fix.TakeNotices()));
         Assert.Equal(0, fix.StoneToFleshCount);
         Assert.Equal(0, fix.NeutralizePoisonCount);
     }
@@ -344,29 +332,27 @@ public sealed class CampRulesTests
     public void RaiseDeadRaisesAHumanAtOneHitPointAndCostsConstitution()
     {
         var (fix, a, b, _) = FixSetup(roll: 3);
-        var host = new Host();
         a.Character = a.Character.With(_w => { _w.Spells = new SpellBlock([new MemorizedSpell(0, 75, false)], new byte[114], Slots()); });
         var con = b.Character.Abilities.ToArray();
         con[4] = new AbilityScore(15, 15);
         b.Character = b.Character.With(_w => { _w.Status = CreatureStatus.Dead; _w.Enabled = false; _w.Abilities = con; _w.Identity = b.Character.Identity.With(_w => { _w.Race = Race.Human; }); });
         fix.RollMemorizedCures();
-        fix.CureStatusEffects(host);
+        fix.CureStatusEffects();
         Assert.Equal(CreatureStatus.Okay, b.Character.Status);
         Assert.True(b.Character.Enabled);
         Assert.Equal(1, b.Character.HitPoints.Current);
         Assert.Equal(14, b.Character.Abilities[4].Current);
-        Assert.Equal([CampFix.RaisedMessage], host.Log);
+        Assert.Equal([CampFixRules.RaisedMessage], Shown(fix.TakeNotices()));
     }
 
     [Fact]
     public void ElvesAreNotRaised()
     {
         var (fix, a, b, _) = FixSetup(roll: 3);
-        var host = new Host();
         a.Character = a.Character.With(_w => { _w.Spells = new SpellBlock([new MemorizedSpell(0, 75, false)], new byte[114], Slots()); });
         b.Character = b.Character.With(_w => { _w.Status = CreatureStatus.Dead; _w.Identity = b.Character.Identity.With(_w => { _w.Race = Race.QualinestiElf; }); });
         fix.RollMemorizedCures();
-        fix.CureStatusEffects(host);
+        fix.CureStatusEffects();
         Assert.Equal(CreatureStatus.Dead, b.Character.Status);
     }
 
@@ -375,11 +361,10 @@ public sealed class CampRulesTests
     public void AHalfElfIsRaised()
     {
         var (fix, a, b, _) = FixSetup(roll: 3);
-        var host = new Host();
         a.Character = a.Character.With(_w => { _w.Spells = new SpellBlock([new MemorizedSpell(0, 75, false)], new byte[114], Slots()); });
         b.Character = b.Character.With(_w => { _w.Status = CreatureStatus.Dead; _w.Identity = b.Character.Identity.With(_w => { _w.Race = Race.HalfElf; }); });
         fix.RollMemorizedCures();
-        fix.CureStatusEffects(host);
+        fix.CureStatusEffects();
         Assert.Equal(CreatureStatus.Okay, b.Character.Status);
     }
 
@@ -388,12 +373,11 @@ public sealed class CampRulesTests
     public void CureBlindnessClearsTheBlindMembersSightAndSpendsACure()
     {
         var (fix, a, b, _) = FixSetup(roll: 3);
-        var host = new Host();
         a.Character = a.Character.With(_w => { _w.Spells = new SpellBlock([new MemorizedSpell(0, 37, false)], new byte[114], Slots()); });
         b.Character = b.Character.With(_w => { _w.Effects = [new Effect(33, 10, 0, 0)]; });
         fix.RollMemorizedCures();
         Assert.Equal(1, fix.CureBlindnessCount);
-        fix.CureStatusEffects(host);
+        fix.CureStatusEffects();
         Assert.Empty(b.Character.Effects);
         Assert.Equal(0, fix.CureBlindnessCount);
     }
@@ -403,11 +387,10 @@ public sealed class CampRulesTests
     public void FixRunsForACureNeedEvenAtFullHitPoints()
     {
         var (fix, a, b, _) = FixSetup();
-        var host = new Host();
         a.Character = a.Character.With(_w => { _w.HitPoints = a.Character.HitPoints.With(_w => { _w.Current = 20; }); });
         b.Character = b.Character.With(_w => { _w.HitPoints = b.Character.HitPoints.With(_w => { _w.Current = 20; }); _w.Status = CreatureStatus.Stoned; });
-        Assert.False(Run(fix, false, host));
-        Assert.Contains("redraw", host.Log);
+        Assert.False(Run(fix, false, out var shown));
+        Assert.Contains("redraw", shown);
     }
 
     // DECIDED (user, 2026-12-23, Fix; CA-D5): camp.pas:1193 counts classes 0 to 6, so a Knight (7) lost the whole Constitution bonus.
@@ -415,7 +398,6 @@ public sealed class CampRulesTests
     public void RaiseDeadSharesAKnightsConstitutionBonusByLevel()
     {
         var (fix, a, b, _) = FixSetup(roll: 3);
-        var host = new Host();
         a.Character = a.Character.With(_w => { _w.Spells = new SpellBlock([new MemorizedSpell(0, 75, false)], new byte[114], Slots()); });
         var con = b.Character.Abilities.ToArray();
         con[4] = new AbilityScore(18, 18);
@@ -429,7 +411,7 @@ public sealed class CampRulesTests
             _w.HitPoints = b.Character.HitPoints.With(_w => { _w.BaseMaximum = 20; _w.Maximum = 30; });
         });
         fix.RollMemorizedCures();
-        fix.CureStatusEffects(host);
+        fix.CureStatusEffects();
         Assert.Equal(29, b.Character.HitPoints.Maximum); // a bonus of 10 shared by Knight level 5 times 2, not all 10 lost
     }
 
@@ -472,60 +454,60 @@ public sealed class CampRulesTests
     public void FixDoesNothingWithAntiMagicOrNothingMissing()
     {
         var (fix, a, b, _) = FixSetup();
-        var host = new Host();
-        Assert.False(Run(fix, true, host));
+        Assert.False(Run(fix, true, out var shown));
         a.Character = a.Character.With(_w => { _w.HitPoints = a.Character.HitPoints.With(_w => { _w.Current = 20; }); });
         b.Character = b.Character.With(_w => { _w.HitPoints = b.Character.HitPoints.With(_w => { _w.Current = 20; }); });
-        Assert.False(Run(fix, false, host));
-        Assert.Empty(host.Log);
+        Assert.False(Run(fix, false, out var again));
+        Assert.Empty(shown);
+        Assert.Empty(again);
     }
 
     [Fact]
     public void FixHealsThePartyWithItsMemorizedCuresAndRestoresTheRestTime()
     {
         var (fix, a, b, time) = FixSetup(roll: 8);
-        var host = new Host();
         time.RestTime[1] = 7;
         a.Character = a.Character.With(_w => { _w.Spells = new SpellBlock([new MemorizedSpell(0, 53, false)], new byte[114], Slots()); });
-        Assert.False(Run(fix, false, host));
+        Assert.False(Run(fix, false, out var shown));
         Assert.Equal(20, a.Character.HitPoints.Current);
         Assert.Equal(20, b.Character.HitPoints.Current);
         Assert.Equal<ushort>(7, time.RestTime[1]);
-        Assert.Contains("redraw", host.Log);
+        Assert.Contains("redraw", shown);
         Assert.False(time.CampRestActive);
     }
 
     // The whole Fix as CampMenu runs it: a rest, the healing stage, a rest, the cure stage.
-    private bool Run(CampFix fix, bool antiMagic, ICampFixHost host)
+    private bool Run(CampFixRules fix, bool antiMagic, out List<string> shown)
     {
+        shown = [];
         if (!fix.Begin(antiMagic))
         {
             return false;
         }
 
-        if (Rest(host))
+        if (Rest())
         {
             return true;
         }
 
-        fix.FinishHealingRest(host);
-        if (Rest(host))
+        shown.AddRange(Shown(fix.FinishHealingRest()));
+        if (Rest())
         {
             return true;
         }
 
-        fix.FinishCureRest(host);
+        shown.AddRange(Shown(fix.FinishCureRest()));
         return false;
     }
 
-    private bool Rest(ICampRestHost host)
+    private bool Rest()
     {
         clock.CampRestActive = true;
         clock.BeginRest();
         var interrupted = false;
         while (!interrupted && clock.RestRemaining)
         {
-            interrupted = clock.RestStep(false, host);
+            interrupted = clock.RestStep(false, []);
         }
 
         clock.CampRestActive = false;

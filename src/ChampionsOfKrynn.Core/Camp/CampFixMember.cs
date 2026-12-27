@@ -1,3 +1,6 @@
+using Krynn.Core.Time;
+using ModernGoldBox.Core;
+using ModernGoldBox.Core.Camp;
 using Krynn.Core.Camp;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Core.Characters;
@@ -13,7 +16,18 @@ namespace ChampionsOfKrynn.Core.Camp;
 // own effects and the temple's way of raising the dead (CoK temple.pas:RaiseDead), which leaves an elf dead and raises a half-elf (CA-D6).
 public sealed class CampFixMember(Character character) : IFixMember
 {
+    /// <summary>Fix over a CoK party: the shared rules on its members, the camp's rest time and its dice.</summary>
+    public static CampFixRules CreateRules(Party party, RestTime restTime, IRandom random)
+    {
+        ArgumentNullException.ThrowIfNull(party);
+        var dice = new DiceRoller(random);
+        return new([.. party.Members.Select(member => new CampFixMember(member))], restTime,
+            (count, sides) => dice.Roll(checked((byte)count), checked((byte)sides)));
+    }
+
     public Character Character => character;
+
+    public IPartyMember Shown => new PartyMemberView(character);
 
     public bool CanCast => character.Status == CreatureStatus.Okay;
 
@@ -120,7 +134,11 @@ public sealed class CampFixMember(Character character) : IFixMember
 
     public void RaiseDead() => TempleService.RaiseDead(character);
 
-    public void RemoveCurse() => new Items.RemoveCurseService().Remove(character);
+    public IReadOnlyList<RestNotice> RemoveCurse()
+    {
+        new Items.RemoveCurseService().Remove(character);
+        return [];
+    }
 
     public void CureBlindness() => character.RemoveEffect(KnownEffectIds.Blind);
 }

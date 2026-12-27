@@ -69,7 +69,8 @@ public sealed class CampRestProcess
 
     public void Stop() => stopped = true;
 
-    public IReadOnlyList<CampRestEvent> Step()
+    /// <summary>One five-minute step; returns what it showed, in order.</summary>
+    public IReadOnlyList<RestNotice> Step()
     {
         if (!Active)
         {
@@ -77,7 +78,7 @@ public sealed class CampRestProcess
                 "The rest has already ended.");
         }
 
-        var events = new List<CampRestEvent>();
+        var events = new List<RestNotice>();
         ElapsedMinutes = checked(ElapsedMinutes + 5);
         if (progress.Step(new RestingParty(this, events), Interactive))
         {
@@ -88,7 +89,7 @@ public sealed class CampRestProcess
         return events;
     }
 
-    private sealed class RestingParty(CampRestProcess rest, List<CampRestEvent> events) : IRestingParty
+    private sealed class RestingParty(CampRestProcess rest, List<RestNotice> events) : IRestingParty
     {
         public int MemberCount => rest.session.Party.Members.Count;
 
@@ -105,7 +106,7 @@ public sealed class CampRestProcess
 
         public void CountDownRestTime() => rest.session.RestTime.Decrement(5, RestTimeRules.Minutes);
 
-        public void ShowRestTime() => events.Add(new(CampRestEventKind.RestTimeDisplayed));
+        public void ShowRestTime() => events.Add(new RestNotice.Time());
 
         // gametime.pas:535 AdvanceTime(5, 1): the effect handlers that run as effects time out print their messages here, before
         // the heal check, whether or not the rest is interactive (the handlers do not look at it).
@@ -113,7 +114,7 @@ public sealed class CampRestProcess
         {
             foreach (var message in rest.session.AdvanceRestStep().Messages)
             {
-                events.Add(new(CampRestEventKind.CreatureMessage, Message: message));
+                events.Add(rest.Notice(message));
             }
         }
 
@@ -122,7 +123,7 @@ public sealed class CampRestProcess
         public bool HealEveryone() => rest.session.HealEveryone();
 
         public void AnnounceHealing(bool anyHealed) =>
-            events.Add(new(CampRestEventKind.PartyHealed, PartyChanged: anyHealed));
+            events.Add(new RestNotice.PartyHealed(anyHealed));
 
         public int RestPeriod => rest.session.WorldState?.RestPeriod ?? 0;
 
@@ -136,22 +137,35 @@ public sealed class CampRestProcess
 
         public int RollPercent() => rest.random.Next(1, 100);
 
-        public void AnnounceInterruption() => events.Add(new(CampRestEventKind.Interrupted));
+        public void AnnounceInterruption() => events.Add(new RestNotice.Interrupted());
     }
+
+    // An effect handler's PrintCreatureMessage (charhlp.pas:973-994) as an effect times out during the rest.
+    private RestNotice Notice(CreatureMessage message) => message.Kind switch
+    {
+        CreatureMessageKind.BottomLine => new RestNotice.BottomLine(message.Text),
+        CreatureMessageKind.Sound => new RestNotice.Sound(message.Sound),
+        _ => new RestNotice.Creature(
+            session.Party.Members.FirstOrDefault(member => member.Identity.Id == message.Character) is { } found
+                ? new PartyMemberView(found)
+                : null,
+            message.Text,
+            true),
+    };
 
     private byte CheckMemorizeDone(
         Character character,
         ref bool done,
-        List<CampRestEvent> events) =>
+        List<RestNotice> events) =>
         SpellFinishing.Memorize(new Caster(this, character, events), fixRest, character.InPlay, ref done);
 
     private byte CheckScribeDone(
         Character character,
         ref bool done,
-        List<CampRestEvent> events) =>
+        List<RestNotice> events) =>
         SpellFinishing.Scribe(new Caster(this, character, events), fixRest, ref done);
 
-    private sealed class Caster(CampRestProcess rest, Character character, List<CampRestEvent> events)
+    private sealed class Caster(CampRestProcess rest, Character character, List<RestNotice> events)
         : IPreparingCaster<SpellId, Item>
     {
         public IReadOnlyList<(int Slot, SpellId Spell)> PendingMemorized() =>
@@ -195,8 +209,9 @@ public sealed class CampRestProcess
 
         private void Announce(SpellId spell, bool scribed)
         {
-            events.Add(new(CampRestEventKind.RestTimeDisplayed));
-            events.Add(new(CampRestEventKind.SpellCompleted, new(character.Identity.Id, spell, scribed)));
+            events.Add(new RestNotice.Time());
+            events.Add(new RestNotice.SpellPrepared(
+                new PartyMemberView(character), scribed, KnownSpellDefinitions.All[spell.ChampionsNumber - 1].Name));
         }
     }
 }

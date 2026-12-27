@@ -11,22 +11,6 @@ using DeathKnightsOfKrynn.Core.Magic;
 
 namespace DeathKnightsOfKrynn.Core.Camp;
 
-/// <summary>What a rest shows (the screens fill this in); gametime.pas:CampRest's messages.</summary>
-public interface ICampRestHost
-{
-    /// <summary>GameTime.DisplayRestTime(0): the rest time on the message line.</summary>
-    void ShowRestTime();
-
-    /// <summary>A spell was memorized or scribed: Magic.PrintCastSpellMsg(creature, memorizedText or scribedText, spell).</summary>
-    void SpellPrepared(RoundCreature creature, bool scribed, byte spell);
-
-    /// <summary>A day of rest healed: "The Whole Party Is Healed", a redraw of the party when anyone was healed, and a pause.</summary>
-    void PartyHealed(bool anyHealed);
-
-    /// <summary>The rest was interrupted: the message and a pause.</summary>
-    void Interrupted();
-}
-
 /// <summary>
 /// Where the clock and the moons live when the game keeps them in its memory (zone0^.clock, the moon counters and phases): a slot is 0..6
 /// for the clock, 7..9 for the moons' day counters and 10..12 for their phases.
@@ -242,15 +226,15 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     }
 
     /// <summary>gametime.pas:CheckMemorizeDone (334-359), the rule both games share (<see cref="SpellFinishing"/>).</summary>
-    public byte CheckMemorizeDone(RoundCreature creature, ref bool done, ICampRestHost host) =>
-        SpellFinishing.Memorize(new Caster(creature, host), CampRestActive, creature.Character.Enabled, ref done);
+    public byte CheckMemorizeDone(RoundCreature creature, ref bool done, ICollection<RestNotice> notices) =>
+        SpellFinishing.Memorize(new Caster(creature, notices), CampRestActive, creature.Character.Enabled, ref done);
 
     /// <summary>gametime.pas:CheckScribeDone (366-402), the same for a scroll spell being scribed.</summary>
-    public byte CheckScribeDone(RoundCreature creature, ref bool done, ICampRestHost host) =>
-        SpellFinishing.Scribe(new Caster(creature, host), CampRestActive, ref done);
+    public byte CheckScribeDone(RoundCreature creature, ref bool done, ICollection<RestNotice> notices) =>
+        SpellFinishing.Scribe(new Caster(creature, notices), CampRestActive, ref done);
 
     // A character without a spell block prepares nothing (gametime.pas:344, 376).
-    private sealed class Caster(RoundCreature creature, ICampRestHost host) : IPreparingCaster<byte, Item>
+    private sealed class Caster(RoundCreature creature, ICollection<RestNotice> notices) : IPreparingCaster<byte, Item>
     {
         public IReadOnlyList<(int Slot, byte Spell)> PendingMemorized() =>
             creature.Character.Spells is { } block
@@ -262,7 +246,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
             var block = creature.Character.Spells!;
             var finished = block.Memorized.First(m => m.Slot == slot).With(_w => { _w.Pending = false; });
             creature.Character.Spells = block.With(_w => { _w.Memorized = [.. block.Memorized.Select(m => m.Slot == slot ? finished : m)]; });
-            host.SpellPrepared(creature, false, finished.Spell);
+            notices.Add(new RestNotice.SpellPrepared(creature.Character, false, SpellNames.Get(finished.Spell)));
         }
 
         public IReadOnlyList<Item> ReadableScrolls() =>
@@ -290,7 +274,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
 
             var count = items.Count;
             ScrollRules.RemoveSpellFromScroll(creature.Character, scroll, number);
-            host.SpellPrepared(creature, true, number);
+            notices.Add(new RestNotice.SpellPrepared(creature.Character, true, SpellNames.Get(number)));
             // A changed scroll is a new item in the old one's place.
             return creature.Character.Items.Count < count ? null : creature.Character.Items[at];
         }
@@ -318,11 +302,12 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     /// One pass of gametime.pas:CampRest's loop (494-532): five minutes of rest, with the day's healing, the spell preparation and the
     /// roll for an interruption.
     /// </summary>
+    /// <param name="notices">Takes what the step shows, in order.</param>
     /// <returns>True when a wandering encounter interrupted the rest.</returns>
-    public bool RestStep(bool interactive, ICampRestHost host) =>
-        progress.Step(new RestingParty(this, host), interactive);
+    public bool RestStep(bool interactive, ICollection<RestNotice> notices) =>
+        progress.Step(new RestingParty(this, notices), interactive);
 
-    private sealed class RestingParty(GameTime time, ICampRestHost host) : ModernGoldBox.Core.Camp.IRestingParty
+    private sealed class RestingParty(GameTime time, ICollection<RestNotice> notices) : ModernGoldBox.Core.Camp.IRestingParty
     {
         public int MemberCount => time.Members.Count;
 
@@ -330,13 +315,13 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
 
         public void SetPreparationWait(int member, int wait) => time.Members[member].Character.SpellPreparation = (short)wait;
 
-        public byte CheckScribeDone(int member, ref bool done) => time.CheckScribeDone(time.Members[member], ref done, host);
+        public byte CheckScribeDone(int member, ref bool done) => time.CheckScribeDone(time.Members[member], ref done, notices);
 
-        public byte CheckMemorizeDone(int member, ref bool done) => time.CheckMemorizeDone(time.Members[member], ref done, host);
+        public byte CheckMemorizeDone(int member, ref bool done) => time.CheckMemorizeDone(time.Members[member], ref done, notices);
 
         public void CountDownRestTime() => time.Rest.Decrement(5, 1);
 
-        public void ShowRestTime() => host.ShowRestTime();
+        public void ShowRestTime() => notices.Add(new RestNotice.Time());
 
         public void AdvanceClock() => time.AdvanceTime(5, 1);
 
@@ -344,7 +329,7 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
 
         public bool HealEveryone() => time.HealEveryone();
 
-        public void AnnounceHealing(bool anyHealed) => host.PartyHealed(anyHealed);
+        public void AnnounceHealing(bool anyHealed) => notices.Add(new RestNotice.PartyHealed(anyHealed));
 
         public int RestPeriod => time.RestPeriod;
 
@@ -358,6 +343,6 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
 
         public int RollPercent() => time.RollPercent();
 
-        public void AnnounceInterruption() => host.Interrupted();
+        public void AnnounceInterruption() => notices.Add(new RestNotice.Interrupted());
     }
 }

@@ -1,3 +1,5 @@
+using Krynn.Core.Time;
+using ModernGoldBox.Core.Camp;
 using Krynn.Core.Characters;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Magic;
@@ -9,7 +11,7 @@ using ModernGoldBox.Core;
 namespace ChampionsOfKrynn.Core.Tests;
 
 // CoK's Fix on the shared rules (Krynn.Core CampFixRules), by the user's decisions CA-1 to CA-4 and CA-D1 to CA-D9 (compare/camp.md); DKK camp.pas:926-1293.
-public sealed class CampFixPlanTests
+public sealed class CampFixMemberTests
 {
     [Fact]
     public void ACuredPoisonedMemberIsDetoxifiedAfterTheSecondRest()
@@ -21,7 +23,7 @@ public sealed class CampFixPlanTests
         poisoned.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
         var rest = new RecordingRest();
 
-        var interrupted = Execute(new CampFixPlan(new Party([caster, poisoned]), new FixedRandom(8)), false, rest);
+        var interrupted = Execute(new Party([caster, poisoned]), false, rest);
 
         Assert.False(interrupted);
         Assert.False(poisoned.HasEffect(KnownEffectIds.Poisoned));
@@ -36,11 +38,11 @@ public sealed class CampFixPlanTests
         hurt.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
         var rest = new RecordingRest();
 
-        Assert.False(Execute(new CampFixPlan(new Party([hurt]), new FixedRandom(8)), true, rest));
+        Assert.False(Execute(new Party([hurt]), true, rest));
         Assert.Empty(rest.Minutes);
         Assert.Equal(5, hurt.CurrentHitPoints);
 
-        Assert.False(Execute(new CampFixPlan(new Party([Create(2, 10, 10)]), new FixedRandom(8)), false, rest));
+        Assert.False(Execute(new Party([Create(2, 10, 10)]), false, rest));
         Assert.Empty(rest.Minutes);
     }
 
@@ -53,12 +55,12 @@ public sealed class CampFixPlanTests
         healer.Abilities[Ability.Wisdom] = new(10, 10);
         var blind = Create(2, 10, 10);
         blind.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
-        var plan = new CampFixPlan(new Party([healer, blind]), new FixedRandom(8));
+        var rest = new RecordingRest();
 
-        Assert.False(Execute(plan, false, new RecordingRest()));
+        Assert.False(Execute(new Party([healer, blind]), false, rest));
 
         Assert.False(blind.HasEffect(KnownEffectIds.Blind));
-        Assert.Contains(plan.Messages, message => message.Who == blind && message.Text == "regains sight");
+        Assert.Contains(new RestNotice.Creature(new PartyMemberView(blind), "regains sight", false), rest.Shown);
     }
 
     [Fact]
@@ -66,12 +68,12 @@ public sealed class CampFixPlanTests
     {
         var hurt = Create(1, 10, 5);
         hurt.Spells.SetMemorized(0, new(SpellKind.CureLightWounds));
-        var plan = new CampFixPlan(new Party([hurt]), new FixedRandom(8));
+        var rest = new RecordingRest { Interrupted = true };
 
-        Assert.True(Execute(plan, false, new RecordingRest { Interrupted = true }));
+        Assert.True(Execute(new Party([hurt]), false, rest));
 
         Assert.Equal(5, hurt.CurrentHitPoints);
-        Assert.Empty(plan.Messages);
+        Assert.Empty(rest.Shown);
     }
 
     private static Character Create(int id, byte maximumHitPoints, byte currentHitPoints) =>
@@ -90,36 +92,41 @@ public sealed class CampFixPlanTests
     }
 
     // The whole Fix as the camp screen runs it: a rest before each stage.
-    private static bool Execute(CampFixPlan plan, bool antiMagic, RecordingRest rest)
+    private static bool Execute(Party party, bool antiMagic, RecordingRest rest)
     {
-        if (!plan.Begin(antiMagic))
+        var time = new RestTime();
+        var fix = CampFixMember.CreateRules(party, time, new FixedRandom(8));
+        if (!fix.Begin(antiMagic))
         {
             return false;
         }
 
-        if (rest.Rest(plan.RestMinutes))
+        if (rest.Rest(time))
         {
             return true;
         }
 
-        plan.FinishHealingRest();
-        if (rest.Rest(plan.RestMinutes))
+        rest.Shown.AddRange(fix.FinishHealingRest());
+        if (rest.Rest(time))
         {
             return true;
         }
 
-        plan.FinishCureRest();
+        rest.Shown.AddRange(fix.FinishCureRest());
         return false;
     }
 
     private sealed class RecordingRest
     {
         public List<int> Minutes { get; } = [];
+
+        public List<RestNotice> Shown { get; } = [];
+
         public bool Interrupted { get; init; }
 
-        public bool Rest(int minutes)
+        public bool Rest(RestTime time)
         {
-            Minutes.Add(minutes);
+            Minutes.Add((60 * time.Hours) + time.Minutes);
             return Interrupted;
         }
     }

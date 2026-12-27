@@ -1,3 +1,5 @@
+using Krynn.Core.Camp;
+using ModernGoldBox.Core.Camp;
 using DeathKnightsOfKrynn.Core.Camp;
 using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
@@ -63,7 +65,36 @@ public sealed class CampWork
         }
     }
 
-    /// <summary>camp.pas:CampFixMenu over this party, with the member at <paramref name="currentIndex"/> as the current character.</summary>
-    public CampFix CreateFix(int currentIndex) =>
-        new(Engine, Time, creatures, creatures[Math.Clamp(currentIndex, 0, creatures.Count - 1)]);
+    /// <summary>camp.pas:CampFixMenu over this party: the shared rules on its members, the camp's rest time and the engine's dice.</summary>
+    public CampFixRules CreateFix() =>
+        new([.. creatures.Select(creature => new DeathKnightsFixMember(creature, Engine, RemoveCurse))], Time.Rest,
+            (count, sides) => Engine.Roll((byte)count, (byte)sides));
+
+    // magic.pas:1845 SpellRemoveCurse on the member: the engine's messages are taken as notices.
+    private IReadOnlyList<RestNotice> RemoveCurse(RoundCreature creature)
+    {
+        var messages = new NoticeMessages();
+        Engine.State.SpellTargets.Clear();
+        Engine.State.SpellTargets.Add(creature);
+        var previous = Engine.Messages;
+        Engine.Messages = messages;
+        Caster.SpellRemoveCurse();
+        Engine.Messages = previous;
+        return messages.Notices;
+    }
+
+    // charhlp.pas:PrintNameStringAnim outside a fight is PrintCreatureMessage(creature, text, 10, True) (charhlp.pas:1306).
+    private sealed class NoticeMessages : ICombatMessages
+    {
+        public List<RestNotice> Notices { get; } = [];
+
+        public void CreatureMessage(RoundCreature creature, string message, bool pause) =>
+            Notices.Add(new RestNotice.Creature(creature.Character, message, false));
+
+        public void NameAnimation(RoundCreature creature, bool effect, string message) => CreatureMessage(creature, message, true);
+
+        public void SpellLine(string message)
+        {
+        }
+    }
 }

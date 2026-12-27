@@ -1,3 +1,7 @@
+using Krynn.Core.Time;
+using ModernGoldBox.Core.Camp;
+using ModernGoldBox.Core.Characters;
+
 namespace Krynn.Core.Camp;
 
 /// <summary>The memorized spells Fix uses without casting them: each one counts for its cure (camp.pas:RollMemorizedCures).</summary>
@@ -17,6 +21,9 @@ public enum FixCure
 /// <summary>One party member as Fix sees it; the game answers from its own character and effect records.</summary>
 public interface IFixMember
 {
+    /// <summary>The member as a message about it names it.</summary>
+    IPartyMember Shown { get; }
+
     /// <summary>The member can cast: its status is Okay and it has a spell block.</summary>
     bool CanCast { get; }
 
@@ -56,38 +63,25 @@ public interface IFixMember
 
     void RaiseDead();
 
-    void RemoveCurse();
+    /// <summary>Takes the curse off; returns what that showed, before Fix's own message.</summary>
+    IReadOnlyList<RestNotice> RemoveCurse();
 
     void CureBlindness();
-}
-
-/// <summary>What Fix needs from the game around its rules: dice, the rest, and the messages.</summary>
-public interface IFixHost
-{
-    /// <summary>Rolls count dice of the given sides.</summary>
-    int Roll(int count, int sides);
-
-    /// <summary>Sets the rest time to the minutes (days, hours and minutes).</summary>
-    void SetRestTime(int minutes);
-
-    /// <summary>Keeps the rest time; the returned action puts it back.</summary>
-    Action SaveRestTime();
-
-    /// <summary>CharHlp.PrintCreatureMessage(member, text, 10, True): a message about a member.</summary>
-    void Announce(IFixMember member, string text);
-
-    /// <summary>The party and the position line are drawn again.</summary>
-    void Redraw();
 }
 
 /// <summary>
 /// camp.pas:CampFixMenu (CoK 969-1130, DKK 926-1293) and its nested routines: when the party is missing hit points or a member needs a cure,
 /// rolls what the memorized cure spells heal, rests the time the slots take, heals the party, applies the cures, and rests again for the
-/// rest of the cures. Only the rules are here; the game supplies its members and the rest.
+/// rest of the cures. The game supplies its members, its rest time and its dice, and rests between the stages.
 /// </summary>
 // DECIDED (user, 2026-12-24, compare/camp.md CA-1 to CA-4, CA-D1 to CA-D9): both games use DKK's Fix (CoK camp.pas:969-1130 heals hit points only).
-public sealed class CampFixRules(IReadOnlyList<IFixMember> party, IFixHost host)
+/// <param name="party">The party in list order.</param>
+/// <param name="restTime">The rest time each stage sets, and Fix puts back.</param>
+/// <param name="roll">Rolls count dice of the given sides.</param>
+public sealed class CampFixRules(IReadOnlyList<IFixMember> party, RestTime restTime, Func<int, int, int> roll)
 {
+    private List<RestNotice> notices = [];
+
     public const string HealedMessage = "is healed";
     public const string FleshMessage = "is changed back to flesh";
     public const string DetoxifiedMessage = "is detoxified";
@@ -164,16 +158,16 @@ public sealed class CampFixRules(IReadOnlyList<IFixMember> party, IFixHost host)
                     // DECIDED (user, 2026-12-23, Fix; CA-D1, copying CoK camp.pas:984-1002): DKK camp.pas:965 rolls 2d8+1 for Cure Light Wounds as for
                     // Cure Serious, though the spell heals 1d8 (magic.pas:1313); CoK rolls 1d8 for it in Fix, and so does the port.
                     case FixCure.CureLightWounds:
-                        rolled = unchecked((ushort)(rolled + host.Roll(1, 8)));
+                        rolled = unchecked((ushort)(rolled + roll(1, 8)));
                         break;
                     case FixCure.CureSeriousWounds:
-                        rolled = unchecked((ushort)(rolled + host.Roll(2, 8) + 1));
+                        rolled = unchecked((ushort)(rolled + roll(2, 8) + 1));
                         break;
                     case FixCure.CureCriticalWounds:
-                        rolled = unchecked((ushort)(rolled + host.Roll(3, 8) + 3));
+                        rolled = unchecked((ushort)(rolled + roll(3, 8) + 3));
                         break;
                     case FixCure.Heal:
-                        rolled = unchecked((ushort)(rolled + host.Roll(4, 8) + 5));
+                        rolled = unchecked((ushort)(rolled + roll(4, 8) + 5));
                         HealCount++;
                         break;
                     case FixCure.NeutralizePoison:
@@ -204,22 +198,22 @@ public sealed class CampFixRules(IReadOnlyList<IFixMember> party, IFixHost host)
         ushort rolled = 0;
         for (var i = 1; i <= (byte)CureLightSlots; i++)
         {
-            rolled = unchecked((ushort)(rolled + host.Roll(1, 8)));
+            rolled = unchecked((ushort)(rolled + roll(1, 8)));
         }
 
         for (var i = 1; i <= (byte)CureSeriousSlots; i++)
         {
-            rolled = unchecked((ushort)(rolled + host.Roll(2, 8) + 1));
+            rolled = unchecked((ushort)(rolled + roll(2, 8) + 1));
         }
 
         for (var i = 1; i <= (byte)CureCriticalSlots; i++)
         {
-            rolled = unchecked((ushort)(rolled + host.Roll(3, 8) + 3));
+            rolled = unchecked((ushort)(rolled + roll(3, 8) + 3));
         }
 
         for (var i = 1; i <= (byte)HealSlots; i++)
         {
-            rolled = unchecked((ushort)(rolled + host.Roll(4, 8) + 3));
+            rolled = unchecked((ushort)(rolled + roll(4, 8) + 3));
         }
 
         HealPool = unchecked((ushort)(HealPool + rolled));
@@ -304,7 +298,7 @@ public sealed class CampFixRules(IReadOnlyList<IFixMember> party, IFixHost host)
             }
         }
 
-        host.SetRestTime(maximum);
+        restTime.SetHoursAndMinutes(maximum);
     }
 
     /// <summary>camp.pas:ComputeCureTime: counts the casters' slots for the other cures and sets the rest time to what the cures needed take.</summary>
@@ -332,7 +326,7 @@ public sealed class CampFixRules(IReadOnlyList<IFixMember> party, IFixHost host)
             + Smaller(NeutralizePoisonCount, PoisonedCount) * 60
             + Smaller(CureBlindnessCount, BlindCount) * 45
             + Smaller(RemoveCurseCount, CursedCount) * 45;
-        host.SetRestTime((ushort)minutes);
+        restTime.SetHoursAndMinutes((ushort)minutes);
     }
 
     /// <summary>camp.pas:HealParty: spends the healing pool on each member in party order, up to its missing hit points.</summary>
@@ -405,21 +399,21 @@ public sealed class CampFixRules(IReadOnlyList<IFixMember> party, IFixHost host)
             {
                 member.CureFeeblemindedness();
                 healed = true;
-                host.Announce(member, HealedMessage);
+                Announce(member, HealedMessage);
                 HealCount--;
             }
 
             if (StoneToFleshCount > 0 && member.IsStoned)
             {
                 member.StoneToFlesh();
-                host.Announce(member, FleshMessage);
+                Announce(member, FleshMessage);
                 StoneToFleshCount--;
             }
 
             if (NeutralizePoisonCount > 0 && member.IsPoisoned)
             {
                 member.NeutralizePoison();
-                host.Announce(member, DetoxifiedMessage);
+                Announce(member, DetoxifiedMessage);
                 NeutralizePoisonCount--;
             }
 
@@ -428,27 +422,45 @@ public sealed class CampFixRules(IReadOnlyList<IFixMember> party, IFixHost host)
             if (RaiseDeadCount > 0 && member.IsRaisable)
             {
                 member.RaiseDead();
-                host.Announce(member, RaisedMessage);
+                Announce(member, RaisedMessage);
                 RaiseDeadCount--;
             }
 
             if (RemoveCurseCount > 0 && member.IsCursed)
             {
-                member.RemoveCurse();
-                host.Announce(member, CurseMessage);
+                notices.AddRange(member.RemoveCurse());
+                Announce(member, CurseMessage);
                 RemoveCurseCount--;
             }
 
             if (!healed && CureBlindnessCount > 0 && member.IsBlind)
             {
                 member.CureBlindness();
-                host.Announce(member, SightMessage);
+                Announce(member, SightMessage);
                 CureBlindnessCount--;
             }
         }
     }
 
-    private Action? restoreRestTime;
+    /// <summary>Takes the messages made since the last call (charhlp.pas:PrintCreatureMessage with its pause).</summary>
+    public IReadOnlyList<RestNotice> TakeNotices()
+    {
+        var made = notices;
+        notices = [];
+        return made;
+    }
+
+    private void Announce(IFixMember member, string text) => notices.Add(new RestNotice.Creature(member.Shown, text, false));
+
+    private IReadOnlyList<ushort>? savedRestTime;
+
+    private void RestoreRestTime()
+    {
+        if (savedRestTime is not null)
+        {
+            restTime.Restore(savedRestTime);
+        }
+    }
 
     /// <summary>
     /// The start of camp.pas:CampFixMenu: counts what the party needs and rolls the memorized cures. Returns false when nothing is to be done:
@@ -475,29 +487,31 @@ public sealed class CampFixRules(IReadOnlyList<IFixMember> party, IFixHost host)
         }
 
         RollMemorizedCures();
-        restoreRestTime = host.SaveRestTime();
+        savedRestTime = restTime.Snapshot();
         ComputeFixTime();
         return true;
     }
 
     /// <summary>The healing rest was not interrupted: the slots' cures roll, the party is cured and healed, and the second rest's time is set.</summary>
-    public void FinishHealingRest()
+    public IReadOnlyList<RestNotice> FinishHealingRest()
     {
         RollCureSlots();
         CureStatusEffects();
         HealParty();
-        host.Redraw();
-        restoreRestTime?.Invoke();
+        notices.Add(new RestNotice.Redraw());
+        RestoreRestTime();
         CountCureNeeds();
         ComputeCureTime();
+        return TakeNotices();
     }
 
     /// <summary>The second rest was not interrupted: the cures that rest paid for are applied and the rest time put back.</summary>
-    public void FinishCureRest()
+    public IReadOnlyList<RestNotice> FinishCureRest()
     {
         CureStatusEffects();
-        host.Redraw();
-        restoreRestTime?.Invoke();
+        notices.Add(new RestNotice.Redraw());
+        RestoreRestTime();
+        return TakeNotices();
     }
 
     private static ushort Smaller(ushort a, ushort b) => b < a ? b : a;

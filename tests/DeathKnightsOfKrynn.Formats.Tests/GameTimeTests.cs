@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core.Characters;
 using Krynn.Core.Moons;
 using DeathKnightsOfKrynn.Core.Camp;
@@ -13,24 +14,23 @@ namespace DeathKnightsOfKrynn.Formats.Tests;
 // AdvanceSpellPrep 407, AdvanceSpellPrepBase 432, CampRest 480.
 public sealed class GameTimeTests
 {
-    private sealed class Host : ICampRestHost
+    // What a rest or a preparation check showed, one line each.
+    private sealed class Shown : List<RestNotice>
     {
-        public List<string> Log { get; } = [];
-
-        public void ShowRestTime() { }
-
-        public void SpellPrepared(RoundCreature creature, bool scribed, byte spell) => Log.Add($"{(scribed ? "scribed" : "memorized")}:{spell}");
-
-        public void PartyHealed(bool anyHealed) => Log.Add($"healed:{anyHealed}");
-
-        public void Interrupted() => Log.Add("interrupted");
+        public IEnumerable<string> Log => this.Select(notice => notice switch
+        {
+            RestNotice.SpellPrepared done => $"{(done.Scribed ? "scribed" : "memorized")}:{done.Spell}",
+            RestNotice.PartyHealed healed => $"healed:{healed.AnyHealed}",
+            RestNotice.Interrupted => "interrupted",
+            _ => "time",
+        });
     }
 
-    private static (GameTime Time, RoundCreature Member, Host Host) Setup(int roll = 50)
+    private static (GameTime Time, RoundCreature Member, Shown Host) Setup(int roll = 50)
     {
         var member = ResistanceEffectTests.Creature(0, 5);
         var engine = ResistanceEffectTests.Engine(false, roll, member);
-        return (new GameTime(engine, [member]), member, new Host());
+        return (new GameTime(engine, [member]), member, new Shown());
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public sealed class GameTimeTests
         time.CheckMemorizeDone(member, ref finish, host);
         Assert.True(finish);
         Assert.False(member.Character.Spells!.Memorized.First(m => m.Slot == 3).Pending);
-        Assert.Equal(["memorized:1"], host.Log);
+        Assert.Equal([$"memorized:{SpellNames.Get(1)}"], host.Log);
     }
 
     [Fact]
@@ -167,7 +167,7 @@ public sealed class GameTimeTests
         time.CheckScribeDone(member, ref done, host);
         Assert.True(done);
         Assert.Equal(1, member.Character.Spells!.Known[3]);
-        Assert.Equal(["scribed:4"], host.Log);
+        Assert.Equal([$"scribed:{SpellNames.Get(4)}"], host.Log);
         Assert.Equal(0, member.Character.Items[0].ScrollSpells![0].Spell);
     }
 
@@ -205,12 +205,12 @@ public sealed class GameTimeTests
     }
 
     // A silent rest to its end, or to an interruption, as Fix rests.
-    private static bool Rest(GameTime time, ICampRestHost host)
+    private static bool Rest(GameTime time, ICollection<RestNotice> notices)
     {
         time.BeginRest();
         while (time.RestRemaining)
         {
-            if (time.RestStep(false, host))
+            if (time.RestStep(false, notices))
             {
                 return true;
             }
