@@ -222,7 +222,8 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
    - [ ] CoK's menus (`HorizontalMenuSession`, `MenuHorizontalInput`) are replaced
          by the shared ones, one caller at a time. Done: the exploration map menu (2026-12-27, `Krynn.Presentation.ExplorationMenus`,
          with mouse clicks; MM-1 to MM-4 in `docs/krynn/dkk/compare/menucore.md`; not yet checked by eye). The locked-door menu
-         too (2026-12-27). Next: the script menus.
+         and the script menus too (2026-12-27; SM-1 to SM-4; both games share `ScriptMenuSelect`). Next: the vertical script
+         menu and the text and number input.
    - [x] The treasure menu, its Take menus and the leave question are the shared `ModernGoldBox.Presentation.TreasureScreen`
          (2026-12-27), built from DKK's screen: DKK's loot, vault Take and shop/temple Take, and CoK's post-combat loot, each through an
          `ITreasureHost`. The question starts on Yes in both games (PC-6); CoK keeps Up and Down changing the character there. CoK's lists,

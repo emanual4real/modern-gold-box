@@ -95,7 +95,11 @@ public sealed class DkkGame : GoldBoxHost
                 SelectAdjacent = key =>
                 {
                     this.session.Camp.SelectAdjacent(key);
-                    campPanel!.DisplayParty(canvas, this.session.Party, this.session.CurrentCharacter, InterfaceState.View3D, false);
+                    // The overland map has no party panel to draw again.
+                    if (!(this.session.Movement.Overland && this.session.Movement.WildernessOn))
+                    {
+                        campPanel!.DisplayParty(canvas, this.session.Party, this.session.CurrentCharacter, InterfaceState.View3D, false);
+                    }
                 },
                 Failed = message => Console.Error.WriteLine($"A script stopped: {message}"),
             };

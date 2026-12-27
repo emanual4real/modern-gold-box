@@ -1,3 +1,4 @@
+using Krynn.Presentation;
 using ModernGoldBox.Presentation.Menus;
 using DeathKnightsOfKrynn.Core.Input;
 using DeathKnightsOfKrynn.Formats.Scripting;
@@ -53,6 +54,7 @@ public sealed class ScriptPlayer
     private readonly CanvasText text;
     private readonly MessageWindow window;
     private readonly HorizontalMenuView horizontal;
+    private readonly ScriptMenuSelect select;
     private readonly VerticalMenuView vertical;
     private readonly StringPrompt stringPrompt;
     private readonly NumberPrompt numberPrompt;
@@ -61,16 +63,14 @@ public sealed class ScriptPlayer
     private ScriptEvent? current;
     private Wait wait;
     private bool afterPageIsContinue;
-    private int shortcutCount;
-    private bool enterOk;
     private double delayRemaining;
-    private string selectMenu = "";
 
     public ScriptPlayer(CanvasText text)
     {
         this.text = text ?? throw new ArgumentNullException(nameof(text));
         window = new MessageWindow(text);
         horizontal = new HorizontalMenuView(text, new HorizontalMenu());
+        select = new ScriptMenuSelect(horizontal);
         vertical = new VerticalMenuView(text, horizontal, click);
         stringPrompt = new StringPrompt(text);
         numberPrompt = new NumberPrompt(text);
@@ -134,17 +134,14 @@ public sealed class ScriptPlayer
             case Wait.Page:
                 PageKey(canvas);
                 break;
-            case Wait.Continue or Wait.YesNo or Wait.HorizontalMenu:
+            case Wait.YesNo:
                 if (horizontal.PressKey(canvas, key, extended) is { } answer)
                 {
                     Answered(canvas, answer);
                 }
                 break;
-            case Wait.Who:
-                if (horizontal.PressKey(canvas, key, extended) is { } picked)
-                {
-                    Answered(canvas, picked);
-                }
+            case Wait.Continue or Wait.HorizontalMenu or Wait.Who:
+                Selected(canvas, select.PressKey(canvas, key, extended));
                 break;
             case Wait.VerticalMenu:
                 if (vertical.PressKey(canvas, key, extended) is { } result)
@@ -180,11 +177,14 @@ public sealed class ScriptPlayer
             case Wait.Page:
                 PageKey(canvas);
                 break;
-            case Wait.Continue or Wait.YesNo or Wait.HorizontalMenu:
+            case Wait.YesNo:
                 if (horizontal.PressClick(canvas, column, row, click) is { } answer)
                 {
                     Answered(canvas, answer.Value);
                 }
+                break;
+            case Wait.Continue or Wait.HorizontalMenu or Wait.Who:
+                Selected(canvas, select.PressClick(canvas, column, row, click));
                 break;
             case Wait.VerticalMenu:
                 if (vertical.PressClick(canvas, column, row, click) is { } result)
@@ -485,16 +485,9 @@ public sealed class ScriptPlayer
         wait = Wait.Continue;
     }
 
-    // eclmenu.pas:MenuHorizontalCharacterSelect (762-785): the words from MenuToOptions, ordinals 0..count-1 offered.
-    private void OpenSelect(IndexedCanvas canvas, string menuText, bool enterAllowed)
-    {
-        var (menu, _, count) = ScriptMenuText.MenuToOptions(menuText);
-        shortcutCount = count;
-        enterOk = enterAllowed;
-        horizontal.Menu.EnableChoices((byte)Math.Max(0, count - 1));
-        horizontal.Open(canvas, string.Empty, menu, allowExitKeys: true);
-        selectMenu = menuText;
-    }
+    // eclmenu.pas:MenuHorizontalCharacterSelect (762-785).
+    private void OpenSelect(IndexedCanvas canvas, string menuText, bool enterAllowed) =>
+        select.Open(canvas, string.Empty, menuText, enterAllowed);
 
     // eclvm.pas:EclHMenu (803-850): the words joined as ~word ~word, the selection reset to 1.
     private void StartHorizontalMenu(IndexedCanvas canvas, MenuEvent menu)
@@ -561,64 +554,50 @@ public sealed class ScriptPlayer
     /// <summary>Moves the current party member for a WHO prompt: the key is 72 (Up) or 80 (Down), as viewchar.pas:SelectAdjacentCharacter takes it.</summary>
     public Action<byte>? SelectAdjacent { get; set; }
 
-    // charhlp.pas:SelectChar (1657-1717): the menu 'Select' (allowNil False) under the prompt; Up and Down move the member and ask again.
-    private void OpenWho(IndexedCanvas canvas)
-    {
-        horizontal.Menu.EnableChoices(0);
-        horizontal.Open(canvas, whoPrompt, ScriptMenuText.Select, allowExitKeys: true);
-    }
+    // charhlp.pas:SelectChar (1657-1717): the menu 'Select' (allowNil False) under the prompt.
+    private void OpenWho(IndexedCanvas canvas) =>
+        select.Open(canvas, whoPrompt, ScriptMenuSelect.SelectWord, enterAllowed: false);
 
-    private void Answered(IndexedCanvas canvas, byte answer)
+    // A script menu or the party member prompt: a member key moves the current member, a choice ends the wait.
+    private void Selected(IndexedCanvas canvas, ScriptMenuAnswer answer)
     {
-        if (wait == Wait.Who)
+        if (answer.MemberKey != 0)
         {
-            // The loop runs while the key is 2 or more and not Escape (charhlp.pas:1674).
-            if (answer >= 2 && answer != Escape)
-            {
-                if (horizontal.Menu.ExtendedKey && answer is 72 or 80)
-                {
-                    SelectAdjacent?.Invoke(answer);
-                }
-                OpenWho(canvas);
-                return;
-            }
-            CanvasText.ClearRect(canvas, 0, 24, 39, 24);
-            BottomClear = false;
-            Done(canvas);
+            SelectAdjacent?.Invoke(answer.MemberKey);
+        }
+        if (answer.Choice is not { } choice)
+        {
             return;
         }
         switch (wait)
         {
-            case Wait.YesNo:
-                // YesNoMenu asks again for anything but 0 and 1 (menucore.pas:1002-1003).
-                if (answer >= 2)
-                {
-                    horizontal.OpenYesNo(canvas, string.Empty, 0);
-                    return;
-                }
-                ((YesNoEvent)current!).Yes = answer == 0;
+            case Wait.Who:
+                CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+                BottomClear = false;
                 break;
-            case Wait.Continue or Wait.HorizontalMenu:
-                if (!(answer < shortcutCount || answer == Escape && enterOk))
-                {
-                    // MenuHorizontalCharacterSelect repeats (eclmenu.pas:784).
-                    OpenSelect(canvas, selectMenu, enterOk);
-                    return;
-                }
-                if (wait == Wait.HorizontalMenu)
-                {
-                    ((MenuEvent)current!).Choice = answer == Escape ? 0 : answer;
-                    // eclvm.pas:849: ClearRect(0, 24, 39, 24).
-                    CanvasText.ClearRect(canvas, 0, 24, 39, 24);
-                }
-                else
-                {
-                    // MenuCore.ClearBottomLine.
-                    text.PrintSpaces(canvas, 0, 24, Black, 40);
-                    continuedSinceText = true;
-                }
+            case Wait.HorizontalMenu:
+                ((MenuEvent)current!).Choice = choice;
+                // eclvm.pas:849: ClearRect(0, 24, 39, 24).
+                CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+                break;
+            default:
+                // MenuCore.ClearBottomLine.
+                text.PrintSpaces(canvas, 0, 24, Black, 40);
+                continuedSinceText = true;
                 break;
         }
+        Done(canvas);
+    }
+
+    private void Answered(IndexedCanvas canvas, byte answer)
+    {
+        // YesNoMenu asks again for anything but 0 and 1 (menucore.pas:1002-1003).
+        if (answer >= 2)
+        {
+            horizontal.OpenYesNo(canvas, string.Empty, 0);
+            return;
+        }
+        ((YesNoEvent)current!).Yes = answer == 0;
         Done(canvas);
     }
 }

@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Presentation.MainMenu;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Characters;
@@ -28,7 +29,7 @@ public sealed class ExplorationHorizontalMenuTests
         // eclmenu.pas:MenuHorizontalCharacterSelect, lines 955-966.
         var session = CreateSession("NORTH", "SOUTH", "EAST");
 
-        Assert.True(session.ActivateInteractionHotkey('e'));
+        Assert.True(session.PressInteractionKey(MenuKey.Character('e')));
 
         Assert.False(session.AwaitingEclInput);
         Assert.Equal(2, session.WorldMemory.ReadWord(Answer));
@@ -39,7 +40,7 @@ public sealed class ExplorationHorizontalMenuTests
     {
         var session = CreateSession("NORTH", "SOUTH", "EAST");
 
-        Assert.False(session.ActivateInteractionHotkey('X'));
+        Assert.False(session.PressInteractionKey(MenuKey.Character('X')));
 
         Assert.True(session.AwaitingEclInput);
     }
@@ -49,7 +50,7 @@ public sealed class ExplorationHorizontalMenuTests
     {
         // menucore.pas:MenuHorizontal, line 361; Left wraps (lines 247-249).
         var session = CreateSession("NORTH", "SOUTH", "EAST");
-        session.MoveInteractionSelection(-1);
+        session.PressInteractionKey(MenuKey.Left);
         Assert.Equal(2, session.InteractionSelection);
 
         Assert.True(session.SubmitInteraction());
@@ -63,9 +64,9 @@ public sealed class ExplorationHorizontalMenuTests
         // menucore.pas:MenuHorizontal, lines 345-366.
         var session = CreateSession("NORTH", "SOUTH", "EAST");
 
-        Assert.True(session.ActivateInteractionHotkey('6'));
+        Assert.True(session.PressInteractionKey(MenuKey.Character('6')));
         Assert.Equal(1, session.InteractionSelection);
-        Assert.True(session.ActivateInteractionHotkey('4'));
+        Assert.True(session.PressInteractionKey(MenuKey.Character('4')));
         Assert.Equal(0, session.InteractionSelection);
         Assert.True(session.AwaitingEclInput);
     }
@@ -78,29 +79,29 @@ public sealed class ExplorationHorizontalMenuTests
         var members = session.Party.Members;
         session.Party.TrySelectIndex(0);
 
-        session.SelectInteractionCharacter(-1);
+        session.PressInteractionKey(MenuKey.Up);
         Assert.Same(members[1], session.Party.Current);
-        session.SelectInteractionCharacter(1);
+        session.PressInteractionKey(MenuKey.Down);
         Assert.Same(members[0], session.Party.Current);
-        session.ActivateInteractionHotkey('2');
+        session.PressInteractionKey(MenuKey.Character('2'));
         Assert.Same(members[1], session.Party.Current);
-        session.ActivateInteractionHotkey('5');
-        Assert.Same(members[0], session.Party.Current);
+        // User decision of 2026-12-27: other keys leave the current member.
+        session.PressInteractionKey(MenuKey.Character('5'));
+        Assert.Same(members[1], session.Party.Current);
         Assert.True(session.AwaitingEclInput);
     }
 
     [Fact]
-    public void LeftOnASingleOptionPicksTheFirstCharacter()
+    public void LeftOnASingleOptionDoesNothing()
     {
-        // With one option Left is an extended key MenuHorizontal returns
-        // (line 260); SelectPrevNextChar's else branch picks the first
-        // member (viewchar.pas, lines 1104-1105).
+        // User decision of 2026-12-27: CoK picks the first member
+        // (viewchar.pas, lines 1104-1105).
         var session = CreateSession("GO ON");
         session.Party.TrySelectIndex(1);
 
-        session.MoveInteractionSelection(-1);
+        session.PressInteractionKey(MenuKey.Left);
 
-        Assert.Same(session.Party.Members[0], session.Party.Current);
+        Assert.Same(session.Party.Members[1], session.Party.Current);
         Assert.True(session.SubmitInteraction());
         Assert.Equal(0, session.WorldMemory.ReadWord(Answer));
     }

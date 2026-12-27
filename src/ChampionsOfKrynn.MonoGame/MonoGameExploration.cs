@@ -1,3 +1,4 @@
+using Krynn.Presentation;
 using ChampionsOfKrynn.Presentation.Characters;
 using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Camp;
@@ -505,33 +506,24 @@ public sealed class MonoGameExploration
             if (session.HorizontalMenu is not null ||
                 session.CharacterPickQuery is not null)
             {
-                // eclmenu.pas:MenuHorizontalCharacterSelect: a hotkey
-                // answers at once; Up and Down change the character. WHO
-                // (charhlp.pas:SelectChar) takes the same keys.
-                if (PressedHotkey(keyboard) is { } hotkey)
+                var kind = session.InteractionKind;
+                // eclmenu.pas:MenuHorizontalCharacterSelect and charhlp.pas:SelectChar: the shared script menu takes the keys and
+                // clicks.
+                foreach (var key in PressedMenuKeys())
                 {
-                    if (session.ActivateInteractionHotkey(hotkey))
+                    session.PressInteractionKey(key);
+                    if (!session.AwaitingEclInput || session.InteractionKind != kind)
                     {
-                        ConsumeServiceEntries();
-                        return;
+                        click = null;
+                        break;
                     }
                 }
-                if (Pressed(keyboard, Keys.Left))
+                if (click is { } menuCell)
                 {
-                    session.MoveInteractionSelection(-1);
+                    session.ClickInteraction(menuCell.Column, menuCell.Row);
                 }
-                if (Pressed(keyboard, Keys.Right))
-                {
-                    session.MoveInteractionSelection(1);
-                }
-                if (Pressed(keyboard, Keys.Up))
-                {
-                    session.SelectInteractionCharacter(-1);
-                }
-                if (Pressed(keyboard, Keys.Down))
-                {
-                    session.SelectInteractionCharacter(1);
-                }
+                ConsumeServiceEntries();
+                return;
             }
             else if (session.InteractionOptions.Count > 0)
             {
@@ -1015,7 +1007,7 @@ public sealed class MonoGameExploration
             // eclvm.pas:EclParlay leaves its menu on row 24 while the
             // script types its reply.
             screen.Write(0, 24, 0, 0, new string(' ', 40));
-            DrawEclHorizontalMenu(screen, leftover.Menu, leftover.Selection);
+            DrawScriptMenu(screen, leftover.Menu, leftover.Selection);
         }
         if (session.TimeMessageWindow is { } window)
         {
@@ -1027,6 +1019,7 @@ public sealed class MonoGameExploration
             // in light green from column 0.
             screen.Write(0, 24, 0, 0, new string(' ', 40));
             screen.Write(0, 24, 10, 0, Truncate(bottomLine, 40));
+            menuDrawn = false;
         }
         if (session.TimePrompt is { } prompt)
         {
@@ -1039,6 +1032,7 @@ public sealed class MonoGameExploration
                 prompt.Foreground,
                 prompt.Background,
                 Truncate(prompt.Text, 40));
+            menuDrawn = false;
         }
     }
 
@@ -1408,7 +1402,7 @@ public sealed class MonoGameExploration
 
         if (session.HorizontalMenu is { } horizontal)
         {
-            DrawEclHorizontalMenu(
+            DrawScriptMenu(
                 screen,
                 horizontal,
                 session.InteractionSelection);
@@ -1582,7 +1576,7 @@ public sealed class MonoGameExploration
             !session.EncounterWindowPending &&
             session.HorizontalMenu is { } horizontal)
         {
-            DrawEclHorizontalMenu(
+            DrawScriptMenu(
                 screen,
                 horizontal,
                 session.InteractionSelection);
@@ -1687,7 +1681,7 @@ public sealed class MonoGameExploration
         }
         if (session.HorizontalMenu is { } horizontal)
         {
-            DrawEclHorizontalMenu(
+            DrawScriptMenu(
                 screen,
                 horizontal,
                 session.InteractionSelection);
@@ -2252,45 +2246,28 @@ public sealed class MonoGameExploration
     /// MenuHorizontal(query + ' ', 'Select', LightMagenta, LightGreen,
     /// White, ...), with its only option highlighted.
     /// </summary>
-    private static bool DrawCharacterPick(
+    private bool DrawCharacterPick(
         MonoGameTextScreen screen,
         ExplorationSession session)
     {
-        if (session.CharacterPickQuery is not { } query)
+        if (session.CharacterPickMenu is not { } menu)
         {
             return false;
         }
-        screen.Write(0, 24, 13, 0, query);
-        MonoGamePresentationHelpers.DrawHorizontalOptions(
-            screen,
-            ExplorationSession.CharacterPickOptions,
-            0,
-            query.Length);
+        DrawScriptMenu(screen, menu, 0);
         return true;
     }
 
-    private static void DrawEclHorizontalMenu(
-        MonoGameTextScreen screen,
-        EclHorizontalMenu menu,
-        int selection)
+    // menucore.pas:MenuHorizontal's row for a script menu, drawn as DrawMapMenu draws.
+    private void DrawScriptMenu(MonoGameTextScreen screen, ScriptMenuSelect menu, int selection)
     {
-        // menucore.pas:MenuHorizontal, lines 207 and 218-219: the query in
-        // LightMagenta at column 0, and the menu after it.
-        if (menu.Query.Length != 0)
+        if (MenuCanvas is { } canvas && MenuText is { } text)
         {
-            screen.Write(0, 24, 13, 0, menu.Query);
+            menu.Draw(canvas, text, selection);
+            menuDrawn = true;
+            return;
         }
-        for (var column = 0; column < menu.Text.Length; column++)
-        {
-            var (foreground, background) =
-                menu.ColorAt(column, selection);
-            screen.Write(
-                menu.Query.Length + column,
-                24,
-                foreground,
-                background,
-                menu.Text[column].ToString());
-        }
+        screen.Write(0, 24, 10, 0, menu.Query + menu.Text);
     }
 
     /// <summary>A newly pressed letter or digit, as its character.</summary>

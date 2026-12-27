@@ -111,6 +111,18 @@ CoK's locked-door menu (no DKK counterpart) is on the shared horizontal menu fro
 
 Not built in either game: a click on the party panel to choose a member.
 
+### Script menus and the party member prompt
+
+Both games use `Krynn.Presentation.ScriptMenuSelect` (2026-12-27) for script horizontal menus (with CoK's encounter and parlay
+menus, which DKK does not have), DKK's continue prompt and WHO.
+
+| ID | Difference | CoK (before) | DKK | Decision |
+| --- | --- | --- | --- | --- |
+| SM-1 | Color of a one-word menu | White | Light green | DKK (user, 2026-12-27). Neither game lets Escape pass it |
+| SM-2 | When Up and Down change the current member | Always | Only off the overland with `wildOn` 1 (`eclmenu.pas:775-781`), which is hardly ever; the DKK port did not do it | CoK, both games (user, 2026-12-27) |
+| SM-3 | Home, End, Page keys, and Left or Right on a one-word menu | Choose the first member | Do nothing | DKK (user, 2026-12-27) |
+| SM-4 | Escape in the party member prompt | Does nothing | Ends the prompt on the current member (`charhlp.pas:1674`) | CoK, both games (user, 2026-12-27) |
+
 ## Implications for sharing
 
 - The keyboard and click rules are DKK's, and they are shared already. CoK moves onto them caller by caller, writing each menu in

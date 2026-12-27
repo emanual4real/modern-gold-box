@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Presentation.MainMenu;
 using Krynn.Core.Characters;
 using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Characters;
@@ -28,10 +29,6 @@ public sealed class ExplorationParlayTests
         Assert.NotNull(menu);
         Assert.Equal(" ", menu.Query);
         Assert.Equal("Haughty Sly Nice Meek Abusive", menu.Text);
-        Assert.Equal("HSNMA", menu.Hotkeys);
-        Assert.Equal(10, menu.MenuColor);
-        Assert.Equal(15, menu.HighlightColor);
-        Assert.False(menu.AcceptsEnter);
     }
 
     [Theory]
@@ -46,7 +43,7 @@ public sealed class ExplorationParlayTests
         // written to argument 6's address; then the script ends.
         var session = CreateScene();
 
-        Assert.True(session.ActivateInteractionHotkey(key));
+        Assert.True(session.PressInteractionKey(MenuKey.Character(key)));
 
         Assert.False(session.AwaitingEclInput);
         Assert.Equal(expected, session.WorldMemory.ReadWord(Answer));
@@ -58,8 +55,8 @@ public sealed class ExplorationParlayTests
         // menucore.pas:MenuHorizontal, line 363: Enter returns the
         // highlighted option's hotkey.
         var session = CreateScene();
-        session.MoveInteractionSelection(1);
-        session.MoveInteractionSelection(1);
+        session.PressInteractionKey(MenuKey.Right);
+        session.PressInteractionKey(MenuKey.Right);
 
         Assert.True(session.SubmitInteraction());
 
@@ -74,7 +71,7 @@ public sealed class ExplorationParlayTests
         // hotkey does not end the menu.
         var session = CreateScene();
 
-        Assert.False(session.ActivateInteractionHotkey('X'));
+        Assert.False(session.PressInteractionKey(MenuKey.Character('X')));
 
         Assert.True(session.AwaitingEclInput);
         Assert.Equal(EclEventKind.Parlay, session.InteractionKind);
@@ -90,7 +87,7 @@ public sealed class ExplorationParlayTests
         // PARLAY does not.
         var session = CreateScene();
 
-        Assert.True(session.ActivateInteractionHotkey('N'));
+        Assert.True(session.PressInteractionKey(MenuKey.Character('N')));
 
         Assert.False(session.AwaitingEclInput);
         var leftover = session.LeftoverBottomMenu;
@@ -104,7 +101,7 @@ public sealed class ExplorationParlayTests
     public void EnterLeavesTheHighlightedAttitudeOnTheRow()
     {
         var session = CreateScene();
-        session.MoveInteractionSelection(-1);
+        session.PressInteractionKey(MenuKey.Left);
 
         Assert.True(session.SubmitInteraction());
 
@@ -121,7 +118,7 @@ public sealed class ExplorationParlayTests
             0x2B, 1, 0x02, 0x4B, 0, 1, 0x80, 3, 0x04, 0x20, 0x00,
         ]);
 
-        Assert.True(session.ActivateInteractionHotkey('H'));
+        Assert.True(session.PressInteractionKey(MenuKey.Character('H')));
 
         Assert.True(session.AwaitingEclInput);
         Assert.Equal(EclEventKind.HorizontalMenu, session.InteractionKind);
@@ -134,14 +131,14 @@ public sealed class ExplorationParlayTests
         // explore.pas:MapMainMenu draws the bottom row once the script has
         // ended; the next command comes from it.
         var session = CreateScene();
-        session.ActivateInteractionHotkey('M');
+        session.PressInteractionKey(MenuKey.Character('M'));
         Assert.NotNull(session.LeftoverBottomMenu);
 
         session.ClearLeftoverBottomMenu();
         Assert.Null(session.LeftoverBottomMenu);
 
         session = CreateScene();
-        session.ActivateInteractionHotkey('M');
+        session.PressInteractionKey(MenuKey.Character('M'));
         session.Execute(ExplorationAction.TurnLeft);
         Assert.Null(session.LeftoverBottomMenu);
     }
@@ -156,7 +153,7 @@ public sealed class ExplorationParlayTests
         var session = CreateSceneFrom([.. HorizontalMenu("ACE"), .. Parlay, 0x00]);
         Assert.Equal(0, session.InteractionSelection);
 
-        Assert.True(session.ActivateInteractionHotkey('E'));
+        Assert.True(session.PressInteractionKey(MenuKey.Character('E')));
 
         Assert.Equal(EclEventKind.Parlay, session.InteractionKind);
         Assert.Equal(2, session.SharedHorizontalChoice);
@@ -172,7 +169,7 @@ public sealed class ExplorationParlayTests
         // goes back to the first.
         var session = CreateSceneFrom([.. HorizontalMenu("ACEGIK"), .. Parlay, 0x00]);
 
-        Assert.True(session.ActivateInteractionHotkey('K'));
+        Assert.True(session.PressInteractionKey(MenuKey.Character('K')));
 
         Assert.Equal(5, session.SharedHorizontalChoice);
         Assert.Equal(EclEventKind.Parlay, session.InteractionKind);
@@ -187,10 +184,10 @@ public sealed class ExplorationParlayTests
         byte[] who = [0x39, 0x80, .. PackedWithLength("AB")];
         var session = CreateSceneFrom(
             [.. HorizontalMenu("ACE"), .. who, .. Parlay, 0x00]);
-        session.ActivateInteractionHotkey('E');
+        session.PressInteractionKey(MenuKey.Character('E'));
         Assert.Equal(EclEventKind.SelectCharacter, session.InteractionKind);
 
-        Assert.True(session.ActivateInteractionHotkey('S'));
+        Assert.True(session.PressInteractionKey(MenuKey.Character('S')));
 
         Assert.Equal(EclEventKind.Parlay, session.InteractionKind);
         Assert.Equal(0, session.InteractionSelection);
@@ -202,7 +199,7 @@ public sealed class ExplorationParlayTests
         // explore.pas:MapMainMenu: the movement menu's one option brings
         // horizontalChoice back to 1 before the step's scripts run.
         var session = CreateSceneFrom([.. HorizontalMenu("ACE"), 0x00]);
-        session.ActivateInteractionHotkey('E');
+        session.PressInteractionKey(MenuKey.Character('E'));
         Assert.Equal(2, session.SharedHorizontalChoice);
 
         session.Execute(ExplorationAction.TurnLeft);
