@@ -12,4 +12,6 @@ public sealed record StartupMenuServices(
     Func<CampSession, char, bool, string> SaveParty,
     Func<IReadOnlyList<char>> DiscoverPartySaves,
     Func<char, CampSession> LoadParty,
-    Func<string, string>? SavedCharacterDisplayName = null);
+    Func<string, string>? SavedCharacterDisplayName = null,
+    Func<bool>? MouseOn = null,
+    Action<bool>? SwitchMouse = null);

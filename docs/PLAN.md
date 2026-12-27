@@ -227,7 +227,7 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
          amount line and notice are now drawn in the canvas. Tests in `TreasureScreenTests`. Not yet checked by eye.
 2. Main (party) menu: built 2026-12-27. Both games use `ModernGoldBox.Presentation.PartyMenuScreen` over `IPartyMenuHost`;
    CoK's `StartupMenuSession` is now its host, and its own lists and prompts are gone. Decisions PM-1 to PM-6 in
-   [compare/chargen.md](./krynn/dkk/compare/chargen.md). Not yet checked by eye. Unimplemented: CoK's mouse on/off.
+   [compare/chargen.md](./krynn/dkk/compare/chargen.md). Not yet checked by eye. CoK's mouse on/off built 2026-12-27.
 3. Camp: DKK's camp menus with an `ICampPolicy` for the differences in [compare/camp.md](./krynn/dkk/compare/camp.md). Replaces
    CoK's `CampScreenSession` and `MonoGameCamp`. Comparison finished and decided 2026-12-24 (user): the shared camp follows DKK in
    every difference (CA-1 to CA-4, CA-6, CA-7, CA-10, CA-11), and CoK's Pics and animation toggle is dropped (CA-8); CA-9 copy

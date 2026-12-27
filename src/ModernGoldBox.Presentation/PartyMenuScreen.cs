@@ -97,13 +97,9 @@ public interface IPartyMenuHost
 
     void Exit();
 
-    /// <summary>Whether the mouse is on; null when the game has no mouse setting.</summary>
-    bool? MouseOn { get; }
+    bool MouseOn { get; }
 
     void SwitchMouse(bool on);
-
-    /// <summary>What Initialize Mouse/Joystick says in a game with no mouse setting.</summary>
-    string NoMouseSettingText { get; }
 }
 
 /// <summary>
@@ -659,18 +655,10 @@ public sealed class PartyMenuScreen(CanvasText text, InterfaceState interfaceSta
     // DECIDED (user, 2026-12-22; D7): the source's "joystick on" or "joystick off" row is left out, since the port has no joystick.
     private IEnumerable<bool> MouseJoystick(IndexedCanvas canvas)
     {
-        if (host.MouseOn is null)
-        {
-            foreach (var step in BottomLine(canvas, host.NoMouseSettingText, host.MessageMilliseconds))
-            {
-                yield return step;
-            }
-            yield break;
-        }
         var index = 0;
         while (true)
         {
-            var on = host.MouseOn == true;
+            var on = host.MouseOn;
             List<VerticalMenuRow> rows = [new(on ? MouseOnText : MouseOffText, false), new(DisableBothText, false)];
             var list = List();
             list.Open(canvas, InitInputQuery, SelectWord, rows, 9, 12, 38, 22, true, 0, 0, index, true);

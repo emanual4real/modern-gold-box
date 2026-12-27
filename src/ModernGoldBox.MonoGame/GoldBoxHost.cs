@@ -17,6 +17,7 @@ public abstract class GoldBoxHost : Game
     private readonly string screenshotPrefix;
     private readonly byte[]? gameFont;
     private SpriteBatch? spriteBatch;
+    private Texture2D? pointerTexture;
     private RenderTarget2D? framebuffer;
     private int drawnFrames;
     private int pressedDraws;
@@ -127,6 +128,52 @@ public abstract class GoldBoxHost : Game
     /// <summary>Extra text for the mouse debug title (GOLDBOX_MOUSE_DEBUG=1).</summary>
     protected virtual string DebugInfo => string.Empty;
 
+    /// <summary>
+    /// The game's own arrow (<see cref="ArrowCursor"/>) over the frame, in place of the system pointer; call it from
+    /// <see cref="DrawFrame"/> after what it lies on. With <paramref name="on"/> false (Initialize Mouse/Joystick turned the mouse off) no
+    /// pointer shows over the game (Mouse.HideMouse).
+    /// </summary>
+    protected void DrawPointer(SpriteBatch batch, bool on)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        var (frameX, frameY, frameWidth, frameHeight) = FrameBounds();
+        var mouse = WindowPointer.GetState();
+        var inside = frameWidth > 0 && frameHeight > 0
+            && mouse.X >= frameX && mouse.X < frameX + frameWidth && mouse.Y >= frameY && mouse.Y < frameY + frameHeight;
+        IsMouseVisible = !inside;
+        if (!inside || !on)
+        {
+            return;
+        }
+        var cursor = ArrowCursor.Mask;
+        pointerTexture ??= PointerTexture(cursor);
+        batch.Draw(
+            pointerTexture,
+            new Vector2(
+                ((mouse.X - frameX) * MonoGameTextScreen.Width / frameWidth) - cursor.HotX,
+                ((mouse.Y - frameY) * MonoGameTextScreen.Height / frameHeight) - cursor.HotY),
+            Color.White);
+    }
+
+    // The arrow inverts no pixel, so it looks the same over anything and can be one image.
+    private Texture2D PointerTexture(MouseCursorMask cursor)
+    {
+        var size = MouseCursorMask.Size;
+        var colors = new Color[size * size];
+        for (var row = 0; row < size; row++)
+        {
+            for (var column = 0; column < size; column++)
+            {
+                colors[(row * size) + column] = cursor.Covers(column, row)
+                    ? EgaPalette.Color(cursor.Apply(column, row, 0, 15))
+                    : Color.Transparent;
+            }
+        }
+        var texture = new Texture2D(GraphicsDevice, size, size);
+        texture.SetData(colors);
+        return texture;
+    }
+
     /// <summary>Draws the game's frame, text grid included, at 320x200.</summary>
     protected abstract void DrawFrame(SpriteBatch spriteBatch);
 
@@ -164,6 +211,7 @@ public abstract class GoldBoxHost : Game
     protected override void UnloadContent()
     {
         Screen.Dispose();
+        pointerTexture?.Dispose();
         framebuffer?.Dispose();
         spriteBatch?.Dispose();
         base.UnloadContent();

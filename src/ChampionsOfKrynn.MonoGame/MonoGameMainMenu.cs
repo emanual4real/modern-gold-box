@@ -36,6 +36,7 @@ public sealed class MonoGameMainMenu
     private readonly ChampionsFrames screenFrames;
     private readonly CharacterViewCanvas viewCanvas;
     private readonly ScreenPointerMapper pointerMapper = new();
+    private readonly GamePointer gamePointer;
     private readonly InputEdgeTracker<bool> pointer = new();
     private readonly InputEdgeTracker<Keys> input = new();
     private readonly MonoGameStatusToast menuToast = new();
@@ -46,6 +47,7 @@ public sealed class MonoGameMainMenu
     private bool preservePromptTimeout;
 
     public MonoGameMainMenu(
+        GamePointer gamePointer,
         bool demoAvailable = false,
         DaxPicture? borderSymbols = null,
         string? saveDirectory = null,
@@ -68,7 +70,8 @@ public sealed class MonoGameMainMenu
         frameRenderer = new(borderSymbols);
         this.spriteResources = spriteResources;
         this.baseItems = baseItems;
-        session = CreateSession(saveDirectory, baseItems);
+        this.gamePointer = gamePointer;
+        session = CreateSession(saveDirectory, baseItems, gamePointer);
     }
 
     public void Initialize(GraphicsDevice graphicsDevice)
@@ -166,7 +169,7 @@ public sealed class MonoGameMainMenu
     {
         input.Reset(keyboard.GetPressedKeys());
         pointer.Reset(
-            WindowPointer.GetState().LeftButton == ButtonState.Pressed
+            gamePointer.GetState().LeftButton == ButtonState.Pressed
                 ? [true]
                 : []);
     }
@@ -558,7 +561,8 @@ public sealed class MonoGameMainMenu
 
     private static StartupMenuSession CreateSession(
         string? saveDirectory,
-        BaseItemCatalog? baseItems)
+        BaseItemCatalog? baseItems,
+        GamePointer gamePointer)
     {
         var directory =
             MonoGamePresentationHelpers.ResolveSaveDirectory(
@@ -593,7 +597,9 @@ public sealed class MonoGameMainMenu
                     stem,
                     new(1),
                     index => new(index + 1))
-                    .Identity.Name),
+                    .Identity.Name,
+                MouseOn: () => gamePointer.On,
+                SwitchMouse: gamePointer.Switch),
             baseItems);
     }
 }

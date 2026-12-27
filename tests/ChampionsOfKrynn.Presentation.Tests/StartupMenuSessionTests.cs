@@ -90,6 +90,27 @@ public sealed class StartupMenuSessionTests
     }
 
     // DECIDED (user, 2026-12-27; compare/chargen.md PM-6): no first-letter shortcuts, as neither original has them.
+    // chargen.pas:InitMouseJoystick (CoK 1995-2147): the mouse's state turns it over, and "disable both" turns it off.
+    [Fact]
+    public void InitializeMouseTurnsTheMouseOffAndOn()
+    {
+        var on = true;
+        var session = new StartupMenuSession(new FixedRandom(), new(
+            (_, _, _) => "", (_, _) => { }, () => [], (_, _) => PartyAdditionFailure.None, (_, _, _) => "", () => [],
+            _ => new CampSession(new Party()), MouseOn: () => on, SwitchMouse: value => on = value));
+
+        Choose(session, "Initialize Mouse/Joystick");
+        var menu = Menu(session);
+        Press(menu, "\r");
+        Assert.False(on);
+        // The cursor stays on the first row, which now reads "mouse off".
+        Press(menu, "\r");
+        Assert.True(on);
+        menu.PressKey(Down, true);
+        Press(menu, "\r");
+        Assert.False(on);
+    }
+
     [Fact]
     public void LettersDoNotPickEntries()
     {

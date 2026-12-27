@@ -1,20 +1,19 @@
 using System.Text.Json;
 
-namespace DeathKnightsOfKrynn.MonoGame;
+namespace ModernGoldBox.MonoGame;
 
 /// <summary>
-/// The player's choices that last between runs, kept in <c>dkk-settings.json</c> in the save directory: today, whether the mouse is on
-/// (Initialize Mouse/Joystick on the party menu).
+/// Whether the mouse is on (Initialize Mouse/Joystick on the party menu), kept between runs in a game's settings file in its save
+/// directory: <c>cok-settings.json</c>, <c>dkk-settings.json</c>.
 /// </summary>
-// PORT DEFECT: chargen.pas:2056-2102 and 2135-2145 keep the choice in the configuration file's input line (M or N); the port keeps it in
-// its own settings file beside the saves (user decision, 2026-12-23), so the checked-in appsettings.json is not rewritten.
-public sealed class DkkSettings(string directory)
+// DECIDED (user, 2026-12-23 DKK, 2026-12-27 CoK): chargen.pas:InitMouseJoystick (CoK 1995-2147, DKK 2056-2102 and 2135-2145) keeps the
+// choice in the configuration file's input line (M or N); the port keeps it in its own settings file beside the saves, so the checked-in
+// appsettings.json is not rewritten.
+public sealed class MouseSettings(string directory, string fileName)
 {
-    public const string FileName = "dkk-settings.json";
-
     private sealed record Stored(bool Mouse = true);
 
-    private string Path => System.IO.Path.Combine(directory, FileName);
+    private string Path => System.IO.Path.Combine(directory, fileName);
 
     /// <summary>Whether the mouse is on; a missing or unreadable file means on.</summary>
     public bool MouseOn()

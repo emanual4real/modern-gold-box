@@ -134,7 +134,12 @@ Kept per game: CoK's "Pick Character" words are "Select Exit" and DKK's "Select"
 nothing in DKK; DKK's Add asks "add from where?" and its Load offers the quick save.
 
 Still different from the source: removing a non-player character drops the member picked without asking "Pick Character" again;
-CoK's Initialize Mouse/Joystick only says "Keyboard and mouse initialized."; the 'J' free-training switch is not ported.
+turning the mouse on does not
+move the pointer to the right edge; the 'J' free-training switch is not ported.
+
+Initialize Mouse/Joystick turns the mouse on and off in both games (CoK since 2026-12-27; it was deferred by operator decision on
+2026-12-20). The joystick row is left out (D7), and each game keeps the choice in its own settings file (`cok-settings.json`,
+`dkk-settings.json`). Both games draw the original arrow (`ArrowCursor`, the same mask in both sources).
 
 ## Joining the party (2026-12-26)
 

@@ -259,14 +259,12 @@ public sealed partial class CampMenu
 
         public void Exit() => camp.ExitRequested?.Invoke();
 
-        public bool? MouseOn => camp.MouseOn();
+        public bool MouseOn => camp.MouseOn();
 
-        // DECIDED (user, 2026-12-23): the choice is kept in dkk-settings.json beside the saves (see DkkSettings), where chargen.pas:2056-2102
+        // DECIDED (user, 2026-12-23): the choice is kept in dkk-settings.json beside the saves (see MouseSettings), where chargen.pas:2056-2102
         // and 2135-2145 rewrite the configuration file's input line.
         // PORT DEFECT: chargen.pas:2072 puts the pointer at 639,100 (the right edge) when the mouse is turned on; the port leaves the
         // pointer where the player's mouse is.
         public void SwitchMouse(bool on) => camp.MouseSwitched?.Invoke(on);
-
-        public string NoMouseSettingText => "";
     }
 }

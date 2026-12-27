@@ -244,14 +244,11 @@ public sealed partial class StartupMenuSession
 
         public void Exit() => session.GameLoop.Quit();
 
-        // Unimplemented: chargen.pas:InitMouseJoystick (1995-2147) turns the mouse on and off; CoK has no mouse setting.
-        public bool? MouseOn => null;
+        public bool MouseOn => session.services?.MouseOn?.Invoke() ?? true;
 
-        public void SwitchMouse(bool on)
-        {
-        }
-
-        public string NoMouseSettingText => "Keyboard and mouse initialized.";
+        // PORT DEFECT: chargen.pas:InitMouseJoystick (CoK 1995-2147) puts the pointer at 639,100 (the right edge) when the mouse is turned
+        // on; the port leaves the pointer where the player's mouse is.
+        public void SwitchMouse(bool on) => session.services?.SwitchMouse?.Invoke(on);
 
         private const string NoServices = "Save services are not configured.";
     }

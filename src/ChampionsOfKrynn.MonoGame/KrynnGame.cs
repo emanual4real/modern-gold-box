@@ -42,6 +42,7 @@ public sealed class KrynnGame : GoldBoxHost
     private MonoGameTitleMusic? titleMusic;
     private readonly CampSession? loadedCamp;
     private readonly string? saveDirectory;
+    private readonly GamePointer pointer;
     private readonly bool developerUnlocked;
     private readonly bool skipCopyProtection;
     private readonly ChampionsFrames journalFrames;
@@ -84,7 +85,10 @@ public sealed class KrynnGame : GoldBoxHost
         this.demoExplorationStart = demoExplorationStart;
         this.loadedCamp = loadedCamp;
         this.saveDirectory = saveDirectory;
+        pointer = new GamePointer(new MouseSettings(
+            MonoGamePresentationHelpers.ResolveSaveDirectory(saveDirectory), "cok-settings.json"));
         menu = new(
+            pointer,
             demoExplorationStart is not null,
             borderSymbols,
             saveDirectory,
@@ -215,7 +219,7 @@ public sealed class KrynnGame : GoldBoxHost
         }
         else if (combat.Started)
         {
-            combat.Update(gameTime, keyboard, WindowPointer.GetState(), FrameBounds());
+            combat.Update(gameTime, keyboard, pointer.GetState(), FrameBounds());
             if (combat.ReturnRequested)
             {
                 exploration.SetCombatGameDelay(
@@ -273,7 +277,7 @@ public sealed class KrynnGame : GoldBoxHost
         }
         else if (shop.Started)
         {
-            shop.Update(gameTime, keyboard, WindowPointer.GetState(), FrameBounds());
+            shop.Update(gameTime, keyboard, pointer.GetState(), FrameBounds());
             if (shop.ExitRequested)
             {
                 var pool = shop.Pool;
@@ -293,7 +297,7 @@ public sealed class KrynnGame : GoldBoxHost
         }
         else if (postCombat.Started)
         {
-            postCombat.Update(gameTime, keyboard, WindowPointer.GetState(), FrameBounds());
+            postCombat.Update(gameTime, keyboard, pointer.GetState(), FrameBounds());
             if (postCombat.ReturnRequested)
             {
                 var outcome = postCombat.Outcome;
@@ -541,7 +545,7 @@ public sealed class KrynnGame : GoldBoxHost
                     exploration.ScenePictureShown);
                 camp.SuppressHeldInput(keyboard);
             }
-            var campMouse = WindowPointer.GetState();
+            var campMouse = pointer.GetState();
             var (campX, campY, campWidth, campHeight) = FrameBounds();
             camp.Update(gameTime, keyboard, campMouse, campX, campY, campWidth, campHeight);
             if (camp.QuitRequested)
@@ -577,7 +581,7 @@ public sealed class KrynnGame : GoldBoxHost
         }
         else
         {
-            var mouse = WindowPointer.GetState();
+            var mouse = pointer.GetState();
             var (displayX, displayY, displayWidth, displayHeight) =
                 FrameBounds();
             menu.Update(
@@ -841,6 +845,7 @@ public sealed class KrynnGame : GoldBoxHost
                     MenuLayer.DrawRegion(GraphicsDevice, spriteBatch, x, y, width, height, transparent);
                 }
             }
+            DrawPointer(spriteBatch, pointer.On);
             developerConsole?.Draw(spriteBatch, Screen);
         }
         catch (Exception exception) when (

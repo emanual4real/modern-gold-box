@@ -27,6 +27,8 @@ namespace DeathKnightsOfKrynn.MonoGame;
 /// <summary>The Death Knights of Krynn window.</summary>
 public sealed class DkkGame : GoldBoxHost
 {
+    private const string SettingsFile = "dkk-settings.json";
+
     private readonly DkkOptions options;
     private readonly QuickFightMagic quickFightMagic;
     private DkkSession session;
@@ -99,7 +101,7 @@ public sealed class DkkGame : GoldBoxHost
         }
         input = new DkkInput(new GameKeyState
         {
-            MousePresent = new DkkSettings(options.SaveDirectory).MouseOn(),
+            MousePresent = new MouseSettings(options.SaveDirectory, SettingsFile).MouseOn(),
             ExitGame = Exit,
             SoundMode = KeySoundMode(options),
             // gameio.pas:129-139: Ctrl-S sends soundOff (command 0) and, turning sound back on, soundOn (command 1) to the effects driver
@@ -870,7 +872,7 @@ public sealed class DkkGame : GoldBoxHost
         camp.MouseSwitched = on =>
         {
             input.State.MousePresent = on;
-            new DkkSettings(options.SaveDirectory).SaveMouse(on);
+            new MouseSettings(options.SaveDirectory, SettingsFile).SaveMouse(on);
         };
         townActive = true;
         if (fromScript)
@@ -1630,50 +1632,10 @@ public sealed class DkkGame : GoldBoxHost
         {
             colors[index] = EgaPalette.Color(canvas.Pixels[index]);
         }
-        DrawMouseCursor();
         texture.SetData(colors);
         spriteBatch.Draw(texture, Vector2.Zero, Color.White);
+        DrawPointer(spriteBatch, input.State.MousePresent);
         developerConsole?.Draw(spriteBatch, Screen);
-    }
-
-    // gameinit.pas:64-78: with a mouse the game shows its own arrow (DkkMouseCursor) over the screen; the system pointer is hidden while it
-    // is over the game's frame and shown again outside it, in the border around a scaled frame.
-    // PORT DEFECT: the source hides the pointer while it redraws (Mouse.HideMouse in blit.pas and border.pas) and the driver redraws it
-    // when it moves; here it is drawn on top of every frame, so it never flickers or leaves a trace.
-    // chargen.pas:2097-2101 and 2136-2137: with the mouse turned off (Initialize Mouse/Joystick) the arrow is hidden (Mouse.HideMouse),
-    // and the system pointer stays hidden over the frame, so no pointer shows over the game.
-    private void DrawMouseCursor()
-    {
-        var (frameX, frameY, frameWidth, frameHeight) = FrameBounds();
-        var mouse = WindowPointer.GetState();
-        var inside = frameWidth > 0 && frameHeight > 0
-            && mouse.X >= frameX && mouse.X < frameX + frameWidth && mouse.Y >= frameY && mouse.Y < frameY + frameHeight;
-        IsMouseVisible = !inside;
-        if (!inside || !input.State.MousePresent)
-        {
-            return;
-        }
-        var cursor = DkkMouseCursor.Arrow;
-        var left = ((mouse.X - frameX) * canvas.Width / frameWidth) - cursor.HotX;
-        var top = ((mouse.Y - frameY) * canvas.Height / frameHeight) - cursor.HotY;
-        for (var row = 0; row < MouseCursorMask.Size; row++)
-        {
-            var y = top + row;
-            if (y < 0 || y >= canvas.Height)
-            {
-                continue;
-            }
-            for (var column = 0; column < MouseCursorMask.Size; column++)
-            {
-                var x = left + column;
-                if (x < 0 || x >= canvas.Width || !cursor.Covers(column, row))
-                {
-                    continue;
-                }
-                var at = (y * canvas.Width) + x;
-                colors[at] = EgaPalette.Color(cursor.Apply(column, row, canvas.Pixels[at], 15));
-            }
-        }
     }
 
     protected override void UnloadContent()
