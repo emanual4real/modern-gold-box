@@ -591,7 +591,7 @@ Routines: 824. Verified: 0, Implemented: 27, Partial: 660, Not started: 52, Not 
 | TradeMoney | Partial | CharacterViewScreen; PoolMoneyHolder | ModernGoldBox; PoolOfRadiance |  | Shared screen with DKK words; no PoR test drives it. |
 | ChooseAndDropMoney | Partial | CharacterViewScreen; PoolMoneyHolder | ModernGoldBox; PoolOfRadiance |  | Shared screen with DKK words; no PoR test drives it. |
 | WouldOverloadInventory | Implemented | PoolInventory.CannotCarry | PoolOfRadiance | PoolInventoryTests |  |
-| UpdateSelectedCharacter | Partial | PartyRosterPanel; SelectionCursor | ModernGoldBox |  | PoR behaviour not compared. |
+| UpdateSelectedCharacter | Partial | PartyOrder; PartyRosterPanel; SelectionCursor | ModernGoldBox |  | Up and Down, not Home and End, as in DKK (user, 2026-12-27). |
 | CharacterMoneyValueInGold | Implemented | PoolCoins.GoldValue | PoolOfRadiance | PoolTrainingTests |  |
 | ChooseSpellFromList | Partial | SpellList; SpellListMenu; SpellListLines | ModernGoldBox; ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | ovl19_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |

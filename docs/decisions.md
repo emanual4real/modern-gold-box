@@ -132,6 +132,12 @@ original wording, so some describe the code as it was on that date.
 - Decided 2026-12-27 (user): PoR drops Alter's **Pics** (`OVL15.PAS:809-855`, monster pictures and portraits on or off), as
   CoK did. The Alter menu is DKK's.
 
+## Choosing a party member in camp
+
+- Decided 2026-12-27 (user): CoK and PoR match DKK: in the camp menus Up and Down choose the member before and after, and
+  other keys do nothing. In CoK's source (`viewchar.pas:1088-1108`) another key chooses the first member; PoR's
+  (`OVL19.PAS:1172-1204`) takes Home and End.
+
 ## Not decided
 
 - No source is available here for most later games, so how to port them, and in

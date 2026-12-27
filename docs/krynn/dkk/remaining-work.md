@@ -122,6 +122,12 @@ Data and import:
 
 ## 4. Records
 
+- Keyboard input is not shared (user, 2026-12-27). CoK and PoR read menu keys
+  through `ModernGoldBox.MonoGame.MenuKeys`; DKK does not match and reads its own
+  (`DkkInput`): the number pad with Num Lock off is the arrows, Home, End, Page Up
+  and Page Down; letters, digits and Space arrive as typed characters; and it has
+  Backspace and the Ctrl and Alt commands.
+
 - [ ] Name the 19 effects still called `EffectN` in
       `ModernGoldBox.Core.Magic.EffectKind` as their handlers are read, and check
       by hand the effect numbers that have no handler.

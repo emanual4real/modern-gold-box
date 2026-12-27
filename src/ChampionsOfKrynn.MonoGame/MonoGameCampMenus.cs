@@ -2,6 +2,7 @@ using ChampionsOfKrynn.Presentation.Camp;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
+using ModernGoldBox.MonoGame;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -260,7 +261,7 @@ internal sealed class MonoGameCampMenus
             pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row)
                 ? (column, row)
                 : null;
-        var key = SharedMenuKeys.Of(pressed);
+        var key = MenuKeys.Of(pressed);
         if (kind == Kind.Screens)
         {
             current.Advance(elapsedSeconds * 1000);

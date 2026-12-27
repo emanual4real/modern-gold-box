@@ -35,14 +35,7 @@ public sealed class CampAlterState(CampSession camp) : ICampPartyState
 
     public void SelectAdjacent(byte key)
     {
-        if (key == Up)
-        {
-            camp.Party.SelectPrevious();
-        }
-        else
-        {
-            camp.Party.SelectNext();
-        }
+        camp.Party.SelectAdjacent(key);
     }
 
     public void SelectMember(int index) => camp.Party.TrySelectIndex(index);

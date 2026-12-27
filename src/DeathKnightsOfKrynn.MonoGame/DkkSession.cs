@@ -243,13 +243,10 @@ public sealed class DkkSession(
                 return;
             }
             var index = machine.CurrentIndex;
-            if (key == 72)
+            var chosen = PartyOrder.Adjacent(count, index, key);
+            if (chosen != index)
             {
-                machine.SelectCharacter(index <= 0 ? count - 1 : index - 1);
-            }
-            else if (key == 80)
-            {
-                machine.SelectCharacter(index >= count - 1 ? 0 : index + 1);
+                machine.SelectCharacter(chosen);
             }
         }
 

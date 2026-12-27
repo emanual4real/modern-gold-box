@@ -77,5 +77,19 @@ public static class PartyAdditionRules
         return partySize >= MaxMembers ? PartyAdditionFailure.PartyLimit : PartyAdditionFailure.None;
     }
 
+    /// <summary>What to say of a refusal, or null when the source says nothing.</summary>
+    /// <param name="paladinName">The name of the party's paladin, asked for only when the message names one.</param>
+    public static string? Message(PartyAdditionFailure failure, Func<string> paladinName)
+    {
+        ArgumentNullException.ThrowIfNull(paladinName);
+        return failure switch
+        {
+            PartyAdditionFailure.PaladinWithEvil => PaladinWithEvilText,
+            PartyAdditionFailure.RangerLimit => TooManyRangersText,
+            PartyAdditionFailure.EvilWithPaladin => NoEvilText(paladinName()),
+            _ => null,
+        };
+    }
+
     private static bool IsEvilPlayer(PartyCandidate character) => character.Npc < NonPlayer && IsEvil(character.Alignment);
 }

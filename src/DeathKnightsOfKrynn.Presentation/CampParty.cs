@@ -207,21 +207,14 @@ public sealed partial class CampMenu
         public string? Add(int index)
         {
             var candidate = candidates[index].Character;
-            switch (PartyLimits.CanAdd(state.Party, candidate))
+            var failure = PartyLimits.CanAdd(state.Party, candidate);
+            if (failure == PartyAdditionFailure.None)
             {
-                case PartyAdditionFailure.None:
-                    state.AddMember(candidate);
-                    return null;
-                case PartyAdditionFailure.RangerLimit:
-                    return TooManyRangers;
-                case PartyAdditionFailure.PaladinWithEvil:
-                    return PartyAdditionRules.PaladinWithEvilText;
-                case PartyAdditionFailure.EvilWithPaladin:
-                    return PartyAdditionRules.NoEvilText(state.Party.First(member =>
-                        member.Progression.ClassLevels[(int)CharacterClass.Paladin] > 0).Identity.Name);
-                default:
-                    return null;
+                state.AddMember(candidate);
+                return null;
             }
+            return PartyAdditionRules.Message(failure, () => state.Party.First(member =>
+                member.Progression.ClassLevels[(int)CharacterClass.Paladin] > 0).Identity.Name);
         }
 
         public bool PartyFull =>

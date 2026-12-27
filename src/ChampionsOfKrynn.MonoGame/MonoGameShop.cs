@@ -8,6 +8,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Core;
 using ModernGoldBox.Presentation;
+using ModernGoldBox.MonoGame;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -115,7 +116,7 @@ public sealed class MonoGameShop : IDisposable
         {
             session.PressKey('\b');
         }
-        else if (SharedMenuKeys.Of(input.IsPressed) is { } key)
+        else if (MenuKeys.Of(input.IsPressed) is { } key)
         {
             session.PressKey(key.Character, key.Extended);
         }

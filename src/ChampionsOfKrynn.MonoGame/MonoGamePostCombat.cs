@@ -10,6 +10,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
+using ModernGoldBox.MonoGame;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -299,7 +300,7 @@ public sealed class MonoGamePostCombat : IDisposable
         {
             menus.PressClick(post, canvas, cell.Column, cell.Row);
         }
-        else if (SharedMenuKeys.Of(input.IsPressed) is { } key)
+        else if (MenuKeys.Of(input.IsPressed) is { } key)
         {
             menus.PressKey(post, canvas, key.Character, key.Extended);
         }

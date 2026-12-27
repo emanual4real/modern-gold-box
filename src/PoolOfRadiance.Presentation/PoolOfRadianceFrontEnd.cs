@@ -332,22 +332,14 @@ public sealed partial class PoolOfRadianceFrontEnd
             var character = candidates[index].Character;
             var failure = PartyAdditionRules.Check(
                 Candidate(character), [.. end.party.Select(Candidate)], end.party.Count);
-            switch (failure)
+            if (failure == PartyAdditionFailure.None)
             {
-                case PartyAdditionFailure.None:
-                    Join(character);
-                    end.current = end.party.Count - 1;
-                    return null;
-                case PartyAdditionFailure.RangerLimit:
-                    return PartyAdditionRules.TooManyRangersText;
-                case PartyAdditionFailure.PaladinWithEvil:
-                    return PartyAdditionRules.PaladinWithEvilText;
-                case PartyAdditionFailure.EvilWithPaladin:
-                    return PartyAdditionRules.NoEvilText(
-                        end.party.First(member => member.Level(CharacterClass.Paladin) > 0).Name);
-                default:
-                    return null;
+                Join(character);
+                end.current = end.party.Count - 1;
+                return null;
             }
+            return PartyAdditionRules.Message(
+                failure, () => end.party.First(member => member.Level(CharacterClass.Paladin) > 0).Name);
         }
 
         private static PartyCandidate Candidate(PoolCharacter character) => new(

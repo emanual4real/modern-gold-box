@@ -13,6 +13,7 @@ using Microsoft.Xna.Framework.Graphics;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Presentation;
+using ModernGoldBox.MonoGame;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -414,7 +415,7 @@ public sealed class MonoGameCamp
         {
             look = iconEditor.PressClick(canvas, cell.Column, cell.Row);
         }
-        else if (SharedMenuKeys.Of(input.IsPressed) is { } key)
+        else if (MenuKeys.Of(input.IsPressed) is { } key)
         {
             look = iconEditor.PressKey(canvas, key.Character, key.Extended);
         }

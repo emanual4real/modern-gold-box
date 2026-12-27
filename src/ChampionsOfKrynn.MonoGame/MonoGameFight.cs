@@ -11,6 +11,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
+using ModernGoldBox.MonoGame;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -321,7 +322,7 @@ internal sealed class MonoGameFight(DaxPicture? borderSymbols) : IDisposable
             return ('\b', false);
         }
 
-        return SharedMenuKeys.Of(input.IsPressed);
+        return MenuKeys.Of(input.IsPressed);
     }
 
     private static readonly (Keys Key, byte Code)[] NumberPad =

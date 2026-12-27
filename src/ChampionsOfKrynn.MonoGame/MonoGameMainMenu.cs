@@ -16,6 +16,7 @@ using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Presentation;
 using ModernGoldBox.Presentation.Menus;
+using ModernGoldBox.MonoGame;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -385,12 +386,12 @@ public sealed class MonoGameMainMenu
             {
                 screen.PressKey((char)83, true);
             }
-            else if (SharedMenuKeys.Of(input.IsPressed) is var (typed, extendedKey) && (extendedKey || typed is '\r' or (char)27))
+            else if (MenuKeys.Of(input.IsPressed) is var (typed, extendedKey) && (extendedKey || typed is '\r' or (char)27))
             {
                 screen.PressKey(typed, extendedKey);
             }
         }
-        else if (SharedMenuKeys.Of(input.IsPressed) is var (key, extended))
+        else if (MenuKeys.Of(input.IsPressed) is var (key, extended))
         {
             screen.PressKey(key, extended);
         }
@@ -441,7 +442,7 @@ public sealed class MonoGameMainMenu
                 answer = click.Value;
             }
         }
-        else if (MenuKeyOf(keyboard) is { } key && !TitleChoiceMenu.Ignores(key.Character, key.Extended))
+        else if (MenuKeys.Of(input.IsPressed) is { } key && !TitleChoiceMenu.Ignores(key.Character, key.Extended))
         {
             answer = view.PressKey(menuCanvas, key.Character, key.Extended);
         }
@@ -467,31 +468,6 @@ public sealed class MonoGameMainMenu
         }
         // Any other answer is Play (fixmain.pas:105 tests for 'D' only).
         playDemoVisible = false;
-    }
-
-    /// <summary>The key MenuHorizontal would read for the keys that went down this frame, or null for none.</summary>
-    private (char Character, bool Extended)? MenuKeyOf(KeyboardState keyboard)
-    {
-        if (Pressed(keyboard, Keys.Left)) return ((char)75, true);
-        if (Pressed(keyboard, Keys.Right)) return ((char)77, true);
-        if (Pressed(keyboard, Keys.Up)) return ((char)72, true);
-        if (Pressed(keyboard, Keys.Down)) return ((char)80, true);
-        if (Pressed(keyboard, Keys.PageUp)) return ((char)73, true);
-        if (Pressed(keyboard, Keys.PageDown)) return ((char)81, true);
-        if (Pressed(keyboard, Keys.Home)) return ((char)71, true);
-        if (Pressed(keyboard, Keys.End)) return ((char)79, true);
-        if (Pressed(keyboard, Keys.Escape)) return ((char)27, false);
-        if (Pressed(keyboard, Keys.Enter)) return ((char)13, false);
-        if (Pressed(keyboard, Keys.Space)) return (' ', false);
-        for (var letter = Keys.A; letter <= Keys.Z; letter++)
-        {
-            if (Pressed(keyboard, letter)) return ((char)('A' + (letter - Keys.A)), false);
-        }
-        for (var digit = 0; digit <= 9; digit++)
-        {
-            if (Pressed(keyboard, Keys.D0 + digit) || Pressed(keyboard, Keys.NumPad0 + digit)) return ((char)('0' + digit), false);
-        }
-        return null;
     }
 
     internal static void DrawCharacterView(

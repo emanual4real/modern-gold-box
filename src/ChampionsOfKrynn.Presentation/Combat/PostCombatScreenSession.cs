@@ -563,14 +563,7 @@ public sealed class PostCombatScreenSession : ITreasureHost
 
     void ITreasureHost.SelectAdjacent(byte key)
     {
-        if (key == 72)
-        {
-            party.SelectPrevious();
-        }
-        else
-        {
-            party.SelectNext();
-        }
+        party.SelectAdjacent(key);
     }
 
     void ITreasureHost.SelectMember(int index) => party.TrySelectIndex(index);

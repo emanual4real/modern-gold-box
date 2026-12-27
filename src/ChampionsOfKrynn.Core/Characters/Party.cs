@@ -144,6 +144,17 @@ public sealed class Party : IEffectAuraScope
         return true;
     }
 
+    /// <summary>A menu's extended key chooses a member: Up (72) the one before, Down (80) the one after.</summary>
+    // DECIDED (user, 2026-12-27): as in DKK (viewchar.pas:1112-1150), another key does nothing. CoK's
+    // viewchar.pas:SelectPrevNextChar (lines 1088-1108) chooses the first member.
+    public void SelectAdjacent(byte key)
+    {
+        if (members.Count > 0)
+        {
+            Current = members[PartyOrder.Adjacent(members.Count, GetCurrentIndex(), key)];
+        }
+    }
+
     public bool SelectPrevious()
     {
         if (members.Count == 0)
@@ -151,8 +162,7 @@ public sealed class Party : IEffectAuraScope
             return false;
         }
 
-        var index = GetCurrentIndex();
-        Current = members[index == 0 ? members.Count - 1 : index - 1];
+        Current = members[PartyOrder.Previous(members.Count, GetCurrentIndex())];
         return true;
     }
 
@@ -163,8 +173,7 @@ public sealed class Party : IEffectAuraScope
             return false;
         }
 
-        var index = GetCurrentIndex();
-        Current = members[index == members.Count - 1 ? 0 : index + 1];
+        Current = members[PartyOrder.Next(members.Count, GetCurrentIndex())];
         return true;
     }
 

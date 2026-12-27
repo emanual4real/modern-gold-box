@@ -117,11 +117,10 @@ public sealed partial class PoolOfRadianceFrontEnd
 
         public InterfaceState Interface => InterfaceState.Camping;
 
-        public void SelectAdjacent(byte key)
-        {
-            var step = key == 72 ? -1 : key == 80 ? 1 : 0;
-            end.current = (end.current + step + end.party.Count) % end.party.Count;
-        }
+        // DECIDED (user, 2026-12-27): as in DKK, Up and Down choose a member and another key does nothing.
+        // OVL19.PAS:1172-1204, UpdateSelectedCharacter, takes Home ('G') for the member before and End ('O') for the one
+        // after, and any other key chooses the first.
+        public void SelectAdjacent(byte key) => end.current = PartyOrder.Adjacent(end.party.Count, end.current, key);
 
         public void SelectMember(int index) => end.current = index;
 

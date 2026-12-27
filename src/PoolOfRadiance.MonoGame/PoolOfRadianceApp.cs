@@ -13,6 +13,7 @@ using PoolOfRadiance.Presentation;
 namespace PoolOfRadiance.MonoGame;
 
 /// <summary>Starts Pool of Radiance from its content directory.</summary>
+// Unimplemented: the mouse (decision D1) and the step and bump sounds (phase 6).
 public static class PoolOfRadianceApp
 {
     private const long MaximumArchiveBytes = 4 * 1024 * 1024;
@@ -108,9 +109,9 @@ public static class PoolOfRadianceApp
                     typed.Clear();
                     foreach (var key in pressed)
                     {
-                        if (Translate(key) is { } input)
+                        if (MenuKeys.Of(key) is { } input)
                         {
-                            front.PressKey(canvas, input.Key, input.Extended);
+                            front.PressKey(canvas, input.Character, input.Extended);
                         }
                     }
                 }
@@ -129,9 +130,9 @@ public static class PoolOfRadianceApp
             {
                 foreach (var key in pressed)
                 {
-                    if (Translate(key) is { } input)
+                    if (MenuKeys.Of(key) is { } input)
                     {
-                        screen.PressKey(canvas, input.Key, input.Extended);
+                        screen.PressKey(canvas, input.Character, input.Extended);
                     }
                     if (screen.CampRequested)
                     {
@@ -144,21 +145,6 @@ public static class PoolOfRadianceApp
             }
             base.Update(gameTime);
         }
-
-        // Keys as the original reads them: an arrow is its DOS scan code.
-        // Unimplemented: the mouse (decision D1) and the step and bump sounds (phase 6).
-        private static (char Key, bool Extended)? Translate(Keys key) => key switch
-        {
-            Keys.Up => ((char)72, true),
-            Keys.Down => ((char)80, true),
-            Keys.Left => ((char)75, true),
-            Keys.Right => ((char)77, true),
-            Keys.Enter => ((char)13, false),
-            Keys.Escape => ((char)27, false),
-            >= Keys.D0 and <= Keys.D9 => ((char)('0' + (key - Keys.D0)), false),
-            >= Keys.A and <= Keys.Z => ((char)('A' + (key - Keys.A)), false),
-            _ => null,
-        };
 
         protected override void DrawFrame(SpriteBatch spriteBatch) =>
             layer.DrawRegion(GraphicsDevice, spriteBatch, 0, 0, layer.Canvas.Width, layer.Canvas.Height);

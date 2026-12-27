@@ -265,14 +265,7 @@ public sealed class ShopScreenSession
 
     private void SelectAdjacent(byte key)
     {
-        if (key == 72)
-        {
-            Party.SelectPrevious();
-        }
-        else
-        {
-            Party.SelectNext();
-        }
+        Party.SelectAdjacent(key);
     }
 
     private int CurrentIndex => Party.Members.ToList().FindIndex(member => ReferenceEquals(member, Party.Current));
