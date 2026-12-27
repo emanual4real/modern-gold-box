@@ -37,7 +37,7 @@ public static class PoolInventory
     public static int CarriedWeight(PoolCharacter character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        static int Weight(Item item) => item.Quantity > 0 ? item.Quantity * item.Weight : item.Weight;
+        static int Weight(Item item) => ItemStackRules.StackWeight(item);
         var total = character.Items.Sum(Weight) + character.Coins.Sum(amount => amount);
         if (character.Items.Any(item => item.Equipped && item.NameIds[0] == HoldingNameId))
         {
@@ -84,36 +84,21 @@ public static class PoolInventory
 
         var slots = Slots(character, table);
         var info = table[item.Type];
-        var refusal = PoolReadyRefusal.None;
-        var slot = (int)info.Slot;
-        if (ReadyRules.HandsFull(slots.HandsEquipped, info.Hands))
+        var (failure, slot) = ReadyRules.Check(
+            item.Type, info.Slot, info.Hands, info.ClassMask, slots.HandsEquipped, character.ItemBits,
+            taken => slots[taken] is not null, Arrows, Quarrels);
+        switch (failure)
         {
-            refusal = PoolReadyRefusal.HandsFull;
+            case ReadyFailure.HandsFull:
+                return (PoolReadyRefusal.HandsFull, null);
+            case ReadyFailure.SlotOccupied:
+                return (PoolReadyRefusal.SlotOccupied, slots[slot]);
+            case ReadyFailure.WrongClass:
+                return (PoolReadyRefusal.WrongClass, null);
+            default:
+                item.Equipped = true;
+                return (PoolReadyRefusal.None, null);
         }
-        if (ReadyRules.SlotTaken(slot, taken => slots[taken] is not null))
-        {
-            refusal = PoolReadyRefusal.SlotOccupied;
-        }
-        var ammunition = ReadyRules.AmmunitionSlot(item.Type, Arrows, Quarrels);
-        if (ammunition != 0 && slots[ammunition] is not null)
-        {
-            refusal = PoolReadyRefusal.SlotOccupied;
-            slot = ammunition;
-        }
-        if ((info.ClassMask & character.ItemBits) == 0)
-        {
-            refusal = PoolReadyRefusal.WrongClass;
-        }
-
-        if (refusal == PoolReadyRefusal.None)
-        {
-            item.Equipped = true;
-            return (refusal, null);
-        }
-        // SOURCE DEFECT: OVL19.PAS:585-587 tests the second ring finger and names what is on the first, which is empty when
-        // only the second is taken; the source then reads through a nil pointer. C# names the ring on the second.
-        var occupant = refusal == PoolReadyRefusal.SlotOccupied ? slots[slot] ?? slots[10] : null;
-        return (refusal, occupant);
     }
 
     /// <summary>OVL19.PAS:657-685, HalveItem: the half goes after the stack, not readied.</summary>

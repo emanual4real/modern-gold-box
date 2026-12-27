@@ -97,6 +97,8 @@ The developer console executors also share 33 text strings.
 - What readied items do to the armor class (`ModernGoldBox.Core.Items.ArmorClassBonuses`), what a readied weapon does to
   hitting and damage (`WeaponBonusRules`; the racial bonus stays per game) and the sheet's damage text
   (`CharacterWords.Damage`). All three games are on them.
+- Whether an item may be readied (`ModernGoldBox.Core.Items.ReadyRules.Check`; Krynn adds its robe-order and hoopak tests)
+  and what a stack weighs (`ItemStackRules.StackWeight`), for all three games.
 - What readying or unreadying an item sets off (`ModernGoldBox.Core.Items.ItemToggleRules`); the handlers stay per game.
 - Who may join the party (`ModernGoldBox.Core.Characters.PartyAdditionRules`), with the Paladin and evil refusals in both games
   (not for evil NPCs, and not when importing a party; user, 2026-12-26).

@@ -139,14 +139,23 @@ public static class ItemStackRules
     }
 
     /// <summary>
+    /// What an item weighs: its weight, times its quantity when it has one (charhlp.pas:RecalcStats, RES12.PAS:667-673).
+    /// A Word, which wraps.
+    /// </summary>
+    public static ushort StackWeight(IStackableItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Quantity > 0 ? unchecked((ushort)(item.Weight * item.Quantity)) : item.Weight;
+    }
+
+    /// <summary>
     /// CannotCarryItem: more than 15 items carried (unless the item joins a stack), or the load with the item over
     /// <paramref name="capacity"/>.
     /// </summary>
     public static bool CannotCarry(int itemCount, bool joinsStack, long encumbrance, long capacity, IStackableItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        // The stack's weight is a Word in the source.
-        var weight = item.Quantity > 0 ? unchecked((ushort)(item.Weight * item.Quantity)) : item.Weight;
+        var weight = StackWeight(item);
         return (itemCount > ItemLimit && !joinsStack) || encumbrance + weight > capacity;
     }
 

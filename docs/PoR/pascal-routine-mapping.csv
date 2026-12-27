@@ -426,7 +426,7 @@ ovl19,ovl19:0901,ShowAbilityScore,Partial,PoolOfRadianceSheet; CharacterSheetPan
 ovl19,ovl19:0AB3,ViewSelectedCharacter,Partial,CharacterViewScreen,,origin source/poolrad-decomp/src/OVL19.PAS:312,PoR behaviour not compared.
 ovl19,ovl19:0D70,CanGiveUpItem,Partial,ItemsScreen; ItemStackRules.CheckRemoval,,origin source/poolrad-decomp/src/OVL19.PAS:379,Shared screen with DKK words.
 ovl19,ovl19:0EF8,RunItemMenu,Partial,PoolOfRadianceFrontEnd.ItemsHost; ItemsScreen,,origin source/poolrad-decomp/src/OVL19.PAS:413,"Use, Sell and Id not offered yet."
-ovl19,ovl19:14D0,ReadyItem,Partial,PoolInventory.ToggleReady,,origin source/poolrad-decomp/src/OVL19.PAS:547,Item effects not ported (phase 5).
+ovl19,ovl19:14D0,ReadyItem,Partial,PoolInventory.ToggleReady; ReadyRules,,origin source/poolrad-decomp/src/OVL19.PAS:547,Item effects not ported (phase 5).
 ovl19,ovl19:1734,TradeItem,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL19.PAS:631,Combat values not recalculated.
 ovl19,ovl19:17ED,HalveItem,Implemented,PoolInventory.Halve,PoolInventoryTests,origin source/poolrad-decomp/src/OVL19.PAS:657,
 ovl19,ovl19:189D,JoinItem,Implemented,PoolInventory.Join,PoolInventoryTests,origin source/poolrad-decomp/src/OVL19.PAS:687,

@@ -1,4 +1,6 @@
 using ChampionsOfKrynn.Core.Items;
+using ModernGoldBox.Core.Items;
+using Item = ChampionsOfKrynn.Core.Items.Item;
 
 namespace ChampionsOfKrynn.Core.Characters;
 
@@ -22,9 +24,7 @@ public sealed class CharacterInventoryCalculator
         character.Runtime.ClearEquipped();
         foreach (var item in character.Inventory)
         {
-            var weight = item.Quantity > 0
-                ? checked(item.Weight * item.Quantity)
-                : item.Weight;
+            var weight = ItemStackRules.StackWeight(item);
             itemWeight = checked(itemWeight + weight);
             if (!item.Equipped)
             {

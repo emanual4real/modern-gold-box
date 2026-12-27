@@ -58,11 +58,7 @@ public static class CharacterStats
             ushort equippedWeight = 0;
             foreach (var item in character.Items)
             {
-                var itemWeight = item.Weight;
-                if (item.Quantity > 0)
-                {
-                    itemWeight = (ushort)(item.Quantity * itemWeight);
-                }
+                var itemWeight = ItemStackRules.StackWeight(item);
 
                 encumbrance = (ushort)(encumbrance + itemWeight);
                 if (item.Equipped)

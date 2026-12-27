@@ -581,7 +581,7 @@ Routines: 824. Verified: 0, Implemented: 20, Partial: 667, Not started: 52, Not 
 | ViewSelectedCharacter | Partial | CharacterViewScreen | ModernGoldBox |  | PoR behaviour not compared. |
 | CanGiveUpItem | Partial | ItemsScreen; ItemStackRules.CheckRemoval | ModernGoldBox |  | Shared screen with DKK words. |
 | RunItemMenu | Partial | PoolOfRadianceFrontEnd.ItemsHost; ItemsScreen | ModernGoldBox; PoolOfRadiance |  | Use, Sell and Id not offered yet. |
-| ReadyItem | Partial | PoolInventory.ToggleReady | PoolOfRadiance |  | Item effects not ported (phase 5). |
+| ReadyItem | Partial | PoolInventory.ToggleReady; ReadyRules | ModernGoldBox; PoolOfRadiance |  | Item effects not ported (phase 5). |
 | TradeItem | Partial | PoolOfRadianceFrontEnd | PoolOfRadiance |  | Combat values not recalculated. |
 | HalveItem | Implemented | PoolInventory.Halve | PoolOfRadiance | PoolInventoryTests |  |
 | JoinItem | Implemented | PoolInventory.Join | PoolOfRadiance | PoolInventoryTests |  |

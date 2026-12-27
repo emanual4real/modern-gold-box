@@ -35,44 +35,31 @@ public static class ReadyItemRules
     public static (ReadyRefusal Refusal, int Slot) Check(in ReadiedItemInfo item, in ItemWearer wearer, Func<int, bool> occupied)
     {
         ArgumentNullException.ThrowIfNull(occupied);
-        // Each test that fails replaces the one before it, as in the source.
-        var refusal = ReadyRefusal.None;
-        var slot = (int)item.Slot;
-        if (ReadyRules.HandsFull(wearer.HandsEquipped, item.Hands))
-        {
-            refusal = ReadyRefusal.HandsFull;
-        }
-
-        if (ReadyRules.SlotTaken(item.Slot, occupied))
-        {
-            refusal = ReadyRefusal.SlotOccupied;
-        }
-
+        ReadyRefusal? own = null;
         // DECIDED (user, 2026-12-26): CoK (viewchar.pas:644-648 there) has no thief exception and always says
         // "Wrong Magical Order"; this is DKK's rule (viewchar.pas:645-655 there) for both.
         if (item.Type == MageScroll && !Moons.RobeRules.ScrollSuits(wearer.RobeOrder, item.UnidentifiedMask) &&
             wearer.ThiefLevel <= 9)
         {
-            refusal = wearer.ThiefLevel > 0 ? ReadyRefusal.ThiefLevelTooLow : ReadyRefusal.WrongMagicalOrder;
+            own = wearer.ThiefLevel > 0 ? ReadyRefusal.ThiefLevelTooLow : ReadyRefusal.WrongMagicalOrder;
         }
 
         if (item.Type == Hoopak && !wearer.IsKender)
         {
-            refusal = ReadyRefusal.KenderOnly;
+            own = ReadyRefusal.KenderOnly;
         }
 
-        var ammunition = ReadyRules.AmmunitionSlot(item.Type, Arrows, Quarrels);
-        if (ammunition != 0 && occupied(ammunition))
+        var (failure, slot) = ReadyRules.Check(
+            item.Type, item.Slot, item.Hands, item.ClassMask, wearer.HandsEquipped, wearer.ClassMask, occupied,
+            Arrows, Quarrels, own is not null);
+        var refusal = failure switch
         {
-            refusal = ReadyRefusal.SlotOccupied;
-            slot = ammunition;
-        }
-
-        if ((item.ClassMask & wearer.ClassMask) == 0)
-        {
-            refusal = ReadyRefusal.WrongClass;
-        }
-
+            ReadyFailure.None => ReadyRefusal.None,
+            ReadyFailure.HandsFull => ReadyRefusal.HandsFull,
+            ReadyFailure.SlotOccupied => ReadyRefusal.SlotOccupied,
+            ReadyFailure.WrongClass => ReadyRefusal.WrongClass,
+            _ => own!.Value,
+        };
         return (refusal, slot);
     }
 
