@@ -58,14 +58,7 @@ public sealed class M7WorldSaveAcceptanceTests
         startup.Party.Add(CreateCharacter());
         var world = new KrynnWorldState();
         startup.Camp.RestoreWorldState(world);
-        var begin = startup.Options
-            .Select((option, index) => (option, index))
-            .Single(pair =>
-                pair.option.Action ==
-                    StartupMenuAction.BeginAdventuring)
-            .index;
-        startup.MoveSelection(begin);
-        startup.Activate();
+        startup.BeginLoadedAdventure();
 
         var code = new byte[0x40];
         byte[] program = [0x38, 0, 0];
@@ -126,12 +119,7 @@ public sealed class M7WorldSaveAcceptanceTests
         startup.Party.Add(hero);
         var world = new KrynnWorldState();
         startup.Camp.RestoreWorldState(world);
-        var begin = startup.Options
-            .Select((option, index) => (option, index))
-            .Single(pair => pair.option.Action == StartupMenuAction.BeginAdventuring)
-            .index;
-        startup.MoveSelection(begin);
-        startup.Activate();
+        startup.BeginLoadedAdventure();
 
         var code = new byte[0x40];
         byte[] instructions =
@@ -234,12 +222,7 @@ public sealed class M7WorldSaveAcceptanceTests
         startup.Party.Add(CreateCharacter());
         var world = new KrynnWorldState();
         startup.Camp.RestoreWorldState(world);
-        var begin = startup.Options
-            .Select((option, index) => (option, index))
-            .Single(pair => pair.option.Action == StartupMenuAction.BeginAdventuring)
-            .index;
-        startup.MoveSelection(begin);
-        startup.Activate();
+        startup.BeginLoadedAdventure();
         var code = new byte[0x40];
         byte[] instructions =
         [
@@ -283,12 +266,7 @@ public sealed class M7WorldSaveAcceptanceTests
         startup.Party.Add(hero);
         var world = new KrynnWorldState();
         startup.Camp.RestoreWorldState(world);
-        var begin = startup.Options
-            .Select((option, index) => (option, index))
-            .Single(pair => pair.option.Action == StartupMenuAction.BeginAdventuring)
-            .index;
-        startup.MoveSelection(begin);
-        startup.Activate();
+        startup.BeginLoadedAdventure();
 
         var code = new byte[0x40];
         byte[] instructions = [0x24, 0x09, 0, 9, 2, 0, 0x4B, 0x00];

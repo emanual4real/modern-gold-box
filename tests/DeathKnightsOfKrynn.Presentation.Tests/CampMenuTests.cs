@@ -45,6 +45,10 @@ public sealed class CampMenuTests
 
         public void RemoveCurrent() => Machine?.RemoveCurrent();
 
+        public int Resets { get; private set; }
+
+        public void ResetGame() => Resets++;
+
         public void AddMember(DeathKnightsCharacter character) => Machine?.AddMember(character);
 
         public DeathKnightsOfKrynn.Core.Characters.Item? ItemTemplate(int kind) => null;
@@ -1490,6 +1494,7 @@ public sealed class CampMenuTests
         menu.PressKey(canvas, '\r', false);
         // saveload.pas:716-735: the slot menu offers only the saved letters; Enter takes the first.
         menu.PressKey(canvas, '\r', false);
+        menu.Advance(canvas, 0);
         Assert.Equal(["load C"], calls);
     }
 
@@ -1546,8 +1551,9 @@ public sealed class CampMenuTests
         menu.QuickLoadRequested = () => calls.Add("quick");
         Down(menu, canvas, 2);
         menu.PressKey(canvas, '\r', false);
-        Assert.EndsWith(" Quick", CampMenu.LoadMenu);
+        Assert.EndsWith(" Quick", CampSlotMenu.Words + " " + PartyMenuScreen.QuickWord);
         menu.PressKey(canvas, 'Q', false);
+        menu.Advance(canvas, 0);
         Assert.Equal(["quick"], calls);
     }
 
@@ -1564,6 +1570,7 @@ public sealed class CampMenuTests
         Down(menu, canvas, 2);
         menu.PressKey(canvas, '\r', false);
         menu.PressKey(canvas, '\r', false);
+        menu.Advance(canvas, 0);
         Assert.Equal(["quick"], calls);
     }
 
@@ -1581,6 +1588,7 @@ public sealed class CampMenuTests
         menu.PressKey(canvas, 'Q', false);
         Assert.Empty(calls);
         menu.PressKey(canvas, 'E', false);
+        menu.Advance(canvas, 0);
         Assert.Equal(["load E"], calls);
     }
 
@@ -1684,6 +1692,26 @@ public sealed class CampMenuTests
         menu.Advance(canvas, 5000); // the farewell
         Assert.Equal(["Tas"], roster.Deleted);
         Assert.Single(state.Machine!.Party);
+    }
+
+    // chargen.pas:252-257: the game is reset when the last member is dropped.
+    [Fact]
+    public void PartyMenuDroppingTheLastMemberResetsTheGame()
+    {
+        var state = CampingTwo();
+        state.Roster = new FakeRoster();
+        var (menu, canvas, _, _) = OpenParty(state);
+        for (var member = 0; member < 2; member++)
+        {
+            Assert.Equal(0, state.Resets);
+            Down(menu, canvas, member == 0 ? 1 : 0); // Drop; the cursor stays on it
+            menu.PressKey(canvas, '\r', false);
+            menu.PressKey(canvas, '\r', false); // Pick
+            menu.PressKey(canvas, 'Y', false);
+            menu.PressKey(canvas, 'Y', false);
+            menu.Advance(canvas, 5000);
+        }
+        Assert.Equal(1, state.Resets);
     }
 
     [Fact]

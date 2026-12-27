@@ -54,7 +54,7 @@ A Knight with no other class casts these as a level 6 caster.
 
 ### Moving to the Next Order
 
-Choose **Knight Change Classes** at a training hall. You can't skip an order.
+Choose **Knight Change Order** at a training hall. You can't skip an order.
 
 | | To Sword | To Rose |
 | --- | ---: | ---: |

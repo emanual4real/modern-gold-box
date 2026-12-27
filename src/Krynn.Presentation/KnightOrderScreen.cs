@@ -27,6 +27,9 @@ public interface IKnightOrderHost
 // tooInexperiencedText to " is too inexperience"; the whole word is shown.
 public sealed class KnightOrderScreen(CanvasText text, InterfaceState interfaceState, IKnightOrderHost host) : FlowScreen(text, interfaceState)
 {
+    /// <summary>The party menu's entry (DKK gdconsts.pas:441), for both games (user, 2026-12-27; compare/chargen.md PM-3).</summary>
+    public const string MenuCaption = "Knight Change Order";
+
     public const string PetitioningText = "is petitioning to become a";
     public const string SwordText = "sword";
     public const string RoseText = "rose";

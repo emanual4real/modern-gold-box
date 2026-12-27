@@ -264,6 +264,20 @@ public sealed class PartyMovementTests
         return (machine, new PartyMovement(machine));
     }
 
+    // gameinit.pas:ResetGameState (236-262): the variables are cleared and the party stands at 7,13 facing east.
+    [Fact]
+    public void ResettingTheGameClearsTheVariablesAndThePosition()
+    {
+        var (machine, _) = Start(new MapBuilder());
+        machine.Memory[0x4C00] = 5;
+        machine.Memory.X = 3;
+
+        machine.ResetGameState();
+
+        Assert.Equal(0, machine.Memory[0x4C00]);
+        Assert.Equal((7, 13, MapFacing.East), (machine.Memory.X, machine.Memory.Y, machine.Memory.Facing));
+    }
+
     // A block: a two-byte prefix, five header entries, the code, then two empty entries.
     private static byte[] Script(byte[] main, byte[] beforeMove, byte[] afterMove)
     {

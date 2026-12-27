@@ -3,7 +3,7 @@ using ModernGoldBox.Presentation;
 
 namespace DeathKnightsOfKrynn.Presentation;
 
-/// <summary>saveload.pas:SaveGame (836-870) and LoadGame (679-735): the slot menu "A B C D E F G H I J", asked for a letter.</summary>
+/// <summary>saveload.pas:SaveGame (836-870): the slot menu "A B C D E F G H I J", asked for a letter.</summary>
 // PORT DEFECT: saveload.pas:690-702 LoadGame first asks "load from where?" (Death Knights saves or Champions of Krynn saves); the port loads
 // only its own slots, since Champions saves are not read (CLAUDE.md: old saves need not be compatible).
 // PORT DEFECT: saveload.pas:871-902 check the free disk space and retry a file that will not open; the port writes through the host, which
@@ -11,14 +11,10 @@ namespace DeathKnightsOfKrynn.Presentation;
 public sealed partial class CampMenu
 {
     public const string SaveWhichGame = CampSlotMenu.SaveWhichGame;
-    public const string LoadWhichGame = "load which game: ";
     public const string SavingMessage = "Saving...Please Wait";
     public const string SlotMenu = CampSlotMenu.Words;
-    public const string LoadMenu = SlotMenu + " Quick";
-    private const byte QuickOrdinal = 10;
 
     private char? slotLetter;
-    private bool slotQuick;
 
     /// <summary>
     /// Whether the quick save exists. The load menu then offers "Quick" after the slot letters.
@@ -39,47 +35,21 @@ public sealed partial class CampMenu
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(done);
         flowEnd = _ => done(slotLetter);
-        StartFlow(canvas, SlotFlow(canvas, saving: true));
+        StartFlow(canvas, SlotFlow(canvas));
     }
 
-    // saveload.pas:855-860 and 722-735: with the words A to J, all offered to save, only the used slots to load; Escape leaves, and any
-    // other extended key asks again.
-    private IEnumerable<bool> SlotFlow(IndexedCanvas canvas, bool saving)
+    // saveload.pas:855-860: the camp's save offers the words A to J; Escape leaves, and any other extended key asks again. The party menu's
+    // Load and Save are the shared PartyMenuScreen's.
+    private IEnumerable<bool> SlotFlow(IndexedCanvas canvas)
     {
         slotLetter = null;
-        slotQuick = false;
-        var existing = ExistingSlots?.Invoke() ?? [];
-        var quick = !saving && QuickSaveExists?.Invoke() == true;
-        if (!saving && existing.Count == 0 && !quick)
-        {
-            // saveload.pas:727: nothing saved, so the menu is not shown.
-            yield break;
-        }
         while (true)
         {
-            if (!saving)
-            {
-                DkkFrames.ClearBox(canvas, 1, 1, 38, 22);
-            }
             Array.Fill(menu.Menu.Ordinals, (byte)255);
             Array.Fill(menu.Menu.Keys, (char)255);
-            if (saving)
-            {
-                menu.Menu.EnableChoices(9);
-            }
-            else
-            {
-                for (var index = 0; index < existing.Count; index++)
-                {
-                    menu.Menu.Ordinals[index] = (byte)(existing[index] - 'A');
-                }
-                if (quick)
-                {
-                    menu.Menu.Ordinals[existing.Count] = QuickOrdinal;
-                }
-            }
+            menu.Menu.EnableChoices(9);
             menu.Menu.SelectedChoice = 1;
-            menu.Open(canvas, saving ? SaveWhichGame : LoadWhichGame, saving ? SlotMenu : LoadMenu);
+            menu.Open(canvas, SaveWhichGame, SlotMenu);
             mode = Mode.Choice;
             yield return true;
             if (choiceExtended)
@@ -90,20 +60,12 @@ public sealed partial class CampMenu
                 }
                 continue;
             }
-            if (choiceAnswer == QuickOrdinal && quick)
-            {
-                slotQuick = true;
-                yield break;
-            }
             if (choiceAnswer <= 9)
             {
                 slotLetter = (char)('A' + choiceAnswer);
-                if (saving)
-                {
-                    // saveload.pas:914-918: the bottom line says "Saving...Please Wait" in light green while the game is written.
-                    BeginBottomLine(canvas, SavingMessage);
-                    yield return true;
-                }
+                // saveload.pas:914-918: the bottom line says "Saving...Please Wait" in light green while the game is written.
+                BeginBottomLine(canvas, SavingMessage);
+                yield return true;
                 yield break;
             }
         }

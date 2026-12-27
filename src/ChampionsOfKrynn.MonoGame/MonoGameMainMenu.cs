@@ -21,9 +21,7 @@ namespace ChampionsOfKrynn.MonoGame;
 
 public sealed class MonoGameMainMenu
 {
-    private const byte QueryColor = 13;
     private const byte MenuColor = 10;
-    private const byte HighlightColor = 15;
     private const string PlayDemoQuery =
         "Champions of Krynn v1.2";
 
@@ -34,22 +32,9 @@ public sealed class MonoGameMainMenu
     private readonly IndexedCanvas menuCanvas;
     private readonly CanvasText? menuText;
     private HorizontalMenuView? playDemoMenu;
-    // The party menu's list of functions is the shared vertical menu too (see MainMenuList). Without the original font it cannot be
-    // drawn, and the earlier text-grid list below still serves.
-    private PartyPickMenu? pickMenu;
-    private bool pickShown;
-    private YesNoPrompt? yesNoPrompt;
     private readonly ChampionsIconArt iconArt;
     private readonly ChampionsFrames screenFrames;
     private readonly CharacterViewCanvas viewCanvas;
-    private bool yesNoShown;
-    private PartyRosterPanel? rosterPanel;
-    private WordsPrompt? wordsPrompt;
-    private bool wordsShown;
-    private StartupMenuList? mainList;
-    private StartupListLayout? mainListLayout;
-    private bool mainListShown;
-    private string mainListSignature = string.Empty;
     private readonly ScreenPointerMapper pointerMapper = new();
     private readonly InputEdgeTracker<bool> pointer = new();
     private readonly InputEdgeTracker<Keys> input = new();
@@ -77,7 +62,7 @@ public sealed class MonoGameMainMenu
             this.menuCanvas,
             menuText,
             () => session!.CharacterView,
-            () => !playDemoVisible && !session!.IsCreatingCharacter && session!.Mode == StartupMenuMode.ViewCharacter,
+            () => !playDemoVisible && session!.Mode == StartupMenuMode.ViewCharacter,
             () => session!.ViewAnswered());
         this.demoAvailable = demoAvailable;
         frameRenderer = new(borderSymbols);
@@ -227,23 +212,9 @@ public sealed class MonoGameMainMenu
                 : []);
         viewCanvas.TrackPointer(mouse);
         UpdateMenuToast(gameTime.ElapsedGameTime.TotalSeconds);
-        ForgetStaleSharedMenus();
-        if (session.RunPendingWork())
-        {
-            // saveload.pas:656-657 and 791-792: the Loading or Saving
-            // notice has been drawn for a frame; the read or write ran
-            // now, with no key read on this frame.
-            return;
-        }
         if (playDemoVisible)
         {
             UpdatePlayDemo(gameTime, keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
-            return;
-        }
-
-        if (SyncMainList())
-        {
-            UpdateMainList(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
             return;
         }
         if (viewCanvas.Sync())
@@ -255,139 +226,7 @@ public sealed class MonoGameMainMenu
         if (SyncPartyScreen())
         {
             UpdatePartyScreen(gameTime, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
-            return;
         }
-        if (SyncWords())
-        {
-            UpdateWords(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
-            return;
-        }
-        if (SyncYesNo())
-        {
-            UpdateYesNo(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
-            return;
-        }
-        if (SyncPartyPick())
-        {
-            UpdatePartyPick(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
-            return;
-        }
-
-        if (session.Mode == StartupMenuMode.EnterCharacterSaveName)
-        {
-            if (Pressed(keyboard, Keys.Back))
-            {
-                session.Backspace();
-            }
-            if (Pressed(keyboard, Keys.Enter))
-            {
-                session.Activate();
-            }
-        }
-        else
-        {
-            if (Pressed(keyboard, Keys.Up))
-            {
-                session.MoveSelection(-1);
-            }
-            if (Pressed(keyboard, Keys.Down))
-            {
-                session.MoveSelection(1);
-            }
-            if (session.Mode is
-                StartupMenuMode.ChoosePartySave or
-                StartupMenuMode.ChoosePartySaveSlot)
-            {
-                if (Pressed(keyboard, Keys.Left))
-                {
-                    session.MoveSelection(-1);
-                }
-                if (Pressed(keyboard, Keys.Right))
-                {
-                    session.MoveSelection(1);
-                }
-            }
-            if (session.Mode ==
-                StartupMenuMode.ChooseSavedCharacter)
-            {
-                if (Pressed(keyboard, Keys.Left))
-                {
-                    session.MoveSavedCharacterAction(-1);
-                }
-                if (Pressed(keyboard, Keys.Right))
-                {
-                    session.MoveSavedCharacterAction(1);
-                }
-            }
-            if (session.Mode == StartupMenuMode.ChoosePartyMember)
-            {
-                if (Pressed(keyboard, Keys.Left))
-                {
-                    session.MovePartyPickAction(-1);
-                }
-                if (Pressed(keyboard, Keys.Right))
-                {
-                    session.MovePartyPickAction(1);
-                }
-            }
-            if (session.Mode is
-                StartupMenuMode.ConfirmDrop or
-                StartupMenuMode.ConfirmExit or
-                StartupMenuMode.ConfirmCharacterSaveOverwrite or
-                StartupMenuMode.ConfirmPartySaveOverwrite)
-            {
-                if (Pressed(keyboard, Keys.Left))
-                {
-                    session.MoveSelection(-1);
-                }
-                if (Pressed(keyboard, Keys.Right))
-                {
-                    session.MoveSelection(1);
-                }
-            }
-            if (Pressed(keyboard, Keys.Enter) ||
-                Pressed(keyboard, Keys.Space))
-            {
-                session.Activate();
-            }
-        }
-
-        if (session.Mode == StartupMenuMode.MainMenu &&
-            Pressed(keyboard, Keys.F1))
-        {
-            session.BeginCharacterCreation();
-        }
-        if (Pressed(keyboard, Keys.Escape))
-        {
-            session.Cancel();
-        }
-
-        var menuPointerColumn = 0;
-        var menuPointerRow = 0;
-        var menuPointerMapped = pointerMapper.TryMap(
-            mouse.X,
-            mouse.Y,
-            viewportX,
-            viewportY,
-            viewportWidth,
-            viewportHeight,
-            out menuPointerColumn,
-            out menuPointerRow);
-        if (pointer.IsPressed(true) &&
-            menuPointerMapped &&
-            menuPointerColumn is >= 9 and <= 38 &&
-            session.Mode == StartupMenuMode.MainMenu)
-        {
-            var optionIndex = menuPointerRow - 12;
-            if (optionIndex >= 0 &&
-                optionIndex < session.Options.Count)
-            {
-                session.MoveSelection(
-                    optionIndex - session.Selection);
-                session.Activate();
-            }
-        }
-
     }
 
     public void SuppressHeldInput(KeyboardState keyboard)
@@ -397,32 +236,14 @@ public sealed class MonoGameMainMenu
 
     public void OnTextInput(
         object? sender,
-        TextInputEventArgs args)
-    {
-        if (session.PartyScreen is { } screen)
-        {
-            // The shared screen reads menu keys itself; only typed lines come from here.
-            screen.Type(args.Character);
-            return;
-        }
-        session.Type(args.Character);
-    }
+        TextInputEventArgs args) =>
+        // The shared screens read menu keys themselves; only typed lines come from here.
+        session.PartyScreen?.Type(args.Character);
 
     public void Draw(
         SpriteBatch spriteBatch,
         MonoGameTextScreen screen,
         bool clear = true)
-    {
-        DrawMenu(spriteBatch, screen, clear);
-        MonoGamePresentationHelpers.DrawPleaseWait(
-            screen,
-            session.PleaseWait);
-    }
-
-    private void DrawMenu(
-        SpriteBatch spriteBatch,
-        MonoGameTextScreen screen,
-        bool clear)
     {
         if (clear)
         {
@@ -441,36 +262,13 @@ public sealed class MonoGameMainMenu
             return;
         }
 
-
-        if (session.Mode is
-            StartupMenuMode.MainMenu or
-            StartupMenuMode.ChoosePartyMember or
-            StartupMenuMode.ConfirmDrop or
-            StartupMenuMode.ConfirmExit or
-            StartupMenuMode.ConfirmCharacterSaveOverwrite or
-            StartupMenuMode.EnterCharacterSaveName)
-        {
-            DrawMainMenu(screen);
-        }
-        else if (session.Mode == StartupMenuMode.ViewCharacter &&
-                 session.CharacterView is { } view)
+        if (session.Mode == StartupMenuMode.ViewCharacter &&
+            session.CharacterView is { } view)
         {
             if (viewCanvas.Sync())
             {
                 DrawCharacterView(spriteBatch, screen, view, frameRenderer, session.TopJunctions);
             }
-        }
-        else if (session.Mode ==
-                 StartupMenuMode.ChooseSavedCharacter)
-        {
-            DrawSavedCharacterMenu(
-                spriteBatch,
-                screen);
-        }
-        else if (session.Mode is StartupMenuMode.CharacterCreation or StartupMenuMode.ModifyCharacter or
-                 StartupMenuMode.Training or StartupMenuMode.KnightOrder)
-        {
-            // The shared screen is in the canvas, over the frame drawn above.
         }
         else if (session.Mode == StartupMenuMode.Adventure)
         {
@@ -482,10 +280,7 @@ public sealed class MonoGameMainMenu
                 0,
                 "ENTERING EXPLORATION");
         }
-        else
-        {
-            DrawDialog(screen);
-        }
+        // The party menu and the screens it opens are in the canvas, over the frame drawn above.
         DrawMenuToast(screen);
     }
 
@@ -534,225 +329,29 @@ public sealed class MonoGameMainMenu
     {
         get
         {
-            ForgetStaleSharedMenus();
-            var regions = SharedMenuRegionsWithoutRoster;
-            if (!RosterOnCanvas)
-            {
-                return regions;
-            }
-            var count = session.Party.Members.Count;
-            return [(CanvasText.CellSize, 2 * CanvasText.CellSize, 38 * CanvasText.CellSize, (count + 3) * CanvasText.CellSize, false), .. regions];
-        }
-    }
-
-    private IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> SharedMenuRegionsWithoutRoster
-    {
-        get
-        {
             var cell = CanvasText.CellSize;
             if (viewCanvas.Regions() is { Count: > 0 } viewRegions)
             {
                 return viewRegions;
             }
-            if (menuText is not null && session.PartyScreen is { } partyScreen)
+            if (playDemoVisible)
             {
-                return partyScreen.CoversScreen
-                    ? [(0, 0, menuCanvas.Width, menuCanvas.Height, false)]
-                    : [(cell, cell, 38 * cell, 22 * cell, true), (0, 24 * cell, menuCanvas.Width, cell, false)];
+                return playDemoMenu is null ? [] : [(0, 24 * cell, menuCanvas.Width, cell, false)];
             }
-            if (playDemoVisible && playDemoMenu is not null)
+            if (menuText is null || session.PartyScreen is not { } partyScreen)
             {
-                return [(0, 24 * cell, menuCanvas.Width, cell, false)];
+                return [];
             }
-            if (mainListShown && mainList is { IsOpen: true } && mainListLayout is { } layout)
+            if (partyScreen.CoversScreen)
             {
-                var list = (layout.Left * cell, layout.Top * cell, (layout.Right - layout.Left + 1) * cell,
-                    (layout.Bottom - layout.Top + 1) * cell, false);
-                // A status notice (menuToast) shows on row 24 for a moment; the bottom line waits for it.
-                // Row 23 is the window frame's bottom edge; a one-line menu is on row 24 only (menucore.pas:504-509 DKK; a two-line menu
-                // would use row 23, which these lists never have).
-                return menuToast.IsShowing ? [list] : [list, (0, 24 * cell, menuCanvas.Width, cell, false)];
+                return [(0, 0, menuCanvas.Width, menuCanvas.Height, false)];
             }
-            if ((yesNoShown && yesNoPrompt is { IsOpen: true }) || (wordsShown && wordsPrompt is { IsOpen: true }))
-            {
-                return menuToast.IsShowing ? [] : [(0, 24 * cell, menuCanvas.Width, cell, false)];
-            }
-            if (pickShown && pickMenu is { IsOpen: true })
-            {
-                return menuToast.IsShowing ? [] : [(0, 24 * cell, menuCanvas.Width, cell, false)];
-            }
-            return [];
+            var inside = (cell, cell, 38 * cell, 22 * cell, true);
+            // A passing notice shows on row 24 of the text grid for a moment; the bottom line waits for it.
+            return menuToast.IsShowing ? [inside] : [inside, (0, 24 * cell, menuCanvas.Width, cell, false)];
         }
     }
 
-    /// <summary>The party list of the party menu is the shared panel's (charhlp.pas:DisplayParty), drawn in the canvas.</summary>
-    private bool RosterOnCanvas =>
-        menuText is not null && !playDemoVisible && !session.IsCreatingCharacter && session.Party.Members.Count > 0 &&
-        session.Mode is StartupMenuMode.MainMenu or StartupMenuMode.ChoosePartyMember or StartupMenuMode.ConfirmDrop or
-            StartupMenuMode.ConfirmExit or StartupMenuMode.ConfirmCharacterSaveOverwrite or StartupMenuMode.EnterCharacterSaveName;
-
-    private void DrawRosterOnCanvas()
-    {
-        MonoGamePresentationHelpers.RecalculatePartyEquipment(session.Party, baseItems);
-        rosterPanel ??= new PartyRosterPanel(menuText!);
-        // DisplayParty clears only the member rows; the header rows (2 and 3) are cleared by the frame redraw in the source and in DKK.
-        // This canvas is not redrawn, so what the Add list left there is cleared here.
-        CanvasText.ClearRect(menuCanvas, 1, 2, 38, 3);
-        var members = session.Party.Members.Select(member => (IPartyMember)new PartyMemberView(member)).ToArray();
-        var highlight = session.Party.Current is { } current ? session.Party.Members.ToList().IndexOf(current) : -1;
-        rosterPanel.DisplayParty(menuCanvas, members, highlight, InterfaceState.MainMenu, false);
-    }
-
-    /// <summary>
-    /// A shared menu stops showing the moment the session leaves its mode, not at the next update (a choice that returns to the party
-    /// menu changes the mode inside an update, and an early return or a notice can keep the next sync away), so what the canvas still
-    /// holds of it never shows over the screen that follows.
-    /// </summary>
-    private void ForgetStaleSharedMenus()
-    {
-        var expected = session.Mode switch
-        {
-            StartupMenuMode.MainMenu => StartupMenuList.MainMenu,
-            StartupMenuMode.ChooseSavedCharacter => StartupMenuList.AddCharacter,
-            _ => null,
-        };
-        if (mainListShown && (expected is null || !ReferenceEquals(expected, mainListLayout) || session.IsCreatingCharacter))
-        {
-            mainListShown = false;
-        }
-        if (pickShown && (session.Mode != StartupMenuMode.ChoosePartyMember || session.IsCreatingCharacter))
-        {
-            pickShown = false;
-        }
-        if (yesNoShown && (session.IsCreatingCharacter || session.Mode is not (StartupMenuMode.ConfirmDrop or
-                StartupMenuMode.ConfirmExit or StartupMenuMode.ConfirmCharacterSaveOverwrite)))
-        {
-            yesNoShown = false;
-        }
-        if (wordsShown && (session.IsCreatingCharacter || session.Mode is not (StartupMenuMode.ChoosePartySave or
-                StartupMenuMode.ChoosePartySaveSlot)))
-        {
-            wordsShown = false;
-        }
-    }
-
-    /// <summary>
-    /// Keeps the one-line word menu in step with the session while it asks the party save slot or the Knight promotion words.
-    /// False when it does not apply.
-    /// </summary>
-    private bool SyncWords()
-    {
-        if (menuText is null || playDemoVisible || session.IsCreatingCharacter)
-        {
-            wordsShown = false;
-            return false;
-        }
-        string query;
-        IReadOnlyList<string> labels;
-        switch (session.Mode)
-        {
-            case StartupMenuMode.ChoosePartySave or StartupMenuMode.ChoosePartySaveSlot:
-                query = session.Mode == StartupMenuMode.ChoosePartySave ? "Load Which Game: " : "Save Which Game: ";
-                labels = session.DialogOptions.Select(option => option[^1].ToString()).ToArray();
-                break;
-            default:
-                wordsShown = false;
-                return false;
-        }
-        if (labels.Count == 0)
-        {
-            wordsShown = false;
-            return false;
-        }
-        wordsPrompt ??= new WordsPrompt(menuText);
-        var signature = query + "\u0001" + string.Join(' ', labels);
-        if (!wordsShown || !wordsPrompt.IsOpen || wordsPrompt.Signature != signature)
-        {
-            wordsPrompt.Open(menuCanvas, query, labels, session.Selection);
-        }
-        wordsShown = true;
-        return true;
-    }
-
-    private void UpdateWords(
-        KeyboardState keyboard,
-        MouseState mouse,
-        int viewportX,
-        int viewportY,
-        int viewportWidth,
-        int viewportHeight)
-    {
-        var answer = new WordsAnswer(-1, false);
-        if (pointer.IsPressed(true) &&
-            pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
-        {
-            answer = wordsPrompt!.PressClick(menuCanvas, column, row);
-        }
-        else if (MenuKeyOf(keyboard) is { } key)
-        {
-            answer = wordsPrompt!.PressKey(menuCanvas, key.Character, key.Extended);
-        }
-        if (answer.Cancelled)
-        {
-            session.Cancel();
-        }
-        else if (answer.Chosen >= 0)
-        {
-            session.MoveSelection(answer.Chosen - session.Selection);
-            session.Activate();
-        }
-    }
-
-    /// <summary>
-    /// Keeps the Yes/No prompt (menucore.pas:YesNoMenu) in step with the session while it asks a confirmation on the bottom line:
-    /// drop, quit, overwrite a character file, train. False when it does not apply.
-    /// </summary>
-    private bool SyncYesNo()
-    {
-        if (menuText is null || playDemoVisible || session.IsCreatingCharacter ||
-            session.Mode is not (StartupMenuMode.ConfirmDrop or StartupMenuMode.ConfirmExit or
-                StartupMenuMode.ConfirmCharacterSaveOverwrite))
-        {
-            yesNoShown = false;
-            return false;
-        }
-        var question = session.MainMenuConfirmationPrompt;
-        yesNoPrompt ??= new YesNoPrompt(menuText!);
-        if (!yesNoShown || !yesNoPrompt.IsOpen || yesNoPrompt.Query != question)
-        {
-            yesNoPrompt.Open(menuCanvas, question, Math.Clamp(session.Selection, 0, 1));
-        }
-        yesNoShown = true;
-        return true;
-    }
-
-    private void UpdateYesNo(
-        KeyboardState keyboard,
-        MouseState mouse,
-        int viewportX,
-        int viewportY,
-        int viewportWidth,
-        int viewportHeight)
-    {
-        bool? answer = null;
-        if (pointer.IsPressed(true) &&
-            pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
-        {
-            answer = yesNoPrompt!.PressClick(menuCanvas, column, row);
-        }
-        else if (MenuKeyOf(keyboard) is { } key)
-        {
-            answer = yesNoPrompt!.PressKey(menuCanvas, key.Character, key.Extended);
-        }
-        if (answer is { } yes)
-        {
-            // Activate reads Selection: 0 is Yes, 1 is No.
-            session.MoveSelection((yes ? 0 : 1) - session.Selection);
-            session.Activate();
-        }
-    }
-
-    /// <summary>Draws the shared training or petition screen the session has opened; false when there is none.</summary>
     private bool SyncPartyScreen()
     {
         if (menuText is null || session.PartyScreen is not { } screen)
@@ -802,165 +401,6 @@ public sealed class MonoGameMainMenu
         screen.Advance(gameTime.ElapsedGameTime.TotalMilliseconds);
     }
 
-    /// <summary>
-    /// Keeps the "Pick Character" menu (viewchar.pas:PickCharacter) in step with the session: it is up while the session chooses a
-    /// party member. False when it does not apply.
-    /// </summary>
-    private bool SyncPartyPick()
-    {
-        if (menuText is null || playDemoVisible || session.IsCreatingCharacter ||
-            session.Mode != StartupMenuMode.ChoosePartyMember || session.Party.Members.Count == 0)
-        {
-            pickShown = false;
-            return false;
-        }
-        pickMenu ??= new PartyPickMenu(menuText);
-        if (!pickShown || !pickMenu.IsOpen)
-        {
-            pickMenu.Open(menuCanvas, session.Party.Members.Count, session.Selection);
-        }
-        pickShown = true;
-        return true;
-    }
-
-    private void UpdatePartyPick(
-        KeyboardState keyboard,
-        MouseState mouse,
-        int viewportX,
-        int viewportY,
-        int viewportWidth,
-        int viewportHeight)
-    {
-        PartyPickAnswer? answer = null;
-        if (pointer.IsPressed(true) &&
-            pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
-        {
-            answer = pickMenu!.PressClick(menuCanvas, column, row, session.Selection);
-        }
-        else if (MenuKeyOf(keyboard) is { } key)
-        {
-            answer = pickMenu!.PressKey(menuCanvas, key.Character, key.Extended, session.Selection);
-        }
-        switch (answer?.Kind)
-        {
-            case PartyPickKind.Select:
-                if (session.PartyPickActionSelection != 0)
-                {
-                    session.MovePartyPickAction(1);
-                }
-                session.Activate();
-                break;
-            case PartyPickKind.Exit:
-                session.Cancel();
-                break;
-            case PartyPickKind.Previous:
-                session.MoveSelection(-1);
-                break;
-            case PartyPickKind.Next:
-                session.MoveSelection(1);
-                break;
-            case PartyPickKind.MoveTo:
-                session.MoveSelection(answer.Index - session.Selection);
-                break;
-        }
-    }
-
-    /// <summary>
-    /// Keeps the shared list in step with the session: it is up while the party menu is, and opens again when the session returns to it
-    /// or its rows change (the party menu offers other functions with and without a party). False when it does not apply.
-    /// </summary>
-    private bool SyncMainList()
-    {
-        var layout = session.Mode switch
-        {
-            StartupMenuMode.MainMenu => StartupMenuList.MainMenu,
-            StartupMenuMode.ChooseSavedCharacter => StartupMenuList.AddCharacter,
-            _ => null,
-        };
-        if (menuText is null || playDemoVisible || session.IsCreatingCharacter || layout is null)
-        {
-            mainListShown = false;
-            return false;
-        }
-        var labels = session.Mode == StartupMenuMode.MainMenu
-            ? session.Options.Select(option => option.Label).ToArray()
-            : session.DialogOptions.ToArray();
-        var signature = string.Join('|', labels);
-        mainList ??= new StartupMenuList(menuText);
-        if (!mainListShown || !ReferenceEquals(layout, mainListLayout) || !mainList.IsOpen || signature != mainListSignature)
-        {
-            // The page is kept when the same list opens again after a choice, as the source's page top is (GDVars.menuVerticalTop).
-            var top = mainListShown && ReferenceEquals(layout, mainListLayout) ? mainList.Top : 0;
-            mainListLayout = layout;
-            mainListSignature = signature;
-            mainList.Open(menuCanvas, layout, labels, top, session.Selection);
-        }
-        mainListShown = true;
-        return true;
-    }
-
-    private void UpdateMainList(
-        KeyboardState keyboard,
-        MouseState mouse,
-        int viewportX,
-        int viewportY,
-        int viewportWidth,
-        int viewportHeight)
-    {
-        VerticalMenuResult? result = null;
-        if (pointer.IsPressed(true) &&
-            pointerMapper.TryMap(mouse.X, mouse.Y, viewportX, viewportY, viewportWidth, viewportHeight, out var column, out var row))
-        {
-            result = mainList!.PressClick(menuCanvas, column, row);
-        }
-        else if (Pressed(keyboard, Keys.F1))
-        {
-            // A key of the port (no counterpart in chargen.pas:MainMenu): F1 starts character creation.
-            session.BeginCharacterCreation();
-            return;
-        }
-        else if (MenuKeyOf(keyboard) is { } key)
-        {
-            result = mainList!.PressKey(menuCanvas, key.Character, key.Extended);
-        }
-        if (result is not { } answer)
-        {
-            return;
-        }
-        if (session.Mode == StartupMenuMode.ChooseSavedCharacter)
-        {
-            // chargen.pas:1190-1191: only Enter or the word Add adds the character under the cursor; the loop ends on Exit or Escape.
-            if (answer.Row is { } picked)
-            {
-                if (answer.Key == 0)
-                {
-                    if (session.SavedCharacterActionSelection != 0)
-                    {
-                        session.MoveSavedCharacterAction(1);
-                    }
-                    session.MoveSelection(picked - session.Selection);
-                    session.Activate();
-                }
-            }
-            else
-            {
-                session.Cancel();
-            }
-            return;
-        }
-        if (answer.Row is { } chosen)
-        {
-            session.MoveSelection(chosen - session.Selection);
-            session.Activate();
-        }
-        else
-        {
-            // chargen.pas:180-182 dereferences a nil selection on Escape (a source defect); the port asks to exit, as it always did.
-            session.Cancel();
-        }
-    }
-
-    /// <summary>True while the Play / Demo menu is on row 24 of the shared canvas.</summary>
     public bool PlayDemoMenuOpen => playDemoVisible && playDemoMenu is not null;
 
     /// <summary>The canvas the Play / Demo menu is drawn into.</summary>
@@ -1058,277 +498,6 @@ public sealed class MonoGameMainMenu
         return null;
     }
 
-    private void DrawMainMenu(MonoGameTextScreen screen)
-    {
-        if (RosterOnCanvas)
-        {
-            DrawRosterOnCanvas();
-        }
-        else if (session.Party.Members.Count > 0)
-        {
-            DrawPartyRoster(screen);
-        }
-
-        var choosingCharacter =
-            session.Mode == StartupMenuMode.ChoosePartyMember;
-        var confirming = session.Mode is
-            StartupMenuMode.ConfirmDrop or
-            StartupMenuMode.ConfirmExit or
-            StartupMenuMode.ConfirmCharacterSaveOverwrite;
-        var enteringSaveName =
-            session.Mode ==
-            StartupMenuMode.EnterCharacterSaveName;
-        var menuSelection =
-            choosingCharacter || confirming || enteringSaveName
-            ? session.PartyPickMenuSelection
-            : session.Selection;
-        if (session.Mode == StartupMenuMode.MainMenu && mainListShown)
-        {
-            // The list and the bottom line are the shared menu's, in the canvas (SharedMenuRegions).
-            return;
-        }
-        for (var index = 0;
-             index < session.Options.Count;
-             index++)
-        {
-            var active = index == menuSelection;
-            screen.Write(
-                9,
-                12 + index,
-                active ? (byte)0 : MenuColor,
-                active ? HighlightColor : (byte)0,
-                session.Options[index].Label);
-        }
-
-        if (choosingCharacter && pickShown)
-        {
-            // The bottom line is the shared menu's, in the canvas (SharedMenuRegions).
-            return;
-        }
-        if (confirming && yesNoShown)
-        {
-            // The bottom line is the shared menu's, in the canvas (SharedMenuRegions).
-            return;
-        }
-        var query = choosingCharacter
-            ? "Pick Character "
-            : confirming
-                ? session.MainMenuConfirmationPrompt
-                : enteringSaveName
-                    ? "New file name: "
-                    : "Choose a FUNCTION ";
-        screen.Write(
-            0,
-            24,
-            QueryColor,
-            0,
-            query);
-        if (choosingCharacter)
-        {
-            DrawHorizontalOptions(
-                screen,
-                ["Select", "Exit"],
-                session.PartyPickActionSelection,
-                query.Length);
-        }
-        else if (confirming)
-        {
-            DrawHorizontalOptions(
-                screen,
-                session.DialogOptions,
-                session.Selection,
-                query.Length);
-        }
-        else if (enteringSaveName)
-        {
-            const string prompt = "New file name: ";
-            screen.Write(
-                0,
-                24,
-                MenuColor,
-                0,
-                prompt);
-            screen.Write(
-                prompt.Length,
-                24,
-                HighlightColor,
-                0,
-                Truncate(
-                    session.TextInput,
-                    40 - prompt.Length));
-            return;
-        }
-        else
-        {
-            screen.Write(
-                query.Length,
-                24,
-                0,
-                HighlightColor,
-                "Select");
-        }
-    }
-
-    private void DrawPartyRoster(
-        MonoGameTextScreen screen,
-        Character? highlighted = null)
-    {
-        DrawPartyRoster(
-            screen,
-            session.Party,
-            highlighted,
-            baseItems);
-    }
-
-    private static void DrawPartyRoster(
-        MonoGameTextScreen screen,
-        Party party,
-        Character? highlighted = null,
-        BaseItemCatalog? baseItems = null) =>
-        MonoGamePresentationHelpers.DrawPartyRoster(
-            screen,
-            party,
-            highlighted,
-            baseItems,
-            panelColumn: 1);
-
-    private void DrawSaveSlotMenu(MonoGameTextScreen screen)
-    {
-        if (wordsShown)
-        {
-            return;
-        }
-        var loading =
-            session.Mode == StartupMenuMode.ChoosePartySave;
-        var query = loading
-            ? "Load Which Game: "
-            : "Save Which Game: ";
-        screen.Write(
-            0,
-            24,
-            QueryColor,
-            0,
-            query);
-        var column = query.Length;
-        foreach (var (option, index) in
-                 session.DialogOptions.Select(
-                     (option, index) => (option, index)))
-        {
-            var label = option[^1].ToString();
-            var active = index == session.Selection;
-            screen.Write(
-                column,
-                24,
-                active ? (byte)0 : MenuColor,
-                active ? HighlightColor : (byte)0,
-                label);
-            column += 2;
-        }
-    }
-
-    private void DrawSavedCharacterMenu(
-        SpriteBatch spriteBatch,
-        MonoGameTextScreen screen)
-    {
-        DrawWindowFrame(
-            spriteBatch,
-            screen);
-        if (mainListShown)
-        {
-            // The list and the bottom line are the shared menu's, in the canvas (SharedMenuRegions).
-            return;
-        }
-        for (var index = 0;
-             index < session.DialogOptions.Count;
-             index++)
-        {
-            var active = index == session.Selection;
-            screen.Write(
-                1,
-                2 + index,
-                active ? (byte)0 : MenuColor,
-                active ? HighlightColor : (byte)0,
-                Truncate(
-                    session.DialogOptions[index],
-                    38));
-        }
-        const string query = "Add a character: ";
-        screen.Write(
-            0,
-            24,
-            QueryColor,
-            0,
-            query);
-        DrawHorizontalOptions(
-            screen,
-            ["Add", "Exit"],
-            session.SavedCharacterActionSelection,
-            query.Length);
-    }
-
-    private void DrawDialog(MonoGameTextScreen screen)
-    {
-        if (session.Mode is
-            StartupMenuMode.ChoosePartySave or
-            StartupMenuMode.ChoosePartySaveSlot)
-        {
-            DrawSaveSlotMenu(screen);
-            return;
-        }
-        if (yesNoShown)
-        {
-            // The question is the shared menu's, in the canvas (SharedMenuRegions).
-            return;
-        }
-
-        screen.Write(
-            2,
-            3,
-            QueryColor,
-            0,
-            Truncate(session.DialogTitle.ToUpperInvariant(), 36));
-        if (session.Mode == StartupMenuMode.EnterCharacterSaveName)
-        {
-            screen.Write(
-                2,
-                6,
-                MenuColor,
-                0,
-                Truncate(session.TextInput + "_", 36));
-            screen.Write(
-                2,
-                8,
-                8,
-                0,
-                "ENTER CONFIRM  ESC CANCEL");
-        }
-        else
-        {
-            for (var index = 0;
-                 index < session.DialogOptions.Count;
-                 index++)
-            {
-                var active = index == session.Selection;
-                screen.Write(
-                    3,
-                    5 + index,
-                    active ? (byte)0 : MenuColor,
-                    active ? HighlightColor : (byte)0,
-                    $"{index + 1,2} " +
-                    Truncate(session.DialogOptions[index], 32));
-            }
-            screen.Write(
-                2,
-                22,
-                8,
-                0,
-                "UP/DOWN SELECT  ENTER CONFIRM");
-        }
-
-    }
-
-    /// <summary>View Character where its sheet and menus are on the shared canvas (the party menu and the shop).</summary>
-    /// <summary>The frame behind the character view, which draws itself on the canvas.</summary>
     internal static void DrawCharacterView(
         SpriteBatch spriteBatch,
         MonoGameTextScreen screen,
@@ -1348,183 +517,6 @@ public sealed class MonoGameMainMenu
             default:
                 frameRenderer.DrawTitleInset(spriteBatch, screen, first, second, third);
                 break;
-        }
-    }
-
-    internal static void DrawCharacterSheet(
-        MonoGameTextScreen screen,
-        CharacterSheetView sheet)
-    {
-        screen.Write(
-            1,
-            1,
-            sheet.NameColor,
-            0,
-            Truncate(sheet.Name, 17));
-        screen.Write(
-            20,
-            1,
-            15,
-            0,
-            "STATUS:");
-        screen.Write(
-            27,
-            1,
-            10,
-            0,
-            Truncate(sheet.Status, 11));
-        screen.Write(1, 3, 15, 0, sheet.Gender);
-        screen.Write(
-            8,
-            3,
-            15,
-            0,
-            $"{sheet.Age} YEARS");
-        screen.Write(
-            1,
-            4,
-            15,
-            0,
-            Truncate(sheet.Alignment, 18));
-        screen.Write(
-            20,
-            4,
-            15,
-            0,
-            Truncate(sheet.Race, 18));
-        screen.Write(
-            1,
-            5,
-            15,
-            0,
-            Truncate(sheet.CharacterClass, 36));
-        screen.Write(1, 7, 15, 0, "LEVEL");
-        screen.Write(7, 7, 10, 0, sheet.Levels);
-        screen.Write(
-            20,
-            7,
-            15,
-            0,
-            $"EXPERIENCE {sheet.Experience}");
-        foreach (var (ability, index) in
-                 sheet.Abilities.Select((row, index) => (row, index)))
-        {
-            var label = ability.Ability.ToString()[..3].ToUpperInvariant();
-            var strength = ability.Ability == Ability.Strength &&
-                ability.Current == 18 &&
-                ability.ExceptionalStrength > 0
-                    ? $"({ability.ExceptionalStrengthText})"
-                    : string.Empty;
-            screen.Write(
-                1,
-                9 + index,
-                10,
-                0,
-                $"{label} ");
-            screen.Write(
-                5,
-                9 + index,
-                10,
-                0,
-                $"{ability.Current,2}{strength}");
-            if (ability.Modified ||
-                ability.ModifiedExceptionalStrength)
-            {
-                screen.Write(
-                    12,
-                    9 + index,
-                    10,
-                    0,
-                    "*");
-            }
-        }
-        foreach (var (money, index) in
-                 sheet.Money.Select((row, index) => (row, index)))
-        {
-            screen.Write(
-                20,
-                9 + index,
-                10,
-                0,
-                Truncate(money.Type.ToString(), 10));
-            var amount = money.Amount.ToString();
-            screen.Write(
-                38 - amount.Length,
-                9 + index,
-                10,
-                0,
-                amount);
-        }
-        screen.Write(20, 3, 15, 0, "HIT POINTS ");
-        screen.Write(
-            31,
-            3,
-            10,
-            0,
-            $"{sheet.CurrentHitPoints}/{sheet.MaximumHitPoints}");
-        screen.Write(1, 17, 15, 0, "ARMOR CLASS");
-        var armorColumn = 18 - sheet.ArmorClass
-            .ToString()
-            .Length;
-        screen.Write(
-            armorColumn,
-            17,
-            10,
-            0,
-            sheet.ArmorClass.ToString());
-        screen.Write(20, 17, 15, 0, "ENCUMBRANCE");
-        screen.Write(
-            33,
-            17,
-            10,
-            0,
-            CharacterSheetBuilder.RightAlign(
-                sheet.Encumbrance.ToString(),
-                5));
-        screen.Write(1, 18, 15, 0, "THAC0");
-        screen.Write(
-            16,
-            18,
-            10,
-            0,
-            CharacterSheetBuilder.RightAlign(
-                sheet.Thac0.ToString(),
-                2));
-        screen.Write(20, 18, 15, 0, "MOVEMENT");
-        screen.Write(
-            35,
-            18,
-            10,
-            0,
-            CharacterSheetBuilder.RightAlign(
-                sheet.Movement.ToString(),
-                3));
-        screen.Write(1, 19, 15, 0, "DAMAGE");
-        screen.Write(
-            11,
-            19,
-            10,
-            0,
-            CharacterSheetBuilder.RightAlign(
-                sheet.Damage,
-                7));
-        if (sheet.WeaponName is not null)
-        {
-            screen.Write(
-                1,
-                21,
-                MenuColor,
-                0,
-                Truncate(sheet.WeaponName, 37));
-        }
-        if (sheet.ArmorName is not null)
-        {
-            screen.Write(
-                1,
-                22,
-                MenuColor,
-                0,
-                Truncate(sheet.ArmorName, 37));
         }
     }
 
@@ -1549,28 +541,10 @@ public sealed class MonoGameMainMenu
     private void DrawMenuToast(MonoGameTextScreen screen) =>
         menuToast.Draw(screen, MenuColor);
 
-    internal static void DrawHorizontalOptions(
-        MonoGameTextScreen screen,
-        IReadOnlyList<string> options,
-        int selection,
-        int startColumn = 0) =>
-        MonoGamePresentationHelpers.DrawHorizontalOptions(
-            screen,
-            options,
-            selection,
-            startColumn);
-
     private bool Pressed(
         KeyboardState _,
         Keys key) =>
         input.IsPressed(key);
-
-    private static string Truncate(
-        string value,
-        int length) =>
-        value.Length <= length
-            ? value
-            : value[..length];
 
     private void DrawWindowFrame(
         SpriteBatch spriteBatch,
@@ -1581,16 +555,6 @@ public sealed class MonoGameMainMenu
             junction0: session.TopJunctions.First,
             junction1: session.TopJunctions.Second,
             junction2: session.TopJunctions.Third);
-
-    private void DrawCharacterSheetFrame(
-        SpriteBatch spriteBatch,
-        MonoGameTextScreen screen) =>
-        frameRenderer.DrawCharacterSheetFrame(
-            spriteBatch,
-            screen,
-            session.TopJunctions.First,
-            session.TopJunctions.Second,
-            session.TopJunctions.Third);
 
     private static StartupMenuSession CreateSession(
         string? saveDirectory,

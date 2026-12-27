@@ -162,12 +162,12 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
    - [x] CoK hosts an `IndexedCanvas` for its menu rows: `ModernGoldBox.MonoGame.CanvasLayer`, shown over the text grid by `KrynnGame` (2026-12-24).
    - [x] CoK's Play / Demo prompt is the shared menu (`PlayDemoMenu`; `PlayDemoPromptSession` removed) (2026-12-24).
          Accepted by the user by eye on 2026-12-24.
-   - [x] CoK's party menu list ("Choose a FUNCTION") is the shared vertical menu (`StartupMenuList`) (2026-12-24); checked by eye by the user on 2026-12-24 after two fixes (the window frame's bottom edge; the `#` placeholders in the 3D window on the opening script's first screen, which were old scaffolding in `MonoGameExploration.DrawViewport`). 
+   - [x] CoK's party menu list ("Choose a FUNCTION") is the shared vertical menu (`StartupMenuList`, since replaced by `PartyMenuScreen`) (2026-12-24); checked by eye by the user on 2026-12-24 after two fixes (the window frame's bottom edge; the `#` placeholders in the 3D window on the opening script's first screen, which were old scaffolding in `MonoGameExploration.DrawViewport`). 
    - [x] CoK's "Add a character" list is the shared vertical menu too (`StartupMenuList.AddCharacter`; it gains Next and Prev for
          long lists, which the source has and the port lacked) (2026-12-24); a character already in the party is listed with `*` and cannot be added
          again, as DKK does (user, 2026-12-24; the sources leave such a character out of the list); not yet checked by eye. The other `StartupMenuSession` modes
          (confirmations, save slots, character creation, view and modify) still draw through the text grid.
-   - [x] CoK's "Pick Character Select Exit" bottom line (Drop, Modify, View, Remove, Train and Knight Change Classes; `PartyPickMenu`) is the
+   - [x] CoK's "Pick Character Select Exit" bottom line (Drop, Modify, View, Remove, Train and Knight Change Classes; `PartyPickMenu`, since replaced by `PartyMenuScreen`) is the
          shared horizontal menu (2026-12-24): Up and Down move the roster highlight, a click on a member selects it, a click on a word
          answers with it; an extended key other than Up, Down and Escape changes nothing, as in DKK (CoK's source sends it to the first
          member). Not yet checked by eye.
@@ -225,8 +225,9 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
          (2026-12-27), built from DKK's screen: DKK's loot, vault Take and shop/temple Take, and CoK's post-combat loot, each through an
          `ITreasureHost`. The question starts on Yes in both games (PC-6); CoK keeps Up and Down changing the character there. CoK's lists,
          amount line and notice are now drawn in the canvas. Tests in `TreasureScreenTests`. Not yet checked by eye.
-2. Main (party) menu: DKK's `CampMenu` party part (`chargen.pas:MainMenu`) as a shared `PartyMenu` over `IPartyState`, with each
-   game's rows. Replaces CoK's `StartupMenuSession` and most of `MonoGameMainMenu`. Comparison `compare/chargen.md` to be written.
+2. Main (party) menu: built 2026-12-27. Both games use `ModernGoldBox.Presentation.PartyMenuScreen` over `IPartyMenuHost`;
+   CoK's `StartupMenuSession` is now its host, and its own lists and prompts are gone. Decisions PM-1 to PM-6 in
+   [compare/chargen.md](./krynn/dkk/compare/chargen.md). Not yet checked by eye. Unimplemented: CoK's mouse on/off.
 3. Camp: DKK's camp menus with an `ICampPolicy` for the differences in [compare/camp.md](./krynn/dkk/compare/camp.md). Replaces
    CoK's `CampScreenSession` and `MonoGameCamp`. Comparison finished and decided 2026-12-24 (user): the shared camp follows DKK in
    every difference (CA-1 to CA-4, CA-6, CA-7, CA-10, CA-11), and CoK's Pics and animation toggle is dropped (CA-8); CA-9 copy

@@ -111,8 +111,30 @@ Both games use `ModernGoldBox.Presentation.CharacterCreationScreen` and `Charact
 supplies the list headings and each game the character (`ICharacterCreationHost`, `ICharacterModifyHost`).
 
 Two port defects are fixed with the move: saving over a name already saved now asks to overwrite and, on No, for a new file name
-(`saveload.pas`, CoK 383-393, DKK 360-369). CoK used to discard the new character on No, and DKK overwrote without asking. Remove
-Character in DKK still overwrites without asking. Neither screen has been seen in a window.
+(`saveload.pas`, CoK 383-393, DKK 360-369). CoK used to discard the new character on No, and DKK overwrote without asking. DKK's
+Remove Character asks too since the party menu was shared. Neither screen has been seen in a window.
+
+## The party menu (2026-12-27)
+
+Both games' party menu (`chargen.pas:MainMenu`) is `ModernGoldBox.Presentation.PartyMenuScreen`, with the game behind it in
+`IPartyMenuHost` (`ChampionsOfKrynn.Presentation` `PartyMenuHost.cs`, DKK `CampParty.cs`).
+
+| # | Decided (user, 2026-12-27) | Replaces |
+| --- | --- | --- |
+| PM-1 | Exit, "quit anyway?" answered No: save, then quit (DKK `chargen.pas:241-246`) | CoK: save and return to the menu (`chargen.pas:230-236`) |
+| PM-2 | A party emptied by Drop or Remove resets the game (DKK `chargen.pas:252-257`), in both games | CoK kept the game world |
+| PM-3 | DKK's labels: "Select" alone, "Knight Change Order" | CoK: "Choose a FUNCTION ", "Knight Change Classes" |
+| PM-4 | DKK's drop messages, spelled "breathes a sigh of relief" | CoK: "You dump NAME out back."; DKK: "breathe a sigh of relief" |
+| PM-6 | No letter shortcuts and no F1 | CoK's port took an entry's first letter, and F1 for Create |
+
+With the DKK wording, CoK's questions, the Add list's query and the Load question now read as DKK's ("drop NAME forever ",
+"game not saved. quit anyway? ", "add a character: ", "load which game: ", "too many rangers in your party").
+
+Kept per game: CoK's "Pick Character" words are "Select Exit" and DKK's "Select"; Escape on the list asks to exit in CoK and does
+nothing in DKK; DKK's Add asks "add from where?" and its Load offers the quick save.
+
+Still different from the source: removing a non-player character drops the member picked without asking "Pick Character" again;
+CoK's Initialize Mouse/Joystick only says "Keyboard and mouse initialized."; the 'J' free-training switch is not ported.
 
 ## Joining the party (2026-12-26)
 

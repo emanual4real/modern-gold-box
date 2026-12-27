@@ -9,11 +9,7 @@ public sealed partial class CampMenu
 {
     private IEnumerable<bool> ModifyCharacterFlow(IndexedCanvas canvas)
     {
-        foreach (var step in PickCharacterFlow(canvas))
-        {
-            yield return step;
-        }
-        if (chosenMember < 0 || state.Current is null)
+        if (state.Current is null)
         {
             yield break;
         }

@@ -988,6 +988,28 @@ public sealed class ScriptMachine
     public GeoMap? Map { get; private set; }
 
     /// <summary>
+    /// gameinit.pas:ResetGameState (236-290): the script variables, the map position and the treasure are cleared, as when the party menu
+    /// is left with no one in it (chargen.pas:252-257). <see cref="StartNewGame"/> then begins facing east.
+    /// </summary>
+    public void ResetGameState()
+    {
+        Memory.LoadZones(new byte[0x400], new byte[0x400], new byte[0x200]);
+        Memory.X = 7;
+        Memory.Y = 13;
+        Memory.Facing = MapFacing.East;
+        Memory.Event = 0;
+        Memory.WallAhead = 0;
+        ScriptId = 0;
+        Map = null;
+        loadedSave = false;
+        calls.Clear();
+        ClearMonsters();
+        wasReset = true;
+    }
+
+    private bool wasReset;
+
+    /// <summary>
     /// A new game (gameinit.pas:ResetGameState, lines 236-262, and
     /// eclvm.pas:GameLoop, lines 1748-1791), up to where the map menu opens.
     /// </summary>
@@ -1008,7 +1030,8 @@ public sealed class ScriptMachine
         // PORT DEFECT: a game begun from the party menu keeps the state GameInit.InitializeGame made at start-up, which faces north
         // (gameinit.pas:144-146); ResetGameState (gameinit.pas:257-259, east) runs only after a game ends or when the party menu is left
         // with no party (chargen.pas:238-243), so it is not the usual start. Found by comparing the first fight with DOS (2026-12-23).
-        Memory.Facing = MapFacing.North;
+        Memory.Facing = wasReset ? MapFacing.East : MapFacing.North;
+        wasReset = false;
 
         foreach (var item in RunNewGameScript())
         {

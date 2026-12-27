@@ -21,7 +21,6 @@ public sealed partial class CampMenu
     private ItemsScreen? itemsScreen;
     private ItemsScreen Items => itemsScreen ??= new ItemsScreen(text, panel, new ItemsHost(this));
     private int chosenMember;
-    private string targetQuery = CastScreen.TargetQuery;
 
     private void StartItems(IndexedCanvas canvas)
     {
@@ -169,7 +168,7 @@ public sealed partial class CampMenu
     private IEnumerable<bool> ChooseMemberFlow(IndexedCanvas canvas, int start)
     {
         targetCursor = start;
-        foreach (var step in ChooseTargetFlow(canvas, targetQuery))
+        foreach (var step in ChooseTargetFlow(canvas, CastScreen.TargetQuery))
         {
             yield return step;
         }

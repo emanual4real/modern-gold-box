@@ -114,6 +114,13 @@ public sealed class DkkSession(
     /// </summary>
     public bool ContinueOnBegin { get; set; }
 
+    /// <summary>The party menu's party was emptied: the next Begin Adventuring starts a new game.</summary>
+    public void ResetGame()
+    {
+        ContinueOnBegin = false;
+        machine.ResetGameState();
+    }
+
     /// <summary>
     /// Begin Adventuring: the new game's script, or after a load the saved script's main entry (eclvm.pas:GameLoop), is ready to play.
     /// </summary>
@@ -273,6 +280,8 @@ public sealed class DkkSession(
         public void ReplaceMember(int index, DeathKnightsCharacter character) => machine.ReplaceMember(index, character);
 
         public void RemoveCurrent() => machine.RemoveCurrent();
+
+        public void ResetGame() => session.ResetGame();
 
         public void AddMember(DeathKnightsCharacter character) => machine.AddMember(character);
 

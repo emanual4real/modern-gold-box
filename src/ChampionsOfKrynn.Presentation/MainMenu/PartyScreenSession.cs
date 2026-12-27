@@ -8,7 +8,7 @@ namespace ChampionsOfKrynn.Presentation.MainMenu;
 public sealed record PartyScreenContext(CanvasText Text, IndexedCanvas Canvas, ChampionsFrames Frames, IIconEditorArt IconArt);
 
 /// <summary>
-/// A shared screen the party menu has opened (creation, modification, training, the knight's petition). Like View Character it draws on a canvas, which the
+/// The party menu, or a screen it has opened (creation, modification, training, the knight's petition). Like View Character it draws on a canvas, which the
 /// host supplies with the font at <see cref="Open"/>, and then takes the keys, clicks and time until it is over.
 /// </summary>
 public sealed class PartyScreenSession
@@ -16,12 +16,15 @@ public sealed class PartyScreenSession
     private readonly Func<PartyScreenContext, FlowScreen> create;
     private readonly bool coversScreen;
     private readonly Action<FlowScreen> ended;
+    private readonly Action<FlowScreen>? waiting;
     private FlowScreen? screen;
     private IndexedCanvas? canvas;
     private bool over;
 
-    internal PartyScreenSession(Func<PartyScreenContext, FlowScreen> create, Action<FlowScreen> ended, bool coversScreen = false)
+    internal PartyScreenSession(Func<PartyScreenContext, FlowScreen> create, Action<FlowScreen> ended, bool coversScreen = false,
+        Action<FlowScreen>? waiting = null)
     {
+        this.waiting = waiting;
         this.coversScreen = coversScreen;
         this.create = create;
         this.ended = ended;
@@ -90,10 +93,26 @@ public sealed class PartyScreenSession
         Check();
     }
 
+    /// <summary>The host has done what a waiting screen asked for.</summary>
+    internal void Resume()
+    {
+        if (screen is null || over)
+        {
+            return;
+        }
+        screen.Continue();
+        Check();
+    }
+
     private void Check()
     {
         if (screen!.TakesInput)
         {
+            return;
+        }
+        if (screen.IsOpen)
+        {
+            waiting?.Invoke(screen);
             return;
         }
         over = true;

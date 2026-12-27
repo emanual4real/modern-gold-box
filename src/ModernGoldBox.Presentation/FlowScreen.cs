@@ -64,6 +64,12 @@ public abstract class FlowScreen(CanvasText text, InterfaceState interfaceState)
     /// <summary>The last key taken by <see cref="WaitForKey"/>.</summary>
     protected (char Character, bool Extended) Key { get; private set; }
 
+    /// <summary>The party member the last click on a menu chose, when the click was on the party panel.</summary>
+    protected int? ClickedMember { get; private set; }
+
+    /// <summary>What a click is tested against; a screen with a party panel adds its place.</summary>
+    protected virtual MenuClickContext ClickContext() => new() { Interface = interfaceState };
+
     /// <summary>What the player settled on in the icon editor.</summary>
     protected IconLook? Look { get; private set; }
 
@@ -99,6 +105,7 @@ public abstract class FlowScreen(CanvasText text, InterfaceState interfaceState)
         switch (wait)
         {
             case Wait.Row or Wait.Question when Menu.PressKey(canvas, key, extendedKey) is { } value:
+                ClickedMember = null;
                 Answered(value, Menu.Menu.ExtendedKey);
                 break;
             case Wait.List when list!.PressKey(canvas, key, extendedKey) is { } picked:
@@ -123,7 +130,7 @@ public abstract class FlowScreen(CanvasText text, InterfaceState interfaceState)
     public void PressClick(IndexedCanvas canvas, int column, int row)
     {
         ArgumentNullException.ThrowIfNull(canvas);
-        var context = new MenuClickContext { Interface = interfaceState };
+        var context = ClickContext();
         if (wait == Wait.List)
         {
             if (list!.PressClick(canvas, column, row, context) is { } picked)
@@ -151,6 +158,7 @@ public abstract class FlowScreen(CanvasText text, InterfaceState interfaceState)
         {
             return;
         }
+        ClickedMember = click.PartyIndex;
         Answered(click.Value, click.Extended);
     }
 

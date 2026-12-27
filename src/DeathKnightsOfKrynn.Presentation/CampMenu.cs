@@ -112,6 +112,11 @@ public interface ICampState : IRobeMoonSource
 
     /// <summary>zone1^.modPartyMove (the byte at $7F72), for CharHlp.RecalcStats.</summary>
     byte PartyMoveModifier { get; }
+
+    /// <summary>
+    /// chargen.pas:MainMenu (252-257): Drop or Remove has taken the last member, so the game is reset (gameinit.pas:ResetGameState).
+    /// </summary>
+    void ResetGame();
 }
 
 /// <summary>
