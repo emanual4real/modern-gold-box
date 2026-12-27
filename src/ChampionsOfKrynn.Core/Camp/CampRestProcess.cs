@@ -145,114 +145,61 @@ public sealed class CampRestProcess
     private byte CheckMemorizeDone(
         Character character,
         ref bool done,
-        List<CampRestEvent> events)
-    {
-        // DECIDED (user, 2026-12-27): DKK's rule for both games. Fix's rest finishes no spell (DKK gametime.pas:340-341,
-        // campRestActive), and a disabled character memorizes none (DKK 344). CoK (gametime.pas:364-384) has neither check.
-        if (fixRest || !character.InPlay)
-        {
-            return 0;
-        }
-
-        byte level = 0;
-        var memorized = character.Spells.Memorized;
-        for (var slot = 0;
-             slot < memorized.Count && level == 0;
-             slot++)
-        {
-            if (memorized[slot] is not { Pending: true } pending)
-            {
-                continue;
-            }
-            if (done)
-            {
-                level = preparation.SpellLevel(pending.Spell);
-                continue;
-            }
-
-            character.Spells.SetMemorized(slot, pending.Spell);
-            events.Add(new(CampRestEventKind.RestTimeDisplayed));
-            events.Add(new(
-                CampRestEventKind.SpellCompleted,
-                new(
-                    character.Identity.Id,
-                    pending.Spell,
-                    Scribed: false)));
-            done = true;
-        }
-        return level;
-    }
+        List<CampRestEvent> events) =>
+        SpellFinishing.Memorize(new Caster(this, character, events), fixRest, character.InPlay, ref done);
 
     private byte CheckScribeDone(
         Character character,
         ref bool done,
-        List<CampRestEvent> events)
+        List<CampRestEvent> events) =>
+        SpellFinishing.Scribe(new Caster(this, character, events), fixRest, ref done);
+
+    private sealed class Caster(CampRestProcess rest, Character character, List<CampRestEvent> events)
+        : IPreparingCaster<SpellId, Item>
     {
-        // DECIDED (user, 2026-12-27): DKK's rule for both games. Fix's rest scribes nothing (DKK gametime.pas:374,
-        // campRestActive); CoK (gametime.pas:392-426) has no such check.
-        if (fixRest)
+        public IReadOnlyList<(int Slot, SpellId Spell)> PendingMemorized() =>
+            [.. character.Spells.Memorized
+                .Select((memorized, slot) => (memorized, slot))
+                .Where(entry => entry.memorized is { Pending: true })
+                .Select(entry => (entry.slot, entry.memorized!.Spell))];
+
+        public void Memorize(int slot)
         {
-            return 0;
+            var spell = character.Spells.Memorized[slot]!.Spell;
+            character.Spells.SetMemorized(slot, spell);
+            Announce(spell, scribed: false);
         }
 
-        byte level = 0;
-        foreach (var item in character.Inventory.ToArray())
+        public IReadOnlyList<Item> ReadableScrolls() =>
+            [.. character.Inventory.Where(ScrollCastingRules.IsReadable)];
+
+        public bool TryGetScribing(Item scroll, int entry, out SpellId spell)
         {
-            if (level != 0)
+            var data = (ScrollData)scroll.Variant;
+            var held = entry switch
             {
-                break;
-            }
-            if (!ScrollCastingRules.IsReadable(item))
-            {
-                continue;
-            }
-
-            for (var slot = 0; slot < 3 && level == 0; slot++)
-            {
-                var entry = ScrollEntry(item, slot);
-                if (!entry.Pending || entry.Spell.ChampionsNumber == 0)
-                {
-                    continue;
-                }
-                if (done)
-                {
-                    level = preparation.SpellLevel(entry.Spell);
-                    continue;
-                }
-
-                character.Spells.SetKnown(entry.Spell, true);
-                var result = ItemUseService.CompleteScrollUse(
-                    character,
-                    item,
-                    entry.Spell);
-                events.Add(new(CampRestEventKind.RestTimeDisplayed));
-                events.Add(new(
-                    CampRestEventKind.SpellCompleted,
-                    new(
-                        character.Identity.Id,
-                        entry.Spell,
-                        Scribed: true)));
-                done = true;
-                if (result == ItemUseResult.Removed)
-                {
-                    // SOURCE DEFECT: the source keeps scanning the
-                    // scroll it has just freed; the port moves on to
-                    // the next item instead of reading freed memory.
-                    break;
-                }
-            }
+                0 => data.First,
+                1 => data.Second,
+                _ => data.Third,
+            };
+            spell = held.Spell;
+            return held.Pending && held.Spell.ChampionsNumber != 0;
         }
-        return level;
-    }
 
-    private static ScrollSpell ScrollEntry(Item item, int slot)
-    {
-        var scroll = (ScrollData)item.Variant;
-        return slot switch
+        public Item? Scribe(Item scroll, SpellId spell)
         {
-            0 => scroll.First,
-            1 => scroll.Second,
-            _ => scroll.Third,
-        };
+            character.Spells.SetKnown(spell, true);
+            var result = ItemUseService.CompleteScrollUse(character, scroll, spell);
+            Announce(spell, scribed: true);
+            return result == ItemUseResult.Removed ? null : scroll;
+        }
+
+        public byte Level(SpellId spell) => rest.preparation.SpellLevel(spell);
+
+        private void Announce(SpellId spell, bool scribed)
+        {
+            events.Add(new(CampRestEventKind.RestTimeDisplayed));
+            events.Add(new(CampRestEventKind.SpellCompleted, new(character.Identity.Id, spell, scribed)));
+        }
     }
 }

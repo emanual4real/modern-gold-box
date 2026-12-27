@@ -349,116 +349,61 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
         return healed;
     }
 
-    private static int LevelOf(byte spell) => SpellTable.Get((byte)(spell & 0x7F))?.Level ?? 0;
+    /// <summary>gametime.pas:CheckMemorizeDone (334-359), the rule both games share (<see cref="SpellFinishing"/>).</summary>
+    public byte CheckMemorizeDone(RoundCreature creature, ref bool done, ICampRestHost host) =>
+        SpellFinishing.Memorize(new Caster(creature, host), CampRestActive, creature.Character.Enabled, ref done);
 
-    /// <summary>
-    /// gametime.pas:CheckMemorizeDone (334-): the first pending memorized spell (bit 7) is marked memorized and announced when
-    /// <paramref name="done"/> is false (then it is set), or its level is returned when it is true; 0 while campRestActive is set.
-    /// </summary>
-    public byte CheckMemorizeDone(RoundCreature creature, ref bool done, ICampRestHost host)
+    /// <summary>gametime.pas:CheckScribeDone (366-402), the same for a scroll spell being scribed.</summary>
+    public byte CheckScribeDone(RoundCreature creature, ref bool done, ICampRestHost host) =>
+        SpellFinishing.Scribe(new Caster(creature, host), CampRestActive, ref done);
+
+    // A character without a spell block prepares nothing (gametime.pas:344, 376).
+    private sealed class Caster(RoundCreature creature, ICampRestHost host) : IPreparingCaster<byte, Item>
     {
-        if (CampRestActive)
+        public IReadOnlyList<(int Slot, byte Spell)> PendingMemorized() =>
+            creature.Character.Spells is { } block
+                ? [.. block.Memorized.Where(m => m.Pending).OrderBy(m => m.Slot).Select(m => (m.Slot, m.Spell))]
+                : [];
+
+        public void Memorize(int slot)
         {
-            return 0;
+            var block = creature.Character.Spells!;
+            var finished = block.Memorized.First(m => m.Slot == slot).With(_w => { _w.Pending = false; });
+            creature.Character.Spells = block.With(_w => { _w.Memorized = [.. block.Memorized.Select(m => m.Slot == slot ? finished : m)]; });
+            host.SpellPrepared(creature, false, finished.Spell);
         }
 
-        byte level = 0;
-        var character = creature.Character;
-        if (character.Spells is { } block && character.Enabled)
+        public IReadOnlyList<Item> ReadableScrolls() =>
+            creature.Character.Spells is null ? [] : [.. creature.Character.Items.Where(ItemRules.ItemReadable)];
+
+        public bool TryGetScribing(Item scroll, int entry, out byte spell)
         {
-            var memorized = block.Memorized.OrderBy(m => m.Slot).ToList();
-            for (var i = 0; i < memorized.Count && level == 0; i++)
+            var held = scroll.ScrollSpells is { } list && entry < list.Count ? list[entry] : null;
+            spell = held?.Spell ?? 0;
+            return held is { Pending: true } && held.Spell != 0;
+        }
+
+        public Item? Scribe(Item scroll, byte spell)
+        {
+            var number = (byte)(spell & 0x7F);
+            var known = creature.Character.Spells!.Known.ToArray();
+            known[number - 1] = 1;
+            creature.Character.Spells.Known = known;
+            var items = creature.Character.Items;
+            var at = 0;
+            while (!ReferenceEquals(items[at], scroll))
             {
-                if (!memorized[i].Pending)
-                {
-                    continue;
-                }
-
-                if (done)
-                {
-                    level = (byte)LevelOf(memorized[i].Spell);
-                }
-                else
-                {
-                    var fixedSpell = memorized[i].With(_w => { _w.Pending = false; });
-                    creature.Character.Spells = block.With(_w => { _w.Memorized = [.. block.Memorized.Select(m => m.Slot == fixedSpell.Slot ? fixedSpell : m)]; });
-                    block = creature.Character.Spells!;
-                    host.SpellPrepared(creature, false, fixedSpell.Spell);
-                    done = true;
-                }
-            }
-        }
-
-        return level;
-    }
-
-    /// <summary>
-    /// gametime.pas:CheckScribeDone (366-): the same for a scroll spell being scribed: it is learned, taken off the scroll and announced,
-    /// or its level is returned.
-    /// </summary>
-    // SOURCE DEFECT: gametime.pas:366-405 while campRestActive is set the function exits without setting its result (0 here, which C#
-    // requires).
-    // SOURCE DEFECT (C# requirement): gametime.pas:392-396 go on to the next item after RemoveSpellFromScroll has freed a used-up
-    // scroll; here the item now at that place is next.
-    public byte CheckScribeDone(RoundCreature creature, ref bool done, ICampRestHost host)
-    {
-        if (CampRestActive)
-        {
-            return 0;
-        }
-
-        byte level = 0;
-        if (creature.Character.Spells is null)
-        {
-            return 0;
-        }
-
-        var index = 0;
-        while (index < creature.Character.Items.Count && level == 0)
-        {
-            var advance = true;
-            var scroll = creature.Character.Items[index];
-            if (ItemRules.ItemReadable(scroll))
-            {
-                for (var j = 0; j < 3 && level == 0; j++)
-                {
-                    scroll = creature.Character.Items[index];
-                    var entry = scroll.ScrollSpells is { } list && j < list.Count ? list[j] : null;
-                    if (entry is null || !entry.Pending || entry.Spell == 0)
-                    {
-                        continue;
-                    }
-
-                    if (done)
-                    {
-                        level = (byte)LevelOf(entry.Spell);
-                    }
-                    else
-                    {
-                        var spell = (byte)(entry.Spell & 0x7F);
-                        var known = creature.Character.Spells!.Known.ToArray();
-                        known[spell - 1] = 1;
-                        creature.Character.Spells.Known = known;
-                        var count = creature.Character.Items.Count;
-                        ScrollRules.RemoveSpellFromScroll(creature.Character, scroll, spell);
-                        host.SpellPrepared(creature, true, spell);
-                        done = true;
-                        if (creature.Character.Items.Count < count)
-                        {
-                            advance = false;
-                            break;
-                        }
-                    }
-                }
+                at++;
             }
 
-            if (advance)
-            {
-                index++;
-            }
+            var count = items.Count;
+            ScrollRules.RemoveSpellFromScroll(creature.Character, scroll, number);
+            host.SpellPrepared(creature, true, number);
+            // A changed scroll is a new item in the old one's place.
+            return creature.Character.Items.Count < count ? null : creature.Character.Items[at];
         }
 
-        return level;
+        public byte Level(byte spell) => (byte)(SpellTable.Get((byte)(spell & 0x7F))?.Level ?? 0);
     }
 
     /// <summary>

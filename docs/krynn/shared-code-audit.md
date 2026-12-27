@@ -52,7 +52,7 @@ Fixed 2026-12-26. The screen changes are not yet checked by eye.
 | Area | Pascal units (own copies) | What is still duplicated |
 |---|---|---|
 | Script VM | `eclvm` 44, `eclmenu` 19 | The interpreter, its memory windows and commands (only the comparison flags are shared) |
-| Camp, rest and time | `camp` 22, `gametime` 10, parts of `magic` 9 | Memorize and scribe menus and storage, finishing a spell (the slot, bonus spell, sorting and refusal rules, rest step, rest timers, preparation time and Fix rules are shared) |
+| Camp, rest and time | `camp` 22, `gametime` 10, parts of `magic` 9 | Memorize and scribe menus and storage, the outer rest loop (finishing a spell, the slot, bonus spell, sorting and refusal rules, rest step, rest timers, preparation time and Fix rules are shared) |
 | Items and character view | `viewchar` 16, parts of `charhlp` 13 | Sheet contents (item effects, sell, identify, ready checks, stacking, view menu, targeting and Lay on Hands rules are shared) |
 | Creation and modification | `chargen` 11 | Creation and modification rules, the training screens (the class and hit point tables, training, level hit points and Knight promotion rules are shared) |
 | Temple | `temple` 10 | The menus, fees and Raise Dead, which differ (cure rules are shared) |
@@ -75,7 +75,9 @@ The developer console executors also share 33 text strings.
 - The five-minute rest step (`ModernGoldBox.Core.Camp.RestStep`): the clock, the day's healing, spell preparation and the interruption roll.
 - Camp memorizing and scribing rules (`Krynn.Core.Magic.CampSpellRules`): who may, free gift slots, moon bonus spells, list order, scribe refusals (DKK takes CoK's full messages, user 2026-12-26).
 - The preparation time tally (`ModernGoldBox.Core.Magic.SpellPreparationTime`).
-- The rest timers for memorizing and scribing (`ModernGoldBox.Core.Magic.SpellPreparationTimers`); finishing a spell stays per game, since the spell books and scrolls differ.
+- The rest timers for memorizing and scribing (`ModernGoldBox.Core.Magic.SpellPreparationTimers`).
+- Finishing a memorized or scribed spell (`ModernGoldBox.Core.Magic.SpellFinishing`); each game reads its own spell books
+  and scrolls.
 - The terrain score and feature bands of wilderness battle maps (`ModernGoldBox.Core.Combat.WildernessFeatureBands`); rivers, trees and tiles stay per game (CS-1 to CS-3).
 - Gem and jewelry appraisal values (`ModernGoldBox.Core.Items.AppraisalValues`).
 - Who may cast a spell (`Krynn.Core.Spells.KrynnCastingRules`, DKK's rule, MG-4).
