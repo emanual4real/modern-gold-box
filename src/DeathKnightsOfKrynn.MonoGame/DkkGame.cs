@@ -1546,9 +1546,9 @@ public sealed class DkkGame : GoldBoxHost
     {
         try
         {
-            Directory.CreateDirectory(options.SaveDirectory);
-            var path = Path.Combine(options.SaveDirectory, fileName);
-            File.WriteAllBytes(path, new DkkGameSaveCodec().Write(session.ToSave()));
+            var directory = SaveFiles.ValidateDirectory(options.SaveDirectory);
+            var path = SaveFiles.WriteAtomic(
+                directory, fileName, SaveFiles.Find(directory, fileName), new DkkGameSaveCodec().Write(session.ToSave()));
             session.CommitVault(vaultKey);
             Console.WriteLine($"Saved the game to {path}.");
         }
