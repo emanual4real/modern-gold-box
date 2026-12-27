@@ -97,6 +97,8 @@ The developer console executors also share 33 text strings.
 - What readied items do to the armor class (`ModernGoldBox.Core.Items.ArmorClassBonuses`), what a readied weapon does to
   hitting and damage (`WeaponBonusRules`; the racial bonus stays per game) and the sheet's damage text
   (`CharacterWords.Damage`). All three games are on them.
+- Training readiness (`ModernGoldBox.Core.Characters.LevelTrainingRules`, with each game's class bits, experience and level
+  limits; Krynn keeps its own trim of the experience) and the training screen, for all three games.
 - Whether an item may be readied (`ModernGoldBox.Core.Items.ReadyRules.Check`; Krynn adds its robe-order and hoopak tests)
   and what a stack weighs (`ItemStackRules.StackWeight`), for all three games.
 - What readying or unreadying an item sets off (`ModernGoldBox.Core.Items.ItemToggleRules`); the handlers stay per game.

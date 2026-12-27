@@ -67,7 +67,8 @@ public static class ClassTables
         [40, 40, 40, 40, 42, 42, 42, 44, 44, 44, 46],
     ];
 
-    /// <summary>DS:3CF4, ThiefSkillTable: per thief level 0..8, the eight skills.</summary>
+    /// <summary>DS:3CF4, ThiefSkillTable: per thief level 0..9, the eight skills. The source declares levels 0..8; level
+    /// 9, which a thief can train to, is the bytes that follow (the first row of ThiefRaceTable).</summary>
     public static IReadOnlyList<IReadOnlyList<byte>> ThiefByLevel { get; } =
     [
         [11, 10, 1, 2, 3, 4, 6, 7],
@@ -79,6 +80,7 @@ public static class ClassTables
         [55, 47, 45, 47, 37, 20, 92, 30],
         [60, 52, 50, 55, 43, 25, 94, 35],
         [65, 57, 55, 62, 49, 25, 96, 40],
+        [70, 62, 60, 70, 56, 30, 98, 45],
     ];
 
     /// <summary>DS:3D3C, ThiefRaceTable: per race 0..7, the eight skills.</summary>
@@ -307,6 +309,7 @@ public static class ClassTables
             [12, 11, 12, 15, 13],
             [12, 11, 12, 15, 13],
             [12, 11, 12, 15, 13],
+            [11, 10, 10, 14, 11],
         ],
         [
             [11, 10, 10, 14, 11],

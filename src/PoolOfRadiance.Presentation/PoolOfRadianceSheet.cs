@@ -46,7 +46,7 @@ public static class PoolOfRadianceSheet
             Race = RaceNames[(int)character.Race],
             ClassLine = ClassNames[(int)character.Classes],
             Levels = string.Join('/', character.ClassLevels.Where(level => level > 0)),
-            Experience = 0,
+            Experience = character.Experience,
             Abilities = [.. AbilityNames.Select((name, index) => Score(character, name, (Ability)index))],
             Money = [.. CoinNames.Select((name, kind) => new SheetMoney(name, character.Coins[kind]))],
             Encumbrance = PoolInventory.CarriedWeight(character),

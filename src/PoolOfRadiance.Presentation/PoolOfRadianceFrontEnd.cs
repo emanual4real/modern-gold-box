@@ -16,7 +16,7 @@ namespace PoolOfRadiance.Presentation;
 /// Character, all on the shared screens.
 /// </summary>
 // DECIDED (user, 2026-12-27): the shared screens with DKK's words.
-// Unimplemented: Modify, Train, Load and Save of games, the Spells of View and Use of an item; the menu goes on without them.
+// Unimplemented: Modify, Load and Save of games, the Spells of View and Use of an item; the menu goes on without them.
 public sealed class PoolOfRadianceFrontEnd
 {
     private const int MaximumPlayers = 6;
@@ -34,6 +34,7 @@ public sealed class PoolOfRadianceFrontEnd
     private CharacterCreationScreen? creation;
     private CharacterViewScreen? view;
     private ItemsScreen? items;
+    private TrainingScreen? training;
     private int current = -1;
 
     public PoolOfRadianceFrontEnd(IRandom random, PoolOfRadianceGraphics graphics, CanvasText text, PoolCharacterFiles files,
@@ -50,6 +51,13 @@ public sealed class PoolOfRadianceFrontEnd
     }
 
     public IReadOnlyList<PoolCharacter> Party => party;
+
+    /// <summary>
+    /// The classes the hall the party is in trains (the game's word 680), 0 outside a hall. Train Character is offered
+    /// only in one.
+    /// </summary>
+    // Unimplemented: the training halls, which the town's scripts open (phase 3); until then this stays 0.
+    public byte TrainingHall { get; set; }
 
     /// <summary>Begin Adventuring was chosen.</summary>
     public bool Begun { get; private set; }
@@ -80,6 +88,10 @@ public sealed class PoolOfRadianceFrontEnd
         {
             view.PressKey(canvas, key, extended);
         }
+        else if (training is not null)
+        {
+            training.PressKey(canvas, key, extended);
+        }
         else
         {
             menu.PressKey(canvas, key, extended);
@@ -100,6 +112,10 @@ public sealed class PoolOfRadianceFrontEnd
         else if (view is not null)
         {
             view.Advance(canvas, elapsedMilliseconds);
+        }
+        else if (training is not null)
+        {
+            training.Advance(canvas, elapsedMilliseconds);
         }
         else
         {
@@ -132,6 +148,15 @@ public sealed class PoolOfRadianceFrontEnd
             {
                 return;
             }
+            else if (training is { IsOpen: false })
+            {
+                training = null;
+                menu.Continue();
+            }
+            else if (training is not null)
+            {
+                return;
+            }
             else if (view is { Request: CharacterViewRequest.Items })
             {
                 items = new ItemsScreen(text, roster, new ItemsHost(this));
@@ -156,6 +181,11 @@ public sealed class PoolOfRadianceFrontEnd
             {
                 view = new CharacterViewScreen(text, new ViewHost(this));
                 view.Open(canvas);
+            }
+            else if (creation is null && view is null && menu.Task == PartyMenuTask.Train)
+            {
+                training = new TrainingScreen(text, InterfaceState.MainMenu, new TrainingHost(this));
+                training.Open(canvas);
             }
             else if (creation is null && view is null && menu.Task != PartyMenuTask.None)
             {
@@ -192,7 +222,7 @@ public sealed class PoolOfRadianceFrontEnd
 
         public bool IsNonPlayer(int index) => false;
 
-        public bool TrainingOffered => false;
+        public bool TrainingOffered => end.TrainingHall != 0;
 
         public string PromotionCaption => "";
 
@@ -404,6 +434,70 @@ public sealed class PoolOfRadianceFrontEnd
             Member.Items[item].UnidentifiedMask = ItemServiceRules.Identified(Member.Items[item].UnidentifiedMask);
 
         public void Recalculate() => PoolCombatValues.Recalculate(Member, end.baseItems);
+    }
+
+    private sealed class TrainingHost(PoolOfRadianceFrontEnd end) : ITrainingHost
+    {
+        private byte allowed;
+        private IReadOnlyList<int> spells = [];
+
+        private PoolCharacter Member => end.party[end.current];
+
+        public TrainingOffer Plan()
+        {
+            var plan = PoolTraining.Plan(Member, end.TrainingHall);
+            allowed = plan.Allowed;
+            var refusal = plan.Outcome switch
+            {
+                PoolTrainingOutcome.CannotPay => TrainingRefusal.CannotPay,
+                PoolTrainingOutcome.ClassNotTrained => TrainingRefusal.ClassNotTrained,
+                PoolTrainingOutcome.NotEnoughExperience => TrainingRefusal.NotEnoughExperience,
+                _ => TrainingRefusal.None,
+            };
+            return new TrainingOffer(refusal, [.. PoolTraining.Advancing(Member, allowed)
+                .Select(which => $"{Member.Level(which) + 1} {PoolOfRadianceSheet.ClassNames[(int)which]}")]);
+        }
+
+        public int NameLength => Member.Name.Length;
+
+        public void DrawName(IndexedCanvas canvas, int column, int row) =>
+            end.roster.DisplayCreatureName(canvas, Member, column, row, false, InterfaceState.MainMenu);
+
+        public bool LevelUp()
+        {
+            var choose = PoolTraining.LevelUp(Member, allowed, new DiceRoller(end.random));
+            PoolCombatValues.Recalculate(Member, end.baseItems);
+            return choose;
+        }
+
+        // OVL22.PAS:186-236: a heading before each change of level.
+        public IReadOnlyList<VerticalMenuRow> LearnableSpells()
+        {
+            spells = PoolTraining.LearnableSpells(Member);
+            var rows = new List<VerticalMenuRow>();
+            var previous = 0;
+            foreach (var spell in spells)
+            {
+                var level = ClassTables.Spells[spell].Level;
+                if (level != previous)
+                {
+                    rows.Add(new VerticalMenuRow(SpellNames.LevelHeading(level), Heading: true));
+                    previous = level;
+                }
+                rows.Add(new VerticalMenuRow("  " + SpellNames.All[spell]));
+            }
+            return rows;
+        }
+
+        public void Learn(int entry) => Member.KnownSpells[spells[entry]] = true;
+
+        public void DrawSpellWindow(IndexedCanvas canvas)
+        {
+            PoolOfRadianceFrame.Window(canvas, end.graphics, 1, 1, 38, 22);
+            end.roster.DisplayCreatureName(canvas, Member, 1, 1, true, InterfaceState.MainMenu);
+        }
+
+        public double MessageMilliseconds => PoolOfRadianceFrontEnd.MessageMilliseconds;
     }
 
     private sealed class ViewHost(PoolOfRadianceFrontEnd end) : ICharacterViewHost

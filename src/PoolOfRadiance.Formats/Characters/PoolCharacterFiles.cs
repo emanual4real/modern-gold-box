@@ -48,7 +48,7 @@ public sealed class PoolCharacterFiles(string directory)
             [.. c.Effects.Select(e => new EffectRecord(e.Id, e.Duration, e.Strength, e.OnRemove))], c.LayOnHandsWait,
             [.. c.Items.Select(i => new ItemData(
                 i.Name, i.Type, Numbers([.. i.NameIds]), i.Plus, i.SaveBonus, i.Equipped, i.UnidentifiedMask, i.Cursed,
-                i.Weight, i.Quantity, i.Value, i.Charges, i.Effect, i.Special, i.ScrollSpells is not null))]);
+                i.Weight, i.Quantity, i.Value, i.Charges, i.Effect, i.Special, i.ScrollSpells is not null))], c.Experience);
         return SaveEnvelope.Write(
             new SaveHeader(SaveEnvelope.CharacterFormat, Version, PoolOfRadianceModule.GameId), record);
     }
@@ -71,11 +71,16 @@ public sealed class PoolCharacterFiles(string directory)
             HighestLevel = r.HighestLevel, MaximumHitPoints = r.MaximumHitPoints,
             CurrentHitPoints = r.CurrentHitPoints, RolledHitPoints = r.RolledHitPoints, ToHit = r.ToHit,
             BaseArmorClass = r.BaseArmorClass, Attacks = r.Attacks, BaseDamageSides = r.BaseDamageSides,
-            Movement = r.Movement, CombatSize = r.CombatSize, ItemBits = r.ItemBits, IconSize = r.IconSize, LayOnHandsWait = r.LayOnHandsWait
+            Movement = r.Movement, CombatSize = r.CombatSize, ItemBits = r.ItemBits, IconSize = r.IconSize, LayOnHandsWait = r.LayOnHandsWait, Experience = r.Experience
         };
         // The tables are indexed by these, so each has a limit.
         Fill(c.Abilities, r.Abilities, 19);
-        Fill(c.ClassLevels, r.ClassLevels, 8);
+        Fill(c.ClassLevels, r.ClassLevels, ThiefLevels);
+        if (Enumerable.Range(0, c.ClassLevels.Length).Any(index =>
+            index != (int)CharacterClass.Thief && c.ClassLevels[index] >= ThiefLevels))
+        {
+            throw new InvalidDataException("The character file has a class level that is too high.");
+        }
         Fill(c.SavingThrows, r.SavingThrows, byte.MaxValue);
         Fill(c.ThiefSkills, r.ThiefSkills, byte.MaxValue);
         Fill(c.SpellSlots[0], r.ClericSlots, byte.MaxValue);
@@ -96,6 +101,9 @@ public sealed class PoolCharacterFiles(string directory)
         c.Effects.AddRange(r.Effects.Select(e => new Effect(e.Id, e.Duration, e.Strength, e.OnRemove)));
         return c;
     }
+
+    // A thief trains to level 9, a level past the other classes' tables.
+    private const int ThiefLevels = 9;
 
     private static Item Item(ItemData data)
     {
@@ -134,7 +142,7 @@ public sealed class PoolCharacterFiles(string directory)
         byte CurrentHitPoints, byte RolledHitPoints, int[] Coins, byte ToHit, byte BaseArmorClass, byte Attacks,
         byte BaseDamageSides, byte Movement, byte CombatSize, byte ItemBits, byte IconSize, int[] SavingThrows,
         int[] ThiefSkills, int[] ClericSlots, int[] MagicUserSlots, int[] KnownSpells, EffectRecord[] Effects,
-        ushort LayOnHandsWait, ItemData[]? Items);
+        ushort LayOnHandsWait, ItemData[]? Items, int Experience = 0);
 
     private sealed record ItemData(
         string Name, byte Type, int[] NameIds, sbyte Plus, sbyte SaveBonus, bool Readied, byte HiddenNames, bool Cursed,

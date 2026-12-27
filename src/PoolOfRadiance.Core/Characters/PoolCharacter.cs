@@ -41,6 +41,9 @@ public sealed class PoolCharacter : ICharacterPart<PoolCharacter>, IPartyMember
 
     public byte HighestLevel { get; set; }
 
+    /// <summary>The experience points (+$AC).</summary>
+    public int Experience { get; set; }
+
     public byte MaximumHitPoints { get; set; }
 
     public byte CurrentHitPoints { get; set; }

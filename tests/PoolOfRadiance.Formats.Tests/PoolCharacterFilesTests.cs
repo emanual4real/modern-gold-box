@@ -9,7 +9,7 @@ public sealed class PoolCharacterFilesTests
 {
     private static PoolCharacter Sample()
     {
-        var character = new PoolCharacter { Name = "BORIN", RandomTag = 7, Race = Race.Dwarf, Age = 60 };
+        var character = new PoolCharacter { Name = "BORIN", RandomTag = 7, Race = Race.Dwarf, Age = 60, Experience = 2001 };
         character.Abilities[0] = 18;
         character.ClassLevels[(int)CharacterClass.Fighter] = 1;
         character.Coins[(int)CoinKind.Gold] = 200;
@@ -32,6 +32,17 @@ public sealed class PoolCharacterFilesTests
         character.ClassLevels[0] = 40;
 
         Assert.Throws<InvalidDataException>(() => PoolCharacterFiles.Decode(PoolCharacterFiles.Encode(character)));
+    }
+
+    [Fact]
+    public void AThiefOfLevelNineReadsBack()
+    {
+        var character = Sample();
+        character.ClassLevels[(int)CharacterClass.Thief] = 9;
+
+        var read = PoolCharacterFiles.Decode(PoolCharacterFiles.Encode(character));
+
+        Assert.Equal(9, read.Level(CharacterClass.Thief));
     }
 
     [Fact]

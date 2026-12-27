@@ -121,7 +121,7 @@ machine in phase 3.
       `CharacterFiles`, which DKK uses too. CoK still has its own file services.
 - [x] Paladin and Ranger classes (user, 2026-12-27; [decisions](../decisions.md)).
 - [ ] Paladin and Ranger later: Cure Disease, the lay-on-hands wait running out (camp),
-      protection from evil and the ranger's damage bonus (combat), training caps and spells.
+      protection from evil and the ranger's damage bonus (combat), spells.
 - [ ] Modify characters.
 - [x] Items, reading: the `ITEMS` reader, the item class and the 63-byte item record moved to
       ModernGoldBox (they match DKK's); `PoolItemBlock` reads `ITEM1` to `ITEM8`.
@@ -133,8 +133,12 @@ machine in phase 3.
 - [ ] Using an item, and the effects of readied items (phase 5).
 - [x] Money rules (E3): the Krynn games' rules moved to ModernGoldBox and PoR's characters use them (user,
       2026-12-27). Trade and Drop under View are on them.
-- [ ] Coin values in gold and payment, with training; pool, share, take and appraisal, with treasure and shops.
-- [ ] Training.
+- [x] Coin values in gold and payment (training).
+- [ ] Pool, share, take and appraisal, with treasure and shops.
+- [x] Training (`PoolTraining`, on the shared `LevelTrainingRules` and `TrainingScreen`): fees, race limits, hit
+      points and a magic-user's new spell. Paladins and rangers stop at level 8 (user, 2026-12-27).
+- [ ] Training halls: the scripts set `PoolOfRadianceFrontEnd.TrainingHall`, so no one can train until phase 3.
+- [ ] Training's conscious check, drained levels and the STING cheat (with states, combat and cheats).
 - [ ] Camp and rest.
 - [ ] Saves in the port's own format.
 

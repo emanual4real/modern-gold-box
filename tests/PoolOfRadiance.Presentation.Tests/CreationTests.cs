@@ -80,6 +80,44 @@ public sealed class CreationTests
         Assert.True(member.Items[0].Equipped);
     }
 
+    // OVL16.PAS:202-203 offers Train in a hall only, and TrainCharacter (1198-1400) runs it.
+    [Fact]
+    public void AFighterTrainsInAHall()
+    {
+        var files = Files();
+        var canvas = new IndexedCanvas(320, 200);
+        var front = new PoolOfRadianceFrontEnd(
+            new HighDice(), ExplorationScreenTests.Graphics(),
+            new CanvasText(new byte[CanvasText.GlyphCount * 8]), files, new BaseItemTable([]))
+        {
+            TrainingHall = 8,
+        };
+        front.Start(canvas);
+        void Type(string keys)
+        {
+            foreach (var key in keys)
+            {
+                front.PressKey(canvas, key, extended: false);
+                front.Advance(canvas, 60_000);
+            }
+        }
+        Type("\r\r\r\r\rNBORIN\rEYY");
+        front.PressKey(canvas, (char)80, extended: true);
+        Type("\rAE");
+        var member = (PoolCharacter)front.Party[0];
+        member.Experience = 2001;
+        member.Coins[(int)CoinKind.Gold] = 1000;
+
+        // Train Character is the fourth row with a party in a hall (there is no promotion) and the cursor is on the
+        // second; pick the member, then yes to the question.
+        front.PressKey(canvas, (char)80, extended: true);
+        front.PressKey(canvas, (char)80, extended: true);
+        Type("\r\rY");
+
+        Assert.Equal(2, member.Level(CharacterClass.Fighter));
+        Assert.Equal(0, member.Coins[(int)CoinKind.Gold]);
+    }
+
     private static PoolOfRadianceCreationHost Host(PoolCharacterFiles files)
     {
         var text = new CanvasText(new byte[CanvasText.GlyphCount * 8]);

@@ -33,7 +33,8 @@ someone decides to fix them.
 - Each ability die roll is 3d6+1, best of six.
 - CoK starting money ignores the class average and multiplier.
 - Visiting a trainer who does not train your class still costs the extra
-  experience. The experience you keep is based on your last class only.
+  experience. In the Krynn games the experience you keep is based on your last
+  class only.
 - In DKK, if energy drain takes a level and the low-Constitution penalty is
   larger than the hit points rolled, the character is left with no hit points.
 - In DKK, a Paladin's Cure Disease asks "Cure whom?" and then does nothing. In
@@ -144,8 +145,9 @@ walk around New Phlan. Nothing has been compared with the original on screen yet
 
 - No camp, casting, shops, fights or scripted events. Games cannot be saved or
   loaded; characters can.
-- Modify Character and Train Character do nothing yet, and a viewed character has
-  no items or spells to show.
+- Modify Character does nothing yet, and a viewed character has no items or
+  spells to show.
+- There are no training halls yet, so no one can train.
 - Paladins cannot cure disease yet, and once one has laid on hands they cannot do
   so again, because time does not pass for that yet.
 - Items cannot be used, and the magic effects of readied items do nothing yet. No

@@ -383,12 +383,12 @@ ovl15,ovl15:1C59,AlterMenu,Partial,CampAlterMenu; CampScreens,,origin source/poo
 ovl15,ovl15:1E6F,MakeCamp,Partial,CampMenu; CampCommandMenu; CampSlotMenu,,origin source/poolrad-decomp/src/OVL15.PAS:860,PoR has no Fix command.
 ovl15,ovl15:1FD9,ovl15_init,Not applicable,,,origin source/poolrad-decomp/src/OVL15.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl16,ovl16:0000,FreeCharacter,Not applicable,,,origin source/poolrad-decomp/src/OVL16.PAS:114,Managed memory.
-ovl16,ovl16:0161,RunCharacterMenu,Partial,PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL16.PAS:162,"Modify, Train, Load and Save missing."
+ovl16,ovl16:0161,RunCharacterMenu,Partial,PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL16.PAS:162,"Modify, Load and Save missing; Train is offered in a hall, which no script opens yet."
 ovl16,ovl16:056C,CreateCharacter,Partial,CharacterGenerator; PoolOfRadianceCreationHost,,origin source/poolrad-decomp/src/OVL16.PAS:363,Missing: portraits and icon art.
 ovl16,ovl16:1F37,DropCharacter,Partial,PartyMenuScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL16.PAS:917,Shared screen.
 ovl16,ovl16:2033,ShowStat,Partial,CharacterModifyScreen,,origin source/poolrad-decomp/src/OVL16.PAS:985,PoR behaviour not compared.
 ovl16,ovl16:209F,ModifyCharacter,Partial,CharacterModifyScreen; CharacterModification; CharacterModificationService,,origin source/poolrad-decomp/src/OVL16.PAS:949,PoR behaviour not compared.
-ovl16,ovl16:29AE,TrainCharacter,Partial,TrainingScreen; TrainingRules; CharacterTraining,,origin source/poolrad-decomp/src/OVL16.PAS:1198,PoR level caps and costs differ.
+ovl16,ovl16:29AE,TrainCharacter,Partial,PoolTraining; TrainingScreen; LevelTrainingRules,,origin source/poolrad-decomp/src/OVL16.PAS:1198,"No conscious check, drained levels or STING cheat; no script opens a hall yet."
 ovl16,ovl16:306D,AddSavedCharacters,Partial,PartyMenuScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL16.PAS:1393,No NPCs or combat icons yet.
 ovl16,ovl16:3291,RemoveSelectedCharacter,Partial,PartyMenuScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL16.PAS:1469,Shared screen; icons not ported.
 ovl16,ovl16:33E7,ChooseHeadAndBody,Partial,CharacterCreationScreen; CharacterIconRules,,origin source/poolrad-decomp/src/OVL16.PAS:1510,PoR head/body portraits need their own step.
@@ -399,7 +399,7 @@ ovl16,ovl16:3F31,ConstitutionHitPointAdjustment,Implemented,HitPoints.Constituti
 ovl16,ovl16:3FB3,MinHitPoints,Partial,CharGenRules.HpMinimum; CharacterHitPointRules,,origin source/poolrad-decomp/src/OVL16.PAS:2014,PoR behaviour not compared.
 ovl16,ovl16:408C,MaxHitPoints,Partial,HitPointCapRules.Cap; ClassCalculator.HitPointCap; CharacterHitPointRules,,origin source/poolrad-decomp/src/OVL16.PAS:2057,PoR behaviour not compared. The Krynn maximum is shared.
 ovl16,ovl16:4235,RollHitPoints,Implemented,HitPoints.Roll,CharacterCreationTests,origin source/poolrad-decomp/src/OVL16.PAS:2103,
-ovl16,ovl16:42ED,PayGold,Partial,ShopPaymentRules; MoneyRules,,origin source/poolrad-decomp/src/OVL16.PAS:2130,Training costs gold pieces.
+ovl16,ovl16:42ED,PayGold,Implemented,PoolCoins.Pay,PoolTrainingTests,origin source/poolrad-decomp/src/OVL16.PAS:2130,
 ovl16,ovl16:4454,ovl16_init,Not applicable,,,origin source/poolrad-decomp/src/OVL16.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl17,ovl17:0010,ReadSavedCharacterList,Partial,PoolCharacterFiles.List,,origin source/poolrad-decomp/src/OVL17.PAS:72,Lists the files; no charlist.txt.
 ovl17,ovl17:01B8,RewriteSavedCharacterList,Partial,PoolCharacterFiles.List,,origin source/poolrad-decomp/src/OVL17.PAS:114,Lists the files; no charlist.txt.
@@ -437,7 +437,7 @@ ovl19,ovl19:2156,TradeMoney,Partial,CharacterViewScreen; PoolMoneyHolder,,origin
 ovl19,ovl19:24A7,ChooseAndDropMoney,Partial,CharacterViewScreen; PoolMoneyHolder,,origin source/poolrad-decomp/src/OVL19.PAS:1063,"Shared screen with DKK words; no PoR test drives it."
 ovl19,ovl19:275B,WouldOverloadInventory,Implemented,PoolInventory.CannotCarry,PoolInventoryTests,origin source/poolrad-decomp/src/OVL19.PAS:1149,
 ovl19,ovl19:27DF,UpdateSelectedCharacter,Partial,PartyRosterPanel; SelectionCursor,,origin source/poolrad-decomp/src/OVL19.PAS:1172,PoR behaviour not compared.
-ovl19,ovl19:28BE,CharacterMoneyValueInGold,Partial,PartyMoneyRules; MoneyRules,,origin source/poolrad-decomp/src/OVL19.PAS:1208,PoR converts in gold; Krynn uses steel.
+ovl19,ovl19:28BE,CharacterMoneyValueInGold,Implemented,PoolCoins.GoldValue,PoolTrainingTests,origin source/poolrad-decomp/src/OVL19.PAS:1208,
 ovl19,ovl19:299C,ChooseSpellFromList,Partial,SpellList; SpellListMenu; SpellListLines,,origin source/poolrad-decomp/src/OVL19.PAS:1225,PoR behaviour not compared.
 ovl19,ovl19:2B0D,ovl19_init,Not applicable,,,origin source/poolrad-decomp/src/OVL19.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl20,ovl20:0000,AdvanceAffectDurations,Partial,EffectAging; GameTime.TimeOutEffects,,origin source/poolrad-decomp/src/OVL20.PAS:98,PoR behaviour not compared.
@@ -478,10 +478,10 @@ ovl21,ovl21:1010,BuildTreasureItem,Partial,RandomItemGenerator.Generate,,origin 
 ovl21,ovl21:19B2,AppraiseGems,Partial,AppraisalValues; MoneyRules.ResolveAppraised; ItemAppraisalService,,origin source/poolrad-decomp/src/OVL21.PAS:762,PoR behaviour not compared.
 ovl21,ovl21:2256,ovl21_init,Not applicable,,,origin source/poolrad-decomp/src/OVL21.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl22,ovl22:008A,PickSpellFromMenu,Partial,SpellListMenu; ChampionsFightSpellList; SpellList,,origin source/poolrad-decomp/src/OVL22.PAS:106,PoR behaviour not compared. CoK screens and the DKK list model; no shared screen.
-ovl22,ovl22:028D,AddSpellMenuLine,Partial,SpellList.Insert; SpellListLines,,origin source/poolrad-decomp/src/OVL22.PAS:192,PoR behaviour not compared.
+ovl22,ovl22:028D,AddSpellMenuLine,Partial,PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL22.PAS:192,Only the list of spells to choose from.
 ovl22,ovl22:044E,AddItemSpells,Partial,ScrollRules.AddScrollSpells,,origin source/poolrad-decomp/src/OVL22.PAS:247,PoR behaviour not compared.
 ovl22,ovl22:051C,AddScrollSpells,Partial,ScrollRules.AddAllScrollSpells,,origin source/poolrad-decomp/src/OVL22.PAS:279,PoR behaviour not compared.
-ovl22,ovl22:059C,BuildSpellList,Partial,SpellListLines; SpellRules.GenerateSpellList; SpellMenuListBuilder,,origin source/poolrad-decomp/src/OVL22.PAS:301,PoR behaviour not compared. Level grouping is shared; the choice of spells is per game.
+ovl22,ovl22:059C,BuildSpellList,Partial,PoolTraining.LearnableSpells,,origin source/poolrad-decomp/src/OVL22.PAS:301,Only the list of spells to choose from.
 ovl22,ovl22:0729,SpellAreaSize,Partial,SpellShapes; SpellRules.CalcSpellRange,,origin source/poolrad-decomp/src/OVL22.PAS:342,PoR 16-byte SpellTable row needs its own data.
 ovl22,ovl22:07D6,SpellAffectDuration,Partial,SpellRules.CalcSpellDuration,,origin source/poolrad-decomp/src/OVL22.PAS:364,PoR behaviour not compared.
 ovl22,ovl22:08C3,ApplySpellToTargets,Partial,SpellCaster.ApplyEffectToTargets,,origin source/poolrad-decomp/src/OVL22.PAS:407,PoR behaviour not compared.
@@ -821,5 +821,5 @@ res12,00BA:2C48,SelectPartyMember,Partial,PartyTargetPrompt; ScreenMenus,,origin
 res12,00BA:2E03,IsRangedWeapon,Partial,RangedWeapons.HasRangedWeapon,,origin source/poolrad-decomp/src/RES12.PAS:1757,PoR behaviour not compared.
 res12,00BA:2E46,RangedWeaponCanMelee,Partial,RangedWeapons,,origin source/poolrad-decomp/src/RES12.PAS:1770,PoR behaviour not compared.
 res12,00BA:2E8B,ChooseAttackItem,Partial,RangedWeapons.FindDamagingRangedWeapon,,origin source/poolrad-decomp/src/RES12.PAS:1786,PoR behaviour not compared.
-res12,00BA:2F57,IsMaxClassLevel,Partial,TrainingRules,,origin source/poolrad-decomp/src/RES12.PAS:1823,PoR behaviour not compared.
+res12,00BA:2F57,IsMaxClassLevel,Implemented,PoolTraining.Capped,PoolTrainingTests,origin source/poolrad-decomp/src/RES12.PAS:1823,
 res12,00BA:309E,res12_init,Not applicable,,,origin source/poolrad-decomp/src/RES12.PAS,Unit initialisation part; C# has no unit initialisation.
