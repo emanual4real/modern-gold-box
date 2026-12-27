@@ -672,21 +672,17 @@ public sealed class StartupMenuSessionTests
         screen.PressKey('Y', false);
         screen.Advance(60_000);
 
-        Assert.Equal(StartupMenuMode.ChooseLevelUpSpell, session.Mode);
-        var menu = session.LevelUpSpellMenu!;
-        Assert.Equal("Learn", menu.Commands.Text[..5]);
-
-        session.Cancel();
-        Assert.Equal(StartupMenuMode.ChooseLevelUpSpell, session.Mode);
-        session.MoveSelection(-1);
-
-        var chosen = menu.HighlightedSpell;
-        Assert.False(mage.Spells.Known[chosen.ChampionsNumber - 1]);
-        session.Activate();
+        Assert.Equal(StartupMenuMode.Training, session.Mode);
+        Assert.True(screen.CoversScreen);
+        var known = mage.Spells.Known.ToArray();
+        screen.PressKey((char)27, false);
+        Assert.Equal(StartupMenuMode.Training, session.Mode);
+        screen.PressKey(Up, true);
+        screen.PressKey('L', false);
 
         Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
-        Assert.Null(session.LevelUpSpellMenu);
-        Assert.True(mage.Spells.Known[chosen.ChampionsNumber - 1]);
+        Assert.Null(session.PartyScreen);
+        Assert.Single(Enumerable.Range(0, known.Length), index => mage.Spells.Known[index] != known[index]);
     }
 
     [Fact]

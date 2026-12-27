@@ -4,6 +4,7 @@ using DeathKnightsOfKrynn.Core.Characters;
 using DeathKnightsOfKrynn.Core.Combat;
 using DeathKnightsOfKrynn.Core.Magic;
 using ModernGoldBox.Presentation;
+using ModernGoldBox.Presentation.Menus;
 
 namespace DeathKnightsOfKrynn.Presentation;
 
@@ -39,38 +40,16 @@ public sealed partial class CampMenu
         {
             yield break;
         }
-        var screen = new TrainingScreen(text, state.Interface, new TrainingHost(this, state, panel));
-        if (BeginModal(screen, canvas))
+        if (BeginModal(new TrainingScreen(text, state.Interface, new TrainingHost(this, state, panel, frames)), canvas))
         {
             yield return true;
         }
-        if (screen.Request != TrainingRequest.ChooseSpell)
-        {
-            yield break;
-        }
-
-        // chargen.pas:1766-1778: the spells to choose from, until one is picked or there are none.
-        spellIndex = -1;
-        do
-        {
-            if (BeginSpellMenu(canvas, SpellRules.ListMode.Learnable, 4))
-            {
-                yield return true;
-            }
-        }
-        while (pickedSpell == 0 && listNotEmpty);
-        if (pickedSpell > 0 && state.Current!.Spells is { } block)
-        {
-            var known = block.Known.ToArray();
-            known[pickedSpell - 1] = 1;
-            state.Current.Spells = block.With(_w => { _w.Known = known; });
-        }
-        spellIndex = -1;
     }
 
-    private sealed class TrainingHost(CampMenu camp, ICampState state, PartyPanel panel) : ITrainingHost
+    private sealed class TrainingHost(CampMenu camp, ICampState state, PartyPanel panel, DkkFrames frames) : ITrainingHost
     {
         private byte allowed;
+        private IReadOnlyList<byte> spellIds = [];
 
         private DeathKnightsCharacter Member => state.Current!;
 
@@ -101,6 +80,35 @@ public sealed partial class CampMenu
 
         public bool LevelUp() =>
             CharacterTraining.LevelUp(Member, allowed, new CombatRolls(camp.Random), state.BaseItems, false);
+
+        public IReadOnlyList<VerticalMenuRow> LearnableSpells()
+        {
+            var generated = SpellRules.GenerateSpellList(
+                Member, SpellRules.ListMode.Learnable, state.Interface == InterfaceState.InCombat, state.BaseItems!, camp.currentScrollIndex);
+            state.Current = generated.Character;
+            if (generated.List is not { } list)
+            {
+                return [];
+            }
+            spellIds = [.. list.EntrySpellIds];
+            return [.. list.Rows.Select(row => new VerticalMenuRow(row.Name, row.Heading))];
+        }
+
+        public void Learn(int entry)
+        {
+            if (spellIds[entry] is > 0 and var spell && Member.Spells is { } block)
+            {
+                var known = block.Known.ToArray();
+                known[spell - 1] = 1;
+                Member.Spells = block.With(_w => { _w.Known = known; });
+            }
+        }
+
+        public void DrawSpellWindow(IndexedCanvas canvas)
+        {
+            frames.DrawTitleInset(canvas, state.MoonPhases);
+            panel.DisplayCreatureName(canvas, Member, 1, 1, true, state.Interface);
+        }
 
         public double MessageMilliseconds => state.TextDelay * 100;
     }

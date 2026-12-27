@@ -308,28 +308,6 @@ public sealed class MonoGameMainMenu
                 }
             }
             if (session.Mode ==
-                StartupMenuMode.ChooseLevelUpSpell)
-            {
-                if (Pressed(keyboard, Keys.Left))
-                {
-                    session.MoveLevelUpSpellCommand(-1);
-                }
-                if (Pressed(keyboard, Keys.Right))
-                {
-                    session.MoveLevelUpSpellCommand(1);
-                }
-                if (Pressed(keyboard, Keys.PageUp))
-                {
-                    session.HandleLevelUpSpellKey(
-                        MenuKey.Scan(MenuScanCode.PageUp));
-                }
-                if (Pressed(keyboard, Keys.PageDown))
-                {
-                    session.HandleLevelUpSpellKey(
-                        MenuKey.Scan(MenuScanCode.PageDown));
-                }
-            }
-            if (session.Mode ==
                 StartupMenuMode.ChooseSavedCharacter)
             {
                 if (Pressed(keyboard, Keys.Left))
@@ -367,12 +345,8 @@ public sealed class MonoGameMainMenu
                     session.MoveSelection(1);
                 }
             }
-            // Space ends a MenuHorizontal with ' ' (menucore.pas:398-400),
-            // which the spell menu's loop ignores (magic.pas:519-521).
             if (Pressed(keyboard, Keys.Enter) ||
-                Pressed(keyboard, Keys.Space) &&
-                session.Mode !=
-                    StartupMenuMode.ChooseLevelUpSpell)
+                Pressed(keyboard, Keys.Space))
             {
                 session.Activate();
             }
@@ -455,8 +429,7 @@ public sealed class MonoGameMainMenu
             screen.Clear();
         }
         if (!playDemoVisible &&
-            session.Mode is not (StartupMenuMode.ViewCharacter or
-                StartupMenuMode.ChooseLevelUpSpell))
+            session.Mode != StartupMenuMode.ViewCharacter)
         {
             DrawWindowFrame(
                 spriteBatch,
@@ -486,26 +459,6 @@ public sealed class MonoGameMainMenu
             {
                 DrawCharacterView(spriteBatch, screen, view, frameRenderer, session.TopJunctions);
             }
-        }
-        else if (session.Mode ==
-                     StartupMenuMode.ChooseLevelUpSpell &&
-                 session.LevelUpSpellMenu is { } levelUp)
-        {
-            // chargen.pas:1813 SpellMenu(4, 4, ...): idx < 0 draws the
-            // title inset (viewchar.pas:1138-1143).
-            frameRenderer.DrawTitleInset(
-                spriteBatch,
-                screen,
-                session.TopJunctions.First,
-                session.TopJunctions.Second,
-                session.TopJunctions.Third);
-            DrawSpellMenu(
-                screen,
-                levelUp.Character,
-                LevelUpSpellMenuSession.Title,
-                levelUp.Menu,
-                levelUp.Commands,
-                LevelUpSpellMenuSession.Query);
         }
         else if (session.Mode ==
                  StartupMenuMode.ChooseSavedCharacter)
@@ -1595,97 +1548,6 @@ public sealed class MonoGameMainMenu
 
     private void DrawMenuToast(MonoGameTextScreen screen) =>
         menuToast.Draw(screen, MenuColor);
-
-    /// <summary>
-    /// menucore.pas:DrawPage and HighlightLine (lines 520-566): the
-    /// members of the current page in MenuVertical's window (columns 1-38,
-    /// rows 5-22), labels in the query color.
-    /// </summary>
-    internal static void DrawSpellList(
-        MonoGameTextScreen screen,
-        LabeledVerticalMenu menu)
-    {
-        const int left = 1;
-        const int top = 5;
-        const int width = 38;
-        var visible = menu.VisibleMembers;
-        for (var row = 0; row < visible.Count; row++)
-        {
-            var member = visible[row];
-            var text = Truncate(member.Text, width);
-            if (menu.FirstVisible + row == menu.Selection)
-            {
-                // HighlightLine: the text without its leading and
-                // trailing spaces, inverse in the highlight color.
-                var start = text.Length - text.TrimStart().Length;
-                var trimmed = text.Trim();
-                if (start > 0)
-                {
-                    screen.Write(left, top + row, MenuColor, 0, text[..start]);
-                }
-                screen.Write(left + start, top + row, 0, HighlightColor, trimmed);
-                continue;
-            }
-            screen.Write(
-                left,
-                top + row,
-                member.IsLabel ? QueryColor : MenuColor,
-                0,
-                text);
-        }
-    }
-
-    /// <summary>
-    /// viewchar.pas:SpellMenu (lines 1145-1147): the possessive name
-    /// (charhlp.pas:DisplayCreatureName) and "Spells in Memory" on row 1,
-    /// the list in MenuVertical's window (columns 1-38, rows 5-22) with
-    /// labels in the query color, and its command row on row 24.
-    /// </summary>
-    private static void DrawSpellMenu(
-        MonoGameTextScreen screen,
-        Character character,
-        string title,
-        LabeledVerticalMenu menu,
-        HorizontalMenuSession commands,
-        string query = "")
-    {
-        var name = character.Identity.Name;
-        var nameColor = CreatureNameColor.For(character);
-        screen.Write(1, 1, nameColor, 0, Truncate(name, 34));
-        screen.Write(1 + name.Length, 1, nameColor, 0, "'s");
-        if (name.Length + 4 < 40)
-        {
-            screen.Write(
-                name.Length + 4,
-                1,
-                MenuColor,
-                0,
-                Truncate(title, 40 - name.Length - 4));
-        }
-
-        DrawSpellList(screen, menu);
-
-        // menucore.pas:MenuHorizontal draws the query, then the menu, on
-        // row 24 (SpellSelection's 'Choose Spell: ').
-        if (query.Length > 0)
-        {
-            screen.Write(0, 24, QueryColor, 0, query);
-        }
-        var commandText = commands.Text;
-        for (var column = 0;
-             column < Math.Min(commandText.Length, 40 - query.Length);
-             column++)
-        {
-            var (foreground, background) =
-                commands.ColorAt(column, MenuColor, HighlightColor);
-            screen.Write(
-                query.Length + column,
-                24,
-                foreground,
-                background,
-                commandText[column].ToString());
-        }
-    }
 
     internal static void DrawHorizontalOptions(
         MonoGameTextScreen screen,

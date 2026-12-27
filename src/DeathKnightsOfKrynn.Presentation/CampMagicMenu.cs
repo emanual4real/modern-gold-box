@@ -228,9 +228,6 @@ public sealed partial class CampMenu
             case 1:
                 words = "Cast";
                 break;
-            case 4:
-                words = "Learn";
-                break;
             default:
                 choiceCount = -1;
                 query = "";
@@ -242,11 +239,11 @@ public sealed partial class CampMenu
             spellIndex = 0;
             spellTop = 0;
         }
-        if (selectionType is 4 or 1)
+        if (selectionType == 1)
         {
             redraw = true;
         }
-        spellMenu = new SpellMenuState(selectionType, redraw, selectionType != 4, choiceCount, 22, query, words);
+        spellMenu = new SpellMenuState(selectionType, redraw, true, choiceCount, 22, query, words);
         menu.Menu.EnableChoices(0);
         mode = Mode.Spell;
         OpenVertical(canvas);

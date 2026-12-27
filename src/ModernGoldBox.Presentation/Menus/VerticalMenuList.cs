@@ -42,6 +42,8 @@ public sealed class VerticalMenuList(IReadOnlyList<VerticalMenuRow> rows, int vi
     /// goes up one and down again so a heading under it is skipped.
     /// </summary>
     /// <returns>True when the page has to be drawn (redraw).</returns>
+    // SOURCE DEFECT: menucore.pas (CoK 668-669, DKK 800-820): with the cursor on row 0 and a level heading there, the step back lands
+    // on the heading and wraps upward to the page's last line, so the highlight starts on the last visible row, not the first; kept.
     public bool Begin(bool redraw)
     {
         if (rows.Count <= PageRows)

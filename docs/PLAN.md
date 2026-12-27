@@ -182,10 +182,8 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
          `PartyMemberView`. CoK's party menu roster is drawn by it in the canvas. Differences from CoK's old roster: DKK's column shifts (an
          armor class of -100 or below ends one column left, as the source does). Not yet checked by eye. CoK's camp, exploration, shop,
          post-combat and trade-target rosters still use the text grid (camp slice).
-   - [ ] Still on the text grid and the old `HorizontalMenuSession`/`VerticalMenuSession`/`LabeledVerticalMenu`: the level-up spell
-         menu (`LevelUpSpellMenuSession`), a spell-list screen that needs its own comparison with DKK's `chargen.pas` first
-         (`compare/chargen.md`). Character creation and modification are shared since 2026-12-27 (`CharacterCreationScreen`,
-         `CharacterModifyScreen`, [comparison](krynn/dkk/compare/chargen.md)).
+   - [x] Character creation, modification and the spell picked after training are shared since 2026-12-27
+         (`CharacterCreationScreen`, `CharacterModifyScreen`, `TrainingScreen`, [comparison](krynn/dkk/compare/chargen.md)).
    - [x] Shared character sheet layout (2026-12-24): `CharacterSheetPanel` and `CharacterSheetContents` (`ModernGoldBox.Presentation`) draw
          `DisplayChar`, `PrintMoney`, `PrintCombatStats` and `PrintStat`; the game works out the texts (class line, levels, damage). DKK's
          View and Modify screens use it (DKK tests green). CoK's View Character from the party menu (the sheet and the money menus) draws it in
@@ -221,7 +219,7 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
          loot and Take menus, the coin and item lists, the leave question (Up and Down still change the character there) and View
          Character. The shop and loot screens share `ModernGoldBox.Presentation.Menus.ScreenMenus`. Rosters, message windows, the
          summary text and the amount line stay on the text grid. Not yet checked by eye.
-   - [ ] CoK's menus (`HorizontalMenuSession`, `VerticalMenuSession`, `LabeledVerticalMenu`, `MenuHorizontalInput`) are replaced
+   - [ ] CoK's menus (`HorizontalMenuSession`, `MenuHorizontalInput`) are replaced
          by the shared ones, one caller at a time.
    - [x] The treasure menu, its Take menus and the leave question are the shared `ModernGoldBox.Presentation.TreasureScreen`
          (2026-12-27), built from DKK's screen: DKK's loot, vault Take and shop/temple Take, and CoK's post-combat loot, each through an

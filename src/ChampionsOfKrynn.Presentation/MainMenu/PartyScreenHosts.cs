@@ -1,4 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Presentation.Frames;
 using Krynn.Core.Characters;
 using Krynn.Core.Knights;
 using Krynn.Presentation;
@@ -15,9 +17,12 @@ internal sealed class ChampionsTrainingHost(
     CharacterTrainingService training,
     byte trainingMask,
     IRandom random,
-    double messageMilliseconds) : ITrainingHost
+    double messageMilliseconds,
+    ChampionsFrames frames,
+    LevelUpSpellService spells) : ITrainingHost
 {
     private byte trained;
+    private IReadOnlyList<SpellId> learnable = [];
 
     public int NameLength => member.Identity.Name.Length;
 
@@ -50,6 +55,21 @@ internal sealed class ChampionsTrainingHost(
 
     public bool LevelUp() =>
         training.Complete(member, trained, creationMode: false, random).SpellSelectionRequired;
+
+    public IReadOnlyList<VerticalMenuRow> LearnableSpells()
+    {
+        var rows = new SpellMenuListBuilder(spells).Build(member, SpellMenuMode.Learn, inCombat: false).Rows ?? [];
+        learnable = [.. rows.Where(row => !row.IsHeader).Select(row => row.Entry!.Spell)];
+        return [.. rows.Select(SpellMenuMembers.From).Select(line => new VerticalMenuRow(line.Text, line.IsLabel))];
+    }
+
+    public void Learn(int entry) => spells.Learn(member, learnable[entry]);
+
+    public void DrawSpellWindow(IndexedCanvas canvas)
+    {
+        frames.DrawTitleInset(canvas);
+        panel.DisplayCreatureName(canvas, new PartyMemberView(member), 1, 1, true, InterfaceState.MainMenu);
+    }
 }
 
 /// <summary>The knight petitioning in CoK, for the shared <see cref="KnightOrderScreen"/>.</summary>

@@ -71,7 +71,8 @@ User, 2026-12-26:
 
 The classes ready to train (`Krynn.Core.Characters.TrainingRules`), the hit points of a level (`LevelHitPoints`) and the Knight petition
 and promotion (`Krynn.Core.Knights.KnightPromotionRules`) are shared. Experience tables, spell-choice conditions, new-character spells,
-CoK's free training and drained-level recovery stay with each game.
+CoK's free training and drained-level recovery stay with each game. The new spell asked for after training is picked on
+`TrainingScreen` since 2026-12-27: both sources reopen the list until a spell is chosen, keeping the cursor.
 
 Fixed while sharing: DKK's Knight petition and promotion read the experience table one level too high (`chargen.pas:1894`, `1945`, `1964`),
 so a petition needed the experience of the level above and a promotion could take a level the knight had earned.

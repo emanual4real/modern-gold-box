@@ -14,6 +14,7 @@ public sealed record PartyScreenContext(CanvasText Text, IndexedCanvas Canvas, C
 public sealed class PartyScreenSession
 {
     private readonly Func<PartyScreenContext, FlowScreen> create;
+    private readonly bool coversScreen;
     private readonly Action<FlowScreen> ended;
     private FlowScreen? screen;
     private IndexedCanvas? canvas;
@@ -21,13 +22,13 @@ public sealed class PartyScreenSession
 
     internal PartyScreenSession(Func<PartyScreenContext, FlowScreen> create, Action<FlowScreen> ended, bool coversScreen = false)
     {
-        CoversScreen = coversScreen;
+        this.coversScreen = coversScreen;
         this.create = create;
         this.ended = ended;
     }
 
     /// <summary>True for a screen that draws its own frame and so hides the party menu.</summary>
-    public bool CoversScreen { get; }
+    public bool CoversScreen => coversScreen || screen is TrainingScreen { ShowsSpellList: true };
 
     /// <summary>True while the screen reads typed characters; the host then sends them to <see cref="Type"/>.</summary>
     public bool TakesText => screen is not null && !over && screen.TakesText;

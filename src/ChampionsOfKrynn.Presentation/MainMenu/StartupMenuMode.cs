@@ -18,7 +18,6 @@ public enum StartupMenuMode
     ConfirmPartySaveOverwrite,
     /// <summary>Training, on the shared screen (<see cref="StartupMenuSession.PartyScreen"/>).</summary>
     Training,
-    ChooseLevelUpSpell,
     /// <summary>A knight's petition, on the shared screen.</summary>
     KnightOrder,
     ConfirmExit,

@@ -148,12 +148,6 @@ public sealed class StartupMenuSession
 
     public CharacterViewSession? CharacterView { get; private set; }
 
-    /// <summary>
-    /// The spell menu of chargen.pas:1811-1816 while training asks for a
-    /// new spell (<see cref="StartupMenuMode.ChooseLevelUpSpell"/>).
-    /// </summary>
-    public LevelUpSpellMenuSession? LevelUpSpellMenu { get; private set; }
-
     /// <summary>The shared screen up in <see cref="StartupMenuMode.Training"/> and <see cref="StartupMenuMode.KnightOrder"/>.</summary>
     public PartyScreenSession? PartyScreen { get; private set; }
 
@@ -241,31 +235,13 @@ public sealed class StartupMenuSession
             StartupMenuMode.EnterCharacterSaveName => "Enter New Save Name",
             StartupMenuMode.ConfirmPartySaveOverwrite =>
                 $"Overwrite party save {pendingPartySlot}?",
-            StartupMenuMode.ChooseLevelUpSpell =>
-                LevelUpSpellMenuSession.Title,
             StartupMenuMode.ConfirmExit => "Exit to DOS?",
             StartupMenuMode.Adventure => "Exploration",
             _ => "Startup",
         };
 
-    /// <summary>
-    /// Left and Right in the spell menu's bottom row (menucore.pas:253-264).
-    /// </summary>
-    public void MoveLevelUpSpellCommand(int amount) =>
-        HandleLevelUpSpellKey(
-            amount > 0 ? MenuKey.Right : MenuKey.Left);
-
     public void MoveSelection(int amount)
     {
-        if (Mode == StartupMenuMode.ChooseLevelUpSpell)
-        {
-            for (var step = 0; step < Math.Abs(amount); step++)
-            {
-                HandleLevelUpSpellKey(
-                    amount > 0 ? MenuKey.Down : MenuKey.Up);
-            }
-            return;
-        }
         if (Mode == StartupMenuMode.ChoosePartyMember)
         {
             if (Party.Members.Count == 0)
@@ -353,9 +329,6 @@ public sealed class StartupMenuSession
                     ReturnToMainMenu("Save canceled.");
                 }
                 return;
-            case StartupMenuMode.ChooseLevelUpSpell:
-                HandleLevelUpSpellKey(MenuKey.Enter);
-                return;
             case StartupMenuMode.ConfirmExit:
                 ConfirmExit();
                 return;
@@ -388,13 +361,6 @@ public sealed class StartupMenuSession
             return;
         }
 
-        if (Mode == StartupMenuMode.ChooseLevelUpSpell)
-        {
-            // chargen.pas:1813-1814 asks again when the menu ends empty.
-            HandleLevelUpSpellKey(MenuKey.Escape);
-            return;
-        }
-
         if (Mode == StartupMenuMode.EnterCharacterSaveName &&
             selectedCharacter is not null)
         {
@@ -421,16 +387,6 @@ public sealed class StartupMenuSession
 
     public void Type(char character)
     {
-        if (Mode == StartupMenuMode.ChooseLevelUpSpell)
-        {
-            // Text input also reports Enter, Escape and Space; the host
-            // sends those as keys (Activate, Cancel).
-            if (char.IsLetterOrDigit(character))
-            {
-                HandleLevelUpSpellKey(MenuKey.Character(character));
-            }
-            return;
-        }
         if (Mode == StartupMenuMode.MainMenu &&
             TrySelectHotkey(character, out var mainIndex))
         {
@@ -1151,16 +1107,10 @@ public sealed class StartupMenuSession
                     training,
                     unchecked((byte)GameLoop.TrainingMask),
                     random,
-                    MessageMilliseconds)),
-            screen =>
-            {
-                if (((TrainingScreen)screen).Request == TrainingRequest.ChooseSpell)
-                {
-                    ChooseLevelUpSpell(character);
-                    return;
-                }
-                ReturnToMainMenu();
-            });
+                    MessageMilliseconds,
+                    context.Frames,
+                    levelUpSpells)),
+            _ => ReturnToMainMenu());
     }
 
     // The party list stays behind a screen until the screen clears it.
@@ -1175,41 +1125,6 @@ public sealed class StartupMenuSession
 
     private double MessageMilliseconds =>
         Math.Max(ShopScreenSession.MinimumMessageSeconds, Camp.Options.GameDelay / 10.0) * 1000;
-
-    private void ChooseLevelUpSpell(Character character)
-    {
-        PartyScreen = null;
-        LevelUpSpellMenu = LevelUpSpellMenuSession.Begin(
-            character,
-            new SpellMenuListBuilder(levelUpSpells));
-        if (LevelUpSpellMenu is null)
-        {
-            ReturnToMainMenu();
-            return;
-        }
-        Mode = StartupMenuMode.ChooseLevelUpSpell;
-        Selection = 0;
-        Status = string.Empty;
-    }
-
-    /// <summary>
-    /// One key in the spell menu. Choosing a spell sets spellsKnown for it
-    /// (chargen.pas:1815-1816) and ends training; any other answer leaves
-    /// the menu up, as the repeat at chargen.pas:1813-1814 does.
-    /// </summary>
-    public void HandleLevelUpSpellKey(MenuKey key)
-    {
-        if (Mode != StartupMenuMode.ChooseLevelUpSpell ||
-            LevelUpSpellMenu is not { } menu)
-        {
-            return;
-        }
-        if (menu.HandleKey(key) is { } spell)
-        {
-            levelUpSpells.Learn(selectedCharacter!, spell);
-            ReturnToMainMenu();
-        }
-    }
 
     // chargen.pas:KnightPromotionMenu on the shared screen.
     private void BeginPromotion()
@@ -1277,7 +1192,6 @@ public sealed class StartupMenuSession
         selectedCharacter = null;
         CharacterView = null;
         PartyScreen = null;
-        LevelUpSpellMenu = null;
         originalCharacterName = string.Empty;
     }
 

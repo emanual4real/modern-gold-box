@@ -9,12 +9,12 @@ namespace ChampionsOfKrynn.Presentation.MainMenu;
 /// </summary>
 public static class SpellMenuMembers
 {
-    public static LabeledVerticalMenuMember From(SpellMenuRow row)
+    public static (string Text, bool IsLabel) From(SpellMenuRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
         if (row.IsHeader)
         {
-            return new(row.LevelName, IsLabel: true);
+            return (row.LevelName, true);
         }
         var entry = row.Entry!;
         var text = (entry.Pending ? " *" : "  ") +
@@ -23,6 +23,6 @@ public static class SpellMenuMembers
         {
             text += $" ({row.Count})";
         }
-        return new(text, IsLabel: false);
+        return (text, false);
     }
 }

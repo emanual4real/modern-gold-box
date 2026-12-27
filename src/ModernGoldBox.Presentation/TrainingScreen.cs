@@ -13,16 +13,6 @@ public enum TrainingRefusal
 /// <summary>What the trainer finds: a refusal, or the classes that would gain a level, each as its new level and name ("2 Fighter").</summary>
 public sealed record TrainingOffer(TrainingRefusal Refusal, IReadOnlyList<string> Becoming);
 
-public enum TrainingRequest
-{
-    None,
-
-    /// <summary>Let the player choose a new spell; the screen is over.</summary>
-    ChooseSpell,
-
-    Closed,
-}
-
 /// <summary>The character in training of one game.</summary>
 public interface ITrainingHost
 {
@@ -37,10 +27,19 @@ public interface ITrainingHost
     /// <summary>Gives the offered levels; true when the player is to choose a spell.</summary>
     bool LevelUp();
 
+    /// <summary>The spells to choose from, level headings among them; empty when there are none.</summary>
+    IReadOnlyList<VerticalMenuRow> LearnableSpells();
+
+    /// <summary>Learns the spell at <paramref name="entry"/>, counting the rows of <see cref="LearnableSpells"/> that are not headings.</summary>
+    void Learn(int entry);
+
+    /// <summary>The frame of the spell list and the name on it, highlighted.</summary>
+    void DrawSpellWindow(IndexedCanvas canvas);
+
     double MessageMilliseconds { get; }
 }
 
-/// <summary>chargen.pas:TrainingMenu (CoK 1665-1828, DKK 1646-1816) for the member already picked.</summary>
+/// <summary>chargen.pas:TrainingMenu (CoK 1665-1828, DKK 1646-1816) for the member already picked, and the new spell it asks for.</summary>
 // DECIDED (user, 2026-12-27): both games show DKK's words (CoK's differ in capitals).
 // DECIDED (user, 2026-12-26): DKK gdconsts.pas:575 cuts notEnoughExperienceText to "not enough experienc"; the whole word is shown.
 // PORT DEFECT: CoK chargen.pas:1703, 1763-1767 and DKK chargen.pas:1673-1675, 1732 and 1736 print their refusals in yellow; they
@@ -56,15 +55,17 @@ public sealed class TrainingScreen(CanvasText text, InterfaceState interfaceStat
     public const string WishToTrainQuery = "do you wish to train? ";
     public const string Congratulations = "congratulations...";
 
-    private const byte LightGreen = 10;
-    private bool chooseSpell;
+    public const string SpellsToChoose = "Spells to Choose";
+    public const string LearnWord = "Learn";
 
-    public TrainingRequest Request =>
-        IsOpen ? TrainingRequest.None : chooseSpell ? TrainingRequest.ChooseSpell : TrainingRequest.Closed;
+    private const byte LightGreen = 10;
+
+    /// <summary>True while the list of spells is up, which takes the whole screen.</summary>
+    public bool ShowsSpellList { get; private set; }
 
     protected override IEnumerable<bool> Run(IndexedCanvas canvas)
     {
-        chooseSpell = false;
+        ShowsSpellList = false;
         var offer = host.Plan();
         if (offer.Refusal != TrainingRefusal.None)
         {
@@ -103,6 +104,29 @@ public sealed class TrainingScreen(CanvasText text, InterfaceState interfaceStat
         {
             yield return step;
         }
-        chooseSpell = host.LevelUp();
+        if (!host.LevelUp() || host.LearnableSpells() is not { Count: > 0 } spells)
+        {
+            yield break;
+        }
+
+        // chargen.pas (CoK 1811-1816, DKK 1766-1778): viewchar.pas:SpellMenu(4, 4) until a spell is chosen, the cursor kept.
+        ShowsSpellList = true;
+        host.DrawSpellWindow(canvas);
+        Text.DisplayString(canvas, host.NameLength + 4, 1, LightGreen, 0, SpellsToChoose);
+        var list = new VerticalMenuView(Text, Menu, new MenuClickContext());
+        var (top, index) = (0, 0);
+        while (true)
+        {
+            Menu.Menu.EnableChoices(0);
+            Menu.Menu.SelectedChoice = 1;
+            list.Open(canvas, SpellPreparationScreen.ChooseSpellQuery, LearnWord, spells, 1, 5, 38, 22, false, 0, top, index, true);
+            yield return WaitForList(list);
+            if (ListResult is { Key: 0, Row: { } chosen })
+            {
+                host.Learn(spells.Take(chosen).Count(spell => !spell.Heading));
+                yield break;
+            }
+            (top, index) = (list.Top, list.Index);
+        }
     }
 }
