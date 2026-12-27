@@ -219,7 +219,8 @@ public sealed class CampScreenSessionTests
         Assert.Equal(CampScreenMode.Alter, screen.Mode);
         Assert.Equal(3, screen.Selection);
         Assert.Null(screen.IconTarget);
-        Assert.Equal("Icon updated.", screen.Status);
+        // camp.pas:CampAlterMenu shows no message after the icon editor.
+        Assert.Empty(screen.Status);
         Assert.Equal(7, second.Appearance.IconBody);
         Assert.Equal(5, second.Appearance.IconColors[4]);
     }

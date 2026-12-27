@@ -863,7 +863,7 @@ public sealed partial class CampScreenSession
         IconTarget = null;
         Mode = CampScreenMode.Alter;
         Selection = 3;
-        Status = "Icon updated.";
+        Status = string.Empty;
     }
 
     /// <summary>
