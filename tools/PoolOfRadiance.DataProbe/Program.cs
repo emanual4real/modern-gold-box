@@ -1,8 +1,8 @@
 // Reads every Pool of Radiance archive with the codecs the repository has and disassembles every script.
 // Read-only. Usage: dotnet run --project tools/PoolOfRadiance.DataProbe -- "original content/POOLRAD/GAME/POOLRAD" [--commands]
-using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Formats.Presentation;
 using ModernGoldBox.Formats;
+using PoolOfRadiance.Formats.Items;
 using PoolOfRadiance.Formats.Scripting;
 
 var root = args.Length > 0 ? args[0] : "original content/POOLRAD/GAME/POOLRAD";
@@ -54,7 +54,8 @@ foreach (var path in files)
                 Try(family, "WallDefCodec", block, () => new WallDefCodec().Read(bytes, id));
                 break;
             case "ITEM":
-                Try(family, "DaxItemBlockCodec (CoK)", block, () => new DaxItemBlockCodec().Read(bytes, id, 1));
+                Try(family, "PoolItemBlock", block, () => PoolItemBlock.Read(entry.Data,
+                    new BaseItemFileReader().Read(File.ReadAllBytes(Path.Combine(root, "ITEMS")))));
                 break;
             case "MON*CHA" or "MON*ITM" or "MON*SPC":
                 Try(family, "none (container only)", block, () => { });

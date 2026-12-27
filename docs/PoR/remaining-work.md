@@ -45,8 +45,8 @@ accepted the block; no pixels or values were compared with the original.
 | `SPRIT` (88 blocks) | `SpriteAnimationCodec` | ModernGoldBox | None |
 | `FINAL5` (8 blocks) | 5 by `DaxPictureCodec`, the other 3 by `PicAnimationCodec` | ModernGoldBox | None |
 | `WALLDEF` (38 blocks) | `WallDefCodec` | ModernGoldBox | None |
-| `ITEMS` | `BaseItemFileReader` | DKK | Move down (E5, phase 2) |
-| `ITEM1` to `ITEM8` (46 blocks) | None: CoK's `DaxItemBlockCodec` fails 28 blocks, whose name parts are above its 123 | | PoR item record codec (phase 2) |
+| `ITEMS` | `BaseItemFileReader` | ModernGoldBox | None |
+| `ITEM1` to `ITEM8` (46 blocks) | `PoolItemBlock`, on the shared `ItemRecord` | ModernGoldBox | None |
 | `MON*CHA`, `MON*ITM`, `MON*SPC` | The DAX container only | | PoR record codecs (phases 2 and 4) |
 
 The table shows the state after the phase 1 codec move. No result changes the order
@@ -122,7 +122,9 @@ machine in phase 3.
 - [ ] Paladin and Ranger later: Cure Disease, the lay-on-hands wait running out (camp),
       protection from evil and the ranger's damage bonus (combat), training caps and spells.
 - [ ] Modify characters.
-- [ ] Items: move the `ITEMS` reader down (E5) and write the PoR item record codec.
+- [x] Items, reading: the `ITEMS` reader, the item class and the 63-byte item record moved to
+      ModernGoldBox (they match DKK's); `PoolItemBlock` reads `ITEM1` to `ITEM8`.
+- [ ] Items on characters: inventory, saving, the Items menu of View, readying and the values it changes.
 - [ ] Money of seven kinds (E3).
 - [ ] Training.
 - [ ] Camp and rest.
