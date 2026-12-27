@@ -52,6 +52,7 @@ public sealed class ChampionsFightServices(ChampionsFight fight, ChampionsAiServ
         }
 
         prepared = true;
+        fight.Map.CenterOnPartyHead();
         foreach (var creature in fight.Creatures)
         {
             creature.ClearTransientState();

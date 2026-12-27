@@ -37,6 +37,7 @@ internal sealed class FightServices(
         if (!prepared)
         {
             prepared = true;
+            fight.Map.CenterOnPartyHead();
             manual.Leadership = fight.Special.UseLeadership(creatures);
         }
     }

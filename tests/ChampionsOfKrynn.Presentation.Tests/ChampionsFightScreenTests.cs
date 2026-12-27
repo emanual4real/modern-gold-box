@@ -29,6 +29,15 @@ public sealed class ChampionsFightScreenTests
         Assert.False(party.Character.InPlay);
     }
 
+    // combatst.pas:853-855: the fight opens with the view on the head of the party, whoever moves first.
+    [Fact]
+    public void TheFightOpensWithTheViewOnTheParty()
+    {
+        using var screen = Screen(quickFight: false, out var party, out _, out var session);
+
+        Assert.Equal((party.X - 3, party.Y - 3), (session.Map.ViewOriginX, session.Map.ViewOriginY));
+    }
+
     // combat.pas:ManualControl: the player's turn waits for the menu.
     [Fact]
     public void ThePlayersTurnWaitsForTheMenu()
@@ -115,7 +124,11 @@ public sealed class ChampionsFightScreenTests
         }
     }
 
-    private static ChampionsFightScreen Screen(bool quickFight, out CombatantState party, out CombatantState monster)
+    private static ChampionsFightScreen Screen(bool quickFight, out CombatantState party, out CombatantState monster) =>
+        Screen(quickFight, out party, out monster, out _);
+
+    private static ChampionsFightScreen Screen(
+        bool quickFight, out CombatantState party, out CombatantState monster, out ChampionsFightSession session)
     {
         party = Creature(1, CombatSide.Player, 10);
         monster = Creature(2, CombatSide.Enemy, 13);
@@ -124,7 +137,7 @@ public sealed class ChampionsFightScreenTests
             [party, monster], new CombatArenaGrid(new ChampionsCombatPolicy(), 23),
             new ReadiedItemQuery(new BaseItemCatalog([])), new Highest(), new AttackSounds(1, 2, 3));
         fight.State.RoundLimit = 30;
-        var session = new ChampionsFightSession(fight, new ChampionsAiSettings { MoraleBase = 100 });
+        session = new ChampionsFightSession(fight, new ChampionsAiSettings { MoraleBase = 100 });
         var setup = new ChampionsFightScreenSetup
         {
             Pictures = new(),

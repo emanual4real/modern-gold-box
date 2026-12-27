@@ -82,9 +82,10 @@ public sealed class ChampionsFightScreen : IDisposable
         session.Services.ShowAging = Control.ShowAging;
         session.Actions.ItemName = item => ItemDisplayNameService.Format(item);
 
+        // Preparing the fight puts the view on the party, so it comes before the screen is first drawn.
+        session.Services.PrepareFight();
         Open();
         // combat.pas:81 (DKK, decision CB-9): the leaders are announced before the fight starts.
-        session.Services.PrepareFight();
         if (session.Services.Leadership.Count > 0)
         {
             var (leader, led) = session.Services.Leadership[0];

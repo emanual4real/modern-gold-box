@@ -237,6 +237,18 @@ public sealed class CombatMap<TCreature>(
         return true;
     }
 
+    /// <summary>
+    /// The view a fight opens on: its middle on the first creature of the list, the head of the party (CoK combatst.pas:853-854, DKK
+    /// 850-851). As in the source, it is not kept inside the arena until the view next moves.
+    /// </summary>
+    public void CenterOnPartyHead()
+    {
+        if (creatures.Count > 0)
+        {
+            ShowOrigin(creatures[0].X - 3, creatures[0].Y - 3);
+        }
+    }
+
     /// <summary>Puts the view's upper-left cell there, as a flight that moved it leaves it.</summary>
     public void ShowOrigin(int x, int y)
     {
