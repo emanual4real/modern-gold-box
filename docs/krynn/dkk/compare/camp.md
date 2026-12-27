@@ -208,6 +208,7 @@ Fill in **Decision** with CoK, DKK or Both. A blank cell is undecided.
 | CA-28 | Messages during a rest (`CheckRestingHeal`, `CampRest`) | "The Whole Party Is Healed", "Your repose is suddenly interrupted!" | "The whole party is healed", "your repose is suddenly interrupted!" (`gdconsts.pas:935-941`) | DKK (user, 2026-12-27) |
 | CA-29 | Rest countdown speed (port behavior; the sources' loop is not timed) | One five-minute step each update, so the time counts down visibly | 24 steps each update | DKK (user, 2026-12-27) |
 | CA-30 | Cast combat-only warning capitals (`magic.pas`) | "can't be cast here...", "That Item" | "Can't be cast here...", "That item" | DKK (user, 2026-12-27) |
+| CA-31 | Rest time for a member who is out of action (`CampSpellPrepTime`; CoK `camp.pas:64-70`, DKK `camp.pas:71`) | Their spells waiting to be memorized still add rest time, though none finishes | Those spells add no time | DKK (user, 2026-12-27) |
 
 ### Source defects
 

@@ -118,7 +118,7 @@ public sealed partial class Item(
 
 /// <summary>types.pas (DKK), lines 121-129 (TEffect).</summary>
 
-public sealed class DeathKnightsCharacter(
+public sealed partial class DeathKnightsCharacter(
     Identity Identity,
     CreatureStatus Status,
     bool Enabled,

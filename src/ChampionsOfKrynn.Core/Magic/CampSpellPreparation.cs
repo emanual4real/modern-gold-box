@@ -1,6 +1,6 @@
+using Krynn.Core.Magic;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
-using ModernGoldBox.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Magic;
 
@@ -17,34 +17,7 @@ public sealed class CampSpellPreparation
     public int CalculateTotalMinutes(Character character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var time = new SpellPreparationTime();
-        foreach (var slot in character.Spells.Memorized)
-        {
-            if (slot is { Pending: true })
-            {
-                time.AddMemorized(SpellLevel(slot.Spell));
-            }
-        }
-
-        foreach (var item in character.Inventory)
-        {
-            if (!ScrollCastingRules.IsReadable(item) ||
-                item.Variant is not ScrollData scroll)
-            {
-                continue;
-            }
-
-            foreach (var spell in (ScrollSpell[])[scroll.First, scroll.Second, scroll.Third])
-            {
-                if (spell.Pending)
-                {
-                    time.AddScribed(SpellLevel(spell.Spell));
-                }
-            }
-        }
-
-        character.Spells.SpellPreparation = time.BaseHours;
-        return time.Minutes;
+        return SpellStorageRules.PreparationMinutes(character, spell => SpellLevel(SpellId.FromChampions(checked((byte)spell))));
     }
 
     public byte SpellLevel(SpellId id)

@@ -31,7 +31,7 @@ public sealed class CampScribeCommand
 
         var refusal = CampSpellRules.ScribeRefusal(
             spellId.ChampionsNumber > 0 && character.Spells.Known[spellId.ChampionsNumber - 1],
-            () => character.Inventory.Any(item => item.Variant is ScrollData scroll && HasPending(scroll, spellId)),
+            () => SpellStorageRules.IsScribing(character, checked((byte)spellId.ChampionsNumber)),
             // The special list and the levels past the fifth have no slot row, so nothing of theirs is scribed.
             () => definition.CastClass is not 2 and < 4 && definition.Level is >= 1 and <= 5 &&
                 character.SpellSlots.Get(definition.CastClass, definition.Level) > 0);
@@ -63,26 +63,10 @@ public sealed class CampScribeCommand
             return CampScribeResult.Success();
         }
 
-        // DECIDED (user, 2026-12-23, Fix; CA-D9): camp.pas:575-586 marks the first item of any kind whose three overlaid spell-slot bytes hold this ID
-        // (types.pas:30-39: charges/effect/special share storage with spells[1..3]), so a non-scroll whose charges, effect or special byte equalled the
-        // spell ID got its $80 bit set and the real scroll stayed unmarked. Only readable scrolls are marked here, as the "already scribing" check
-        // above already considers only them.
-        foreach (var item in character.Inventory)
-        {
-            if (ScrollCastingRules.IsReadable(item) && item.Variant is ScrollData scroll && TryMarkPending(scroll, spellId, null, out var marked))
-            {
-                item.ReplaceVariant(marked);
-                return CampScribeResult.Success();
-            }
-        }
-
-        return CampScribeResult.Failure("The selected scroll spell was not found.");
+        return SpellStorageRules.TryMarkScribing(character, checked((byte)spellId.ChampionsNumber))
+            ? CampScribeResult.Success()
+            : CampScribeResult.Failure("The selected scroll spell was not found.");
     }
-
-    private static bool HasPending(ScrollData scroll, SpellId spellId) =>
-        scroll.First.Pending && scroll.First.Spell == spellId ||
-        scroll.Second.Pending && scroll.Second.Spell == spellId ||
-        scroll.Third.Pending && scroll.Third.Spell == spellId;
 
     private static bool TryMarkPending(
         ScrollData scroll,

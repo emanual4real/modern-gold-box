@@ -52,58 +52,15 @@ public static class CampRules
 
     private static int LevelOf(byte spell) => SpellTable.Get((byte)(spell & 0x7F))?.Level ?? 0;
 
-    /// <summary>
-    /// camp.pas:CampSpellPrepTime (54-): the time to finish memorizing the pending spells and scribing the marked scrolls: a base of 4 hours
-    /// when anything is pending, 6 when any of those spells is above level 2, plus 15 minutes a spell level (a level 0 spell being memorized
-    /// counts as level 1). Pending spells count only while the character is enabled. The base hours are stored in its spellPrep.
-    /// </summary>
-    /// <returns>The time in minutes; the character's spellPrep is set in place.</returns>
-    public static ushort SpellPrepTime(DeathKnightsCharacter character)
-    {
-        var time = new SpellPreparationTime();
-        if (character.Spells is { } block && character.Enabled)
-        {
-            foreach (var spell in block.Memorized)
-            {
-                if (spell.Pending)
-                {
-                    time.AddMemorized(LevelOf(spell.Spell));
-                }
-            }
-        }
-
-        foreach (var item in character.Items)
-        {
-            if (!ItemRules.ItemReadable(item) || item.ScrollSpells is null)
-            {
-                continue;
-            }
-
-            foreach (var scroll in item.ScrollSpells.Take(3))
-            {
-                if (scroll.Pending)
-                {
-                    time.AddScribed(LevelOf(scroll.Spell));
-                }
-            }
-        }
-
-        character.SpellPreparation = time.BaseHours;
-        return unchecked((ushort)time.Minutes);
-    }
+    /// <summary>camp.pas:CampSpellPrepTime (54-), by <see cref="SpellStorageRules.PreparationMinutes"/>.</summary>
+    public static ushort SpellPrepTime(DeathKnightsCharacter character) =>
+        unchecked((ushort)SpellStorageRules.PreparationMinutes(character, LevelOf));
 
     /// <summary>camp.pas:ResetMemorize (168-): drops the pending spells and the preparation time.</summary>
-    public static void ResetMemorize(DeathKnightsCharacter character)
-    {
-        character.Spells = character.Spells is { } block ? block.With(_w => { _w.Memorized = [.. block.Memorized.Where(m => !m.Pending)]; }) : null;
-        character.SpellPreparation = 0;
-    }
+    public static void ResetMemorize(DeathKnightsCharacter character) => SpellStorageRules.ResetMemorize(character);
 
     /// <summary>camp.pas:ResetScribe (180-): clears the pending flag of every scroll spell on the readable items.</summary>
-    public static void ResetScribe(DeathKnightsCharacter character) =>
-        character.Items = [.. character.Items.Select(item => ItemRules.ItemReadable(item) && item.ScrollSpells is { } list
-            ? item.With(_w => { _w.ScrollSpells = [.. list.Select(s => s.With(_w => { _w.Pending = false; }))]; })
-            : item)];
+    public static void ResetScribe(DeathKnightsCharacter character) => SpellStorageRules.ResetScribe(character);
 
     /// <summary>camp.pas:ResetPartySpellActivities (193-): clears every member's scribing marks.</summary>
     public static void ResetPartySpellActivities(IList<DeathKnightsCharacter> party)
@@ -264,24 +221,13 @@ public static class CampRules
     }
 
     /// <summary>camp.pas:SortMemorizedSpells (413-): the memorized spells in order of id (bit 7 ignored), as the source's selection sort.</summary>
-    public static void SortMemorizedSpells(DeathKnightsCharacter character)
-    {
-        if (character.Spells is not { } block)
-        {
-            return;
-        }
-
-        var bytes = MemorizedBytes(block);
-        CampSpellRules.SortMemorized(bytes, value => value & 0x7F);
-        character.Spells = WithMemorized(block, bytes);
-    }
+    public static void SortMemorizedSpells(DeathKnightsCharacter character) => SpellStorageRules.Sort(character);
 
     /// <summary>
     /// camp.pas:CampMemorizeMenu (433-): adds a spell as pending while its level and type have a free slot, or it is a magic-user spell and
     /// a bonus slot remains. The special type sets GDVars.specialSpellSelection.
     /// </summary>
     /// <returns>Whether the spell was added.</returns>
-    // SOURCE DEFECT (C# requirement): camp.pas:466-470 search for a free slot with no limit; with all 74 taken it runs off the table. Nothing is added.
     public static bool TryMemorize(DeathKnightsCharacter character, byte spellId, int bonusSpellSlots, out bool special)
     {
         special = false;
@@ -293,17 +239,7 @@ public static class CampRules
         }
 
         special = row.CastClass == 2;
-        var bytes = MemorizedBytes(block);
-        var free = Array.IndexOf(bytes, (byte)0);
-        if (free < 0)
-        {
-            return false;
-        }
-
-        bytes[free] = unchecked((byte)(spellId + 0x80));
-        character.Spells = WithMemorized(block, bytes);
-        SortMemorizedSpells(character);
-        return true;
+        return SpellStorageRules.TryAddPending(character, spellId);
     }
 
     /// <summary>
@@ -320,36 +256,14 @@ public static class CampRules
         var row = SpellTable.Get(spellId) ?? default;
         var refusal = CampSpellRules.ScribeRefusal(
             spellId >= 1 && spellId <= block.Known.Count && block.Known[spellId - 1] != 0,
-            () => character.Items.Any(item => ItemRules.ItemReadable(item) && item.ScrollSpells is { } list
-                && list.Take(3).Any(s => s.Pending && (s.Spell & 0x7F) == spellId)),
+            () => SpellStorageRules.IsScribing(character, spellId),
             () => Slots(block, row.CastClass, row.Level) > 0);
         if (refusal is { } why)
         {
             return why;
         }
 
-        var items = character.Items.ToList();
-        for (var at = 0; at < items.Count; at++)
-        {
-            // DECIDED (user, 2026-12-23, Fix; CA-D9): camp.pas:536-546 mark the first item of any kind whose overlaid spell bytes match, though the
-            // "already scribing" check above looks only at readable scrolls; only a readable scroll is marked here.
-            if (!ItemRules.ItemReadable(items[at]) || items[at].ScrollSpells is not { } list)
-            {
-                continue;
-            }
-
-            var index = list.Take(3).ToList().FindIndex(s => !s.Pending && s.Spell == spellId);
-            if (index >= 0)
-            {
-                var spells = list.ToArray();
-                spells[index] = spells[index].With(_w => { _w.Pending = true; });
-                items[at] = items[at].With(_w => { _w.ScrollSpells = spells; });
-                character.Items = items;
-                return ScribeResult.Marked;
-            }
-        }
-
-        return ScribeResult.NotOnAnItem;
+        return SpellStorageRules.TryMarkScribing(character, spellId) ? ScribeResult.Marked : ScribeResult.NotOnAnItem;
     }
 
     private static readonly HashSet<byte> SpellEffects =

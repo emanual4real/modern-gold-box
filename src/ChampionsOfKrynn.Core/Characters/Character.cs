@@ -8,7 +8,7 @@ using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Characters;
 
-public sealed class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Core.Combat.ILeadershipSubject, ModernGoldBox.Core.Combat.ICombatCharacter, ModernGoldBox.Core.Combat.IHealable
+public sealed partial class Character : Krynn.Core.SavingThrows.ISavingThrower, Krynn.Core.Combat.ILeadershipSubject, ModernGoldBox.Core.Combat.ICombatCharacter, ModernGoldBox.Core.Combat.IHealable
 {
     /// <summary>
     /// Haste aged this character a year since the last fight (DKK GDVars.agePassFlag, effhndlr.pas:1057): the next fight ends with the
