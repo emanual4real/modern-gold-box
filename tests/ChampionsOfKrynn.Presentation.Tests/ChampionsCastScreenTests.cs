@@ -257,7 +257,7 @@ public sealed class ChampionsCastScreenTests
 
         Assert.Equal(CampScreenMode.View, session.Mode);
         Assert.Same(view, session.CharacterView);
-        Assert.Equal(CharacterViewMode.Items, view.Mode);
+        Assert.Equal(CharacterViewLayer.Items, view.Layer);
         Assert.Equal(string.Empty, view.Status);
         Assert.Equal(1, target.CurrentHitPoints);
         Assert.Single(cleric.Inventory);
@@ -489,8 +489,7 @@ public sealed class ChampionsCastScreenTests
         var session = new CampScreenSession(new CampSession(new Party([user, .. others])), new FixedRandom(), baseItems: items);
         session.Attach();
         session.Keys("V");
-        session.Type('I');
-        session.Type('U');
+        session.View("IU");
         return session;
     }
 
@@ -506,8 +505,7 @@ public sealed class ChampionsCastScreenTests
         session.Attach();
         session.Keys("V");
         var view = session.CharacterView!;
-        session.Type('I');
-        session.Type('U');
+        session.View("IU");
         return (session, cleric, target, view);
     }
 

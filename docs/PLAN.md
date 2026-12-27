@@ -211,7 +211,11 @@ Slices, each one compared, moved, CoK moved onto it, tests green and the tracker
          "How much steel will you drop?" in light green with the typed digits in white, as money.pas:InputNumberMax (CoK 216-262)) (2026-12-24).
          This fixes the wrong-color defect the user noted (the whole line was one color); not yet checked by eye. The sheet in camp and combat
          still draws the old text-grid money screens, so the color defect is still there until those slices.
-   - [x] CoK's shop and temple menus are the shared widgets (`ShopCanvasMenus`, 2026-12-26): the command rows, the goods, coin and
+   - [x] View Character in every CoK host (party menu, camp, combat, shop, loot) is the shared `CharacterViewScreen` and `ItemsScreen`, the
+         same ones DKK uses (2026-12-27); `CharacterViewSession` hosts them with CoK's rules, and `ItemListMenu` and `CoinListMenu` are
+         gone. The items below about CoK's own view menus and prompts are history. Camp checked through the real host with synthetic keys;
+         not yet checked by eye.
+  - [x] CoK's shop and temple menus are the shared widgets (`ShopCanvasMenus`, 2026-12-26): the command rows, the goods, coin and
          service lists (with the source's Next and Prev pages), the Yes/No questions and View Character (`CharacterViewCanvas`), so
          the mouse works there; a roster click selects a member, and in the main menu only Up and Down change the character, as in DKK.
          Rules are unchanged (SH-1 to SH-9 and T-1 to T-10 are still undecided). Rosters, the message window, the appraisal text and the

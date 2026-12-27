@@ -66,7 +66,7 @@ public interface ICharacterViewHost
 /// and time, and after each looks at <see cref="Request"/>.
 /// </summary>
 // Unimplemented: DropMoneyMenu's lower-window form (onSheet = False) and the vault's wording (giving instead of dropping).
-public sealed class CharacterViewScreen(CanvasText text, PartyRosterPanel panel, ICharacterViewHost host)
+public sealed class CharacterViewScreen(CanvasText text, ICharacterViewHost host)
 {
     public const string SelectCoinQuery = "select type of coin ";
     public const string SelectWord = "Select";

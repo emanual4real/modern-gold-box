@@ -628,8 +628,6 @@ public sealed class KrynnGame : GoldBoxHost
         exploration.OnTextInput(sender, args);
         camp.OnTextInput(sender, args);
         shop.OnTextInput(sender, args);
-        postCombat.OnTextInput(sender, args);
-        combat.OnTextInput(sender, args);
     }
 
     // fixmain.pas:114-118: after the main menu, CopyProtection; a miss three times leaves the game.

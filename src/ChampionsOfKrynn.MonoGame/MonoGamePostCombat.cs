@@ -30,10 +30,6 @@ public sealed class MonoGamePostCombat : IDisposable
     private readonly MonoGameFrameRenderer frameRenderer;
     private readonly Func<byte, DaxPicture>? pictureLoader;
     private readonly InputEdgeTracker<Keys> input = new();
-    private bool textInputChangedMode;
-    private readonly TextRevealState characterViewConfirmation =
-        new(60);
-    private readonly MonoGameStatusToast viewToast = new();
     private PostCombatScreenSession? session;
     private BaseItemCatalog? baseItems;
     private (int First, int Second, int Third) topJunctions;
@@ -63,12 +59,9 @@ public sealed class MonoGamePostCombat : IDisposable
         viewCanvas = new CharacterViewCanvas(
             canvas,
             menuText,
-            InterfaceState.Loot,
             () => session?.CharacterView,
             () => session?.Mode == PostCombatScreenMode.View,
-            () => characterViewConfirmation.Complete,
-            () => session?.Activate(),
-            () => session?.Cancel());
+            () => session?.ViewAnswered());
     }
 
     /// <summary>The parts of the canvas (pixels) to show over the text grid.</summary>
@@ -83,7 +76,7 @@ public sealed class MonoGamePostCombat : IDisposable
             }
             if (session.Mode == PostCombatScreenMode.View)
             {
-                return viewCanvas!.Regions(viewToast.IsShowing);
+                return viewCanvas!.Regions();
             }
             List<(int X, int Y, int Width, int Height, bool Transparent)> regions = [];
             if (menus.ListWindow is { } window)
@@ -158,7 +151,6 @@ public sealed class MonoGamePostCombat : IDisposable
             gameDelay: gameDelay,
             moon: moon);
         LoadPicture();
-        viewToast.Reset();
         menus?.Reset();
         input.Reset(keyboard.GetPressedKeys());
     }
@@ -220,22 +212,6 @@ public sealed class MonoGamePostCombat : IDisposable
         input.Reset([]);
     }
 
-    public void OnTextInput(
-        object? sender,
-        TextInputEventArgs args)
-    {
-        if (session?.Mode == PostCombatScreenMode.View &&
-            viewCanvas?.TakesKeys != true)
-        {
-            var before = session.Mode;
-            session.Type(args.Character);
-            if (session.Mode != before)
-            {
-                textInputChangedMode = true;
-            }
-        }
-    }
-
     public void Update(
         GameTime gameTime,
         KeyboardState keyboard,
@@ -244,26 +220,11 @@ public sealed class MonoGamePostCombat : IDisposable
     {
         var click = pointer.Click(mouse, frame);
         viewCanvas?.TrackPointer(mouse);
-        if (textInputChangedMode)
-        {
-            // A typed hotkey (e.g. View's E for Exit) already ran and
-            // changed the menu; its key must not also run the new
-            // menu's hotkey on this frame.
-            textInputChangedMode = false;
-            input.Reset(keyboard.GetPressedKeys());
-        }
-        else
-        {
-            input.Update(keyboard.GetPressedKeys());
-        }
+        input.Update(keyboard.GetPressedKeys());
         if (session is null)
         {
             return;
         }
-
-        viewToast.Update(
-            session.CharacterView?.Status ?? string.Empty,
-            gameTime.ElapsedGameTime.TotalSeconds);
 
         // charhlp.pas:PrintBottomLine: no input until the message's
         // game-speed pause ends.
@@ -273,24 +234,6 @@ public sealed class MonoGamePostCombat : IDisposable
             session.AdvanceMessage(
                 gameTime.ElapsedGameTime.TotalSeconds);
             return;
-        }
-
-        if (session.CharacterView is { } characterView &&
-            characterView.Mode == CharacterViewMode.Confirmation &&
-            characterView.SelectedItem is not null)
-        {
-            characterViewConfirmation.SetText(
-                characterView.ConfirmationMessage);
-            characterViewConfirmation.Advance(
-                gameTime.ElapsedGameTime.TotalSeconds);
-            if (!characterViewConfirmation.Complete)
-            {
-                return;
-            }
-        }
-        else
-        {
-            characterViewConfirmation.SetText(string.Empty);
         }
 
         // textrend.pas:DisplayAndPause (line 471): any key ends the
@@ -304,7 +247,7 @@ public sealed class MonoGamePostCombat : IDisposable
             return;
         }
 
-        if (UpdateSharedMenus(session, mouse, frame, click))
+        if (UpdateSharedMenus(session, mouse, frame, click, gameTime.ElapsedGameTime.TotalSeconds))
         {
             return;
         }
@@ -325,13 +268,7 @@ public sealed class MonoGamePostCombat : IDisposable
         {
             session.MoveVertical(1);
         }
-        if (input.IsPressed(Keys.Back))
-        {
-            session.Backspace();
-        }
-        if (input.IsPressed(Keys.Enter) ||
-            (session.Mode == PostCombatScreenMode.View &&
-             input.IsPressed(Keys.Space)))
+        if (input.IsPressed(Keys.Enter))
         {
             session.Activate();
         }
@@ -343,18 +280,17 @@ public sealed class MonoGamePostCombat : IDisposable
 
     // One frame of input for the shared menu that is up; false when the mode has none.
     private bool UpdateSharedMenus(
-        PostCombatScreenSession post, MouseState mouse, (int X, int Y, int Width, int Height) frame, (int Column, int Row)? click)
+        PostCombatScreenSession post,
+        MouseState mouse,
+        (int X, int Y, int Width, int Height) frame,
+        (int Column, int Row)? click,
+        double elapsedSeconds)
     {
         if (post.Mode == PostCombatScreenMode.View)
         {
-            var viewMenuUp = viewCanvas!.Sync();
-            if (viewMenuUp)
-            {
-                viewCanvas.Update(input.IsPressed, mouse, frame.X, frame.Y, frame.Width, frame.Height);
-            }
-            return viewMenuUp;
+            viewCanvas!.Update(input.IsPressed, mouse, frame, elapsedSeconds);
+            return true;
         }
-        viewCanvas!.Forget();
         if (!menus.Sync(post, canvas))
         {
             return false;
@@ -383,33 +319,10 @@ public sealed class MonoGamePostCombat : IDisposable
         {
             case PostCombatScreenMode.View when
                 session.CharacterView is { } view:
-                if (viewCanvas is not null)
+                if (viewCanvas?.Sync() == true)
                 {
-                    viewCanvas.Sync();
-                    MonoGameMainMenu.DrawCharacterView(
-                        spriteBatch,
-                        screen,
-                        view,
-                        viewCanvas,
-                        frameRenderer,
-                        session.Party,
-                        characterViewConfirmation,
-                        baseItems,
-                        topJunctions);
+                    MonoGameMainMenu.DrawCharacterView(spriteBatch, screen, view, frameRenderer, topJunctions);
                 }
-                else
-                {
-                    MonoGameMainMenu.DrawCharacterView(
-                        spriteBatch,
-                        screen,
-                        view,
-                        frameRenderer,
-                        session.Party,
-                        characterViewConfirmation,
-                        baseItems,
-                        topJunctions);
-                }
-                viewToast.Draw(screen, MenuColor);
                 return;
             case PostCombatScreenMode.NpcShare:
                 DrawNpcShare(spriteBatch, screen, session);

@@ -22,8 +22,6 @@ public sealed class MonoGameCamp
     private readonly Func<byte, DaxPicture>? pictureLoader;
     private readonly BaseItemCatalog? baseItems;
     private readonly MonoGameCombatSpriteResources? spriteResources;
-    private readonly TextRevealState characterViewConfirmation =
-        new(60);
     private Action<ushort>? soundCommand;
     private bool earlierPictureWasPic;
     private readonly PresentationPause castMessagePause = new();
@@ -32,7 +30,6 @@ public sealed class MonoGameCamp
     private CampScreenSession? session;
     private readonly bool skipSaveRuleBookCheck;
     private readonly InputEdgeTracker<Keys> input = new();
-    private readonly MonoGameStatusToast viewToast = new();
     private CampScreenMode? lastUpdateMode;
     private bool textInputChangedMode;
     private readonly MonoGameCampMenus menus;
@@ -130,7 +127,6 @@ public sealed class MonoGameCamp
         input.Reset([]);
         lastUpdateMode = null;
         textInputChangedMode = false;
-        viewToast.Reset();
         castMessagePause.Cancel();
         menus.Reset();
     }
@@ -160,12 +156,9 @@ public sealed class MonoGameCamp
         viewCanvas = new CharacterViewCanvas(
             canvas,
             menuText,
-            ModernGoldBox.Presentation.Menus.InterfaceState.Camping,
-            () => session?.CharacterView,
-            () => session is { Mode: CampScreenMode.View },
-            () => characterViewConfirmation.Complete,
-            () => session!.Activate(),
-            () => session!.Cancel());
+            () => session?.Mode == CampScreenMode.View ? session.CharacterView : session?.ItemUseSheet,
+            () => session is { Mode: CampScreenMode.View } || session?.ItemUseSheet is not null,
+            () => session!.ViewAnswered());
         this.skipSaveRuleBookCheck = skipSaveRuleBookCheck;
         frameRenderer = new(borderSymbols);
         this.pictureLoader = pictureLoader;
@@ -220,7 +213,6 @@ public sealed class MonoGameCamp
         input.Reset([]);
         lastUpdateMode = null;
         textInputChangedMode = false;
-        viewToast.Reset();
         castMessagePause.Cancel();
         menus.Reset();
         session.AttachScreens(text, canvas);
@@ -264,7 +256,7 @@ public sealed class MonoGameCamp
                     (0, 24 * CanvasText.CellSize, canvas.Width, CanvasText.CellSize, false),
                 }
                 : [],
-            .. viewCanvas.Regions(viewToast.IsShowing)];
+            .. viewCanvas.Regions()];
 
     public void Update(
         GameTime gameTime,
@@ -308,13 +300,6 @@ public sealed class MonoGameCamp
         // hundredths of a second (menucore.pas:229-237,
         // textrend.pas:475-484).
         session?.AdvancePicture(Environment.TickCount64 / 10);
-        // The character view's messages (e.g. from Items) show as a
-        // bottom-line toast, as on the main menu's View.
-        viewToast.Update(
-            session?.Mode == CampScreenMode.View
-                ? session.CharacterView?.Status ?? string.Empty
-                : string.Empty,
-            gameTime.ElapsedGameTime.TotalSeconds);
     }
 
     private void UpdateMode(
@@ -326,9 +311,6 @@ public sealed class MonoGameCamp
         {
             return;
         }
-        // A view left by a typed hotkey never answered its menu, which would stay "open" with its pixels gone once the camp menu draws
-        // over the bottom line; forget it every frame so the next View draws its menu again.
-        viewCanvas.Forget();
         // textrend.pas:DisplayAndPause (465-473): any key, and so a click, clears the message.
         if (clicked && session.SaveMessage is not null)
         {
@@ -371,63 +353,13 @@ public sealed class MonoGameCamp
             // The host returns to the map menu.
             return;
         }
-        if (session.CharacterView is { } characterView &&
-            characterView.Mode ==
-                CharacterViewMode.Confirmation &&
-            characterView.SelectedItem is not null)
-        {
-            characterViewConfirmation.SetText(
-                characterView.ConfirmationMessage);
-            characterViewConfirmation.Advance(
-                gameTime.ElapsedGameTime.TotalSeconds);
-            if (!characterViewConfirmation.Complete)
-            {
-                return;
-            }
-        }
-        else
-        {
-            characterViewConfirmation.SetText(string.Empty);
-        }
-
-        if (session.Mode == CampScreenMode.View && viewCanvas.Sync())
-        {
-            // View Character's sheet and menus are the shared ones, in the canvas (SharedMenuRegions).
-            viewCanvas.Update(input.IsPressed, mouseState, viewport.X, viewport.Y, viewport.Width, viewport.Height);
-            return;
-        }
-        viewCanvas.Forget();
         if (session.Mode == CampScreenMode.View)
         {
-            if (Pressed(keyboard, Keys.Left))
-            {
-                session.MoveViewActionSelection(-1);
-            }
-            if (Pressed(keyboard, Keys.Right))
-            {
-                session.MoveViewActionSelection(1);
-            }
-            if (Pressed(keyboard, Keys.Up))
-            {
-                session.MoveSelection(-1);
-            }
-            if (Pressed(keyboard, Keys.Down))
-            {
-                session.MoveSelection(1);
-            }
-            if (Pressed(keyboard, Keys.Back))
-            {
-                session.Backspace();
-            }
-            if (Pressed(keyboard, Keys.Enter) ||
-                Pressed(keyboard, Keys.Space))
-            {
-                session.Activate();
-            }
-            if (Pressed(keyboard, Keys.Escape))
-            {
-                session.Cancel();
-            }
+            // View Character is the shared screens', on the canvas (SharedMenuRegions).
+            viewCanvas.Update(
+                input.IsPressed, mouseState, (viewport.X, viewport.Y, viewport.Width, viewport.Height),
+                gameTime.ElapsedGameTime.TotalSeconds);
+            return;
         }
         else if (session.Mode ==
             CampScreenMode.CopyProtection)
@@ -490,7 +422,7 @@ public sealed class MonoGameCamp
         {
             return;
         }
-        if (menus.IsShown || viewCanvas.TakesKeys || IconEditorTarget is not null)
+        if (menus.IsShown || IconEditorTarget is not null)
         {
             // The shared menus take their keys themselves.
             return;
@@ -585,59 +517,10 @@ public sealed class MonoGameCamp
             // The editor inside the frame is the shared one, in the canvas (SharedMenuRegions).
             iconEditor?.Sync(canvas, IconEditorTarget);
         }
-        else if (session.Mode == CampScreenMode.View && session.CharacterView is { } canvasView &&
-                 (viewCanvas.ItemsOn || viewCanvas.SheetOn || viewCanvas.SpellsOn))
+        else if ((session.Mode == CampScreenMode.View ? session.CharacterView : itemUseSheet) is { } characterView &&
+                 viewCanvas.Sync())
         {
-            // The sheet and the item list are the shared ones, in the canvas; the frame is the text grid's.
-            if (viewCanvas.SpellsOn)
-            {
-                frameRenderer.DrawTitleInset(
-                    spriteBatch,
-                    screen,
-                    session.TopJunctions.First,
-                    session.TopJunctions.Second,
-                    session.TopJunctions.Third);
-            }
-            else if (viewCanvas.ItemsOn)
-            {
-                frameRenderer.DrawTitleInset(
-                    spriteBatch,
-                    screen,
-                    session.TopJunctions.First,
-                    session.TopJunctions.Second,
-                    session.TopJunctions.Third);
-                MonoGameMainMenu.DrawItemMenu(screen, canvasView, drawActions: false, drawRows: false);
-            }
-            else
-            {
-                frameRenderer.DrawCharacterSheetFrame(
-                    spriteBatch,
-                    screen,
-                    session.TopJunctions.First,
-                    session.TopJunctions.Second,
-                    session.TopJunctions.Third);
-                viewCanvas.DrawSheet();
-                if (canvasView.Mode == CharacterViewMode.Sheet && !viewCanvas.ViewMenuShown)
-                {
-                    MonoGameMainMenu.DrawHorizontalOptions(screen, canvasView.Options, canvasView.Selection);
-                }
-            }
-            viewToast.Draw(screen, 10);
-        }
-        else if ((session.Mode == CampScreenMode.View
-                     ? session.CharacterView
-                     : itemUseSheet) is { } characterView)
-        {
-            MonoGameMainMenu.DrawCharacterView(
-                spriteBatch,
-                screen,
-                characterView,
-                frameRenderer,
-                session.Session.Party,
-                characterViewConfirmation,
-                baseItems,
-                session.TopJunctions);
-            viewToast.Draw(screen, 10);
+            MonoGameMainMenu.DrawCharacterView(spriteBatch, screen, characterView, frameRenderer, session.TopJunctions);
         }
 
         if (session.CastMessages.Count > 0)

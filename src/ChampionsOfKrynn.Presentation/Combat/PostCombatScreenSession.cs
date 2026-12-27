@@ -39,6 +39,7 @@ public sealed class PostCombatScreenSession : ITreasureHost
     private readonly IRandom? random;
     private readonly double messageSeconds;
     private readonly PresentationPause messagePause = new();
+    private readonly byte viewTextDelay;
     private string? message;
     private readonly Queue<string> pendingMessages = new();
     private readonly Queue<(
@@ -182,6 +183,7 @@ public sealed class PostCombatScreenSession : ITreasureHost
         messageSeconds = Math.Max(
             ShopScreenSession.MinimumMessageSeconds,
             gameDelay / 10.0);
+        viewTextDelay = gameDelay;
         // postcbt.pas:PostCombat, lines 662-692: a destroyed party (never
         // in a duel, DetermineCombatResults line 177) skips the NPC share,
         // the summary and the loot menu for the game-over message.
@@ -417,9 +419,6 @@ public sealed class PostCombatScreenSession : ITreasureHost
             case PostCombatScreenMode.PartyDestroyed:
                 AcknowledgeDestroyed();
                 break;
-            case PostCombatScreenMode.View:
-                CharacterView?.MoveHorizontal(step);
-                break;
         }
     }
 
@@ -431,9 +430,6 @@ public sealed class PostCombatScreenSession : ITreasureHost
         {
             case PostCombatScreenMode.PartyDestroyed:
                 AcknowledgeDestroyed();
-                break;
-            case PostCombatScreenMode.View:
-                CharacterView?.MoveSelection(step);
                 break;
         }
     }
@@ -462,12 +458,6 @@ public sealed class PostCombatScreenSession : ITreasureHost
                     ReturnRequested = true;
                 }
                 break;
-            case PostCombatScreenMode.View:
-                if (CharacterView is { } view)
-                {
-                    HandleViewResult(view.Activate());
-                }
-                break;
         }
     }
 
@@ -482,29 +472,15 @@ public sealed class PostCombatScreenSession : ITreasureHost
             case PostCombatScreenMode.Summary:
                 Activate();
                 break;
-            case PostCombatScreenMode.View:
-                if (CharacterView is { } view && view.Cancel())
-                {
-                    EndView();
-                }
-                break;
         }
     }
 
-    public void Type(char value)
+    /// <summary>After the view has had a key, a click or time: acts on what it asks for.</summary>
+    public void ViewAnswered()
     {
-        if (Mode == PostCombatScreenMode.View &&
-            CharacterView is { } view)
+        if (CharacterView is { } view)
         {
-            HandleViewResult(view.Type(value));
-        }
-    }
-
-    public void Backspace()
-    {
-        if (Mode == PostCombatScreenMode.View)
-        {
-            CharacterView?.Backspace();
+            HandleViewResult(view.Result);
         }
     }
 
@@ -519,7 +495,10 @@ public sealed class PostCombatScreenSession : ITreasureHost
                 current,
                 itemCatalog,
                 moneyDropped: LootSession.AddDroppedMoney,
-                random: random);
+                random: random)
+            {
+                TextDelay = viewTextDelay,
+            };
             Mode = PostCombatScreenMode.View;
         }
     }

@@ -38,7 +38,6 @@ internal sealed class MonoGameFight(DaxPicture? borderSymbols) : IDisposable
     private BaseItemCatalog? baseItems;
     private CharacterViewSession? view;
     private CharacterViewCanvas? viewCanvas;
-    private bool viewShowsItems;
     private Item? picked;
     private Action<ushort>? soundCommand;
     private bool demo;
@@ -140,14 +139,6 @@ internal sealed class MonoGameFight(DaxPicture? borderSymbols) : IDisposable
         input.Reset([]);
     }
 
-    public void OnTextInput(object? sender, TextInputEventArgs args)
-    {
-        if (view?.AcceptsTextInput == true)
-        {
-            Handle(view.Type(args.Character));
-        }
-    }
-
     public void Update(GameTime gameTime, KeyboardState keyboard, MouseState mouse, (int X, int Y, int Width, int Height) frame)
     {
         if (screen is null)
@@ -162,7 +153,7 @@ internal sealed class MonoGameFight(DaxPicture? borderSymbols) : IDisposable
         previousRight = mouse.RightButton;
         if (view is not null)
         {
-            UpdateView(mouse, frame, right);
+            UpdateView(mouse, frame, right, gameTime.ElapsedGameTime.TotalSeconds / PresentationSlowdown);
         }
         else if (!demo)
         {
@@ -225,22 +216,17 @@ internal sealed class MonoGameFight(DaxPicture? borderSymbols) : IDisposable
             return;
         }
 
-        if (viewShowsItems)
+        switch (view.Layer)
         {
-            frames.DrawTitleInset(canvas);
-            var name = view.Character.Identity.Name;
-            text!.DisplayString(canvas, 1, 1, (byte)view.CreatureNameColor, 0, name + "'s");
-            text.DisplayString(canvas, Math.Min(38, name.Length + 4), 1, 10, 0, "ITEMS");
-            text.DisplayString(canvas, 1, 3, 15, 0, "READY ITEM");
-            var message = view.Mode == CharacterViewMode.Confirmation ? view.ConfirmationMessage : view.Status;
-            if (message.Length > 0)
-            {
-                text.DisplayString(canvas, 1, 22, 14, 0, message.Length > 38 ? message[..38] : message);
-            }
-        }
-        else
-        {
-            frames.DrawCharacterSheetFrame(canvas);
+            case CharacterViewLayer.Sheet:
+                frames.DrawCharacterSheetFrame(canvas);
+                break;
+            case CharacterViewLayer.Party:
+                frames.DrawWindowFrame(canvas);
+                break;
+            default:
+                frames.DrawTitleInset(canvas);
+                break;
         }
     }
 
@@ -254,20 +240,13 @@ internal sealed class MonoGameFight(DaxPicture? borderSymbols) : IDisposable
         picked = null;
         view = new CharacterViewSession(
             party, creature.Character, baseItems, inCombat: true, itemUseAllowed: mayUse, itemMenuOnly: itemsOnly,
-            antiMagic: antiMagic);
-        viewShowsItems = itemsOnly;
+            antiMagic: antiMagic)
+        {
+            TextDelay = textDelay,
+        };
         CanvasText.ClearRect(viewLayer.Canvas, 0, 0, 39, 24);
-        viewCanvas = new CharacterViewCanvas(
-            viewLayer.Canvas, text, InterfaceState.InCombat, () => view, () => view is not null, () => true,
-            () => Handle(view!.Activate()),
-            () =>
-            {
-                if (view!.Cancel())
-                {
-                    view = null;
-                }
-            });
-        SyncView();
+        viewCanvas = new CharacterViewCanvas(viewLayer.Canvas, text, () => view, () => view is not null, () => Handle(view!.Result));
+        viewCanvas.Sync();
         while (view is not null)
         {
             yield return true;
@@ -299,65 +278,17 @@ internal sealed class MonoGameFight(DaxPicture? borderSymbols) : IDisposable
         }
     }
 
-    // Keeps the view's menus and sheet on its canvas; a change between the sheet and the item list starts the canvas afresh.
-    private bool SyncView()
-    {
-        if (view is null || viewCanvas is null)
-        {
-            return false;
-        }
-
-        var items = view.Mode switch
-        {
-            CharacterViewMode.Items => true,
-            CharacterViewMode.Sheet or CharacterViewMode.MoneyTypes or CharacterViewMode.MoneyAmount => false,
-            _ => viewShowsItems,
-        };
-        if (items != viewShowsItems)
-        {
-            viewShowsItems = items;
-            CanvasText.ClearRect(viewLayer.Canvas, 0, 0, 39, 24);
-        }
-
-        // Trade's "with whom" takes the list's place: the party's names, the chosen one highlighted.
-        var choosing = view.Mode is CharacterViewMode.ItemTarget or CharacterViewMode.MoneyTarget;
-        if (choosing)
-        {
-            CanvasText.ClearRect(viewLayer.Canvas, 1, 3, 38, 22);
-        }
-
-        var menuUp = viewCanvas.Sync();
-        viewCanvas.DrawSheet();
-        if (choosing)
-        {
-            for (var index = 0; index < view.Options.Count; index++)
-            {
-                var chosen = index == view.Selection;
-                text!.DisplayString(
-                    viewLayer.Canvas, 2, 4 + index, (byte)(chosen ? 0 : 10), (byte)(chosen ? 15 : 0), view.Options[index]);
-            }
-        }
-        return menuUp;
-    }
-
-    private void UpdateView(MouseState mouse, (int X, int Y, int Width, int Height) frame, bool right)
+    private void UpdateView(MouseState mouse, (int X, int Y, int Width, int Height) frame, bool right, double elapsedSeconds)
     {
         viewCanvas!.TrackPointer(mouse);
-        if (SyncView())
+        if (right)
         {
-            viewCanvas.Update(input.IsPressed, mouse, frame.X, frame.Y, frame.Width, frame.Height);
+            viewCanvas.Escape();
         }
-        else if (input.IsPressed(Keys.Enter))
+        else
         {
-            Handle(view!.Activate());
+            viewCanvas.Update(input.IsPressed, mouse, frame, elapsedSeconds);
         }
-
-        if (view is not null && right && view.Cancel())
-        {
-            view = null;
-        }
-
-        SyncView();
     }
 
     // gameio.pas:ReadGameKey: one key a frame, as the shared menus read it.

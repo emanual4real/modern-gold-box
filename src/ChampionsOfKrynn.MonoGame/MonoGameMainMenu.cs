@@ -51,8 +51,6 @@ public sealed class MonoGameMainMenu
     private readonly ScreenPointerMapper pointerMapper = new();
     private readonly InputEdgeTracker<bool> pointer = new();
     private readonly InputEdgeTracker<Keys> input = new();
-    private readonly TextRevealState itemConfirmationText =
-        new(60);
     private readonly MonoGameStatusToast menuToast = new();
     private readonly MonoGameCombatSpriteResources? spriteResources;
     private readonly BaseItemCatalog? baseItems;
@@ -77,12 +75,9 @@ public sealed class MonoGameMainMenu
         viewCanvas = new CharacterViewCanvas(
             this.menuCanvas,
             menuText,
-            InterfaceState.MainMenu,
-            () => session.CharacterView,
-            () => !playDemoVisible && session.CharacterCreation is null && session.Mode == StartupMenuMode.ViewCharacter,
-            () => itemConfirmationText.Complete,
-            () => session.Activate(),
-            () => session.Cancel());
+            () => session!.CharacterView,
+            () => !playDemoVisible && session!.CharacterCreation is null && session!.Mode == StartupMenuMode.ViewCharacter,
+            () => session!.ViewAnswered());
         this.demoAvailable = demoAvailable;
         frameRenderer = new(borderSymbols);
         this.spriteResources = spriteResources;
@@ -245,25 +240,6 @@ public sealed class MonoGameMainMenu
             return;
         }
 
-        if (session.CharacterView is { } characterView &&
-            characterView.Mode ==
-                CharacterViewMode.Confirmation &&
-            characterView.SelectedItem is not null)
-        {
-            itemConfirmationText.SetText(
-                characterView.ConfirmationMessage);
-            itemConfirmationText.Advance(
-                gameTime.ElapsedGameTime.TotalSeconds);
-            if (!itemConfirmationText.Complete)
-            {
-                return;
-            }
-        }
-        else
-        {
-            itemConfirmationText.SetText(string.Empty);
-        }
-
         if (SyncMainList())
         {
             UpdateMainList(keyboard, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
@@ -271,7 +247,8 @@ public sealed class MonoGameMainMenu
         }
         if (viewCanvas.Sync())
         {
-            viewCanvas.Update(input.IsPressed, mouse, viewportX, viewportY, viewportWidth, viewportHeight);
+            viewCanvas.Update(
+                input.IsPressed, mouse, (viewportX, viewportY, viewportWidth, viewportHeight), gameTime.ElapsedGameTime.TotalSeconds);
             return;
         }
         if (SyncWords())
@@ -377,12 +354,6 @@ public sealed class MonoGameMainMenu
                 {
                     session.Backspace();
                 }
-                if (session.Mode == StartupMenuMode.ViewCharacter &&
-                    session.CharacterView?.AcceptsTextInput == true &&
-                    Pressed(keyboard, Keys.Back))
-                {
-                    session.Backspace();
-                }
                 if (Pressed(keyboard, Keys.Up))
                 {
                     session.MoveSelection(-1);
@@ -390,17 +361,6 @@ public sealed class MonoGameMainMenu
                 if (Pressed(keyboard, Keys.Down))
                 {
                     session.MoveSelection(1);
-                }
-                if (session.Mode == StartupMenuMode.ViewCharacter)
-                {
-                    if (Pressed(keyboard, Keys.Left))
-                    {
-                        session.CharacterView?.MoveHorizontal(-1);
-                    }
-                    if (Pressed(keyboard, Keys.Right))
-                    {
-                        session.CharacterView?.MoveHorizontal(1);
-                    }
                 }
                 if (session.Mode is
                     StartupMenuMode.ChoosePartySave or
@@ -564,7 +524,7 @@ public sealed class MonoGameMainMenu
         object? sender,
         TextInputEventArgs args)
     {
-        if (viewCanvas.TakesKeys || IconEditorTarget is not null)
+        if (IconEditorTarget is not null)
         {
             // The shared menus of View Character and of the icon editor read the key themselves.
             return;
@@ -628,16 +588,10 @@ public sealed class MonoGameMainMenu
         else if (session.Mode == StartupMenuMode.ViewCharacter &&
                  session.CharacterView is { } view)
         {
-            DrawCharacterView(
-                spriteBatch,
-                screen,
-                view,
-                viewCanvas,
-                frameRenderer,
-                session.Party,
-                itemConfirmationText,
-                baseItems,
-                session.TopJunctions);
+            if (viewCanvas.Sync())
+            {
+                DrawCharacterView(spriteBatch, screen, view, frameRenderer, session.TopJunctions);
+            }
         }
         else if (session.Mode ==
                      StartupMenuMode.ChooseLevelUpSpell &&
@@ -765,7 +719,7 @@ public sealed class MonoGameMainMenu
         get
         {
             var cell = CanvasText.CellSize;
-            if (viewCanvas.Regions(menuToast.IsShowing) is { Count: > 0 } viewRegions)
+            if (viewCanvas.Regions() is { Count: > 0 } viewRegions)
             {
                 return viewRegions;
             }
@@ -833,7 +787,6 @@ public sealed class MonoGameMainMenu
         {
             mainListShown = false;
         }
-        viewCanvas.Forget();
         if (pickShown && (session.Mode != StartupMenuMode.ChoosePartyMember || session.CharacterCreation is not null))
         {
             pickShown = false;
@@ -1883,216 +1836,28 @@ public sealed class MonoGameMainMenu
     }
 
     /// <summary>View Character where its sheet and menus are on the shared canvas (the party menu and the shop).</summary>
+    /// <summary>The frame behind the character view, which draws itself on the canvas.</summary>
     internal static void DrawCharacterView(
         SpriteBatch spriteBatch,
         MonoGameTextScreen screen,
         CharacterViewSession view,
-        CharacterViewCanvas viewCanvas,
         MonoGameFrameRenderer frameRenderer,
-        Party party,
-        TextRevealState confirmationText,
-        BaseItemCatalog? baseItems,
         (int First, int Second, int Third) topJunctions)
     {
-        if (viewCanvas.SpellsOn)
+        var (first, second, third) = topJunctions;
+        switch (view.Layer)
         {
-            // The title and the list are the canvas's.
-            frameRenderer.DrawTitleInset(
-                spriteBatch,
-                screen,
-                topJunctions.First,
-                topJunctions.Second,
-                topJunctions.Third);
-            return;
-        }
-        if (viewCanvas.ItemsOn)
-        {
-            frameRenderer.DrawTitleInset(
-                spriteBatch,
-                screen,
-                topJunctions.First,
-                topJunctions.Second,
-                topJunctions.Third);
-            DrawItemMenu(screen, view, drawActions: false, drawRows: false);
-            return;
-        }
-        if (viewCanvas.SheetOn)
-        {
-            frameRenderer.DrawCharacterSheetFrame(
-                spriteBatch,
-                screen,
-                topJunctions.First,
-                topJunctions.Second,
-                topJunctions.Third);
-            viewCanvas.DrawSheet();
-            if (view.Mode == CharacterViewMode.Sheet && !viewCanvas.ViewMenuShown)
-            {
-                DrawHorizontalOptions(screen, view.Options, view.Selection);
-            }
-            return;
-        }
-        DrawCharacterView(
-            spriteBatch,
-            screen,
-            view,
-            frameRenderer,
-            party,
-            confirmationText,
-            baseItems,
-            topJunctions,
-            promptOnCanvas: viewCanvas.QuestionOn && viewCanvas.QuestionShown);
-    }
-
-    internal static void DrawCharacterView(
-        SpriteBatch spriteBatch,
-        MonoGameTextScreen screen,
-        CharacterViewSession view,
-        MonoGameFrameRenderer frameRenderer,
-        Party party,
-        TextRevealState confirmationText,
-        BaseItemCatalog? baseItems = null,
-        (int First, int Second, int Third) topJunctions =
-            default,
-        bool promptOnCanvas = false)
-    {
-        if (view.Mode == CharacterViewMode.Sheet)
-        {
-            frameRenderer.DrawCharacterSheetFrame(
-                spriteBatch,
-                screen,
-                topJunctions.First,
-                topJunctions.Second,
-                topJunctions.Third);
-            DrawCharacterSheet(screen, view);
-            DrawHorizontalOptions(
-                screen,
-                view.Options,
-                view.Selection);
-            return;
-        }
-        if (view.Mode is CharacterViewMode.ItemTarget or
-            CharacterViewMode.MoneyTarget or
-            CharacterViewMode.HealTarget)
-        {
-            frameRenderer.DrawWindowFrame(
-                spriteBatch,
-                screen,
-                junction0: topJunctions.First,
-                junction1: topJunctions.Second,
-                junction2: topJunctions.Third);
-            DrawPartyRoster(
-                screen,
-                party,
-                view.Mode == CharacterViewMode.ItemTarget
-                    ? view.CurrentItemTarget
-                    : view.Mode == CharacterViewMode.HealTarget
-                        ? view.CurrentHealTarget
-                        : view.CurrentMoneyTarget,
-                baseItems: baseItems);
-            var query = view.Mode == CharacterViewMode.ItemTarget
-                ? "Trade with Whom? "
-                : view.Mode == CharacterViewMode.HealTarget
-                    ? "Heal whom? "
-                    : "trade to? ";
-            screen.Write(
-                0,
-                24,
-                QueryColor,
-                0,
-                query);
-            DrawHorizontalOptions(
-                screen,
-                ["Select", "Exit"],
-                view.MoneyActionSelection,
-                query.Length);
-            return;
-        }
-        if (view.Mode is CharacterViewMode.MoneyTypes or
-            CharacterViewMode.MoneyAmount)
-        {
-            frameRenderer.DrawCharacterSheetFrame(
-                spriteBatch,
-                screen,
-                topJunctions.First,
-                topJunctions.Second,
-                topJunctions.Third);
-            DrawCharacterSheet(screen, view);
-            DrawMoneySelection(screen, view);
-            return;
-        }
-
-        frameRenderer.DrawTitleInset(
-            spriteBatch,
-            screen,
-            topJunctions.First,
-            topJunctions.Second,
-            topJunctions.Third);
-        if (view.SpellMenu is { } spellMenu &&
-            view.SpellCommands is { } spellCommands)
-        {
-            DrawSpellMenu(
-                screen,
-                view.Character,
-                view.Title,
-                spellMenu,
-                spellCommands);
-            return;
-        }
-        if (view.Mode != CharacterViewMode.Items &&
-            (view.Mode != CharacterViewMode.Confirmation ||
-             view.SelectedItem is null))
-        {
-            screen.Write(
-                2,
-                1,
-                QueryColor,
-                0,
-                Truncate(view.Title, 36));
-        }
-        if (view.Mode == CharacterViewMode.Items)
-        {
-            DrawItemMenu(screen, view);
-        }
-        else if (view.Mode == CharacterViewMode.Confirmation)
-        {
-            if (view.SelectedItem is not null)
-            {
-                DrawItemMenu(
-                    screen,
-                    view,
-                    drawActions: false);
-                DrawItemConfirmation(
-                    screen,
-                    view,
-                    confirmationText,
-                    promptOnCanvas);
-                return;
-            }
-            DrawHorizontalOptions(
-                screen,
-                view.Options,
-                view.Selection);
-        }
-        else
-        {
-            DrawVerticalOptions(screen, view);
-        }
-        if (view.Mode is not CharacterViewMode.Items and not
-                CharacterViewMode.Confirmation)
-        {
-            screen.Write(
-                2,
-                24,
-                8,
-                0,
-                "UP/DOWN SELECT  ENTER  ESC BACK");
+            case CharacterViewLayer.Sheet:
+                frameRenderer.DrawCharacterSheetFrame(spriteBatch, screen, first, second, third);
+                break;
+            case CharacterViewLayer.Party:
+                frameRenderer.DrawWindowFrame(spriteBatch, screen, junction0: first, junction1: second, junction2: third);
+                break;
+            default:
+                frameRenderer.DrawTitleInset(spriteBatch, screen, first, second, third);
+                break;
         }
     }
-
-    private static void DrawCharacterSheet(
-        MonoGameTextScreen screen,
-        CharacterViewSession view) =>
-        DrawCharacterSheet(screen, view.Sheet);
 
     internal static void DrawCharacterSheet(
         MonoGameTextScreen screen,
@@ -2276,9 +2041,7 @@ public sealed class MonoGameMainMenu
 
     private string ActiveMenuToast()
     {
-        var status = session.Mode == StartupMenuMode.ViewCharacter
-            ? session.CharacterView?.Status ?? string.Empty
-            : session.Status;
+        var status = session.Mode == StartupMenuMode.ViewCharacter ? string.Empty : session.Status;
         if (status.StartsWith(
                 "UP/DOWN SELECT",
                 StringComparison.Ordinal) ||
@@ -2382,226 +2145,6 @@ public sealed class MonoGameMainMenu
                 foreground,
                 background,
                 commandText[column].ToString());
-        }
-    }
-
-    internal static void DrawVerticalOptions(
-        MonoGameTextScreen screen,
-        CharacterViewSession view)
-    {
-        for (var index = 0; index < view.Options.Count; index++)
-        {
-            var active = index == view.Selection;
-            screen.Write(
-                2,
-                4 + index,
-                active ? (byte)0 : MenuColor,
-                active ? HighlightColor : (byte)0,
-                Truncate(
-                    $"{index + 1,2} {view.Options[index]}",
-                    36));
-        }
-    }
-
-    internal static void DrawMoneySelection(
-        MonoGameTextScreen screen,
-        CharacterViewSession view)
-    {
-        // menucore.pas:MenuVertical, line 493: the coin menu clears its
-        // window (20,9)-(38,15), the sheet's money box, before drawing.
-        screen.ClearArea(20, 9, 19, 7);
-        for (var index = 0; index < view.MoneyRows.Count; index++)
-        {
-            var active = index == view.Selection;
-            screen.Write(
-                20,
-                9 + index,
-                active ? (byte)0 : MenuColor,
-                active ? HighlightColor : (byte)0,
-                Truncate(view.MoneyRows[index], 19));
-        }
-        if (view.Mode == CharacterViewMode.MoneyAmount)
-        {
-            var prompt = view.MoneyAmountPrompt;
-            screen.Write(
-                0,
-                24,
-                MenuColor,
-                0,
-                Truncate(
-                    prompt + view.TextInput,
-                    40));
-            return;
-        }
-        const string query = "Select type of coin ";
-        screen.Write(
-            0,
-            24,
-            QueryColor,
-            0,
-            query);
-        DrawHorizontalOptions(
-            screen,
-            ["Select", "Exit"],
-            view.MoneyActionSelection,
-            query.Length + 1);
-    }
-
-    internal static void DrawItemMenu(
-        MonoGameTextScreen screen,
-        CharacterViewSession view,
-        bool drawActions = true,
-        bool drawRows = true)
-    {
-        screen.Write(
-            1,
-            1,
-            view.CreatureNameColor,
-            0,
-            $"{view.Character.Identity.Name}'s");
-        screen.Write(
-            Math.Min(
-                38,
-                view.Character.Identity.Name.Length + 4),
-            1,
-            MenuColor,
-            0,
-            "ITEMS");
-        screen.Write(
-            1,
-            3,
-            15,
-            0,
-            "READY ITEM");
-        for (var index = 0; drawRows && index < view.ItemRows.Count; index++)
-        {
-            var active = index == view.ItemSelection;
-            screen.Write(
-                1,
-                5 + index,
-                active ? (byte)0 : MenuColor,
-                active ? HighlightColor : (byte)0,
-                Truncate(view.ItemRows[index], 38));
-        }
-        if (drawActions)
-        {
-            DrawHorizontalOptions(
-                screen,
-                view.ItemActionOptions,
-                view.ItemActionSelection);
-        }
-    }
-
-    private void DrawItemConfirmation(
-        MonoGameTextScreen screen,
-        CharacterViewSession view) =>
-        DrawItemConfirmation(
-            screen,
-            view,
-            itemConfirmationText);
-
-    private static void DrawItemConfirmation(
-        MonoGameTextScreen screen,
-        CharacterViewSession view,
-        TextRevealState confirmationText,
-        bool promptOnCanvas = false)
-    {
-        var message = confirmationText.VisibleText;
-        if (view.ConfirmsLostScribing)
-        {
-            DrawPendingScribeWarning(screen, view, message);
-        }
-        else
-        {
-            DrawConfirmationMessage(screen, message);
-        }
-        if (confirmationText.Complete && !promptOnCanvas)
-        {
-            screen.Write(
-                0,
-                24,
-                QueryColor,
-                0,
-                view.ConfirmationPrompt);
-            DrawHorizontalOptions(
-                screen,
-                view.Options,
-                view.Selection,
-                view.ConfirmationPrompt.Length);
-        }
-    }
-
-    /// <summary>
-    /// viewchar.pas:CheckItemAvail, lines 400-404: DisplayCreatureName at
-    /// column 1, row 21 (charhlp.pas:1004-1018, see
-    /// CharacterViewSession.CreatureNameColor), then the warning in yellow through
-    /// DisplayMessageWindow(1, 21, 38, 22) from column Length(name) + 2,
-    /// leading space and all, wrapping as the source does.
-    /// </summary>
-    private static void DrawPendingScribeWarning(
-        MonoGameTextScreen screen,
-        CharacterViewSession view,
-        string visible)
-    {
-        var name = view.Character.Identity.Name;
-        screen.Write(
-            1,
-            21,
-            view.CreatureNameColor,
-            0,
-            visible[..Math.Min(name.Length, visible.Length)]);
-        if (visible.Length <= name.Length)
-        {
-            return;
-        }
-        var cursor = new TextWindowCursor
-        {
-            Column = name.Length + 2,
-            Row = 21,
-        };
-        foreach (var run in TextWindowFlow.Flow(
-                     visible[name.Length..],
-                     1,
-                     21,
-                     38,
-                     22,
-                     clearFirst: false,
-                     cursor))
-        {
-            screen.Write(run.Column, run.Row, 14, 0, run.Text);
-        }
-    }
-
-    private static void DrawConfirmationMessage(
-        MonoGameTextScreen screen,
-        string message)
-    {
-        var split = message.Length <= 38
-            ? message.Length
-            : message.LastIndexOf(
-                ' ',
-                Math.Min(38, message.Length - 1));
-        if (split <= 0)
-        {
-            split = Math.Min(38, message.Length);
-        }
-        screen.Write(
-            1,
-            21,
-            14,
-            0,
-            message[..split]);
-        if (split < message.Length)
-        {
-            screen.Write(
-                1,
-                22,
-                14,
-                0,
-                Truncate(
-                    message[(split + 1)..]
-                        .TrimStart(),
-                    38));
         }
     }
 

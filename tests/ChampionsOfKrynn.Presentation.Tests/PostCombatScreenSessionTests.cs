@@ -345,7 +345,8 @@ public sealed class PostCombatScreenSessionTests
         Assert.Equal(PostCombatScreenMode.Treasure, screen.Mode);
         loot.Press('V');
         Assert.Equal(PostCombatScreenMode.View, screen.Mode);
-        screen.Cancel();
+        screen.CharacterView!.Press("\u001b");
+        screen.ViewAnswered();
         loot.Sync();
         Assert.Equal(PostCombatScreenMode.Treasure, screen.Mode);
         loot.Type("TM\r25\r");
@@ -648,16 +649,8 @@ public sealed class PostCombatScreenSessionTests
         loot.Type("\rV");
         var view = screen.CharacterView!;
 
-        var drop = view.Options
-            .Select((value, index) => (value, index))
-            .First(pair => pair.value.StartsWith("Drop", StringComparison.Ordinal))
-            .index;
-        view.MoveSelection(drop - view.Selection);
-        view.Activate();
-        view.Activate();
-        view.Type('3');
-        view.Type('0');
-        view.Activate();
+        view.Press("DS30\r");
+        screen.ViewAnswered();
 
         Assert.Equal(20, hero.Money.Copper);
         Assert.Equal(130, screen.Loot.Money.Copper);
@@ -725,8 +718,10 @@ public sealed class PostCombatScreenSessionTests
         var loot = new LootDriver(screen);
         loot.Type("\rV");
         Assert.Equal(PostCombatScreenMode.View, screen.Mode);
+        var view = screen.CharacterView!;
 
-        screen.Type('E');
+        view.Press("E");
+        screen.ViewAnswered();
         loot.Sync();
 
         Assert.Equal(PostCombatScreenMode.Treasure, screen.Mode);

@@ -66,15 +66,12 @@ public sealed class CampScreenSessionTests
 
         var view = Assert.IsType<CharacterViewSession>(
             screen.CharacterView);
-        Assert.Equal(
-            ["Trade", "Drop", "Exit"],
-            view.Options);
-        screen.MoveViewActionSelection(1);
-        screen.Activate();
-        Assert.Equal(CharacterViewMode.MoneyTypes, view.Mode);
+        view.Canvas();
+        Assert.Equal("TRADE DROP EXIT", view.Row(24));
+        screen.View("D");
+        Assert.StartsWith("SELECT TYPE OF COIN", view.Row(24));
 
-        screen.Cancel();
-        screen.Cancel();
+        screen.View("\u001b\u001b");
         Assert.Equal(CampShown.Commands, screen.MenuShown);
     }
 
@@ -263,7 +260,7 @@ public sealed class CampScreenSessionTests
         screen.Keys("V");
         Assert.Equal(CampScreenMode.View, screen.Mode);
 
-        screen.Type('e');
+        screen.View("E");
 
         Assert.Equal(CampShown.Commands, screen.MenuShown);
         Assert.Equal((int)CampCommandChoice.View, screen.CommandHighlight);
@@ -323,8 +320,7 @@ public sealed class CampScreenSessionTests
             baseItems: CreateItemCatalog(50));
         screen.Attach();
         screen.Keys("V");
-        screen.Type('I');
-        screen.Type('U');
+        screen.View("IU");
 
         Assert.Equal(
             "* Wand",
@@ -473,8 +469,8 @@ public sealed class CampScreenSessionTests
         var view = Assert.IsType<CharacterViewSession>(
             screen.CharacterView);
         Assert.Same(fighter, view.Character);
-        screen.Type('I');
-        Assert.Contains("Use", view.ItemActionOptions);
+        screen.View("I");
+        Assert.Contains("USE", view.Row(24));
         Assert.False(screen.MapCommandEnded);
     }
 
@@ -491,14 +487,7 @@ public sealed class CampScreenSessionTests
             new FixedRandom(),
             mapCommand: CampMapCommand.View);
 
-        if (escape)
-        {
-            screen.Cancel();
-        }
-        else
-        {
-            screen.Type('E');
-        }
+        screen.View(escape ? "\u001b" : "E");
 
         Assert.True(screen.MapCommandEnded);
         Assert.True(screen.MapCommandRedraw);

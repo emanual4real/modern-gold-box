@@ -79,6 +79,8 @@ it belongs to the shop slice, which compares `money.pas` and the shop screens, a
 | VC-15 | Wording of the item messages: CoK 'Drop It? ', 'Is It a Deal? ', 'Sold!', 'Not Enough Money'; DKK 'Lose it? ', 'is it a deal? ', 'sold!', 'not enough money.'. | DKK wording in both games (user, 2026-12-27). Built with the shared item screen. |
 | VC-16 | 'is it a deal?' highlights No in CoK (`menucore.pas:747`) and Yes in DKK (`viewchar.pas:832-905`). | DKK: Yes in both games, so Enter accepts (user, 2026-12-27). Built with the shared item screen. |
 
+CoK uses both shared screens in every host since 2026-12-27. What else changes for a CoK player with them: a Yes/No question asks again on Escape or an arrow; the money trade list allows the viewed character and opens on the last target (VC-10); messages show on the bottom line for the game's text delay; and the Drop warning marks a magic item with `*` under Detect Magic.
+
 ### Stacking rules shared (2026-12-26)
 
 `ModernGoldBox.Core.Items.ItemStackRules` holds Halve, Join, the carry limit and CheckItemAvail for both games.

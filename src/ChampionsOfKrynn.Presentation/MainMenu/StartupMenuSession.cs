@@ -296,12 +296,6 @@ public sealed class StartupMenuSession
             Status = string.Empty;
             return;
         }
-        if (Mode == StartupMenuMode.ViewCharacter &&
-            CharacterView is not null)
-        {
-            CharacterView.MoveSelection(amount);
-            return;
-        }
         if (Mode == StartupMenuMode.ChooseLevelUpSpell)
         {
             for (var step = 0; step < Math.Abs(amount); step++)
@@ -447,7 +441,7 @@ public sealed class StartupMenuSession
                 }
                 else if (CharacterView is not null)
                 {
-                    HandleViewResult(CharacterView.Activate());
+                    // The view takes its own keys (ViewAnswered).
                 }
                 else
                 {
@@ -474,10 +468,6 @@ public sealed class StartupMenuSession
         if (Mode == StartupMenuMode.ViewCharacter &&
             CharacterView is not null)
         {
-            if (CharacterView.Cancel())
-            {
-                ReturnToMainMenu();
-            }
             return;
         }
 
@@ -670,12 +660,6 @@ public sealed class StartupMenuSession
             Activate();
             return;
         }
-        if (Mode == StartupMenuMode.ViewCharacter &&
-            CharacterView is not null)
-        {
-            HandleViewResult(CharacterView.Type(character));
-            return;
-        }
         if (Mode is StartupMenuMode.EnterModifiedName)
         {
             if (TextInput.Length < 15 &&
@@ -714,12 +698,6 @@ public sealed class StartupMenuSession
                 ModificationCursor - 1,
                 1);
             ModificationCursor--;
-            return;
-        }
-        if (Mode == StartupMenuMode.ViewCharacter &&
-            CharacterView is not null)
-        {
-            CharacterView.Backspace();
             return;
         }
 
@@ -1072,7 +1050,10 @@ public sealed class StartupMenuSession
                     Party,
                     selectedCharacter,
                     baseItems,
-                    random: random);
+                    random: random)
+                {
+                    TextDelay = Camp.Options.GameDelay,
+                };
                 return;
             case StartupMenuAction.DropCharacter:
                 Mode = StartupMenuMode.ConfirmDrop;
@@ -1666,6 +1647,15 @@ public sealed class StartupMenuSession
                     nameof(result),
                     result.Kind,
                     "Unknown character view result.");
+        }
+    }
+
+    /// <summary>After the view has had a key, a click or time: acts on what it asks for.</summary>
+    public void ViewAnswered()
+    {
+        if (CharacterView is { } view)
+        {
+            HandleViewResult(view.Result);
         }
     }
 

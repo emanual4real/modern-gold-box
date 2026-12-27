@@ -405,7 +405,8 @@ public sealed class ShopScreenSessionTests
         shop.ActivateHotkey('V');
         Assert.Equal(ShopScreenMode.View, shop.Mode);
 
-        shop.Type('E');
+        shop.CharacterView!.Press("E");
+        shop.ViewAnswered();
 
         Assert.Equal(ShopScreenMode.Menu, shop.Mode);
         Assert.Null(shop.CharacterView);

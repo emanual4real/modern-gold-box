@@ -48,6 +48,7 @@ public sealed class ShopScreenSession
     private readonly double messageSeconds;
     private readonly TempleService? temple;
     private readonly PresentationPause messagePause = new();
+    private readonly byte viewTextDelay;
     private string? message;
     private IReadOnlyList<string>? shownCollection;
     private readonly List<CoinType> coinChoices = [];
@@ -74,6 +75,7 @@ public sealed class ShopScreenSession
             : (byte)priceLevel;
         // shop.pas:ShopMainMenu, line 214: the pool starts empty.
         shop = new(party, catalog, Money.Empty, random);
+        viewTextDelay = gameDelay;
         // textrend.pas:PauseOnly, line 516: Delay(gameDelay * 100).
         // Intentional deviation: a message stays at least
         // MinimumMessageSeconds so it can be read at fast game speeds.
@@ -381,9 +383,6 @@ public sealed class ShopScreenSession
             case ShopScreenMode.Heal:
                 Heal?.MoveSelection(amount);
                 break;
-            case ShopScreenMode.View:
-                CharacterView?.MoveHorizontal(amount);
-                break;
         }
     }
 
@@ -418,9 +417,6 @@ public sealed class ShopScreenSession
                     CoinSelection,
                     amount,
                     coinChoices.Count);
-                break;
-            case ShopScreenMode.View:
-                CharacterView?.MoveSelection(amount);
                 break;
             case ShopScreenMode.Heal:
                 Heal?.MoveVertical(amount);
@@ -469,12 +465,6 @@ public sealed class ShopScreenSession
                 break;
             case ShopScreenMode.ConfirmLeave:
                 AnswerLeave(LeaveSelection);
-                break;
-            case ShopScreenMode.View:
-                if (CharacterView is { } view)
-                {
-                    HandleViewResult(view.Activate());
-                }
                 break;
             case ShopScreenMode.Heal:
                 Heal?.Activate();
@@ -591,12 +581,6 @@ public sealed class ShopScreenSession
                 // eclmenu.pas:MenuHorizontalCharacterSelect, lines
                 // 947-955, waits for a hotkey; Escape is not one.
                 break;
-            case ShopScreenMode.View:
-                if (CharacterView is { } view && view.Cancel())
-                {
-                    EndView();
-                }
-                break;
             case ShopScreenMode.Heal:
                 Heal?.Cancel();
                 EndHealIfDone();
@@ -610,11 +594,6 @@ public sealed class ShopScreenSession
         {
             amount?.Type(value);
         }
-        else if (Mode == ShopScreenMode.View &&
-                 CharacterView is { } view)
-        {
-            HandleViewResult(view.Type(value));
-        }
     }
 
     public void Backspace()
@@ -623,9 +602,14 @@ public sealed class ShopScreenSession
         {
             amount?.Backspace();
         }
-        else if (Mode == ShopScreenMode.View)
+    }
+
+    /// <summary>After the view has had a key, a click or time: acts on what it asks for.</summary>
+    public void ViewAnswered()
+    {
+        if (CharacterView is { } view)
         {
-            CharacterView?.Backspace();
+            HandleViewResult(view.Result);
         }
     }
 
@@ -667,7 +651,10 @@ public sealed class ShopScreenSession
                         current,
                         catalog,
                         shop,
-                        random: random);
+                        random: random)
+                    {
+                        TextDelay = viewTextDelay,
+                    };
                     Mode = ShopScreenMode.View;
                 }
                 break;

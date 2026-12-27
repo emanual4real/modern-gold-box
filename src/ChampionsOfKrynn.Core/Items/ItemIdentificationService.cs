@@ -21,9 +21,17 @@ public sealed class ItemIdentificationService
         Item item,
         Money pool)
     {
-        ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(item);
+        var paid = Pay(owner, pool, out var left);
+        return new(paid, paid && item.ClearIdentification(), left);
+    }
+
+    /// <summary>The fee alone: viewchar.pas:IdentifyItem's payment (881-899), before the name is revealed.</summary>
+    public bool Pay(Character owner, Money pool, out Money left)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(pool);
+        left = pool;
 
         var ownerValue = MoneyRules.CoinValueInSteel(owner.Money);
         var poolValue = ownerValue >= FeeInSteel ? 0 : MoneyRules.CoinValueInSteel(pool);
@@ -31,12 +39,12 @@ public sealed class ItemIdentificationService
         // (viewchar.pas:869-904 there). CoK's source takes the whole fee from the pool (viewchar.pas:881-899).
         if (!ShopPaymentRules.TryPay(ItemServiceRules.IdentificationFee, ownerValue, poolValue, out var ownerLeft, out var poolLeft))
         {
-            return new(false, false, pool);
+            return false;
         }
 
         if (ownerValue < FeeInSteel)
         {
-            pool = MoneyRules.CoinsInSteel(pool, unchecked((ushort)poolLeft));
+            left = MoneyRules.CoinsInSteel(pool, unchecked((ushort)poolLeft));
         }
 
         // A character with less than a steel piece keeps their small coins.
@@ -46,6 +54,6 @@ public sealed class ItemIdentificationService
             calculator.Recalculate(owner);
         }
 
-        return new(true, item.ClearIdentification(), pool);
+        return true;
     }
 }

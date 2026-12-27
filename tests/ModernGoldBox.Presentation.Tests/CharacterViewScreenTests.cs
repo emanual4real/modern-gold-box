@@ -72,7 +72,7 @@ public sealed class CharacterViewScreenTests
         var text = new CanvasText(new byte[CanvasText.GlyphCount * 8]);
         var host = new Host();
         var canvas = new IndexedCanvas(320, 200);
-        var screen = new CharacterViewScreen(text, new PartyRosterPanel(text), host);
+        var screen = new CharacterViewScreen(text, host);
         screen.Open(canvas);
         return (screen, host, canvas);
     }

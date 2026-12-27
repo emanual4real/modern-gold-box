@@ -367,32 +367,20 @@ public sealed partial class CampScreenSession
             ? copyProtection.Question
             : null;
 
-    /// <summary>Up and Down on the character view.</summary>
-    public void MoveSelection(int amount)
+    /// <summary>After the view has had a key, a click or time: acts on what it asks for.</summary>
+    public void ViewAnswered()
     {
-        if (DismissSaveMessage())
+        if (CharacterView is { } view)
         {
-            return;
-        }
-        if (Mode == CampScreenMode.View)
-        {
-            CharacterView?.MoveSelection(amount);
+            HandleViewResult(view, view.Result);
         }
     }
 
-    /// <summary>Enter on the character view or the rule-book reply.</summary>
+    /// <summary>Enter on the rule-book reply.</summary>
     public void Activate()
     {
         if (DismissSaveMessage())
         {
-            return;
-        }
-        if (Mode == CampScreenMode.View)
-        {
-            if (CharacterView is { } view)
-            {
-                HandleViewResult(view, view.Activate());
-            }
             return;
         }
         if (Mode == CampScreenMode.CopyProtection)
@@ -412,15 +400,6 @@ public sealed partial class CampScreenSession
             // saveload.pas:762-765: Escape leaves SaveGame without
             // saving, and camp.pas:1169 still asks Quit TO DOS.
             ShowQuitAfterSave(null);
-        }
-        else if (Mode == CampScreenMode.View)
-        {
-            if (CharacterView is { } view && !view.Cancel())
-            {
-                return;
-            }
-            CharacterView = null;
-            ShowCampMenu();
         }
         else if (Mode == CampScreenMode.CopyProtection)
         {
@@ -475,13 +454,6 @@ public sealed partial class CampScreenSession
         {
             TextInput += value;
         }
-        else if (Mode == CampScreenMode.View)
-        {
-            if (CharacterView is { } view)
-            {
-                HandleViewResult(view, view.Type(value));
-            }
-        }
     }
 
     public void Backspace()
@@ -491,14 +463,7 @@ public sealed partial class CampScreenSession
         {
             TextInput = TextInput[..^1];
         }
-        else if (Mode == CampScreenMode.View)
-        {
-            CharacterView?.Backspace();
-        }
     }
-
-    public void MoveViewActionSelection(int amount) =>
-        CharacterView?.MoveHorizontal(amount);
 
     // The shared Alter menu dropped the only member and the player agreed to quit (camp.pas:830-839).
     private void QuitFromDrop()
@@ -558,7 +523,10 @@ public sealed partial class CampScreenSession
                 baseItems,
                 itemUseAllowed: true,
                 antiMagic: AntiMagicArea,
-                random: random);
+                random: random)
+            {
+                TextDelay = (byte)Session.Options.GameDelay,
+            };
         }
         if (MapCommand == CampMapCommand.View)
         {

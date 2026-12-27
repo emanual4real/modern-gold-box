@@ -31,7 +31,7 @@ public sealed partial class CampMenu
     private static readonly string[] StatNames = ["STR ", "INT ", "WIS ", "DEX ", "CON ", "CHA "];
 
     private CharacterViewScreen? viewScreen;
-    private CharacterViewScreen ViewScreen => viewScreen ??= new CharacterViewScreen(text, panel, new ViewHost(this));
+    private CharacterViewScreen ViewScreen => viewScreen ??= new CharacterViewScreen(text, new ViewHost(this));
     // Where the screen goes when it closes, when it is not the whole sheet (the town menus' money list).
     private Action<IndexedCanvas>? viewEnd;
     private int tradeIndex;

@@ -308,7 +308,8 @@ public sealed class StartupMenuSessionTests
         Assert.Same(imported, session.SelectedCharacter);
         Assert.NotNull(session.CharacterView);
         Assert.Same(imported, session.CharacterView.Character);
-        Assert.Equal(["Exit"], session.CharacterView.Options);
+        var offer = session.CharacterView.SheetOffer;
+        Assert.False(offer.HasItems || offer.HasSpells || offer.HasMoney || offer.CanHeal || offer.CanCure);
     }
 
     // PORT DEFECT (user request, as DKK, 2026-12-23): a character already in the party is listed with '*' and cannot be added again.
@@ -357,7 +358,8 @@ public sealed class StartupMenuSessionTests
         session.Activate();
         Assert.Equal(StartupMenuMode.ViewCharacter, session.Mode);
 
-        session.Type('E');
+        session.CharacterView!.Press("E");
+        session.ViewAnswered();
 
         Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
     }
