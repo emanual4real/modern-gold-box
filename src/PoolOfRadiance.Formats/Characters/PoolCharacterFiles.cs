@@ -14,7 +14,8 @@ namespace PoolOfRadiance.Formats.Characters;
 public sealed class PoolCharacterFiles(string directory)
 {
     public const string Suffix = ".por-character.json";
-    private const int Version = 1;
+    // Version 2 writes the shared Item as it is; a version 1 file is refused.
+    private const int Version = 2;
     private const int MaximumLength = 256 * 1024;
 
     private readonly CharacterRoster<PoolCharacter> roster = new(
@@ -46,9 +47,7 @@ public sealed class PoolCharacterFiles(string directory)
             Numbers(c.ThiefSkills), Numbers(c.SpellSlots[0]), Numbers(c.SpellSlots[1]),
             [.. Enumerable.Range(1, PoolCharacter.SpellCount).Where(spell => c.KnownSpells[spell])],
             [.. c.Effects.Select(e => new EffectRecord(e.Id, e.Duration, e.Strength, e.OnRemove))], c.LayOnHandsWait,
-            [.. c.Items.Select(i => new ItemData(
-                i.Name, i.Type, Numbers([.. i.NameIds]), i.Plus, i.SaveBonus, i.Equipped, i.UnidentifiedMask, i.Cursed,
-                i.Weight, i.Quantity, i.Value, i.Charges, i.Effect, i.Special, i.ScrollSpells is not null))], c.Experience);
+            [.. c.Items], c.Experience);
         return SaveEnvelope.Write(
             new SaveHeader(SaveEnvelope.CharacterFormat, Version, PoolOfRadianceModule.GameId), record);
     }
@@ -56,9 +55,10 @@ public sealed class PoolCharacterFiles(string directory)
     public static PoolCharacter Decode(byte[] data)
     {
         ArgumentNullException.ThrowIfNull(data);
-        var (_, r) = SaveEnvelope.Read<Record>(
+        var (header, r) = SaveEnvelope.Read<Record>(
             data, SaveEnvelope.CharacterFormat, PoolOfRadianceModule.GameId, Version, maximumLength: MaximumLength);
-        if (r.Name is null || !Enum.IsDefined(r.Race) || r.Race == Race.Monster || !Enum.IsDefined(r.Sex) ||
+        if (header.Version != Version || r.Name is null || !Enum.IsDefined(r.Race) ||
+            r.Race == Race.Monster || !Enum.IsDefined(r.Sex) ||
             !Enum.IsDefined(r.Classes) || !Enum.IsDefined(r.Alignment) || r.Effects is null || r.KnownSpells is null ||
             r.KnownSpells.Any(spell => spell is < 1 or > PoolCharacter.SpellCount))
         {
@@ -97,7 +97,7 @@ public sealed class PoolCharacterFiles(string directory)
         {
             c.KnownSpells[spell] = true;
         }
-        c.Items.AddRange((r.Items ?? []).Select(Item));
+        c.Items.AddRange((r.Items ?? []).Select(Checked));
         c.Effects.AddRange(r.Effects.Select(e => new Effect(e.Id, e.Duration, e.Strength, e.OnRemove)));
         return c;
     }
@@ -105,19 +105,15 @@ public sealed class PoolCharacterFiles(string directory)
     // A thief trains to level 9, a level past the other classes' tables.
     private const int ThiefLevels = 9;
 
-    private static Item Item(ItemData data)
+    private static Item Checked(Item item)
     {
         // The base-item table is indexed by the type.
-        if (data is null || data.Name is null || data.Type >= BaseItemTable.Count || data.NameIds is not { Length: 3 } ||
-            data.NameIds.Any(id => id is < 0 or > byte.MaxValue))
+        if (item?.Name is null || item.Type >= BaseItemTable.Count || item.NameIds is not { Count: 3 } ||
+            item.ScrollSpells is { } spells && (spells.Count != 3 || spells.Any(spell => spell is null)))
         {
             throw new InvalidDataException("The character file has an item that is not valid.");
         }
-        byte[] spells = [data.Charges, data.Effect, data.Special];
-        return new Item(
-            data.Name, data.Type, [.. data.NameIds.Select(id => (byte)id)], data.Plus, data.SaveBonus, data.Readied,
-            data.HiddenNames, data.Cursed, data.Weight, data.Count, data.Value, data.Charges, data.Effect, data.Special,
-            data.Scroll ? [.. spells.Select(value => new ScrollSpell((byte)(value & 0x7F), value > 0x7F))] : null);
+        return item;
     }
 
     private static int[] Numbers(byte[] values) => [.. values.Select(value => (int)value)];
@@ -142,9 +138,5 @@ public sealed class PoolCharacterFiles(string directory)
         byte CurrentHitPoints, byte RolledHitPoints, int[] Coins, byte ToHit, byte BaseArmorClass, byte Attacks,
         byte BaseDamageSides, byte Movement, byte CombatSize, byte ItemBits, byte IconSize, int[] SavingThrows,
         int[] ThiefSkills, int[] ClericSlots, int[] MagicUserSlots, int[] KnownSpells, EffectRecord[] Effects,
-        ushort LayOnHandsWait, ItemData[]? Items, int Experience = 0);
-
-    private sealed record ItemData(
-        string Name, byte Type, int[] NameIds, sbyte Plus, sbyte SaveBonus, bool Readied, byte HiddenNames, bool Cursed,
-        ushort Weight, byte Count, ushort Value, byte Charges, byte Effect, byte Special, bool Scroll);
+        ushort LayOnHandsWait, Item[]? Items, int Experience = 0);
 }

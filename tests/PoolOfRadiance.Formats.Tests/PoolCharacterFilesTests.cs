@@ -26,6 +26,27 @@ public sealed class PoolCharacterFilesTests
         Assert.Equivalent(Sample(), PoolCharacterFiles.Decode(PoolCharacterFiles.Encode(Sample())), strict: true);
 
     [Fact]
+    public void AScrollSpellChangedApartFromTheItemBytesIsKept()
+    {
+        var character = Sample();
+        character.Items[1].ScrollSpells![0].Spell = 0;
+
+        var read = PoolCharacterFiles.Decode(PoolCharacterFiles.Encode(character));
+
+        Assert.Equal(0, read.Items[1].ScrollSpells![0].Spell);
+    }
+
+    [Fact]
+    public void AFileOfAnEarlierVersionIsRefused()
+    {
+        var text = System.Text.Encoding.UTF8.GetString(PoolCharacterFiles.Encode(Sample()));
+        var earlier = text.Replace("\"version\": 2", "\"version\": 1");
+        Assert.NotEqual(text, earlier);
+
+        Assert.Throws<InvalidDataException>(() => PoolCharacterFiles.Decode(System.Text.Encoding.UTF8.GetBytes(earlier)));
+    }
+
+    [Fact]
     public void AValueThatWouldOverrunATableIsRefused()
     {
         var character = Sample();

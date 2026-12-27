@@ -1,6 +1,7 @@
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Characters;
 using ModernGoldBox.Core.Items;
+using ModernGoldBox.Core.Magic;
 using ModernGoldBox.Core.Treasure;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Presentation;
@@ -474,19 +475,10 @@ public sealed class PoolOfRadianceFrontEnd
         public IReadOnlyList<VerticalMenuRow> LearnableSpells()
         {
             spells = PoolTraining.LearnableSpells(Member);
-            var rows = new List<VerticalMenuRow>();
-            var previous = 0;
-            foreach (var spell in spells)
-            {
-                var level = ClassTables.Spells[spell].Level;
-                if (level != previous)
-                {
-                    rows.Add(new VerticalMenuRow(SpellNames.LevelHeading(level), Heading: true));
-                    previous = level;
-                }
-                rows.Add(new VerticalMenuRow("  " + SpellNames.All[spell]));
-            }
-            return rows;
+            return [.. SpellListLines.InOrder(spells, spell => (byte)ClassTables.Spells[spell].Level)
+                .Select(line => line.IsHeading
+                    ? new VerticalMenuRow(SpellListLines.LevelLabels[line.Level], Heading: true)
+                    : new VerticalMenuRow("  " + SpellNames.All[line.Entry]))];
         }
 
         public void Learn(int entry) => Member.KnownSpells[spells[entry]] = true;

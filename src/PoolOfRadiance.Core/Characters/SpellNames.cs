@@ -17,13 +17,4 @@ public static class SpellNames
         "Protection From Evil, 10' Radius", "Protection From Good, 10' Radius", "Protection From Normal Missiles",
         "Slow", "Restoration"
     ];
-
-    /// <summary>The list heading of spell level 1..3.</summary>
-    public static string LevelHeading(int level) => level switch
-    {
-        1 => "1st Level",
-        2 => "2nd Level",
-        3 => "3rd Level",
-        _ => "",
-    };
 }
