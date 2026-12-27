@@ -24,7 +24,7 @@ public sealed class ExplorationWhoTests
 
         Assert.Equal(EclEventKind.SelectCharacter, session.InteractionKind);
         Assert.Equal("PICK ONE ", session.CharacterPickQuery);
-        Assert.Equal(["Select"], ExplorationSession.CharacterPickOptions);
+        Assert.Equal("Select", session.CharacterPickMenu?.Text);
         Assert.Equal(string.Empty, session.SceneText);
         Assert.Null(session.HorizontalMenu);
     }

@@ -27,44 +27,6 @@ internal static class MonoGamePresentationHelpers
         screen.Write(0, BottomLine.Row, PleaseWaitStep.TextColor, 0, text);
     }
 
-    public static void DrawHorizontalOptions(
-        MonoGameTextScreen screen,
-        IReadOnlyList<string> options,
-        int selection,
-        int startColumn = 0)
-    {
-        var column = startColumn;
-        for (var index = 0; index < options.Count; index++)
-        {
-            var text = options[index];
-            // The source prompt row is 40 columns wide; an option may end
-            // in the last column (e.g. the shop item menu, whose
-            // "Ready Trade Drop Halve Join Sell Id Exit" is exactly 40).
-            if (column + text.Length > 40)
-            {
-                break;
-            }
-            if (index == selection)
-            {
-                screen.Write(column, 24, 0, 15, text);
-            }
-            else
-            {
-                screen.Write(column, 24, 15, 0, text[..1]);
-                if (text.Length > 1)
-                {
-                    screen.Write(
-                        column + 1,
-                        24,
-                        10,
-                        0,
-                        text[1..]);
-                }
-            }
-            column += text.Length + 1;
-        }
-    }
-
     public static Texture2D RenderPicture(
         GraphicsDevice device,
         DaxPicture picture,

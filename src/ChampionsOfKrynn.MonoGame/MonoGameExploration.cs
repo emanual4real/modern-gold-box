@@ -59,8 +59,9 @@ public sealed class MonoGameExploration
     private readonly CanvasPointer pointer = new();
     // A button still held from another screen's closing click is not a click here.
     private bool ignoreClick;
-    // The frame drew the map menu on MenuCanvas.
-    private bool menuDrawn;
+    // The parts of MenuCanvas the frame drew.
+    private readonly List<(int X, int Y, int Width, int Height, bool Transparent)> menuRegions = [];
+    private static readonly (int X, int Y, int Width, int Height, bool Transparent) BottomMenuRow = (0, 192, 320, 8, false);
     private IEclCreatureCatalog? creatureCatalog;
     private BaseItemCatalog? itemCatalog;
     private bool automatic;
@@ -80,8 +81,7 @@ public sealed class MonoGameExploration
     public CanvasText? MenuText { get; set; }
 
     /// <summary>The parts of <see cref="MenuCanvas"/> the last frame drew.</summary>
-    public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> SharedMenuRegions =>
-        menuDrawn ? [(0, 192, 320, 8, false)] : [];
+    public IReadOnlyList<(int X, int Y, int Width, int Height, bool Transparent)> SharedMenuRegions => menuRegions;
 
     public bool ExitRequested { get; private set; }
     public bool CampRequested { get; private set; }
@@ -356,6 +356,7 @@ public sealed class MonoGameExploration
         // command menu.
         session.MapMenu.ResetMovementMode();
         session.InitializeScene();
+        session.MenuFont = MenuText;
         input.Reset([]);
         ignoreClick = true;
         ExitRequested = false;
@@ -525,20 +526,37 @@ public sealed class MonoGameExploration
                 ConsumeServiceEntries();
                 return;
             }
-            else if (session.InteractionOptions.Count > 0)
+            else if (session.InteractionKind == EclEventKind.VerticalMenu)
             {
-                if (Pressed(keyboard, Keys.Up))
+                foreach (var key in PressedMenuKeys())
                 {
-                    session.MoveInteractionSelection(-1);
+                    session.PressInteractionKey(key);
+                    if (!session.AwaitingEclInput || session.InteractionKind != EclEventKind.VerticalMenu)
+                    {
+                        click = null;
+                        break;
+                    }
                 }
-                if (Pressed(keyboard, Keys.Down))
+                if (click is { } listCell)
                 {
-                    session.MoveInteractionSelection(1);
+                    session.ClickInteraction(listCell.Column, listCell.Row);
                 }
+                ConsumeServiceEntries();
+                return;
             }
-            else if (Pressed(keyboard, Keys.Back))
+            else if (session.InteractionKind is EclEventKind.InputNumber or EclEventKind.InputString)
             {
-                session.BackspaceInteraction();
+                // Typed characters arrive through OnTextInput.
+                if (Pressed(keyboard, Keys.Back))
+                {
+                    session.PressInteractionKey(MenuKey.Character('\b'));
+                }
+                if (Pressed(keyboard, Keys.Escape))
+                {
+                    session.PressInteractionKey(MenuKey.Escape);
+                    ConsumeServiceEntries();
+                    return;
+                }
             }
             if (Pressed(keyboard, Keys.Enter))
             {
@@ -995,7 +1013,7 @@ public sealed class MonoGameExploration
         SpriteBatch spriteBatch,
         MonoGameTextScreen screen)
     {
-        menuDrawn = false;
+        menuRegions.Clear();
         if (session is null)
         {
             return;
@@ -1019,7 +1037,7 @@ public sealed class MonoGameExploration
             // in light green from column 0.
             screen.Write(0, 24, 0, 0, new string(' ', 40));
             screen.Write(0, 24, 10, 0, Truncate(bottomLine, 40));
-            menuDrawn = false;
+            menuRegions.Remove(BottomMenuRow);
         }
         if (session.TimePrompt is { } prompt)
         {
@@ -1032,7 +1050,7 @@ public sealed class MonoGameExploration
                 prompt.Foreground,
                 prompt.Background,
                 Truncate(prompt.Text, 40));
-            menuDrawn = false;
+            menuRegions.Remove(BottomMenuRow);
         }
     }
 
@@ -1330,7 +1348,7 @@ public sealed class MonoGameExploration
         if (MenuCanvas is { } canvas && MenuText is { } text)
         {
             session.MapMenu.Draw(canvas, text);
-            menuDrawn = true;
+            menuRegions.Add(BottomMenuRow);
             return;
         }
         screen.Write(0, 24, 10, 0, session.MapMenu.MenuText);
@@ -1342,7 +1360,7 @@ public sealed class MonoGameExploration
         if (MenuCanvas is { } canvas && MenuText is { } text)
         {
             session.LockedDoorMenu.Draw(canvas, text);
-            menuDrawn = true;
+            menuRegions.Add(BottomMenuRow);
             return;
         }
         screen.Write(0, 24, 10, 0, LockedDoorMenuSession.QueryText + session.LockedDoorMenu.MenuText);
@@ -1687,12 +1705,13 @@ public sealed class MonoGameExploration
                 session.InteractionSelection);
             return;
         }
-        screen.Write(
-            0,
-            24,
-            10,
-            0,
-            Truncate(session.InteractionInput + "_", 40));
+        if (session.InteractionKind == EclEventKind.VerticalMenu)
+        {
+            DrawEclVerticalMenu(screen, session);
+            return;
+        }
+        // textrend.pas:ReadString, lines 421-434: white on black from column 1, with no cursor.
+        screen.Write(1, 24, 15, 0, Truncate(session.InteractionInput, 39));
     }
 
     /// <summary>
@@ -1704,31 +1723,23 @@ public sealed class MonoGameExploration
         ExplorationSession session)
     {
         var row = 17;
-        foreach (var line in MessageLines(session.InteractionTitle)
+        foreach (var line in textLayout.Wrap(session.InteractionTitle, 38)
                      .Take(5))
         {
             screen.Write(1, row++, 10, 0, line);
         }
-        var options = session.InteractionOptions;
-        var visible = 23 - row;
-        var first = Math.Max(0, session.InteractionSelection - visible + 1);
-        for (var index = first;
-             index < options.Count && index < first + visible;
-             index++)
+        if (session.VerticalMenu is null || MenuCanvas is not { } canvas)
         {
-            var active = index == session.InteractionSelection;
-            screen.Write(
-                1,
-                row++,
-                active ? (byte)0 : (byte)10,
-                active ? (byte)15 : (byte)0,
-                Truncate(options[index], 38));
+            return;
         }
-        MonoGamePresentationHelpers.DrawHorizontalOptions(
-            screen,
-            ["Select"],
-            0,
-            0);
+        // The shared list draws on the session's canvas; its rows and the bottom row are shown from MenuCanvas.
+        var source = session.VerticalMenuCanvas;
+        var top = session.VerticalMenuFirstRow * 8;
+        foreach (var region in new[] { (X: 0, Y: top, Width: 320, Height: (23 * 8) - top, Transparent: false), BottomMenuRow })
+        {
+            Array.Copy(source.Pixels, region.Y * 320, canvas.Pixels, region.Y * 320, region.Height * 320);
+            menuRegions.Add(region);
+        }
     }
 
     /// <summary>
@@ -2264,7 +2275,7 @@ public sealed class MonoGameExploration
         if (MenuCanvas is { } canvas && MenuText is { } text)
         {
             menu.Draw(canvas, text, selection);
-            menuDrawn = true;
+            menuRegions.Add(BottomMenuRow);
             return;
         }
         screen.Write(0, 24, 10, 0, menu.Query + menu.Text);

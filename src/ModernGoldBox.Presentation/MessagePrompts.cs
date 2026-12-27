@@ -84,6 +84,9 @@ public sealed class NumberPrompt(CanvasText text)
 
     public bool IsOpen => line.IsOpen;
 
+    /// <summary>What has been typed.</summary>
+    public string Text => line.Text;
+
     public void Begin(IndexedCanvas canvas, string prompt, byte fg, byte bg)
     {
         query = prompt;

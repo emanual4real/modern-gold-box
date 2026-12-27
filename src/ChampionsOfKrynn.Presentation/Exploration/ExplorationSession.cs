@@ -1,4 +1,7 @@
 using HorizontalMenu = ModernGoldBox.Presentation.Menus.HorizontalMenu;
+using VerticalMenuView = ModernGoldBox.Presentation.Menus.VerticalMenuView;
+using VerticalMenuResult = ModernGoldBox.Presentation.Menus.VerticalMenuResult;
+using VerticalMenuRow = ModernGoldBox.Presentation.Menus.VerticalMenuRow;
 using HorizontalMenuView = ModernGoldBox.Presentation.Menus.HorizontalMenuView;
 using MenuClickContext = ModernGoldBox.Presentation.Menus.MenuClickContext;
 using Krynn.Presentation;
@@ -62,6 +65,22 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     private readonly CanvasText menuBlank = new(new byte[CanvasText.GlyphCount * CanvasText.CellSize]);
     private ScriptMenuSelect? horizontalMenu;
     private ScriptMenuSelect? pickMenu;
+    // The script's vertical list, and the line typed for INPUT STRING or INPUT NUMBER, each kept while its interaction waits.
+    private VerticalMenuView? verticalMenu;
+    private object? verticalMenuSource;
+    private StringPrompt? stringPrompt;
+    private NumberPrompt? numberPrompt;
+    private object? promptSource;
+
+    /// <summary>The game's font, which the script's vertical list is drawn with; without it the list draws blank cells.</summary>
+    public CanvasText? MenuFont { get; set; }
+
+    /// <summary>What <see cref="VerticalMenu"/> has drawn: its list and the bottom row.</summary>
+    public IndexedCanvas VerticalMenuCanvas { get; } = new(320, 200);
+
+    /// <summary>The first screen row of the vertical list, below the script's message.</summary>
+    public int VerticalMenuFirstRow =>
+        Math.Min(22, 17 + Math.Min(5, new TextWindowLayout().Wrap(InteractionTitle, 38).Count()));
     private readonly GameDisk disk;
     private byte monsterSpriteDisk;
     private string? horizontalMenuText;
@@ -1322,10 +1341,6 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             ? Truncate40(Truncate40(InteractionTitle) + " ")
             : null;
 
-    /// <summary>The single entry SelectChar offers WHO (line 1699).</summary>
-    public static IReadOnlyList<string> CharacterPickOptions { get; } =
-        ["Select"];
-
     private static string Truncate40(string value) =>
         value.Length > 40 ? value[..40] : value;
 
@@ -1655,18 +1670,45 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     public ushort TrainingMask =>
         worldMemory.ReadWord(KrynnZone1Registers.TrainingMask);
 
-    /// <summary>Moves the highlight of a script's vertical list.</summary>
-    public void MoveInteractionSelection(int amount)
+    /// <summary>
+    /// The list of VERTICAL MENU (eclvm.pas:EclVMenu, lines 603-640; eclmenu.pas:EclVerticalMenu, lines 970-984), on the shared
+    /// vertical menu, or null when none is pending.
+    /// </summary>
+    public VerticalMenuView? VerticalMenu
     {
-        var count = InteractionOptions.Count;
-        if (count == 0 || HorizontalMenu is not null)
+        get
         {
-            return;
+            if (InteractionKind != EclEventKind.VerticalMenu || InteractionOptions.Count == 0)
+            {
+                return null;
+            }
+            if (!ReferenceEquals(verticalMenuSource, pendingInteraction))
+            {
+                // Line 618: horizontalChoice := 1.
+                horizontalChoice.Value = 0;
+                var font = MenuFont ?? menuBlank;
+                var bottom = new HorizontalMenuView(font, new HorizontalMenu { SelectedChoice = 1 });
+                bottom.Menu.EnableChoices(1);
+                verticalMenu = new VerticalMenuView(font, bottom, new MenuClickContext());
+                VerticalMenuCanvas.Clear();
+                verticalMenu.Open(
+                    VerticalMenuCanvas,
+                    string.Empty,
+                    "Select",
+                    InteractionOptions.Select(option => new VerticalMenuRow(option)).ToArray(),
+                    ulCol: 1,
+                    ulRow: VerticalMenuFirstRow,
+                    lrCol: 38,
+                    lrRow: 22,
+                    withExit: false,
+                    highestChoice: 1,
+                    top: 0,
+                    index: 0,
+                    redraw: true);
+                verticalMenuSource = pendingInteraction;
+            }
+            return verticalMenu;
         }
-        InteractionSelection = SelectionCursor.Move(
-            InteractionSelection,
-            amount,
-            count);
     }
 
     /// <summary>WHO's prompt and its one word, or null when no pick is pending.</summary>
@@ -1688,25 +1730,75 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// One key in a script's horizontal menu or WHO's party member prompt (see <see cref="ScriptMenuSelect"/>).
     /// </summary>
     /// <returns>True when the key chose a word, moved the highlight or changed the current member.</returns>
-    public bool PressInteractionKey(MenuKey key) =>
-        OpenScriptMenu() is { } menu &&
-        ApplyScriptMenu(menu, menu.PressKey(menuScratch, key.Value, key.Extended));
+    public bool PressInteractionKey(MenuKey key)
+    {
+        if (VerticalMenu is { } list)
+        {
+            return ApplyVerticalMenu(list, list.PressKey(VerticalMenuCanvas, key.Value, key.Extended));
+        }
+        if (InteractionKind is EclEventKind.InputString or EclEventKind.InputNumber)
+        {
+            return PressPromptKey(key);
+        }
+        return OpenScriptMenu() is { } menu &&
+            ApplyScriptMenu(menu, menu.PressKey(menuScratch, key.Value, key.Extended));
+    }
 
     /// <summary>A click on a character cell while a script menu is up (menucore.pas, lines 278-361).</summary>
-    public bool ClickInteraction(int column, int row) =>
-        OpenScriptMenu() is { } menu &&
-        ApplyScriptMenu(
-            menu,
-            menu.PressClick(
-                menuScratch,
-                column,
-                row,
-                new MenuClickContext
-                {
-                    Interface = IsOverland
-                        ? ModernGoldBox.Presentation.Menus.InterfaceState.Overland
-                        : ModernGoldBox.Presentation.Menus.InterfaceState.View3D,
-                }));
+    public bool ClickInteraction(int column, int row)
+    {
+        var context = new MenuClickContext
+        {
+            Interface = IsOverland
+                ? ModernGoldBox.Presentation.Menus.InterfaceState.Overland
+                : ModernGoldBox.Presentation.Menus.InterfaceState.View3D,
+        };
+        if (VerticalMenu is { } list)
+        {
+            return ApplyVerticalMenu(list, list.PressClick(VerticalMenuCanvas, column, row, context));
+        }
+        return OpenScriptMenu() is { } menu &&
+            ApplyScriptMenu(menu, menu.PressClick(menuScratch, column, row, context));
+    }
+
+    private bool ApplyVerticalMenu(VerticalMenuView list, VerticalMenuResult? result)
+    {
+        var moved = InteractionSelection != list.Index;
+        InteractionSelection = list.Index;
+        // eclvm.pas:EclVMenu stores the cursor's row, also after Escape.
+        return result is null ? moved : SubmitInteraction((byte)list.Index);
+    }
+
+    // textrend.pas:ReadString (lines 415-448) and ReadNumber (lines 450-462), one key at a time: the reply is in capitals, Escape ends
+    // the line as Enter does, and a number that does not read is asked for again.
+    private bool PressPromptKey(MenuKey key)
+    {
+        if (!ReferenceEquals(promptSource, pendingInteraction))
+        {
+            promptSource = pendingInteraction;
+            stringPrompt = null;
+            numberPrompt = null;
+            if (InteractionKind == EclEventKind.InputString)
+            {
+                stringPrompt = new(menuBlank);
+                stringPrompt.Begin(menuScratch, string.Empty, 10, 0, (byte)(pendingInteraction!.EclEvent.MaximumLength ?? 40));
+            }
+            else
+            {
+                numberPrompt = new(menuBlank);
+                numberPrompt.Begin(menuScratch, string.Empty, 10, 0);
+            }
+        }
+        if (stringPrompt is { } line)
+        {
+            var reply = line.PressKey(menuScratch, key.Value, key.Extended);
+            InteractionInput = reply ?? line.Text;
+            return reply is null || SubmitInteraction(null);
+        }
+        var number = numberPrompt!.PressKey(menuScratch, key.Value, key.Extended);
+        InteractionInput = number?.ToString() ?? numberPrompt.Text;
+        return number is null || SubmitInteraction(null);
+    }
 
     private ScriptMenuSelect? OpenScriptMenu()
     {
@@ -1761,39 +1853,21 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// <summary>The answer for a hotkey that names no option (eclmenu.pas, line 965).</summary>
     public const byte NoOption = 255;
 
+    /// <summary>A character typed for INPUT STRING or INPUT NUMBER (textrend.pas:ReadString takes ' ' to 'z').</summary>
     public void TypeInteraction(char character)
     {
-        if (!AwaitingEclInput ||
-            InteractionKind == EclEventKind.SelectCharacter)
-        {
-            return;
-        }
-        if (InteractionKind ==
-                EclEventKind.InputNumber &&
-            !char.IsAsciiDigit(character))
-        {
-            return;
-        }
-        var maximum = pendingInteraction!.EclEvent.MaximumLength ??
-            (InteractionKind == EclEventKind.InputString
-                ? 15
-                : 6);
-        if (InteractionInput.Length < maximum &&
+        if (InteractionKind is EclEventKind.InputNumber or EclEventKind.InputString &&
             character is >= ' ' and <= 'z')
         {
-            InteractionInput += character;
+            PressPromptKey(MenuKey.Character(character));
         }
     }
 
-    public void BackspaceInteraction()
-    {
-        if (InteractionInput.Length > 0)
-        {
-            InteractionInput = InteractionInput[..^1];
-        }
-    }
-
-    public bool SubmitInteraction() => SubmitInteraction(null);
+    /// <summary>Enter on what is pending.</summary>
+    public bool SubmitInteraction() =>
+        InteractionKind is EclEventKind.InputNumber or EclEventKind.InputString
+            ? PressPromptKey(MenuKey.Enter)
+            : SubmitInteraction(null);
 
     private bool SubmitInteraction(byte? menuAnswer)
     {

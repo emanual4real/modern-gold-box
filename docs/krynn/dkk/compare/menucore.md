@@ -123,6 +123,13 @@ menus, which DKK does not have), DKK's continue prompt and WHO.
 | SM-3 | Home, End, Page keys, and Left or Right on a one-word menu | Choose the first member | Do nothing | DKK (user, 2026-12-27) |
 | SM-4 | Escape in the party member prompt | Does nothing | Ends the prompt on the current member (`charhlp.pas:1674`) | CoK, both games (user, 2026-12-27) |
 
+### Script lists and typed input
+
+From 2026-12-27 CoK's VERTICAL MENU is on the shared `VerticalMenuView` (MC-4 to MC-7 apply), and its INPUT STRING and INPUT
+NUMBER on the shared `StringPrompt` and `NumberPrompt`. Both games' sources behave the same here, so no decision was needed.
+This ends CoK port differences: a list that scrolled with no Next, Prev or Escape, replies not put in capitals, and a number that
+was refused instead of asked for again.
+
 ## Implications for sharing
 
 - The keyboard and click rules are DKK's, and they are shared already. CoK moves onto them caller by caller, writing each menu in
