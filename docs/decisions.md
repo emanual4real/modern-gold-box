@@ -123,6 +123,15 @@ original wording, so some describe the code as it was on that date.
   from the camp session's world. Post-combat loot casts (cure and detect
   spells) and monster dispels pass none, so no moon applies there.
 
+## Pool of Radiance camp
+
+- Decided 2026-12-27 (user): PoR has **Fix** in camp, as CoK and DKK do (`OVL15.PAS:857-900` has none). Built once PoR
+  clerics can memorize spells.
+- Decided 2026-12-27 (user): PoR's Alter menu has DKK's difficulty **Level** (the original has no difficulty). It is saved
+  with the game and takes effect with fights.
+- Decided 2026-12-27 (user): PoR drops Alter's **Pics** (`OVL15.PAS:809-855`, monster pictures and portraits on or off), as
+  CoK did. The Alter menu is DKK's.
+
 ## Not decided
 
 - No source is available here for most later games, so how to port them, and in

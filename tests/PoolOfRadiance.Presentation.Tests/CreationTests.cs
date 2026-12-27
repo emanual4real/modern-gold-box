@@ -173,6 +173,67 @@ public sealed class CreationTests
         Assert.Equal((15, 1, 6), (exploration.Column, exploration.Row, exploration.Facing));
     }
 
+    private sealed class NoView : IPoolCampView
+    {
+        public void DrawCamp(IndexedCanvas canvas, int current)
+        {
+        }
+
+        public void DrawLocation(IndexedCanvas canvas)
+        {
+        }
+    }
+
+    // OVL15.PAS:857-900, MakeCamp: rest, change the settings, save and go back to the area.
+    [Fact]
+    public void ThePartyRestsAndSavesInCamp()
+    {
+        var directory = Directory.CreateTempSubdirectory("por-test-").FullName;
+        var saves = new PoolGameSaves(directory);
+        var exploration = Exploration();
+        var canvas = new IndexedCanvas(320, 200);
+        var front = new PoolOfRadianceFrontEnd(
+            new HighDice(), ExplorationScreenTests.Graphics(), new CanvasText(new byte[CanvasText.GlyphCount * 8]),
+            new PoolCharacterFiles(directory), new BaseItemTable([]), saves, exploration);
+        front.Start(canvas);
+        void Type(string keys)
+        {
+            foreach (var key in keys)
+            {
+                front.PressKey(canvas, key, extended: false);
+                front.Advance(canvas, 60_000);
+            }
+        }
+        Type("\r\r\r\r\rNBORIN\rEYY");
+        front.PressKey(canvas, (char)80, extended: true);
+        Type("\rAE");
+        var member = (PoolCharacter)front.Party[0];
+        member.CurrentHitPoints = 1;
+
+        front.Encamp(canvas, new NoView());
+
+        // Rest: pick days, add one, rest until the camp menu is back.
+        Type("RDAR");
+        for (var update = 0; update < 1000; update++)
+        {
+            front.Advance(canvas, 1000);
+        }
+        Assert.Equal(2, member.CurrentHitPoints);
+        Assert.Equal(1, exploration.Clock[GameClockUnit.Day]);
+
+        // Alter, Level, Champion; then Exit Alter.
+        Type("ALCE");
+        Assert.Equal(5, front.Difficulty);
+
+        // Save to slot B, do not quit, and leave camp.
+        Type("SBNE");
+
+        Assert.False(front.Camping);
+        Assert.False(front.Exited);
+        var save = saves.Load('B');
+        Assert.Equal((5, 1, 2), (save.Difficulty, save.GameSpeed, (int)save.Party[0].CurrentHitPoints));
+    }
+
     private static PoolGameSaves Saves() => new(Directory.CreateTempSubdirectory("por-test-").FullName);
 
     private static PartyExploration Exploration() => new((_, _, _) => 1);

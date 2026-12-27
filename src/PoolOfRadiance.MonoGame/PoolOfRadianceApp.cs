@@ -94,7 +94,7 @@ public static class PoolOfRadianceApp
                     front.Start(canvas);
                 }
             }
-            else if (screen is null)
+            else if (screen is null || front.Camping)
             {
                 if (front.TakesText)
                 {
@@ -119,9 +119,9 @@ public static class PoolOfRadianceApp
                 {
                     Exit();
                 }
-                else if (front.Begun)
+                else if (front.Begun && !front.Camping)
                 {
-                    screen = explore();
+                    screen ??= explore();
                     screen.Draw(canvas);
                 }
             }
@@ -132,6 +132,12 @@ public static class PoolOfRadianceApp
                     if (Translate(key) is { } input)
                     {
                         screen.PressKey(canvas, input.Key, input.Extended);
+                    }
+                    if (screen.CampRequested)
+                    {
+                        screen.CampRequested = false;
+                        front.Encamp(canvas, screen);
+                        break;
                     }
                 }
                 screen.Advance(canvas, elapsed);

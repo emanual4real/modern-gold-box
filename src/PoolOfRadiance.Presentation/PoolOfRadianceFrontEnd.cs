@@ -20,10 +20,9 @@ namespace PoolOfRadiance.Presentation;
 /// </summary>
 // DECIDED (user, 2026-12-27): the shared screens with DKK's words.
 // Unimplemented: Modify, the Spells of View and Use of an item; the menu goes on without them.
-public sealed class PoolOfRadianceFrontEnd
+public sealed partial class PoolOfRadianceFrontEnd
 {
     private const int MaximumPlayers = 6;
-    private const double MessageMilliseconds = 1000;
 
     private readonly IRandom random;
     private readonly PoolOfRadianceGraphics graphics;
@@ -52,6 +51,7 @@ public sealed class PoolOfRadianceFrontEnd
         this.baseItems = baseItems;
         this.saves = saves;
         this.exploration = exploration;
+        exploration.MinutesPassed = minutes => PoolRest.PassMinutes(party, minutes);
         roster = new PartyRosterPanel(text);
         sheet = new CharacterSheetPanel(text, roster);
         menu = new PartyMenuScreen(text, InterfaceState.MainMenu, roster, new MenuHost(this));
@@ -99,6 +99,10 @@ public sealed class PoolOfRadianceFrontEnd
         {
             training.PressKey(canvas, key, extended);
         }
+        else if (camp is not null)
+        {
+            CampKey(canvas, key, extended);
+        }
         else
         {
             menu.PressKey(canvas, key, extended);
@@ -124,6 +128,10 @@ public sealed class PoolOfRadianceFrontEnd
         {
             training.Advance(canvas, elapsedMilliseconds);
         }
+        else if (camp is not null)
+        {
+            Outcome(canvas, camp.Advance(canvas, elapsedMilliseconds));
+        }
         else
         {
             menu.Advance(canvas, elapsedMilliseconds);
@@ -134,7 +142,7 @@ public sealed class PoolOfRadianceFrontEnd
     // Runs what the menu asks for, and gives it back when that is over.
     private void Pump(IndexedCanvas canvas)
     {
-        while (!Begun && !Exited)
+        while (!Exited && (!Begun || Camping))
         {
             if (creation is { IsOpen: false })
             {
@@ -172,11 +180,28 @@ public sealed class PoolOfRadianceFrontEnd
             else if (view is { Request: CharacterViewRequest.Closed })
             {
                 view = null;
-                menu.Continue();
+                if (camp is null)
+                {
+                    menu.Continue();
+                }
+                else
+                {
+                    campView!.DrawCamp(canvas, current);
+                    camp.Open(canvas);
+                }
             }
             else if (view is { Request: not CharacterViewRequest.None })
             {
                 view.Continue(canvas);
+            }
+            else if (camp is not null)
+            {
+                if (view is not null || !camp.RedrawRequested)
+                {
+                    return;
+                }
+                campView!.DrawCamp(canvas, current);
+                camp.InterfaceRedrawn(canvas);
             }
             else if (creation is null && view is null && menu.Task == PartyMenuTask.Create)
             {
@@ -237,7 +262,7 @@ public sealed class PoolOfRadianceFrontEnd
 
         public bool EscapeAsksExit => false;
 
-        public double MessageMilliseconds => PoolOfRadianceFrontEnd.MessageMilliseconds;
+        public double MessageMilliseconds => end.TextDelay * 100;
 
         public bool RecentlySaved { get; set; }
 
@@ -349,6 +374,8 @@ public sealed class PoolOfRadianceFrontEnd
                 }
                 end.current = 0;
                 end.exploration.Restore(save.Column, save.Row, save.Facing, save.Searching, save.Clock);
+                end.Difficulty = (byte)save.Difficulty;
+                end.GameSpeed = (byte)save.GameSpeed;
                 RecentlySaved = false;
                 return null;
             }
@@ -359,20 +386,7 @@ public sealed class PoolOfRadianceFrontEnd
         }
 
         // OVL17.PAS:704-790, SaveGame, which overwrites a used slot without asking.
-        public string? Save(char slot)
-        {
-            var at = end.exploration;
-            try
-            {
-                end.saves.Save(slot, new PoolGameSave(
-                    at.Column, at.Row, at.Facing, at.Searching, at.Clock.Snapshot(), end.party));
-                return null;
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
-            {
-                return "Could not save";
-            }
-        }
+        public string? Save(char slot) => end.SaveGame(slot);
 
         private void Join(PoolCharacter character)
         {
@@ -406,7 +420,7 @@ public sealed class PoolOfRadianceFrontEnd
 
         public InterfaceState Interface => InterfaceState.MainMenu;
 
-        public byte TextDelay => (byte)(MessageMilliseconds / 100);
+        public byte TextDelay => end.TextDelay;
 
         // Unimplemented: Use, which needs the spells and effects (phase 5).
         public ItemsOffer Offer => new(MayUse: false, MayTrade: true);
@@ -535,7 +549,7 @@ public sealed class PoolOfRadianceFrontEnd
             end.roster.DisplayCreatureName(canvas, Member, 1, 1, true, InterfaceState.MainMenu);
         }
 
-        public double MessageMilliseconds => PoolOfRadianceFrontEnd.MessageMilliseconds;
+        public double MessageMilliseconds => end.TextDelay * 100;
     }
 
     private sealed class ViewHost(PoolOfRadianceFrontEnd end) : ICharacterViewHost
@@ -548,7 +562,7 @@ public sealed class PoolOfRadianceFrontEnd
 
         public InterfaceState Interface => InterfaceState.MainMenu;
 
-        public byte TextDelay => (byte)(MessageMilliseconds / 100);
+        public byte TextDelay => end.TextDelay;
 
         public ViewCharacterOffer Offer => new(
             HasItems: Member.Items.Count > 0, HasSpells: false, HasMoney: Member.Coins.Any(amount => amount > 0),

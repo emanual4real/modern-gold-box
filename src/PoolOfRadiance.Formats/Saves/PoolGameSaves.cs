@@ -7,8 +7,11 @@ namespace PoolOfRadiance.Formats.Saves;
 
 /// <summary>A saved game: where the party is, the time and the party.</summary>
 /// <param name="Clock">The seven parts of the game clock.</param>
+/// <param name="Difficulty">1 (Novice) to 5 (Champion).</param>
+/// <param name="GameSpeed">0 (fastest) to 9 (slowest).</param>
 public sealed record PoolGameSave(
-    int Column, int Row, int Facing, bool Searching, IReadOnlyList<long> Clock, IReadOnlyList<PoolCharacter> Party);
+    int Column, int Row, int Facing, bool Searching, IReadOnlyList<long> Clock, IReadOnlyList<PoolCharacter> Party,
+    int Difficulty = 3, int GameSpeed = 1);
 
 /// <summary>
 /// Pool of Radiance's saved games, <c>slotA.por-save.json</c> to <c>slotJ.por-save.json</c>, in the shared
@@ -60,7 +63,7 @@ public sealed class PoolGameSaves(string directory)
         return SaveEnvelope.Write(
             new SaveHeader(SaveEnvelope.SaveFormat, Version, PoolOfRadianceModule.GameId),
             new Record(save.Column, save.Row, save.Facing, save.Searching, [.. save.Clock],
-                [.. save.Party.Select(PoolCharacterFiles.ToRecord)]),
+                [.. save.Party.Select(PoolCharacterFiles.ToRecord)], save.Difficulty, save.GameSpeed),
             maximumLength: MaximumLength);
     }
 
@@ -71,12 +74,13 @@ public sealed class PoolGameSaves(string directory)
             data, SaveEnvelope.SaveFormat, PoolOfRadianceModule.GameId, Version, maximumLength: MaximumLength);
         if (r.Column is < 0 or > 15 || r.Row is < 0 or > 15 || r.Facing is not (0 or 2 or 4 or 6) ||
             r.Clock is not { Length: 7 } || r.Clock.Any(part => part is < 0 or > ushort.MaxValue) ||
-            r.Party is not { Length: > 0 and <= MaximumMembers })
+            r.Party is not { Length: > 0 and <= MaximumMembers } ||
+            r.Difficulty is < 1 or > 5 || r.GameSpeed is < 0 or > 9)
         {
             throw new InvalidDataException("The saved game has a value out of range.");
         }
         return new PoolGameSave(
-            r.Column, r.Row, r.Facing, r.Searching, r.Clock, [.. r.Party.Select(PoolCharacterFiles.FromRecord)]);
+            r.Column, r.Row, r.Facing, r.Searching, r.Clock, [.. r.Party.Select(PoolCharacterFiles.FromRecord)], r.Difficulty, r.GameSpeed);
     }
 
     // A file of the same name that holds another character is left alone, and so is one that cannot be removed: the
@@ -97,5 +101,6 @@ public sealed class PoolGameSaves(string directory)
     }
 
     private sealed record Record(
-        int Column, int Row, int Facing, bool Searching, long[] Clock, PoolCharacterFiles.Record[] Party);
+        int Column, int Row, int Facing, bool Searching, long[] Clock, PoolCharacterFiles.Record[] Party,
+        int Difficulty = 3, int GameSpeed = 1);
 }

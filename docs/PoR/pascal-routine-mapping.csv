@@ -367,7 +367,7 @@ ovl15,ovl15:025C,SpellSlotsLeft,Partial,CampRules.SpellSlotsRemaining; CampSpell
 ovl15,ovl15:036C,MayUseMagic,Partial,CampRules.CanDoSpellActivity; CampSpellRules,,origin source/poolrad-decomp/src/OVL15.PAS:204,PoR behaviour not compared.
 ovl15,ovl15:04A1,CastSpells,Partial,CastScreen.Open,,origin source/poolrad-decomp/src/OVL15.PAS:232,PoR behaviour not compared.
 ovl15,ovl15:05A4,ShowSpellSlotsLeft,Partial,CampRules.DisplaySpellSlots; CampMagicScreens,,origin source/poolrad-decomp/src/OVL15.PAS:262,PoR behaviour not compared.
-ovl15,ovl15:077A,RestParty,Partial,RestScreen; CampRules.SpellPrepRestTime,,origin source/poolrad-decomp/src/OVL15.PAS:314,PoR behaviour not compared.
+ovl15,ovl15:077A,RestParty,Partial,RestScreen; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL15.PAS:314,The study time of memorizing and scribing is missing.
 ovl15,ovl15:0824,SortMemorizedSpells,Partial,CampRules.SortMemorizedSpells; SpellStorageRules,,origin source/poolrad-decomp/src/OVL15.PAS:336,PoR behaviour not compared.
 ovl15,ovl15:090A,MemorizeSpells,Partial,SpellPreparationScreen; SpellStorageRules,,origin source/poolrad-decomp/src/OVL15.PAS:355,PoR behaviour not compared.
 ovl15,ovl15:0B5B,ScribeScrolls,Partial,SpellPreparationScreen; SpellStorageRules,,origin source/poolrad-decomp/src/OVL15.PAS:413,PoR behaviour not compared.
@@ -379,8 +379,8 @@ ovl15,ovl15:1601,MoveMemberDown,Partial,PartyOrder.MoveDown,,origin source/poolr
 ovl15,ovl15:1780,PartyOrderMenu,Partial,CampAlterMenu,,origin source/poolrad-decomp/src/OVL15.PAS:703,PoR behaviour not compared.
 ovl15,ovl15:18E5,DropPartyMember,Partial,CampAlterMenu; CampScreens,,origin source/poolrad-decomp/src/OVL15.PAS:745,PoR behaviour not compared.
 ovl15,ovl15:1A97,CampSpeedMenu,Partial,CampAlterMenu,,origin source/poolrad-decomp/src/OVL15.PAS:778,PoR behaviour not compared.
-ovl15,ovl15:1C59,AlterMenu,Partial,CampAlterMenu; CampScreens,,origin source/poolrad-decomp/src/OVL15.PAS:809,PoR behaviour not compared.
-ovl15,ovl15:1E6F,MakeCamp,Partial,CampMenu; CampCommandMenu; CampSlotMenu,,origin source/poolrad-decomp/src/OVL15.PAS:860,PoR has no Fix command.
+ovl15,ovl15:1C59,AlterMenu,Partial,CampAlterMenu; CampScreens; PoolOfRadianceFrontEnd,,origin source/poolrad-decomp/src/OVL15.PAS:809,Icon missing; Level added and Pics dropped by decision.
+ovl15,ovl15:1E6F,MakeCamp,Partial,PoolOfRadianceFrontEnd; CampScreens,,origin source/poolrad-decomp/src/OVL15.PAS:860,No camp picture; Magic and Fix do nothing yet.
 ovl15,ovl15:1FD9,ovl15_init,Not applicable,,,origin source/poolrad-decomp/src/OVL15.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl16,ovl16:0000,FreeCharacter,Not applicable,,,origin source/poolrad-decomp/src/OVL16.PAS:114,Managed memory.
 ovl16,ovl16:0161,RunCharacterMenu,Partial,PoolOfRadianceFrontEnd; PartyMenuScreen,,origin source/poolrad-decomp/src/OVL16.PAS:162,"Modify, Load and Save missing; Train is offered in a hall, which no script opens yet."
@@ -440,7 +440,7 @@ ovl19,ovl19:27DF,UpdateSelectedCharacter,Partial,PartyRosterPanel; SelectionCurs
 ovl19,ovl19:28BE,CharacterMoneyValueInGold,Implemented,PoolCoins.GoldValue,PoolTrainingTests,origin source/poolrad-decomp/src/OVL19.PAS:1208,
 ovl19,ovl19:299C,ChooseSpellFromList,Partial,SpellList; SpellListMenu; SpellListLines,,origin source/poolrad-decomp/src/OVL19.PAS:1225,PoR behaviour not compared.
 ovl19,ovl19:2B0D,ovl19_init,Not applicable,,,origin source/poolrad-decomp/src/OVL19.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl20,ovl20:0000,AdvanceAffectDurations,Partial,EffectAging; GameTime.TimeOutEffects,,origin source/poolrad-decomp/src/OVL20.PAS:98,PoR behaviour not compared.
+ovl20,ovl20:0000,AdvanceAffectDurations,Partial,PoolRest,,origin source/poolrad-decomp/src/OVL20.PAS:98,An effect's end runs no handler yet.
 ovl20,ovl20:02F2,CarryRestClock,Partial,RestTime; GameClock,,origin source/poolrad-decomp/src/OVL20.PAS:207,PoR behaviour not compared.
 ovl20,ovl20:03A3,NormalizeRestTime,Partial,RestTime; GameTime.ValidateClock,,origin source/poolrad-decomp/src/OVL20.PAS:233,PoR behaviour not compared.
 ovl20,ovl20:03D5,AdvanceGameClock,Partial,GameTime.AdvanceClock; GameClock,,origin source/poolrad-decomp/src/OVL20.PAS:253,PoR calendar has no moons.
@@ -448,12 +448,12 @@ ovl20,ovl20:047A,SpendRestTime,Partial,RestTime,,origin source/poolrad-decomp/sr
 ovl20,ovl20:0565,TwoDigitText,Partial,RestTimeRules.TwoDigitStr,,origin source/poolrad-decomp/src/OVL20.PAS:309,PoR behaviour not compared.
 ovl20,ovl20:05F0,ShowRestTime,Partial,RestScreen; GameTime.ShowRestTime,,origin source/poolrad-decomp/src/OVL20.PAS:324,PoR behaviour not compared.
 ovl20,ovl20:0721,RestTimeMenu,Partial,RestScreen; CampRestMenu,,origin source/poolrad-decomp/src/OVL20.PAS:355,PoR behaviour not compared.
-ovl20,ovl20:0871,CheckRestHealing,Partial,GameTime.HealEveryone; RestStep,,origin source/poolrad-decomp/src/OVL20.PAS:417,PoR behaviour not compared.
+ovl20,ovl20:0871,CheckRestHealing,Partial,PoolRest; RestStep,,origin source/poolrad-decomp/src/OVL20.PAS:417,The healed message is DKK's.
 ovl20,ovl20:0925,ProcessMemorizedSpell,Partial,SpellFinishing; GameTime.CheckMemorizeDone,,origin source/poolrad-decomp/src/OVL20.PAS:447,PoR behaviour not compared.
 ovl20,ovl20:09E7,ProcessPendingScribedSpell,Partial,SpellFinishing; GameTime.CheckScribeDone,,origin source/poolrad-decomp/src/OVL20.PAS:475,PoR behaviour not compared.
 ovl20,ovl20:0B0A,AdvanceRestStudies,Partial,SpellPreparationTimers,,origin source/poolrad-decomp/src/OVL20.PAS:514,PoR behaviour not compared.
 ovl20,ovl20:0BB2,AdvanceRestHour,Partial,SpellPreparationTimers; RestStep,,origin source/poolrad-decomp/src/OVL20.PAS:545,PoR behaviour not compared.
-ovl20,ovl20:0C9A,RunRestPeriod,Partial,GameTime.RestPeriod; RestProgress,,origin source/poolrad-decomp/src/OVL20.PAS:586,PoR behaviour not compared.
+ovl20,ovl20:0C9A,RunRestPeriod,Partial,RestProgress; PoolRestingParty,,origin source/poolrad-decomp/src/OVL20.PAS:586,No study or random interruption.
 ovl20,ovl20:0E60,ovl20_init,Not applicable,,,origin source/poolrad-decomp/src/OVL20.PAS,Unit initialisation part; C# has no unit initialisation.
 ovl21,ovl21:0000,CarryLimit,Implemented,PoolInventory.Capacity,PoolInventoryTests,origin source/poolrad-decomp/src/OVL21.PAS:62,
 ovl21,ovl21:0020,RemoveCarriedWeight,Implemented,PoolInventory.CarriedWeight,PoolInventoryTests,origin source/poolrad-decomp/src/OVL21.PAS:67,The weight is worked out from the coins.

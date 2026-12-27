@@ -502,7 +502,7 @@ Routines: 824. Verified: 0, Implemented: 27, Partial: 660, Not started: 52, Not 
 | MayUseMagic | Partial | CampRules.CanDoSpellActivity; CampSpellRules | Krynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | CastSpells | Partial | CastScreen.Open | ModernGoldBox |  | PoR behaviour not compared. |
 | ShowSpellSlotsLeft | Partial | CampRules.DisplaySpellSlots; CampMagicScreens | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| RestParty | Partial | RestScreen; CampRules.SpellPrepRestTime | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| RestParty | Partial | RestScreen; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance |  | The study time of memorizing and scribing is missing. |
 | SortMemorizedSpells | Partial | CampRules.SortMemorizedSpells; SpellStorageRules | Krynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | MemorizeSpells | Partial | SpellPreparationScreen; SpellStorageRules | ModernGoldBox; Krynn |  | PoR behaviour not compared. |
 | ScribeScrolls | Partial | SpellPreparationScreen; SpellStorageRules | ModernGoldBox; Krynn |  | PoR behaviour not compared. |
@@ -514,8 +514,8 @@ Routines: 824. Verified: 0, Implemented: 27, Partial: 660, Not started: 52, Not 
 | PartyOrderMenu | Partial | CampAlterMenu | ModernGoldBox |  | PoR behaviour not compared. |
 | DropPartyMember | Partial | CampAlterMenu; CampScreens | ModernGoldBox |  | PoR behaviour not compared. |
 | CampSpeedMenu | Partial | CampAlterMenu | ModernGoldBox |  | PoR behaviour not compared. |
-| AlterMenu | Partial | CampAlterMenu; CampScreens | ModernGoldBox |  | PoR behaviour not compared. |
-| MakeCamp | Partial | CampMenu; CampCommandMenu; CampSlotMenu | ModernGoldBox; DeathKnightsOfKrynn |  | PoR has no Fix command. |
+| AlterMenu | Partial | CampAlterMenu; CampScreens; PoolOfRadianceFrontEnd | ModernGoldBox; PoolOfRadiance |  | Icon missing; Level added and Pics dropped by decision. |
+| MakeCamp | Partial | PoolOfRadianceFrontEnd; CampScreens | ModernGoldBox; PoolOfRadiance |  | No camp picture; Magic and Fix do nothing yet. |
 | ovl15_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |
 
 ## ovl16
@@ -600,20 +600,20 @@ Routines: 824. Verified: 0, Implemented: 27, Partial: 660, Not started: 52, Not 
 
 | Routine | Status | C# owner | Owner layers | Test | Notes |
 |---|---|---|---|---|---|
-| AdvanceAffectDurations | Partial | EffectAging; GameTime.TimeOutEffects | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| CarryRestClock | Partial | RestTime; GameClock | ModernGoldBox; Krynn |  | PoR behaviour not compared. |
-| NormalizeRestTime | Partial | RestTime; GameTime.ValidateClock | Krynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| AdvanceAffectDurations | Partial | PoolRest | PoolOfRadiance |  | An effect's end runs no handler yet. |
+| CarryRestClock | Partial | RestTime; GameClock | ModernGoldBox |  | PoR behaviour not compared. |
+| NormalizeRestTime | Partial | RestTime; GameTime.ValidateClock | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | AdvanceGameClock | Partial | GameTime.AdvanceClock; GameClock | ModernGoldBox; DeathKnightsOfKrynn |  | PoR calendar has no moons. |
-| SpendRestTime | Partial | RestTime | Krynn |  | PoR behaviour not compared. |
-| TwoDigitText | Partial | RestTimeRules.TwoDigitStr | Krynn |  | PoR behaviour not compared. |
+| SpendRestTime | Partial | RestTime | ModernGoldBox |  | PoR behaviour not compared. |
+| TwoDigitText | Partial | RestTimeRules.TwoDigitStr | ModernGoldBox |  | PoR behaviour not compared. |
 | ShowRestTime | Partial | RestScreen; GameTime.ShowRestTime | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | RestTimeMenu | Partial | RestScreen; CampRestMenu | ModernGoldBox |  | PoR behaviour not compared. |
-| CheckRestHealing | Partial | GameTime.HealEveryone; RestStep | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| CheckRestHealing | Partial | PoolRest; RestStep | ModernGoldBox; PoolOfRadiance |  | The healed message is DKK's. |
 | ProcessMemorizedSpell | Partial | SpellFinishing; GameTime.CheckMemorizeDone | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | ProcessPendingScribedSpell | Partial | SpellFinishing; GameTime.CheckScribeDone | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | AdvanceRestStudies | Partial | SpellPreparationTimers | ModernGoldBox |  | PoR behaviour not compared. |
 | AdvanceRestHour | Partial | SpellPreparationTimers; RestStep | ModernGoldBox |  | PoR behaviour not compared. |
-| RunRestPeriod | Partial | GameTime.RestPeriod; RestProgress | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| RunRestPeriod | Partial | RestProgress; PoolRestingParty | ModernGoldBox; PoolOfRadiance |  | No study or random interruption. |
 | ovl20_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |
 
 ## ovl21

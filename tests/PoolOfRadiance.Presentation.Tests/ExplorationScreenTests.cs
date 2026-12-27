@@ -58,7 +58,7 @@ public sealed class ExplorationScreenTests
         var screen = Screen();
         screen.Draw(canvas);
 
-        screen.PressKey(canvas, 'E', extended: false);
+        screen.PressKey(canvas, 'C', extended: false);
         Assert.Equal("Not ported yet.", screen.Message);
         screen.Advance(canvas, 1000);
 

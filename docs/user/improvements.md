@@ -131,6 +131,8 @@ How this version differs, for the better, from the original games.
 
 ## Pool of Radiance (early)
 
+- Camp has the Fix command (not working yet) and a difficulty Level, from the
+  *Krynn* games. The switches for monster pictures and portraits are gone.
 - Join puts otherwise identical stacks together even when their weights differ.
 - Traded coins weigh on the receiver at once. In the original, repeated trades
   could load a character past what they can carry.

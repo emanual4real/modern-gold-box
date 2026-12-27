@@ -121,7 +121,7 @@ machine in phase 3.
       `CharacterFiles`, which DKK uses too. CoK still has its own file services.
 - [x] Paladin and Ranger classes (user, 2026-12-27; [decisions](../decisions.md)).
 - [ ] Paladin and Ranger later: Cure Disease, the lay-on-hands wait running out (camp),
-      protection from evil and the ranger's damage bonus (combat), spells.
+      protection from evil and the ranger's damage bonus (combat), spells. The wait now runs out with time.
 - [ ] Modify characters.
 - [x] Items, reading: the `ITEMS` reader, the item class and the 63-byte item record moved to
       ModernGoldBox (they match DKK's); `PoolItemBlock` reads `ITEM1` to `ITEM8`.
@@ -139,11 +139,16 @@ machine in phase 3.
       points and a magic-user's new spell. Paladins and rangers stop at level 8 (user, 2026-12-27).
 - [ ] Training halls: the scripts set `PoolOfRadianceFrontEnd.TrainingHall`, so no one can train until phase 3.
 - [ ] Training's conscious check, drained levels and the STING cheat (with states, combat and cheats).
-- [ ] Camp and rest.
+- [x] Camp (`PoolOfRadianceCamp`, on the shared `CampScreens`): view, rest, the day's healing, Alter (order, drop, speed,
+      level) and save. Timed effects run out with rest and walking (`PoolRest`).
+- [ ] Camp: the Magic menu (memorize, scribe, display, cast) with PoR's spell memory; rest then needs the study time.
+- [ ] Camp: Fix (user, 2026-12-27), after memorizing.
+- [ ] Camp: Alter's Icon, the camp picture, and the random interruption of rest (scripts, phase 3).
+- [ ] Difficulty's effect on fights (phase 4).
 - [x] Saved games in the port's own format (`PoolGameSaves`), slots A to J from the party menu, on the shared
       `SaveSlots`. A save holds the party, its place and the clock.
 - [ ] Saved games: the script state (variables, code, wall sets, settings), with the scripts (phase 3).
-- [ ] Saving from camp, with camp.
+- [x] Saving from camp, with the game speed and difficulty.
 
 ## Later phases
 

@@ -11,7 +11,7 @@ namespace PoolOfRadiance.Presentation;
 /// The 3D area screen: the windows (RES12.PAS:DrawViewWindows), the view (OVL26.PAS:ShowAreaView), the party list,
 /// the location line and the command menu (OVL14.PAS:HandleWildernessKeys).
 /// </summary>
-public sealed class ExplorationScreen
+public sealed class ExplorationScreen : IPoolCampView
 {
     private const string Commands = "Area Cast View Encamp Search Look";
     private const byte White = 15, LightGreen = 10, LightCyan = 11, LightGray = 7, Brown = 6;
@@ -53,6 +53,16 @@ public sealed class ExplorationScreen
 
     /// <summary>The message on the menu line, or null while the menu is there.</summary>
     public string? Message { get; private set; }
+
+    /// <summary>Encamp was chosen; the host makes camp and clears this.</summary>
+    public bool CampRequested { get; set; }
+
+    public void DrawCamp(IndexedCanvas canvas, int current)
+    {
+        Draw(canvas);
+        CanvasText.ClearRect(canvas, 0, 24, 39, 24);
+        roster.DisplayParty(canvas, party, current, InterfaceState.Camping, false);
+    }
 
     public void Draw(IndexedCanvas canvas)
     {
@@ -102,6 +112,9 @@ public sealed class ExplorationScreen
                 case 0:
                     AreaMapShown = !AreaMapShown;
                     break;
+                case 3:
+                    CampRequested = true;
+                    break;
                 case 4:
                     Party.ToggleSearch();
                     break;
@@ -109,7 +122,7 @@ public sealed class ExplorationScreen
                     Party.Look();
                     break;
                 default:
-                    // Unimplemented: Cast, View and Encamp (phase 2).
+                    // Unimplemented: Cast and View (phase 2).
                     message = "Not ported yet.";
                     break;
             }
@@ -172,7 +185,7 @@ public sealed class ExplorationScreen
 
     // RES12.PAS:DrawPartyRoster.
     // Unimplemented: choosing the selected character, and the colors for one who is down or charmed (phase 2).
-    private void DrawLocation(IndexedCanvas canvas)
+    public void DrawLocation(IndexedCanvas canvas)
     {
         var clock = Party.Clock;
         LocationLine.Draw(canvas, text, LocationLine.Format(

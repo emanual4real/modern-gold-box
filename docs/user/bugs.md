@@ -143,14 +143,16 @@ These are not in the originals and do not improve the game.
 Pool of Radiance is at an early stage. You can create characters, form a party and
 walk around New Phlan. Nothing has been compared with the original on screen yet.
 
-- No camp, casting, shops, fights or scripted events.
-- A game can be saved and loaded from the party menu only. There is no camp yet,
-  so once you begin adventuring you cannot save where you are.
+- No casting, shops, fights or scripted events.
+- In camp, the Magic menu cannot yet cast, memorize, scribe or list spell effects,
+  and Fix and the icon editor do nothing. There is no camp picture, and nothing
+  interrupts a rest.
+- The difficulty chosen in camp changes nothing yet, because there are no fights.
 - Modify Character does nothing yet, and a viewed character has no items or
   spells to show.
 - There are no training halls yet, so no one can train.
 - Paladins cannot cure disease yet, and once one has laid on hands they cannot do
-  so again, because time does not pass for that yet.
+  so again until enough time has passed by walking or resting.
 - Items cannot be used, and the magic effects of readied items do nothing yet. No
   shop or treasure hands out items yet.
 - Creating a character does not ask for a portrait, and the combat icon editor

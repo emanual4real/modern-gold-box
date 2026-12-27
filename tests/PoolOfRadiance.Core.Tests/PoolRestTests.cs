@@ -1,0 +1,59 @@
+using ModernGoldBox.Core;
+using ModernGoldBox.Core.Camp;
+using ModernGoldBox.Core.Characters;
+using PoolOfRadiance.Core.Characters;
+
+namespace PoolOfRadiance.Core.Tests;
+
+// Expectations come from OVL20.PAS:CheckRestHealing (871), AdvanceAffectDurations and RunRestPeriod.
+public sealed class PoolRestTests
+{
+    private static PoolCharacter Member(byte current, byte maximum) =>
+        new() { CurrentHitPoints = current, MaximumHitPoints = maximum };
+
+    [Fact]
+    public void ADayOfRestGivesEachHurtMemberAHitPoint()
+    {
+        var hurt = Member(3, 10);
+        var well = Member(8, 8);
+        var cursed = Member(1, 8);
+        cursed.Effects.Add(new Effect(0x32, 0, 0, 0));
+        var time = new RestTime();
+        var clock = new GameClock();
+        var resting = new PoolRestingParty([hurt, well, cursed], time, () => clock);
+        time.Add(CampRestField.Days);
+        var progress = new RestProgress();
+
+        for (var step = 0; step < 287; step++)
+        {
+            progress.Step(resting, interactive: true);
+        }
+        Assert.Equal(3, hurt.CurrentHitPoints);
+        progress.Step(resting, interactive: true);
+
+        Assert.Equal((4, 8, 1), (hurt.CurrentHitPoints, well.CurrentHitPoints, cursed.CurrentHitPoints));
+        Assert.Contains(resting.Notices, notice => notice is RestNotice.PartyHealed { AnyHealed: true });
+        Assert.True(time.IsZero);
+        Assert.Equal(1, clock[GameClockUnit.Day]);
+    }
+
+    [Fact]
+    public void TimedEffectsAndTheLayOnHandsWaitRunOut()
+    {
+        var member = Member(1, 1);
+        member.LayOnHandsWait = 8;
+        member.Effects.Add(new Effect(1, 5, 0, 0));
+        member.Effects.Add(new Effect(2, 6, 0, 0));
+        member.Effects.Add(new Effect(3, 0, 0, 0));
+
+        PoolRest.PassMinutes([member], 5);
+
+        Assert.Equal(3, member.LayOnHandsWait);
+        Assert.Equal([(2, 1), (3, 0)], member.Effects.Select(effect => ((int)effect.Id, (int)effect.Duration)));
+
+        PoolRest.PassMinutes([member], 5);
+
+        Assert.Equal(0, member.LayOnHandsWait);
+        Assert.Equal(3, Assert.Single(member.Effects).Id);
+    }
+}

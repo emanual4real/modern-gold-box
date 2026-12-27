@@ -33,6 +33,9 @@ public sealed class PartyExploration(Func<int, int, int, byte> doorKind)
 
     public GameClock Clock { get; private set; } = new();
 
+    /// <summary>Told the minutes each step or look takes, for what times out as they pass.</summary>
+    public Action<int>? MinutesPassed { get; set; }
+
     /// <summary>Puts the party where a saved game has it (OVL17.PAS:LoadGame).</summary>
     public void Restore(int column, int row, int facing, bool searching, IReadOnlyList<long> clock)
     {
@@ -54,7 +57,11 @@ public sealed class PartyExploration(Func<int, int, int, byte> doorKind)
 
     /// <summary>The Look command (OVL14.PAS:377-383): ten minutes pass.</summary>
     // Unimplemented: the area's search script, which Look runs (phase 3).
-    public void Look() => Clock.Advance(GameClockUnit.TenMinutes, 1);
+    public void Look()
+    {
+        Clock.Advance(GameClockUnit.TenMinutes, 1);
+        MinutesPassed?.Invoke(10);
+    }
 
     public StepResult Forward()
     {
@@ -81,6 +88,7 @@ public sealed class PartyExploration(Func<int, int, int, byte> doorKind)
         Row = row;
         // OVL14.PAS:MoveParty: a minute a step, ten while searching.
         Clock.Advance(Searching ? GameClockUnit.TenMinutes : GameClockUnit.Minute, 1);
+        MinutesPassed?.Invoke(Searching ? 10 : 1);
         return StepResult.Moved;
     }
 }
