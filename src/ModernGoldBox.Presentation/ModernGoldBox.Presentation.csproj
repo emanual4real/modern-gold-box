@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ModernGoldBox.Core\ModernGoldBox.Core.csproj" />
+    <ProjectReference Include="..\ModernGoldBox.Formats\ModernGoldBox.Formats.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

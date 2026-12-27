@@ -1,23 +1,10 @@
-using DeathKnightsOfKrynn.Formats.Graphics;
+using ModernGoldBox.Formats;
 using Xunit;
 
-namespace DeathKnightsOfKrynn.Formats.Tests;
+namespace ModernGoldBox.Formats.Tests;
 
 public sealed class PicAnimationCodecTests
 {
-    // portrait.pas:LoadAnimation (91-97).
-    [Theory]
-    [InlineData(59, 4)]
-    [InlineData(60, 4)]
-    [InlineData(78, 4)]
-    [InlineData(5, 5)]
-    [InlineData(96, 5)]
-    [InlineData(74, 6)]
-    [InlineData(83, 7)]
-    [InlineData(10, 2)]
-    public void TheArchiveFollowsThePictureId(byte id, int expected) =>
-        Assert.Equal(expected, PicAnimationCodec.ArchiveNumber(id, 2));
-
     private static byte[] Frame(int duration, ushort height, ushort width, params byte[] packed)
     {
         var bytes = new List<byte>();

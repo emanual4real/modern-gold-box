@@ -2,7 +2,6 @@
 // Read-only. Usage: dotnet run --project tools/PoolOfRadiance.DataProbe -- "original content/POOLRAD/GAME/POOLRAD" [--commands]
 using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Formats.Presentation;
-using DeathKnightsOfKrynn.Formats.Graphics;
 using DeathKnightsOfKrynn.Formats.Items;
 using ModernGoldBox.Formats;
 using PoolOfRadiance.Formats.Scripting;
@@ -53,7 +52,7 @@ foreach (var path in files)
                 break;
             case "WALLDEF":
                 Try(family, "DaxWallSetCodec (CoK)", block, () => new DaxWallSetCodec().Read(bytes, id));
-                Try(family, "WallDefCodec (DKK)", block, () => new WallDefCodec().Read(bytes, id));
+                Try(family, "WallDefCodec", block, () => new WallDefCodec().Read(bytes, id));
                 break;
             case "ITEM":
                 Try(family, "DaxItemBlockCodec (CoK)", block, () => new DaxItemBlockCodec().Read(bytes, id, 1));
@@ -70,9 +69,9 @@ foreach (var path in files)
                 Try(family, "DaxPictureCodec", block, () => new DaxPictureCodec().Read(bytes, id));
                 Try(family, "DaxPictureAnimationCodec (CoK)", block, () => new DaxPictureAnimationCodec().Read(bytes, id));
                 Try(family, "DaxSpriteAnimationCodec (CoK)", block, () => new DaxSpriteAnimationCodec().Read(bytes, id));
-                Try(family, "PicAnimationCodec (DKK)", block, () => PicAnimationCodec.Read(entry.Data));
-                Try(family, "SpriteAnimationCodec (DKK)", block, () => SpriteAnimationCodec.Read(entry.Data));
-                Try(family, "SymbolSetCodec (DKK)", block, () => new SymbolSetCodec().Read(bytes, id));
+                Try(family, "PicAnimationCodec", block, () => PicAnimationCodec.Read(entry.Data));
+                Try(family, "SpriteAnimationCodec", block, () => SpriteAnimationCodec.Read(entry.Data));
+                Try(family, "SymbolSetCodec", block, () => new SymbolSetCodec().Read(bytes, id));
                 break;
         }
     }

@@ -1,10 +1,8 @@
 using System.Buffers.Binary;
-using ModernGoldBox.Formats;
-
-namespace DeathKnightsOfKrynn.Formats.Graphics;
+namespace ModernGoldBox.Formats;
 
 /// <summary>
-/// portrait.pas:LoadAnimation (DKK, 59-125) for the 'PIC' archives: a frame count, then per frame a 21-byte header (duration, height,
+/// portrait.pas:LoadAnimation (DKK, 59-125; CoK and Pool of Radiance use the same layout) for the 'PIC' archives: a frame count, then per frame a 21-byte header (duration, height,
 /// width in cells, origin x and y, a skipped byte, an 8-byte colour map) and height*width*4 packed bytes (two pixels a byte, the first in the
 /// high nibble). Every frame after the first is XORed with the first frame's packed bytes.
 /// </summary>
@@ -12,17 +10,8 @@ public static class PicAnimationCodec
 {
     private const int FrameHeaderLength = 21;
 
-    /// <summary>portrait.pas:LoadAnimation (91-97): the PIC archive file number for a picture id; others use the current disk.</summary>
-    public static int ArchiveNumber(byte id, int disk) => id switch
-    {
-        59 or 60 or 78 => 4,
-        5 or 24 or 77 or 96 => 5,
-        16 or 17 or 19 or 74 or 80 => 6,
-        83 => 7,
-        _ => disk,
-    };
-
-    public static DaxPicture Read(ReadOnlySpan<byte> entry, bool firstFrameOnly = false)
+    /// <param name="requireExactLength">Rejects an entry with bytes after its last frame.</param>
+    public static DaxPicture Read(ReadOnlySpan<byte> entry, bool firstFrameOnly = false, bool requireExactLength = false)
     {
         if (entry.IsEmpty)
         {
@@ -82,6 +71,10 @@ public static class PicAnimationCodec
             {
                 break;
             }
+        }
+        if (requireExactLength && !firstFrameOnly && offset != entry.Length)
+        {
+            throw new InvalidDataException("A PIC entry has trailing data.");
         }
         return new DaxPicture(height, width, originX, originY, frames, durations);
     }

@@ -1,7 +1,5 @@
 using System.Buffers.Binary;
-using ModernGoldBox.Formats;
-
-namespace DeathKnightsOfKrynn.Formats.Graphics;
+namespace ModernGoldBox.Formats;
 
 /// <summary>
 /// portrait.pas:LoadAnimation (DKK, 59-125) for the 'SPRIT' archives: the same frame layout as <see cref="PicAnimationCodec"/> (a count, then per
@@ -12,10 +10,8 @@ public static class SpriteAnimationCodec
 {
     private const int FrameHeaderLength = 21;
 
-    /// <summary>portrait.pas:LoadAnimation (83-84): the SPRIT archive file number for a sprite id; others use the current disk.</summary>
-    public static int ArchiveNumber(byte id, int disk) => id is 2 or 64 or 66 or 70 ? 4 : disk;
-
-    public static IReadOnlyList<DaxPicture> Read(ReadOnlySpan<byte> entry)
+    /// <param name="requireExactLength">Rejects an entry with bytes after its last frame.</param>
+    public static IReadOnlyList<DaxPicture> Read(ReadOnlySpan<byte> entry, bool requireExactLength = false)
     {
         if (entry.IsEmpty || entry[0] == 0)
         {
@@ -53,6 +49,10 @@ public static class SpriteAnimationCodec
             }
             offset += length;
             frames.Add(new DaxPicture(height, width, originX, originY, [pixels], [duration]));
+        }
+        if (requireExactLength && offset != entry.Length)
+        {
+            throw new InvalidDataException("A SPRIT entry has trailing data.");
         }
         return frames;
     }

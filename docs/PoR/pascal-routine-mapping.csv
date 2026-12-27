@@ -619,16 +619,16 @@ ovl28,ovl28:05D9,LoadHeadBodySprites,Partial,SpriteAnimationCodec; DaxPictureCod
 ovl28,ovl28:0697,ShowHeadBodySprites,Partial,IndexedCanvas; ExplorationSession.ShowPortrait,,origin source/poolrad-decomp/src/OVL28.PAS:264,PoR behaviour not compared.
 ovl28,ovl28:0708,Show3DSprite,Partial,SpriteAnimationCodec; ExplorationViewportService,,origin source/poolrad-decomp/src/OVL28.PAS:280,PoR behaviour not compared.
 ovl28,ovl28:07C0,ovl28_init,Not applicable,,,origin source/poolrad-decomp/src/OVL28.PAS,Unit initialisation part; C# has no unit initialisation.
-ovl29,ovl29:0000,DrawWallMap,Partial,AutomapWindow,,origin source/poolrad-decomp/src/OVL29.PAS:77,PoR behaviour not compared.
+ovl29,ovl29:0000,DrawWallMap,Partial,DungeonViewRenderer.DrawAreaMap; AutomapWindow,,origin source/poolrad-decomp/src/OVL29.PAS:77,PoR behaviour not compared.
 ovl29,ovl29:0155,SetWallDescriptors,Not started,,,origin source/poolrad-decomp/src/OVL29.PAS:117,PoR wall view descriptors.
 ovl29,ovl29:0174,DrawWallDescriptors,Not started,,,origin source/poolrad-decomp/src/OVL29.PAS:127,PoR wall view descriptors.
-ovl29,ovl29:0211,DrawWallPiece,Partial,ExplorationViewportBuilder; ExplorationWallSlice; DkkViewRenderer,,origin source/poolrad-decomp/src/OVL29.PAS:140,PoR behaviour not compared.
+ovl29,ovl29:0211,DrawWallPiece,Partial,ExplorationViewportBuilder; ExplorationWallSlice; DungeonViewRenderer.DrawWalls,,origin source/poolrad-decomp/src/OVL29.PAS:140,PoR behaviour not compared.
 ovl29,ovl29:031F,CellInRange,Partial,ViewColorRules.Valid3DCoords,,origin source/poolrad-decomp/src/OVL29.PAS:163,PoR behaviour not compared.
 ovl29,ovl29:0350,DoorKindAt,Partial,GeoMap.BarrierType,,origin source/poolrad-decomp/src/OVL29.PAS:176,PoR behaviour not compared.
 ovl29,ovl29:047B,WallIdAt,Partial,GeoMap.WallType,,origin source/poolrad-decomp/src/OVL29.PAS:203,PoR behaviour not compared.
 ovl29,ovl29:057A,EventByteAt,Partial,GeoMap.EventAt,,origin source/poolrad-decomp/src/OVL29.PAS:224,PoR behaviour not compared.
 ovl29,ovl29:05F3,StepDisplay,Not applicable,,,origin source/poolrad-decomp/src/OVL29.PAS:238,The canvas is presented every frame.
-ovl29,ovl29:05FD,DrawWallView,Partial,ExplorationViewportBuilder; DkkViewRenderer,,origin source/poolrad-decomp/src/OVL29.PAS:255,PoR behaviour not compared.
+ovl29,ovl29:05FD,DrawWallView,Partial,ExplorationViewportBuilder; DungeonViewRenderer,,origin source/poolrad-decomp/src/OVL29.PAS:255,PoR behaviour not compared.
 ovl29,ovl29:0E08,LoadWallSet,Partial,WallDefCodec; DaxWallSetCodec,,origin source/poolrad-decomp/src/OVL29.PAS:486,PoR behaviour not compared.
 ovl29,ovl29:10C7,Load3DMap,Partial,DaxGeoMapCodec; GeoMapCodec,,origin source/poolrad-decomp/src/OVL29.PAS:545,PoR behaviour not compared.
 ovl29,ovl29:1206,ovl29_init,Not applicable,,,origin source/poolrad-decomp/src/OVL29.PAS,Unit initialisation part; C# has no unit initialisation.

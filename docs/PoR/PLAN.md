@@ -124,7 +124,9 @@ disassembles.
 Title and credits, a GEO map, walls, the 3D view, the area view, doors, the
 clock. Use a fixed synthetic party. Triggers E6 and the first part of E4.
 
-**Done when:** the party can walk New Phlan and change areas.
+**Done when:** the party can walk New Phlan. Changing areas is not required
+(user, 2026-12-27): apart from loading a save, the original loads a new map only
+from a script command, so it comes with the script machine in phase 3.
 
 ### Phase 2: characters and party
 

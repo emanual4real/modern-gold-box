@@ -40,16 +40,17 @@ accepted the block; no pixels or values were compared with the original.
 | `ECL` (29 scripts) | `DaxEclScriptCodec` with code base `$9900` | ModernGoldBox | None |
 | Font (`8X8D1` block 201) | `GameFontCodec` | ModernGoldBox | None |
 | `TITLE`, `HEAD`, `BODY`, `CHEAD`, `CBODY`, `CPIC`, `COMSPR`, `ICON`, `BACPAC`, `DUNGCOM`, `RANDCOM`, `WILDCOM`, `SQRPACI`, `8X8D` pictures | `DaxPictureCodec` | ModernGoldBox | None |
-| `8X8D` symbol sets | `SymbolSetCodec` | DKK | Move down (E6) |
-| `PIC` (92 blocks) | `DaxPictureAnimationCodec`; `PicAnimationCodec` | CoK; DKK | Move down (E6) |
-| `SPRIT` (88 blocks) | `DaxSpriteAnimationCodec`; `SpriteAnimationCodec` | CoK; DKK | Move down (E6) |
-| `FINAL5` (8 blocks) | 5 by `DaxPictureCodec`, the other 3 by the CoK and DKK animation codecs | mixed | Move down (E6) |
-| `WALLDEF` (38 blocks) | `DaxWallSetCodec`; `WallDefCodec` | CoK; DKK | Move down (E6) |
+| `8X8D` symbol sets | `SymbolSetCodec` | ModernGoldBox | None |
+| `PIC` (92 blocks) | `PicAnimationCodec` | ModernGoldBox | None |
+| `SPRIT` (88 blocks) | `SpriteAnimationCodec` | ModernGoldBox | None |
+| `FINAL5` (8 blocks) | 5 by `DaxPictureCodec`, the other 3 by `PicAnimationCodec` | ModernGoldBox | None |
+| `WALLDEF` (38 blocks) | `WallDefCodec` | ModernGoldBox | None |
 | `ITEMS` | `BaseItemFileReader` | DKK | Move down (E5, phase 2) |
 | `ITEM1` to `ITEM8` (46 blocks) | None: CoK's `DaxItemBlockCodec` fails 28 blocks, whose name parts are above its 123 | | PoR item record codec (phase 2) |
 | `MON*CHA`, `MON*ITM`, `MON*SPC` | The DAX container only | | PoR record codecs (phases 2 and 4) |
 
-No result changes the order of E4 and E6: phase 1 still needs E6 first.
+The table shows the state after the phase 1 codec move. No result changes the order
+of E4 and E6: phase 1 still needs E6 first.
 
 ## Scripts
 
@@ -71,6 +72,23 @@ selector can be that large is not checked.
 The probe's codec and script results come from the local game files, so no test
 covers them. The tests cover the operand layout and the `$9900` base with
 synthetic scripts.
+
+## Phase 1: walk around Phlan
+
+- [x] E6, codecs: `PicAnimationCodec`, `SpriteAnimationCodec`, `SymbolSetCodec` and
+      `WallDefCodec` are in ModernGoldBox. CoK's codecs keep their own limits on top.
+- [x] E6 and E4, view: the wall slices and the area map are drawn by
+      `DungeonViewRenderer` in ModernGoldBox. Each game draws its own backdrop. CoK
+      still draws its own view.
+- [ ] Check PoR's transparent color for wall symbols (DKK's is 13).
+- [ ] PoR wall set and symbol bank loading (`OVL29.PAS`, `LoadWallSet`).
+- [ ] Title and credits.
+- [ ] GEO map, 3D view, area view, doors, clock, with a synthetic party.
+- [ ] `PoolOfRadiance.Presentation` and `PoolOfRadiance.MonoGame`; make the game playable.
+- [ ] The frame drawer (the rest of E6).
+
+Changing areas is not part of phase 1 (user, 2026-12-27); it comes with the script
+machine in phase 3.
 
 ## Later phases
 

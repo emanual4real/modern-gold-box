@@ -1,6 +1,4 @@
-using ModernGoldBox.Formats;
-
-namespace DeathKnightsOfKrynn.Formats.Graphics;
+namespace ModernGoldBox.Formats;
 
 /// <summary>
 /// A WALLDEF block (view3d.pas:LoadWallSet, lines 444-500): whole entries of
@@ -38,17 +36,4 @@ public sealed class WallDefCodec
         return entries;
     }
 
-    /// <summary>
-    /// The archive file a block lives in (view3d.pas:LoadWallSet, lines 468-474
-    /// and sym8x8.pas:Load8x8Set, lines 41-50): its disk's number.
-    /// </summary>
-    public static string DiskSuffix(byte blockId) => blockId switch
-    {
-        1 => "1",
-        2 => "4",
-        3 or 4 => "2",
-        5 or 6 => "3",
-        7 => "5",
-        _ => throw new ArgumentOutOfRangeException(nameof(blockId)),
-    };
 }

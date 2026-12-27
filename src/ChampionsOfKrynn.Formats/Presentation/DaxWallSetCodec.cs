@@ -4,35 +4,22 @@ namespace ChampionsOfKrynn.Formats.Presentation;
 
 public sealed class DaxWallSetCodec
 {
-    public const int BlockLength = 5 * 156;
+    public const int BlockLength = WallDefCodec.EntryLength;
     public const int MaximumBlockCount = 3;
 
-    private readonly DaxArchiveCodec archiveCodec = new();
+    private readonly WallDefCodec wallDefs = new();
 
     public WallSetDefinition Read(
         ReadOnlySpan<byte> archiveData,
         byte id)
     {
-        var entry = archiveCodec.ReadEntry(
-            archiveData,
-            id,
-            BlockLength * MaximumBlockCount);
-        if (entry.DecodedSize == 0 ||
-            entry.DecodedSize % BlockLength != 0)
+        var entries = wallDefs.Read(archiveData, id);
+        if (entries.Count > MaximumBlockCount)
         {
             throw new InvalidDataException(
-                $"WALLDEF entry {id} must contain whole " +
-                $"{BlockLength}-byte blocks.");
+                $"WALLDEF entry {id} holds more than {MaximumBlockCount} blocks.");
         }
 
-        var blocks = new byte[
-            entry.DecodedSize / BlockLength][];
-        for (var index = 0; index < blocks.Length; index++)
-        {
-            blocks[index] = entry.Data.AsSpan(
-                index * BlockLength,
-                BlockLength).ToArray();
-        }
-        return new(id, id, blocks);
+        return new(id, id, entries.Select(rows => rows.SelectMany(row => row).ToArray()).ToArray());
     }
 }

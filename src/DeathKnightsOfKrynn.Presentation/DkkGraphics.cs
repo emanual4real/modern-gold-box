@@ -10,7 +10,7 @@ namespace DeathKnightsOfKrynn.Presentation;
 /// symbol rows, the backdrop and the sky pictures (gameinit.pas, lines
 /// 224-229; view3d.pas:LoadWallSet, lines 444-500).
 /// </summary>
-public sealed class DkkGraphics : ICombatArt
+public sealed class DkkGraphics : ICombatArt, IDungeonViewArt
 {
     public const int SymbolSize = 8;
     public const int BorderSetFirst = 256;
@@ -20,7 +20,7 @@ public sealed class DkkGraphics : ICombatArt
 
     private readonly Func<string, byte[]> readArchive;
     private readonly WallDefCodec wallDefs = new();
-    private readonly SymbolSetCodec symbolSets = new();
+    private readonly SymbolSetCodec symbolSets = new(countOf255IsFull: true);
     private readonly DaxPictureCodec pictures = new(countOf255IsFull: true);
     private readonly byte[]?[] wallRows = new byte[WallRowCount][];
     private readonly List<WallSetLoad> loaded = [];
@@ -141,13 +141,13 @@ public sealed class DkkGraphics : ICombatArt
 
     /// <summary>
     /// portrait.pas:LoadAnimation('PIC', id): the picture, or null when the archive has no such entry. Only the first frame is drawn
-    /// (<see cref="Disk"/> picks the archive; see <see cref="PicAnimationCodec.ArchiveNumber"/>).
+    /// (<see cref="Disk"/> picks the archive; see <see cref="DkkArchiveNumbers.Picture"/>).
     /// </summary>
     // PORT DEFECT: portrait.pas:LoadAnimation (91-97) reports 'PIC not found' for a missing entry; this returns null and the screen
     // is drawn without the picture. Animation frames after the first are not played (the shop, temple and vault show frame 1).
     public DaxPicture? LoadPicture(byte id)
     {
-        var archive = readArchive($"PIC{PicAnimationCodec.ArchiveNumber(id, Disk)}.DAX");
+        var archive = readArchive($"PIC{DkkArchiveNumbers.Picture(id, Disk)}.DAX");
         var entry = new DaxArchiveCodec().TryGetEntry(new DaxArchiveCodec().Read(archive), id);
         return entry is null ? null : PicAnimationCodec.Read(new DaxArchiveCodec().ReadEntry(archive, id, 65535).Data);
     }
@@ -158,7 +158,7 @@ public sealed class DkkGraphics : ICombatArt
     /// </summary>
     public IReadOnlyList<DaxPicture>? LoadSprite(byte id)
     {
-        var archive = readArchive($"SPRIT{SpriteAnimationCodec.ArchiveNumber(id, Disk)}.DAX");
+        var archive = readArchive($"SPRIT{DkkArchiveNumbers.Sprite(id, Disk)}.DAX");
         var dax = new DaxArchiveCodec();
         return dax.TryGetEntry(dax.Read(archive), id) is null ? null : SpriteAnimationCodec.Read(dax.ReadEntry(archive, id, 65535).Data);
     }
@@ -225,7 +225,7 @@ public sealed class DkkGraphics : ICombatArt
         {
             return;
         }
-        var suffix = WallDefCodec.DiskSuffix(block);
+        var suffix = DkkArchiveNumbers.WallSuffix(block);
         var entries = wallDefs.Read(readArchive($"WALLDEF{suffix}.DAX"), block);
         if (entries.Count + slot > 4)
         {

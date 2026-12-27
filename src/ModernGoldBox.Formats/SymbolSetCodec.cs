@@ -1,6 +1,4 @@
-using ModernGoldBox.Formats;
-
-namespace DeathKnightsOfKrynn.Formats.Graphics;
+namespace ModernGoldBox.Formats;
 
 /// <summary>
 /// An 8x8d block (sym8x8.pas:Load8x8Set): a picture one cell wide and one
@@ -10,8 +8,11 @@ public sealed class SymbolSetCodec
 {
     public const int SymbolPixels = 64;
 
-    // Death Knights of Krynn counts the 256th frame of a picture (docs/krynn/dkk/compare/blit.md).
-    private readonly DaxPictureCodec pictures = new(countOf255IsFull: true);
+    private readonly DaxPictureCodec pictures;
+
+    /// <param name="countOf255IsFull">Death Knights of Krynn counts the 256th frame of a picture
+    /// (docs/krynn/dkk/compare/blit.md).</param>
+    public SymbolSetCodec(bool countOf255IsFull = false) => pictures = new(countOf255IsFull);
 
     public IReadOnlyList<byte[]> Read(ReadOnlySpan<byte> archive, byte blockId)
     {

@@ -194,7 +194,7 @@ Routines: 824. Verified: 0, Implemented: 0, Partial: 686, Not started: 53, Not a
 | LoadCharacter | Partial | MonsterLibrary.Load; DaxEclCreatureCatalog | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR monster record format is not decoded. |
 | OpenStepsAhead | Partial | ScriptMachine.MaxMonsterDistance | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | ShowHeadBody | Partial | EclPortraitSlots.Load; ExplorationSession.ShowPortrait | ChampionsOfKrynn |  | PoR behaviour not compared. No DKK counterpart was identified. |
-| ShowEncounterPicture | Partial | SpriteAnimationCodec; ExplorationSession.ShowEncounterWindow | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| ShowEncounterPicture | Partial | SpriteAnimationCodec; ExplorationSession.ShowEncounterWindow | ModernGoldBox; ChampionsOfKrynn |  | PoR behaviour not compared. |
 | MakeWord | Not applicable |  |  |  | Byte pairing; EclOperand holds the word. |
 | SixBitChar | Partial | EclScriptCodec | ModernGoldBox |  | Packed-string decoding. |
 | MemRegion | Partial | ScriptMemory; GbvmMemory | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR address map ($4900, $6B00 regions) differs from Krynn. |
@@ -565,7 +565,7 @@ Routines: 824. Verified: 0, Implemented: 0, Partial: 686, Not started: 53, Not a
 
 | Routine | Status | C# owner | Owner layers | Test | Notes |
 |---|---|---|---|---|---|
-| AnimateFinalPicture | Partial | PicAnimationCodec; AnimationPlayback | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| AnimateFinalPicture | Partial | PicAnimationCodec; AnimationPlayback | ModernGoldBox |  | PoR behaviour not compared. |
 | ShowEndingNarrative | Not started |  |  |  | PoR ending text. |
 | AnimateAreaDoors | Not started |  |  |  | PoR ending door animation. |
 | ovl18_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |
@@ -812,29 +812,29 @@ Routines: 824. Verified: 0, Implemented: 0, Partial: 686, Not started: 53, Not a
 | DrawSprite | Partial | IndexedCanvas | ModernGoldBox |  | PoR behaviour not compared. |
 | DrawHeadSprite | Partial | IndexedCanvas | ModernGoldBox |  | PoR behaviour not compared. |
 | DrawBodySprite | Partial | IndexedCanvas | ModernGoldBox |  | PoR behaviour not compared. |
-| LoadSpriteList | Partial | SpriteAnimationCodec; DaxSpriteAnimationCodec | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| LoadSpriteList | Partial | SpriteAnimationCodec; DaxSpriteAnimationCodec | ModernGoldBox; ChampionsOfKrynn |  | PoR behaviour not compared. |
 | FreeSpriteList | Not applicable |  |  |  | Managed memory. |
 | ShowHeadBodyWindow | Partial | CharacterSheetPanel; ExplorationSession.ShowPortrait | ModernGoldBox; ChampionsOfKrynn |  | PoR behaviour not compared. |
-| LoadHeadBodySprites | Partial | SpriteAnimationCodec; DaxPictureCodec | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| LoadHeadBodySprites | Partial | SpriteAnimationCodec; DaxPictureCodec | ModernGoldBox |  | PoR behaviour not compared. |
 | ShowHeadBodySprites | Partial | IndexedCanvas; ExplorationSession.ShowPortrait | ModernGoldBox; ChampionsOfKrynn |  | PoR behaviour not compared. |
-| Show3DSprite | Partial | SpriteAnimationCodec; ExplorationViewportService | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| Show3DSprite | Partial | SpriteAnimationCodec; ExplorationViewportService | ModernGoldBox; ChampionsOfKrynn |  | PoR behaviour not compared. |
 | ovl28_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |
 
 ## ovl29
 
 | Routine | Status | C# owner | Owner layers | Test | Notes |
 |---|---|---|---|---|---|
-| DrawWallMap | Partial | AutomapWindow | ChampionsOfKrynn |  | PoR behaviour not compared. |
+| DrawWallMap | Partial | DungeonViewRenderer.DrawAreaMap; AutomapWindow | ModernGoldBox; ChampionsOfKrynn |  | PoR behaviour not compared. |
 | SetWallDescriptors | Not started |  |  |  | PoR wall view descriptors. |
 | DrawWallDescriptors | Not started |  |  |  | PoR wall view descriptors. |
-| DrawWallPiece | Partial | ExplorationViewportBuilder; ExplorationWallSlice; DkkViewRenderer | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| DrawWallPiece | Partial | ExplorationViewportBuilder; ExplorationWallSlice; DungeonViewRenderer.DrawWalls | ModernGoldBox |  | PoR behaviour not compared. |
 | CellInRange | Partial | ViewColorRules.Valid3DCoords | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | DoorKindAt | Partial | GeoMap.BarrierType | ModernGoldBox |  | PoR behaviour not compared. |
 | WallIdAt | Partial | GeoMap.WallType | ModernGoldBox |  | PoR behaviour not compared. |
 | EventByteAt | Partial | GeoMap.EventAt | ModernGoldBox |  | PoR behaviour not compared. |
 | StepDisplay | Not applicable |  |  |  | The canvas is presented every frame. |
-| DrawWallView | Partial | ExplorationViewportBuilder; DkkViewRenderer | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
-| LoadWallSet | Partial | WallDefCodec; DaxWallSetCodec | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| DrawWallView | Partial | ExplorationViewportBuilder; DungeonViewRenderer | ModernGoldBox |  | PoR behaviour not compared. |
+| LoadWallSet | Partial | WallDefCodec; DaxWallSetCodec | ModernGoldBox; ChampionsOfKrynn |  | PoR behaviour not compared. |
 | Load3DMap | Partial | DaxGeoMapCodec; GeoMapCodec | ModernGoldBox |  | PoR behaviour not compared. |
 | ovl29_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |
 
@@ -901,7 +901,7 @@ Routines: 824. Verified: 0, Implemented: 0, Partial: 686, Not started: 53, Not a
 
 | Routine | Status | C# owner | Owner layers | Test | Notes |
 |---|---|---|---|---|---|
-| Load8x8Bank | Partial | SymbolSetCodec; DkkGraphics | DeathKnightsOfKrynn |  | PoR behaviour not compared. |
+| Load8x8Bank | Partial | SymbolSetCodec; DkkGraphics | ModernGoldBox; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | Put8x8Symbol | Partial | DkkViewRenderer; WallSymbolResolver | ChampionsOfKrynn; DeathKnightsOfKrynn |  | PoR behaviour not compared. |
 | ovl34_init | Not applicable |  |  |  | Unit initialisation part; C# has no unit initialisation. |
 
