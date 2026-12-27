@@ -160,20 +160,10 @@ public sealed class CharacterSheetBuilder
         return string.Join('/', levels);
     }
 
-    private static string FormatDamage(Character character)
-    {
-        // viewchar.pas:282-286 curRolls/curDice/curMod[1]: Pascal phase 1
-        // is runtime index 0.
-        var rolls = character.Runtime.CurrentRolls[0];
-        var dice = character.Runtime.CurrentDice[0];
-        var modifier = character.Runtime.CurrentModifiers[0];
-        return modifier switch
-        {
-            > 0 => $"{rolls}d{dice}+{modifier}",
-            < 0 => $"{rolls}d{dice}-{Math.Abs(modifier)}",
-            _ => $"{rolls}d{dice}",
-        };
-    }
+    private static string FormatDamage(Character character) =>
+        // viewchar.pas:282-286 curRolls/curDice/curMod[1]: Pascal phase 1 is runtime index 0.
+        CharacterWords.Damage(
+            character.Runtime.CurrentRolls[0], character.Runtime.CurrentDice[0], character.Runtime.CurrentModifiers[0]);
 
     private static string Name(
         IReadOnlyList<string> names,

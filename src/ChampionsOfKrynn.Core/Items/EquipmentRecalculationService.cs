@@ -1,4 +1,5 @@
 using Krynn.Core.Characters;
+using ModernGoldBox.Core.Items;
 using ChampionsOfKrynn.Core.Characters;
 
 namespace ChampionsOfKrynn.Core.Items;
@@ -24,14 +25,11 @@ public sealed class EquipmentRecalculationService
     {
         ArgumentNullException.ThrowIfNull(character);
         var equippedWeight = inventory.Recalculate(character);
-        var armor = new ArmorAdjustments();
-        character.Runtime.SaveBonus = 0;
+        var armor = new ArmorClassBonuses(CharacterCombatAdjustments.DexterityArmor(character));
         character.Runtime.CurrentMovement =
             character.Progression.MovementBase;
         character.Runtime.AdjustedThac0 =
             character.Progression.BaseThac0;
-        armor.SetDexterity(
-            CharacterCombatAdjustments.DexterityArmor(character));
         CopyUnarmed(character, 0);
         CopyUnarmed(character, 1);
 
@@ -58,31 +56,16 @@ public sealed class EquipmentRecalculationService
         {
             var definition = baseItems.Require(item.Type);
             movement.AdjustArmor(character, item);
-            armor.Add(character.Runtime, item, definition);
-        }
-
-        if (armor.IsMagicBody)
-        {
-            armor.ClearRing();
+            // charhlp.pas:402-433.
+            armor.Add(definition.Slot, definition.ArmorDescription, item.Plus, item.SaveBonus);
         }
 
         movement.AdjustEncumbrance(character);
-        var bestArmor = Math.Max(
-            (int)armor.Values[4],
-            ArmorClassOffset - character.Progression.BaseArmorClass);
-        var storedFrontArmorClass = armor.Values[0] +
-            armor.Values[1] +
-            armor.Values[2] +
-            armor.Values[3] +
-            bestArmor;
-        var storedRearArmorClass = bestArmor +
-            armor.Values[2] +
-            armor.Values[3] -
-            2;
-        character.Runtime.FrontArmorClass =
-            ArmorClassOffset - storedFrontArmorClass;
-        character.Runtime.RearArmorClass =
-            ArmorClassOffset - storedRearArmorClass;
+        var (front, rear) = armor.Totals(
+            unchecked((byte)(ArmorClassOffset - character.Progression.BaseArmorClass)));
+        character.Runtime.SaveBonus = armor.SaveBonus;
+        character.Runtime.FrontArmorClass = ArmorClassOffset - front;
+        character.Runtime.RearArmorClass = ArmorClassOffset - rear;
         character.Runtime.AttackLevel = Krynn.Core.Combat.AttackLevelRules.Calculate(
             character.Progression.ClassLevels,
             character.Identity.Race);

@@ -15,4 +15,12 @@ public static class CharacterWords
 
     /// <summary>The percentile of an 18 strength as the sheet writes it: two digits, and 100 as 00.</summary>
     public static string ExceptionalStrength(int percentile) => (percentile % 100).ToString("00");
+
+    /// <summary>The damage as the sheet writes it (viewchar.pas:282-286, OVL19.PAS:252-258): "1d8", "1d8+2" or "1d8-1".</summary>
+    public static string Damage(int rolls, int dice, int modifier) => modifier switch
+    {
+        > 0 => $"{rolls}d{dice}+{modifier}",
+        < 0 => $"{rolls}d{dice}-{-modifier}",
+        _ => $"{rolls}d{dice}",
+    };
 }

@@ -250,15 +250,6 @@ public sealed partial class CampMenu
     private CharacterSheetContents SheetView(DeathKnightsCharacter c, string heading, List<string> parts, EquippedSlots? slots, bool detect)
     {
         var attack = c.Combat.Current[0];
-        var damage = $"{attack.Rolls}d{attack.Dice}";
-        if (attack.Modifier > 0)
-        {
-            damage += $"+{attack.Modifier}";
-        }
-        if (attack.Modifier < 0)
-        {
-            damage += $"-{-attack.Modifier}";
-        }
         return new CharacterSheetContents
         {
             Member = c,
@@ -275,7 +266,7 @@ public sealed partial class CampMenu
             Encumbrance = c.Encumbrance,
             Thac0 = 60 - c.Combat.AdjustedThac0,
             Movement = c.Combat.CurrentMovement,
-            Damage = damage,
+            Damage = CharacterWords.Damage(attack.Rolls, attack.Dice, attack.Modifier),
             Weapon = slots?[0] is { } weapon ? ItemNames.Build(weapon, false, detect) : null,
             Armor = slots?[2] is { } armor ? ItemNames.Build(armor, false, detect) : null,
         };
