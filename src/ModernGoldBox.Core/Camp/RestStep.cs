@@ -92,3 +92,27 @@ public static class RestStep
         return true;
     }
 }
+
+/// <summary>
+/// What gametime.pas CampRest (CoK 484-557, DKK 460-534) keeps between the steps of one rest: the party's spell preparation
+/// timers, the count between preparation waits and the steps since the rest time was shown.
+/// </summary>
+public sealed class RestProgress
+{
+    private readonly byte[] preparationTimers = new byte[32];
+    private byte baseTick;
+    private int stepsShown;
+
+    /// <summary>Starts a rest again from nothing.</summary>
+    public void Begin()
+    {
+        Array.Clear(preparationTimers);
+        baseTick = 0;
+        stepsShown = 0;
+    }
+
+    /// <summary><see cref="RestStep.Run"/> for this rest.</summary>
+    /// <returns>True when a wandering encounter interrupted the rest.</returns>
+    public bool Step(IRestingParty party, bool interactive) =>
+        RestStep.Run(party, interactive, preparationTimers, ref baseTick, ref stepsShown);
+}

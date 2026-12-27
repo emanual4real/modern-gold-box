@@ -12,11 +12,8 @@ public sealed class CampRestProcess
     private readonly CampSession session;
     private readonly CampSpellPreparation preparation;
     private readonly IRandom random;
-    private readonly byte[] preparationTimers =
-        new byte[Party.MaximumMembers];
+    private readonly RestProgress progress = new();
     private readonly bool fixRest;
-    private byte baseTick;
-    private int stepsShown;
     private bool stopped;
 
     public CampRestProcess(
@@ -81,8 +78,7 @@ public sealed class CampRestProcess
 
         var events = new List<CampRestEvent>();
         ElapsedMinutes = checked(ElapsedMinutes + 5);
-        if (RestStep.Run(
-                new RestingParty(this, events), Interactive, preparationTimers, ref baseTick, ref stepsShown))
+        if (progress.Step(new RestingParty(this, events), Interactive))
         {
             stopped = true;
             Interrupted = true;

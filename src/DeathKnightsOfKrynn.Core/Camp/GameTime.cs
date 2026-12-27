@@ -1,3 +1,4 @@
+using ModernGoldBox.Core.Camp;
 using ModernGoldBox.Core;
 using ModernGoldBox.Core.Magic;
 using Krynn.Core.Time;
@@ -135,9 +136,6 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
 
     /// <summary>GDVars.restTicks.</summary>
     public int RestTicks { get; set; }
-
-    /// <summary>GDVars.spellPrepTimers[1..].</summary>
-    public byte[] SpellPrepTimers { get; } = new byte[32];
 
     /// <summary>zone1^.restPeriod: five-minute steps between interruption rolls (0 never).</summary>
     public byte RestPeriod { get; set; }
@@ -406,22 +404,6 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
         public byte Level(byte spell) => (byte)(SpellTable.Get((byte)(spell & 0x7F))?.Level ?? 0);
     }
 
-    /// <summary>
-    /// gametime.pas:AdvanceSpellPrep (407-): counts down each member's spell-preparation timer; when it runs out and the member's
-    /// preparation wait is over, the next spell being scribed or else memorized is finished and the timer restarts at three times a level.
-    /// </summary>
-    public void AdvanceSpellPrep(ICampRestHost host)
-    {
-        SpellPreparationTimers.Advance(new RestingParty(this, host), SpellPrepTimers.AsSpan(1));
-    }
-
-    /// <summary>
-    /// gametime.pas:AdvanceSpellPrepBase (432-): counts rest steps; every twelfth, each member's preparation wait drops by one, and at
-    /// zero the member's timer starts at three times the level of the next spell to scribe or memorize.
-    /// </summary>
-    public void AdvanceSpellPrepBase(ref byte tick, ICampRestHost host) =>
-        SpellPreparationTimers.AdvanceWaits(new RestingParty(this, host), SpellPrepTimers.AsSpan(1), ref tick);
-
     private IReadOnlyList<RoundCreature> Members => party;
 
     private bool RestLeft => RestTime[4] > 0 || RestTime[3] > 0 || RestTime[2] > 0 || RestTime[1] > 0;
@@ -464,16 +446,13 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
         return interrupted;
     }
 
-    private byte restTick;
-    private int restCount;
+    private readonly RestProgress progress = new();
 
     /// <summary>The start of gametime.pas:CampRest (460-476): the spell preparation timers and the running effects are reset.</summary>
     public void BeginRest(bool interactive, ICampRestHost host)
     {
-        Array.Clear(SpellPrepTimers);
+        progress.Begin();
         Array.Fill(EffectsRunning, true);
-        restTick = 0;
-        restCount = 0;
         if (interactive)
         {
             host.ShowRestTime(0);
@@ -488,11 +467,8 @@ public sealed class GameTime(EffectEngine? engine, IReadOnlyList<RoundCreature> 
     /// roll for an interruption.
     /// </summary>
     /// <returns>True when a wandering encounter interrupted the rest.</returns>
-    public bool RestStep(bool interactive, ICampRestHost host)
-    {
-        return ModernGoldBox.Core.Camp.RestStep.Run(
-            new RestingParty(this, host), interactive, SpellPrepTimers.AsSpan(1), ref restTick, ref restCount);
-    }
+    public bool RestStep(bool interactive, ICampRestHost host) =>
+        progress.Step(new RestingParty(this, host), interactive);
 
     private sealed class RestingParty(GameTime time, ICampRestHost host) : ModernGoldBox.Core.Camp.IRestingParty
     {
